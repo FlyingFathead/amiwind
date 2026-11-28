@@ -277,6 +277,10 @@ def building_note(label, version):
     built = label.lstrip('v').split(' ')[0]
     if built == version or (release_of(built) and release_of(built) == release_of(version)):
         return ''
+    if '-' not in version:
+        # a release (no -devN/-rcN) is not "in development"; it says the same fact, never a claim about its world
+        return ('; the release, %s, has no ingested build yet, so these are the figures of the newest ingested one'
+                % version)
     return ('; the version in development, %s, has no ingested build yet, so these are the figures of the newest '
             'ingested one' % version)
 

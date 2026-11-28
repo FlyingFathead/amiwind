@@ -176,11 +176,11 @@
   },
   {
    "id": "world-ui",
-   "description": "World map, journal, quests, region names, region weather, interior fog, smoke emitters and entry table",
+   "description": "World map, journal, quests and where each quest stage is set, region names, region weather, interior fog, smoke emitters and entry table",
    "steps": ["world-ui", "image"],
    "patterns": ["id1/world/map.awm", "id1/world/journal.awj", "id1/world/quests.awq", "id1/world/region-names.awn",
                 "id1/world/entries.dat", "id1/world/region-weather.aww", "id1/world/interior-fog.awf",
-                "id1/world/smoke.aws", "id1/world/smoke.spr"]
+                "id1/world/smoke.aws", "id1/world/smoke.spr", "id1/world/quest-sources.awq"]
   },
   {
    "id": "night-lighting",

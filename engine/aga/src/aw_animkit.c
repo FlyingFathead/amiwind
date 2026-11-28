@@ -356,6 +356,8 @@ typedef struct {
     float saved;int applied;
     const aw_skel_table_t *table;           /* the table the picks are on (the werewolf's for a turned NPC) */
     unsigned char hit_rolled;               /* ACTOR-ATTACK-ONE-CLOCK-69: roll is the hit the fight timed (AW_AnimKitHitTiming) */
+    unsigned char rearm;                    /* ARENA-RANGED-NO-AMMO-69: the fists' draw comes after the put-away playing */
+    unsigned char own_only;                 /* CREATURE-NIXHOUND-HUMAN-MOVES-67: a creature not two-legged: own groups only */
 } picker_t;
 /* NPC-WEREWOLF-NO-MODEL-66 (v0.0.68): an NPC a script turned into a werewolf is drawn with the player's werewolf set
  * (aw_view.c: one body model and one table for all of them and the player), so its frames are picked on the
@@ -368,6 +370,7 @@ extern void AW_ViewWereNpcSend(int what,int entity);                    /* aw_vi
 extern const aw_skel_table_t *AW_ViewWereNpcTable(void);               /* aw_view.c */
 int AW_MwscriptWerewolfNpcs(void);                                      /* aw_mwhost.c */
 int AW_MwscriptWerewolfNpc(struct edict_s *e);                          /* aw_mwhost.c */
+int AW_MwscriptCreatureNotBiped(struct edict_s *e);                     /* aw_mwhost.c */
 static picker_t pickers[PICKERS];
 static model_t *pick_world;
 static unsigned long pick_driven,pick_changes;
@@ -391,6 +394,23 @@ static picker_t *picker_of(edict_t *e,int create) {
     return &pickers[old];
 }
 static int table_has(void *context,const char *name) {return AW_SkelGroup((const aw_skel_table_t *)context,name)>=0;}
+/* CREATURE-NIXHOUND-HUMAN-MOVES-67: the groups of a creature that is not two-legged: its own files' only. The original
+ * gives the shared humanoid animations (xbase_anim.kf) to a two-legged creature alone, so a creature that is not one
+ * has no weapon stance, no draw and no weapon swing unless its own files have them: it attacks with a random one of its
+ * own attack1..3, also when it carries a weapon (rule from OpenMW apps/openmw/mwrender/creatureanimation.cpp, the base
+ * animations added only for a Bipedal creature, and mwmechanics/character.cpp getWeaponAnimation, getWeaponShortGroup
+ * and the "Randomize attacks for non-bipedal creatures" step; read, not copied). A creature on the humanoid skeleton
+ * has its own groups appended to the shared humanoid table (CREATURE-APPENDED-TABLE-54), whose groups the lookup also
+ * finds: a goblin swung the humanoid one-handed chop and an ash zombie punched and walked with raised fists. */
+static int own_groups_only(void *context,const char *name) {
+    const aw_skel_table_t *t=(const aw_skel_table_t *)context;int g=AW_SkelGroup(t,name);
+    return g>=0 && !(t->more && g>=t->own_groups);
+}
+/* the group lookup E's picks use: its own groups only for a creature that is not two-legged, read once per picker
+ * (P's own_only, set with its table at a send) or now for an actor no send has picked yet */
+static aw_pick_has_t has_of(const picker_t *p,edict_t *e) {
+    return (p && p->table?p->own_only:AW_MwscriptCreatureNotBiped(e))?own_groups_only:table_has;
+}
 /* A group's text key, else the same key of the group's later places (spellcast_2: the beast file's second spellcast,
  * tools/skeletal_actor.py), else -1. "start" / "stop" are the group's own ends. */
 static int key_frame(const aw_skel_table_t *t,int g,const char *key) {
@@ -441,7 +461,7 @@ static int weapon_of(edict_t *e) {
 static void over_items(picker_t *p,int frame,int ending);
 static void over(picker_t *p,const aw_skel_table_t *t,aw_pick_state_t s) {
     aw_pick_t o;int g;
-    if(!AW_AnimPick(&s,table_has,(void *)t,&o) || (g=AW_SkelGroup(t,o.group))<0)return;
+    if(!AW_AnimPick(&s,has_of(p,p->e),(void *)t,&o) || (g=AW_SkelGroup(t,o.group))<0)return;
     if(p->over_from>=0)over_items(p,0,1);        /* a draw or put-away played over by this one ends here */
     p->over_from=key_frame(t,g,o.start);p->over_to=key_frame(t,g,o.stop);p->over_t=0;p->over_loops=0;
     if(p->over_from<0 || p->over_to<p->over_from)p->over_from=-1;
@@ -459,6 +479,9 @@ static void over(picker_t *p,const aw_skel_table_t *t,aw_pick_state_t s) {
  * keys that header): E's drawn weapon and shield held out of the hand (0) or in it (1); E's put-away set gone */
 void AW_CombatItemsInHand(edict_t *e,int in_hand);
 void AW_CombatSheathed(edict_t *e);
+/* ARENA-RANGED-NO-AMMO-69 (aw_combat.c): the weapon type E's fight holds once it changed weapons (0..11, -3 hand to
+ * hand), -100 when it never did */
+int AW_CombatWieldType(edict_t *e);
 /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: the over at FRAME (ENDING: it ends or is cut off now) tells the fight, once, when
  * its key has passed: a draw puts the weapon in the hand, a put-away takes it out */
 static void over_items(picker_t *p,int frame,int ending) {
@@ -492,6 +515,26 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
         s.weapon=(signed char)p->weapon;s.event=AW_PE_UNEQUIP;over(p,t,s);
         /* the set the fight left in the hand goes at the put-away's detach key; with no put-away to play, now */
         if(p->over_from<0 || p->over_event!=AW_PE_UNEQUIP)AW_CombatSheathed(e);
+    }else if(fighting && p->fighting && !were && p->over_from<0){
+        /* ARENA-RANGED-NO-AMMO-69: the fight changed its weapon (its rounds ran out, or came back): from weapon to weapon
+         * the new stance at once, no draw (OpenMW 0.53 character.cpp updateWeaponState 1359-1360, 1426-1442); into the
+         * fists the weapon's put-away first, the fists' draw after it (1381-1412, 1442-1480); from the fists the new
+         * weapon's draw, which holds it out of the hand to its attach key (read, not copied) */
+        int w=AW_CombatWieldType(e);
+        if(p->rearm){p->rearm=0;s.weapon=(signed char)p->weapon;s.event=AW_PE_EQUIP;over(p,t,s);}
+        else if(w!=-100 && w!=p->weapon && (w==AW_PW_HANDTOHAND || (w>=0 && w<=AW_PW_LAST))){
+            if(w>=0 && p->weapon>=0)p->weapon=w;
+            else if(w==AW_PW_HANDTOHAND){
+                s.weapon=(signed char)p->weapon;s.event=AW_PE_UNEQUIP;over(p,t,s);
+                if(p->over_from<0 || p->over_event!=AW_PE_UNEQUIP)AW_CombatSheathed(e);   /* none to play: now */
+                else p->rearm=1;
+                p->weapon=w;
+                if(!p->rearm){s.weapon=(signed char)w;s.event=AW_PE_EQUIP;over(p,t,s);}
+            }else{
+                p->weapon=w;s.weapon=(signed char)w;s.event=AW_PE_EQUIP;over(p,t,s);
+                if(p->over_from>=0 && p->over_event==AW_PE_EQUIP)AW_CombatItemsInHand(e,0);
+            }
+        }
     }
     p->fighting=fighting;
     memset(&s,0,sizeof(s));s.weapon=(signed char)(fighting?p->weapon:AW_PW_NONE);
@@ -562,7 +605,7 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
     if(!p->picked || memcmp(&s,&p->last,sizeof(s))){
         int gi=-1;
         p->last=s;p->picked=1;
-        if(AW_AnimPick(&s,table_has,(void *)t,&o) && (gi=AW_SkelGroup(t,o.group))>=0){
+        if(AW_AnimPick(&s,has_of(p,e),(void *)t,&o) && (gi=AW_SkelGroup(t,o.group))>=0){
             int from=key_frame(t,gi,o.start),to=key_frame(t,gi,o.stop);
             if(from<0 || to<from){aw_skel_group_t gg;AW_SkelGroupAt(t,gi,&gg);from=(int)gg.first;to=(int)gg.last;}
             if(gi!=p->gi || from!=p->from)p->t=0;
@@ -648,6 +691,7 @@ void AW_AnimPickPreSend(void) {
         if(p->table!=t){   /* into or out of the werewolf: the picks start again on the other table */
             if(p->over_from>=0)over_items(p,0,1);   /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a draw or put-away ends */
             p->table=t;p->picked=0;p->gi=-1;p->over_from=-1;p->over_loops=0;p->t=0;p->inner=0;p->fighting=0;
+            p->own_only=(unsigned char)(!were && AW_MwscriptCreatureNotBiped(e));   /* read once: a record lookup */
         }
         drive(p,e,t,a,g,storm,were);
         if(were && p->applied)AW_ViewWereNpcSend(2,i);
@@ -725,7 +769,7 @@ int AW_AnimKitAttackTiming(edict_t *e,int attack,float *seconds,float *hit_fract
     memset(&s,0,sizeof(s));
     s.weapon=(signed char)(p && p->fighting?p->weapon:were?AW_PW_HANDTOHAND:weapon_of(e));   /* drive's draw */
     attack_state(&s,attack);
-    if(!AW_AnimPick(&s,table_has,(void *)t,&o) || !o.hit[0] || (g=AW_SkelGroup(t,o.group))<0)return 0;
+    if(!AW_AnimPick(&s,has_of(p,e),(void *)t,&o) || !o.hit[0] || (g=AW_SkelGroup(t,o.group))<0)return 0;
     return AW_PickAttackClock(key_frame(t,g,o.start),key_frame(t,g,o.hit),key_frame(t,g,o.stop),t->rate,1,seconds,
                               hit_fraction);
 }
@@ -741,7 +785,7 @@ int AW_AnimKitHitTiming(edict_t *e,float *seconds) {
     memset(&s,0,sizeof(s));
     s.weapon=(signed char)(p->fighting?p->weapon:were?AW_PW_HANDTOHAND:weapon_of(e));s.event=AW_PE_HIT;
     p->roll=(unsigned char)AW_Roll(256);p->hit_rolled=1;s.roll=p->roll;   /* the send picks the same hitN */
-    if(!AW_AnimPick(&s,table_has,(void *)t,&o) || (g=AW_SkelGroup(t,o.group))<0)return 0;
+    if(!AW_AnimPick(&s,has_of(p,e),(void *)t,&o) || (g=AW_SkelGroup(t,o.group))<0)return 0;
     from=key_frame(t,g,o.start);to=key_frame(t,g,o.stop);
     if(from<0 || to<=from)return 0;
     *seconds=(float)(to-from)/t->rate;
@@ -762,7 +806,7 @@ int AW_AnimKitSheathes(edict_t *e) {
     if(!e || e->free || strcmp(pr_strings+e->v.classname,"aw_npc") || !(t=timing_table(e,AW_ANIM_IDLE,&p,&were)) || were ||
        !p || !p->fighting)return 0;
     memset(&s,0,sizeof(s));s.weapon=(signed char)p->weapon;s.event=AW_PE_UNEQUIP;
-    return AW_AnimPick(&s,table_has,(void *)t,&o) && AW_SkelGroup(t,o.group)>=0;
+    return AW_AnimPick(&s,has_of(p,e),(void *)t,&o) && AW_SkelGroup(t,o.group)>=0;
 }
 void AW_AnimPickCast(edict_t *e,int range) {
     picker_t *p;const aw_skel_table_t *t=pick_table(e);aw_pick_state_t s;

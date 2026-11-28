@@ -1,11 +1,11 @@
 # Roadmap and implementation options
 
-_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
+_Last updated with AmiWind v0.0.69 (28 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
-- [v0.0.69: Fix The World After You Put It Together, in development, seventh snapshot 27 November 2026](#v0069-fix-the-world-after-you-put-it-together-in-development-seventh-snapshot-27-november-2026)
+- [v0.0.69: Fix The World After You Put It Together, released 28 November 2026](#v0069-fix-the-world-after-you-put-it-together-released-28-november-2026)
 - [v0.0.68: Solstheim Is Here, released 24 November 2026](#v0068-solstheim-is-here-released-24-november-2026)
 - [v0.0.67: Tribunal Introduced, released 19 November 2026](#v0067-tribunal-introduced-released-19-november-2026)
 - [v0.0.66: Forward It Is, released 16 November 2026](#v0066-forward-it-is-released-16-november-2026)
@@ -120,7 +120,48 @@ _Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
 
 15 October 2026: exact-source validation completed 4,231 tests: 4,225 passed, three Windows-only skips and three tracked Census expected failures. The 71 focused tests and original-data readback across nine frame positions passed, consistently hiding 33 of 158 original references at stronghold state 6 while preserving unknown scripts. All 243 player resources are reusable after exact producer, input and file verification. Complete combined-world conversion, native comparison, packaging and shipment remain pending; coverage counts are unchanged.
 
-## v0.0.69: Fix The World After You Put It Together, in development, seventh snapshot 27 November 2026
+## v0.0.69: Fix The World After You Put It Together, released 28 November 2026
+
+v0.0.69, "Fix The World After You Put It Together", is made from the ninth development snapshot and the snapshot's build and
+caches ([release notes](releases/notes/RELEASE-v0.0.69.md); every change with links to the nine snapshots' notes). What it
+brings: the people of the world holding the weapons, shields and lights of their own records and shooting the rounds they
+carry; plants, items and the opening's rooms picked, aimed at, drawn and dropped as they should be; walking residents
+without the snap back; voiced characters moving their mouths; the scripts' clock following the game's, so the night events
+can start; the werewolf form's rules; a quest debugger; an open sea off Solstheim without an invisible wall; a world map
+that shows a place as soon as any of its cells is explored; and a screen mode found on more graphics card setups. What
+moved to the next version: the measured frame cost of the carried lights, every weapon use as in the original (stance,
+attack types, reach, blocking, bows), fighters that weigh their weapons at every action, broken weapons put away, armed
+creatures with a shield swinging their weapon, the rest of the werewolf form (the refusals, the view, the HUD and its
+sounds), the small mushrooms under the original's window, and then the open entries of v0.0.68's list, the game rules
+first: conversation with creatures and the Companion Share entry, Water Walking deep under the water, the walk in storms,
+the ice wall of Penumbra, water ripples, the weathers' cloud pictures, the journal's letter index, the frame rate of
+Mournhold's districts, and the builder's four items. The snapshots that follow below are kept as they were written.
+
+The ninth snapshot, [v0.0.69-dev9](releases/notes/RELEASE-v0.0.69-dev9.md), gives the people of the world their lights and
+their arrows. The people whose own record carries a light, 47 people records of the three game files and nobody else, hold
+it lit at night and put it away by day by the original game's own rule (outdoors before 06:00 and after 20:00 in the weathers that allow lights, indoors in
+dark rooms where sleeping is allowed, the shield first in a fight, out in water), each light drawn as its own model with
+its flame; how many of them light their surroundings is a named budget, `dbg guardtorch budget N`, default 2 and at most
+5, with its frame cost still to be measured. Bow, crossbow and thrown-weapon fighters shoot the rounds their records carry
+and, out of rounds, weigh their weapons as the original: the bow is put away for their best melee weapon or their fists,
+and a creature keeps its own attacks. Scripts that wait for an actor's travel or package to finish now get the answer, so
+Fargoth's night walk goes on to his stump, with 35 other scripts that wait on a package. Next: measuring the carried
+lights' frame cost, fighters that weigh their weapons at every action, broken weapons put away, armed creatures with a
+shield swinging their weapon, every weapon use as in the original (stance, attack types, reach, blocking), the rest of the
+werewolf form (the refusals, the view and the HUD), the small mushrooms under the original's window, and then the open
+entries of v0.0.68's list, the game rules first.
+
+The eighth snapshot, [v0.0.69-dev8](releases/notes/RELEASE-v0.0.69-dev8.md), draws what the world offered and did not
+show, and lets the game's clock reach its scripts. Seyda Neen's 392 outdoor plants, 24 green muck ponds and 118 plant
+containers are drawn, a plant picked outdoors disappears until it refills, and every full build counts the outdoor plants
+that nothing draws. The scripts' time of day and date follow the game clock, so Fargoth's night walk to his stump, the
+Bloodmoon werewolf nights and the other night events can start. The battle music starts in a fight again, an object
+without a name shows its record id, creatures with a skeleton of their own keep their weapon and shield bones and use their
+own moves, the werewolf form follows the game's rules for health, attributes, speed, witnesses and rest, and `dbg quest`
+shows every stage of every quest with where it is set. Next: the rest of the werewolf form (the refusals, the view and
+the HUD), people who carry a torch lighting it at night, ranged fighters with ammunition, armed creatures with a shield
+swinging their weapon, every weapon use as in the original (stance, attack types, reach, blocking), the small mushrooms
+under the original's window, and then the open entries of v0.0.68's list, the game rules first.
 
 The seventh snapshot, [v0.0.69-dev7](releases/notes/RELEASE-v0.0.69-dev7.md), works on the world's items and on fighting.
 Plants, mushrooms, egg sacks, kollops, spore pods and ore rocks are picked with one press and the pick sound, with the
@@ -131,7 +172,7 @@ creature records do too, every armed person draws its weapon, and swings and sho
 animation and land on the shown blow, with the weapon appearing at the draw while the legs keep walking. The open sea off
 Solstheim has no invisible wall, the world's seams are checked by a gate test, the actor checks judge every placed actor,
 and the script feature page is measured again. Next: plants shown picked outdoors and the small mushrooms under the
-original's window, the riekling and the lich king's weapons, ranged fighters with ammunition and shots at other actors,
+original's window, the weapons of the rieklings and the lich Barilzar (`lich_barilzar`), ranged fighters with ammunition and shots at other actors,
 every weapon use as in the original (stance, attack types, reach, blocking), and then the open entries of v0.0.68's list,
 the game rules first.
 
@@ -386,8 +427,8 @@ v0.0.66, and in it the census office becomes a room built like every other inter
 
 ## Next version: the two expansion worlds
 
-The next line, v0.0.69, carries the expansions on to their finished content and takes up what v0.0.68 moved on; no dates
-are promised. The plan below was begun in v0.0.66 and carried on in v0.0.67 and v0.0.68 (see their sections above), and the v0.0.66 snapshots are kept under it as they were written. The measured speed figures of the v0.0.66 line and what is still to
+The next line, after v0.0.69, carries the expansions on to their finished content and takes up what v0.0.69 moved on; no dates
+are promised. The plan below was begun in v0.0.66 and carried on in v0.0.67, v0.0.68 and v0.0.69 (see their sections above), and the v0.0.66 snapshots are kept under it as they were written. The measured speed figures of the v0.0.66 line and what is still to
 be measured, among it the frame rate on the Raspberry Pi 4B, are on the
 [v0.0.66 performance page](performance/V0.0.66-PERFORMANCE.md).
 

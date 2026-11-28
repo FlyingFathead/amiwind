@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
+_Last updated with AmiWind v0.0.69-dev9 (28 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -150,6 +150,13 @@ Development builds only; nothing is saved.
 | `sounds [creature]` | Every combat sound in turn, one every 1.6 seconds, named on screen with its event (see Sounds below), then the sound generators of a creature record (default `daedroth`): left and right foot, swimming, moan, roar, scream and land. |
 | `loadout NAME` | Your weapon and shield for the next fight (config/arena_player.json). |
 | `creatures` | Says what creature fights do and do not have yet (see Known limits). |
+
+A playground fighter is spawned from its record id, not placed in the world, so it has no live actor record. Since
+v0.0.69 a bow, crossbow or thrown fighter there shoots the rounds its record carries (the record's own inventory, read
+and never written; what it shoots is counted for that fight only), and out of rounds it takes up its best melee weapon
+or its fists as every fighter does ([actor records](ACTOR_RECORDS.md#ranged-fighters)). Before, every ranged fighter of
+the playground was out of ammunition at its first shot. A console `AddItem` reaches a fighter placed in the world (its
+live record), not a playground fighter, and a rematch starts it again with its record's rounds.
 
 The rules the aggro mode runs, with the game settings read from your master file:
 
@@ -604,9 +611,18 @@ nothing drawn in its hands, and `dbg combat` counts it ("held items left out").
 
 **Held items and the swing's clock (v0.0.69-dev7).** Each actor holds the weapon and shield its own record has equipped,
 through the held model path in its row of the actor table; a ranged fighter with a tag holds its bow, crossbow or thrown
-weapon (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69, ACTOR-RANGED-WEAPON-NOT-HELD-69), and 47 of the 58 armed creature
-records get a tag of bones and scale of their own and hold their weapon and shield (CREATURE-COMBAT-WEAPON-54,
-CREATURE-OWN-TABLE-NO-ITEM-BONES-69). The item tag tables hold 64 armed models in all; when they are full, the next armed
+weapon (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69, ACTOR-RANGED-WEAPON-NOT-HELD-69), and every one of the 58 armed
+creature records gets a tag of bones and scale on its model and holds its weapon and shield (CREATURE-COMBAT-WEAPON-54);
+since v0.0.69 this includes the rieklings and Barilzar (`lich_barilzar`), whose animation tables of their own now keep
+the weapon and shield bones of their skeletons (CREATURE-OWN-TABLE-NO-ITEM-BONES-69, [actor records](ACTOR_RECORDS.md)).
+A creature that is not two-legged plays only its own animation files, as in the original, which gives the shared
+humanoid animations to two-legged creatures alone: it has no weapon stance, draw or weapon swing unless its own files
+have them, and attacks with a random one of its own attacks, also with a weapon in its hand
+(CREATURE-NIXHOUND-HUMAN-MOVES-67).
+Before, a creature on the humanoid skeleton found the humanoid groups too: the goblins and Almalexia swung the
+humanoid one-handed chop, and ash zombies, daedroths and nix-hounds punched and walked with raised fists. Two-legged
+creatures (the skeletons, the dremora, the golden saints, the liches, Barilzar) play their weapon's humanoid groups as
+before. The item tag tables hold 64 armed models in all; when they are full, the next armed
 model takes the entry of a model no live actor uses, so every armed person draws its weapon (HELD-ITEM-TABLE-FULL-69).
 A skeletal fighter's swing or shot lasts its own weapon group's keys at the weapon's speed and lands on the shown hit or
 release key; the hit recovery lasts the shown hit group; the AmiWind dodge and block on a miss stay the default

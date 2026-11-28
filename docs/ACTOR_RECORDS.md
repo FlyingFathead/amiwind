@@ -1,6 +1,6 @@
 # What every being can have: the actor records
 
-_Last updated with AmiWind v0.0.69-dev6 (27 November 2026)._
+_Last updated with AmiWind v0.0.69-dev9 (28 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -545,15 +545,38 @@ What v0.0.66 does (in the source, not yet checked in a running game):
   shot flies at fProjectileMinSpeed to fProjectileMaxSpeed by the draw (an actor's draw in the original, 0.1 plus a roll),
   aimed above the target by the drop and falling with the original's projectile gravity. Each frame it moves once and
   traces once; it hits the first body or wall on its path. On the player it is the hit roll and damage of a blow, with
-  the weapon's and the round's chop and the player's armour, never blocked. Out of rounds the actor fights hand to hand.
-  `dbg combat` shows the shots fired, landed and missed and the pool.
-- Not yet: switching between bow and melee weapon during a fight (the original rates both again at every action), the
-  arrow model (the shot is drawn as a short shaft of four particles), shots at other actors, and the slow-machine
-  measurement of the sheet above.
+  the weapon's and the round's chop and the player's armour, never blocked. `dbg combat` shows the shots fired, landed
+  and missed and the pool.
+- Since v0.0.69 (ARENA-RANGED-NO-AMMO-69), the rounds and the weapon out of rounds, as the original weighs them
+  (OpenMW aicombataction.cpp prepareNextAction and ActionWeapon::prepare, weaponpriority.cpp rateWeapon and rateAmmo,
+  character.cpp updateWeaponState; the rule in `aw_combat_rules.c` AW_CombatRateWeapon, the builder's opening choice
+  the same rule without the enemy):
+  - The rounds come from the fighter's live record, or, for a fighter without a placed reference (the combat
+    playground spawns its fighters from the record id), from the record's own inventory in the actor table, read and
+    never written, less the rounds that fight has shot. Before, such a fighter had no rounds at all: every bow,
+    crossbow and thrown fighter of the playground was out of ammunition at its first shot, though its record carries
+    them (the parade's five archers and the skeleton archer carry 50 to 80 rounds each).
+  - Out of rounds a bow or crossbow rates 0 (a thrown weapon is its own round: the last one thrown, it is gone). The
+    fighter takes up its best weapon left, by the original's rating: its stance and its held model change at once,
+    the old weapon's model leaves the hand (the held weapon's entity is freed), as the original swaps weapon for weapon
+    without a draw. With nothing above 0 it fights hand to hand: the weapon is put away at its put-away's detach key,
+    then the fists are raised; a creature fights with its own attacks again (before, its damage was zeroed). The melee
+    weapons a ranged fighter may take up have their models loaded when it appears (an item model can be loaded only
+    then): at most two each, its best first, in a shared list of 64 rows of 6 bytes.
+  - An AddItem of rounds on its live record (a script's or the console's) weighs its weapons again, so the bow is taken
+    up again and it shoots. `dbg combat` counts the weighings ("Out of rounds: weighed ... times").
+- Not yet: weighing the weapons again at every action (the original also changes from bow to melee weapon up close,
+  ACTOR-FIGHT-WEAPON-NEVER-RERATED-69; here only when the rounds run out or come back), a weapon's Cast When Strikes
+  enchantment in the rating, the arrow model (the shot is drawn as a short shaft of four particles), shots at other
+  actors, and the slow-machine measurement of the sheet above.
 
 Budget as built: RAM 16 shots of about 40 bytes (640 bytes on the Amiga) and 12 bytes per fighter slot; CPU one trace per shot in flight
 per frame (16 at most) and one sight trace per archer think (0.1 s); DISK none (the rounds are read from the actor
-record already in memory); DRAW four particles per shot in flight.
+record already in memory); DRAW four particles per shot in flight. The weighing out of rounds (v0.0.69): RAM about 32
+bytes more per fighter slot and 384 bytes for the spare weapon list, plus the models of the spare weapons (shared item
+models, loaded once a level); CPU and DISK one read of the inventory (about one actor table read per entry and item)
+when the fight first shoots and at each weighing, never per frame; per think of a fighter that ran dry one look at its
+record's change list in memory; DRAW none (the held weapon is one entity, as before).
 
 ### Held weapons
 
@@ -583,14 +606,35 @@ the spawn of an armed model's actor, five bytes of memory an entity, and up to 2
 
 Creatures hold their weapons the same way. A creature whose record has the "weapon and shield" flag had its weapon in
 its fight data and nothing in its hands, because no creature model had a tag. The actor library now writes one beside
-the model of every such creature that is on the shared humanoid table (`tools/creature_held_tags.py`, beside the
-bake, so no creature model is baked again): the table's frames, its weapon and shield bones and the model's scale,
-and no item, since one model serves every record of its mesh and those records carry different weapons (the
-skeleton's model: 23 records with 12 weapons). On the game data (27 November 2026) 58 creature records have the flag;
-47 of them, on six meshes, are on the humanoid table: the skeletons, the dremora, the golden saints, the liches, the
-goblins and Almalexia. The rieklings and the lich king are on tables of their own, which keep only the bones their
-animation moves and so leave the two item bones out; they are listed by the stage and still hold nothing
-(CREATURE-OWN-TABLE-NO-ITEM-BONES-69). Not yet checked in a running game.
+the model of every such creature (`tools/creature_held_tags.py`, beside the bake): the table's frames, its weapon and
+shield bones and the model's scale, and no item, since one model serves every record of its mesh and those records
+carry different weapons (the skeleton's model: 23 records with 12 weapons). On the game data (27 November 2026) 58
+creature records on 11 meshes have the flag. 45 of them, on eight meshes, are on the humanoid table: the skeletons,
+the dremora, the golden saints, the liches, the goblins and Almalexia; the tag names that table's weapon and shield
+bones.
+
+Since v0.0.69 the other 13, on tables of their own, hold theirs too (CREATURE-OWN-TABLE-NO-ITEM-BONES-69): the ten
+riekling records (one mesh, a blade or an axe and a shield each), Barilzar (`lich_barilzar`, Tribunal, with the
+Daedric Claymore) and the two Centurion Archers (which carry nothing). A table of a creature's own kept only the bones
+its animation moves, merged where the merge drifts less than a unit, so it left out the bones the original hangs a
+creature's weapon and shield on ("Weapon Bone" and "Shield Bone"; rule from OpenMW
+`mwrender/creatureanimation.cpp`): the riekling's table kept neither, Barilzar's and the archers' only the weapon bone.
+Now the actor library builds such a table with every item bone the creature's skeleton has, never merged
+(`tools/creature_tables.py` `own_table`), the library record names their places in the table, and the tag names them:
+the riekling's weapon and shield bones are bones 48 and 25 of its table, Barilzar's 28 and 35. A skeleton that has only
+one of the two gets -1 for the other, which the engine reads as "nothing held there". The cost is the two bones in five
+tables (the riekling's grows by 1,152 bytes, the others by 12 to 16; the fire and frost atronachs carry a weapon bone and
+keep it, unarmed) and a 73-byte tag for three more models. Every other creature table is the same, byte for byte. The
+room and area stages keep their own worker for their few skeletal residents (Dagoth Ur, the Heart of Lorkhan), whose
+skeletons have no item bones, so their tables are the same either way and those stages are not built again for it.
+
+The one flagged record of the goblin officer's mesh (`goblin_officeruni`, placed nowhere in the masters) is not among
+the records the library plans for that mesh, and the tag went by the planned records only, so that model had none.
+The tag now goes by every living record of a mesh. With that, every living one of the 58 records with the flag (56)
+is on a model with its item tag, 42 before; the other two are authored skeleton corpses, drawn with the corpse model
+and carrying only a staff, which the original does not show on a corpse (a creature's weapon is drawn only while it is
+out). Four of the 56 carry nothing to hold (the two Centurion Archers, a dremora and a lich). Not yet checked in a
+running game.
 
 Since v0.0.69 the weapon goes into the hand when the draw reaches its attach key and leaves it at the put-away's detach
 key, as in the original (ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69). Before, it was in the hand from the first frame of the

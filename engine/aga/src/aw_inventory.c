@@ -3039,10 +3039,12 @@ static int plant_emptied(unsigned reference){
     if(!aw_ledger_on || !AW_LedgerContentOf(&aw_ledger,reference,&first))return 0;
     return AW_ContainerContents(reference,items,AW_CONTAINER_ITEMS,NULL)==0;
 }
-/* shown picked: a room's placement out of the view (an exterior CHIM static cannot be hidden yet, nor an ore rock) */
+/* shown picked: a room's placement out of the view (an ore rock stays). PLANT-PICKED-OUTDOOR-STAYS-DRAWN-69: outdoors
+ * its CHIM pieces go by their 'P' rows (tools/effect_links.py picked_plants), as a taken light's do */
 static void plant_hide(focus_row_t *row){
-    if(row->hidden || (row->action&FOCUS_ACT_PICK_KEEP) || focus_outdoor || !aw_plant_hide || !plant_row(row))return;
-    if(aw_plant_hide(row->reference,1))row->hidden=1;
+    if(row->hidden || (row->action&FOCUS_ACT_PICK_KEEP) || !plant_row(row))return;
+    if(focus_outdoor){if(AW_AreaEffectHide(row->reference,1)>0)row->hidden=1;return;}
+    if(aw_plant_hide && aw_plant_hide(row->reference,1))row->hidden=1;
 }
 /* the plants among rows FIRST .. LAST-1 just read (after focus_respawn: a refilled one holds its contents again) */
 static void focus_plants(int first,int last){
@@ -3310,6 +3312,11 @@ static void focus_respawn(unsigned long key,int first,int last){
             aw_ledger_events.containers++;
             Con_Printf("Respawn: %s (container %u) holds its game-data contents again.\n",focus_rows[i].name,
                        focus_rows[i].reference);
+            /* PLANT-PICKED-OUTDOOR-STAYS-DRAWN-69: a refilled plant outdoors is drawn again (its pieces may still be
+             * hidden in a frame that stayed loaded), unless a script has it disabled */
+            if(at==AW_AT_CELL && (focus_rows[i].action&FOCUS_ACT_PICK) && !AW_ObjectDisabled(focus_rows[i].reference)){
+                AW_AreaEffectHide(focus_rows[i].reference,0);focus_rows[i].hidden=0;focus_rows[i].picked=0;
+            }
         }
     }
 }

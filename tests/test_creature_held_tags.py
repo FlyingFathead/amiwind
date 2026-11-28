@@ -5,7 +5,8 @@ No creature model had a tag (the bones a held item hangs on), so no creature dre
 library now writes one beside the model of every creature mesh a "weapon and shield" record uses when its table is
 the shared humanoid one (tools/creature_held_tags.py): the table frames, the two bones and the model's scale, and no
 item, since one model serves records with different weapons and each actor's own record names what it holds. A
-creature on a table of its own has no such bones and is listed. On made-up files; no game data in the repo."""
+creature on a table of its own whose record names no item bones is listed (one that names them gets its tag:
+tests/test_creature_own_item_bones.py). On made-up files; no game data in the repo."""
 import os
 import shutil
 import struct

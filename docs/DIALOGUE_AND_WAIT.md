@@ -1,6 +1,6 @@
 # Dialogue, character confirmation and waiting — v0.0.23-dev4
 
-_Last updated with AmiWind v0.0.63-dev5 (9 November 2026)._
+_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -154,6 +154,20 @@ value; malformed existing clock values are not silently reset.
 A numeric value in [0,24), including fractions, is also accepted. Debug changes
 keep the current date; waiting across midnight advances it. These are diagnostic
 presets, not a season-dependent astronomical model.
+
+The game's scripts and dialogue read the clock through the time globals GameHour,
+Day, Month, Year and DaysPassed, as in the original (v0.0.69): before any script
+runs in a frame the clock's values go into them, written once a game minute (two
+seconds of play at the time scale 30; GameHour in whole minutes), so a script that
+waits for the night or counts days sees the time pass. A script's or the console's
+write of one of them moves the clock: GameHour the time of day (past 24 the days
+after it), DaysPassed the days since the start, Day, Month and Year the date (a day
+past the month's end runs into the next month). The date and the days passed are
+one clock here, so a write of the date moves the days passed with it. Up to
+v0.0.69-dev7 nothing wrote them and every script read nine in the morning of the
+first day for ever: night events such as Fargoth's walk to his hiding place in
+Seyda Neen never started (MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69). `dbg mwscript`
+prints the five as the scripts read them.
 
 Sky rendering still uses the existing renderer. Sun disc, directional sunrise/
 sunset gradients, night sky, weather, NPC schedules, rest healing and fatigue

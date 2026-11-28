@@ -49,6 +49,10 @@ class CurrentStateBlockTests(unittest.TestCase):
         self.assertEqual(cps.building_note('v0.0.67-dev3 (a375b13f)', '0.0.67-dev4'), '')
         self.assertEqual(cps.building_note('v0.0.67 (abc)', '0.0.67'), '')
         self.assertIn('0.0.67, has no ingested build yet', cps.building_note('v0.0.66 (ad5e9a0a)', '0.0.67'))
+        self.assertIn('0.0.67-dev2, has no ingested build yet', cps.building_note('v0.0.66 (ad5e9a0a)', '0.0.67-dev2'))
+        # a release is not called "in development", and the note never claims anything about its world
+        self.assertNotIn('in development', cps.building_note('v0.0.66 (ad5e9a0a)', '0.0.67'))
+        self.assertNotIn('world', cps.building_note('v0.0.66 (ad5e9a0a)', '0.0.67'))
         self.assertIn('has no ingested build yet', cps.building_note('v0.0.66-dev12 (ac37e80b)', '0.0.67-dev1'))
         # the whole block follows
         _, state, scripts, _ = load()
@@ -57,6 +61,7 @@ class CurrentStateBlockTests(unittest.TestCase):
         self.assertNotIn('has no ingested build yet', cps.render_block(state, scripts, '0.0.67'))
         state['in_game_label'] = 'v0.0.66 (ad5e9a0a)'
         self.assertIn('has no ingested build yet', cps.render_block(state, scripts, '0.0.67'))
+        self.assertIn('has no ingested build yet', cps.render_block(state, scripts, '0.0.67-dev2'))
 
     def test_later_rooms_that_are_in_the_game_are_not_called_later(self):
         # the Mournhold rooms were listed as waiting for a batch while 87 of 93 were in the game

@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "about": "How the Seyda Neen frame draws the outdoor plants of its own cells that no other route draws (OUTDOOR-PLANTS-NOT-DRAWN-69; tools/chim/seyda_plants.py). Each switch is 1 or 2, the shipped default 1 until both have been measured side by side (frame faces, the 16 MB heap, the frame time). seyda_plants: the flora statics and muck pond discs the frame's dressing rule left out (the Bitter Coast roots, moss and vines, the lily pads, the green muck discs): 1 = each a CHIM static of the frame, its mesh reduced as every CHIM area reduces it; 2 = the roots, moss and vines an aw_flora sprite of the frame map (the room plants' bake), with a collision-only CHIM placement where the original is solid; a flat one (a lily pad, a muck disc) keeps its mesh under both, as a lying log does in a room. The organic containers (Draggle-Tail, Heather, the kollops and the rest) are CHIM statics under both values: a picked plant leaves the view by its 'P' rows, which a sprite has none of. stash_stump: the stashes listed here (Fargoth's hollow treestump, the stash of the quest MS_Lookout; the same list as tools/prepare_focus.py PLANT_PICK, its window opens under both values): 1 = its CHIM mesh, as the town flora places it; 2 = an aw_flora sprite with a collision-only placement.",
+  "seyda_plants": 1,
+  "stash_stump": 1,
+  "stashes": ["flora_treestump_unique"]
+}

@@ -1,6 +1,6 @@
 # Resting and waiting
 
-_Last updated with AmiWind v0.0.67 (19 November 2026)._
+_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -160,7 +160,10 @@ Not in yet:
 - the enemy check counts actors already fighting you; actors within the active area that would attack on sight but
   have not engaged yet are not counted until the aggression rule runs for every actor;
 - NPCs do not yet walk on through the passed hours (they continue from where they stood);
-- the trespass crime for a stranger's bed and werewolf form.
+- the trespass crime for a stranger's bed.
+
+In werewolf form (since v0.0.69) the window only waits where a man could sleep, with the game's line that a werewolf
+cannot rest instead of the line about resting here being illegal; a bed still lets him sleep, as in the original.
 
 For testing, `dbg levelup rest [HOURS]` still passes the hours and opens a due level-up without the window, and
 `dbg levelup bed REF` opens the window as the bed with that reference would (its ownership, Rest even in a town).

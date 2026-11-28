@@ -493,3 +493,52 @@ void AW_CombatShotSheet(const aw_fighter_t *a,const unsigned char ammo_chop[2],a
     *out=*a;
     for(i=0;i<2;i++){v=a->damage[0][i]+(ammo_chop?ammo_chop[i]:0);out->damage[0][i]=(unsigned char)(v>255?255:v);}
 }
+/* ARENA-RANGED-NO-AMMO-69: how a fighter rates a weapon it carries for its next action (rule from OpenMW
+ * apps/openmw/mwmechanics/weaponpriority.cpp rateWeapon 22-144 and rateAmmo 146-165, combat.cpp adjustWeaponDamage
+ * 452-476, the weapon classes and their condition of mwworld/store.cpp 887-927; read, not copied; the builder's opening
+ * choice is the same rule without the enemy, tools/prepare_combat.py combat_rating). IT the item, carried by ACTOR, its
+ * enemy ENEMY. AMMO -1 is the weapon pass (a round rates 0), 12 or 13 the pass for the rounds of that type (only that
+ * type rates). ARROW and BOLT: the best round's rating of each type (a bow or crossbow rates 0 without one, with one
+ * that rating is added). MELEE_MULT and RANGE_MULT: the game's fAIMeleeWeaponMult and fAIRangeMeleeWeaponMult, the
+ * second for a ranged weapon, a thrown one or a round while ACTOR stands beyond ENEMY's reach (BEYOND 1). WET 1:
+ * either is under water (no ranged weapon or round rates). CONDITION: the weapon's condition over its maximum (melee
+ * weapons, bows and crossbows have one; 0 rates 0). RESIST: the enemy's resistance to ordinary weapons as a fraction
+ * (every weapon counts as ordinary here, as the swings of aw_combat.c count them). Not weighed: a Cast When Strikes
+ * enchantment (rateEffects) and the werewolf's silver multiplier. A creature's hit chance takes its Combat value (a
+ * combat skill of its sheet), its weapon skill only decides whether it uses the weapon at all. Pure. */
+float AW_CombatRateWeapon(const aw_combat_settings_t *s,const aw_fighter_t *actor,const aw_fighter_t *enemy,
+                          const aw_item_t *it,int ammo,float arrow,float bolt,float melee_mult,float range_mult,
+                          int beyond,int wet,float condition,float resist);
+float AW_CombatRateWeapon(const aw_combat_settings_t *s,const aw_fighter_t *actor,const aw_fighter_t *enemy,
+                          const aw_item_t *it,int ammo,float arrow,float bolt,float melee_mult,float range_mult,
+                          int beyond,int wet,float condition,float resist) {
+    static const unsigned char skill[14]={AW_SK_SHORT,AW_SK_LONG,AW_SK_LONG,AW_SK_BLUNT,AW_SK_BLUNT,AW_SK_BLUNT,
+                                          AW_SK_SPEAR,AW_SK_AXE,AW_SK_AXE,AW_SK_MARKSMAN,AW_SK_MARKSMAN,AW_SK_MARKSMAN,
+                                          AW_SK_MARKSMAN,AW_SK_MARKSMAN};
+    int type,melee,ranged,rnd;float chop,slash,thrust,sum,r,mult=melee_mult;aw_fighter_t a;
+    if(!s || !actor || !enemy || !it || it->kind!=AWK_WEAPON || it->type>13)return 0;
+    type=it->type;melee=type<=8;ranged=type==9 || type==10;rnd=type>=12;
+    if((melee || ranged) && !(condition>0))return 0;              /* a broken weapon (hasItemHealth, health 0) */
+    if(ammo>=0?type!=ammo:rnd)return 0;
+    if(!melee){
+        if(wet)return 0;                                            /* no ranged fight under water */
+        if(beyond)mult=range_mult;
+    }
+    chop=(it->damage[0]+it->damage[1])*.5f;
+    if(type==11)r=chop*2;                    /* a thrown weapon is the weapon and the round of its hit */
+    else if(!melee)r=chop;
+    else{
+        slash=(it->damage[2]+it->damage[3])*.5f;thrust=(it->damage[4]+it->damage[5])*.5f;sum=chop+slash+thrust;
+        r=sum>0?(slash*slash+thrust*thrust+chop*chop)/sum:0;
+    }
+    if(melee || ranged)r*=condition<1?condition:1;
+    r*=s->fDamageStrengthBase+actor->attributes[AW_STR]*s->fDamageStrengthMult*.1f;
+    if(!ranged)r*=AW_CombatNormalWeaponFactor(1,resist,NULL);
+    else if(type==9)r=arrow>0?r+arrow:0;
+    else r=bolt>0?r+bolt:0;
+    if(actor->skills[skill[type]]<=0)return 0;                      /* no skill in it: its fists */
+    a=*actor;a.weapon=(unsigned char)(1+type);a.weapon_skill=actor->creature?AW_SK_LONG:skill[type];
+    r*=clampf(AW_CombatHitChance(s,&a,enemy)/100.0f,.01f,1);
+    if(!rnd)r*=it->speed;
+    return r*mult;
+}

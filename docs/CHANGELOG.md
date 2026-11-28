@@ -1,10 +1,13 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
+_Last updated with AmiWind v0.0.69 (28 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.69: Fix The World After You Put It Together, 28 November 2026](#v0069-fix-the-world-after-you-put-it-together-28-november-2026)
+- [v0.0.69-dev9: ninth snapshot of v0.0.69, 28 November 2026](#v0069-dev9-ninth-snapshot-of-v0069-28-november-2026)
+- [v0.0.69-dev8: eighth snapshot of v0.0.69, 28 November 2026](#v0069-dev8-eighth-snapshot-of-v0069-28-november-2026)
 - [v0.0.69-dev7: seventh snapshot of v0.0.69, 27 November 2026](#v0069-dev7-seventh-snapshot-of-v0069-27-november-2026)
 - [v0.0.69-dev6: sixth snapshot of v0.0.69, 26 November 2026](#v0069-dev6-sixth-snapshot-of-v0069-26-november-2026)
 - [v0.0.69-dev5: fifth snapshot of v0.0.69, 26 November 2026](#v0069-dev5-fifth-snapshot-of-v0069-26-november-2026)
@@ -228,6 +231,169 @@ _Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
 
 <!-- contents end -->
 
+## v0.0.69: Fix The World After You Put It Together, 28 November 2026
+
+v0.0.69 is made from the ninth development snapshot, from the snapshot's build and caches ([release
+notes](releases/notes/RELEASE-v0.0.69.md)). The version is titled Fix The World After You Put It Together. It carries
+every snapshot of the line, each with its own notes: [dev1](releases/notes/RELEASE-v0.0.69-dev1.md),
+[dev2](releases/notes/RELEASE-v0.0.69-dev2.md), [dev3](releases/notes/RELEASE-v0.0.69-dev3.md),
+[dev4](releases/notes/RELEASE-v0.0.69-dev4.md), [dev5](releases/notes/RELEASE-v0.0.69-dev5.md),
+[dev6](releases/notes/RELEASE-v0.0.69-dev6.md), [dev7](releases/notes/RELEASE-v0.0.69-dev7.md),
+[dev8](releases/notes/RELEASE-v0.0.69-dev8.md) and [dev9](releases/notes/RELEASE-v0.0.69-dev9.md). It runs on CHIM Engine
+v0.2.2 and needs 32 MB of Fast RAM; emulator presets `AmiWind-v0.0.69-FS-UAE.fs-uae` and `AmiWind-v0.0.69-WinUAE.uae`. It
+mends the world that v0.0.68 put together: the people hold the weapons, shields and lights of their own records and shoot
+the rounds they carry, plants and items are picked, aimed at and drawn as they should be, the scripts' clock follows the
+game's, and the werewolf form follows the game's rules. Every room of the three game files stays in the game (1,134 of
+1,134 of Morrowind, 96 of 96 of Tribunal, 98 of 98 of Bloodmoon). Of the 1,074 scripts the original game uses, 1,066 run
+and 7 more are AmiWind adaptations. Lines marked "seen in play" were seen on the PC emulator; the others are covered by
+tests and the gates of their commits, and the [bug tracker](BUGS.md) keeps their entries open until they are seen, except
+three marked fixed on the strength of their tests: dropping items in every room, the Limeware Platter and the journal's
+first-time hint.
+
+**New**
+
+- People and their gear: a person whose own record carries a light holds it lit at night and puts it away by day, by the
+  original game's own rule (nobody whose record holds no light is given one), all 47 people records that carry one and 2
+  creature records, with a named budget of lit surroundings, `dbg guardtorch budget N` (dev9). Each actor holds the weapon
+  and shield of its own record, 47 of the 58 armed creature records with a tag of their own (dev7) and every armed
+  creature record in dev8, the creatures that are not two-legged with their own animation groups (26 of 30 models); armed
+  people met late in a session still draw their weapon (dev7). Swings, shots and draws last as long as the weapon's own
+  animation and land on the shown blow, and the weapon appears at the draw while the legs keep walking (dev7); a held
+  item follows the frame its actor is sent with (dev6). Ranged fighters shoot the rounds their records carry and, out of
+  rounds, weigh their weapons as the original (dev9). Every voiced character whose face is drawn moves its mouth with its
+  voice lines (dev6).
+- The werewolf form follows the game's rules for health, attributes, speed, weight, rest, witnesses and the bounty; the
+  kill count starts at zero (dev7, dev8).
+- Items and plants: plants, mushrooms, egg sacks, kollops, spore pods and ore rocks are picked with one press, with the
+  option Plant and mushroom picking, AmiWind or Original (dev7); plants have measured aim boxes (dev7); Seyda Neen's 392
+  outdoor plants, 24 muck ponds and 118 plant containers are drawn and a plant picked outdoors disappears until it refills
+  (dev8); items without a name can be taken and show their record id (dev7, dev8); items outdoors are drawn once and the
+  census office's table items whole (dev7); Fargoth's stash in the stump opens (dev7).
+- The world map shows a place as soon as any of its own cells is explored (dev1, seen in play); the battle music starts in
+  a fight whichever way play began (dev8, seen with a test engine in the combat test area).
+- Scripts and debug commands: the scripts' hour, day, month, year and days passed follow the game clock (dev8); scripts that
+  wait for an actor's travel or package get the answer, so Fargoth's night walk goes on to his stump with 35 other scripts
+  that wait on a package (dev9); `dbg quest` shows every stage of every quest and where it is set (dev8); `dbg tp` to a
+  person or creature stands the player beside it, `dbg tp lordvivec` among them (dev7, dev8); `aw_aim actor` and
+  `aw_aim follow` (dev8); a placed container takes AddItem from the console and its own script (dev8).
+- Start-up: the game finds a usable screen mode on more graphics card setups (dev2); a video a script plays to its end
+  cannot be skipped (dev3); the failed-load box names the place and its map file (dev4, dev5).
+
+**Fixed**
+
+- The walking residents of Seyda Neen no longer stride ahead and snap back, and residents whose ground is not loaded walk
+  their routes (dev6); the sneak key toggles again and the third-person body keeps pace with the ground (dev6); items can
+  be dropped in every room and the census office's platter can be taken (dev6); the journal's first-time hint leaves no
+  empty box (dev6); the two guards of the opening hold their spears (dev6).
+- No invisible wall in the open sea off Solstheim; the opening's dock-side guards and props go by the scripts' own
+  Disable; the census office captain's dialogue values are kept (dev7).
+- Held items take one class name a level, so the level's memory no longer grows with them (dev9); the actor library's
+  creature models keep their weapon and shield bones (dev8).
+
+**Performance**
+
+- Seyda Neen's frame carries about a tenth more faces for the drawn outdoor plants, within its memory plan at 16 MB
+  (dev8). The frame cost of the carried lights is not measured yet; the default keeps two lit lights (dev9).
+
+**Builder and tools**
+
+- The v0.0.68 release was built again from nothing and came out the same (dev1); the check after an expansion world stage
+  reads only that stage's output (dev8, dev9); the world's seams and store edges, every placed actor and the opening rooms'
+  items are checked by the gate and the image steps (dev6, dev7); every full build counts the outdoor plants that nothing
+  draws (dev8).
+- The bug tracker takes every write under one lock, refuses a page without its entry and links entries as probable
+  variants or possibly related (dev6). The MWScript tracker is measured true again, with script counts per land in the
+  Toolkit (dev7).
+
+**Known**
+
+- A fighter weighs its weapons again only when its rounds run out or come back, and a broken weapon or shield stays drawn;
+  the frame cost of the carried lights is not measured; NPC weapon use does not follow the original yet in its stance,
+  attack types, reach, blocking and bows; an armed creature with a shield swings in an odd way; the console refuses the
+  original's Set line; Seyda Neen's coarse terrain hides some lily pads and roots; the small mushrooms keep their one-press
+  pick under Original; the werewolf form still lets the player take items and open containers, and has no overlay, field
+  of view or icon; a bow is held in the right hand; a fast walker plays the run animation. The open entries of v0.0.68's
+  Known list stand. The full lists are in the release notes.
+
+## v0.0.69-dev9: ninth snapshot of v0.0.69, 28 November 2026
+
+The ninth development snapshot of v0.0.69, "Fix The World After You Put It Together" ([release notes](releases/notes/RELEASE-v0.0.69-dev9.md)). Emulator presets:
+`AmiWind-v0.0.69-dev9-FS-UAE.fs-uae` and `AmiWind-v0.0.69-dev9-WinUAE.uae`, both with 32 MB of Fast RAM. Every change is
+covered by tests and the gate of its commit; none has been seen in play yet.
+
+**Fixed**
+
+- A person whose own record carries a light holds it lit at night and puts it away by day, by the original game's own rule
+  (nobody whose record holds no light is given one): outdoors before
+  06:00 and after 20:00 in the weathers that allow lights, indoors in dark rooms where sleeping is allowed; in a fight the
+  shield comes first, and a light goes out in water. Each light is drawn as its own model with its flame. All 47 of the 47
+  people who carry one show it now, Fargoth among them; before, 10 did (NPC-CARRIED-LIGHTS-ONLY-GUARDS-69,
+  NPC-TORCH-NOT-PUT-AWAY-69).
+- How many carried lights light their surroundings is a named budget, `dbg guardtorch budget N` (default 2, at most 5);
+  every light keeps its flame. Held items take one class name a level (HELD-ITEM-NAME-HUNK-GROWS-68).
+- Ranged fighters shoot the rounds their records carry, and out of rounds they weigh their weapons as the original: the
+  bow is put away for their best melee weapon or their fists, and a creature keeps its own attacks. The combat test area's
+  bow, crossbow and thrown fighters no longer start without ammunition (ARENA-RANGED-NO-AMMO-69,
+  CREATURE-ARCHER-NO-DAMAGE-OUT-OF-ROUNDS-69, RANGED-ROUNDS-READ-ONCE-69).
+- Scripts that wait for an actor's travel or package to finish get the answer: GetAIPackageDone and GetCurrentAIPackage were
+  never answered. Fargoth's night walk goes on to his stump, and so do 35 other scripts that wait on a package (escorts,
+  followers, freed slaves) (MWSCRIPT-PACKAGE-DONE-UNWIRED-69, FARGOTH-STASH-STUMP-69).
+- The check after an expansion world stage reads only that stage's own output, so two expansion stages rebuilt side by side
+  no longer stop the build (BUILD-MODULE-STORE-CHECK-RACE-69; it was in the v0.0.69-dev8 build already, and the notes of
+  that snapshot did not name it).
+
+**Known**
+
+- A fighter weighs its weapons again only when its rounds run out or come back (ACTOR-FIGHT-WEAPON-NEVER-RERATED-69), and a
+  broken weapon or shield stays drawn (ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69). The frame cost of the carried lights is not
+  measured yet. The other open items of [v0.0.69-dev8](releases/notes/RELEASE-v0.0.69-dev8.md#known-in-this-build) stand.
+
+## v0.0.69-dev8: eighth snapshot of v0.0.69, 28 November 2026
+
+The eighth development snapshot of v0.0.69, "Fix The World After You Put It Together" ([release notes](releases/notes/RELEASE-v0.0.69-dev8.md)). Emulator presets:
+`AmiWind-v0.0.69-dev8-FS-UAE.fs-uae` and `AmiWind-v0.0.69-dev8-WinUAE.uae`, both with 32 MB of Fast RAM. Every change is
+covered by tests and the gate of its commit; none has been seen in play yet except the battle music in the combat test area.
+
+**Fixed**
+
+- The battle music starts in a fight again: the title music ends when play begins, by any route
+  (COMBAT-MUSIC-PLAYGROUND-SILENT-69).
+- Seyda Neen draws every outdoor plant of its own cells, 392 plants, 24 green muck discs and 118 plant containers, with a
+  build switch for meshes (default) or sprites and a count of undrawn plants after every full build
+  (OUTDOOR-PLANTS-NOT-DRAWN-69, PLANT-PICK-COMPLETION-69); a plant picked outdoors disappears until it refills
+  (PLANT-PICKED-OUTDOOR-STAYS-DRAWN-69).
+- An object without a name shows its record id in the focus box and in the pick-up notice
+  (ITEM-NAMELESS-NO-NAME-SHOWN-69).
+- The scripts' GameHour, Day, Month, Year and DaysPassed follow the game clock, so the night and day scripts run: Fargoth's
+  night walk to his stump, the Bloodmoon werewolf nights, Raven Rock's nights and others
+  (MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69). AddItem works on a placed container from the console and from its own script
+  (CONSOLE-ADDITEM-PLACED-CONTAINER-69).
+- Creatures with a skeleton of their own keep their weapon and shield bones, every armed creature record is tagged, and
+  creatures that are not two-legged use their own animation groups (CREATURE-OWN-TABLE-NO-ITEM-BONES-69,
+  CREATURE-NIXHOUND-HUMAN-MOVES-67).
+- The werewolf form follows the game's rules: health, attributes whatever fortified them, run only with the claws put away,
+  no weight carried, rest by waiting only, witnesses and the bounty (WEREWOLF-TRANSFORM-RULES-PARTIAL-68,
+  WEREWOLF-STATS-FORTIFY-ON-TOP-69, WEREWOLF-RUN-SPEED-63); the console's RemoveItem and GetItemCount on the player find
+  items by their catalogue id (CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66).
+- `dbg tp` finds a person or creature by name and stands the player beside it (DBG-TP-BEING-RESIDENT-NOT-FOUND-69).
+- The actor records page and the roadmap name Barilzar by his record, `lich_barilzar` (DOCS-BARILZAR-FILE-NAME-69).
+
+**New**
+
+- `dbg quest`: every stage of every quest with where each is set, a quest list and a stage box like `dbg tp`'s, stages set
+  as Journal or quietly as SetJournalIndex (DBG-QUEST-STAGES-69).
+- `aw_aim actor` and `aw_aim follow` turn the view to an actor's chest or keep it there (PARADE-CAMERA-FACES-FIGHTER-69).
+
+**Known**
+
+- The open items of v0.0.69-dev7 stand ([its Known list](releases/notes/RELEASE-v0.0.69-dev7.md#known-in-this-build)); among
+  them NPC weapon use (NPC-WEAPON-USE-PARITY-69), people who carry a torch not lighting it at night
+  (NPC-CARRIED-LIGHTS-ONLY-GUARDS-69), the combat playground's ranged fighters without ammunition
+  (ARENA-RANGED-NO-AMMO-69), armed creatures with a shield (CREATURE-SHIELD-ON-STRIKING-HAND-69,
+  CREATURE-ARMED-SWINGS-HANDTOHAND-69), the console's Set line (CONSOLE-SET-UNKNOWN-69), the ponds hidden by Seyda Neen's
+  ground (SEYDA-GROUND-BRIDGES-PONDS-69) and the werewolf form's refusals and view
+  (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69).
+
 ## v0.0.69-dev7: seventh snapshot of v0.0.69, 27 November 2026
 
 The seventh development snapshot of v0.0.69, "Fix The World After You Put It Together" ([release notes](releases/notes/RELEASE-v0.0.69-dev7.md)). Emulator presets:
@@ -247,7 +413,7 @@ covered by tests and the gate of its commit; none has been seen in play yet.
 - Each actor holds the weapon and shield its own record has equipped, through its row in the actor table, and ranged
   fighters with a tag hold their bow, crossbow or thrown weapon (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69,
   ACTOR-RANGED-WEAPON-NOT-HELD-69).
-- 47 of the 58 armed creature records hold their own weapon and shield; the rieklings and the lich king wait for the next
+- 47 of the 58 armed creature records hold their own weapon and shield; the rieklings and the lich Barilzar (`lich_barilzar`) wait for the next
   rebuild of the world (CREATURE-COMBAT-WEAPON-54, CREATURE-OWN-TABLE-NO-ITEM-BONES-69).
 - Every armed person draws its weapon when the item tag tables are full (HELD-ITEM-TABLE-FULL-69).
 - Each swing and shot lasts its own weapon's animation and lands on the shown hit or release moment; the AmiWind dodge and

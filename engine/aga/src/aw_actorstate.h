@@ -218,6 +218,12 @@ int AW_ActorString(int index,char *out,int capacity);
  * path, bit 1 a shield path; -1 when the table cannot say (no such row, or a table without the items' held models). */
 #define AW_ACTOR_HELD_PATH 64
 int AW_ActorHeldModels(int row,char weapon[AW_ACTOR_HELD_PATH],char shield[AW_ACTOR_HELD_PATH]);
+/* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: the carriable light the actor of ROW carries, the one the original takes out (the
+ * first of its inventory with a count above 0; A: its live record, NULL for the record alone): 1 with its held model
+ * (its own mesh's item model) into MODEL, its record's radius, its flags (1 it flickers, 2 a fire), its item row and
+ * how many it has; 0 when it carries none; -1 when the table cannot say (no such row, rows of the size before v0.0.61). */
+int AW_ActorCarriedLight(const aw_actor_t *a,int row,char model[AW_ACTOR_HELD_PATH],int *radius,int *flags,int *item,
+                         int *count);
 /* Things sold to merchants that did not stock them (BARTER-SOLD-ITEM-LOST-58): per merchant REFERENCE and id, a
  * count; added (DELTA > 0) or bought back (< 0); carried in the saved game as an AWSL block. */
 /* Magic effects (AMGE, the MGEF records: flags, base cost, school) and a spell's effects (ASPE/AEFF, its ENAM);

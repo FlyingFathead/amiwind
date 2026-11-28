@@ -237,8 +237,8 @@ int AW_AmbientPackagesImport (const unsigned char *data, int bytes);
 extern int (*aw_ambient_speed_attribute)(struct edict_s *e);
 /* 1 when a script's ForceRun makes the actor walk its packages at its run speed (aw_mwhost.c; NULL: walk) */
 extern int (*aw_ambient_forced_run)(struct edict_s *e);
-/* GetCurrentAIPackage / GetAIPackageDone for the interpreter (v054-mwscript sets its aw_mwscript_ai_package hook to
- * this): OpenMW's package number (-1 none, 0 Wander, 1 Travel, 2 Escort, 3 Follow; Activate is not run yet and reads
+/* GetCurrentAIPackage / GetAIPackageDone for the interpreter (AW_AmbientInit sets the script host's
+ * aw_mwscript_ai_package hook to this; unset until v0.0.69-dev9): OpenMW's package number (-1 none, 0 Wander, 1 Travel, 2 Escort, 3 Follow; Activate is not run yet and reads
  * as none), *done 1 once a non-repeating Wander has run its duration or a travel, escort or follow ended. */
 int AW_AmbientAiPackage (struct edict_s *e, int *done);
 /* The row flags (AW_AMBIENT_FLYER, AW_AMBIENT_SWIMMER, ...) of the package E runs, 0 without one (no disk read). */

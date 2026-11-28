@@ -18,7 +18,7 @@
 | Where | MWScript: BecomeWerewolf (engine, the player's model) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.63 (last seen) |
+| Persists in | fixed in v0.0.68 |
 | Severity | low: the change of form is not visible; the stats and the quest scripts follow it |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
@@ -36,6 +36,8 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev8 (f5e70930) | 2026-11-23 | gate 12780 of the planning item WEREWOLF-BODY-63 | In source: the werewolf body and first-person arms as two reduced models that pass the outer-hull check, the change as the original, drawn while the werewolf robe is worn, the previous set let go on every swap, dbg werewolf on and off; not seen in play yet (session script written), the turned NPCs keep their record's body |
+| shipped | the v0.0.68 release build | v0.0.68 (f5e70930d in the released tree ac711ccd2, kit 001) | 2026-11-24 | the delivered build holds the commit | the werewolf body and first-person arms drawn while the werewolf robe is worn are in the release |
+| confirmed in play | an in-game session | v0.0.69-dev5 (the delivered image, with the engine of a later gated commit) | 2026-11-27 | the werewolf form reached by the debug robe and by the scripted change: the werewolf body drawn in third person and its claws in first person once readied, the status naming the werewolf parts | the player in werewolf form is drawn as the werewolf by every route |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -43,6 +45,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-22 20:33 +0200: seen again in v0.0.68-dev7: Seen again by the maintainer through the debug route: the werewolf robe item, given with dbg give, changes the player stats to the werewolf form while the player still looks like himself in both views.
 - 2026-11-23: fixed in source: a gated commit, v0.0.68-dev8 (f5e70930); gate 12780 of the planning item WEREWOLF-BODY-63: In source: the werewolf body and first-person arms as two reduced models that pass the outer-hull check, the change as the original, drawn while the werewolf robe is worn, the previous set let go on every swap, dbg werewolf on and off; not ...
 - 2026-11-23 04:35 +0200: seen again in v0.0.68-dev8: Seen in play on the next test image: the first change draws the werewolf in third and first person; a second change after changing back draws the third-person body but not the first-person arms.
+- 2026-11-24: shipped: the v0.0.68 release build, v0.0.68 (f5e70930d in the released tree ac711ccd2, kit 001); the delivered build holds the commit: the werewolf body and first-person arms drawn while the werewolf robe is worn are in the release
+- 2026-11-27: confirmed in play: an in-game session, v0.0.69-dev5 (the delivered image, with the engine of a later gated commit); the werewolf form reached by the debug robe and by the scripted change: the werewolf body drawn in third person and its claws in first person once readied, the status naming the werewolf parts: the player in werewolf form is drawn as the werewolf by every route
 
 <!-- END GENERATED TIMELINE -->
 
@@ -121,6 +125,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [COMBAT-STYLE-PRESETS-62](COMBAT-STYLE-PRESETS-62.md): Requested: combat style presets for fights, such as the dice and best-attack choices, chosen before a fight
 - [COMBAT-THINK-COST-68040-54](COMBAT-THINK-COST-68040-54.md): On the slow 68040 preset one combat decision step (think) costs 34 ms with one fighter and 44 ms with four
 - [COMBAT-WEAPON-CHOICE-SKILL-66](COMBAT-WEAPON-CHOICE-SKILL-66.md): The weapon a fighter took into a fight ignored its skills: the highest maximum damage won
+- [CONSOLE-ADDITEM-PLACED-CONTAINER-69](CONSOLE-ADDITEM-PLACED-CONTAINER-69.md): The console's AddItem on a placed container named by its id adds nothing, so a container such as Fargoth's hiding place cannot be filled by hand for a check
 - [CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66](CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66.md): The console's player->getitemcount answers "no such item id" for an item the player carries when no script and no actor names it (the census iron dagger)
 - [CONTAINER-BRUSH-ROWS-67](CONTAINER-BRUSH-ROWS-67.md): The containers of the Imperial Prison Ship and the Census and Excise Office cannot be opened: drawn as brushes of their own, their use rows are skipped
 - [CONTAINER-LEVELLED-CONTENTS-EMPTY-59](CONTAINER-LEVELLED-CONTENTS-EMPTY-59.md): Containers whose contents are levelled lists open empty
@@ -203,6 +208,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - INVENTORY-ITEM-MODEL-PATH-59 (no report page): The inventory catalogue refuses every item whose world model comes from the item model table (progs/items/)
 - [INVENTORY-OPEN-COST-MANY-KINDS-61](INVENTORY-OPEN-COST-MANY-KINDS-61.md): With hundreds of kinds of item the inventory takes seconds to open, and every Tab reads the item file again
 - [ITEM-AIM-UNDER-OTHERS-69](ITEM-AIM-UNDER-OTHERS-69.md): The Iron Dagger on the Census and Excise Office table is hard to aim at: the items around and over it take the aim
+- [ITEM-NAMELESS-NO-NAME-SHOWN-69](ITEM-NAMELESS-NO-NAME-SHOWN-69.md): A takeable item whose record has no name shows an empty title when aimed at and gives no notice when taken, where OpenMW shows its record id
 - [ITEM-NAMELESS-NOT-TAKEN-69](ITEM-NAMELESS-NOT-TAKEN-69.md): Takeable items whose record has no name (the burned-out torches of the Temple Sewers West in Old Mournhold) cannot be aimed at or taken
 - JOURNAL-BOOK-32-QUESTS-59 (no report page): The journal book lists only the quests of the old 32-slot table, although every quest's stage is now kept
 - [JOURNAL-LOWER-INDEX-ENTRY-64](JOURNAL-LOWER-INDEX-ENTRY-64.md): A Journal command at or below the quest index adds no entry, no finished or restart mark and no notice
@@ -244,6 +250,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MWSCRIPT-NPC-STATS-SKIP-FIGHT-68](MWSCRIPT-NPC-STATS-SKIP-FIGHT-68.md): An attribute or skill a script sets or changes on an NPC or creature does not reach its fighting, which keeps the game data's values
 - [MWSCRIPT-OLD-CONFIG-OFF-57](MWSCRIPT-OLD-CONFIG-OFF-57.md): An install whose saved config holds aw_mwscript 0 keeps compiled scripts off after the default turned on
 - [MWSCRIPT-ONPCHITME-NEVER-SET-68](MWSCRIPT-ONPCHITME-NEVER-SET-68.md): The script variable OnPCHitMe is never set: a script that waits for the player to strike its actor never sees the blow
+- [MWSCRIPT-PACKAGE-DONE-UNWIRED-69](MWSCRIPT-PACKAGE-DONE-UNWIRED-69.md): A script's GetAIPackageDone always reads not done and GetCurrentAIPackage none, so a script walk that waits for each AITravel leg never goes past its first
 - [MWSCRIPT-PACKAGE-END-NO-FALLBACK-69](MWSCRIPT-PACKAGE-END-NO-FALLBACK-69.md): After a scripted travel, follow or escort has ended, the actor stands where it is and still reports that package, where the original returns it to its own wander
 - [MWSCRIPT-PLACE-NO-MODEL-62](MWSCRIPT-PLACE-NO-MODEL-62.md): A script cannot place an NPC or a creature whose record has no placed reference in Vvardenfell
 - [MWSCRIPT-PLACE-OTHER-KINDS-62](MWSCRIPT-PLACE-OTHER-KINDS-62.md): A script cannot place an activator, a container or a levelled creature list yet
@@ -268,6 +275,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MWSCRIPT-STOPCOMBAT-OTHER-SIDE-68](MWSCRIPT-STOPCOMBAT-OTHER-SIDE-68.md): A script's StopCombat ends only the actor's own fight: the actor it fought and that actor's allies go on attacking it
 - [MWSCRIPT-STOPCOMBAT-UNWIRED-62](MWSCRIPT-STOPCOMBAT-UNWIRED-62.md): A script's StopCombat never ended a fight: the combat layer's end of one actor's fight was never connected to it
 - [MWSCRIPT-TELEPORT-LEVITATE-SWITCHES-UNREAD-68](MWSCRIPT-TELEPORT-LEVITATE-SWITCHES-UNREAD-68.md): Disable/EnableTeleporting and Disable/EnableLevitation are kept and saved but nothing reads them: the engine has no Mark, Recall, Intervention or Levitate for them to stop
+- [MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69](MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69.md): The scripts' time of day and date never follow the game clock, so night events such as Fargoth's walk to his hiding place never start
 - [MWSCRIPT-UNPLACED-RECORD-SCRIPTS-61](MWSCRIPT-UNPLACED-RECORD-SCRIPTS-61.md): Scripts of records that are never placed in a cell (items carried, given or sold, actors from levelled lists) are compiled but never run
 - [MWSCRIPT-WATER-LEVEL-STATIC-67](MWSCRIPT-WATER-LEVEL-STATIC-67.md): The water levers of Old Mournhold do not move the water: SetWaterLevel and ModWaterLevel are not carried out, because a room's water is fixed in its converted map
 - [NEWGAME-OPENING-UNRESTRICTED-64](NEWGAME-OPENING-UNRESTRICTED-64.md): After New Game the opening runs as a free game: the dock guard stays idle on the pier, the race menu never opens, the pier and the census office hold nothing
@@ -380,9 +388,11 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [WATER-WALKING-NOT-ON-SURFACE-68](WATER-WALKING-NOT-ON-SURFACE-68.md): Water Walking does not hold the player on the water: the effect is in the effects table, but the movement does not read it, so the player swims as without it
 - [WEAPON-STRIKE-ENCHANT-NOT-CAST-61](WEAPON-STRIKE-ENCHANT-NOT-CAST-61.md): A weapon's Cast When Strikes enchantment is not cast when the weapon hits
 - [WEATHER-STATE-NOT-SAVED-66](WEATHER-STATE-NOT-SAVED-66.md): The current weather and its change in progress are not saved: a load rolls the weather again
+- [WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69](WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69.md): In werewolf form the player can still take items, open containers, read books and use activators, the view keeps his own eye height with no werewolf overlay or field of view, the HUD shows no werewolf icon, and the game's werewolf lines are not in the image
 - [WEREWOLF-KILLS-NOT-RESET-69](WEREWOLF-KILLS-NOT-RESET-69.md): The werewolf's kill count does not start again at zero when the player changes into the werewolf, so a script that asks for this night's kills reads every kill since the first change
 - [WEREWOLF-RUN-SPEED-63](WEREWOLF-RUN-SPEED-63.md): A player in werewolf form runs at his normal run speed: the werewolf run multiplier is not applied
 - [WEREWOLF-SET-KEPT-WITH-TORCH-68](WEREWOLF-SET-KEPT-WITH-TORCH-68.md): With a torch carried, taking the werewolf robe off by hand kept the werewolf's body and arms in memory until the torch was put away
+- [WEREWOLF-STATS-FORTIFY-ON-TOP-69](WEREWOLF-STATS-FORTIFY-ON-TOP-69.md): In werewolf form a fortified attribute stays fortified on top of the werewolf's value: with a birthsign's Speed bonus the werewolf's Speed read 115 where the game's settings give 90
 - [WEREWOLF-TABLES-STAY-LOADED-68](WEREWOLF-TABLES-STAY-LOADED-68.md): After the change back from the werewolf form its two animation tables stay loaded until the game is closed
 - [WEREWOLF-TRANSFORM-RULES-PARTIAL-68](WEREWOLF-TRANSFORM-RULES-PARTIAL-68.md): Turning into a werewolf changes only the stats and takes the gear off: health, the readied spell, temporary effects, the closed windows and the witnesses of the change are not carried
 - [WORLD-BUTTONS-62](WORLD-BUTTONS-62.md): Buttons and levers that should act do nothing, for example the Ghostgate gate buttons on both sides

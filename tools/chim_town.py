@@ -334,10 +334,11 @@ def seyda_static_check(maps, names, placed, parity):
     without the harvest placements it removes (the CHIM world's parity record), is a CHIM placement of the frame, and
     the reverse (for the town; a special map holds a subset: one way only)."""
     from chim.frame_map import TERRAIN_REF
+    from chim.seyda_plants import ADDITIONS     # the plants nothing else draws (OUTDOOR-PLANTS-NOT-DRAWN-69)
     statics = {int(e['aw_ref']) for name in names for e in maps[name]
                if e.get('classname') == 'func_wall' and e.get('model', '').startswith('*')
                and str(e.get('aw_ref', '')).isdigit() and int(e['aw_ref']) < TERRAIN_REF}
-    for key in FRAME_ADDITIONS:
+    for key in FRAME_ADDITIONS + ADDITIONS:
         statics |= set(parity.get(key) or [])
     statics -= set(parity.get('harvest_removed') or [])
     placed = {int(r) for r in placed if str(r).isdigit()}
@@ -546,6 +547,9 @@ def prepare_seyda(data_files, scene, chim_world, out, flora=None, town_source_in
         # the containers that open the frame places as its own (SEYDA-CONTAINERS-NOT-DRAWN-67), bound to their rule
         parity['open_containers'] = seyda_container_check(
             data_files, chim_world / 'work' / SEYDA / 'source-catalogue.json', parity['open_containers'], placed)
+    # the plants the frame places as its own (OUTDOOR-PLANTS-NOT-DRAWN-69), bound to their rule
+    from chim.seyda_plants import seyda_plant_check, seyda_plant_sprites
+    parity.update(seyda_plant_check(chim_world / 'work' / SEYDA / 'source-catalogue.json', parity, placed))
     refused, statics, special_statics = seyda_statics_refusals(maps, region_names, placed, parity)
     rows, report = seyda_frame_rows(maps, region_names, default_region(layout)['name'])
     refused += report['refused']
@@ -566,10 +570,18 @@ def prepare_seyda(data_files, scene, chim_world, out, flora=None, town_source_in
         specials[name] = {'rows': srows, 'activated': sact, 'statics': special_statics[name], 'report': sreport}
     if refused:
         raise ValueError('Seyda Neen on CHIM: ' + '; '.join(refused[:6]))
+    # config/outdoor-plants.json method 2: the plants the CHIM frame leaves to a sprite, as aw_flora rows of the town
+    # frame map (OUTDOOR-PLANTS-NOT-DRAWN-69); nothing under method 1
+    plant_sprites = None
+    if parity.get('plant_sprites') or parity.get('stash_sprites'):
+        sprite_rows_, plant_sprites = seyda_plant_sprites(parity, town_source_index, flora,
+                                                          (scene / 'id1/gfx/palette.lmp').read_bytes(), origin,
+                                                          out / 'id1')
+        rows += sprite_rows_
     (out / 'id1/seyda-regions.txt').write_text(directory_text(layout), encoding='ascii', newline='\n')
     record = {'format': FORMAT, 'town': SEYDA, 'map': SEYDA, 'door_file': None, 'region_file': 'seyda-regions.txt',
               'rows': rows, 'activated': activated, 'grounding': grounding, 'specials': specials,
-              'statics': statics, 'report': report, 'flora': flora_record,
+              'statics': statics, 'report': report, 'flora': flora_record, 'plant_sprites': plant_sprites,
               'activated_expected': expected_activated,
               'source': 'game data: the scene stage\'s complete converted town maps/seyda.bsp (sha256 %s); '
                         'no legacy region maps' % carrier_sha256}

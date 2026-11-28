@@ -1106,6 +1106,20 @@ def effect_layer_references(references, models=None):
     return kept, sorted(removed)
 
 
+def town_flora_numbers(town, flora, entries=None):
+    """{reference number} of every placement the town flora draws in TOWN, in any representation (a mesh, a solid or a
+    non-solid sprite): the references town_flora takes from the overlay's source index for the same region entries,
+    before it leaves out what the town's scenery places. OUTDOOR-PLANTS-NOT-DRAWN-69: the Seyda Neen frame keeps the
+    flora placements its dressing rule leaves out that the town flora does not draw (chim.seyda.restored_plants)."""
+    from install_town_flora import town_entries
+    from world_scenery import region_references
+    entries = town_entries(town) if entries is None else entries
+    if entries is None:
+        return set()
+    index = json.loads((Path(flora) / 'source/scenery-index.json').read_text(encoding='utf-8'))
+    return {ref['number'] for entry in entries for ref in region_references(index, entry)}
+
+
 def town_flora(town, flora, town_numbers, entries=None):
     """Town flora the image installs (install_town_flora: the same region entries,
     region_references and representation), minus what the town's scenery already places.

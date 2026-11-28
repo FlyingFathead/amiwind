@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
+_Last updated with AmiWind v0.0.69 (28 November 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -33,29 +33,34 @@ Morrowind, Tribunal and Bloodmoon, AmiWind builds the three game files into one 
 Vvardenfell, take the road from Ebonheart into Tribunal's Mournhold, and cross the sea to Bloodmoon's Solstheim, with
 their people, creatures, doors and scripts around you. It runs on CHIM Engine v0.2.2 with 32 MB of Fast RAM.
 
-**The newest release is v0.0.68: Solstheim Is Here**, which brings Bloodmoon's island into the game, so that both
-expansions are now in it: all 153 of
-Solstheim's cells are built, one open sea joins it to Vvardenfell as in the original, its quest and underwater entrances
-can be used, and the werewolves fight and change as in the original. Fights no longer stutter when blows land,
-Solstheim's weathers have their own look, the world map spans both islands, and the talk window is laid out as the
-original's, with the disposition bar, the speaker's services and the name on the title bar. The detail: the
-[v0.0.68 release notes](docs/releases/notes/RELEASE-v0.0.68.md), with its twelve development snapshots in the
-[changelog](docs/CHANGELOG.md). The release before it, **v0.0.67: Tribunal Introduced**, brought Tribunal and Mournhold
-into the game ([its notes](docs/releases/notes/RELEASE-v0.0.67.md)).
+**The newest release is v0.0.69: Fix The World After You Put It Together.** It mends the world that v0.0.68 put together,
+with no new world of its own. The headlines:
 
-The snapshot in development is **v0.0.69-dev7**, the seventh of **v0.0.69: Fix The World After You Put It Together**: plants
-and mushrooms are picked with one press again (the original's container window is an option), every armed person and most
-armed creatures hold their own weapon and shield, swings and shots last as long as the weapon's own animation, items
-without a name can be taken, and the open sea off Solstheim has no invisible wall
-([its notes](docs/releases/notes/RELEASE-v0.0.69-dev7.md)). The ones before it:
-[v0.0.69-dev6](docs/releases/notes/RELEASE-v0.0.69-dev6.md) steadies the walking residents and drops in every room,
-[v0.0.69-dev5](docs/releases/notes/RELEASE-v0.0.69-dev5.md) names the place and its map file in the failed-load box,
-[v0.0.69-dev4](docs/releases/notes/RELEASE-v0.0.69-dev4.md) reads the place's name from the map,
-[v0.0.69-dev3](docs/releases/notes/RELEASE-v0.0.69-dev3.md) plays story videos to their end,
-[v0.0.69-dev2](docs/releases/notes/RELEASE-v0.0.69-dev2.md) finds a usable screen mode on more graphics card setups, and
-[v0.0.69-dev1](docs/releases/notes/RELEASE-v0.0.69-dev1.md) shows a place on the world map as soon as any of its own
-cells is explored. The emulator presets are `AmiWind-v0.0.69-dev7-FS-UAE.fs-uae` and `AmiWind-v0.0.69-dev7-WinUAE.uae`, both
-with 32 MB of Fast RAM.
+*New*
+
+- The people of the world hold the weapons, shields and lights of their own records: whoever's own record carries a light
+  takes it out at night by the original game's own rule (nobody whose record holds no light is given one), and every armed
+  person and creature holds its own weapon.
+- Bow, crossbow and thrown-weapon fighters shoot the rounds they carry and take up a melee weapon or their fists when the
+  rounds run out.
+- Plants, mushrooms and egg sacks are picked with one press, and Seyda Neen's outdoor plants and plant containers are
+  drawn.
+- The scripts' clock follows the game's, so the night events can start: Fargoth's night walk goes on to his stump.
+- `dbg quest` shows every stage of every quest and where it is set.
+
+*Fixed*
+
+- The walking residents no longer snap back, voiced characters move their mouths, the sneak key toggles again and items
+  can be dropped in every room.
+- The werewolf form follows the game's rules for health, attributes, speed and witnesses.
+- The open sea off Solstheim has no invisible wall, a place shows on the world map as soon as any cell of it is explored,
+  and the game finds a usable screen mode on more graphics card setups.
+
+The detail: the [v0.0.69 release notes](docs/releases/notes/RELEASE-v0.0.69.md), with its nine development snapshots in
+the [changelog](docs/CHANGELOG.md). The release before it, **v0.0.68: Solstheim Is Here**, brought Bloodmoon's island into
+the game ([its notes](docs/releases/notes/RELEASE-v0.0.68.md)), and **v0.0.67: Tribunal Introduced** brought Tribunal and
+Mournhold ([its notes](docs/releases/notes/RELEASE-v0.0.67.md)). The emulator presets of this version are
+`AmiWind-v0.0.69-FS-UAE.fs-uae` and `AmiWind-v0.0.69-WinUAE.uae`, both with 32 MB of Fast RAM.
 
 ## What already works
 
@@ -64,9 +69,8 @@ with 32 MB of Fast RAM.
   two figures are two groupings of the same island ([what the tracker counts](docs/chim/CELL_TRACKER.md#what-we-count)).
   The open sea built around and between the islands adds sea cells of its own, which the tracker counts too (1,029 sea
   cells by Vvardenfell, 79 by Solstheim).
-  1,121 of its
-  1,123 interiors as CHIM rooms (the prison ship and the census office are room maps of our own, in the game all the same), with the
-  people and creatures the game places in them ([CHIM progress tracker](docs/chim/PROGRESS_TRACKER.md),
+  1,121 of its 1,123 interiors as CHIM rooms (the prison ship and the census office are room maps of our own, in the
+  game all the same), with the people and creatures the game places in them ([CHIM progress tracker](docs/chim/PROGRESS_TRACKER.md),
   [the map's colours](docs/chim/CHIM_PROGRESS_MAP.md)). Every load door
   of the base game leads in and back out.
 - **Every room of the three game files is in the game:** 1,134 of 1,134 interiors of Morrowind, 96 of 96 of Tribunal and
@@ -74,22 +78,22 @@ with 32 MB of Fast RAM.
   that are one-way in the original.
 - **Tribunal, Mournhold:** its five districts and all of its rooms are in the game, reached from Ebonheart as
   in the original and walked from the palace to the Plaza, together with Tribunal's additions to Vvardenfell. Of its 236
-  scripts, 235 run.
-- **Bloodmoon, Solstheim:** all 153 of its cells (land and sea) and all of its rooms are built, one open sea joins it to
-  Vvardenfell, so you can take the boat from Khuul or swim across, its quest and underwater entrances can be used, and its
-  werewolves, its weathers and its ice are in. Of Bloodmoon's 310 scripts, 309 run.
+  scripts, all 236 run.
+- **Bloodmoon, Solstheim:** its 144 land cells and the open sea around them (79 sea cells) and all of its rooms are built,
+  one open sea joins it to Vvardenfell, so you can take the boat from Khuul or swim across, its quest and underwater entrances can be used, and its
+  werewolves, its weathers and its ice are in. Of Bloodmoon's 310 scripts, all 310 run.
 - **Play:** character creation through the opening; the inventory, the journal and the map; saving and loading, with what
   you change staying changed; combat and casting by the original's rules; talking, persuasion and the services; crime with
-  witnesses, guards, fines and jail; alchemy; containers and bodies to search; torches and lanterns; weather, music and
+  witnesses, guards, fines and jail; alchemy; containers and bodies to search; plants picked; torches and lanterns, also in the hands of the people who carry them; weather, music and
   travel by silt strider, boat, gondola and guild guide; levelling and resting as in the original
   ([game features](docs/GAME_FEATURES.md)).
 - **Dialogue, the journal and the quests:** the clickable topic words in conversation; the journal with dated entries
   and the quest book, its indexes kept by the dialogue and the scripts so that quests progress, the entry of the ending
   each quest reaches, quests moving under the finished ones (success and failure alike), a restart entry that reopens a
   quest, and dates read as in the original; the topic pages of the journal carry working links.
-- **The game's scripts:** of the 1,074 scripts the original uses, 1,065 run and 8 more are AmiWind adaptations, where
-  AmiWind's own code does every step of the script; of the 259 functions they call, 161 have the original's effect in
-  play in full so far and 92 in part ([the MWScript tracker](docs/MWSCRIPT_FEATURES.md)).
+- **The game's scripts:** of the 1,074 scripts the original uses, 1,066 run and 7 more are AmiWind adaptations, where
+  AmiWind's own code does every step of the script; of the 259 functions they call, 162 have the original's effect in
+  play in full so far and 91 in part ([the MWScript tracker](docs/MWSCRIPT_FEATURES.md)).
 - **Hardware:** the target is an A1200-class machine with AGA, a 68040 with FPU, 2 MiB Chip and 32 MiB Fast RAM, in
   emulators with JIT; accelerators such as the PiStorm are a route to real hardware. The figures so far come from
   emulators and the Raspberry Pi 4B ([real hardware](docs/REAL_HARDWARE.md)).
@@ -98,6 +102,9 @@ with 32 MB of Fast RAM.
 
 With the framework in place, the next work is playing it through:
 
+- **Weapons and the werewolf:** every character's and creature's weapon use as in the original (stance, attack types,
+  reach, blocking, bows), the measured frame cost of the carried lights, and the rest of the werewolf form (its
+  refusals, view and icon).
 - **Quests:** playing Tribunal's and Bloodmoon's quests through from start to finish.
 - **Talking:** conversation with the creatures that have lines, and the Companion Share entry.
 - **The journal's dated quest entries:** they carry no link spans yet, and the topic list has no letter index yet.
@@ -107,7 +114,7 @@ With the framework in place, the next work is playing it through:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, picking owned locks and
   locks on doors and containers, making your own enchantments, schedules by the time of day, and smoother shores.
 
-**v0.0.69** carries the expansions on to their finished content, and the rest of the open plan follows. The order of record is the [roadmap](docs/ROADMAP.md); no dates are promised. Every system with
+**The next version** carries the expansions on to their finished content, taking the open entries of v0.0.69's list first, the game rules first, and the rest of the open plan follows. The order of record is the [roadmap](docs/ROADMAP.md); no dates are promised. Every system with
 its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 
 ## Build it from your own Morrowind
@@ -144,8 +151,8 @@ finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
 The emulator presets of this version are
-[`AmiWind-v0.0.68-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.68-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.68-WinUAE.uae`](resources/emulators/AmiWind-v0.0.68-WinUAE.uae); both start with 32 MB of Fast
+[`AmiWind-v0.0.69-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.69-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.69-WinUAE.uae`](resources/emulators/AmiWind-v0.0.69-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).

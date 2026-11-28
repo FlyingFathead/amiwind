@@ -479,6 +479,20 @@ void CDAudio_Resume(void) {if(!held)paused=0;}
 void AW_MusicHold(void) {
     held=1;paused=1;title_due=-1;title_playing=0;close_music();log_event("hold");
 }
+/* COMBAT-MUSIC-PLAYGROUND-SILENT-69: the title music belongs to the main menu (OpenMW music.lua: the menu track while
+ * the menu shows, the explore and battle playlists in the game). Play begins at every completed sign-on of a game map
+ * (aw_scene.c AW_SceneSignon): a New Game opening, a loaded save, the quick start, a console or debug map, the combat
+ * playground. A title still playing there, or one still due from the menu (AW_MusicTitleAfter), ends, and the game's
+ * explore group takes over; a fight that starts afterwards switches to the battle group as usual. Before this the
+ * title looped through the whole game when play began from the menu by any route but the opening, and AW_MusicCombat
+ * refused every battle switch while it played. */
+void AW_MusicPlayBegins(void) {
+    title_due=-1;
+    if(!title_playing)return;
+    title_playing=0;close_music();mode=0;log_event("play-begins");
+    if(!available || held || scene_hold || muted)return;
+    fade=128;paused=0;advance("play-begins");
+}
 int CDAudio_IsPaused(void) {return paused!=0;}
 
 /* ---- the custom OST player (CUSTOM-OST-SLOT-53; docs/HALLOWEEN.md "Your own soundtrack") ----

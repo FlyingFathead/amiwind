@@ -315,6 +315,8 @@ FOCUS_BOXES = {
 FOCUS_INVISIBLE = frozenset((
     'editormarker.nif',
 ))
+# OpenMW 0.51 components/misc/resourcehelpers.cpp isHiddenMarker: never drawn, never aimed at (folded record ids)
+HIDDEN_MARKERS = frozenset(('prisonmarker', 'divinemarker', 'templemarker', 'northmarker'))
 SIGN_BOARD_BOXES = FOCUS_BOXES   # the older name (the signposts first)
 
 # CONTAINER-WINDOW-59 (OUTDOOR-CONTAINER-AIM-66): the visible vertex box (model units, node transforms applied) of
@@ -730,6 +732,13 @@ def objects_of(raw, levelled=None):
             continue
         ident = string(first(fields, 'NAME'), 'NAME', errors='replace').casefold()
         name = string(first(fields, 'FNAM'), 'FNAM', errors='replace')
+        # ITEM-NAMELESS-NO-NAME-SHOWN-69: every object but an activator that has no name of its own is shown by its
+        # record id, as in OpenMW 0.51 (apps/openmw/mwclass/nameorid.hpp getNameOrId, its bug #5158; a light only with
+        # a model, light.cpp Light::getName), and as the inventory already names it (prepare_inventory.py: FNAM or the
+        # id). The hidden markers stay out (components/misc/resourcehelpers.cpp isHiddenMarker: the PrisonMarker door).
+        if tag != 'ACTI' and not name.strip() and ident not in HIDDEN_MARKERS \
+                and (tag != 'LIGH' or first(fields, 'MODL')):
+            name = string(first(fields, 'NAME'), 'NAME', errors='replace')
         if tag == 'ACTI':
             # SIGNPOST-NAMES-MISSING-65, NAMED-ACTIVATOR-FOCUS-66: a named activator with something drawn; the box
             # comes from FOCUS_BOXES (placements checks that every placed one has its box)
@@ -755,7 +764,7 @@ def objects_of(raw, levelled=None):
             # the faced object when its class hasToolTip; for a light that is its carry flag, mwclass/light.cpp
             # Light::hasToolTip = showsInInventory, and every other item class keeps Class::hasToolTip's true): the ten
             # burned-out torches of Old Mournhold's Temple Sewers West (light_com_torch_burnedout_UNI, no FNAM) are
-            # taken with an empty title and "E: Take"
+            # taken, their title and pick-up notice their record id (ITEM-NAMELESS-NO-NAME-SHOWN-69, above)
             if not math.isfinite(weight) or weight < 0 or value < 0:
                 continue
             # STEAL-PROMPT-58: a BOOK without an enchantment is read; one with (a magic scroll) is taken like an item.

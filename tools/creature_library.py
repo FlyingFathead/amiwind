@@ -280,10 +280,12 @@ def layered_assets(data):
 def bake_skeletal(data, palette, app, bipedal):
     """{'files': [(role, bytes, path)], 'record': {...}} of one mesh with the 'skeletal' method: its own table, one
     skeletal model on it and that model's layout (every engine group on the table's frames; tools/creature_tables.py).
-    One model plays every group, so there is no separate mover (the layout names none)."""
+    One model plays every group, so there is no separate mover (the layout names none). A table of the creature's own
+    keeps the weapon and shield bones its skeleton has (creature_tables.library_unit), and the record names every
+    table's item bones ('item_bones'), so an armed creature's tag names them (CREATURE-OWN-TABLE-NO-ITEM-BONES-69)."""
     import creature_tables
     layered_assets(data)
-    mesh, out, error = creature_tables.unit((app['mesh'], data, palette, bipedal, False))
+    mesh, out, error = creature_tables.library_unit((app['mesh'], data, palette, bipedal, False))
     if out is None:
         raise ValueError(error)
     rep = out['report']
@@ -296,7 +298,7 @@ def bake_skeletal(data, palette, app, bipedal):
               'standing_bytes': rep['model_bytes'], 'standing_frames': rep['frames'], 'triangles': rep['faces'],
               'vertices': rep['vertices'], 'step': idle_step, 'idle': 'idle', 'kit': rep['kit'],
               'scaled_bones': rep['scaled_bones'], 'repeated_node_names': rep['repeated_node_names'],
-              'sha256': rep['model_sha256'], 'table_sha256': rep['table_sha256']}
+              'sha256': rep['model_sha256'], 'table_sha256': rep['table_sha256'], 'item_bones': rep['item_bones']}
     if rep.get('effects_left_out'):
         record['effects_left_out'] = rep['effects_left_out']
     return {'files': files, 'record': record}

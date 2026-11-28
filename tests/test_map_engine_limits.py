@@ -80,20 +80,28 @@ class EngineLimitsTests(unittest.TestCase):
         # aw_mwhost.c (v0.0.62, MWSCRIPT-GAP-FUNCTIONS-62): an object a script places takes no reserved slot, as the
         # Halloween scene: it checks for a free edict first and is left out when the map is full; v0.0.67
         # (MWSCRIPT-PLACE-OTHER-KINDS-62): the point of a scripted object no map places, the same check (point_spawn)
+        # aw_items.c AW_ItemsWield (ARENA-RANGED-NO-AMMO-69): the weapon a fighter takes up when its rounds run out,
+        # in the slot of its set's weapon, which it frees first (one entity in, one out: the set's reserved slot)
         self.assertEqual(sorted(sites), ['aw_actors.c', 'aw_actors.c', 'aw_arena.c', 'aw_companion.c', 'aw_halloween.c',
                                          'aw_inventory.c', 'aw_inventory.c', 'aw_inventory.c', 'aw_inventory.c',
-                                         'aw_items.c', 'aw_items.c', 'aw_mwhost.c', 'aw_mwhost.c'])
+                                         'aw_items.c', 'aw_items.c', 'aw_items.c', 'aw_mwhost.c', 'aw_mwhost.c'])
+        wield = (SRC / 'aw_items.c').read_text()
+        wield = wield[wield.index('int AW_ItemsWield(edict_t *actor,edict_t *items[AW_ITEMS_KINDS],int item) {'):]
+        self.assertLess(wield.index('ED_Free(items[0]);'), wield.index('e=ED_Alloc();'))
         self.assertIn('!object_edict_free() ||', (SRC / 'aw_mwhost.c').read_text())
         self.assertIn('if(!sv.active || !object_edict_free() || !AW_ActorsRowPlace(key,origin,angles))return NULL;',
                       (SRC / 'aw_mwhost.c').read_text())
         self.assertIn('if(map_drop_count>=AW_INVENTORY_DROPS)return 0;', (SRC / 'aw_inventory.c').read_text())
         self.assertIn('if(!edict_available()){', (SRC / 'aw_halloween.c').read_text())
         # one each for the companion and the arena foe; aw_items.c one per carried item of every hostile, and one
-        # per carried light of a skeletal guard (its torch, at most AW_ITEMS_CARRIERS: SKEL-ITEM-TAGS-52)
+        # per carried light of a carrier (any actor whose record carries a light since NPC-CARRIED-LIGHTS-ONLY-GUARDS-69,
+        # a skeletal guard's torch before; at most AW_ITEMS_CARRIERS: SKEL-ITEM-TAGS-52)
         items = (SRC / 'aw_items.c').read_text()
         self.assertRegex(items, r'for\(k=0;k<AW_ITEMS_KINDS;k\+\+\)\{\s*int i=own\?own_item\[own\]\[k\]:table\[t\]\.item\[k\];[^}]*ED_Alloc\(\)')
         self.assertRegex(items, r'e=carriers\[i\]\.light=ED_Alloc\(\)')
-        self.assertIn('static struct {edict_t *actor;edict_t *light;int table;} carriers[CARRIERS];', items)
+        self.assertRegex(items, r'typedef struct \{\s*edict_t \*actor,\*light;int table;')     # one light edict each
+        self.assertIn('static carrier_t carriers[CARRIERS];', items)
+        self.assertIn('#define CARRIERS AW_ITEMS_CARRIERS', items)
         self.assertIn('AW_ItemsShow(e,s->item);', (SRC / 'aw_combat.c').read_text())
         self.assertEqual(mel.runtime_edicts(), 2 + 4 * 2 + 32 + 32)
         inventory = (SRC/'aw_inventory.c').read_text()

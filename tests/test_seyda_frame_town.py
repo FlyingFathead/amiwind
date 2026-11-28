@@ -107,14 +107,21 @@ class StaticsComparison(unittest.TestCase):
 
     def test_every_addition_the_frame_declares_is_counted(self):
         """A reference the frame's source stage declares as its own addition (chim.seyda.prepare_area's parity record)
-        is counted by the comparison; the other parity entries are removals and records."""
+        is counted by the comparison; the other parity entries are removals and records (OUTDOOR-PLANTS-NOT-DRAWN-69:
+        the plants the frame places are counted too, chim.seyda_plants.ADDITIONS; the plants it leaves to a sprite under
+        config/outdoor-plants.json method 2 are records, no CHIM placement)."""
         from chim import seyda
+        from chim.seyda_plants import ADDITIONS
         source = inspect.getsource(seyda.prepare_area)
         literal = source[source.index('parity = {'):]
         literal = literal[:literal.index('}') + 1]
         keys = set(re.findall(r"parity\['(\w+)'\]", source)) | set(re.findall(r"'(\w+)':", literal))
         self.assertIn('open_containers', keys)
-        self.assertEqual(sorted(keys - set(chim_town.FRAME_ADDITIONS) - {'harvest_removed', 'omitted', 'opening'}), [])
+        self.assertTrue(set(ADDITIONS) <= keys)
+        self.assertEqual(sorted(keys - set(chim_town.FRAME_ADDITIONS) - set(ADDITIONS) -
+                                {'harvest_removed', 'omitted', 'opening', 'plant_sprites', 'stash_sprites'}), [])
+        counted = inspect.getsource(chim_town.seyda_static_check)
+        self.assertIn('for key in FRAME_ADDITIONS + ADDITIONS:', counted)
 
     def test_the_town_stage_binds_the_containers_before_it_compares(self):
         source = inspect.getsource(chim_town.prepare_seyda)

@@ -1950,6 +1950,8 @@ void AW_SceneCancelTransition(void) {
     AW_TorchResetAnimation();
 }
 void AW_SceneSignon(void) {
+    /* COMBAT-MUSIC-PLAYGROUND-SILENT-69: a game map is signed on, so play begins: the menu's title music ends here */
+    if(sv.active && !cls.demoplayback)AW_MusicPlayBegins();
     if(shroompicker_view==2){
         shroompicker_view=0;
         if(sv.active && svs.maxclients==1 && svs.clients && svs.clients[0].edict &&
@@ -2046,6 +2048,8 @@ static int stream_cross(edict_t *p,aw_scene_link_t *r){
  * clears it (aw_debug.c registers the reset). Not saved, as before. */
 int aw_godmode_kept;
 void (*aw_tp_being_arrive)(void);   /* aw_tpplaces.c AW_TpBeingArrive (bound by AW_TpPlacesInit) */
+/* aw_tpplaces.c being_tick (DBG-TP-BEING-RESIDENT-NOT-FOUND-69): a being arrival that waits for its being to join */
+void (*aw_tp_being_tick)(void);
 /* DBG-HORS-AFTER-CENSUS-67: the bare 'dbg aw hors' from the main menu runs again in play once its quick start has
  * arrived (hors_command); New Game drops it (the scene module's reset below) */
 static int hors_after_start;
@@ -2171,6 +2175,7 @@ void AW_SceneTick(void) {
     tp_held_tick();     /* DBG-TP-DURING-LOAD-66: a dbg tp typed during the load runs now that it has arrived */
     arrival_hold_tick();    /* MOURNHOLD-BAZAAR-UNDER-WATER-67: an arrival held until its floor is loaded */
     arrival_clear_tick();   /* DOOR-ARRIVAL-INSIDE-ACTOR-66: an actor that joined onto the arrival point */
+    if(aw_tp_being_tick)aw_tp_being_tick();   /* dbg tp to a being that joins after the arrival (outdoors) */
     AW_NPCFloorRetry();
     if(!pending && aw_hinged_tick)aw_hinged_tick(host_frametime);   /* nothing unless a door turns */
     if(!pending && aw_objpose_tick)aw_objpose_tick();   /* nothing unless a room loads or a group's end waits */

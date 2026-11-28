@@ -22,10 +22,18 @@ extern unsigned int d_zwidth;
 extern cvar_t r_drawentities;
 extern int hunk_size,hunk_low_used,hunk_high_used;
 #define GUARD_TYPES AW_GUARD_TORCH_TYPES /* registry records (aw_torch.h; GUARD-TORCH-TYPES-LIMIT-48) */
-#define GUARD_VISIBLE 32 /* guards drawn with a torch in one frame, unchanged */
+#define GUARD_VISIBLE 32 /* carried lights drawn in one frame (a guard's torch, any actor's own light), unchanged */
+/* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: the carried-light budget, named. Every carried light in view draws its flames
+ * (GUARD_VISIBLE); of those, at most aw_carried_lights cast a dynamic light this frame, the nearest within
+ * GUARD_LIGHT_RANGE with a clear line from the flame to the eye. The original lights every carried light
+ * (npcanimation.cpp addExtraLight); the Amiga's software renderer re-lights each surface a dynamic light reaches in
+ * every frame it reaches it, so the count is a frame-time budget. Default 2, the number since v0.0.28 (docs/TORCH.md:
+ * chosen, never measured); up to GUARD_LIGHTS (aw_torch.h AW_GUARD_TORCH_LIGHT_COUNT, the light keys held for it).
+ * What was cut by it is counted in dbg guardtorch ("untested/budget", "beyond the budget"), never silent. */
 #define GUARD_LIGHTS AW_GUARD_TORCH_LIGHT_COUNT
 #define GUARD_LIGHT_KEY AW_GUARD_TORCH_LIGHT_KEY
 #define GUARD_LIGHT_RANGE (384.0f*384.0f)
+#define CARRIED_FLAMES AW_HELD_FLAMES
 typedef struct {
     char source[64],base[64],body[64],held[64];
     int frames,automatic;
@@ -38,20 +46,32 @@ typedef struct {
     entity_t body,held;
     entity_t *original;
     edict_t *actor;
-    vec3_t flame;
+    vec3_t flame;              /* its light's place: the first flame (or the light's model place without one) */
     float distance;
     int active,light_test,light_key;
+    /* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: an actor's own light (its held file's flames, drawn as a placed flame of that
+     * shape); flames 0 with own 0: the torch's own flame at FLAME */
+    int own,flames,flicker;
+    float reach;               /* its light's reach against the torch's (at most 1) */
+    vec3_t at[CARRIED_FLAMES];
+    float shape[CARRIED_FLAMES][4];
 } guard_visible_t;
 static guard_asset_t guard_assets[GUARD_TYPES];
 static guard_visible_t guards[GUARD_VISIBLE];
 static int guard_count,visible_count,override=-1;
 static const byte *flame_pixels;
 static int last_aliases,last_eligible,last_frames,last_models,last_evicted;
-static int last_lights,last_light_range,last_light_contents,last_light_trace,last_light_untested;
+static int last_lights,last_light_range,last_light_contents,last_light_trace,last_light_untested,last_light_beyond;
+static int last_budget=AW_GUARD_TORCH_LIGHT_COUNT<2?AW_GUARD_TORCH_LIGHT_COUNT:2;
 static const char *last_gate="not rendered";
-/* 1: dark hours with nothing falling (automatic_torch, GUARD-TORCHES-57); 2: dark hours only (the rule before
- * v0.0.57, kept selectable); 0: never automatically */
+/* 1: the original's rule (AW_CarriedLightsOut: the dark hours outdoors in a weather that lets torches out, and the
+ * rooms where they are out; GUARD-TORCHES-57, NPC-CARRIED-LIGHTS-ONLY-GUARDS-69); 2: the dark hours outdoors only (the
+ * rule before v0.0.57, kept selectable); 0: never automatically */
 static cvar_t guards_torch_cycle={"guards_torch_cycle","1",true};
+/* the carried-light budget (GUARD_LIGHTS above): dynamic lights of carried lights a frame, 0..GUARD_LIGHTS; a plain
+ * setting, not saved and not a cvar (a measurement's value never stays in a player's config, and the resident
+ * registry does not grow: tests/resident_registry_budget.json); dbg guardtorch budget N */
+int aw_carried_lights=2;
 static unsigned read16(const byte *p){return ((unsigned)p[0]<<8)|p[1];}
 static int32_t readfixed(const byte *p){return (int32_t)(((uint32_t)p[0]<<24)|((uint32_t)p[1]<<16)|((uint32_t)p[2]<<8)|p[3]);}
 static int field(char *out,const byte *in,int path)
@@ -122,9 +142,24 @@ void AW_GuardTorchLoadAssets(const byte *torch)
 invalid:
     Con_Printf("Guard torch registry invalid; guard equipment disabled.\n");
 }
+void AW_ItemsCarriedCounts(unsigned long counts[9]);   /* aw_items.c: the level's carriers (dbg guardtorch) */
+int AW_CarriedLightBudget(float value,int max);
+static int torch_room_count;                           /* the torch rooms read (below) */
 static void command(void)
 {
-    int value,i,active=0,lights=0;
+    int value,i,active=0,lights=0;unsigned long c[9];
+    /* the carried-light budget (GUARD_LIGHTS): dbg guardtorch budget N (aw_carried_lights, 0..GUARD_LIGHTS) */
+    if(Cmd_Argc()==3 && !Q_strcasecmp(Cmd_Argv(1),"budget")){
+        float n=(float)Q_strtod(Cmd_Argv(2),NULL);
+        if(!(n>=0 && n<=GUARD_LIGHTS) || n!=(float)(int)n){
+            Con_Printf("Usage: dbg guardtorch budget 0..%d (carried lights casting a light a frame; default 2)\n",GUARD_LIGHTS);
+            return;
+        }
+        aw_carried_lights=(int)n;
+        Con_Printf("Carried light budget %d of %d: the nearest carried lights in view cast a light.\n",
+                   AW_CarriedLightBudget((float)aw_carried_lights,GUARD_LIGHTS),GUARD_LIGHTS);
+        return;
+    }
     if(Cmd_Argc()==2 && strchr(Cmd_Argv(1),'.')){
         /* A decimal is the guard torch light radius: dbg guardtorch 0.5 (0.1..2). */
         float s=(float)Q_strtod(Cmd_Argv(1),NULL);
@@ -135,20 +170,27 @@ static void command(void)
     if(Cmd_Argc()==2){
         value=!Q_strcasecmp(Cmd_Argv(1),"auto")?-1:AW_ParseBoolean(Cmd_Argv(1));
         if(value<0 && Q_strcasecmp(Cmd_Argv(1),"auto")){
-            Con_Printf("Usage: dbg guardtorch on/off/auto (true/false, 1/0) or light radius 0.1..2.0\n");return;
+            Con_Printf("Usage: dbg guardtorch on/off/auto (true/false, 1/0), light radius 0.1..2.0 or budget N\n");return;
         }
         override=value;
-    }else if(Cmd_Argc()!=1){Con_Printf("Usage: dbg guardtorch [on/off/auto]\n");return;}
-    Con_Printf("Guard torches: %s; cycle %s; %d source records.\n",
-        override<0?"auto":override?"on":"off",guards_torch_cycle.value>=2?"dark hours":
-        guards_torch_cycle.value>0?"dark hours, put away in rain, snow and storms":"off",guard_count);
+    }else if(Cmd_Argc()!=1){Con_Printf("Usage: dbg guardtorch [on/off/auto | budget N]\n");return;}
+    Con_Printf("Carried lights: %s, %s now; rule %s; %d torch rooms; %d guard registry records.\n",
+        override<0?"auto":override?"on":"off",AW_GuardTorchWanted()?"out":"put away",guards_torch_cycle.value>=2?
+        "dark hours outdoors only":guards_torch_cycle.value>0?"the original's (dark hours outdoors unless rain, thunder, "
+        "blight, snow or a blizzard; the rooms where sleeping is allowed and the light is dim)":"off",
+        torch_room_count,guard_count);
+    AW_ItemsCarriedCounts(c);
+    Con_Printf("Carriers: %lu (%lu their own light, %lu a tag torch, %lu bones from the stick figure), %lu holding it now; "
+        "%lu put out in water, %lu put away; light models %lu/%lu.\n",c[0],c[1],c[2],c[3],c[4],c[5],c[6],c[7],c[8]);
     for(i=0;i<visible_count;i++)if(guards[i].active)active++;
     Con_Printf("Last guard frame: %s; aliases %d, eligible %d, admitted %d, frame skips %d, model skips %d, evicted %d.\n",
         last_gate,last_aliases,last_eligible,active,last_frames,last_models,last_evicted);
     for(i=0;i<MAX_DLIGHTS;i++)if(cl_dlights[i].key<=GUARD_LIGHT_KEY &&
         cl_dlights[i].key>GUARD_LIGHT_KEY-GUARD_LIGHTS && cl_dlights[i].radius>0 && cl_dlights[i].die>=cl.time)lights++;
-    Con_Printf("Guard lights: active %d; last selected %d/2, outside range %d, contents rejects %d, trace rejects %d, untested/budget %d.\n",
-        lights,last_lights,last_light_range,last_light_contents,last_light_trace,last_light_untested);
+    /* the last line (the fixture reads it): the lights cast, of the budget, and what the budget left without one */
+    Con_Printf("Guard lights: active %d; last selected %d/%d, outside range %d, contents rejects %d, trace rejects %d, untested/budget %d, beyond the budget %d (dbg guardtorch budget N).\n",
+        lights,last_lights,last_budget,last_light_range,last_light_contents,last_light_trace,last_light_untested,
+        last_light_beyond);
 }
 extern cvar_t aw_static_flames,aw_static_flames_nearest;
 static int flame_depth_limit(void);
@@ -167,15 +209,109 @@ static int automatic_night(void)
 }
 /* Night as the guard torches see it; the night lamps share it. */
 int AW_GuardTorchNight(void){return automatic_night();}
-/* GUARD-TORCHES-57: the actors' own rule for carrying a torch. Rule from OpenMW files
- * apps/openmw/mwworld/weather.cpp (WeatherManager::useTorches) and apps/openmw/mwmechanics/actors.cpp
- * (updateEquippedLight), read, not copied: an actor with a carryable light equips it while it is dark (before
- * Weather_Sunrise_Time 6, after sunset 18 + Sunset_Duration 2, the hours automatic_night keeps) AND nothing falls
- * (rain, snow, an ash or blight storm all count) and puts it away otherwise. The night lamps keep the night alone.
- * guards_torch_cycle 2 brings back the earlier rule (darkness only). */
+/* ---- When people take their carried lights out (GUARD-TORCHES-57, NPC-CARRIED-LIGHTS-ONLY-GUARDS-69) ----
+ * The original's rule (OpenMW, read, not copied; written down with the file and lines in aw_items.c above
+ * AW_ItemsLeftHand): apps/openmw/mwworld/worldimp.cpp useTorches 3086-3104 at the player's cell, for every actor
+ * (mwmechanics/actors.cpp 1543): outdoors the dark hours (mwworld/weather.cpp 1023-1028: before Weather_Sunrise_Time 6,
+ * after the night start, Sunset_Time 18 + Sunset_Duration 2) in a weather that lets torches out (canUseTorches,
+ * files/data-mw/scripts/omw/esmfallbacks.lua 318: no rain and no particles, or the ash storm); indoors (a
+ * quasi-exterior is indoors) at any hour in a room where sleeping is allowed and the ambient light R + G + B is at
+ * most 201. Before (v0.0.57 .. v0.0.69-dev8): outdoors only, and put away in an ash storm too. */
+/* The dark hours at MS milliseconds into the day, each bound strict (weather.cpp 1025); 0 outside the day. Declared
+ * here and in the fixture (tests/aga_guard_torch_test.c), as the functions below. */
+int AW_CarriedLightHours(long ms);
+int AW_CarriedLightHours(long ms){return ms>=0 && ms<86400000L && (ms<21600000L || ms>72000000L);}
+/* PLACE 1 outdoors, 2 indoors, 0 not known; DARK the hours; WEATHER the weather in effect lets torches out; ROOM the
+ * player's room is a torch room; CYCLE guards_torch_cycle (1 this rule, 2 the dark hours outdoors only, 0 never). */
+int AW_CarriedLightsOut(int place,int dark,int weather,int room,int cycle);
+int AW_CarriedLightsOut(int place,int dark,int weather,int room,int cycle)
+{
+    if(cycle<=0)return 0;
+    if(place==1)return dark && (cycle>=2 || weather);
+    if(place==2)return cycle<2 && room;
+    return 0;
+}
+/* A room's key in world/torch-rooms.awt: the 32-bit FNV-1a hash of its cell id, A-Z folded to a-z (tools/
+ * night_lighting.py torch_rooms keys it the same way). */
+unsigned AW_CarriedLightRoomHash(const char *id);
+unsigned AW_CarriedLightRoomHash(const char *id)
+{
+    unsigned h=2166136261u;int c;
+    if(!id)return 0;
+    while((c=(unsigned char)*id++)!=0)h=(h^(unsigned)(c>='A' && c<='Z'?c+32:c))*16777619u;
+    return h;
+}
+/* 1 when HASH is among N ascending KEYS. */
+int AW_CarriedLightRoomFind(const unsigned *keys,int n,unsigned hash);
+int AW_CarriedLightRoomFind(const unsigned *keys,int n,unsigned hash)
+{
+    int lo=0,hi=n-1,mid;
+    if(!keys)return 0;
+    while(lo<=hi){
+        mid=lo+(hi-lo)/2;
+        if(keys[mid]==hash)return 1;
+        if(keys[mid]<hash)lo=mid+1;else hi=mid-1;
+    }
+    return 0;
+}
+/* The budget (GUARD_LIGHTS above) from the cvar's VALUE, 0..MAX; 2 (capped by MAX) when it is not a number. */
+int AW_CarriedLightBudget(float value,int max);
+int AW_CarriedLightBudget(float value,int max)
+{
+    if(!(value==value))return max<2?max:2;
+    if(value<0)return 0;
+    if(value>(float)max)return max;
+    return (int)value;
+}
+/* The torch rooms (world/torch-rooms.awt, the image's night lighting tables, tools/night_lighting.py): "AWTR", u32
+ * count (little-endian), then count ascending u32 keys (AW_CarriedLightRoomHash of the room's cell id): every
+ * interior of the masters where sleeping is allowed and the ambient light is at most 201. Read once a session at the
+ * first question indoors (4 bytes a room, about 3 KB; one file open, one read); an image without it lights no room. */
+#define TORCH_ROOMS_MAX 8192
+static unsigned *torch_rooms;
+static int torch_rooms_read;
+static void torch_rooms_load(void)
+{
+    FILE *file=NULL;byte head[8];int size,n,i,valid=1;
+    torch_rooms_read=1;
+    size=COM_FOpenFile("world/torch-rooms.awt",&file);
+    if(!file)return;
+    if(size<8 || fread(head,1,8,file)!=8 || memcmp(head,"AWTR",4))valid=0;
+    n=valid?(int)((unsigned)head[4]|((unsigned)head[5]<<8)|((unsigned)head[6]<<16)|((unsigned)head[7]<<24)):0;
+    if(!valid || n<0 || n>TORCH_ROOMS_MAX || size!=8+4*n || (n && !(torch_rooms=(unsigned *)AW_TryMalloc(4*(size_t)n)))){
+        fclose(file);
+        if(!valid || n<0 || n>TORCH_ROOMS_MAX || size!=8+4*n)Con_Printf("Torch rooms table invalid; no room lights people's lights.\n");
+        return;
+    }
+    for(i=0;i<n && valid;i++){
+        byte p[4];
+        if(fread(p,1,4,file)!=4){valid=0;break;}
+        torch_rooms[i]=(unsigned)p[0]|((unsigned)p[1]<<8)|((unsigned)p[2]<<16)|((unsigned)p[3]<<24);
+        if(i && torch_rooms[i]<=torch_rooms[i-1])valid=0;
+    }
+    fclose(file);
+    if(!valid){free(torch_rooms);torch_rooms=NULL;Con_Printf("Torch rooms table invalid; no room lights people's lights.\n");return;}
+    torch_room_count=n;
+}
+/* 1 when the player's room is a torch room (its cell id, aw_hud.c AW_HudPlayerCell) */
+static int torch_room_now(void)
+{
+    long x,y;char id[64];const char *region;
+    if(AW_HudPlayerCell(&x,&y,id,sizeof(id),&region)!=2)return 0;
+    if(!torch_rooms_read)torch_rooms_load();      /* at the first question indoors */
+    return torch_room_count && AW_CarriedLightRoomFind(torch_rooms,torch_room_count,AW_CarriedLightRoomHash(id));
+}
+/* The rule now at the player's place. The clock is read for an exterior only. */
 static int automatic_torch(void)
 {
-    return automatic_night() && (guards_torch_cycle.value>=2 || AW_WeatherFalling(NULL)==AW_PRECIP_NONE);
+    int place,dark=0,ms;
+    if(guards_torch_cycle.value<=0)return 0;
+    if(R_SkyExterior()){
+        place=1;
+        if(AW_ClockEnsure()){ms=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms");dark=AW_CarriedLightHours(ms);}
+    }else place=2;
+    return AW_CarriedLightsOut(place,dark,place==1 && AW_WeatherTorchesNow(),place==2 && torch_room_now(),
+                               guards_torch_cycle.value>=2?2:1);
 }
 int AW_GuardTorchWanted(void){return override>0 || (override<0 && automatic_torch());}
 static guard_asset_t *asset(entity_t *ent,edict_t **actor,int automatic)
@@ -279,35 +415,58 @@ entity_t *AW_GuardTorchEntity(entity_t *entity)
     }
     return entity;
 }
+/* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69 (aw_items.c): a carried light by its edict number: its flames, their count, its
+ * reach against the torch's and whether it flickers; 0 when that entity is no carried light */
+int AW_ItemsCarriedLight(int edict,float flames[AW_HELD_FLAMES][7],int *count,float *scale,int *flicker);
+/* a client entity's edict number (the local server's entity of the same number), 0 for none */
+static int entity_edict(const entity_t *ent)
+{
+    uintptr_t ptr=(uintptr_t)ent,base=(uintptr_t)cl_entities,offset;
+    if(ptr<base)return 0;
+    offset=ptr-base;
+    if(offset%sizeof(entity_t) || offset/sizeof(entity_t)>=MAX_EDICTS)return 0;
+    return (int)(offset/sizeof(entity_t))<sv.num_edicts?(int)(offset/sizeof(entity_t)):0;
+}
 void AW_GuardTorchUpdate(void)
 {
-    int i,j,initial,night,frame,best,chosen[GUARD_LIGHTS]={-1,-1};
+    int i,j,initial,night,frame,best,budget,index;
     float distance;vec3_t forward,right,up,delta;guard_visible_t *g;guard_asset_t *a;
     edict_t *actor;entity_t *ent;trace_t trace;dlight_t *light;
     restore_list();clear_lights();
     last_aliases=last_eligible=last_frames=last_models=last_evicted=0;
-    last_lights=last_light_range=last_light_contents=last_light_trace=last_light_untested=0;
+    last_lights=last_light_range=last_light_contents=last_light_trace=last_light_untested=last_light_beyond=0;
     last_gate="inactive";
     if(!flame_pixels || override==0 || !r_drawentities.value || !sv.active ||
         cls.state!=ca_connected || svs.maxclients!=1 || cl.intermission || AW_GalleryActive())return;
-    night=automatic_torch();
+    night=override>0 || automatic_torch();       /* the rule is read only when it decides */
     last_gate="automatic daytime/weather/disabled";if(override<0 && !night)return;
     last_gate=override>0?"forced on":"automatic night";
     initial=cl_numvisedicts;
     for(i=0;i<initial && visible_count<GUARD_VISIBLE && cl_numvisedicts<MAX_VISEDICTS;i++){
         ent=cl_visedicts[i];if(!ent || !ent->model || ent->model->type!=mod_alias)continue;
         last_aliases++;
-        {   /* a skeletal guard's torch: a carried item (aw_items.c AW_ItemsCarriedUpdate) whose flame point is in
-             * its own model space; the item entity carries minus its true pitch (aw_items.c AW_ItemsPose), so
-             * the axes are the entity's with the pitch turned back. No proxy models (SKEL-ITEM-TAGS-52). */
-            vec3_t point,turned;
-            if(AW_ItemsLightEmitter(ent->model,point)){
+        {   /* a carried light of any actor (aw_items.c AW_ItemsCarriedUpdate; SKEL-ITEM-TAGS-52, every carrier since
+             * NPC-CARRIED-LIGHTS-ONLY-GUARDS-69): its flames are in its own model's space; the item entity carries
+             * minus its true pitch (aw_items.c AW_ItemsPose), so the axes are the entity's with the pitch turned back.
+             * Asked by the light's edict, never by its model: an own light's model is also the world's and the
+             * player's (a lantern on a table has no flame of its own here). No proxy models. */
+            float fl[CARRIED_FLAMES][7],reach;int count,flicker,k;vec3_t turned;
+            if((index=entity_edict(ent))>0 && AW_ItemsCarriedLight(index,fl,&count,&reach,&flicker)){
                 last_eligible++;
-                g=&guards[visible_count++];g->original=ent;g->actor=NULL;g->active=1;g->light_test=0;g->light_key=0;
-                g->body=*ent;g->held=*ent;
+                g=&guards[visible_count++];g->original=ent;g->actor=EDICT_NUM(index);g->active=1;g->light_test=0;
+                g->light_key=0;g->body=*ent;g->held=*ent;
+                /* the tag's torch: one flame row of size 0 (the torch's own flame); anything else is an own light, its
+                 * flames as they are (none: a light without one) */
+                g->own=!(count==1 && !(fl[0][3]>0));g->flames=0;g->reach=reach;g->flicker=flicker;
                 VectorCopy(ent->angles,turned);turned[0]=-turned[0];
                 AngleVectors(turned,forward,right,up);
-                for(j=0;j<3;j++)g->flame[j]=ent->origin[j]+point[0]*forward[j]-point[1]*right[j]+point[2]*up[j];
+                VectorCopy(ent->origin,g->flame);    /* a light without a flame: lit from its model's place */
+                for(k=0;k<count && k<CARRIED_FLAMES;k++){
+                    for(j=0;j<3;j++)g->at[k][j]=ent->origin[j]+fl[k][0]*forward[j]-fl[k][1]*right[j]+fl[k][2]*up[j];
+                    for(j=0;j<4;j++)g->shape[k][j]=fl[k][3+j];
+                    g->flames++;
+                }
+                if(g->flames)VectorCopy(g->at[0],g->flame);
                 VectorSubtract(g->flame,r_refdef.vieworg,delta);g->distance=DotProduct(delta,delta);
                 continue;
             }
@@ -318,6 +477,7 @@ void AW_GuardTorchUpdate(void)
         if(ent->frame<0 || ent->frame>=a->frames){last_frames++;continue;}
         if(!models(a)){last_models++;continue;}
         g=&guards[visible_count++];g->original=ent;g->actor=actor;g->active=1;g->light_test=0;g->light_key=0;
+        g->own=g->flames=0;g->reach=1;g->flicker=1;
         g->body=*ent;g->body.model=a->body_model;g->held=*ent;g->held.model=a->held_model;
         frame=ent->frame;AngleVectors(ent->angles,forward,right,up);
         for(j=0;j<3;j++)g->flame[j]=ent->origin[j]+a->emitter[frame][0]*forward[j]-
@@ -325,23 +485,29 @@ void AW_GuardTorchUpdate(void)
         VectorSubtract(g->flame,r_refdef.vieworg,delta);g->distance=DotProduct(delta,delta);
         cl_visedicts[i]=&g->body;cl_visedicts[cl_numvisedicts++]=&g->held;
     }
-    /* At most two point lights, chosen by distance among clear emitters. */
-    for(j=0;j<GUARD_LIGHTS;j++){
+    /* The budget (GUARD_LIGHTS, aw_carried_lights): the nearest carried lights within range whose flame is in the
+     * clear with a clear line to the eye; each flame is tested once a frame. */
+    last_budget=budget=AW_CarriedLightBudget((float)aw_carried_lights,GUARD_LIGHTS);
+    for(j=0;j<budget;j++){
         best=-1;distance=GUARD_LIGHT_RANGE;
         for(i=0;i<visible_count;i++){
-            if(i==chosen[0] || guards[i].distance>=distance)continue;
             g=&guards[i];
-            if(SV_PointContents(g->flame)!=CONTENTS_EMPTY){g->light_test=1;continue;}
-            trace=SV_Move(g->flame,vec3_origin,vec3_origin,r_refdef.vieworg,MOVE_NOMONSTERS,g->actor);
-            if(trace.startsolid || trace.allsolid || trace.fraction<1){g->light_test=2;continue;}
-            g->light_test=3;
+            if(g->light_key || g->distance>=distance || g->light_test==1 || g->light_test==2)continue;
+            if(!g->light_test){
+                if(SV_PointContents(g->flame)!=CONTENTS_EMPTY){g->light_test=1;continue;}
+                trace=SV_Move(g->flame,vec3_origin,vec3_origin,r_refdef.vieworg,MOVE_NOMONSTERS,g->actor);
+                if(trace.startsolid || trace.allsolid || trace.fraction<1){g->light_test=2;continue;}
+                g->light_test=3;
+            }
             best=i;distance=g->distance;
         }
         if(best<0)break;
-        chosen[j]=best;g=&guards[best];light=CL_AllocDlight(GUARD_LIGHT_KEY-j);
+        g=&guards[best];light=CL_AllocDlight(GUARD_LIGHT_KEY-j);
         g->light_key=GUARD_LIGHT_KEY-j;
         VectorCopy(g->flame,light->origin);light->radius=AW_TorchLightRadius()*(aw_guard_torch_radius.value>=.1f?(aw_guard_torch_radius.value>2?2:aw_guard_torch_radius.value):.1f);light->minlight=16;
-        light->radius*=AW_LightFlicker((unsigned)best*13u+5u);   /* a torch flame's light flickers (aw_torch.h) */
+        /* an own light reaches as far as its record says against the torch's (never past it) */
+        light->radius*=g->reach>0 && g->reach<1?g->reach:1;
+        if(g->flicker)light->radius*=AW_LightFlicker((unsigned)best*13u+5u);   /* a flame's light flickers (aw_torch.h) */
         light->die=cl.time+.1;light->decay=0;
         last_lights++;
     }
@@ -351,6 +517,7 @@ void AW_GuardTorchUpdate(void)
         else if(g->light_test==1)last_light_contents++;
         else if(g->light_test==2)last_light_trace++;
         else if(!g->light_test)last_light_untested++;
+        else if(!g->light_key)last_light_beyond++;            /* in the clear, left without a light by the budget */
     }
 }
 /* One rising flame particle: projected, depth-tested, ordered-dither alpha.
@@ -436,6 +603,12 @@ void AW_GuardTorchDraw(void)
     }
     for(i=0;i<visible_count;i++){
         if(!guards[i].active)continue;
+        if(guards[i].own){
+            /* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: an actor's own light: the flames its placed copy has, as the player's
+             * own held light draws them (HELD-LIGHT-OWN-MODEL-61) */
+            for(k=0;k<guards[i].flames;k++)AW_HeldFlameDraw(guards[i].at[k],guards[i].shape[k],0);
+            continue;
+        }
         for(k=0;k<3;k++)flame_particle(guards[i].flame,k,1,core,16,1,1,0);
         /* Torch embers (Quake particles): about three per second. */
         if((rand()&1023)<(int)(host_frametime*6*1024))AW_EmberSpawn(guards[i].flame,.8f,18);
@@ -730,7 +903,13 @@ static int flame_depth_limit(void)
     if(aw_view_torch_emitter && aw_view_torch_emitter(player))limit=flame_limit(player,4.2f,limit);
     {vec3_t at[AW_HELD_FLAMES];int n=aw_view_held_flames && aw_held_light_now && aw_held_light_now()?aw_view_held_flames(at):0;
      for(i=0;i<n;i++)limit=flame_limit(at[i],4.2f,limit);}
-    for(i=0;i<visible_count;i++)if(guards[i].active)limit=flame_limit(guards[i].flame,4.2f,limit);
+    for(i=0;i<visible_count;i++)if(guards[i].active){
+        int k;
+        if(!guards[i].own){limit=flame_limit(guards[i].flame,4.2f,limit);continue;}
+        /* an own light's flames (AW_HeldFlameDraw): each reaches its particle, rise and spread past the torch's */
+        for(k=0;k<guards[i].flames;k++)
+            limit=flame_limit(guards[i].at[k],4.2f+guards[i].shape[k][1]+guards[i].shape[k][2]+guards[i].shape[k][3],limit);
+    }
     if(aw_static_flames.value && cl.worldmodel && (r_campfires || !R_SkyExterior())){
         /* Not read yet for this map (AW_StaticFlamesDraw reads it): unknown
          * flames, so nothing may be left out this frame. */

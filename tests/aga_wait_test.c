@@ -50,6 +50,7 @@ static int hostiles,level_ups,player_rank=-1;static float fatigue=10,effect_seco
 int AW_CombatHostiles(void){return hostiles;}
 float AW_CombatPlayerFatigue(float *maximum){if(maximum)*maximum=200;return fatigue;}
 void AW_MovePlayerInputs(aw_move_inputs_t *in){memset(in,0,sizeof(*in));in->strength=50;in->carried=0;}
+int aw_move_werewolf;   /* aw_move.c: the player's werewolf form (WEREWOLF-TRANSFORM-RULES-PARTIAL-68) */
 int AW_StandingRank(const char *faction){(void)faction;return player_rank;}
 int AW_LevelupRested(void){level_ups++;return 1;}
 void AW_MwscriptEffectsAdvance(float seconds){effect_seconds+=seconds;}
@@ -358,6 +359,12 @@ static void rest_and_wait(void){
     player_rank=1;assert(!AW_RestOpen(102));player_rank=2;assert(AW_RestOpen(102) && AW_RestCanSleep());AW_WaitKey(K_ESCAPE);
     player.v.flags=0;assert(AW_RestOpen(999) && AW_RestCanSleep());AW_WaitKey(K_ESCAPE);
     player.v.waterlevel=1;assert(!AW_RestOpen(999));player.v.waterlevel=0;player.v.flags=FL_ONGROUND;
+    /* WEREWOLF-TRANSFORM-RULES-PARTIAL-68 (OpenMW 0.51 worldimp.cpp canRest 2306, waitdialog.cpp 110): in werewolf form
+     * only Wait where a man may sleep; a bed still lets him sleep. Fails on the v0.0.68 window: it offered Rest */
+    cell_kind=1;cell_x=5;cell_y=5;open_wait();assert(key_dest==key_menu && AW_RestCanSleep());AW_WaitKey(K_ESCAPE);
+    aw_move_werewolf=1;open_wait();assert(key_dest==key_menu && !AW_RestCanSleep());AW_WaitKey(K_ESCAPE);
+    assert(AW_RestOpen(999) && AW_RestCanSleep());AW_WaitKey(K_ESCAPE);
+    aw_move_werewolf=0;cell_kind=2;cell_x=-2;cell_y=-9;
     /* REST-CUT-NO-CREATURE-67 (OpenMW waitdialog.cpp startWaiting, onWaitingInterrupted): outdoors in a region with a
      * sleep list a 12-hour rest is cut one time in four (a roll of the hours below fSleepRandMod 0.25 x 12) after
      * 12 - int(0.3 x 12) = 9 hours, with the game's line and the region's sleep list handed to the creature's spawn

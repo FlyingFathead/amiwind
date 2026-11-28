@@ -1,6 +1,6 @@
 # Trees and Grass, Day and Night
 
-_Last updated with AmiWind v0.0.68-dev10 (23 November 2026)._
+_Last updated with AmiWind v0.0.69-dev9 (28 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -383,6 +383,13 @@ The implementation uses original third-person torch pose and equipment assets,
 with bounded flame and light counts. It does not add full NPC schedules,
 inventory simulation or guessed interior/weather rules. Image015 passed scoped native guard, gallery and pressure checks. Minimum logged peak clearance was 1,812,304 bytes, below the unchanged 2 MiB safety reference; no production-memory pass is claimed. See [torch controls, original
 use rules and budgets](TORCH.md#guard-torches-and-the-clock--scoped-native-verification-passed).
+
+Since v0.0.69 the same clock lights the lights people carry by their own record, not only the guards', by the
+original game's own rule: every person whose own record carries a light that can be carried takes it out before 06:00
+or after 20:00 unless rain, thunder, blight, snow or a blizzard falls (an ash storm keeps it out, as in the original),
+and at any hour in dim rooms where sleeping is allowed; it is put away by day and for a shield in a fight. Nobody
+whose record holds no light is given one. See
+[The lights people carry by their own record](TORCH.md#the-lights-people-carry-by-their-own-record-v0069).
 
 ## V3 sky and moving sun — current candidate, 4 October 2026
 

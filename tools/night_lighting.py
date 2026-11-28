@@ -15,6 +15,11 @@ The engine reads three tables from id1/world/ (aw_lamps.c, aw_fog_location.c):
   large-rooms.txt    interiors that fade into fog at the draw distance and
                      draw nothing past it, a validated copy of
                      config/large-rooms.txt (FOG-300-DEFAULT-57).
+  torch-rooms.awt    the interiors where people take their carried lights
+                     out (NPC-CARRIED-LIGHTS-ONLY-GUARDS-69; aw_guard_torch.c):
+                     sleeping allowed and an ambient light of at most 201
+                     (torch_rooms). Not in the save fingerprint (TABLES): no
+                     saved state names it.
 
 The image builder writes them after the final map optimisation, so the
 window table names the textures of the maps that ship. Scenery sources the
@@ -124,6 +129,81 @@ def check_lamp_table(raw):
     if busiest[0] > LAMP_CACHE:
         raise ValueError('Lamp table: %d lamps around cell %d, %d exceed the engine cache of %d (LAMPS-CACHE-31)'
                          % (busiest + (LAMP_CACHE,)))
+    return count
+
+
+TORCH_ROOMS = 'world/torch-rooms.awt'
+TORCH_ROOMS_MAX = 8192          # engine/aga/src/aw_guard_torch.c TORCH_ROOMS_MAX
+DARK_AMBIENT = 201              # OpenMW apps/openmw/mwworld/worldimp.cpp useTorches: ambient R + G + B at most this
+CELL_INTERIOR, CELL_NOSLEEP = 0x01, 0x04     # CELL DATA flags (OpenMW components/esm3/loadcell.hpp)
+
+
+def room_hash(cell_id):
+    """The engine's key of a room (aw_guard_torch.c AW_CarriedLightRoomHash): the 32-bit FNV-1a hash of the cell id's
+    bytes with A-Z folded to a-z (only those: the engine folds no other letter)."""
+    h = 2166136261
+    for c in cell_id.encode('cp1252', 'replace'):
+        h = ((h ^ (c + 32 if 65 <= c <= 90 else c)) * 16777619) & 0xFFFFFFFF
+    return h
+
+
+def torch_rooms(master_raw):
+    """(table bytes, report) of the interiors where people take their carried lights out at any hour, by the
+    original's rule (OpenMW apps/openmw/mwworld/worldimp.cpp useTorches 3086-3104, read, not copied): an interior cell
+    (a quasi-exterior counts) where sleeping is allowed (no NoSleep flag) and whose ambient light's R + G + B is at most
+    201 (a cell without an AMBI has ambient 0: dark). The table: b'AWTR', u32 count, then the ascending u32 keys
+    (room_hash of the cell's id). Two ids with one key, one a torch room and one not, stop the build."""
+    from light_sources import records, subrecords        # the master reader the lamp table uses (mwad.audit)
+    rooms, others, report = {}, {}, {'interiors': 0, 'no_sleep': 0, 'bright': 0, 'without_ambient': 0}
+    for tag, _flags, payload in records(master_raw):
+        if tag != 'CELL':
+            continue
+        first = {}
+        for k, v in subrecords(payload):
+            first.setdefault(k, v)
+        data = first.get('DATA', b'')
+        flags = struct.unpack_from('<I', data)[0] if len(data) >= 4 else 0
+        if not flags & CELL_INTERIOR:
+            continue
+        name = first.get('NAME', b'').split(b'\0', 1)[0].decode('cp1252', 'replace')
+        if not name:
+            continue
+        report['interiors'] += 1
+        ambi = first.get('AMBI', b'')
+        if len(ambi) >= 4:
+            a = struct.unpack_from('<I', ambi)[0]
+            total = (a & 255) + ((a >> 8) & 255) + ((a >> 16) & 255)
+        else:
+            total = 0
+            report['without_ambient'] += 1
+        if flags & CELL_NOSLEEP:
+            report['no_sleep'] += 1
+            others[room_hash(name)] = name
+        elif total > DARK_AMBIENT:
+            report['bright'] += 1
+            others[room_hash(name)] = name
+        else:
+            rooms[room_hash(name)] = name
+    clash = sorted((rooms[k], others[k]) for k in set(rooms) & set(others) if rooms[k].casefold() != others[k].casefold())
+    if clash:
+        raise ValueError('Torch rooms: rooms share a key with rooms that are not: %s' % clash[:4])
+    if len(rooms) > TORCH_ROOMS_MAX:
+        raise ValueError('Torch rooms: %d rooms over the engine table of %d' % (len(rooms), TORCH_ROOMS_MAX))
+    keys = sorted(rooms)
+    report['rooms'] = len(keys)
+    return b'AWTR' + struct.pack('<I', len(keys)) + b''.join(struct.pack('<I', k) for k in keys), report
+
+
+def check_torch_rooms(raw):
+    """Room count of a valid torch rooms table: the engine's header, size and ascending keys."""
+    if len(raw) < 8 or raw[:4] != b'AWTR':
+        raise ValueError('Invalid torch rooms header')
+    count = struct.unpack_from('<I', raw, 4)[0]
+    if count > TORCH_ROOMS_MAX or len(raw) != 8 + 4 * count:
+        raise ValueError('Invalid torch rooms size')
+    keys = struct.unpack_from('<%dI' % count, raw, 8)
+    if any(b <= a for a, b in zip(keys, keys[1:])):
+        raise ValueError('Torch rooms are not ascending')
     return count
 
 
@@ -247,14 +327,17 @@ def stage(id1, *, master, maps, sources, palette=None, data_files=None, work_dir
     if lighting_type is not None:
         from chim.light_types import lamp_classes
         classes = lamp_classes(lighting_type)
-    lamps = lamp_table(Path(master).read_bytes(), glow, classes=classes)
+    master_raw = Path(master).read_bytes()
+    lamps = lamp_table(master_raw, glow, classes=classes)
     lamp_count = check_lamp_table(lamps)
     windows, report, summary = night_windows(Path(id1) / 'maps', maps, sources, palette, data_files)
     window_maps = check_window_table(windows)
     fog, places = fog_table(Path(fog_source).read_bytes())
     large, rooms = large_rooms_table(Path(large_rooms_source).read_bytes())
+    torches, torch_report = torch_rooms(master_raw)
+    torch_count = check_torch_rooms(torches)
     payloads = {'world/lamps.awl': lamps, 'world/night-windows.txt': windows, 'world/fog-locations.txt': fog,
-                'world/large-rooms.txt': large}
+                'world/large-rooms.txt': large, TORCH_ROOMS: torches}
     for name, raw in payloads.items():
         (Path(id1) / name).write_bytes(raw)
     tables = {name: {'bytes': len(raw), 'sha256': sha(raw)} for name, raw in payloads.items()}
@@ -266,6 +349,7 @@ def stage(id1, *, master, maps, sources, palette=None, data_files=None, work_dir
     tables['world/fog-locations.txt']['source'] = 'config/fog-locations.txt'
     tables['world/large-rooms.txt']['rooms'] = rooms
     tables['world/large-rooms.txt']['source'] = 'config/large-rooms.txt'
+    tables[TORCH_ROOMS].update(torch_report, rooms=torch_count)
     receipt = {'format': 'AmiWind night lighting tables 1',
                'status': 'partial' if summary['sources_skipped'] else 'complete',
                'tables': tables, 'night_windows': summary}
@@ -279,5 +363,6 @@ def stage(id1, *, master, maps, sources, palette=None, data_files=None, work_dir
     for entry in summary['sources_skipped']:
         print(f"[warning] Night windows: {entry['name']} scenery skipped ({entry['reason']}).", flush=True)
     print(f'Night lighting: {lamp_count} lamps, {window_maps} maps with glowing glass, '
-          f'{places} fog places ({receipt["status"]}).', flush=True)
+          f'{places} fog places, {torch_count} torch rooms of {torch_report["interiors"]} interiors '
+          f'({receipt["status"]}).', flush=True)
     return receipt

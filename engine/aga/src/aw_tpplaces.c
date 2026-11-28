@@ -12,6 +12,15 @@
  * point lifted to a door arrival's height (AW_TpBeingArrival), so the arrival search stands the player on the being's
  * floor even when the being is not in the room to step beside. Outdoors the point stays the feet (dbg tp X Y Z: Z
  * names the floor).
+ * v0.0.69 (DBG-TP-BEING-RESIDENT-NOT-FOUND-69): the being route had never found anyone, person or creature, in a room
+ * or outdoors ("is not in this scene now" for Vivec in his palace, Almalexia, the Verminous Fabricant): it skipped
+ * every edict whose health is 0 or less, and a placed actor's edict health is 0 while it lives (world.qc aw_npc never
+ * sets it; a resident's life is its fight sheet's, aw_combat.c). A being is now a living actor (live_actor: the actor
+ * classes, dead only when its fight says so). And the free spot beside it stood the player's box with its height
+ * turned the wrong way round, 32 units into the floor, so no spot was ever free: the box now stands on the being's
+ * floor as a room arrival does (AW_TpBeingArrival), tried a little over it and set down. Outdoors (CHIM) the scene's
+ * actors join after the arrival, one per tick, the nearest first (aw_actors.c SpawnQueued), so a being not there at
+ * the first look is looked for again each frame for BEING_WAIT seconds (aw_scene.c AW_SceneTick, aw_tp_being_tick).
  * Memory (the maintainer, 2026-11-13: no large block that could fragment the heap): while the box is open it holds
  * only the names list id1/tp-names.lut (labels, categories, one offset per row) as ONE block allocated at open and
  * freed at close; the world is paused under the box, so nothing streams meanwhile. When exec's largest free block
@@ -128,15 +137,31 @@ int AW_TpPlacesFind(const char *text){
     return 0;
 }
 /* ------------------------------------------------------------------------ beings (DBG-TP-TO-NPC-66) */
+#define BEING_WAIT 3.0       /* seconds the arrival looks for a being that has not joined the scene yet */
+#define BEING_LIFT 8         /* the standing box beside it is tried this far over the being's floor, then set down */
 static struct {
     int active;
     char id[AW_TP_ID],map[AW_TP_MAP],name[AW_TP_NAME];
     float point[3];          /* the being's placed point: room map units, or global units outdoors */
+    double until;            /* waiting for the being to join (sv.time it ends); 0: not waiting */
+    char scene[sizeof(sv.name)];   /* the scene it waits in */
 } want;
 
+int AW_CombatSlotState(edict_t *e,float *health);   /* aw_combat.c: 0 not fighting, 1 fighting, 2 dead */
 static const char *edict_id(edict_t *e){
     eval_t *v=GetEdictFieldValue(e,"aw_source_id");
     return v && v->string?pr_strings+v->string:"";
+}
+/* DBG-TP-BEING-RESIDENT-NOT-FOUND-69: a person or creature of the scene that is alive. Never its edict health: that is
+ * 0 for every living placed actor (world.qc aw_npc sets none; the fight sheet holds its health). The actor classes
+ * (aw_npc, aw_creature; an authored body, aw_corpse, is no being), dead when its fight says so (a body a fight left, a
+ * saved death laid down again: aw_combat.c AW_CombatLayCorpse) or by a negative health (the script host's dead). */
+static int live_actor(edict_t *e){
+    const char *c;
+    if(e->free || !e->v.classname)return 0;
+    c=pr_strings+e->v.classname;
+    if(strcmp(c,"aw_npc") && strcmp(c,"aw_creature"))return 0;
+    return e->v.health>=0 && AW_CombatSlotState(e,NULL)!=2;
 }
 static edict_t *player(void){
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !svs.clients[0].edict)return NULL;
@@ -147,7 +172,7 @@ static edict_t *live_being(const char *id,const float *near){
     int i;edict_t *e,*best=NULL;float d,bd=0;vec3_t delta;
     for(i=1;i<sv.num_edicts;i++){
         e=EDICT_NUM(i);
-        if(e->free || e->v.health<=0 || Q_strcasecmp((char *)edict_id(e),(char *)id))continue;
+        if(!live_actor(e) || Q_strcasecmp((char *)edict_id(e),(char *)id))continue;
         if(!near)return e;
         VectorSubtract(e->v.origin,near,delta);delta[2]=0;d=DotProduct(delta,delta);
         if(!best || d<bd){best=e;bd=d;}
@@ -157,17 +182,22 @@ static edict_t *live_being(const char *id,const float *near){
 /* A spot for the player's hull beside BEING that is free (no wall, table or actor) and has a floor below it. */
 typedef struct {edict_t *p,*being;} spot_ctx_t;
 /* the player's hull at POINT: free of the map and every actor, the way from the being open (never through a wall),
- * a floor within 64 units below; OUT the standing point */
+ * a floor within 64 units below the being's; OUT the standing point. The box stands on the being's floor as a room
+ * arrival does (AW_TpBeingArrival: its bottom at the being's feet), BEING_LIFT over it, then is set down on the floor
+ * (DBG-TP-BEING-RESIDENT-NOT-FOUND-69: the height was the being's minus the player's box, its bottom 32 units in the
+ * floor, never free; a being placed a little in its floor, as Vivec is, needs the lift too). */
 static int hull_free(void *ctx,const float *point,float *out){
-    spot_ctx_t *c=(spot_ctx_t *)ctx;edict_t *p=c->p;vec3_t cand,down,centre;trace_t t;
-    VectorCopy(c->being->v.origin,centre);VectorCopy(point,cand);
-    cand[2]=centre[2]+(p->v.mins[2]-c->being->v.mins[2])+1;
+    spot_ctx_t *c=(spot_ctx_t *)ctx;edict_t *p=c->p;vec3_t cand,down,centre,feet;trace_t t;
+    VectorCopy(c->being->v.origin,centre);
+    feet[0]=point[0];feet[1]=point[1];feet[2]=centre[2]+c->being->v.mins[2];
+    AW_TpBeingArrival(feet,p->v.mins[2],cand);
+    cand[2]+=BEING_LIFT;
     /* the player's own box (tests/test_engine_hulls.py: an entity's own box, named as one) */
     t=SV_Move(cand,p->v.mins,p->v.maxs,cand,MOVE_NORMAL,p);
     if(t.startsolid || t.allsolid)return 0;
     t=SV_Move(centre,vec3_origin,vec3_origin,cand,MOVE_NOMONSTERS,c->being);
     if(t.fraction<1)return 0;
-    VectorCopy(cand,down);down[2]-=64;
+    VectorCopy(cand,down);down[2]-=64+BEING_LIFT;
     t=SV_Move(cand,p->v.mins,p->v.maxs,down,MOVE_NORMAL,p);
     if(t.allsolid || t.fraction>=1)return 0;
     VectorCopy(t.endpos,out);
@@ -193,14 +223,31 @@ static int place_beside(edict_t *p,edict_t *being){
     Con_Printf("Teleport: beside %s (%ld %ld %ld)\n",want.name,(long)spot[0],(long)spot[1],(long)spot[2]);
     return 1;
 }
+/* one look for the being in the loaded scene: beside it when it is here (1); LAST: the wait is over, said so (1) */
+static int being_look(edict_t *p,int last){
+    edict_t *being=live_being(want.id,p->v.origin);
+    if(being){want.active=0;want.until=0;place_beside(p,being);return 1;}
+    if(!last)return 0;
+    want.active=0;want.until=0;
+    Con_Printf("Teleport: %s is not in this scene now; you stand at its place.\n",want.name);
+    return 1;
+}
 void AW_TpBeingArrive(void){
-    edict_t *p=player(),*being;
-    if(!want.active || !p)return;
+    edict_t *p=player();
+    if(!want.active || !p || want.until>0)return;   /* waiting already: the tick looks (being_tick) */
     if(AW_SceneStarting())return;           /* the load is still on: the spawn calls again */
-    want.active=0;
-    being=live_being(want.id,p->v.origin);
-    if(!being){Con_Printf("Teleport: %s is not in this scene now; you stand at its place.\n",want.name);return;}
-    place_beside(p,being);
+    if(being_look(p,0))return;
+    /* not here yet: outdoors the scene's actors join after the arrival (aw_actors.c SpawnQueued), so it is looked for
+     * each frame for BEING_WAIT seconds, in this scene only */
+    want.until=sv.time+BEING_WAIT;
+    Q_snprintf(want.scene,sizeof(want.scene),"%s",sv.name);
+}
+/* every frame (aw_scene.c AW_SceneTick): nothing unless an arrival waits for its being, then one pass over the edicts */
+static void being_tick(void){
+    edict_t *p;
+    if(!want.active || !(want.until>0) || AW_SceneStarting())return;
+    if(!(p=player()) || strcmp(sv.name,want.scene)){want.active=0;want.until=0;return;}   /* left the scene: dropped */
+    being_look(p,sv.time>=want.until);
 }
 static void arrive_command(void){AW_TpBeingArrive();}
 /* the nearest placement of a common kind: in the loaded room first, then outdoors nearest the player (in a room:
@@ -250,7 +297,7 @@ void AW_TpBeingGo(const aw_tp_place_t *row){
         int i;edict_t *e;
         for(i=1;i<sv.num_edicts;i++){
             e=EDICT_NUM(i);
-            if(e->free || e->v.health<=0 || Q_strcasecmp((char *)edict_id(e),r.id) ||
+            if(!live_actor(e) || Q_strcasecmp((char *)edict_id(e),r.id) ||
                !AW_WorldToSource(sv.name,e->v.origin,local))continue;
             if(fabs(local[0]-point[0])<2048 && fabs(local[1]-point[1])<2048){place_beside(p,e);return;}
         }
@@ -289,5 +336,6 @@ void AW_TpPlacesInit(void){
     Cvar_RegisterVariable(&lowmem);
     AW_ResetRegister("dbg tp being arrival",reset_being,NULL);
     {extern void (*aw_tp_being_arrive)(void);aw_tp_being_arrive=AW_TpBeingArrive;}
+    {extern void (*aw_tp_being_tick)(void);aw_tp_being_tick=being_tick;}
     Cmd_AddCommand("aw_tp_being_arrive",arrive_command);
 }

@@ -104,6 +104,13 @@ WEAK int R_SkyWeatherFogScale(void) {return AW_WEATHER_FOG_CLEAR;}
 WEAK void AW_AtmosInit(void) {}
 WEAK void AW_AtmosUpdate(void) {}
 WEAK int AW_WeatherFalling(int *strength) {if(strength)*strength=0;return 0;}
+/* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69 (aw_guard_torch.c's carried lights): the weather lets them out without the weather
+ * module (the clear sky's), and no actor carries a light without aw_items.c's engine part (the player's cell without
+ * aw_hud.c: AW_HudPlayerCell below) */
+WEAK int AW_WeatherTorchesNow(void) {return 1;}
+WEAK int AW_ItemsCarriedLight(int edict,float flames[AW_HELD_FLAMES][7],int *count,float *scale,int *flicker)
+    {(void)edict;(void)flames;*count=0;*scale=1;*flicker=1;return 0;}
+WEAK void AW_ItemsCarriedCounts(unsigned long counts[9]) {int k;for(k=0;k<9;k++)counts[k]=0;}
 /* Flame light flicker (aw_torch.c): steady without it. */
 WEAK float AW_LightFlicker(unsigned seed) {(void)seed;return 1;}
 /* The storm at the player (ACTOR-STORM-POSE-51): none without the weather module. */

@@ -1,7 +1,7 @@
 {
  "schema": "mwscript-features 1",
- "updated": "2026-11-27",
- "version": "0.0.69-dev7",
+ "updated": "2026-11-28",
+ "version": "0.0.69",
  "intro": "One row per script record of the game: what names it, where it stands, which functions it calls and what its conditions test, and what state AmiWind has it in. The data is measured from the game's masters with the builder's own compiler; the page lists record ids, counts and states only. When the work list runs dry, the scripting work is taken from here row by row, toward the next landmark: every game script playing as in the original, which means every function the scripts call with the original's effect in play (the section Effect in play) and every script AmiWind's own code does an adaptation with no step open.",
  "measured": {
   "masters": {
@@ -9,7 +9,7 @@
    "Tribunal.esm": "2ace511f23cc2a9ddd5f3aa59c7919789b9378cf4b17c8ae3375dd6b782f3f2b",
    "Bloodmoon.esm": "bd27090d0e6ad4c1bf1abc83f1a2dac56fcc82cae7bfe8263c413fb301801357"
   },
-  "compiler": "5d2b0db47889f76905a196a46a43e18a254ca39eb1c5e0e1a590411509498e35",
+  "compiler": "ad09d5810b16e8bea323e23d3095d6852a1605e45235a38a714d01acb1ad9d64",
   "host": [
    "addsoulgem",
    "addtopic",
@@ -283,12 +283,12 @@
    "user4",
    "wakeuppc"
   ],
-  "date": "2026-11-27",
+  "date": "2026-11-28",
   "bindings": 11542,
   "start_scripts": 4,
   "placed_scripted": 11171,
   "image": {
-   "build": "v0.0.69-dev6",
+   "build": "v0.0.69-dev9",
    "addons": [
     "Tribunal.esm",
     "Bloodmoon.esm"

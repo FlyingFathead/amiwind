@@ -37,6 +37,7 @@
 #include "aw_mwvm.h"
 #include "aw_actors.h"   /* AW_CombatTestEngage: aw_placed crime kill */
 #include "aw_tryalloc.h" /* the rows' table from the heap */
+#include "aw_were_rules.h"  /* the werewolf's settings' defaults (WEREWOLF-TRANSFORM-RULES-PARTIAL-68) */
 int AW_SceneStarting(void);   /* aw_scene.c: a map load is pending */
 
 int (*aw_crime_witness)(edict_t *e,aw_crime_witness_t *out);
@@ -52,6 +53,12 @@ static aw_crime_settings_t settings;
 static int loaded;                  /* 0 not tried, 2 every setting, 1 the theft's only (an older image), -1 none */
 static char crime_text[128];        /* sCrimeMessage */
 static char expel_text[128];        /* sExpelledMessage (FACTION-EXPEL-MESSAGE-64), the faction's name follows it */
+/* WEREWOLF-TRANSFORM-RULES-PARTIAL-68 (aw_crime.h AW_CrimeWerewolfSeen): the werewolf's settings and line the image
+ * carries ("werewolf fWereWolfHealth V", "werewolf iWereWolfBounty V", "text sWerewolfAlarmMessage TEXT"), read with
+ * the crime settings; the masters' values when it has none (aw_were_rules.h), and no message without the line */
+static float were_health=AW_WERE_HEALTH_MULT_DEFAULT;static int were_bounty=AW_WERE_BOUNTY_DEFAULT;
+static char were_alarm_text[128];
+static unsigned long were_changes_seen,were_detected,were_reported;
 #define SCALE AW_MOVE_UNIT_SCALE    /* Quake units per original unit */
 #define WITNESSES 16                /* the NPCs of one crime kept for `aw_placed crime` */
 static struct {
@@ -91,12 +98,20 @@ static int load(void){
     FILE *f=NULL;char line[128],name[64];float value;int n=0;
     if(loaded)return loaded>0;
     loaded=-1;memset(&settings,0,sizeof(settings));
+    were_health=AW_WERE_HEALTH_MULT_DEFAULT;were_bounty=AW_WERE_BOUNTY_DEFAULT;were_alarm_text[0]=0;
     if(COM_FOpenFile("combat/settings.txt",&f)<0 || !f){Con_Printf("Crime: no combat/settings.txt in this image.\n");return 0;}
     while(fgets(line,sizeof(line),f)){
         line[strcspn(line,"\r\n")]=0;
         if(Q_sscanf(line,"crime %63s %f",name,&value)==2){if(AW_CrimeSettingSet(&settings,name,value))n++;continue;}
         if(!strncmp(line,"text sCrimeMessage ",19)){Q_strcpy_bounded(crime_text,line+19,sizeof(crime_text));continue;}
         if(!strncmp(line,"text sExpelledMessage ",22)){Q_strcpy_bounded(expel_text,line+22,sizeof(expel_text));continue;}
+        /* WEREWOLF-TRANSFORM-RULES-PARTIAL-68 */
+        if(Q_sscanf(line,"werewolf %63s %f",name,&value)==2){
+            if(!Q_strcasecmp(name,"fWereWolfHealth") && value>0)were_health=value;
+            else if(!Q_strcasecmp(name,"iWereWolfBounty") && value>=0)were_bounty=(int)value;
+            continue;
+        }
+        if(!strncmp(line,"text sWerewolfAlarmMessage ",27)){Q_strcpy_bounded(were_alarm_text,line+27,sizeof(were_alarm_text));continue;}
     }
     fclose(f);
     /* the theft's settings first: an image built before v0.0.62 has those alone (then thefts alone are crimes) */
@@ -675,6 +690,43 @@ int AW_CrimeDetects(edict_t *observer,const aw_crime_observer_t *o,edict_t *acto
     return (float)roll>=aim;
 }
 
+/* WEREWOLF-TRANSFORM-RULES-PARTIAL-68 (aw_crime.h). Budget: an event at the change of form only (a script's change
+ * comes once a night): one walk over the edicts, for each NPC within fAlarmRadius its witness facts (the host's record
+ * in memory) and one world trace plus the awareness roll (AW_CrimeDetects), stopping at the first that reports; the
+ * settings come with the crime settings' one read of combat/settings.txt. Nothing per frame, nothing resident but the
+ * line (128 bytes) and two numbers. */
+float AW_CrimeWerewolfHealth(void){load();return were_health;}
+int AW_CrimeWerewolfSeen(void){
+    edict_t *p=player(),*e;int i,detected=0,reported=0;float radius;aw_crime_thief_t thief;vec3_t d;
+    were_changes_seen++;
+    if(!p || !aw_crime_witness || !full())return 0;
+    memset(&thief,0,sizeof(thief));thief.fatigue_term=1;
+    if(aw_crime_thief)aw_crime_thief(&thief);
+    radius=settings.fAlarmRadius*SCALE;
+    for(i=1;i<sv.num_edicts && !reported;i++){
+        aw_crime_witness_t w;
+        e=EDICT_NUM(i);
+        if(e==p || !is_npc(e))continue;                   /* 1948: the player himself and creatures do not count */
+        VectorSubtract(p->v.origin,e->v.origin,d);
+        if(Length(d)>radius)continue;
+        memset(&w,0,sizeof(w));
+        if(!aw_crime_witness(e,&w))continue;               /* not an NPC that can see (dead, no record) */
+        if(!AW_CrimeDetects(e,&w.observer,p,&thief))continue;   /* 1951: getLOS and awarenessCheck */
+        detected=1;
+        if(w.alarm>0)reported=1;                           /* 1956-1961: an Alarm above 0 reports it */
+    }
+    if(!detected)return 0;
+    were_detected++;
+    /* 1966-1975: the message, the player a known werewolf (the host sets the global), the bounty when reported */
+    if(were_alarm_text[0])AW_MsgBoxShow(were_alarm_text,NULL,0);
+    else Con_Printf("Werewolf: seen changing form (this image has no sWerewolfAlarmMessage line to show).\n");
+    if(reported){
+        were_reported++;AW_StandingModCrime(were_bounty);
+        Con_Printf("Werewolf: the change was seen and reported (bounty +%d); known as a werewolf now.\n",were_bounty);
+    }else Con_Printf("Werewolf: the change was seen; known as a werewolf now.\n");
+    return reported?2:1;
+}
+
 /* aw_placed crime: the settings and the last crime (its witnesses: distance, line of sight, the awareness roll, Alarm,
  * Fight, the reaction) */
 static void status(void){
@@ -686,6 +738,10 @@ static void status(void){
                            "iCrimeThreshold %g, iDaysinPrisonMod %g, message \"%s\"\n",
                            settings.fAlarmRadius,settings.fCrimeStealing,settings.iCrimeAttack,settings.iCrimeKilling,
                            settings.iCrimeTresspass,settings.iCrimeThreshold,settings.iDaysinPrisonMod,crime_text);
+    /* WEREWOLF-TRANSFORM-RULES-PARTIAL-68 */
+    Con_Printf("  werewolf changes looked at %lu, seen %lu, reported %lu; fWereWolfHealth %g, iWereWolfBounty %d, the "
+               "alarm line %s\n",were_changes_seen,were_detected,were_reported,(double)were_health,were_bounty,
+               were_alarm_text[0]?"in this image":"not in this image");
     if(actors_ready)for(i=0;i<actors_room;i++)if(actors[i].ref && !(actors[i].crime_id==-1 && !actors[i].alarmed &&
                                                      !actors[i].murdered && !actors[i].pursue))
         Con_Printf("  NPC ref %lu: crime %d, disposition %+d%s%s%s\n",actors[i].ref,actors[i].crime_id,actors[i].disposition,

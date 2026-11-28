@@ -17,6 +17,10 @@ Built once from the game data by the mwscript stage, written as sections of id1/
           u16 enchantment (AENC row, 0xFFFF none; v0.0.61, the engine also reads the 28-byte rows before it)
           u16 held model (string: the model an actor holding the item is drawn with, held_model; 0xFFFF none; a
               weapon's and a shield's; written 0 and read by nothing before v0.0.69)
+        A carriable light (a LIGH with the can-carry flag, NPC-CARRIED-LIGHTS-ONLY-GUARDS-69, v0.0.69) is an other
+        item of type OTHER_CARRIED_LIGHT with its held model (its own mesh's item model), its record's radius in the
+        armour rating's field and LIGHT_FLICKERS / LIGHT_FIRE in the flags: the engine takes it out at night from the
+        actor's own inventory (aw_actorstate.c AW_ActorCarriedLight); every other other item keeps type 0.
   ASPT  4 bytes a spell: u16 id  u8 type (0 spell, 1 ability, 2 blight, 3 disease, 4 curse, 5 power)
           u8 the SPDT flags (1 autocalc, 2 a starting spell of the player, 4 always succeeds; 0 before v0.0.61)
   AENC  16 bytes an enchantment (every ENCH record), sorted by its folded id (binary search by id; v0.0.61):
@@ -61,6 +65,15 @@ GOLD_ALIASES = ('gold_005', 'gold_010', 'gold_025', 'gold_100')
 
 
 SHIELD_TYPE = 8                 # AODT armour type of a shield
+# NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: a carriable light's item row (engine/aga/src/aw_actorstate.c reads the same
+# numbers). LHDT: f32 weight, i32 value, i32 time, i32 radius, u8 colour[4], u32 flags (OpenMW esm3 loadligh.hpp:
+# dynamic 1, can carry 2, negative 4, flicker 8, fire 16, off by default 32, flicker slow 64, pulse 128, pulse slow
+# 256); the original equips only a light that can be carried (OpenMW apps/openmw/mwclass/light.cpp canBeEquipped).
+OTHER_CARRIED_LIGHT = 1         # AITM type of an other item that is a carriable light
+LIGHT_CARRY = 0x2
+LIGHT_FLICKERS = 0x8 | 0x40 | 0x80 | 0x100
+LIGHT_FIRE = 0x10
+CARRIED_LIGHT_FLICKERS, CARRIED_LIGHT_FIRE = 1, 2     # the AITM flags of a carriable light (held_lights.catalogue_flags)
 
 
 def held_model(mesh):
@@ -71,6 +84,24 @@ def held_model(mesh):
     import hashlib
     key = str(mesh).replace('\\', '/').strip().casefold()
     return 'progs/items/m%s.mdl' % hashlib.sha256(key.encode('utf-8')).hexdigest()[:16] if key else ''
+
+
+def carried_light(fields):
+    """The item row fields of a LIGH record (its subrecords FIELDS) that an actor can carry (NPC-CARRIED-LIGHTS-ONLY-
+    GUARDS-69): type OTHER_CARRIED_LIGHT, its held model (the item model of its own mesh, held_model), its radius
+    (the armour rating's field) and whether it flickers or is a fire (the flags); {} for a light that cannot be carried
+    or a short LHDT (it stays an other item of type 0, as before)."""
+    d = _first(fields, 'LHDT')
+    if len(d) < 24:
+        return {}
+    radius, = struct.unpack_from('<i', d, 12)
+    flags, = struct.unpack_from('<I', d, 20)
+    if not flags & LIGHT_CARRY:
+        return {}
+    return {'type': OTHER_CARRIED_LIGHT, 'rating': min(0xFFFF, max(0, radius)),
+            'flags': (CARRIED_LIGHT_FLICKERS if flags & LIGHT_FLICKERS else 0) |
+                     (CARRIED_LIGHT_FIRE if flags & LIGHT_FIRE else 0),
+            'held': held_model(_text(_first(fields, 'MODL')))}
 
 
 def item_id(ident):
@@ -303,6 +334,8 @@ class ActorTables:
             row['kind'] = ITEM_LEVELLED
         elif any(key in r[t] for t in OTHER_ITEMS):
             row['kind'] = ITEM_OTHER
+            if key in r['LIGH']:
+                row.update(carried_light(r['LIGH'][key]))
         self.item_index[key] = len(self.items)
         self.items.append(row)
         return self.item_index[key]

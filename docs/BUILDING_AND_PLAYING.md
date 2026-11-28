@@ -1,6 +1,6 @@
 # Building and playing
 
-_Last updated with AmiWind v0.0.68-dev1 (20 November 2026)._
+_Last updated with AmiWind v0.0.69 (28 November 2026)._
 
 How to build AmiWind from your own Morrowind copy and run it in an emulator. The short version is in the [README](../README.md#build-it-from-your-own-morrowind).
 
@@ -232,7 +232,6 @@ The public [dry-run build](CI_DRY_RUN.md) contains no game assets or ROMs
 and boots to a test notice; it is not the playable demo.
 
 The presets of the newest release are
-[`AmiWind-v0.0.48-FS-UAE.fs-uae`](../resources/emulators/AmiWind-v0.0.48-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.48-WinUAE.uae`](../resources/emulators/AmiWind-v0.0.48-WinUAE.uae).
+`AmiWind-v0.0.69-FS-UAE.fs-uae` and `AmiWind-v0.0.69-WinUAE.uae`.
 
 **Model seam check, the first run.** The builder checks every reduced character and creature model against its original and stops on a model that opens a new gap or thins a limb, unless that model is in the known-failures list `config/mesh-seam-baseline.json` and no worse. That list is recorded once by a full build run with `AMIWIND_MESH_SEAM_STOP=warn`, then `tools/mesh_seam_baseline.py write --first` on that build's library records; after that every build runs the check as a ratchet. Details: [How AmiWind reduces a model](MODEL_REDUCTION.md).

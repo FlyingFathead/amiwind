@@ -12,7 +12,7 @@
 | Persists in | v0.0.66-dev10 (last seen) |
 | Severity | high: Regressed in v0.0.66-dev10 (was medium): part B of the journey stopped in step 9 and its later checks never ran |
 | Family | Gates, CI and tests (`tests-ci`) |
-| Deferred by the maintainer | 2026-11-24: deferred by the maintainer to v0.0.69 (the v0.0.68 release triage): it stays open and on the work list, so the Solstheim release goes out first and the next version takes it up |
+| Deferred by the maintainer | 2026-11-28: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage) |
 | Came back (regression) | in v0.0.66-dev10 (fixed in v0.0.66-dev6 before) |
 | Playtest version | 2026_11_15_v0.0.66-dev5 |
 | From commit | source and engine 1427e0d |
@@ -33,7 +33,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-15: came back in v0.0.66-dev10 (fixed in v0.0.66-dev6 before): The v0.0.66-dev10 opening journey stopped part B in step 9: neither the use key's focus nor the crosshair's pick was on the door 113833 in 13 tries around pitch 9.0 and yaw 270.7; the dev7 and dev9 journeys had passed step 9, the dev11 ...
 - 2026-11-18: v0.0.67-dev2: Seen in the v0.0.67-dev2 opening journey: in step 7 the player stands at the census office's street door's arrival point (266 36) and the summoned guard's blows that miss are dodged; each dodge slides the player 10 map units to its right ...
 - 2026-11-18: v0.0.67-dev2: Changed after v0.0.67-dev2 (the v0.0.67-wanderdoor branch): the opening journey's step 9 (tests/sessions/journey_opening.txt) walks to the census street door's arrival point first (walkto 264 34 20), then turns, aims and uses the door, as ...
-- 2026-11-24: deferred by the maintainer: deferred by the maintainer to v0.0.69 (the v0.0.68 release triage): it stays open and on the work list, so the Solstheim release goes out first and the next version takes it up
+- 2026-11-28: deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
 
 <!-- END GENERATED TIMELINE -->
 

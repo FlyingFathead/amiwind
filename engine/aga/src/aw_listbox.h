@@ -177,7 +177,8 @@ float AW_TpFacingYaw(const float *from,const float *to);
  * 16.875 = 16.625 + .25). OUT gets that arrival. */
 void AW_TpBeingArrival(const float *feet,float box_bottom,float *out);
 /* dbg tp's being arrival (aw_tpplaces.c): a chosen Beings row; on arrival in its scene the player is put on a free
- * spot beside the being, facing it (called from aw_scene.c AW_SceneSpawn and by aw_tp_being_arrive). */
+ * spot beside the being, facing it (called from aw_scene.c AW_SceneSpawn and by aw_tp_being_arrive); a being that has
+ * not joined the scene yet is looked for each frame for a few seconds (aw_tp_being_tick, DBG-TP-BEING-RESIDENT-NOT-FOUND-69). */
 void AW_TpBeingGo(const aw_tp_place_t *p);
 /* dbg tp NAME for a named place that is a being (teleport-names.txt map "being", its label the record id;
  * DBG-TP-LORDVIVEC-69): that being's row of this disk's table taken as the list's Beings row is (AW_TpBeingGo).

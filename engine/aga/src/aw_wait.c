@@ -333,7 +333,7 @@ static char rest_list[64],rest_line[5][160];   /* the window's lines, read once 
  * window's lines, whether the player's cell forbids sleeping, the region's sleep list, the bed's ownership and the
  * birthsign's stunted mark. */
 static const char *const rest_keys[]={"sNotifyMessage1","sNotifyMessage2","sNotifyMessage64","sRestIllegal","sRestMenu3",
-    "sRestMenu2","sRest","sWait","sUntilHealed","sSleepInterrupt"};
+    "sRestMenu2","sRest","sWait","sUntilHealed","sSleepInterrupt","sWerewolfRestMessage"};
 #define REST_KEYS ((int)(sizeof(rest_keys)/sizeof(rest_keys[0])))
 static struct {
     int kind;long x,y;const char *id,*region,*sign;unsigned long bed;    /* what to look for */
@@ -500,13 +500,16 @@ int AW_RestOpen(unsigned long bed_reference)
             }
         }
     }
-    /* sleeping: a bed, or a cell without the no-sleep flag; the sleep list counts only outdoors and when sleeping */
-    rest_sleeping=rest_bed || !rest_read.nosleep;
+    /* sleeping: a bed, or a cell without the no-sleep flag; the sleep list counts only outdoors and when sleeping.
+     * WEREWOLF-TRANSFORM-RULES-PARTIAL-68 (OpenMW 0.51 worldimp.cpp canRest 2306: no sleep in werewolf form;
+     * waitdialog.cpp 110 and 297: a bed still lets him sleep, else the window waits with sWerewolfRestMessage) */
+    rest_sleeping=rest_bed || (!rest_read.nosleep && !aw_move_werewolf);
     if(!rest_sleeping || rest_read.kind!=1)rest_list[0]=0;
     rest_body(&b);
     rest_until=rest_sleeping?AW_RestUntilHealed(&rest_settings,&b):0;
     date_now(AW_DATE_REST,rest_line[0],sizeof(rest_line[0]));   /* "18 Last Seed (Day 3) 9 a.m." (LORE-DATE-FORMAT-62) */
     if(rest_sleeping)rest_text("sRestMenu3","Rest",rest_line[1],sizeof(rest_line[1]));
+    else if(aw_move_werewolf)rest_text("sWerewolfRestMessage","You cannot rest in werewolf form.",rest_line[1],sizeof(rest_line[1]));
     else rest_text("sRestIllegal","Resting here is illegal. You'll need to find a bed.",rest_line[1],sizeof(rest_line[1]));
     rest_text("sRestMenu2","Hours",rest_line[2],sizeof(rest_line[2]));
     rest_text(rest_sleeping?"sRest":"sWait",rest_sleeping?"Rest":"Wait",rest_line[3],sizeof(rest_line[3]));

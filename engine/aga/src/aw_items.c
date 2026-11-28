@@ -4,6 +4,7 @@
 float Q_SinRad(float radians);
 float Q_CosRad(float radians);
 #else
+#include <stdint.h>
 #include "quakedef.h"
 #include "aw_anim.h"
 #include "aw_skel.h"
@@ -185,6 +186,73 @@ int AW_ItemsIsItemPath(const char *s) {
     return 0;
 }
 
+/* ---- NPC-CARRIED-LIGHTS-ONLY-GUARDS-69 / NPC-TORCH-NOT-PUT-AWAY-69: every actor that carries a light ----
+ * The original's rule, read in OpenMW and written down before this code (read, not copied):
+ *  - apps/openmw/mwmechanics/actors.cpp updateEquippedLight 1053-1109, called once a second (updateEquippedLightInterval
+ *    1.0, 1527-1539) for every live actor with an inventory (1669-1670; NPCs, and creatures with the weapon-and-shield
+ *    flag, mwclass/creature.cpp 476-479; a dead one is skipped, 1594): a non-player actor whose inventory holds a light
+ *    it can equip (the can-carry flag, mwclass/light.cpp 235-242; the first one, 1067-1069) equips it while the world
+ *    says torches are out (mayEquip): out of a fight the light wins over anything else in the left hand (1074-1079); in
+ *    a fight a shield comes first when the left hand is empty or holds a light (1080-1086), the light only when the
+ *    hand is still empty (1088-1094); otherwise (by day) a held light is put away and a shield taken up (1097-1108).
+ *  - 1137-1146: a held light goes out in water, NPCs' too: it is removed from the inventory.
+ *  - apps/openmw/mwworld/worldimp.cpp useTorches 3086-3104, at the PLAYER's cell for every actor (actors.cpp 1543):
+ *    outdoors WeatherManager::useTorches (mwworld/weather.cpp 1023-1028): the hour before Weather_Sunrise_Time (6) or
+ *    after the night start, Weather_Sunset_Time + Weather_Sunset_Duration (18 + 2 = 20; weather.cpp 710, files/
+ *    openmw.cfg 214-217), and the weather in effect lets torches out (canUseTorches, files/data-mw/scripts/omw/
+ *    esmfallbacks.lua 201-211, 318: clear, cloudy, foggy, overcast and the ash storm do; rain, thunder, blight, snow and
+ *    blizzard do not); indoors (a quasi-exterior counts as indoors) at any hour when sleeping is allowed there (no
+ *    NoSleep flag) and the cell's ambient light R + G + B is at most 201.
+ *  - apps/openmw/mwrender/npcanimation.cpp updateCarriedLeftVisible 984-1007, showCarriedLeft 1009-1032: the left hand
+ *    is not drawn while the readied weapon takes both hands (mwworld/store.cpp 890-923: two-handed blades, blunts, axes,
+ *    spears, the bow, the crossbow, the fists and a readied spell); a held light is drawn as its own mesh with its own
+ *    light (addExtraLight), the "torch" group on the left arm.
+ * Ours, before (v0.0.69-dev8): only actor models whose tag named the standard torch (the guard classes, tools/
+ * prepare_guard_torches.py guard_eligibility) carried a light, never indoors, put away in an ash storm too, the torch
+ * replaced the shield in a fight, and nothing happened in water. */
+#define AW_ITEMS_LEFT_NONE 0
+#define AW_ITEMS_LEFT_LIGHT 1
+#define AW_ITEMS_LEFT_SHIELD 2
+/* What the left hand of an actor holds and shows. LIGHT: it carries a light it can equip; OUT: torches are out now
+ * (aw_guard_torch.c AW_GuardTorchWanted: AW_CarriedLightsOut, or forced); FIGHTING: it fights; SHIELD: it has a shield; HIDES: the weapon it fights with hides the left
+ * hand (AW_ItemsWeaponHidesLeft; only while drawn, so only in a fight); IN_WATER: it is in water (a held light goes
+ * out). Declared here and in its fixture (tests/aga_items_lights_test.c), not in aw_items.h: that header is read by a
+ * build stage (tools/map_engine_limits.py). */
+int AW_ItemsLeftHand(int light,int out,int fighting,int shield,int hides,int in_water);
+int AW_ItemsLeftHand(int light,int out,int fighting,int shield,int hides,int in_water) {
+    int held;
+    if(!out)held=shield?AW_ITEMS_LEFT_SHIELD:AW_ITEMS_LEFT_NONE;                 /* by day: the light put away */
+    else if(!fighting)held=light?AW_ITEMS_LEFT_LIGHT:shield?AW_ITEMS_LEFT_SHIELD:AW_ITEMS_LEFT_NONE;
+    else held=shield?AW_ITEMS_LEFT_SHIELD:light?AW_ITEMS_LEFT_LIGHT:AW_ITEMS_LEFT_NONE;   /* a fight: the shield first */
+    if(fighting && hides)return AW_ITEMS_LEFT_NONE;          /* a two-handed draw hides whatever the left hand holds */
+    if(held==AW_ITEMS_LEFT_LIGHT && in_water)return AW_ITEMS_LEFT_NONE;                   /* it goes out */
+    return held;
+}
+/* 1 when a drawn weapon of WPDT TYPE takes both hands and so hides the left one: the two-handed long blade 2, blunts 4
+ * and 5, spear 6, axe 8, the bow 9 and the crossbow 10, and -1, no weapon: the fists; 0 for the one-handed 0, 1, 3, 7,
+ * the thrown 11 and anything else (OpenMW apps/openmw/mwworld/store.cpp Store<ESM::WeaponType>::setUp 890-923). */
+int AW_ItemsWeaponHidesLeft(int type);
+int AW_ItemsWeaponHidesLeft(int type) {
+    switch(type){
+    case -1:case 2:case 4:case 5:case 6:case 8:case 9:case 10:return 1;
+    default:return 0;
+    }
+}
+/* (When torches are out: the hours, the weather, the rooms and the light budget: aw_guard_torch.c AW_CarriedLightsOut.)
+ * The actor's own scale (weight, weight, height x the map scale) of a skeletal model, as its tag would give it: the
+ * model's MDL scale over its skeletal block's pose step (aw_skel.h: the pose step is the model's scale divided by the
+ * actor's own; every tag of the v0.0.69-dev7 image agrees, 1,733 of 1,733). 0 when a step is not usable. */
+int AW_ItemsActorScale(const float mdl_scale[3],const float pose_step[3],float out[3]);
+int AW_ItemsActorScale(const float mdl_scale[3],const float pose_step[3],float out[3]) {
+    int k;
+    for(k=0;k<3;k++){
+        if(!(pose_step[k]>1e-6f) || !(mdl_scale[k]>0))return 0;
+        out[k]=mdl_scale[k]/pose_step[k];
+        if(!(out[k]>.01f && out[k]<4))return 0;
+    }
+    return 1;
+}
+
 #ifndef AW_ITEMS_HOST_TEST
 /* One tag table per actor model in use, reset per level (like aw_anim.c's layouts);
  * rows live on the hunk, which the level owns. */
@@ -223,11 +291,58 @@ int (*aw_items_held)(edict_t *actor,char weapon[AW_ITEMS_PATH],char shield[AW_IT
 static short own_item[MAX_EDICTS][AW_ITEMS_KINDS];
 static unsigned char own_known[MAX_EDICTS];
 static int own_actors,own_tag_actors;   /* spawns whose items came from their record; from their model's tag */
+/* ARENA-RANGED-NO-AMMO-69: the weapons a fighter whose record holds a bow, crossbow or thrown weapon may take up when
+ * its rounds run out (its record's carried melee weapons, its best first: aw_items_spares, set by aw_combat.c; NULL in
+ * the tools' tests: none). Their models are loaded at its spawn, the only time an item model may be (precache), and
+ * AW_ItemsWield puts one into its hand in the fight, as the original's inventory equips the weapon it rated best
+ * (OpenMW apps/openmw/mwmechanics/aicombataction.cpp ActionWeapon::prepare; read, not copied). One shared list of
+ * SPARES rows (6 bytes each, emptied with the level), SPARES_EACH an actor; an edict's rows go when it is prepared
+ * again; a full list takes the rows of edicts that are gone, else the spare is not loaded (counted: spares_full). */
+#define SPARES 64
+#define SPARES_EACH 2
+int (*aw_items_spares)(edict_t *actor,unsigned short *items,char paths[][AW_ITEMS_PATH],int max);
+static struct {short edict,model;unsigned short item;} spares[SPARES];
+static int spare_count,spares_full;
 #define CARRIERS AW_ITEMS_CARRIERS
-static struct {edict_t *actor;edict_t *light;int table;} carriers[CARRIERS];
+/* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: every actor whose own record carries a light it can equip is a carrier (asked at
+ * its spawn: aw_items_light, aw_mwhost.c, the actor table's item rows, aw_actorstate.c AW_ActorCarriedLight), not only
+ * the actor models whose tag names the guard torch. Its light is its own: the item model of the light's own mesh,
+ * placed on the shield bone by the light's held file (aw_torch.h aw_held_light_t, progs/items/m<hex>.hld, tools/
+ * held_lights.py: its carried place and its flames), as the player's own held light is; a carrier whose tag names the
+ * torch keeps that torch item (the guards: their record's light is the torch's mesh, prepare_guard_torches.py
+ * guard_eligibility refuses any other), and an actor whose record cannot say keeps its tag's torch as before. The
+ * light's model is precached at the spawn (a level's own light models: LIGHT_MODELS, each held file read once).
+ * 1 KB a level for the light models' files; per carrier about 80 bytes. */
+#define LIGHT_MODELS 8            /* the three masters' carriers hold 2 distinct light meshes (the torch, a lantern) */
+static struct {int index;int ok;aw_held_light_t held;} light_models[LIGHT_MODELS];
+static int light_model_count;
+int (*aw_items_light)(edict_t *actor,char model[AW_ITEMS_PATH],int light[6]);
+int (*aw_items_light_out)(edict_t *actor,int item);
+typedef struct {
+    edict_t *actor,*light;int table;
+    int item;                     /* the light's model: a precache index */
+    int own;                      /* its light_models entry; -1 the torch of its model's tag */
+    int radius,torch_radius,flags,record_item,count,weapon;   /* its record's light (aw_items_light's six) */
+    float water_at;               /* the server time of its next look at the water (once a second, as the original) */
+    int wet;                      /* it was in water at that look */
+} carrier_t;
+static carrier_t carriers[CARRIERS];
 static struct {int frame;float at[4];} carrier_posed[CARRIERS];   /* what each light was posed at (AW_ItemsPreSend) */
 static int carrier_count;
 static model_t *carrier_world;
+/* per edict: the carrier (its index + 1) whose light that edict is, and the carrier an actor is that holds its light
+ * now (the renderer's arm pose, AW_ItemsTorchLayer; the flame drawer, AW_ItemsCarriedLight); 0 none. 2 bytes an edict. */
+static unsigned char light_of_edict[MAX_EDICTS],holding_of_edict[MAX_EDICTS];
+static unsigned long carried_derived,carried_own,carried_tag,carried_out_water,carried_swaps;   /* dbg guardtorch */
+/* HELD-ITEM-NAME-HUNK-GROWS-68: the class name of every item edict, made once a level (ED_NewString puts each copy on
+ * the level's memory, 32 bytes for every weapon, shield and light shown until the map changed; a light taken out every
+ * evening and put away every morning made one more each time) */
+static int item_class;
+static model_t *item_class_world;
+static int item_classname(void) {
+    if(!item_class || item_class_world!=sv.worldmodel){item_class=ED_NewString("aw_item")-pr_strings;item_class_world=sv.worldmodel;}
+    return item_class;
+}
 /* NPC-WEAPON-GRIP-WRONG-69: the item sets shown now (AW_ItemsShow .. AW_ItemsHide), each with the frame and the place
  * it was posed at, so AW_ItemsPreSend poses again exactly those whose actor is sent otherwise. items: the caller's own
  * array (a fight slot's, a stage actor's), the set's identity. As many as can be shown: the fight's slots and the
@@ -268,6 +383,12 @@ void AW_ItemsSceneReset(void) {
     memset(own_known,0,sizeof(own_known));own_actors=own_tag_actors=names_full=0;
     carrier_count=0;memset(carriers,0,sizeof(carriers));carrier_world=NULL;
     shown_count=0;memset(shown,0,sizeof(shown));presend_sets=presend_lights=0;presend_far=0;
+    /* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: the light models and their edicts go with the server, the class name too */
+    light_model_count=0;memset(light_models,0,sizeof(light_models));
+    memset(light_of_edict,0,sizeof(light_of_edict));memset(holding_of_edict,0,sizeof(holding_of_edict));
+    carried_derived=carried_own=carried_tag=carried_out_water=carried_swaps=0;
+    item_class=0;item_class_world=NULL;
+    spare_count=spares_full=0;   /* ARENA-RANGED-NO-AMMO-69: their precache indices were this server's */
 }
 
 static void level_check(void) {
@@ -278,6 +399,8 @@ static void level_check(void) {
         reclaims=slot_scans=0;slot_scan_time=-1;
         memset(own_known,0,sizeof(own_known));own_actors=own_tag_actors=names_full=0;
         shown_count=0;      /* the last world's sets went with its edicts */
+        light_model_count=0;memset(light_models,0,sizeof(light_models));   /* and its light models' indices */
+        spare_count=spares_full=0;
     }
 }
 static model_t *model_of(edict_t *e) {
@@ -289,14 +412,39 @@ static int entry_of(model_t *m) {
     for(i=0;i<used;i++)if(table[i].model==m)return i;
     return -1;
 }
-/* Carried lights (a guard's torch on a skeletal actor; SKEL-ITEM-TAGS-52): an actor whose tag names a flame point
- * carries its shield-slot item all the time, not only while it fights (the combat slots then draw its weapon only).
- * One entity per carrier, made when first needed and moved with the actor every server frame
- * (AW_ItemsCarriedUpdate); reset per level. */
+/* Carried lights (SKEL-ITEM-TAGS-52; every carrier since NPC-CARRIED-LIGHTS-ONLY-GUARDS-69): one entity per carrier
+ * while it holds its light (AW_ItemsLeftHand), made when it takes it out and freed when it puts it away, moved with
+ * the actor every server frame (AW_ItemsCarriedUpdate); reset per level. */
 static void carriers_check(void) {
-    if(carrier_world!=sv.worldmodel){carrier_world=sv.worldmodel;carrier_count=0;memset(carriers,0,sizeof(carriers));}
+    if(carrier_world!=sv.worldmodel){
+        carrier_world=sv.worldmodel;carrier_count=0;memset(carriers,0,sizeof(carriers));
+        memset(light_of_edict,0,sizeof(light_of_edict));memset(holding_of_edict,0,sizeof(holding_of_edict));
+    }
 }
+/* a table whose tag names a carried light (the torch item and its flame point) */
 static int carries_light(int t) {return t>=0 && table[t].skel && table[t].has_emitter && table[t].light_item;}
+static int edict_number(const edict_t *e) {
+    int n=e?NUM_FOR_EDICT((edict_t *)e):0;
+    return n>0 && n<MAX_EDICTS?n:0;
+}
+/* the carrier ACTOR is (its index), -1 none */
+static int carrier_of(const edict_t *actor) {
+    int n=edict_number(actor),i=n?(int)holding_of_edict[n]-1:-1;
+    if(i>=0 && i<carrier_count && carriers[i].actor==actor)return i;
+    for(i=0;i<carrier_count;i++)if(carriers[i].actor==actor)return i;
+    return -1;
+}
+/* a carrier's light edict freed (put away, its actor gone): its edict marks cleared */
+static void light_free(int i) {
+    int n;
+    if(carriers[i].light && !carriers[i].light->free){
+        if((n=edict_number(carriers[i].light))!=0)light_of_edict[n]=0;
+        ED_Free(carriers[i].light);carried_swaps++;
+    }
+    carriers[i].light=NULL;
+    if(carriers[i].actor && (n=edict_number(carriers[i].actor))!=0 && holding_of_edict[n]==(unsigned char)(i+1))
+        holding_of_edict[n]=0;
+}
 /* Precache an item model while the level loads (spawn functions only). */
 static int precache(const char *path) {
     int i;model_t *m;
@@ -357,10 +505,7 @@ static void table_taken(int at,const aw_items_entry_t *fresh) {
     if(at==used)used++;
     else{
         reclaims++;
-        for(i=0;i<carrier_count;i++)if(carriers[i].table==at){
-            if(carriers[i].light && !carriers[i].light->free)ED_Free(carriers[i].light);
-            carriers[i].actor=NULL;carriers[i].light=NULL;
-        }
+        for(i=0;i<carrier_count;i++)if(carriers[i].table==at){light_free(i);carriers[i].actor=NULL;}
     }
     table[at]=*fresh;if(!fresh->given)by_own_count++;
     slot_flags[at]=(unsigned char)((fresh->skel && !fresh->rows?AW_ITEMS_SLOT_SKEL:0)|AW_ITEMS_SLOT_BUSY);
@@ -452,6 +597,88 @@ static void tag_items(int t) {
     }
     Hunk_FreeToLowMark(mark);
 }
+/* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: the table entry of a skeletal model without a tag (an actor with no weapon and no
+ * shield, so the builder wrote it none: Fargoth's): the stick figure's item bones, the weapon bone 18 and the shield
+ * bone 9 (tools/skeletal_actor.py STICK_BONES, the order every shared actor table keeps; every tag of the v0.0.69-dev7
+ * image names them, 1,733 of 1,733), used only on a table shaped so (AW_SkelLeftArmRoot: both arms' chains meet at two
+ * clavicles of one spine), and the actor's own scale from the model itself (AW_ItemsActorScale). No items: its record
+ * gives its light. -1 when the model is not such a model or no entry is free. Asked only for an actor that carries a
+ * light (an unarmed model costs nothing). */
+#define STICK_WEAPON_BONE 18
+#define STICK_SHIELD_BONE 9
+static int stick_entry(model_t *m) {
+    aliashdr_t *hdr;mdl_t *pmdl;aw_skel_block_t block;const aw_skel_table_t *tab;aw_items_entry_t fresh;int at;
+    if(!m)return -1;
+    if((at=entry_of(m))>=0)return at;
+    if(m->type!=mod_alias || m->numframes<1 || !(hdr=(aliashdr_t *)Mod_Extradata(m)) || !hdr->aw_skel ||
+       !(tab=(const aw_skel_table_t *)hdr->aw_skel_table))return -1;
+    pmdl=(mdl_t *)((byte *)hdr+hdr->model);
+    if(!AW_SkelBlockHead((byte *)hdr+hdr->aw_skel,AW_SKEL_BLOCK_HEAD+(long)pmdl->numverts*AW_SKEL_VERT_BYTES,
+                         pmdl->numverts,&block))return -1;
+    if(STICK_SHIELD_BONE>=tab->bones || STICK_WEAPON_BONE>=tab->bones ||
+       AW_SkelLeftArmRoot(tab,STICK_SHIELD_BONE,STICK_WEAPON_BONE)<0)return -1;
+    memset(&fresh,0,sizeof(fresh));
+    if(!AW_ItemsActorScale(pmdl->scale,block.pose_step,fresh.scale) || (at=table_slot())<0)return -1;
+    fresh.model=m;fresh.frames=m->numframes;fresh.given=m->numframes;fresh.skel=1;
+    fresh.bone[0]=STICK_WEAPON_BONE;fresh.bone[1]=STICK_SHIELD_BONE;
+    table_taken(at,&fresh);carried_derived++;
+    return at;
+}
+/* A carrier's own light model PATH (its mesh's item model): its light_models entry, the model precached and its held
+ * file (progs/items/m<hex>.hld: the carried place on the shield bone and the flames) read once a level; -1 when it is
+ * no item model, has no valid held file (said once) or the level's LIGHT_MODELS are in use (said once). */
+static int light_model(const char *path) {
+    static int told;
+    char file[AW_ITEMS_PATH+4];byte *text;int i,k,n,mark,ok=0;aw_held_light_t held;
+    memset(&held,0,sizeof(held));
+    n=path?(int)strlen(path):0;
+    if(n<5 || n>=AW_ITEMS_PATH || strcmp(path+n-4,".mdl") || !AW_ItemsIsItemPath(path))return -1;
+    for(i=0;i<light_model_count;i++)
+        if(light_models[i].index>0 && sv.model_precache[light_models[i].index] &&
+           !strcmp(sv.model_precache[light_models[i].index],path))return light_models[i].ok?i:-1;
+    if(light_model_count>=LIGHT_MODELS){
+        if(!told++)Con_Printf("Carried light %s: the level's %d light models are in use, not drawn\n",path,LIGHT_MODELS);
+        return -1;
+    }
+    memcpy(file,path,(size_t)(n-4));strcpy(file+n-4,".hld");
+    mark=Hunk_LowMark();
+    if((text=COM_LoadTempFile(file))!=NULL)ok=AW_HeldLightParse((const char *)text,com_filesize,path,&held);
+    Hunk_FreeToLowMark(mark);
+    k=ok?precache(path):0;
+    i=light_model_count++;
+    memset(&light_models[i],0,sizeof(light_models[i]));
+    light_models[i].index=k;light_models[i].ok=ok && k>0;
+    if(light_models[i].ok)light_models[i].held=held;
+    else Con_Printf("Carried light %s: %s, not drawn\n",path,ok?"not loaded":"no valid held light file");
+    return light_models[i].ok?i:-1;
+}
+/* ACTOR carries a light: its carrier slot (its own, a slot whose actor is gone, or a new one, at most CARRIERS: said
+ * once a level when none is left), its table T, its own light model OWN (light_models; -1 its tag's torch) and its
+ * record's LIGHT (aw_items_light's six; NULL: not known, as for an actor whose record cannot say) */
+static void carrier_add(edict_t *actor,int t,int own,const int *light) {
+    static model_t *told;
+    int i;carrier_t *c;
+    carriers_check();
+    for(i=0;i<carrier_count && carriers[i].actor!=actor;i++);
+    /* HELD-ITEM-TABLE-FULL-69: a slot whose actor is gone is used again (a session is one level: the slots were never
+     * given back either, so the 33rd torch carrier met carried none) */
+    if(i==carrier_count)for(i=0;i<carrier_count && carriers[i].actor && !carriers[i].actor->free;i++);
+    if(i==carrier_count && carrier_count>=CARRIERS){
+        if(told!=sv.worldmodel){told=sv.worldmodel;Con_Printf("Carried lights: the level's %d carriers are in use\n",CARRIERS);}
+        return;
+    }
+    if(i==carrier_count)carrier_count++;
+    light_free(i);              /* whatever this slot held: a gone actor's light, or this actor's from its last spawn */
+    c=&carriers[i];
+    memset(c,0,sizeof(*c));
+    c->actor=actor;c->table=t;c->own=own;
+    c->item=own>=0?light_models[own].index:table[t].light_item;
+    if(light){
+        c->radius=light[0];c->torch_radius=light[1];c->flags=light[2];c->record_item=light[3];c->count=light[4];
+        c->weapon=light[5];
+    }else{c->record_item=-1;c->count=1;c->weapon=-2;}     /* -2: its weapon not known: the left hand is not hidden */
+    if(own>=0)carried_own++;else carried_tag++;
+}
 /* The full-kit model ACTOR's layout names as its mover (aw_anim.c AW_AnimMover; AW_AnimPrep has registered it by
  * name), NULL none or M itself; *NAME its name as the layout writes it. */
 static model_t *mover_model(edict_t *actor,model_t *m,const char **name) {
@@ -463,6 +690,30 @@ static model_t *mover_model(edict_t *actor,model_t *m,const char **name) {
     return NULL;
 }
 
+/* ARENA-RANGED-NO-AMMO-69: edict N's spare weapons go (another actor takes the edict, or it is prepared again) */
+static void spares_drop(int n) {
+    int i;
+    for(i=0;i<spare_count;)if(spares[i].edict==n)spares[i]=spares[--spare_count];else i++;
+}
+/* and ACTOR's (edict N) are loaded: their models precached now, while it spawns */
+static void spares_prep(edict_t *actor,int n) {
+    unsigned short items[SPARES_EACH];char paths[SPARES_EACH][AW_ITEMS_PATH];int k,i,m,got;
+    if(!aw_items_spares || (got=aw_items_spares(actor,items,paths,SPARES_EACH))<=0)return;
+    for(k=0;k<got && k<SPARES_EACH;k++){
+        if(!AW_ItemsIsItemPath(paths[k]))continue;
+        if(spare_count==SPARES){      /* full: the rows of edicts that are gone */
+            for(i=0;i<spare_count;){if(EDICT_NUM(spares[i].edict)->free)spares[i]=spares[--spare_count];else i++;}
+        }
+        if(spare_count==SPARES){   /* said once a level: never a silent empty hand */
+            if(!spares_full++)Con_Printf("Held items: the level's %d spare weapon rows are in use; %s not loaded\n",SPARES,
+                                         paths[k]);
+            continue;
+        }
+        if(!(m=precache(paths[k])))continue;   /* loaded only with a row to name it */
+        spares[spare_count].edict=(short)n;spares[spare_count].model=(short)m;spares[spare_count].item=items[k];
+        spare_count++;
+    }
+}
 void AW_ItemsPrep(edict_t *actor) {
     model_t *m,*mover;const char *mover_name;int i,n,k,t,tm,held=-1,lazy=aw_items_held!=NULL;
     char own[AW_ITEMS_KINDS][AW_ITEMS_PATH];
@@ -470,6 +721,7 @@ void AW_ItemsPrep(edict_t *actor) {
     if(!actor)return;
     n=NUM_FOR_EDICT(actor);
     if(n>0 && n<MAX_EDICTS)own_known[n]=0;      /* this edict's last actor's items are not this one's */
+    spares_drop(n);
     if(!(m=model_of(actor)) || sv.state!=ss_loading)return;
     /* 0: a model known by name only (another layout's mover, registered before this actor spawned, so its precache
      * loaded nothing): read with its tag's own count, as a mover is */
@@ -490,20 +742,23 @@ void AW_ItemsPrep(edict_t *actor) {
             for(k=0;k<AW_ITEMS_KINDS;k++)
                 own_item[n][k]=(short)((held&(1<<k)) && AW_ItemsIsItemPath(own[k])?precache(own[k]):0);
             own_known[n]=1;own_actors++;
+            spares_prep(actor,n);   /* ARENA-RANGED-NO-AMMO-69: a ranged fighter's melee weapons */
         }else{tag_items(t);tag_items(tm);own_tag_actors++;}
     }
-    if(carries_light(t)){          /* a guard's torch: carried all the time (AW_ItemsCarriedUpdate) */
-        carriers_check();
-        for(i=0;i<carrier_count && carriers[i].actor!=actor;i++);
-        /* HELD-ITEM-TABLE-FULL-69: a slot whose actor is gone is used again (a session is one level: the slots
-         * were never given back either, so the 33rd torch carrier met carried none) */
-        if(i==carrier_count)for(i=0;i<carrier_count && carriers[i].actor && !carriers[i].actor->free;i++);
-        if(i<carrier_count || carrier_count<CARRIERS){
-            if(i==carrier_count)carrier_count++;
-            else if(carriers[i].actor!=actor && carriers[i].light && !carriers[i].light->free)ED_Free(carriers[i].light);
-            if(carriers[i].actor!=actor)carriers[i].light=NULL;
-            carriers[i].actor=actor;carriers[i].table=t;
-        }
+    /* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: an actor whose own record carries a light it can equip carries it (its own
+     * mesh's model), whatever its model's tag says; its model needs the item bones: its tag's, or, for a skeletal model
+     * without a tag (an actor with no weapon or shield), the stick figure's (stick_entry). An actor whose record
+     * carries none, or cannot say (no actor table, an older one), keeps the torch its tag names, as before. One read
+     * of the record's inventory at the spawn (the item rows of its own list). */
+    {
+        char lmodel[AW_ITEMS_PATH];int light[6],got=-1,lown=-1,lt=t;
+        memset(light,0,sizeof(light));lmodel[0]=0;
+        if(aw_items_light && n>0 && n<MAX_EDICTS)got=aw_items_light(actor,lmodel,light);
+        if(got>0 && lt<0)lt=stick_entry(m);
+        if(got>0 && lt>=0 && !carries_light(lt))lown=table[lt].skel && table[lt].bone[1]>=0?light_model(lmodel):-1;
+        if(lown<0 && !carries_light(lt))lt=-1;         /* no light of its own to show, and no torch on its tag */
+        if(lt>=0)carrier_add(actor,lt,lown,got>0?light:NULL);
+        else if((i=carrier_of(actor))>=0){light_free(i);carriers[i].actor=NULL;}   /* the edict's last actor's */
     }
 }
 
@@ -546,15 +801,16 @@ int AW_ItemsShow(edict_t *actor,edict_t *out[AW_ITEMS_KINDS]) {
     own=own_of(actor);      /* the actor's own weapon and shield (its record's), else its model's tag's */
     for(k=0;k<AW_ITEMS_KINDS;k++){
         int i=own?own_item[own][k]:table[t].item[k];
-        /* while torches are carried the torch has the shield hand (AW_ItemsCarriedUpdate) */
-        if(i<=0 || i>=MAX_MODELS || !sv.model_precache[i] || (k==1 && carries_light(t) && AW_GuardTorchWanted()))continue;
+        /* NPC-TORCH-NOT-PUT-AWAY-69: in a fight the shield comes first, the carried light is put away for it
+         * (AW_ItemsLeftHand); before, the torch kept the shield hand all night, in a fight too */
+        if(i<=0 || i>=MAX_MODELS || !sv.model_precache[i])continue;
         /* HELD-WEAPON-WRONG-MODEL-62: the slot must still name the tag's own item model, and an item model at that;
          * anything else is drawn as nothing and said once per level. An actor's own item: an item model, on a bone
          * the table has */
         if(own?!AW_ItemsIsItemPath(sv.model_precache[i]) || (table[t].skel && table[t].bone[k]<0):
                !held_item_ok(actor,t,k,i))continue;
         e=ED_Alloc();
-        e->v.classname=ED_NewString("aw_item")-pr_strings;
+        e->v.classname=item_classname();      /* one string a level (HELD-ITEM-NAME-HUNK-GROWS-68) */
         e->v.model=sv.model_precache[i]-pr_strings;e->v.modelindex=i;
         e->v.movetype=MOVETYPE_NONE;e->v.solid=SOLID_NOT;e->v.frame=0;
         out[k]=e;n++;
@@ -572,13 +828,11 @@ int AW_ItemsShow(edict_t *actor,edict_t *out[AW_ITEMS_KINDS]) {
  * bone made into a tag row. The last pose is kept (an armed actor's items follow it every server frame while its
  * table frame changes about 8 times a second). 0 when the model has no table. */
 int (*aw_items_player_layer)(const model_t *m,const void *skel_table,int frame,float *layer_frame,int *root);
-int AW_ItemsTorchLayer(const model_t *m,const void *skel_table,int frame,float *layer_frame,int *root) {
-    const aw_skel_table_t *tab=(const aw_skel_table_t *)skel_table;
-    aw_skel_group_t g;int t,i,span;
-    if(m && tab && aw_items_player_layer && aw_items_player_layer(m,skel_table,frame,layer_frame,root))return 1;
-    if(!m || !tab || !AW_GuardTorchWanted())return 0;
-    for(t=0;t<used && table[t].model!=m;t++);
-    if(t==used || !carries_light(t))return 0;
+/* the "torch" group on the left arm of table entry T's model M (the original plays it for any held light: OpenMW
+ * apps/openmw/mwmechanics/character.cpp, the carried-left light's "torch" group on the left arm) */
+static int torch_layer(int t,const model_t *m,const aw_skel_table_t *tab,int frame,float *layer_frame,int *root) {
+    aw_skel_group_t g;int i,span;
+    if(t<0 || t>=used || table[t].model!=m || !table[t].skel || table[t].bone[1]<0)return 0;
     if((*root=AW_SkelLeftArmRoot(tab,table[t].bone[1],table[t].bone[0]))<0 || (i=AW_SkelGroup(tab,"torch"))<0)return 0;
     AW_SkelGroupAt(tab,i,&g);
     span=(int)(g.last-g.first)+1;
@@ -586,6 +840,26 @@ int AW_ItemsTorchLayer(const model_t *m,const void *skel_table,int frame,float *
     /* the group's frames in turn with the actor's own (the baked guards: its eight phases), so a frame poses alike */
     *layer_frame=(float)(g.first+(unsigned)(frame<0?0:frame)%(unsigned)span);
     return 1;
+}
+/* the carrier ACTOR is when it holds its light now (AW_ItemsCarriedUpdate), -1 otherwise */
+static int holding(const edict_t *actor) {
+    int n=edict_number(actor),c=n?(int)holding_of_edict[n]-1:-1;
+    return c>=0 && c<carrier_count && carriers[c].actor==actor && carriers[c].light && !carriers[c].light->free?c:-1;
+}
+/* r_alias.c AW_SkelEntityKey: the entity whose arm layers the renderer asks for now (NULL: none known) */
+extern const entity_t *r_alias_layer_entity;
+int AW_ItemsTorchLayer(const model_t *m,const void *skel_table,int frame,float *layer_frame,int *root) {
+    const aw_skel_table_t *tab=(const aw_skel_table_t *)skel_table;
+    uintptr_t at=(uintptr_t)r_alias_layer_entity,base=(uintptr_t)cl_entities;int c;
+    if(m && tab && aw_items_player_layer && aw_items_player_layer(m,skel_table,frame,layer_frame,root))return 1;
+    /* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: per actor, not per model (a model is shared by actors that carry a light and
+     * actors that do not): the drawn entity's edict (the local server's, the client entity of the same number) holds
+     * its light now */
+    if(!m || !tab || at<base || (at-base)%sizeof(entity_t) || (at-base)/sizeof(entity_t)>=MAX_EDICTS)return 0;
+    carriers_check();                     /* a carrier of the last world is no carrier of this one */
+    c=(int)((at-base)/sizeof(entity_t));
+    if(c<=0 || c>=sv.num_edicts || (c=holding(EDICT_NUM(c)))<0)return 0;
+    return torch_layer(entry_of((model_t *)m),m,tab,frame,layer_frame,root);
 }
 
 /* ACTOR-STORM-POSE-51: the frames an actor may shield its eyes in. Rule from OpenMW file
@@ -662,9 +936,10 @@ static int skel_rows(int t,int f,edict_t *actor,float rows[AW_ITEMS_ROW]) {
     const aw_skel_table_t *tab=hdr && hdr->aw_skel?(const aw_skel_table_t *)hdr->aw_skel_table:NULL;
     int k,root=-1,layered,roots[2];float layer=0,layers[2];
     if(!tab)return 0;
-    /* a guard holding his torch has his left arm on the torch group, as he is drawn (AW_ItemsTorchLayer); a fighter
-     * drawing while it moves has its torso on the draw (ACTOR-DRAW-STOPS-LEGS-69), as r_alias.c draws it */
-    layered=AW_ItemsTorchLayer(table[t].model,tab,f,&layer,&root);
+    /* an actor holding its light has its left arm on the torch group, as it is drawn (AW_ItemsTorchLayer, per actor
+     * since NPC-CARRIED-LIGHTS-ONLY-GUARDS-69); a fighter drawing while it moves has its torso on the draw
+     * (ACTOR-DRAW-STOPS-LEGS-69), as r_alias.c draws it */
+    layered=actor && holding(actor)>=0?torch_layer(t,table[t].model,tab,f,&layer,&root):0;
     layers[0]=layer;roots[0]=layered?root:-1;layers[1]=0;roots[1]=-1;
     if(actor && aw_items_torso_layer && !aw_items_torso_layer(actor,&layers[1],&roots[1])){layers[1]=0;roots[1]=-1;}
     if(tab!=last_table || f!=last_frame || layered!=last_layered || memcmp(roots,last_roots,sizeof(roots)) ||
@@ -698,11 +973,22 @@ void AW_ItemsUpdate(edict_t *actor,edict_t *items[AW_ITEMS_KINDS]) {
     if((k=shown_of(items))>=0){shown[k].actor=actor;posed_at(actor,&shown[k].frame,shown[k].at);}
 }
 
-/* One carrier's light on its hand at the actor's frame now; what it was posed at is kept (AW_ItemsPreSend). */
+/* aw_hand_models.c: a tag (origin, Quake angles) placed on a base (origin, alias angles: the pitch negated), alias
+ * angles out; the one composition the player's own held light takes too (aw_view.c parts_draws) */
+void AW_BlockCompose(const float base_origin[3],const float base_angles[3],const float tag[6],float origin[3],float angles[3]);
+/* One carrier's light on its hand at the actor's frame now; what it was posed at is kept (AW_ItemsPreSend). Its own
+ * light model is placed on the shield bone at its carried place (the held file's offset, tools/held_lights.py
+ * carried_place: the carried-light turn about its mesh's BoneOffset), as the player's own held light; the tag's torch
+ * item is already in the shield bone's axes. */
 static void carried_pose(int i) {
-    float rows[AW_ITEMS_ROW];edict_t *a=carriers[i].actor,*e=carriers[i].light;int t=carriers[i].table;
+    float rows[AW_ITEMS_ROW];edict_t *a=carriers[i].actor,*e=carriers[i].light;int t=carriers[i].table,own=carriers[i].own;
     if(!skel_rows(t,(int)a->v.frame<0 || (int)a->v.frame>=table[t].frames?0:(int)a->v.frame,a,rows))return;
     AW_ItemsPose(&rows[6],a->v.origin,a->v.angles[1],e->v.origin,e->v.angles);
+    if(own>=0 && own<light_model_count && light_models[own].ok){
+        float origin[3],angles[3];
+        VectorCopy(e->v.origin,origin);VectorCopy(e->v.angles,angles);
+        AW_BlockCompose(origin,angles,light_models[own].held.offset,e->v.origin,e->v.angles);
+    }
     SV_LinkEdict(e,false);
     posed_at(a,&carrier_posed[i].frame,carrier_posed[i].at);
 }
@@ -772,7 +1058,9 @@ int AW_ItemsTables(edict_t *actor,int counts[11],const char **model,int info[3])
     return 1;
 }
 
-/* The shield-slot item's flame point of a carried light model (the torch item's own model space), 1 if it is one.
+/* The shield-slot item's flame point of a carried light model (the torch item's own model space), 1 if it is one;
+ * by model, so for the tag's torch item only (a light's own item model is the world's and the player's too): the
+ * drawer asks AW_ItemsCarriedLight by the light's edict since NPC-CARRIED-LIGHTS-ONLY-GUARDS-69.
  * The tag states it in the shield bone's units (tools/prepare_guard_torches.py torch_item); the item model is that
  * bone space at the items' own scale, 0.25 (tools/npc_items.py: an item keeps its size, it is not scaled with the
  * actor), so the point is taken at that scale: unscaled it sat about three torch lengths out, the flame and its light
@@ -790,24 +1078,93 @@ int AW_ItemsLightEmitter(const model_t *item,float out[3]) {
     return 0;
 }
 
-void AW_ItemsCarriedUpdate(void) {
-    int i,t,wanted;
+/* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69 (aw_guard_torch.c, the flame and light drawer): the carried light by its edict
+ * NUMBER (its client entity's index): 1 with its flames into FLAMES (up to AW_HELD_FLAMES rows: x y z in its own
+ * model's space, then a placed flame's size, particle, rise and spread; the tag's torch: one row, its flame point,
+ * the rest 0, drawn as the torch's own flame) and their *COUNT (0: a light without one, lit from its model's place),
+ * its light's reach against the torch's (*SCALE: its record's radius over the torch record's, at most 1, as the
+ * player's own light, aw_torch.c AW_HeldLightRadius; 1 for the torch) and whether it flickers (*FLICKER: its record
+ * flickers or pulses; the torch does); 0 when the entity is no carried light. */
+int AW_ItemsCarriedLight(int edict,float flames[AW_HELD_FLAMES][7],int *count,float *scale,int *flicker);
+int AW_ItemsCarriedLight(int edict,float flames[AW_HELD_FLAMES][7],int *count,float *scale,int *flicker) {
+    int c,k,j,t;const carrier_t *cr;const aw_held_light_t *h;
+    *count=0;*scale=1;*flicker=1;
     carriers_check();
-    wanted=AW_GuardTorchWanted();       /* as the baked guard torches: at night, or forced (aw_guard_torch.c) */
+    if(edict<=0 || edict>=MAX_EDICTS || (c=(int)light_of_edict[edict]-1)<0 || c>=carrier_count)return 0;
+    cr=&carriers[c];
+    if(!cr->light || cr->light->free || edict_number(cr->light)!=edict)return 0;
+    if(cr->own<0){
+        if((t=cr->table)<0 || t>=used || !carries_light(t))return 0;
+        memset(flames[0],0,sizeof(flames[0]));
+        for(k=0;k<3;k++)flames[0][k]=table[t].emitter[k]*AW_ITEMS_ITEM_SCALE;
+        *count=1;return 1;
+    }
+    if(cr->own>=light_model_count || !light_models[cr->own].ok)return 0;
+    h=&light_models[cr->own].held;
+    for(k=0;k<h->flames && k<AW_HELD_FLAMES;k++)for(j=0;j<7;j++)flames[k][j]=h->flame[k][j];
+    *count=k;
+    if(cr->torch_radius>0 && cr->radius>0)*scale=cr->radius<cr->torch_radius?(float)cr->radius/(float)cr->torch_radius:1;
+    *flicker=(cr->flags&1)!=0;
+    return 1;
+}
+/* dbg guardtorch: COUNTS[0] carriers this level, [1] of them with their own light model, [2] with their tag's torch,
+ * [3] entries made from the stick figure (no tag), [4] holding their light now, [5] lights put out in water, [6] lights
+ * put away (freed), [7] light models in use, [8] of so many. */
+void AW_ItemsCarriedCounts(unsigned long counts[9]);
+void AW_ItemsCarriedCounts(unsigned long counts[9]) {
+    int i;unsigned long held=0;
+    for(i=0;i<carrier_count;i++)if(carriers[i].actor && !carriers[i].actor->free && carriers[i].light &&
+                                    !carriers[i].light->free)held++;
+    counts[0]=(unsigned long)carrier_count;counts[1]=carried_own;counts[2]=carried_tag;counts[3]=carried_derived;
+    counts[4]=held;counts[5]=carried_out_water;counts[6]=carried_swaps;counts[7]=(unsigned long)light_model_count;
+    counts[8]=LIGHT_MODELS;
+}
+int AW_CombatSlotState(edict_t *e,float *health);   /* aw_combat.c: 0 not fighting, 1 fighting, 2 dead */
+/* Every server frame (SV_Physics): each carrier's left hand by the original's rule (AW_ItemsLeftHand): its light taken
+ * out while torches are out (AW_GuardTorchWanted: the hour, the weather and the room at the player's place, or
+ * forced) and it does not fight with a shield or a weapon that takes both hands, put away otherwise; its light moved
+ * with its hand. Its look at the water once a second, as the original's update (a light held in water goes out: one
+ * fewer in its record, aw_items_light_out). A dead carrier keeps what it held (the original updates no dead actor); a
+ * werewolf holds nothing. Cost per carrier: one fight lookup and a few compares a frame, one point test a second; an
+ * edict made or freed only when its light is taken out or put away (the light model stays precached, its held file in
+ * memory: about 130 bytes a light model). */
+void AW_ItemsCarriedUpdate(void) {
+    int i,t,n,out,fight,shield,hides,left;carrier_t *c;edict_t *a,*e;
+    carriers_check();
+    out=AW_GuardTorchWanted();
     for(i=0;i<carrier_count;i++){
-        edict_t *a=carriers[i].actor,*e=carriers[i].light;
-        t=carriers[i].table;
-        if(!wanted || !a || a->free || model_of(a)!=table[t].model || turned(a)){   /* a werewolf carries no light */
-            if(e && !e->free)ED_Free(e);
-            carriers[i].light=NULL;continue;
+        c=&carriers[i];a=c->actor;t=c->table;
+        if(!a || a->free || t<0 || t>=used || model_of(a)!=table[t].model || turned(a) || c->item<=0 ||
+           c->item>=MAX_MODELS || !sv.model_precache[c->item]){light_free(i);continue;}
+        if((fight=AW_CombatSlotState(a,NULL))==2){            /* dead: as it was */
+            if(c->light && !c->light->free)carried_pose(i);
+            continue;
         }
-        if(!e || e->free){
-            int m=table[t].light_item;
-            e=carriers[i].light=ED_Alloc();
-            e->v.classname=ED_NewString("aw_item")-pr_strings;
-            e->v.model=sv.model_precache[m]-pr_strings;e->v.modelindex=m;
+        n=edict_number(a);
+        shield=n && own_known[n]?own_item[n][1]>0:table[t].item[1]>0;
+        hides=AW_ItemsWeaponHidesLeft(c->weapon);
+        if(sv.time>=c->water_at){
+            vec3_t torso;
+            c->water_at=(float)sv.time+1;
+            VectorCopy(a->v.origin,torso);torso[2]+=16;
+            c->wet=a->v.waterlevel>=2 || SV_PointContents(torso)<=CONTENTS_WATER;
+            /* the light it would hold goes out in the water, one a second while it has one (actors.cpp 1137-1146) */
+            if(c->wet && c->count>0 && AW_ItemsLeftHand(1,out,fight==1,shield,hides,0)==AW_ITEMS_LEFT_LIGHT){
+                carried_out_water++;
+                c->count=aw_items_light_out && c->record_item>=0?aw_items_light_out(a,c->record_item):0;
+                if(c->count<0)c->count=0;
+            }
+        }
+        left=AW_ItemsLeftHand(c->count>0,out,fight==1,shield,hides,c->wet);
+        if(left!=AW_ITEMS_LEFT_LIGHT){light_free(i);continue;}
+        if(!(e=c->light) || e->free){
+            e=carriers[i].light=ED_Alloc();       /* one edict a carrier, at most CARRIERS (the map gate's count) */
+            e->v.classname=item_classname();      /* one string a level (HELD-ITEM-NAME-HUNK-GROWS-68) */
+            e->v.model=sv.model_precache[c->item]-pr_strings;e->v.modelindex=c->item;
             e->v.movetype=MOVETYPE_NONE;e->v.solid=SOLID_NOT;e->v.frame=0;
+            if((n=edict_number(e))!=0)light_of_edict[n]=(unsigned char)(i+1);
         }
+        if((n=edict_number(a))!=0)holding_of_edict[n]=(unsigned char)(i+1);
         carried_pose(i);
     }
 }
@@ -816,6 +1173,41 @@ void AW_ItemsHide(edict_t *items[AW_ITEMS_KINDS]) {
     int k;
     for(k=0;k<AW_ITEMS_KINDS;k++){if(items[k] && !items[k]->free)ED_Free(items[k]);items[k]=NULL;}
     shown_drop(items);
+}
+/* ARENA-RANGED-NO-AMMO-69: the weapon in ACTOR's hand changes in a fight (aw_combat.c rerate, its rounds ran out):
+ * ITEMS' weapon entity goes at once (what the swap leaves is never kept: memory unload-previous-on-swap) and, for ITEM
+ * an AITM row among its spare weapons or -2 its record's own weapon (the ranged one, its rounds back), a new one shows
+ * that weapon's model on the same bone; -1 leaves the hand empty (the fists). The set stays in the send's list while it
+ * holds anything (AW_ItemsPreSend). 1 when the hand shows the weapon. Declared where it is called (aw_combat.c), not in
+ * aw_items.h (a build stage reads that header). */
+int AW_ItemsWield(edict_t *actor,edict_t *items[AW_ITEMS_KINDS],int item);
+int AW_ItemsWield(edict_t *actor,edict_t *items[AW_ITEMS_KINDS],int item) {
+    int t=-1,k,own,i=0;edict_t *e;string_t name=0;
+    level_check();
+    if(items[0] && !items[0]->free)ED_Free(items[0]);
+    items[0]=NULL;
+    name=item_classname();      /* one string a level, as every item edict (HELD-ITEM-NAME-HUNK-GROWS-68) */
+    if(item!=-1 && actor && !actor->free && !turned(actor) && frames_match(model_of(actor),t=entry_of(model_of(actor)))){
+        own=own_of(actor);
+        if(item==-2){i=own?own_item[own][0]:table[t].item[0];if(!own && i>0 && !held_item_ok(actor,t,0,i))i=0;}
+        else for(k=0;k<spare_count;k++)
+            if(spares[k].edict==NUM_FOR_EDICT(actor) && spares[k].item==(unsigned short)item){i=spares[k].model;break;}
+        if(i>0 && i<MAX_MODELS && sv.model_precache[i] && AW_ItemsIsItemPath(sv.model_precache[i]) &&
+           !(table[t].skel && table[t].bone[0]<0)){
+            e=ED_Alloc();
+            e->v.classname=name;
+            e->v.model=sv.model_precache[i]-pr_strings;e->v.modelindex=i;
+            e->v.movetype=MOVETYPE_NONE;e->v.solid=SOLID_NOT;e->v.frame=0;
+            items[0]=e;
+            if(shown_of(items)<0 && shown_count<AW_ITEMS_SHOWN){
+                shown[shown_count].actor=actor;shown[shown_count].items=items;shown[shown_count].frame=-1;shown_count++;
+            }
+            AW_ItemsUpdate(actor,items);
+            return 1;
+        }
+    }
+    if(!items[1] || items[1]->free)shown_drop(items);
+    return 0;
 }
 /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a shown set handed from one holder to another (a fight slot's to the sheathe
  * list of aw_combat.c while its put-away plays): the entities and the send's pose of them follow (AW_ItemsPreSend);
@@ -833,7 +1225,7 @@ int AW_ItemsKinds(edict_t *actor) {
     if(!actor || actor->free || (t=entry_of(model_of(actor)))<0)return 0;
     own=own_of(actor);
     for(k=0;k<AW_ITEMS_KINDS;k++)if(own?own_item[own][k]>0:table[t].item[k])kinds|=1<<k;
-    if(carries_light(t))kinds|=AW_ITEMS_LIGHT;
+    if(carrier_of(actor)>=0)kinds|=AW_ITEMS_LIGHT;     /* its own record's light, or its tag's torch */
     return kinds;
 }
 /* A single active player alias: optional per-frame tags use the same parser

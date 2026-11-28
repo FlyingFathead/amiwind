@@ -139,10 +139,13 @@ int AW_WeatherFalling(int *strength)
     if(strength)*strength=falling?falling_strength:0;
     return falling;
 }
+/* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: whether the weather in effect lets carried lights out (set with the storm) */
+static int torches=1;
+int AW_WeatherTorchesNow(void){return torches;}
 int AW_WeatherFrame(int days,int milliseconds,aw_weather_blend_t *out)
 {
     float source[3];int target,region,step,key;double now=realtime,seconds;long hour;
-    storm=0;falling=AW_PRECIP_NONE;falling_strength=0;mountain_pull=0;look_on=0;
+    storm=0;falling=AW_PRECIP_NONE;falling_strength=0;mountain_pull=0;look_on=0;torches=1;
     load();
     if(!loaded || (aw_weather.value<=0 && forced<0)){
         instant=1;have_last=0;last_time=-1;return 0;
@@ -166,6 +169,7 @@ int AW_WeatherFrame(int days,int milliseconds,aw_weather_blend_t *out)
     /* the storm's own wind (v0.0.68: a blizzard blows north, SOL-WEATHER-SKY-SNOW-68) */
     storm=AW_WeatherStormDirectionOf(AW_WeatherStormOf(state.current,state.next,state.progress),source,storm_dir);
     falling=AW_WeatherPrecip(state.current,state.next,state.progress,&falling_strength);
+    torches=AW_WeatherTorches(state.current,state.next,state.progress);
     if(state.next==AW_WEATHER_NONE){
         AW_WeatherBlend(&table,state.current,state.current,AW_WEATHER_STEPS,out);
         key=state.current==AW_WEATHER_CLEAR?0:

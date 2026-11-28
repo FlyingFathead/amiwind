@@ -42,6 +42,7 @@
 #include "aw_magic.h"
 #include "aw_levelup.h"
 #include "aw_reset.h"
+#include "aw_aimat.h"         /* aw_aim actor / follow: the view to an actor (PARADE-CAMERA-FACES-FIGHTER-69) */
 void AW_CamInit(void);
 extern trace_t SV_ClipMoveToEntity(edict_t *,vec3_t,vec3_t,vec3_t,vec3_t);
 static edict_t *player(void) {
@@ -100,10 +101,12 @@ static void view(void) {
 }
 static void tcl(void) { if(player())Cbuf_AddText("noclip\n"); }
 static void unstuck(void) { AW_Unstuck(player()); }
-/* Camera-only diagnostic: preserve ordinary walking and collision. */
+/* Camera-only diagnostic: preserve ordinary walking and collision. aw_aim actor [NAME] / follow [NAME] / follow off turn
+ * the view to an actor once or keep it there (aw_aimat.c, PARADE-CAMERA-FACES-FIGHTER-69). */
 static void aim(void) {
     edict_t *p=player();float yaw,pitch;if(!p)return;
-    if(Cmd_Argc()!=3){Con_Printf("Usage: aw_aim yaw pitch\n");return;}
+    if(AW_AimAtCommand())return;
+    if(Cmd_Argc()!=3){Con_Printf("Usage: aw_aim yaw pitch | actor [NAME] | follow [NAME] | follow off\n");return;}
     yaw=Q_atof(Cmd_Argv(1));pitch=Q_atof(Cmd_Argv(2));
     if(!(yaw>=0 && yaw<360 && pitch>=-70 && pitch<=80))return;
     V_StopPitchDrift();cl.viewangles[0]=pitch;cl.viewangles[1]=yaw;
@@ -350,6 +353,7 @@ static void walkto_command(void){
 }
 static void walkto_move(usercmd_t *cmd){
     vec3_t d;float range,stop=12;edict_t *p,*actor;
+    if(aw_aimat_follow.on)AW_AimAtFrame();   /* aw_aim follow: the view kept on its actor; off, this one test a frame */
     if(!walk_mode || !sv.active || !svs.clients || !(p=svs.clients[0].edict))return;
     if(walk_mode==2){if(!(actor=AW_IntroRole(walk_role)) || !actor->v.modelindex)return;VectorCopy(actor->v.origin,walk_goal);stop=40;}
     VectorSubtract(walk_goal,p->v.origin,d);d[2]=0;range=(float)sqrt(d[0]*d[0]+d[1]*d[1]);
@@ -406,6 +410,7 @@ void AW_DebugInit(void) {
     {extern void (*aw_walkto_move)(usercmd_t *);aw_walkto_move=walkto_move;}
     Cvar_RegisterVariable(&aw_logs_live);Cmd_AddCommand("aw_logs_live_set",logs_live_command);Cmd_AddCommand("aw_savelogs",savelogs_command);Cmd_AddCommand("aw_godmode",godmode_command);
     AW_ResetRegister("god mode across maps",godmode_reset,godmode_digest);
+    AW_AimAtInit();   /* aw_aim follow's New Game reset (PARADE-CAMERA-FACES-FIGHTER-69) */
     AW_GalleryInit();AW_SweepInit();AW_WorldUIInit();AW_PlacedInit();AW_StatsWindowInit();AW_FxRowInit();AW_SpellListInit();AW_TextDefineInit();AW_AlchemyInit();AW_DebugTorchInit();AW_CycleItemsInit();    AW_StreamInit();AW_PhotoInit();AW_SpikeInit();Chim_Init();
     /* CHIM's window (type 1 crossings) names a cell's region map through the world directory. */
     {extern int (*chim_cell_map)(int,int,char *,int);chim_cell_map=AW_CellMap;}

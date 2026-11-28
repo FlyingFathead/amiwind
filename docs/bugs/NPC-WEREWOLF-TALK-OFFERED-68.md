@@ -9,7 +9,7 @@
 | Where | the focus line and the use key on a character in werewolf form (Bloodmoon) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.68-dev9 (last seen) |
+| Persists in | fixed in v0.0.68 |
 | Severity | medium: a conversation is offered that the original never allows; the werewolf hunts are scripted around it |
 | Family | Actors and NPCs (`actors-npc`) |
 | Playtest version | v0.0.68-dev10 line test build |
@@ -28,11 +28,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev10 (94b09b50) | 2026-11-23 | gate 12549 of the planning item WEREWOLF-BODY-63 | the use key and the focus line no longer offer talk on a character in werewolf form, and a werewolf player talks to nobody by the use key; a script's greeting is not held by it; not checked in the game yet |
+| confirmed in play | an in-game session | v0.0.68 (a test image of the dev11 line holding the commit) | 2026-11-23 | the focus line over a Wild Hunt werewolf shows its name only, where the session before the fix showed the talk offer | a character in werewolf form is not offered for talk, as in the original |
+| shipped | the v0.0.68 release build | v0.0.68 (94b09b506 in the released tree ac711ccd2, kit 001) | 2026-11-24 | the delivered build holds the commit | the use key no longer offers talk on a character in werewolf form |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-23: reported in v0.0.68-dev9
 - 2026-11-23: fixed in source: a gated commit, v0.0.68-dev10 (94b09b50); gate 12549 of the planning item WEREWOLF-BODY-63: the use key and the focus line no longer offer talk on a character in werewolf form, and a werewolf player talks to nobody by the use key; a script's greeting is not held by it; not checked in the game yet
+- 2026-11-23: confirmed in play: an in-game session, v0.0.68 (a test image of the dev11 line holding the commit); the focus line over a Wild Hunt werewolf shows its name only, where the session before the fix showed the talk offer: a character in werewolf form is not offered for talk, as in the original
+- 2026-11-24: shipped: the v0.0.68 release build, v0.0.68 (94b09b506 in the released tree ac711ccd2, kit 001); the delivered build holds the commit: the use key no longer offers talk on a character in werewolf form
 
 <!-- END GENERATED TIMELINE -->
 
@@ -132,6 +136,8 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [CORPSE-CLOTHES-NOT-UPDATED-62](CORPSE-CLOTHES-NOT-UPDATED-62.md): Clothing, armour and held items taken from a body or a living actor stay drawn on it
 - [CORPSE-NEEDS-FIGHT-SLOT-68](CORPSE-NEEDS-FIGHT-SLOT-68.md): A dead actor's body is not laid down when every fight slot holds a living fighter: the body is missing and cannot be searched
 - [CORPSE-WEAPON-GONE-AFTER-FIGHT-69](CORPSE-WEAPON-GONE-AFTER-FIGHT-69.md): A fallen fighter's weapon disappears from its hand when its fight slot is given up or the area loads again
+- [CREATURE-ARCHER-NO-DAMAGE-OUT-OF-ROUNDS-69](CREATURE-ARCHER-NO-DAMAGE-OUT-OF-ROUNDS-69.md): A creature with a bow that runs out of rounds fights on with no damage: its own attacks are zeroed
+- [CREATURE-ARMED-SWINGS-HANDTOHAND-69](CREATURE-ARMED-SWINGS-HANDTOHAND-69.md): An armed creature swings the hand-to-hand chop instead of its weapon's attack, so a skeleton champion with axe and shield seems to strike with its shield in both hands
 - [CREATURE-ATTACK-PICTURE-DAMAGE-APART-69](CREATURE-ATTACK-PICTURE-DAMAGE-APART-69.md): A creature's shown attack and the attack whose damage lands are chosen separately, and every attack takes the first attack's timing
 - [CREATURE-BAKE-NIF-UNSUPPORTED-47](CREATURE-BAKE-NIF-UNSUPPORTED-47.md): The creature bake refuses 14 of the 39 creature meshes the outdoor world can show, the cliff racer, the rat, the guar and the nix-hound among them
 - [CREATURE-BONES-OVER-MAX-54](CREATURE-BONES-OVER-MAX-54.md): Four creature meshes have more bones than AW_SKEL_MAX_BONES (64): 67, 84, 69 and 74
@@ -152,6 +158,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [CREATURE-SCALE-KEYS-54](CREATURE-SCALE-KEYS-54.md): The Heart of Lorkhan beats by a scale key, and the skeletal animation table format holds no scale
 - [CREATURE-SCALE-NOT-HELD-66](CREATURE-SCALE-NOT-HELD-66.md): A creature record's own size (scale) is not carried by the build
 - [CREATURE-SHIELD-NEVER-BLOCKS-69](CREATURE-SHIELD-NEVER-BLOCKS-69.md): A creature that carries a shield never blocks with it
+- [CREATURE-SHIELD-ON-STRIKING-HAND-69](CREATURE-SHIELD-ON-STRIKING-HAND-69.md): An armed creature with a shield swings its shield in the striking hand and its weapon is not seen (the skeleton champion)
 - [CREATURE-SUMMONED-62](CREATURE-SUMMONED-62.md): The 16 creatures that summoning spells call up are not built: a summoning has no creature to show
 - [CREATURE-TABLE-ROOT-TRAVEL-67](CREATURE-TABLE-ROOT-TRAVEL-67.md): A creature whose root bone is not named Bip01 keeps its walk and run travel in its own animation table: its drawn poses are coarse and it is drawn away from its place
 - [DAGOTH-IDLE-BASE-CHECK-66](DAGOTH-IDLE-BASE-CHECK-66.md): The image stage stopped on Dagoth Ur: its actor-frames check took his idle at frames 30 to 37 for a fault, though his map entity loops exactly that span
@@ -234,6 +241,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [PLAYER-WALK-PLAYS-RUN-GROUP-69](PLAYER-WALK-PLAYS-RUN-GROUP-69.md): A fast walker plays the run animation: the walk or run animation is chosen by the speed, not by whether the character runs
 - [PLAZA-FABRICANTS-LIVE-AT-START-67](PLAZA-FABRICANTS-LIVE-AT-START-67.md): Plaza Brindisi Dorom holds the fabricants of a later quest from the start of a new game, one ready to attack on sight
 - [RANDOM-SPAWN-IDLE-63](RANDOM-SPAWN-IDLE-63.md): Creatures from the Ghostgate random spawn stand idle next to the player instead of attacking
+- [RANGED-ROUNDS-READ-ONCE-69](RANGED-ROUNDS-READ-ONCE-69.md): A ranged fighter reads its rounds once a fight: rounds taken from it or given to it during the fight are not counted, and out of rounds it never takes its bow up again
 - [RESIDENT-ANIM-BYTE-BUDGET-48](RESIDENT-ANIM-BYTE-BUDGET-48.md): A room resident whose animation kit model is over the alias byte budget at every rung stopped the whole room stage (ienas nadus)
 - [ROOM-LEVELLED-INTRO-ROOMS-62](ROOM-LEVELLED-INTRO-ROOMS-62.md): Addamasartus and Tharys Ancestral Tomb have no levelled creatures: the intro scene converts their rooms without the levelled creature points
 - [ROOM-NPC-DEFERRED-VIVEC-66](ROOM-NPC-DEFERRED-VIVEC-66.md): Two interior NPCs of Vivec are not placed: one in the Telvanni Mage room, one in The Lizard's Head
@@ -259,5 +267,9 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [WANDER-DOOR-RULE-66](WANDER-DOOR-RULE-66.md): A wandering resident can stop at a destination right by a door and stand there; the original sends an idle wanderer near a door walking
 - [WEREWOLF-FIGHT-RULES-LEFT-68](WEREWOLF-FIGHT-RULES-LEFT-68.md): In a fight with a werewolf, silver weapons do no extra damage, the werewolf's own sounds are missing and nobody is readier to attack it
 - [WEREWOLF-RACE-SCALE-68](WEREWOLF-RACE-SCALE-68.md): A werewolf is drawn at one size whatever the race of the player or the character turned
+
+Related bugs in other categories:
+
+- [WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69](WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69.md): In werewolf form the player can still take items, open containers, read books and use activators, the view keeps his own eye height with no werewolf overlay or field of view, the HUD shows no werewolf icon, and the game's werewolf lines are not in the image
 
 <!-- END GENERATED CATEGORY -->

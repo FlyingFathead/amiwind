@@ -666,6 +666,56 @@ int AW_ActorHeldModels(int row,char weapon[AW_ACTOR_HELD_PATH],char shield[AW_AC
     }
     return got;
 }
+/* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69 (aw_actorstate.h): the carriable light of ROW's actor. The original takes the
+ * first light of the inventory that can be equipped (OpenMW apps/openmw/mwmechanics/actors.cpp updateEquippedLight
+ * 1067-1069, std::find_if over the inventory, whose lights keep the order they came in; mwclass/light.cpp
+ * canBeEquipped 235-242: only a light with the can-carry flag): the record's list in its order, then what play gave
+ * it (A's changes), each with a count above 0 as A counts it (a light taken away or put out in water is gone). */
+#define AITM_KIND_OTHER 4
+#define AITM_OTHER_CARRIED_LIGHT 1      /* tools/mwscript/actors.py OTHER_CARRIED_LIGHT */
+static int light_row(int item,char model[AW_ACTOR_HELD_PATH],int *radius,int *flags){
+    unsigned char r[AITM_BYTES];int index,n;
+    model[0]=0;
+    if(item<0 || (uint32_t)item>=st->aitm.rows || !fetch(st->aitm.offset+(uint32_t)item*AITM_BYTES,r,AITM_BYTES))return -1;
+    if(r[2]!=AITM_KIND_OTHER || r[3]!=AITM_OTHER_CARRIED_LIGHT)return 0;
+    index=(int)U16(r+30);
+    if(index==AW_ACTOR_NONE || !string_at(index,model,AW_ACTOR_HELD_PATH,0))return 0;   /* a light without a mesh */
+    n=(int)strlen(model);
+    if(n<18 || strncmp(model,"progs/items/m",13) || strcmp(model+n-4,".mdl")){model[0]=0;return 0;}
+    *radius=(int)U16(r+6);*flags=(int)U16(r+14);
+    return 1;
+}
+int AW_ActorCarriedLight(const aw_actor_t *a,int row,char model[AW_ACTOR_HELD_PATH],int *radius,int *flags,int *item,
+                         int *count){
+    aw_actor_base_t b;unsigned char e[AINV_BYTES];int i,k,it,n;
+    model[0]=0;*radius=*flags=*count=0;*item=-1;
+    if(!st || aitm_size()<AITM_BYTES || !AW_ActorBase(row,&b))return -1;
+    for(i=0;i<b.inv_count;i++){
+        if(!fetch(st->ainv.offset+(uint32_t)(b.inv_first+i)*AINV_BYTES,e,AINV_BYTES))return -1;
+        it=(int)U16(e);
+        if((k=light_row(it,model,radius,flags))<0)return -1;
+        if(!k)continue;
+        n=a?AW_ActorItemCount(a,it):(int16_t)U16(e+2);
+        if(n>0){*item=it;*count=n;return 1;}
+    }
+    if(a)for(i=0;i<a->nitems;i++){
+        it=a->items[i].item;
+        if(a->items[i].change<=0 || (k=light_row(it,model,radius,flags))<=0)continue;
+        if((n=AW_ActorItemCount(a,it))>0){*item=it;*count=n;return 1;}
+    }
+    model[0]=0;*radius=*flags=0;
+    return 0;
+}
+
+/* ARENA-RANGED-NO-AMMO-69: the held model of weapon ITEM (an AITM row) into OUT, as AW_ActorHeldModels gives the
+ * equipped one's: 1 a path, 0 none (not a weapon, or no mesh), -1 the table cannot say. For the weapons a ranged
+ * fighter may take up when its rounds run out (aw_combat.c spares_of, at its spawn). Declared where it is called. */
+int AW_ActorItemHeld(int item,char out[AW_ACTOR_HELD_PATH]);
+int AW_ActorItemHeld(int item,char out[AW_ACTOR_HELD_PATH]){
+    out[0]=0;
+    if(!st || aitm_size()<AITM_BYTES)return -1;
+    return held_path(item,AITM_KIND_WEAPON,-1,out);
+}
 
 /* --- spells --- */
 static int base_spell(const aw_actor_t *a,int spell){

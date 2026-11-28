@@ -50,8 +50,9 @@ AREAS = 'image/boot/id1/areas.awa'
 MAPS = 'image/boot/id1/maps'
 REGIONS = 'chim-world/work'
 # the scenery a frame exports and places as its own beside its scenery folder (tools/chim/seyda.py: the tutorial barrel,
-# and the containers that open, SEYDA-CONTAINERS-NOT-DRAWN-67)
-OWN_EXPORTS = ('opening-barrel-source', 'open-containers-source')
+# the containers that open, SEYDA-CONTAINERS-NOT-DRAWN-67, and the organic containers, OUTDOOR-PLANTS-NOT-DRAWN-69:
+# the kollops among them are containers that open)
+OWN_EXPORTS = ('opening-barrel-source', 'open-containers-source', 'plant-containers-source')
 ROOM_SOURCE_MASK = 0xFFFFFF
 # The engine's tables (aw_inventory.c): rows of one place (a room, or the 3 x 3 exterior cells) and their boxes
 FOCUS_ROWS = 1536

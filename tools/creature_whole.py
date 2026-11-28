@@ -74,15 +74,13 @@ class HeldRoot:
 
 
 def table(rig):
-    """(table bytes, report) of the rig's own table (creature_tables.table, path 'own') with the rig's accumulation root
-    held in its moving groups (HeldRoot). A table that needs scale tracks or the humanoid table is refused (this route
-    makes neither)."""
+    """(table bytes, report) of the rig's own table (creature_tables.own_table: its animated bones and the weapon and
+    shield bones its skeleton has, CREATURE-OWN-TABLE-NO-ITEM-BONES-69) with the rig's accumulation root held in its
+    moving groups (HeldRoot). A table that needs scale tracks or the humanoid table is refused (this route makes
+    neither). The report adds 'item_bones' {bone: index among the table's bones}."""
     import creature_tables as T
     import skeletal_actor
-    keep = tuple(T.animated_bones(rig))
-    if not keep:
-        raise ValueError('%s: no bone moved by its keyframes' % rig.model)
-    kept, dropped = T.merge_plan(rig, keep, T.MAX_BONES)
+    kept, dropped, bones_before = T.own_bones(rig)
     if len(kept) > T.MAX_BONES:
         raise ValueError('%s: %d animated bones, the engine takes %d' % (rig.model, len(kept), T.MAX_BONES))
     root = rig.nodes[rig.root][4] if rig.root is not None else None
@@ -93,10 +91,12 @@ def table(rig):
         raise ValueError('%s: groups without start or stop keys: %s' % (rig.model, report['missing']))
     if base.scaled or (over is not None and over.scaled):
         raise ValueError('%s: scale keys: the whole route makes no scale tracks' % rig.model)
+    names = list(report['bone_names'])
     return data, dict(report, sources=[s['name'] for s in rig.sources], layered=over is not None,
-                      bones_left_out=dropped, bones_before=len(keep),
+                      bones_left_out=dropped, bones_before=bones_before,
                       max_drift=max([d for _, _, d in dropped], default=0.0), scaled={},
-                      root_held={'root': root, 'groups': sorted(base.windows)})
+                      root_held={'root': root, 'groups': sorted(base.windows)},
+                      item_bones={b: names.index(b) for b in T.item_bones(rig) if b in names})
 
 
 def whole_model(shapes, materials, textures, palette, sources, rest_world, table_bytes, bone_names, table_path,
@@ -177,7 +177,8 @@ def bake(mesh, data, palette, biped):
            'root_held': report['root_held'], 'model': T.model_path(mesh), 'model_bytes': len(raw),
            'model_sha256': hashlib.sha256(raw).hexdigest(), 'vertices': facts['vertices'], 'faces': facts['faces'],
            'budget': 'whole', 'skin': facts['skin'], 'box_step': facts['box_step'],
-           'source_faces': facts['source_faces'], 'source_vertices': facts['source_vertices']}
+           'source_faces': facts['source_faces'], 'source_vertices': facts['source_vertices'],
+           'item_bones': report['item_bones']}
     return {'table': tdata, 'model': raw, 'layout': T.layout(groups), 'report': rep}
 
 
@@ -206,7 +207,7 @@ def unit(task):
                   'box_step': rep['box_step'], 'source_triangles': rep['source_faces'],
                   'source_vertices': rep['source_vertices'], 'scaled_bones': {},
                   'repeated_node_names': rep['repeated_node_names'], 'sha256': rep['model_sha256'],
-                  'table_sha256': rep['table_sha256']}
+                  'table_sha256': rep['table_sha256'], 'item_bones': rep['item_bones']}
         return key, {'files': files, 'record': record}, time.time() - t0, None
     except Exception as error:  # noqa: BLE001 (the mesh is reported with its error, as creature_library._unit does)
         return key, None, time.time() - t0, '%s: %s' % (type(error).__name__, error)

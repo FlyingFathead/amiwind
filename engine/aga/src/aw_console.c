@@ -260,6 +260,12 @@ static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capa
         if(argc-j>1 || (argc>j && Q_strcasecmp(argv[j],"on") && Q_strcasecmp(argv[j],"off")) || used+10>capacity)return 0;
         strcpy(out+used," werewolf");used+=9;
     }
+    /* dbg quest [ID or words [N [quiet] / menu] / list [all]] (DBG-QUEST-STAGES-69, aw_questdbg.c): the quest
+     * debugger, the compiled scripts' command's quest words (alone: the quest list box), no resident command of its own */
+    if(!strcmp(r->command,"aw_mwscript_status") && (!strcmp(r->words,"quest") || !strcmp(r->words,"quests"))){
+        if(argc-j>8 || used+7>capacity)return 0;
+        strcpy(out+used," quest");used+=6;
+    }
     /* dbg mwscript result TOPIC NPC [N] (MWSCRIPT-PLAYER-CONTROL-62): a result script without the dialogue window,
      * no resident command of its own; topics and ids may hold spaces (quoted) and apostrophes */
     if(!strcmp(r->command,"aw_mwscript_status") && !strcmp(r->words,"mwscript result")){

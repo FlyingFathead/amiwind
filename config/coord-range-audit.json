@@ -537,6 +537,12 @@
    "note": "a size, count, buffer or flag value, not a position"
   },
   {
+   "file": "tools/chim/seyda_plants.py",
+   "contains": "[*CENTRE, 0], 4096, 32, {'s",
+   "class": "unrelated",
+   "note": "the scenery export's study radius (prepare_scenery.export_refs, as chim.seyda's exports), not a position"
+  },
+  {
    "file": "tools/chim/zone_sim.py",
    "contains": "for _guard in range(4 * 4096):",
    "class": "unrelated",

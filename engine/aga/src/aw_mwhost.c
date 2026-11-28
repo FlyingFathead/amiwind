@@ -61,6 +61,7 @@
 #include "aw_water.h"       /* a room's water level (GETWATERLEVEL-COLUMN-NOT-ROOM-67, v0.0.68) */
 #include "aw_drown.h"       /* NPCs drown (ACTOR-DROWNING-NOT-CARRIED-67, v0.0.68): the health path, the room's water */
 #include "aw_objpose.h"     /* PlayGroup/LoopGroup on a placed object: its end pose (MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68) */
+#include "aw_questdbg.h"    /* dbg quest: the quests the scripts keep (DBG-QUEST-STAGES-69, v0.0.69) */
 
 #define FILE_NAME "mwscript.awm"
 #define MAX_RESIDENT (1024*1024)
@@ -1585,11 +1586,17 @@ static void item_notice(const char *id,int32_t count,int added){
 static int32_t host_item(int instance,int target,int verb,int item,int32_t count){
     edict_t *e;aw_actor_t *a=actor_of(instance,target,&e);aw_item_t it;
     actor_calls++;
-    if(!a && target>=0 && aw_ledger_on){
+    if(!a && target!=AW_MWVM_PLAYER && aw_ledger_on){
         /* CELL-CHANGES-59 slice 3: a placed container (OpenMW 0.51 containerextensions.cpp OpAddItem, OpRemoveItem,
          * OpGetItemCount on a container's store): its data contents with the world change list's deltas; RemoveItem
-         * takes up to what it holds; kept and saved. A script's change is never theft. */
-        uint32_t ref=AW_MwvmObjectReference(target);char id[64];int have;
+         * takes up to what it holds; kept and saved. A script's change is never theft.
+         * CONSOLE-ADDITEM-PLACED-CONTAINER-69: the container however the line names it, one rule (target_reference):
+         * by its id ("flora_treestump_unique"->AddItem: an object of the file's table), its own script (a container's
+         * script with no target) or the console's target (console_begin: a scratch instance on its reference, the
+         * target AW_MWVM_SELF). Before, only the id form reached the contents: the console's AddItem on Fargoth's
+         * hollow treestump answered 0 and filled nothing (OpenMW 0.51 runs a typed line as a script line on the
+         * target, mwgui/console.cpp, so the three forms are one call there). */
+        uint32_t ref=target_reference(instance,target);char id[64];int have;
         folded_item_id(item,id,sizeof(id));
         if(ref && id[0] && (have=AW_ContainerCount(ref,id))>=0){
             if(count<0)count=(int32_t)(uint16_t)count;
@@ -1791,6 +1798,17 @@ int AW_MwscriptWeaponType(struct edict_s *e){
     if(!e || e==sv_player || !AW_MwscriptActors() || (row=row_of_edict(e))==AW_ACTOR_NONE)return -1;
     return AW_ActorWeaponType(row);
 }
+/* CREATURE-NIXHOUND-HUMAN-MOVES-67: 1 when E's record is a creature that is not two-legged (CREA flag 0x01 off), 0 a
+ * person, a two-legged creature or no record. The original gives the shared humanoid animations to a two-legged
+ * creature alone, so such a creature plays only its own files (aw_animkit.c own_groups_only). Asked once per actor
+ * (the picker keeps it; the record is a binary search on disk). Declared where it is called (aw_animkit.c). */
+int AW_MwscriptCreatureNotBiped(struct edict_s *e);
+int AW_MwscriptCreatureNotBiped(struct edict_s *e){
+    int row;aw_actor_base_t b;
+    if(!e || e==sv_player || !AW_MwscriptActors() || (row=row_of_edict(e))==AW_ACTOR_NONE || !AW_ActorBase(row,&b))
+        return 0;
+    return b.kind==1 && !(b.flags&AWR_BIPEDAL);
+}
 /* ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69: the held models of the weapon and the shield E's record has equipped, for
  * aw_items.c (its hook aw_items_held, set in AW_MwhostInit's place below): AW_ActorHeldModels of its row; -1 when the
  * record cannot say (the player, no actor table, no row, a table without the held models). Asked once at a spawn. */
@@ -1798,6 +1816,34 @@ static int items_held(struct edict_s *e,char weapon[AW_ACTOR_HELD_PATH],char shi
     int row;
     if(!e || e==sv_player || !AW_MwscriptActors() || (row=row_of_edict(e))==AW_ACTOR_NONE)return -1;
     return AW_ActorHeldModels(row,weapon,shield);
+}
+/* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: the carriable light E's record carries, for aw_items.c (its hook aw_items_light,
+ * set below): AW_ActorCarriedLight of its row and live record (a light play took away or put out is gone), the torch
+ * record's radius (its light's reach is the torch's times its radius against the torch's, as the player's own light:
+ * aw_torch.c AW_HeldLightRadius; the catalogue row read once a session) and the type of the weapon it fights with (-1:
+ * none, its fists). 1 found, 0 it carries none, -1 the record cannot say. Asked once at a spawn and when its light
+ * goes out in water. */
+static int items_light(struct edict_s *e,char model[AW_ACTOR_HELD_PATH],int light[6]){
+    static int torch=-1;
+    uint32_t ref;int row,k;aw_actor_t *a;
+    if(!e || e==sv_player || !AW_MwscriptActors() || (row=row_of_edict(e))==AW_ACTOR_NONE)return -1;
+    a=(ref=ref_of_edict(e))!=0?AW_ActorGet(ref,row,0):NULL;      /* no record is made for asking */
+    if((k=AW_ActorCarriedLight(a,row,model,&light[0],&light[2],&light[3],&light[4]))<=0)return k;
+    if(torch<0){
+        aw_inventory_item_t t;
+        torch=AW_InventoryRead("torch",&t) && (t.flags&AW_INV_LIGHT)?t.light_radius:0;
+    }
+    light[1]=torch;light[5]=AW_ActorWeaponType(row);
+    return 1;
+}
+/* its light put out in water: one fewer in its record, as the original removes the held light (OpenMW 0.51+
+ * apps/openmw/mwmechanics/actors.cpp updateEquippedLight 1137-1146, NPCs and the player alike); the count left, -1 when
+ * the record cannot be changed */
+static int items_light_out(struct edict_s *e,int item){
+    aw_actor_t *a=record_of_edict(e);
+    if(!a || item<0)return -1;
+    AW_ActorRemoveItem(a,item,1);
+    return AW_ActorItemCount(a,item);
 }
 /* Once a frame while anyone fights: the fighters' health and deaths reach their records (the dead count, OnDeath),
  * and the scripts that read actors wake (AW_MwvmStateChanged). */
@@ -3067,10 +3113,12 @@ static void were_bloom_build(void){
 }
 static unsigned long were_calls;
 static aw_were_report_t were_last;   /* the last change of form (were_player_change), for dbg werewolf */
+static int were_seen_last;   /* its witnesses (WEREWOLF-TRANSFORM-RULES-PARTIAL-68): 0 none, 1 seen, 2 and reported */
 static unsigned long were_robes_missing;
 static void forced_reset(void){
     memset(&were,0,sizeof(were));memset(were_npc,0,sizeof(were_npc));were_npc_n=0;were_bloom_build();aw_move_werewolf=0;
     memset(&were_last,0,sizeof(were_last));   /* WEREWOLF-BODY-63: a new game reports no change of the last one */
+    were_seen_last=0;
     memset(attacked,0,sizeof(attacked));attacked_next=0;
     memset(forced_sneak,0,sizeof(forced_sneak));aw_move_force_sneak=0;
     memset(forced_run,0,sizeof(forced_run));aw_move_force_run=0;
@@ -3139,6 +3187,10 @@ int AW_MwscriptWerewolfNpc(struct edict_s *e){
 extern int (*aw_items_werewolf)(struct edict_s *actor);   /* aw_items.c: a turned NPC holds nothing (set below) */
 /* aw_items.c: what an actor's own record has equipped, as held model paths (set below; items_held above) */
 extern int (*aw_items_held)(struct edict_s *actor,char weapon[AW_ACTOR_HELD_PATH],char shield[AW_ACTOR_HELD_PATH]);
+/* aw_items.c: the carriable light an actor's own record carries, and its light put out in water (set below; items_light
+ * above; NPC-CARRIED-LIGHTS-ONLY-GUARDS-69) */
+extern int (*aw_items_light)(struct edict_s *actor,char model[AW_ACTOR_HELD_PATH],int light[6]);
+extern int (*aw_items_light_out)(struct edict_s *actor,int item);
 /* NPC-WEREWOLF-FIGHTS-ARMED-68 (v0.0.68): the hooks of the combat layer (aw_combat.c: a turned NPC fights with its claws,
  * the claws' multiplier now) and of the view (aw_view.c: a turned NPC drawn at its race's size, WEREWOLF-RACE-SCALE-68),
  * declared here, not in aw_combat.h (the CHIM world stage keys it); set in the init below */
@@ -3197,11 +3249,16 @@ static int actor_race(int entity,char *race,int capacity,int *female){
  * werewolf robe added and worn, the temporary effects ended, the stats kept and set or given back), the player's record
  * stored; the inventory and magic windows are refused while the form holds (aw_worldui.c, aw_worldui_werewolf). The robe
  * in the robe slot is what draws the werewolf (aw_view.c). NUMBERS: the werewolf's settings as a script's line hands
- * them (tools/mwscript/codegen.py werewolf_settings). One catalogue read (the robe's row) per change, never per frame. */
+ * them (tools/mwscript/codegen.py werewolf_settings). One catalogue read (the robe's row) per change, never per frame.
+ * WEREWOLF-TRANSFORM-RULES-PARTIAL-68 (v0.0.69): the health times fWereWolfHealth (the image's line or the masters'
+ * 2; aw_were_rules.c), and after the change, either way, its witnesses (1938-1976, aw_crime.c AW_CrimeWerewolfSeen):
+ * seen, the player is a known werewolf (the global PCKnownWerewolf 1); reported, the bounty. */
+static int crime_set_global(const char *name,int value);   /* below, CRIME-59 */
 static void were_player_change(int set,const aw_mwcell_t *numbers,int count){
     aw_actor_t *p=player_record();aw_inventory_item_t robe;int32_t n[16];int i,have_robe=0;
     set=set!=0;
     if(were.player==set)return;                                   /* 1884-1886 */
+    aw_were_health_mult=AW_CrimeWerewolfHealth();
     if(aw_magic_readied){                                          /* 1890-1892 */
         eval_t *g=sv_player?GetEdictFieldValue(sv_player,"aw_hand_goal"):NULL;
         aw_magic_readied=0;if(g)g->_float=0;
@@ -3219,6 +3276,7 @@ static void were_player_change(int set,const aw_mwcell_t *numbers,int count){
     AW_WereChange(&were,set,&aw_state,have_robe?&robe:NULL,p,n,count,&were_last);
     if(p)player_store(p);
     aw_move_werewolf=were.player;were_calls++;AW_MwvmStateChanged();
+    if((were_seen_last=AW_CrimeWerewolfSeen())>0)crime_set_global("PCKnownWerewolf",1);
 }
 /* aw_worldui.c (aw_worldui_werewolf): the player is a werewolf now */
 static int were_form(void){return were.player;}
@@ -5276,6 +5334,122 @@ static void chargen_sync(void){
     }else if(script!=story && AW_StateSet(&aw_state,AW_GLOBAL,"CharGenState",script))story=script;
     chargen_synced=story;
 }
+/* MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69: the time globals GameHour, DaysPassed, Day, Month and Year are the game clock's
+ * (aw_clock.c: the days since the start and the time of day). Rule from OpenMW 0.51 apps/openmw/mwworld/
+ * datetimemanager.cpp, read, not copied: advanceTime writes the five whenever the clock moves; updateGlobalFloat and
+ * updateGlobalInt make a script's or the console's write of one of them the clock's (GameHour the hour of the day, below
+ * 0 read as 0, past 24 the days after it: setHour; Day the day, past the month's end into the next months: setDay;
+ * Month the month, past 11 into the next years, the day kept inside the month: setMonth; Year; DaysPassed). Here one
+ * clock holds the date and the days passed, so a write of the date moves the days passed too (OpenMW keeps the two
+ * apart), and the clock never goes before the game's start. Before, nothing wrote them: every script read the file's
+ * start values for ever (GameHour 9), so lookoutScript's night check (GameHour 22 to 4) never passed and Fargoth never
+ * walked to his stash; 28 scripts read GameHour, the werewolf changes and the Raven Rock colony nights among them.
+ * Every tick, before any script runs (as chargen_sync): a global that differs from what the last sync wrote was written
+ * by a script or the console and moves the clock; then the clock goes into the five, but only when its minute changed
+ * since the last write (GameHour in whole minutes): a written value moves the state generation, so the quiet scripts
+ * wake once a game minute (two seconds of play at the game's time scale 30), never every frame. One lookup of the five
+ * names per file load; New Game and a loaded save write the clock in afresh (time_kept 0). */
+#define TIME_GLOBALS 5
+enum {TIME_HOUR,TIME_DAYS,TIME_DAY,TIME_MONTH,TIME_YEAR};
+static const char *const time_names[TIME_GLOBALS]={"GameHour","DaysPassed","Day","Month","Year"};
+static int time_global[TIME_GLOBALS]={-2,-2,-2,-2,-2};   /* the global's row; -2 not looked up yet, -1 none in the file */
+static uint32_t time_written[TIME_GLOBALS];static int time_kept;static long time_minute=-1;
+static unsigned long time_writes,time_moves;
+static const int time_month_days[12]={31,28,31,30,31,30,31,31,30,31,30,31};
+#define TIME_START_DAYS 227   /* 16 Last Seed (month 7 counted from 0) in the year 427: the clock's day 0 */
+/* global G's value as a number, from its BITS (its type: a fraction or a whole number) */
+static double time_value(int g,uint32_t bits){
+    int type=0;aw_mwcell_t c;
+    AW_MwvmGlobalName(g,&type);c.i=(int32_t)bits;
+    return type==2?(double)c.f:(double)c.i;
+}
+static uint32_t time_bits(int g,double value){
+    int type=0;aw_mwcell_t c;
+    AW_MwvmGlobalName(g,&type);
+    if(type==2)c.f=(float)value;else c.i=(int32_t)floor(value+0.5);
+    return (uint32_t)c.i;
+}
+static long time_whole(double v){return (long)floor(v+0.5);}
+/* the clock's day (0 = the game's start) of YEAR, MONTH (0..11), DAY (1..) */
+static long time_date_days(long year,int month,int day){
+    long d=(year-427)*365L-TIME_START_DAYS+day-1;int m;
+    for(m=0;m<month;m++)d+=time_month_days[m];
+    return d;
+}
+/* the days the writes CHANGED of the five (their values V) give, from the clock's DAYS: GameHour past 24 (the hour
+ * itself goes in at once: *MS), DaysPassed, then the date (Year, Month, Day in that order, as OpenMW applies them) */
+static long time_moved(const int changed[TIME_GLOBALS],const double v[TIME_GLOBALS],long days,int *ms){
+    long d=days;
+    if(changed[TIME_HOUR]){
+        double h=v[TIME_HOUR]>0?v[TIME_HOUR]:0;long extra=(long)floor(h/24.0);
+        h-=24.0*(double)extra;d+=extra;
+        *ms=(int)(h*3600000.0);if(*ms>=86400000)*ms=86399999;
+    }
+    if(changed[TIME_DAYS])d=time_whole(v[TIME_DAYS])-time_whole(time_value(time_global[TIME_DAYS],
+                                                                             AW_MwvmGlobalStart(time_global[TIME_DAYS])));
+    if(changed[TIME_DAY] || changed[TIME_MONTH] || changed[TIME_YEAR]){
+        long y=427,dd;int m=7,left=(int)(d+TIME_START_DAYS<0?0:(d+TIME_START_DAYS)%365);
+        y+=(d+TIME_START_DAYS<0?0:(d+TIME_START_DAYS)/365);
+        for(m=0;left>=time_month_days[m];m++)left-=time_month_days[m];
+        dd=left+1;
+        if(changed[TIME_YEAR])y=time_whole(v[TIME_YEAR]);
+        if(changed[TIME_MONTH]){
+            long mm=time_whole(v[TIME_MONTH]);if(mm<0)mm=0;
+            y+=mm/12;m=(int)(mm%12);
+            if(dd>time_month_days[m])dd=time_month_days[m];
+        }
+        if(changed[TIME_DAY]){
+            dd=time_whole(v[TIME_DAY]);if(dd<1)dd=1;
+            while(dd>time_month_days[m]){dd-=time_month_days[m];if(++m==12){m=0;y++;}}
+        }
+        d=time_date_days(y,m,(int)dd);
+    }
+    return d<0?0:d;
+}
+static void time_sync(void){
+    int k,ms,days,year,month,day,hour,minute;long now;
+    if(time_global[0]==-2){
+        int g;global_names_load();
+        for(k=0;k<TIME_GLOBALS;k++){
+            time_global[k]=-1;
+            for(g=0;global_names && global_offsets && g<global_count;g++)
+                if(global_offsets[g]>=0 && same_id(global_names+global_offsets[g],time_names[k])){time_global[k]=g;break;}
+        }
+    }
+    if(!AW_ClockEnsure())return;   /* then the clock's two values, two reads of the engine's state a frame */
+    ms=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms");days=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:days");
+    if(time_kept){   /* a script's or the console's writes since the last sync: the clock's */
+        int changed[TIME_GLOBALS],any=0;double v[TIME_GLOBALS];
+        for(k=0;k<TIME_GLOBALS;k++){
+            uint32_t b=time_global[k]>=0?AW_MwvmGlobalBits(time_global[k]):0;
+            changed[k]=time_global[k]>=0 && b!=time_written[k];
+            v[k]=changed[k]?time_value(time_global[k],b):0;any|=changed[k];
+        }
+        if(any){
+            long d=time_moved(changed,v,days,&ms);
+            if(changed[TIME_HOUR])AW_ClockSetHour(ms/3600000.0);
+            AW_ClockSetDays((int)d);
+            time_moves++;
+            ms=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms");days=AW_ClockDays();
+        }
+    }
+    now=(long)days*1440L+ms/60000;
+    if(time_kept && now==time_minute)return;
+    AW_ClockDate(&year,&month,&day,&hour,&minute);
+    for(k=0;k<TIME_GLOBALS;k++){
+        double v;uint32_t bits;
+        if(time_global[k]<0)continue;
+        if(k==TIME_HOUR)v=(double)(ms/60000)/60.0;                 /* whole minutes */
+        else if(k==TIME_DAYS)v=(double)time_whole(time_value(time_global[k],AW_MwvmGlobalStart(time_global[k])))+days;
+        else if(k==TIME_DAY)v=day;
+        else if(k==TIME_MONTH)v=month-1;                           /* the game counts its months from 0 */
+        else v=year;
+        bits=time_bits(time_global[k],v);
+        if(AW_MwvmGlobalBits(time_global[k])!=bits){AW_MwvmGlobalSetBits(time_global[k],bits);time_writes++;}
+        time_written[k]=bits;
+    }
+    time_minute=now;time_kept=1;
+}
 /* MAP-ORIGINAL-POI-66 stage 2: the explored land (aw_mapfog.c) opens around the player as they walk, the way OpenMW's
  * local map fog clears (localmap.cpp updatePlayer: every frame, 0.17 of a cell around the player); here once the player
  * has moved 128 source units, a few dozen bit tests. A place square shows once its spot is explored (aw_worldui.c).
@@ -5438,6 +5612,7 @@ void AW_MwscriptTick(float dt){
         }
         t1=Sys_FloatTime();
         chargen_sync();   /* OPENING-REGRESSION-64: before any script runs this tick */
+        time_sync();      /* MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69: GameHour and the date are the clock's */
         after_census_start();   /* DBG-HORS-AFTER-CENSUS-67: after the new game's own start, before the scripts run */
         if(script_model!=map_model){script_model=map_model;attach_map();water_plane_apply();attaching=0;carried_sync();}
         t2=Sys_FloatTime();
@@ -5525,6 +5700,15 @@ static void status_counts(void){
                s->frames?(long)(s->tick_time*1000000/s->frames+.5):0L);
     Con_Printf("SetDelete: %lu deleted, %lu undeleted, %lu refused (a full world change list)\n",objects_deleted,
                objects_undeleted,deleted_refused);
+    /* MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69: the time globals the scripts read, from the clock */
+    Con_Printf("time globals (the clock's): GameHour %.2f, Day %.0f, Month %.0f, Year %.0f, DaysPassed %.0f; %lu writes, "
+               "%lu clock moves by a script or the console\n",
+               time_global[TIME_HOUR]>=0?time_value(time_global[TIME_HOUR],AW_MwvmGlobalBits(time_global[TIME_HOUR])):-1.0,
+               time_global[TIME_DAY]>=0?time_value(time_global[TIME_DAY],AW_MwvmGlobalBits(time_global[TIME_DAY])):-1.0,
+               time_global[TIME_MONTH]>=0?time_value(time_global[TIME_MONTH],AW_MwvmGlobalBits(time_global[TIME_MONTH])):-1.0,
+               time_global[TIME_YEAR]>=0?time_value(time_global[TIME_YEAR],AW_MwvmGlobalBits(time_global[TIME_YEAR])):-1.0,
+               time_global[TIME_DAYS]>=0?time_value(time_global[TIME_DAYS],AW_MwvmGlobalBits(time_global[TIME_DAYS])):-1.0,
+               time_writes,time_moves);
     Con_Printf("new games %lu: %d run-once scripts started%s\n",new_games,new_game_started,
                new_game_pending?" (one pending)":"");
     Con_Printf("actors enabled in a loaded area: %lu (an edict of this map shown again, or a kept actor spawned at once)\n",
@@ -5747,6 +5931,13 @@ static void werewolf_status(void){
                    were_last.robe_removed,were_last.purged,were_last.stats==1?"kept and the werewolf's set":
                    were_last.stats==2?"given back":"not changed (no player record)",
                    were_robes_missing?"; the robe is not in this game's data":"");
+    /* WEREWOLF-TRANSFORM-RULES-PARTIAL-68: the health, the modifiers set aside or given back, the witnesses */
+    if(were_last.changed && were_last.stats)
+        Con_Printf("  health %.0f -> %.0f (fWereWolfHealth x%g); %d attribute modifiers %s; witnesses: %s\n",
+                   (double)were_last.health_before,(double)were_last.health_after,(double)aw_were_health_mult,
+                   were_last.mods_cleared,were_last.stats==1?"set aside (the werewolf's values stand)":"given back",
+                   were_seen_last==2?"seen and reported (PCKnownWerewolf 1, bounty)":
+                   were_seen_last==1?"seen (PCKnownWerewolf 1)":"nobody saw it");
     /* NPC-WEREWOLF-FIGHTS-ARMED-68, WEREWOLF-RACE-SCALE-68: the claws' multiplier now, and the records whose race was read */
     Con_Printf("  claws: x%.0f (%s); the turned NPCs' races: %d records read (%lu reads)\n",(double)were_claw_mult(),
                claw_global>=0?"the global WerewolfClawMult":"no such global in the scripts: the original's default",
@@ -5771,9 +5962,20 @@ static void werewolf_command(void){
     if(answer[0])Con_Printf("%s",answer);
     werewolf_status();
 }
+/* DBG-QUEST-STAGES-69 (aw_questdbg.c, dbg quest): the quests the compiled scripts keep a stage for (the JRNL topics:
+ * every journal quest a script or a dialogue result names), one's id and kept index (GetJournalIndex), and a stage set
+ * as a script's Journal (ADVANCE 1: the dated entry, the notice, never lower) or SetJournalIndex (0: the index alone)
+ * does, through the same host_journal_set the scripts and the console's Journal line use */
+int AW_MwscriptQuestCount(void){return load() && topic_names && topic_offsets?AW_MwvmTopicCount():0;}
+const char *AW_MwscriptQuestId(int i){
+    return topic_names && topic_offsets && i>=0 && i<AW_MwvmTopicCount()?topic_names+topic_offsets[i]:"";
+}
+int32_t AW_MwscriptQuestIndex(int i){return host_journal_get(i);}
+void AW_MwscriptQuestSet(int i,int32_t index,int advance){host_journal_set(i,index,advance);AW_MwvmStateChanged();}
 static void status(void){
     char *a=Cmd_Argc()>1?Cmd_Argv(1):"";int k,on=-1;
     if(!Q_strcasecmp(a,"werewolf")){werewolf_command();return;}   /* dbg werewolf (WEREWOLF-BODY-63) */
+    if(!Q_strcasecmp(a,"quest")){AW_QuestDbgCommand();return;}     /* dbg quest (DBG-QUEST-STAGES-69) */
     if(!Q_strcasecmp(a,"on") || !Q_strcasecmp(a,"true") || !Q_strcasecmp(a,"yes") || !strcmp(a,"1"))on=1;
     else if(!Q_strcasecmp(a,"off") || !Q_strcasecmp(a,"false") || !Q_strcasecmp(a,"no") || !strcmp(a,"0"))on=0;
     if(!Q_strcasecmp(a,"stats")){stats_readout();return;}
@@ -6436,6 +6638,7 @@ static void script_import(const aw_ledger_t *l){
     }
     if(!resident || !AW_MwvmLoaded())return;     /* load() applies the list when the scripts come */
     chargen_synced=0x7fffffff;   /* OPENING-REGRESSION-64: after the save's globals, the engine's CharGenState goes in */
+    time_kept=0;   /* MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69: the save's clock goes into the time globals */
     global_names_load();
     for(g=0;g<AW_MwvmGlobalCount();g++){
         uint32_t bits=AW_MwvmGlobalStart(g);
@@ -6637,6 +6840,7 @@ static void actors_import(const unsigned char *data,int bytes){
 void AW_MwscriptNewGameReset(void){
     actors_import(NULL,0);
     chargen_synced=0x7fffffff;   /* the interpreter starts again from its start values: the engine's value goes in */
+    time_kept=0;   /* MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69: and the new game's clock into the time globals */
     if(resident && AW_MwvmLoaded()){
         if(!AW_MwvmLoad(resident,resident_bytes,&host)){free(resident);resident=NULL;load_failed=0;}
         else AW_MwscriptResultsPrepare();
@@ -6755,6 +6959,7 @@ void AW_MwscriptInit(void){
     aw_worldui_werewolf=were_form;   /* the inventory and magic windows refused while a werewolf (WEREWOLF-BODY-63) */
     aw_items_werewolf=AW_MwscriptWerewolfNpc;   /* a turned NPC holds nothing (NPC-WEREWOLF-NO-MODEL-66) */
     aw_items_held=items_held;   /* an actor holds what its own record has equipped (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69) */
+    aw_items_light=items_light;aw_items_light_out=items_light_out;   /* and its own light (NPC-CARRIED-LIGHTS-ONLY-GUARDS-69) */
     aw_combat_werewolf=AW_MwscriptWerewolfNpc;  /* and fights with its claws only (NPC-WEREWOLF-FIGHTS-ARMED-68) */
     aw_talk_werewolf=AW_MwscriptWerewolfNpc;    /* and is not talked to by the use key (NPC-WEREWOLF-TALK-OFFERED-68) */
     aw_talk_player_werewolf=player_is_werewolf; /* nor does a werewolf player use any actor */
@@ -7808,6 +8013,23 @@ static int console_command(const char *target,int command,const aw_mwcon_line_t 
             /* an item no actor carries and no script names: the player's inventory by its id (dbg give's own call) */
             if(AW_InventoryGive(l->arg[0],n))Q_snprintf(answer,capacity,"%s: %d %s given.\n",name,n,l->arg[0]);
             else Q_snprintf(answer,capacity,"%s: no such item id: %s\n",name,l->arg[0]);
+            break;
+        }
+        if(who==AW_MWVM_PLAYER && command!=AW_MWCON_ADDITEM && (row=console_item_row(l->arg[0]))<0){
+            /* CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66: the same item the other way: RemoveItem and GetItemCount on the
+             * player's inventory by its catalogue id (an item no script names and no actor carries: the census iron
+             * dagger could not be counted, the debug robe of dbg give werewolfrobe could not be taken away); RemoveItem
+             * takes at most what he carries and takes the last one off first (OpenMW 0.51 containerstore.cpp remove: an
+             * equipped item is unequipped when it goes) */
+            aw_inventory_item_t it;long have;
+            if(!AW_InventoryRead(l->arg[0],&it)){Q_snprintf(answer,capacity,"%s: no such item id: %s\n",name,l->arg[0]);break;}
+            have=(long)AW_StateGet(&aw_state,AW_ITEM,it.id);
+            if(command==AW_MWCON_REMOVEITEM && have>0 && n>0){
+                int take=n<have?n:(int)have;
+                if(take>=have)AW_InventoryUnequip(&aw_state,it.id);
+                if(AW_ItemAdd(&aw_state,it.id,-take))have-=take;
+            }
+            Q_snprintf(answer,capacity,"%s %s -> %ld\n",name,l->arg[0],have);
             break;
         }
         if((row=console_item_row(l->arg[0]))<0){Q_snprintf(answer,capacity,"%s: no such item id: %s\n",name,l->arg[0]);break;}

@@ -84,14 +84,22 @@ class TableSlotWiringTests(unittest.TestCase):
         taken = body(self.items, 'static void table_taken(int at,const aw_items_entry_t *fresh) {')
         self.assertIn('if(at==used)used++;', taken)
         self.assertIn('table[at]=*fresh;', taken)
-        # a carrier slot that still names a given-on entry is freed with its light
-        self.assertIn('for(i=0;i<carrier_count;i++)if(carriers[i].table==at){', taken)
-        self.assertIn('carriers[i].actor=NULL;carriers[i].light=NULL;', taken)
+        # a carrier slot that still names a given-on entry is freed with its light (light_free: the light's edict
+        # freed and forgotten; NPC-CARRIED-LIGHTS-ONLY-GUARDS-69 moved it there)
+        self.assertIn('for(i=0;i<carrier_count;i++)if(carriers[i].table==at){light_free(i);carriers[i].actor=NULL;}',
+                      taken)
+        free = body(self.items, 'static void light_free(int i) {')
+        self.assertIn('ED_Free(carriers[i].light);', free)
+        self.assertIn('carriers[i].light=NULL;', free)
 
     def test_a_carrier_slot_whose_actor_is_gone_is_used_again(self):
-        prep = body(self.items, 'void AW_ItemsPrep(edict_t *actor) {')
-        self.assertIn('for(i=0;i<carrier_count && carriers[i].actor && !carriers[i].actor->free;i++);', prep)
-        self.assertIn('if(i<carrier_count || carrier_count<CARRIERS){', prep)
+        # every carrier is added at its spawn by carrier_add (NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: any actor whose record
+        # carries a light, not only a model whose tag names the torch)
+        self.assertIn('carrier_add(actor,lt,lown,got>0?light:NULL);', body(self.items, 'void AW_ItemsPrep(edict_t *actor) {'))
+        add = body(self.items, 'static void carrier_add(edict_t *actor,int t,int own,const int *light) {')
+        self.assertIn('for(i=0;i<carrier_count && carriers[i].actor && !carriers[i].actor->free;i++);', add)
+        self.assertIn('if(i==carrier_count && carrier_count>=CARRIERS){', add)     # none left: said once a level
+        self.assertIn('light_free(i);', add)
 
     def test_the_counts_start_clean_and_are_shown(self):
         for head in ('void AW_ItemsSceneReset(void) {', 'static void level_check(void) {'):

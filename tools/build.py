@@ -2480,6 +2480,22 @@ def container_count_step(args, run):
     return container_census.build_step(run, args.data_files, log=lambda line: print(line, flush=True))
 
 
+def flora_count_step(args, run):
+    """OUTDOOR-PLANTS-NOT-DRAWN-69: the plant count after a passed image build (tools/flora_draw_census.py build_step):
+    every outdoor plant placement of the game masters (flora_ models, organic containers) and the route that draws it
+    (a CHIM static, an aw_flora sprite, a harvest entity, or none), in the run folder (flora-draw-census.json and the
+    full table). A measurement: it never fails the build; its verdict against the known gaps is printed. A MiniWind
+    holds a part of the world only: skipped."""
+    if args.stage != 'aga' or args.dry_run or not getattr(args, 'data_files', None) or getattr(args, 'miniwind', False):
+        print('Plant count: skipped (%s)' % ('--dry-run' if args.dry_run else 'a MiniWind'
+                                             if getattr(args, 'miniwind', False) else 'no image in this build'),
+              flush=True)
+        return None
+    import flora_draw_census
+    return flora_draw_census.build_step(run, args.data_files, jobs=getattr(args, 'jobs', None),
+                                        log=lambda line: print(line, flush=True))
+
+
 def world_item_count_step(args, run):
     """WORLD-OBJECT-PLACEMENT-59: the world item count after a passed full image build (tools/room_item_census.py
     world_build_step): every placed item of the game masters a player can take or steal against what this build makes
@@ -4290,6 +4306,7 @@ def _main(argv=None):
         inclusion.start()
         size_verdict = size_ledger_step(args, run)
         container_count_step(args, run)
+        flora_count_step(args, run)
         world_item_count_step(args, run)
         model_census_step(args, run)
         resource_after_build(args, run)

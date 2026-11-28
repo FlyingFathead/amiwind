@@ -25,7 +25,7 @@
 | Persists in | v0.0.64-dev3 (last seen) |
 | Severity | high: Regressed in v0.0.64-dev3 (was medium): Seen in gates 6858 and 6866 on the corpseaim branch; the reruns passed, so each hit costs a gate rerun |
 | Family | Gates, CI and tests (`tests-ci`) |
-| Deferred by the maintainer | 2026-11-24: deferred by the maintainer to v0.0.69 (the v0.0.68 release triage): it stays open and on the work list, so the Solstheim release goes out first and the next version takes it up |
+| Deferred by the maintainer | 2026-11-28: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage) |
 | Came back (regression) | in v0.0.64-dev3 (fixed in v0.0.61-dev1 before) |
 | Playtest version | unknown |
 | From commit | source unknown, engine unknown, CHIM world unknown |
@@ -50,7 +50,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: seen again in v0.0.67-dev2: Seen again at 32 MB Fast RAM: a journey session on the v0.0.67-dev2 image with the engine of gate 11561 (the dock guard's fixed route; no change to the boot, the data formats or the image) stopped after 320 s with no remote control after ...
 - 2026-11-18: v0.0.67-dev2: Correction to the report of 2026-11-18 (a journey session at 32 MB Fast with the engine of gate 11561): that run was not this bug.
 - 2026-11-19 01:04 +0200: seen again in v0.0.67-dev2: Seen again in an emulator session (not a gate) on the v0.0.67-dev3 line test image, 32 MB Fast, JIT, started with map balmora while a 24-core build ran: no remote control after boot (22 s); the stall examination found the game running ...
-- 2026-11-24: deferred by the maintainer: deferred by the maintainer to v0.0.69 (the v0.0.68 release triage): it stays open and on the work list, so the Solstheim release goes out first and the next version takes it up
+- 2026-11-28: deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
 
 <!-- END GENERATED TIMELINE -->
 

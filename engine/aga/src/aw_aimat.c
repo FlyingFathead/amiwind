@@ -1,0 +1,110 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * aw_aimat.c: the console's aw_aim actor [NAME] and aw_aim follow [NAME] / off (PARADE-CAMERA-FACES-FIGHTER-69), the
+ * engine's half of aw_aimat_rules.c (aw_aimat.h).
+ *   aw_aim actor [NAME]   the view turned once to that actor's chest (NAME: its shown name or record id, any case;
+ *                         none: the nearest live actor), as aw_aim YAW PITCH turns it;
+ *   aw_aim follow [NAME]  the same, then kept on it every frame until aw_aim follow off, or until the actor is gone
+ *                         or dead (the follow stops and says so);
+ *   aw_aim follow off     stops it.
+ * An actor is any live aw_npc edict the game draws (people and creatures, the combat playground's fighters, residents,
+ * indoors and outdoors). Only the view's angles change, as the mouse changes them (the input hook in aw_debug.c, before
+ * the move is sent): the player keeps walking, colliding and being the target; no actor's behaviour is touched. While
+ * a follow is off the frame costs the hook's one test of aw_aimat_follow.on. */
+#include "quakedef.h"
+#include "aw_actors.h"
+#include "aw_reset.h"
+#include "aw_aimat.h"
+
+aw_aimat_follow_t aw_aimat_follow;
+
+static edict_t *aimat_player(void){
+    if(!sv.active || svs.maxclients!=1 || !svs.clients || cls.state!=ca_connected)return NULL;
+    return svs.clients[0].edict;
+}
+static const char *aimat_record_id(edict_t *e){
+    eval_t *v=GetEdictFieldValue(e,"aw_source_id");
+    return v && v->string?pr_strings+v->string:"";
+}
+/* E as the rules see it: 1 when it is an actor the game draws (an aw_npc edict with a model) */
+static int aimat_actor(edict_t *e,edict_t *p,aw_aimat_actor_t *out){
+    if(e->free || !e->v.classname || strcmp(pr_strings+e->v.classname,"aw_npc") || e->v.modelindex<=0)return 0;
+    VectorCopy(e->v.origin,out->origin);
+    out->name=e->v.netname?pr_strings+e->v.netname:"";
+    out->id=aimat_record_id(e);
+    out->player=e==p;
+    out->dead=AW_CombatSlotState(e,NULL)==2;
+    return 1;
+}
+static int aimat_each(void *ctx,int i,aw_aimat_actor_t *out){
+    if(i<1 || i>=sv.num_edicts)return 0;
+    return aimat_actor(EDICT_NUM(i),(edict_t *)ctx,out);
+}
+static void aimat_eye(edict_t *p,float eye[3]){
+    eye[0]=p->v.origin[0]+p->v.view_ofs[0];eye[1]=p->v.origin[1]+p->v.view_ofs[1];eye[2]=p->v.origin[2]+p->v.view_ofs[2];
+}
+/* the view from the player's eye to E's chest: its own box, else its model's (aw_aimat_rules.c: else the standing box) */
+static float aimat_view(edict_t *p,edict_t *e,float *yaw,float *pitch){
+    float eye[3],zmin=e->v.mins[2],zmax=e->v.maxs[2];int index=(int)e->v.modelindex;
+    if(zmax-zmin<1 && index>0 && index<MAX_MODELS && sv.models[index]){zmin=sv.models[index]->mins[2];zmax=sv.models[index]->maxs[2];}
+    aimat_eye(p,eye);
+    return AW_AimAtAngles(eye,e->v.origin,zmin,zmax,yaw,pitch);
+}
+int AW_AimAtCommand(void){
+    char want[96],*word;const char *verb;int follow,i,used,n,slot;edict_t *p,*e;aw_aimat_actor_t a;float eye[3],d,yaw,pitch;
+    if(Cmd_Argc()<2)return 0;
+    word=Cmd_Argv(1);
+    if(!Q_strcasecmp(word,"actor"))follow=0;
+    else if(!Q_strcasecmp(word,"follow"))follow=1;
+    else return 0;
+    verb=follow?"follow":"actor";
+    if(follow && Cmd_Argc()==3 && !Q_strcasecmp(Cmd_Argv(2),"off")){
+        if(aw_aimat_follow.on)Con_Printf("aw_aim follow: off (it was on %s).\n",aw_aimat_follow.name[0]?aw_aimat_follow.name:aw_aimat_follow.id);
+        else Con_Printf("aw_aim follow: off (it was not on).\n");
+        AW_AimAtFollowStop(&aw_aimat_follow);return 1;
+    }
+    if(!(p=aimat_player())){Con_Printf("aw_aim %s: start the local scene first.\n",verb);return 1;}
+    /* NAME: the words after actor / follow, one name (a quoted one or several words) */
+    want[0]=0;used=0;
+    for(i=2;i<Cmd_Argc();i++){
+        n=(int)strlen(Cmd_Argv(i));
+        if(used+n+2>(int)sizeof(want)){Con_Printf("aw_aim %s: the name is too long.\n",verb);return 1;}
+        if(used)want[used++]=' ';
+        memcpy(want+used,Cmd_Argv(i),(size_t)n);used+=n;want[used]=0;
+    }
+    aimat_eye(p,eye);
+    slot=AW_AimAtPick(aimat_each,p,sv.num_edicts,eye,want,NULL);
+    if(slot<0){
+        if(want[0])Con_Printf("aw_aim %s: no live actor named %s here.\n",verb,want);
+        else Con_Printf("aw_aim %s: no live actor here.\n",verb);
+        return 1;
+    }
+    e=EDICT_NUM(slot);memset(&a,0,sizeof(a));aimat_actor(e,p,&a);
+    yaw=cl.viewangles[1];d=aimat_view(p,e,&yaw,&pitch);
+    /* as aw_aim YAW PITCH turns it */
+    V_StopPitchDrift();cl.viewangles[0]=pitch;cl.viewangles[1]=yaw;cl.viewangles[2]=0;
+    p->v.angles[0]=pitch;p->v.angles[1]=yaw;p->v.angles[2]=0;p->v.fixangle=1;
+    if(follow)AW_AimAtFollowStart(&aw_aimat_follow,slot,a.name,a.id);
+    Con_Printf("aw_aim %s: %s (%s) at %d units, yaw %.1f pitch %.1f%s\n",verb,a.name[0]?a.name:"no name",
+               a.id[0]?a.id:"no record id",(int)(d+.5f),(double)yaw,(double)pitch,
+               follow?"; the view follows it until aw_aim follow off":"");
+    return 1;
+}
+void AW_AimAtFrame(void){
+    edict_t *p,*e=NULL;aw_aimat_actor_t a;int present=0,state;float yaw,pitch;const char *who;
+    memset(&a,0,sizeof(a));
+    p=!sv.active || !svs.clients?NULL:svs.clients[0].edict;
+    if(p && aw_aimat_follow.slot>0 && aw_aimat_follow.slot<sv.num_edicts){
+        e=EDICT_NUM(aw_aimat_follow.slot);present=aimat_actor(e,p,&a);
+    }
+    state=AW_AimAtFollowCheck(&aw_aimat_follow,present,&a);
+    who=aw_aimat_follow.name[0]?aw_aimat_follow.name:aw_aimat_follow.id;
+    if(state==AW_AIMAT_GONE){Con_Printf("aw_aim follow: %s is gone; the follow is off.\n",who);return;}
+    if(state==AW_AIMAT_DEAD){Con_Printf("aw_aim follow: %s is dead; the follow is off.\n",who);return;}
+    if(state!=AW_AIMAT_KEEP)return;
+    yaw=cl.viewangles[1];aimat_view(p,e,&yaw,&pitch);
+    V_StopPitchDrift();cl.viewangles[0]=pitch;cl.viewangles[1]=yaw;cl.viewangles[2]=0;
+}
+/* New Game and dbg restartgame: no follow (aw_reset.h) */
+static void aimat_reset(int new_game){(void)new_game;memset(&aw_aimat_follow,0,sizeof(aw_aimat_follow));}
+static unsigned long aimat_digest(void){return AW_ResetHash(AW_RESET_SEED,&aw_aimat_follow,sizeof(aw_aimat_follow));}
+void AW_AimAtInit(void){AW_ResetRegister("view follow",aimat_reset,aimat_digest);}

@@ -108,7 +108,9 @@ class AttackClockWiringTests(unittest.TestCase):
         # the stance's weapon as drive draws it, the same attack state, the same rules and the same key lookup
         self.assertIn('s.weapon=(signed char)(p && p->fighting?p->weapon:were?AW_PW_HANDTOHAND:weapon_of(e));', timing)
         self.assertIn('attack_state(&s,attack);', timing)
-        self.assertIn('AW_AnimPick(&s,table_has,(void *)t,&o)', timing)
+        # the same group lookup as drive's (CREATURE-NIXHOUND-HUMAN-MOVES-67: a creature that is not two-legged its own
+        # groups only)
+        self.assertIn('AW_AnimPick(&s,has_of(p,e),(void *)t,&o)', timing)
         self.assertIn('AW_PickAttackClock(key_frame(t,g,o.start),key_frame(t,g,o.hit),key_frame(t,g,o.stop),t->rate,1,'
                       'seconds,', timing)
         drive = body(self.kit, 'static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_t *a,'

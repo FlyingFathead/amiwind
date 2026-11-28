@@ -12,7 +12,7 @@
 | Persists in | v0.0.66 (last seen) |
 | Severity | medium: Regressed in v0.0.66 (was low): a repeated box to close; nothing is blocked |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
-| Deferred by the maintainer | 2026-11-24: deferred by the maintainer to v0.0.69 (the v0.0.68 release triage): it stays open and on the work list, so the Solstheim release goes out first and the next version takes it up |
+| Deferred by the maintainer | 2026-11-28: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage) |
 | Came back (regression) | in v0.0.66 (fixed in v0.0.65 before) |
 | Playtest version | v0.0.65-rc3 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
@@ -30,7 +30,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-12: reported in v0.0.65-rc3
 - 2026-11-17: came back in v0.0.66 (fixed in v0.0.65 before): The v0.0.65 fix hid the second hint after the stats box and the inventory box only.
-- 2026-11-24: deferred by the maintainer: deferred by the maintainer to v0.0.69 (the v0.0.68 release triage): it stays open and on the work list, so the Solstheim release goes out first and the next version takes it up
+- 2026-11-28: deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
 
 <!-- END GENERATED TIMELINE -->
 

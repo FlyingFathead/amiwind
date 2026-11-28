@@ -21,7 +21,7 @@
 | Persists in | v0.0.61 (last seen) |
 | Severity | medium: Regressed in v0.0.61 (was low): Angular jagged shoreline in terrain and water; visual only, cause unconfirmed. |
 | Family | Mesh converter geometry (`converter-geometry`) |
-| Deferred by the maintainer | 2026-11-24: deferred by the maintainer to v0.0.69 (the v0.0.68 release triage): it stays open and on the work list, so the Solstheim release goes out first and the next version takes it up |
+| Deferred by the maintainer | 2026-11-28: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage) |
 | Came back (regression) | in v0.0.61 (closed before) |
 
 <!-- END GENERATED FACTS -->
@@ -37,7 +37,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-05: INLAND-SHORE-29: angular inland shoreline reported (OPEN): Observed version: v0.0.29-dev1.
 - 2026-11-07: seen again in v0.0.61: Seen again on the v0.0.61 release image: saw-tooth water edges in Suran (cell 6,-7) and at ponds across the map.
 - 2026-11-07: came back in v0.0.61 (closed before): Seen on the v0.0.61 release image: the water edge at shores and ponds runs in saw-tooth steps, in Suran (cell 6,-7) and at ponds across the map (tracker COASTLINE-JAGGED-62).
-- 2026-11-24: deferred by the maintainer: deferred by the maintainer to v0.0.69 (the v0.0.68 release triage): it stays open and on the work list, so the Solstheim release goes out first and the next version takes it up
+- 2026-11-28: deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
 
 <!-- END GENERATED TIMELINE -->
 
@@ -156,6 +156,7 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [ROOM-EFFECT-MODEL-NO-TRIANGLES-66](ROOM-EFFECT-MODEL-NO-TRIANGLES-66.md): A summoning effect model without drawn triangles refused the whole Dome of Sotha Sil room
 - [ROUTED-HULL-NODE-ORDER-33](ROUTED-HULL-NODE-ORDER-33.md): A routed standing hull can start above nodes it reaches; the engine stops with "SV_RecursiveHullCheck: bad node number"
 - [SEAM-AUDIT-IGNORES-RIM-TEARS-54](SEAM-AUDIT-IGNORES-RIM-TEARS-54.md): The seam audit reports meshes with torn rims as ok
+- [SEYDA-GROUND-BRIDGES-PONDS-69](SEYDA-GROUND-BRIDGES-PONDS-69.md): The coarse terrain of the town map fills in small ponds and dips around the Bitter Coast town, so some lily pads and roots are hidden
 - [SKY-GROUND-28](SKY-GROUND-28.md): Rebuilt LAND faces invisible; clouds scroll too fast
 - [SOL-GLACIER-ICE-BROWN-SHEER-68](SOL-GLACIER-ICE-BROWN-SHEER-68.md): The Mortrag Glacier's ice draws brown instead of white and shows a sheer vertical drop where the original slopes
 - [TOOL-ALIAS-FRAMES-33](TOOL-ALIAS-FRAMES-33.md): The alias model writer refuses more than 32 frames

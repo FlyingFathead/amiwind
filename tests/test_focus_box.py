@@ -494,19 +494,35 @@ class FocusTableTests(unittest.TestCase):
                 ref(80, 'light_com_torch_burnedout_UNI', (1, 1, 1)), ref(81, 'light_com_torch_01_UNI', (1, 1, 1)),
                 ref(82, 'misc_nameless', (2, 2, 2)))])
         objects = focus.objects_of(master)
-        self.assertEqual(objects['light_com_torch_burnedout_uni'][:5], ('I', '', 0.0, 1, focus.ACT_TAKE))
-        self.assertEqual(objects['misc_nameless'][:2], ('I', ''))
+        # ITEM-NAMELESS-NO-NAME-SHOWN-69: shown by its record id, as OpenMW 0.51 (mwclass/nameorid.hpp getNameOrId)
+        self.assertEqual(objects['light_com_torch_burnedout_uni'][:5],
+                         ('I', 'light_com_torch_burnedout_UNI', 0.0, 1, focus.ACT_TAKE))
+        self.assertEqual(objects['misc_nameless'][:2], ('I', 'misc_nameless'))
         self.assertNotIn('light_com_torch_01_uni', objects)          # not carried: a fixed light, no item
         rows = {r[2]: r for r in focus.placements(master, objects, {'sewers': 4})[4]}
         self.assertEqual(sorted(k for k in rows if k >= 80), [80, 82])
         packed = focus.pack_name_and_id('I', rows[80][8], rows[80][9])
-        self.assertEqual(packed[:focus.NAME], bytes(focus.NAME))       # an empty name field
-        self.assertEqual(packed[focus.NAME:].rstrip(b'\0'), b'light_com_torch_burnedout_uni')
+        self.assertNotEqual(packed[:focus.NAME], bytes(focus.NAME))    # the name field holds the record id
+        self.assertTrue(packed.rstrip(b'\0').endswith(b'light_com_torch_burnedout_uni'))
         inventory = (SRC / 'aw_inventory.c').read_text(encoding='utf-8')
         add = body(inventory, 'static void focus_add_row(const byte *row){')
         self.assertIn("if((!r->name[0] && r->kind!='I') || !(r->weight>=0 && r->weight<1000000))return;", add)
         take = body(inventory, 'static int take_row(focus_row_t *row){')
         self.assertIn('if(row->name[0])AW_UIPickupTaken(row->name,1,3);', take)
+
+    def test_a_nameless_object_shows_its_id_but_markers_and_activators_stay_out(self):
+        """ITEM-NAMELESS-NO-NAME-SHOWN-69: OpenMW 0.51 names every object but an activator by its record id when it has
+        no name (mwclass/nameorid.hpp; activator.cpp hasToolTip needs a name) and never shows the hidden markers
+        (components/misc/resourcehelpers.cpp isHiddenMarker): the PrisonMarker door has no name and no row."""
+        import prepare_focus as focus
+        master = self.MASTER + b''.join([
+            rec('DOOR', sub('NAME', z('PrisonMarker')), sub('MODL', z('marker_prison.nif'))),
+            rec('DOOR', sub('NAME', z('door_nameless')), sub('MODL', z('d\\door_01.nif'))),
+            rec('ACTI', sub('NAME', z('furn_nameless')), sub('MODL', z('f\\furn_01.nif')))])
+        objects = focus.objects_of(master)
+        self.assertNotIn('prisonmarker', objects)
+        self.assertEqual(objects['door_nameless'][:2], ('D', 'door_nameless'))
+        self.assertNotIn('furn_nameless', objects)
 
     def test_row_layout(self):
         import prepare_focus as focus

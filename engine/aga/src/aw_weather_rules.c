@@ -372,6 +372,19 @@ int AW_WeatherPrecip(int current,int next,double progress,int *strength)
     if(strength)*strength=b?s:0;
     return b;
 }
+int AW_WeatherTorchesOf(int weather)
+{
+    /* esmfallbacks.lua 318: no rain (Using_Precip: rain, thunder) and no particles (blight, snow, blizzard), or the ash
+     * storm, which the game does not count as falling weather */
+    return weather==AW_WEATHER_ASH || (weather>=0 && weather<AW_WEATHERS && AW_WeatherPrecipOf(weather)==AW_PRECIP_NONE);
+}
+int AW_WeatherTorches(int current,int next,double progress)
+{
+    /* the weather in effect during a transition switches where the falling weather does (AW_WeatherPrecip: half way,
+     * OpenMW weather.cpp calculateTransitionResult 1405-1419, the Rain Threshold) */
+    if(next==AW_WEATHER_NONE || progress<0.5)return AW_WeatherTorchesOf(current);
+    return AW_WeatherTorchesOf(next);
+}
 int AW_WeatherStormDirection(const float *source,float dir[2])
 {
     float x,y,length;

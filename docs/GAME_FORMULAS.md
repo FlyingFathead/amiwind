@@ -1,6 +1,6 @@
 # Every calculation the game makes
 
-_Last updated with AmiWind v0.0.68 (2026-11-23)._
+_Last updated with AmiWind v0.0.69-dev7 (2026-11-27)._
 
 The rules behind every roll, price, speed and stat of a being, written in words from OpenMW 0.51's source (GPL-3.0; read
 for the rules only, nothing copied) and its data. Each calculation lists its inputs (the stats of the beings and the game
@@ -123,9 +123,9 @@ Where the original game differs from OpenMW the note says so; OpenMW follows the
 
 | Calculation | How it works | OpenMW 0.51 | AmiWind |
 | --- | --- | --- | --- |
-| Capacity and encumbrance | Capacity is Strength times fEncumbranceStrMult (5). Encumbrance is the weight carried minus the Feather magnitude plus the Burden magnitude, never below 0 (a werewolf carries nothing). Over capacity a being cannot move or jump. | mwclass/npc.cpp getCapacity, getEncumbrance; mwclass/actor.cpp getEncumbrance; mwworld/class.cpp getNormalizedEncumbrance | **in** (aw_move_rules.c AW_MoveCapacity, AW_MoveEncumbrance) |
+| Capacity and encumbrance | Capacity is Strength times fEncumbranceStrMult (5). Encumbrance is the weight carried minus the Feather magnitude plus the Burden magnitude, never below 0 (a werewolf carries nothing). Over capacity a being cannot move or jump. | mwclass/npc.cpp getCapacity, getEncumbrance; mwclass/actor.cpp getEncumbrance; mwworld/class.cpp getNormalizedEncumbrance | **in** (aw_move_rules.c AW_MoveCapacity, AW_MoveEncumbrance; the werewolf's nothing since v0.0.69) |
 | Walk speed | (fMinWalkSpeed 100 plus 0.01 times Speed times (fMaxWalkSpeed 200 minus 100)) times (1 minus fEncumberedMoveEffect 0.3 times normalized encumbrance), not below 0, times fSneakSpeedMultiplier (0.75) when sneaking. Moving sideways is at three quarters of the speed. A paralysed, knocked-down or dead being does not move. | mwclass/npc.cpp getWalkSpeed, getMaxSpeed; mwclass/actor.cpp getCurrentSpeed | **in** (aw_move_rules.c AW_MoveWalkSpeed, AW_MoveCurrentSpeed) |
-| Run speed | The walk speed times (0.01 times Athletics times fAthleticsRunBonus 1 plus fBaseRunMultiplier 1.75). A werewolf with nothing drawn runs 1.3 times faster (fWereWolfRunMult). | mwclass/npc.cpp getRunSpeed | **in** (aw_move_rules.c AW_MoveRunSpeed); werewolf not yet |
+| Run speed | The walk speed times (0.01 times Athletics times fAthleticsRunBonus 1 plus fBaseRunMultiplier 1.75). A werewolf with nothing drawn runs 1.3 times faster (fWereWolfRunMult). | mwclass/npc.cpp getRunSpeed, getMaxSpeed | **in** (aw_move_rules.c AW_MoveRunSpeed); the werewolf's since v0.0.63, only with the claws put away since v0.0.69 |
 | Swim speed | The run or walk speed times (1 plus 0.01 times the Swift Swim magnitude) times (fSwimRunBase 0.5 plus 0.01 times Athletics times fSwimRunAthleticsMult 0.1). | mwclass/actor.hpp getSwimSpeedImpl | **in** (aw_move_rules.c AW_MoveSwimSpeed) |
 | Fly (levitate) speed | fMinFlySpeed (5) plus 0.01 times (Speed plus the Levitate magnitude) times (fMaxFlySpeed 300 minus 5), times (1 minus 0.3 times normalized encumbrance). | mwclass/npc.cpp getMaxSpeed | **in** (aw_move_rules.c AW_MoveMaxSpeed); the Levitate effect is not yet |
 | Jump | The encumbrance term is fJumpEncumbranceBase (0.5) plus fJumpEncumbranceMultiplier (1) times (1 minus normalized encumbrance). With Acrobatics a, the first 50 points count as (a divided by 15) to the power fJumpAcroMultiplier (4) and the points above 50 count 3 times fJumpAcroMultiplier each; the total is added to fJumpAcrobaticsBase (128), plus 64 times the Jump magnitude. That is multiplied by the encumbrance term, by fJumpRunMultiplier (1) when running and by the fatigue term; gravity is then added and the result divided by 3 to give the launch speed. | mwclass/npc.cpp getJump | **in** (aw_move_rules.c AW_MoveJumpVelocity) |

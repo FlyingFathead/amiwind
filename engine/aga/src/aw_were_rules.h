@@ -15,6 +15,12 @@
  *   the temporary effects end, both ways (1917-1919);
  *   into the form: the player's own attributes and skills kept, the werewolf's set from the game settings; back: his
  *   own given back (1922-1931). Acrobatics stays (SetWerewolfAcrobatics sets it).
+ *   Since v0.0.69 (WEREWOLF-TRANSFORM-RULES-PARTIAL-68; player.cpp setWerewolfStats 100-126 and restoreStats 77-98):
+ *   the werewolf's attributes and skills stand as set, whatever fortified, drained or damaged them before (setBase with
+ *   the modifier cleared, then the modifier to the werewolf's value): his own attribute modifiers are kept and come
+ *   back with the change back; and the health's base times fWereWolfHealth, the current health set to it, divided again
+ *   on the change back (the current health again the base). A form loaded from a game saved by v0.0.63 to v0.0.68 (no
+ *   modifiers kept) never multiplied the health: its change back leaves the health and the modifiers as they are.
  * What the engine adds around it (aw_mwhost.c): the readied spell put away (1890-1892), the inventory and magic windows
  * refused while the form holds (1926-1927, 1932-1933: aw_worldui.c), the body drawn as the werewolf while the robe is
  * worn (aw_view.c, aw_player_parts.h AW_PARTS_WEREWOLF_RACE). Pure C (native tests: tests/test_werewolf_change.py). */
@@ -28,6 +34,14 @@
 
 #define AW_WERE_ROBE AW_PARTS_WEREWOLF_ROBE
 
+/* The game settings of the change the engine reads from the image (combat/settings.txt "werewolf NAME VALUE" lines,
+ * aw_crime.c) and, when the image has none, the masters' values: fWereWolfHealth (2 in Tribunal's and Bloodmoon's) and
+ * iWereWolfBounty (Bloodmoon's 1000; the form comes with Bloodmoon's scripts). */
+#define AW_WERE_HEALTH_MULT_DEFAULT 2.0f
+#define AW_WERE_BOUNTY_DEFAULT 1000
+/* The health multiplier the next change uses (AW_WERE_HEALTH_MULT_DEFAULT until the host sets the image's). */
+extern float aw_were_health_mult;
+
 /* What one change did, for the console and the tests. */
 typedef struct {
     int changed;          /* 0: the form was already so */
@@ -35,6 +49,8 @@ typedef struct {
     int robe_added, robe_worn, robe_removed;
     int purged;           /* temporary effects ended */
     int stats;            /* 1 kept and set (into the form), 2 given back (out of it), 0 none (no player record) */
+    int mods_cleared;     /* attributes whose own modifier was set aside into the form (or given back out of it) */
+    float health_before, health_after;   /* the health's base around the change (0 0: no player record) */
 } aw_were_report_t;
 
 /* The change of W (the werewolf state of aw_forced_rules.h) to SET (1 the werewolf, 0 back) on the inventory S, with

@@ -2636,6 +2636,7 @@ int main(void){
 # v0.0.62 (MWSCRIPT-GAP-FUNCTIONS-62): the AWFS save block of the forced sneak and the fade
 FORCED_HARNESS = r'''
 #include <stdio.h>
+#include <string.h>
 #include "aw_forced_rules.h"
 int main(void){
     unsigned char b[64];uint32_t in[2]={0x01020304u,0xA0B0C0D0u},out[4];int n,player=9,count=9;float fade=-1;
@@ -2656,7 +2657,7 @@ int main(void){
      printf("runrefused %d %d\n",AW_ForcedRunUnpack(b,n-1,&player,out,4,&count),AW_ForcedRunUnpack(b,n,&player,out,1,&count));}
     /* v0.0.63 (MWSCRIPT-GAPS-63): the AWWF block of the werewolf state */
     {unsigned char wb[128];aw_were_t w,r;int i,k;
-     w.player=1;w.kept=1;w.kills=300;
+     memset(&w,0,sizeof(w));w.player=1;w.kept=1;w.kills=300;
      for(i=0;i<8;i++)w.attr[i]=(short)(40+i);
      for(i=0;i<27;i++)w.skill[i]=(short)(5+i);
      w.skill[3]=-2;
@@ -2940,8 +2941,10 @@ class EffectTests(unittest.TestCase):
                                'refused -1 -1 -1', 'badfade 11 -1',
                                # v0.0.63: the forced run, 7 + 2 x 4 bytes, round trip; cut and too many refused
                                'run 15 AWRN 1 1 2 small -1', 'rununpack 15 1 2 01020304 a0b0c0d0', 'runrefused -1 -1',
-                               # the werewolf state, 79 + 2 x 4 bytes, round trip (a negative skill kept); small, cut
-                               'were 87 87 1 1 300 47 31 -2 a0b0c0d0 small -1 cut -1'])
+                               # the werewolf state, 95 + 2 x 4 bytes (version 2 since v0.0.69: the kept attribute
+                               # modifiers, WEREWOLF-TRANSFORM-RULES-PARTIAL-68), round trip (a negative skill kept);
+                               # small, cut
+                               'were 103 103 1 1 300 47 31 -2 a0b0c0d0 small -1 cut -1'])
 
     def test_summoning_effects_and_one_effect_ended(self):
         tmp = Path(tempfile.mkdtemp(prefix='aw-effects5-'))

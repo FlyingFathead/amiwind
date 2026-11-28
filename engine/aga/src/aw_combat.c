@@ -100,6 +100,14 @@ typedef struct {
      * live record (AITM row, rounds left, its chop), and 1 while the swing under way is a shot */
     unsigned char shooting,ammo_known,ammo_chop[2];
     short ammo_item;int ammo_left;
+    /* ARENA-RANGED-NO-AMMO-69: its weapons weighed again when the rounds run out (rerate): the ranged weapon its sheet
+     * opened with (AITM row, -1 none), the weapon in its hand now (-1 its fists), 1 once it changed weapons (the
+     * stance follows: AW_CombatWieldType), 1 while its weapon is being put away (gone at the put-away's detach key, at
+     * the latest at stow_until), the signature of its live record's changes last read (a script's or the console's
+     * AddItem is seen by it), and the rounds spent by a fighter without a live record (its record's own list is read,
+     * never written: the combat playground's fighters). About 32 bytes. */
+    short ranged_item,wield_item;unsigned char wield,stowing;float stow_until;unsigned long inv_sig;
+    struct {short item,count;} spent[4];
     /* NPC-WEREWOLF-FIGHTS-ARMED-68: 1 while its character is in werewolf form (a script's BecomeWerewolf: claws only,
      * aw_combat_were.h), and what its sheet held before (given back at UndoWerewolf, as the original's actor takes up
      * its best weapon again at its next action; about 48 bytes) */
@@ -888,9 +896,21 @@ void AW_CombatItemsInHand(edict_t *e,int in_hand) {
     else if(in_hand && s->items_held){items_drawn(s,1);s->items_held=0;}
 }
 void AW_CombatSheathed(edict_t *e);                  /* aw_animkit.c over_items, at the put-away's detach key */
+int AW_ItemsWield(edict_t *actor,edict_t *items[AW_ITEMS_KINDS],int item);   /* aw_items.c, declared there */
 void AW_CombatSheathed(edict_t *e) {
-    int i;
+    int i;slot_t *s;
     for(i=0;i<FIGHTS;i++)if(sheathes[i].e && sheathes[i].e==e){AW_ItemsHide(sheathes[i].item);sheathes[i].e=NULL;}
+    /* ARENA-RANGED-NO-AMMO-69: a fighter putting its weapon away for its fists (rerate): the weapon goes now */
+    if(e && (s=slot_of(e))!=NULL && s->stowing){s->stowing=0;(void)AW_ItemsWield(e,s->item,-1);}
+}
+/* ARENA-RANGED-NO-AMMO-69 (aw_animkit.c drive): the weapon E's fight holds now for its stance, once the fight changed
+ * its weapon (rerate): 0..11 the original's weapon type, -3 hand to hand (aw_animpick.h AW_PW_HANDTOHAND); -100 when
+ * it never changed it (the stance stays its record's weapon, as before) or E fights in no slot */
+int AW_CombatWieldType(edict_t *e);
+int AW_CombatWieldType(edict_t *e) {
+    slot_t *s=e?slot_of(e):NULL;
+    if(!s || !s->wield || s->were)return -100;
+    return s->f.weapon?s->f.weapon-1:-3;
 }
 /* the fight is over for S's living actor: its set stays on its hand for the put-away the send will play, or goes now */
 static void items_put_away(slot_t *s,edict_t *alive) {
@@ -1075,7 +1095,11 @@ static void fighter_were(slot_t *s) {
         s->f.armor=s->worn.armor;s->f.weapon_health=s->worn.weapon_health;s->f.weapon_health_max=s->worn.weapon_health_max;
         s->f.shield_health=s->worn.shield_health;s->f.shield_health_max=s->worn.shield_health_max;
         fighter_load(s);s->spell_at=(float)sv.time;  /* its load again; its next action weighed at once */
-        if(!s->f.dead && items_spare())AW_ItemsShow(s->e,s->item);
+        if(!s->f.dead && items_spare()){
+            AW_ItemsShow(s->e,s->item);
+            /* ARENA-RANGED-NO-AMMO-69: the weapon it took up when its rounds ran out, not its record's ranged one */
+            if(s->wield && s->wield_item!=s->ranged_item)(void)AW_ItemsWield(s->e,s->item,s->wield_item);
+        }
         were_backs++;
     }
     s->were=(unsigned char)now;
@@ -1106,6 +1130,7 @@ int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {
     items_hide(s);              /* a re-engaged NPC: its items again from the start */
     AW_CombatSheathed(e);       /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a set still being put away goes (a new draw comes) */
     memset(s,0,sizeof(*s));s->e=e;s->f=*fighter;s->f.aware=1;
+    s->ranged_item=s->wield_item=-1;   /* ARENA-RANGED-NO-AMMO-69: read with its rounds (ammo_read) */
     s->think=e->v.think;s->nextthink=e->v.nextthink;e->v.nextthink=0;    /* its QuakeC idle stops */
     if(!layout){
         /* A resident fights in its full-kit model. Never silently present a
@@ -1933,15 +1958,72 @@ static struct {
 static unsigned long shots_fired,shots_hit,shots_missed;
 extern int AW_FxParticles(const float at[3],int count,float spread,const float vel[3],float vel_rand,float life,
                           int r,int g,int b,int gravity);
-/* the ammunition of S's ranged weapon, read once: the best round of the needed type its live record carries (a thrown
- * weapon: the held weapon itself) */
+/* ARENA-RANGED-NO-AMMO-69: the weapons a fighter carries, the rounds it has, and its next weapon when its rounds run
+ * out, as the original weighs them (OpenMW apps/openmw/mwmechanics/aicombataction.cpp prepareNextAction 202-228 and
+ * ActionWeapon::prepare 99-118, weaponpriority.cpp rateWeapon 22-144 and rateAmmo 146-165, the rule itself in
+ * aw_combat_rules.c AW_CombatRateWeapon; read, not copied). Where the rounds come from: the fighter's live record (its
+ * placed reference: the record's NPCO rows as the actor table holds them, the levelled lists resolved by the builder,
+ * with what play changed: the rounds it shot, a script's or the console's AddItem), else, for a fighter without a
+ * reference (the combat playground spawns its fighters from the record id), the record's own list in the actor table,
+ * read and never written, less the rounds this fight spent. Before, such a fighter had no rounds at all: every bow,
+ * crossbow and thrown fighter of the playground was out of ammunition at its first shot, though its record carries
+ * them. Out of rounds a bow or crossbow rates 0 (a thrown weapon is its own round: the last one thrown, it is gone):
+ * the best weapon left is taken up, from weapon to weapon at once with its stance and its held model (OpenMW
+ * character.cpp updateWeaponState 1359-1360, 1426-1442); none above 0 is hand to hand: the weapon put away at the
+ * put-away's detach key, then the fists raised (1381-1412, 1442-1480), a creature with its own attacks again
+ * (creature.cpp hit). Rounds that come back (an AddItem on its live record) weigh the weapons again, so the bow is taken
+ * up again. Cost: one read of the inventory (about one actor table read per entry and item) when the fight first shoots
+ * and at each weighing; per think of a fighter that ran dry, one look at its record's change list in memory. */
+#define CARRIED 64
+#define AI_RANGE_MELEE_WEAPON_MULT 5.0f   /* fAIRangeMeleeWeaponMult, the masters' game setting (prepare_combat.py, 5) */
+float AW_CombatRateWeapon(const aw_combat_settings_t *s,const aw_fighter_t *actor,const aw_fighter_t *enemy,
+                          const aw_item_t *it,int ammo,float arrow,float bolt,float melee_mult,float range_mult,
+                          int beyond,int wet,float condition,float resist);   /* aw_combat_rules.c, declared there */
+int AW_ItemsWield(edict_t *actor,edict_t *items[AW_ITEMS_KINDS],int item);   /* aw_items.c, declared there */
+int AW_CombatWieldType(edict_t *e);                                           /* aw_animkit.c drive's stance */
+static unsigned long rerates,rerate_melee,rerate_fists,rerate_ranged,wield_unseen;
+/* the change list of a live record as one number: an AddItem or RemoveItem by anyone changes it (NULL: 0) */
+static unsigned long record_sig(const aw_actor_t *a) {
+    unsigned long h=2166136261UL;int i;
+    if(!a)return 0;
+    h=(h^(unsigned long)a->nitems)*16777619UL;
+    for(i=0;i<a->nitems;i++){
+        h=((h^(unsigned long)a->items[i].item)*16777619UL)&0xffffffffUL;
+        h=((h^(unsigned long)(unsigned short)a->items[i].change)*16777619UL)&0xffffffffUL;
+    }
+    return h&0xffffffffUL;
+}
+/* What S carries now, as AW_ActorItems gives it: its live record's (*LIVE), else its record's own list less what this
+ * fight spent (*LIVE NULL; 0 items when the record id names no row) */
+static int carried(slot_t *s,aw_actor_t **live,int *items,int *counts,int *equipped,int max) {
+    aw_actor_t *a=AW_MwscriptActorOf(s->e,NULL),own;int n,i,k,row;
+    *live=a;
+    if(!a){
+        if(!s->f.id[0] || (row=AW_ActorFind(s->f.id))==AW_ACTOR_NONE || row<0)return 0;
+        memset(&own,0,sizeof(own));own.base=(uint16_t)row;a=&own;
+    }
+    n=AW_ActorItems(a,items,counts,equipped,max);
+    if(!*live)for(i=0;i<n;i++)for(k=0;k<4;k++)if(s->spent[k].count && s->spent[k].item==items[i])counts[i]-=s->spent[k].count;
+    return n;
+}
+/* one round of ITEM spent by a fighter without a live record */
+static void spent_add(slot_t *s,int item) {
+    int k;
+    for(k=0;k<4;k++)if(s->spent[k].count && s->spent[k].item==item){s->spent[k].count++;return;}
+    for(k=0;k<4;k++)if(!s->spent[k].count){s->spent[k].item=(short)item;s->spent[k].count=1;return;}
+}
+/* the ammunition of S's ranged weapon now: the best round of the needed type it carries (a thrown weapon: the held
+ * weapon itself, its stack), and the ranged weapon's own row (the one rerate takes up again) */
 static void ammo_read(slot_t *s) {
-    aw_actor_t *a;int items[64],counts[64],equipped[64],n,i,need=AW_CombatAmmoType(s->f.weapon),best=-1;aw_item_t it;
+    aw_actor_t *live;int items[CARRIED],counts[CARRIED],equipped[CARRIED],n,i,need=AW_CombatAmmoType(s->f.weapon),best=-1;
+    aw_item_t it;
     s->ammo_known=1;s->ammo_item=-1;s->ammo_left=0;s->ammo_chop[0]=s->ammo_chop[1]=0;
-    if(need<0 || !(a=AW_MwscriptActorOf(s->e,NULL)))return;
-    n=AW_ActorItems(a,items,counts,equipped,64);
+    if(need<0)return;
+    n=carried(s,&live,items,counts,equipped,CARRIED);
+    s->inv_sig=record_sig(live);
     for(i=0;i<n;i++){
         if(!AW_ActorItem(items[i],&it) || it.kind!=AWK_WEAPON || counts[i]<=0)continue;
+        if(it.type+1==s->f.weapon && (s->ranged_item<0 || equipped[i]))s->ranged_item=(short)items[i];
         if(need?it.type+1==need:(it.type==11 && equipped[i])){
             if(best<0 || it.damage[0]+it.damage[1]>best){
                 best=it.damage[0]+it.damage[1];s->ammo_item=(short)items[i];s->ammo_left=counts[i];
@@ -1950,17 +2032,126 @@ static void ammo_read(slot_t *s) {
         }
     }
     if(!need){s->ammo_chop[0]=s->f.damage[0][0];s->ammo_chop[1]=s->f.damage[0][1];}   /* the weapon is the round */
+    if(s->wield_item<0 && !s->wield)s->wield_item=s->ranged_item;
 }
-/* out of ammunition: OpenMW rates the bow 0 and the actor fights with what is left; here hand to hand */
-static void ammo_out(slot_t *s) {
-    if(readout.value)Con_Printf("Combat: %s is out of ammunition\n",s->f.name);
-    s->f.weapon=0;s->f.weapon_skill=AW_SK_H2H;memset(s->f.damage,0,sizeof(s->f.damage));s->f.reach=0;s->f.speed=1;
+/* hand to hand: an NPC's fists; a creature its own attacks (its record's, AW_CombatCreatureSheet) */
+static void bare_hands(slot_t *s) {
+    aw_actor_base_t b;aw_fighter_t own;int row;
+    s->f.weapon=0;s->f.weapon_skill=AW_SK_H2H;memset(s->f.damage,0,sizeof(s->f.damage));
+    s->f.reach=0;s->f.speed=1;s->f.weight=0;s->f.weapon_health=s->f.weapon_health_max=0;
+    if(s->f.creature && (row=AW_ActorFind(s->f.id))!=AW_ACTOR_NONE && row>=0 && AW_ActorBase(row,&b) &&
+       AW_CombatCreatureSheet(&b,s->f.id,&own))memcpy(s->f.damage,own.damage,sizeof(own.damage));
+}
+/* S's hand takes ITEM (an AITM row; -1 nothing): the held weapon model changes (aw_items.c AW_ItemsWield, the entity
+ * the swap leaves freed at once). Into the fists: after the put-away the animation plays (at its detach key,
+ * AW_CombatSheathed; at the latest after sheathe_seconds), at once when none plays; from the fists the draw holds the
+ * new weapon out of the hand to its attach key (aw_animkit.c drive, AW_CombatItemsInHand). */
+static void wield_set(slot_t *s,int item) {
+    s->wield=1;
+    if(item==s->wield_item)return;                      /* already in the hand */
+    s->wield_item=(short)item;s->stowing=0;
+    if(item<0){
+        if(AW_AnimKitSheathes(s->e)){s->stowing=1;s->stow_until=(float)sv.time+sheathe_seconds;}
+        else (void)AW_ItemsWield(s->e,s->item,-1);
+        return;
+    }
+    s->items_held=0;memset(s->item_model,0,sizeof(s->item_model));
+    if(!AW_ItemsWield(s->e,s->item,item==s->ranged_item?-2:item))wield_unseen++;   /* no model of it: drawn empty */
+}
+/* S weighs its weapons against P (prepareNextAction's weapon part): the best rounds of each type, then every weapon it
+ * carries; the best above 0 goes on its sheet and into its hand, none = hand to hand */
+static void rerate(slot_t *s,edict_t *p) {
+    int items[CARRIED],counts[CARRIED],n,i,best=-1,arrow_i=-1,bolt_i=-1,beyond,wet;int equipped[CARRIED];
+    float arrow=0,bolt=0,r,top=0,dz,melee=ai_ok && aw_combat_ai.fAIMeleeWeaponMult>0?aw_combat_ai.fAIMeleeWeaponMult:2;
+    aw_actor_t *live;aw_item_t it,chosen;vec3_t at;
+    const char *what;
+    memset(&chosen,0,sizeof(chosen));
+    rerates++;
+    n=carried(s,&live,items,counts,equipped,CARRIED);
+    s->inv_sig=record_sig(live);
+    beyond=gap_to(s->e,p,&dz)>=AW_CombatReach(&aw_combat_settings,&you)*SCALE;   /* beyond the enemy's reach */
+    VectorCopy(s->e->v.origin,at);at[2]+=s->e->v.mins[2]+(s->e->v.maxs[2]-s->e->v.mins[2])*.75f;
+    wet=AW_AmbientInWater(at);
+    VectorCopy(p->v.origin,at);at[2]+=(p->v.view_ofs[2]>1?p->v.view_ofs[2]:22)*.75f;
+    wet|=AW_AmbientInWater(at);
+    for(i=0;i<n;i++){
+        if(counts[i]<=0 || !AW_ActorItem(items[i],&it) || it.kind!=AWK_WEAPON || it.type<12)continue;
+        r=AW_CombatRateWeapon(&aw_combat_settings,&s->f,&you,&it,it.type,0,0,melee,AI_RANGE_MELEE_WEAPON_MULT,beyond,wet,
+                              1,you.resist_normal/100.0f);
+        if(it.type==12 && r>arrow){arrow=r;arrow_i=i;}
+        if(it.type==13 && r>bolt){bolt=r;bolt_i=i;}
+    }
+    for(i=0;i<n;i++){
+        float condition=1;
+        if(counts[i]<=0 || !AW_ActorItem(items[i],&it) || it.kind!=AWK_WEAPON || it.type>11)continue;
+        if(items[i]==s->wield_item && s->f.weapon && s->f.weapon_health_max>0)condition=s->f.weapon_health/s->f.weapon_health_max;
+        r=AW_CombatRateWeapon(&aw_combat_settings,&s->f,&you,&it,-1,arrow,bolt,melee,AI_RANGE_MELEE_WEAPON_MULT,beyond,wet,
+                              condition,you.resist_normal/100.0f);
+        if(r>top){top=r;best=i;chosen=it;}
+    }
+    s->ammo_known=1;s->ammo_item=-1;s->ammo_left=0;s->ammo_chop[0]=s->ammo_chop[1]=0;
+    if(best<0){
+        bare_hands(s);wield_set(s,-1);rerate_fists++;
+        what=s->f.creature?"it puts its weapon away and fights with its own attacks":
+             "it puts its weapon away and fights hand to hand";
+    }else{
+        float health=items[best]==s->wield_item?s->f.weapon_health:-1;
+        (void)AW_CombatCreatureWeapon(&s->f,&chosen);
+        if(health>=0)s->f.weapon_health=health;          /* the weapon in the hand keeps its wear */
+        if(chosen.type<=8){rerate_melee++;what="it takes up its";}
+        else{
+            int k=chosen.type==9?arrow_i:chosen.type==10?bolt_i:best;
+            aw_item_t rnd;
+            rerate_ranged++;what=NULL;
+            if(k>=0 && AW_ActorItem(items[k],&rnd)){
+                s->ammo_item=(short)items[k];s->ammo_left=counts[k];s->ammo_chop[0]=rnd.damage[0];s->ammo_chop[1]=rnd.damage[1];
+            }
+            if(chosen.type==11){s->ammo_chop[0]=s->f.damage[0][0];s->ammo_chop[1]=s->f.damage[0][1];}
+            if(chosen.type<11)s->ranged_item=(short)items[best];
+        }
+        wield_set(s,items[best]);
+    }
+    if(readout.value){
+        char id[32];
+        if(best<0 || !AW_ActorItemId(items[best],id,sizeof(id)))id[0]=0;
+        if(what)Con_Printf("Combat: %s is out of ammunition: %s%s%s\n",s->f.name,what,id[0] && best>=0?" ":"",best>=0?id:"");
+        else Con_Printf("Combat: %s takes up its %s (%d rounds)\n",s->f.name,id[0]?id:"ranged weapon",s->ammo_left);
+    }
+}
+/* ARENA-RANGED-NO-AMMO-69 (aw_items.c AW_ItemsPrep: an item model is loaded only while an actor spawns): the melee
+ * weapons an actor whose record holds a bow, crossbow or thrown weapon may take up when its rounds run out, its best
+ * first by the same rating with no enemy (the builder's opening rule, tools/prepare_combat.py combat_rating), at most
+ * MAX: their AITM rows into ITEMS, their held models into PATHS; how many (0 for anyone else: no read but its row). */
+extern int (*aw_items_spares)(edict_t *actor,unsigned short *items,char paths[][AW_ITEMS_PATH],int max);
+int AW_ActorItemHeld(int item,char out[AW_ACTOR_HELD_PATH]);   /* aw_actorstate.c, declared there */
+static int spares_of(edict_t *e,unsigned short *out,char paths[][AW_ITEMS_PATH],int max) {
+    eval_t *v=e?GetEdictFieldValue(e,"aw_source_id"):NULL;aw_actor_t own;aw_actor_base_t b;aw_fighter_t f,none;aw_item_t it;
+    int items[CARRIED],counts[CARRIED],equipped[CARRIED],n,i,k,row,type,got=0;float rating[8],r;char path[AW_ITEMS_PATH];
+    if(max>8)max=8;
+    if(max<=0 || !v || !v->string || !AW_MwscriptActors() || (row=AW_ActorFind(pr_strings+v->string))==AW_ACTOR_NONE || row<0)return 0;
+    type=AW_ActorWeaponType(row);
+    if(type<9 || type>11 || !AW_ActorBase(row,&b) || !AW_CombatSettingsLoad())return 0;
+    memset(&f,0,sizeof(f));memset(&none,0,sizeof(none));    /* NONE: no evasion (not aware) */
+    for(i=0;i<8;i++)f.attributes[i]=(unsigned char)(b.attributes[i]>255?255:b.attributes[i]);
+    for(i=0;i<27;i++)f.skills[i]=b.skills[i];
+    f.fatigue=f.fatigue_max=b.fatigue;f.creature=(unsigned char)(b.kind==1);
+    memset(&own,0,sizeof(own));own.base=(uint16_t)row;
+    n=AW_ActorItems(&own,items,counts,equipped,CARRIED);
+    for(i=0;i<n;i++){
+        if(counts[i]<=0 || !AW_ActorItem(items[i],&it) || it.kind!=AWK_WEAPON || it.type>8)continue;
+        r=AW_CombatRateWeapon(&aw_combat_settings,&f,&none,&it,-1,0,0,2,AI_RANGE_MELEE_WEAPON_MULT,0,0,1,0);
+        if(!(r>0) || (got==max && !(r>rating[max-1])) || AW_ActorItemHeld(items[i],path)<=0)continue;
+        for(k=got<max?got:max-1;k>0 && rating[k-1]<r;k--){rating[k]=rating[k-1];out[k]=out[k-1];strcpy(paths[k],paths[k-1]);}
+        rating[k]=r;out[k]=(unsigned short)items[i];strcpy(paths[k],path);
+        if(got<max)got++;
+    }
+    return got;
 }
 static void shot_fire(slot_t *s,edict_t *p) {
     int i;vec3_t from,to,dir;float speed;aw_actor_t *a;
     for(i=0;i<AW_PROJECTILES && shots[i].used;i++);
     if(i==AW_PROJECTILES)return;                      /* the pool is full: no shot this time */
-    if(s->ammo_left<=0){ammo_out(s);return;}
+    if(s->ammo_left<=0)return;                        /* none left: the next think weighs its weapons (rerate) */
     VectorCopy(s->e->v.origin,from);from[2]+=s->e->v.mins[2]+(s->e->v.maxs[2]-s->e->v.mins[2])*.75f;
     VectorCopy(p->v.origin,to);to[2]+=(p->v.view_ofs[2]>1?p->v.view_ofs[2]:22)*.7f;
     speed=AW_CombatShotSpeed(s->strength)*SCALE;
@@ -1968,7 +2159,9 @@ static void shot_fire(slot_t *s,edict_t *p) {
     shots[i].used=1;shots[i].slot=(unsigned char)(s-slots);shots[i].strength=s->strength;shots[i].born=(float)sv.time;
     shots[i].from=s->e;VectorCopy(from,shots[i].pos);VectorScale(dir,speed,shots[i].vel);
     s->ammo_left--;shots_fired++;
-    if((a=AW_MwscriptActorOf(s->e,NULL)) && s->ammo_item>=0)(void)AW_ActorRemoveItem(a,s->ammo_item,1);
+    /* the round leaves the live record (a save keeps it), or is counted spent for a fighter without one */
+    if((a=AW_MwscriptActorOf(s->e,NULL))!=NULL){if(s->ammo_item>=0)(void)AW_ActorRemoveItem(a,s->ammo_item,1);s->inv_sig=record_sig(a);}
+    else if(s->ammo_item>=0)spent_add(s,s->ammo_item);
     s->f.fatigue-=aw_combat_settings.fFatigueAttackBase+s->f.weight*s->strength*aw_combat_settings.fWeaponFatigueMult;
     totals.npc_swings++;sound(SND_SWISH);
     if(readout.value)Con_Printf("Combat: %s shoots (%d left)\n",s->f.name,s->ammo_left);
@@ -2159,10 +2352,21 @@ static void think(slot_t *s,edict_t *p,float dt) {
     /* ACTOR-RANGED-COMBAT-MISSING-66: a bow, crossbow or thrown weapon against the player: the actor keeps its place
      * and shoots while the player is within the weapon's combat range (fProjectileMaxSpeed) and in sight; otherwise
      * it closes in as below (OpenMW aicombat.cpp: a ranged action does not chase once in range and in view) */
+    /* ARENA-RANGED-NO-AMMO-69: a fighter whose rounds ran out weighs its weapons again when its record's inventory
+     * changes (an AddItem of rounds: the bow is taken up again when it rates above what it holds); one compare of the
+     * record's change list a think, only for such a fighter */
+    if(s->ranged_item>=0 && !AW_COMBAT_RANGED(s->f.weapon) && !s->target_num && !you.dead && !s->were){
+        aw_actor_t *a=AW_MwscriptActorOf(s->e,NULL);
+        if(a && record_sig(a)!=s->inv_sig)rerate(s,p);
+    }
     if(AW_COMBAT_RANGED(s->f.weapon) && !s->target_num && !you.dead){
+        if(s->ammo_known){   /* its live record's rounds changed (a RemoveItem or AddItem): the count read again */
+            aw_actor_t *a=AW_MwscriptActorOf(s->e,NULL);
+            if(a && record_sig(a)!=s->inv_sig)s->ammo_known=0;
+        }
         if(!s->ammo_known)ammo_read(s);
-        if(s->ammo_left<=0)ammo_out(s);
-        else{
+        if(s->ammo_left<=0)rerate(s,p);   /* out of rounds: the bow rates 0, the best weapon left or the fists */
+        if(AW_COMBAT_RANGED(s->f.weapon) && s->ammo_left>0){
             trace_t tr;vec3_t from,to;
             VectorCopy(s->e->v.origin,from);from[2]+=s->e->v.mins[2]+(s->e->v.maxs[2]-s->e->v.mins[2])*.75f;
             VectorCopy(p->v.origin,to);to[2]+=p->v.view_ofs[2]>1?p->v.view_ofs[2]:22;
@@ -2367,6 +2571,8 @@ void AW_CombatPhysics(void) {
         /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a set held out of the hand longer than any draw (the kit stopped driving
          * the actor mid-draw) goes into it */
         if(s->items_held && sv.time>=s->items_hold_until){items_drawn(s,1);s->items_held=0;}
+        /* ARENA-RANGED-NO-AMMO-69: a put-away for the fists that no detach key ended goes now */
+        if(s->stowing && sv.time>=s->stow_until){s->stowing=0;(void)AW_ItemsWield(s->e,s->item,-1);}
         AW_ItemsUpdate(s->e,s->item);
     }
     sheathes_update(1);                                /* the sets being put away follow their hands */
@@ -2544,6 +2750,9 @@ static void report(void) {
     {int n=0;for(i=0;i<AW_PROJECTILES;i++)n+=shots[i].used;
      Con_Printf("Shots: fired %lu, hit you %lu, missed %lu; in flight %d of %d (%ld bytes)\n",shots_fired,shots_hit,
         shots_missed,n,AW_PROJECTILES,(long)sizeof(shots));}
+    /* ARENA-RANGED-NO-AMMO-69: the ranged fighters' weighings when their rounds ran out or came back */
+    Con_Printf("Out of rounds: weighed %lu times: a melee weapon %lu, the fists %lu, a ranged weapon %lu; drawn without "
+               "a model of the weapon %lu\n",rerates,rerate_melee,rerate_fists,rerate_ranged,wield_unseen);
     if(god_blows)Con_Printf("god mode turned away %lu blows (no damage, no knockdown)\n",god_blows);
     Con_Printf("bytes: per hostile NPC %ld, all slots %ld, player sheet %ld; no allocation\n",(long)sizeof(slot_t),
         (long)sizeof(slots),(long)sizeof(you));
@@ -2657,6 +2866,7 @@ void AW_CombatInit(void) {
     aw_combat_enemy_bar=AW_CombatEnemyBar;aw_combat_scene=AW_CombatSceneSpawn;
     {extern float (*aw_worldui_armor_rating)(void);aw_worldui_armor_rating=AW_CombatPlayerArmorRating;}
     {extern void (*aw_defaults_migrate)(int level);aw_defaults_migrate=AW_CombatDefaultsMigrate;}
+    aw_items_spares=spares_of;   /* ARENA-RANGED-NO-AMMO-69: the melee weapons a ranged fighter may take up, loaded at its spawn */
 }
 /* BEST-ATTACK-OPTION-62: run once for a saved configuration of defaults level LEVEL (aw_fog.c horizon_migrate, after
  * config.cfg): before level 2 the configuration holds "Always use best attack" at the old default 0, which no menu

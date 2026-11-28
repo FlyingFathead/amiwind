@@ -97,6 +97,9 @@ float AW_EffectsMagnitude(uint32_t owner,int effect,int arg){
     return effect==AW_EFFECT_SLOWFALL?slowfall_magnitude:effect==AW_EFFECT_JUMP?jump_magnitude:0;
 }
 int AW_EffectsCount(void){return slowfall_magnitude>0 || jump_magnitude>0;}
+/* the player's hands (aw_hands.c): the goal 1 is a readied weapon, in werewolf form the claws (WEREWOLF-RUN-SPEED-63) */
+static eval_t hand_goal;static int hand_goal_asks;
+eval_t *GetEdictFieldValue(edict_t *ed,char *field){(void)ed;hand_goal_asks++;return !strcmp(field,"aw_hand_goal")?&hand_goal:NULL;}
 int AW_CombatHurtPlayer(float damage,const char *cause){assert(!strcmp(cause,"a fall"));hurt_total+=damage;hurts++;return 0;}
 
 static int near(float a,float b){return fabs(a-b)<=.002f*(fabs(b)>1?fabs(b):1);}
@@ -171,6 +174,16 @@ int main(void){
     assert(near(ground(0,120,0),35.15625f));                  /* sideways: x 0.75 */
     assert(near(ground(60,0,0),23.4375f));                    /* half input */
     assert(ground(0,0,0)==0);
+    /* WEREWOLF-RUN-SPEED-63 (v0.0.69; OpenMW 0.51 npc.cpp getMaxSpeed): in werewolf form the run is fWerewolfRunMult (1.3)
+     * times a man's only with the claws put away (the draw state Nothing); readied, a man's run; the walk is never
+     * faster. The hands' field is asked only while the form holds. Fails on the v0.0.63 rule: readied claws ran 1.3 times */
+    {aw_move_inputs_t in;int asks=hand_goal_asks;
+     AW_MovePlayerInputs(&in);assert(in.werewolf==0 && hand_goal_asks==asks);
+     aw_move_werewolf=1;hand_goal._float=0;AW_MovePlayerInputs(&in);assert(in.werewolf==1);
+     assert(near(ground(120,0,1),98.4375f*1.3f) && near(ground(120,0,0),46.875f));
+     hand_goal._float=1;AW_MovePlayerInputs(&in);assert(in.werewolf==2);
+     assert(near(ground(120,0,1),98.4375f));
+     aw_move_werewolf=0;hand_goal._float=0;}
     /* Swimming: 150 x 0.535 x 1.25 x 0.25. */
     assert(near(swim(120,0),25.078125f));
 

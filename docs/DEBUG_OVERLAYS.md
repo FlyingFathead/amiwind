@@ -1,6 +1,6 @@
 # Development overlays
 
-_Last updated with AmiWind v0.0.68-dev8 (23 November 2026)._
+_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -334,8 +334,12 @@ in a few places is listed once per place (Dagoth Ur, Facility Cavern and Dagoth 
 kind placed five times or more (slaughterfish, mudcrabs, generic guards) is listed once and takes you to the nearest
 one, in the room you are in first, else outdoors nearest to you. You arrive on a free spot beside the being, facing
 it: the player's size is tested against the walls, the furniture and the other actors at up to 48 points around
-it, never through a wall. If its area is loaded, that is where it stands now (one that walks about); otherwise its
-placed position. In a room you first arrive the way a door brings you in, standing on the being's floor at its
+it, never through a wall, standing on the being's own floor. The being is found by its record id among the living
+people and creatures of the scene; outdoors, where the actors join over the first moments after you arrive, it is
+looked for for up to three seconds. A dead one is not taken, and the console says the being is not in the scene, with
+you at its placed position (since v0.0.69: before, the search passed over every actor, so it said that for every
+being, and the spot test stood the player's size inside the floor, so no spot beside a being was ever free). If its
+area is loaded, that is where it stands now (one that walks about); otherwise its placed position. In a room you first arrive the way a door brings you in, standing on the being's floor at its
 placed position, and are then moved beside it (since v0.0.67: before, the arrival was taken at the being's feet, so
 the floor search began inside the floor and could take the floor under the room). `tools/tp_arrivals.py ID1` checks
 every such arrival of an image by number, with the rooms' teleports and every door into a room: it runs the game's

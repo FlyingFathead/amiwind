@@ -1,13 +1,16 @@
 # Current project state
 
-_Last updated with AmiWind v0.0.69-dev6 (27 November 2026)._
+_Last updated with AmiWind v0.0.69 (28 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
-- [24 November 2026: v0.0.68 - Solstheim Is Here](#24-november-2026-v0068---solstheim-is-here)
+- [28 November 2026: v0.0.69 - Fix The World After You Put It Together](#28-november-2026-v0069---fix-the-world-after-you-put-it-together)
   - [What already works](#what-already-works)
   - [What comes next](#what-comes-next)
+- [24 November 2026: v0.0.68 - Solstheim Is Here](#24-november-2026-v0068---solstheim-is-here)
+  - [What already works (v0.0.68)](#what-already-works-v0068)
+  - [What comes next (v0.0.68)](#what-comes-next-v0068)
 - [19 November 2026: v0.0.67 - Tribunal Introduced](#19-november-2026-v0067---tribunal-introduced)
   - [What already works (v0.0.67)](#what-already-works-v0067)
   - [What comes next (v0.0.67)](#what-comes-next-v0067)
@@ -37,13 +40,47 @@ _Last updated with AmiWind v0.0.69-dev6 (27 November 2026)._
 
 <!-- contents end -->
 
-## 24 November 2026: v0.0.68 - Solstheim Is Here
+## 28 November 2026: v0.0.69 - Fix The World After You Put It Together
 
-The newest release is [v0.0.68: Solstheim Is Here](releases/notes/RELEASE-v0.0.68.md), running on CHIM Engine v0.2.2
-and needing 32 MB of Fast RAM. The sections below this one describe the project as it stood on earlier dates and are
-kept as history; the [changelog](CHANGELOG.md) and the release notes have every version in between.
+The newest release is [v0.0.69: Fix The World After You Put It Together](releases/notes/RELEASE-v0.0.69.md), running on
+CHIM Engine v0.2.2 and needing 32 MB of Fast RAM. The sections below this one describe the project as it stood on
+earlier dates and are kept as history; the [changelog](CHANGELOG.md) and the release notes have every version in
+between.
 
 ### What already works
+
+The framework of the Game of the Year edition is in the game: from your own copy of Morrowind, Tribunal and Bloodmoon,
+AmiWind builds the three game files into one game. Vvardenfell's outdoors (1,409 exterior cells on CHIM, 1,292 of them
+land and 117 sea) and 1,121 of its 1,123 interiors are CHIM maps, with the people and creatures the game places in them
+(the other two rooms are room maps of our own, in the game all the same). Every room of the three game files is in the
+game: 1,134 of 1,134 interiors of Morrowind, 96 of 96 of Tribunal and 98 of 98 of Bloodmoon. Tribunal's Mournhold is
+reached from Ebonheart and walked from the palace to the Plaza. Bloodmoon's Solstheim is in: its 144 land cells and the
+open sea around them (79 sea cells) and all of its rooms are built, one open sea joins it to Vvardenfell, so you can
+take the boat from Khuul or swim across, its quest and underwater entrances can be used, and its werewolves, weathers
+and ice are in. The game's scripts run: of the 1,074 the original uses, 1,066 run and 7 more are AmiWind adaptations
+(AmiWind's own code does every step of the script). Character creation through the opening, the inventory, the journal
+and the map, saving and loading with what the player changes staying changed, combat and casting, talking and the
+services, crime with witnesses, guards and jail, alchemy, containers, plants picked, and torches and lanterns, also in
+the hands of the people who carry them, are in. The tracker of the base game's systems
+([game features](GAME_FEATURES.md)) counts what is done, partial and missing.
+
+### What comes next
+
+Every character's and creature's weapon use as in the original, the measured frame cost of the carried lights, the rest
+of the werewolf form, playing Tribunal's and Bloodmoon's quests through from start to finish, conversation with the
+creatures that have lines, the journal's dated quest entries (they carry no link spans yet) and its topic list (no
+letter index yet), a marker for each Solstheim site on the world map, the frame rate of the heaviest places
+(Mournhold's districts above all), the end of the main quest, pickpocketing, locks, making your own enchantments and
+real-hardware speed (the first figures from testers are in [AmiWind on real hardware](REAL_HARDWARE.md)). The order is
+in the [roadmap](ROADMAP.md); the known problems are in the [bug tracker](BUGS.md) and under "Known in this build" in
+the release notes.
+
+## 24 November 2026: v0.0.68 - Solstheim Is Here
+
+The release before it was [v0.0.68: Solstheim Is Here](releases/notes/RELEASE-v0.0.68.md). This section is kept as
+history of the project's state on that date.
+
+### What already works (v0.0.68)
 
 The framework of the Game of the Year edition is in the game: from your own copy of Morrowind, Tribunal and Bloodmoon,
 AmiWind builds the three game files into one game. Vvardenfell's outdoors (1,409 exterior cells on CHIM, 1,292 of them
@@ -60,7 +97,7 @@ changed, combat and casting, talking and the services, crime with witnesses, gua
 are in. The tracker of the base game's systems ([game features](GAME_FEATURES.md)) counts what is done, partial and
 missing.
 
-### What comes next
+### What comes next (v0.0.68)
 
 Playing Tribunal's and Bloodmoon's quests through from start to finish, conversation with the creatures that have lines,
 the journal's dated quest entries (they carry no link spans yet) and its topic list (no letter index yet), a marker for

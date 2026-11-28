@@ -485,6 +485,28 @@ class TheModulesMapsAreTriedRightAfterItsStage(unittest.TestCase):
                                                    log=lambda line: None)
             self.assertEqual(expansion_preflight.module_store_after(context), [])
 
+    def test_only_the_stage_the_phase_names_is_checked(self):
+        """BUILD-MODULE-STORE-CHECK-RACE-69: the module world stages run side by side; the check after
+        tribunal-mournhold must not try bloodmoon-solstheim-sea while that stage is still writing (a world index and
+        no region frames yet). The old check took every stage with a world index and stopped the dev8 build."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            writing = Path(tmp) / 'bloodmoon-solstheim-sea' / 'chim'
+            writing.mkdir(parents=True)
+            (writing / 'world.cwi').write_bytes(b'a stage still writing')
+            said = []
+            context = build_preflight.EarlyContext('after:tribunal-mournhold', run=tmp,
+                                                   steps=['tribunal-mournhold', 'bloodmoon-solstheim-sea'],
+                                                   log=said.append)
+            self.assertEqual(expansion_preflight.module_store_after(context), [])
+            # its own after: entry still checks it once it has passed
+            context = build_preflight.EarlyContext('after:bloodmoon-solstheim-sea', run=tmp,
+                                                   steps=['tribunal-mournhold', 'bloodmoon-solstheim-sea'],
+                                                   log=said.append)
+            problems = expansion_preflight.module_store_after(context)
+            self.assertEqual(len(problems), 1)
+            self.assertIn('install of the store chimsea', problems[0])
+
     def test_a_store_the_image_cannot_install_is_one_problem_that_names_it(self):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:

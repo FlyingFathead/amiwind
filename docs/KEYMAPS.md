@@ -1,6 +1,6 @@
 # Keyboard and command reference
 
-_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
+_Last updated with AmiWind v0.0.69-dev8 (28 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -106,8 +106,8 @@ Prefs > Plant and mushroom picking chooses what the use key does with a plant.
 AmiWind (the default) picks it with one press: what it holds goes into the
 inventory with the pick sound and a "Picked up" line, no window opens, and the
 plant is not offered again until it grows back (the plants that regrow do so as
-in the original game). In a room the picked plant is taken out of the view;
-outdoors it stays drawn for now. This covers the plants, the kwama egg sacks, the
+in the original game). The picked plant is taken out of the view, in a room and
+outdoors, until it grows back. This covers the plants, the kwama egg sacks, the
 kollops, the spore pods and the ore and gem rocks (a rock always stays drawn).
 Original opens the container window of each one, as the original game does.
 Stashes keep their window under both values: Fargoth's hollow treestump in Seyda

@@ -1,6 +1,6 @@
 # Containers: what opens
 
-_Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
+_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
 
 Every placed container of the game (baskets, crates, barrels, chests, urns, sacks, closets, desks) of Morrowind,
 Tribunal and Bloodmoon, counted against what a build makes openable. The builder counts it after every full build
@@ -89,3 +89,50 @@ In the build's container (the game data folder and a finished full build's run f
 It prints one line per master and side, the gaps with the number of containers and cells, and the verdict against the
 gaps the register allows (`KNOWN_GAPS`). The builder runs the same count after every full build; it never fails the
 build, and its verdict is printed.
+
+## Outdoor plants: what draws them
+
+The plants are counted apart, by what draws each one where it stands. Every outdoor placement of a plant of the three
+masters counts: a flora mesh of any record type (trees, grass, ferns, roots, lily pads, the pickable plants), every
+organic container (the plants, kollops, egg sacks and ore rocks the player harvests) and the green muck discs of the
+Bitter Coast ponds. Outdoors means an exterior cell, or one of Mournhold's districts. For each, the route that draws it
+in a build:
+
+| Route | Means |
+| --- | --- |
+| CHIM static | A CHIM world (the island, Mournhold, Solstheim and its sea) owns a placement of it with a model that draws. |
+| Sprite | A frame map draws it as a flora sprite. |
+| Harvest entity | The harvest stage places it as a pickable entity of its own (the small mushrooms and the bracket fungi). |
+| None | It stands in the game, the aim may offer it, and nothing draws it. |
+
+### v0.0.69-dev7 (27 November 2026)
+
+Build `2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7`, counted with tools/flora_draw_census.py.
+
+| Master | Side | Placed | CHIM static | Sprite only | Harvest entity | None |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Morrowind | exterior | 63,143 | 60,561 | 378 | 1,658 | 546 |
+| Tribunal | Mournhold's districts | 563 | 563 | 0 | 0 | 0 |
+| Bloodmoon | exterior | 5,468 | 5,468 | 0 | 0 | 0 |
+
+The CHIM static column counts 235 placements that a sprite also draws. 534 of the 546 drawn by nothing were in Seyda
+Neen's own cells. The town's frame left out its flora and its muck ponds by a dressing rule (392 lily pads, Bitter
+Coast roots, moss and vines, and 24 muck discs). Its selection also held statics only, so the 118 organic containers of
+its cells were left out, among them the Draggle-Tails that the aim offered with nothing where they stood. The frame now
+places all of them as the rest of the island does, as CHIM statics with the same reduced meshes
+(OUTDOOR-PLANTS-NOT-DRAWN-69 in [the register](../BUGS.md)). A picked plant leaves the view by the same rule
+as every other CHIM-drawn plant, and comes back when it refills. The other 12 are construction-stage pieces of Tel
+Uvirith, which the cell's fixed stronghold state leaves out
+([SCRIPTED-TARGETS-NOT-IN-IMAGE-68](../bugs/SCRIPTED-TARGETS-NOT-IN-IMAGE-68.md)). The editor markers are counted
+apart, and none of them is drawn, as in the original.
+
+The switches in `config/outdoor-plants.json` choose how the restored plants are drawn: 1, a CHIM static (the default),
+or 2, a flora sprite. `seyda_plants` covers the roots, moss and vines; the lily pads and muck discs are flat and keep
+their mesh. `stash_stump` covers Fargoth's hollow treestump. Both are measured side by side before the default is set.
+
+In the build's container:
+
+    python3 tools/flora_draw_census.py --data-files DATA --run RUN [--summary FILE] [--out FILE]
+
+The builder runs it after every full build (`flora-draw-census.json` in the run folder); it never fails the build, and
+its verdict against the known gaps (`KNOWN_GAPS`, each with its register entry) is printed.

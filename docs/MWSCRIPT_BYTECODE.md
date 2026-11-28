@@ -1,6 +1,6 @@
 # MWScript compiled by the builder
 
-_Last updated with AmiWind v0.0.69-dev6 (27 November 2026)._
+_Last updated with AmiWind v0.0.69-dev9 (28 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -844,10 +844,15 @@ AIFollowCell or control switch answer needs no conversation then. Its cost is on
 
 `GetCurrentAIPackage` and `GetAIPackageDone` (v0.0.54; rules from OpenMW's aiextensions.cpp): the actor's package as
 the ambient tables run it (`AW_AmbientAiPackage`, through the engine's `aw_mwscript_ai_package`), with OpenMW's
-numbers (-1 none, 0 Wander; Travel, Escort, Follow and Activate come with those packages), -1 for a dead actor, and
-"done" once a wander that does not repeat has run out. The ambient tables move the state generation when a package
-starts or ends, so these scripts are not run every frame. Without the ambient tables in the build both read -1 and
-0. Scripts that run whole: 735 of 1,207.
+numbers (-1 none, 0 Wander, 1 Travel, 2 Escort, 3 Follow; Activate is not run yet and reads -1), -1 for a dead actor,
+and "done" once a travel, follow or escort has ended or a wander that does not repeat has run out (OpenMW's
+aisequence.cpp: the sequence is done when the running package's execute returns true; aitravel.cpp: a travel's on
+arrival). The ambient tables move the state generation when a package starts or ends, so these scripts are not run
+every frame. Without the ambient tables in the build both read -1 and 0. Scripts that run whole: 735 of 1,207.
+Until v0.0.69-dev9 the engine never connected the two functions to the ambient tables
+(FARGOTH-STASH-STUMP-69): every script read -1 and "not done", so a walk that waits for each AITravel
+leg, as Fargoth's night walk to his hiding place, stood at its first leg; `tests/test_script_ai_package_done.py` runs
+such a walk through the interpreter.
 
 The stats themselves (attributes, skills, health, magicka and fatigue with Get, Set, Mod, ModCurrent and the ratio,
 level, the behaviour ratings, disposition) run since v0.0.54 on every actor and on the player (above). The player's

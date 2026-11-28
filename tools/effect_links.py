@@ -232,6 +232,49 @@ def scripted_placements(data_files):
     return out
 
 
+def picked_plants(data_files):
+    """PLANT-PICKED-OUTDOOR-STAYS-DRAWN-69: {stable reference: entry} of every placement of a plant the AmiWind pick
+    shows picked (an organic container no harvest kind picks, whose prepare_focus.pick_bits give 'pick' without 'keep':
+    the ore and gem rocks stay drawn, a stash keeps its window), read as carriable_lights reads its placements (the
+    same keys). Outdoors its 'P' rows let the engine take its CHIM pieces out of the view when it is picked and give
+    them back when it refills (aw_inventory.c plant_hide, focus_respawn); in a room the room's own hide does it."""
+    from mwad.paths import child_ci
+    from prepare_focus import (CONT_ORGANIC, PLANT_PICK, cells_of, first, harvest_picked, pick_bits, records, string,
+                               subrecords)
+    from ref_identity import stable_ref
+    data = Path(data_files)
+    raws = {m: p.read_bytes() for m, p in ((m, child_ci(data, m, required=False)) for m in MASTERS) if p is not None}
+    plants = set()
+    for m in MASTERS:
+        for tag, flags, payload in records(raws[m]) if m in raws else ():
+            if tag != 'CONT':
+                continue
+            fields = list(subrecords(payload))
+            ident = string(first(fields, 'NAME'), 'NAME', errors='replace').casefold()
+            flag = first(fields, 'FLAG')
+            organic = len(flag) >= 4 and bool(struct.unpack_from('<I', flag)[0] & CONT_ORGANIC)
+            model = string(first(fields, 'MODL'), 'MODL', errors='replace').replace('/', '\\').casefold() \
+                if first(fields, 'MODL') else ''
+            bits = pick_bits(ident, model) if organic and not harvest_picked(model) else 0
+            if flags & 0x20 or any(k == 'DELE' for k, _ in fields) or not bits & PLANT_PICK['pick'] \
+                    or bits & PLANT_PICK['keep']:
+                plants.discard(ident)          # a later master's record wins
+            else:
+                plants.add(ident)
+    out = {}
+    for m in MASTERS:
+        for cell, interior, grid, _, refs in cells_of(raws[m]) if m in raws else ():
+            for ref in refs:
+                if 'DELE' in ref or 'NAME' not in ref or len(ref.get('DATA', b'')) != 24:
+                    continue
+                ident = ref['NAME'].split(b'\0')[0].decode('cp1252', 'replace').casefold()
+                if ident in plants:
+                    out[stable_ref(m, ref['number'])] = {
+                        'id': ident, 'master': m, 'interior': interior, 'cell': cell if interior else tuple(grid),
+                        'position': struct.unpack_from('<3f', ref['DATA']), 'flames': False}
+    return out
+
+
 def outdoor(lights):
     return {r: light for r, light in lights.items() if not light['interior']}
 
@@ -252,9 +295,11 @@ def placed_outdoors(entries, places=None):
     return out
 
 
-def hideable(lights, scripted=None, places=None):
-    """{reference: entry} of every outdoor placement a 'P' row hides: the carriable lights and the scripted ones."""
-    both = dict(scripted or {})
+def hideable(lights, scripted=None, places=None, plants=None):
+    """{reference: entry} of every outdoor placement a 'P' row hides: the carriable lights, the scripted ones and the
+    plants the AmiWind pick shows picked (PLANTS: picked_plants, PLANT-PICKED-OUTDOOR-STAYS-DRAWN-69)."""
+    both = dict(plants or {})
+    both.update(scripted or {})
     both.update(lights)
     return placed_outdoors(both, places)
 
@@ -395,17 +440,18 @@ def frame_maps(id1):
     return out
 
 
-def area_rows(id1, world, lights, scripted=None, layers=(), places=None, listed=None):
+def area_rows(id1, world, lights, scripted=None, layers=(), places=None, listed=None, plants=None):
     """{area key: sorted [(kind, aux, key, reference)]}: every effect link of the image, in the area (exterior
     cell) of the light it belongs to. 'P' rows (OUTDOOR-DISABLE-NOT-HIDDEN-68): the pieces of the carriable lights
     and of SCRIPTED (scripted_placements) in WORLD and in every world of LAYERS (the stores of frames the image
     installs: Solstheim's, Mournhold's districts at their presented cells, PLACES). OUTDOOR-ITEM-CHIM-COPY-STAYS-69:
     LISTED ({stable reference: area key}, placed_list_outdoors; read from id1 when None): every piece of an item the
-    placed list draws gets a 'P' row with aux PLACE_LISTED, in the area of the list's row."""
+    placed list draws gets a 'P' row with aux PLACE_LISTED, in the area of the list's row. PLANTS (picked_plants,
+    PLANT-PICKED-OUTDOOR-STAYS-DRAWN-69): the pieces of the plants the AmiWind pick shows picked get plain 'P' rows."""
     from prepare_area_tables import name_hash
     id1 = Path(id1)
     lit = outdoor(lights)
-    hide = hideable(lights, scripted, places)
+    hide = hideable(lights, scripted, places, plants)
     listed = placed_list_outdoors(id1) if listed is None else listed
     rows = collections.defaultdict(set)
     if (id1 / LAMPS).is_file():
@@ -490,14 +536,19 @@ def stage(id1, data_files, world, out=None, layers=(), places=None):
           'OUTDOOR-DISABLE-NOT-HIDDEN-68) ===', flush=True)
     lights = carriable_lights(data_files)
     scripted = scripted_placements(data_files)
+    plants = picked_plants(data_files)
     listed = placed_list_outdoors(id1)
     if layers:
         from chim.frame_map import load
         layers = [load(path) for path in layers]
-    rows = area_rows(id1, world, lights, scripted, layers, places, listed)
+    rows = area_rows(id1, world, lights, scripted, layers, places, listed, plants)
     sizes = sorted(16 + ROW.size * len(v) for v in rows.values())
+    plant_out = placed_outdoors(plants, places)
     receipt = {'carriable_light_placements': len(lights), 'outdoors': len(outdoor(lights)), 'areas': len(rows),
                'scripted_placements': len(scripted), 'scripted_outdoors': len(placed_outdoors(scripted, places)),
+               'picked_plant_placements': len(plants), 'picked_plant_outdoors': len(plant_out),
+               'picked_plant_pieces': sum(1 for v in rows.values() for r in v
+                                          if r[0] == KIND_PLACE and not r[1] & PLACE_LISTED and r[3] in plant_out),
                'placed_list_outdoors': len(listed),
                'placed_list_pieces': sum(1 for v in rows.values() for r in v
                                          if r[0] == KIND_PLACE and r[1] & PLACE_LISTED),

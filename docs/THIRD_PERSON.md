@@ -1,6 +1,6 @@
 # Third person, vanity camera and the death scene
 
-_Last updated with AmiWind v0.0.68-dev8 (23 November 2026)._
+_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -17,6 +17,7 @@ _Last updated with AmiWind v0.0.68-dev8 (23 November 2026)._
   - [The first-person view](#the-first-person-view)
   - [What the hands hold in first person](#what-the-hands-hold-in-first-person)
 - [The werewolf](#the-werewolf)
+  - [The rules of the form (v0.0.69)](#the-rules-of-the-form-v0069)
 - [Console](#console)
 - [Build switches](#build-switches)
 
@@ -501,6 +502,29 @@ do). Cost: about 2 KB resident (the races' rows, about 22 of them, and the sizes
 map), one row read per record and one name read per race, none in a frame after that. `dbg werewolf` prints each
 turned character's size and the player's werewolf's. Tests: section (j) of `tests/aga_werewolf_parts_test.c` on the
 real view code (run by `tests/test_werewolf_npc.py`) and `tests/test_werewolf_fight.py`.
+
+### The rules of the form (v0.0.69)
+
+The change of form follows the original's rules beyond the look (WEREWOLF-TRANSFORM-RULES-PARTIAL-68,
+WEREWOLF-RUN-SPEED-63; OpenMW 0.51 `player.cpp` `setWerewolfStats` and `restoreStats`, `mechanicsmanagerimp.cpp`
+`setWerewolf`, `npc.cpp` `getMaxSpeed` and `getEncumbrance`, `worldimp.cpp` `canRest`, read for the logic only):
+
+- the werewolf's attributes and skills stand at the game's settings whatever fortified or drained them before: a
+  birthsign's Speed bonus no longer adds to the werewolf's Speed (Bloodmoon gives 90); the player's own modifiers are
+  kept aside and come back with the change back (kept in saved games);
+- the health's base is multiplied by fWereWolfHealth (2) and the health is full at the change; the change back divides
+  it again;
+- the run is 1.3 times a man's (fWereWolfRunMult) only while the claws are put away; with the claws readied it is a
+  man's run;
+- nothing carried weighs while the form holds;
+- the rest window only waits, unless a bed is used;
+- an NPC within the alarm radius who sees the change, either way, makes the player a known werewolf (the game's
+  PCKnownWerewolf); one with an Alarm above 0 reports it and the bounty rises by iWereWolfBounty (1000 with
+  Bloodmoon). The game's own line for it is shown when the image carries it.
+
+`dbg werewolf` prints the last change's health, the modifiers set aside or given back and its witnesses; `aw_placed
+crime` counts the changes seen and reported. Tests: `tests/aga_werewolf_change_test.c`, `tests/aga_move_rules_test.c`,
+`tests/aga_move_test.c`, `tests/aga_wait_test.c`, `tests/test_werewolf_change.py`.
 
 ## Console
 

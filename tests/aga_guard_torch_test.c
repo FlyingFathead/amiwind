@@ -4,6 +4,7 @@
 #include "aw_state.h"
 #include "aw_torch.h"
 #include <assert.h>
+#include <stdlib.h>
 server_t sv;server_static_t svs;client_state_t cl;client_static_t cls;
 entity_t cl_entities[MAX_EDICTS],*cl_visedicts[MAX_VISEDICTS];int cl_numvisedicts;
 int (*aw_view_torch_emitter)(vec3_t out);
@@ -26,8 +27,48 @@ static float universal_radius=192;
 float AW_TorchLightRadius(void){return universal_radius;}
 int AW_TorchFlameCoreColor(void){return -1;}
 float AW_LightFlicker(unsigned seed){(void)seed;return 1;}   /* steady here: the radii under test are the torch's */
+/* aw_guard_torch.c's own rule and budget (NPC-CARRIED-LIGHTS-ONLY-GUARDS-69), declared where they are used */
+int AW_CarriedLightHours(long ms);
+int AW_CarriedLightsOut(int place,int dark,int weather,int room,int cycle);
+unsigned AW_CarriedLightRoomHash(const char *id);
+int AW_CarriedLightRoomFind(const unsigned *keys,int n,unsigned hash);
+int AW_CarriedLightBudget(float value,int max);
+extern int aw_carried_lights;
 /* no skeletal guard carries a torch item here (aw_items.c; the baked registry's guards are under test) */
 int AW_ItemsLightEmitter(const struct model_s *item,float out[3]){(void)item;(void)out;return 0;}
+/* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: one actor's own carried light (aw_items.c AW_ItemsCarriedLight) at edict
+ * carried_edict (0: none), with its flames, reach and flicker; the carriers' counts (dbg guardtorch) */
+static int carried_edict,carried_flames=2;static float carried_reach=.5f;
+int AW_ItemsCarriedLight(int edict,float flames[AW_HELD_FLAMES][7],int *count,float *scale,int *flicker)
+{
+    int k;
+    *count=0;*scale=1;*flicker=1;
+    if(!carried_edict || edict!=carried_edict)return 0;
+    for(k=0;k<carried_flames;k++){
+        memset(flames[k],0,sizeof(flames[k]));flames[k][2]=4+k;
+        flames[k][3]=.8f;flames[k][4]=1.5f;flames[k][5]=2.7f;flames[k][6]=.5f;   /* a candle's emitter shape */
+    }
+    *count=carried_flames;*scale=carried_reach;*flicker=0;return 1;
+}
+void AW_ItemsCarriedCounts(unsigned long counts[9]){int k;for(k=0;k<9;k++)counts[k]=0;counts[8]=8;}
+/* the player's cell (aw_hud.c): KIND 1 outdoors, 2 indoors (CELL_NAME its id), 0 not known */
+static int cell_kind;static const char *cell_name="";
+int AW_HudPlayerCell(long *x,long *y,char *id,int size,const char **region)
+{
+    (void)x;(void)y;*region=NULL;
+    if(size>0){strncpy(id,cell_name,(size_t)size-1);id[size-1]=0;}
+    return cell_kind;
+}
+/* the torch rooms table the image carries (world/torch-rooms.awt), ROOMS_SIZE bytes; 0: the image has none */
+static byte rooms[8+4*4];static int rooms_size;
+static void room_table(const unsigned *keys,int n)
+{
+    int i;memcpy(rooms,"AWTR",4);rooms[4]=(byte)n;rooms[5]=rooms[6]=rooms[7]=0;
+    for(i=0;i<n;i++){rooms[8+4*i]=(byte)keys[i];rooms[9+4*i]=(byte)(keys[i]>>8);rooms[10+4*i]=(byte)(keys[i]>>16);rooms[11+4*i]=(byte)(keys[i]>>24);}
+    rooms_size=8+4*n;
+}
+/* the weather in effect lets torches out (aw_weather.c AW_WeatherTorchesNow) */
+static int torches=1;int AW_WeatherTorchesNow(void){return torches;}
 byte AW_TorchFlameColor(byte original,int texel,float age,int core){return original;}
 double host_frametime;void AW_EmberSpawn(const vec3_t org,float spread,float rise){(void)org;(void)spread;(void)rise;}
 static model_t base,body,held,body_b,held_b;static int model_loads,broken_model;
@@ -50,8 +91,17 @@ static void make_registry(int frames)
     memset(registry,0,sizeof registry);memcpy(registry,"AWG1",4);put16(registry+4,2);
     registry_size=add_record(8,"guard_a",1,frames);registry_size=add_record(registry_size,"guard_b",0,frames);
 }
-int COM_FOpenFile(char *name,FILE **file){assert(!strcmp(name,"gfx/guard-torches.awg"));*file=tmpfile();assert(*file);assert(fwrite(registry,1,registry_size,*file)==(size_t)registry_size);rewind(*file);return registry_size;}
-void Cvar_RegisterVariable(cvar_t *v){cycle=v;v->value=1;}
+int COM_FOpenFile(char *name,FILE **file)
+{
+    if(!strcmp(name,"world/torch-rooms.awt")){   /* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69 */
+        if(!rooms_size){*file=NULL;return -1;}
+        *file=tmpfile();assert(*file);assert(fwrite(rooms,1,rooms_size,*file)==(size_t)rooms_size);rewind(*file);
+        return rooms_size;
+    }
+    assert(!strcmp(name,"gfx/guard-torches.awg"));*file=tmpfile();assert(*file);assert(fwrite(registry,1,registry_size,*file)==(size_t)registry_size);rewind(*file);return registry_size;
+}
+/* each cvar takes its default, as Cvar_RegisterVariable does; the cycle's is kept for the test */
+void Cvar_RegisterVariable(cvar_t *v){if(!strcmp(v->name,"guards_torch_cycle"))cycle=v;v->value=(float)strtod(v->string,NULL);}
 void Cmd_AddCommand(char*n,void(*f)(void)){assert(!strcmp(n,"aw_guardtorch"));cmd=f;}
 int Cmd_Argc(void){return argc_;}char *Cmd_Argv(int n){assert(n==1);return (char*)argument;}
 void Con_Printf(char*f,...){}
@@ -111,19 +161,52 @@ int main(void)
     blocked_x=80;AW_GuardTorchUpdate();assert(lights()==2 && !light_x(80)&&light_x(100)&&light_x(120));blocked_x=-1;
     clock_ms=21600000;AW_GuardTorchUpdate();assert(!lights() && cl_numvisedicts==4);
     clock_ms--;AW_GuardTorchUpdate();assert(lights()==2);
-    /* GUARD-TORCHES-57 (OpenMW useTorches): dark but raining or an ash storm: put away; forced on stays on */
+    /* GUARD-TORCHES-57, NPC-CARRIED-LIGHTS-ONLY-GUARDS-69 (OpenMW useTorches, canUseTorches): dark in a weather that
+     * puts torches away (rain, thunder, blight, snow, a blizzard; aw_weather_rules.c AW_WeatherTorchesOf, which lets
+     * the ash storm keep them out): put away; forced on stays on */
     assert(AW_GuardTorchNight() && AW_GuardTorchWanted());
-    falling=1;AW_GuardTorchUpdate();assert(!lights() && cl_numvisedicts==4 && AW_GuardTorchNight() && !AW_GuardTorchWanted());
-    falling=3;AW_GuardTorchUpdate();assert(!lights());
+    torches=0;AW_GuardTorchUpdate();assert(!lights() && cl_numvisedicts==4 && AW_GuardTorchNight() && !AW_GuardTorchWanted());
     cycle->value=2;AW_GuardTorchUpdate();assert(lights()==2);cycle->value=1;   /* the earlier rule, dark hours only */
     set_command("on");AW_GuardTorchUpdate();assert(lights()==2 && AW_GuardTorchWanted());set_command("auto");
-    falling=0;AW_GuardTorchUpdate();assert(lights()==2);
+    torches=1;AW_GuardTorchUpdate();assert(lights()==2);
     cycle->value=0;AW_GuardTorchUpdate();assert(!lights());
     set_command("on");AW_GuardTorchUpdate();assert(cl_numvisedicts==8 && lights()==2);
     set_command("garbage");AW_GuardTorchUpdate();assert(cl_numvisedicts==8);
     set_command("off");AW_GuardTorchUpdate();assert(!lights() && cl_numvisedicts==4);
     for(i=0;i<3;i++){const char *on[]={"1","true","ON"};const char*off[]={"0","false","OFF"};set_command(on[i]);AW_GuardTorchUpdate();assert(lights()==2);set_command(off[i]);AW_GuardTorchUpdate();assert(!lights());}
     cycle->value=1;set_command("auto");exterior=0;AW_GuardTorchUpdate();assert(!lights());
+    /* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: indoors (a quasi-exterior too) lights are out at any hour in a torch room
+     * (sleeping allowed, ambient at most 201: the image's world/torch-rooms.awt, read at the first question indoors),
+     * never in another room, never with the earlier rule, never where the place is not known. BEFORE: never indoors. */
+    {
+        unsigned keys[2]={0x11111111u,0xeb7103fau};int was=clock_ms;
+        assert(AW_CarriedLightRoomHash("test cave")==0xeb7103fau && AW_CarriedLightRoomHash("Test CAVE")==0xeb7103fau);
+        assert(AW_CarriedLightRoomHash("bright hall")==0xaf8208d4u && AW_CarriedLightRoomHash(NULL)==0);
+        assert(AW_CarriedLightRoomFind(keys,2,0xeb7103fau) && AW_CarriedLightRoomFind(keys,2,0x11111111u));
+        assert(!AW_CarriedLightRoomFind(keys,2,0xaf8208d4u) && !AW_CarriedLightRoomFind(keys,0,0xeb7103fau));
+        assert(!AW_CarriedLightRoomFind(NULL,2,0xeb7103fau));
+        room_table(keys,2);cell_kind=2;clock_ms=43200000;              /* noon: indoors the hour does not matter */
+        cell_name="Test Cave";AW_GuardTorchUpdate();assert(lights()==2 && AW_GuardTorchWanted());
+        cell_name="Bright Hall";AW_GuardTorchUpdate();assert(!lights() && !AW_GuardTorchWanted());
+        cell_name="Test Cave";cycle->value=2;AW_GuardTorchUpdate();assert(!lights());cycle->value=1;
+        cycle->value=0;AW_GuardTorchUpdate();assert(!lights());cycle->value=1;
+        cell_kind=0;AW_GuardTorchUpdate();assert(!lights());
+        /* outdoors the room never counts: noon is day */
+        exterior=1;cell_kind=2;AW_GuardTorchUpdate();assert(!lights());exterior=0;cell_kind=0;clock_ms=was;
+        /* the rule's own cases (OpenMW worldimp.cpp useTorches, weather.cpp useTorches) */
+        assert(AW_CarriedLightHours(0) && AW_CarriedLightHours(21599999) && !AW_CarriedLightHours(21600000));
+        assert(!AW_CarriedLightHours(72000000) && AW_CarriedLightHours(72000001) && AW_CarriedLightHours(86399999));
+        assert(!AW_CarriedLightHours(-1) && !AW_CarriedLightHours(86400000) && !AW_CarriedLightHours(43200000));
+        assert(AW_CarriedLightsOut(1,1,1,0,1) && !AW_CarriedLightsOut(1,1,0,0,1) && !AW_CarriedLightsOut(1,0,1,1,1));
+        assert(AW_CarriedLightsOut(1,1,0,0,2) && !AW_CarriedLightsOut(1,1,1,1,0));
+        assert(AW_CarriedLightsOut(2,0,0,1,1) && !AW_CarriedLightsOut(2,1,1,0,1) && !AW_CarriedLightsOut(2,1,1,1,2));
+        assert(!AW_CarriedLightsOut(0,1,1,1,1));
+        assert(AW_CarriedLightBudget(2,AW_GUARD_TORCH_LIGHT_COUNT)==2 && AW_CarriedLightBudget(-1,5)==0);
+        assert(AW_CarriedLightBudget(99,5)==5 && AW_CarriedLightBudget(3.7f,5)==3 && AW_CarriedLightBudget(0,5)==0);
+        {float nan=(float)strtod("nan",NULL);assert(AW_CarriedLightBudget(nan,5)==2 && AW_CarriedLightBudget(nan,1)==1);}
+        /* the carried lights' keys end above the night lamps' (aw_torch.h) */
+        assert(AW_GUARD_TORCH_LIGHT_KEY-AW_GUARD_TORCH_LIGHT_COUNT+1>AW_LAMP_LIGHT_KEY && AW_GUARD_TORCH_LIGHT_COUNT>=4);
+    }
     set_command("on");AW_GuardTorchUpdate();assert(lights()==2);exterior=1;
     liquid=1;AW_GuardTorchUpdate();assert(!lights()&&cl_numvisedicts==4);liquid=0;
     actors[1].v.deadflag=1;actors[2].v.classname=8;actors[3].v.waterlevel=2;
@@ -142,10 +225,35 @@ int main(void)
     memset(pixels,0,sizeof pixels);memset(depths,0,sizeof depths);AW_GuardTorchDraw();assert(changed()>0);
     memset(pixels,0,sizeof pixels);for(i=0;i<320*200;i++)depths[i]=32767;AW_GuardTorchDraw();assert(!changed());
     for(i=0;i<200;i++)assert(!pixels[i*336+320]);
+    /* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: any actor's own carried light (aw_items.c AW_ItemsCarriedLight, asked by its
+     * edict, never by its model): its flames drawn as a placed flame of its shape where the depth lets them, its one
+     * light at its first flame, its reach against the torch's, steady when its record does not flicker; no registry
+     * proxy. BEFORE: only a model whose tag named the torch was asked, by its model. */
+    {
+        int found=-1;
+        scene(1);carried_edict=1;set_command("auto");clock_ms=82800000;torches=1;exterior=1;
+        AW_GuardTorchUpdate();
+        assert(lights()==1 && cl_numvisedicts==1);
+        for(i=0;i<MAX_DLIGHTS;i++)if(cl_dlights[i].radius>0 && cl_dlights[i].key==AW_GUARD_TORCH_LIGHT_KEY)found=i;
+        assert(found>=0 && cl_dlights[found].radius==universal_radius*aw_guard_torch_radius.value*carried_reach);
+        assert((int)cl_dlights[found].origin[2]==4 && (int)cl_dlights[found].origin[0]==(int)cl_entities[1].origin[0]);
+        memset(pixels,0,sizeof pixels);memset(depths,0,sizeof depths);AW_GuardTorchDraw();assert(changed()>0);
+        memset(pixels,0,sizeof pixels);for(i=0;i<320*200;i++)depths[i]=32767;AW_GuardTorchDraw();assert(!changed());
+        carried_flames=0;AW_GuardTorchUpdate();assert(lights()==1);   /* a light without a flame: lit from its place */
+        carried_flames=2;carried_edict=0;
+    }
     /* Visibility capacity and unrelated dynamic lights remain bounded. */
     cl_dlights[MAX_DLIGHTS-1].key=700;cl_dlights[MAX_DLIGHTS-1].radius=30;
     for(i=1;i<=33;i++)npc(i,18,80+i);scene(33);AW_GuardTorchUpdate();
     assert(cl_numvisedicts==65 && lights()==2 && cl_dlights[MAX_DLIGHTS-1].radius==30);
+    /* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: the carried-light budget (aw_carried_lights, at most the keys held for it):
+     * every carried light keeps its flame (the proxies stay), only the nearest so many cast a light */
+    assert(aw_carried_lights==2);
+    aw_carried_lights=4;AW_GuardTorchUpdate();assert(cl_numvisedicts==65 && lights()==4);
+    assert(light_x(81) && light_x(82) && light_x(83) && light_x(84) && !light_x(85));        /* the nearest four */
+    aw_carried_lights=0;AW_GuardTorchUpdate();assert(cl_numvisedicts==65 && !lights());
+    aw_carried_lights=99;AW_GuardTorchUpdate();assert(lights()==AW_GUARD_TORCH_LIGHT_COUNT);
+    aw_carried_lights=2;AW_GuardTorchUpdate();assert(lights()==2 && cl_dlights[MAX_DLIGHTS-1].radius==30);
     r_drawentities.value=0;AW_GuardTorchUpdate();assert(cl_numvisedicts==33 && !lights());r_drawentities.value=1;
     scene(1);clock_ms=-1;AW_GuardTorchUpdate();assert(!lights());clock_ms=86400000;AW_GuardTorchUpdate();assert(!lights());clock_ms=82800000;
     /* Full21frame companions support gait/talk without an idle-only switch. */

@@ -3,7 +3,10 @@
 #define AW_TORCH_H
 #define AW_TORCH_LIGHT_KEY (-0x415754)
 #define AW_GUARD_TORCH_LIGHT_KEY (-0x415747)
-#define AW_GUARD_TORCH_LIGHT_COUNT 2
+/* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: the light keys of carried lights, KEY down to KEY - COUNT + 1, the most the
+ * carried-light budget can ask for (aw_guard_torch.c aw_carried_lights, default 2; 2 keys before); 5 ends just above
+ * the night lamps' keys (AW_LAMP_LIGHT_KEY) */
+#define AW_GUARD_TORCH_LIGHT_COUNT 5
 /* Guard torch registry records (gfx/guard-torches.awg), one per staged (guard source id, base model); the
  * builder's limit is tools/prepare_guard_torches.py MAX_RECORDS, the same number. 32 until v0.0.48: every
  * interior on CHIM rooms staged 51 (dev2 try12, GUARD-TORCH-TYPES-LIMIT-48). Each record is a fixed table

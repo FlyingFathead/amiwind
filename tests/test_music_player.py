@@ -102,6 +102,11 @@ static void Cvar_SetValue(char *name,float value){cvar_t *v;for(v=test_cvars;v;v
             self.assertTrue(all(row[2:5] == ['0', '4', 'track04.mws'] for row in demo))
             playlist.write_text("4 0 4 11 42\n2 42 83\n83\n")
             subprocess.run([str(exe), str(p), "menu"], cwd=p, check=True, timeout=10)
+            # COMBAT-MUSIC-PLAYGROUND-SILENT-69: play begun from the menu ends the title; the battle switch works
+            subprocess.run([str(exe), str(p), "playbegins"], cwd=p, check=True, timeout=10)
+            events = (p / "music-events.csv").read_text().splitlines()
+            # the title's end and the explore track it opens both carry the reason (the C case checks the track)
+            self.assertTrue(any(line.split(",")[1] == "play-begins" for line in events[1:]))
             (p / 'music/track04.mws').unlink()
             subprocess.run([str(exe), str(p), "demo-missing"], cwd=p, check=True, timeout=10)
             playlist.write_text("1 0\n1 0\n")

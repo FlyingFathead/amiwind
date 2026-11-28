@@ -377,6 +377,7 @@ void Cbuf_AddText(char *s){strcpy(queued,s);}
 void Cbuf_InsertText(char *s){strcpy(queued,s);}
 void IN_AWClearButtons(void){clear_buttons++;}
 void AW_MusicSceneEvent(const char *s){events++;}
+void AW_MusicPlayBegins(void){}
 double Sys_FloatTime(void){return 1;}
 int Hunk_LowMark(void){return 1000;}
 int Hunk_HighMark(void){return 0;}

@@ -121,6 +121,8 @@ static void every_entry_translates(void){
        !strcmp(bar1+1,"creatures")?" actors creatures":!strcmp(bar1+1,"mwscript")?" about":
        !strcmp(bar1+1,"mwscript stats")?" stats":!strcmp(bar1+1,"mwscript result")?" result":
        !strcmp(bar1+1,"werewolf")?" werewolf":   /* WEREWOLF-BODY-63: the compiled scripts' command's werewolf words */
+       /* DBG-QUEST-STAGES-69: the compiled scripts' command's quest words, dbg quests the same */
+       (!strcmp(bar1+1,"quest") || !strcmp(bar1+1,"quests"))?" quest":
        !strcmp(bar1+1,"kill")?" actors killpick":
        !strcmp(bar1+1,"spawn")?" actors spawn":!strcmp(bar1+1,"despawn")?" actors despawnpick":
        !strcmp(bar1+1,"weapon")?" box weapon":!strcmp(bar1+1,"gear")?" box gear":
@@ -178,6 +180,14 @@ int main(int count,char **values){
     assert(AW_DebugTranslate(3,de,output,sizeof(output))==1 && !strcmp(output,"chim actors despawn all\n"));
     assert(!AW_DebugTranslate(4,de,output,sizeof(output)));
     de[2]="fargoth";assert(!AW_DebugTranslate(3,de,output,sizeof(output)));
+  }
+  { /* DBG-QUEST-STAGES-69: dbg quest [ID or words [N [quiet] / menu] / list [all]] = aw_mwscript_status quest ...; alone
+     * the quest box; a word with an apostrophe stays one quoted word; dbg quests the same */
+    char *q[]={"dbg","quest","MS_Lookout","20","quiet"},*w[]={"dbg","quest","Fargoth's","hiding"},*l[]={"dbg","quests","list","all"};
+    assert(AW_DebugTranslate(2,q,output,sizeof(output))==1 && !strcmp(output,"aw_mwscript_status quest\n"));
+    assert(AW_DebugTranslate(5,q,output,sizeof(output))==1 && !strcmp(output,"aw_mwscript_status quest MS_Lookout 20 quiet\n"));
+    assert(AW_DebugTranslate(4,w,output,sizeof(output))==1 && !strcmp(output,"aw_mwscript_status quest \"Fargoth's\" hiding\n"));
+    assert(AW_DebugTranslate(4,l,output,sizeof(output))==1 && !strcmp(output,"aw_mwscript_status quest list all\n"));
   }
   { /* DBG-CAM-PAN-TRACK-68: dbg cam pan / dbg pan cam (the alias) and dbg cam track keep their word; the words after
      * them, a negative angle and the off a session script ends a shot with, reach the camera marks command */

@@ -105,6 +105,10 @@ ROUTE_ALIASES.update({('aw_levelup', 'setlevel'): 'setlvl', ('aw_levelup', 'rest
 # the camera shots of the camera marks command (DBG-CAM-PAN-TRACK-68): commands of their own; dbg pan cam on the pan's row
 OWN_ROUTES |= {('aw_cam', 'cam pan'), ('aw_cam', 'cam track')}
 ROUTE_ALIASES[('aw_cam', 'pan cam')] = 'cam pan'
+# the quest debugger (DBG-QUEST-STAGES-69): the compiled scripts' command's quest words, a command of its own beside
+# dbg werewolf in the same group; dbg quests on its row
+OWN_ROUTES.add(('aw_mwscript_status', 'quest'))
+ROUTE_ALIASES[('aw_mwscript_status', 'quests')] = 'quest'
 
 
 def render(text, stamp=None):

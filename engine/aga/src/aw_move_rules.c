@@ -57,6 +57,8 @@ float AW_MoveCapacity(const aw_move_settings_t *s,const aw_move_inputs_t *in) {
  * nothing is carried, over capacity when the capacity is 0). */
 float AW_MoveEncumbrance(const aw_move_settings_t *s,const aw_move_inputs_t *in) {
     float weight=in->carried-in->feather+(in->godmode?0:in->burden),capacity=AW_MoveCapacity(s,in);
+    /* Npc::getEncumbrance: in werewolf form nothing carried weighs (WEREWOLF-TRANSFORM-RULES-PARTIAL-68) */
+    if(in->werewolf)return 0;
     if(weight<0)weight=0;
     if(weight==0)return 0;
     if(capacity<=0)return 1.000001f;
@@ -70,9 +72,10 @@ float AW_MoveWalkSpeed(const aw_move_settings_t *s,const aw_move_inputs_t *in) {
     return walk;
 }
 float AW_MoveRunSpeed(const aw_move_settings_t *s,const aw_move_inputs_t *in) {
-    /* npc.cpp getMaxSpeed: a werewolf's run times fWerewolfRunMult (WEREWOLF-RUN-SPEED-63) */
+    /* npc.cpp getMaxSpeed: a werewolf's run times fWerewolfRunMult (WEREWOLF-RUN-SPEED-63) while nothing is drawn (the
+     * draw state Nothing: the claws put away, werewolf 1; readied, 2, the run is a man's) */
     return AW_MoveWalkSpeed(s,in)*(.01f*in->athletics*s->fAthleticsRunBonus+s->fBaseRunMultiplier)*
-           (in->werewolf?s->fWerewolfRunMult:1);
+           (in->werewolf==1?s->fWerewolfRunMult:1);
 }
 float AW_MoveSwimSpeed(const aw_move_settings_t *s,const aw_move_inputs_t *in) {
     float base=in->running?AW_MoveRunSpeed(s,in):AW_MoveWalkSpeed(s,in);

@@ -552,6 +552,7 @@ void AW_SceneryLink(void);
 void AW_SceneryClip(vec3_t start,vec3_t mins,vec3_t maxs,vec3_t end,trace_t *best);
 trace_t SV_ClipMoveToEntity(edict_t *,vec3_t,vec3_t,vec3_t,vec3_t);
 void AW_MusicSceneEvent(const char *why);
+void AW_MusicPlayBegins(void);   /* the title music ends when play begins (COMBAT-MUSIC-PLAYGROUND-SILENT-69) */
 int AW_MusicStartTrack(int id);
 void AW_MusicTitle(void);
 void AW_MusicTitleAfter(double seconds);

@@ -2192,11 +2192,13 @@ def image(args):
     # final palette and writes only id1/world: it runs in a spawned worker beside the combat data, the player view
     # and the inventory (none of which reads or writes either), and is validated where it ran before
     # (BUILD-IMAGE-FINALIZE-UNDERUSED-48). One job: it runs there, in this process, as before.
-    world_ui=None
+    world_ui=quest_job=None
     if args.data_files:
         from build_parallel import Background
         from prepare_world_ui import prepare_image as prepare_world_ui_image
         world_ui=Background(prepare_world_ui_image,args.data_files,boot,jobs=jobs)
+        # where every quest stage is set (DBG-QUEST-STAGES-69, dbg quest): about a second on one core beside the world UI
+        quest_job=start_quest_sources(args,boot/'id1',jobs)
     # The Halloween cast (dbg halloween, docs/HALLOWEEN.md) is made into a staging folder in a worker beside the
     # combat data, the player view and the inventory (it only reads the game data and the palette) and installed into
     # id1 where it was made before, so the image holds the same files (BUILD-IMAGE-FINALIZE-UNDERUSED-48: about 50 s on
@@ -2259,6 +2261,8 @@ def image(args):
     # The Ghostfence (GHOSTFENCE-PARTICLES-NOT-DRAWN-68): the pylons' glow and the blight cloud's plume, and the
     # curtain's scrolling layers, into id1/world after the world UI's own files (engine aw_atmos.c, aw_curtain.c)
     write_ghostfence(args,boot/'id1',out)
+    # where every quest stage is set (DBG-QUEST-STAGES-69), made beside the world UI: its report
+    write_quest_sources(quest_job,out)
     # The draw distance by region (REGIONAL-DRAW-DISTANCE-68): config/region-draw-distance.json in the image's region
     # catalogue order (the world UI's masters), read once by the engine (aw_fog.c)
     if args.data_files:
@@ -2652,6 +2656,31 @@ def write_world_barriers(args, id1, out):
         len(opening['exterior']), len(opening['ship']), len(boxes),
         ', '.join('%s %d' % (k, v) for k, v in sorted(Counter(b['id'].casefold() for b in boxes).items()))), flush=True)
     return boxes
+
+
+def start_quest_sources(args, id1, jobs):
+    """DBG-QUEST-STAGES-69: where every quest stage is set (id1/world/quest-sources.awq, tools/quest_sources.py: the
+    Journal and SetJournalIndex calls of every dialogue result and script of the selected masters), for dbg quest. A
+    spawned worker beside the world UI (it reads only the game data and writes only that file); write_quest_sources
+    collects it. None without the game data."""
+    if not getattr(args, 'data_files', None):
+        return None
+    from build_parallel import Background
+    import quest_sources
+    return Background(quest_sources.write, args.data_files, id1, jobs=jobs)
+
+
+def write_quest_sources(job, out):
+    """The quest source table's report into OUT/quest-sources.json (rows, quests, the calls naming no journal quest of
+    the masters, bytes, nothing resident) and one line. Returns the report (None without the job)."""
+    if job is None:
+        return None
+    report = job.result()
+    (Path(out)/'quest-sources.json').write_text(json.dumps(report, indent=1, sort_keys=True)+'\n', encoding='utf-8',
+                                                newline='\n')
+    print('Quest sources: %d rows for %d of %d journal quests, %d bytes on disk, nothing resident (%s)' % (
+        report['rows'], report['quests_set'], report['quests'], report['bytes'], report['file']), flush=True)
+    return report
 
 
 def write_ghostfence(args, id1, out):

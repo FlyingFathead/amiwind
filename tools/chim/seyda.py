@@ -448,6 +448,29 @@ def prepare_area(legacy, data, work, pal_bytes, qbsp, jobs, cache, timer, settin
         selected, omitted, profiles = placements(index)
         from chim.ownership import capture
         selected = [capture(r) for r in selected]
+    # OUTDOOR-PLANTS-NOT-DRAWN-69: the references the town flora draws (any representation), so the frame keeps every
+    # plant of its owned cells that nothing else draws; without the flora overlay (a debugging build) the rule is
+    # unknown and the frame keeps its selection as it was
+    # config/outdoor-plants.json: method 1 places every restored plant as a CHIM mesh; method 2 leaves the ones that
+    # are not flat to an aw_flora sprite of the frame map (seyda_plants.seyda_plant_sprites) and places a
+    # collision-only model where the original is solid, as the town flora does for its solid sprites
+    from chim import seyda_plants as P
+    methods = P.methods()
+    drawn, restored, sprites = set(), [], []
+    with timer.section('plants'):
+        if flora:
+            from chim.build import town_flora_numbers
+            from prepare_seyda_regions import regions as layout
+            origin = [CENTRE[0] * SCALE, CENTRE[1] * SCALE, 0.0]
+            drawn = town_flora_numbers(AREA, flora, [{**e, 'origin': origin} for e in layout()])
+            for r in P.restored_plants(index, omitted['omitted'], drawn):
+                model = index['models'][r['model_index']]
+                if methods['seyda_plants'] == 2 and P.sprite_plant(model['source']):
+                    sprites.append(r)
+                    continue
+                profiles[model['source']] = P.plant_profile(model['source'], model['triangles'])
+                restored.append(r)
+            selected += [capture(r) for r in restored]
     archive = legacy / 'scenery/scenery.mwpak'
     with timer.section('authored collision source'):
         index, archive = retain_authored_collision(data, index, archive, selected, work, jobs)
@@ -496,8 +519,12 @@ def prepare_area(legacy, data, work, pal_bytes, qbsp, jobs, cache, timer, settin
     mesh_fps = mesh_result_keys(items, prepared, used)
     mount_references(index, selected, prepared, CENTRE, SCALE)
     apply_visual_offsets(index, selected)
-    parity = {'harvest_removed': [], 'town_flora_added': [], 'omitted': omitted['omitted'],
-              'source_dressing_added': added_dressing_refs(index, selected)}
+    kept_plants = {r['number'] for r in restored + sprites}
+    parity = {'harvest_removed': [], 'town_flora_added': [],
+              'omitted': [o for o in omitted['omitted'] if o.get('reference') not in kept_plants],
+              'source_dressing_added': added_dressing_refs(index, selected),
+              'plants_restored': sorted(r['number'] for r in restored),
+              'plant_sprites': sorted(r['number'] for r in sprites)}
     # Town flora as the image installs it into the region maps (install_town_flora with the region
     # layout's entries at the town origin): meshes and the solid sprites' collision as placements;
     # the sprites themselves are point entities of the region maps that the frame map carries.
@@ -514,16 +541,17 @@ def prepare_area(legacy, data, work, pal_bytes, qbsp, jobs, cache, timer, settin
         audit = json.loads((legacy / 'work/generated/seyda-neen/placements.json').read_text(encoding='utf-8'))
         originals = {r['number']: r for r in audit}
 
-        def place_exported(bindex, barchive, tag):
-            """The references of an own scenery export (the tutorial barrel, the containers that open) placed as the
-            frame's own: their models appended, their meshes made, each bound to its audited original."""
+        def place_exported(bindex, barchive, tag, profile_of=None):
+            """The references of an own scenery export (the tutorial barrel, the containers that open, the organic
+            containers) placed as the frame's own: their models appended, their meshes made (PROFILE_OF(model), else
+            static_lod.rock_profile), each bound to its audited original."""
             base = len(textures)
             textures.extend(bindex['textures'])
             units, added = [], {}
             for ref in bindex['references']:
                 model = bindex['models'][ref['model_index']]
                 if ref['model_index'] not in added:
-                    profile = rock_profile(model['source'], model['triangles'])
+                    profile = profile_of(model) if profile_of else rock_profile(model['source'], model['triangles'])
                     fp = fingerprint('mesh', tag, mesh_fingerprint(model, profile, bindex['textures']))
                     units.append((fp, (ref['model_index'], model, profile, barchive, bindex['textures'])))
                     added[ref['model_index']] = len(models)
@@ -550,6 +578,48 @@ def prepare_area(legacy, data, work, pal_bytes, qbsp, jobs, cache, timer, settin
                 if r['number'] in added_hidden:
                     r['_story_hidden'] = True
         parity['open_containers'] = sorted(r['number'] for r in extra)
+    with timer.section('plant containers'):
+        # OUTDOOR-PLANTS-NOT-DRAWN-69: the organic containers no other route draws, placed as the containers that open
+        # are, each mesh converted as the restored plants' (plant_profile, the CHIM collision rules, the mesh method);
+        # the harvest's own entities (HARVEST_SET: the small mushrooms, the bracket fungi) draw theirs
+        plants = P.plant_container_refs(data, audit, {r['number'] for r in selected},
+                                        drawn | set(harvest_set or ())) if flora else []
+
+        def plant_mesh_profile(model):
+            from chim.build import apply_mesh_method
+            profile = P.plant_profile(model['source'], model['triangles'])
+            if chim_rules:
+                profile = chim_collision_rules(profile, model['source'])
+            return apply_mesh_method(profile, model['source'], settings_override)
+        if plants:
+            place_exported(*P.plant_containers(data, work, plants), 'plants', plant_mesh_profile)
+            plant_hidden = hidden & {p['number'] for p in plants}
+            for r in selected:
+                if r['number'] in plant_hidden:
+                    r['_story_hidden'] = True
+        parity['plant_containers'] = sorted(r['number'] for r in plants)
+        # method 2: the solid sprite plants keep the original's collision as a collision-only model of their mesh
+        solid = [r for r in sprites if P.solid_model(index['models'][r['model_index']])]
+        if solid:
+            variants, units = {}, []
+            for r in solid:
+                mi = r['model_index']
+                if mi in variants:
+                    continue
+                model = index['models'][mi]
+                profile = {'texture_size': 32, 'collision_only': True, 'collision_none': False}
+                units.append((fingerprint('mesh', 'plant collision', mesh_fingerprint(model, profile,
+                                                                                     index['textures'])),
+                              (mi, model, profile, archive, index['textures'])))
+                variants[mi] = len(models)
+                models.append(dict(model, source=model['source'] + '#collision_only', _profile=profile,
+                                   _archive=str(archive)))
+            for (fp, task), result in zip(units, run_units('mesh', units, mesh_unit, jobs, cache)):
+                prepared[variants[task[0]]] = result
+            mesh_fps.update(mesh_result_keys(units, prepared, [variants[task[0]] for _, task in units],
+                                             'plant collision'))
+            selected += [dict(capture(r), model_index=variants[r['model_index']]) for r in solid]
+        parity['plant_collision_only'] = sorted(r['number'] for r in solid)
     with timer.section('town flora'):
         if flora:
             from chim.build import add_town_flora, town_flora
@@ -557,6 +627,18 @@ def prepare_area(legacy, data, work, pal_bytes, qbsp, jobs, cache, timer, settin
             origin = [CENTRE[0] * SCALE, CENTRE[1] * SCALE, 0.0]
             found = town_flora(AREA, flora, {r['number'] for r in selected},
                                [{**e, 'origin': origin} for e in layout()])
+            parity['stash_sprites'] = []
+            if found and methods['stash_stump'] == 2:
+                # method 2: the stash (Fargoth's hollow treestump) an aw_flora sprite of the frame map
+                # (seyda_plants.seyda_plant_sprites), its collision a collision-only model, as a solid sprite's
+                findex, frefs, modes = found
+                stashes = {r['number'] for r in frefs if str(r.get('id', '')).casefold() in methods['stashes']}
+                for n in stashes:
+                    modes[n] = 'collision_only'
+                frefs = [r for r in frefs if r['number'] not in stashes or
+                         r['source_collision']['mode'] != 'nonsolid']
+                found = (findex, frefs, modes)
+                parity['stash_sprites'] = sorted(stashes)
             if found:
                 parity['town_flora_added'] = add_town_flora(found, flora, models, textures, prepared, mesh_fps,
                                                             selected, jobs, cache)

@@ -90,11 +90,12 @@
   },
   "becomewerewolf": {
    "effect": "part",
-   "missing": "Not handled: the doubled health; the witnesses of the change, the known-werewolf state and its bounty; people attacking a werewolf on sight and guards leaving him alone; the refusal to take, open, loot, read or use things and to sleep, with the game's message and sounds (the inventory and magic windows, spell casting and talk are refused); skills not improving in the form; carried weight not counting, and the run bonus applying only with the claws put away; the camera height, view angle, screen border and hand icon of the form; silver weapons doing double damage to a werewolf; the werewolf's own swing, hit, readying and running sounds; the werewolf name over a turned NPC, and attacks on a turned NPC not being a crime. Carried in source and not yet seen in play: the stats' values, the run bonus, and the form kept in a saved game.",
+   "missing": "Not handled: people attacking a werewolf on sight and guards leaving him alone; the refusal to take, open, loot, read or use things, with the game's message and sounds (the inventory and magic windows, spell casting, talk and sleep are refused); skills not improving in the form; the camera height, view angle, screen border and hand icon of the form; silver weapons doing double damage to a werewolf; the werewolf's own swing, hit, readying and running sounds; the werewolf name over a turned NPC, and attacks on a turned NPC not being a crime; the game's own lines for the alarm and the rest in the image. Carried in source and not yet seen in play: the doubled health, the werewolf's stats standing whatever fortified them, the run bonus only with the claws put away, no carried weight, only waiting in the rest window, the witnesses of the change with the known-werewolf state and the bounty, and the form kept in a saved game.",
    "register": [
     "WEREWOLF-BODY-NOT-DRAWN-63",
     "WEREWOLF-RUN-SPEED-63",
     "WEREWOLF-TRANSFORM-RULES-PARTIAL-68",
+    "WEREWOLF-STATS-FORTIFY-ON-TOP-69",
     "NPC-WEREWOLF-NO-MODEL-66",
     "WEREWOLF-FIGHT-RULES-LEFT-68"
    ],
@@ -109,10 +110,18 @@
      "version": "0.0.68-dev8",
      "date": "2026-11-23",
      "what": "an NPC a script turns is drawn as the werewolf, holds nothing, fights with its claws only and cannot be talked to"
+    },
+    {
+     "version": "0.0.69-dev5",
+     "date": "2026-11-27",
+     "what": "the console's BecomeWerewolf and the debug robe both draw the werewolf in third person and its claws in first person once readied; the werewolf's Strength, Agility and Endurance read 150, Hand-to-hand 100, Athletics 50, Unarmored 100, Acrobatics 80, and readying magic is refused; Speed read the game's 90 plus a birthsign's 25"
     }
    ],
    "checked": {
-    "WEREWOLF-BODY-NOT-DRAWN-63": "fixed in source: v0.0.68-dev8 (f5e70930)",
+    "WEREWOLF-BODY-NOT-DRAWN-63": "confirmed in play: v0.0.69-dev5 (the delivered image, with the engine of a later gated commit)",
+    "WEREWOLF-RUN-SPEED-63": "fixed in source: v0.0.69-dev7 (6f9b6181)",
+    "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "fixed in source: v0.0.69-dev7 (6f9b6181)",
+    "WEREWOLF-STATS-FORTIFY-ON-TOP-69": "fixed in source: v0.0.69-dev7 (6f9b6181)",
     "NPC-WEREWOLF-NO-MODEL-66": "fixed in source: v0.0.68-dev8 (81755190)"
    }
   },
@@ -1023,7 +1032,9 @@
    ],
    "basis": "test",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "fixed in source: v0.0.69-dev7 (6f9b6181)"
+   }
   },
   "getwillpower": {
    "effect": "full",
@@ -2367,13 +2378,13 @@
    "checked": {}
   },
   "undowerewolf": {
-   "effect": "part",
-   "missing": "Not handled: the health going back from the doubled amount, the witnesses of the change back, and damage to the stats being healed on the change back.",
+   "effect": "full",
+   "missing": "",
    "register": [
     "WEREWOLF-TRANSFORM-RULES-PARTIAL-68",
     "NPC-WEREWOLF-NO-MODEL-66"
    ],
-   "basis": "source",
+   "basis": "test",
    "in_play": [
     {
      "version": "0.0.68-dev8",
@@ -2387,6 +2398,7 @@
     }
    ],
    "checked": {
+    "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "fixed in source: v0.0.69-dev7 (6f9b6181)",
     "NPC-WEREWOLF-NO-MODEL-66": "fixed in source: v0.0.68-dev8 (81755190)"
    }
   },

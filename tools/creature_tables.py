@@ -342,6 +342,71 @@ def table(rig, path='own'):
                       scaled={b: [round(lo, 4), round(hi, 4)] for b, (lo, hi) in sorted(scaled.items())})
 
 
+# The bones a held weapon and shield hang on (CREATURE-OWN-TABLE-NO-ITEM-BONES-69): the original attaches a creature's
+# weapon to its skeleton's "Weapon Bone" and its shield (or carried light) to its "Shield Bone" (rule from OpenMW
+# apps/openmw/mwrender/creatureanimation.cpp CreatureWeaponAnimation::updatePart; read, not copied). The engine draws
+# an actor's held items on the two table bones its model's tag names (engine/aga/src/aw_items.c).
+ITEM_BONES = ('weapon bone', 'shield bone')
+
+
+def item_bones(rig):
+    """The item bones (ITEM_BONES) the creature's own skeleton has, each once, in node order."""
+    return list(dict.fromkeys(n[4] for n in rig.nodes if n[4] in ITEM_BONES))
+
+
+def own_bones(rig, limit=None):
+    """(kept bones, [(bone, into, drift)] merged, bones before) of a table of the creature's own: its animated bones
+    (animated_bones) and the item bones its skeleton has (item_bones), merged under the drift limit (merge_plan) with
+    the item bones never merged. No key moves an item bone, or too little to keep it by its drift, yet the weapon and
+    the shield hang on it: the riekling's own table dropped both, so ten armed records could hold nothing
+    (CREATURE-OWN-TABLE-NO-ITEM-BONES-69). A skeleton without item bones keeps exactly table(rig, 'own')'s bones.
+    BONES BEFORE: the animated bones (table's bones_before)."""
+    limit = MAX_BONES if limit is None else limit
+    animated = list(animated_bones(rig))
+    if not animated:
+        raise ValueError('%s: no bone moved by its keyframes' % rig.model)
+    items = item_bones(rig)
+    keep = animated + [b for b in items if b not in animated]
+    kept, merged = merge_plan(rig, keep, limit, only=[b for b in keep if b not in items])
+    return kept, merged, len(animated)
+
+
+def own_table(rig):
+    """table(rig, 'own') on own_bones: the table of the creature's own skeleton keeps the item bones it has, so the
+    tag of an armed creature on it can name them as the humanoid table's are named (the actor library's item tags).
+    The report adds 'item_bones' {bone: index among the table's bones}. A skeleton without item bones gets exactly
+    table(rig, 'own')'s table. The actor library's creature bake builds its own tables with it (library_unit); the
+    room and area stages' skeletal residents keep table() (unit), whose keys this leaves as they were."""
+    import skeletal_actor
+    kept, dropped, bones_before = own_bones(rig)
+    keep = tuple(kept)
+    if len(keep) > MAX_BONES:
+        raise ValueError('%s: %d bones with the item bones, the engine takes %d (aw_skel.h AW_SKEL_MAX_BONES)'
+                         % (rig.model, len(keep), MAX_BONES))
+    base = _kept(rig, 0, keep)
+    over = _kept(rig, 1, keep) if len(rig.sources) > 1 else None
+    data, report = skeletal_actor.build_table(base, over=over, tolerance=skeletal_actor.POSITION_TOLERANCE)
+    if report['missing']:
+        raise ValueError('%s: groups without start or stop keys: %s' % (rig.model, report['missing']))
+    names = list(report['bone_names'])
+    scaled = dict(base.scaled, **(over.scaled if over is not None else {}))
+    if scaled and over is None:
+        # the scale keys as a version 4 table, as table() writes them (CREATURE-SCALE-KEYS-54)
+        import numpy as np
+        from halloween_cast import RigSkeleton
+        whole = skeletal_actor.KeptSkeleton(RigSkeleton(rig, 0), keep)
+        tracks = {names.index(b): [float(np.linalg.norm(np.array(whole.local(b, float(t)), float)[:3, :3], axis=1).mean())
+                                   for t in report['times']]
+                  for b in scaled if b in names}
+        report = dict(report, own_table=data, scale_tracks={names[k]: len(v) for k, v in tracks.items()})
+        data = to_scaled(data, tracks)
+    return data, dict(report, sources=[s['name'] for s in rig.sources], layered=over is not None,
+                      bones_left_out=dropped, bones_before=bones_before,
+                      max_drift=max([d for _, _, d in dropped], default=0.0),
+                      scaled={b: [round(lo, 4), round(hi, 4)] for b, (lo, hi) in sorted(scaled.items())},
+                      item_bones={b: names.index(b) for b in item_bones(rig) if b in names})
+
+
 APPENDED_VERSION = 3                    # engine/aga/src/aw_skel.h AW_SKEL_VERSION_APPENDED
 BASE_NAME = 32                          # AW_SKEL_TABLE_NAME
 
@@ -839,14 +904,96 @@ def unit(task):
         return mesh, None, '%s: %s' % (type(error).__name__, error)
 
 
+def library_unit(task):
+    """unit() for the actor library's creature bake (creature_library.bake_skeletal) and this tool's census: a
+    creature on a table of its own keeps the item bones its skeleton has (own_table, CREATURE-OWN-TABLE-NO-ITEM-BONES-69),
+    and the report names every table's item bones, 'item_bones' {bone: index among the table's bones}, for the tag
+    of an armed creature (the actor library's item tags). Otherwise unit() line for line
+    (tests/test_creature_own_item_bones.py holds the two together). unit() stays the room and area stages' worker
+    (creature_residents.skeletal_task), unchanged so their keys hold, until those stages are keyed again anyway; for
+    their skeletal residents (Dagoth Ur, the Heart of Lorkhan: no item bones) both give the same table and model."""
+    import time
+    mesh, data, palette, biped, census_only = task
+    t0 = time.time()
+    try:
+        from prepare_scenery import nif_reader
+        from prepare_gallery import quality_profiles
+        from mwad.audit import normpath
+        assets = _open(data)
+        N = nif_reader()
+        rig = open_rig(N, assets.read, mesh, biped)
+        # the maintainer's order (2026-10-27): (1) the shared humanoid table with only its own groups appended,
+        # (2) its own skeleton reduced under the drift limit, (3) a table of its own (2 and 3 are merge_plan)
+        hum = None
+        if humanoid_rig(rig)['humanoid_rig']:
+            try:
+                hum = humanoid_table(assets)
+                tdata, report = appended_table(rig, hum)
+                path, why = 'appended', 'on the humanoid skeleton: its own groups appended to %s' % HUMANOID_TABLE
+            except ValueError as error:
+                hum = None
+                path, why = 'own', 'the humanoid table does not carry it: %s' % error
+        else:
+            path, why = 'own', 'not on the humanoid skeleton: missing %s' % ', '.join(humanoid_rig(rig)['stick_missing'][:4])
+        if hum is None:
+            tdata, report = own_table(rig)
+        own_data = report.get('own_table', tdata)
+        groups = kit(rig, own_data, report['times'], base=hum[0] if hum else None)
+        rep = {'mesh': mesh, 'animated_model': rig.model, 'sources': report['sources'], 'layered': report['layered'],
+               'table': table_path(mesh), 'table_bytes': len(tdata),
+               'table_sha256': hashlib.sha256(tdata).hexdigest(), 'bones': report['bones'],
+               'frames': report['frames'], 'groups': report['names'], 'keys': report['keys'],
+               'kit': {g['name']: g['source'] for g in groups}, 'repeated_node_names': rig.duplicates,
+               'scaled_bones': report['scaled'], 'bones_left_out': report['bones_left_out'],
+               'bones_before': report['bones_before'], 'max_drift': report['max_drift'], 'path': path,
+               'path_reason': why}
+        rep['item_bones'] = {b: list(report['bone_names']).index(b) for b in ITEM_BONES if b in report['bone_names']}
+        out = {'table': tdata, 'model': None, 'layout': layout(groups), 'report': rep}
+        rep.update(source_size(N, rig.raw))
+        rep.update(humanoid_rig(rig))
+        rep.update({k: report[k] for k in ('appended', 'base_frames', 'base_groups', 'total_frames') if k in report})
+        if not census_only:
+            profile = quality_profiles().get(normpath(mesh))
+            if LARGE.get(normpath(mesh)) == 'dagoth':
+                import halloween_cast
+                budgets, bake_args = halloween_cast.DAGOTH_BUDGETS, dict(halloween_cast.DAGOTH_BAKE)
+                # the default: the seam-locked 948-face model (every closed edge kept, by count);
+                # AMIWIND_DAGOTH_MODEL=halloween: exactly the Halloween scene's bake (DAGOTH-UR-NO-ANIMATIONS-65)
+                import os
+                if os.environ.get('AMIWIND_DAGOTH_MODEL', '').strip() != 'halloween':
+                    bake_args.update(fit_skin=True, seam_total=DAGOTH_SEAM_TOTAL)
+            elif profile:
+                top = min(int(profile['budget']), BUDGETS[0])
+                budgets = (top,) + tuple(b for b in BUDGETS if b < top)
+                bake_args = {'minimum_faces': profile['minimum_faces']} if profile.get('minimum_faces') else {}
+            else:
+                budgets, bake_args = BUDGETS, {}
+            raw, facts = model(N, assets, palette, rig, own_data, report, budgets, **bake_args)
+            if hum is not None:
+                raw = patch_block_frames(raw, report['total_frames'])   # the own frames and the humanoid table's
+            out['model'] = raw
+            rep.update(model=model_path(mesh), model_bytes=len(raw), model_sha256=hashlib.sha256(raw).hexdigest(),
+                       vertices=facts.get('vertices'), faces=facts.get('faces'), budget=facts.get('budget'))
+            for k in ('open_edges_source', 'open_edges', 'new_openings', 'source_faces'):
+                if k in facts:
+                    rep[k] = facts[k]
+            if facts.get('effects_left_out'):
+                rep['effects_left_out'] = facts['effects_left_out']
+        rep['seconds'] = round(time.time() - t0, 2)
+        return mesh, out, None
+    except Exception as error:  # noqa: BLE001 (each mesh left out with its reason; the census lists it)
+        return mesh, None, '%s: %s' % (type(error).__name__, error)
+
+
 def build(data, palette, wanted, out_id1=None, jobs=1, census_only=False):
     """Tables (and models unless census_only) of every mesh in WANTED ({mesh: {'ids', 'biped'}}), in parallel, one
-    unit per mesh, largest first is not known ahead so in mesh order. Writes OUT_ID1/progs/k_*.awsk, c_*_k.mdl and
-    their .anm layouts when OUT_ID1 is given. Returns ({mesh: report}, {mesh: error})."""
+    unit per mesh, largest first is not known ahead so in mesh order, as the actor library bakes them (library_unit).
+    Writes OUT_ID1/progs/k_*.awsk, c_*_k.mdl and their .anm layouts when OUT_ID1 is given. Returns ({mesh: report},
+    {mesh: error})."""
     from build_parallel import ordered_map
     tasks = [(mesh, data, palette, info['biped'], census_only) for mesh, info in sorted(wanted.items())]
     done, failed = {}, {}
-    for mesh, out, error in ordered_map(unit, tasks, jobs=max(1, jobs)):
+    for mesh, out, error in ordered_map(library_unit, tasks, jobs=max(1, jobs)):
         if out is None:
             failed[mesh] = error
             print('Creature tables: %s left out (%s)' % (mesh, error), flush=True)

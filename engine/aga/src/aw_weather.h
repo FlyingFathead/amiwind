@@ -198,6 +198,12 @@ void AW_WeatherMountainBlend(const aw_weather_table_t *table,int pull,aw_weather
 #define AW_PRECIP_BLIZZARD 5
 int AW_WeatherPrecipOf(int weather);
 int AW_WeatherPrecip(int current,int next,double progress,int *strength);
+/* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: 1 when WEATHER lets people take their carried lights out at night (OpenMW
+ * files/data-mw/scripts/omw/esmfallbacks.lua 201-211, 318 canUseTorches, read by mwworld/weather.cpp useTorches
+ * 1023-1028): clear, cloudy, foggy, overcast and the ash storm; not rain, thunder, blight, snow or a blizzard. Through
+ * a transition the leaving weather's until half way, then the arriving one's (as AW_WeatherPrecip). */
+int AW_WeatherTorchesOf(int weather);
+int AW_WeatherTorches(int current,int next,double progress);
 /* the storm's direction at an original-world position (unit, x y); 0 at Red Mountain itself */
 int AW_WeatherStormDirection(const float *source,float dir[2]);
 /* 1 when an actor at yaw degrees (Quake: 0 = +x, 90 = +y; the original world's axes) faces into the storm */
@@ -218,6 +224,9 @@ int AW_WeatherMountainLevel(void);
 int AW_WeatherStorm(float dir[2]);
 /* What falls at the player this frame (AW_PRECIP_*, strength 0..AW_WEATHER_STEPS); AW_PRECIP_NONE indoors. */
 int AW_WeatherFalling(int *strength);
+/* 1 when the weather at the player this frame lets people take their carried lights out (AW_WeatherTorches; 1 without
+ * a weather drawn: the clear sky's) */
+int AW_WeatherTorchesNow(void);
 /* GetCurrentWeather (OpenMW 0.51 skyextensions.cpp OpGetCurrentWeather, weather.cpp: the weather in effect, the one
  * being left while a transition runs; kept indoors): its number in aw_weather_names' order, the original's (0 clear
  * .. 9 blizzard). MWSCRIPT-SMALL-FUNCTIONS-62. */

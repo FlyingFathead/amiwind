@@ -1,6 +1,6 @@
 # World map and progression journal
 
-_Last updated with AmiWind v0.0.68 (24 November 2026)._
+_Last updated with AmiWind v0.0.69 (28 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -445,6 +445,33 @@ one per name (with 100 quests started, about 21 KB beside the reader), freed whe
 book reads `world/quests.awq` once and, per started quest, one index lookup for its finished flag. `dbg mwscript call
 journal QUEST N` sets a quest's stage for a test. The reader links quests; topics have their own pages (T from
 the journal or the quest index).
+
+#### The quest debugger: `dbg quest` (since v0.0.69)
+
+To follow a quest step by step (DBG-QUEST-STAGES-69), `dbg quest` shows every stage of a quest from the game data and
+where each stage is set, and sets any stage:
+
+| Form | What it does |
+| --- | --- |
+| `dbg quest` | A list box like `dbg tp`'s: every quest of the journal catalogue by its shown name, the started ones first with their stage (an F after the stage: finished), then the rest; the buttons All / Active / Finished / To start; type to find a quest by its name or id. The line under the list names the quest's id and its stage. Enter opens its stages in the same box: the stage now marked `>`, the stages earned with a date marked `+`, F for an entry that finishes the quest, R for one that restarts it; the line under the list names who sets the selected stage. Enter on a stage sets it as Journal does; Space turns the switch "quiet" on, and Enter then sets it as SetJournalIndex does. The first row goes back to the start (quiet only). |
+| `dbg quest ID` or `dbg quest WORDS` | Every stage of that quest on the console: its index, the entry's text on one line, the marks above, and under each stage the dialogue answers (who says it, on which topic) and the scripts that set it, with Journal or SetJournalIndex. Words find a quest by its shown name or its id (all of the words, in any order); when several quests hold them, their names are listed. |
+| `dbg quest ID N` | Stage N as a script's Journal sets it: the dated entry and the notice; Journal never lowers a stage. |
+| `dbg quest ID N quiet` | Stage N as SetJournalIndex sets it: the index alone, also lower, no entry. |
+| `dbg quest ID menu` | That quest's stage box directly. |
+| `dbg quest list` | The started quests with their stage, by name, the finished ones marked F; `dbg quest list all` also counts the quests not started. |
+
+A stage is set through the same path a script's Journal and SetJournalIndex take, so the journal, the book and a
+save see it as if the game had set it. The quests the engine keeps a stage for are those the game's compiled scripts
+and dialogue results name; a quest nothing in the game names is shown, but its stage cannot be set.
+
+Where each stage is set comes from a table the image step makes, `world/quest-sources.awq`: every Journal and
+SetJournalIndex call of every dialogue answer's result and every script of the selected game files, read with the
+script compiler's own tokens, kept when it names a journal quest and gives the stage as a number (the three game
+files: 3,474 rows for 743 quests, about 115 KB on disk). Nothing of it is resident: a command reads the quest's own
+rows (a binary search) when it asks, and the boxes hold their rows only while they are open (the quest box about
+40 KB for the three game files' quests, the stage box about 8 KB). The first use is Fargoth's Hiding Place
+(`MS_Lookout`: 10, 20, 30 and 100 from Hrisskar Flat-Foot's answers on the topic "Fargoth's hiding place", 40 from the
+tree stump's script).
 
 ## Persistence and validation
 

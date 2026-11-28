@@ -4,7 +4,11 @@ names list's four categories; a unique person (Fargoth) outdoors; a unique creat
 the room's units; one name in two places (Dagoth Ur, listed once per place); a common kind (slaughterfish) listed
 once with its placements file; a being whose room the image does not hold (left out, named); the expansion tags (a
 tagged place, a tagged being, a tagged room; a base cell an expansion edits keeps its plain name); the search finds a
-tagged label by its plain name."""
+tagged label by its plain name. The engine's being route (DBG-TP-BEING-RESIDENT-NOT-FOUND-69, tests/aga_tpbeing_test.c):
+a living person or creature found by its record id although its edict health is 0, the player stood beside it on its
+floor and facing it, a being that joins the scene after the arrival found by the frame tick."""
+import os
+import shutil
 import struct
 import sys
 import tempfile
@@ -15,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 sys.path.insert(0, str(ROOT / 'src'))
 import tp_places_lut as T  # noqa: E402
-from test_tp_places import cell, rec, ref, sub, z  # noqa: E402
+from test_tp_places import SRC, UBSAN, cell, rec, ref, sub, z  # noqa: E402
 
 
 def actor(tag, ident, name):
@@ -157,6 +161,33 @@ class Beings(unittest.TestCase):
         again, _ = T.add_beings(self.table, self.master, ROOMS, self.report['beings_exterior'],
                                 self.report['record_tags'], offsets={})
         self.assertEqual(again, self.table)
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
+@unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
+class BeingArrivalNative(unittest.TestCase):
+    def test_people_and_creatures_found_and_stood_beside(self):
+        """DBG-TP-BEING-RESIDENT-NOT-FOUND-69: dbg tp lordvivec stands the player beside Vivec (a creature resident,
+        edict health 0, a little in his floor, a wall and an Ordinator by him) on the floor, facing him; Dagoth Ur in
+        the Facility Cavern the same; a dead being or a body of its id is none (the wait ends with one line); a person
+        outdoors who joins after the arrival is found by the tick; leaving the scene or New Game drops a wait."""
+        import test_aga_native_source as native
+        native.NativeSourceTests().compile_run('aga_tpbeing_test.c', [SRC / 'aw_tpplaces.c', SRC / 'aw_listbox_rules.c'],
+                                               cflags=UBSAN)
+
+
+class BeingArrivalWiring(unittest.TestCase):
+    def test_the_route_never_asks_the_edict_health_and_the_tick_is_wired(self):
+        places = (SRC / 'aw_tpplaces.c').read_text(encoding='utf-8')
+        beings = places[places.index('static int live_actor('):]
+        self.assertNotIn('v.health<=0', beings)              # 0 is every living placed actor's edict health
+        self.assertEqual(beings.count('!live_actor(e)'), 2)  # the scene's being and the loaded exterior's
+        self.assertIn('AW_TpBeingArrival(feet,p->v.mins[2],cand);', beings)   # the box on the being's floor
+        self.assertIn('aw_tp_being_tick=being_tick;', places)
+        scene = (SRC / 'aw_scene.c').read_text(encoding='utf-8')
+        tick = scene[scene.index('void AW_SceneTick(void) {'):]
+        self.assertLess(tick.index('arrival_clear_tick();'), tick.index('if(aw_tp_being_tick)aw_tp_being_tick();'))
+        self.assertLess(tick.index('if(aw_tp_being_tick)aw_tp_being_tick();'), tick.index('if(pending || !sv.active'))
 
 
 if __name__ == '__main__':

@@ -407,11 +407,20 @@ def store_map_problems(world, store, scratch, jobs=1, log=print):
 
 
 def module_store_after(context):
-    """EARLY_CHECKS entry, phase after:<a module's world stage>: store_map_problems on the stage's output in this
-    run, in a scratch folder that is removed afterwards. Nothing to check without the stage's output."""
+    """EARLY_CHECKS entry, phase after:<a module's world stage>: store_map_problems on THAT stage's output in this
+    run, in a scratch folder that is removed afterwards. Nothing to check without the stage's output.
+
+    Only the stage the phase names is checked: the module world stages run side by side, so when one has passed
+    another may still be writing its output, and its folder can hold a world index but not yet its region frames
+    (the v0.0.69-dev8 build stopped that way: the check after tribunal-mournhold tried bloodmoon-solstheim-sea at frame
+    26 of 440; BUILD-MODULE-STORE-CHECK-RACE-69). Each stage gets its own check from its own after: entry."""
     problems = []
     from build_scratch import scratch_dir
+    phase = str(getattr(context, 'phase', '') or '')
+    only = phase[len('after:'):] if phase.startswith('after:') else None
     for stage, store in MODULE_WORLD_STAGES.items():
+        if only is not None and stage != only:
+            continue
         world = Path(context.run) / stage if context.run is not None else None
         if world is None or not (world / 'chim' / 'world.cwi').is_file():
             continue

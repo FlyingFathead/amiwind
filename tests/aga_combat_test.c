@@ -36,11 +36,41 @@ static int spell_actor,cast_paid;static unsigned long spell_reads;static aw_acto
  * arrow, chop 2-6); every round taken off it is counted (removed); the shaft's drawn points are counted; a shot that
  * crosses the player's front (shot_player) hits the player's edict */
 static int ranged_actor,arrows,removed,shaft_points;static edict_t *shot_player;
+/* ARENA-RANGED-NO-AMMO-69: with INV_N set the fighter carries the rows of INV (their counts are the record's now): the
+ * live record's with RANGED_ACTOR set, else, with PLAYGROUND set, the record's own list read by its row (11 "mevil
+ * molor", 7 the daedroth): a fighter of the combat playground, which has no live record. AITM rows 40 an iron arrow,
+ * 41 a short bow, 42 a longsword (AW_ActorItem below). Every change of the hand is counted (wields, wield_last: the
+ * row given to aw_items.c, -2 the record's own weapon, -1 empty). */
+static struct {int item,count,equipped;} inv[6];static int inv_n,playground,wields,wield_last=-99;
 aw_actor_t *AW_MwscriptActorOf(struct edict_s *e,int *row){(void)e;if(row)*row=-1;return spell_actor || ranged_actor?&spell_record:NULL;}
 int AW_ActorItems(const aw_actor_t *a,int *items,int *counts,int *equipped,int max){
-    (void)a;if(!ranged_actor || max<1 || arrows<=0)return 0;items[0]=40;counts[0]=arrows;equipped[0]=0;return 1;
+    int i,n=0;
+    if(inv_n && a && (ranged_actor?a==&spell_record:playground && a!=&spell_record && (a->base==11 || a->base==7))){
+        for(i=0;i<inv_n && n<max;i++)if(inv[i].count>0){items[n]=inv[i].item;counts[n]=inv[i].count;equipped[n]=inv[i].equipped;n++;}
+        return n;
+    }
+    if(!ranged_actor || max<1 || arrows<=0)return 0;items[0]=40;counts[0]=arrows;equipped[0]=0;return 1;
 }
-int AW_ActorRemoveItem(aw_actor_t *a,int item,int count){(void)a;assert(item==40 && count==1 && arrows>0);arrows--;removed++;return 1;}
+int AW_ActorRemoveItem(aw_actor_t *a,int item,int count){
+    int i;(void)a;
+    if(inv_n){
+        assert(ranged_actor && count==1);               /* a playground fighter's record is never written */
+        for(i=0;i<inv_n;i++)if(inv[i].item==item){assert(inv[i].count>0);inv[i].count--;removed++;return 1;}
+        assert(!"a round the record does not carry");
+    }
+    assert(item==40 && count==1 && arrows>0);arrows--;removed++;return 1;
+}
+int AW_ItemsWield(edict_t *a,edict_t *items[AW_ITEMS_KINDS],int item){(void)a;wields++;wield_last=item;items[0]=NULL;return item!=-1;}
+int (*aw_items_spares)(edict_t *actor,unsigned short *items,char paths[][AW_ITEMS_PATH],int max);   /* aw_items.c */
+int AW_ActorItemHeld(int item,char out[AW_ACTOR_HELD_PATH]){(void)item;out[0]=0;return 0;}
+int AW_ActorItemId(int item,char *out,int capacity){
+    const char *id=item==40?"iron arrow":item==41?"short bow":item==42?"longsword":"";
+    if(capacity>0){strncpy(out,id,(size_t)capacity-1);out[capacity-1]=0;}
+    return id[0]!=0;
+}
+int AW_ActorWeaponType(int row){(void)row;return -1;}
+/* aw_combat.c (not in aw_combat.h); weak, so this file also builds on the engine before it and fails there by a check */
+int AW_CombatWieldType(edict_t *e) __attribute__((weak));
 int AW_FxParticles(const float at[3],int count,float spread,const float vel[3],float vel_rand,float life,int r,int g,int b,
                    int gravity){(void)at;(void)spread;(void)vel;(void)vel_rand;(void)life;(void)r;(void)g;(void)b;(void)gravity;
     shaft_points+=count;return count;}
@@ -192,7 +222,8 @@ int COM_FOpenFile(char *name,FILE **file){
 /* The actor record (aw_actorstate.c, aw_mwhost.c): one creature, "daedroth" (COMBAT-DAEDROTH-NO-HIT-51). */
 static int actor_tables=1;
 int AW_MwscriptActors(void){return actor_tables;}
-int AW_ActorFind(const char *id){return !strcmp(id,"daedroth")?7:!strcmp(id,"a guard")?9:AW_ACTOR_NONE;}
+int AW_ActorFind(const char *id){return !strcmp(id,"daedroth")?7:!strcmp(id,"a guard")?9:
+                                        playground && !strcmp(id,"mevil molor")?11:AW_ACTOR_NONE;}
 /* ESSENTIAL-DEATH-60: the resident "a guard" has a record whose flags this test sets; the message box is counted */
 static int guard_flags,boxes;static char box_text[320];
 void AW_MsgBoxShow(const char *text,const char *const *buttons,int count){assert(!buttons && count==0);boxes++;strcpy(box_text,text);}
@@ -209,8 +240,14 @@ int AW_ActorBase(int row,aw_actor_base_t *out){
 /* NPC-CREATURE-COMBAT-STYLE-STATS-66: the daedroth's row equips no weapon (its own attacks stay) */
 int AW_ActorWeaponEnchant(int row,int *item){(void)row;if(item)*item=-1;return AW_ACTOR_NONE;}
 int AW_ActorItem(int item,aw_item_t *out){
-    if(item!=40)return 0;
-    memset(out,0,sizeof(*out));out->kind=AWK_WEAPON;out->type=12;out->damage[0]=2;out->damage[1]=6;return 1;
+    static const unsigned char bow[6]={1,10,0,0,0,0},sword[6]={2,13,3,14,1,10};
+    if(item<40 || item>42)return 0;
+    memset(out,0,sizeof(*out));out->kind=AWK_WEAPON;
+    if(item==40){out->type=12;out->damage[0]=2;out->damage[1]=6;return 1;}   /* an arrow: no condition, no speed */
+    out->type=(unsigned char)(item==41?9:1);memcpy(out->damage,item==41?bow:sword,6);
+    out->speed=item==41?1.0f:1.35f;out->reach=1;out->health=(unsigned short)(item==41?500:800);
+    out->weight=item==41?2.0f:20.0f;
+    return 1;
 }
 static struct {char *name;xcommand_t f;} commands[8];static int command_count;
 static cvar_t *cvars[16];static int cvar_count;
@@ -880,6 +917,85 @@ int main(void){
      printf("ranged ok: 3 arrows shot from %.0f, health %.0f -> %.0f, shaft points %ld\n",(double)x0,(double)h0,
             (double)p->v.health,(long)shaft_points);
      AW_CombatClear();ranged_actor=0;p->v.health=60;}
+    /* ARENA-RANGED-NO-AMMO-69: a fighter of the combat playground has no live record (no reference): it reads its
+     * record's own list (a short bow, 2 iron arrows, a longsword) and shoots its 2 rounds from where it stands (the
+     * engine before found none: "out of ammunition" at its first shot, and it punched). Out of rounds the bow rates 0
+     * (OpenMW weaponpriority.cpp rateWeapon): it takes up the longsword, on its sheet, in its hand and in its stance,
+     * closes in and swings. The record's own list is never written. */
+    {aw_fighter_t a;const aw_fighter_t *f;int k,swings;float x0;
+     AW_CombatClear();p->v.health=1000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+     npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;x0=npc->v.origin[0];
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     a.weapon=10;a.weapon_skill=AW_SK_MARKSMAN;a.skills[AW_SK_MARKSMAN]=200;a.shield=0;
+     a.damage[0][0]=1;a.damage[0][1]=10;a.reach=1;a.speed=1;
+     playground=1;inv_n=3;inv[0].item=41;inv[0].count=1;inv[0].equipped=1;inv[1].item=40;inv[1].count=2;inv[1].equipped=0;
+     inv[2].item=42;inv[2].count=1;inv[2].equipped=0;wields=0;wield_last=-99;shaft_points=0;shot_player=p;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     for(k=0;k<3000 && (f=AW_CombatFighter(npc))!=NULL && f->weapon==10;k++){
+         assert(npc->v.origin[0]==x0);                                  /* it shoots from where it stands */
+         tick(1);
+     }
+     f=AW_CombatFighter(npc);swings=AW_CombatStats()->npc_swings;
+     assert(swings==2 && shaft_points>0);                               /* its 2 rounds */
+     assert(f && f->weapon==2 && f->weapon_skill==AW_SK_LONG && f->damage[1][1]==14);   /* the longsword */
+     assert(wields==1 && wield_last==42);                               /* into its hand */
+     assert(AW_CombatWieldType && AW_CombatWieldType(npc)==1);         /* and its stance */
+     assert(inv[1].count==2);                                           /* its record's own list is not written */
+     shot_player=NULL;
+     for(k=0;k<1500 && AW_CombatStats()->npc_swings==swings;k++)tick(1);
+     assert(npc->v.origin[0]<x0 && AW_CombatStats()->npc_swings>swings);   /* it closed in and swung */
+     printf("ranged playground ok: %ld rounds from its record, then its longsword (stance %d)\n",(long)swings,
+            AW_CombatWieldType(npc));
+     AW_CombatClear();playground=0;inv_n=0;p->v.health=60;}
+    /* ... a fighter with a live record and no melee weapon (a short bow, 3 iron arrows): its shot takes the round off
+     * its record; a RemoveItem of the other 2 (a script's or the console's: its change list changes) is counted at
+     * once, so it shoots no more; it puts the bow away (the hand empty, the stance hand to hand) and fights with its
+     * fists. An AddItem of 3 rounds on its record weighs its weapons again: it takes the bow up again and shoots. */
+    {aw_fighter_t a;const aw_fighter_t *f;int k,before;static struct aw_actor_item_s given;
+     AW_CombatClear();p->v.health=1000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+     npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     a.weapon=10;a.weapon_skill=AW_SK_MARKSMAN;a.skills[AW_SK_MARKSMAN]=200;a.shield=0;
+     a.damage[0][0]=1;a.damage[0][1]=10;a.reach=1;a.speed=1;
+     memset(&spell_record,0,sizeof(spell_record));
+     ranged_actor=1;inv_n=2;inv[0].item=41;inv[0].count=1;inv[0].equipped=1;inv[1].item=40;inv[1].count=3;inv[1].equipped=0;
+     removed=0;wields=0;wield_last=-99;shot_player=p;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     for(k=0;k<3000 && removed==0;k++)tick(1);
+     assert(removed==1 && inv[1].count==2);                             /* the round left its record */
+     inv[1].count=0;given.item=40;given.change=-2;spell_record.items=&given;spell_record.nitems=1;   /* RemoveItem 2 */
+     for(k=0;k<3000 && (f=AW_CombatFighter(npc))!=NULL && f->weapon==10;k++)tick(1);
+     f=AW_CombatFighter(npc);
+     assert(removed==1 && inv[1].count==0);                             /* no shot past what its record holds */
+     assert(f && f->weapon==0 && f->weapon_skill==AW_SK_H2H);            /* its fists */
+     assert(wields==1 && wield_last==-1 && AW_CombatWieldType && AW_CombatWieldType(npc)==-3);   /* the bow put away */
+     inv[1].count=3;given.change=1;                                     /* AddItem 3: the change list -2 + 3 */
+     for(k=0;k<200 && (f=AW_CombatFighter(npc))!=NULL && f->weapon!=10;k++)tick(1);
+     f=AW_CombatFighter(npc);
+     assert(f && f->weapon==10 && wields==2 && wield_last==-2 && AW_CombatWieldType(npc)==9);   /* the bow again */
+     before=removed;
+     for(k=0;k<3000 && removed==before;k++)tick(1);
+     assert(removed==before+1);                                         /* and it shoots */
+     printf("ranged record ok: 1 round shot, 2 taken, its fists, 3 given, the bow again (%ld left)\n",(long)inv[1].count);
+     AW_CombatClear();ranged_actor=0;inv_n=0;memset(&spell_record,0,sizeof(spell_record));p->v.health=60;}
+    /* ... a creature archer of the playground (the daedroth's record with a short bow and 1 arrow, no melee weapon):
+     * out of rounds it fights with its own attacks again (OpenMW creature.cpp hit: with no weapon the record's attack),
+     * where the engine before zeroed its damage */
+    {aw_fighter_t a;const aw_fighter_t *f;int k;
+     AW_CombatClear();p->v.health=1000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+     npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;
+     assert(AW_CombatActorLoad("daedroth",&a) && a.creature);
+     a.weapon=10;a.weapon_skill=AW_SK_MARKSMAN;a.skills[AW_SK_MARKSMAN]=200;a.damage[0][0]=1;a.damage[0][1]=10;
+     a.reach=1;a.speed=1;
+     playground=1;inv_n=2;inv[0].item=41;inv[0].count=1;inv[0].equipped=1;inv[1].item=40;inv[1].count=1;inv[1].equipped=0;
+     shot_player=p;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     for(k=0;k<3000 && (f=AW_CombatFighter(npc))!=NULL && f->weapon==10;k++)tick(1);
+     f=AW_CombatFighter(npc);
+     assert(AW_CombatStats()->npc_swings==1);                           /* its one round */
+     assert(f && f->weapon==0 && f->damage[0][0]==15 && f->damage[0][1]==35 && f->damage[2][1]==35);   /* its attacks */
+     printf("ranged creature ok: its own attacks %d-%d out of rounds\n",f->damage[0][0],f->damage[0][1]);
+     AW_CombatClear();playground=0;inv_n=0;shot_player=NULL;p->v.health=60;}
     /* PLAZA-FABRICANTS-LIVE-AT-START-67 (Tribunal.esm, the game data's numbers): the Plaza's Verminous Fabricant
      * fabricant_verm_attack, reference 24388 of Tribunal.esm (key 4218692), Fight 100, script fab_attack_2 ("if
      * FabAttack == 1 enable ... else disable"), disables itself at its first run on a game that never started An Attack

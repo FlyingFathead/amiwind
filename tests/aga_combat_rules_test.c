@@ -12,6 +12,11 @@
 
 static aw_combat_settings_t s;
 static int near(float a,float b){return fabsf(a-b)<.01f;}
+/* ARENA-RANGED-NO-AMMO-69 (aw_combat_rules.c, not in aw_combat.h); weak, so this file also builds on the rules before
+ * it and fails there by a check */
+float AW_CombatRateWeapon(const aw_combat_settings_t *s,const aw_fighter_t *actor,const aw_fighter_t *enemy,
+                          const aw_item_t *it,int ammo,float arrow,float bolt,float melee_mult,float range_mult,
+                          int beyond,int wet,float condition,float resist) __attribute__((weak));
 static void settings(void) {
     static const struct {const char *n;float v;} rows[]={
         {"fFatigueBase",1.25f},{"fFatigueMult",.5f},{"fCombatDistance",128},{"fHandToHandReach",1},
@@ -535,6 +540,51 @@ int main(void) {
      assert(near(AW_CombatWerewolfAttackDistance(&s,1,.3f),166.4f) && near(AW_CombatWerewolfAttackDistance(&s,0,.3f),128));
      printf("werewolf rules ok: claws 47.5 -> %.2f health (no claws: 19 fatigue), attack distance %.1f\n",
             (double)46.86f,(double)AW_CombatWerewolfAttackDistance(&s,1,AW_WERE_DISTANCE_MOD_DEFAULT));}
+
+    /* ARENA-RANGED-NO-AMMO-69: how a fighter rates the weapons it carries for its next action (OpenMW weaponpriority.cpp
+     * rateWeapon 22-144, rateAmmo 146-165, combat.cpp adjustWeaponDamage 452-476; the masters' fAIMeleeWeaponMult 2 and
+     * fAIRangeMeleeWeaponMult 5). Mevil Molor (Strength 62: x 1.12) against the player; each hit chance is the shipped
+     * rule's for that weapon's skill, clamped to 0.01 .. 1 */
+    {aw_item_t arrow,bolt,bow,sword,star;aw_fighter_t mm=mevil(),cr,dodger=player();float hl,hm,hc,ra,rb,rs,want;
+     if(!AW_CombatRateWeapon){printf("FAIL: no weapon rating (AW_CombatRateWeapon)\n");return 1;}
+     memset(&arrow,0,sizeof(arrow));arrow.kind=AWK_WEAPON;arrow.type=12;arrow.damage[0]=2;arrow.damage[1]=6;
+     bolt=arrow;bolt.type=13;
+     memset(&bow,0,sizeof(bow));bow.kind=AWK_WEAPON;bow.type=9;bow.damage[0]=1;bow.damage[1]=10;bow.speed=1;bow.health=500;
+     memset(&sword,0,sizeof(sword));sword.kind=AWK_WEAPON;sword.type=1;sword.speed=1.35f;sword.health=800;
+     sword.damage[0]=2;sword.damage[1]=13;sword.damage[2]=3;sword.damage[3]=14;sword.damage[4]=1;sword.damage[5]=10;
+     star=arrow;star.type=11;star.damage[0]=2;star.damage[1]=5;star.speed=1;
+     mm.weapon=2;mm.weapon_skill=AW_SK_LONG;hl=AW_CombatHitChance(&s,&mm,&y)/100.0f;
+     mm.weapon=10;mm.weapon_skill=AW_SK_MARKSMAN;hm=AW_CombatHitChance(&s,&mm,&y)/100.0f;mm=mevil();
+     assert(hl>.01f && hl<1 && hm>.01f && hm<1 && hm<hl);
+     /* a round: 0 in the weapon pass, only its own type in its pass; the arrow's 4 x 1.12 x hit, no speed, x 5 beyond */
+     assert(AW_CombatRateWeapon(&s,&mm,&y,&arrow,-1,0,0,2,5,1,0,1,0)==0);
+     assert(AW_CombatRateWeapon(&s,&mm,&y,&bolt,12,0,0,2,5,1,0,1,0)==0);
+     ra=AW_CombatRateWeapon(&s,&mm,&y,&arrow,12,0,0,2,5,1,0,1,0);assert(near(ra,4*1.12f*hm*5));
+     assert(near(AW_CombatRateWeapon(&s,&mm,&y,&arrow,12,0,0,2,5,0,0,1,0),4*1.12f*hm*2));   /* within reach: x 2 */
+     /* a bow: 0 without its round (the archer out of arrows); with one, (5.5 x 1.12 + the round's rating) x hit x speed */
+     assert(AW_CombatRateWeapon(&s,&mm,&y,&bow,-1,0,0,2,5,1,0,1,0)==0);
+     assert(AW_CombatRateWeapon(&s,&mm,&y,&bow,-1,0,ra,2,5,1,0,1,0)==0);        /* bolts do not feed a bow */
+     rb=AW_CombatRateWeapon(&s,&mm,&y,&bow,-1,ra,0,2,5,1,0,1,0);assert(near(rb,(5.5f*1.12f+ra)*hm*1*5));
+     assert(AW_CombatRateWeapon(&s,&mm,&y,&bow,-1,ra,0,2,5,1,1,1,0)==0);        /* under water: no ranged weapon */
+     /* a longsword: (slash^2 + thrust^2 + chop^2) / (slash + thrust + chop) x 1.12 x hit x speed x 2, beyond or not */
+     want=(8.5f*8.5f+5.5f*5.5f+7.5f*7.5f)/21.5f*1.12f*hl*1.35f*2;
+     rs=AW_CombatRateWeapon(&s,&mm,&y,&sword,-1,ra,0,2,5,1,0,1,0);assert(near(rs,want));
+     assert(near(AW_CombatRateWeapon(&s,&mm,&y,&sword,-1,ra,0,2,5,0,1,1,0),want));   /* under water too */
+     assert(near(AW_CombatRateWeapon(&s,&mm,&y,&sword,-1,0,0,2,5,1,0,.5f,0),want*.5f));   /* half its condition */
+     assert(AW_CombatRateWeapon(&s,&mm,&y,&sword,-1,0,0,2,5,1,0,0,0)==0);       /* broken */
+     assert(near(AW_CombatRateWeapon(&s,&mm,&y,&sword,-1,0,0,2,5,1,0,1,.5f),want*.5f));   /* half resisted */
+     {aw_fighter_t no=mm;no.skills[AW_SK_LONG]=0;assert(AW_CombatRateWeapon(&s,&no,&y,&sword,-1,0,0,2,5,1,0,1,0)==0);}
+     /* the hit chance's clamp: an enemy it can hardly hit still rates its weapon at 0.01 */
+     dodger.attributes[AW_AGI]=dodger.attributes[AW_LUC]=255;
+     assert(near(AW_CombatRateWeapon(&s,&mm,&dodger,&sword,-1,0,0,2,5,1,0,1,0),want/hl*.01f));
+     /* a thrown weapon is the weapon and the round: twice its chop, 3.5 x 2 x 1.12 x hit x speed x 2 within reach */
+     assert(near(AW_CombatRateWeapon(&s,&mm,&y,&star,-1,0,0,2,5,0,0,1,0),7*1.12f*hm*1*2));
+     /* the archer out of arrows takes up the longsword: the bow rates 0, the sword above it */
+     assert(AW_CombatRateWeapon(&s,&mm,&y,&bow,-1,0,0,2,5,1,0,1,0)<rs);
+     /* a creature hits with its Combat value (a combat skill of its sheet), whatever its weapon's skill */
+     cr=mm;cr.creature=1;cr.skills[AW_SK_LONG]=60;cr.weapon=2;cr.weapon_skill=AW_SK_LONG;hc=AW_CombatHitChance(&s,&cr,&y)/100.0f;
+     assert(near(AW_CombatRateWeapon(&s,&cr,&y,&bow,-1,ra,0,2,5,1,0,1,0),(5.5f*1.12f+ra)*hc*5));
+     printf("weapon rating ok: arrow %.2f, bow %.2f (0 without arrows), longsword %.2f\n",(double)ra,(double)rb,(double)rs);}
 
     /* a fighter sheet stays small (bytes per actor) */
     assert(sizeof(aw_fighter_t)<=192);   /* +4 since v0.0.63: the hit chance's effect terms (HIT-CHANCE-CHECK-62); +4 since

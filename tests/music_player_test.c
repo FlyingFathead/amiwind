@@ -182,6 +182,27 @@ int main(int argc,char **argv) {
         CDAudio_Pause();CDAudio_Resume();assert(!paused);
         CDAudio_Shutdown();return 0;
     }
+    if(!strcmp(argv[2],"playbegins")) {
+        /* COMBAT-MUSIC-PLAYGROUND-SILENT-69: play begun from the menu by any route but the opening (a loaded save, a
+         * console or debug map, the combat playground) ends the title; before it the title looped through the game
+         * and every battle switch was refused. */
+        int heard;
+        AW_MusicTitle();assert(title_playing && current==83);
+        AW_MusicCombat(1);assert(title_playing && current==83 && mode==0);   /* the title refuses the battle switch */
+        AW_MusicPlayBegins();
+        assert(!title_playing && mode==0 && music && in_explore_group(current) && current!=83);
+        for(j=0,heard=0;j<20;j++)heard+=game_frame();
+        assert(heard>0 && !title_playing && in_explore_group(current));
+        AW_MusicCombat(1);assert(mode==1 && music && !title_playing);       /* a fight now plays the battle group */
+        AW_MusicCombat(0);assert(mode==0);
+        /* a title still due from the menu (AW_MusicTitleAfter) never starts once play has begun */
+        realtime=0;AW_MusicTitleAfter(.5);AW_MusicPlayBegins();realtime=1.0;
+        for(j=0;j<40;j++)game_frame();
+        assert(!title_playing && title_due<0 && current!=83);
+        /* play beginning again (a door, a load into another map) opens nothing new */
+        k=(int)opens;AW_MusicPlayBegins();assert((int)opens==k && !title_playing);
+        CDAudio_Shutdown();return 0;
+    }
     if(!strcmp(argv[2],"demo-missing")) {
         assert(!AW_MusicStartTrack(4));assert(available && music && current!=4);
         CDAudio_Shutdown();return 0;

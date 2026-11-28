@@ -121,11 +121,15 @@ int (*R_AliasTorchLayer)(const struct model_s *m, const void *skel_table, int fr
 int (*R_AliasStormLayer)(const struct model_s *m, const void *skel_table, int frame, float yaw, float *layer_frame,
                          int *root);
 int (*R_AliasTorsoLayer)(const entity_t *e, float *layer_frame, int *root);
+/* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: the entity whose layers are asked now (R_AliasTorchLayer: an actor holds its own
+ * light per actor, not per model; aw_items.c AW_ItemsTorchLayer); NULL when the caller gives none */
+const entity_t *r_alias_layer_entity;
 static int AW_SkelEntityKey (const entity_t *e, const model_t *model, const aliashdr_t *hdr, int frame, float yaw,
                              float *layers, int *roots, int *torso)
 {
     float l;
     int r, key = frame;
+    r_alias_layer_entity = e;
     if (roots)
         roots[0] = roots[1] = roots[2] = -1;
     if (torso)

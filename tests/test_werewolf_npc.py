@@ -92,7 +92,10 @@ class WerewolfNpcWiring(unittest.TestCase):
         self.assertIn('int (*aw_items_werewolf)(edict_t *actor);', items)
         self.assertIn('turned(actor) || !frames_match(', body(items, 'int AW_ItemsShow(edict_t *actor,edict_t *out[AW_ITEMS_KINDS]) {'))
         self.assertIn('turned(actor) || !frames_match(', body(items, 'void AW_ItemsUpdate(edict_t *actor,edict_t *items[AW_ITEMS_KINDS]) {'))
-        self.assertIn('|| turned(a)){', body(items, 'void AW_ItemsCarriedUpdate(void) {'))
+        # a turned carrier's light goes (the carried lights' update frees it: NPC-CARRIED-LIGHTS-ONLY-GUARDS-69)
+        carried = body(items, 'void AW_ItemsCarriedUpdate(void) {')
+        self.assertIn('|| turned(a) ||', carried)
+        self.assertIn('!sv.model_precache[c->item]){light_free(i);continue;}', carried)
         self.assertIn('aw_items_werewolf=AW_MwscriptWerewolfNpc;', code('aw_mwhost.c'))
 
     def test_every_werewolf_of_the_game_fits_the_list(self):
@@ -120,7 +123,8 @@ class WerewolfNpcWiring(unittest.TestCase):
         self.assertLessEqual(total, limit, who)
         self.assertEqual(limit, 255)                                # as many as the saved block holds (one count byte)
         rules = code('aw_forced_rules.c')
-        self.assertIn('if(count<0 || count>255 || 79+4*count>capacity)return -1;', rules)
+        # version 2 of the block since v0.0.69 (the kept attribute modifiers, WEREWOLF-TRANSFORM-RULES-PARTIAL-68)
+        self.assertIn('if(count<0 || count>255 || 95+4*count>capacity)return -1;', rules)
         # packed, in the order turned; a full list lets the oldest go; one bit test for an actor not turned
         setter = body(host, 'static void were_npc_set(uint32_t ref,int set){')
         self.assertIn('memmove(were_npc,were_npc+1,(size_t)(WERE_NPCS-1)*sizeof(were_npc[0]));', setter)

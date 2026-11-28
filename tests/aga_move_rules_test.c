@@ -47,11 +47,22 @@ int main(void) {
     assert(near(AW_MoveActorLoaded(&s,1,0,300,.5f),300) && near(AW_MoveActorLoaded(&s,0,0,330,0),330));
     assert(near(AW_MoveActorLoaded(&s,1,AW_MEDIUM_AIR,211.5f,.5f),211.5f*(1-s.fEncumberedMoveEffect*.5f)));
     assert(AW_MoveSettingIndex("fCombatDistance")<0 && !AW_MoveSettingSet(&s,"nonsense",1));
-    /* WEREWOLF-RUN-SPEED-63 (OpenMW npc.cpp getMaxSpeed): the werewolf's run is fWerewolfRunMult times the run */
+    /* WEREWOLF-RUN-SPEED-63 (OpenMW npc.cpp getMaxSpeed): the werewolf's run is fWerewolfRunMult times the run while
+     * nothing is drawn (werewolf 1: the claws put away); v0.0.69: with the claws readied (2) it is a man's run, which the
+     * v0.0.63 rule multiplied as well */
     memset(&in,0,sizeof in);in.speed=50;in.athletics=35;in.scale=1;
     {float run=AW_MoveRunSpeed(&s,&in);in.werewolf=1;
      assert(near(AW_MoveRunSpeed(&s,&in),run*1.3f));
+     in.werewolf=2;
+     assert(near(AW_MoveRunSpeed(&s,&in),run));
      in.werewolf=0;}
+    /* WEREWOLF-TRANSFORM-RULES-PARTIAL-68 (npc.cpp getEncumbrance): in the form nothing carried weighs: a load over the
+     * capacity (Strength 60 x 5 = 300) slows and stops a man, not the werewolf, claws readied or not */
+    memset(&in,0,sizeof in);in.speed=50;in.strength=60;in.athletics=35;in.scale=1;in.carried=400;in.burden=20;
+    assert(AW_MoveEncumbrance(&s,&in)>1);
+    in.werewolf=1;assert(AW_MoveEncumbrance(&s,&in)==0 && near(AW_MoveWalkSpeed(&s,&in),150));
+    in.werewolf=2;assert(AW_MoveEncumbrance(&s,&in)==0);
+    in.werewolf=0;
     assert(s.fMinWalkSpeed==100 && s.fMaxWalkSpeed==200 && s.fBaseRunMultiplier==1.75f && s.fAthleticsRunBonus==1);
     assert(AW_MOVE_UNIT_SCALE==.25f);
 

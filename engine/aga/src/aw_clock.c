@@ -36,6 +36,12 @@ int AW_ClockSetHour(double hour) {
 }
 /* days since the start (0 = 16 Last Seed 3E 427): the shared date layout's DAYS (aw_questbook.h AW_DateText) */
 int AW_ClockDays(void){return AW_ClockEnsure()?AW_StateGet(&aw_state,AW_GLOBAL,days):0;}
+/* MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69: the days since the start set to D (a script's or the console's write of the
+ * date or of DaysPassed, aw_mwhost.c time_sync); the time of day stays. 0: out of range, nothing changed */
+int AW_ClockSetDays(int d){
+    if(d<0 || d>MAX_DAYS || !AW_ClockEnsure())return 0;
+    return AW_StateSet(&aw_state,AW_GLOBAL,days,d);
+}
 void AW_ClockDate(int *year,int *month,int *day,int *hour,int *minute) {
     int d=227,t=32400000,m=0;
     if(AW_ClockEnsure()){d+=AW_StateGet(&aw_state,AW_GLOBAL,days);t=AW_StateGet(&aw_state,AW_GLOBAL,ms);}

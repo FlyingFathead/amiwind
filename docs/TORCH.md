@@ -1,6 +1,6 @@
 # Carried torch
 
-_Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
+_Last updated with AmiWind v0.0.69 (28 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -21,6 +21,7 @@ _Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
 - [Shared equipment asset and acceptance](#shared-equipment-asset-and-acceptance)
 - [Guard torches and the clock — scoped native verification passed](#guard-torches-and-the-clock--scoped-native-verification-passed)
   - [Original pose and bounded runtime cost](#original-pose-and-bounded-runtime-cost)
+  - [The lights people carry by their own record (v0.0.69)](#the-lights-people-carry-by-their-own-record-v0069)
   - [Primary-source use rules](#primary-source-use-rules)
 - [Hand-state timing investigation](#hand-state-timing-investigation)
 - [Confirmed converted-world hand metadata defect, 4 October 2026](#confirmed-converted-world-hand-metadata-defect-4-october-2026)
@@ -437,6 +438,53 @@ arrays avoid per-frame allocation, but first-use model-cache loading has a real
 memory cost. Conversion and focused source tests are separate from final native
 equipping, grip, transition, occlusion, frame-cost and cache-pressure acceptance;
 those combined checks remain pending.
+
+### The lights people carry by their own record (v0.0.69)
+
+Since v0.0.69 a person whose own record carries a light that can be carried takes it out at night and puts it away by
+day, as the original game's own rule does; nobody whose record holds no light is given one; before, only actor models of the guard classes carried one, the standard torch,
+never indoors. The census of the three masters: 157 lights can be carried; 47 people records and 2 creature records
+carry one (302 placed references: 99 outdoors, 203 indoors, 33 of those in rooms where the lights come out); 47 of the
+records carry the torch mesh (torch, `torch_infinite_time`, `torch_infinite_time_unique`) and 2 a lantern. Before, 10 of
+the 47 showed their light; Fargoth's `torch_infinite_time` was one of the 37 that never did.
+
+The rule, from the original as OpenMW plays it (`apps/openmw/mwmechanics/actors.cpp` updateEquippedLight,
+`apps/openmw/mwworld/worldimp.cpp` useTorches, `apps/openmw/mwrender/npcanimation.cpp` updateCarriedLeftVisible):
+
+| When | What the left hand holds |
+| --- | --- |
+| Outdoors before 06:00 or after 20:00, in clear, cloudy, foggy or overcast weather or an ash storm | the light |
+| In rain, thunder, blight, snow or a blizzard, and by day | nothing (the light is put away) |
+| Indoors, at any hour, in a room where sleeping is allowed and whose ambient light is dim (red + green + blue at most 201) | the light |
+| In a fight, with a shield | the shield (the light is put away for it) |
+| In a fight, with a two-handed weapon, a bow, a crossbow or bare fists | nothing (both hands are taken) |
+| In water | nothing: the light goes out and is gone from the person's inventory |
+
+The light shown is the person's own: the item model of its own mesh, placed on the hand as the player's own held light
+is, with its own flames; a guard keeps the torch item its model has always held (the same mesh). A person with no weapon
+and no shield (whose model has no item list) holds the light on the stick figure's hand bone, with its own size taken
+from its model. The arm takes the torch pose while the light is out. The rooms are a small table of the image
+(`world/torch-rooms.awt`, written with the night lighting tables from the game data's cell flags and ambient colour),
+read once at the first visit indoors. A dead person keeps what it held; a werewolf holds nothing.
+
+**The light budget.** Every carried light in view draws its flames (up to 32 a frame). Of those, at most
+`dbg guardtorch budget N` cast a dynamic light this frame: the nearest within 384 map units whose flame has a clear line
+to the eye. The original lights every carried light; on the Amiga's software renderer each dynamic light re-lights every
+surface it reaches in every frame it reaches it, so the count is a frame-time budget. The default is 2, the number the
+guard torches had since v0.0.28, chosen then and not measured; the most is 5. What the budget leaves unlit is counted in
+`dbg guardtorch` ("beyond the budget"), never silently. By the census, the busiest night streets put 3 to 5 carriers
+within that range of one another (Fort Frostmoth 5, Sadrith Mora and Wolverine Hall 4, Ald-ruhn and Seyda Neen 3), so
+the default lights the two nearest and leaves the flames of the rest. The cost per dynamic light and the frame time with
+0, 2, 4 and 5 lights are still to be measured at 32 MB Fast (FS-UAE, 68040 preset) and on the Pi 4B before the default
+is changed.
+
+| Control | Default | Effect |
+| --- | --- | --- |
+| `guards_torch_cycle 1` | 1 | The original's rule above |
+| `guards_torch_cycle 2` | — | The rule before v0.0.57: the dark hours outdoors only |
+| `guards_torch_cycle 0` | — | No light is taken out on its own; `dbg guardtorch on` still forces them |
+| `dbg guardtorch budget N` | 2 | Carried lights that cast a dynamic light a frame, 0 to 5 (not saved) |
+| `dbg guardtorch` | — | The rule now, the carriers (their own light, a tag torch, the stick figure), the lights cast and what the budget left |
 
 ### Primary-source use rules
 

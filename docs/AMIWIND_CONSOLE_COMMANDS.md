@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.69-dev7._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.69._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -71,6 +71,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg nightgallery` | - | [here/off] (23:00 wide view, Masser, Secunda, stars; Esc returns) |
 | `dbg opening dock` | - | [fixed / direct; no argument: the opening's state] the dock guard's walk in the opening (default fixed: along the middle of the pier to his place beside the census office door, then he faces you; direct: the earlier walk, for comparison; not saved); no argument prints the opening's state, the guard's place, walk and its check counts |
 | `dbg plantpick` | - | [1 or 0; no argument: query] plant and mushroom picking (default 1, saved; also Options > Prefs): 1 AmiWind, one press picks a plant, egg sack, kollop or ore rock, the pick sound, no window; 0 Original, its container window; stashes keep their window in both; small mushrooms and bracket fungi keep their pick in both |
+| `dbg quest` | `dbg quests` | [ID/words [N [quiet] / menu] / list [all]] alone: a list box like dbg tp's of every quest, the started first with their stage; Enter: its stages (> now, + earned); Enter on one sets it as Journal does (Space: quiet, as SetJournalIndex); ID: every stage, its text, who sets it; N [quiet]: set it; list: the started (all: others counted) |
 | `dbg race` | - | [N / NAME] [m / f] swap the race (number or name) and sex in place (docs/PLAYER_BODY.md); no argument: the races with numbers, the current race and sex; stats, class, level kept; what the new race cannot wear goes back to the inventory, a line per item; old body and arm parts released; model table read back (a save keeps it) |
 | `dbg recorder` | - | [on/off / start / stop / play FILE / status] gameplay recorder (docs/GAME_RECORDER.md): no argument arms it; Ctrl+R records from a save taken at the start, (RECORDING) on the version line, and names the file at the stop; play 001 replays recordings/001.awr, (PLAYBACK), checkpoints compared, one RECORDER RESULT line |
 | `dbg restartgame` | - | (ends the running game cleanly, memory back to the boot level, then the startup logo and the main menu, as at boot; also after a failed load) |
@@ -146,6 +147,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 
 | Command | Also | Arguments and notes |
 | --- | --- | --- |
+| `dbg aim` | - | [YAW PITCH / actor [NAME] / follow [NAME] / follow off] the view set once: YAW 0..359, PITCH -70..80 (down positive); actor: to an actor's chest (NAME its shown name or record id, any case; none: the nearest live actor); follow: kept on it every frame until follow off, or it is gone or dead; you stay in play (for clips of fights) |
 | `dbg breath` | - | (no argument) breath under water and drowning (docs/PLAYER_MOVEMENT.md): the breath left of fHoldBreathTime, head under water, Water Breathing, drowning damage taken, and what god mode held back (world damage, script and spell losses) |
 | `dbg dbgmap` | - | [on/off, true/false or 1/0; no argument toggles] the debug map (M), map version 1: its DEBUG / IN-GAME / WORLD / LOCAL buttons, lava colour and legend; off: map version 2, the default (the original's map in the menus' frame, the place in its title); saved as aw_map_version, from the next opening |
 | `dbg door` | `dbg doorlocks` | [status / list; no argument: open or close the hinged door under the crosshair, locks ignored] ordinary hinged doors (docs/DOOR_MAPPING.md): status counts the table and this map's doors, list prints each (reference, edict or CHIM, how far open, lock) |
@@ -184,7 +186,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg daynightcycle` | - | on/off true/false 1/0 (automatic time; explicit set/wait still work) |
 | `dbg emissive` | - | [0 or 1] glowing lanterns, flames, lava and mushrooms (default 1); no argument: query |
 | `dbg exterior luma` | `dbg luma exterior`, `dbg luma outdoor` | [0..4] no argument: query |
-| `dbg guardtorch` | - | [on/off/auto] (all guard torches; auto follows guards_torch_cycle: dark hours with nothing falling) or light radius 0.1..2.0 of the player torch (default 0.33, the original torch's reach) |
+| `dbg guardtorch` | - | [on/off/auto] (everyone's carried lights; auto: guards_torch_cycle, the original's dark hours, weathers and dim rooms), light radius 0.1..2.0 of the player torch (default 0.33) or budget N (carried lights casting a light a frame, 0..5, default 2); no argument: the carriers now |
 | `dbg headlamp` | `dbg hlamp` | [on/off, true/false or 1/0] torch light without holding a torch (not saved) |
 | `dbg horizon veil` | - | 0..15 (default 0 off) haze the lowest sky bands into the far fog colour so distant gaps read as haze |
 | `dbg indoor luma` | `dbg interior luma`, `dbg interiorluma`, `dbg luma indoor`, `dbg luma interior` | [0..4] (brightness-enabled builds; static interior multiplier; default 1.0; no argument queries) |

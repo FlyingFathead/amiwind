@@ -1612,10 +1612,12 @@ int AW_AmbientWander(edict_t *e,int distance,int duration,int hour,const unsigne
     AW_MwvmStateChanged();                      /* a package started: GetCurrentAIPackage / GetAIPackageDone change */
     return 1;
 }
-/* The scripts' GetCurrentAIPackage / GetAIPackageDone (v054-mwscript's hook): the actor's current package in OpenMW's
- * numbers (aisequence.cpp / aiextensions.cpp; combat and pursue never show): 0 Wander for an actor this module runs or
- * whose placement has a compiled Wander package, -1 otherwise (Travel, Escort, Follow and Activate are not run yet,
- * so they read as none); *done 1 once a non-repeating Wander's duration has run out (OpenMW AiSequence mDone). */
+/* The scripts' GetCurrentAIPackage / GetAIPackageDone (the script host's aw_mwscript_ai_package, set in AW_AmbientInit
+ * since v0.0.69-dev9): the actor's current package in OpenMW's numbers (aisequence.cpp /
+ * aiextensions.cpp; combat and pursue never show): 1 Travel, 2 Escort, 3 Follow, 0 Wander for an actor this module runs
+ * or whose placement has a compiled Wander package, -1 otherwise (Activate is not run yet and reads as none); *done 1
+ * once a travel, escort or follow ended or a non-repeating Wander's duration has run out (OpenMW AiSequence mDone,
+ * aisequence.cpp execute: set when the running package's execute returns true). */
 int AW_AmbientAiPackage(edict_t *e,int *done) {
     slot_t *s;
     if(done)*done=0;
@@ -1847,6 +1849,10 @@ void AW_AmbientInit(void) {
     aw_mwscript_travel=AW_AmbientTravel;
     aw_mwscript_follow=AW_AmbientFollow;
     aw_mwscript_package=AW_AmbientPackage;           /* AIFollowCell, AIEscort, AIEscortCell (v0.0.62) */
+    /* GetCurrentAIPackage / GetAIPackageDone (v0.0.69-dev9, FARGOTH-STASH-STUMP-69): declared with the reader in v0.0.54
+     * and never set, so every script read -1 and "not done" and waited for ever after an AITravel (Fargoth's night
+     * walk stood at its first leg, lookoutScript's walkstate 3) */
+    aw_mwscript_ai_package=AW_AmbientAiPackage;
     aw_mwscript_followers=AW_AmbientFollowersOf;     /* the followers through a door (v0.0.62) */
     aw_actor_walks=walks_on_ground;                  /* CREATURE-FLOATING-62: aw_scene.c AW_NPCFloor's drop */
     aw_actor_creature=slot_creature;                 /* FOCUS-NPC-OVERRIDES-ITEM-62: aw_scene.c's use box */

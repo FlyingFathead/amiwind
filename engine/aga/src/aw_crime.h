@@ -251,5 +251,13 @@ void AW_CrimeInit(void);
 int AW_CrimeSight(struct edict_s *from,struct edict_s *to);
 /* fAlarmRadius in map units (the guards' reach for joining a fight, COMBAT-ACTOR-VS-ACTOR-62); 0 without the table */
 float AW_CrimeAlarmRadius(void);
+/* WEREWOLF-TRANSFORM-RULES-PARTIAL-68 (OpenMW 0.51 mechanicsmanagerimp.cpp setWerewolf 1938-1976): the witnesses of the
+ * player's change of form, either way. An NPC within fAlarmRadius (not a creature) that sees him and passes the
+ * awareness check detects it; one of those with an Alarm above 0 reports it. Detected: the image's sWerewolfAlarmMessage
+ * shown (a console line without it); reported: the bounty raised by iWereWolfBounty. Returns 0 nobody saw it, 1 seen,
+ * 2 seen and reported; the caller makes him a known werewolf (the global PCKnownWerewolf) on 1 or 2.
+ * AW_CrimeWerewolfHealth: fWereWolfHealth as the image gives it (aw_were_rules.h for the defaults). */
+int AW_CrimeWerewolfSeen(void);
+float AW_CrimeWerewolfHealth(void);
 int AW_CrimeDetects(struct edict_s *observer,const aw_crime_observer_t *o,struct edict_s *actor,const aw_crime_thief_t *t);
 #endif

@@ -18,9 +18,12 @@ int AW_ForcedRunPack(unsigned char *out,int capacity,int player,const uint32_t *
 int AW_ForcedRunUnpack(const unsigned char *p,int bytes,int *player,uint32_t *refs,int max,int *count);
 /* The saved block of the werewolf state (v0.0.63, MWSCRIPT-GAPS-63): "AWWF" u8 1, u8 flags (1 the player is a
  * werewolf, 2 his own stats are kept), u16 the werewolf kills, 8 x s16 the kept attributes, 27 x s16 the kept skills,
- * u8 count, count x u32 NPC reference, big-endian; 79 + 4 x count bytes. Pack: its bytes or -1; unpack: its bytes or -1
- * when it is not one, cut, or holds more than MAX references. */
-typedef struct {int player,kept,kills;short attr[8],skill[27];} aw_were_t;
+ * u8 count, count x u32 NPC reference, big-endian; 79 + 4 x count bytes. Since v0.0.69 (WEREWOLF-TRANSFORM-RULES-
+ * PARTIAL-68) version 2: the same, then 8 x s16 the kept attribute modifiers (flag 4: kept; the werewolf's attributes
+ * stand whatever fortified or drained them, as the original's: his own modifiers come back with the change back);
+ * 95 + 4 x count bytes. Pack writes version 2; unpack reads both (version 1: no modifiers kept). Pack: its bytes or -1;
+ * unpack: its bytes or -1 when it is not one, cut, or holds more than MAX references. */
+typedef struct {int player,kept,kills;short attr[8],skill[27];int mods_kept;short attr_mod[8];} aw_were_t;
 int AW_WerePack(unsigned char *out,int capacity,const aw_were_t *w,const uint32_t *refs,int count);
 int AW_WereUnpack(const unsigned char *p,int bytes,aw_were_t *w,uint32_t *refs,int max,int *count);
 #endif

@@ -1,6 +1,6 @@
 # Town containers and inventory plan
 
-_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
+_Last updated with AmiWind v0.0.69-dev8 (28 November 2026)._
 
 ## Status: 13 November 2026
 
@@ -31,8 +31,8 @@ Plants and the other organic containers (v0.0.69-dev7): the small mushrooms and 
 trees are the harvest's, picked by the use key. Every other organic container is used by Options > Prefs > Plant and
 mushroom picking ([KEYMAPS.md](KEYMAPS.md), "Options"). Under AmiWind, the default, a plant, kwama egg sack, kollop,
 spore pod or ore or gem rock is picked with one press: its contents go into the inventory with the pick sound, no window
-opens, and it is not aimed at again until it refills; a picked plant in a room is taken out of the view (outdoors it
-stays drawn for now), a rock always stays drawn. Under Original each one opens its container window, as in the
+opens, and it is not aimed at again until it refills; a picked plant is taken out of the view, in a room and outdoors (v0.0.69-dev8), until it
+refills; a rock always stays drawn. Under Original each one opens its container window, as in the
 original, where an organic container opens like any other unless its mesh says it is picked. Stashes keep their window
 under both values: Fargoth's hollow treestump in Seyda Neen ([FARGOTH-STASH-STUMP-69](bugs/FARGOTH-STASH-STUMP-69.md)),
 Ahnassi's two barrels and the Fighters' and Mages' Guild supply chests. The respawn flag does not tell a plant from a
@@ -50,6 +50,14 @@ A trapped container or door casts its trap spell on the player when used and doe
 (saved), and the key that opens its lock disarms it (since v0.0.64). Levelled entries are rolled once, on the first
 open, at the player's level then, by the list's flags (chance none, every level or the highest at or below, a roll
 for each or one for the count), and kept on the world change list.
+
+A script's AddItem, RemoveItem and GetItemCount on a placed container change and read its contents (the data's list with
+the world change list's changes, kept and saved; a script's change is never theft), however the line names the
+container: by its id from another object's script (Fargoth's hiding place is filled this way at night by the lighthouse
+lookout's script: 300 gold, a journeyman's lockpick, and Fargoth's ring when he got it back), from the container's own
+script with no target, or typed on the console with the container as the target (`"flora_treestump_unique"->additem
+gold_001 300`). Up to v0.0.69-dev7 only the first form reached the contents; the other two answered 0
+(CONSOLE-ADDITEM-PLACED-CONTAINER-69).
 
 ## The original plan
 

@@ -50,7 +50,7 @@ by tests and the gate of its commit; the ones marked as not yet seen in play are
   ([ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69](../../bugs/ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69.md),
   [ACTOR-RANGED-WEAPON-NOT-HELD-69](../../bugs/ACTOR-RANGED-WEAPON-NOT-HELD-69.md)).
 - **47 of the 58 armed creature records hold their weapon and shield.** The skeletons, dremora, golden saints, liches,
-  goblins and Almalexia get a tag of bones and scale of their own. The rieklings and the lich king wait for the next
+  goblins and Almalexia get a tag of bones and scale of their own. The rieklings and the lich Barilzar (`lich_barilzar`) wait for the next
   rebuild of the world
   ([CREATURE-COMBAT-WEAPON-54](../../bugs/CREATURE-COMBAT-WEAPON-54.md),
   [CREATURE-OWN-TABLE-NO-ITEM-BONES-69](../../bugs/CREATURE-OWN-TABLE-NO-ITEM-BONES-69.md)).
@@ -128,7 +128,7 @@ of the following has been seen in play yet:
 - **The plant pick is not complete:** a plant outdoors is not shown picked, it stays drawn and is not aimed at again until it
   refills, and the small mushrooms and bracket fungi keep their one-press pick under Original too (PLANT-PICK-COMPLETION-69).
   Both need a rebuild of the world.
-- **The rieklings and the lich king do not hold their weapon yet**
+- **The rieklings and the lich Barilzar (`lich_barilzar`) do not hold their weapons yet**
   ([CREATURE-OWN-TABLE-NO-ITEM-BONES-69](../../bugs/CREATURE-OWN-TABLE-NO-ITEM-BONES-69.md)), and a creature's carried weapon
   is not drawn in combat for those records ([CREATURE-COMBAT-WEAPON-54](../../bugs/CREATURE-COMBAT-WEAPON-54.md)). The opening's
   people still differ from the rest of the world in some of the paths they use (OPENING-ONE-PATH-65).

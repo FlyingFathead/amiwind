@@ -12,11 +12,21 @@ from test_light_sources import ligh, cell
 from test_night_windows import bsp, INDEX, PALETTE
 
 
+def interior(name, flags, ambient):
+    """An interior CELL (NPC-CARRIED-LIGHTS-ONLY-GUARDS-69, the torch rooms): DATA flags and its AMBI ambient."""
+    def sub(tag, data):
+        return tag + struct.pack('<I', len(data)) + data
+    payload = (sub(b'NAME', name + b'\0') + sub(b'DATA', struct.pack('<Iii', flags, 0, 0))
+               + sub(b'AMBI', struct.pack('<IIIf', ambient, 0, 0, 1.0)))
+    return b'CELL' + struct.pack('<III', len(payload), 0, 0) + payload
+
+
 def master():
     return (ligh(b'light_de_streetlight_01', b'l\\s.nif', 223, (245, 140, 40), 1)
             + ligh(b'light_de_lantern_10', b'l\\l.nif', 128, (0, 166, 255), 1)
             + cell(b'Balmora', 0, -3, -2, [(b'light_de_streetlight_01', (1, 2, 3)), (b'light_de_lantern_10', (4, 5, 6))])
-            + cell(b'Seyda Neen', 0, -2, -9, [(b'light_de_streetlight_01', (7, 8, 9))]))
+            + cell(b'Seyda Neen', 0, -2, -9, [(b'light_de_streetlight_01', (7, 8, 9))])
+            + interior(b'Test Cave', 0x01, 0x00141414) + interior(b'Test Shop', 0x05, 0x00141414))
 
 
 class Stage:
@@ -124,7 +134,14 @@ class StageTests(unittest.TestCase):
                               scene=s.root / 'scene')
             world = s.id1 / 'world'
             self.assertEqual(sorted(p.name for p in world.iterdir()),
-                             ['fog-locations.txt', 'lamps.awl', 'large-rooms.txt', 'night-windows.txt'])
+                             ['fog-locations.txt', 'lamps.awl', 'large-rooms.txt', 'night-windows.txt',
+                              'torch-rooms.awt'])
+            # NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: the dark room where sleeping is allowed, not the shop (NoSleep)
+            rooms = (world / 'torch-rooms.awt').read_bytes()
+            self.assertEqual(rooms, b'AWTR' + struct.pack('<II', 1, NL.room_hash('Test Cave')))
+            self.assertEqual(receipt['tables'][NL.TORCH_ROOMS], {
+                'bytes': len(rooms), 'sha256': hashlib.sha256(rooms).hexdigest(), 'interiors': 2, 'no_sleep': 1,
+                'bright': 0, 'without_ambient': 0, 'rooms': 1})
             self.assertEqual((world / 'large-rooms.txt').read_bytes(), (ROOT / 'config/large-rooms.txt').read_bytes())
             self.assertEqual(receipt['tables']['world/large-rooms.txt']['rooms'],
                              NL.large_rooms_table((ROOT / 'config/large-rooms.txt').read_bytes())[1])

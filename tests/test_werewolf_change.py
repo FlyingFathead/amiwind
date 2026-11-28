@@ -219,6 +219,37 @@ class WerewolfWiring(unittest.TestCase):
         self.assertIn('were.player?1:0', body(host, 'unsigned long AW_MwscriptDigest(void){'))
         self.assertIn('ACTOR_PART(were_export(out+n+s+t,capacity-n-s-t-8),"the werewolf state");', host)
 
+    def test_the_rules_of_the_form_are_wired(self):
+        # WEREWOLF-TRANSFORM-RULES-PARTIAL-68, WEREWOLF-RUN-SPEED-63 (v0.0.69): the health multiplier the image gives is
+        # set before the one change; the witnesses after it, either way, make the player a known werewolf; the run
+        # multiplier only with the claws put away; nothing carried weighs; the rest window only waits; the debug robe
+        # can be taken away by RemoveItem and counted (CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66). The rules themselves are
+        # tested natively (aga_werewolf_change_test.c, aga_move_rules_test.c, aga_move_test.c, aga_wait_test.c).
+        host = code('aw_mwhost.c')
+        change = body(host, 'static void were_player_change(int set,const aw_mwcell_t *numbers,int count){')
+        self.assertLess(change.index('aw_were_health_mult=AW_CrimeWerewolfHealth();'),
+                        change.index('AW_WereChange(&were,set,&aw_state,'))
+        self.assertIn('if((were_seen_last=AW_CrimeWerewolfSeen())>0)crime_set_global("PCKnownWerewolf",1);', change)
+        self.assertIn('were_seen_last=0;', body(host, 'static void forced_reset(void){'))
+        crime = code('aw_crime.c')
+        seen = body(crime, 'int AW_CrimeWerewolfSeen(void){')
+        for needle in ('if(e==p || !is_npc(e))continue;', 'if(Length(d)>radius)continue;',
+                       'if(!AW_CrimeDetects(e,&w.observer,p,&thief))continue;', 'if(w.alarm>0)reported=1;',
+                       'AW_StandingModCrime(were_bounty);'):
+            self.assertIn(needle, seen)
+        self.assertIn('if(!Q_strcasecmp(name,"fWereWolfHealth") && value>0)were_health=value;', crime)
+        self.assertIn('if(!strncmp(line,"text sWerewolfAlarmMessage ",27))', crime)
+        move = code('aw_move.c')
+        self.assertIn('in->werewolf=goal && goal->_float==1?2:1;', move)
+        rules = code('aw_move_rules.c')
+        self.assertIn('(in->werewolf==1?s->fWerewolfRunMult:1);', rules)
+        self.assertIn('if(in->werewolf)return 0;', body(rules, 'float AW_MoveEncumbrance('))
+        wait = code('aw_wait.c')
+        self.assertIn('rest_sleeping=rest_bed || (!rest_read.nosleep && !aw_move_werewolf);', wait)
+        self.assertIn('"sWerewolfRestMessage"', wait)
+        self.assertIn('if(who==AW_MWVM_PLAYER && command!=AW_MWCON_ADDITEM && (row=console_item_row(l->arg[0]))<0){', host)
+        self.assertIn('if(AW_ItemAdd(&aw_state,it.id,-take))have-=take;', host)
+
     def test_dbg_werewolf_is_listed(self):
         rows = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8').splitlines()
         row = [r for r in rows if r.startswith('PLAYTESTING|werewolf|aw_mwscript_status|')]

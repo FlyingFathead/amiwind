@@ -59,7 +59,9 @@ typedef struct {
     int paralyzed;      /* later: Paralyze effect */
     int dead;           /* now: health <= 0 */
     int godmode;        /* now: dbg godmode (no fatigue cost, Burden ignored) */
-    int werewolf;       /* now: a script's BecomeWerewolf holds (aw_move_werewolf, v0.0.63) */
+    int werewolf;       /* now: a script's BecomeWerewolf holds (aw_move_werewolf, v0.0.63): 1 the claws put away, 2
+                         * readied (v0.0.69: npc.cpp getMaxSpeed runs faster only with nothing drawn; getEncumbrance:
+                         * nothing carried weighs while it holds) */
     /* effects (later: magic effects; magnitudes, 0 = none) */
     float levitate,swift_swim,jump,slowfall,water_walking;
     int levitation_enabled;

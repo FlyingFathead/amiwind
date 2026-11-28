@@ -333,6 +333,54 @@ class ScriptedPlacements(unittest.TestCase):
         self.assertEqual(L.placed_outdoors(scripted), {})                # without the presented cells: a room
 
 
+class PickedPlants(unittest.TestCase):
+    """PLANT-PICKED-OUTDOOR-STAYS-DRAWN-69: a plant picked outdoors (the AmiWind pick) stayed drawn until it refilled,
+    while one in a room was taken out of the view. Its CHIM pieces now get 'P' rows, so the engine hides them on the
+    pick and gives them back on the refill; an ore rock (stays drawn), Fargoth's stump (a stash with its window) and a
+    small mushroom (the harvest's own pick) get none."""
+
+    def master(self):
+        organic = sub('FLAG', struct.pack('<I', 1 | 2))               # organic, respawns
+        return b''.join([
+            record('TES3', sub('HEDR', bytes(300))),
+            record('CONT', sub('NAME', 'flora_marshmerrow_01'), sub('MODL', 'f\\flora_marshmerrow_01.nif'), organic),
+            record('CONT', sub('NAME', 'rock_diamond_01'), sub('MODL', 'n\\rock_diamond_01.nif'), organic),
+            record('CONT', sub('NAME', 'flora_treestump_unique'), sub('MODL', 'f\\flora_treestump_unique.nif'), organic),
+            record('CONT', sub('NAME', 'flora_bc_mushroom_01'), sub('MODL', 'f\\flora_bc_mushroom_01.nif'), organic),
+            cell(-2, -8, (201, 'flora_marshmerrow_01'), (202, 'rock_diamond_01'), (203, 'flora_treestump_unique'),
+                 (204, 'flora_bc_mushroom_01'))])
+
+    def test_only_the_plants_shown_picked_are_listed_and_their_pieces_get_rows(self):
+        from ref_identity import stable_ref
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / 'Morrowind.esm').write_bytes(self.master())
+            plants = L.picked_plants(tmp)
+        marsh = stable_ref('Morrowind.esm', 201)
+        self.assertEqual(sorted(plants), [marsh])
+        self.assertEqual(plants[marsh]['cell'], (-2, -8))
+        world = {'frames': [(0, {'cell': (-2, -8)}, [{'owned': [{'pid': 601, 'ref': marsh},
+                                                                {'pid': 602, 'ref': (1 << 24) | marsh},
+                                                                {'pid': 603, 'ref': stable_ref('Morrowind.esm', 202)}]}])],
+                 'models': []}
+        with Image({}) as im:
+            rows = L.area_rows(im.id1, world, {}, {}, plants=plants)
+            self.assertEqual(rows, {L.area_key(plants[marsh]): [(L.KIND_PLACE, 0, 601, marsh),
+                                                                 (L.KIND_PLACE, 0, 602, marsh)]})
+            self.assertEqual(L.area_rows(im.id1, world, {}, {}), {})     # before: no row, the plant stayed drawn
+
+    def test_the_engine_hides_a_picked_plant_outdoors_and_shows_it_again_on_the_refill(self):
+        inv = (SRC / 'aw_inventory.c').read_text(encoding='latin-1')
+        self.assertIn('if(focus_outdoor){if(AW_AreaEffectHide(row->reference,1)>0)row->hidden=1;return;}', inv)
+        self.assertNotIn('|| focus_outdoor || !aw_plant_hide', inv)       # the old outdoor skip
+        self.assertIn('if(at==AW_AT_CELL && (focus_rows[i].action&FOCUS_ACT_PICK) && '
+                      '!AW_ObjectDisabled(focus_rows[i].reference)){', inv)
+        self.assertIn('AW_AreaEffectHide(focus_rows[i].reference,0);focus_rows[i].hidden=0;focus_rows[i].picked=0;', inv)
+        # the image step reads the plants and counts them in its receipt
+        src = (ROOT / 'tools/effect_links.py').read_text(encoding='utf-8')
+        self.assertIn('plants = picked_plants(data_files)', src)
+        self.assertIn("'picked_plant_outdoors': len(plant_out)", src)
+
+
 class Sections(unittest.TestCase):
     def pack(self, records):
         """A small AWA1 pack: no directories, the records in key order."""

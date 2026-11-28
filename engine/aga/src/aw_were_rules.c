@@ -4,6 +4,8 @@
 #include "aw_were_rules.h"
 #include "aw_effects.h"
 
+float aw_were_health_mult=AW_WERE_HEALTH_MULT_DEFAULT;
+
 int AW_WereItemShown(const char *id,int own,int form){
     if(!AW_PartsWerewolfWorn(id))return 1;
     return own && !form;
@@ -52,19 +54,41 @@ int AW_WereChange(aw_were_t *w,int set,aw_state_t *s,const aw_inventory_item_t *
     if(player)r.purged=AW_EffectsPurgeTemporary(player);
     /* 1922-1931, player.cpp setWerewolfStats / restoreStats */
     if(player && set){
-        for(i=0;i<8;i++)w->attr[i]=player->attr_base[i];
+        float mult=aw_were_health_mult>0?aw_were_health_mult:AW_WERE_HEALTH_MULT_DEFAULT;
+        for(i=0;i<8;i++){w->attr[i]=player->attr_base[i];w->attr_mod[i]=player->attr_mod[i];}
         for(i=0;i<27;i++)w->skill[i]=player->skill_base[i];
-        w->kept=1;
+        w->kept=1;w->mods_kept=1;
         for(i=0;i<8+27;i++){
             int v=numbers && count>i/4?(int)(((uint32_t)numbers[i/4]>>(8*(3-i%4)))&255):255;
             if(v==255 || i==8+20)continue;   /* no setting; Acrobatics stays (SetWerewolfAcrobatics) */
-            if(i<8)player->attr_base[i]=(short)v;else player->skill_base[i-8]=(short)v;
+            /* WEREWOLF-TRANSFORM-RULES-PARTIAL-68 (setWerewolfStats: setBase(base, true) clears the modifier and the
+             * damage, then the modifier makes the werewolf's value): the value stands whatever fortified it (a
+             * birthsign's ability) or drained it; his own modifier is kept above and given back */
+            if(i<8){
+                player->attr_base[i]=(short)v;
+                if(player->attr_mod[i])r.mods_cleared++;
+                player->attr_mod[i]=0;
+            }else{player->skill_base[i-8]=(short)v;player->skill_mod[i-8]=0;}
         }
+        /* 107: the health's base times fWereWolfHealth, the current health the new base */
+        r.health_before=player->dyn_base[0];
+        player->dyn_base[0]*=mult;player->dyn_cur[0]=player->dyn_base[0];
+        r.health_after=player->dyn_base[0];
         r.stats=1;
     }else if(player && w->kept){
-        for(i=0;i<8;i++)player->attr_base[i]=w->attr[i];
+        float mult=aw_were_health_mult>0?aw_were_health_mult:AW_WERE_HEALTH_MULT_DEFAULT;
+        for(i=0;i<8;i++){
+            player->attr_base[i]=w->attr[i];
+            /* a form made by an older engine kept no modifiers (it never cleared them): they stay as they are */
+            if(w->mods_kept){if(player->attr_mod[i]!=w->attr_mod[i])r.mods_cleared++;player->attr_mod[i]=w->attr_mod[i];}
+        }
         for(i=0;i<27;i++)player->skill_base[i]=w->skill[i];
-        w->kept=0;r.stats=2;
+        /* restoreStats 84: the health's base divided again, the current health the base; a form made by an older engine
+         * (a saved game of v0.0.63 to v0.0.68: no modifiers kept) never multiplied it, so it is not divided */
+        r.health_before=player->dyn_base[0];
+        if(w->mods_kept){player->dyn_base[0]/=mult;player->dyn_cur[0]=player->dyn_base[0];}
+        r.health_after=player->dyn_base[0];
+        w->kept=0;w->mods_kept=0;memset(w->attr_mod,0,sizeof(w->attr_mod));r.stats=2;
     }
     if(out)*out=r;
     return 1;

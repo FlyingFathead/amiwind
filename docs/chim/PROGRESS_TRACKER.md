@@ -1,6 +1,6 @@
 # CHIM Progress Tracker
 
-_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
+_Last updated with AmiWind v0.0.69 (28 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -46,7 +46,7 @@ _Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
 
 <!-- BEGIN GENERATED CURRENT STATE: from docs/chim/progress-state.json and docs/mwscript-features.json; run python3 tools/cell_progress_state.py render -->
 
-_Counted from the tracker data generated 2026-11-24: newest ingested build **v0.0.68 (85116a7a)**, built 2026-11-24; the version in development, 0.0.69-dev7, has no ingested build yet, so these are the figures of the newest ingested one. Every number below is read from that data and from the MWScript tracker when this block is rendered; none is typed by hand._
+_Counted from the tracker data generated 2026-11-24: newest ingested build **v0.0.68 (85116a7a)**, built 2026-11-24; the release, 0.0.69, has no ingested build yet, so these are the figures of the newest ingested one. Every number below is read from that data and from the MWScript tracker when this block is rendered; none is typed by hand._
 
 ### Ready, per land
 
@@ -94,7 +94,7 @@ Rooms that are in the game as room maps of our own, not as CHIM rooms: Imperial 
 
 ### Scripting
 
-Counted from the MWScript tracker ([MWScript features](../MWSCRIPT_FEATURES.md)), measured 27 November 2026 for AmiWind v0.0.69-dev7 with the builder's own compiler: 1,073 of the 1,074 scripts the original game uses run as scripts or are AmiWind adaptations (1,066 run, 7 adaptations: AmiWind's own code does every step of the script); 11,542 script records are bound to placed objects.
+Counted from the MWScript tracker ([MWScript features](../MWSCRIPT_FEATURES.md)), measured 28 November 2026 for AmiWind v0.0.69 with the builder's own compiler: 1,073 of the 1,074 scripts the original game uses run as scripts or are AmiWind adaptations (1,066 run, 7 adaptations: AmiWind's own code does every step of the script); 11,542 script records are bound to placed objects.
 
 | State | Scripts |
 | :-- | --: |
@@ -111,7 +111,7 @@ Per game file (not yet = every other state: own code with steps open, a function
 | Bloodmoon | 310 | 310 | 0 | 0 | 26 |
 | **All** | 1,074 | 1,066 | 7 | 1 | 133 |
 
-A script that runs is not yet a script that plays as the original. Of the 259 functions the scripts call, 161 have the original's effect in play in full, 92 in part and 6 none; 4 have something seen in play so far (the rest is read from the source or kept by a test).
+A script that runs is not yet a script that plays as the original. Of the 259 functions the scripts call, 162 have the original's effect in play in full, 91 in part and 6 none; 4 have something seen in play so far (the rest is read from the source or kept by a test).
 
 133 more scripts are not used in the original game (they never run there either: test and example scripts, replaced versions, cut content); they are not counted toward completion and are listed apart on that page.
 

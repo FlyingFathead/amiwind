@@ -1,6 +1,6 @@
 # Player scale, collision and camera motion
 
-_Last updated with AmiWind v0.0.69-dev5 (27 November 2026)._
+_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -106,7 +106,7 @@ Every factor of the OpenMW rules, and where it comes from in AmiWind:
 | Acrobatics, Jump, fatigue | fall damage on landing (fFallDamageDistanceMin, fFallDistanceBase/Mult, fFallAcroBase/Mult) | v0.0.62 | [MWSCRIPT_BYTECODE.md "Held actors and falls"](MWSCRIPT_BYTECODE.md#held-actors-and-falls); no knockdown yet |
 | Water Breathing | no breath used under water | v0.0.63 | [Breath and drowning](#breath-and-drowning) |
 | Water Walking | the water's surface is ground: stand, walk, run, jump and land on it; no swimming and no breath used while on it | v0.0.68 | [Water Walking](#water-walking) |
-| Werewolf | run x fWereWolfRunMult | later (the werewolf form itself is in since v0.0.68; its run multiplier is not applied yet) | the player in werewolf form is drawn as the werewolf, see the [release notes](releases/notes/RELEASE-v0.0.68.md#the-werewolf) |
+| Werewolf | run x fWereWolfRunMult (1.3 with Bloodmoon) with the claws put away; nothing carried weighs | v0.0.69 (the multiplier since v0.0.63, then also with the claws readied; the load since v0.0.69) | OpenMW npc.cpp getMaxSpeed (the draw state Nothing) and getEncumbrance; the player in werewolf form is drawn as the werewolf, see the [release notes](releases/notes/RELEASE-v0.0.68.md#the-werewolf) |
 
 The rules are pure functions in `engine/aga/src/aw_move_rules.c` (tested against hand-worked OpenMW
 values in `tests/aga_move_rules_test.c`); `engine/aga/src/aw_move.c` gathers the inputs into one

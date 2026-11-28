@@ -132,7 +132,7 @@ float AW_PlayerEncumbrance(float *capacity) {
 static void over_encumbered(const aw_move_inputs_t *in,int trying) {
     static char line[96];float capacity=AW_MoveCapacity(&settings,in);
     float weight=in->carried-in->feather+(in->godmode?0:in->burden);
-    if(!trying || !(weight>capacity) || in->dead || realtime-over_shown<2)return;
+    if(!trying || !(weight>capacity) || in->dead || in->werewolf || realtime-over_shown<2)return;   /* a werewolf carries nothing */
     if(!line[0] && !AW_LevelupGameText("sNotifyMessage59",line,sizeof(line)))strcpy(line,"You are over-encumbered.");
     AW_UISubtitle("",line,3);over_shown=realtime;
 }
@@ -157,7 +157,12 @@ void AW_MovePlayerInputs(aw_move_inputs_t *in) {
             in->scale=aw_character.female?races[i].female:races[i].male;break;}
     /* MWSCRIPT-GAPS-63: a script's ForceRun on the player runs him (OpenMW character.cpp: the forced flag or the key) */
     in->running=(in_speed.state&1)!=0 || aw_move_force_run;
-    in->werewolf=aw_move_werewolf;   /* WEREWOLF-RUN-SPEED-63 */
+    /* WEREWOLF-RUN-SPEED-63: 1 in the form with the claws put away, 2 with them readied (npc.cpp getMaxSpeed: the draw
+     * state Nothing; the hands' goal 1 is a readied weapon, here the claws). The field is read only while the form holds */
+    if(aw_move_werewolf){
+        eval_t *goal=p?GetEdictFieldValue(p,"aw_hand_goal"):NULL;
+        in->werewolf=goal && goal->_float==1?2:1;
+    }
     in->sneaking=AW_MoveSneaking();
     in->knocked=AW_CombatPlayerKnocked();
     in->dead=p && p->v.health<=0;
