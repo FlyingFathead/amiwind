@@ -236,14 +236,17 @@ class EngineWiringTests(unittest.TestCase):
         self.assertIn('AW_AreaLoopFlat(0,loops[0].sfx,(float)level*loops[0].record);', frame)
         self.assertIn('AW_AreaLoopFlat(1,loops[1].sfx,(float)level*loops[1].record);', frame)
         self.assertIn('!AW_WeatherSoundState(&current,&next,&progress)){silence();return;}', frame)
-        self.assertIn('if(paused)return;', frame)
-        strike = body('aw_weathersnd.c', 'static void thunder_frame(int weather,double share,float dt){')
+        self.assertIn('paused=world_paused();', frame)
+        self.assertIn('if(!paused){', frame)              # OpenMW isPaused: no new strike
+        strike = body('aw_weathersnd.c', 'static void thunder_frame(int weather,double share,float dt,int sounds){')
         self.assertIn('AW_AreaLoopOnce(thunder.sfx,thunder.record)', strike)
         # the next strike's sound is held before the roll: a strike never reads from disk
         self.assertLess(strike.index('set_row(&thunder,'), strike.index('struck=AW_WeatherThunderStep('))
         rows = body('aw_weathersnd.c', 'static void set_row(wsound_t *w,int row){')
         self.assertLess(rows.index('AW_AreaLoopRelease(w->sfx);'), rows.index('AW_AreaLoopHold(w->sfx)'))
-        self.assertIn('aw_arealoop_before=weather_sound_frame;', code('aw_weathersnd.c'))
+        # the outdoor 2D sounds' frame: the regions' random sounds, then the weather's (REGION-AMBIENT-SOUNDS-SILENT-70)
+        self.assertIn('aw_arealoop_before=outdoor_frame;', code('aw_weathersnd.c'))
+        self.assertIn('weather_sound_frame(dt);', body('aw_weathersnd.c', 'static void outdoor_frame(float dt){'))
 
     def test_outdoors_only_and_the_samples_from_the_sound_table(self):
         weather = code('aw_weather.c')
@@ -257,6 +260,55 @@ class EngineWiringTests(unittest.TestCase):
         vm = body('aw_mwvm.c', 'int AW_MwvmWeatherSound(int weather,int column){')
         self.assertIn('v=U16(vm.wsnd+12*weather+2*column);', vm)
         self.assertIn('vm.wsnd=section("WSND",&vm.nwsnd,&len);', code('aw_mwvm.c'))
+
+    def test_the_flash_is_drawn_as_a_palette_shift(self):
+        # THUNDER-FLASH-NOT-DRAWN-70: the strike's flash lights the picture (OpenMW adds it to the fog, ambient and sun
+        # colours); here a palette shift, white at the flash's share, on the slot no power-up uses (a magic shell's tint
+        # keeps it), under a script's fade; never per pixel
+        client = code('client.h')
+        self.assertLess(int(re.search(r'#define\s+CSHIFT_POWERUP\s+(\d+)', client).group(1)),
+                        int(re.search(r'#define\s+CSHIFT_FADE\s+(\d+)', client).group(1)))
+        # client.h is the CHIM world's (its stage keys read its facts): the flash adds no shift to it
+        self.assertNotIn('FLASH', client)
+        shift = body('aw_weathersnd.c', 'static void flash_shift(void){')
+        self.assertIn('flash_percent=weather_flash.value>0?AW_WeatherFlashPercent(AW_WeatherFlash()):0;', shift)
+        tint = body('aw_weathersnd.c', 'static int flash_tint(int rgb[3],int *percent){')
+        self.assertIn('if(flash_percent<=0 || world_paused())return 0;', tint)   # a window over the game: no flash
+        self.assertIn('rgb[0]=rgb[1]=rgb[2]=255;*percent=flash_percent;', tint)
+        self.assertIn('aw_view_flash=flash_tint;', body('aw_weathersnd.c', 'void AW_WeatherSoundInit(void){'))
+        powerup = body('view.c', 'void V_CalcPowerupCshift (void)')
+        self.assertLess(powerup.index('aw_view_tint ('), powerup.index('aw_view_flash ('))   # the shell first
+        self.assertLess(powerup.index('aw_view_flash ('), powerup.index('IT_QUAD'))
+        # every frame outdoors (both ends of the weather's frame) and off in a room (silence)
+        frame = body('aw_weathersnd.c', 'static void weather_sound_frame(float dt){')
+        self.assertEqual(frame.count('flash_shift();'), 2)
+        self.assertIn('flash_shift();', body('aw_weathersnd.c', 'static void silence(void){'))
+        # the strikes come with the weather's sounds off too, silent: the flash does not depend on the sound setting
+        self.assertIn('sounds=weather_sounds.value>0 && AW_AreaLoopOn();', frame)
+        self.assertNotIn('!(weather_sounds.value>0) ||', frame)
+        strike = body('aw_weathersnd.c', 'static void thunder_frame(int weather,double share,float dt,int sounds){')
+        self.assertIn('set_row(&thunder,sounds?AW_MwvmWeatherSound(weather,AW_WEATHER_SOUND_THUNDER+next_distance):-1);',
+                      strike)
+        # the palette pass itself is untouched (the confirmed palette code): it walks every shift, the flash's slot too
+        view = code('view.c')
+        start = view.index('*newpal, *menupal;')                  # the AGA (not GLQUAKE) V_UpdatePalette
+        update = view[start:view.index('VID_ShiftPalette (pal);', start)]
+        self.assertIn('for (j=0 ; !menupal && j<NUM_CSHIFTS ; j++)', update)
+        self.assertNotIn('flash', update)
+        # nothing in the sky tables for it (r_sky.c builds them only when the weather's key changes)
+        self.assertNotIn('AW_WeatherFlash', code('r_sky.c'))
+
+    def test_the_flash_setting_and_its_console_line(self):
+        snd = code('aw_weathersnd.c')
+        self.assertIn('static cvar_t weather_flash={"aw_weather_flash","1",true};', snd)
+        self.assertIn('Cvar_RegisterVariable(&weather_flash);', snd)
+        command = body('aw_weather.c', 'static void weather_command(void)')
+        self.assertIn('Cvar_SetValue("aw_weather_flash",!strcmp(Cmd_Argv(2),"on"));', command)
+        lines = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8').splitlines()
+        row = [line for line in lines if '|weather|aw_weather_set|' in line][0]
+        self.assertIn('flash on/off', row)
+        self.assertIn('flash on/off', (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8'))
+        self.assertIn('flash %s, shift %ld/256', snd)    # dbg weather prints it
 
     def test_no_function_the_68040_fpu_lacks(self):
         for name in ('aw_weathersnd.c', 'aw_weather_rules.c', 'aw_arealoop.c'):

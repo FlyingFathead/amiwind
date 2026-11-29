@@ -1,6 +1,6 @@
 # What every being can have: the actor records
 
-_Last updated with AmiWind v0.0.69-dev9 (28 November 2026)._
+_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -536,7 +536,8 @@ What v0.0.66 does (in the source, not yet checked in a running game):
   it rates higher than the best melee weapon at the opening of a fight, by the original's weapon rating
   (weaponpriority.cpp: the mean chop plus the best round's, times the speed, and the ranged multiplier while the enemy
   is out of reach), or when it is the only weapon. The arrows stay in the inventory. Bows and crossbows are two-handed:
-  no shield beside them. The arena fighters and the held models keep the melee choice. On the game data (the audit with
+  no shield beside them. The arena fighters keep the melee choice; the held models follow the record since v0.0.69
+  (below). On the game data (the audit with
   this source's actor table, 13 November 2026): 202 of the 252 records hold their ranged weapon; 43 hold a melee weapon
   that rates higher at the opening; 7 carry a bow without arrows (the original rates such a bow 0).
 - The fight layer (`engine/aga/src/aw_combat.c`, rules in `aw_combat_rules.c`): while the player is within the
@@ -565,6 +566,14 @@ What v0.0.66 does (in the source, not yet checked in a running game):
     then): at most two each, its best first, in a shared list of 64 rows of 6 bytes.
   - An AddItem of rounds on its live record (a script's or the console's) weighs its weapons again, so the bow is taken
     up again and it shoots. `dbg combat` counts the weighings ("Out of rounds: weighed ... times").
+- Since v0.0.70 (ACTOR-RANGED-WEAPON-NOT-HELD-69), every ranged fighter holds its bow, crossbow or thrown weapon: the
+  item tag beside a person's model is written only when it has a melee weapon or a shield to show, and the engine asked
+  a record for the weapon it holds only when its model had a tag, so the ranged fighters with neither (71 of the 193
+  ranged fighter records of the v0.0.70-dev4 image: 44 with a bow, 7 with a crossbow, 20 with a thrown weapon) shot
+  with an empty hand. Such a model is now asked too, and holds its record's weapon on the shared actor tables' weapon
+  bone (the bones the carried lights already use). As in the original, the bow hangs on the weapon bone of the right
+  hand, whose arm the bow groups hold out while the left draws the string (the original's skeletons have no left
+  weapon bone, and its bow groups key the arms so). `dbg animkit pick` counts the models held so.
 - Not yet: weighing the weapons again at every action (the original also changes from bow to melee weapon up close,
   ACTOR-FIGHT-WEAPON-NEVER-RERATED-69; here only when the rounds run out or come back), a weapon's Cast When Strikes
   enchantment in the rating, the arrow model (the shot is drawn as a short shaft of four particles), shots at other

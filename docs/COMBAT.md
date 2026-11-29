@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -614,8 +614,9 @@ and shield only while the map has 76 or more edicts to spare; on a map that full
 nothing drawn in its hands, and `dbg combat` counts it ("held items left out").
 
 **Held items and the swing's clock (v0.0.69-dev7).** Each actor holds the weapon and shield its own record has equipped,
-through the held model path in its row of the actor table; a ranged fighter with a tag holds its bow, crossbow or thrown
-weapon (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69, ACTOR-RANGED-WEAPON-NOT-HELD-69), and every one of the 58 armed
+through the held model path in its row of the actor table; a ranged fighter holds its bow, crossbow or thrown
+weapon, since v0.0.70 also one whose model was built with no item tag (it hangs on the right hand's weapon bone)
+(ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69, ACTOR-RANGED-WEAPON-NOT-HELD-69), and every one of the 58 armed
 creature records gets a tag of bones and scale on its model and holds its weapon and shield (CREATURE-COMBAT-WEAPON-54);
 since v0.0.69 this includes the rieklings and Barilzar (`lich_barilzar`), whose animation tables of their own now keep
 the weapon and shield bones of their skeletons (CREATURE-OWN-TABLE-NO-ITEM-BONES-69, [actor records](ACTOR_RECORDS.md)).
@@ -633,7 +634,11 @@ release key; the hit recovery lasts the shown hit group; the AmiWind dodge and b
 (ACTOR-ATTACK-ONE-CLOCK-69). The weapon and shield appear at the draw's attach key and go at the put-away's detach key, no
 swing starts under the draw, and a draw while moving plays on the torso so the legs keep walking
 (ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69, ACTOR-DRAW-STOPS-LEGS-69). A creature collides only up to its drawn height
-(ACTOR-CLIP-ABOVE-DRAWN-BODY-69). Open: the rest of the original's weapon use.
+(ACTOR-CLIP-ABOVE-DRAWN-BODY-69). Since v0.0.70 the animation picks an actor keeps (its stance, whether it fights) belong
+to that actor alone and start afresh at every map and spawn, so a skeleton champion with an axe and a shield holds them
+on its right hand and its shield arm and swings the axe, whatever fought on the pit before it
+([the animation kit](ANIMKIT.md); CREATURE-SHIELD-ON-STRIKING-HAND-69, CREATURE-ARMED-SWINGS-HANDTOHAND-69). Open: the
+rest of the original's weapon use.
 
 Per fighter: one
 think every 0.1 s using the companion's navigation (at most two search traces

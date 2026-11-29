@@ -5588,6 +5588,43 @@ static void attach_light_sounds(FILE *f,long base,int outdoors,long room,const v
         else light_sounds_refused++;
     }
 }
+/* ACTIVATOR-OWN-SOUND-SILENT-70 (OpenMW 0.53 mwmechanics/character.cpp: an animated activator, container, door or light
+ * loops its idle group and plays each 'sound: ID' key as it passes, playSound3D at the object with volume 1): the
+ * loaded map's rows of the OSND section (tools/mwscript/objectsound.py; 28 bytes, an LSND row and u16 the idle group's
+ * length, u16 the key's time after its start, hundredths of a second), found and placed as the lights' rows are. Each
+ * a timed one-shot of the area sounds keyed by its row (aw_arealoop.h AW_AreaLoopPulse), first at its key's time from
+ * the map change, silent while its object is taken or disabled. An older file has no OSND: no object sounds. */
+static unsigned long object_sounds_placed,object_sounds_refused;
+static void attach_object_sounds(FILE *f,long base,int outdoors,long room,const vec3_t shift){
+    uint32_t offset,rows,bytes,lo=0,hi,r;unsigned char row[28];int i;
+    if(!AW_MwvmSection("OSND",&offset,&rows,&bytes) || !rows || bytes<28u*rows)return;
+    hi=rows;
+    if(!outdoors){
+        if(!room)return;
+        while(lo<hi){   /* the first row of this room: every outdoor row sorts before the rooms */
+            uint32_t mid=lo+(hi-lo)/2;
+            if(fseek(f,base+(long)offset+28L*(long)mid,SEEK_SET) || fread(row,1,28,f)!=28)return;
+            if(!lsnd_room_row(row) || ((row[8]<<8)|row[9])<room)lo=mid+1;else hi=mid;
+        }
+    }
+    if(fseek(f,base+(long)offset+28L*(long)lo,SEEK_SET))return;
+    for(r=lo;r<rows;r++){
+        unsigned char hash[8];int sound,centis,vol,near_units,far_units;float source[3];vec3_t local;sfx_t *s;
+        if(fread(row,1,28,f)!=28)break;
+        if(lsnd_room_row(row)!=!outdoors)break;
+        if(!outdoors && ((row[8]<<8)|row[9])!=room)break;
+        for(i=0;i<3;i++)source[i]=(float)(int32_t)lsnd_u32(row+12+4*i);
+        if(outdoors){
+            if(!AW_SourceToWorld(sv.name,source,local) || !AW_WorldContains(sv.name,local))continue;
+        }else for(i=0;i<3;i++)local[i]=source[i]*0.25f+shift[i];
+        sound=(row[4]<<8)|row[5];
+        if(!AW_MwvmSound(sound,hash,&centis,&vol,&near_units,&far_units) || !(s=pool_sound(hash)))continue;
+        if(AW_AreaLoopPulse(AW_AREALOOP_OBJECT(r),s,local,AW_AreaLoopRecordVolume(vol),near_units*0.25f,
+                            far_units*0.25f,lsnd_u32(row),((row[24]<<8)|row[25])/100.0f,
+                            ((row[26]<<8)|row[27])/100.0f))object_sounds_placed++;
+        else object_sounds_refused++;
+    }
+}
 static void attach_map(void){
     FILE *f=NULL;int length,i,k,nroom=0,anchored=0;long base,room;uint32_t offset,rows,bytes,r;unsigned char row[24];
     vec3_t local,shift;float source[3];edict_t *e;int outdoors;
@@ -5659,6 +5696,7 @@ static void attach_map(void){
     /* SOUND-MARKERS-58: the map's lights with a sound of their own, from the same open file, placed as the bindings
      * are (a room's shift is known now: its anchors were in the bindings) */
     attach_light_sounds(f,base,outdoors,room,shift);
+    attach_object_sounds(f,base,outdoors,room,shift);   /* and the animated objects' sound keys (OSND) */
     fclose(f);
     VectorCopy(shift,room_shift);
     /* room maps are the source positions at a quarter scale (tools/prepare_quake.py SCALE), plus a room's shift */
@@ -6159,8 +6197,10 @@ static void status_counts(void){
                attach_places,attach_rooms,attach_refused,global,active,looping);
     /* SOUND-MARKERS-58: the area sounds the scripts and the lights started (dbg areasounds: what is mixed) */
     {const aw_arealoop_stats_t *a=AW_AreaLoopStats();
-     Con_Printf("area sounds: %d sources on this map (%d scripts' loops, %d lights); session: %lu light sounds placed, "
-                "%lu refused\n",a->sources,a->scripts,a->lights,light_sounds_placed,light_sounds_refused);}
+     Con_Printf("area sounds: %d sources on this map (%d scripts' loops, %d lights), %d animated objects' sound keys; "
+                "session: %lu light sounds placed, %lu refused; %lu object sound keys placed, %lu refused\n",a->sources,
+                a->scripts,a->lights,a->pulses,light_sounds_placed,light_sounds_refused,object_sounds_placed,
+                object_sounds_refused);}
     Con_Printf("frames %lu runs %lu quiet-skips %lu far %lu deferred %lu ops %lu (max %lu a frame) aborted %lu not-yet calls %lu\n",
                s->frames,s->runs,s->skipped_quiet,s->skipped_far,s->deferred,s->ops,s->max_ops_frame,s->aborted,s->notyet_calls);
     /* EXPANSION-SCRIPT-LIMITS-66: the tables the build planned from the game against their use (the session's peaks) */

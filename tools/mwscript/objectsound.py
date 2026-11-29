@@ -1,0 +1,172 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""The animated objects' own sounds (ACTIVATOR-OWN-SOUND-SILENT-70, v0.0.70): the OSND section of id1/mwscript.awm.
+
+Rule from OpenMW 0.53 (read, not copied): an activator, a container, a door and a light are drawn with their model's
+own keyframes (apps/openmw/mwclass useAnim; the keyframe file is the model's x<name>.kf, components/misc/
+resourcehelpers.cpp correctActorModelPath) and get a character controller whose idle state plays the group 'idle'
+from its start key to its stop key with no end of loops (apps/openmw/mwmechanics/character.cpp: a non-actor's
+controller takes CharState_Idle, refreshIdleAnims plays it). Every text key of the group fires as it passes
+(handleTextKey): 'sound: ID' plays the SOUN record ID once at the object, playSound3D at volume 1 (the record's volume
+through OpenMW's curve, its hearing distances). So a silt strider calls twice in each 26.6 s of its idle (the
+whale-like call of the ports: the activator record has no sound field of its own, its call is its animation's), and
+a spike trap of the Clockwork City clatters four times in its 2.5 s. An activator's 'soundgen: KIND' key would play a
+sound generator (activator.cpp getSoundIdFromSndGen); no idle group of the three masters has one (scan refuses it).
+
+SHIPPED: the idle sound keys of the three masters' animated object models, read from their keyframe files (scan;
+tests/test_object_sounds.py compares it with the game data when it is at hand): the model (its MODL as the asset paths
+are keyed: forward slashes, lower case) -> (the idle group's length, ((the key's time after the group's start, the
+SOUN id), ...)), seconds. Counted on 29 November 2026: 181 such records have an own keyframe file, 6 have sound keys
+in their idle group, on these 4 models. The repo's default, as the weathers' sound ids are (weathersound.py): the
+script stage's staged inputs carry no keyframe files.
+
+OSND: 28 bytes a sound key of a placed object (object_sounds): an LSND row with the sound's SNDS row in the script's
+place, then the idle group's length and the key's time after its start in hundredths of a second: u32 reference u16
+sound u16 flags (1 a room, 16 a presented district's place) i16 cell x (or u16 the room's stable number) i16 cell y
+i32 x y z (game units) u16 period u16 offset. Sorted as LSND (compiler.light_sound_order), then by the key's time:
+the engine reads an outdoor map's outdoor rows and a room's own rows found by a binary search, at the map change
+(aw_mwhost.c attach_object_sounds), and each becomes a timed one-shot of the area sounds (aw_arealoop.h
+AW_AreaLoopPulse): the six-sound budget, OpenMW's curve and falloff, never one of the eight entity channels. On disk,
+optional (an older file: no object sounds).
+"""
+import struct
+
+from .gamedata import ANIMATED
+
+SHIPPED = {
+    'r/siltstrider.nif': (26.6, ((6.533, 'Silt_1'), (13.2, 'Silt_2'))),
+    'i/act_sotha_spikes.nif': (2.5, ((0.0, 'sothaspikes'), (0.5, 'sothaspikes'), (1.0, 'sothaspikes'),
+                                     (1.5, 'sothaspikes'))),
+    'were_morph.nif': (2.0, ((0.133, 'werehowl'),)),
+    'were_morph01.nif': (2.0, ((0.133, 'werehowl'),)),
+}
+ROW_BYTES = 28
+CENTIS = 100
+
+
+def centis(seconds):
+    """Hundredths of a second, as OSND keeps a time (u16)."""
+    value = int(round(seconds * CENTIS))
+    if not 0 <= value <= 0xFFFF:
+        raise ValueError('a time of %r s does not fit OSND' % seconds)
+    return value
+
+
+def object_sound_order(row):
+    """The OSND rows' order: LSND's (outdoors first, then the rooms by number; by reference), then the key's time."""
+    from .compiler import light_sound_order
+    return light_sound_order(row) + (row['offset'],)
+
+
+def object_sounds(program, addons=(), shipped=SHIPPED):
+    """One row per sound key of every placed activator, container, door and light whose model is in SHIPPED, of
+    Morrowind.esm and of the ADDONS whose world the image carries (as compiler.light_sounds takes them): [{'reference',
+    'sound' (the SNDS row, interned here), 'flags' (BIND_INTERIOR, BIND_PRESENTED), 'cell' (the room's stable number,
+    or (x, y)), 'position' (source units), 'period', 'offset' (hundredths of a second), 'id'}] in object_sound_order.
+    A key whose sound has no converted file is left out (the media catalogue's reason is in the stage report).
+    Returns (rows, counts)."""
+    from .compiler import BIND_INTERIOR, BIND_PRESENTED, presented_spot
+    data = program.data
+    models = getattr(data, 'object_models', None) or {}
+    wanted = {m.casefold() for m in addons}
+    placed = list(getattr(data, '_placed_mw', ()) or ()) + [
+        r for r in getattr(data, '_placed_addon', ()) or () if r['master'].casefold() in wanted]
+    rows, counts = [], {}
+    for ref in placed:
+        model = models.get(ref['id'].casefold())
+        schedule = shipped.get(model) if model else None
+        if schedule is None:
+            continue
+        period, keys = schedule
+        flags = BIND_INTERIOR if ref['interior'] else 0
+        position = ref['position']
+        moved = presented_spot(program, ref)
+        if moved is not None:
+            flags |= BIND_PRESENTED
+            position = moved
+        made = 0
+        for at, sound_id in keys:
+            index = program.sound(sound_id, '(the object %s)' % ref['id'])
+            if not program.sounds.rows[index].get('resolved'):
+                counts['keys_not_mapped'] = counts.get('keys_not_mapped', 0) + 1
+                continue
+            rows.append({'reference': ref['reference'], 'sound': index, 'flags': flags,
+                         'cell': data.interior_numbers.get(ref['cell'].casefold(), 0) if ref['interior']
+                         else tuple(ref['cell']),
+                         'position': [int(round(v)) for v in position], 'period': centis(period),
+                         'offset': centis(at), 'id': ref['id']})
+            made += 1
+        if made:
+            where = 'rooms' if ref['interior'] and moved is None else 'outdoors'
+            counts[where] = counts.get(where, 0) + 1
+    rows.sort(key=object_sound_order)
+    return rows, counts
+
+
+def object_sound_section(rows):
+    """(bytes, rows) of OSND: ROWS as object_sounds gives them, in their order (checked)."""
+    keys = [object_sound_order(r) for r in rows]
+    if keys != sorted(keys):
+        raise ValueError('OSND rows are not in object_sound_order')
+    out = bytearray()
+    for r in rows:
+        if not 0 < r['period'] <= 0xFFFF or not 0 <= r['offset'] < r['period']:
+            raise ValueError('OSND row %r: the key must lie inside its group' % r.get('id'))
+        if isinstance(r['cell'], tuple):
+            cx, cy = r['cell']
+            cell = struct.pack('>hh', max(-32768, min(32767, cx)), max(-32768, min(32767, cy)))
+        else:
+            cell = struct.pack('>Hh', r['cell'], 0)
+        out += struct.pack('>IHH', r['reference'], r['sound'], r['flags']) + cell + \
+            struct.pack('>iiiHH', *r['position'], r['period'], r['offset'])
+    return bytes(out), len(rows)
+
+
+def idle_schedule(keys):
+    """(period, ((offset, sound id), ...)) of a keyframe file's text keys [(time, line)] (lines lower case, as
+    creature_pose.load_kf reads them): the idle group's window and its 'sound:' keys, times in seconds to the
+    millisecond; None when the file has no idle group or no sound key in it. A 'soundgen:' key there is refused (the
+    three masters have none: a data that has one needs the sound generators' rule first)."""
+    start = stop = None
+    for t, line in keys:
+        if line == 'idle: start' and start is None:
+            start = t
+        elif line == 'idle: stop' and start is not None and stop is None:
+            stop = t
+    if start is None or stop is None or not stop > start:
+        return None
+    out = []
+    for t, line in keys:
+        if not start <= t <= stop:
+            continue
+        if line.startswith('soundgen:'):
+            raise ValueError('an idle group with a soundgen key (%s): not handled' % line)
+        if line.startswith('sound:'):
+            out.append((round(t - start, 3), line.split(':', 1)[1].strip()))
+    return (round(stop - start, 3), tuple(out)) if out else None
+
+
+def scan(read, models):
+    """{model: idle_schedule} of MODELS (the animated objects' MODL paths) whose own keyframe file has idle sound keys.
+    READ(path) returns an asset's bytes or raises (the game's loose files first, then its archives, the last archive
+    winning). Needs the NIF reader (pyffi): run where the game data is, never in the build's stage."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from creature_pose import actor_files, load_kf
+    from prepare_scenery import nif_reader
+    N = nif_reader()
+    out = {}
+    for model in sorted(set(models)):
+        if not model:
+            continue
+        _, kf = actor_files(read, model)
+        if not kf:
+            continue
+        schedule = idle_schedule(load_kf(N, read(kf), kf)['keys'])
+        if schedule:
+            out[model] = schedule
+    return out
+
+
+__all__ = ['ANIMATED', 'SHIPPED', 'ROW_BYTES', 'centis', 'object_sound_order', 'object_sounds',
+           'object_sound_section', 'idle_schedule', 'scan']

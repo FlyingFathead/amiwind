@@ -7,7 +7,8 @@
 void AW_WeatherSoundInit(void);
 /* dbg weather's part: the setting, what plays and at what level, the strikes and the flash */
 void AW_WeatherSoundPrint(void);
-/* the thunder's flash brightness now, 0 none (OpenMW adds it to the fog, ambient and sun colours; not drawn yet) */
+/* the thunder's flash brightness now, 0 none (OpenMW adds it to the fog, ambient and sun colours; AmiWind draws it as a
+ * palette shift, aw_weather.h AW_WeatherFlashPercent, view.c aw_view_flash: THUNDER-FLASH-NOT-DRAWN-70) */
 double AW_WeatherFlash(void);
 /* aw_mwhost.c: the sample of the SNDS row SOUND and its record's volume through OpenMW's curve; NULL without one */
 sfx_t *AW_MwscriptSoundSfx(int sound,float *level);

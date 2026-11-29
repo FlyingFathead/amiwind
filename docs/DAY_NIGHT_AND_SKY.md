@@ -1,6 +1,6 @@
 # Trees and Grass, Day and Night
 
-_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -199,10 +199,20 @@ so two weathers' loops never sound at once; a thunderstorm strikes about four ti
 each strike one of its four thunders, from close to far; nothing in a room. They play with no place of their own on the
 area sounds' route, within its six mixed sounds and never on a channel a voice or a door uses ([the area sounds and the
 weathers' sounds](MWSCRIPT_BYTECODE.md#the-weathers-sounds-v0070)). `dbg weather sounds off` (`aw_weather_sounds 0`)
-silences them; `dbg weather` shows what plays. The strike's flash, which brightens the sky and the land in the original,
-is not drawn yet.
+silences them; `dbg weather` shows what plays.
 
-Not yet: the weathers' own cloud textures, the thunderstorm's lightning flash and the rain's own drop texture.
+The lightning flash (v0.0.70, [THUNDER-FLASH-NOT-DRAWN-70](bugs/THUNDER-FLASH-NOT-DRAWN-70.md)): a strike brightens the
+picture and the brightness falls away again, as the original's flash lights the sky and the land. The rule is OpenMW's
+(file `apps/openmw/mwworld/weather.cpp`): the strike adds a flash of 1 for the nearest of its four thunders down to 0.25
+for the farthest, strikes close together add up, and the flash falls by the weather's `Flash Decrement` (4 a second), so
+a near strike is gone in a quarter of a second; OpenMW adds it to the fog, ambient and sun colours. AmiWind draws it as
+one more shift of the palette, the way the damage flash is drawn: the whole picture moves toward white by 144 of 256 for
+a flash of 1, at most 224 when strikes overlap, with no work per pixel and without rebuilding the sky's tables; a
+script's fade to black stays on top of it, and the menus keep their own colours. The strikes come with the weathers'
+sounds off too, then silent. `dbg weather flash off` (`aw_weather_flash 0`, saved) leaves the flash undrawn;
+`dbg weather` shows the shift of the moment.
+
+Not yet: the weathers' own cloud textures and the rain's own drop texture.
 
 ## Clouds missing in v0.0.40 and v0.0.41 (17 October 2026)
 

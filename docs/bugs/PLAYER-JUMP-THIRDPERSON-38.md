@@ -376,6 +376,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [PLAYER-HEALTH-OVER-MAX-63](PLAYER-HEALTH-OVER-MAX-63.md): The player starts with health above its maximum (100 of 40) and restoring the stats keeps it there
 - [PLAYER-JUMP-ORIGINAL-RULES-48](PLAYER-JUMP-ORIGINAL-RULES-48.md): The jump height and in-air control are still Quake's, not the original's Acrobatics, load and fatigue rules
 - [PLAYER-MOVEMENT-STATS-PARITY-39](PLAYER-MOVEMENT-STATS-PARITY-39.md): Walking/running use fixed debug speeds and do not apply original stats or running fatigue
+- [PLAYER-RANGED-SHOT-MISSING-70](PLAYER-RANGED-SHOT-MISSING-70.md): The player cannot shoot a bow, a crossbow or a thrown weapon: the attack does nothing
 - [PLAYER-READY-MOVEMENT-39](PLAYER-READY-MOVEMENT-39.md): Third-person player cannot move with fists drawn
 - [PLAYER-READY-WATER-MOVEMENT-38](PLAYER-READY-WATER-MOVEMENT-38.md): Readied weapon or torch appears to allow walking on water
 - [PLAYER-SNEAK-NOT-HELD-69](PLAYER-SNEAK-NOT-HELD-69.md): The sneak key no longer keeps the player crouched, and the third-person player body shows no crouch animation

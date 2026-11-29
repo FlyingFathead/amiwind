@@ -1,7 +1,7 @@
 {
  "schema": "mwscript-features 1",
  "updated": "2026-11-29",
- "version": "0.0.70-dev4",
+ "version": "0.0.70-dev5",
  "intro": "One row per script record of the game: what names it, where it stands, which functions it calls and what its conditions test, and what state AmiWind has it in. The data is measured from the game's masters with the builder's own compiler; the page lists record ids, counts and states only. When the work list runs dry, the scripting work is taken from here row by row, toward the next landmark: every game script playing as in the original, which means every function the scripts call with the original's effect in play (the section Effect in play) and every script AmiWind's own code does an adaptation with no step open. The scripts by master, the functions' effect in play and the answer scripts are the scripts area of the [road to a feature-complete game](ROADMAP.md#the-road-to-a-feature-complete-game) at the top of the roadmap.",
  "measured": {
   "masters": {
@@ -9,7 +9,7 @@
    "Tribunal.esm": "2ace511f23cc2a9ddd5f3aa59c7919789b9378cf4b17c8ae3375dd6b782f3f2b",
    "Bloodmoon.esm": "bd27090d0e6ad4c1bf1abc83f1a2dac56fcc82cae7bfe8263c413fb301801357"
   },
-  "compiler": "07c4f39aa8dc3aca4efc1fa7dcbb1024bbf38e6ec25dd645ac53be01f5511257",
+  "compiler": "7eca8f5165477554eb52e4318ddd60db6d2791e29e0c4a4bb3092e484034d530",
   "host": [
    "addsoulgem",
    "addtopic",
@@ -288,7 +288,7 @@
   "start_scripts": 4,
   "placed_scripted": 11171,
   "image": {
-   "build": "v0.0.70-dev3",
+   "build": "v0.0.70-dev4",
    "addons": [
     "Tribunal.esm",
     "Bloodmoon.esm"

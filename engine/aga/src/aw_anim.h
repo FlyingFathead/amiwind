@@ -39,6 +39,12 @@ struct edict_s;
 extern void (*aw_player_steps)(void);
 extern int (*aw_creature_sound)(struct edict_s *e,int moment,char *out,int size);
 enum {AW_ANIM_DRY, AW_ANIM_WADE, AW_ANIM_SWIMMING, AW_ANIM_MEDIA};
+/* The entity channel of every actor's footsteps, the player's, the NPCs' and the creatures' (STEP-CUTS-BODY-CHANNEL-
+ * SOUNDS-70): their own, so a step never cuts, and is never cut by, the same actor's sounds on the body channel 4 (a
+ * load door's opening and closing on the view entity, a landing, drowning, the water); a step replaces only that
+ * actor's step before it (snd_dma.c SND_PickChannel). 2 is the voices', 5 the scripts'; 6 is the hinged doors' and the
+ * security sounds' on entities of their own; nothing else uses 7. */
+#define AW_ANIM_FEET_CHANNEL 7
 #define AW_ANIM_EVENTS 24
 #define AW_ANIM_SOUND_NAME 40
 #define AW_ANIM_MOVER_NAME 64     /* MAX_QPATH */

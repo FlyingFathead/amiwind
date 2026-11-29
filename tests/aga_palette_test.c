@@ -26,6 +26,12 @@ void V_SetContentsColor(int);
 void V_ParseDamage(void);
 void V_UpdatePalette(void);
 extern cvar_t v_gamma;
+/* THUNDER-FLASH-NOT-DRAWN-70: the weather's flash and a magic shell's tint, as aw_weathersnd.c and aw_magic.c give them */
+extern int (*aw_view_flash)(int rgb[3],int *percent);
+extern int (*aw_view_tint)(int rgb[3],int *percent);
+static int flash_now;
+static int test_flash(int rgb[3],int *percent){if(flash_now<=0)return 0;rgb[0]=rgb[1]=rgb[2]=255;*percent=flash_now;return 1;}
+static int test_shell(int rgb[3],int *percent){rgb[0]=40;rgb[1]=60;rgb[2]=255;*percent=64;return 1;}
 int main(void) {
  int red,blue,previous_shifts;
  memset(base,128,sizeof(base));v_gamma.value=1;host_frametime=0;
@@ -79,6 +85,22 @@ int main(void) {
  host_frametime=0;V_UpdatePalette();assert(output[0]==128 && output[1]==128 && output[2]==128);
  {static model_t other;cl.worldmodel=&other;cl.stats[STAT_HEALTH]=50;V_UpdatePalette();
   assert(cl.cshifts[CSHIFT_DAMAGE].percent==0);cl.worldmodel=NULL;}
- puts("blue water, red damage, blood-red lava, combined shifts, fading and surfacing passed");
+ /* THUNDER-FLASH-NOT-DRAWN-70: a lightning strike's flash (aw_weathersnd.c through aw_view_flash: white at the
+  * flash's share) lightens every colour of the world's palette; a script's fade stays the last shift, so a black screen
+  * stays black under a strike; the menu's palette takes no flash; a magic shell's tint keeps the slot */
+ host_frametime=0;V_SetContentsColor(CONTENTS_EMPTY);V_UpdatePalette();
+ assert(output[0]==128 && output[1]==128 && output[2]==128);
+ assert(CSHIFT_POWERUP<CSHIFT_FADE && CSHIFT_FADE==NUM_CSHIFTS-1);
+ aw_view_flash=test_flash;flash_now=144;V_UpdatePalette();
+ assert(output[0]==128+(144*127>>8) && output[0]==output[1] && output[1]==output[2]);   /* 199: 56 % toward white */
+ V_ScreenFade(1,0);V_UpdatePalette();
+ assert(output[0]==0 && output[1]==0 && output[2]==0);                                   /* faded out: still black */
+ V_ScreenFade(0,0);V_UpdatePalette();assert(output[0]==199);
+ memset(menu,64,sizeof(menu));menu_active=1;V_UpdatePalette();assert(output[0]==64);menu_active=0;
+ aw_view_tint=test_shell;V_UpdatePalette();assert(output[2]>output[0]);aw_view_tint=NULL;   /* the shell's blue tint */
+ flash_now=36;V_UpdatePalette();assert(output[0]==128+(36*127>>8));                       /* a far strike: 145 */
+ flash_now=0;V_UpdatePalette();assert(output[0]==128);                                   /* the flash gone */
+ aw_view_flash=NULL;
+ puts("blue water, red damage, blood-red lava, combined shifts, fading and surfacing, the lightning flash passed");
  return 0;
 }

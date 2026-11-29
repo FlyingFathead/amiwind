@@ -235,6 +235,17 @@ double AW_WeatherThunderChance(int weather,double ratio,double seconds);
 /* one frame of WEATHER's thunder at the share RATIO over SECONDS: ROLL 0..1 the frame's draw, DISTANCE 0..3 the sound of
  * the next strike (rolled ahead), FLASH its flash brightness (updated); DISTANCE when it strikes, else -1 */
 int AW_WeatherThunderStep(int weather,double ratio,double seconds,double roll,int distance,double *flash);
+/* The strike's flash drawn (THUNDER-FLASH-NOT-DRAWN-70, v0.0.70). OpenMW 0.53 mwworld/weather.cpp calculateWeatherResult
+ * 1272-1292 (read, not copied) adds the flash brightness to the fog, ambient and sun colours, so the sky and the lit land
+ * flare up and fall back with the Flash Decrement (4 a second: a nearest strike's 1 is gone in a quarter of a second).
+ * AmiWind's own way to draw it, at no cost per pixel: a palette shift (view.c V_CalcPowerupCshift's slot when no magic
+ * shell tints the view, under a script's fade; V_UpdatePalette moves the picture's 256 colours, as the damage flash
+ * does) toward white by AW_WEATHER_FLASH_SHIFT / 256 a unit of flash, at most AW_WEATHER_FLASH_MAX / 256 (strikes close
+ * together); the sky tables are never rebuilt for it. aw_weather_flash 0 (dbg weather flash off) leaves it undrawn. */
+#define AW_WEATHER_FLASH_SHIFT 144
+#define AW_WEATHER_FLASH_MAX 224
+/* the shift 0..AW_WEATHER_FLASH_MAX (of 256) of a flash brightness FLASH (AW_WeatherThunderStep's; 0 none) */
+int AW_WeatherFlashPercent(double flash);
 /* the storm's direction at an original-world position (unit, x y); 0 at Red Mountain itself */
 int AW_WeatherStormDirection(const float *source,float dir[2]);
 /* 1 when an actor at yaw degrees (Quake: 0 = +x, 90 = +y; the original world's axes) faces into the storm */
@@ -273,6 +284,9 @@ int AW_WeatherCurrent(void);
  * table read; 0 in a room (OpenMW weather.cpp update: the weather's sounds stop indoors), with aw_weather 0 or without
  * the table. The weather as the last exterior frame left it (the sky's AW_WeatherFrame moves it on). */
 int AW_WeatherSoundState(int *current,int *next,double *progress);
+/* The regions' random sounds (aw_regionsnd.c, REGION-AMBIENT-SOUNDS-SILENT-70): the region catalogue index of the
+ * player's cell outdoors (a district the game treats as outdoors included), -1 in a room or a cell without a region */
+int AW_WeatherPlayerRegion(void);
 /* aw_atmos.c: the falling weather and the mesh smoke (WEATHER-RAIN, MESH-PARTICLE-EMITTERS); the update runs each
  * client frame after CL_UpdateTEnts (cl_main.c), the init with the weather's (r_sky.c). */
 void AW_AtmosInit(void);

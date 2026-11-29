@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.70-dev4._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.70-dev5._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -89,7 +89,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 
 | Command | Also | Arguments and notes |
 | --- | --- | --- |
-| `dbg areasounds` | - | [on/off, true/false or 1/0; no argument toggles; status] area sounds (default on, saved): the sound markers' loops, the objects' (lava, steam) and the lights' (fires, Dwemer lamps), with the original's falloff; the six loudest mixed; status: what plays, its cost |
+| `dbg areasounds` | - | [on/off, true/false or 1/0; no argument toggles; status] area sounds (default on, saved): the sound markers' loops, the objects' (lava, steam), the lights' (fires, lamps), the animated objects' calls (silt striders) and the regions' random sounds (winds, howls), the original's falloff; the six loudest mixed; status: what plays, its cost |
 | `dbg door sounds` | - | on/off (default on) |
 | `dbg footsteps` | - | [on/off, true/false or 1/0; no argument toggles] your own footsteps (default off, saved; also Options > Audio): by your boots (bare, light, medium, heavy), in water and swimming; NPC and creature footsteps stay on (aw_npc_footsteps) |
 | `dbg music` | - | [on/off, true/false or 1/0; no argument toggles; then the switch and the stream] background music (default on; not saved): off closes the stream at once and opens none until on again |
@@ -215,7 +215,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg torch radius` | - | [32..288] (player + admitted guard lights; default 192, classic 144) |
 | `dbg torch strength` | - | [0..1] (player + admitted guards; default 0.7; local light only) |
 | `dbg warm light` | - | 1/0 torch, lamp and window light takes the light hue (default 1) |
-| `dbg weather` | - | [on/off / skyonly / auto / NAME / look on/off / sounds on/off] region weather (default on, saved; skyonly: sky and fog only; off: clear sky); NAME (clear .. blizzard) forces one until auto; look: fog depth, cloud speed; sounds: rain, storms, thunder (both on, saved); no argument: weather, region id (ChangeWeather, ModRegion take it), chances |
+| `dbg weather` | - | [on/off / skyonly / auto / NAME / look on/off / sounds on/off / flash on/off] region weather (on, saved; skyonly: sky, fog; off: clear sky); NAME (clear .. blizzard) forced until auto; look: fog, clouds; sounds: rain, storms, thunder; flash: lightning (on, saved); no argument: weather, region id (ChangeWeather, ModRegion take it), chances |
 
 ## Ui / Console
 

@@ -438,6 +438,14 @@ int AW_WeatherThunderStep(int weather,double ratio,double seconds,double roll,in
     *flash+=1-distance*0.25;   /* additive: strikes close together take longer to fade */
     return distance;
 }
+/* THUNDER-FLASH-NOT-DRAWN-70 (aw_weather.h): the flash as a palette shift toward white, rounded, capped */
+int AW_WeatherFlashPercent(double flash)
+{
+    double p;
+    if(!(flash>0))return 0;   /* none, below 0, a NaN */
+    p=flash*AW_WEATHER_FLASH_SHIFT+0.5;
+    return p>=AW_WEATHER_FLASH_MAX?AW_WEATHER_FLASH_MAX:(int)p;
+}
 int AW_WeatherStormDirection(const float *source,float dir[2])
 {
     float x,y,length;

@@ -20,6 +20,32 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.70-dev4 (1ddcc6e3) | 2026-11-29 | gate 14360 of the planning item NPC-WEAPON-USE-PARITY-69 | An actor that comes into a place another actor had, or into a map loaded again, starts its animation state afresh, so an armed creature draws and holds its own weapon and shield (the shield on its shield arm, its one-handed weapon in its striking hand) instead of keeping the two-handed stance of the fighter before it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-27: reported in v0.0.69-dev7
+- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev4 (1ddcc6e3); gate 14360 of the planning item NPC-WEAPON-USE-PARITY-69: An actor that comes into a place another actor had, or into a map loaded again, starts its animation state afresh, so an armed creature draws and holds its own weapon and shield (the shield on its shield arm, its one-handed weapon in its ...
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Possibly related
@@ -27,6 +53,7 @@
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
 - Probable variant of the same fault: [CREATURE-ARMED-SWINGS-HANDTOHAND-69](CREATURE-ARMED-SWINGS-HANDTOHAND-69.md) (open): An armed creature swings the hand-to-hand chop instead of its weapon's attack, so a skeleton champion with axe and shield seems to strike with its shield in both hands. Why: Both were filed from the same skeleton champion fight: the shield on the striking hand and the attack played as a two-handed chop are probably one fault seen two ways.
+- Probable variant of the same fault: [MAP-CHANGE-TOLD-BY-MODEL-SLOT-68](MAP-CHANGE-TOLD-BY-MODEL-SLOT-68.md) (open): After a map change in a long session, the scripted animations, the animation pickers and the Halloween scene's model names can keep the last map's state, because they tell a new map only by its world model's slot. Why: Both come from the animation picks telling a new map by the world model alone; the fix of the first starts the picks and the forced animations afresh at every map load, which covers the animation part of the second (the Halloween scene's model names are left)
 
 ## Bugs in the same category
 
@@ -236,6 +263,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [ROOM-RESIDENTS-NO-FIT-48](ROOM-RESIDENTS-NO-FIT-48.md): 19 batch room residents have no spot their room's collision supports: slopes, a rope bridge's hull, no floor in reach
 - [SCRIB-NO-ATTACK-65](SCRIB-NO-ATTACK-65.md): A scrib walks its path but never attacks the player on its own
 - [SCRIPT-PLACED-ACTOR-NO-RECORD-PACKAGE-69](SCRIPT-PLACED-ACTOR-NO-RECORD-PACKAGE-69.md): A person or creature a script places, or a spell summons, stands still: it gets no wander behaviour of its record
+- [SHOT-STRAY-ACTOR-NO-DAMAGE-70](SHOT-STRAY-ACTOR-NO-DAMAGE-70.md): A shot that meets an actor who is not in any fight stops there without hurting it
 - [SKEL-ANIM-STAGE-52](SKEL-ANIM-STAGE-52.md): Requested: a MiniWind animation stage where NPCs of Seyda Neen and Balmora run every action from the shared table, nothing baked
 - SKEL-BUDGET-SHAPES-52 (no report page): A skeletal resident with many head shapes fits no budget of the ladder: the Vivec town stage stopped on Too many separate shapes for budget
 - SKEL-GROUND-SOLES-52 (no report page): Two skeletal residents found no standing spot in their CHIM rooms: the rest frame soles came out unlike the baked idle soles

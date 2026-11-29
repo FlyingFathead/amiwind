@@ -19,6 +19,23 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.70-dev4 (6ba686f7) | 2026-11-29 | gate 14340 of the planning item THUNDER-FLASH-NOT-DRAWN-70 | A lightning strike now lights up the picture and fades again: a palette shift toward white at the flash's strength, with the original's flash rule and its fall of 4 a second; not yet seen in play |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-29: reported in v0.0.70-dev3
+- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev4 (6ba686f7); gate 14340 of the planning item THUNDER-FLASH-NOT-DRAWN-70: A lightning strike now lights up the picture and fades again: a palette shift toward white at the flash's strength, with the original's flash rule and its fall of 4 a second; not yet seen in play
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category

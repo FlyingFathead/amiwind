@@ -2,8 +2,8 @@
  "schema": "mwscript-effects 1",
  "about": "The effect in play of every function the game's scripts call: full, part (what is missing) or none. basis: how the class is known: source = read from the engine source against the original's rules, test = kept by a test, play = checked in play. in_play: what of the effect was seen in play (what, version, date), filled from session checks. register: every register entry about the function; checked: the newest fix step of each of them that the row was checked against (the check refuses a row whose entry has a newer step). Read by tools/mwscript_features.py (the page docs/MWSCRIPT_FEATURES.md, Effect in play).",
  "measured": {
-  "version": "0.0.69-dev6",
-  "date": "2026-11-27"
+  "version": "0.0.70-dev4",
+  "date": "2026-11-29"
  },
  "functions": {
   "activate": {

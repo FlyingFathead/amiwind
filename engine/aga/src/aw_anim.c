@@ -452,10 +452,11 @@ static struct {edict_t *e;const aw_anim_t *a;int medium;} emitting;
 static void emit(void *context,int kind) {
     const char *name=kind<AW_ANIM_EVENT_KINDS?emitting.a->sound[kind][emitting.medium]:"";char gen[40];(void)context;
     if(kind<AW_ANIM_EVENT_KINDS && !footsteps.value)return;
-    /* channel 4: the body; the voice keeps channel 2 (aw_greet) */
-    if(name[0]){SV_StartSound(emitting.e,4,(char *)name,(int)(footstep_volume.value*255),2);return;}
+    /* the steps on their own channel (aw_anim.h AW_ANIM_FEET_CHANNEL, STEP-CUTS-BODY-CHANNEL-SOUNDS-70: on the body
+     * channel 4 a step cut the actor's landing and drowning); the voice keeps channel 2 (aw_greet) */
+    if(name[0]){SV_StartSound(emitting.e,AW_ANIM_FEET_CHANNEL,(char *)name,(int)(footstep_volume.value*255),2);return;}
     /* a creature: its sound generator moment from the voice table (CREATURE-ANIM-SOUND-54; OpenMW getSoundIdFromSndGen).
-     * Steps on the body channel at the footstep volume, swimming as swim left and right; moan, roar and scream on the
+     * Steps on the feet channel at the footstep volume, swimming as swim left and right; moan, roar and scream on the
      * voice channel, land on the body. */
     if(aw_creature_sound){
         static const int moment[AW_ANIM_EVENT_ALL]={AW_SNDG_LEFT_FOOT,AW_SNDG_RIGHT_FOOT,AW_SNDG_MOAN,AW_SNDG_ROAR,AW_SNDG_SCREAM,AW_SNDG_LAND};
@@ -464,7 +465,8 @@ static void emit(void *context,int kind) {
         /* straight to the client mixer, as the voices are (AW_VoicePlay): no server precache for these */
         if(cls.state==ca_connected && aw_creature_sound(emitting.e,m,gen,sizeof(gen))){
             sfx_t *sfx=S_PrecacheSound(gen);
-            if(sfx)S_StartSound(NUM_FOR_EDICT(emitting.e),voice?2:4,sfx,emitting.e->v.origin,voice?1:footstep_volume.value,voice?1:2);
+            if(sfx)S_StartSound(NUM_FOR_EDICT(emitting.e),voice?2:kind<AW_ANIM_EVENT_KINDS?AW_ANIM_FEET_CHANNEL:4,sfx,
+                                emitting.e->v.origin,voice?1:footstep_volume.value,voice?1:2);
         }
     }
 }

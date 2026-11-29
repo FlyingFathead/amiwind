@@ -302,9 +302,15 @@ class EngineWiringTests(unittest.TestCase):
                          bones.index('weapon bone'))
         self.assertEqual(int(re.search(r'#define STICK_SHIELD_BONE (\d+)', self.items).group(1)),
                          bones.index('shield bone'))
-        stick = body(self.items, 'static int stick_entry(model_t *m) {')
-        self.assertIn('AW_SkelLeftArmRoot(tab,STICK_SHIELD_BONE,STICK_WEAPON_BONE)<0', stick)
-        self.assertIn('AW_ItemsActorScale(pmdl->scale,block.pose_step,fresh.scale)', stick)
+        # the shape test and the actor's scale (stick_shape, since ACTOR-RANGED-WEAPON-NOT-HELD-69 shared by the light
+        # carriers' entry and the armed actors' without a tag), then the entry made from them (stick_new)
+        shape = body(self.items, 'static int stick_shape(model_t *m,float scale[3]) {')
+        self.assertIn('AW_SkelLeftArmRoot(tab,STICK_SHIELD_BONE,STICK_WEAPON_BONE)<0', shape)
+        self.assertIn('AW_ItemsActorScale(pmdl->scale,block.pose_step,scale)', shape)
+        made = body(self.items, 'static int stick_new(model_t *m,unsigned long *made) {')
+        self.assertIn('if(!stick_shape(m,fresh.scale) || (at=table_slot())<0)return -1;', made)
+        self.assertIn('fresh.bone[0]=STICK_WEAPON_BONE;fresh.bone[1]=STICK_SHIELD_BONE;', made)
+        self.assertIn('static int stick_entry(model_t *m) {return stick_new(m,&carried_derived);}', self.items)
 
     def test_the_left_hand_follows_the_rule_every_frame(self):
         update = body(self.items, 'void AW_ItemsCarriedUpdate(void) {')

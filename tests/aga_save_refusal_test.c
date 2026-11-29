@@ -23,12 +23,21 @@ static char line[512];
 void Con_Printf(char *fmt,...){va_list a;va_start(a,fmt);vsnprintf(line,sizeof(line),fmt,a);va_end(a);}
 int AW_BarrierLoad(void){return 1;}void AW_OpeningSpawn(void){}
 int AW_NPCFloor(edict_t *p){return 1;}int AW_RegionContains(const float *p){return 1;}
-void SV_LinkEdict(edict_t *p,qboolean b){}int AW_ReaderActive(void){return 0;}
-int COM_FOpenFile(char *name,FILE **f){*f=NULL;return -1;}
+/* SAVE-REFUSED-MESSAGE-WRONG-REASON-70: a book open (the reader), and the image's view/settings.txt when SETTINGS names
+ * a file (the game's own refusal line); else no file, as an image without them */
+static int reader_open;
+void SV_LinkEdict(edict_t *p,qboolean b){}int AW_ReaderActive(void){return reader_open;}
+static char settings[512];
+int COM_FOpenFile(char *name,FILE **f){
+    *f=NULL;
+    if(settings[0] && !strcmp(name,"view/settings.txt") && (*f=fopen(settings,"rb"))!=NULL)return 1;
+    return -1;
+}
 float anglemod(float a){return a;}
 /* AW_SaveTick's game around it (the autosave's rules are not exercised here: no autosave slots) */
 client_static_t cls;keydest_t key_dest=key_game;
-void AW_UISubtitle(const char *a,const char *b,double t){(void)a;(void)b;(void)t;}
+static char subtitle[256];
+void AW_UISubtitle(const char *a,const char *b,double t){(void)a;(void)t;snprintf(subtitle,sizeof(subtitle),"%s",b?b:"");}
 int AW_ModalWorldFrozen(void){return 0;}int AW_LoadingScreen(void){return 0;}int AW_PhotoModeActive(void){return 0;}
 int AW_PlayerInCombat(void){return 0;}double AW_SpeechRemaining(void){return 0;}int AW_RecorderActive(void){return 0;}
 static void hand(void){memset(field_values,0,sizeof(field_values));field_values[0]._float=1;field_values[1]._float=2;
@@ -147,6 +156,48 @@ int main(int argc,char **argv){
      /* the recorder's starting save and the debug snapshot refuse while busy */
      step_busy=1;{int size;uint32_t pr,sq;assert(!AW_SaveEncodeNow(&size,&pr,&sq) && strstr(line,"inside a script step"));}
      step_busy=0;aw_save_busy=NULL;}
+    /* SAVE-REFUSED-MESSAGE-WRONG-REASON-70: a save the game may not take now names its own cause after the game's own
+     * line (GMST sSaveGameDenied; without the image's line Morrowind.esm's words): the opening, death, noclip, the fly
+     * mode, a scene's hold, a book, a load under way; never the opening's registration or a save folder to check for
+     * another cause; nothing written; the quick save key shows the same line on screen (quicksave) */
+    {static const struct {int how;const char *cause;} cases[]={{1,"finish the registration in the Census and Excise Office first"},
+        {2,"the player is dead"},{3,"noclip is on"},{4,"fly mode is on"},{5,"a scene holds the player in place"},
+        {6,"a book or a scroll is open"},{7,"a saved game is still loading"}};
+     int i,n_before=file_bytes(0,before),m_before=file_bytes(1,now);uint32_t sequence=world.sequence;char want[256];
+     for(i=0;i<(int)(sizeof(cases)/sizeof(cases[0]));i++){
+         switch(cases[i].how){
+         case 1:aw_story.stage=AW_STAGE_RELEASED-1;break;
+         case 2:player.v.health=0;break;
+         case 3:player.v.movetype=MOVETYPE_NOCLIP;break;
+         case 4:player.v.movetype=MOVETYPE_FLY;break;
+         case 5:player.v.movetype=MOVETYPE_NONE;break;
+         case 6:reader_open=1;break;
+         case 7:loading=1;break;
+         }
+         line[0]=subtitle[0]=0;
+         assert(!AW_SaveAllowed() && !AW_SaveWrite(1));
+         snprintf(want,sizeof(want),"You cannot save your game right now: %s.",cases[i].cause);
+         if(!strstr(line,want)){fprintf(stderr,"denied %d: %s\n",cases[i].how,line);assert(0);}
+         assert(cases[i].how==1 || !strstr(line,"registration"));
+         assert(!strstr(line,"save folder") && !strstr(line,"Save unavailable"));
+         printf("denied %d: %s",cases[i].how,line);
+         /* the quick save key: the same line on screen */
+         line[0]=subtitle[0]=0;quicksave();
+         if(strcmp(subtitle,want)){fprintf(stderr,"quick %d: %s\n",cases[i].how,subtitle);assert(0);}
+         aw_story.stage=AW_STAGE_RELEASED;player.v.health=50;player.v.movetype=MOVETYPE_WALK;reader_open=0;loading=0;
+     }
+     assert(world.sequence==sequence && file_bytes(0,now)==n_before && file_bytes(1,now)==m_before);   /* nothing written */
+     /* a slot out of range names itself; the game's line read from the image's view/settings.txt when it has one */
+     line[0]=0;assert(!AW_SaveWrite(21) && strstr(line,"no save slot 21") && !strstr(line,"registration"));
+     printf("slot: %s",line);
+     {FILE *s;snprintf(settings,sizeof(settings),"%s/settings.txt",argv[1]);s=fopen(settings,"wb");assert(s);
+      fputs("AWVS1\nfVanityDelay 30\nsSaveGameDenied Test: no saving now.\n",s);fclose(s);}
+     denied_loaded=0;player.v.movetype=MOVETYPE_NOCLIP;line[0]=0;
+     assert(!AW_SaveWrite(1) && strstr(line,"Test: no saving now: noclip is on."));
+     printf("image line: %s",line);
+     player.v.movetype=MOVETYPE_WALK;settings[0]=0;denied_loaded=0;
+     /* and with the conditions met the save is written again */
+     line[0]=0;assert(AW_SaveWrite(1)==1 && strstr(line,"Saved Manual 1"));}
     puts("Every export refused in turn: no generation written, the previous kept, the part named; then saved; a save inside a script step waits for the settled frame.");
     return 0;
 }

@@ -379,6 +379,7 @@ static unsigned long pick_sends,torso_layered;static int torso_now;
 int AW_ItemsTorsoRoot(const model_t *m,const void *skel_table);   /* aw_items.c, declared there */
 extern int (*R_AliasTorsoLayer)(const entity_t *e,float *layer_frame,int *root);   /* r_alias.c */
 extern int (*aw_items_torso_layer)(edict_t *actor,float *layer_frame,int *root);    /* aw_items.c */
+extern void (*aw_items_spawned)(edict_t *actor);                                    /* aw_items.c AW_ItemsPrep */
 
 static picker_t *picker_of(edict_t *e,int create) {
     int i,old=-1;
@@ -392,6 +393,31 @@ static picker_t *picker_of(edict_t *e,int create) {
     pickers[old].e=e;pickers[old].over_from=-1;pickers[old].gi=-1;pickers[old].torso_root=-1;
     VectorCopy(e->v.origin,pickers[old].last_origin);pickers[old].last_yaw=e->v.angles[1];
     return &pickers[old];
+}
+/* CREATURE-SHIELD-ON-STRIKING-HAND-69, CREATURE-ARMED-SWINGS-HANDTOHAND-69: a picker names an edict, and a new actor in
+ * that edict is not the actor whose picks it kept (its stance, its draw, whether it fights). A new server (sv_main.c
+ * SV_SpawnServer: a map change, or the same map spawned again, which keeps its world model, so pick_world alone never
+ * saw it) drops them all, the forced groups too (they name edicts as well); an actor's spawn (aw_items.c AW_ItemsPrep,
+ * the one call every spawn makes: a placed actor's spawn function, a script's PlaceAtPC, the combat playground, a
+ * summoned copy) drops its edict's. Before, the combat playground's second group on the same pit found its first
+ * fighter's picker in the same edict: the skeleton champion (silver war axe, one-handed, and an iron shield) kept the
+ * stance of the skeleton before it (iron warhammer, two-handed close; both on the skeleton's one model), marked as
+ * fighting, so it never played its own draw: the two-handed group's grip put its left hand, with the shield on it, on
+ * the striking hands, hid the axe behind the shield, and every attack was the two-handed chop. The original keeps
+ * this state per actor (OpenMW apps/openmw/mwmechanics/character.cpp, one CharacterController per actor, made when
+ * the actor is added to the scene; read, not copied). Counted for dbg animkit pick. */
+static unsigned long pick_resets,pick_spawn_drops;
+static void pick_drop(picker_t *p) {memset(p,0,sizeof(*p));p->over_from=-1;p->gi=-1;p->torso_root=-1;}
+void AW_AnimPickServerReset(void);    /* declared where it is called (sv_main.c), not in a header a build stage keys */
+void AW_AnimPickServerReset(void) {
+    int i;
+    for(i=0;i<PICKERS;i++)pick_drop(&pickers[i]);
+    pick_world=NULL;torso_now=0;pick_resets++;
+    memset(forced,0,sizeof(forced));forced_count=0;forced_world=NULL;cycle.on=0;cycle.combat=0;
+}
+static void pick_spawned(edict_t *e) {
+    picker_t *p=e?picker_of(e,0):NULL;
+    if(p){pick_drop(p);pick_spawn_drops++;}
 }
 static int table_has(void *context,const char *name) {return AW_SkelGroup((const aw_skel_table_t *)context,name)>=0;}
 /* CREATURE-NIXHOUND-HUMAN-MOVES-67: the groups of a creature that is not two-legged: its own files' only. The original
@@ -856,6 +882,9 @@ static void pick_command(void) {
         /* ACTOR-DRAW-STOPS-LEGS-69 */
         Con_Printf("Draws and put-aways over the walk: %lu frames sent with the torso on the draw (%d this send).\n",
                    torso_layered,torso_now);
+        /* CREATURE-SHIELD-ON-STRIKING-HAND-69: the picks dropped with the old server's edicts and at an actor's spawn */
+        Con_Printf("Picks started afresh: %lu new servers, %lu spawns into an edict that had picks.\n",pick_resets,
+                   pick_spawn_drops);
         {   /* NPC-WEAPON-GRIP-WRONG-69: the held items posed again at the frame sent (aw_items.c AW_ItemsPreSend) */
             void AW_ItemsPreSendCount(unsigned long *sets,unsigned long *lights,float *far_units,int *shown_now);
             unsigned long sets,lights;float far_units;int shown_now;
@@ -872,6 +901,11 @@ static void pick_command(void) {
                        counts[1],counts[2],counts[4],counts[5],counts[3]);
             Con_Printf("Held items by the actors' own records: %d spawns, %d by their model's tag; %d of %d item model "
                        "names in use, %d refused.\n",counts[6],counts[7],counts[8],counts[9],counts[10]);
+            {   /* ACTOR-RANGED-WEAPON-NOT-HELD-69: models without a tag that hold their record's weapon or shield */
+                unsigned long AW_ItemsStickArmed(void);
+                Con_Printf("Held items on models without a tag (the stick figure's bones): %lu models.\n",
+                           AW_ItemsStickArmed());
+            }
             if(has)Con_Printf("%s: item tags of %s: %d frames, the model %d now (read against %d).\n",name_of(e),model,
                               info[0],info[1],info[2]);
         }
@@ -902,7 +936,10 @@ static void pick_command(void) {
     Con_Printf("dbg animkit pick [on/off / cast self/touch/target / sneak on/off / idle C2 .. C9]\n");
 }
 #undef ARG
-void AW_AnimPickInit(void) {pick_on=1;R_AliasTorsoLayer=torso_render;aw_items_torso_layer=torso_items;}
+void AW_AnimPickInit(void) {
+    pick_on=1;R_AliasTorsoLayer=torso_render;aw_items_torso_layer=torso_items;
+    aw_items_spawned=pick_spawned;   /* CREATURE-SHIELD-ON-STRIKING-HAND-69: an actor's spawn drops its edict's picks */
+}
 
 /* ---- the combat playground (aw_arena.c animation mode; aw_animkit.h) ---- */
 int AW_AnimKitSkeletal(int modelindex) {

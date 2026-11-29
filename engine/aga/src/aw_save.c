@@ -404,19 +404,62 @@ void AW_SaveReset(void){
     if(aw_save_markers_reset)aw_save_markers_reset();   /* MAP-MULTI-MARKERS-66: no marker in a new game */
     if(aw_save_new_game)aw_save_new_game();}
 /* SAVE-AUTOSAVE-REGRESSED-67: why no save may be taken now, NULL when one may (AW_SaveAllowed's conditions in its
- * order), so dbg save status names what holds a save instead of leaving it a guess */
+ * order), so dbg save status names what holds a save instead of leaving it a guess.
+ * SAVE-REFUSED-MESSAGE-WRONG-REASON-70: the same words are the cause the player reads after the game's own line when a
+ * save is refused (AW_SaveWrite, denied_say): each condition its own plain cause; before, every refusal printed the
+ * opening's "complete registration and release first" and a save folder to check, whatever held it (noclip, a book,
+ * a load under way). The player's move type says which hold it is: noclip, the fly mode, or a scene's own. */
 static const char *save_not_allowed(void)
 {
+    edict_t *p;
     if(!sv.active || svs.maxclients!=1)return "no single-player game is running";
-    if(aw_story.stage!=AW_STAGE_RELEASED)return "the opening has not released the player yet";
-    if(!aw_character.valid)return "no character has been made";
-    if(!svs.clients || !svs.clients[0].edict || !(svs.clients[0].edict->v.health>0))return "the player is dead";
-    if(svs.clients[0].edict->v.movetype!=MOVETYPE_WALK)return "the player is not walking (noclip or a scene)";
+    if(aw_story.stage!=AW_STAGE_RELEASED)return "finish the registration in the Census and Excise Office first";
+    if(!aw_character.valid)return "no character has been made yet";
+    if(!svs.clients || !(p=svs.clients[0].edict) || !(p->v.health>0))return "the player is dead";
+    if(p->v.movetype==MOVETYPE_NOCLIP)return "noclip is on";
+    if(p->v.movetype==MOVETYPE_FLY)return "fly mode is on";
+    if(p->v.movetype!=MOVETYPE_WALK)return "a scene holds the player in place";
     if(AW_CharacterActive())return "the character window is open";
     if(AW_ReaderActive())return "a book or a scroll is open";
-    if(loading)return "a load waits for its map";
-    if(scene_id()<0)return "this place has no save id";
+    if(loading)return "a saved game is still loading";
+    if(scene_id()<0)return "this place cannot be saved";
     return NULL;
+}
+/* SAVE-REFUSED-MESSAGE-WRONG-REASON-70: the game's own line for a save that may not be taken now (GMST
+ * sSaveGameDenied, OpenMW 0.53 mwstate/statemanagerimp.cpp quickSave 369-378 shows it in a message box), from
+ * view/settings.txt as the builder writes it (tools/prepare_player_view.py OPTIONAL_STRINGS), read once, at the first
+ * refusal (never a frame); an image built before it: Morrowind.esm's own words */
+#define SAVE_DENIED_FALLBACK "You cannot save your game right now."
+static char denied_game[160];static int denied_loaded;
+static const char *denied_line(void)
+{
+    FILE *f=NULL;char line[320];
+    if(!denied_loaded){
+        denied_loaded=1;denied_game[0]=0;
+        if(COM_FOpenFile("view/settings.txt",&f)>=0 && f){
+            while(fgets(line,sizeof(line),f)){
+                line[strcspn(line,"\r\n")]=0;
+                if(!strncmp(line,"sSaveGameDenied ",16) && line[16]){
+                    int k;   /* cut at the line's room (a copy, not a format: no truncation to warn of) */
+                    for(k=0;k<(int)sizeof(denied_game)-1 && line[16+k];k++)denied_game[k]=line[16+k];
+                    denied_game[k]=0;break;
+                }
+            }
+            fclose(f);
+        }
+    }
+    return denied_game[0]?denied_game:SAVE_DENIED_FALLBACK;
+}
+/* the refusal the player reads: the game's line, then WHY (save_not_allowed's cause): one console line, kept for the
+ * quick save key's subtitle (quicksave) and for dbg save status */
+static char denied_text[224];
+static void denied_say(const char *why)
+{
+    const char *game=denied_line();int n=(int)strlen(game);
+    if(n>0 && game[n-1]=='.')n--;   /* "... right now." + the cause: "... right now: noclip is on." */
+    snprintf(denied_text,sizeof(denied_text),"%.*s: %s.",n,game,why);
+    Con_Printf("%s\n",denied_text);
+    snprintf(last_save,sizeof(last_save),"unavailable: %s",why);
 }
 int AW_SaveAllowed(void){return !save_not_allowed();}
 uint32_t AW_SaveProfile(void){return world.profile;}
@@ -592,12 +635,22 @@ static byte *encode_world(const char *label,int bump,int *size)
 int AW_SaveWrite(int slot)
 {
     byte *raw;aw_save_t check;char filename[384],label[32];
-    FILE *f;int n,side,ok,i;
-    if(!AW_SaveAllowed() || slot<0 || slot>20 || !content() || !make_profile()){
-        Con_Printf("Save unavailable: complete registration and release first, and check the writable save folder.\n");
-        snprintf(last_save,sizeof(last_save),"unavailable: %s",save_not_allowed()?save_not_allowed():
-                 !content()?"no save-content.bin in this image":"the save folder could not be made");
-        return 0;
+    FILE *f;int n,side,ok,i;const char *why;
+    /* SAVE-REFUSED-MESSAGE-WRONG-REASON-70: each refusal names its own cause, in this order (the conditions first,
+     * then the slot, the image's save content and the save folder); the folder is named only when it is the cause */
+    denied_text[0]=0;
+    if((why=save_not_allowed())!=NULL){denied_say(why);return 0;}
+    if(slot<0 || slot>20){
+        Con_Printf("Save refused: there is no save slot %d (the slots are 0 to 20).\n",slot);
+        snprintf(last_save,sizeof(last_save),"unavailable: no save slot %d",slot);return 0;
+    }
+    if(!content()){
+        Con_Printf("Save refused: this image holds no save content (save-content.bin), so no save can be written.\n");
+        snprintf(last_save,sizeof(last_save),"unavailable: no save-content.bin in this image");return 0;
+    }
+    if(!make_profile()){
+        Con_Printf("Save refused: the save folder could not be made; check that the saves folder can be written to.\n");
+        snprintf(last_save,sizeof(last_save),"unavailable: the save folder could not be made");return 0;
     }
     sprintf(label,slot>=5?"Autosave %ld":slot?"Manual %ld":"Quicksave",(long)(slot>=5?slot-4:slot));
     /* SAVE-INSIDE-SCRIPT-STEP-66: asked for inside a script step, the save waits for the settled frame (AW_SaveTick) */
@@ -685,10 +738,10 @@ static int load_queue(aw_save_t *candidate)
  * which the codec needs, and the load puts the real values back). The caller frees the bytes. */
 unsigned char *AW_SaveEncodeNow(int *size,uint32_t *profile,uint32_t *sequence)
 {
-    byte *raw;uint32_t keep_profile=world.profile,keep_sequence=world.sequence;
-    if(!AW_SaveAllowed() || !content()){
-        Con_Printf("Recorder: the game cannot be saved here (registration and release first, alive, walking).\n");return NULL;
-    }
+    byte *raw;uint32_t keep_profile=world.profile,keep_sequence=world.sequence;const char *why=save_not_allowed();
+    /* SAVE-REFUSED-MESSAGE-WRONG-REASON-70: the recorder's refusal names its cause too */
+    if(why){Con_Printf("Recorder: the game cannot be saved here: %s.\n",why);return NULL;}
+    if(!content()){Con_Printf("Recorder: this image holds no save content (save-content.bin).\n");return NULL;}
     if(busy()){Con_Printf("Recorder: the game is inside a script step; start the recording from a settled frame.\n");return NULL;}
     *profile=keep_profile;*sequence=keep_sequence;
     if(!world.profile)world.profile=1;
@@ -899,7 +952,9 @@ int AW_SaveRecoverAutosave(char *label,int size)
 void AW_SaveLoadDrop(void){if(loading){loading=0;pending_drop();}}
 static void quicksave(void){   /* without a profile no save is written: say so, as quickload does (QUICKSAVE-NO-PROFILE-SILENT-57) */
     if(!world.profile){Con_Printf("Choose a character in Load game first: no save without one.\n");return;}
-    AW_SaveWrite(0);}
+    /* SAVE-REFUSED-MESSAGE-WRONG-REASON-70: a quick save the game may not take now is told on screen too, the game's
+     * own line and the cause (OpenMW 0.53 statemanagerimp.cpp quickSave: the message box), not only in the console */
+    if(!AW_SaveWrite(0) && denied_text[0])AW_UISubtitle("",denied_text,4);}
 /* aw_quickload [PROFILE [SLOT]]: the quicksave of this character; with a profile (its folder's hex number, p0000abcd
  * or 0000abcd) that character's quicksave, or its SLOT (0 quicksave, 1-4 manual, 5-20 autosaves): test sessions load
  * a save another engine wrote (INVENTORY-ORIGINAL-LIMITS-61: the older save formats in game) */

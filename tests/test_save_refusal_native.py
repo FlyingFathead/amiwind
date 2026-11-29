@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -43,6 +44,33 @@ class SaveRefusalTests(unittest.TestCase):
         self.assertNotIn('soul gems', grown[0])
         self.assertIn('Every export refused in turn: no generation written, the previous kept, the part named; then saved; '
                       'a save inside a script step waits for the settled frame.', lines)
+        # SAVE-REFUSED-MESSAGE-WRONG-REASON-70: a save the game may not take now says the game's own line (GMST
+        # sSaveGameDenied) and its own cause, never the opening's registration and a save folder for another cause;
+        # the quick save key shows the same line on screen (checked in the fixture); the image's own line when it has one
+        denied = {line.split(':', 1)[0]: line.split(': ', 1)[1] for line in lines if line.startswith('denied ')}
+        line = 'You cannot save your game right now: %s.'
+        self.assertEqual(denied, {
+            'denied 1': line % 'finish the registration in the Census and Excise Office first',
+            'denied 2': line % 'the player is dead', 'denied 3': line % 'noclip is on',
+            'denied 4': line % 'fly mode is on', 'denied 5': line % 'a scene holds the player in place',
+            'denied 6': line % 'a book or a scroll is open',
+            'denied 7': line % 'a saved game is still loading'})
+        self.assertIn('slot: Save refused: there is no save slot 21 (the slots are 0 to 20).', lines)
+        self.assertIn('image line: Test: no saving now: noclip is on.', lines)
+
+    def test_the_refusal_line_is_the_games_own(self):
+        """SAVE-REFUSED-MESSAGE-WRONG-REASON-70: the builder writes the game's own refusal line (GMST sSaveGameDenied)
+        into view/settings.txt when the master has it, and the engine reads it from there; the old line that sent the
+        player to the registration and the save folder for every cause is gone."""
+        sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'tools')]
+        import prepare_player_view
+        self.assertIn('sSaveGameDenied', prepare_player_view.OPTIONAL_STRINGS)
+        save = (ROOT / 'engine/aga/src/aw_save.c').read_text(encoding='utf-8')
+        self.assertIn('#define SAVE_DENIED_FALLBACK "You cannot save your game right now."', save)
+        self.assertIn('!strncmp(line,"sSaveGameDenied ",16)', save)
+        self.assertNotIn('Con_Printf("Save unavailable: complete registration', save)
+        self.assertIn('if((why=save_not_allowed())!=NULL){denied_say(why);return 0;}', save)
+        self.assertIn('if(!AW_SaveWrite(0) && denied_text[0])AW_UISubtitle("",denied_text,4);', save)
 
     def test_a_save_inside_a_script_step_is_queued_for_the_settled_frame(self):
         """SAVE-INSIDE-SCRIPT-STEP-66: the host marks its script tick and the dialogue result run as busy; AW_SaveWrite

@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 12 times; something has to be done
+## PERSISTING: reported 13 times; something has to be done
 
 - Reported with v0.0.68-dev3 at 2026-11-21 03:29 +0200: Room batching took 21 seconds while running and was judged against a 5 second figure from a run that only reused it.
 - Reported with v0.0.68-dev4 at 2026-11-21 22:52 +0200: Seen again on a full palette re-bake: the slow-stage check flagged three stages that re-baked all their units, each compared against a time recorded from a run that reused its units.
@@ -16,6 +16,7 @@
 - Reported with v0.0.69-dev9 at 2026-11-28 09:54 +0200: Seen again in a development build: the room batches were taken over from the previous run (about 3.6 GB copied in under half a minute), and the slow-stage warning still compared that copy with its fixed few-second figure for taken-over work.
 - Reported with v0.0.69-dev9 at 2026-11-28 09:55 +0200: Seen again in a development build: the room batches were taken over from the previous run (about 3.6 GB copied in under half a minute), and the slow-stage warning still compared that copy with its fixed few-second figure for taken-over work.
 - Reported with v0.0.70-dev3 at 2026-11-29 05:23 +0200: Seen again in the v0.0.70-dev3 build: the slow-stage warning fired for the reused room batches stage, comparing its 30 s copy with the 5 s recorded for it.
+- Reported with v0.0.70-dev4 at 2026-11-29 09:16 +0200: Seen again in the v0.0.70-dev4 build: the slow-stage warning fired for the reused room batches stage, comparing its 35 s copy with the 5 s recorded for it.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -58,13 +59,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-28 09:54 +0200: seen again in v0.0.69-dev9: Seen again in a development build: the room batches were taken over from the previous run (about 3.6 GB copied in under half a minute), and the slow-stage warning still compared that copy with its fixed few-second figure for taken-over ...
 - 2026-11-28 09:55 +0200: seen again in v0.0.69-dev9: Seen again in a development build: the room batches were taken over from the previous run (about 3.6 GB copied in under half a minute), and the slow-stage warning still compared that copy with its fixed few-second figure for taken-over ...
 - 2026-11-29 05:23 +0200: seen again in v0.0.70-dev3: Seen again in the v0.0.70-dev3 build: the slow-stage warning fired for the reused room batches stage, comparing its 30 s copy with the 5 s recorded for it.
+- 2026-11-29 09:16 +0200: seen again in v0.0.70-dev4: Seen again in the v0.0.70-dev4 build: the slow-stage warning fired for the reused room batches stage, comparing its 35 s copy with the 5 s recorded for it.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 12 times; something has to be done](#persisting-reported-12-times-something-has-to-be-done)
+- [PERSISTING: reported 13 times; something has to be done](#persisting-reported-13-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 

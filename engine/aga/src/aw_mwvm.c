@@ -54,6 +54,7 @@ typedef struct {
     const unsigned char *padd;int npadd;      /* the carried items' script rows (PADD; older file: none) */
     const unsigned char *lact;int nlact;      /* the levelled lists' scripted actors (LACT; older file: none) */
     const unsigned char *wsnd;int nwsnd;      /* the weathers' sounds (WSND, v0.0.70; older file: none) */
+    const unsigned char *rsnd;int nrsnd;      /* the regions' random sounds (RSND, v0.0.70; older file: none) */
     int16_t global_instance[MAX_SCRIPTS];
     aw_mwcell_t globals[MAX_GLOBALS];
     aw_mwvm_instance_t *inst;int ninst,cursor;                /* size_inst of them */
@@ -206,7 +207,11 @@ static int check_code(const unsigned char *code,unsigned long n,int nlocals){
     return 1;
 }
 static aw_drsc_index_t drsc_index;static int drsc_index_state;   /* the DRSC index: 0 not tried, 1 built, -1 failed */
+/* REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70 (aw_mwvm.h): every load and every reset counts it up; outside the block */
+static unsigned long load_generation;
+unsigned long AW_MwvmLoadGeneration(void){return load_generation;}
 void AW_MwvmReset(void){
+    load_generation++;
     if(vmp){memset(vmp,0,block_bytes);layout();if(size_objs)memset(vm.obj_inst,0xFF,(size_t)size_objs*sizeof(int16_t));}
     drsc_index_state=0;drsc_index.count=0;
 }
@@ -235,6 +240,7 @@ static void sort_objects(void){
 }
 int AW_MwvmLoad(const unsigned char *data,unsigned long bytes,const aw_mwvm_host_t *host){
     const unsigned char *conf,*objs;int rows,i,nobjs=0,ni,nc,np;unsigned long len,npc,need,hash;
+    load_generation++;   /* whatever comes of it, what the tables answer may change (a refused block too) */
     if(!data || bytes<16 || memcmp(data,"AWMS",4) || U16(data+4)!=1){AW_MwvmReset();if(vmp)vm.loaded=0;return 0;}
     if(u32(data+12)>bytes || bytes<16+16*(unsigned long)U16(data+6)){AW_MwvmReset();if(vmp)vm.loaded=0;return 0;}
     /* EXPANSION-SCRIPT-LIMITS-66: the tables' sizes from the file's plan (CONF 20 bytes; an 8-byte CONF, an older
@@ -293,6 +299,9 @@ int AW_MwvmLoad(const unsigned char *data,unsigned long bytes,const aw_mwvm_host
     /* the weathers' sounds (v0.0.70, WEATHER-SOUNDS-MISSING-68; a file without them: no weather sound) */
     vm.wsnd=section("WSND",&vm.nwsnd,&len);
     if(!vm.wsnd || vm.nwsnd<0 || 12ul*(unsigned long)vm.nwsnd>len)vm.nwsnd=0;
+    /* the regions' random sounds (v0.0.70, REGION-AMBIENT-SOUNDS-SILENT-70; a file without them: no region sound) */
+    vm.rsnd=section("RSND",&vm.nrsnd,&len);
+    if(!vm.rsnd || vm.nrsnd<0 || 6ul*(unsigned long)vm.nrsnd>len)vm.nrsnd=0;
     vm.range=u32(conf);vm.ops_frame=(int)U16(conf+4);vm.ops_run=(int)U16(conf+6);
     if(vm.ops_frame<1)vm.ops_frame=1;
     if(vm.ops_run<1)vm.ops_run=1;
@@ -327,6 +336,26 @@ int AW_MwvmWeatherSound(int weather,int column){
     unsigned v;
     if(!ON || weather<0 || weather>=vm.nwsnd || column<0 || column>=6)return -1;
     v=U16(vm.wsnd+12*weather+2*column);
+    return v==0xFFFFu || (int)v>=vm.nsnds?-1:(int)v;
+}
+/* REGION-AMBIENT-SOUNDS-SILENT-70: RSND, 6 bytes a sound of a region's list (u16 region, u16 SNDS row, u8 chance, u8 0),
+ * by region then in the record's order: the count of REGION's rows and the first one (a binary search) */
+int AW_MwvmRegionSounds(int region,int *first){
+    int lo=0,hi,n=0;
+    if(first)*first=0;
+    if(!ON || region<0 || !vm.nrsnd)return 0;
+    hi=vm.nrsnd;
+    while(lo<hi){int mid=lo+(hi-lo)/2;if((int)U16(vm.rsnd+6*mid)<region)lo=mid+1;else hi=mid;}
+    while(lo+n<vm.nrsnd && (int)U16(vm.rsnd+6*(lo+n))==region)n++;
+    if(first)*first=lo;
+    return n;
+}
+int AW_MwvmRegionSound(int row,int *chance){
+    unsigned v;
+    if(chance)*chance=0;
+    if(!ON || row<0 || row>=vm.nrsnd)return -1;
+    if(chance)*chance=vm.rsnd[6*row+4];
+    v=U16(vm.rsnd+6*row+2);
     return v==0xFFFFu || (int)v>=vm.nsnds?-1:(int)v;
 }
 int AW_MwvmVoice(int k,unsigned char hash[8],int *centis){

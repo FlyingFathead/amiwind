@@ -1,6 +1,6 @@
 # Character animation
 
-_Last updated with AmiWind v0.0.63-dev2 (2026-11-09)._
+_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -37,9 +37,10 @@ them with their sounds. Tracked as
 
 A character is a Quake alias model with vertex frames, exactly like Quake's
 monsters; animating it means changing the entity's frame, as Quake's QuakeC
-does with `$walk1` to `$walk8`. Sounds go through `SV_StartSound` on the
-entity's body channel, with their names precached by the spawn function. The
-kit adds no renderer feature.
+does with `$walk1` to `$walk8`. Sounds go through `SV_StartSound`, with their
+names precached by the spawn function; footsteps on a channel of their own (the
+feet channel, 7), so a step never cuts the actor's other sounds on its body
+channel and those never cut a step. The kit adds no renderer feature.
 
 ## The original animation data
 
@@ -266,7 +267,7 @@ OpenMW 0.51 and the game settings:
   in source, not yet heard in a build) the creature builders write each group's
   `soundgen` keys into the layout (`@attack:2:roar`, `@idle:5:moan`, `@run:1:left`;
   creature_pose.py and creature_tables.py) and the engine plays them from the
-  creature's row of the [voice table](NPC_VOICE_TABLE.md): steps on the body
+  creature's row of the [voice table](NPC_VOICE_TABLE.md): steps on the feet
   channel at the footstep volume (swim left and right in deep water), moan, roar
   and scream on the voice channel, land on the body. They play while a creature
   walks or wanders, in its fights (the combat layer's groups) and in forced groups
@@ -275,7 +276,34 @@ OpenMW 0.51 and the game settings:
   `dbg footsteps on` or Options > Audio > Your footsteps, saved. The same rule as
   the NPCs' (the boots' armour class, water, swimming), one step every
   `aw_player_footstep_stride` units walked (26 by default: an AmiWind
-  approximation, the original plays them from the player's walk and run keys).
+  approximation, the original plays them from the player's walk and run keys),
+  at `aw_player_footstep_volume` (0.6), heard as the player's own sound (no
+  distance falloff).
+- **One channel for every actor's steps** (since v0.0.70,
+  STEP-CUTS-BODY-CHANNEL-SOUNDS-70 in the [register](BUGS.md)):
+  the player's, the NPCs' and the creatures' steps play on the feet channel (7),
+  which no other sound uses. On the body channel (4) the mixer's rule that a sound
+  replaces the one of the same actor and channel let a step cut a load door's
+  opening or closing sound (the first step after an arrival came about 0.9 s into
+  a closing sound of 1.4 to 2.2 s), a landing, the drowning and the water sounds,
+  and let them cut a step. A step still replaces only the same actor's step
+  before it, so one actor never sounds two steps at once.
+- **What the player's steps cost** (measured in a host test of the engine code,
+  `tests/aga_footsteps_test.c`, on the v0.0.70-dev4 image's own sound table): on
+  the ground the water is looked at (two point tests of the map) only in the frame
+  a step is due, nothing in the frames between and nothing while standing; in the
+  air every frame, as only a swimmer steps there. A step is one short 8-bit mono
+  sample at 11,025 Hz on one of the eight dynamic channels: bare feet 5,007 and
+  5,627 bytes (0.45 and 0.51 s), light boots 3,279 and 1,957, medium 3,670 and
+  4,091, heavy 5,741 and 6,943, water and swimming 10,592 and 11,584, each loaded
+  once into the sound cache. Walking at 29 units a second the player steps about
+  once every 0.9 s, so a step sounds about half the time he walks. Mixing it costs
+  what any sound on a channel costs: at the 70 ns a channel sample the area sounds
+  measured in FS-UAE (15.6 ms for 223,821 channel samples in 1,351 frames) about
+  0.35 ms a bare-foot step (5,000 samples), 0.8 ms a second of step sound, which is
+  12 microseconds a frame at that session's 15.6 ms frames and 39 at 20 frames a
+  second, and nothing while no step sounds. Not yet measured as frame time in the
+  emulator.
 
 ## Memory
 
@@ -345,3 +373,11 @@ root, female layer, events, layout, footstep classes, named frames, builtin and
 wiring contracts, mover models and the byte budget, block and dodge, voice line
 selection, the actors' Cache figure) and `tests/aga_anim_test.c` (layout parsing,
 group by speed, rate, stepping, events, mover token, voice picks).
+`tests/test_footsteps.py` with `tests/aga_footsteps_test.c`: the engine's own
+footstep code and mixer channels on the builder's sound table (and on a build's
+own tables when `AMIWIND_FOOTSTEPS_ID1` names its image id1 folder): the player's
+steps off by default and saved, every stride walked when switched on, left and
+right in turn, bare feet, wading and swimming, none in the air or standing still,
+the water looked at only when a step is due; the NPCs' steps on by default; every
+actor's steps on the one feet channel, and a load door's closing sound and a
+landing still playing through the next step.

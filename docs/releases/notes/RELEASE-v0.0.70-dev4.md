@@ -1,6 +1,6 @@
 # AmiWind v0.0.70-dev4 (in development)
 
-_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
 
 Development snapshot, 29 November 2026, in development. Running on CHIM Engine v0.2.2. Previous release:
 [v0.0.69: Fix The World After You Put It Together](RELEASE-v0.0.69.md). Previous snapshot:
@@ -34,8 +34,11 @@ in play; the checklist lists what to look at.
   ([WEATHER-SOUNDS-MISSING-68](../../bugs/WEATHER-SOUNDS-MISSING-68.md);
   [the weathers' sounds](../../MWSCRIPT_BYTECODE.md#the-weathers-sounds-v0070);
   [weather](../../DAY_NIGHT_AND_SKY.md)).
-- **What it costs is being measured.** The mixing of the area sounds and of the weathers' sounds is being measured on the
-  emulator and on the Raspberry Pi 4B before this snapshot ships; both settings default to on.
+- **What it costs.** On this snapshot's image the area sounds take 14 to 34 microseconds a frame to mix and the weathers'
+  sounds 24 to 38 on the emulator, a frame of 16.5 ms, and about 0.5 % of a frame on the Raspberry Pi 4B, where a reading window was about 56 seconds at
+  about 18 to 19 frames a second; both settings
+  default to on
+  ([the measurements](../../performance/SOUND-COST.md)).
 
 ### Guardians, containers and names
 

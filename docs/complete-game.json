@@ -79,7 +79,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/terrain"
    },
-   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.70-dev3 (bcc18a79) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.70-dev4 (2937213c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -106,7 +106,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/rooms"
    },
-   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.70-dev3 (bcc18a79) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.70-dev4 (2937213c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -133,7 +133,7 @@
     "tracker": "progress",
     "ref": "mournhold/terrain"
    },
-   "evidence": "11 of 11 districts in the game on CHIM in v0.0.70-dev3 (bcc18a79) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "11 of 11 districts in the game on CHIM in v0.0.70-dev4 (2937213c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -160,7 +160,7 @@
     "tracker": "progress",
     "ref": "mournhold/rooms"
    },
-   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.70-dev3 (bcc18a79) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.70-dev4 (2937213c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -187,7 +187,7 @@
     "tracker": "progress",
     "ref": "solstheim/terrain"
    },
-   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.70-dev3 (bcc18a79) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.70-dev4 (2937213c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -214,7 +214,7 @@
     "tracker": "progress",
     "ref": "solstheim/rooms"
    },
-   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.70-dev3 (bcc18a79) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.70-dev4 (2937213c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -376,16 +376,17 @@
     "ref": "weather"
    },
    "evidence": "tests/aga_weather_rules_test.c, tests/test_region_weather.py, tests/aga_move_rules_test.c, tests/aga_move_test.c, tests/aga_weather_sound_test.c, tests/test_weather_sounds.py, tests/aga_arealoop_test.c.",
-   "missing": "Ash storms and blight storms in their regions are not driven by the region records yet. The weathers' sounds are checked by tests and not yet heard in play, and the thunderstorm's lightning flash is not drawn.",
+   "missing": "Ash storms and blight storms in their regions are not driven by the region records yet. The weathers' sounds are checked by tests and not yet heard in play; the thunderstorm's lightning flash is drawn in the source since v0.0.70-dev5 and not yet seen in play.",
    "bugs": [
     "STORM-WALK-NOT-SLOWED-68",
-    "WEATHER-SOUNDS-MISSING-68"
+    "WEATHER-SOUNDS-MISSING-68",
+    "THUNDER-FLASH-NOT-DRAWN-70"
    ],
    "measured": {},
    "todo": {
     "P0": 0,
-    "P1": 1,
-    "P2": 5,
+    "P1": 3,
+    "P2": 2,
     "P3": 0
    }
   },
@@ -483,13 +484,13 @@
     "ref": "sound-markers"
    },
    "evidence": "tests/aga_arealoop_test.c, tests/test_area_sounds.py; docs/MWSCRIPT_BYTECODE.md (The area sounds).",
-   "missing": "Checked by tests, not yet heard in play; the cost of the mixing is not yet measured on the emulator and the Pi 4B.",
+   "missing": "The silt striders' calls and the regions' random sounds have been heard in play on a test image of the v0.0.70-dev5 line; the loops of the markers, the objects and the lights are checked by tests and not yet heard in play. The cost of the mixing is measured on the emulator and the Pi 4B.",
    "bugs": [
     "SOUND-MARKERS-SILENT-48"
    ],
    "measured": {},
    "todo": {
-    "P0": 0,
+    "P0": 1,
     "P1": 0,
     "P2": 1,
     "P3": 0
@@ -1305,7 +1306,7 @@
     "ref": "sound-effects"
    },
    "evidence": "tests/aga_door_audio_test.c, tests/aga_sfx_names_test.c, tests/aga_audio_levels_test.c.",
-   "missing": "The creature and combat sounds that are not yet mapped; the area sounds of the markers, objects and lights are checked by tests and not yet heard in play.",
+   "missing": "The creature and combat sounds that are not yet mapped; the loops of the markers, objects and lights are checked by tests and not yet heard in play (the silt striders' calls and the regions' sounds have been).",
    "bugs": [],
    "measured": {},
    "todo": {
@@ -3143,19 +3144,19 @@
  ],
  "todo_measured": {
   "date": "2026-11-29",
-  "live": 873,
+  "live": 876,
   "placed": 457,
   "outside": {
    "builder": {
     "P0": 28,
     "P1": 37,
-    "P2": 42,
+    "P2": 44,
     "P3": 18
    },
    "tooling": {
     "P0": 21,
     "P1": 55,
-    "P2": 51,
+    "P2": 52,
     "P3": 19
    },
    "docs": {
@@ -3193,8 +3194,8 @@
  "plan": [
   {
    "version": "v0.0.70",
-   "title": "in development, fourth snapshot v0.0.70-dev4 on 29 November 2026",
-   "text": "Opened on 28 November 2026. The fourth snapshot, [v0.0.70-dev4](releases/notes/RELEASE-v0.0.70-dev4.md), brings the looping sounds of the markers, the objects and the lights and the weathers' sounds, guardians that a cursed item or a guarded chest summons, Bloodmoon's scripted containers, the names of signposts, beds and shrines, skill books that raise their skill from the inventory, and a vampire's Sun Damage, Corprus and a character's own abilities. The third, [v0.0.70-dev3](releases/notes/RELEASE-v0.0.70-dev3.md), brought spells that scripts add and cast, scenery that moves outdoors, item scripts as the original and a Target Open or Lock bolt that works on a lock; the second, [v0.0.70-dev2](releases/notes/RELEASE-v0.0.70-dev2.md), keys, lockpicks, probes and repair tools; the first, [v0.0.70-dev1](releases/notes/RELEASE-v0.0.70-dev1.md), the small game rules. Next: the held lockpick and probe drawn with their own models, the regenerations in a character's own spell list, the thunderstorm's lightning flash, every weapon used as in the original, the pier census door, the companion share, then the rest of the open entries. Every snapshot keeps the confirmed behaviour working."
+   "title": "in development, fifth snapshot v0.0.70-dev5 on 29 November 2026",
+   "text": "Opened on 28 November 2026. The fifth snapshot, [v0.0.70-dev5](releases/notes/RELEASE-v0.0.70-dev5.md), completes the world's sounds (the silt striders' calls, the regions' winds and howls, footsteps on their own channel), lights a thunderstorm's lightning, mends the armed creatures' shields and the ranged fighters' weapons, and makes a refused save say why. What the area and weather sounds of the fourth snapshot cost is measured. The fourth, [v0.0.70-dev4](releases/notes/RELEASE-v0.0.70-dev4.md), brought the looping sounds and the weathers' sounds, guardians, scripted containers, names of signposts, beds and shrines, skill books and the always-active spells; the earlier snapshots are [dev3](releases/notes/RELEASE-v0.0.70-dev3.md), [dev2](releases/notes/RELEASE-v0.0.70-dev2.md) and [dev1](releases/notes/RELEASE-v0.0.70-dev1.md). Next: the player's ranged weapons, ranged fighters that shoot at other actors, the held lockpick and probe, the regenerations in a character's own spell list, the storm pose, the pier census door, the companion share, then the rest of the open entries."
   }
  ],
  "reconcile": [

@@ -21,6 +21,12 @@
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Probable variant of the same fault: [CREATURE-SHIELD-ON-STRIKING-HAND-69](CREATURE-SHIELD-ON-STRIKING-HAND-69.md) (open): An armed creature with a shield swings its shield in the striking hand and its weapon is not seen (the skeleton champion). Why: Both come from the animation picks telling a new map by the world model alone; the fix of the first starts the picks and the forced animations afresh at every map load, which covers the animation part of the second (the Halloween scene's model names are left)
+
 ## Bugs in the same category
 
 Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and game state. See [families](README.md#families).
@@ -273,6 +279,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [PLAYER-JUMP-ORIGINAL-RULES-48](PLAYER-JUMP-ORIGINAL-RULES-48.md): The jump height and in-air control are still Quake's, not the original's Acrobatics, load and fatigue rules
 - [PLAYER-JUMP-THIRDPERSON-38](PLAYER-JUMP-THIRDPERSON-38.md): Third-person player jump animation is missing
 - [PLAYER-MOVEMENT-STATS-PARITY-39](PLAYER-MOVEMENT-STATS-PARITY-39.md): Walking/running use fixed debug speeds and do not apply original stats or running fatigue
+- [PLAYER-RANGED-SHOT-MISSING-70](PLAYER-RANGED-SHOT-MISSING-70.md): The player cannot shoot a bow, a crossbow or a thrown weapon: the attack does nothing
 - [PLAYER-READY-MOVEMENT-39](PLAYER-READY-MOVEMENT-39.md): Third-person player cannot move with fists drawn
 - [PLAYER-READY-WATER-MOVEMENT-38](PLAYER-READY-WATER-MOVEMENT-38.md): Readied weapon or torch appears to allow walking on water
 - [PLAYER-SNEAK-NOT-HELD-69](PLAYER-SNEAK-NOT-HELD-69.md): The sneak key no longer keeps the player crouched, and the third-person player body shows no crouch animation

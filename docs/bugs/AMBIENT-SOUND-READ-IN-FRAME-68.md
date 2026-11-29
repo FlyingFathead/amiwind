@@ -1,5 +1,14 @@
 # AMBIENT-SOUND-READ-IN-FRAME-68: In a fight, one play frame stalled for half a second while an ambient sound and fight data were read from disk
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.69-dev7 at 2026-11-27 20:49 +0200: Seen again on v0.0.69-dev7: the first plant pick of a session stalled one frame for about 0.6 s while the pick sound was read from disk.
+- Reported with v0.0.70-dev4 at 2026-11-29 10:49 +0200: Seen again in v0.0.70-dev4: a thunderstorm's thunder samples are read from disk inside the frame, which raises the sound's per-frame time while a storm comes in.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -27,6 +36,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-23: reported in v0.0.68-dev8
 - 2026-11-27 20:49 +0200: seen again in v0.0.69-dev7: Seen again on v0.0.69-dev7: the first plant pick of a session stalled one frame for about 0.6 s while the pick sound was read from disk.
+- 2026-11-29 10:49 +0200: seen again in v0.0.70-dev4: Seen again in v0.0.70-dev4: a thunderstorm's thunder samples are read from disk inside the frame, which raises the sound's per-frame time while a storm comes in.
 
 <!-- END GENERATED TIMELINE -->
 

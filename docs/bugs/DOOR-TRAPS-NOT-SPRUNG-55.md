@@ -28,11 +28,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev1 (1fc72050) | 2026-11-28 | gate 14001 of the planning item TRAPS-WHEN-OPENED-63 | A probe held in the right hand disarms the trap of the door or container that has the focus by the original's chance; a sprung trap and a key's disarming play the game's trap sounds; a trapped container's focus box says Trapped |
+| fixed in source | a gated commit | v0.0.70-dev4 (fec24dfb) | 2026-11-29 | gate 14381 of the planning item TRAPS-WHEN-OPENED-63 | A trapped door's focus box says Trapped and its lock level, and a test shows a sprung trap's spell landing on the player |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-29: reported in v0.0.55
 - 2026-11-28: fixed in source: a gated commit, v0.0.70-dev1 (1fc72050); gate 14001 of the planning item TRAPS-WHEN-OPENED-63: A probe held in the right hand disarms the trap of the door or container that has the focus by the original's chance; a sprung trap and a key's disarming play the game's trap sounds; a trapped container's focus box says Trapped
+- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev4 (fec24dfb); gate 14381 of the planning item TRAPS-WHEN-OPENED-63: A trapped door's focus box says Trapped and its lock level, and a test shows a sprung trap's spell landing on the player
 
 <!-- END GENERATED TIMELINE -->
 
@@ -371,6 +373,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [PLAYER-JUMP-ORIGINAL-RULES-48](PLAYER-JUMP-ORIGINAL-RULES-48.md): The jump height and in-air control are still Quake's, not the original's Acrobatics, load and fatigue rules
 - [PLAYER-JUMP-THIRDPERSON-38](PLAYER-JUMP-THIRDPERSON-38.md): Third-person player jump animation is missing
 - [PLAYER-MOVEMENT-STATS-PARITY-39](PLAYER-MOVEMENT-STATS-PARITY-39.md): Walking/running use fixed debug speeds and do not apply original stats or running fatigue
+- [PLAYER-RANGED-SHOT-MISSING-70](PLAYER-RANGED-SHOT-MISSING-70.md): The player cannot shoot a bow, a crossbow or a thrown weapon: the attack does nothing
 - [PLAYER-READY-MOVEMENT-39](PLAYER-READY-MOVEMENT-39.md): Third-person player cannot move with fists drawn
 - [PLAYER-READY-WATER-MOVEMENT-38](PLAYER-READY-WATER-MOVEMENT-38.md): Readied weapon or torch appears to allow walking on water
 - [PLAYER-SNEAK-NOT-HELD-69](PLAYER-SNEAK-NOT-HELD-69.md): The sneak key no longer keeps the player crouched, and the third-person player body shows no crouch animation

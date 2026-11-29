@@ -6,7 +6,10 @@
  * (WEATHER-SOUNDS-MISSING-68: the weather's loops and thunder): no place, centred, on the same budget, kept across a map
  * change, a one-shot at its full level at once and played once to its end, not played when six louder sounds have the
  * channels, the held samples read when held and freed once released and no channel plays them, the frame's call to
- * their owner. */
+ * their owner. The placed one-shots and the timed one-shots (ACTIVATOR-OWN-SOUND-SILENT-70: an animated object's sound
+ * keys): heard from their place, not played out of their hearing, a token per one-shot, a key at its time and then once
+ * every period, its clock held while the game is paused, silent while its object is gone or the sounds are off, the
+ * table's limit, gone with the map. */
 #include "quakedef.h"
 #include "aw_arealoop.h"
 #include <assert.h>
@@ -46,6 +49,7 @@ static int mixed_count(void){return AW_AreaLoopStats()->heard;}
 static void settle_frames(const vec3_t at,const vec3_t right,int n){int i;for(i=0;i<n;i++)AW_AreaLoopUpdate(at,right,.05f);}
 static int gone_ref;static int gone(unsigned int ref){return (int)ref==gone_ref;}
 static int before_calls;static float before_dt=-1;static void before(float dt){before_calls++;before_dt=dt;}
+static int game_paused;static int paused_now(void){return game_paused;}
 /* the 8-bit paint at full effects volume: a sample byte B at the level L (0..1 a side) adds B x ((int)(L*255) >> 3) x 8 */
 static int painted(int byte,float level){return byte*(((int)(level*255))>>3)*8;}
 
@@ -247,6 +251,93 @@ int main(void){
     assert(!AW_AreaLoopHold(&sfx[9]) && !AW_AreaLoopUses(&sfx[9]));
     for(i=0;i<AW_AREALOOP_HELD;i++)AW_AreaLoopRelease(&sfx[i]);
     assert(AW_AreaLoopStats()->held==0 && !AW_AreaLoopUses(NULL));
+
+    /* ACTIVATOR-OWN-SOUND-SILENT-70: a placed one-shot, heard from its place with OpenMW's falloff and Quake's stereo */
+    AW_AreaLoopReset();AW_AreaLoopSettle();settle_frames(at,right,20);
+    assert(AW_AreaLoopStats()->mixed==0 && AW_AreaLoopStats()->once==0);
+    if(!sfx[4].cache.data)S_LoadSound(&sfx[4]);
+    p[0]=0;p[1]=40;p[2]=0;                    /* on the listener's right (right is +y), 40 units off */
+    {int token=AW_AreaLoopOnceAt(&sfx[4],p,1,10,200);
+     assert(token && AW_AreaLoopOncePlaying(token));
+     AW_AreaLoopUpdate(at,right,.05f);
+     assert(AW_AreaLoopStats()->once==1 && AW_AreaLoopStats()->heard==1);
+     memset(paintbuffer,0,sizeof(paintbuffer));AW_AreaLoopPaint(0,1);
+     /* min / d = 10 / 40 of its level, all on the right side: 2 x 0.25 there, nothing on the left */
+     assert(paintbuffer[0].left==0 && paintbuffer[0].right==painted(1,.5f));
+     /* played once to its end, then over: its token says so */
+     memset(paintbuffer,0,sizeof(paintbuffer));AW_AreaLoopPaint(0,64);AW_AreaLoopUpdate(at,right,.05f);
+     assert(!AW_AreaLoopOncePlaying(token) && AW_AreaLoopStats()->once==0);}
+    /* out of its hearing where it starts (past its max): not played, and counted so */
+    {unsigned long dropped=AW_AreaLoopStats()->once_dropped;int token;
+     p[0]=500;p[1]=0;
+     token=AW_AreaLoopOnceAt(&sfx[4],p,1,10,200);AW_AreaLoopUpdate(at,right,.05f);
+     assert(token && !AW_AreaLoopOncePlaying(token) && AW_AreaLoopStats()->once_dropped==dropped+1);
+     assert(AW_AreaLoopStats()->mixed==0);}
+    /* a token names its own one-shot: a later one in the same slot has another */
+    {int a=AW_AreaLoopOnce(&sfx[4],1),b;
+     AW_AreaLoopUpdate(at,right,.05f);memset(paintbuffer,0,sizeof(paintbuffer));AW_AreaLoopPaint(0,64);
+     AW_AreaLoopUpdate(at,right,.05f);assert(a && !AW_AreaLoopOncePlaying(a));
+     b=AW_AreaLoopOnce(&sfx[4],1);
+     assert(b && b!=a && (b&15)==(a&15) && AW_AreaLoopOncePlaying(b) && !AW_AreaLoopOncePlaying(a));
+     AW_AreaLoopUpdate(at,right,.05f);memset(paintbuffer,0,sizeof(paintbuffer));AW_AreaLoopPaint(0,64);
+     AW_AreaLoopUpdate(at,right,.05f);assert(!AW_AreaLoopOncePlaying(b));}
+
+    /* the timed one-shots (an animated object's sound keys, OpenMW character.cpp handleTextKey): the key at its time
+     * after the map change, then once every period, at its place; its sample read with the map's */
+    AW_AreaLoopReset();
+    p[0]=20;p[1]=0;p[2]=0;
+    {unsigned long fired=AW_AreaLoopStats()->pulses_fired;
+     assert(AW_AreaLoopPulse(AW_AREALOOP_OBJECT(0),&sfx[3],p,1,10,200,0,1.0f,.5f));
+     assert(!AW_AreaLoopPulse(AW_AREALOOP_OBJECT(1),&sfx[3],p,1,10,200,0,.01f,0));   /* no real period: refused */
+     assert(AW_AreaLoopStats()->pulses==1 && AW_AreaLoopUses(&sfx[3]));
+     if(sfx[3].cache.data)Cache_Free(&sfx[3].cache);
+     j=reads;AW_AreaLoopSettle();assert(reads==j+1 && sfx[3].cache.data);   /* read at the map change */
+     for(i=0;i<9;i++)AW_AreaLoopUpdate(at,right,.05f);   /* 0.45 s: not yet */
+     assert(AW_AreaLoopStats()->pulses_fired==fired && AW_AreaLoopStats()->once==0);
+     AW_AreaLoopUpdate(at,right,.1f);                      /* 0.55 s: the key plays once, at its place */
+     assert(AW_AreaLoopStats()->pulses_fired==fired+1 && AW_AreaLoopStats()->once==1 && AW_AreaLoopStats()->heard==1);
+     memset(paintbuffer,0,sizeof(paintbuffer));AW_AreaLoopPaint(0,1);
+     assert(paintbuffer[0].left==paintbuffer[0].right && paintbuffer[0].left==painted(1,.5f));   /* 10/20, ahead */
+     memset(paintbuffer,0,sizeof(paintbuffer));AW_AreaLoopPaint(0,64);AW_AreaLoopUpdate(at,right,.05f);
+     assert(AW_AreaLoopStats()->once==0);
+     for(i=0;i<16;i++)AW_AreaLoopUpdate(at,right,.05f);  /* 1.4 s: not yet again */
+     assert(AW_AreaLoopStats()->pulses_fired==fired+1);
+     AW_AreaLoopUpdate(at,right,.2f);                      /* 1.6 s: one period after the first */
+     assert(AW_AreaLoopStats()->pulses_fired==fired+2);
+     /* the game paused: the clock stands still */
+     aw_arealoop_paused=paused_now;game_paused=1;
+     for(i=0;i<40;i++)AW_AreaLoopUpdate(at,right,.05f);
+     assert(AW_AreaLoopStats()->pulses_fired==fired+2);
+     game_paused=0;
+     for(i=0;i<20;i++)AW_AreaLoopUpdate(at,right,.05f);
+     assert(AW_AreaLoopStats()->pulses_fired==fired+3);
+     aw_arealoop_paused=NULL;}
+    /* a long frame plays a key once, never a burst */
+    AW_AreaLoopReset();
+    {unsigned long fired=AW_AreaLoopStats()->pulses_fired;
+     assert(AW_AreaLoopPulse(AW_AREALOOP_OBJECT(0),&sfx[3],p,1,10,200,0,.05f,0));
+     AW_AreaLoopUpdate(at,right,.25f);
+     assert(AW_AreaLoopStats()->pulses_fired==fired+1);}
+    /* a taken or disabled object's keys are silent (looked at twice a second); the area sounds off: silent too */
+    AW_AreaLoopReset();aw_arealoop_gone=gone;gone_ref=77;
+    {unsigned long silent=AW_AreaLoopStats()->pulses_silent,fired=AW_AreaLoopStats()->pulses_fired;
+     assert(AW_AreaLoopPulse(AW_AREALOOP_OBJECT(0),&sfx[3],p,1,10,200,77,1.0f,0));
+     AW_AreaLoopUpdate(at,right,.05f);
+     assert(AW_AreaLoopStats()->pulses_fired==fired && AW_AreaLoopStats()->pulses_silent==silent+1);
+     gone_ref=0;for(i=0;i<20;i++)AW_AreaLoopUpdate(at,right,.05f);   /* back: the next key plays */
+     assert(AW_AreaLoopStats()->pulses_fired==fired+1);
+     argv1="off";area_command();
+     for(i=0;i<25;i++)AW_AreaLoopUpdate(at,right,.05f);   /* the key one period later: not played */
+     assert(AW_AreaLoopStats()->pulses_fired==fired+1 && AW_AreaLoopStats()->pulses_silent==silent+2);
+     argv1="on";area_command();}
+    aw_arealoop_gone=NULL;
+    /* the table's limit; a map change takes them all; no entity channel touched */
+    AW_AreaLoopReset();
+    for(i=0;i<AW_AREALOOP_PULSES;i++)assert(AW_AreaLoopPulse(AW_AREALOOP_OBJECT(i),&sfx[i%SAMPLES],p,1,10,200,0,1,0));
+    assert(!AW_AreaLoopPulse(AW_AREALOOP_OBJECT(AW_AREALOOP_PULSES),&sfx[0],p,1,10,200,0,1,0));
+    assert(AW_AreaLoopStats()->pulses==AW_AREALOOP_PULSES);
+    AW_AreaLoopReset();assert(AW_AreaLoopStats()->pulses==0);
+    for(i=0;i<MAX_CHANNELS;i++)assert(!channels[i].sfx && !channels[i].leftvol);
     puts("area loops: ok");
     return 0;
 }

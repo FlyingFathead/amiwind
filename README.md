@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -62,16 +62,20 @@ the game ([its notes](docs/releases/notes/RELEASE-v0.0.68.md)), and **v0.0.67: T
 Mournhold ([its notes](docs/releases/notes/RELEASE-v0.0.67.md)). The emulator presets of this version are
 `AmiWind-v0.0.69-FS-UAE.fs-uae` and `AmiWind-v0.0.69-WinUAE.uae`, both with 32 MB of Fast RAM.
 
-The snapshot in development is **v0.0.70-dev4**, the fourth of v0.0.70 (title to come): the world's looping sounds and
-the weathers' rain, thunder and winds play, a cursed item or a guarded chest summons its guardian, Bloodmoon's scripted
-containers open, signposts, beds and shrines show their names, skill books raise their skill from the inventory, and a
-vampire's Sun Damage, Corprus and a character's own abilities act ([its notes](docs/releases/notes/RELEASE-v0.0.70-dev4.md)).
-The third snapshot, [v0.0.70-dev3](docs/releases/notes/RELEASE-v0.0.70-dev3.md), made the spells that scripts add and
+The snapshot in development is **v0.0.70-dev5**, the fifth of v0.0.70 (title to come): the silt striders call and the
+regions' winds, howls and wilderness calls play, people's and creatures' footsteps no longer cut other sounds, a
+thunderstorm's lightning lights the picture, an armed creature holds its shield on the shield arm and swings its own
+weapon, people with a bow, crossbow or thrown weapon hold it, and a refused save says why
+([its notes](docs/releases/notes/RELEASE-v0.0.70-dev5.md)). The fourth snapshot,
+[v0.0.70-dev4](docs/releases/notes/RELEASE-v0.0.70-dev4.md), made the world's looping sounds and the weathers' rain,
+thunder and winds play, a cursed item or a guarded chest summon its guardian, Bloodmoon's scripted containers open,
+signposts, beds and shrines show their names, skill books raise their skill from the inventory, and a vampire's Sun
+Damage, Corprus and a character's own abilities act. The third snapshot, [v0.0.70-dev3](docs/releases/notes/RELEASE-v0.0.70-dev3.md), made the spells that scripts add and
 cast act, moved the swinging signs outdoors and made item scripts follow the original; the second,
 [v0.0.70-dev2](docs/releases/notes/RELEASE-v0.0.70-dev2.md), brought keys, lockpicks, probes and the Open and Lock spells
 on locks, repair tools, the creature box and the gallery's full turn, and the first,
 [v0.0.70-dev1](docs/releases/notes/RELEASE-v0.0.70-dev1.md), took the Water Walking, storm-wind and journal-index rules.
-The emulator presets are `AmiWind-v0.0.70-dev4-FS-UAE.fs-uae` and `AmiWind-v0.0.70-dev4-WinUAE.uae`, both with 32 MB of
+The emulator presets are `AmiWind-v0.0.70-dev5-FS-UAE.fs-uae` and `AmiWind-v0.0.70-dev5-WinUAE.uae`, both with 32 MB of
 Fast RAM.
 
 ## What already works

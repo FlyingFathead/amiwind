@@ -1,6 +1,6 @@
 # MWScript features
 
-_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -70,7 +70,7 @@ Dialogue answers that start or change a fight (StartCombat, SetFight, ModFight):
 
 Measured on 29 November 2026 from the three masters (Morrowind, Tribunal, Bloodmoon) with the builder's own compiler (tools/mwscript), 11,171 placed scripted references, 11,542 bindings in the compiled file, 4 start scripts. The states are worked out again from the interpreter's function table (tools/mwscript/functions.py) whenever the page is rendered, so a function carried out later moves its scripts without a new measurement.
 
-The image measured: build v0.0.70-dev3. Its scripts stage bound the own placements of Tribunal, Bloodmoon; the image carries 5 outdoor districts, 1,321 rooms of the interior store and 593 add-on exterior cells, and 2,447 of the 2,447 add-on bindings in the file sit in those cells (Tribunal 1,227, Bloodmoon 1,220). A script placed only in add-on cells outside them is "only in an add-on world".
+The image measured: build v0.0.70-dev4. Its scripts stage bound the own placements of Tribunal, Bloodmoon; the image carries 5 outdoor districts, 1,321 rooms of the interior store and 593 add-on exterior cells, and 2,447 of the 2,447 add-on bindings in the file sit in those cells (Tribunal 1,227, Bloodmoon 1,220). A script placed only in add-on cells outside them is "only in an add-on world".
 
 ## Why the others do not run
 
@@ -519,7 +519,7 @@ Every function the game's scripts call. Scripts: the script records that call it
 
 ### Effect in play
 
-Carried out says that a call is executed; Effect in play says whether what the engine then does is what the original game does. Of the 259 functions the game's scripts call, 166 have the original's effect in full, 87 in part and 6 have none yet (the call is accepted and nothing of its effect happens). How each class is known: 245 read from the source against the original's rules, 12 kept by a test, 2 checked in play. A class read from the source is not yet proven in play. Seen in play: what of a function's effect a play session has shown, with its build and date; 6 functions have such a note, and a note covers only what it says, not the whole function. The rows were last checked against the source and the register for AmiWind v0.0.69-dev6 (27 November 2026).
+Carried out says that a call is executed; Effect in play says whether what the engine then does is what the original game does. Of the 259 functions the game's scripts call, 166 have the original's effect in full, 87 in part and 6 have none yet (the call is accepted and nothing of its effect happens). How each class is known: 245 read from the source against the original's rules, 12 kept by a test, 2 checked in play. A class read from the source is not yet proven in play. Seen in play: what of a function's effect a play session has shown, with its build and date; 6 functions have such a note, and a note covers only what it says, not the whole function. The rows were last checked against the source and the register for AmiWind v0.0.70-dev4 (29 November 2026).
 
 | Function | Effect | Scripts | Dialogue | What is missing | Known from | Seen in play | Register |
 | --- | --- | ---: | ---: | --- | --- | --- | --- |

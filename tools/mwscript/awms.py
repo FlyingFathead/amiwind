@@ -122,6 +122,17 @@
         sound ids of Morrowind.ini as the game ships it): u16 the SNDS row of its ambient loop, its rain loop and its
         four thunders (0 the nearest .. 3 the farthest), 0xFFFF none. The engine plays them with no place on the area
         sounds' route (aw_weathersnd.c). Resident, optional (an older file: no weather sound).
+  RSND  6 bytes a sound of a region's random sound list (v0.0.70, REGION-AMBIENT-SOUNDS-SILENT-70; regionsound.py: the
+        REGN records' SNAM lists): u16 the region's catalogue index (the RGNS row), u16 the sound's SNDS row (0xFFFF:
+        no converted file, the row kept so the rolls' odds stay), u8 the chance (0..100), u8 0; by region, then in the
+        record's order. The engine rolls them outdoors and plays one at a time with no place on the area sounds' route
+        (aw_regionsnd.c). Resident, optional (an older file: no region sound).
+  OSND  28 bytes a sound key of a placed animated object (v0.0.70, ACTIVATOR-OWN-SOUND-SILENT-70; objectsound.py: the
+        idle group's 'sound:' keys of the model's own keyframes, as OpenMW's character controller plays them): an LSND
+        row with the key's SNDS row in the script's place, then u16 the idle group's length and u16 the key's time
+        after its start, hundredths of a second. Sorted as LSND, then by the key's time; read at the map change
+        (aw_mwhost.c attach_object_sounds), each a timed one-shot of the area sounds (aw_arealoop.h AW_AreaLoopPulse).
+        On disk, optional (an older file: no object sounds).
 
 The engine keeps scripts, globals, quests and worn items in a save by the name hash of their id (aw_ledger.h,
 name_hash below): write() refuses a file in which two different names share one (their saved values would mix).
@@ -135,10 +146,10 @@ from .opcodes import NAME, LAYOUT
 MAGIC = b'AWMS'
 VERSION = 1
 TYPES = {'s': 0, 'l': 1, 'f': 2}
-ORDER = ('CONF', 'GLOB', 'JRNL', 'SNDS', 'VOIC', 'MUSI', 'OBJS', 'SCRP', 'STRT', 'NEWG', 'NGWE', 'NGCS', 'HELD', 'OACT', 'PCEL', 'PMOV', 'SPFX', 'VISI', 'PLAC', 'PADD', 'LACT', 'EQUP', 'WATR', 'WSND', 'CODE', 'BIND', 'STRS',
+ORDER = ('CONF', 'GLOB', 'JRNL', 'SNDS', 'VOIC', 'MUSI', 'OBJS', 'SCRP', 'STRT', 'NEWG', 'NGWE', 'NGCS', 'HELD', 'OACT', 'PCEL', 'PMOV', 'SPFX', 'VISI', 'PLAC', 'PADD', 'LACT', 'EQUP', 'WATR', 'WSND', 'RSND', 'CODE', 'BIND', 'STRS',
          'ACTB', 'AINV', 'AITM', 'ASPT', 'ASPL', 'TOPC', 'ASPC', 'ASPE', 'AEFF', 'AMGE', 'DRSC', 'AENC', 'APCS',
          'AIDX', 'ASPX') + ('BNAM',) + ('LOCN', 'HITM', 'SCRH') + ('RGNS', 'WERE', 'EFFN') + ('CELN', 'CELG') + \
-        ('LSND',)
+        ('LSND', 'OSND')
 # The actor sections (actors.py, docs/ACTOR_STATE.md): OACT is resident (a script's target -> its actor row); the
 # others stay on disk and are read a row at a time by the engine's actor state (aw_actorstate.c).
 ACTOR_SECTIONS = ('OACT', 'ACTB', 'AINV', 'AITM', 'ASPT', 'ASPL', 'ASPC', 'ASPE', 'AEFF', 'AMGE', 'AENC', 'APCS',
@@ -727,6 +738,14 @@ def write(program, compiled, binds, conf=None):
     # them in SNDS before it was written above)
     from .weathersound import weather_sound_section
     sections['WSND'] = weather_sound_section(getattr(p, 'weather_sounds', None) or [])
+    # OSND (v0.0.70, ACTIVATOR-OWN-SOUND-SILENT-70): the animated objects' sound keys, on disk (objectsound.object_sounds
+    # interned their sounds in SNDS before it was written above)
+    from .objectsound import object_sound_section
+    sections['OSND'] = object_sound_section(getattr(p, 'object_sounds', None) or [])
+    # RSND (v0.0.70, REGION-AMBIENT-SOUNDS-SILENT-70): the regions' random sound lists, resident
+    # (regionsound.region_sound_rows interned their sounds in SNDS before it was written above)
+    from .regionsound import region_sound_section
+    sections['RSND'] = region_sound_section(getattr(p, 'region_sounds', None) or [])
     actors = getattr(p, 'actors', None)
     if actors is not None:
         sections.update(actors.sections(p.objects.rows))

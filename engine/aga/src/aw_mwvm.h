@@ -155,6 +155,11 @@ void AW_MwvmSeed(unsigned long seed);   /* Random's generator (the gameplay reco
 void AW_MwvmBootSeed(unsigned long seed);
 void AW_MwvmStartSeed(unsigned long seed);
 int AW_MwvmLoaded(void);
+/* REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70: the load generation, counted up at every load of a file (whatever its outcome:
+ * the first one at a game's first script tick, a New Game's load again) and every reset. A reader that keeps what it
+ * read from the resident tables (a region's sound list) reads again when it moves: one compare, never a table walk.
+ * Kept outside the tables' block, so it never goes back to a value seen before. */
+unsigned long AW_MwvmLoadGeneration(void);
 /* Table access for the host. */
 int AW_MwvmScriptCount(void);
 int AW_MwvmScriptFlags(int script);
@@ -167,6 +172,11 @@ int AW_MwvmSoundAmbience(int sound);                     /* 1: a mapped dungeon 
  * its ambient loop, 1 its rain loop, 2..5 its four thunders (aw_weather.h AW_WEATHER_SOUND_*); -1 none (no such sound,
  * no converted file, an older file without the section) */
 int AW_MwvmWeatherSound(int weather,int column);
+/* REGION-AMBIENT-SOUNDS-SILENT-70: the rows of a region's random sound list (RSND, resident; tools/mwscript/
+ * regionsound.py): the count of REGION's rows (the region catalogue's index) and the first one in FIRST, 0 none; a
+ * row's SNDS row (-1 none: no converted file, an older file) and its CHANCE (0..100), in the record's order */
+int AW_MwvmRegionSounds(int region,int *first);
+int AW_MwvmRegionSound(int row,int *chance);
 int AW_MwvmVoice(int voice,unsigned char hash[8],int *centis);                               /* 1 mapped */
 int AW_MwvmMusic(int music);                             /* track number, -1 none */
 /* v0.0.68 (MW-CONSOLE-COMMANDS-62): the rows the console finds a typed sound or music file in, and each row's name

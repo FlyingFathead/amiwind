@@ -178,6 +178,9 @@ SCRIPTED = ('ACTI', 'ALCH', 'APPA', 'ARMO', 'BOOK', 'CLOT', 'CONT', 'CREA', 'DOO
 PLACEMENT_TYPES = ('NPC_', 'CREA', 'ACTI', 'STAT', 'CONT', 'DOOR')
 # The records that hold items (NPCO): their items' scripts run while the holder's area is loaded (bindings, BIND_HELD)
 HOLDERS = ('CONT', 'NPC_', 'CREA')
+# The placed objects OpenMW animates with their model's own keyframes (mwclass useAnim: activators, containers, doors,
+# lights; the actors have their own): an idle group's sound keys play at the object (objectsound.py)
+ANIMATED = ('ACTI', 'CONT', 'DOOR', 'LIGH')
 # Records kept whole for the actor table (actors.py): the actors, what their stats come from, what they carry, and
 # the birthsigns, whose spells the character windows list and the new character gets (CHARGEN-ABILITY-DESCRIPTIONS-STOP-67).
 RECORD_TAGS = ('NPC_', 'CREA', 'RACE', 'CLAS', 'SKIL', 'WEAP', 'ARMO', 'CLOT', 'LEVI', 'SPEL', 'FACT', 'GMST',
@@ -190,6 +193,11 @@ def _text(data):
 
 def _deleted(flags, parts):
     return bool(flags & 0x20) or any(t == 'DELE' for t, _ in parts)
+
+
+def _model(data):
+    """A record's MODL as the asset paths are keyed (mwad.audit normpath: forward slashes, lower case)."""
+    return _text(data).replace('\\', '/').lower()
 
 
 class Script:
@@ -214,6 +222,13 @@ class GameData:
         # SOUND-MARKERS-58 (v0.0.70): folded LIGH id -> (folded SOUN id, LHDT flags) of every light record with a sound
         # (SNAM), the last master's record winning; a placed one not off by default (flag 0x20) loops it (the LSND rows)
         self.light_sounds = {}
+        # ACTIVATOR-OWN-SOUND-SILENT-70 (v0.0.70): folded id -> the model (MODL, mwad normpath) of every activator,
+        # container, door and light record, the last master's record winning: the kinds OpenMW animates (useAnim), whose
+        # model's idle group may carry sound keys (objectsound.py, the OSND rows)
+        self.object_models = {}
+        # REGION-AMBIENT-SOUNDS-SILENT-70 (v0.0.70): folded REGN id -> [(the sound id as written, chance 0..100)] of its
+        # SNAM list in record order, the last master's record winning (regionsound.py, the RSND rows)
+        self.region_sounds = {}
         self.references = []       # Morrowind.esm placed refs whose base has a script (its final one; load())
         self._placed_mw = []       # every Morrowind.esm placed ref with a record, bound after the last master
         self._placed_addon = []    # the add-ons' own placed refs with a record (MWSCRIPT-ADDON-ATTACH-62)
@@ -405,13 +420,21 @@ class GameData:
                 elif name.casefold() == 'sdefaultcellname' and fields.get('STRV'):
                     self.default_cell_name = _text(fields['STRV'])
             elif tag == 'REGN':
-                fields = dict(subrecords(payload))
+                parts = list(subrecords(payload))
+                fields = dict(parts)
                 written = _text(fields.get('NAME', b''))
                 ident = written.casefold()
                 if ident:
                     self.regions[ident] = _text(fields.get('FNAM', b'')) or ident
                     self.region_ids[ident] = written
                     self.region_records.append((master, ident, 'DELE' in fields))
+                    # REGION-AMBIENT-SOUNDS-SILENT-70: SNAM is a 32-byte sound id and a 1-byte chance (OpenMW
+                    # components/esm3/loadregn.cpp SoundRef), in the record's order (the order the rolls walk)
+                    if 'DELE' in fields:
+                        self.region_sounds.pop(ident, None)
+                    else:
+                        self.region_sounds[ident] = [(_text(d[:32]), d[32]) for t, d in parts
+                                                     if t == 'SNAM' and len(d) >= 33 and _text(d[:32])]
             elif tag == 'DIAL':
                 # the dialogue topics (DATA type 0) AddTopic names and the dialogue window lists (v0.0.57)
                 parts = list(subrecords(payload)); fields = dict(parts)
@@ -449,8 +472,12 @@ class GameData:
                 ident = _text(fields.get('NAME', b''))
                 if _deleted(flags, parts):
                     self.bases.pop(ident.casefold(), None); self.holdings.pop(ident.casefold(), None)
-                    self.light_sounds.pop(ident.casefold(), None); continue
+                    self.light_sounds.pop(ident.casefold(), None); self.object_models.pop(ident.casefold(), None)
+                    continue
                 self.bases[ident.casefold()] = (tag, _text(fields.get('SCRI', b'')).casefold())
+                if tag in ANIMATED:
+                    # ACTIVATOR-OWN-SOUND-SILENT-70: the model whose idle group's sound keys play (objectsound.py)
+                    self.object_models[ident.casefold()] = _model(fields.get('MODL', b''))
                 if tag == 'LIGH':
                     # SOUND-MARKERS-58: the light's own sound and its flags (LHDT: f32 weight, i32 value, time,
                     # radius, u32 colour, i32 flags; OpenMW components/esm3/loadligh.hpp)

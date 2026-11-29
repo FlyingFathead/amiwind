@@ -79,6 +79,16 @@ int main(void){
         if(AW_WeatherThunderStep(5,0.8,0.02,(double)(r>>8)/16777216.0,k&3,&flash)>=0)strikes++;
     }}
     assert(strikes<i && strikes>=8 && strikes<=32);
+    /* THUNDER-FLASH-NOT-DRAWN-70: the flash drawn as a palette shift toward white, AW_WEATHER_FLASH_SHIFT of 256 a unit
+     * of flash: a nearest strike (1) at 144, the farthest (0.25) at 36, strikes close together capped at 224; nothing for
+     * none, below 0 or a NaN; it falls with the flash, to 0 in a quarter of a second after a nearest strike */
+    assert(AW_WeatherFlashPercent(0)==0 && AW_WeatherFlashPercent(-1)==0 && AW_WeatherFlashPercent(sqrt(-1.0))==0);
+    assert(AW_WeatherFlashPercent(1.0)==144 && AW_WeatherFlashPercent(0.25)==36 && AW_WeatherFlashPercent(0.5)==72);
+    assert(AW_WeatherFlashPercent(1.75)==224 && AW_WeatherFlashPercent(9.0)==224);
+    flash=0;assert(AW_WeatherThunderStep(5,1.0,0.02,0.0,0,&flash)==0);assert(AW_WeatherFlashPercent(flash)==144);
+    {int last=144,k,p;for(k=0;k<13;k++){AW_WeatherThunderStep(5,1.0,0.02,0.99,0,&flash);
+        p=AW_WeatherFlashPercent(flash);assert(p<last || p==0);last=p;}
+     assert(last==0);}                                     /* 13 frames of 20 ms: 0.26 s */
     puts("weather sounds: ok");
     return 0;
 }

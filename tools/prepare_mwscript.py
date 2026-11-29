@@ -139,6 +139,13 @@ def build(data_files, media, music, out, config=CONFIG, addons=None, presented=N
     # WEATHER-SOUNDS-MISSING-68: the weathers' loops and thunders (the WSND section), interned in SNDS before it is written
     from mwscript.weathersound import weather_sound_rows
     program.weather_sounds, weather_report = weather_sound_rows(program)
+    # REGION-AMBIENT-SOUNDS-SILENT-70: the regions' random sound lists (the RSND section), interned in SNDS likewise
+    from mwscript.regionsound import region_sound_rows
+    program.region_sounds, region_report = region_sound_rows(program)
+    # ACTIVATOR-OWN-SOUND-SILENT-70: the placed animated objects' idle sound keys (the OSND section), for the worlds
+    # this image binds
+    from mwscript.objectsound import object_sounds
+    program.object_sounds, object_counts = object_sounds(program, addons=addons)
     raw, sizes = awms.write(program, compiled, binds, conf)
     awms.read(raw)   # the output schema: the file reads back
     for row in awms.scripts(awms.read(raw)):
@@ -162,6 +169,12 @@ def build(data_files, media, music, out, config=CONFIG, addons=None, presented=N
                                    sounds=sorted({program.sounds.rows[r['sound']]['id'] for r in program.light_sounds})),
               # WEATHER-SOUNDS-MISSING-68: the weathers' sounds (WSND) by weather, and those without a converted file
               'weather_sounds': weather_report,
+              # REGION-AMBIENT-SOUNDS-SILENT-70: the regions' random sounds (RSND) and those without a converted file
+              'region_sounds': region_report,
+              # ACTIVATOR-OWN-SOUND-SILENT-70: the animated objects' idle sound keys (OSND)
+              'object_sounds': dict(object_counts, rows=len(program.object_sounds),
+                                    objects=len({r['reference'] for r in program.object_sounds}),
+                                    sounds=sorted({program.sounds.rows[r['sound']]['id'] for r in program.object_sounds})),
               # EXPANSION-SCRIPT-LIMITS-66: the script engine's tables as the file plans them, and how they were counted
               'tables': {k: sizes_plan[k] for k in ('instances', 'cells', 'parked', 'park_cells')},
               'tables_counted': sizes_plan['report'],
@@ -272,6 +285,17 @@ def main(argv=None):
             '; '.join('%s %s' % (w, ', '.join('%s %s' % kv for kv in cols.items()))
                       for w, cols in ws.get('sounds', {}).items()) or 'none',
             ', '.join(ws.get('not_mapped', [])) or 'none'), flush=True)
+    rs = report.get('region_sounds')
+    if rs:   # REGION-AMBIENT-SOUNDS-SILENT-70: the regions' random sounds (RSND)
+        print('[mwscript] region sounds: %d regions, %d rows, %d different sounds; without a converted file: %s' % (
+            rs.get('regions', 0), rs.get('rows', 0), rs.get('sounds', 0), ', '.join(rs.get('not_mapped', [])) or 'none'),
+            flush=True)
+    os_ = report.get('object_sounds')
+    if os_:   # ACTIVATOR-OWN-SOUND-SILENT-70: the animated objects' idle sound keys (OSND)
+        print('[mwscript] object sounds: %d keys of %d placed animated objects (%d outdoors, %d in rooms; %s); keys '
+              'without a converted file: %d' % (
+                  os_['rows'], os_['objects'], os_.get('outdoors', 0), os_.get('rooms', 0),
+                  ', '.join(os_.get('sounds', [])) or 'none', os_.get('keys_not_mapped', 0)), flush=True)
     ba = report.get('bound_addons')
     if ba:   # EXPANSION-SCRIPTS-NOT-ATTACHED-66
         print("[mwscript] the expansions' own scripted placements bound: %s (of them items their holders carry: %s)" % (

@@ -91,7 +91,7 @@ PLAYTESTING|ver|aw_version_info|(the AmiWind build version, the build commit and
 PLAYTESTING|version|aw_version_info|same as ver
 PLAYTESTING|weapon|aw_inventory|every weapon and shield of the game in a list box by type (type to search, Enter or a click gives one and equips it; carry only: what this engine cannot equip yet), test only, saved like any grant (docs/INVENTORY.md)
 PLAYTESTING|werewolf|aw_mwscript_status|[on / off; no argument: the status] the werewolf form as the script's BecomeWerewolf and UndoWerewolf make it (items off, the werewolf robe worn, the werewolf drawn, the inventory and magic windows shut; off: own stats back, the robe away, nothing put back on); alone: the form, the parts, tables and model slots by number
-AUDIO|areasounds|aw_areasounds_cmd|[on/off, true/false or 1/0; no argument toggles; status] area sounds (default on, saved): the sound markers' loops, the objects' (lava, steam) and the lights' (fires, Dwemer lamps), with the original's falloff; the six loudest mixed; status: what plays, its cost
+AUDIO|areasounds|aw_areasounds_cmd|[on/off, true/false or 1/0; no argument toggles; status] area sounds (default on, saved): the sound markers' loops, the objects' (lava, steam), the lights' (fires, lamps), the animated objects' calls (silt striders) and the regions' random sounds (winds, howls), the original's falloff; the six loudest mixed; status: what plays, its cost
 AUDIO|door sounds|aw_door_sounds|on/off (default on)
 AUDIO|footsteps|aw_player_footsteps_cmd|[on/off, true/false or 1/0; no argument toggles] your own footsteps (default off, saved; also Options > Audio): by your boots (bare, light, medium, heavy), in water and swimming; NPC and creature footsteps stay on (aw_npc_footsteps)
 AUDIO|music|aw_music_status|[on/off, true/false or 1/0; no argument toggles; then the switch and the stream] background music (default on; not saved): off closes the stream at once and opens none until on again
@@ -237,7 +237,7 @@ SKY / LIGHTING|torch flame|aw_torch_flame_set|[classic/brightbase/sparks or 1/2/
 SKY / LIGHTING|torch radius|aw_torch_radius_set|[32..288] (player + admitted guard lights; default 192, classic 144)
 SKY / LIGHTING|torch strength|aw_torch_strength_set|[0..1] (player + admitted guards; default 0.7; local light only)
 SKY / LIGHTING|warm light|aw_warm_light|1/0 torch, lamp and window light takes the light hue (default 1)
-SKY / LIGHTING|weather|aw_weather_set|[on/off / skyonly / auto / NAME / look on/off / sounds on/off] region weather (default on, saved; skyonly: sky and fog only; off: clear sky); NAME (clear .. blizzard) forces one until auto; look: fog depth, cloud speed; sounds: rain, storms, thunder (both on, saved); no argument: weather, region id (ChangeWeather, ModRegion take it), chances
+SKY / LIGHTING|weather|aw_weather_set|[on/off / skyonly / auto / NAME / look on/off / sounds on/off / flash on/off] region weather (on, saved; skyonly: sky, fog; off: clear sky); NAME (clear .. blizzard) forced until auto; look: fog, clouds; sounds: rain, storms, thunder; flash: lightning (on, saved); no argument: weather, region id (ChangeWeather, ModRegion take it), chances
 UI / CONSOLE|console bg color|aw_console_color|black/blue/gray or R G B
 UI / CONSOLE|console font|aw_console_size|small/normal
 UI / CONSOLE|effects|aw_effects_status|(no argument) the active effects on you (docs/HUD_ACTIVE_EFFECTS.md): each icon's effect and sources, the pictures held and read, the strip lines the debug HUD gives them

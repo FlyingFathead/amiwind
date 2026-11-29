@@ -137,6 +137,15 @@ int AW_WeatherSoundState(int *current,int *next,double *progress)
     *next=state.next;*progress=state.progress;
     return 1;
 }
+/* The regions' random sounds (aw_regionsnd.c, REGION-AMBIENT-SOUNDS-SILENT-70): the region of the player's cell while
+ * outdoors, by the same per-cell lookup as the HUD's region name (a disk read only at a cell change); -1 in a room or a
+ * cell without a region. Not tied to the region weather's setting (OpenMW updateRegionSound reads the cell's region). */
+int AW_WeatherPlayerRegion(void)
+{
+    float source[3];
+    if(!player_source(source))return -1;
+    return AW_RegionIndexAt(source);
+}
 /* The storm at the player this frame (ACTOR-STORM-POSE-51): set by AW_WeatherFrame. */
 static int storm;
 static float storm_dir[2];
@@ -237,13 +246,15 @@ static void weather_command(void)
         else if(!strcmp(s,"on") || !strcmp(s,"1")){Cvar_SetValue(aw_weather.name,1);forced=-1;}
         else if(!strcmp(s,"skyonly") || !strcmp(s,"2")){Cvar_SetValue(aw_weather.name,2);forced=-1;}
         else if((w=AW_WeatherIndex(s))>=0)forced=w;
-        else{Con_Printf("Usage: dbg weather [on/off / skyonly / auto / clear cloudy foggy overcast rain thunder ash blight snow blizzard / look on/off / sounds on/off]\n");return;}
+        else{Con_Printf("Usage: dbg weather [on/off / skyonly / auto / clear cloudy foggy overcast rain thunder ash blight snow blizzard / look on/off / sounds on/off / flash on/off]\n");return;}
         instant=1;
     }else if(Cmd_Argc()==3 && !strcmp(s,"look") && (!strcmp(Cmd_Argv(2),"on") || !strcmp(Cmd_Argv(2),"off"))){
         Cvar_SetValue(aw_weather_look.name,!strcmp(Cmd_Argv(2),"on"));   /* the weather's fog depth and cloud speed */
     }else if(Cmd_Argc()==3 && !strcmp(s,"sounds") && (!strcmp(Cmd_Argv(2),"on") || !strcmp(Cmd_Argv(2),"off"))){
         Cvar_SetValue("aw_weather_sounds",!strcmp(Cmd_Argv(2),"on"));   /* the weather's loops and thunder (aw_weathersnd.c) */
-    }else if(Cmd_Argc()!=1){Con_Printf("Usage: dbg weather [on/off / auto / NAME / look on/off / sounds on/off]\n");return;}
+    }else if(Cmd_Argc()==3 && !strcmp(s,"flash") && (!strcmp(Cmd_Argv(2),"on") || !strcmp(Cmd_Argv(2),"off"))){
+        Cvar_SetValue("aw_weather_flash",!strcmp(Cmd_Argv(2),"on"));    /* the strike's flash (THUNDER-FLASH-NOT-DRAWN-70) */
+    }else if(Cmd_Argc()!=1){Con_Printf("Usage: dbg weather [on/off / auto / NAME / look on/off / sounds on/off / flash on/off]\n");return;}
     load();
     now=aw_weather_names[state.current<0 || state.current>=AW_WEATHERS?0:state.current];
     Con_Printf("Region weather %s%s: %s",aw_weather.value>0?(AW_WeatherLightOn()?"on":"on, sky only"):"off",forced>=0?", forced":"",now);

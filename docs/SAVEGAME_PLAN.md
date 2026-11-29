@@ -1,6 +1,6 @@
 # Save/load milestone: compact state and a manageable save list
 
-_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -126,6 +126,15 @@ ended (written, or the part that refused it). The opening journey checks after t
 disk, so a game that stops writing them fails a test instead of going unnoticed. A save asked for while a script step
 runs waits for the step to end; a step that an error ended without finishing (the game's error handling jumped out of
 it) is let go at the next frame, with one console line, so it never holds the saves for the rest of the session.
+
+A save the game may not take at that moment is refused with the game's own line, "You cannot save your game right
+now." (the game setting sSaveGameDenied, read from the image), followed by its own cause in plain words: the
+registration in the Census and Excise Office is not finished yet, the player is dead, noclip or the fly mode is on, a
+scene holds the player in place, the character window or a book is open, or a saved game is still loading. The quick
+save key shows that line on screen as well as in the console. A save slot out of range, an image without its save
+content and a save folder that cannot be made are refused with a line of their own; only the last one asks to check
+that the saves folder can be written to. Up to v0.0.70-dev4 every one of these refusals printed the same line, which
+asked the player to finish the registration and to check the save folder whatever the cause was.
 
 ### 8. Memory
 

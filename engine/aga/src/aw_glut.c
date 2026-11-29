@@ -584,7 +584,10 @@ static int creature_sound(edict_t *e,int moment,char *out,int size) {
  * sounds"): the boots' armour class (bare, light, medium, heavy), water, swimming; the sounds are the voice table's
  * named slots. The step itself: one every aw_player_footstep_stride units walked on the ground, left and right in
  * turn (an AmiWind approximation of the original's walk and run sound keys: the player has no third-person
- * animation clock here). */
+ * animation clock here), on the feet channel every actor's steps share (aw_anim.h AW_ANIM_FEET_CHANNEL,
+ * STEP-CUTS-BODY-CHANNEL-SOUNDS-70: on the body channel 4 the first step after an arrival cut the load door's closing
+ * sound). The cost: on the ground the water is looked at (two point tests) only in the frame a step is due, never in
+ * the frames between; in the air every frame, as only a swimmer steps there. */
 static cvar_t player_steps={"aw_player_footsteps","0",true};
 static cvar_t player_stride={"aw_player_footstep_stride","26",true};
 static cvar_t player_step_volume={"aw_player_footstep_volume","0.6",true};
@@ -596,21 +599,22 @@ int AW_GlutPlayerStepSlot(int boots_class,int medium,int right) {
     return base+(right?1:0);
 }
 static void player_footsteps(void) {
-    edict_t *p;float dx,dy;int boots=0,medium,sound;char pool[AW_GLUT_POOL_PATH];sfx_t *sfx;const aw_fighter_t *me;
+    edict_t *p;float dx,dy,d;int boots=0,medium=-1,sound;char pool[AW_GLUT_POOL_PATH];sfx_t *sfx;const aw_fighter_t *me;
     if(!player_steps.value || !sv.active || cls.state!=ca_connected || svs.maxclients<1){walked_ready=0;return;}
     p=EDICT_NUM(1);
     if(p->free || p->v.health<=0){walked_ready=0;return;}
     if(!walked_ready){VectorCopy(p->v.origin,walked_at);walked=0;walked_ready=1;return;}
     dx=p->v.origin[0]-walked_at[0];dy=p->v.origin[1]-walked_at[1];VectorCopy(p->v.origin,walked_at);
-    medium=AW_AnimMedium(p);
-    if(!((int)p->v.flags&FL_ONGROUND) && medium!=AW_ANIM_SWIMMING)return;   /* in the air: no step */
-    {float d=(float)sqrt(dx*dx+dy*dy);if(d>64)return;walked+=d;}            /* a teleport is not a walk */
+    if(!((int)p->v.flags&FL_ONGROUND) && (medium=AW_AnimMedium(p))!=AW_ANIM_SWIMMING)return;   /* in the air: no step */
+    if(!dx && !dy)return;                                                    /* standing: nothing walked */
+    d=(float)sqrt(dx*dx+dy*dy);if(d>64)return;walked+=d;                    /* a teleport is not a walk */
     if(walked<(player_stride.value>4?player_stride.value:4))return;
     walked=0;walked_foot=!walked_foot;
+    if(medium<0)medium=AW_AnimMedium(p);                                     /* dry, wading or swimming: at the step */
     if((me=AW_CombatPlayer())!=NULL)boots=AW_HIT_CLASS(me,3);               /* the boots' slot (cuirass, helmet, greaves, boots ...) */
     if(!load() || (sound=AW_GlutSlotSound(&table,AW_GlutPlayerStepSlot(boots,medium,walked_foot)))<0)return;
     if(!AW_GlutSoundMapped(&table,sound) || !AW_GlutPoolPath(&table,sound,pool,sizeof(pool)))return;
-    if((sfx=S_PrecacheSound(pool+6))!=NULL)S_StartSound(1,4,sfx,p->v.origin,player_step_volume.value,1);
+    if((sfx=S_PrecacheSound(pool+6))!=NULL)S_StartSound(1,AW_ANIM_FEET_CHANNEL,sfx,p->v.origin,player_step_volume.value,1);
 }
 static void player_footsteps_cmd(void) {
     const char *a=Cmd_Argc()>1?Cmd_Argv(1):"";

@@ -291,6 +291,7 @@ int (*aw_items_held)(edict_t *actor,char weapon[AW_ITEMS_PATH],char shield[AW_IT
 static short own_item[MAX_EDICTS][AW_ITEMS_KINDS];
 static unsigned char own_known[MAX_EDICTS];
 static int own_actors,own_tag_actors;   /* spawns whose items came from their record; from their model's tag */
+static unsigned long stick_armed;       /* models without a tag given the stick figure's entry for their record's items */
 /* ARENA-RANGED-NO-AMMO-69: the weapons a fighter whose record holds a bow, crossbow or thrown weapon may take up when
  * its rounds run out (its record's carried melee weapons, its best first: aw_items_spares, set by aw_combat.c; NULL in
  * the tools' tests: none). Their models are loaded at its spawn, the only time an item model may be (precache), and
@@ -380,7 +381,7 @@ static int turned(edict_t *actor) {return aw_items_werewolf && aw_items_werewolf
 void AW_ItemsSceneReset(void) {
     used=0;named=0;memset(table,0,sizeof(table));level_world=NULL;by_own_count=full_spawns=0;
     reclaims=slot_scans=0;slot_scan_time=-1;
-    memset(own_known,0,sizeof(own_known));own_actors=own_tag_actors=names_full=0;
+    memset(own_known,0,sizeof(own_known));own_actors=own_tag_actors=names_full=0;stick_armed=0;
     carrier_count=0;memset(carriers,0,sizeof(carriers));carrier_world=NULL;
     shown_count=0;memset(shown,0,sizeof(shown));presend_sets=presend_lights=0;presend_far=0;
     /* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: the light models and their edicts go with the server, the class name too */
@@ -397,7 +398,7 @@ static void level_check(void) {
     if(level_world!=sv.worldmodel){
         level_world=sv.worldmodel;used=0;named=0;memset(table,0,sizeof(table));by_own_count=full_spawns=0;
         reclaims=slot_scans=0;slot_scan_time=-1;
-        memset(own_known,0,sizeof(own_known));own_actors=own_tag_actors=names_full=0;
+        memset(own_known,0,sizeof(own_known));own_actors=own_tag_actors=names_full=0;stick_armed=0;
         shown_count=0;      /* the last world's sets went with its edicts */
         light_model_count=0;memset(light_models,0,sizeof(light_models));   /* and its light models' indices */
         spare_count=spares_full=0;
@@ -606,24 +607,41 @@ static void tag_items(int t) {
  * light (an unarmed model costs nothing). */
 #define STICK_WEAPON_BONE 18
 #define STICK_SHIELD_BONE 9
-static int stick_entry(model_t *m) {
-    aliashdr_t *hdr;mdl_t *pmdl;aw_skel_block_t block;const aw_skel_table_t *tab;aw_items_entry_t fresh;int at;
-    if(!m)return -1;
-    if((at=entry_of(m))>=0)return at;
-    if(m->type!=mod_alias || m->numframes<1 || !(hdr=(aliashdr_t *)Mod_Extradata(m)) || !hdr->aw_skel ||
-       !(tab=(const aw_skel_table_t *)hdr->aw_skel_table))return -1;
+/* 1 when M is a skeletal model of that shape (nothing allocated), with the actor's own scale in SCALE */
+static int stick_shape(model_t *m,float scale[3]) {
+    aliashdr_t *hdr;mdl_t *pmdl;aw_skel_block_t block;const aw_skel_table_t *tab;
+    if(!m || m->type!=mod_alias || m->numframes<1 || !(hdr=(aliashdr_t *)Mod_Extradata(m)) || !hdr->aw_skel ||
+       !(tab=(const aw_skel_table_t *)hdr->aw_skel_table))return 0;
     pmdl=(mdl_t *)((byte *)hdr+hdr->model);
     if(!AW_SkelBlockHead((byte *)hdr+hdr->aw_skel,AW_SKEL_BLOCK_HEAD+(long)pmdl->numverts*AW_SKEL_VERT_BYTES,
-                         pmdl->numverts,&block))return -1;
+                         pmdl->numverts,&block))return 0;
     if(STICK_SHIELD_BONE>=tab->bones || STICK_WEAPON_BONE>=tab->bones ||
-       AW_SkelLeftArmRoot(tab,STICK_SHIELD_BONE,STICK_WEAPON_BONE)<0)return -1;
+       AW_SkelLeftArmRoot(tab,STICK_SHIELD_BONE,STICK_WEAPON_BONE)<0)return 0;
+    return AW_ItemsActorScale(pmdl->scale,block.pose_step,scale);
+}
+/* the entry, made when the model has none (counted in *MADE) */
+static int stick_new(model_t *m,unsigned long *made) {
+    aw_items_entry_t fresh;int at;
+    if(!m)return -1;
+    if((at=entry_of(m))>=0)return at;
     memset(&fresh,0,sizeof(fresh));
-    if(!AW_ItemsActorScale(pmdl->scale,block.pose_step,fresh.scale) || (at=table_slot())<0)return -1;
+    if(!stick_shape(m,fresh.scale) || (at=table_slot())<0)return -1;
     fresh.model=m;fresh.frames=m->numframes;fresh.given=m->numframes;fresh.skel=1;
     fresh.bone[0]=STICK_WEAPON_BONE;fresh.bone[1]=STICK_SHIELD_BONE;
-    table_taken(at,&fresh);carried_derived++;
+    table_taken(at,&fresh);(*made)++;
     return at;
 }
+static int stick_entry(model_t *m) {return stick_new(m,&carried_derived);}   /* a light carrier's */
+/* ACTOR-RANGED-WEAPON-NOT-HELD-69: the same entry for an actor whose own record holds a weapon or a shield while its
+ * model has no tag. The builder writes a tag only for an actor that has a melee weapon or a shield to show (tools/
+ * npc_items.py carried_items: the melee choice), so a person who fights with a bow, crossbow or thrown weapon and has
+ * neither got none, and the item prep, which asked a record for its held models only when its model had a tag, never
+ * asked it: 71 of the 193 ranged fighter records of the v0.0.70-dev4 image (44 bow, 7 crossbow, 20 thrown) are
+ * skeletal models without a tag, and fought with an empty hand. The original draws the weapon the inventory's slot
+ * holds, whatever the actor (rule from OpenMW apps/openmw/mwrender/npcanimation.cpp showWeapons; read, not copied).
+ * Counted for dbg animkit pick (stick_armed, beside own_actors). */
+unsigned long AW_ItemsStickArmed(void);      /* dbg animkit pick (aw_animkit.c), declared there */
+unsigned long AW_ItemsStickArmed(void) {return stick_armed;}
 /* A carrier's own light model PATH (its mesh's item model): its light_models entry, the model precached and its held
  * file (progs/items/m<hex>.hld: the carried place on the shield bone and the flames) read once a level; -1 when it is
  * no item model, has no valid held file (said once) or the level's LIGHT_MODELS are in use (said once). */
@@ -714,6 +732,10 @@ static void spares_prep(edict_t *actor,int n) {
         spare_count++;
     }
 }
+/* CREATURE-SHIELD-ON-STRIKING-HAND-69: told at every actor's spawn, the one call every spawn makes (a placed actor's spawn
+ * function, a script's PlaceAtPC, the combat playground, a summoned copy): aw_animkit.c drops the edict's animation
+ * picks, as the last actor's stance and draw are not this one's. NULL: nobody is told (the tools' fixtures). */
+void (*aw_items_spawned)(edict_t *actor);
 void AW_ItemsPrep(edict_t *actor) {
     model_t *m,*mover;const char *mover_name;int i,n,k,t,tm,held=-1,lazy=aw_items_held!=NULL;
     char own[AW_ITEMS_KINDS][AW_ITEMS_PATH];
@@ -722,6 +744,7 @@ void AW_ItemsPrep(edict_t *actor) {
     n=NUM_FOR_EDICT(actor);
     if(n>0 && n<MAX_EDICTS)own_known[n]=0;      /* this edict's last actor's items are not this one's */
     spares_drop(n);
+    if(aw_items_spawned)aw_items_spawned(actor);   /* nor its picks (aw_animkit.c) */
     if(!(m=model_of(actor)) || sv.state!=ss_loading)return;
     /* 0: a model known by name only (another layout's mover, registered before this actor spawned, so its precache
      * loaded nothing): read with its tag's own count, as a mover is */
@@ -734,11 +757,18 @@ void AW_ItemsPrep(edict_t *actor) {
      * loaded and worn (frames_match). Passed before, the skeletal tag of every such mover was refused. */
     if((mover=mover_model(actor,m,&mover_name))!=NULL)prep(mover,mover_name,0,!lazy);
     t=entry_of(m);tm=mover?entry_of(mover):-1;
+    /* ACTOR-RANGED-WEAPON-NOT-HELD-69: a skeletal model of the stick figure's shape without a tag is asked too, and
+     * takes the stick figure's entry when its record holds a weapon or a shield (stick_armed above); one record read
+     * at the spawn of such an actor, as its light is read (below) */
+    if(lazy && t<0 && tm<0 && n>0 && n<MAX_EDICTS){
+        float stick_scale[3];
+        if(stick_shape(m,stick_scale) && (held=aw_items_held(actor,own[0],own[1]))>0)t=stick_new(m,&stick_armed);
+    }
     /* ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69: an actor that has a table (bones to hold with) is asked what its own
      * record has equipped; those models are loaded, the tag's own are not. An actor whose record cannot say keeps
      * the tag's items, loaded now. Asked only for a model with a table: an unarmed model costs no read. */
     if(lazy && (t>=0 || tm>=0)){
-        if(n>0 && n<MAX_EDICTS && (held=aw_items_held(actor,own[0],own[1]))>=0){
+        if(n>0 && n<MAX_EDICTS && (held>0 || (held=aw_items_held(actor,own[0],own[1]))>=0)){
             for(k=0;k<AW_ITEMS_KINDS;k++)
                 own_item[n][k]=(short)((held&(1<<k)) && AW_ItemsIsItemPath(own[k])?precache(own[k]):0);
             own_known[n]=1;own_actors++;

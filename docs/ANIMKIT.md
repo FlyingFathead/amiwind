@@ -1,6 +1,6 @@
 # Animation kit
 
-_Last updated with AmiWind v0.0.69-dev6 (27 November 2026)._
+_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -181,6 +181,13 @@ The stance is the actor's own weapon (its record's weapon type), drawn while it 
 thrust) is the one combat chose. A woman's own groups and an NPC's own animation file (the Suran dancers) answer the
 plain names first, as before.
 
+What the picks keep for an actor (its stance, whether it fights, a draw under way) belongs to that actor alone, as the
+original keeps one animation state per actor. Every new map, the same map loaded again included, starts them afresh,
+and so does every actor's spawn into a place another actor had. Before, the combat playground's second fighter on
+the same pit could keep the first one's stance: a skeleton champion with an axe and a shield, coming after a skeleton
+with a warhammer, held its weapons in the warhammer's two-handed grip (the shield over its striking hands, the axe
+hidden behind it) and swung the two-handed chop. `dbg animkit pick` counts both kinds of fresh start.
+
 Some groups wait for a caller from other work: the wander idles need the package chances from the ambient tables, a
 cast needs an NPC that casts (the spell effects work), sneaking needs MWScript's `ForceSneak`, NPCs do not jump yet,
 and `pickprobe` and the inventory poses are the player's. Their entry points are in the engine
@@ -188,7 +195,7 @@ and `pickprobe` and the inventory poses are the player's. Their entry points are
 
 | Command | What it does |
 | --- | --- |
-| `dbg animkit pick` | On or off, frames placed, and the group and rule of the NPC under the crosshair. |
+| `dbg animkit pick` | On or off, frames placed, the picks started afresh (new maps, spawns into an edict that had picks), and the group and rule of the NPC under the crosshair. |
 | `dbg animkit pick on` / `off` | Every group by state, or the kit's groups only (not saved). |
 | `dbg animkit pick cast self` / `touch` / `target` | The NPC under the crosshair casts. |
 | `dbg animkit pick sneak on` / `off` | It sneaks (the sneak gaits and `idlesneak`). |

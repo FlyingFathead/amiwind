@@ -50,7 +50,9 @@ SETTINGS_FORMAT = 'AWVS1'
 BODIES_FORMAT = 'AWPB1'
 NUMBERS = ('fVanityDelay',)
 STRINGS = ('sLoadLastSaveMsg', 'sYes', 'sNo', 'sNotifyMessage2')   # sNotifyMessage2: no rest/wait, enemies nearby
-OPTIONAL_STRINGS = ('sKilledEssential',)   # the message box when an essential character dies (ESSENTIAL-DEATH-60)
+# sKilledEssential: the message box when an essential character dies (ESSENTIAL-DEATH-60); sSaveGameDenied: the line of a
+# save the game may not take now, before its cause (aw_save.c denied_line, SAVE-REFUSED-MESSAGE-WRONG-REASON-70)
+OPTIONAL_STRINGS = ('sKilledEssential', 'sSaveGameDenied')
 PLAYER_RECORD = 'player'
 BODY_PROFILE = 'move'
 # Plus the shield block (COMBAT-BLOCKING-36): base_anim 'shield: block start..stop', played while the player

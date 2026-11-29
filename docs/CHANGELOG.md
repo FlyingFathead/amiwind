@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.70-dev5: fifth snapshot of v0.0.70, 29 November 2026](#v0070-dev5-fifth-snapshot-of-v0070-29-november-2026)
 - [v0.0.70-dev4: fourth snapshot of v0.0.70, 29 November 2026](#v0070-dev4-fourth-snapshot-of-v0070-29-november-2026)
 - [v0.0.70-dev3: third snapshot of v0.0.70, 29 November 2026](#v0070-dev3-third-snapshot-of-v0070-29-november-2026)
 - [v0.0.70-dev2: second snapshot of v0.0.70, 29 November 2026](#v0070-dev2-second-snapshot-of-v0070-29-november-2026)
@@ -235,6 +236,45 @@ _Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
 
 <!-- contents end -->
 
+## v0.0.70-dev5: fifth snapshot of v0.0.70, 29 November 2026
+
+The fifth development snapshot of v0.0.70, title to come ([release notes](releases/notes/RELEASE-v0.0.70-dev5.md)). It
+completes the world's sounds, lights a thunderstorm's lightning, mends the armed creatures' shields and the ranged
+fighters' weapons, and makes a refused save say why. Emulator presets: `AmiWind-v0.0.70-dev5-FS-UAE.fs-uae` and
+`AmiWind-v0.0.70-dev5-WinUAE.uae`, both with 32 MB of Fast RAM. The silt strider's call, the regions' random sounds and
+the player's own footsteps have been seen in play on a test image of this line; every other change is fixed in the
+source, covered by tests and the gate of its commit, and still to be seen in play. What the sounds cost is measured on
+the v0.0.70-dev4 image: on the emulator 14 to 34 microseconds a frame to mix the area sounds and 24 to 38 the weathers',
+and on the Raspberry Pi 4B about 0.5 % of a frame at about 18 to 19 frames a second, over a window of about 56 seconds.
+This snapshot's own sounds were read on the emulator and are not yet measured on the Raspberry Pi
+([the measurements](performance/SOUND-COST.md)).
+
+**Fixed**
+
+- The silt striders' calls and the Clockwork City's spike traps' sounds play at their place from their animations' sound
+  keys, quieter with distance and held while the console is open (ACTIVATOR-OWN-SOUND-SILENT-70).
+- The regions' random sounds (the Bitter Coast's winds, the Ashlands' howls, rocks and winds, the wilderness calls of Solstheim) play outdoors one at a time, none
+  in a room (REGION-AMBIENT-SOUNDS-SILENT-70), and from the first moment in the region a session starts in
+  (REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70).
+- Every person's, creature's and the player's footsteps play on their own channel, so a step no longer cuts a door's
+  closing sound, a landing or drowning, and the player's steps test for water only when a step is due
+  (STEP-CUTS-BODY-CHANNEL-SOUNDS-70).
+- A thunderstorm's lightning lights the picture for a moment; the setting `aw_weather_flash` switches it
+  (THUNDER-FLASH-NOT-DRAWN-70).
+- An armed creature with a shield holds the shield on its shield arm and swings its own weapon, and a person who fights
+  with a bow, crossbow or thrown weapon holds it (CREATURE-SHIELD-ON-STRIKING-HAND-69,
+  CREATURE-ARMED-SWINGS-HANDTOHAND-69, ACTOR-RANGED-WEAPON-NOT-HELD-69).
+- A refused save names its own cause: noclip, fly mode, a book open or a load waiting
+  (SAVE-REFUSED-MESSAGE-WRONG-REASON-70).
+
+**Known**
+
+- The player cannot shoot a bow, crossbow or thrown weapon yet (PLAYER-RANGED-SHOT-MISSING-70), and a ranged fighter
+  shoots only at the player (ACTOR-SHOTS-ONLY-AT-PLAYER-69). People do not shield their faces in ash storms, blight
+  storms and blizzards (ACTOR-STORM-POSE-51). The falling rain, snow and ash are off by default until measured. The
+  other open items of [v0.0.70-dev4](releases/notes/RELEASE-v0.0.70-dev4.md#known-in-this-build) stand, except what is
+  fixed above.
+
 ## v0.0.70-dev4: fourth snapshot of v0.0.70, 29 November 2026
 
 The fourth development snapshot of v0.0.70, title to come ([release notes](releases/notes/RELEASE-v0.0.70-dev4.md)). It
@@ -242,8 +282,8 @@ brings the area sounds and the weathers' sounds, guardians that appear when a cu
 opened, Bloodmoon's scripted containers, the names of signposts, beds and shrines, skill books read from the inventory
 and the parts left of the always-active spells. Emulator presets: `AmiWind-v0.0.70-dev4-FS-UAE.fs-uae` and
 `AmiWind-v0.0.70-dev4-WinUAE.uae`, both with 32 MB of Fast RAM. Each change is fixed in the source, covered by tests and
-the gate of its commit; none has been seen in play yet. The cost of the new sounds is being measured on the emulator and
-the Raspberry Pi 4B before the snapshot ships.
+the gate of its commit; none has been seen in play yet. The cost of the new sounds is measured on the emulator and the
+Raspberry Pi 4B ([the measurements](performance/SOUND-COST.md)).
 
 **Fixed**
 

@@ -1619,6 +1619,11 @@ void SV_SpawnServer (char *server)
 
     memset (&sv, 0, sizeof(sv));
     AW_AnimSceneReset();   /* same-map reloads also need fresh mover precaches */
+    {   /* and fresh animation picks: they name the old server's edicts, which the new map's actors take (aw_animkit.c;
+         * CREATURE-SHIELD-ON-STRIKING-HAND-69); declared here, not in a header a CHIM stage keys */
+        void AW_AnimPickServerReset(void);
+        AW_AnimPickServerReset();
+    }
     AW_ItemsSceneReset();  /* and fresh held-item precache indices (HELD-WEAPON-WRONG-MODEL-62) */
     AW_HalloweenServerReset();   /* and drop every edict pointer kept from the old server (HORS-AFTER-HALLOWEEN-CRASH-58) */
     AW_CombatServerReset();      /* the fights' too: a kept slot became a fight of the new map's actor at its edict number

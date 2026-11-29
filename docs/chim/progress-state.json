@@ -3,6 +3,31 @@
   {
    "built_at": "2026-11-28T00:38:39+00:00",
    "cells": 2555,
+   "commit": "2937213c",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.70-dev4 (2937213c)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-11-28T00:38:39+00:00",
+   "cells": 2555,
    "commit": "bcc18a79",
    "islands": [
     {
@@ -3053,7 +3078,7 @@
  ],
  "eligible_release": "v0.0.70",
  "format": "aw-progress-state-1",
- "generated": "2026-11-29T04:46:39+00:00",
+ "generated": "2026-11-29T08:31:17+00:00",
  "groups": {
   "accounted_for": 2695,
   "cells": 2695,
@@ -3061,7 +3086,7 @@
   "not_in_game": 0,
   "settled": 140
  },
- "in_game_label": "v0.0.70-dev3 (bcc18a79)",
+ "in_game_label": "v0.0.70-dev4 (2937213c)",
  "interiors": {
   "classic_rooms": [
    {
@@ -3328,7 +3353,7 @@
     "total": 2874
    }
   },
-  "build": "v0.0.70-dev3 (bcc18a79)",
+  "build": "v0.0.70-dev4 (2937213c)",
   "definition": "Ready = in the game on CHIM, the same for every land. Open terrain: the land's exterior cells of land or empty sea (open ocean and cells beyond the world's edge are not counted), ready when the newest ingested build holds the cell on CHIM and no audit of it failed. Rooms: every interior cell, counted for the land of its master, ready when it is in the game: on CHIM rooms, or as a room map of our own (special interiors, named under the count); a district the land presents as open terrain is counted once, under open terrain. Everything else is not ready, with its reason; a room no door leads to is a room still to build, never left out.",
   "format": "aw-land-readiness-2",
   "lands": [

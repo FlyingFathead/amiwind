@@ -708,11 +708,16 @@ V_CalcPowerupCshift
 =============
 */
 int (*aw_view_tint)(int rgb[3], int *percent);
+/* THUNDER-FLASH-NOT-DRAWN-70: a lightning strike's flash outdoors (aw_weathersnd.c AW_WeatherFlashTint), on the same
+ * slot when no magic shell tints the view; the script's fade stays the last shift over it. NULL: none. */
+int (*aw_view_flash)(int rgb[3], int *percent);
 void V_CalcPowerupCshift (void)
 {
     /* AmiWind has no Quake power-ups: the slot carries the player's own held magic shell seen from his eyes, a tint of
      * the effect's colour (aw_magic.c; MAGIC-SHELL-EGG-STYLE-67) */
     if (aw_view_tint && aw_view_tint (cl.cshifts[CSHIFT_POWERUP].destcolor, &cl.cshifts[CSHIFT_POWERUP].percent))
+        return;
+    if (aw_view_flash && aw_view_flash (cl.cshifts[CSHIFT_POWERUP].destcolor, &cl.cshifts[CSHIFT_POWERUP].percent))
         return;
     if (cl.items & IT_QUAD)
     {

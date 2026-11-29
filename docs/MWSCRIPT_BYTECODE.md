@@ -1,6 +1,6 @@
 # MWScript compiled by the builder
 
-_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -276,6 +276,7 @@ on disk.
 | PLAC | 12 | every object a Place call names (v0.0.62), sorted by id: the id, a template reference of the same record and its home room map's name, the record's script, the kind (NPC or creature, carried item, other) and whether the engine can make it, [below](#what-runs-today-what-is-not-yet) | 492 (41 rows) |
 | WATR | 8 | every room whose cell has the water flag (v0.0.68), sorted by the room's stable number: the number, the flag, the room's water level in the original's units (its record's INTV or WHGT, a later master's record winning; the flag alone: 0). `GetWaterLevel` reads the loaded room's row: 0 outdoors, the room's own level in a room with water, the lowest float in a room without (OpenMW 0.51's rule). Before, the engine looked for water in the player's column and read 0 where it found none, which a room whose water lies under every placement (its map holds no water) read for its own level | 1,896 (237 rows by the three masters' records) |
 | WSND | 12 | the weathers' sounds (v0.0.70, resident): one row a weather in their order (clear to blizzard), the SNDS rows of its ambient loop, its rain loop and its four thunders (0 the nearest to 3 the farthest), 0xFFFF none. The ids are those `Morrowind.ini` ships (rain: `Rain`; thunderstorm: `rain heavy` and `Thunder0` to `Thunder3`; ash storm: `Ashstorm`; blight: `Blight`; blizzard: `BM Blizzard`), interned in SNDS as a script's sound is; the engine plays them with no place on the area sounds' route ([below](#the-weathers-sounds-v0070)). An older file has none: no weather sound | 120 (10 rows) |
+| RSND | 6 | the regions' random sound lists (v0.0.70, resident): one row a sound of a region's list, by the region's catalogue index (RGNS's row), then in the region record's order: the sound's SNDS row (0xFFFF: no converted file, the row kept so the rolls' odds stay the original's), its chance (0 to 100). The engine rolls them outdoors, one at a time ([below](#the-regions-random-sounds-v0070)). An older file has none: no region sound | 1,032 (172 rows: 15 regions of the three game files, 42 different sounds; Thirsk has no list) |
 | CODE | | the bytecode | 132,376 |
 | BIND | 24 | placed scripted objects, by reference: script, flags, cell (grid or the room's stable number), position | 117,768 (4,907 rows) |
 | STRS | | strings (names for the log, messages, ids of not-yet calls) | 145,333 |
@@ -290,6 +291,7 @@ on disk.
 | CELN | 24 | the cells a console line can name (v0.0.68, on disk): every interior cell (its stable number, its room map's name and recentring), every exterior cell name, every district the build presents as exterior cells (its move), sorted by the 32-bit FNV-1a of the name with A-Z lowered. The console's `PositionCell`, `PlaceItemCell`, `AIFollowCell` and `AIEscortCell` find a typed cell here by a binary search (about a dozen reads of 24 bytes, then the name) and work it out as the compiler does; its `GetPCCell` reads a room's name by its number. Rows of one hash are each checked by their own name (the three game files have no two names of one hash). An older file has none: the console's cell forms refuse | about 34,000 (1,423 rows: 1,328 interiors and 95 exterior names of the three game files) |
 | CELG | 4 | every exterior grid cell by the name OpenMW gives it (v0.0.68, on disk): its own name, else its region's, else `sDefaultCellname`; a presented district's block cells by the district's name. The console's `GetPCCell` outdoors reads the player's cell here (a binary search) | about 6,300 (1,559 grid cells of the three game files and the presented blocks) |
 | LSND | 24 | every placed light whose record names a sound of its own and is not off by default (v0.0.70, on disk): a BIND row with the sound's SNDS row in the script's place. The outdoor rows (an exterior cell's, a presented district's) come first, then the rooms' by their stable number: at a map change the engine reads an outdoor map's outdoor rows, or a room's own rows found by a binary search, and each light becomes an area source ([below](#the-originals-sound-markers)). An older file has none: no light sounds | 150,144 (6,256 rows of the three game files: 163 outdoors, 6,093 in rooms) |
+| OSND | 28 | every sound key of a placed animated object (v0.0.70, on disk): an LSND row with the key's SNDS row, then the length of the object's idle animation and the key's time in it, in hundredths of a second; sorted as LSND, then by the key's time. At a map change the engine reads the map's rows as it reads the lights' and each becomes a timed sound of the area route ([below](#the-animated-objects-sounds-v0070)). An older file has none: no object sounds | 728 (26 rows of the three game files: the nine silt striders' two calls, the two Clockwork City spike traps' four) |
 | | | file / resident | 446,316 / 183,212 |
 
 CODE, PCEL and PMOV measured 27 October 2026 (v0.0.54, without the media catalogue: the whole file 1,062,900 bytes
@@ -464,15 +466,72 @@ section above names them; the rules are OpenMW's (`apps/openmw/mwworld/weather.c
 - a thunderstorm strikes, once its share of the weather is at its `Thunder Threshold` (0.6) or more, with the chance
   `Thunder Frequency` x 10 / 60 a second (about four strikes a minute in a full storm, fewer during a change); a strike
   plays one of its four thunders once, from the nearest to the farthest, and lights a flash that fades at 4 a second
-  (the flash is not drawn yet). No strike while the game is paused;
+  (drawn since v0.0.70 as a short brightening of the whole picture, [the weather page](DAY_NIGHT_AND_SKY.md)); with the
+  weather's sounds off the strikes still come and flash, silent. No strike while the game is paused;
 - in a room the weather is silent, as in the original (OpenMW stops the weather's sounds indoors); a district the game
   treats as outdoors has its weather and its sounds.
 
 A weather's samples are read when its sounds start (a change passing the threshold, an arrival) and freed once they
 have faded out, so only the weather heard is in memory: Rain 74,570 bytes, rain heavy 52,046, the storms about 50,000
-each, the four thunders 35,178 to 60,284 (only the next strike's sound is held, picked ahead). `dbg weather` shows what
+each, the four thunders 35,178 to 60,284 (only the next strike's sound is held, picked ahead; the measurement shows the sample still read in the frame it is
+chosen, AMBIENT-SOUND-READ-IN-FRAME-68). `dbg weather` shows what
 plays, at what level, and the strikes; `dbg weather sounds off` (the setting `aw_weather_sounds`, default on, saved)
-silences them, and `dbg areasounds status` counts them with the other area sounds and their cost.
+silences them, and `dbg areasounds status` counts them with the other area sounds and their cost. Measured on the
+v0.0.70-dev4 image: the area sounds mix in 14 to 34 microseconds a frame and the weathers' in 24 to 38 on the emulator
+(a frame of 16.5 ms), and in 245 and 174 microseconds in the busiest places on the Raspberry Pi 4B, about 0.5 % of a
+frame at about 18 to 19 frames a second in the first place, over a reading window of about 56 seconds ([the measurements](performance/SOUND-COST.md)).
+
+#### The animated objects' sounds (v0.0.70)
+
+An activator, a container, a door or a light whose model has keyframes of its own plays its idle animation over and
+over, and every sound key of that animation plays as the animation passes it, once, at the object (OpenMW's rule:
+`apps/openmw/mwmechanics/character.cpp`, an object's idle group looped and its `sound:` text keys played with
+`playSound3D`). That is where the silt striders' long call comes from: the strider's record names no sound, its
+animation does, twice in every 26.6 seconds. Counted from the three game files' keyframes (29 November 2026): 181
+records of those four kinds have keyframes of their own, 6 have sound keys in their idle animation, on 4 models:
+
+| Model | Idle animation | Its sound keys | Placed |
+| --- | ---: | --- | ---: |
+| the silt strider | 26.6 s | `Silt_1` at 6.53 s, `Silt_2` at 13.2 s | 9 (the ports) |
+| the Clockwork City's spike trap | 2.5 s | `sothaspikes` at 0, 0.5, 1 and 1.5 s | 2 |
+| the werewolf change's effects (two models, four records) | 2.0 s | `werehowl` at 0.13 s | 0 (placed by a script only) |
+
+The builder keeps these keys as the repo's default table (`tools/mwscript/objectsound.py`, checked against the
+keyframe files) and writes one OSND row per key of each placed object. The engine plays each row as a timed sound of
+the area route: every period, at its time, a one-shot at the object's place with the record's volume and falloff,
+on the same budget of six mixed sounds and never on one of the eight channels. The clocks stand still while the game
+is paused and start again at each map change; an object taken or disabled is silent. The two calls of a strider hold
+107,132 bytes of samples on the maps that have one (52,016 and 55,116), the spike trap's 8,924. The sound keys of the
+animations a script plays (a lever, a gate) are not played yet, nor those of an animated object a script places;
+`dbg areasounds status` counts the timed sounds of the map and how many played.
+
+#### The regions' random sounds (v0.0.70)
+
+Outdoors each region plays its own random sounds: the winds of the Bitter Coast and the Ascadian Isles, the howls,
+rocks and rumbles of the Ashlands, the Molag Amur and Red Mountain, the wilderness calls of Solstheim. The rules are
+OpenMW's (`apps/openmw/mwsound/regionsoundselector.cpp`, `soundmanagerimp.cpp`), written as our own code
+(`engine/aga/src/aw_regionsnd.c`): while no region sound plays, the time runs; once it reaches the wait, a new wait
+is drawn between 1 and 5 seconds (the `[Weather]` lines of `Morrowind.ini` as the game ships it) and the region's list
+is walked in its order: the first sound whose roll of 0 to 99 is under its chance plays once, with no place, at its
+record's volume; when none passes, nothing plays until the next roll. So a Bitter Coast roll plays a wind about four
+times in ten, an Ashlands roll a sound about six times in ten. The first roll comes as soon as the player is
+outdoors; a room plays none (a district the game treats as outdoors plays its region's), and one already playing
+plays out. They ride on the area sounds' route as 2D one-shots: the same budget of six mixed sounds, never one of the
+eight channels.
+
+The region a game starts in is entered before the scripts' file is loaded: the sound mixer runs while the game
+connects, and the file is loaded at the first script tick after that. A region's list read in that moment was empty,
+and it was not read again while the player stayed in that region, so the region the game started in stayed silent
+until the player went into a room and came back. The list now notes the interpreter's load count it was read at, and is
+read again once that count moves (the file's first load, and its load again at a New Game): one comparison a frame,
+never a search each frame, and a region that has no sounds stays silent after its one read.
+
+Each roll's sound is chosen at the roll before it and its sample read then, so a roll never waits for the disk and at
+most two region samples are in memory, the one playing and the next: about 100 KB in Vvardenfell (the largest, a
+howl, 58,698 bytes), up to 266 KB on Solstheim, whose wilderness calls last 12 seconds (132,928 bytes); none in a
+room. Holding a region's whole list would take up to 1.2 MB (Red Mountain's 27 sounds). `dbg areasounds status`
+prints the region, its sounds, the time to the next roll and what was played; `dbg areasounds off` silences them with
+the other area sounds.
 
 ## The interpreter
 
