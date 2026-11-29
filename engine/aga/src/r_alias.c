@@ -110,8 +110,9 @@ qboolean AW_AliasSphereVisible(vec3_t origin, float radius)
 static int AW_PoseBox (const model_t *model, const aliashdr_t *hdr, int frame, int torso, byte box[6]);
 /* A skeletal entity's pose: its table frame, and while it holds a torch its left arm on the table's torch group
  * (aw_items.c AW_ItemsTorchLayer; SKEL-ITEM-TAGS-52). Returns the pose's key in the pose cache: the frame, or -1 less
- * the frame for the torch pose (a frame poses one way or the other); facing into an ash or blight storm its right
- * arm on the table's idlestorm group (aw_items.c AW_ItemsStormLayer; ACTOR-STORM-POSE-51), AW_STORM_KEY more.
+ * the frame for the torch pose (a frame poses one way or the other); shielding its eyes in a storm its torso and right
+ * arm on the table's idlestorm group at its own clock's frame (aw_items.c AW_ItemsStormLayer; ACTOR-STORM-POSE-51),
+ * AW_STORM_KEY more, the storm's frame in *TORSO.
  * LAYERS and ROOTS (AW_SKEL_LAYERS each: the torch's, the storm's, the torso's; root -1 none) may be NULL.
  * ACTOR-DRAW-STOPS-LEGS-69: an entity E (NULL: none) drawing or putting away its weapon while it moves has its torso on
  * the draw's frame and its legs on the walk's (aw_animkit.c, this send's pick: R_AliasTorsoLayer); *TORSO (may be
@@ -119,7 +120,7 @@ static int AW_PoseBox (const model_t *model, const aliashdr_t *hdr, int frame, i
 #define AW_STORM_KEY 0x100000
 int (*R_AliasTorchLayer)(const struct model_s *m, const void *skel_table, int frame, float *layer_frame, int *root);
 int (*R_AliasStormLayer)(const struct model_s *m, const void *skel_table, int frame, float yaw, float *layer_frame,
-                         int *root);
+                         int roots[3]);
 int (*R_AliasTorsoLayer)(const entity_t *e, float *layer_frame, int *root);
 /* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: the entity whose layers are asked now (R_AliasTorchLayer: an actor holds its own
  * light per actor, not per model; aw_items.c AW_ItemsTorchLayer); NULL when the caller gives none */
@@ -128,7 +129,7 @@ static int AW_SkelEntityKey (const entity_t *e, const model_t *model, const alia
                              float *layers, int *roots, int *torso)
 {
     float l;
-    int r, key = frame;
+    int r, key = frame, drawing = 0, storm[3];
     r_alias_layer_entity = e;
     if (roots)
         roots[0] = roots[1] = roots[2] = -1;
@@ -136,6 +137,7 @@ static int AW_SkelEntityKey (const entity_t *e, const model_t *model, const alia
         *torso = 0;
     if (e && R_AliasTorsoLayer && R_AliasTorsoLayer (e, &l, &r))
     {
+        drawing = 1;
         if (layers)
             layers[2] = l;
         if (roots)
@@ -143,13 +145,18 @@ static int AW_SkelEntityKey (const entity_t *e, const model_t *model, const alia
         if (torso)
             *torso = 1 + (int)l;
     }
-    if (R_AliasStormLayer && R_AliasStormLayer (model, hdr->aw_skel_table, frame, yaw, &l, &r))
+    /* ACTOR-STORM-POSE-51 (v0.0.70): idlestorm on the torso and the right arm, as OpenMW plays it (Torso | RightArm); the
+     * left arm keeps the actor's own frame (or its torch, below). Its frame keys the pose in the torso's place (never
+     * with a draw: that is upper-body work, which stops the pose) */
+    if (!drawing && R_AliasStormLayer && R_AliasStormLayer (model, hdr->aw_skel_table, frame, yaw, &l, storm))
     {
         key += AW_STORM_KEY;
         if (layers)
-            layers[1] = l;
+            layers[0] = (float)frame, layers[1] = l, layers[2] = l;
         if (roots)
-            roots[1] = r;
+            roots[0] = storm[0], roots[1] = storm[1], roots[2] = storm[2];
+        if (torso)
+            *torso = 1 + (int)l;
     }
     if (!R_AliasTorchLayer || !R_AliasTorchLayer (model, hdr->aw_skel_table, frame, &l, &r))
         return key;

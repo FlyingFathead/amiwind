@@ -28,12 +28,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67 (ee87ad84) | 2026-11-20 | gate 12101 of the planning item ROOM-ARRIVAL-FLOODED-ON-ROOF-67 | A room arrival in the room's water is taken there (wade or swim, or set down on the flooded floor under a marker) instead of on top of the room; dry arrivals unchanged. To be seen in play on the kit 003 image. |
+| fixed in source | a gated commit | v0.0.67 (ee87ad84) | 2026-11-20 | gate 12101 | A room arrival in the room's water is taken there (wade or swim, or set down on the flooded floor under a marker) instead of on top of the room; dry arrivals unchanged. To be seen in play on the kit 003 image. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-20: reported in v0.0.67
-- 2026-11-20: fixed in source: a gated commit, v0.0.67 (ee87ad84); gate 12101 of the planning item ROOM-ARRIVAL-FLOODED-ON-ROOF-67: A room arrival in the room's water is taken there (wade or swim, or set down on the flooded floor under a marker) instead of on top of the room; dry arrivals unchanged.
+- 2026-11-20: fixed in source: a gated commit, v0.0.67 (ee87ad84); gate 12101: A room arrival in the room's water is taken there (wade or swim, or set down on the flooded floor under a marker) instead of on top of the room; dry arrivals unchanged.
 - 2026-11-20 13:54 +0200: seen again in v0.0.67: Seen in play on the next release image on 20 November 2026: the script teleport into the first flooded hall now sets the player down in its water, inside the hall.
 
 <!-- END GENERATED TIMELINE -->

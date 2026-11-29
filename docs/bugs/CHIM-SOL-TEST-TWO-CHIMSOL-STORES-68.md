@@ -28,14 +28,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67 (8b46aae0) | 2026-11-21 | gate 12325 of the planning item CHIM-SOL-TEST-TWO-CHIMSOL-STORES-68 | A Solstheim test image of named cells builds without the Solstheim build module, says so in its plan and record, and is refused for release candidates and finals |
+| fixed in source | a gated commit | v0.0.68-dev4 (8b46aae0) | 2026-11-21 | gate 12325 | A Solstheim test image of named cells builds without the Solstheim build module, says so in its plan and record, and is refused for release candidates and finals |
 | fixed in source | a gated commit | v0.0.68 (411cdf2d0) | 2026-11-21 | gate 12327 | The Solstheim test image's store is named apart from the Solstheim build module's store, so the two no longer collide in the image step; the glacier test images built with it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-21: reported in v0.0.68-dev3
 - 2026-11-21: v0.0.68-dev4: Correction to the fixed-in-source step: the fix is 8b46aae03, not a store name.
-- 2026-11-21: fixed in source: a gated commit, v0.0.67 (8b46aae0); gate 12325 of the planning item CHIM-SOL-TEST-TWO-CHIMSOL-STORES-68: A Solstheim test image of named cells builds without the Solstheim build module, says so in its plan and record, and is refused for release candidates and finals
+- 2026-11-21: fixed in source: a gated commit, v0.0.68-dev4 (8b46aae0); gate 12325: A Solstheim test image of named cells builds without the Solstheim build module, says so in its plan and record, and is refused for release candidates and finals
 - 2026-11-21: fixed in source: a gated commit, v0.0.68 (411cdf2d0); gate 12327: The Solstheim test image's store is named apart from the Solstheim build module's store, so the two no longer collide in the image step; the glacier test images built with it
 - 2026-11-21 09:08 +0200: seen again in v0.0.68-dev3: The plan check of a Solstheim test image stopped on the check that every finished expansion cell is built; that check now accepts the test image alone, on a development version.
 

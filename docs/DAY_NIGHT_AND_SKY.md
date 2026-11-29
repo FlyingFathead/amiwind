@@ -1,6 +1,6 @@
 # Trees and Grass, Day and Night
 
-_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -132,16 +132,31 @@ distance steps do ([DemoWind](DEMOWIND.md)).
   (saved) keeps the region weather alone; `dbg weather` shows the pull. A forced weather (`dbg weather NAME`) draws
   without the pull.
 
-Storms and characters (v0.0.54, [ACTOR-STORM-POSE-51](bugs/README.md)): in an ash or blight storm (during a change,
-the weather being left counts until half way), the wind blows outward from Red Mountain at the player's position.
-A character facing into it (its facing against the wind below -0.5) while idle, walking, running, turning or
-sneaking raises its right arm to shield its eyes with the `idlestorm` group, as in the original; rules from OpenMW
-files `apps/openmw/mwworld/weather.cpp` and `apps/openmw/mwmechanics/character.cpp`. AmiWind poses the right arm
-only (the original also leans the torso), and only characters whose carried-item table names their arm bones.
-Since v0.0.68 a blizzard is a storm too, as in the original: a weather is a storm when its wind speed passes the game
-setting `fStromWindSpeed` (0.7), which ash storms, blight storms and blizzards (0.9) do. Only ash and blight blow
-outward from Red Mountain; a blizzard blows north, so on Solstheim a character facing south shields its eyes and the
-snow drifts north.
+Storms and characters (v0.0.54, [ACTOR-STORM-POSE-51](bugs/ACTOR-STORM-POSE-51.md)): in an ash or blight storm
+(during a change, the weather being left counts until half way), the wind blows outward from Red Mountain at the
+player's position. Since v0.0.68 a blizzard is a storm too, as in the original: a weather is a storm when its wind
+speed passes the game setting `fStromWindSpeed` (0.7), which ash storms, blight storms and blizzards (0.9) do. Only ash
+and blight blow outward from Red Mountain; a blizzard blows north, so on Solstheim a character facing south shields its
+eyes and the snow drifts north.
+
+Since v0.0.70 every person, and the player's own body in third person, shields their eyes as the original does, by
+OpenMW's rule (file `apps/openmw/mwmechanics/character.cpp`, `updateIdleStormState`): a character facing into the wind
+(its facing against the wind below -0.5), with no weapon or spell ready, no attack, cast, hit or fall under way and out
+of the water, plays the `idlestorm` group of the original's animation file on its torso and its right arm: the hand
+comes up in a quarter of a second, stays over the eyes while the character keeps facing the wind, and comes down once
+it turns away or the storm ends (after the hold it is in, up to about two and a half seconds); the left arm and the legs
+go on with what they were doing, so a guard holds his torch or his shield and walks on. The group has an upper body
+lean of about 20 degrees and the hand rises about 50 units of the animation table. Each character has its own clock,
+counted at every server frame from the frame it is sent in; its held items are posed on the same layers, so a light or
+a shield stays in the hand. The hold, nearly still in the original (the hand within about a unit, the lean within 1.5
+degrees over its 21 frames), is posed at every seventh of its frames, so a character in the pose needs few new poses
+(AmiWind's own saving: each new pose of a skeletal character costs its vertices once). Before v0.0.70 only the right arm moved, only on characters whose carried-item table named
+their arm bones (no unarmed resident), it ran through the whole group in step with the character's own frames (so the
+hand dropped back for a moment every three seconds), the player's body never did it, and the facing was taken from the
+drawn model's turn, a quarter turn off, so the pose came side-on to the wind. Characters with their own baked frames
+instead of the shared skeleton, and creatures that are not two-legged, have no such group and keep their pose. Not in
+first person (the original's first-person arms have the group too: still to do). `dbg animkit pick` names the pose of
+the character under the crosshair and how many shield their eyes.
 
 Fog depth and cloud speed per weather (v0.0.68): each weather fogs the land to its own depth and moves the clouds at
 its own speed, the values `Morrowind.ini` ships (land fog day and night depth, cloud speed). The engine's own fog is the
@@ -175,6 +190,27 @@ A comparison since v0.0.68, off by default: `dbg ashfall 1` lets the ash of ash 
 blizzard's snow does (the snow box, as many grains as a blizzard's flakes, blowing along the storm's wind), in ash grey
 in an ash storm and red-brown in a blight storm; `dbg ashfall 2` blows it at the old ash's speed; `dbg ashfall 0` is
 the thin drift at eye height of before. The colours are AmiWind's own choice.
+
+Drawn against the original (v0.0.70, WEATHER-RAIN-67; the original's own weather models and textures compared): the
+original's raindrops are thin streaks, each 32.4 units long and 1.6 wide, white and only about a fifth opaque, falling
+at the rain's 575 units a second. AmiWind draws each drop as such a streak: a line one pixel wide from the drop back
+along its fall to where it was 0.056 s before (the drop's own length), each pixel the colour already there lightened a
+quarter of the way toward white, so the rain is seen through, behind the nearer walls and roofs, and at no cost beyond
+the drop's own pixels (at most 48 a drop); `dbg rainlook 0` (not saved) draws the dots of before, to compare. Snow
+matches the original (small white flakes at a tenth of the rain's speed). The original's ash and blight storms carry
+two things: large brown dust clouds, which here are the weather's fog and sky colours, and small dark specks falling
+fast (900 units a second, pushed along the wind): `dbg ashfall 3` shows those specks, falling at a quarter of that in
+local units, drifting along the wind and drawn as short dark streaks, dark brown in an ash storm and darker red-brown
+in a blight storm, for the choice between the forms. A blizzard's snow falls as the original's
+(BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70 in [the bug register](bugs/README.md)): the original's flakes
+leave their emitter at 210 units a second, about 20 degrees off the vertical along the wind; here they fall so (a
+quarter of that in local units: 49 down and 18 along the wind a second, where the snow of before fell 14.4 and drifted
+20), without the speed the original's pull adds over their fall, and the original's large blowing sheets are the
+blizzard's fog here; `dbg blizzardlook 0` (not saved) shows the slow drift of before, to compare. `dbg atmos status`
+prints what falls and its cost since the last status: the update's time a frame, the particles drawn and their drawing
+time a frame, the drops started and the streak pixels a frame; for the frame-cost comparison, `dbg atmos 3` against
+`dbg atmos 2` at one place, about 20 seconds each, a status before and after each. The falling weather stays off by
+default until that cost is measured on the 68040 and the Pi 4B.
 
 Smoke (v0.0.54, MESH-PARTICLE-EMITTERS, on by default, `dbg atmos 2`): the smoke and steam emitters of the placed
 meshes outdoors (chimneys, campfires, torches, braziers, steam vents and lava vents; 531 in the three masters) are in
@@ -212,7 +248,8 @@ script's fade to black stays on top of it, and the menus keep their own colours.
 sounds off too, then silent. `dbg weather flash off` (`aw_weather_flash 0`, saved) leaves the flash undrawn;
 `dbg weather` shows the shift of the moment.
 
-Not yet: the weathers' own cloud textures and the rain's own drop texture.
+Not yet: the weathers' own cloud textures, the storms' dust clouds as particles, and the drop texture itself (the
+streaks follow its length, width and opacity).
 
 ## Clouds missing in v0.0.40 and v0.0.41 (17 October 2026)
 

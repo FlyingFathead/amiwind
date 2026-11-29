@@ -52,24 +52,108 @@ static cvar_t aw_atmos={"aw_atmos","2",true};
  * default until he has looked: aw_ashfall (dbg ashfall) 0 the ash of before (a thin brown drift at eye height), 1 the
  * blizzard's form (the snow box, as many grains as a blizzard's flakes, falling at the snow's speed, blowing along the
  * storm's wind at the blizzard's drift) in grey for an ash storm and brown for a blight storm, 2 the same blown at the
- * old ash's speed (a harder wind). The colours are our own choice: ash grey, and the blight's red-brown dust. */
+ * old ash's speed (a harder wind). The colours are our own choice: ash grey, and the blight's red-brown dust. Since
+ * v0.0.70, 3 the original's own specks (below, WEATHER-RAIN-67: fast, dark, as short streaks). */
 static cvar_t aw_ashfall={"aw_ashfall","0"};
 #define ASH_WIND 60.0f
 static const int ash_grey[3]={140,132,122},blight_brown[3]={136,86,62};
 static double precip_carry,precip_last=-1;
 
+/* WEATHER-RAIN-67 (v0.0.70): the falling weather drawn against the original (its files read: meshes/raindrop.nif,
+ * ashcloud.nif, blightcloud.nif, snow.nif, blizzard.nif and their textures).
+ *   - Rain: the original's drops are streaks 32.4 units long and 1.6 wide (tx_raindrop_01: white, about a fifth opaque,
+ *     unlit), falling at Precip Gravity 575; drawn here as a streak one pixel wide from each drop back along its fall
+ *     (d_part.c D_DrawParticleStreak, the drop's own length), each pixel the colour behind it lightened toward white by
+ *     RAIN_TINT/256 (a table of the 256 colours: translucent, at no cost beyond the drop's own pixels). aw_rain_look 0
+ *     (dbg rainlook 0, not saved) draws the dots of before, to compare.
+ *   - Snow matches: small white flakes falling at a tenth of the rain's speed (snow.nif: speed 60, Tx_BM_Snowflakes_01).
+ *   - The ash storm's and the blight storm's own grit (ashcloud.nif, blightcloud.nif: Tx_Ash_Flake, small dark specks
+ *     emitted downward at 900 units a second and pushed along the wind by a 168.75 pull, dark brown in the ash storm,
+ *     darker red-brown in the blight storm, under large brown dust clouds) is a fourth form for the maintainer's choice,
+ *     aw_ashfall 3: specks falling at 225 local units a second with a steady drift along the wind, drawn as short
+ *     streaks darkened toward the flakes' own lit colour. The dust clouds are the weather's fog and sky colours here.
+ *   - The blizzard (BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70): the original's flakes (Bloodmoon's blizzard.nif,
+ *     Tx_BM_Snowflakes_01) leave their emitter downward at 210 units a second under a pull along (-0.342, 0, -0.94) of
+ *     the mesh, which the game turns toward the storm (OpenMW sky.cpp setWeather: stormParticleRotation (-1, 0, 0) onto
+ *     the storm's direction): a fall about 20 degrees off the vertical, along the wind. Here they fall so, at the
+ *     emitter's 210 (52.5 local units a second: 49 down, 18 along the wind; the pull's growing speed is not kept, and
+ *     the big Tx_BM_Blizzard_01 sheets of its second system are the weather's fog here). Before (aw_blizzard_look 0,
+ *     dbg blizzardlook 0, not saved): the snow's fall, 14.4 down, with a drift of 20 along the wind.
+ * The tables are built a sixteenth at a time, one part a frame (AW_UIColor searches the palette), the dots drawn until
+ * they are ready. Resident: 3 x 256 bytes. */
+static cvar_t aw_rain_look={"aw_rain_look","1"};
+static cvar_t aw_blizzard_look={"aw_blizzard_look","1"};
+#define BLIZZARD_FLAKE_SPEED 52.5f   /* blizzard.nif's emitter speed 210, a quarter */
+#define BLIZZARD_FLAKE_ALONG 0.342f  /* its pull's slant: the share along the wind ... */
+#define BLIZZARD_FLAKE_DOWN 0.9397f  /* ... and down (cos and sin of 70 degrees) */
+#define RAIN_TINT 64                 /* the drop over each colour: 64/256 toward white (the original's about 45/255) */
+#define ASH_SPECK_TINT 96            /* the ash speck: 96/256 toward the flake's lit colour */
+#define ASH_SPECK_FALL 225.0f        /* 900 units a second, a quarter */
+#define ASH_SPECK_DRIFT 40.0f        /* the 168.75 pull along the wind over the speck's life, local units a second */
+#define STREAK_RAIN 0
+#define STREAK_ASH 1
+#define STREAK_BLIGHT 2
+#define STREAK_TABLES 3              /* r_part.c AW_STREAK_TABLES */
+static const int streak_target[STREAK_TABLES][4]={{255,255,255,RAIN_TINT},{62,38,14,ASH_SPECK_TINT},
+                                                  {58,24,14,ASH_SPECK_TINT}};
+static byte streak_table[STREAK_TABLES][256];
+static const byte *streak_ready[STREAK_TABLES];
+static int streak_built;             /* entries built of the three tables (0 .. 3 x 256) */
+extern const byte *const *aw_streak_tables;                          /* r_part.c */
+extern void (*aw_streak_draw)(particle_t *pparticle,const byte *table);
+extern double (*aw_part_clock)(void);
+extern double r_part_seconds;extern unsigned long r_part_frames,r_part_drawn;
+void D_DrawParticleStreak(particle_t *pparticle,const byte *table);  /* d_part.c */
+extern unsigned long d_part_streak_pixels;
+static void streak_build_step(void)
+{
+    int end=streak_built+16,i,t,k,rgb[3];   /* 16 palette searches a frame: the 768 over 48 frames */
+    if(!host_basepal)return;
+    if(end>STREAK_TABLES*256)end=STREAK_TABLES*256;
+    for(;streak_built<end;streak_built++){
+        t=streak_built/256;i=streak_built%256;
+        for(k=0;k<3;k++)rgb[k]=host_basepal[i*3+k]+(streak_target[t][k]-host_basepal[i*3+k])*streak_target[t][3]/256;
+        streak_table[t][i]=(byte)AW_UIColor(rgb[0],rgb[1],rgb[2]);
+        if(i==255)streak_ready[t]=streak_table[t];
+    }
+}
+/* COUNT streak drops of table TABLE at AT within SPREAD, moving VEL (+- VEL_RAND), living LIFE (+- a quarter) */
+static unsigned long streak_spawned,precip_spawned;
+extern particle_t *active_particles,*free_particles;                 /* r_part.c */
+/* -1 .. 1, from the drops' own stream: the game's rolls (AW_Roll, the C library's rand) never see the weather */
+static unsigned int streak_seed=0x2545F491u;
+static float streak_rand(void){
+    streak_seed^=streak_seed<<13;streak_seed^=streak_seed>>17;streak_seed^=streak_seed<<5;
+    return (float)(streak_seed>>16)/32767.5f-1;
+}
+static int streak_particles(const float at[3],int count,float spread,const float vel[3],float vel_rand,float life,int table)
+{
+    int i,k,started=0;
+    for(i=0;i<count && free_particles;i++){
+        particle_t *p=free_particles;free_particles=p->next;p->next=active_particles;active_particles=p;
+        for(k=0;k<3;k++){p->org[k]=at[k]+streak_rand()*spread;p->vel[k]=vel[k]+streak_rand()*vel_rand;}
+        p->die=cl.time+life*(1+streak_rand()*.25f);p->ramp=(float)table;p->color=255;p->type=pt_awstreak;
+        started++;
+    }
+    streak_spawned+=(unsigned long)started;
+    return started;
+}
+
 static void precip_update(void)
 {
-    int kind,strength,live,n,r,g,b,ashfall;float at[3],vel[3],rand_v,life,dir[2],height,low,high,half,wind;
+    int kind,strength,live,n,r,g,b,ashfall,streak=-1;float at[3],vel[3],rand_v,life,dir[2],height,low,high,half,wind;
     double now=realtime,dt;
     kind=AW_WeatherFalling(&strength);
     dt=precip_last<0?0:now-precip_last;precip_last=now;
     if(!kind || strength<=0 || dt<=0 || dt>0.5){precip_carry=0;return;}
-    ashfall=kind==AW_PRECIP_ASH && aw_ashfall.value>=1?(aw_ashfall.value>=2?2:1):0;
+    if(streak_built<STREAK_TABLES*256)streak_build_step();   /* a part a frame while it falls (WEATHER-RAIN-67) */
+    ashfall=kind==AW_PRECIP_ASH && aw_ashfall.value>=1?(aw_ashfall.value>=3?3:aw_ashfall.value>=2?2:1):0;
     live=(kind==AW_PRECIP_HEAVY_RAIN || kind==AW_PRECIP_BLIZZARD || ashfall?AW_PRECIP_LIVE_HEAVY:AW_PRECIP_LIVE)*
          strength/AW_WEATHER_STEPS;
     low=PRECIP_LOW;high=PRECIP_HIGH;half=PRECIP_HALF_WIDTH;
-    if(kind==AW_PRECIP_SNOW || kind==AW_PRECIP_BLIZZARD || ashfall){low=SNOW_LOW;high=SNOW_HIGH;half=SNOW_HALF_WIDTH;}
+    if(kind==AW_PRECIP_SNOW || kind==AW_PRECIP_BLIZZARD || (ashfall && ashfall<3)){
+        low=SNOW_LOW;high=SNOW_HIGH;half=SNOW_HALF_WIDTH;
+    }
     height=high-low;
     vel[0]=vel[1]=0;
     switch(kind){
@@ -77,11 +161,22 @@ static void precip_update(void)
         vel[2]=-PRECIP_FALL*0.1f;rand_v=6;r=g=b=230;     /* Snow Gravity Scale 0.1 */
         if(kind==AW_PRECIP_BLIZZARD){
             if(!AW_WeatherStorm(dir)){dir[0]=0;dir[1]=1;}
-            vel[0]=dir[0]*BLIZZARD_WIND;vel[1]=dir[1]*BLIZZARD_WIND;
+            if(aw_blizzard_look.value>0){   /* BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70: the original's fall */
+                vel[0]=dir[0]*BLIZZARD_FLAKE_SPEED*BLIZZARD_FLAKE_ALONG;vel[1]=dir[1]*BLIZZARD_FLAKE_SPEED*BLIZZARD_FLAKE_ALONG;
+                vel[2]=-BLIZZARD_FLAKE_SPEED*BLIZZARD_FLAKE_DOWN;rand_v=10;
+            }else{vel[0]=dir[0]*BLIZZARD_WIND;vel[1]=dir[1]*BLIZZARD_WIND;}
         }
         break;
     case AW_PRECIP_ASH:
         if(!AW_WeatherStorm(dir)){dir[0]=0;dir[1]=1;}
+        if(ashfall==3){
+            /* WEATHER-RAIN-67: the original's specks (ashcloud.nif, blightcloud.nif), in the rain's box: falling fast,
+             * drifting along the wind, short dark streaks (dots, darkened, until the tables are ready) */
+            vel[0]=dir[0]*ASH_SPECK_DRIFT;vel[1]=dir[1]*ASH_SPECK_DRIFT;vel[2]=-ASH_SPECK_FALL;rand_v=20;
+            r=60;g=36;b=14;
+            streak=AW_WeatherCurrent()==AW_WEATHER_BLIGHT?STREAK_BLIGHT:STREAK_ASH;
+            break;
+        }
         if(ashfall){
             const int *c=AW_WeatherCurrent()==AW_WEATHER_BLIGHT?blight_brown:ash_grey;
             wind=ashfall==2?ASH_WIND:BLIZZARD_WIND;
@@ -92,6 +187,7 @@ static void precip_update(void)
         break;
     default:
         vel[2]=-PRECIP_FALL;rand_v=8;r=150;g=160;b=176;
+        if(aw_rain_look.value>0)streak=STREAK_RAIN;   /* WEATHER-RAIN-67: the original's streaks */
     }
     life=height/(vel[2]<-1?-vel[2]:20);
     if(life>4)life=4;
@@ -104,7 +200,35 @@ static void precip_update(void)
     at[1]=r_refdef.vieworg[1]+vpn[1]*PRECIP_AHEAD;
     at[2]=r_refdef.vieworg[2]+(low+high)*0.5f;
     if(kind==AW_PRECIP_ASH && !ashfall)at[2]=r_refdef.vieworg[2]+16;   /* the ash drifts through the view */
-    AW_FxParticles(at,n,half,vel,rand_v,life,r,g,b,0);
+    precip_spawned+=(unsigned long)n;
+    if(streak>=0 && streak_ready[streak])streak_particles(at,n,half,vel,rand_v,life,streak);
+    else AW_FxParticles(at,n,half,vel,rand_v,life,r,g,b,0);
+}
+/* dbg atmos status (WEATHER-RAIN-67): what falls, how much, and its cost since the last status (or the start): the
+ * update's time a frame, the particles' drawing time a frame (r_part.c: every particle, the smoke's and the magic's
+ * too), the drops drawn and the streak pixels written a frame. For the frame cost A/B: dbg atmos 3 against dbg atmos 2
+ * at one pose, 20 s each, a status before and after each. */
+static double precip_seconds;static unsigned long precip_frames,status_part_frames,status_streak_pixels,status_drawn;
+static double status_part_seconds;static unsigned long status_spawned,status_streaks,status_precip_frames;
+static void atmos_status(void)
+{
+    int strength,kind=AW_WeatherFalling(&strength);
+    unsigned long frames=r_part_frames-status_part_frames,uframes=precip_frames-status_precip_frames;
+    static const char *const names[]={"nothing","rain","heavy rain","storm ash","snow","blizzard"};
+    Con_Printf("Falling weather %s (aw_atmos %d): %s at %d/%d; rain drawn as %s; blizzard falling %s; ash form %d "
+               "(aw_ashfall); streak tables %d/%d entries\n",((int)aw_atmos.value&ATMOS_PRECIP)?"on":"off",
+               (int)aw_atmos.value,kind>=0 && kind<=5?names[kind]:"?",strength,AW_WEATHER_STEPS,
+               aw_rain_look.value>0?"streaks":"dots",aw_blizzard_look.value>0?"as the original's":"as before v0.0.70",
+               (int)aw_ashfall.value,streak_built,STREAK_TABLES*256);
+    if(frames)
+        Con_Printf("Since the last status: %lu frames; the update %ld us a frame; particles drawn %lu a frame in %ld us a "
+                   "frame (all of them); %lu drops started (%lu as streaks), %lu streak pixels a frame\n",frames,
+                   uframes?(long)(precip_seconds*1e6/uframes):0L,(r_part_drawn-status_drawn)/frames,
+                   (long)((r_part_seconds-status_part_seconds)*1e6/frames),precip_spawned-status_spawned,
+                   streak_spawned-status_streaks,(d_part_streak_pixels-status_streak_pixels)/frames);
+    status_part_frames=r_part_frames;status_part_seconds=r_part_seconds;status_streak_pixels=d_part_streak_pixels;
+    status_drawn=r_part_drawn;status_spawned=precip_spawned;status_streaks=streak_spawned;
+    status_precip_frames=precip_frames;precip_seconds=0;
 }
 
 /* ---- mesh smoke ---- */
@@ -297,7 +421,11 @@ void AW_AtmosUpdate(void)
 {
     int bits=(int)aw_atmos.value;
     if(cls.state!=ca_connected || !sv.active || !cl.worldmodel || !R_SkyExterior()){precip_last=-1;return;}
-    if(bits&ATMOS_PRECIP)precip_update();else precip_last=-1;
+    if(bits&ATMOS_PRECIP){
+        double t0=Sys_FloatTime();
+        precip_update();
+        precip_seconds+=Sys_FloatTime()-t0;precip_frames++;   /* dbg atmos status (WEATHER-RAIN-67) */
+    }else precip_last=-1;
     if(bits&ATMOS_SMOKE)smoke_update();
     if(aw_glow.value)glow_update();
 }
@@ -305,6 +433,10 @@ void AW_AtmosInit(void)
 {
     Cvar_RegisterVariable(&aw_atmos);
     Cvar_RegisterVariable(&aw_ashfall);
+    Cvar_RegisterVariable(&aw_rain_look);           /* WEATHER-RAIN-67: the rain's streaks, and their cost line */
+    Cvar_RegisterVariable(&aw_blizzard_look);       /* BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70: the original's fall */
+    Cmd_AddCommand("aw_atmos_status",atmos_status);
+    aw_streak_tables=streak_ready;aw_streak_draw=D_DrawParticleStreak;aw_part_clock=Sys_FloatTime;
     Cvar_RegisterVariable(&aw_glow);
     Cvar_RegisterVariable(&aw_glow_draw);
     Cvar_RegisterVariable(&aw_glow_range);

@@ -17,6 +17,9 @@ static int near(float a,float b){return fabsf(a-b)<.01f;}
 float AW_CombatRateWeapon(const aw_combat_settings_t *s,const aw_fighter_t *actor,const aw_fighter_t *enemy,
                           const aw_item_t *it,int ammo,float arrow,float bolt,float melee_mult,float range_mult,
                           int beyond,int wet,float condition,float resist) __attribute__((weak));
+/* ACTOR-SHOT-FLIGHT-NUMBERS-69 (aw_combat_rules.c, not in aw_combat.h); weak as above */
+float AW_CombatThrowSpeed(float strength) __attribute__((weak));
+void AW_CombatShotAimStraight(const float from[3],const float to[3],float dir[3]) __attribute__((weak));
 static void settings(void) {
     static const struct {const char *n;float v;} rows[]={
         {"fFatigueBase",1.25f},{"fFatigueMult",.5f},{"fCombatDistance",128},{"fHandToHandReach",1},
@@ -190,10 +193,13 @@ int main(void) {
     r=seeded_for(1);y.skills[AW_SK_H2H]=60;
     AW_CombatSwing(&s,&y,&m,AW_ATTACK_CHOP,.5f,90,1,&r,&out);      /* from his right side: no block */
     assert(out.blocked_roll<0 && out.outcome==AW_HIT_FATIGUE);
+    /* ACTOR-BLOCK-RULES-DIFFER-69: in the middle of his own swing he blocks as standing (OpenMW combat.cpp
+     * blockMeleeAttack asks no idle weapon); the code before refused the block of a swinging defender */
     m=mevil();y=player();m.skills[AW_SK_BLOCK]=100;m.attacking=1;
     r=seeded_for(1);y.skills[AW_SK_H2H]=60;
-    AW_CombatSwing(&s,&y,&m,AW_ATTACK_CHOP,.5f,0,1,&r,&out);       /* swinging: no block */
-    assert(out.blocked_roll<0);
+    AW_CombatSwing(&s,&y,&m,AW_ATTACK_CHOP,.5f,0,1,&r,&out);       /* swinging: the same block */
+    assert(out.outcome==AW_HIT_BLOCKED && out.block_chance==50 && near(m.fatigue,204));
+    assert(AW_CombatCanBlock(&s,&m,0));
     m=mevil();y=player();
 
     /* knockdown: health damage at least agility x 0.5 and a roll at or above the odds */
@@ -207,6 +213,35 @@ int main(void) {
         }
         AW_CombatSwing(&s,&m,&weak,AW_ATTACK_CHOP,1,0,1,&r,&out);
         assert(out.outcome==AW_HIT_HEALTH && out.knockdown && weak.knocked==1);
+    }
+    m=mevil();y=player();
+    /* COMBAT-KNOCKDOWN-AFTER-ARMOUR-69 (OpenMW 0.53 files/data-mw/scripts/omw/combat/local.lua onHit 99-123, applyStagger
+     * 81-97): the knockdown is weighed on the health damage before armour. The mace's full chop, 14 x 1.12 = 15.68,
+     * against agility 20 (x 0.5 = 10) on a heavily armoured victim (armour 100: x 0.25, 3.92 lands): down at a roll of 60
+     * (the odds 20 x 0.5 + 50) or more. On the damage after armour (3.92 < 10) it never was. */
+    {
+        aw_fighter_t tank=player();aw_combat_rng_t probe;unsigned long seed;
+        tank.attributes[AW_AGI]=20;tank.armor=100;tank.health=tank.health_max=500;
+        m.skills[AW_SK_BLUNT]=200;
+        for(seed=1;;seed++){
+            AW_CombatSeed(&r,seed);probe=r;
+            if(AW_CombatRoll100(&probe)<5 && AW_CombatRoll100(&probe)>=60)break;
+        }
+        AW_CombatSwing(&s,&m,&tank,AW_ATTACK_CHOP,1,0,1,&r,&out);
+        assert(out.outcome==AW_HIT_HEALTH && near(out.damage,3.92f) && near(tank.health,500-3.92f));
+        assert(out.knockdown && tank.knocked==1);
+        /* the same blow at a roll under the odds stands (the roll is still the knockdown's) */
+        tank.knocked=0;tank.health=500;
+        for(seed++;;seed++){
+            AW_CombatSeed(&r,seed);probe=r;
+            if(AW_CombatRoll100(&probe)<5 && AW_CombatRoll100(&probe)<60)break;
+        }
+        AW_CombatSwing(&s,&m,&tank,AW_ATTACK_CHOP,1,0,1,&r,&out);
+        assert(out.outcome==AW_HIT_HEALTH && !out.knockdown && !tank.knocked);
+        /* a punch (fatigue damage) never knocks down, however hard */
+        tank.knocked=0;y.skills[AW_SK_H2H]=255;r=seeded_for(1);
+        AW_CombatSwing(&s,&y,&tank,AW_ATTACK_CHOP,1,180,1,&r,&out);
+        assert(out.outcome==AW_HIT_FATIGUE && !out.knockdown && tank.knocked!=1);
     }
     m=mevil();y=player();
 
@@ -474,6 +509,25 @@ int main(void) {
         assert(o.outcome==AW_HIT_HEALTH && near(o.damage,o.raw) && near(c.health,180-o.damage));
         aw_combat_dice=1;m=mevil();
     }
+    {   /* CREATURE-HIT-CHANCE-STEALTH-VALUE-69 (OpenMW 0.53 mwclass/creature.cpp evaluateHit 254: getHitChance with
+         * mData.mCombat): a creature aims its melee blow with its Combat value, whatever it strikes with. Its sheet holds
+         * its skills by specialization (combat 80, magic 40, stealth 10): its own attack and a short blade aim with 80, not
+         * with Hand-to-hand or Short Blade (stealth skills, 10); a shot keeps its Marksman (projectileHit: getSkill, its
+         * Stealth value). Attributes 50: (80 + 10 + 5) x 1.25 - (10 + 4) x 1.25 = 101.25 -> 101; with 10: 13.75 -> 14 */
+        aw_actor_base_t b;aw_fighter_t c,v=player();int i;
+        memset(&b,0,sizeof(b));b.kind=1;b.level=5;b.health=50;b.fatigue=100;
+        for(i=0;i<8;i++)b.attributes[i]=50;
+        for(i=0;i<27;i++)b.skills[i]=i<=8?80:i<=17?40:10;
+        b.attack[0]=1;b.attack[1]=5;
+        assert(AW_CombatCreatureSheet(&b,"rat",&c) && c.creature==1 && !c.weapon);
+        assert(AW_CombatHitChance(&s,&c,&v)==101);
+        c.creature=2;assert(AW_CombatHitChance(&s,&c,&v)==101);           /* a two-legged one's fists too */
+        c.creature=1;c.weapon=1;c.weapon_skill=AW_SK_SHORT;assert(AW_CombatHitChance(&s,&c,&v)==101);   /* a short blade */
+        c.weapon=10;c.weapon_skill=AW_SK_MARKSMAN;assert(AW_CombatHitChance(&s,&c,&v)==14);           /* a shot */
+        /* a person is unchanged: its fists aim with its Hand-to-hand */
+        c.creature=0;c.weapon=0;c.weapon_skill=AW_SK_H2H;assert(AW_CombatHitChance(&s,&c,&v)==14);
+        printf("creature aim ok: its blow by its Combat value (chance 101), its shot by its Marksman (14)\n");
+    }
 
     /* ACTOR-RANGED-COMBAT-MISSING-66: the shot's rules */
     {aw_fighter_t a,o;aw_item_t bow,arrow;unsigned char chop[2]={2,6};float from[3]={0,0,20},to[3]={300,0,20},dir[3],
@@ -511,6 +565,25 @@ int main(void) {
      memset(&o,0,sizeof(o));assert(!AW_CombatCreatureWeapon(&o,&arrow) && o.weapon==0);
      printf("shot rules ok: the flight lands within %.2f units after %d steps\n",(double)fabsf(pos[2]-to[2]),steps);
     }
+    /* ACTOR-SHOT-FLIGHT-NUMBERS-69: a thrown weapon flies at fThrownWeaponMinSpeed 300 .. fThrownWeaponMaxSpeed 1000 by
+     * the draw (OpenMW 0.53 weaponanimation.cpp releaseArrow 133-135), not at a bow's 400 .. 3000; an actor aims straight
+     * at its target (worldimp.cpp aimToTarget, aicombat.cpp 185-193), so a slow shot at a far target falls short of it:
+     * the drop over the flight, where the raised aim (the earlier method, kept) lands on it. Before: no thrown speeds,
+     * only the raised aim. */
+    {float from[3]={0,0,20},to[3]={300,0,20},dir[3],pos[3],vel[3],next[3],g=17.15f,speed;int k,steps=0;
+     if(!AW_CombatThrowSpeed || !AW_CombatShotAimStraight){printf("FAIL: no thrown speed or straight aim\n");return 1;}
+     assert(near(AW_CombatThrowSpeed(0),300) && near(AW_CombatThrowSpeed(1),1000) && near(AW_CombatThrowSpeed(.5f),650));
+     assert(near(AW_CombatThrowSpeed(-1),300) && near(AW_CombatThrowSpeed(2),1000));
+     AW_CombatShotAimStraight(from,to,dir);assert(near(dir[0],1) && near(dir[1],0) && near(dir[2],0));
+     {float up[3]={300,0,320};AW_CombatShotAimStraight(from,up,dir);assert(near(dir[0],.7071f) && near(dir[2],.7071f));}
+     AW_CombatShotAimStraight(from,from,dir);assert(dir[0]==1 && dir[1]==0 && dir[2]==0);   /* no length: ahead */
+     /* the slowest throw (300 x 0.25 = 75 game units a second) aimed straight at a body 300 units off falls below it */
+     speed=AW_CombatThrowSpeed(0)*.25f;AW_CombatShotAimStraight(from,to,dir);
+     for(k=0;k<3;k++){pos[k]=from[k];vel[k]=dir[k]*speed;}
+     while(pos[0]<to[0] && steps<10000){AW_CombatShotStep(pos,vel,g,.02f,next);for(k=0;k<3;k++)pos[k]=next[k];steps++;}
+     assert(steps<10000 && to[2]-pos[2]>100);                    /* 4 s of flight: about 137 units below */
+     printf("thrown flight ok: 300..1000 units a second, straight aim, the slowest throw %.0f units under a body 300 off\n",
+            (double)(to[2]-pos[2]));}
 
     /* NPC-WEREWOLF-FIGHTS-ARMED-68 (v0.0.68, aw_combat_were.h): the werewolf's claws, worked by hand from OpenMW 0.51
      * combat.cpp getHandToHandDamage 478-514 and aicombataction.cpp getMaxAttackDistance 363-375 */

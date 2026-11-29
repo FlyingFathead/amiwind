@@ -499,6 +499,9 @@ static cvar_t player_steps,player_stride,player_step_volume;
 static void player_footsteps(void);
 static void player_footsteps_cmd(void);
 static void sound_event_cmd(void);
+/* aw_combat.c's hook for the shots' sound moments (PLAYER-RANGED-SHOT-MISSING-70: the draw and the release); declared
+ * here, not in aw_combat.h, which the CHIM world stage keys */
+extern int (*aw_combat_sound_event)(int event,edict_t *e,int arg,char *what);
 void AW_GlutInit(void) {
     Cvar_RegisterVariable(&lut_on);
     Cvar_RegisterVariable(&player_steps);Cvar_RegisterVariable(&player_stride);Cvar_RegisterVariable(&player_step_volume);
@@ -506,6 +509,7 @@ void AW_GlutInit(void) {
     Cmd_AddCommand("aw_sound_event",sound_event_cmd);       /* dbg sound: every sound event's trigger, one command */
     aw_voice_table_row=AW_GlutNpcOf;aw_voice_table_bark=AW_GlutBark;
     aw_creature_sound=creature_sound;aw_player_steps=player_footsteps;
+    aw_combat_sound_event=AW_SoundEvent;
 }
 static int load(void) {
     FILE *f=NULL;long size,resident_size;unsigned char header[AW_GLUT_HEADER];

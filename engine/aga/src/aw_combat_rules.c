@@ -66,6 +66,18 @@ float AW_CombatFatigueTerm(const aw_combat_settings_t *s,const aw_fighter_t *f) 
 static int skill_of(const aw_fighter_t *f) {
     return f->skills[f->weapon?f->weapon_skill:AW_SK_H2H];
 }
+/* CREATURE-HIT-CHANCE-STEALTH-VALUE-69: the skill a blow is aimed with. A creature aims its melee blow (its own attack,
+ * its fists or any weapon it strikes with) with its Combat value (OpenMW 0.53 apps/openmw/mwclass/creature.cpp
+ * evaluateHit 254: getHitChance with mData.mCombat; read, not copied), which its sheet holds in every combat skill (the
+ * creature's skills by specialization, tools/mwscript/actors.py; the long blade's here, as AW_CombatRateWeapon reads
+ * it). It took the attack's own skill as for a person: Hand-to-hand and Short Blade are stealth skills, so a creature
+ * hit with its Stealth value. A shot keeps the weapon's skill as the sheet has it (combat.cpp projectileHit: getSkill
+ * of Marksman, the creature's Stealth value), and so do the block and the fists' damage (combat.cpp blockMeleeAttack,
+ * getHandToHandDamage: getSkill by specialization). */
+static int aim_skill_of(const aw_fighter_t *f) {
+    if(f->creature && !AW_COMBAT_RANGED(f->weapon))return f->skills[AW_SK_LONG];
+    return skill_of(f);
+}
 /* getHitChance: attack term minus the victim's evasion (none while knocked
  * down or unaware; none at all below zero fatigue). Not clamped.
  * HIT-CHANCE-CHECK-62: with the effects as OpenMW 0.51 counts them: the evasion holds Sanctuary (getEvasion, at most
@@ -79,7 +91,7 @@ int AW_CombatHitChance(const aw_combat_settings_t *s,const aw_fighter_t *a,const
                     (v->sanctuary<100?v->sanctuary:100);
         defense+=v->unseen;
     }
-    attack=(skill_of(a)+a->attributes[AW_AGI]/5.0f+a->attributes[AW_LUC]/10.0f)*AW_CombatFatigueTerm(s,a)+a->attack_mod;
+    attack=(aim_skill_of(a)+a->attributes[AW_AGI]/5.0f+a->attributes[AW_LUC]/10.0f)*AW_CombatFatigueTerm(s,a)+a->attack_mod;
     return rounded(attack-defense);
 }
 unsigned char AW_CombatUnseen(const aw_combat_settings_t *s,float chameleon,float invisibility) {
@@ -148,11 +160,13 @@ int AW_CombatBestAttackPlayer(const aw_fighter_t *f) {
 }
 /* Can the victim block at all: a shield with a one-handed weapon (fists and
  * two-handed weapons hide it), ready to block (block_off: the player not guarding
- * under the AmiWind held block), facing the attacker, not down, staggered,
- * swinging or dead (combat.cpp blockMeleeAttack, npcanimation.cpp). */
+ * under the AmiWind held block), facing the attacker, not down, staggered or dead
+ * (combat.cpp blockMeleeAttack, npcanimation.cpp). ACTOR-BLOCK-RULES-DIFFER-69: a
+ * victim in the middle of its own swing blocks too: blockMeleeAttack (OpenMW 0.53
+ * combat.cpp 71-89) asks for no idle weapon, and the original's block is automatic
+ * whenever a shield faces the blow (read, not copied); it was refused here. */
 int AW_CombatCanBlock(const aw_combat_settings_t *s,const aw_fighter_t *v,float angle) {
-    if(!v->shield || v->block_off || AW_TWO_HANDED(v->weapon) || v->knocked || v->paralyzed || v->staggered || v->attacking ||
-       v->dead)return 0;
+    if(!v->shield || v->block_off || AW_TWO_HANDED(v->weapon) || v->knocked || v->paralyzed || v->staggered || v->dead)return 0;
     return angle>=s->fCombatBlockLeftAngle && angle<=s->fCombatBlockRightAngle;
 }
 static float ratio(float now,float most) {return most>0?(now>0?now/most:0):1;}
@@ -229,7 +243,7 @@ float AW_CombatNormalWeaponFactor(int normal,float resist,int *no_effect) {
 /* the swing; CLAWS below 0: no werewolf, else the werewolf's claws (aw_combat_were.h AW_CombatSwingClaws) */
 static void swing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,int attack,float strength,
                   float angle,int still,float claws,aw_combat_rng_t *r,aw_swing_t *out) {
-    float d,agility;int health;
+    float d,agility,unarmoured;int health;
     memset(out,0,sizeof(*out));out->strength=strength=clampf(strength,0,1);out->blocked_roll=-1;
     /* applyFatigueLoss: every swing, hit or miss, with the load (ACTOR-MECHANICS-USE-STATS-66; not clamped there) */
     a->fatigue-=s->fFatigueAttackBase+a->encumbrance*s->fFatigueAttackMult+
@@ -274,6 +288,11 @@ static void swing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,
     if(!v->aware){d*=s->fCombatCriticalStrikeMult;out->critical=1;}
     if(v->knocked)d*=s->fCombatKODamageMult;
     if(aw_combat_dice && blocks(s,a,v,strength,angle,still,d,r,out)){out->outcome=AW_HIT_BLOCKED;out->damage=0;return;}
+    /* COMBAT-KNOCKDOWN-AFTER-ARMOUR-69: the health damage the knockdown is weighed against is the blow's before armour,
+     * after the critical and downed multipliers (OpenMW 0.53 files/data-mw/scripts/omw/combat/local.lua onHit 99-123
+     * keeps it as rawHealthDamage before applyArmor, applyStagger 81-97 compares agility x fKnockDownMult with it; read,
+     * not copied). It was the damage left after armour, so a well armoured defender was knocked down less often. */
+    unarmoured=health?d:0;
     if(health && d>0){
         /* combat/local.lua adjustDamageForArmor, at least 1 */
         float x=d/(d+v->armor);
@@ -282,10 +301,11 @@ static void swing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,
     }
     out->damage=d;out->outcome=health?AW_HIT_HEALTH:AW_HIT_FATIGUE;
     if(health)v->health-=d;else v->fatigue-=d;
-    /* Npc::onHit knockdown check (health damage only) */
+    /* Npc::onHit knockdown check (health damage only): a blow that does damage (hasDamage, after armour), weighed on the
+     * health damage before armour */
     if(d>=.001f){
         agility=v->attributes[AW_AGI];
-        if(health && agility*s->fKnockDownMult<=d &&
+        if(health && unarmoured>0 && agility*s->fKnockDownMult<=unarmoured &&
            (!aw_combat_dice || agility*s->iKnockDownOddsMult*.01f+s->iKnockDownOddsBase<=AW_CombatRoll100(r))){
             if(!v->knocked)v->knocked=1;
             out->knockdown=1;
@@ -467,6 +487,32 @@ float AW_CombatShotSpeed(float strength) {
     if(strength<0)strength=0;
     if(strength>1)strength=1;
     return AW_PROJECTILE_MIN_SPEED+(AW_PROJECTILE_MAX_SPEED-AW_PROJECTILE_MIN_SPEED)*strength;
+}
+/* ACTOR-SHOT-FLIGHT-NUMBERS-69: a thrown weapon flies at fThrownWeaponMinSpeed + (fThrownWeaponMaxSpeed -
+ * fThrownWeaponMinSpeed) x the draw, the masters' 300 and 1,000 units a second (OpenMW 0.53 apps/openmw/mwrender/
+ * weaponanimation.cpp releaseArrow 133-135; the values the editor's default settings list, apps/opencs/model/world/
+ * defaultgmsts.cpp; read, not copied); it flew at a bow's 400 to 3,000. Declared where it is used (aw_combat.c), not
+ * in aw_combat.h (a build stage keys it). */
+#define THROWN_MIN_SPEED 300.0f
+#define THROWN_MAX_SPEED 1000.0f
+float AW_CombatThrowSpeed(float strength);
+float AW_CombatThrowSpeed(float strength) {
+    if(!(strength>0))strength=0;
+    if(strength>1)strength=1;
+    return THROWN_MIN_SPEED+(THROWN_MAX_SPEED-THROWN_MIN_SPEED)*strength;
+}
+/* ACTOR-SHOT-FLIGHT-NUMBERS-69: the original aims an actor's shot straight at its target, from the shooter's weapon
+ * height to the target's middle, with no allowance for the drop (OpenMW 0.53 apps/openmw/mwworld/worldimp.cpp
+ * aimToTarget, mwmechanics/aicombat.cpp 185-193 turning the actor to that direction, weaponanimation.cpp releaseArrow
+ * 111-114: the shot leaves along the actor's facing; read, not copied); a slow shot falls short of a far target. DIR the
+ * unit direction from FROM to TO. AW_CombatShotAim (above the target by the drop) stays as the earlier method. */
+void AW_CombatShotAimStraight(const float from[3],const float to[3],float dir[3]);
+void AW_CombatShotAimStraight(const float from[3],const float to[3],float dir[3]) {
+    float d[3],len;int k;
+    for(k=0;k<3;k++)d[k]=to[k]-from[k];
+    len=(float)sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);
+    if(len<1e-4f){dir[0]=1;dir[1]=dir[2]=0;return;}
+    for(k=0;k<3;k++)dir[k]=d[k]/len;
 }
 void AW_CombatShotAim(const float from[3],const float to[3],float speed,float gravity,float dir[3]) {
     float d[3],len,flat,t,horizontal=speed,dz;int k,pass;

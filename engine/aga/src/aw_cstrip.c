@@ -12,6 +12,8 @@
 #include "aw_tryalloc.h"
 #include "aw_cstrip.h"
 #include "aw_ui_arrow.h"
+#include "aw_msgbox.h"      /* the share's closing question goes through the box pipeline (aw_msgbox_rules.c) */
+#include "aw_levelup.h"     /* the share's words are the game's own (levelup/settings.txt, tools/prepare_levelup.py) */
 /* LOOT-WINDOW-LAYOUT-60: the rows and their room (aw_cstrip_rules.c AW_CStripLayout, native-tested) */
 #define STRIP_CELL AW_CSTRIP_CELL
 #define STRIP_COLUMNS AW_CSTRIP_COLUMNS
@@ -25,8 +27,18 @@ typedef struct {
     char title[40];
     const void *world;   /* CONTAINER-WINDOW-SURVIVES-PLACE-CHANGE-67: the map and the player's spot it opened at */
     float at[3];
+    /* DIALOGUE-COMPANION-SHARE-MISSING-68: a share (the companion's things through aw_cstrip_share): the profit while its
+     * script has minimumprofit, its load and capacity (read with every fill, never per frame), the game's words, and
+     * the closing question while it is up */
+    int share,has_profit,profit;
+    float load,capacity;
+    char profit_word[32];
+    aw_msgbox_t *ask;
 } strip_t;
 static strip_t *strip;
+aw_cstrip_share_t aw_cstrip_share;
+/* a share asked for from the talk window (AW_CStripShareLater), opened on the next drawn frame in play */
+static unsigned share_pending;static char share_pending_name[40];static const void *share_pending_world;
 static int mouse_x=160,mouse_y=160;
 /* CONTAINER-STRIP-REDRAW-COST-59: the whole screen is copied out only for a few frames after the strip changed (open,
  * a key, the mouse, a take or a put); in between only the view is (the strip is drawn into the buffer every frame) */
@@ -35,8 +47,10 @@ static int strip_dirty;
 static int strip_pictures_pending;   /* AREA-TABLES-59: the next drawn frame's picture loads are measured */
 extern int scr_copyeverything;
 int AW_CStripActive(void){return strip!=NULL;}
+int AW_CStripShareActive(void){return strip && strip->share;}
 const aw_cstrip_list_t *AW_CStripList(void){return strip?&strip->list:NULL;}
 static int strip_open(unsigned reference,const char *name,int owned);
+static int strip_open_as(unsigned reference,const char *name,int owned,int share);
 /* PLANT-PICK-DIRECT-DEFAULT-69: Options > Prefs "Plant and mushroom picking", one saved value (also dbg plantpick):
  * 1 AmiWind (the default), a plant is picked with one press and no window (aw_inventory.c plant_pick); 0 Original,
  * every organic container opens its window. The pick sound is the mushrooms' (aw_harvest_runtime.c PICKUP_SOUND, the
@@ -61,7 +75,7 @@ void AW_CStripInit(void){
     aw_plant_pick_amiwind=plant_pick_amiwind;aw_plant_pick_sound=plant_pick_sound;aw_plant_hide=ChimRoom_Hide;
 }
 static void strip_close(void){
-    if(strip){free(strip->list.row[0]);free(strip->list.row[1]);free(strip);strip=NULL;}
+    if(strip){free(strip->list.row[0]);free(strip->list.row[1]);free(strip->ask);free(strip);strip=NULL;}
     AW_ContainerRelease();      /* CONTAINER-STRIP-TAKE-STALL-59 */
     strip_dirty=STRIP_DIRTY_FRAMES;   /* the frames after it closed show the view without it */
     IN_AWClearButtons();
@@ -75,7 +89,9 @@ static const float *player_at(void){
  * the Temple's basement, and E there took the chest's coin. */
 static int strip_gone(void){
     return !sv.active || cls.state!=ca_connected || key_dest!=key_game ||
-           AW_CStripPlaceChanged(strip->world,sv.worldmodel,strip->at,player_at());
+           AW_CStripPlaceChanged(strip->world,sv.worldmodel,strip->at,player_at()) ||
+           /* DIALOGUE-COMPANION-SHARE-MISSING-68: a share closes when its companion is no longer here alive */
+           (strip->share && (!aw_cstrip_share.here || !aw_cstrip_share.here(strip->reference)));
 }
 /* the name an entry already had on either side (no disk read for it again after a take or a put) */
 static const aw_cstrip_entry_t *strip_known(const aw_cstrip_list_t *old,const char *id){
@@ -146,6 +162,22 @@ static void strip_fill_inventory(aw_cstrip_list_t *l,const aw_cstrip_list_t *old
     l->count[AW_CSTRIP_INVENTORY]=k;
     free(at);free(named);
 }
+/* DIALOGUE-COMPANION-SHARE-MISSING-68: a share's first side, the companion's things from its record (aw_cstrip_share
+ * items), as the container contents are listed; and its profit and load, read with every fill (an open, a take, a
+ * put), never per drawn frame */
+static int share_contents(aw_container_item_t *items,int max){
+    aw_cstrip_entry_t *got;int n,i;
+    if(!aw_cstrip_share.items || max<1 || !(got=(aw_cstrip_entry_t *)AW_TryMalloc(sizeof(aw_cstrip_entry_t)*max)))return 0;
+    n=aw_cstrip_share.items(strip->reference,got,max);
+    for(i=0;i<n && i<max;i++){Q_strcpy_bounded(items[i].id,got[i].id,sizeof(items[i].id));items[i].count=got[i].count;}
+    free(got);
+    return n<0?0:n>max?max:n;
+}
+static void share_state(void){
+    strip->has_profit=aw_cstrip_share.profit && aw_cstrip_share.profit(strip->reference,&strip->profit);
+    if(!strip->has_profit)strip->profit=0;
+    strip->capacity=0;strip->load=aw_cstrip_share.load?aw_cstrip_share.load(strip->reference,&strip->capacity):0;
+}
 /* the two sides from the container's contents now (data + deltas) and the player's items; names already known are
  * kept, so a take or a put reads only the contents again, never every item's catalogue row */
 static void strip_fill(void){
@@ -157,7 +189,8 @@ static void strip_fill(void){
     if(!side[0] || !side[1]){free(side[0]);free(side[1]);return;}   /* the lists stay as they were */
     oldl=*l;l->row[0]=side[0];l->row[1]=side[1];l->cap[0]=AW_CSTRIP_ROWS;l->cap[1]=kinds;
     AW_InventoryBatchBegin();   /* the names below share one open of the item file (TRADEHOUSE-LONG-FRAME-59) */
-    n=AW_ContainerContents(strip->reference,items,AW_CONTAINER_ITEMS,NULL);
+    if(strip->share)n=share_contents(items,AW_CONTAINER_ITEMS);   /* DIALOGUE-COMPANION-SHARE-MISSING-68 */
+    else n=AW_ContainerContents(strip->reference,items,AW_CONTAINER_ITEMS,NULL);
     for(i=k=0;i<n && k<AW_CSTRIP_ROWS;i++){
         aw_cstrip_entry_t *e=&l->row[AW_CSTRIP_CONTAINER][k];
         if(items[i].count<=0)continue;
@@ -173,9 +206,11 @@ static void strip_fill(void){
     AW_InventoryBatchEnd();
     free(oldl.row[0]);free(oldl.row[1]);
     AW_CStripClamp(l);
+    if(strip->share)share_state();
 }
 /* the hook E reaches (aw_inventory.c container_open): an unlocked container that opens */
-static int strip_open(unsigned reference,const char *name,int owned){
+static int strip_open(unsigned reference,const char *name,int owned){return strip_open_as(reference,name,owned,0);}
+static int strip_open_as(unsigned reference,const char *name,int owned,int share){
     if(strip || key_dest!=key_game || !sv.active)return 0;
     if(!(strip=(strip_t *)AW_TryMalloc(sizeof(strip_t)))){AW_UISubtitle(name,"Not enough memory to open it.",3);return 1;}
     memset(strip,0,sizeof(*strip));
@@ -183,10 +218,15 @@ static int strip_open(unsigned reference,const char *name,int owned){
     strip->world=sv.worldmodel;
     {const float *at=player_at();if(at){strip->at[0]=at[0];strip->at[1]=at[1];strip->at[2]=at[2];}}
     strip->list.columns=1;
+    /* DIALOGUE-COMPANION-SHARE-MISSING-68: the game's "Profit Value" (sProfitValue, Tribunal's and Bloodmoon's), read
+     * once with the open */
+    if((strip->share=share)!=0 && (!AW_LevelupGameText("sProfitValue",strip->profit_word,sizeof(strip->profit_word)) ||
+                                   !strip->profit_word[0]))
+        Q_strcpy_bounded(strip->profit_word,"Profit Value",sizeof(strip->profit_word));
     {   /* CONTAINER-STRIP-TAKE-STALL-59: the container's data read once here, not again on every take or put;
          * TRADEHOUSE-LONG-FRAME-59: an open of 100 ms or more says so */
         double t0=Sys_FloatTime(),t1;
-        AW_ContainerHold(reference);
+        if(!share)AW_ContainerHold(reference);   /* a share holds no container data: its side is the actor record */
         t1=Sys_FloatTime();
         strip_fill();
         if(Sys_FloatTime()-t0>=.1)Con_Printf("Container strip: the open held the frame %d ms (contents and owner %d ms, names %d ms).\n",
@@ -199,6 +239,29 @@ static int strip_open(unsigned reference,const char *name,int owned){
     strip_dirty=STRIP_DIRTY_FRAMES;
     IN_AWClearButtons();
     return 1;
+}
+/* DIALOGUE-COMPANION-SHARE-MISSING-68 (aw_cstrip.h): the share on a companion, now or after the talk window */
+int AW_CStripShareOpen(unsigned reference,const char *name){
+    if(!aw_cstrip_share.items || !aw_cstrip_share.move || !reference ||
+       (aw_cstrip_share.here && !aw_cstrip_share.here(reference)))return 0;
+    if(!strip_open_as(reference,name?name:"",0,1))return 0;
+    Con_DPrintf("Companion Share: %s, %d things, %s\n",name?name:"",strip?strip->list.count[AW_CSTRIP_CONTAINER]:0,
+                strip && strip->has_profit?"with a profit":"no profit kept");
+    return strip!=NULL;
+}
+void AW_CStripShareLater(unsigned reference,const char *name){
+    share_pending=reference;share_pending_world=sv.worldmodel;
+    Q_strcpy_bounded(share_pending_name,name?name:"",sizeof(share_pending_name));
+}
+/* the share asked for from the talk window opens once play has the keys again (the window has gone); a new map or no
+ * game drops it (a load, a New Game, a teleport by a script) */
+static void share_later(void){
+    unsigned reference=share_pending;
+    if(!reference)return;
+    if(!sv.active || share_pending_world!=sv.worldmodel){share_pending=0;return;}
+    if(key_dest!=key_game || AW_WorldUIActive())return;
+    share_pending=0;
+    if(!AW_CStripShareOpen(reference,share_pending_name))Con_Printf("Companion Share: %s cannot share now.\n",share_pending_name);
 }
 static void layout(aw_cstrip_layout_t *o){
     AW_CStripLayout((int)vid.width,(int)vid.height,r_refdef.vrect.y+r_refdef.vrect.height,AW_ConsoleCharWidth(),
@@ -233,6 +296,71 @@ static void ctext(int x,int y,const char *s,int right,int red){
         else AW_ConsoleCharacter(x,y,(unsigned char)*s);
     }
 }
+/* DIALOGUE-COMPANION-SHARE-MISSING-68: COUNT of ID out of the companion (PUT 0) or into it (1), through its hook */
+static int share_move(const char *id,int count,int put,const char **why){
+    *why="item";
+    return aw_cstrip_share.move?aw_cstrip_share.move(strip->reference,id,count,put,why):0;
+}
+/* the closing question (companionwindow.cpp 193-216) through the box pipeline: the game's text and buttons, the frame
+ * of aw_msgbox_rules.c AW_MsgBoxLayout for the text's lines, the buttons sized to their labels. Read when it opens. */
+static void ask_open(void){
+    static const char *const keys[3]={"sCompanionWarningMessage","sCompanionWarningButtonOne","sCompanionWarningButtonTwo"};
+    static const char *const words[3]={"Your mercenary is poorer now than when he contracted with you. Your mercenary will "
+        "quit if you do not give him gold or goods to bring his Profit Value to a positive value.",
+        "Let the mercenary quit.","Return to Companion Share display."};
+    char (*text)[400];const char *buttons[2];int k;   /* the words on the heap while it opens (the 68k stack is small) */
+    if(strip->ask || !(text=(char (*)[400])AW_TryMalloc(3*400)))return;
+    if(!(strip->ask=(aw_msgbox_t *)AW_TryMalloc(sizeof(aw_msgbox_t)))){free(text);return;}
+    for(k=0;k<3;k++)if(!AW_LevelupGameText(keys[k],text[k],400) || !text[k][0])Q_strcpy_bounded(text[k],words[k],400);
+    buttons[0]=text[1];buttons[1]=text[2];
+    AW_MsgBoxReset(strip->ask);AW_MsgBoxOpen(strip->ask,text[0],buttons,2);
+    free(text);
+    strip->ask->selection=1;                   /* the keys start on going back (no quitting by a stray Enter) */
+    Con_DPrintf("Companion Share: closing with the profit at %d asks first\n",strip->profit);
+}
+static int ask_frame(int frame[4],int *shown){
+    char line[160];const char *rest;int lh,n=0,w=vid.width-16<300?(int)vid.width-16:300;
+    lh=AW_UIHeight();if(lh<8)lh=8;
+    for(rest=strip->ask->text;rest && *rest && n<AW_MSGBOX_LINES;n++)rest=AW_UILine(rest,w-12-16,line,sizeof(line));
+    n=AW_MsgBoxLinesShown(n,1,(int)vid.height,lh);
+    AW_MsgBoxLayout(strip->ask->count,vid.width,vid.height,n*lh,frame);
+    if(shown)*shown=n;
+    return n*lh;
+}
+static void ask_widths(int *w){int i;for(i=0;i<strip->ask->count && i<AW_MSGBOX_BUTTONS;i++)w[i]=AW_UIWidth(strip->ask->button[i]);}
+/* a key while the question is up: button one closes the share, two (and Escape) goes back to it */
+static int ask_key(int key){
+    int k=0,f[4],w[AW_MSGBOX_BUTTONS],chosen;
+    if(key==K_ESCAPE){free(strip->ask);strip->ask=NULL;return 1;}
+    if(key==K_LEFTARROW || key==K_UPARROW || key=='a' || key=='A' || key=='w' || key=='W')k=AW_MSGKEY_PREVIOUS;
+    else if(key==K_RIGHTARROW || key==K_DOWNARROW || key==K_TAB || key=='d' || key=='D' || key=='s' || key=='S')
+        k=AW_MSGKEY_NEXT;
+    else if(key==K_ENTER || key==K_SPACE || key=='e' || key=='E')k=AW_MSGKEY_CHOOSE;
+    else if(key=='1' || key=='2')k=AW_MSGKEY_DIGIT+(key-'0');
+    else if(key==K_MOUSE1){
+        int i;ask_frame(f,NULL);ask_widths(w);
+        if((i=AW_MsgBoxButtonAtSized(strip->ask->count,f,w,mouse_x,mouse_y))<0)return 1;
+        strip->ask->selection=i;k=AW_MSGKEY_CHOOSE;
+    }
+    if(!k || (chosen=AW_MsgBoxKey(strip->ask,k))<0)return 1;
+    Con_DPrintf("Companion Share: question answered with button %d\n",chosen+1);
+    if(chosen==0)strip_close();               /* the mercenary quits: his script reads the profit below 0 */
+    else{free(strip->ask);strip->ask=NULL;}
+    return 1;
+}
+static void ask_draw(void){
+    int i,f[4],r[4],lines,shown,gold=AW_UIColor(223,199,144),grey=AW_UIColor(150,130,100),w[AW_MSGBOX_BUTTONS];
+    lines=ask_frame(f,&shown);
+    AW_UIBox(f[0],f[1],f[2],f[3]);
+    AW_UICenteredLinesUpTo(f[0]+6,f[1]+4,f[2]-12,lines+8,strip->ask->text,shown);
+    ask_widths(w);
+    for(i=0;i<strip->ask->count;i++){
+        AW_MsgBoxButtonRectSized(strip->ask->count,i,f,w,r);
+        AW_UIBox(r[0],r[1],r[2],r[3]);
+        if(i==strip->ask->selection)AW_UIFill(r[0]+3,r[1]+3,r[2]-6,16,AW_UIColor(70,52,30));
+        AW_UITextBox(r[0],r[1],r[2],r[3],strip->ask->button[i],i==strip->ask->selection?gold:grey);
+    }
+}
 /* HOW: 0 one, 1 the stack, 2 everything in the container */
 static void strip_act(int how){
     aw_cstrip_list_t *l=&strip->list;const aw_cstrip_entry_t *e=AW_CStripSelected(l);const char *why="";
@@ -242,7 +370,8 @@ static void strip_act(int how){
         if(l->side!=AW_CSTRIP_CONTAINER)return;
         for(i=0;i<l->count[AW_CSTRIP_CONTAINER];i++){
             const aw_cstrip_entry_t *t=&l->row[AW_CSTRIP_CONTAINER][i];
-            int n=AW_ContainerTake(strip->reference,t->id,t->count,strip->owned,&why);
+            int n=strip->share?share_move(t->id,t->count,0,&why):
+                  AW_ContainerTake(strip->reference,t->id,t->count,strip->owned,&why);
             if(!n && !strcmp(why,"capacity")){refused=i;break;}
             moved+=n;
         }
@@ -256,11 +385,12 @@ static void strip_act(int how){
     }
     if(!e)return;
     if(l->side==AW_CSTRIP_CONTAINER){
-        moved=AW_ContainerTake(strip->reference,e->id,how?e->count:1,strip->owned,&why);
+        moved=strip->share?share_move(e->id,how?e->count:1,0,&why):
+              AW_ContainerTake(strip->reference,e->id,how?e->count:1,strip->owned,&why);
         if(moved && AW_SceneNameLabelsAmiWind()){AW_CStripTakeLine(line,sizeof(line),e->name,moved,strip->owned,NULL,0);AW_UIPickupNotice(line,3);}
         else if(!strcmp(why,"capacity"))AW_InventoryRefused(strip->title,e->id,how?e->count:1);
     }else{
-        moved=AW_ContainerPut(strip->reference,e->id,how?e->count:1,&why);
+        moved=strip->share?share_move(e->id,how?e->count:1,1,&why):AW_ContainerPut(strip->reference,e->id,how?e->count:1,&why);
         if(!moved)AW_UISubtitle(strip->title,"Cannot put it here.",3);
     }
     strip_fill();
@@ -283,6 +413,11 @@ int AW_CStripMouse(int dx,int dy){
     if(mouse_x>(int)vid.width-1)mouse_x=(int)vid.width-1;
     if(mouse_y<0)mouse_y=0;
     if(mouse_y>(int)vid.height-1)mouse_y=(int)vid.height-1;
+    if(strip->ask && (dx || dy)){   /* the pointer over a button of the closing question chooses it (as a game box) */
+        int f[4],w[AW_MSGBOX_BUTTONS],i;
+        ask_frame(f,NULL);ask_widths(w);
+        if((i=AW_MsgBoxButtonAtSized(strip->ask->count,f,w,mouse_x,mouse_y))>=0)strip->ask->selection=i;
+    }
     return 1;
 }
 /* the title row's targets: the two side names, Take All, Close */
@@ -291,7 +426,7 @@ static int click(void){
     layout(&o);
     if(mouse_y>=o.title_y && mouse_y<o.title_y+STRIP_TITLE){
         if(mouse_x>=right-STRIP_BUTTON_W)return K_ESCAPE;
-        if(mouse_x>=right-2*STRIP_BUTTON_W-4)return 't';
+        if(mouse_x>=right-2*STRIP_BUTTON_W-4)return strip->share?0:'t';   /* a share's load bar stands there */
         return mouse_x<o.left+120?'1':'2';
     }
     /* INVENTORY-BROWSER-ARROWS-66: an arrow pages (a greyed one does nothing) */
@@ -309,9 +444,13 @@ int AW_CStripKey(int key){
     if(strip_gone()){strip_close();return 0;}
     l=&strip->list;
     strip_dirty=STRIP_DIRTY_FRAMES;
+    if(strip->ask)return ask_key(key);   /* DIALOGUE-COMPANION-SHARE-MISSING-68: the closing question has the keys */
     if(key==K_MOUSE1 && !(key=click()))return 1;
     switch(key){
-    case K_ESCAPE:strip_close();return 1;
+    case K_ESCAPE:
+        /* a share with its profit below 0 asks before it closes (companionwindow.cpp exit) */
+        if(strip->share && AW_CStripShareAsks(strip->has_profit,strip->profit)){ask_open();if(strip->ask)return 1;}
+        strip_close();return 1;
     case K_LEFTARROW:case 'a':case 'A':AW_CStripMove(l,-1);arrow_key(AW_UI_ARROW_LEFT);return 1;
     case K_RIGHTARROW:case 'd':case 'D':AW_CStripMove(l,1);arrow_key(AW_UI_ARROW_RIGHT);return 1;
     case K_PGUP:AW_CStripMove(l,-l->columns);arrow_key(AW_UI_ARROW_LEFT);return 1;
@@ -329,6 +468,7 @@ void AW_CStripDraw(void){
     static int white=-1,red,grey,gold;
     int left,columns,c,y,right=(int)vid.width-AW_CSTRIP_FRAME-4;aw_cstrip_list_t *l;const aw_cstrip_entry_t *e;char line[96];
     aw_cstrip_layout_t o;
+    if(!strip)share_later();   /* DIALOGUE-COMPANION-SHARE-MISSING-68: a share the talk window asked for */
     if(!strip)return;
     if(strip_gone()){strip_close();return;}
     if(white<0){white=AW_UIColor(255,255,255);red=AW_UIColor(220,40,40);grey=AW_UIColor(150,140,120);
@@ -344,9 +484,21 @@ void AW_CStripDraw(void){
                  l->side==AW_CSTRIP_CONTAINER?(strip->owned?red:gold):grey);
     AW_UITextBox(left+124,o.title_y,AW_UIWidth("Inventory"),STRIP_TITLE,"Inventory",l->side==AW_CSTRIP_INVENTORY?gold:grey);
     /* the house button style: a 1 pixel line, the text centred in the whole 56 x 14 (UI-THIN-BUTTON-62) */
-    AW_UIButton(right-2*STRIP_BUTTON_W-4,o.title_y,STRIP_BUTTON_W,STRIP_TITLE,"Take All",0,strip->owned?red:white);
+    if(!strip->share)AW_UIButton(right-2*STRIP_BUTTON_W-4,o.title_y,STRIP_BUTTON_W,STRIP_TITLE,"Take All",0,strip->owned?red:white);
     AW_UIButton(right-STRIP_BUTTON_W,o.title_y,STRIP_BUTTON_W,STRIP_TITLE,"Close",0,white);
     AW_UISmallEnd();
+    if(strip->share){
+        /* DIALOGUE-COMPANION-SHARE-MISSING-68: the companion's load where Take All stands, on the inventory's burden bar
+         * (aw_worldui.c inventory_burden: the magicka bar's art, "N/M" in the item list's small glyphs with a shadow;
+         * companionwindow.cpp updateEncumbranceBar: ceil of the encumbrance over the capacity) */
+        int shown=(int)strip->load,max=(int)strip->capacity,bx=right-2*STRIP_BUTTON_W-4,w;
+        if((float)shown<strip->load)shown++;
+        AW_UIBar(bx,o.title_y+3,STRIP_BUTTON_W,STRIP_TITLE-6,1,max>0?(float)shown/(float)max:shown>0?1.0f:0.0f);
+        Q_snprintf(line,sizeof(line),"%d/%d",shown,max);
+        w=(int)strlen(line)*4;if(w>STRIP_BUTTON_W)w=STRIP_BUTTON_W;
+        AW_SmallStringColor(bx+(STRIP_BUTTON_W-w)/2+1,o.title_y+(STRIP_TITLE-5)/2+1,w,line,AW_UIColor(0,0,0));
+        AW_SmallStringColor(bx+(STRIP_BUTTON_W-w)/2,o.title_y+(STRIP_TITLE-5)/2,w,line,white);
+    }
     /* the cells: picture, count, the selected one framed */
     y=o.cells_y;
     {double t0=Sys_FloatTime();int loaded=0;
@@ -400,11 +552,22 @@ void AW_CStripDraw(void){
     }
     /* the selected entry, its properties (LOOT-WINDOW-ITEM-PROPERTIES-60: as the original's item tooltip) and the keys,
      * in the console font */
-    if((e=AW_CStripSelected(l))!=NULL){
-        Q_snprintf(line,sizeof(line),"%s%s",e->name,e->count>1?va(" (%d)",e->count):"");
-        ctext(left,o.name_y,line,right,l->side==AW_CSTRIP_CONTAINER && strip->owned?red:-1);
-        if(AW_InventoryPropertiesLine(e->id,o.text_columns,line,sizeof(line)))ctext(left,o.props_y,line,right,-1);
-    }else ctext(left,o.name_y,l->side==AW_CSTRIP_CONTAINER?"Empty.":"You carry nothing to put in.",right,-1);
+    {   /* DIALOGUE-COMPANION-SHARE-MISSING-68: "Profit Value N" at the name line's right end while the companion's script
+         * keeps a profit (companionwindow.cpp 179-184), the name cut before it */
+        int name_right=right;
+        if(strip->share && strip->has_profit){
+            int cw=AW_ConsoleCharWidth(),n;if(cw<1)cw=8;
+            Q_snprintf(line,sizeof(line),"%s %d",strip->profit_word,strip->profit);
+            n=(int)strlen(line);
+            ctext(right-n*cw,o.name_y,line,right,strip->profit<0?red:-1);
+            name_right=right-(n+1)*cw;
+        }
+        if((e=AW_CStripSelected(l))!=NULL){
+            Q_snprintf(line,sizeof(line),"%s%s",e->name,e->count>1?va(" (%d)",e->count):"");
+            ctext(left,o.name_y,line,name_right,l->side==AW_CSTRIP_CONTAINER && strip->owned?red:-1);
+            if(AW_InventoryPropertiesLine(e->id,o.text_columns,line,sizeof(line)))ctext(left,o.props_y,line,right,-1);
+        }else ctext(left,o.name_y,l->side==AW_CSTRIP_CONTAINER?"Empty.":"You carry nothing to put in.",name_right,-1);
+    }
     /* CONTAINER-STEAL-FLAG-CHECK-67 (the maintainer, 18 November 2026): an owned container's take reads "E: Steal" in
      * red (taking is theft), the rest of the keys in the line's own colour */
     if(l->side==AW_CSTRIP_CONTAINER && strip->owned){
@@ -415,6 +578,7 @@ void AW_CStripDraw(void){
         ctext(left+8*w,o.keys_y,keys+8,right,-1);
     }else ctext(left,o.keys_y,l->side==AW_CSTRIP_CONTAINER?"E: Take  Q: stack  T: all  Tab: put":
                                                          "E: Put  Q: stack  Tab: back",right,-1);
+    if(strip->ask){ask_draw();strip_dirty=STRIP_DIRTY_FRAMES;}   /* the closing question over the strip */
     if(!AW_UICursor(mouse_x,mouse_y)){AW_UIFill(mouse_x,mouse_y,2,6,white);AW_UIFill(mouse_x,mouse_y,6,2,white);}
     if(strip_dirty>0){scr_copyeverything=1;strip_dirty--;}
 }

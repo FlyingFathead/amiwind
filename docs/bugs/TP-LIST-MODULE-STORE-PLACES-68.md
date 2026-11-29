@@ -27,13 +27,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67 (4d1da821) | 2026-11-22 | gate 12361 of the planning item TP-LIST-MODULE-STORE-PLACES-68 | The teleport place list reads the frames of the expansions' own stores (a2f390bcd, in the v0.0.68-dev5 line head): Solstheim's places and outdoor people and creatures are listed |
+| fixed in source | a gated commit | v0.0.68-dev5 (4d1da821) | 2026-11-22 | gate 12361 | The teleport place list reads the frames of the expansions' own stores (a2f390bcd, in the v0.0.68-dev5 line head): Solstheim's places and outdoor people and creatures are listed |
 | shipped | the v0.0.68-dev5 development build | v0.0.68-dev5 (4d1da821, build 2026_11_22_v0.0.68-dev5_full-v0.0.68-dev5-try2_4d1da82) | 2026-11-22 | the delivered build holds the commit | The delivered v0.0.68-dev5 image is built from 4d1da821, which holds the teleport list reading the expansions' own store frames. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-21: reported in v0.0.68-dev4
-- 2026-11-22: fixed in source: a gated commit, v0.0.67 (4d1da821); gate 12361 of the planning item TP-LIST-MODULE-STORE-PLACES-68: The teleport place list reads the frames of the expansions' own stores (a2f390bcd, in the v0.0.68-dev5 line head): Solstheim's places and outdoor people and creatures are listed
+- 2026-11-22: fixed in source: a gated commit, v0.0.68-dev5 (4d1da821); gate 12361: The teleport place list reads the frames of the expansions' own stores (a2f390bcd, in the v0.0.68-dev5 line head): Solstheim's places and outdoor people and creatures are listed
 - 2026-11-22: shipped: the v0.0.68-dev5 development build, v0.0.68-dev5 (4d1da821, build 2026_11_22_v0.0.68-dev5_full-v0.0.68-dev5-try2_4d1da82); the delivered build holds the commit: The delivered v0.0.68-dev5 image is built from 4d1da821, which holds the teleport list reading the expansions' own store frames.
 
 <!-- END GENERATED TIMELINE -->

@@ -29,13 +29,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67-dev2 (f6147af6) | 2026-11-17 | gate 11384 of the planning item UI-OK-BUTTON-THIN-FRAME-67 | every button in the regular thick frame by default, aw_ui_button_frame 0 the thin outline; not yet checked in play |
+| fixed in source | a gated commit | v0.0.67-dev3 (f6147af6) | 2026-11-17 | gate 11384 | every button in the regular thick frame by default, aw_ui_button_frame 0 the thin outline; not yet checked in play |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-17: reported in v0.0.66
 - 2026-11-17: v0.0.66: The info boxes of the opening draw the OK as a filled button with a thick frame, the style the character windows and the level-up window should share; the character windows draw the thin outline.
-- 2026-11-17: fixed in source: a gated commit, v0.0.67-dev2 (f6147af6); gate 11384 of the planning item UI-OK-BUTTON-THIN-FRAME-67: every button in the regular thick frame by default, aw_ui_button_frame 0 the thin outline; not yet checked in play
+- 2026-11-17: fixed in source: a gated commit, v0.0.67-dev3 (f6147af6); gate 11384: every button in the regular thick frame by default, aw_ui_button_frame 0 the thin outline; not yet checked in play
 
 <!-- END GENERATED TIMELINE -->
 

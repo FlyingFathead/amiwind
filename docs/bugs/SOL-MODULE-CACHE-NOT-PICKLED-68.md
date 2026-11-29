@@ -28,14 +28,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67 (6429e908) | 2026-11-21 | gate 12136 of the planning item SOL-MODULE-CACHE-NOT-PICKLED-68 | the Solstheim module's pooled unit cache pickles as the plain pooled cache, so it reaches the converter's worker processes; proven in the v0.0.68-dev3 builds (the stage took 19,434 units from the storage pool, then completed) |
+| fixed in source | a gated commit | v0.0.68-dev3 (6429e908) | 2026-11-21 | gate 12136 | the Solstheim module's pooled unit cache pickles as the plain pooled cache, so it reaches the converter's worker processes; proven in the v0.0.68-dev3 builds (the stage took 19,434 units from the storage pool, then completed) |
 | shipped | the v0.0.68-dev3 snapshot build | v0.0.68-dev3 (9a91382c3, build 2026_11_21_v0.0.68-dev3_full-dev3_9a91382) | 2026-11-21 | the delivered build holds the commit (gate 12300) | The Solstheim build module's shared unit cache reaches the converter's worker processes |
 | confirmed by a build | a release build | v0.0.68-dev3 (build 2026_11_21_v0.0.68-dev3_full-dev3_6429e90) | 2026-11-21 | the stage log's storage pool line | the v0.0.68-dev3 build 2026_11_21_v0.0.68-dev3_full-dev3_6429e90: the Solstheim world stage ran on the storage pool without the pickling error and took 19,434 units (772.9 MB) from it; the stage completed in the next run |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-21: reported in v0.0.68-dev3
-- 2026-11-21: fixed in source: a gated commit, v0.0.67 (6429e908); gate 12136 of the planning item SOL-MODULE-CACHE-NOT-PICKLED-68: the Solstheim module's pooled unit cache pickles as the plain pooled cache, so it reaches the converter's worker processes; proven in the v0.0.68-dev3 builds (the stage took 19,434 units from the storage pool, then completed)
+- 2026-11-21: fixed in source: a gated commit, v0.0.68-dev3 (6429e908); gate 12136: the Solstheim module's pooled unit cache pickles as the plain pooled cache, so it reaches the converter's worker processes; proven in the v0.0.68-dev3 builds (the stage took 19,434 units from the storage pool, then completed)
 - 2026-11-21: shipped: the v0.0.68-dev3 snapshot build, v0.0.68-dev3 (9a91382c3, build 2026_11_21_v0.0.68-dev3_full-dev3_9a91382); the delivered build holds the commit (gate 12300): The Solstheim build module's shared unit cache reaches the converter's worker processes
 - 2026-11-21: confirmed by a build: a release build, v0.0.68-dev3 (build 2026_11_21_v0.0.68-dev3_full-dev3_6429e90); the stage log's storage pool line: the v0.0.68-dev3 build 2026_11_21_v0.0.68-dev3_full-dev3_6429e90: the Solstheim world stage ran on the storage pool without the pickling error and took 19,434 units (772.9 MB) from it; the stage completed in the next run
 

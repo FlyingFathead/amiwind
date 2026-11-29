@@ -1,6 +1,6 @@
 # Dialogue: design (topics, conditions, choices, disposition, journal)
 
-_Last updated with AmiWind v0.0.68 (23 November 2026)._
+_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -8,6 +8,10 @@ _Last updated with AmiWind v0.0.68 (23 November 2026)._
 - [The game's data, measured](#the-games-data-measured)
 - [What OpenMW 0.51 does (the rules we follow; our own code)](#what-openmw-051-does-the-rules-we-follow-our-own-code)
 - [Plan](#plan)
+  - [1. Build time: the dialogue table (tools/dialogue_lut.py, id1/dialogue.lut, AWDL1)](#1-build-time-the-dialogue-table-toolsdialogue_lutpy-id1dialoguelut-awdl1)
+  - [2. Run time: one conversation](#2-run-time-one-conversation)
+  - [3. The window](#3-the-window)
+  - [4. Saves](#4-saves)
 - [The two cheap fixes first](#the-two-cheap-fixes-first)
 - [Order of work](#order-of-work)
 - [Built so far](#built-so-far)
@@ -281,10 +285,36 @@ Spells, Travel, Spellmaking, Enchanting, Training and Repair, their words from t
 sBarter, sSpells, sTravel, sSpellmakingMenuTitle, sEnchanting, sServiceTrainingTitle, sRepair); then a separator
 row (an empty row of its own, one row's height, with the line across its middle; the arrows step over it and a click on
 it does nothing); then the topics; Goodbye at the bottom. The search line (type to find a topic) stays under the bar. The
-conversation text on the left now starts on the bar's row, two rows more than before. Companion Share (the
-original's last entry, for an actor whose script marks it a companion) is not offered yet: there is no companion
-test and no share window in this build. The entries' order and the separator rule run as native tests
+conversation text on the left now starts on the bar's row, two rows more than before. Companion Share, the
+original's last entry, is offered since v0.0.70 (below). The entries' order and the separator rule run as native tests
 (tests/aga_dial_links_test.c); the change adds no memory (the column is drawn from the list the window keeps).
+
+**Companion Share (v0.0.70).** The original's rules as OpenMW 0.53 keeps them, written as our own code. A person or
+creature whose script declares the variable `companion` and holds it not 0 shows Companion Share (the game's
+sCompanionShare) as the last special entry, after the services (mwgui/dialogue.cpp 619-620, 883-895); the entry is
+asked again whenever the column is made, so a result that sets it (Calvus Horatius' contract) offers it at once. In the
+three masters three scripts declare it: Calvus Horatius' Mercenary_Calvus (Tribunal), the pack rat's packrat (Tribunal)
+and the Good Beast's beastbearScript (Bloodmoon). Choosing the entry asks no service refusal (dialogue.cpp 441-442); the
+conversation ends and the share opens on the next frame, on the container window (the strip of the loot and container
+windows): the companion's things on the first side, the player's on the second, a thing moved either way with no theft.
+The companion's side is its actor record, the store its scripts' AddItem, RemoveItem and GetItemCount use (gold: what it
+carries beyond its record's barter gold, which OpenMW keeps out of the inventory, npc.cpp 376); a thing no row of its
+record names is kept for it beside the record (the merchants' kept list), and both are saved with the game. The title
+row shows the companion's load on the inventory's burden bar (Strength x 5, npc.cpp 1002-1010, creature.cpp 571-575)
+where a container shows Take All. While its script declares `minimumprofit` (Mercenary_Calvus), every thing put in adds
+its value x the count and every thing taken out takes it off (companionitemmodel.cpp 8-58), the name line shows "Profit
+Value N" (sProfitValue; in red below 0, an AmiWind cue), and closing the share with the profit below 0 asks the game's question
+(sCompanionWarningMessage) with its two buttons (sCompanionWarningButtonOne and Two): the first lets the mercenary quit
+and closes the share (his script then ends the contract), the second goes back to the share (companionwindow.cpp
+193-216). A companion with no conversation opens its share at once when talked to (dialogue.cpp 495-503). The words are
+the game's own (Tribunal's and Bloodmoon's game settings, levelup/settings.txt; a base-game build shows the English).
+Differences from the original, by design or still to come: the conversation does not resume after the share closes
+(talk again to go on); the companion does not put on what it is given (MWSCRIPT-ADDITEM-NO-EQUIP-68); a summoned
+thing is not refused (no actor carries one here yet). Cost: nothing resident while closed; an open or a move reads
+the companion's record and the item names as a container's take does; the variables' slots come from the script
+table's names once per script (8 kept). Native tests: tests/aga_dial_links_test.c (the entry), tests/aga_container_strip_test.c (the profit and the
+question), tests/aga_container_strip_open_test.c (the strip as a share), tests/test_actorstate.py (the companion's
+things), tests/test_levelup.py (the words), tests/test_companion_share.py (the wiring).
 
 **Defines (v0.0.57 rc1).** %PCRank and %NextPCRank (the player's rank in the speaker's faction, rank 0 when not a
 member, as OpenMW; "%" when the speaker has none; the rank names from the table) and %Cell (the player's place, as

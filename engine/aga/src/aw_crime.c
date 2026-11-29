@@ -677,8 +677,14 @@ int AW_CrimeSight(edict_t *from,edict_t *to){
 #define ROLLS 16
 static aw_crime_roll_t rolls[ROLLS];static int rolls_ready;
 int AW_CrimeDetects(edict_t *observer,const aw_crime_observer_t *o,edict_t *actor,const aw_crime_thief_t *t){
-    aw_crime_observer_t seen;vec3_t d;float aim;int key,roll,i;
     if(!AW_CrimeSight(observer,actor))return 0;
+    return AW_CrimeNotices(observer,o,actor,t);
+}
+/* COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69 (aw_crime.h): the awareness check alone, without the sight it asks above (OpenMW
+ * awarenessCheck has none; its callers ask getLOS when they need it, npc.cpp hit does not) */
+int AW_CrimeNotices(edict_t *observer,const aw_crime_observer_t *o,edict_t *actor,const aw_crime_thief_t *t){
+    aw_crime_observer_t seen;vec3_t d;float aim;int key,roll,i;
+    if(!observer || !actor || !o || !t)return 1;
     if(!load())return 1;            /* no settings in the image: seen is noticed (logged once by load) */
     if(!rolls_ready){for(i=0;i<ROLLS;i++){rolls[i].key=0;rolls[i].roll=-1;rolls[i].at=0;}rolls_ready=1;}
     seen=*o;

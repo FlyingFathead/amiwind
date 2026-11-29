@@ -54,6 +54,42 @@ int AW_CStripTakeLine(char *out,int size,const char *name,int count,int stolen,c
  * ContainerWindow::onReferenceUnavailable); the original pauses the world under it. */
 #define AW_CSTRIP_PLACE_MOVE 64.0f
 int AW_CStripPlaceChanged(const void *world_open,const void *world_now,const float at_open[3],const float at_now[3]);
+/* DIALOGUE-COMPANION-SHARE-MISSING-68 (v0.0.70): Companion Share, the strip over a companion's things (the original's
+ * share window, OpenMW 0.53 mwgui/companionwindow.cpp with companionitemmodel.cpp; our own code). Its first side is the
+ * companion's things as its actor record holds them (the store its scripts' AddItem, RemoveItem and GetItemCount use),
+ * the second the player's; a thing moves either way with no theft (the companion's own things are the player's to share,
+ * mechanicsmanagerimp.cpp isAllowedToUse of a living person). The title row shows the companion's load on the
+ * inventory's burden bar in place of Take All (companionwindow.cpp 171-185: ceil of the encumbrance over the capacity);
+ * while its script declares minimumprofit the name line shows "Profit Value N". The rules:
+ *   ProfitAfter: the profit after COUNT of a thing worth VALUE went into the companion (PUT 1) or out of it (0):
+ *     companionitemmodel.cpp modifyProfit, value x count added or taken off, the whole number the script reads;
+ *   ShareAsks: closing asks the game's question (sCompanionWarningMessage, buttons sCompanionWarningButtonOne "Let the
+ *     mercenary quit." and Two "Return to Companion Share display.") when the script has minimumprofit (HAS_PROFIT) and
+ *     it is below 0 (companionwindow.cpp 193-206); button one closes the share, two goes back to it (208-216). */
+int AW_CStripProfitAfter(int profit,int value,int count,int put);
+int AW_CStripShareAsks(int has_profit,int profit);
+/* The companion's side (aw_mwhost.c sets them in AW_MwscriptInit; NULL in the fixtures: no share opens). ITEMS: its
+ * things (id and count; the strip names them from the item table) into OUT, at most MAX, -1 when REFERENCE is no
+ * companion here; MOVE: COUNT of ID out of it into the player's inventory (PUT 0) or from the player into it (PUT 1),
+ * the profit kept as ProfitAfter says, what moved (0 refused, *WHY a word: "capacity", "carry", "none", "item",
+ * "kept"); PROFIT: 1 with *VALUE while its script has minimumprofit; LOAD: its encumbrance with the capacity in
+ * *CAPACITY; HERE: 1 while it is loaded and alive (OpenMW closes the window when its reference goes,
+ * companionwindow.cpp 218-221). */
+typedef struct {
+    int (*items)(unsigned reference,aw_cstrip_entry_t *out,int max);
+    int (*move)(unsigned reference,const char *id,int count,int put,const char **why);
+    int (*profit)(unsigned reference,int *value);
+    float (*load)(unsigned reference,float *capacity);
+    int (*here)(unsigned reference);
+} aw_cstrip_share_t;
+extern aw_cstrip_share_t aw_cstrip_share;
+/* Open the share on companion REFERENCE, NAME its title: now (1 opened; the talk of a companion with no greeting,
+ * dialogue.cpp 495-503), or once the talk window has gone (its Companion Share entry: the strip opens on the next frame
+ * in play, the conversation having ended; the original goes back to the conversation when the share closes). */
+int AW_CStripShareOpen(unsigned reference,const char *name);
+void AW_CStripShareLater(unsigned reference,const char *name);
+/* 1 while the open strip is a share (the native test) */
+int AW_CStripShareActive(void);
 /* aw_cstrip.c: the strip in the game (keys before the bindings, drawn over the view, the mouse while open), reached
  * through the hooks AW_CStripInit sets (quakedef.h). */
 int AW_CStripActive(void);

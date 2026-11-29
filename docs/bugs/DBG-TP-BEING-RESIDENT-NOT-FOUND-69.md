@@ -28,14 +28,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.69-dev7 (c2cf9e96) | 2026-11-27 | gate 13562 of the planning item DBG-TP-LORDVIVEC-69 | the teleport to a person or creature finds the living being in its scene and stands the player beside it on its floor, facing it |
+| fixed in source | a gated commit | v0.0.69-dev8 (c2cf9e96) | 2026-11-27 | gate 13562 | the teleport to a person or creature finds the living being in its scene and stands the player beside it on its floor, facing it |
 | shipped | the v0.0.69-dev8 build | v0.0.69-dev8 (2aa7b52aa, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52) | 2026-11-28 | the delivered build holds c2cf9e962 (git merge-base --is-ancestor) | the teleport to a living being reached a numbered build |
 | confirmed in play | a scripted play session | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | dbg tp lordvivec on the release image with its own engine at 32 MB Fast: the teleport went to the Palace of Vivec and stood the player beside Vivec on his floor, about 45 units away, facing him; the aim and the use key went to Vivec | the teleport to a person finds the living being in its scene and stands the player beside it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-27: reported in v0.0.69-dev7
-- 2026-11-27: fixed in source: a gated commit, v0.0.69-dev7 (c2cf9e96); gate 13562 of the planning item DBG-TP-LORDVIVEC-69: the teleport to a person or creature finds the living being in its scene and stands the player beside it on its floor, facing it
+- 2026-11-27: fixed in source: a gated commit, v0.0.69-dev8 (c2cf9e96); gate 13562: the teleport to a person or creature finds the living being in its scene and stands the player beside it on its floor, facing it
 - 2026-11-28: shipped: the v0.0.69-dev8 build, v0.0.69-dev8 (2aa7b52aa, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52); the delivered build holds c2cf9e962 (git merge-base --is-ancestor): the teleport to a living being reached a numbered build
 - 2026-11-28: confirmed in play: a scripted play session, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); dbg tp lordvivec on the release image with its own engine at 32 MB Fast: the teleport went to the Palace of Vivec and stood the player beside Vivec on his floor, about 45 units away, facing him; the aim and the use key went to Vivec: the teleport to a person finds the living being in its scene and stands the player beside it
 
@@ -64,6 +64,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-ENTITY-INSPECT-39](DBG-ENTITY-INSPECT-39.md): Requested click-to-pin raw entity and reference inspection
 - [DBG-PLACED-LOOK-VIEW-NOT-TURNED-61](DBG-PLACED-LOOK-VIEW-NOT-TURNED-61.md): The test commands aw_placed look and aw_view set the view angles but the view does not turn
 - [DBG-QUOTED-ID-REFUSED-62](DBG-QUOTED-ID-REFUSED-62.md): A debug command with a quoted record ID holding a space is refused as an unknown debug command (dbg npcs talk "agronian guy")
+- [DBG-SETTING-WORD-SILENT-70](DBG-SETTING-WORD-SILENT-70.md): dbg atmos status printed nothing and turned the falling weather and the smoke off on an image whose debug command list had no atmos status entry: the word reached the setting aw_atmos and was read as 0
 - [DBG-SPAWN-CELL-ZERO-67](DBG-SPAWN-CELL-ZERO-67.md): An actor placed by the debug spawn command is booked in cell 0,0 instead of the player's cell: the focus names it under the crosshair, but nothing is drawn there
 - [DBG-TOGGLE-WORDS-31](DBG-TOGGLE-WORDS-31.md): dbg on/off words turned settings off
 - [DBG-TP-BEINGS-66](DBG-TP-BEINGS-66.md): Requested: the dbg tp list chooses All, Exteriors, Interiors or Beings and reaches any person or creature by name

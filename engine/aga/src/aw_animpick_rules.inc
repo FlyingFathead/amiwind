@@ -53,6 +53,15 @@ static int random_group(const char *prefix,int roll,aw_pick_has_t h,void *c,char
 static void keys(aw_pick_t *o,const char *start,const char *stop) {
     put(o->start,AW_PICK_KEY,start,NULL);put(o->stop,AW_PICK_KEY,stop,NULL);
 }
+/* CREATURE-ATTACK-PICTURE-DAMAGE-APART-69: a creature's own attack group of number ATTACK + 1 (PREFIX "attack" or
+ * "swimattack"), the one whose damage the fight's blow takes; 0 when the table lacks it */
+static int numbered(const char *prefix,int attack,aw_pick_has_t h,void *c,char *out) {
+    char name[AW_PICK_NAME],digit[2]={0,0};
+    digit[0]=(char)('1'+(attack>=0 && attack<3?attack:0));put(name,sizeof(name),prefix,digit);
+    if(!has(h,c,name))return 0;
+    put(out,AW_PICK_NAME,name,NULL);
+    return 1;
+}
 
 static int movement(const aw_pick_state_t *s,aw_pick_has_t h,void *c,aw_pick_t *o) {
     static const char *const dirs[AW_PM_COUNT]={"","forward","back","left","right","left","right"};
@@ -143,12 +152,20 @@ int AW_AnimPick(const aw_pick_state_t *s,aw_pick_has_t h,void *c,aw_pick_t *o) {
         if(w==AW_PW_PICKPROBE){aw_pick_state_t t=*s;t.event=AW_PE_USE;return AW_AnimPick(&t,h,c,o);}
         if(w==AW_PW_NONE)w=AW_PW_HANDTOHAND;      /* drawn with nothing in the hand: hand-to-hand */
         weapon_group(w,h,c,o->group);
-        if(!has(h,c,o->group) && (random_group("attack",s->roll,h,c,o->group) ||
+        if(!has(h,c,o->group) && (numbered("attack",s->attack,h,c,o->group) || random_group("attack",s->roll,h,c,o->group) ||
                                   (s->swim && random_group("swimattack",s->roll,h,c,o->group)))){
-            /* a creature's own attacks (CREATURE-COMBAT-ANIM-GROUPS-54): a random attack1..N, swimattackN in water,
-             * start to stop (rule from OpenMW 0.51 mwmechanics/character.cpp chooseRandomAttackAnimation) */
-            if(s->swim){char t[AW_PICK_NAME];if(random_group("swimattack",s->roll,h,c,t))put(o->group,AW_PICK_NAME,t,NULL);}
-            keys(o,"start","stop");o->rule="creature attack, a random one: chooseRandomAttackAnimation";
+            /* a creature's own attacks (CREATURE-COMBAT-ANIM-GROUPS-54): attack1..N, swimattackN in water, start to stop
+             * (rule from OpenMW 0.51 mwmechanics/character.cpp chooseRandomAttackAnimation). CREATURE-ATTACK-PICTURE-
+             * DAMAGE-APART-69: the group is the one of the fight's attack type (attack1 chop, attack2 slash, attack3
+             * thrust), which the fight rolls among the groups the table has (aw_animkit.c AW_AnimKitOwnAttacks), so the
+             * attack shown is the one whose damage lands, at its "hit" key (OpenMW 0.53 character.cpp 894-907 and
+             * handleTextKey 1083-1146: the group rolled, the damage type by its number, the blow at its hit key or its
+             * start; read, not copied); the random one only when the table lacks that number. It was rolled here apart
+             * from the damage: a creature with two attack groups still dealt its third attack's damage. */
+            if(s->swim){char t[AW_PICK_NAME];
+                if(numbered("swimattack",s->attack,h,c,t) || random_group("swimattack",s->roll,h,c,t))put(o->group,AW_PICK_NAME,t,NULL);}
+            keys(o,"start","stop");put(o->hit,AW_PICK_KEY,"hit",NULL);
+            o->rule="creature attack, the fight's: chooseRandomAttackAnimation";
             return 1;
         }
         /* ACTOR-ATTACK-ONE-CLOCK-69: the key the blow lands on (a shot leaves on), for the fight's clock */
@@ -209,6 +226,42 @@ int AW_PickAttackClock(int from,int hit,int to,float rate,float speed,float *sec
     *seconds=(float)(to-from)/rate/speed;
     *hit_fraction=(float)(hit-from)/(float)(to-from);
     return 1;
+}
+/* ACTOR-SWING-STRENGTH-NOT-SHOWN-69 (aw_animpick.h): the swing's three sections by its strength. Rule from OpenMW 0.53
+ * mwmechanics/character.cpp (read, not copied): the wind-up plays "<type> start" to "max attack" and a fighter lets go when
+ * calculateWindUp ((time - min attack) / (max attack - min attack), 1230-1243) reaches its strength (aicombat.cpp
+ * updateAttack 706-715); the release plays "max attack" to "hit" from startPoint 1 - strength, times (min hit - max
+ * attack) / (hit - max attack) when min hit lies between them (1772-1786); the follow-through is the strength's small,
+ * medium or large section (1794-1810). */
+int AW_PickFollow(float strength) {
+    return strength<.33f?AW_PF_SMALL:strength<.66f?AW_PF_MEDIUM:AW_PF_LARGE;
+}
+int AW_PickSwingPlan(const int k[7],float strength,float plan[6]) {
+    float skip;
+    if(!(strength>=0))strength=0;
+    if(strength>1)strength=1;
+    if(k[0]<0 || k[1]<k[0] || k[2]<k[1] || k[4]<k[2] || k[5]<0 || k[6]<k[5])return 0;
+    skip=1-strength;
+    plan[0]=(float)k[0];plan[1]=(float)k[1]+strength*(float)(k[2]-k[1]);
+    plan[2]=(float)k[2]+skip*(float)(k[3]>=k[2] && k[3]<k[4]?k[3]-k[2]:k[4]-k[2]);plan[3]=(float)k[4];
+    plan[4]=(float)k[5];plan[5]=(float)k[6];
+    return 1;
+}
+int AW_PickSwingClock(const float p[6],float rate,float speed,float *seconds,float *hit_fraction) {
+    float total=(p[1]-p[0])+(p[3]-p[2])+(p[5]-p[4]);
+    if(!(total>0) || !(rate>0) || !(speed>0))return 0;
+    *seconds=total/rate/speed;
+    *hit_fraction=((p[1]-p[0])+(p[3]-p[2]))/total;
+    return 1;
+}
+float AW_PickSwingFrame(const float p[6],float progress) {
+    float a=p[1]-p[0],b=p[3]-p[2],c=p[5]-p[4],t;
+    if(!(progress>0))progress=0;
+    if(progress>1)progress=1;
+    t=progress*(a+b+c);
+    if(t<a)return p[0]+t;
+    if(t<=a+b+1e-4f || !(c>0))return p[2]+(t-a<b?t-a:b);   /* the blow's moment (a rounding over) shows the hit frame */
+    return p[4]+(t-a-b<c?t-a-b:c);
 }
 
 int AW_PickPlayerState(int weapon,int hand,int goal,int move,int run,int attack,int air,int swim,aw_pick_state_t *out) {

@@ -27,14 +27,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67 (cd7cb3e0) | 2026-11-20 | gate 12280 of the planning item SETPOS-MOVER-NO-ENTITY-68 | SetPos moves a scripted object the world draws without its own entity, and GetPos reads where it stands now: the floating crates of Old Mournhold's Forgotten Sewer ride the water (seen in play: 397.5 at level 400, back at 34 when drained). |
+| fixed in source | a gated commit | v0.0.68-dev2 (cd7cb3e0) | 2026-11-20 | gate 12280 | SetPos moves a scripted object the world draws without its own entity, and GetPos reads where it stands now: the floating crates of Old Mournhold's Forgotten Sewer ride the water (seen in play: 397.5 at level 400, back at 34 when drained). |
 | confirmed in play | an emulator session | v0.0.68-dev2 (the Old Mournhold levers image with the engine and script file of gates 12280 and 12281) | 2026-11-20 | the water journey, runs 4 and 6, at 32 MB Fast: its stills and console log | A script's SetPos moves an object the world draws without its own entity, so the floating crates of Old Mournhold's Forgotten Sewer ride the water. |
 | shipped | the v0.0.68-dev2 snapshot build | v0.0.68-dev2 (ef709f6be, build 2026_11_21_v0.0.68-dev2_full-dev2_ef709f6) | 2026-11-21 | the delivered build holds the commit (gate 12133) | A script's SetPos moves an object the world draws without its own entity, so the floating crates of Old Mournhold's Forgotten Sewer ride the water. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-20: reported in v0.0.68-dev1
-- 2026-11-20: fixed in source: a gated commit, v0.0.67 (cd7cb3e0); gate 12280 of the planning item SETPOS-MOVER-NO-ENTITY-68: SetPos moves a scripted object the world draws without its own entity, and GetPos reads where it stands now: the floating crates of Old Mournhold's Forgotten Sewer ride the water (seen in play: 397.5 at level 400, back at 34 when drained).
+- 2026-11-20: fixed in source: a gated commit, v0.0.68-dev2 (cd7cb3e0); gate 12280: SetPos moves a scripted object the world draws without its own entity, and GetPos reads where it stands now: the floating crates of Old Mournhold's Forgotten Sewer ride the water (seen in play: 397.5 at level 400, back at 34 when drained).
 - 2026-11-20: confirmed in play: an emulator session, v0.0.68-dev2 (the Old Mournhold levers image with the engine and script file of gates 12280 and 12281); the water journey, runs 4 and 6, at 32 MB Fast: its stills and console log: A script's SetPos moves an object the world draws without its own entity, so the floating crates of Old Mournhold's Forgotten Sewer ride the water.
 - 2026-11-21: shipped: the v0.0.68-dev2 snapshot build, v0.0.68-dev2 (ef709f6be, build 2026_11_21_v0.0.68-dev2_full-dev2_ef709f6); the delivered build holds the commit (gate 12133): A script's SetPos moves an object the world draws without its own entity, so the floating crates of Old Mournhold's Forgotten Sewer ride the water.
 
@@ -62,6 +62,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [AW-STATE-32-SLOTS-48](AW-STATE-32-SLOTS-48.md): The game state table holds 32 globals, 32 quests and 32 items; the game has 143 globals and 318 journal topics
 - [AW25-06](AW25-06.md): Quicksave shown as empty; save ordering confusing
 - [BC-TREE-FLOATING-60](BC-TREE-FLOATING-60.md): A Bitter Coast tree near cell -2,-8 floats above the ground
+- [BODY-SEARCH-NOT-ACTOR-RECORD-70](BODY-SEARCH-NOT-ACTOR-RECORD-70.md): A body's search shows the person's things from the game data and earlier searches only: what a script, a conversation or Companion Share gave the person (a mercenary's contract gold) is missing from the body, and what a script took from it is still there
 - [BOOK-READ-IN-COMBAT-70](BOOK-READ-IN-COMBAT-70.md): A book or scroll in the inventory can be read during a fight; the original refuses it with its own line and opens nothing
 - [BOOK-USE-SKIPS-SCRIPT-70](BOOK-USE-SKIPS-SCRIPT-70.md): A book or scroll read from the inventory opens at once without asking its script: the sealed papers show no seal, the council books start no topics
 - [CAPTAIN-EXIT-DOOR-DEAD-AFTER-REENTRY-66](CAPTAIN-EXIT-DOOR-DEAD-AFTER-REENTRY-66.md): The census office's two scripted doors of the captain's wing open only once: used a second time, E does nothing (the exit door to Seyda Neen, and the courtyard door into his room)
@@ -298,6 +299,8 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [PLAYER-RANGED-SHOT-MISSING-70](PLAYER-RANGED-SHOT-MISSING-70.md): The player cannot shoot a bow, a crossbow or a thrown weapon: the attack does nothing
 - [PLAYER-READY-MOVEMENT-39](PLAYER-READY-MOVEMENT-39.md): Third-person player cannot move with fists drawn
 - [PLAYER-READY-WATER-MOVEMENT-38](PLAYER-READY-WATER-MOVEMENT-38.md): Readied weapon or torch appears to allow walking on water
+- [PLAYER-SHOT-RELEASE-AT-SWING-HIT-70](PLAYER-SHOT-RELEASE-AT-SWING-HIT-70.md): The player's shot leaves at the swing's hit moment instead of at the bow, crossbow or throw group's own release moment
+- [PLAYER-SHOT-ROUND-NOT-KEPT-70](PLAYER-SHOT-ROUND-NOT-KEPT-70.md): A round the player shoots into an actor never turns up in that actor's inventory
 - [PLAYER-SNEAK-NOT-HELD-69](PLAYER-SNEAK-NOT-HELD-69.md): The sneak key no longer keeps the player crouched, and the third-person player body shows no crouch animation
 - [PLAYER-SPELLS-NOT-SAVED-70](PLAYER-SPELLS-NOT-SAVED-70.md): The player's spells beyond those character creation gives (bought, given by a script, a disease caught) are lost when a saved game is loaded
 - [PLAYER-START-SPELLS-NOT-KNOWN-61](PLAYER-START-SPELLS-NOT-KNOWN-61.md): Character creation never puts the race, birthsign and class spells and abilities on the player record, so they cannot be cast or apply

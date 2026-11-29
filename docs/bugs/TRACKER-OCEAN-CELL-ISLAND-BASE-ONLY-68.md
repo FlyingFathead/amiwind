@@ -27,13 +27,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.68-dev8 (aa9305a1) | 2026-11-23 | gate 12760 of the planning item TRACKER-OCEAN-CELL-ISLAND-BASE-ONLY-68 | the CHIM import of the open sea names each cell's island set from the master that holds its record; -29,23 and -28,24 measured as Solstheim's open sea and listed for the module (153 cells); -6,26 and -20,14 back on Vvardenfell |
+| fixed in source | a gated commit | v0.0.68-dev8 (aa9305a1) | 2026-11-23 | gate 12760 | the CHIM import of the open sea names each cell's island set from the master that holds its record; -29,23 and -28,24 measured as Solstheim's open sea and listed for the module (153 cells); -6,26 and -20,14 back on Vvardenfell |
 | shipped | the v0.0.68-dev9 build | v0.0.68-dev9 (aa9305a1) | 2026-11-23 | the delivered build holds the commit (the planning item's shipped list) | the fix is in a numbered build; not yet confirmed by a play check |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-22: reported in v0.0.68-dev7
-- 2026-11-23: fixed in source: a gated commit, v0.0.68-dev8 (aa9305a1); gate 12760 of the planning item TRACKER-OCEAN-CELL-ISLAND-BASE-ONLY-68: the CHIM import of the open sea names each cell's island set from the master that holds its record; -29,23 and -28,24 measured as Solstheim's open sea and listed for the module (153 cells); -6,26 and -20,14 back on Vvardenfell
+- 2026-11-23: fixed in source: a gated commit, v0.0.68-dev8 (aa9305a1); gate 12760: the CHIM import of the open sea names each cell's island set from the master that holds its record; -29,23 and -28,24 measured as Solstheim's open sea and listed for the module (153 cells); -6,26 and -20,14 back on Vvardenfell
 - 2026-11-23: shipped: the v0.0.68-dev9 build, v0.0.68-dev9 (aa9305a1); the delivered build holds the commit (the planning item's shipped list): the fix is in a numbered build; not yet confirmed by a play check
 
 <!-- END GENERATED TIMELINE -->

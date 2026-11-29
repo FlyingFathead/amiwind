@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.70-dev6: sixth snapshot of v0.0.70, 29 November 2026](#v0070-dev6-sixth-snapshot-of-v0070-29-november-2026)
 - [v0.0.70-dev5: fifth snapshot of v0.0.70, 29 November 2026](#v0070-dev5-fifth-snapshot-of-v0070-29-november-2026)
 - [v0.0.70-dev4: fourth snapshot of v0.0.70, 29 November 2026](#v0070-dev4-fourth-snapshot-of-v0070-29-november-2026)
 - [v0.0.70-dev3: third snapshot of v0.0.70, 29 November 2026](#v0070-dev3-third-snapshot-of-v0070-29-november-2026)
@@ -235,6 +236,61 @@ _Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.70-dev6: sixth snapshot of v0.0.70, 29 November 2026
+
+The sixth development snapshot of v0.0.70, title to come ([release notes](releases/notes/RELEASE-v0.0.70-dev6.md)). The
+player shoots a bow, crossbow or thrown weapon with arrows and bolts equipped in an ammunition slot, archers shoot at
+the actor they fight and their shots pass everyone else, fighters swing, block, side-step, take blows, fall and get up
+as the original does, creatures aim and attack by the original's rules, people and the player shield their faces in
+storms, and a companion has a share window. Emulator presets: `AmiWind-v0.0.70-dev6-FS-UAE.fs-uae` and
+`AmiWind-v0.0.70-dev6-WinUAE.uae`, both with 32 MB of Fast RAM. Every change is fixed in the source, covered by tests
+and the gate of its commit, and still to be seen in play.
+
+**Fixed**
+
+- The player shoots a bow, crossbow or thrown weapon: the round leaves along the view by the draw's length with the
+  original's draw and release sounds, falls with the original's gravity and strikes the first body on its path; with no
+  round the attack shoots nothing (PLAYER-RANGED-SHOT-MISSING-70). Arrows and bolts are equipped in the ammunition
+  slot as their stack and the count is saved (INVENTORY-EQUIP-KINDS-NOT-YET-67).
+- A ranged fighter shoots at the actor it fights (ACTOR-SHOTS-ONLY-AT-PLAYER-69), and an actor's shot passes through
+  every actor it does not fight, as the original's does, while the player's shots strike any actor
+  (ACTOR-SHOT-HITS-NON-TARGETS-70); with the earlier rule (`dbg combat shotpass off`) a shot hurts a person or creature
+  in no fight that it meets (SHOT-STRAY-ACTOR-NO-DAMAGE-70). A thrown weapon flies at its own speeds, an actor aims
+  straight at its target and a shot has no lifetime (ACTOR-SHOT-FLIGHT-NUMBERS-69).
+- Fighters swing from their weapon's whole reach (ACTOR-SWING-FROM-80-PERCENT-REACH-69), block by the original's rules,
+  in a swing's middle and with a creature's shield (ACTOR-BLOCK-RULES-DIFFER-69, CREATURE-SHIELD-NEVER-BLOCKS-69), side
+  step in their weapon's stance (ACTOR-SIDE-STEP-NO-STANCE-69) and show a swing's strength in its wind-up
+  (ACTOR-SWING-STRENGTH-NOT-SHOWN-69).
+- A blow no longer cancels its victim's own swing or cast (ACTOR-HIT-CANCELS-OWN-ATTACK-69), a knockdown is weighed on
+  the damage before armour (COMBAT-KNOCKDOWN-AFTER-ARMOUR-69), and a knocked-out fighter gets up over the end of its
+  knockout clip (ACTOR-KNOCKOUT-NO-GET-UP-69).
+- A creature aims with its Combat value (CREATURE-HIT-CHANCE-STEALTH-VALUE-69), and its shown attack and its damage are
+  one roll, timed by that attack's group (CREATURE-ATTACK-PICTURE-DAMAGE-APART-69).
+- The player's first blow is a critical strike only on an actor that does not notice him
+  (COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69).
+- Every person and the player's body in third person shield their faces facing into an ash storm, a blight storm or a
+  blizzard (ACTOR-STORM-POSE-51); the rain can be drawn as the original's faint streaks with the falling weather on, and
+  a blizzard's snow falls at the original's speed with the falling weather on (BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70).
+- A trapped door's box says Trapped (DOOR-TRAPS-NOT-SPRUNG-55), and the regenerations in a character's own spell list
+  act each second (OWN-LIST-REGEN-NOT-ACTING-70).
+- Seyda Neen's walking residents start each walk at the path grid point nearest them, and a step along a wall counts as
+  stuck (GUARD-STUCK-FACING-WALL-70).
+- The talk window of a companion has a Companion Share entry and the share window shows the profit with the game's
+  warning (DIALOGUE-COMPANION-SHARE-MISSING-68).
+- The builder: the clip-recording test waits for the clip's data, and a failure names the wait and the recorder's log.
+
+**Known**
+
+- The round a player's shot hits is not kept by the actor (PLAYER-SHOT-ROUND-NOT-KEPT-70) and the shot leaves at the
+  swing's hit moment (PLAYER-SHOT-RELEASE-AT-SWING-HIT-70). A person hurt in no fight shows no hit recovery
+  (ACTOR-NO-FIGHT-HIT-NOT-SHOWN-70), and the player's shot on an actor that does not notice him takes a blow's critical
+  multiplier (SHOT-UNAWARE-MELEE-CRITICAL-70). A fighter never changes weapon in a fight
+  (ACTOR-FIGHT-WEAPON-NEVER-RERATED-69). A tree's collision lies across path grid links of Seyda Neen's residents
+  (TREE-COLLISION-ON-PATHGRID-70), and a body's search does not show what a script or Companion Share gave the person
+  (BODY-SEARCH-NOT-ACTOR-RECORD-70). The storm sprites across the view are being made, and the falling rain, snow and
+  ash are off by default until measured. The other open items of
+  [v0.0.70-dev5](releases/notes/RELEASE-v0.0.70-dev5.md#known-in-this-build) stand, except what is fixed above.
 
 ## v0.0.70-dev5: fifth snapshot of v0.0.70, 29 November 2026
 

@@ -31,14 +31,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67-dev2 (903860b4) | 2026-11-18 | gate 11760 of the planning item SESSION-CLIP-PLAYABLE-67 | session clips are fragmented MP4s that play up to a stall or a kill; the recorder stops before the stall examination; the wait check re-reads an empty state value; merged into the dev3 line as e14a2590 |
+| fixed in source | a gated commit | v0.0.67-dev3 (903860b4) | 2026-11-18 | gate 11760 | session clips are fragmented MP4s that play up to a stall or a kill; the recorder stops before the stall examination; the wait check re-reads an empty state value; merged into the dev3 line as e14a2590 |
 | shipped | a development build | v0.0.67-dev3 (a375b13f) | 2026-11-19 | the fix commit 903860b4 (merged into the dev3 line as e14a2590) is an ancestor of the delivered dev3 head a375b13f and not of the dev2 head | the dev3 build holds the fragmented session clip and the recorder stopped before the stall examination |
 | confirmed by a test | a test module | v0.0.67-dev3 (a375b13f) | 2026-11-19 | tests/test_engine_smoke.py test_clip_is_fragmented_and_recstop_ends_the_recorder_in_time, run by gate 11760 on 903860b4 and by gate 11450 on a375b13f | test tooling only, so no play check applies: the test fails without the fragmented flags and the bounded wait |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
-- 2026-11-18: fixed in source: a gated commit, v0.0.67-dev2 (903860b4); gate 11760 of the planning item SESSION-CLIP-PLAYABLE-67: session clips are fragmented MP4s that play up to a stall or a kill; the recorder stops before the stall examination; the wait check re-reads an empty state value; merged into the dev3 line as e14a2590
+- 2026-11-18: fixed in source: a gated commit, v0.0.67-dev3 (903860b4); gate 11760: session clips are fragmented MP4s that play up to a stall or a kill; the recorder stops before the stall examination; the wait check re-reads an empty state value; merged into the dev3 line as e14a2590
 - 2026-11-19: shipped: a development build, v0.0.67-dev3 (a375b13f); the fix commit 903860b4 (merged into the dev3 line as e14a2590) is an ancestor of the delivered dev3 head a375b13f and not of the dev2 head: the dev3 build holds the fragmented session clip and the recorder stopped before the stall examination
 - 2026-11-19: confirmed by a test: a test module, v0.0.67-dev3 (a375b13f); tests/test_engine_smoke.py test_clip_is_fragmented_and_recstop_ends_the_recorder_in_time, run by gate 11760 on 903860b4 and by gate 11450 on a375b13f: test tooling only, so no play check applies: the test fails without the fragmented flags and the bounded wait
 

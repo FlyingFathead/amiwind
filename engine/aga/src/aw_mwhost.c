@@ -66,6 +66,8 @@
 #include "aw_links.h"       /* AW_WaterWalkCastable: the Water Walking cast check (WATER-WALKING-DEEP-CAST-NOT-REFUSED-68) */
 #include "aw_arealoop.h"    /* the area sounds: the scripts' 3D loops and the lights' own (SOUND-MARKERS-58, v0.0.70) */
 #include "aw_weathersnd.h"  /* the weathers' sounds take their samples from the sound table (WEATHER-SOUNDS-MISSING-68) */
+#include "aw_cstrip.h"      /* Companion Share: the strip's companion side (DIALOGUE-COMPANION-SHARE-MISSING-68, v0.0.70) */
+#include "aw_dial_links.h"  /* the share's entry rule (AW_DialCompanionOffer) */
 
 #define FILE_NAME "mwscript.awm"
 #define MAX_RESIDENT (1024*1024)
@@ -1415,6 +1417,8 @@ static const char *invalid_effect_text(void){
     return text[0]?text:"You cannot cast this effect right now.";
 }
 static float sun_share_now(uint32_t owner);   /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70, below */
+static edict_t *regen_edict(uint32_t ref,int may_walk);   /* OWN-LIST-REGEN-NOT-ACTING-70, below */
+static unsigned long regen_ticks,regen_fights,regen_records;
 /* dbg cast resist (aw_cast.c): the resistance the last landed effect met and the counts */
 void AW_MwscriptResistReport(void){
     Con_Printf("Resistance: %lu resistible effects landed on, %lu resisted in full, %lu reduced; last effect %d at %.0f %%\n",
@@ -1427,6 +1431,22 @@ void AW_MwscriptResistReport(void){
      /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: the game data's own lists at the spawn, Corprus, the sun */
      Con_Printf("Own lists: %lu records made, %lu of their spells acting; Corprus: %d kept, %lu worsenings, %lu not kept;"
                 " the sun's share now %.2f\n",g[0],g[1],AW_SpellStoreCorprusCount(),w[0],w[1],(double)sun_share_now(0));}
+    /* OWN-LIST-REGEN-NOT-ACTING-70: the kept regenerations, how often they acted, and each loaded one's health now */
+    {unsigned long r[3];uint32_t owners[AW_SPELLSTORE_REGEN];float rate[3];int n,i,shown=0;
+     AW_SpellStoreRegenCounts(r);n=AW_SpellStoreRegenOwners(owners,AW_SPELLSTORE_REGEN);
+     Con_Printf("Own lists' regenerations: %lu actors kept (%lu not kept: the table full; %lu found again at the last load);"
+                " %lu seconds ticked, %lu times on a fight's sheet, %lu on a record\n",r[0],r[1],r[2],regen_ticks,regen_fights,
+                regen_records);
+     for(i=0;i<n && shown<8;i++){
+         aw_actor_t *a=AW_ActorGet(owners[i],AW_ACTOR_NONE,0);edict_t *e=regen_edict(owners[i],0);float health;int fight;
+         if(!a || !e || !AW_SpellStoreRegenRate(owners[i],rate))continue;
+         fight=AW_CombatSlotState(e,&health);
+         if(fight!=1)health=a->dyn_cur[0];
+         Con_Printf("  %lu %s: health %.1f/%.0f%s, a second: health %.1f magicka %.1f fatigue %.1f\n",(unsigned long)owners[i],
+                    e->v.netname?pr_strings+e->v.netname:"?",(double)health,(double)a->dyn_base[0],
+                    fight==1?" (its fight)":fight==2?" (dead)":"",(double)rate[0],(double)rate[1],(double)rate[2]);
+         shown++;
+     }}
 }
 int AW_MwscriptLand(edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int range,int source){
     aw_actor_t *a;int i,k=0,harmful=0,on_player=!target || target==sv_player;float health;
@@ -1582,6 +1602,52 @@ static void corprus_tick(void){
         if(!(a=AW_ActorGet(owners[i],AW_ACTOR_NONE,0)) || (a->flags&AWL_DEAD))continue;
         if(AW_SpellStoreCorprusTick(a,now)>0)AW_MwvmStateChanged();
     }
+}
+/* OWN-LIST-REGEN-NOT-ACTING-70 (aw_spellstore.h): the own lists' regenerations of the actors in the loaded world (OpenMW
+ * updates the actors of the active cells), a second at a time with the seconds gathered (the same rate as a frame's
+ * share; one pass of the kept references a second, not one a frame): a fighter's on its fight sheet, the live values
+ * while it fights (aw_combat.c AW_CombatSlotRestore), anyone else's on its record; a dead one is left. The edict of a
+ * reference is the map's sorted table's (a binary search, kept per reference), and at most one walk of the edicts a
+ * second for one not in the table (a streamed resident spawned after it), the references taking turns. Cost: about
+ * 64 x (a record look-up and a table search) a second while any is kept; nothing per frame; no file read; 512 bytes. */
+static int edict_of_ref(uint32_t key);   /* below */
+int AW_CombatSlotRestore(edict_t *e,float health,float fatigue,float magicka,float magicka_max);   /* aw_combat.c */
+static struct {uint32_t owner;int entity;} regen_edicts[AW_SPELLSTORE_REGEN];
+static float regen_seconds;static int regen_turn;   /* regen_ticks, regen_fights, regen_records: above */
+static edict_t *regen_edict(uint32_t ref,int may_walk){
+    int k,slot=-1,n;edict_t *e;
+    for(k=0;k<AW_SPELLSTORE_REGEN;k++){if(regen_edicts[k].owner==ref){slot=k;break;}if(slot<0 && !regen_edicts[k].owner)slot=k;}
+    if(slot<0)slot=(int)(ref%AW_SPELLSTORE_REGEN);
+    if(regen_edicts[slot].owner==ref && (e=edict_of(regen_edicts[slot].entity))!=NULL && !e->free && ref_of_edict(e)==ref)
+        return e;
+    e=edict_of(entity_of_reference(ref));
+    if(!e || e->free || ref_of_edict(e)!=ref){
+        if(!may_walk || (n=edict_of_ref(ref))<=0 || !(e=edict_of(n)))return NULL;
+    }
+    regen_edicts[slot].owner=ref;regen_edicts[slot].entity=NUM_FOR_EDICT(e);
+    return e;
+}
+static void regen_tick(float dt){
+    uint32_t owners[AW_SPELLSTORE_REGEN];float rate[3],seconds,health;int n,i,fight,turn;
+    if(!(dt>0))return;
+    regen_seconds+=dt;
+    if(regen_seconds<1.0f)return;
+    seconds=regen_seconds>5.0f?5.0f:regen_seconds;regen_seconds=0;regen_ticks++;   /* a long frame: at most 5 s at once */
+    n=AW_SpellStoreRegenOwners(owners,AW_SPELLSTORE_REGEN);
+    turn=n>0?regen_turn%n:0;   /* the one reference that may walk the edicts this second */
+    for(i=0;i<n;i++){
+        aw_actor_t *a;edict_t *e;
+        if(!(a=AW_ActorGet(owners[i],AW_ACTOR_NONE,0)) || (a->flags&AWL_DEAD) || !AW_SpellStoreRegenRate(owners[i],rate))continue;
+        if(!(e=regen_edict(owners[i],i==turn)))continue;   /* not in the loaded world */
+        fight=AW_CombatSlotState(e,&health);
+        if(fight==2)continue;   /* dead in its fight */
+        if(fight==1){
+            if(AW_CombatSlotRestore(e,rate[0]*seconds,rate[2]*seconds,rate[1]*seconds,a->dyn_base[1]))regen_fights++;
+            continue;
+        }
+        if(AW_SpellStoreRegenTick(a,seconds)){regen_records++;AW_MwvmStateChanged();}
+    }
+    regen_turn++;
 }
 /* REST-WAIT-59 (aw_wait.c): the player's spell effects over SECONDS of passing time (a rest or a wait), as the frame's
  * tick does (OpenMW Actors::rest: adjustMagicEffects by the elapsed time) */
@@ -5734,6 +5800,39 @@ static int fight_sheet(edict_t *e,aw_fighter_t *out){
     if(!a || (a->flags&AWL_DEAD) || !v || !v->string || !AW_CombatActorLoad(pr_strings+v->string,out))return 0;
     to_fighter(a,out);return 1;
 }
+/* SHOT-STRAY-ACTOR-NO-DAMAGE-70 (aw_combat.c shot_hit_bystander; not in aw_combat.h, the CHIM world's key): an actor in
+ * no fight that a stray shot meets is struck on its live record's sheet (fight_sheet) and loses the health on that
+ * record, its death by the scripts' death path (actor_world_hurt) */
+extern int (*aw_combat_bystander_sheet)(struct edict_s *e,aw_fighter_t *out);
+extern int (*aw_combat_bystander_hurt)(struct edict_s *e,float loss);
+/* COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69 (aw_combat.c aw_combat_noticed; not in aw_combat.h, the CHIM world's key): does
+ * VICTIM, a person or a creature not yet in a fight, notice the player as his blow or shot reaches it. The original asks
+ * the awareness check with the player as the one noticed and the victim as the observer (OpenMW 0.53
+ * apps/openmw/mwclass/npc.cpp hit 643-656, mwmechanics/combat.cpp projectileHit 278-280 and getHitChance 329-331,
+ * mechanicsmanagerimp.cpp awarenessCheck 1603-1674; read, not copied): the player's sneaking and his Chameleon and
+ * Invisibility against the victim's Sneak, Agility, Luck, Blind and fatigue, more when the player is behind it. A
+ * creature's Sneak is its Stealth value (its skills by specialization). From the live record in memory, the observer's
+ * kept roll (aw_crime.c AW_CrimeNotices); a victim with no record notices him. */
+extern int (*aw_combat_noticed)(struct edict_s *victim);
+static int combat_noticed(edict_t *victim){
+    aw_crime_thief_t t;aw_crime_observer_t o;aw_actor_t *a=victim && victim!=sv_player?record_of_edict(victim):NULL;
+    if(!a || !sv_player)return 1;
+    memset(&t,0,sizeof(t));t.fatigue_term=1;crime_thief(&t);
+    memset(&o,0,sizeof(o));
+    o.sneak=AW_ActorStat(a,AWA_SKILL+19);o.agility=AW_ActorStat(a,AWA_ATTRIBUTE+3);o.luck=AW_ActorStat(a,AWA_ATTRIBUTE+7);
+    o.blind=a->reference?AW_EffectsMagnitude(a->reference,47,AW_EFFECT_NO_ARG):0;   /* Blind */
+    o.fatigue_term=fatigue_term_of(a->dyn_cur[2],a->dyn_base[2]);
+    return AW_CrimeNotices(victim,&o,sv_player,&t);
+}
+/* CREATURE-SHIELD-NEVER-BLOCKS-69 (aw_combat.c creature_shield, as above): the armour class of item ID as the item
+ * catalogue holds it (0 light, 1 medium, 2 heavy; -1 not an armour piece it knows), read at a creature's fight start
+ * (memory first: the records cache and the area tables, aw_inventory.c AW_InventoryRead) */
+extern int (*aw_combat_armour_class)(const char *id);
+static int armour_class_of(const char *id){
+    aw_inventory_item_t it;
+    if(!AW_InventoryRead(id,&it) || it.category!=AW_INV_ARMOUR || it.shield_class<0 || it.shield_class>2)return -1;
+    return it.shield_class;
+}
 static void join_against(edict_t *e,edict_t *x){
     aw_fighter_t sheet;aw_actor_t *a=record_of_edict(e);
     if(!fight_sheet(e,&sheet))return;
@@ -6159,6 +6258,7 @@ void AW_MwscriptTick(float dt){
         npc_effects_tick(dt);   /* PLAYER-CASTING-59: the actors a spell landed on */
     }
     if(AW_SpellStoreCorprusCount())corprus_tick();   /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: Corprus worsens with time */
+    if(AW_SpellStoreRegenCount())regen_tick(dt);     /* OWN-LIST-REGEN-NOT-ACTING-70: the own lists' regenerations */
     carried_tick(player);   /* the carried items' scripts (OnPCEquip, MWSCRIPT-GAP-FUNCTIONS-62) */
     {int sm,any=AW_EffectsCount()>0;   /* SUMMONED-CREATURES-62: nothing to look at without an effect or a summon */
      for(sm=0;!any && sm<SUMMONS;sm++)any=summons[sm].used;
@@ -6947,6 +7047,130 @@ static int script_greeting(edict_t *e){
     if(!AW_DialWindowOpen(e,"",0)){greetings_missed++;return 0;}
     greetings_forced++;greetings++;return 1;
 }
+/* DIALOGUE-COMPANION-SHARE-MISSING-68 (v0.0.70): Companion Share, the original's rules as OpenMW 0.53 keeps them (our
+ * own code): a person or creature whose script declares the local "companion" and holds it not 0 offers the entry in
+ * the talk window (mwgui/dialogue.cpp 883-895, aw_dial_links.c AW_DialCompanionOffer); its share window lists its own
+ * things (aw_actorstate.c AW_ActorShareItems: its record, the store its scripts use) and the player's, a thing moves
+ * either way without a crime, and while its script declares "minimumprofit" every thing put in adds its value x the
+ * count and every thing taken out takes it off (companionitemmodel.cpp 8-58), the script reading it (Calvus Horatius'
+ * Mercenary_Calvus quits when it is below 0). In the three masters three scripts declare companion: Mercenary_Calvus
+ * (Tribunal; a float minimumProfit), packrat (Tribunal's pack rat) and beastbearScript (Bloodmoon's Good Beast).
+ * The variables are found by their name's key among the script's LOCN keys (as OnPCHitMe, pc_hit above): one read of
+ * that table per script, then kept here (8 scripts). Cost: a walk of nothing per frame; per talk one local read. */
+#define SHARE_COMPANION 0
+#define SHARE_PROFIT 1
+#define SHARE_MEMO 8
+static struct {int script;int slot[2],type[2];} share_memo[SHARE_MEMO];static int share_memo_count,share_memo_next;
+static void share_slots(int script,int *slot,int *type){
+    static const char *const names[2]={"companion","minimumprofit"};
+    int i,k,n=0;const uint32_t *keys;uint32_t want[2];
+    for(i=0;i<share_memo_count;i++)if(share_memo[i].script==script){
+        for(k=0;k<2;k++){slot[k]=share_memo[i].slot[k];type[k]=share_memo[i].type[k];}
+        return;}
+    for(k=0;k<2;k++){want[k]=AW_LedgerNameHash(names[k])&0x3FFFFFFFu;slot[k]=-1;type[k]=0;}
+    keys=locn_keys(script,&n);
+    for(i=0;keys && i<n;i++)for(k=0;k<2;k++)
+        if(slot[k]<0 && (keys[i]&0x3FFFFFFFu)==want[k]){slot[k]=i;type[k]=(int)(keys[i]>>30);}   /* 0 short 1 long 2 float */
+    script_names_done();locn_now_script=-1;
+    i=share_memo_count<SHARE_MEMO?share_memo_count++:(share_memo_next=(share_memo_next+1)%SHARE_MEMO);
+    share_memo[i].script=script;
+    for(k=0;k<2;k++){share_memo[i].slot[k]=slot[k];share_memo[i].type[k]=type[k];}
+}
+/* REFERENCE's variable WHICH: 1 when its script declares it, *VALUE its whole number (a float cut, as getIntVar) */
+static int share_local(uint32_t ref,int which,int *value){
+    int script,s,slot[2],type[2];aw_mwcell_t v;
+    *value=0;
+    if(!ref || !AW_MwvmLoaded() || !AW_MwvmLocalGet(ref,0,&script,&v))return 0;   /* attached, else parked */
+    share_slots(script,slot,type);
+    if(slot[which]<0 || !AW_MwvmLocalGet(ref,slot[which],&s,&v))return 0;
+    *value=type[which]==2?(int)v.f:(int)v.i;
+    return 1;
+}
+/* the same set to VALUE (setVarByInt: a float takes the number, a short or long the whole number) */
+static int share_local_set(uint32_t ref,int which,int value){
+    int script,slot[2],type[2];aw_mwcell_t v;
+    if(!ref || !AW_MwvmLoaded() || !AW_MwvmLocalGet(ref,0,&script,&v))return 0;
+    share_slots(script,slot,type);
+    if(slot[which]<0)return 0;
+    if(type[which]==2)v.f=(float)value;else v.i=(int32_t)value;
+    if(!AW_MwvmLocalSet(ref,script,slot[which],(uint32_t)v.i))return 0;
+    AW_MwvmStateChanged();
+    return 1;
+}
+int AW_MwscriptCompanionLocal(edict_t *e,long *value){
+    int v=0,declared=e && !e->free && share_local(ref_of_edict(e),SHARE_COMPANION,&v);
+    if(value)*value=v;
+    return declared;
+}
+/* the loaded actor of REFERENCE (its edict by the map's reference table, else by a walk: a follower that came along) */
+static edict_t *share_edict(uint32_t ref){
+    edict_t *e=edict_of(entity_of_reference(ref));int i;
+    if(e && !e->free && ref_of_edict(e)==ref)return e;
+    for(i=1;ref && i<sv.num_edicts;i++){e=EDICT_NUM(i);if(!e->free && ref_of_edict(e)==ref)return e;}
+    return NULL;
+}
+static aw_actor_t *share_record(uint32_t ref){edict_t *e=share_edict(ref);return e?record_of_edict(e):NULL;}
+static int share_here(unsigned reference){
+    edict_t *e=share_edict(reference);
+    return e && record_of_edict(e) && AW_CombatSlotState(e,NULL)!=2;
+}
+static int share_items(unsigned reference,aw_cstrip_entry_t *out,int max){
+    aw_share_item_t *got;aw_actor_t *a=share_record(reference);int n,i;   /* the list on the heap, for the fill only */
+    if(!a)return -1;
+    if(max>AW_SHARE_MAX)max=AW_SHARE_MAX;
+    if(max<1 || !(got=(aw_share_item_t *)AW_TryMalloc(sizeof(aw_share_item_t)*(unsigned long)max)))return 0;
+    n=AW_ActorShareItems(a,reference,got,max);
+    for(i=0;i<n;i++){Q_strcpy_bounded(out[i].id,got[i].id,sizeof(out[i].id));out[i].name[0]=0;out[i].count=got[i].count;}
+    free(got);
+    return n;
+}
+static int share_move(unsigned reference,const char *id,int count,int put,const char **why){
+    aw_actor_t *a=share_record(reference);aw_inventory_item_t item;int moved,profit;int32_t carried;
+    *why="item";
+    if(!a || count<1 || !id || !AW_InventoryRead(id,&item))return 0;
+    if(put){
+        carried=AW_StateGet(&aw_state,AW_ITEM,item.id);
+        if(carried<count){*why="carry";return 0;}
+        if(!(moved=AW_ActorShareGive(a,reference,item.id,count))){*why="kept";return 0;}
+        AW_ItemAdd(&aw_state,item.id,-moved);
+        if(carried==moved)AW_InventoryUnequip(&aw_state,item.id);   /* the last one given is no longer worn */
+    }else{
+        int have=AW_ActorShareCount(a,reference,item.id);
+        if(count>have)count=have;
+        if(count<1){*why="none";return 0;}
+        if(!AW_ItemAdd(&aw_state,item.id,count)){*why="capacity";return 0;}
+        moved=AW_ActorShareTake(a,reference,item.id,count);
+        if(moved<count)AW_ItemAdd(&aw_state,item.id,moved-count);
+        if(!moved){*why="kept";return 0;}
+        aw_state.inventory.initialized=1;
+    }
+    AW_CombatEquipmentChanged();
+    if(share_local(reference,SHARE_PROFIT,&profit))
+        share_local_set(reference,SHARE_PROFIT,AW_CStripProfitAfter(profit,item.value,moved,put));
+    AW_MwvmStateChanged();
+    return moved;
+}
+static int share_profit(unsigned reference,int *value){return share_local(reference,SHARE_PROFIT,value);}
+/* its load: the record's things and the ones kept for it (count x weight); its capacity Strength x fEncumbranceStrMult
+ * (npc.cpp 1002-1010; a creature x 5, creature.cpp 571-575, the masters' fEncumbranceStrMult) */
+static float share_load(unsigned reference,float *capacity){
+    aw_actor_t *a=share_record(reference);float load;int i,count;uint32_t ref;char id[40];aw_inventory_item_t it;
+    aw_move_settings_t m;
+    *capacity=0;
+    if(!a)return 0;
+    AW_MoveSettingsDefault(&m);
+    *capacity=AW_ActorStat(a,AWA_ATTRIBUTE+0)*(a->kind==1?5.0f:m.fEncumbranceStrMult);
+    load=AW_ActorCarriedWeight(a);
+    for(i=0;i<AW_SoldCount();i++)
+        if(AW_SoldAt(i,&ref,id,sizeof(id),&count) && ref==reference && AW_InventoryRead(id,&it))load+=(float)count*it.weight;
+    return load>0?load:0;
+}
+/* the Companion Share of E opened at once (no greeting to talk with: the Good Beast; dialogue.cpp 495-503); 1 opened */
+int AW_MwscriptCompanionShare(edict_t *e){
+    long v=0;
+    if(!e || e->free || !AW_DialCompanionOffer(AW_MwscriptCompanionLocal(e,&v),v))return 0;
+    return AW_CStripShareOpen(ref_of_edict(e),pr_strings+e->v.netname);
+}
 /* HITM: the held key of (HOLDER, ITEM), 0 none; the item of held key KEY, 0 none */
 static uint32_t hitm_key(uint32_t holder,uint32_t item){
     uint32_t i;
@@ -7374,6 +7598,9 @@ static void actors_import(const unsigned char *data,int bytes){
     /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: the Corprus stages, by reference and spell row (the same game data's) */
     if(corprus_saved && !aw_save_migrating && !AW_SpellStoreCorprusImport(corprus_saved,corprus_bytes))
         Con_Printf("Saved Corprus stages unreadable: a Corprus starts again from its first stage.\n");
+    /* OWN-LIST-REGEN-NOT-ACTING-70: the loaded records were not made from their bases, so their own lists' regenerations
+     * are read again here (the table was emptied above; nothing of them is saved: they are the game data's) */
+    (void)AW_SpellStoreRegenRebuild();
 }
 /* NEWGAME-STATE-RESET-62 (the reset registry, aw_reset.h; registered in aw_loadfail.c): the scripts' whole session as a
  * fresh start has it. The interpreter is loaded again from the kept file (every instance, local, timer and running
@@ -7412,6 +7639,8 @@ unsigned long AW_MwscriptDigest(void){
     h=((h^(unsigned long)((were.player?1:0)|(were.kept?2:0)|((unsigned long)were.kills<<2)))*16777619UL)&0xffffffffUL;
     /* the Corprus stages (ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70): none at a fresh start; New Game empties them */
     h=((h^(unsigned long)AW_SpellStoreCorprusCount())*16777619UL)&0xffffffffUL;
+    /* the own lists' regenerations (OWN-LIST-REGEN-NOT-ACTING-70): those of the records made so far, as a fresh start */
+    h=((h^(unsigned long)AW_SpellStoreRegenCount())*16777619UL)&0xffffffffUL;
     /* the fight orders on the actors' records (MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68): none at a fresh start */
     return ((h^(unsigned long)(AW_ActorStateReady()?AW_ActorOrderCount():0))*16777619UL)&0xffffffffUL;
 }
@@ -7486,6 +7715,9 @@ void AW_MwscriptInit(void){
      * keeps the game clock, a Sun Damage lands by the sun */
     aw_actor_made=AW_SpellStoreSpawn;aw_spellstore_clock=game_minutes;aw_effects_sun=sun_share_now;
     aw_companion_despawn=spawn_remove;aw_companion_placeholder=placeholder_edict;   /* dbg despawn (DBG-SPAWN-MENU-67) */
+    /* Companion Share (DIALOGUE-COMPANION-SHARE-MISSING-68): the strip's companion side */
+    aw_cstrip_share.items=share_items;aw_cstrip_share.move=share_move;aw_cstrip_share.profit=share_profit;
+    aw_cstrip_share.load=share_load;aw_cstrip_share.here=share_here;
     aw_actor_dead_record=actor_dead_record;
     aw_actor_hurt_record=actor_hurt_record;   /* the unload row only for a changed actor (the save contract, rule 2) */
     aw_mwvm_clock=Sys_FloatTime;   /* MWSCRIPT-TICK-SHARE-66 */
@@ -7553,6 +7785,9 @@ void AW_MwscriptInit(void){
     aw_combat_pc_hit=pc_hit;            /* OnPCHitMe (MWSCRIPT-ONPCHITME-NEVER-SET-68) */
     aw_actors_fight_resume=fight_resume;   /* COMBAT-RESUMED-FIGHT-TARGETS-PLAYER-68 */
     aw_combat_attacked=attacked_hook;   /* GetAttacked (MWSCRIPT-GAPS-63) */
+    aw_combat_bystander_sheet=fight_sheet;aw_combat_bystander_hurt=actor_world_hurt;   /* SHOT-STRAY-ACTOR-NO-DAMAGE-70 */
+    aw_combat_armour_class=armour_class_of;   /* a creature's shield's class (CREATURE-SHIELD-NEVER-BLOCKS-69) */
+    aw_combat_noticed=combat_noticed;         /* the opening blow's awareness (COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69) */
     aw_combat_player_kill=were_kill_hook;   /* GetWerewolfKills (MWSCRIPT-GAPS-63) */
     aw_combat_weapon_hit=weapon_hit;   /* HitOnMe: the last weapon per victim (MWSCRIPT-INVENTORY-HITONME-62) */
     aw_ambient_fight_now=ambient_fight_now;   /* DIALOGUE-AGGRO-62: a bystander's raised Fight counts */

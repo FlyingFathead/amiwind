@@ -28,13 +28,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67-dev3 (6af03ce3) | 2026-11-18 | gate 11602 of the planning item INVENTORY-EQUIP-HINTS-67 | a worn or held item's row ends in Equipped, in green |
+| fixed in source | a gated commit | v0.0.67-dev3 (6af03ce3) | 2026-11-18 | gate 11602 | a worn or held item's row ends in Equipped, in green |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18: v0.0.67-dev2: Guarded by the look book page INVENTORY-HINT-PER-KIND (docs/lookbook/INVENTORY-HINT-PER-KIND.md): The inventory's key line names the right action for every kind of item; a change to the code it lives in must pass that page before it is ...
-- 2026-11-18: fixed in source: a gated commit, v0.0.67-dev3 (6af03ce3); gate 11602 of the planning item INVENTORY-EQUIP-HINTS-67: a worn or held item's row ends in Equipped, in green
+- 2026-11-18: fixed in source: a gated commit, v0.0.67-dev3 (6af03ce3); gate 11602: a worn or held item's row ends in Equipped, in green
 - 2026-11-18 12:46 +0200: v0.0.67-dev2: Cause found: the key hint's word came from the item's class alone (equippable: "equip"), never from whether it is worn, and the only mark of a worn item was a "* " before its name.
 
 <!-- END GENERATED TIMELINE -->

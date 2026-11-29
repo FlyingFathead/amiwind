@@ -40,7 +40,9 @@ class OwnGroupsSourceTests(unittest.TestCase):
         """BEFORE: every pick asked table_has, the whole appended table, the humanoid groups included."""
         kit = code('aw_animkit.c')
         calls = re.findall(r'AW_AnimPick\(&s,(\w+(?:\([^)]*\))?),', kit)
-        self.assertEqual(len(calls), 5)         # the draw and put-away, drive, the swing's and the hit's clocks, sheathing
+        # the draw and put-away, drive, the swing's and the hit's clocks, sheathing, and since v0.0.70-dev6 the count of a
+        # creature's own attack groups (AW_AnimKitOwnAttacks, CREATURE-ATTACK-PICTURE-DAMAGE-APART-69)
+        self.assertEqual(len(calls), 6)
         self.assertEqual(set(calls), {'has_of(p,e)', 'has_of(p,p->e)'})
 
     def test_own_groups_only_leaves_out_the_base_tables_groups(self):

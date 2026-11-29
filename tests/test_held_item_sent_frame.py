@@ -80,7 +80,8 @@ class SentFrameWiringTests(unittest.TestCase):
         self.assertGreaterEqual(shown, slots + 8)
 
     def test_no_storm_arm_in_a_weapon_stance_group(self):
-        storm = body(code('aw_items.c'), 'static int storm_frame(const aw_skel_table_t *tab,int frame) {')
+        # v0.0.70 (ACTOR-STORM-POSE-51): the frames free for the pose are asked by the people's and the player's clocks
+        storm = body(code('aw_items.c'), 'int AW_ItemsStormFrame(const void *skel_table,int frame) {')
         self.assertLess(storm.index('if(AW_ItemsStanceGroup(stance))break;'), storm.index('"idle",4'))
 
     def test_the_pick_status_reports_the_sets_posed_again(self):

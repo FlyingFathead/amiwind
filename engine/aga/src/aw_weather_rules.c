@@ -473,6 +473,37 @@ int AW_WeatherFacesStorm(float yaw,const float dir[2])
 {
     return sin_degrees((double)yaw+90.0)*dir[0]+sin_degrees((double)yaw)*dir[1]<-0.5;
 }
+/* ACTOR-STORM-POSE-51 (aw_weather.h): the storm pose's clock; p->t counts frames since the start key */
+int AW_WeatherStormPoseStep(aw_storm_pose_t *p,int want,float seconds,int start,int loop_start,int loop_stop,int stop,
+                            float rate)
+{
+    float f,len;
+    if(!p)return -1;
+    if(want==AW_STORM_POSE_CUT || !(rate>0) || start<0 || loop_start<start || loop_stop<loop_start || stop<loop_stop){
+        p->on=p->tail=0;p->t=0;return -1;
+    }
+    if(!p->on){
+        if(want!=AW_STORM_POSE_PLAY)return -1;
+        p->on=1;p->tail=0;p->t=0;seconds=0;   /* from the start key */
+    }
+    if(!(seconds>0))seconds=0;                /* a NaN too */
+    if(seconds>1)seconds=1;
+    p->t+=seconds*rate;
+    f=(float)start+p->t;
+    len=(float)(loop_stop-loop_start);
+    if(!p->tail && f>=(float)loop_stop){
+        if(want==AW_STORM_POSE_PLAY && len>0)
+            while(f>=(float)loop_stop){f-=len;p->t-=len;}   /* back to the loop start: no fmod (68040) */
+        else p->tail=1;                                     /* the loop ended: on to the stop key */
+    }
+    if(p->tail && f>=(float)stop){p->on=p->tail=0;p->t=0;return -1;}   /* the stop key: the pose has ended */
+    /* the hold between the loop keys is nearly still in the original (the hand within about a unit, the lean within
+     * 1.5 degrees over its 21 frames): posed every AW_STORM_POSE_LOOP_STEP frames, so an actor's poses there are few
+     * (the renderer's pose cache keeps them; AmiWind's own saving) */
+    if(!p->tail && f>=(float)loop_start && f<(float)loop_stop)
+        return loop_start+((int)f-loop_start)/AW_STORM_POSE_LOOP_STEP*AW_STORM_POSE_LOOP_STEP;
+    return (int)f;
+}
 /* stops a and b (0..3, r_sky.c order) mixed by mix/32; tone in 1/256 per channel (aw_weather.h). */
 void AW_WeatherLightTone(const aw_weather_blend_t *blend,int a,int b,int mix,int *tone)
 {

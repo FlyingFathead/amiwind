@@ -154,9 +154,14 @@ class CombatSourceContractTests(unittest.TestCase):
         # (AW_CombatSwingClaws, NPC-WEREWOLF-FIGHTS-ARMED-68: -1 for a fighter in its own form, tests/test_werewolf_fight.py)
         self.assertEqual(combat.count('AW_CombatSwing('), 1)
         self.assertEqual(combat.count('AW_CombatSwingClaws('), 3)
-        shot = combat[combat.index('static void shot_hit'):combat.index('static void shots_update')]
+        # since v0.0.70 the shot's one swing (shot_swing) serves every shot: an actor's at the player and at an actor
+        # (ACTOR-SHOTS-ONLY-AT-PLAYER-69), the player's at an actor (PLAYER-RANGED-SHOT-MISSING-70)
+        shot = combat[combat.index('static void shot_swing'):combat.index('static void shots_update')]
         self.assertEqual(shot.count('AW_CombatSwing('), 1)
-        self.assertIn('you.block_off=1', shot)
+        self.assertIn('victim->block_off=1', shot)
+        self.assertIn('shot_swing(&s->f,chop,s->e,1,&you,p,strength,&before,&out);', shot)
+        self.assertIn('shot_swing(&s->f,chop,s->e,1,&v->f,v->e,strength,&before,&out);', shot)
+        self.assertIn('shot_swing(&you,chop,p,you.weapon_normal,&s->f,t,strength,&victim_before,&out);', shot)
 
     def test_right_mouse_button_default_bind(self):
         # COMPANION-PICK-RMB-33: the Amiga right button arrives as MOUSE3 (vid_amiga.c maps

@@ -27,7 +27,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.69-dev5 (df12e8ef) | 2026-11-26 | gate 13340 of the planning item CHIM-COLLISION-WALKS-67 | Residents walk their routes where the collision does not hold the ground (away from the player) and stand on the floor again once it is held; an actor step into a too-steep face slides along it as the player does |
+| fixed in source | a gated commit | v0.0.69-dev6 (df12e8ef) | 2026-11-26 | gate 13340 | Residents walk their routes where the collision does not hold the ground (away from the player) and stand on the floor again once it is held; an actor step into a too-steep face slides along it as the player does |
 | shipped | the v0.0.69-dev6 build | v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c) | 2026-11-27 | the delivered build holds df12e8ef9 (git merge-base --is-ancestor) | the walk step fix reached a numbered build |
 | confirmed in play | a scripted play session | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | in Seyda Neen on the release image 66 resident walks with none ended stuck (63 of 83 on the v0.0.69-dev5 image), and over the census minutes no step refused for want of a floor (Balmora 0 and Seyda Neen 0, against 1125 and 1066 on the v0.0.69-dev5 image) | the residents' walks are no longer stopped by the frame collision |
 
@@ -35,7 +35,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-10-27: reported in v0.0.54-dev1
 - 2026-11-07 19:00 +0200: seen again in v0.0.62-dev1: Seen in the v0.0.62-dev1 summon test build: a background Seyda Neen resident glitches badly while walking (the stuck-movement retry is the earlier fault, AMBIENT-UNSTUCK-FLOOD-61).
-- 2026-11-26: fixed in source: a gated commit, v0.0.69-dev5 (df12e8ef); gate 13340 of the planning item CHIM-COLLISION-WALKS-67: Residents walk their routes where the collision does not hold the ground (away from the player) and stand on the floor again once it is held; an actor step into a too-steep face slides along it as the player does
+- 2026-11-26: fixed in source: a gated commit, v0.0.69-dev6 (df12e8ef); gate 13340: Residents walk their routes where the collision does not hold the ground (away from the player) and stand on the floor again once it is held; an actor step into a too-steep face slides along it as the player does
 - 2026-11-27: shipped: the v0.0.69-dev6 build, v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c); the delivered build holds df12e8ef9 (git merge-base --is-ancestor): the walk step fix reached a numbered build
 - 2026-11-28: confirmed in play: a scripted play session, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); in Seyda Neen on the release image 66 resident walks with none ended stuck (63 of 83 on the v0.0.69-dev5 image), and over the census minutes no step refused for want of a floor (Balmora 0 and Seyda Neen 0, against 1125 and 1066 on the v0.0.69-dev5 image): the residents' walks are no longer stopped by the frame collision
 
@@ -85,6 +85,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [ACTOR-LEVELLED-INVENTORY-ONE-PICK-66](ACTOR-LEVELLED-INVENTORY-ONE-PICK-66.md): An actor's levelled inventory is chosen once when the game is built, not when the actor is made
 - [ACTOR-LEVELLED-NO-WANDER-56](ACTOR-LEVELLED-NO-WANDER-56.md): Levelled creatures (most wild creatures) never wander or aggro: the Wander table held placed actors only
 - [ACTOR-NO-AIM-PITCH-69](ACTOR-NO-AIM-PITCH-69.md): A ranged fighter does not lean up or down toward a target above or below it while shooting
+- [ACTOR-NO-FIGHT-HIT-NOT-SHOWN-70](ACTOR-NO-FIGHT-HIT-NOT-SHOWN-70.md): A person or creature that is hurt while in no fight shows no hit recovery or knockdown
 - [ACTOR-PACK-GUAR-MESH-BROKEN-64](ACTOR-PACK-GUAR-MESH-BROKEN-64.md): The pack guar at Ahemmusa Camp is drawn with its body parts scattered apart
 - [ACTOR-PACKAGES-NOT-HELD-66](ACTOR-PACKAGES-NOT-HELD-66.md): Travel, follow and escort packages of the people and creature records are not carried by the build
 - [ACTOR-QUEUE-OTHER-MAP-67](ACTOR-QUEUE-OTHER-MAP-67.md): Actors still queued when the map changes spawn in the next map at the old map's coordinates
@@ -93,6 +94,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [ACTOR-RESPAWN-CORPSE-RULES-66](ACTOR-RESPAWN-CORPSE-RULES-66.md): Dead bodies are never cleared away; the death rules over time need the original numbers
 - [ACTOR-SHIELD-HIDDEN-OUT-OF-FIGHT-69](ACTOR-SHIELD-HIDDEN-OUT-OF-FIGHT-69.md): A person's shield is drawn only in a fight: outside one the arm is bare
 - [ACTOR-SHOT-FLIGHT-NUMBERS-69](ACTOR-SHOT-FLIGHT-NUMBERS-69.md): A shot's flight differs from the original's numbers: thrown weapons fly at arrow speeds, gravity is stronger, shots end after five seconds and archers aim above the target
+- [ACTOR-SHOT-HITS-NON-TARGETS-70](ACTOR-SHOT-HITS-NON-TARGETS-70.md): An actor's shot strikes any person or creature on its path, also one it does not fight
 - [ACTOR-SHOT-NO-MODEL-69](ACTOR-SHOT-NO-MODEL-69.md): A ranged fighter has no arrow or bolt in the hand, and its shot or thrown weapon flies as a few particles instead of its model
 - [ACTOR-SHOTS-ONLY-AT-PLAYER-69](ACTOR-SHOTS-ONLY-AT-PLAYER-69.md): A ranged fighter never shoots at another actor: it strikes it in melee with the bow, and a shot is stopped by any body but hurts only the player
 - [ACTOR-SIDE-STEP-NO-STANCE-69](ACTOR-SIDE-STEP-NO-STANCE-69.md): A fighter's side step in a fight plays the plain walk without its weapon stance
@@ -187,6 +189,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [FARGOTH-STANDING-NO-LAYOUT-66](FARGOTH-STANDING-NO-LAYOUT-66.md): Fargoth's and the opening Imperial guard's standing models carry no animation layout
 - [FP-TORCH-OUT-OF-HAND-67](FP-TORCH-OUT-OF-HAND-67.md): In first person a held torch floats away from the left hand: a regression, the torch was held in the hand before
 - [GAENOR-ATTACKS-AT-START-67](GAENOR-ATTACKS-AT-START-67.md): Two Gaenors, one of them at level 50, attack a new player in the Temple Courtyard
+- [GUARD-STUCK-FACING-WALL-70](GUARD-STUCK-FACING-WALL-70.md): A guard in Seyda Neen stands stuck facing a house wall by its door
 - [GUARD-WALK-REGRESSION-62](GUARD-WALK-REGRESSION-62.md): The guard at the start turns on the spot on his way to his post beside the door and then stands in the player's route into the Census and Excise Office
 - [GUARDS-FIGHT-EACH-OTHER-65](GUARDS-FIGHT-EACH-OTHER-65.md): Two guards who come after the player in Seyda Neen start fighting each other
 - [HAIR-CHECK-ACTOR-GROUND-1999-54](HAIR-CHECK-ACTOR-GROUND-1999-54.md): The actor ground check still refused skeletal models past 1,999 vertices
@@ -267,6 +270,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [SCRIB-NO-ATTACK-65](SCRIB-NO-ATTACK-65.md): A scrib walks its path but never attacks the player on its own
 - [SCRIPT-PLACED-ACTOR-NO-RECORD-PACKAGE-69](SCRIPT-PLACED-ACTOR-NO-RECORD-PACKAGE-69.md): A person or creature a script places, or a spell summons, stands still: it gets no wander behaviour of its record
 - [SHOT-STRAY-ACTOR-NO-DAMAGE-70](SHOT-STRAY-ACTOR-NO-DAMAGE-70.md): A shot that meets an actor who is not in any fight stops there without hurting it
+- [SHOT-UNAWARE-MELEE-CRITICAL-70](SHOT-UNAWARE-MELEE-CRITICAL-70.md): A shot of the player on an unaware actor takes the four times critical multiplier of a blow, and on an unaware actor that is down both multipliers
 - [SKEL-ANIM-STAGE-52](SKEL-ANIM-STAGE-52.md): Requested: a MiniWind animation stage where NPCs of Seyda Neen and Balmora run every action from the shared table, nothing baked
 - SKEL-BUDGET-SHAPES-52 (no report page): A skeletal resident with many head shapes fits no budget of the ladder: the Vivec town stage stopped on Too many separate shapes for budget
 - SKEL-GROUND-SOLES-52 (no report page): Two skeletal residents found no standing spot in their CHIM rooms: the rest frame soles came out unlike the baked idle soles

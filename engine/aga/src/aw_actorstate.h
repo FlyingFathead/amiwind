@@ -164,6 +164,10 @@ extern void (*aw_actor_made)(aw_actor_t *a,const uint16_t *spells,int n);
 /* The record's changes are to be kept and saved (an effect changed its stats outside the calls above: Corprus'
  * worsening, aw_spellstore.c). */
 void AW_ActorMarkChanged(aw_actor_t *a);
+/* OWN-LIST-REGEN-NOT-ACTING-70: the live records one by one (a load's rebuild of what their own lists give,
+ * aw_spellstore.c AW_SpellStoreRegenRebuild): Slots the pool's places now, At the I-th place's record, NULL when free. */
+int AW_ActorRecordSlots(void);
+aw_actor_t *AW_ActorRecordAt(int i);
 
 /* Stats with OpenMW's semantics (docs/ACTOR_STATE.md "The calls"). */
 float AW_ActorStat(const aw_actor_t *a,int stat);                 /* GET: modified value, current dynamic */
@@ -364,6 +368,22 @@ int AW_SoldAt(int i,uint32_t *reference,char *id,int capacity,int *count);
 int AW_SoldAdd(uint32_t reference,const char *id,int delta);
 int AW_SoldExport(unsigned char *out,int capacity);
 int AW_SoldImport(const unsigned char *p,int bytes);
+/* DIALOGUE-COMPANION-SHARE-MISSING-68 (v0.0.70): the Companion Share window's view of a companion (OpenMW 0.53
+ * mwgui/companionitemmodel.cpp over inventoryitemmodel.cpp: the actor's own inventory, the worn things too; the barter
+ * gold pool is not in it, npc.cpp 376 setGoldPool). Its things are A's record (its base list and changes, what its
+ * scripts' AddItem, RemoveItem and GetItemCount use; gold: what it carries beyond its record's pool; levelled lists and
+ * unknown names left out) and the things kept for its REFERENCE that no row of its record names (the kept list of the
+ * merchants above: a thing no actor and no script names has no item row), all saved with the game as those are.
+ * Items: up to MAX (at most AW_SHARE_MAX) into OUT, the count. Count: how many of ID it holds. Take: COUNT of ID out of it
+ * (up to what it holds), how many left. Give: COUNT of ID into it (gold onto its gold row, a thing a row of its record
+ * names onto that row, else kept for it), COUNT or 0. */
+#define AW_SHARE_MAX 64
+#define AW_SHARE_KEPT (-2)
+typedef struct {char id[40];int count,row,equipped;} aw_share_item_t;   /* ROW: its item row, AW_SHARE_KEPT kept */
+int AW_ActorShareItems(const aw_actor_t *a,uint32_t reference,aw_share_item_t *out,int max);
+int AW_ActorShareCount(const aw_actor_t *a,uint32_t reference,const char *id);
+int AW_ActorShareTake(aw_actor_t *a,uint32_t reference,const char *id,int count);
+int AW_ActorShareGive(aw_actor_t *a,uint32_t reference,const char *id,int count);
 
 /* Saved games: the changed records and the dead counts (a byte block, AWAS1). Export returns the bytes written
  * (0 nothing to save, -1 too small); Import returns 1, or 0 for a bad block (the pool is left empty). */

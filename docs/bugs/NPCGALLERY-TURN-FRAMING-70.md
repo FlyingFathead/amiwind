@@ -27,12 +27,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.70-dev2 (4df6b8c4) | 2026-11-29 | gate 14142 of the planning item NPCGALLERY-TURN-FRAMING-70 | the model gallery's 360 turn circles the middle of the model's whole drawn box at the distance where all of it stays in the picture from every side |
+| fixed in source | a gated commit | v0.0.70-dev3 (4df6b8c4) | 2026-11-29 | gate 14142 | the model gallery's 360 turn circles the middle of the model's whole drawn box at the distance where all of it stays in the picture from every side |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-28: reported in v0.0.70-dev2
-- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev2 (4df6b8c4); gate 14142 of the planning item NPCGALLERY-TURN-FRAMING-70: the model gallery's 360 turn circles the middle of the model's whole drawn box at the distance where all of it stays in the picture from every side
+- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev3 (4df6b8c4); gate 14142: the model gallery's 360 turn circles the middle of the model's whole drawn box at the distance where all of it stays in the picture from every side
 
 <!-- END GENERATED TIMELINE -->
 
@@ -59,6 +59,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-ENTITY-INSPECT-39](DBG-ENTITY-INSPECT-39.md): Requested click-to-pin raw entity and reference inspection
 - [DBG-PLACED-LOOK-VIEW-NOT-TURNED-61](DBG-PLACED-LOOK-VIEW-NOT-TURNED-61.md): The test commands aw_placed look and aw_view set the view angles but the view does not turn
 - [DBG-QUOTED-ID-REFUSED-62](DBG-QUOTED-ID-REFUSED-62.md): A debug command with a quoted record ID holding a space is refused as an unknown debug command (dbg npcs talk "agronian guy")
+- [DBG-SETTING-WORD-SILENT-70](DBG-SETTING-WORD-SILENT-70.md): dbg atmos status printed nothing and turned the falling weather and the smoke off on an image whose debug command list had no atmos status entry: the word reached the setting aw_atmos and was read as 0
 - [DBG-SPAWN-CELL-ZERO-67](DBG-SPAWN-CELL-ZERO-67.md): An actor placed by the debug spawn command is booked in cell 0,0 instead of the player's cell: the focus names it under the crosshair, but nothing is drawn there
 - [DBG-TOGGLE-WORDS-31](DBG-TOGGLE-WORDS-31.md): dbg on/off words turned settings off
 - [DBG-TP-BEING-RESIDENT-NOT-FOUND-69](DBG-TP-BEING-RESIDENT-NOT-FOUND-69.md): A teleport to Vivec by name lands at his spot instead of beside him: the engine does not find him as a being in the loaded room

@@ -27,12 +27,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.68-dev11 (b9a88230) | 2026-11-23 | gate 12942 of the planning item BUILD-CACHE-NO-RETENTION-55 | The garbage collector ages the unit caches by their use logs and the entries' writers (kept when used or written within 14 days or by a kept run or the run a kept run's stage came from), reports the pool's needs, the retire order and the use-log trim, and walks the run folders on every core |
+| fixed in source | a gated commit | v0.0.68-dev12 (b9a88230) | 2026-11-23 | gate 12942 | The garbage collector ages the unit caches by their use logs and the entries' writers (kept when used or written within 14 days or by a kept run or the run a kept run's stage came from), reports the pool's needs, the retire order and the use-log trim, and walks the run folders on every core |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-28: reported in v0.0.55
-- 2026-11-23: fixed in source: a gated commit, v0.0.68-dev11 (b9a88230); gate 12942 of the planning item BUILD-CACHE-NO-RETENTION-55: The garbage collector ages the unit caches by their use logs and the entries' writers (kept when used or written within 14 days or by a kept run or the run a kept run's stage came from), reports the pool's needs, the retire order and the ...
+- 2026-11-23: fixed in source: a gated commit, v0.0.68-dev12 (b9a88230); gate 12942: The garbage collector ages the unit caches by their use logs and the entries' writers (kept when used or written within 14 days or by a kept run or the run a kept run's stage came from), reports the pool's needs, the retire order and the ...
 - 2026-11-23 20:37 +0200: seen again in v0.0.68-dev11: Seen again during a development delivery: the build volume reached 97 % full; the shared cache held 561 GB and nothing ages its unit entries yet.
 
 <!-- END GENERATED TIMELINE -->

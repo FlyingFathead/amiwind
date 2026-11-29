@@ -31,6 +31,8 @@ int (*aw_hinged_locked_sound)(void);
 int (*aw_load_door_lock)(unsigned reference,int use);
 int (*aw_trap_spring)(unsigned reference);   /* aw_inventory.c in the engine */
 const char *(*aw_trap_armed)(unsigned reference);   /* aw_inventory.c in the engine (the focus box's Trapped line) */
+int (*aw_door_focus)(unsigned reference,int *level);   /* aw_scene.c in the engine (DOOR-TRAPS-NOT-SPRUNG-55: a door's box) */
+int AW_DoorFocus(unsigned reference,int *level);       /* aw_hinged_door.c, declared there */
 int (*aw_lock_pass)(unsigned reference,const char *key);   /* aw_inventory.c in the engine (LOCKED-CONTAINERS-NEVER-OPEN-67) */
 /* aw_security.c in the engine (LOCKPICK-OPEN-67: AW_HingedDoorInit starts it, dbg door security and pick go to it) */
 #include "aw_security.h"
@@ -837,10 +839,29 @@ static void traps_mode(void){
     AW_TrapCounts(n);assert(n[0]==4);
     assert(AW_TrapSpell(150)==NULL && AW_TrapSpell(7001)==NULL && AW_TrapSpell(9)==NULL);
     assert(!strcmp(AW_TrapSpell(7000),"trap_poison00") && !strcmp(AW_TrapSpell(200),"trap_fire00"));
+    /* DOOR-TRAPS-NOT-SPRUNG-55: the box of the aimed door says what the original's door tooltip says (OpenMW 0.53
+     * door.cpp 282-291): the trapped door 100 (no lock): trapped, no lock line; once sprung, nothing */
+    assert(aw_door_focus==AW_DoorFocus);
+    {const char *name,*action;int level=-1;
+     place_player(40,16,180);
+     assert(AW_HingedDoorHint(&name,&action) && AW_DoorFocus(0,&level)==2 && level==0);}
     /* the trapped hinged door: the use springs the trap on the player, the door stays shut; the next use opens it */
     place_player(40,16,180);
     i=casts;assert(AW_HingedDoorUse() && casts==i+1 && !strcmp(cast_spell,"trap_fire00"));
     tick(.1,10);assert(edicts[1].v.angles[1]==0 && AW_TrapSpell(100)==NULL);
+    {const char *name,*action;int level=-1;
+     assert(AW_HingedDoorHint(&name,&action) && AW_DoorFocus(0,&level)==0 && level==0);}
+    /* the locked (50) and trapped door 200: locked with its level, and trapped; the load door 5000 (K row: 30): the
+     * same by its reference; a door no hint named: nothing */
+    {const char *name,*action;int level=-1;
+     place_player(340,16,180);
+     assert(AW_HingedDoorHint(&name,&action) && AW_DoorFocus(0,&level)==3 && level==50);
+     level=-1;assert(AW_DoorFocus(200,&level)==3 && level==50);   /* by its reference (dbg door security) */
+     level=-1;assert(AW_DoorFocus(100,&level)==0 && level==0);    /* sprung above: nothing */
+     level=-1;assert(AW_DoorFocus(5000,&level)==3 && level==30);
+     place_player(40,16,0);   /* looking away: no door aimed */
+     level=-1;assert(!AW_HingedDoorHint(&name,&action) && AW_DoorFocus(0,&level)==0 && level==0);}
+    place_player(40,16,180);
     assert(AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:trap:100")==1);
     assert(AW_HingedDoorUse() && casts==i+1);tick(.1,10);assert(edicts[1].v.angles[1]==-90);
     /* the locked, trapped door 200: refused without the key (no cast); its key opens it and disarms the trap */

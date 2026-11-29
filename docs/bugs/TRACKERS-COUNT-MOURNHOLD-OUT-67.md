@@ -27,12 +27,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67 (acbc69ba) | 2026-11-19 | gate 11862 of the planning item TRACKERS-MOURNHOLD-NOT-COUNTED-67 | The script tracker is measured against the image's own districts and rooms, and the progress tracker counts the module world beside the base world |
+| fixed in source | a gated commit | v0.0.67 (acbc69ba) | 2026-11-19 | gate 11862 | The script tracker is measured against the image's own districts and rooms, and the progress tracker counts the module world beside the base world |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-19: reported in v0.0.67-dev3
-- 2026-11-19: fixed in source: a gated commit, v0.0.67 (acbc69ba); gate 11862 of the planning item TRACKERS-MOURNHOLD-NOT-COUNTED-67: The script tracker is measured against the image's own districts and rooms, and the progress tracker counts the module world beside the base world
+- 2026-11-19: fixed in source: a gated commit, v0.0.67 (acbc69ba); gate 11862: The script tracker is measured against the image's own districts and rooms, and the progress tracker counts the module world beside the base world
 - 2026-11-20 13:30 +0200: seen again in v0.0.67: Read back in the progress tracker on 19 November 2026 after the fix: Mournhold and its scripts count as in the game.
 
 <!-- END GENERATED TIMELINE -->

@@ -143,6 +143,43 @@ class LevelupBuilderTests(unittest.TestCase):
         # the engine reads the "gmst" lines by name, apart from the levelling's "set" lines
         self.assertIn('Q_sscanf(line,"gmst %63s %f",key,&v)==2', code('aw_levelup.c'))
 
+    def test_settings_text_carries_the_companion_share_words(self):
+        """DIALOGUE-COMPANION-SHARE-MISSING-68 (v0.0.70): the talk window's Companion Share entry and its share window's
+        "Profit Value" and closing question are the game's own words (OpenMW 0.53 mwgui/dialogue.cpp 619-620,
+        companionwindow.cpp 179-206). Tribunal and Bloodmoon carry them, Morrowind.esm does not: the base game alone
+        writes none of them (the engine's English then), the expansions write each one, the warning's double space
+        folded, short enough for the engine's line (aw_levelup.c game_text reads 400 bytes a line). Before v0.0.70
+        none was written."""
+        import prepare_levelup as p
+        words = {'sCompanionShare': 'Companion Share', 'sProfitValue': 'Profit Value',
+                 'sCompanionWarningMessage': 'Your mercenary is poorer now than when he contracted with you.  Your '
+                                             'mercenary will quit if you do not give him gold or goods to bring his '
+                                             'Profit Value to a positive value.',
+                 'sCompanionWarningButtonOne': 'Let the mercenary quit.',
+                 'sCompanionWarningButtonTwo': 'Return to Companion Share display.'}
+        for key in words:
+            self.assertIn(key, p.TEXTS)
+        kinds = fixture_kinds()
+        lines = p.settings_text(kinds, {}, None).splitlines()
+        self.assertFalse([l for l in lines if 'sCompanion' in l or 'sProfitValue' in l])
+        for key, value in words.items():
+            kinds['GMST'][key.casefold()] = gmst(key, value)
+        lines = p.settings_text(kinds, {}, None).splitlines()
+        self.assertIn('text sCompanionShare Companion Share', lines)
+        self.assertIn('text sProfitValue Profit Value', lines)
+        self.assertIn('text sCompanionWarningButtonOne Let the mercenary quit.', lines)
+        self.assertIn('text sCompanionWarningButtonTwo Return to Companion Share display.', lines)
+        warning = next(l for l in lines if l.startswith('text sCompanionWarningMessage '))
+        self.assertIn('with you. Your mercenary', warning)
+        self.assertLess(len(warning.encode('cp1252')), 400)
+        self.assertIn('char line[400];', code('aw_levelup.c'))
+        # the readers: the entry's word in the talk window, the profit's word and the question in the share
+        self.assertIn('AW_LevelupGameText("sCompanionShare",companion_word,sizeof(companion_word))', code('aw_dialwin.c'))
+        strip = code('aw_cstrip.c')
+        self.assertIn('AW_LevelupGameText("sProfitValue",strip->profit_word,sizeof(strip->profit_word))', strip)
+        for key in ('sCompanionWarningMessage', 'sCompanionWarningButtonOne', 'sCompanionWarningButtonTwo'):
+            self.assertIn('"%s"' % key, strip)
+
     def test_level_texts_from_the_install_ini(self):
         import prepare_levelup as p
         with tempfile.TemporaryDirectory() as folder:

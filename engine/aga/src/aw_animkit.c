@@ -358,6 +358,15 @@ typedef struct {
     unsigned char hit_rolled;               /* ACTOR-ATTACK-ONE-CLOCK-69: roll is the hit the fight timed (AW_AnimKitHitTiming) */
     unsigned char rearm;                    /* ARENA-RANGED-NO-AMMO-69: the fists' draw comes after the put-away playing */
     unsigned char own_only;                 /* CREATURE-NIXHOUND-HUMAN-MOVES-67: a creature not two-legged: own groups only */
+    /* ACTOR-SWING-STRENGTH-NOT-SHOWN-69: the swing's three sections by its strength (swing_plan), kept for the group,
+     * attack type and strength they were read for (plan_ok 0: none, the one span) */
+    float plan[6],plan_strength;short plan_gi;unsigned char plan_attack,plan_ok;
+    /* ACTOR-STORM-POSE-51 (v0.0.70): the storm pose's clock (aw_weather.h AW_WeatherStormPoseStep), the real time of its
+     * last step, and its frame at the send it was set in (storm_send == pick_sends; -1 none) for entity storm_num */
+    aw_storm_pose_t storm;double storm_time;int storm_frame,storm_num;unsigned long storm_send;
+    /* ACTOR-KNOCKOUT-NO-GET-UP-69: the picked knockout plays by its own clock (kclock), and has played on to its stop key
+     * after the fight let it go (kdone); both start afresh with every pick */
+    unsigned char kclock,kdone;
 } picker_t;
 /* NPC-WEREWOLF-NO-MODEL-66 (v0.0.68): an NPC a script turned into a werewolf is drawn with the player's werewolf set
  * (aw_view.c: one body model and one table for all of them and the player), so its frames are picked on the
@@ -376,6 +385,9 @@ static model_t *pick_world;
 static unsigned long pick_driven,pick_changes;
 /* ACTOR-DRAW-STOPS-LEGS-69: the sends (AW_AnimPickPreSend), the torso layers set in this one, all of them */
 static unsigned long pick_sends,torso_layered;static int torso_now;
+/* ACTOR-STORM-POSE-51: the storm poses set in this send (nothing is looked up while none is), all of them */
+static int storm_now;static unsigned long storm_posed;
+static void storm_step(picker_t *p,edict_t *e,const aw_skel_table_t *t,int were);
 int AW_ItemsTorsoRoot(const model_t *m,const void *skel_table);   /* aw_items.c, declared there */
 extern int (*R_AliasTorsoLayer)(const entity_t *e,float *layer_frame,int *root);   /* r_alias.c */
 extern int (*aw_items_torso_layer)(edict_t *actor,float *layer_frame,int *root);    /* aw_items.c */
@@ -471,11 +483,42 @@ int AW_CombatSwingClock(edict_t *e,float *seconds,float *hit,float *progress);
 /* the same for E's hit recovery (aw_combat.c): 0 none yet, 1 its layout's hit group, 2 its table's hitN; its seconds
  * and the share played now (-1 after it) */
 int AW_CombatHitClock(edict_t *e,float *seconds,float *progress);
+/* ACTOR-KNOCKOUT-NO-GET-UP-69: E's knock state (aw_combat.c, declared here as above): 0 no fight slot or standing, 1
+ * knocked down, 2 knocked out, 3 getting up from a knockout (its knockout group let go, played on to its stop key) */
+int AW_CombatKnockState(edict_t *e);
 /* the state of a weapon attack of type ATTACK (AW_PA_*) over the stance's weapon in S: the one place drive and the
- * fight's clock (AW_AnimKitAttackTiming) set it, so the group, the keys and the time cannot disagree. The follow is
- * always the large one (by the swing's strength in the original: ACTOR-SWING-STRENGTH-NOT-SHOWN-69). */
+ * fight's clock (AW_AnimKitAttackTiming) set it, so the group, the keys and the time cannot disagree. The span's follow
+ * is the large one; a melee swing of a known strength is shown and timed by its three sections instead (swing_plan,
+ * ACTOR-SWING-STRENGTH-NOT-SHOWN-69), the small or medium follow-through included. */
 static void attack_state(aw_pick_state_t *s,int attack) {
     s->event=AW_PE_ATTACK;s->attack=(unsigned char)(attack>=0 && attack<3?attack:0);s->follow=AW_PF_LARGE;
+}
+/* ACTOR-SWING-STRENGTH-NOT-SHOWN-69: E's swing strength (aw_combat.c, the roll its blow's damage takes; declared here,
+ * not in aw_combat.h: the CHIM world stage keys that header), -1 with no fight slot */
+float AW_CombatSwingStrength(edict_t *e);
+/* the three sections (AW_PickSwingPlan) of a melee swing of type ATTACK and STRENGTH in group G of table T: the
+ * type's start, min attack, max attack, min hit and hit keys and the strength's follow section ("chop small follow
+ * start" .. "stop": in the original's files the small and medium sections lie after the large one, so the one span
+ * "<type> start" .. "<type> large follow stop" cannot hold them). 0 when the group lacks a key (the one span plays). */
+static int swing_plan(const aw_skel_table_t *t,int g,int attack,float strength,float plan[6]) {
+    static const char *const types[3]={"chop","slash","thrust"},*const sizes[3]={"small","medium","large"},
+        *const parts[5]={"start","min attack","max attack","min hit","hit"};
+    char name[48];int k[7],i;const char *type=types[attack>=0 && attack<3?attack:0],*size=sizes[AW_PickFollow(strength)];
+    for(i=0;i<5;i++){snprintf(name,sizeof(name),"%s %s",type,parts[i]);k[i]=key_frame(t,g,name);}
+    snprintf(name,sizeof(name),"%s %s follow start",type,size);k[5]=key_frame(t,g,name);
+    snprintf(name,sizeof(name),"%s %s follow stop",type,size);k[6]=key_frame(t,g,name);
+    return AW_PickSwingPlan(k,strength,plan);
+}
+static unsigned long plans_read,plans_refused;   /* dbg animkit pick */
+/* P's plan for its picked group, of type ATTACK and STRENGTH: read once per swing (a new group, type or strength);
+ * plan_gi is the group + 1 (0: none read, as a picker starts and as a change of table leaves it) */
+static int plan_of(picker_t *p,const aw_skel_table_t *t,int attack,float strength) {
+    if(p->gi<0)return 0;
+    if(p->plan_gi==p->gi+1 && p->plan_attack==(unsigned char)attack && p->plan_strength==strength)return p->plan_ok;
+    p->plan_gi=(short)(p->gi+1);p->plan_attack=(unsigned char)attack;p->plan_strength=strength;
+    p->plan_ok=(unsigned char)swing_plan(t,p->gi,attack,strength,p->plan);
+    if(p->plan_ok)plans_read++;else plans_refused++;
+    return p->plan_ok;
 }
 /* the drawn weapon: the actor record's (OpenMW getActiveWeapon), a carried weapon of unknown type plays the long
  * blade's groups (getWeaponAnimation's fallback), nothing in the hand hand-to-hand */
@@ -520,7 +563,8 @@ static void over_items(picker_t *p,int frame,int ending) {
  * werewolf's body */
 static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_t *a,int g,int storm,int were) {
     aw_pick_state_t s;aw_pick_t o;const aw_fighter_t *f=AW_CombatFighter(e);
-    int frame=(int)e->v.frame,fighting=f && !f->dead,out=frame;float dt=(float)(realtime-p->last_time),progress;
+    int frame=(int)e->v.frame,fighting=f && !f->dead,out=frame,planned=0,rising=0;
+    float dt=(float)(realtime-p->last_time),progress;
     const aw_anim_group_t *src=&a->g[g];
     if(p->last_time<=0 || dt<0 || dt>3)dt=0;
     if(dt>0){
@@ -590,13 +634,21 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
         else s.move=fwd>=0?AW_PM_FORWARD:AW_PM_BACK;
         break;}
     case AW_ANIM_HIT:s.event=AW_PE_HIT;break;
-    case AW_ANIM_KNOCK:s.event=f && f->knocked==2?AW_PE_KNOCKOUT:AW_PE_KNOCKDOWN;p->knocked=s.event==AW_PE_KNOCKOUT?2:1;break;
+    case AW_ANIM_KNOCK:
+        /* ACTOR-KNOCKOUT-NO-GET-UP-69: a fighter getting up from its knockout still plays the knockout group, let go */
+        rising=f && f->knocked!=2 && AW_CombatKnockState(e)==3;
+        s.event=f && (f->knocked==2 || rising)?AW_PE_KNOCKOUT:AW_PE_KNOCKDOWN;p->knocked=s.event==AW_PE_KNOCKOUT?2:1;break;
     case AW_ANIM_DEATH:s.event=AW_PE_DEATH;s.knocked=(unsigned char)p->knocked;break;
     case AW_ANIM_ATTACK:attack_state(&s,AW_CombatAttackType(e));break;
     case AW_ANIM_BLOCK:s.event=AW_PE_BLOCK;break;
     case AW_ANIM_DODGEL:case AW_ANIM_DODGER:
-        if(!were)return;  /* the dodge: the AmiWind sidestep plays as it is (a werewolf walks sideways on its table) */
-        s.move=g==AW_ANIM_DODGEL?AW_PM_LEFT:AW_PM_RIGHT;break;
+        /* ACTOR-SIDE-STEP-NO-STANCE-69: the AmiWind sidestep (the miss style's dodge) is the original's combat side step,
+         * the move to the left or right with the run flag a fight sets, in the drawn weapon's stance: runleft1h,
+         * walkright2w, runlefthh (OpenMW 0.53 aicombat.cpp attack 245 Flag_Run and startCombatMove 572-591, character.cpp
+         * refreshMovementAnims with the weapon's short group, its run to walk fallback; read, not copied). It played the
+         * layout's own walkleft or walkright frames, with no stance; a werewolf walked sideways on its table, and now
+         * runs there as every fighter (its table's walk when it has no run group). */
+        s.move=g==AW_ANIM_DODGEL?AW_PM_LEFT:AW_PM_RIGHT;s.run=1;break;
     default:return;
     }
     if(g!=AW_ANIM_KNOCK && g!=AW_ANIM_DEATH)p->knocked=0;
@@ -640,7 +692,7 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
             if(p->lto<p->lfrom)p->lfrom=p->lto=-1;
             p->inner=0;memcpy(p->group,o.group,sizeof(p->group));p->rule=o.rule;pick_changes++;
         }
-        p->gi=gi;
+        p->gi=gi;p->kclock=p->kdone=0;
     }
     if(p->gi<0){
         int gi;aw_skel_group_t gg;
@@ -660,26 +712,45 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
     if(progress>1)progress=1;
     /* ACTOR-ATTACK-ONE-CLOCK-69: a swing timed by this span's own keys (AW_AnimKitAttackTiming) is shown by the fight's
      * own clock, never stepped by the engine group's frames: the hit key's frame is on screen when the blow lands */
-    if(g==AW_ANIM_ATTACK){float q;if(AW_CombatSwingClock(e,NULL,NULL,&q)==2 && q>=0)progress=q;}
+    if(g==AW_ANIM_ATTACK){float q,x;
+        if(AW_CombatSwingClock(e,NULL,NULL,&q)==2 && q>=0){
+            progress=q;
+            /* ACTOR-SWING-STRENGTH-NOT-SHOWN-69: a melee swing shows its wind-up, release and follow-through by its
+             * strength, on the same plan the fight's clock was read from (AW_AnimKitAttackTiming) */
+            /* a creature's own attackN has no sections (CREATURE-ATTACK-PICTURE-DAMAGE-APART-69): its clock alone */
+            if(strncmp(p->group,"attack",6) && strncmp(p->group,"swimattack",10) && (x=AW_CombatSwingStrength(e))>=0 &&
+               plan_of(p,t,s.attack,x))planned=1;
+        }}
     if(g==AW_ANIM_HIT){float q;if(AW_CombatHitClock(e,NULL,&q)==2 && q>=0)progress=q;}   /* the hitN's own time */
     if(g==AW_ANIM_IDLE || g==AW_ANIM_SWIMIDLE ||
-       (s.event==AW_PE_KNOCKOUT && p->lfrom>=0 && progress>=.5f)){
+       (s.event==AW_PE_KNOCKOUT && p->lfrom>=0 && progress>=.5f && (!rising || p->kclock))){
         /* standing (and a knockout held down): the group's own clock; an inner loop (idlestorm, knockout) once in */
-        if(p->lfrom>=0 && p->inner)
+        if(s.event==AW_PE_KNOCKOUT){
+            /* ACTOR-KNOCKOUT-NO-GET-UP-69: round its loop while out; let go, on to its stop key (the get-up), which
+             * the fight waits for (AW_AnimKitKnockoutDone). A knockout let go before this clock started keeps the
+             * driver's progress through the layout's knock group to its end (the condition above). */
+            int done=0;
+            out=AW_AnimKitKnockoutFrame(p->from,p->to,p->lfrom,p->lto,t->rate,&p->t,&p->inner,dt*aw_anim_kit_speed,!rising,
+                                        &done);
+            p->kclock=1;if(done)p->kdone=1;
+        }else if(p->lfrom>=0 && p->inner)
             out=AW_AnimKitSpanFrame((unsigned)p->lfrom,(unsigned)p->lto,t->rate,&p->t,dt*aw_anim_kit_speed,1,NULL);
         else{
             out=AW_AnimKitSpanFrame((unsigned)p->from,(unsigned)(p->lfrom>=0?p->lto:p->to),t->rate,&p->t,dt*aw_anim_kit_speed,
                                     p->lfrom<0 && p->loop,NULL);
             if(p->lfrom>=0 && out>=p->lto){p->inner=1;p->t=0;}
         }
-    }else out=p->from+(int)(progress*(float)(p->to-p->from)+.5f);   /* the driver's progress through its group */
+    }else if(planned)out=(int)(AW_PickSwingFrame(p->plan,progress)+.5f);   /* the swing's own three sections */
+    else out=p->from+(int)(progress*(float)(p->to-p->from)+.5f);   /* the driver's progress through its group */
     p->saved=e->v.frame;e->v.frame=(float)out;p->applied=1;pick_driven++;
 }
 void AW_AnimPickPreSend(void) {
-    /* the storm pose is the arm layer of aw_items.c (ACTOR-STORM-POSE-51: idlestorm on the arm facing the storm, as
-     * OpenMW plays it over the upper body), so the whole-body pick leaves it out here */
+    /* the storm pose is a layer over the pick (ACTOR-STORM-POSE-51: idlestorm on the torso and the right arm facing
+     * into the storm, as OpenMW plays it over the upper body; storm_step after the pick), so the whole-body pick leaves
+     * it out here */
     int i,storm=0,weres=0,picking;const aw_skel_table_t *wt=NULL;
     pick_sends++;torso_now=0;   /* ACTOR-DRAW-STOPS-LEGS-69: this send's torso layers start empty */
+    storm_now=0;                /* ACTOR-STORM-POSE-51: and its storm poses */
     if(pick_world!=sv.worldmodel){
         memset(pickers,0,sizeof(pickers));pick_world=sv.worldmodel;
         for(i=0;i<PICKERS;i++)pickers[i].torso_root=-1;
@@ -717,9 +788,11 @@ void AW_AnimPickPreSend(void) {
         if(p->table!=t){   /* into or out of the werewolf: the picks start again on the other table */
             if(p->over_from>=0)over_items(p,0,1);   /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a draw or put-away ends */
             p->table=t;p->picked=0;p->gi=-1;p->over_from=-1;p->over_loops=0;p->t=0;p->inner=0;p->fighting=0;
+            p->plan_gi=0;                          /* ACTOR-SWING-STRENGTH-NOT-SHOWN-69: no plan of the other table */
             p->own_only=(unsigned char)(!were && AW_MwscriptCreatureNotBiped(e));   /* read once: a record lookup */
         }
         drive(p,e,t,a,g,storm,were);
+        storm_step(p,e,t,were);   /* ACTOR-STORM-POSE-51: on the frame the pick sends */
         if(were && p->applied)AW_ViewWereNpcSend(2,i);
     }
     AW_ViewWereNpcSend(3,0);
@@ -745,6 +818,57 @@ static int torso_render(const entity_t *ce,float *layer_frame,int *root) {
 static int torso_items(edict_t *actor,float *layer_frame,int *root) {
     return torso_now && actor && !actor->free && torso_of_number(NUM_FOR_EDICT(actor),layer_frame,root);
 }
+/* ACTOR-STORM-POSE-51 (v0.0.70; aw_weather.h AW_WeatherStormPoseStep): one step of P's storm pose at this send, after
+ * its pick (E's frame is the one sent). Every person on a table with the idlestorm group (actors without it skip it, as
+ * in OpenMW) facing into the storm at the player (a converted character faces its local +Y: the entity's yaw + 90; the
+ * drawn yaw was taken before, so the pose came side-on to the wind) while its frame is free of upper-body work
+ * (aw_items.c AW_ItemsStormFrame: no weapon stance, cast, hit, fall, swim or death; a scripted group never reaches here,
+ * as OpenMW's scripted priority is above the storm's) plays it; the drawn pose and the held items take its frame from
+ * storm_of_number. A turned werewolf and a creature that is not two-legged have no such group of their own. */
+int AW_ItemsStormFrame(const void *skel_table,int frame);   /* aw_items.c, declared there */
+/* the idlestorm group's four keys of table T (start, loop start, loop stop, stop), looked up once a table: a few
+ * tables (the humanoid, the beast, the views of their women's and the NPCs' own files) in a cache of STORM_KEY_TABLES
+ * (a table past it is looked up again); 0 when the table has no such group */
+#define STORM_KEY_TABLES 8
+static int storm_keys(const aw_skel_table_t *t,int k[4]) {
+    static struct {const aw_skel_table_t *t;int k[4];} cache[STORM_KEY_TABLES];static int next;
+    int i,g;
+    for(i=0;i<STORM_KEY_TABLES;i++)if(cache[i].t==t){memcpy(k,cache[i].k,sizeof(cache[i].k));return k[0]>=0;}
+    i=next;next=(next+1)%STORM_KEY_TABLES;cache[i].t=t;
+    if((g=AW_SkelGroup(t,"idlestorm"))<0)cache[i].k[0]=-1;
+    else{
+        cache[i].k[0]=key_frame(t,g,"start");cache[i].k[1]=key_frame(t,g,"loop start");
+        cache[i].k[2]=key_frame(t,g,"loop stop");cache[i].k[3]=key_frame(t,g,"stop");
+        if(cache[i].k[1]<0)cache[i].k[1]=cache[i].k[0];
+        if(cache[i].k[2]<0)cache[i].k[2]=cache[i].k[3];
+    }
+    memcpy(k,cache[i].k,sizeof(cache[i].k));
+    return k[0]>=0;
+}
+static void storm_step(picker_t *p,edict_t *e,const aw_skel_table_t *t,int were) {
+    float dir[2],dt;int want,k[4],storm;
+    dt=p->storm_time>0 && realtime>p->storm_time?(float)(realtime-p->storm_time):0;
+    p->storm_time=realtime;p->storm_frame=-1;
+    storm=AW_WeatherStorm(dir);
+    if(!storm && !p->storm.on)return;   /* no storm and no pose to finish: nothing looked up (the usual send) */
+    if(were || p->own_only || !t || !storm_keys(t,k)){p->storm.on=0;return;}
+    want=!AW_ItemsStormFrame(t,(int)e->v.frame)?AW_STORM_POSE_CUT:
+         storm && AW_WeatherFacesStorm(e->v.angles[1]+90,dir)?AW_STORM_POSE_PLAY:AW_STORM_POSE_END;
+    p->storm_frame=AW_WeatherStormPoseStep(&p->storm,want,dt*aw_anim_kit_speed,k[0],k[1],k[2],k[3],t->rate);
+    if(p->storm_frame>=0){p->storm_num=NUM_FOR_EDICT(e);p->storm_send=pick_sends;storm_now++;storm_posed++;}
+}
+static int storm_of_number(int n,float *frame) {
+    int i;
+    if(!storm_now)return 0;
+    for(i=0;i<PICKERS;i++){
+        const picker_t *p=&pickers[i];
+        if(p->storm_frame>=0 && p->storm_send==pick_sends && p->storm_num==n && p->e && !p->e->free){
+            *frame=(float)p->storm_frame;return 1;
+        }
+    }
+    return 0;
+}
+extern int (*aw_items_storm_frame)(int entity,float *frame);   /* aw_items.c */
 void AW_AnimPickPostSend(void) {
     int i;
     for(i=0;i<PICKERS;i++){
@@ -772,8 +896,9 @@ static const aw_skel_table_t *pick_table(edict_t *e) {
  * weapon's speed (1716-1717, 1785-1786, 1805-1806), the damage at the group's "<type> hit" key (1083-1109), a shot at
  * "shoot release" (1150-1157). 0 (the fight keeps its layout's clock) whenever the send would not pick that span: no
  * table (a baked actor), the pick or the kit off, a forced actor, a layout without its attack group, a model not in
- * the cache (no load for a timing), a turned NPC before its picker has the werewolf's table, a group or key missing,
- * or a creature's own attackN (rolled at the send: CREATURE-ATTACK-PICTURE-DAMAGE-APART-69). Cost: once per swing, a
+ * the cache (no load for a timing), a turned NPC before its picker has the werewolf's table, or a group or key missing.
+ * A creature's own attackN is timed too since v0.0.70-dev6 (its "hit" key, else its start), the group being the one of
+ * the fight's attack type (CREATURE-ATTACK-PICTURE-DAMAGE-APART-69; it was rolled at the send). Cost: once per swing, a
  * few lookups of the table's groups and keys by name; nothing read from disk, nothing kept. */
 /* the table E's next pick of engine group GROUP is made on, as the send makes it (NULL: the send would not pick it, so
  * the fight keeps its layout's clock), and E's picker (NULL before its first send) and werewolf form */
@@ -796,8 +921,34 @@ int AW_AnimKitAttackTiming(edict_t *e,int attack,float *seconds,float *hit_fract
     s.weapon=(signed char)(p && p->fighting?p->weapon:were?AW_PW_HANDTOHAND:weapon_of(e));   /* drive's draw */
     attack_state(&s,attack);
     if(!AW_AnimPick(&s,has_of(p,e),(void *)t,&o) || !o.hit[0] || (g=AW_SkelGroup(t,o.group))<0)return 0;
-    return AW_PickAttackClock(key_frame(t,g,o.start),key_frame(t,g,o.hit),key_frame(t,g,o.stop),t->rate,1,seconds,
-                              hit_fraction);
+    /* ACTOR-SWING-STRENGTH-NOT-SHOWN-69: a melee swing of a known strength takes the time of its three sections, the
+     * blow at the end of the release (the same plan drive shows: swing_plan); a shot, or a group without the keys, the
+     * one span as before */
+    {float x=AW_CombatSwingStrength(e),plan[6];
+     if(x>=0 && strncmp(o.start,"shoot",5) && swing_plan(t,g,s.attack,x,plan))return AW_PickSwingClock(plan,t->rate,1,seconds,hit_fraction);}
+    /* CREATURE-ATTACK-PICTURE-DAMAGE-APART-69: a creature's own attackN without a "hit" key lands its blow at its start
+     * (OpenMW 0.53 character.cpp handleTextKey 1110-1146) */
+    {int from=key_frame(t,g,o.start),hit=key_frame(t,g,o.hit);
+     if(hit<0 && !strcmp(o.hit,"hit"))hit=from;
+     return AW_PickAttackClock(from,hit,key_frame(t,g,o.stop),t->rate,1,seconds,hit_fraction);}
+}
+/* CREATURE-ATTACK-PICTURE-DAMAGE-APART-69 (aw_animkit.h): how many of its own attack groups (attack1, attack2 ...) the
+ * pick chooses E's attack from: a creature whose table has no group for its weapon stance (a creature that is not
+ * two-legged, OpenMW's "randomize attacks for non-bipedal creatures"); 0 for an actor whose attack is a weapon's group,
+ * and under the conditions AW_AnimKitAttackTiming gives 0 for. The fight rolls its attack type among them at the swing's
+ * start, so the group shown and the damage dealt are one roll (OpenMW 0.53 character.cpp chooseRandomAttackAnimation
+ * 894-907, the damage type by the group's number in handleTextKey 1083-1146; read, not copied). At most three (the
+ * attack types). Cost: once per swing, a few lookups of the table's groups by name. */
+int AW_AnimKitOwnAttacks(edict_t *e) {
+    aw_pick_state_t s;aw_pick_t o;const aw_skel_table_t *t;picker_t *p=NULL;int were=0,n;char name[16];aw_pick_has_t h;
+    if(!(t=timing_table(e,AW_ANIM_ATTACK,&p,&were)) || were)return 0;
+    memset(&s,0,sizeof(s));
+    s.weapon=(signed char)(p && p->fighting?p->weapon:weapon_of(e));
+    attack_state(&s,0);
+    h=has_of(p,e);
+    if(!AW_AnimPick(&s,has_of(p,e),(void *)t,&o) || strncmp(o.group,"attack",6))return 0;   /* a weapon's group: none */
+    for(n=0;n<3;n++){snprintf(name,sizeof(name),"attack%d",n+1);if(!h((void *)t,name))break;}
+    return n;
 }
 /* ACTOR-ATTACK-ONE-CLOCK-69 (aw_animkit.h): the time of E's hit recovery that starts now. Every hit played a random
  * hit1..hitN stretched onto the layout's one hit group (hit1's length) and ended with it. Here the roll is made now and
@@ -823,6 +974,14 @@ int AW_AnimKitHitTiming(edict_t *e,float *seconds) {
 int AW_AnimKitDrawing(edict_t *e) {
     picker_t *p=e?picker_of(e,0):NULL;
     return p && p->over_from>=0 && p->over_event==AW_PE_EQUIP;
+}
+/* ACTOR-KNOCKOUT-NO-GET-UP-69 (aw_animkit.h): the get-up's end as the send plays it. The original ends the knockout's hit
+ * state when its group stops playing (OpenMW 0.53 character.cpp refreshHitRecoilAnims 407-419; read, not copied); the
+ * fight asks this each think while its fighter gets up. Cost: one picker lookup. */
+int AW_AnimKitKnockoutDone(edict_t *e) {
+    picker_t *p=e?picker_of(e,0):NULL;
+    if(!p || !p->kclock || p->last.event!=AW_PE_KNOCKOUT || p->gi<0 || realtime-p->seen>.5)return -1;
+    return p->kdone;
 }
 /* 1 when the send will play E's put-away once its fight slot is let go: a resident (driven without a slot) on a table
  * the pick drives, its stance's group with an unequip span. The fight then leaves its weapon and shield in the hand
@@ -885,6 +1044,9 @@ static void pick_command(void) {
         /* CREATURE-SHIELD-ON-STRIKING-HAND-69: the picks dropped with the old server's edicts and at an actor's spawn */
         Con_Printf("Picks started afresh: %lu new servers, %lu spawns into an edict that had picks.\n",pick_resets,
                    pick_spawn_drops);
+        /* ACTOR-SWING-STRENGTH-NOT-SHOWN-69 */
+        Con_Printf("Swings by strength: %lu plans read (wind-up, release, follow-through), %lu groups without the keys "
+                   "(one span).\n",plans_read,plans_refused);
         {   /* NPC-WEAPON-GRIP-WRONG-69: the held items posed again at the frame sent (aw_items.c AW_ItemsPreSend) */
             void AW_ItemsPreSendCount(unsigned long *sets,unsigned long *lights,float *far_units,int *shown_now);
             unsigned long sets,lights;float far_units;int shown_now;
@@ -909,13 +1071,24 @@ static void pick_command(void) {
             if(has)Con_Printf("%s: item tags of %s: %d frames, the model %d now (read against %d).\n",name_of(e),model,
                               info[0],info[1],info[2]);
         }
-        if(e && (p=picker_of(e,0))!=NULL)
+        if(e && (p=picker_of(e,0))!=NULL){
             Con_Printf("%s: %s (%s), stance %d, sneak %d, wander idle %d%s.\n",name_of(e),p->group[0]?p->group:"-",p->rule?p->rule:"-",
                        p->fighting?p->weapon:AW_PW_NONE,p->sneak,p->idle,p->has_chances?"":" (no chances given)");
+            /* ACTOR-STORM-POSE-51: its storm pose now, and how many were posed in this send */
+            Con_Printf("%s: storm pose %s (frame %d); %d people shield their eyes now, %lu poses since the start.\n",
+                       name_of(e),p->storm_frame>=0 && p->storm_send==pick_sends?(p->storm.tail?"lowering":"on"):"off",
+                       p->storm_frame,storm_now,storm_posed);
+        }
         {   /* ACTOR-ATTACK-ONE-CLOCK-69: the clock of its swing under way, else of its last one */
             float swing_s=0,swing_h=0,swing_q=-1;int k=e?AW_CombatSwingClock(e,&swing_s,&swing_h,&swing_q):0;
             if(k)Con_Printf("%s: swing clock %.3f s, the blow at %.3f of it, from %s (%s).\n",name_of(e),swing_s,swing_h,
                             k==2?"its table's keys":"its layout's attack group",swing_q>=0?"swinging now":"its last swing");
+            /* ACTOR-SWING-STRENGTH-NOT-SHOWN-69: its swing's sections by strength, when its group has the keys */
+            {picker_t *pp=k==2 && e?picker_of(e,0):NULL;
+             if(pp && pp->plan_ok && pp->plan_gi)
+                Con_Printf("%s: strength %.2f: wind-up frames %.1f-%.1f, release %.1f-%.1f, follow-through %.0f-%.0f.\n",
+                           name_of(e),pp->plan_strength,pp->plan[0],pp->plan[1],pp->plan[2],pp->plan[3],pp->plan[4],
+                           pp->plan[5]);}
             if((k=e?AW_CombatHitClock(e,&swing_s,&swing_q):0)!=0)
                 Con_Printf("%s: hit recovery %.3f s, from %s (%s).\n",name_of(e),swing_s,
                            k==2?"its table's hit group":"its layout's hit group",swing_q>=0?"recovering now":"its last hit");
@@ -939,6 +1112,7 @@ static void pick_command(void) {
 void AW_AnimPickInit(void) {
     pick_on=1;R_AliasTorsoLayer=torso_render;aw_items_torso_layer=torso_items;
     aw_items_spawned=pick_spawned;   /* CREATURE-SHIELD-ON-STRIKING-HAND-69: an actor's spawn drops its edict's picks */
+    aw_items_storm_frame=storm_of_number;   /* ACTOR-STORM-POSE-51: the drawn pose and the held items */
 }
 
 /* ---- the combat playground (aw_arena.c animation mode; aw_animkit.h) ---- */

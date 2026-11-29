@@ -30,13 +30,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.70-dev1 (d3924383) | 2026-11-28 | gate 13962 of the planning item TUTORIAL-BOX-SHOWN-TWICE-65 | after the ring the hint box no longer repeats the magic box's key lines, and the ready-magic box names the bound key (R) |
+| fixed in source | a gated commit | v0.0.70-dev2 (d3924383) | 2026-11-28 | gate 13962 | after the ring the hint box no longer repeats the magic box's key lines, and the ready-magic box names the bound key (R) |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-12: reported in v0.0.65-rc3
 - 2026-11-17: came back in v0.0.66 (fixed in v0.0.65 before): The v0.0.65 fix hid the second hint after the stats box and the inventory box only.
-- 2026-11-28: fixed in source: a gated commit, v0.0.70-dev1 (d3924383); gate 13962 of the planning item TUTORIAL-BOX-SHOWN-TWICE-65: after the ring the hint box no longer repeats the magic box's key lines, and the ready-magic box names the bound key (R)
+- 2026-11-28: fixed in source: a gated commit, v0.0.70-dev2 (d3924383); gate 13962: after the ring the hint box no longer repeats the magic box's key lines, and the ready-magic box names the bound key (R)
 - 2026-11-28: deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
 - 2026-11-28 18:03 +0200: seen again in v0.0.69: Seen again in all fifteen opening journeys from v0.0.68-dev8 to v0.0.69: the magic menu hint comes as two boxes in a row, the second repeating the first.
 

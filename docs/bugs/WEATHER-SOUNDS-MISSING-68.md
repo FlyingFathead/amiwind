@@ -27,12 +27,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.70-dev3 (b2a9d08a) | 2026-11-29 | gate 14261 of the planning item WEATHER-SOUNDS-MISSING-68 | The weathers have their sounds outdoors as in the original: the rain, the thunderstorm's heavy rain and thunder, the ash storm's, the blight storm's and the blizzard's loops, fading with the weather's change, silent in rooms, on the area sounds' route; the in-play session and its cost lines are left |
+| fixed in source | a gated commit | v0.0.70-dev4 (b2a9d08a) | 2026-11-29 | gate 14261 | The weathers have their sounds outdoors as in the original: the rain, the thunderstorm's heavy rain and thunder, the ash storm's, the blight storm's and the blizzard's loops, fading with the weather's change, silent in rooms, on the area sounds' route; the in-play session and its cost lines are left |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-28: reported in v0.0.68-dev10
-- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev3 (b2a9d08a); gate 14261 of the planning item WEATHER-SOUNDS-MISSING-68: The weathers have their sounds outdoors as in the original: the rain, the thunderstorm's heavy rain and thunder, the ash storm's, the blight storm's and the blizzard's loops, fading with the weather's change, silent in rooms, on the area ...
+- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev4 (b2a9d08a); gate 14261: The weathers have their sounds outdoors as in the original: the rain, the thunderstorm's heavy rain and thunder, the ash storm's, the blight storm's and the blizzard's loops, fading with the weather's change, silent in rooms, on the area ...
 
 <!-- END GENERATED TIMELINE -->
 

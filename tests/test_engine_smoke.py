@@ -897,10 +897,38 @@ class ScriptedSessionTests(unittest.TestCase):
         finish = text[text.index('finish(){'):]
         self.assertLess(finish.index('recstop'), finish.index('stall.py'))
 
+    @staticmethod
+    def whole_fragments(clip):
+        """The number of whole fragments of a fragmented MP4 on disk: a top-level moof box followed by its mdat box,
+        both written to their full size (a box cut short by the end of the file does not count)."""
+        try:
+            data = clip.read_bytes()
+        except OSError:
+            return 0
+        pos, count, moof = 0, 0, False
+        while pos + 8 <= len(data):
+            size, kind = int.from_bytes(data[pos:pos + 4], 'big'), data[pos + 4:pos + 8]
+            if size == 1 and pos + 16 <= len(data):
+                size = int.from_bytes(data[pos + 8:pos + 16], 'big')
+            if size < 8 or pos + size > len(data):
+                break
+            if kind == b'moof':
+                moof = True
+            elif kind == b'mdat' and moof:
+                count, moof = count + 1, False
+            pos += size
+        return count
+
     @unittest.skipUnless(shutil.which('sh') and shutil.which('ffmpeg') and shutil.which('ffprobe'), 'sh, ffmpeg and ffprobe are required')
     def test_a_clip_cut_off_by_kill_still_plays(self):
-        """SESSION-CLIP-UNPLAYABLE-ON-STALL-67: rec's own ffmpeg flags, a recorder killed hard after 3 s (a stall, the
-        container going): ffprobe still reads a duration. The screen grab is a test pattern here; the flags are rec's."""
+        """SESSION-CLIP-UNPLAYABLE-ON-STALL-67: rec's own ffmpeg flags, a recorder killed hard while it writes (a stall,
+        the container going): ffprobe still reads a duration. The screen grab is a test pattern here; the flags are rec's.
+        TEST-CLIP-KILL-TIMING-FLAKY-67: the kill waits on the clip's own state, not on a fixed time. With a fixed 4 s the
+        kill came, while other gates loaded the machine, before ffmpeg had written its first fragment, and the clip held
+        only its empty index (duration 0, no packets). Now the recorder is killed once two whole fragments are on disk,
+        in the middle of writing the next (a minute at most for those two)."""
+        import signal
+        import time
         text = engine_smoke.PROBE
         rec = text[text.index('rec(){'):text.index('recstop(){')]
         with tempfile.TemporaryDirectory() as tmp:
@@ -912,12 +940,36 @@ class ScriptedSessionTests(unittest.TestCase):
                      '    -f) shift;; -draw_mouse|-video_size|-framerate) shift;;\n'
                      '    -i) shift; a="$a -f lavfi -i testsrc=size=1024x768:rate=15";; *) a="$a $1";; esac; shift; done\n'
                      '  exec ffmpeg $a; }\n' % Path(tmp).as_posix())
-            # -re: the test pattern runs in real time like a screen grab, so 4 s of recording are 4 s
+            # -re: the test pattern runs in real time like a screen grab. rec starts the recorder in the background; its
+            # pid (ffmpeg itself: the stand-in execs it) goes to a file, and the shell waits for it to end
             script = (stubs.replace('a="$a -f lavfi -i', 'a="$a -re -f lavfi -i') + rec +
-                      '\nrec clip\nsleep 4\nkill -KILL $RP\nwait $RP 2>/dev/null\n')
-            subprocess.run(['sh', '-c', script], capture_output=True, text=True, timeout=60, input='')
-            clip = Path(tmp, 'shots', 'clip.mp4')
-            self.assertTrue(clip.is_file(), 'no clip was written')
+                      '\nrec clip\necho $RP > $R/rp\nwait $RP 2>/dev/null\n')
+            clip, rp = Path(tmp, 'shots', 'clip.mp4'), Path(tmp, 'rp')
+            proc = subprocess.Popen(['sh', '-c', script], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, text=True)
+            pid, fragments, waited = None, 0, time.monotonic()
+            try:
+                while time.monotonic() - waited < 60 and proc.poll() is None:
+                    if pid is None and rp.is_file() and rp.read_text().strip().isdigit():
+                        pid = int(rp.read_text().strip())
+                    fragments = self.whole_fragments(clip)
+                    if pid is not None and fragments >= 2:
+                        break
+                    time.sleep(0.05)
+                waited = time.monotonic() - waited
+                if pid is not None:
+                    with contextlib.suppress(ProcessLookupError):
+                        os.kill(pid, signal.SIGKILL)  # rec's hard end, while ffmpeg writes the next fragment
+                out, err = proc.communicate(timeout=30)
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.communicate()
+            log = Path(tmp, 'logs', 'rec-clip.log')
+            said = 'pid %s, %.1f s, shell %r %r, rec log %r' % (pid, waited, out[-300:], err[-300:],
+                                                               log.read_text(errors='replace')[-600:] if log.is_file() else '')
+            self.assertTrue(clip.is_file(), 'no clip was written: ' + said)
+            self.assertGreaterEqual(fragments, 2, 'the recorder wrote %d whole fragments in 60 s: %s' % (fragments, said))
             probe = subprocess.run(['ffprobe', '-v', 'error', '-count_packets', '-show_entries', 'stream=nb_read_packets,duration',
                                     '-of', 'default=nw=1', str(clip)], capture_output=True, text=True, timeout=30)
             self.assertEqual(probe.returncode, 0, probe.stderr)

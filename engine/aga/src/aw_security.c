@@ -39,6 +39,9 @@
 #include "aw_listbox.h"
 #include "aw_tryalloc.h"
 
+/* DOOR-TRAPS-NOT-SPRUNG-55: a door's box (aw_hinged_door.c, aw_inventory.c; declared there and by their callers) */
+int AW_DoorFocus(unsigned reference,int *level);
+int AW_DoorFocusLines(int flags,int level,char *lock_line,char *trap_line,int size);
 #define SETTINGS_FILE "security/settings.txt"
 #define SKILL_SECURITY 18
 #define USE_DISARM_TRAP 0           /* OpenMW ESM::Skill::Security_DisarmTrap */
@@ -475,6 +478,14 @@ void AW_SecurityCommand(int first){
         Con_Printf("Security: %s %u \"%s\": lock %d (data %d)%s%s%s%s%s\n",lock_kind[t.kind],t.reference,t.name,t.level,
                    t.original,t.story?", the opening's story holds it":"",t.trap?", trapped: ":"",t.trap?t.trap:"",
                    owned?(faction?", faction ":", owner "):"",owned?owner:"");
+        /* DOOR-TRAPS-NOT-SPRUNG-55: what a door's focus box says (the Morrowind name-label style; aw_hinged_door.c
+         * AW_DoorFocus, aw_inventory.c AW_DoorFocusLines), for a test session to read */
+        if(t.kind==LOCK_HINGED || t.kind==LOCK_LOAD){
+            char lock_line[48],trap_line[48];int shown=0,flags=AW_DoorFocus(t.reference,&shown);
+            if(AW_DoorFocusLines(flags,shown,lock_line,trap_line,sizeof(lock_line)))
+                Con_Printf("Security: its box says %s%s%s.\n",lock_line,lock_line[0] && trap_line[0]?", ":"",trap_line);
+            else Con_Printf("Security: its box says its name only.\n");
+        }
     }else Con_Printf("Security: no door or container has the focus.\n");
     if(hand){
         float agility,luck,security,ft=fatigue_term();

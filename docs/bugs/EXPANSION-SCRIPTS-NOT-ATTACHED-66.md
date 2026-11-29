@@ -29,14 +29,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev1 (af9d6bcd, 2c5786c7) | 2026-11-17 | gate 11030 passed on e75db7b8; tests/test_expansion_bindings.py and tests/test_expansion_held_items.py | the script stage binds the selected expansions' own placements (1,150 of Tribunal, 1,178 of Bloodmoon on the game data) and their holders' scripted items (77 and 42); with the base game alone the bindings are byte for byte as before |
-| fixed in source | a gated commit | v0.0.68-dev5 line (5ebc6981) | 2026-11-22 | gate 12441 of the planning item DBG-TP-EXPANSION-ARRIVALS-66 | The scripted objects of Mournhold's five districts are bound at their place on the district frames and the engine attaches them there (366 on the v0.0.68-dev5 data, now 0 never attached); left: the in-play check on an image of this branch and the look-book check of the districts |
+| fixed in source | a gated commit | v0.0.68-dev5 line (5ebc6981) | 2026-11-22 | gate 12441 | The scripted objects of Mournhold's five districts are bound at their place on the district frames and the engine attaches them there (366 on the v0.0.68-dev5 data, now 0 never attached); left: the in-play check on an image of this branch and the look-book check of the districts |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-17: reported in v0.0.66
 - 2026-11-17: fixed in source: a gated commit, v0.0.67-dev1 (af9d6bcd, 2c5786c7); gate 11030 passed on e75db7b8; tests/test_expansion_bindings.py and tests/test_expansion_held_items.py: the script stage binds the selected expansions' own placements (1,150 of Tribunal, 1,178 of Bloodmoon on the game data) and their holders' scripted items (77 and 42); with the base game alone the bindings are byte for byte as before
 - 2026-11-18 17:20 +0200: v0.0.67-dev2: Counted again on the test build of 18 November 2026 from the image's record of the expansions' actors: of the people with a script, 27 in Mournhold and 47 on Solstheim do not have it attached (Mournhold: 103 people with a script, 76 ...
-- 2026-11-22: fixed in source: a gated commit, v0.0.68-dev5 line (5ebc6981); gate 12441 of the planning item DBG-TP-EXPANSION-ARRIVALS-66: The scripted objects of Mournhold's five districts are bound at their place on the district frames and the engine attaches them there (366 on the v0.0.68-dev5 data, now 0 never attached); left: the in-play check on an image of this branch ...
+- 2026-11-22: fixed in source: a gated commit, v0.0.68-dev5 line (5ebc6981); gate 12441: The scripted objects of Mournhold's five districts are bound at their place on the district frames and the engine attaches them there (366 on the v0.0.68-dev5 data, now 0 never attached); left: the in-play check on an image of this branch ...
 - 2026-11-22 01:33 +0200: seen again in v0.0.68-dev5: Measured on the v0.0.68-dev5 build: 2,088 of 2,534 scripted references of the expansions run their script.
 
 <!-- END GENERATED TIMELINE -->
@@ -63,6 +63,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [AW-STATE-32-SLOTS-48](AW-STATE-32-SLOTS-48.md): The game state table holds 32 globals, 32 quests and 32 items; the game has 143 globals and 318 journal topics
 - [AW25-06](AW25-06.md): Quicksave shown as empty; save ordering confusing
 - [BC-TREE-FLOATING-60](BC-TREE-FLOATING-60.md): A Bitter Coast tree near cell -2,-8 floats above the ground
+- [BODY-SEARCH-NOT-ACTOR-RECORD-70](BODY-SEARCH-NOT-ACTOR-RECORD-70.md): A body's search shows the person's things from the game data and earlier searches only: what a script, a conversation or Companion Share gave the person (a mercenary's contract gold) is missing from the body, and what a script took from it is still there
 - [BOOK-READ-IN-COMBAT-70](BOOK-READ-IN-COMBAT-70.md): A book or scroll in the inventory can be read during a fight; the original refuses it with its own line and opens nothing
 - [BOOK-USE-SKIPS-SCRIPT-70](BOOK-USE-SKIPS-SCRIPT-70.md): A book or scroll read from the inventory opens at once without asking its script: the sealed papers show no seal, the council books start no topics
 - [CAPTAIN-EXIT-DOOR-DEAD-AFTER-REENTRY-66](CAPTAIN-EXIT-DOOR-DEAD-AFTER-REENTRY-66.md): The census office's two scripted doors of the captain's wing open only once: used a second time, E does nothing (the exit door to Seyda Neen, and the courtyard door into his room)
@@ -298,6 +299,8 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [PLAYER-RANGED-SHOT-MISSING-70](PLAYER-RANGED-SHOT-MISSING-70.md): The player cannot shoot a bow, a crossbow or a thrown weapon: the attack does nothing
 - [PLAYER-READY-MOVEMENT-39](PLAYER-READY-MOVEMENT-39.md): Third-person player cannot move with fists drawn
 - [PLAYER-READY-WATER-MOVEMENT-38](PLAYER-READY-WATER-MOVEMENT-38.md): Readied weapon or torch appears to allow walking on water
+- [PLAYER-SHOT-RELEASE-AT-SWING-HIT-70](PLAYER-SHOT-RELEASE-AT-SWING-HIT-70.md): The player's shot leaves at the swing's hit moment instead of at the bow, crossbow or throw group's own release moment
+- [PLAYER-SHOT-ROUND-NOT-KEPT-70](PLAYER-SHOT-ROUND-NOT-KEPT-70.md): A round the player shoots into an actor never turns up in that actor's inventory
 - [PLAYER-SNEAK-NOT-HELD-69](PLAYER-SNEAK-NOT-HELD-69.md): The sneak key no longer keeps the player crouched, and the third-person player body shows no crouch animation
 - [PLAYER-SPELLS-NOT-SAVED-70](PLAYER-SPELLS-NOT-SAVED-70.md): The player's spells beyond those character creation gives (bought, given by a script, a disease caught) are lost when a saved game is loaded
 - [PLAYER-START-SPELLS-NOT-KNOWN-61](PLAYER-START-SPELLS-NOT-KNOWN-61.md): Character creation never puts the race, birthsign and class spells and abilities on the player record, so they cannot be cast or apply

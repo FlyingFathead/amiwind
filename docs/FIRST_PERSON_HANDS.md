@@ -1,6 +1,6 @@
 # First-person geometry and sprite experiment
 
-_Last updated with AmiWind v0.0.61-dev3 (2026-11-06)._
+_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -408,11 +408,14 @@ first-person file, in the same 28-frame contract: a bow plays `bowandarrow` over
 over `idle1h` (the original's choice, as OpenMW 0.51 `weapontype.cpp` writes it);
 drawing is the group's `equip`, putting away its `unequip`, and the swing's ten
 frames are its `shoot start` to `shoot follow stop`. Bows, crossbows and thrown
-weapons can now be equipped in the right hand and drawn, in both views. Their
-shot is not in this engine yet: the attack plays the shot's motion and strikes
-nobody (one console line says so). Arrows and bolts stay carried until the
-ammunition slot exists. A bow or a crossbow takes the shield off the left arm, as
-two-handed weapons do.
+weapons can now be equipped in the right hand and drawn, in both views. Since
+v0.0.70 the attack shoots: arrows and bolts are equipped in the ammunition slot
+([INVENTORY.md](INVENTORY.md#the-ammunition-slot-v0070)), the round of the weapon's
+kind leaves it (a thrown weapon is its own round, one off its stack) and flies along
+the view ([COMBAT.md](COMBAT.md)); with no such round the attack shoots nothing, as
+in the original. Before v0.0.70 the attack played the shot's motion and struck
+nobody. Nothing is drawn for the arrows and bolts. A bow or a crossbow takes the
+shield off the left arm, as two-handed weapons do.
 
 These stances come with the arms from parts (the default). They have no baked
 arms: with `aw_hand_parts 0` a ranged weapon keeps the bare hands. The table grows

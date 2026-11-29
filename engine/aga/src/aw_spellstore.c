@@ -5,6 +5,9 @@
 #include "aw_spellstore.h"
 #include "aw_effects.h"
 
+/* the game's Restore Health, Restore Magicka and Restore Fatigue (MGEF INDX; OWN-LIST-REGEN-NOT-ACTING-70) */
+#define AW_EFFECT_RESTORE_HEALTH 75
+#define AW_EFFECT_RESTORE_FATIGUE 77
 static unsigned long applied_count,undone_count,refused_count,spawned_records,spawned_spells;
 static unsigned long worsened_count,corprus_refused;
 
@@ -21,6 +24,7 @@ static int arg_of(const aw_spell_effect_t *e){return e->attribute>=0?e->attribut
 #define INFO_KNOWN 1
 #define INFO_ONCE 2
 #define INFO_CORPRUS 4
+#define INFO_REGEN 8          /* OWN-LIST-REGEN-NOT-ACTING-70: a Self Restore Health, Magicka or Fatigue (75-77) */
 #define INFO_SLOTS 512
 static struct {uint16_t spell;unsigned char info,pad;} memo[INFO_SLOTS];
 static int memo_rows=-1;static unsigned long memo_epoch;
@@ -38,6 +42,7 @@ static int info_of(int spell){
             int group,kind;
             if(e[i].range!=0 || e[i].effect<0)continue;              /* addEffects: range Self only */
             if(e[i].effect==AW_EFFECT_CORPRUS)v|=INFO_CORPRUS;
+            if(e[i].effect>=AW_EFFECT_RESTORE_HEALTH && e[i].effect<=AW_EFFECT_RESTORE_FATIGUE)v|=INFO_REGEN;
             if(AW_EffectPerSecond(e[i].effect))continue;
             kind=AW_EffectKind(e[i].effect,&group);
             if(kind>=0 && AW_EffectStat(group,arg_of(&e[i]))>=0)v|=INFO_ONCE;
@@ -132,8 +137,13 @@ int AW_SpellStoreCorprusOf(uint32_t owner,int spell,long *next){
     return corprus[k].worsenings;
 }
 void AW_SpellStoreCorprusCounts(unsigned long out[2]){out[0]=worsened_count;out[1]=corprus_refused;}
-void AW_SpellStoreForget(uint32_t owner){int k;for(k=ncorprus-1;k>=0;k--)if(corprus[k].owner==owner)corprus_drop(k);}
-void AW_SpellStoreReset(void){ncorprus=0;memo_free();}
+static int regen_find(uint32_t owner);static void regen_drop(int k);static int nregen;   /* the regenerations, below */
+void AW_SpellStoreForget(uint32_t owner){
+    int k;
+    for(k=ncorprus-1;k>=0;k--)if(corprus[k].owner==owner)corprus_drop(k);
+    regen_drop(regen_find(owner));   /* OWN-LIST-REGEN-NOT-ACTING-70: and its regenerations */
+}
+void AW_SpellStoreReset(void){ncorprus=0;nregen=0;memo_free();}
 int AW_SpellStoreCorprusExport(unsigned char *out,int capacity){
     int k,need=8+12*ncorprus;unsigned char *p;
     if(!ncorprus)return 0;
@@ -174,6 +184,88 @@ int AW_SpellStoreCorprusImport(const unsigned char *data,int bytes){
     return 1;
 }
 
+/* --- the own lists' regenerations (aw_spellstore.h, OWN-LIST-REGEN-NOT-ACTING-70) --- */
+typedef struct {uint32_t owner;float rate[3];} regen_t;
+static regen_t regen[AW_SPELLSTORE_REGEN];
+static int nregen;
+static unsigned long regen_refused,regen_rebuilt;
+/* SPELL's Self Restore Health, Magicka and Fatigue (the middle of each range) added to RATE, times SIGN */
+static void regen_of_spell(int spell,float rate[3],float sign){
+    aw_spell_effect_t e[AW_MADE_EFFECTS];int n=AW_ActorSpellEffects(spell,e,AW_MADE_EFFECTS),i;
+    for(i=0;i<n;i++)
+        if(e[i].range==0 && e[i].effect>=AW_EFFECT_RESTORE_HEALTH && e[i].effect<=AW_EFFECT_RESTORE_FATIGUE)
+            rate[e[i].effect-AW_EFFECT_RESTORE_HEALTH]+=sign*middle(&e[i]);
+}
+static int regen_find(uint32_t owner){int k;for(k=0;k<nregen;k++)if(regen[k].owner==owner)return k;return -1;}
+static void regen_drop(int k){if(k>=0 && k<nregen)regen[k]=regen[--nregen];}
+/* OWNER's rates become RATE (none above 0: its entry goes); 1 when kept */
+static int regen_keep(uint32_t owner,const float rate[3]){
+    int k=regen_find(owner),d,any=0;
+    for(d=0;d<3;d++)if(rate[d]>.0001f)any=1;
+    if(!any){regen_drop(k);return 0;}
+    if(k<0){
+        if(nregen>=AW_SPELLSTORE_REGEN){regen_refused++;return 0;}
+        k=nregen++;regen[k].owner=owner;
+    }
+    for(d=0;d<3;d++)regen[k].rate[d]=rate[d]>.0001f?rate[d]:0;
+    return 1;
+}
+/* SPELL of A's own list with a regeneration came back to the list (SIGN +1) or left it (-1) */
+static void regen_change(aw_actor_t *a,int spell,float sign){
+    float rate[3]={0,0,0};int k=regen_find(a->reference),d;
+    if(k>=0)for(d=0;d<3;d++)rate[d]=regen[k].rate[d];
+    regen_of_spell(spell,rate,sign);
+    (void)regen_keep(a->reference,rate);
+}
+/* A's regenerations from the always-active spells of its own list ROWS (N of them; HELD: only those A still holds,
+ * after a load; at the spawn the list is the record's own); 1 when A keeps rates */
+static int regen_of_list(aw_actor_t *a,const int *rows,int n,int held){
+    float rate[3]={0,0,0};int i,j;
+    for(i=0;i<n;i++){
+        int info=info_of(rows[i]);
+        if(!AW_SpellStoreType(info_type(info)) || !(info&INFO_REGEN))continue;
+        for(j=0;j<i && rows[j]!=rows[i];j++){}
+        if(j<i || (held && !AW_ActorHasSpell(a,rows[i])))continue;   /* a list holds a spell once */
+        regen_of_spell(rows[i],rate,1);
+    }
+    return regen_keep(a->reference,rate);
+}
+int AW_SpellStoreRegenRate(uint32_t owner,float rate[3]){
+    int k=regen_find(owner),d;
+    if(k<0)return 0;
+    if(rate)for(d=0;d<3;d++)rate[d]=regen[k].rate[d];
+    return 1;
+}
+/* OpenMW 0.53 spelleffects.cpp 1359-1371 and 751-759: each a second, up to the maximum, while A lives */
+int AW_SpellStoreRegenTick(aw_actor_t *a,float seconds){
+    int k,d,moved=0;
+    if(!a || !(seconds>0) || (a->flags&AWL_DEAD) || (k=regen_find(a->reference))<0)return 0;
+    for(d=0;d<3;d++){
+        float *cur=&a->dyn_cur[d],top=a->dyn_base[d];
+        if(regen[k].rate[d]>0 && *cur<top){*cur+=regen[k].rate[d]*seconds;if(*cur>top)*cur=top;moved=1;}
+    }
+    return moved;
+}
+int AW_SpellStoreRegenOwners(uint32_t *out,int max){
+    int k,n=0;
+    for(k=0;k<nregen && n<max;k++)out[n++]=regen[k].owner;
+    return n;
+}
+int AW_SpellStoreRegenCount(void){return nregen;}
+void AW_SpellStoreRegenCounts(unsigned long out[3]){out[0]=(unsigned long)nregen;out[1]=regen_refused;out[2]=regen_rebuilt;}
+/* a load: the records of the save were not made from their bases, so their own lists are read again (one read of the
+ * list per living record that carries the mark; at the load, never in play) */
+int AW_SpellStoreRegenRebuild(void){
+    static int rows[128];int i,n=AW_ActorRecordSlots(),count;
+    nregen=0;regen_rebuilt=0;
+    for(i=0;i<n;i++){
+        aw_actor_t *a=AW_ActorRecordAt(i);
+        if(!a || a->reference==AW_ACTOR_PLAYER_REF || !(a->flags&AWL_BASE_SPELLS) || (a->flags&AWL_DEAD))continue;
+        if((count=AW_ActorBaseSpells(a,rows,128))>0 && regen_of_list(a,rows,count,1))regen_rebuilt++;
+    }
+    return (int)regen_rebuilt;
+}
+
 /* --- the lists --- */
 static void apply(aw_actor_t *a,int spell,int info,int what){
     act_spell(a,spell,info_type(info),1,what);
@@ -196,6 +288,9 @@ int AW_SpellStoreAdd(aw_actor_t *a,int spell){
     if((a->flags&AWL_BASE_SPELLS) && (info&(INFO_ONCE|INFO_CORPRUS)) && AW_ActorHasSpell(a,spell)){
         apply(a,spell,info,ACT_ONCE);applied_count++;
     }
+    /* OWN-LIST-REGEN-NOT-ACTING-70: and its regeneration acts again */
+    if((a->flags&AWL_BASE_SPELLS) && (info&INFO_REGEN) && AW_ActorHasSpell(a,spell) && AW_ActorBaseSpell(a,spell))
+        regen_change(a,spell,1);
     return 1;
 }
 int AW_SpellStoreRemove(aw_actor_t *a,int spell){
@@ -207,6 +302,8 @@ int AW_SpellStoreRemove(aw_actor_t *a,int spell){
         /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: a spell of the base list that acts on this record since its spawn */
         info=info_of(spell);
         if(AW_SpellStoreType(info_type(info)) && (info&(INFO_ONCE|INFO_CORPRUS))){undo(a,spell,info,ACT_ONCE);undone_count++;}
+        /* OWN-LIST-REGEN-NOT-ACTING-70: its regeneration stops */
+        if(AW_SpellStoreType(info_type(info)) && (info&INFO_REGEN))regen_change(a,spell,-1);
     }
     return AW_ActorRemoveSpell(a,spell);
 }
@@ -241,6 +338,8 @@ void AW_SpellStoreSpawn(aw_actor_t *a,const uint16_t *spells,int n){
         if(j<i)continue;                                          /* a list holds a spell once (Spells is a set) */
         apply(a,rows[i],info,ACT_ONCE);spawned_spells++;
     }
+    /* OWN-LIST-REGEN-NOT-ACTING-70: its regenerations, kept by its reference (a record made again without them: none) */
+    (void)regen_of_list(a,rows,count,0);
 }
 void AW_SpellStoreSpawnCounts(unsigned long out[2]){out[0]=spawned_records;out[1]=spawned_spells;}
 

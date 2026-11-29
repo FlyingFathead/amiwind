@@ -1,6 +1,6 @@
 # What every being can have: the actor records
 
-_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -545,7 +545,12 @@ What v0.0.66 does (in the source, not yet checked in a running game):
   group; at the release one round leaves its inventory (the live record, so a saved game keeps the count) and the
   shot flies at fProjectileMinSpeed to fProjectileMaxSpeed by the draw (an actor's draw in the original, 0.1 plus a roll),
   aimed above the target by the drop and falling with the original's projectile gravity. Each frame it moves once and
-  traces once; it hits the first body or wall on its path. On the player it is the hit roll and damage of a blow, with
+  traces once; it hits the first body or wall on its path. Since v0.0.70-dev6, as in the original: a thrown weapon
+  flies at fThrownWeaponMinSpeed to fThrownWeaponMaxSpeed (300 to 1,000 units a second; it flew at a bow's speeds), an
+  actor aims straight at its target's middle, so a slow shot falls short of a far target (`dbg combat shotaim raised`,
+  not saved, brings back the aim above the target by the drop), and a shot has no lifetime: one farther than 72,000 units
+  from the player is cleared (it ended after 5 s of flight). Reference: `weaponanimation.cpp` releaseArrow,
+  `worldimp.cpp` aimToTarget, `projectilemanager.cpp` periodicCleanup. On the player it is the hit roll and damage of a blow, with
   the weapon's and the round's chop and the player's armour, never blocked. `dbg combat` shows the shots fired, landed
   and missed and the pool.
 - Since v0.0.69 (ARENA-RANGED-NO-AMMO-69), the rounds and the weapon out of rounds, as the original weighs them
@@ -576,8 +581,20 @@ What v0.0.66 does (in the source, not yet checked in a running game):
   weapon bone, and its bow groups key the arms so). `dbg animkit pick` counts the models held so.
 - Not yet: weighing the weapons again at every action (the original also changes from bow to melee weapon up close,
   ACTOR-FIGHT-WEAPON-NEVER-RERATED-69; here only when the rounds run out or come back), a weapon's Cast When Strikes
-  enchantment in the rating, the arrow model (the shot is drawn as a short shaft of four particles), shots at other
-  actors, and the slow-machine measurement of the sheet above.
+  enchantment in the rating, the arrow model (the shot is drawn as a short shaft of four particles), and the
+  slow-machine measurement of the sheet above. Since v0.0.70-dev6 an actor's shot flies through every actor it does
+  not fight and strikes only its target, as the original's projectiles of a person or creature do (OpenMW
+  projectilemanager.cpp moveProjectiles: the caster's combat targets are its only valid targets); `dbg combat shotpass
+  off` brings back the earlier rule (the first body on the path, a passer-by hurt; see [COMBAT.md](COMBAT.md)).
+- Since v0.0.70 (ACTOR-SHOTS-ONLY-AT-PLAYER-69), a ranged fighter set against another actor shoots at it as at the
+  player: it keeps its place, aims at the middle of the actor's body (the original aims at the centre of the target's
+  box), and its rounds leave its record. Before, it walked up and struck that actor with its bow. A shot hurts the one
+  it strikes, the player or an actor, by the same rule (the hit roll, the weapon's and the round's chop by the draw,
+  armour, never blocked): since v0.0.70-dev6 only the one its shooter fights (above); with `dbg combat shotpass off`
+  the first fighter on its path, and the struck actor fights back when the shooter fights it (an accidental hit is
+  ignored, as in the original). A round that is not enchanted is kept by the struck actor in a quarter of the hits
+  (the game setting fProjectileThrownStoreChance, 25). `dbg combat` counts the shots at actors, their hits, the rounds
+  kept and the shots stopped by an actor in no fight.
 
 Budget as built: RAM 16 shots of about 40 bytes (640 bytes on the Amiga) and 12 bytes per fighter slot; CPU one trace per shot in flight
 per frame (16 at most) and one sight trace per archer think (0.1 s); DISK none (the rounds are read from the actor

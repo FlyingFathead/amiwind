@@ -476,6 +476,39 @@ class AmbientSourceContractTests(unittest.TestCase):
         hinged = self.code('aw_hinged_door.c')
         self.assertIn('if(d->dir || d->amount>0 || (d->edict && EDICT_NUM(d->edict)->free))return 0;', hinged)
 
+    def test_walks_start_where_the_walker_stands(self):
+        # GUARD-STUCK-FACING-WALL-70 (OpenMW 0.51 aiwander.cpp setPathToAnAllowedPosition, pathfinding.cpp
+        # buildPathByPathgridImpl, obstacle.cpp ObstacleCheck::update): a Wander walk's route starts at the grid point
+        # nearest where the walker stands, not at the hop from cur (the walk before's destination, unreached when that
+        # walk ended stuck: the Seyda Neen guard 128965 then walked from by the tree toward the far side of a house and
+        # stood facing its wall); a step that gains less than half of itself on the waypoint counts as stuck. Both on by
+        # default (the engine's and the shipped settings), each with its off switch for the A/B.
+        c = self.code('aw_ambient.c')
+        choose = c[c.index('static void choose(slot_t *s) {'):c.index('static void react(slot_t *s) {')]
+        self.assertNotIn('hop=AW_AmbientHop(&s->pkg,s->pkg.cur,goal);', choose)        # the old start
+        self.assertIn('hop=route_from_here(s,goal,AW_AmbientHop(&s->pkg,s->pkg.cur,goal));', choose)
+        rejoin = c[c.index('static void rejoin(slot_t *s) {'):c.index('#define DOOR_IDLE_SCALE')]
+        self.assertIn('near=route_from_here(s,goal,near);', rejoin)
+        here = c[c.index('static int route_from_here(slot_t *s,int goal,int old) {'):c.index('static void choose(slot_t *s) {')]
+        self.assertIn('if(!routestart_on)return old;', here)
+        self.assertIn('first=AW_AmbientRouteStart(&s->pkg,', here)
+        self.assertIn('if(beyond>=0 && line_clear(s,beyond)){first=beyond;', here)
+        clear = c[c.index('static int line_clear(slot_t *s,int point) {'):c.index('static int route_from_here(')]
+        self.assertIn('tr=SV_Move(a,vec3_origin,vec3_origin,b,MOVE_NOMONSTERS,s->e);', clear)   # a ray, the world only
+        self.assertIn('if(!ground_at(s->e->v.origin) || !ground_at(b))return 0;', clear)          # off the collision: as stored
+        walk = c[c.index('static void walk(slot_t *s,float dt)'):c.index('static void think(slot_t *s,float dt)')]
+        self.assertIn('if(progress_on && !s->travel){', walk)
+        self.assertIn('slid=AW_AmbientSameSpot(', walk)
+        self.assertIn('if(!stepped || slid){', walk)
+        self.assertIn('static int routestart_on=1,progress_on=1;', c)
+        self.assertIn('!strcmp(a,"routestart")', c)
+        self.assertIn('!strcmp(a,"progress")', c)
+        pure = c[c.index('int AW_AmbientRouteStart('):c.index('#ifndef AW_AMBIENT_HOST_TEST')]
+        self.assertIn('if(kind!=AW_AMBIENT_GRID)continue;', pure)                 # the path grid's points only
+        self.assertIn('int AW_AmbientSameSpot(float before,float after,float step) {return !(before-after>=0.5f*step);}', pure)
+        import build_aga
+        self.assertIn(b'\nchim actors ambient routestart on\nchim actors ambient progress on\n', build_aga.ACTOR_LOGIC_LINES)
+
     def test_routes_stay_at_the_placement(self):
         # WANDER-DOOR-AFTER-LOAD-67 (OpenMW 0.51 aiwander.cpp: the package's mInitialActorPosition is saved and loaded,
         # getAllowedNodes ends in setCurrentPositionToClosestAllowedPosition): the compiled routes are offsets from the

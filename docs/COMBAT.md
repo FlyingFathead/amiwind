@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -199,7 +199,12 @@ your own master file when the image is built.
   Chameleon and Invisibility (each fCombatInvisoMult x the magnitude, at most
   100); no evasion while knocked down or unaware, no defence at all below zero
   fatigue. Attributes and skills are the current ones (a Fortify Agility or
-  Luck counts). A roll of 0..99 below it hits. Fatigue term = fFatigueBase -
+  Luck counts). A creature aims its melee blow with its Combat value, whatever
+  it strikes with (its own attack, its fists or a weapon), and its shot with its
+  Marksman as its sheet has it (its Stealth value), as in the original; before
+  v0.0.70-dev6 its own attacks and fists took its Hand-to-hand, a Stealth
+  skill, so a creature with a low Stealth value missed far more often
+  (reference: `creature.cpp` evaluateHit). A roll of 0..99 below it hits. Fatigue term = fFatigueBase -
   fFatigueMult x (1 - fatigue/maximum). `dbg combat readout on` prints the
   chance and the roll of every swing. Reference: OpenMW `combat.cpp`
   getHitChance, `creaturestats.cpp` getFatigueTerm and getEvasion (the effects
@@ -251,7 +256,9 @@ your own master file when the image is built.
   getArmorRating.
 - Block: a shield with a one-handed weapon (fists and two-handed weapons
   cannot block), the attacker in front (fCombatBlockLeftAngle..
-  fCombatBlockRightAngle), not swinging, staggered or down. Rolled only after a
+  fCombatBlockRightAngle), not staggered or down; since v0.0.70-dev6 also in the
+  middle of the defender's own swing, as in the original (before, a swinging
+  defender never blocked). Rolled only after a
   hit: (Block + Agility/5 + Luck/10) x (swing x fSwingBlockMult +
   fSwingBlockBase), x fBlockStillBonus when not moving forward, x the fatigue
   term, minus the attacker's (skill + Agility/5 + Luck/10) x fatigue term,
@@ -262,16 +269,50 @@ your own master file when the image is built.
   plays the shield's light, medium or heavy armour hit sound and the original
   block animation. Reference: `combat.cpp` blockMeleeAttack. "Not moving
   forward" is the forward key, as in the original (sideways or backwards still
-  counts as standing).
-- Critical strike x fCombatCriticalStrikeMult on a resident that was not yet
-  fighting; x fCombatKODamageMult on a knocked-down victim.
-- Every damaging hit staggers the victim briefly (no block meanwhile).
+  counts as standing). Since v0.0.70-dev6 a person's or creature's block plays
+  from the clip's start ("block start", after the blow, as the original plays
+  it; it began at the clip's hit moment), and the next swing, shot or cast may
+  start under it, as in the original; a defender that blocks in the middle of
+  its own swing or cast goes on with it and its blow still lands (the original
+  raises the shield arm over the attack; one whole-body pose here shows the
+  attack). A creature with a weapon and shield (golden saints, goblins,
+  rieklings, skeleton champions) carries its shield on its fight sheet and
+  blocks by the same rule; its shield adds no armour rating, as in the original.
+  Reference: `character.cpp` refreshHitRecoilAnims and readyToStartAttack.
+  The AmiWind miss style's block (a failed roll shown as a block) still plays
+  from the clip's hit moment, so the shield is up at contact.
+- Critical strike x fCombatCriticalStrikeMult, and no evasion, on a resident
+  that was not yet fighting and does not notice you: the awareness check of the
+  original (your sneaking, Chameleon and Invisibility against its Sneak,
+  Agility, Luck, Blind and fatigue, easier from behind; a creature's Sneak is
+  its Stealth value), asked at your first blow or shot. If you do not sneak it
+  notices you. Before v0.0.70-dev6 every first blow was a critical strike.
+  `dbg combat` counts the first blows and the unaware ones. Reference:
+  `npc.cpp` hit, `mechanicsmanagerimp.cpp` awarenessCheck. x fCombatKODamageMult
+  on a knocked-down victim.
+- Every damaging hit staggers the victim briefly (no block meanwhile). A
+  person struck in the middle of its own swing, shot or cast goes on with it
+  and its blow still lands; the stagger runs under the attack and ends with it.
+  A creature that is attacking or casting is not staggered at all. Only a
+  knockdown or a knockout cancels an attack. As in the original; before
+  v0.0.70-dev6 every damaging hit replaced the victim's attack, so a fast
+  attacker could keep an enemy from ever striking. `dbg combat` counts both
+  cases. Reference: `character.cpp` refreshHitRecoilAnims and
+  updateWeaponState.
 - Knockdown when health damage reaches Agility x fKnockDownMult and a roll
   passes the odds (iKnockDownOddsBase + Agility x iKnockDownOddsMult / 100;
-  Agility 100 is immune). It lasts the original knockdown clip (2.7 s): no
+  Agility 100 is immune). The damage weighed is the blow's before armour
+  (after the critical and knocked-down multipliers), as in the original; before
+  v0.0.70-dev6 it was the damage left after armour, so a well armoured fighter
+  was knocked down less often. Reference: `combat/local.lua` onHit and
+  applyStagger. It lasts the original knockdown clip (2.7 s): no
   moving or acting, 50 % more damage taken, no evasion. Below zero fatigue a
   fighter is knocked out until fatigue returns (fFatigueReturnBase +
-  fFatigueReturnMult x Endurance per second). You too: the view drops to the
+  fFatigueReturnMult x Endurance per second); its knockout clip goes round its
+  loop while it is out, and once its fatigue is back the clip plays on to its
+  end, the get-up, with the fighter still down, as in the original (before
+  v0.0.70-dev6 it stood up at once, a jump cut; `dbg combat` counts the
+  get-ups; reference: `character.cpp` refreshHitRecoilAnims). You too: the view drops to the
   floor and your movement and attacks are locked (the console still works);
   you get up over the end of the clip, or shortly after a knockout. Reference:
   `npc.cpp` Npc::onHit, `character.cpp` hit states, `actors.cpp`
@@ -291,6 +332,11 @@ your own master file when the image is built.
   the original masters set both load factors to 0, a mod may not). NPCs wait
   fCombatDelayNPC plus up to 0.9 s between swings. Reference: `combat.cpp`
   applyFatigueLoss.
+- A fighter starts its swing once the gap between the two bodies is within its
+  whole reach (fCombatDistance x the weapon's reach, x fHandToHandReach with
+  the fists), as in the original; before v0.0.70-dev6 it stepped in to 80 % of
+  it first, so a spear or staff fighter came closer than the original's.
+  Reference: `aicombat.cpp` attack, `aicombataction.cpp` getCombatRange.
 - Chase and flee speed (v0.0.66): every fighter moves at its own speed. An NPC
   runs at its run speed from Speed and Athletics, a creature moves at its walk
   speed (fMinWalkSpeedCreature + Speed / 100 x (fMaxWalkSpeedCreature -
@@ -505,7 +551,8 @@ message text the image carries.
   least one unit thick in the build, so its edge does not vanish when seen edge-on. The first-person view has the
   matching stances, bow, crossbow and thrown included (196 frames in the first-person table;
   [FIRST_PERSON_HANDS.md](FIRST_PERSON_HANDS.md)). Ranged weapons can be equipped and thrown weapons are equipped as
-  their stack; the shot itself waits for ranged combat.
+  their stack; since v0.0.70 the player's attack shoots the round of the ammunition slot (described further down
+  and in [INVENTORY.md](INVENTORY.md#the-ammunition-slot-v0070)).
 - **Two sway styles** for the first-person weapon: the AmiWind groove (default) and a stiff style with still hands, in
   Options, Controls, Weapon sway, or `dbg camera sway 1|2|bench` (the last one measures the cost per frame).
 - **God mode** (`dbg god on`) takes no damage, knockdown, fatigue loss or wear, and every cast succeeds and is free.
@@ -623,7 +670,12 @@ the weapon and shield bones of their skeletons (CREATURE-OWN-TABLE-NO-ITEM-BONES
 A creature that is not two-legged plays only its own animation files, as in the original, which gives the shared
 humanoid animations to two-legged creatures alone: it has no weapon stance, draw or weapon swing unless its own files
 have them, and attacks with a random one of its own attacks, also with a weapon in its hand
-(CREATURE-NIXHOUND-HUMAN-MOVES-67).
+(CREATURE-NIXHOUND-HUMAN-MOVES-67). Since v0.0.70-dev6 that one roll gives both the attack shown and the blow's type
+(attack1 a chop, attack2 a slash, attack3 a thrust: its damage range, or its weapon's for that type), among the attack
+groups its table has, and the swing takes that group's own time, its blow at the group's hit key; before, the picture
+and the damage were rolled apart, so a creature with two attack groups still dealt its third attack's damage, and every
+attack took the first one's time (reference: `character.cpp` chooseRandomAttackAnimation and handleTextKey; `dbg
+combat` counts these swings).
 Before, a creature on the humanoid skeleton found the humanoid groups too: the goblins and Almalexia swung the
 humanoid one-handed chop, and ash zombies, daedroths and nix-hounds punched and walked with raised fists. Two-legged
 creatures (the skeletons, the dremora, the golden saints, the liches, Barilzar) play their weapon's humanoid groups as
@@ -637,8 +689,14 @@ swing starts under the draw, and a draw while moving plays on the torso so the l
 (ACTOR-CLIP-ABOVE-DRAWN-BODY-69). Since v0.0.70 the animation picks an actor keeps (its stance, whether it fights) belong
 to that actor alone and start afresh at every map and spawn, so a skeleton champion with an axe and a shield holds them
 on its right hand and its shield arm and swings the axe, whatever fought on the pit before it
-([the animation kit](ANIMKIT.md); CREATURE-SHIELD-ON-STRIKING-HAND-69, CREATURE-ARMED-SWINGS-HANDTOHAND-69). Open: the
-rest of the original's weapon use.
+([the animation kit](ANIMKIT.md); CREATURE-SHIELD-ON-STRIKING-HAND-69, CREATURE-ARMED-SWINGS-HANDTOHAND-69). Since
+v0.0.70-dev6 a melee swing shows its strength as the original does: the wind-up stops at the strength's point between
+the group's "min attack" and "max attack" keys, the release from "max attack" skips more of its way to "min hit" for a
+weaker blow, the blow lands at "hit", and the follow-through is the small, medium or large one by the strength (under
+0.33, under 0.66, above); the swing's time and the moment of its blow come from the same three sections, so a weak
+one-handed chop takes 0.5 s with its blow after 0.25 s, a full one 1.25 s with its blow after 0.88 s
+(ACTOR-SWING-STRENGTH-NOT-SHOWN-69; OpenMW `character.cpp` updateWeaponState, `aicombat.cpp` updateAttack). Shots keep
+their one span. Open: the rest of the original's weapon use.
 
 Per fighter: one
 think every 0.1 s using the companion's navigation (at most two search traces
@@ -701,11 +759,31 @@ the four fighters (about 0.3 MB each).
   original.
 - First-person weapon views: since v0.0.59 an equipped melee weapon is drawn in the hands in the original's three
   stances (one-handed, two-handed close, two-handed wide; see [FIRST_PERSON_HANDS.md](FIRST_PERSON_HANDS.md)), and
-  v0.0.61-dev2 adds the bow, crossbow and thrown stances (not yet seen in game as stills). The player's own shot of a
-  ranged weapon waits for ranged combat; since v0.0.66 people and creatures shoot theirs (bows, crossbows, thrown
+  v0.0.61-dev2 adds the bow, crossbow and thrown stances (not yet seen in game as stills). Since v0.0.70 the player
+  shoots too: the swing of a bow, crossbow or thrown weapon looses a round at its hit key from the eye along the view,
+  as fast as the draw was long (the attack button held), with the original's draw and release sounds; the round comes
+  from the ammunition slot (a thrown weapon is its own round, one off its stack) and leaves it; with none of the
+  weapon's kind there the attack shoots nothing, as in the original. The round falls with the original's projectile
+  gravity and strikes the first body on its path as the player's blow does (a resident not fighting starts its fight,
+  the hit roll by Marksman, the weapon's and the round's damage, Marksman's skill use on a hit); `dbg combat` counts
+  the player's shots. Since v0.0.66 people and creatures shoot theirs (bows, crossbows, thrown
   weapons with their ammunition; the rules and the budget in [ACTOR_RECORDS.md](ACTOR_RECORDS.md#ranged-fighters),
-  not yet checked in a running game). A weapon loadout (`dbgmode arenapit loadout sword_shield`, config/arena_player.json) fights
-  with the weapon's rules.
+  not yet checked in a running game), and since v0.0.70 at the actor they fight as well as at the player. Since
+  v0.0.70-dev6 an actor's shot strikes only the one it fights and flies on through every other actor on its path (the
+  player when it fights someone else, other fighters, people and creatures in no fight), as the original's projectiles
+  of a person or creature do (reference: `projectilemanager.cpp` moveProjectiles, `projectileconvexcallback.cpp`);
+  the player's own shots strike any actor they meet. A thrown weapon flies at 300 to 1,000 units a second by the draw
+  (fThrownWeaponMinSpeed, fThrownWeaponMaxSpeed; a bow's or crossbow's round at 400 to 3,000), an actor aims straight
+  at its target, so a weak shot falls short of a far one (`dbg combat shotaim raised`, not saved: the earlier aim above
+  the target by the drop), and a shot flies until it meets a body or the world (one far from you is cleared), as in the
+  original; before v0.0.70-dev6 thrown weapons flew at the bow's speeds and a shot ended after 5 s (reference:
+  `weaponanimation.cpp` releaseArrow, `worldimp.cpp` aimToTarget, `projectilemanager.cpp` periodicCleanup).
+  `dbg combat shotpass off` (not saved) brings back the earlier
+  rule, where an actor's shot stopped at the first body on its path and hurt a person or creature in no fight that
+  stood in its way (the health it lost stayed on its record, it counted as attacked for the scripts and said a hit
+  line, and it did not take up the fight; its hit recovery and knockdown are not shown); `dbg combat` counts the
+  actors shots passed through. A weapon loadout (`dbgmode arenapit loadout sword_shield`, config/arena_player.json)
+  fights with the weapon's rules.
 - The world's NPCs do not yet start fights on their own, other than the witnesses of a theft (their disposition toward the player is not modelled);
   creatures that wander do since v0.0.57, at most sixteen at once since v0.0.68 (four before); in a larger pack the next one joins as soon as one
   falls (a fallen fighter's slot is reused and its death kept, COMBAT-PACK-SLOTS-57). Alarms are not in. Fleeing by the Flee rating is in, on by default since v0.0.66 (`dbg combat flee off` for the earlier rule).

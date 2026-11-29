@@ -32,6 +32,10 @@
  * and one made before the move went on with the walk it had begun at the placement: in the v0.0.67-dev2 opening
  * journey that walk took Fargoth from his saved spot toward his grid point by the Seyda Neen census office's street
  * door, where the player stood, and he stayed there.
+ * Where a walk starts (v0.0.70, GUARD-STUCK-FACING-WALL-70; route_from_here, aw_ambient.h AW_AmbientRouteStart): at the
+ * grid point nearest where the walker stands (OpenMW builds every path from the actor's position), not at the next
+ * point after the walk before's destination; a step closer to its waypoint by less than half the step counts toward
+ * the stuck steps (OpenMW's obstacle check, AW_AmbientSameSpot). "chim actors ambient routestart|progress on|off".
  */
 #include <string.h>
 #include "aw_ambient.h"
@@ -285,6 +289,34 @@ float AW_AmbientRouteHeight(float z,float target_z,float step,float len) {
     if(!(len>step) || !(len>0))return target_z;
     return z+(target_z-z)*step/len;
 }
+/* GUARD-STUCK-FACING-WALL-70 (aw_ambient.h): a walk's first waypoint from where the actor stands, and the progress rule.
+ * Differences are clamped as AW_AmbientCurrent's (axis), so three products stay within a 32-bit long. */
+int AW_AmbientRouteStart(const aw_ambient_pkg_t *p,int x,int y,int z,int goal,int *beyond) {
+    int i,near=-1,kind,xyz[3],a[3],next;long d,bd=0,dx,dy,dz;
+    *beyond=-1;
+    if(!p || !p->blob || goal<0 || goal>=p->destinations)return -1;
+    for(i=0;i<p->points;i++){
+        AW_AmbientPoint(p,i,xyz,&kind);
+        if(kind!=AW_AMBIENT_GRID)continue;
+        dx=axis((long)xyz[0]-x);dy=axis((long)xyz[1]-y);dz=axis((long)xyz[2]-z);d=dx*dx+dy*dy+dz*dz;
+        if(near<0 || d<bd){near=i;bd=d;}
+    }
+    if(near<0)return -1;
+    if(near==goal)return goal;
+    AW_AmbientPoint(p,goal,xyz,&kind);
+    if(kind!=AW_AMBIENT_GRID){
+        dx=axis((long)xyz[0]-x);dy=axis((long)xyz[1]-y);dz=axis((long)xyz[2]-z);
+        if(dx*dx+dy*dy+dz*dz<bd)return goal;   /* the start or a part-way point nearer than every grid point */
+    }
+    if((next=AW_AmbientHop(p,near,goal))<0)return -1;
+    if(next!=near){
+        AW_AmbientPoint(p,near,a,NULL);AW_AmbientPoint(p,next,xyz,NULL);
+        if(axis((long)xyz[0]-a[0])*axis((long)x-a[0])+axis((long)xyz[1]-a[1])*axis((long)y-a[1])+
+           axis((long)xyz[2]-a[2])*axis((long)z-a[2])>0)*beyond=next;
+    }
+    return near;
+}
+int AW_AmbientSameSpot(float before,float after,float step) {return !(before-after>=0.5f*step);}
 
 #ifndef AW_AMBIENT_HOST_TEST
 /* ------------------------------------------------------------------ the engine part */
@@ -414,7 +446,8 @@ static struct {unsigned long thinks,steps,traces,walks,idles,bad_idles,registere
                unsticks,unstick_tests,settles,settled,escorts,crossed,standing,
                door_checks,door_tests,door_found,door_idles,door_stuck,door_dropped,
                placed,away,current,disabled,
-               route_steps,ground_waits,rejoined,rejoin_missed;double seconds,worst,elapsed;} st;
+               route_steps,ground_waits,rejoined,rejoin_missed,
+               route_starts,route_moved,route_skips,slides,slide_stops;double seconds,worst,elapsed;} st;
 /* "chim actors ambient offground on|off" (CHIM-COLLISION-WALKS-67; default on, id1/default-game.cfg; no cvar of its own:
  * the resident registry budget; not saved): a walker where the collision does not hold the ground walks its route
  * without it (aw_ambient.h AW_AmbientGroundMove); off = every step against the collision, the method before (a resident
@@ -430,6 +463,13 @@ static unsigned long stuck_base,stuck_tests_base,stuck_failed_base;
  * stuck search finds, so its next steps start clear; off = the old way (the failed step puts it back inside, and every
  * following step searches again: up to 10 searches a walk). Not saved. */
 static int settle_on=1;
+/* GUARD-STUCK-FACING-WALL-70 (aw_ambient.h AW_AmbientRouteStart, AW_AmbientSameSpot; no cvar of their own: the resident
+ * registry budget; default on, id1/default-game.cfg; not saved): "chim actors ambient routestart on|off": a Wander walk
+ * starts at the grid point nearest where the actor stands (off = the old way: at the next point after cur, the walk
+ * before's destination, wherever the actor stands); "chim actors ambient progress on|off": a step that brings a Wander
+ * walker closer to its waypoint by less than half the step counts toward the stuck steps (off = only a step that does
+ * not move counts). */
+static int routestart_on=1,progress_on=1;
 static const char path[]="npc-ambient.lut";
 static aw_move_settings_t move_defaults;
 
@@ -943,6 +983,37 @@ static void aggro(slot_t *s) {
     else if(got<0 && !AW_CombatAiLoaded())s->fight=-1;
 }
 
+/* ---- GUARD-STUCK-FACING-WALL-70: where a Wander walk starts (rules from OpenMW 0.51 aiwander.cpp
+ * setPathToAnAllowedPosition: the route from the grid point closest to where the actor stands; pathfinding.cpp
+ * buildPathByPathgridImpl: that point left out when the actor already stands past it toward the next one and a ray to
+ * the next, 16 original units over the feet, meets nothing of the world; our own code, aw_ambient.h
+ * AW_AmbientRouteStart). The route used to start at cur, the walk before's destination, also after that walk had ended
+ * stuck elsewhere: the Seyda Neen guard (reference 128965) stopped by the tree south of a house on his way to its west
+ * side then walked straight from there toward a point on the far side and stood facing the house's wall. ---- */
+static int ground_at(const float *p);
+/* the line from the actor's feet to local point POINT is clear (the world only, as the original's ray: no actor) */
+static int line_clear(slot_t *s,int point) {
+    int xyz[3],kind;vec3_t a,b;trace_t tr;
+    AW_AmbientPoint(&s->pkg,point,xyz,&kind);
+    b[0]=s->home[0]+xyz[0];b[1]=s->home[1]+xyz[1];
+    b[2]=s->home[2]+xyz[2]+(kind==AW_AMBIENT_GRID?s->route_dz:kind==AW_AMBIENT_PARTWAY?s->route_dz*.5f:0)+s->e->v.mins[2]+4;
+    a[0]=s->e->v.origin[0];a[1]=s->e->v.origin[1];a[2]=s->e->v.origin[2]+s->e->v.mins[2]+4;
+    /* where the collision does not hold the ground nothing can be seen: the route as stored (its points) */
+    if(!ground_at(s->e->v.origin) || !ground_at(b))return 0;
+    tr=SV_Move(a,vec3_origin,vec3_origin,b,MOVE_NOMONSTERS,s->e);
+    return !tr.startsolid && !tr.allsolid && tr.fraction>=1;
+}
+/* the waypoint a walk to GOAL starts at; OLD: the one the way before this rule takes (routestart off, no grid point) */
+static int route_from_here(slot_t *s,int goal,int old) {
+    int first,beyond;
+    if(!routestart_on)return old;
+    first=AW_AmbientRouteStart(&s->pkg,(int)(s->e->v.origin[0]-s->home[0]),(int)(s->e->v.origin[1]-s->home[1]),
+                               (int)(s->e->v.origin[2]-s->home[2]),goal,&beyond);
+    if(first<0)return old;
+    if(beyond>=0 && line_clear(s,beyond)){first=beyond;st.route_skips++;}
+    st.route_starts++;if(first!=old)st.route_moved++;
+    return first;
+}
 /* ---- the think ---- */
 static void choose(slot_t *s) {
     int idle=AW_AmbientPickIdle(s->cdf,roll16());
@@ -953,7 +1024,7 @@ static void choose(slot_t *s) {
     if(!idle && s->pkg.distance && s->can_walk && !s->pkg.manual){
         int goal=AW_AmbientPickDestination(&s->pkg,roll16()),hop;
         if(goal<0)return;
-        hop=AW_AmbientHop(&s->pkg,s->pkg.cur,goal);
+        hop=route_from_here(s,goal,AW_AmbientHop(&s->pkg,s->pkg.cur,goal));   /* GUARD-STUCK-FACING-WALL-70 */
         if(hop<0)return;
         s->goal=(unsigned char)goal;s->at=(short)hop;s->pkg.cur=(unsigned char)goal;   /* mCurrentPosition = destination */
         begin_walk(s);
@@ -984,11 +1055,15 @@ static int near_allowed(slot_t *s) {
     }
     return 0;
 }
-/* Back onto the routes (displaced by a fight): straight to the nearest local point, then its route. */
+/* Back onto the routes (displaced by a fight, an idle far from its destinations or facing a door, stuck by a door):
+ * straight to where its route starts from here (GUARD-STUCK-FACING-WALL-70; routestart off: the nearest local
+ * point), then its route. */
 static void rejoin(slot_t *s) {
     int near=AW_AmbientNearest(&s->pkg,(int)(s->e->v.origin[0]-s->home[0]),(int)(s->e->v.origin[1]-s->home[1]),
                                (int)(s->e->v.origin[2]-s->home[2])),goal=AW_AmbientPickDestination(&s->pkg,roll16());
     if(near<0 || goal<0 || !s->can_walk)return;
+    near=route_from_here(s,goal,near);
+    if(near<0)return;
     s->goal=(unsigned char)goal;s->at=(short)near;s->pkg.cur=(unsigned char)goal;begin_walk(s);
 }
 /* ---- WANDER-DOOR-RULE-66: doors (rules from OpenMW 0.51 apps/openmw/mwmechanics/obstacle.cpp proximityToDoor /
@@ -1182,17 +1257,32 @@ static void walk(slot_t *s,float dt) {
             st.settles++;st.unstick_tests+=aw_stuck_tests-tests;
         }
     }
+    {
+    int slid=0;
     if(stepped){
         /* WALK-CYCLES-57: the walk plays by the distance the step covered (a step cut by a wall or the waypoint plays
          * that much of the cycle), so the feet do not slide; the phase is AW_AnimAdvance's speed over the own speed */
         float gone=(float)sqrt((s->e->v.origin[0]-from[0])*(s->e->v.origin[0]-from[0])+(s->e->v.origin[1]-from[1])*(s->e->v.origin[1]-from[1]));
-        s->stuck=0;st.steps++;walk_frames(s,dt>0 && gone>0 && gone<speed*dt*2?gone/dt:speed,dt);
+        st.steps++;walk_frames(s,dt>0 && gone>0 && gone<speed*dt*2?gone/dt:speed,dt);
+        /* GUARD-STUCK-FACING-WALL-70, the original's obstacle check (aw_ambient.h AW_AmbientSameSpot): a Wander step
+         * that took the walker closer to its waypoint by less than half the step (along a wall it walks into) counts
+         * as a step that did not move; distances in 3D to where it stands at the waypoint (the route's height, as the
+         * walk without the collision takes it), so a ramp's rise is progress. A travel keeps its own rule. */
+        if(progress_on && !s->travel){
+            /* a spot near the start has no height of its own: in the plane */
+            float wz=tz+(kind==AW_AMBIENT_GRID?s->route_dz:kind==AW_AMBIENT_PARTWAY?s->route_dz*.5f:0);
+            float ax=target[0]-from[0],ay=target[1]-from[1],az=s->manual_walk?0:wz-from[2],
+                  bx=target[0]-s->e->v.origin[0],by=target[1]-s->e->v.origin[1],bz=s->manual_walk?0:wz-s->e->v.origin[2];
+            slid=AW_AmbientSameSpot((float)sqrt(ax*ax+ay*ay+az*az),(float)sqrt(bx*bx+by*by+bz*bz),step);
+        }
+        if(slid)st.slides++;else s->stuck=0;
     }
-    else{
-        if(steplog)log_failed_step(s,move);
+    else if(steplog)log_failed_step(s,move);
+    if(!stepped || slid){
         /* countBeforeReset; a Wander walker with a door ahead takes another destination (WANDER-DOOR-RULE-66) */
-        if(++s->stuck>=STUCK_STEPS){st.stuck++;if(s->travel==1){travel_end(s);}else if(!stuck_by_door(s)){stop_walk(s);s->state=S_CHOOSE;}}
-        else walk_frames(s,0,dt);
+        if(++s->stuck>=STUCK_STEPS){st.stuck++;st.slide_stops+=(unsigned long)slid;if(s->travel==1){travel_end(s);}else if(!stuck_by_door(s)){stop_walk(s);s->state=S_CHOOSE;}}
+        else if(!stepped)walk_frames(s,0,dt);
+    }
     }
     st.traces+=aw_sv_move_calls-before;
 }
@@ -1715,6 +1805,11 @@ static void status(void) {
                 "without it, %lu waits (no route), %d actors off it now, %lu set on the floor when it came back (%lu "
                 "found none); steep-contact steps (steep %s) %lu\n",offground_on?"on":"off",st.route_steps,
                 st.ground_waits,off,st.rejoined,st.rejoin_missed,aw_actor_steep?"on":"off",aw_actor_steep_steps-steep_base);}
+    Con_Printf("  where a walk starts (routestart %s, GUARD-STUCK-FACING-WALL-70): %lu walks from the grid point nearest the "
+               "walker, %lu of them elsewhere than the old way's, %lu past that point (the next one in clear view); "
+               "progress %s: %lu steps closer by less than half a step, %lu walks ended by them\n",
+               routestart_on?"on":"off",st.route_starts,st.route_moved,st.route_skips,progress_on?"on":"off",st.slides,
+               st.slide_stops);
     Con_Printf("  cost: %.3f ms per think, worst frame %.3f ms\n",st.thinks?st.seconds*1000.0/st.thinks:0.0,st.worst*1000.0);
 }
 /* "chim actors ambient [on|off|think S|list|reset]" (aw_actors.c forwards it; arguments from the fourth word) */
@@ -1780,6 +1875,21 @@ void AW_AmbientCommand(void) {
         Con_Printf("Ambient: settle %s (default on, not saved): %s\n",settle_on?"ON":"OFF",settle_on?
                    "a walker whose failed step started inside solid stands once on the clear spot the stuck search finds":
                    "the old way: a failed step puts the walker back inside, and its next steps search again");
+    }
+    else if(!strcmp(a,"routestart") && Cmd_Argc()>4){
+        routestart_on=!strcmp(Cmd_Argv(4),"on");
+        Con_Printf("Ambient: routestart %s (default on, not saved): %s\n",routestart_on?"ON":"OFF",routestart_on?
+                   "a walk starts at the grid point nearest where the walker stands, or at the next one when it already "
+                   "stands past it and that one is in clear view (OpenMW's path from the actor's position)":
+                   "the old way: a walk starts at the next point after the walk before's destination, wherever the "
+                   "walker stands");
+    }
+    else if(!strcmp(a,"progress") && Cmd_Argc()>4){
+        progress_on=!strcmp(Cmd_Argv(4),"on");
+        Con_Printf("Ambient: progress %s (default on, not saved): %s\n",progress_on?"ON":"OFF",progress_on?
+                   "a step that brings a wanderer closer to its waypoint by less than half the step (along a wall it "
+                   "walks into) counts toward the ten stuck steps (OpenMW's obstacle check)":
+                   "the old way: only a step that does not move counts");
     }
     else if(!strcmp(a,"put") && Cmd_Argc()>7){
         /* "chim actors ambient put SLOT X Y Z [GX GY]" (AMBIENT-UNSTUCK-FLOOD-61, for the collision owner): the

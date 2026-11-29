@@ -28,18 +28,18 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67-dev2 (f6147af6) | 2026-11-17 | gate 11384 of the planning item FOCUS-NPC-OVERRIDES-ITEM-62 | the fix shipped in v0.0.62 (5481dabd) did not hold in play: in v0.0.67-dev1 a person still won over a door behind him; now one focus a frame, the nearest thing along the view ray; open until the in-play check |
-| fixed in source | a gated commit | v0.0.67-dev2 (075a09f9) | 2026-11-18 | gate 11720 of the planning item FOCUS-NPC-OVERRIDES-ITEM-62 (tests/aga_activate_rules_test.c, tests/aga_npc_contact_test.c, tests/test_activate.py) | a person's use box from his body, not the every-pose box of his one stored frame: the door or the item beside a person is no longer taken from it; not yet seen in play |
+| fixed in source | a gated commit | v0.0.67-dev3 (f6147af6) | 2026-11-17 | gate 11384 | the fix shipped in v0.0.62 (5481dabd) did not hold in play: in v0.0.67-dev1 a person still won over a door behind him; now one focus a frame, the nearest thing along the view ray; open until the in-play check |
+| fixed in source | a gated commit | v0.0.67-dev3 (075a09f9) | 2026-11-18 | gate 11720 (tests/aga_activate_rules_test.c, tests/aga_npc_contact_test.c, tests/test_activate.py) | a person's use box from his body, not the every-pose box of his one stored frame: the door or the item beside a person is no longer taken from it; not yet seen in play |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-07: reported in v0.0.62-dev1
 - 2026-11-17: v0.0.67-dev1: Cause found in v0.0.67: the person under the crosshair and a load door behind him were chosen by two separate tests (the door test looks through people), so both names were drawn on one spot under the view and the use key opened the door ...
-- 2026-11-17: fixed in source: a gated commit, v0.0.67-dev2 (f6147af6); gate 11384 of the planning item FOCUS-NPC-OVERRIDES-ITEM-62: the fix shipped in v0.0.62 (5481dabd) did not hold in play: in v0.0.67-dev1 a person still won over a door behind him; now one focus a frame, the nearest thing along the view ray; open until the in-play check
+- 2026-11-17: fixed in source: a gated commit, v0.0.67-dev3 (f6147af6); gate 11384: the fix shipped in v0.0.62 (5481dabd) did not hold in play: in v0.0.67-dev1 a person still won over a door behind him; now one focus a frame, the nearest thing along the view ray; open until the in-play check
 - 2026-11-18: v0.0.67-dev2: Seen in a session from the v0.0.67-dev2 opening journey's quicksave: from the census office's street door's arrival point (eye 259 41 70), aiming at the door 113833 (31.7 units along the aim, within the activation distance), the use key ...
 - 2026-11-18: v0.0.67-dev2: Seen again in the opening journey with the engine of gate 11463 (v0.0.67-dev2 image): from the census office's street door's arrival point (eye 255 39 70), the use key went to the Seyda Neen guard (128967) standing at 260.5 57.8, 19 units ...
 - 2026-11-18: v0.0.67-dev2: Cause of the census office and Guards' Quarters sightings: a person's model has stored one frame since v0.0.52 (skeletal actors: a rest frame and an animation table), and the box of that frame encloses every pose, about 60 units long ...
-- 2026-11-18: fixed in source: a gated commit, v0.0.67-dev2 (075a09f9); gate 11720 of the planning item FOCUS-NPC-OVERRIDES-ITEM-62 (tests/aga_activate_rules_test.c, tests/aga_npc_contact_test.c, tests/test_activate.py): a person's use box from his body, not the every-pose box of his one stored frame: the door or the item beside a person is no longer taken from it; not yet seen in play
+- 2026-11-18: fixed in source: a gated commit, v0.0.67-dev3 (075a09f9); gate 11720 (tests/aga_activate_rules_test.c, tests/aga_npc_contact_test.c, tests/test_activate.py): a person's use box from his body, not the every-pose box of his one stored frame: the door or the item beside a person is no longer taken from it; not yet seen in play
 - 2026-11-18 18:30 +0200: seen again in v0.0.67-dev2: Seen again in Mournhold, Royal Palace: Guards' Quarters (a test build of v0.0.67-dev2 with Mournhold's districts, 32 MB Fast RAM): entered by the courtyard's door, the player stands at the arrival point of the room's door back to the Royal ...
 
 <!-- END GENERATED TIMELINE -->

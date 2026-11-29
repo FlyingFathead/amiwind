@@ -30,11 +30,9 @@ ARMOUR_TYPES = range(11)      # AODT 0..10: helmet ... right bracer
 CLOTHING_TYPES = range(10)    # CTDT 0..9: pants ... amulet
 
 # What the original does with each kind (OpenMW 0.53 mwclass/*.cpp getEquipmentSlots and use), and what the inventory
-# window here offers. Where they differ, the reason and its register entry.
-NOT_YET = {
-    'arrow': 'arrows and bolts are equipped in the ammunition slot in the original; carried here until the player '
-             'shoots (ACTOR-RANGED-COMBAT-MISSING-66, INVENTORY-EQUIP-KINDS-NOT-YET-67)',
-}
+# window here offers. Where they differ, the reason and its register entry. None since v0.0.70: arrows and bolts go to
+# the ammunition slot (INVENTORY-EQUIP-KINDS-NOT-YET-67; tests/test_ammo_slot_native.py).
+NOT_YET = {}
 
 
 def clothing(ident, kind):
@@ -96,11 +94,11 @@ def every_kind():
     raw = master() + b''.join(gmst(*g) for g in ARMOUR_WEIGHTS)
     want = {'iron dagger': 'equip', 'iron fork': 'equip', 'chitin dagger': 'equip', 'glass dagger': 'equip',
             'firebite dagger': 'equip', 'chargen dagger': 'equip', 'vfx_bolt': 'none', 'chitin short bow': 'equip',
-            'iron arrow': 'none', 'chitin_shield': 'equip'}
+            'iron arrow': 'equip', 'chitin_shield': 'equip'}   # the spell's bolt has no name of its own: carried only
     for kind in WEAPON_TYPES:
         ident = 'weapon type %d' % kind
         raw += weapon(ident, ident.title(), kind, 5, (1, 2))
-        want[ident] = 'none' if kind >= 12 else 'equip'          # NOT_YET['arrow']
+        want[ident] = 'equip'                      # arrows and bolts (12, 13) too: the ammunition slot
     for kind in ARMOUR_TYPES:
         raw += armour('armour type %d' % kind, kind)
         want['armour type %d' % kind] = 'equip'
@@ -141,7 +139,8 @@ class InventoryActionTableTests(unittest.TestCase):
         self.assertEqual(set(inv.KINDS), covered)
         self.assertEqual(set(inv.CLOTHING_SLOTS), set(CLOTHING_TYPES))
         self.assertEqual(set(inv.ARMOUR_SLOTS), set(ARMOUR_TYPES))
-        self.assertEqual(set(inv.HELD_WEAPONS) | {12, 13}, set(WEAPON_TYPES))
+        self.assertEqual(set(inv.HELD_WEAPONS) | set(inv.AMMO_WEAPONS), set(WEAPON_TYPES))
+        self.assertFalse(set(inv.HELD_WEAPONS) & set(inv.AMMO_WEAPONS))
 
     @unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
     @unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
@@ -175,6 +174,7 @@ class InventoryActionTableTests(unittest.TestCase):
     def test_the_not_yet_kinds_name_their_entries(self):
         for reason in NOT_YET.values():
             self.assertIn('INVENTORY-EQUIP-KINDS-NOT-YET-67', reason)
+        self.assertEqual(NOT_YET, {})        # since v0.0.70 every kind the original equips is equipped here
 
 
 if __name__ == '__main__':

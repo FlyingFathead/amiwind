@@ -41,7 +41,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.69-dev5 (6c90fe4a) | 2026-11-26 | gate 13320 of the planning item REGISTER-CONCURRENT-WRITE-LOST-67 | Every command of the register tool takes the register lock of its checkout and writes the register by compare-and-swap, so two writers at once keep both changes. |
+| fixed in source | a gated commit | v0.0.69-dev6 (6c90fe4a) | 2026-11-26 | gate 13320 | Every command of the register tool takes the register lock of its checkout and writes the register by compare-and-swap, so two writers at once keep both changes. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -51,7 +51,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-20 15:49 +0200: seen again in v0.0.68-dev1: Seen again: a report page left without its row after a lost write stopped a gate; register writes through the intake now wait for each other.
 - 2026-11-20 23:09 +0200: seen again in v0.0.68-dev1: A register write made by the register tool directly, outside the intake, ran at the same time as an intake add and wrote the register without the new entry; the entry was added again
 - 2026-11-22 15:10 +0200: seen again in v0.0.68-dev7: Seen again in a milder form: while another register write was running, a filing through the intake had its entry, page and render written, but its check ran between the other write and its render and found the register file stale; a render ...
-- 2026-11-26: fixed in source: a gated commit, v0.0.69-dev5 (6c90fe4a); gate 13320 of the planning item REGISTER-CONCURRENT-WRITE-LOST-67: Every command of the register tool takes the register lock of its checkout and writes the register by compare-and-swap, so two writers at once keep both changes.
+- 2026-11-26: fixed in source: a gated commit, v0.0.69-dev6 (6c90fe4a); gate 13320: Every command of the register tool takes the register lock of its checkout and writes the register by compare-and-swap, so two writers at once keep both changes.
 - 2026-11-26 21:14 +0200: seen again in v0.0.69-dev5: Two fix steps recorded within a minute of each other: the second one's register step was reported as written but was missing from the register; done again, it held.
 
 <!-- END GENERATED TIMELINE -->

@@ -36,15 +36,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.68-dev12 (82014624) | 2026-11-24 | gate 13040 of the planning item CHIM-REBUILD-NOT-IDENTICAL-68 | A stage rebuilt from its stored units leaves out the compiled collision memos its computed units would write; these content-addressed memos no longer count when early cutoff, the unit tree, the reuse audit and the stage hashes compare a stage's outputs, so the rebuild is seen as identical |
-| fixed in source | a gated commit | v0.0.68-dev12 (5e77e121) | 2026-11-24 | gate 13060 of the planning item CHIM-REBUILD-NOT-IDENTICAL-68 | A rebuilt CHIM world now compares equal to the cached one: compiled collision memos and the mesh-method diagnostics are left out of the comparison (820146245 gate 13040, the last two diagnostic names in 5e77e121b gate 13060); proven game-identical on both pairs. |
+| fixed in source | a gated commit | v0.0.68 (82014624) | 2026-11-24 | gate 13040 | A stage rebuilt from its stored units leaves out the compiled collision memos its computed units would write; these content-addressed memos no longer count when early cutoff, the unit tree, the reuse audit and the stage hashes compare a stage's outputs, so the rebuild is seen as identical |
+| fixed in source | a gated commit | v0.0.68 (5e77e121) | 2026-11-24 | gate 13060 | A rebuilt CHIM world now compares equal to the cached one: compiled collision memos and the mesh-method diagnostics are left out of the comparison (820146245 gate 13040, the last two diagnostic names in 5e77e121b gate 13060); proven game-identical on both pairs. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-22: reported in v0.0.68-dev8
 - 2026-11-23 06:51 +0200: seen again in v0.0.68-dev8: Seen again: the Solstheim stage, rebuilt from its stored units with unchanged inputs, wrote files that differ from the earlier build, so the cell progress stage ran again.
-- 2026-11-24: fixed in source: a gated commit, v0.0.68-dev12 (82014624); gate 13040 of the planning item CHIM-REBUILD-NOT-IDENTICAL-68: A stage rebuilt from its stored units leaves out the compiled collision memos its computed units would write; these content-addressed memos no longer count when early cutoff, the unit tree, the reuse audit and the stage hashes compare a ...
-- 2026-11-24: fixed in source: a gated commit, v0.0.68-dev12 (5e77e121); gate 13060 of the planning item CHIM-REBUILD-NOT-IDENTICAL-68: A rebuilt CHIM world now compares equal to the cached one: compiled collision memos and the mesh-method diagnostics are left out of the comparison (820146245 gate 13040, the last two diagnostic names in 5e77e121b gate 13060); proven ...
+- 2026-11-24: fixed in source: a gated commit, v0.0.68 (82014624); gate 13040: A stage rebuilt from its stored units leaves out the compiled collision memos its computed units would write; these content-addressed memos no longer count when early cutoff, the unit tree, the reuse audit and the stage hashes compare a ...
+- 2026-11-24: fixed in source: a gated commit, v0.0.68 (5e77e121); gate 13060: A rebuilt CHIM world now compares equal to the cached one: compiled collision memos and the mesh-method diagnostics are left out of the comparison (820146245 gate 13040, the last two diagnostic names in 5e77e121b gate 13060); proven ...
 - 2026-11-24 09:34 +0200: seen again in v0.0.68-dev12: The second pair of runs differs only in two diagnostic reports of the Solstheim stage (one carries a time); the game files are identical.
 
 <!-- END GENERATED TIMELINE -->

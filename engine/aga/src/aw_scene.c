@@ -43,6 +43,11 @@ int (*aw_hinged_locked_sound)(void);
 void (*aw_objpose_tick)(void);
 /* aw_hinged_door.c AW_HingedDoorLoadLock (DEBUG-GOD-LOCKED-DOORS-51); NULL in fixtures without it: no locks. */
 int (*aw_load_door_lock)(unsigned reference,int use);
+/* DOOR-TRAPS-NOT-SPRUNG-55: aw_hinged_door.c AW_DoorFocus (what a door's box says: locked with its level, trapped;
+ * REFERENCE 0 the hinged door the frame's hint named) and aw_inventory.c's lines of it (the words of a container's box);
+ * NULL in fixtures without the doors: the door's box holds its name alone, as before */
+int (*aw_door_focus)(unsigned reference,int *level);
+int AW_DoorFocusLines(int flags,int level,char *lock_line,char *trap_line,int size);
 /* aw_talk.c AW_CanTalk (TALK-PROMPT-RULES): the prompt, E (pr_cmds.c #79) and the caravaners; NULL without it. */
 int (*aw_can_talk)(edict_t *e);
 /* DOOR-LOAD-DISABLED-STILL-USED-68: 1 when a script has switched the load door REFERENCE off (aw_mwhost.c sets it to
@@ -1606,6 +1611,9 @@ void AW_SceneDraw(void) {
     /* the pick's action line, the mushrooms' and the plants' (PLANT-PICK-DIRECT-DEFAULT-69) */
     static const char pick_action[]="E: Pick";
     static int red=-1;int i,y,w,cw,npc=0,steal=0,ami=AW_SceneNameLabelsAmiWind(),focus_owned=0,kind;
+    /* DOOR-TRAPS-NOT-SPRUNG-55: the door whose name is the frame's title (1 a load door, REF; 2 the hinged door the hint
+     * named), for its box's lock and trap lines */
+    int door_box=0,door_level=0;unsigned door_ref=0;
     char line[80],take[48],focus_weight[48],focus_value[48];edict_t *driver;const char *name=NULL,*action=NULL,*focus_title=NULL;extern int scr_copyeverything;
     const char *who;
     focus_weight[0]=focus_value[0]=0;
@@ -1661,7 +1669,9 @@ void AW_SceneDraw(void) {
                 AW_StoryRestricted() && !strcmp(links[i].target,"census") && aw_story.stage<AW_STAGE_OFFICE?"Speak to dock guard":
                 aw_load_door_lock && aw_load_door_lock(links[i].reference,0)?"Locked":
                 !map_valid(links[i].target)?(AW_ContentExcluded("interiors")?"Area unavailable":"Interior unavailable"):"Enter: E";
+            door_box=1;door_ref=links[i].reference;
         }else if(kind==AW_FOCUS_HINGED && aw_hinged_hint && aw_hinged_hint(&name,&action)){
+            door_box=2;
         }else{ name=npc_hint();if(name){
             eval_t *voice;edict_t *target=npc_target();npc=1;
             voice=target?GetEdictFieldValue(target,"aw_voice"):NULL;
@@ -1680,7 +1690,15 @@ void AW_SceneDraw(void) {
         const char *shown=*name?name:focus_title;
         if(shown && *shown){
             if(focus_title && shown==focus_title)AW_UIFocusBox(shown,focus_weight,focus_value,focus_owned);
-            else AW_UIFocusBox(shown,NULL,NULL,0);
+            else{
+                /* DOOR-TRAPS-NOT-SPRUNG-55: a door's box says its lock level while it is locked and that it is trapped
+                 * (OpenMW 0.53 mwclass/door.cpp getToolTipInfo 282-291), with the words of a container's box; any
+                 * other title alone */
+                int lines=door_box && aw_door_focus &&
+                    AW_DoorFocusLines(aw_door_focus(door_box==1?door_ref:0,&door_level),door_level,focus_weight,focus_value,
+                                      sizeof(focus_weight));
+                AW_UIFocusBox(shown,lines?focus_weight:NULL,lines?focus_value:NULL,0);
+            }
         }
         return;
     }

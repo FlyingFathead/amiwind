@@ -894,11 +894,16 @@ int AW_ItemsTorchLayer(const model_t *m,const void *skel_table,int frame,float *
 
 /* ACTOR-STORM-POSE-51: the frames an actor may shield its eyes in. Rule from OpenMW file
  * apps/openmw/mwmechanics/character.cpp (updateIdleStormState, read, not copied): only with no upper-body action
- * (no attack, cast, weapon or hit) and out of the water; here: a frame of the idle groups (idle, idle2..idle9) or of
- * walking, running, turning or sneaking; a view's own prefix ("f:", "d:f:") is skipped. One answer kept. */
-static int storm_frame(const aw_skel_table_t *tab,int frame) {
+ * (no attack, cast, weapon or hit) and out of the water; here: a frame of the idle groups (idle, idle2..idle9, and
+ * since v0.0.70 idlesneak) or of walking, running, turning, sneaking or jumping; a view's own prefix ("f:", "d:f:") is
+ * skipped. One answer kept. Asked by the storm pose's clocks (aw_animkit.c for the people, aw_view.c for the player's
+ * body), declared there. */
+int AW_ItemsStormFrame(const void *skel_table,int frame);
+int AW_ItemsStormFrame(const void *skel_table,int frame) {
     static const aw_skel_table_t *last_tab;static int last_frame=-1,last_ok;
+    const aw_skel_table_t *tab=(const aw_skel_table_t *)skel_table;
     aw_skel_group_t g;int i;const char *name,*c;
+    if(!tab)return 0;
     if(tab==last_tab && frame==last_frame)return last_ok;
     last_tab=tab;last_frame=frame;last_ok=0;
     for(i=0;i<tab->groups;i++){
@@ -913,27 +918,45 @@ static int storm_frame(const aw_skel_table_t *tab,int frame) {
             if(AW_ItemsStanceGroup(stance))break;
         }
         if(!Q_strncasecmp((char *)name,"idle",4))
-            last_ok=!name[4] || (name[4]>='2' && name[4]<='9' && !name[5]);
+            last_ok=!name[4] || (name[4]>='2' && name[4]<='9' && !name[5]) || !Q_strcasecmp((char *)name+4,"sneak");
         else last_ok=!Q_strncasecmp((char *)name,"walk",4) || !Q_strncasecmp((char *)name,"run",3) ||
-                     !Q_strncasecmp((char *)name,"turn",4) || !Q_strncasecmp((char *)name,"sneak",5);
+                     !Q_strncasecmp((char *)name,"turn",4) || !Q_strncasecmp((char *)name,"sneak",5) ||
+                     !Q_strncasecmp((char *)name,"jump",4);
         break;
     }
     return last_ok;
 }
-int AW_ItemsStormLayer(const model_t *m,const void *skel_table,int frame,float yaw,float *layer_frame,int *root) {
-    const aw_skel_table_t *tab=(const aw_skel_table_t *)skel_table;
-    aw_skel_group_t g;int t,i,span;float dir[2];
-    if(!m || !tab || !AW_WeatherStorm(dir) || !AW_WeatherFacesStorm(yaw,dir))return 0;
-    for(t=0;t<used && table[t].model!=m;t++);
-    if(t==used || !table[t].skel)return 0;
-    if((*root=AW_SkelRightArmRoot(tab,table[t].bone[1],table[t].bone[0]))<0 || (i=AW_SkelGroup(tab,"idlestorm"))<0)return 0;
-    if(!storm_frame(tab,frame))return 0;
-    AW_SkelGroupAt(tab,i,&g);
-    span=(int)(g.last-g.first)+1;
-    if(span<1)return 0;
-    /* the group in turn with the actor's own frames, as the torch layer */
-    *layer_frame=(float)(g.first+(unsigned)(frame<0?0:frame)%(unsigned)span);
+/* ACTOR-STORM-POSE-51: the three roots the storm pose plays on, from the model's item bones (its table entry's, else
+ * the stick figure's: every shared actor table keeps them, stick_entry below): ROOTS[0] the left arm (it keeps the
+ * actor's own frame or its torch), [1] the right arm, [2] the torso (the bone both arms' roots hang from hangs from it:
+ * Bip01 Spine2, which carries the original's Spine1 lean, tools/skeletal_actor.py STICK_BONES). 0 when the table is
+ * not shaped so. Declared where it is used (r_alias.c through the hook, aw_view.c). */
+int AW_ItemsStormRoots(const model_t *m,const void *skel_table,int roots[3]);
+int AW_ItemsStormRoots(const model_t *m,const void *skel_table,int roots[3]) {
+    const aw_skel_table_t *tab=(const aw_skel_table_t *)skel_table;int t,shield=STICK_SHIELD_BONE,weapon=STICK_WEAPON_BONE,neck;
+    if(!tab)return 0;
+    for(t=0;m && t<used && table[t].model!=m;t++);
+    if(m && t<used && table[t].skel && table[t].bone[0]>=0 && table[t].bone[1]>=0){weapon=table[t].bone[0];shield=table[t].bone[1];}
+    if(shield>=tab->bones || weapon>=tab->bones)return 0;
+    roots[0]=AW_SkelLeftArmRoot(tab,shield,weapon);roots[1]=AW_SkelRightArmRoot(tab,shield,weapon);
+    if(roots[0]<0 || roots[1]<0 || (neck=tab->parent[roots[0]])<0 || neck!=tab->parent[roots[1]] || tab->parent[neck]<=0)return 0;
+    roots[2]=tab->parent[neck];
     return 1;
+}
+/* ACTOR-STORM-POSE-51: the storm pose's frame of entity N at this send (aw_animkit.c: the people's clocks, -1 none) and
+ * of the player's own body (aw_view.c); NULL: none (the tools' tests) */
+int (*aw_items_storm_frame)(int entity,float *frame);
+int (*aw_items_player_storm)(const model_t *m,const void *skel_table,int frame,float *layer_frame,int roots[3]);
+/* r_alias.c R_AliasStormLayer: the drawn entity (r_alias_layer_entity) shields its eyes now: 1 with the storm's frame
+ * and the roots it plays on. Its clock decides (facing, the group, the frames it is free in); here only who it is. */
+int AW_ItemsStormLayer(const model_t *m,const void *skel_table,int frame,float yaw,float *layer_frame,int roots[3]) {
+    uintptr_t at=(uintptr_t)r_alias_layer_entity,base=(uintptr_t)cl_entities;int n;
+    (void)yaw;
+    if(!m || !skel_table)return 0;
+    if(aw_items_player_storm && aw_items_player_storm(m,skel_table,frame,layer_frame,roots))return 1;
+    if(!aw_items_storm_frame || at<base || (at-base)%sizeof(entity_t) || (n=(int)((at-base)/sizeof(entity_t)))<=0 ||
+       n>=MAX_EDICTS || !aw_items_storm_frame(n,layer_frame))return 0;
+    return AW_ItemsStormRoots(m,skel_table,roots);
 }
 
 /* ACTOR-DRAW-STOPS-LEGS-69: the torso layer of ACTOR at this send (aw_animkit.c: a draw or put-away played over the
@@ -957,24 +980,36 @@ static int pose_key(edict_t *actor) {
     float lf;int root;
     if(actor && aw_items_torso_layer && aw_items_torso_layer(actor,&lf,&root))   /* unsigned: wraps, never overflows */
         return (int)((unsigned)(int)actor->v.frame+(unsigned)(1+(int)lf)*(unsigned)(AW_ITEMS_MAX_SKEL_FRAMES+1));
+    /* ACTOR-STORM-POSE-51: the storm pose's frame keys the set as a torso layer's does (never both: a draw is upper-body
+     * work, which stops the pose) */
+    if(actor && aw_items_storm_frame && aw_items_storm_frame(edict_number(actor),&lf))
+        return (int)((unsigned)(int)actor->v.frame+(unsigned)(1+(int)lf)*(unsigned)(AW_ITEMS_MAX_SKEL_FRAMES+1));
     return (int)actor->v.frame;
 }
 static int skel_rows(int t,int f,edict_t *actor,float rows[AW_ITEMS_ROW]) {
-    static const aw_skel_table_t *last_table;static int last_frame=-1,last_layered,last_roots[2];static float last_layers[2];
+    static const aw_skel_table_t *last_table;static int last_frame=-1,last_roots[AW_SKEL_LAYERS];
+    static float last_layers[AW_SKEL_LAYERS];
     static float world[AW_SKEL_MAX_BONES][3][4];
     const aliashdr_t *hdr=(const aliashdr_t *)Mod_Extradata(table[t].model);
     const aw_skel_table_t *tab=hdr && hdr->aw_skel?(const aw_skel_table_t *)hdr->aw_skel_table:NULL;
-    int k,root=-1,layered,roots[2];float layer=0,layers[2];
+    int k,root=-1,layered,roots[AW_SKEL_LAYERS],storm[3];float layer=0,layers[AW_SKEL_LAYERS],sf;
     if(!tab)return 0;
     /* an actor holding its light has its left arm on the torch group, as it is drawn (AW_ItemsTorchLayer, per actor
      * since NPC-CARRIED-LIGHTS-ONLY-GUARDS-69); a fighter drawing while it moves has its torso on the draw
      * (ACTOR-DRAW-STOPS-LEGS-69), as r_alias.c draws it */
     layered=actor && holding(actor)>=0?torch_layer(t,table[t].model,tab,f,&layer,&root):0;
-    layers[0]=layer;roots[0]=layered?root:-1;layers[1]=0;roots[1]=-1;
+    layers[0]=layer;roots[0]=layered?root:-1;layers[1]=0;roots[1]=-1;layers[2]=0;roots[2]=-1;
     if(actor && aw_items_torso_layer && !aw_items_torso_layer(actor,&layers[1],&roots[1])){layers[1]=0;roots[1]=-1;}
-    if(tab!=last_table || f!=last_frame || layered!=last_layered || memcmp(roots,last_roots,sizeof(roots)) ||
+    /* ACTOR-STORM-POSE-51: shielding its eyes, as r_alias.c draws it: idlestorm on the torso and the right arm, the left
+     * arm on the actor's own frame (or its torch), so a torch or a shield on the left arm stays in the hand */
+    if(actor && roots[1]<0 && aw_items_storm_frame && aw_items_storm_frame(edict_number(actor),&sf) &&
+       AW_ItemsStormRoots(table[t].model,tab,storm)){
+        layers[1]=sf;roots[1]=storm[2];layers[2]=sf;roots[2]=storm[1];
+        if(roots[0]<0){layers[0]=(float)f;roots[0]=storm[0];}
+    }
+    if(tab!=last_table || f!=last_frame || memcmp(roots,last_roots,sizeof(roots)) ||
        memcmp(layers,last_layers,sizeof(layers))){
-        AW_SkelPoseLayers(tab,(float)f,2,layers,roots,world);last_table=tab;last_frame=f;last_layered=layered;
+        AW_SkelPoseLayers(tab,(float)f,AW_SKEL_LAYERS,layers,roots,world);last_table=tab;last_frame=f;
         memcpy(last_roots,roots,sizeof(roots));memcpy(last_layers,layers,sizeof(layers));
     }
     for(k=0;k<AW_ITEMS_KINDS;k++){

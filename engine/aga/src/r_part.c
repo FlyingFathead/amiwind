@@ -39,6 +39,15 @@ particle_t	*active_particles, *free_particles;
 static int	aw_ember_ramp[6];
 static int	aw_ember_ready;
 int AW_UIColor(int r, int g, int b);
+/* WEATHER-RAIN-67 (v0.0.70): the falling weather's streak tables and the streak drawer (aw_atmos.c sets them: d_part.c
+ * D_DrawParticleStreak; NULL: none, the drops draw as dots), the clock the particles' drawing is timed by (aw_atmos.c:
+ * Sys_FloatTime; NULL: not timed), and that time and count for dbg atmos status */
+#define AW_STREAK_TABLES 3
+const byte *const *aw_streak_tables;
+void (*aw_streak_draw)(particle_t *pparticle, const byte *table);
+double (*aw_part_clock)(void);
+double r_part_seconds;
+unsigned long r_part_frames, r_part_drawn;
 
 /*
 ===============
@@ -707,6 +716,7 @@ void R_DrawParticles (void)
 	float			dvel;
 	float			frametime;
 	float           source_colour;
+	double			part_t0 = aw_part_clock ? aw_part_clock () : 0;	/* WEATHER-RAIN-67: dbg atmos status */
 
 #ifdef GLQUAKE
 	vec3_t			up, right;
@@ -777,10 +787,19 @@ void R_DrawParticles (void)
 		glTexCoord2f (0,1);
 		glVertex3f (p->org[0] + right[0]*scale, p->org[1] + right[1]*scale, p->org[2] + right[2]*scale);
 #else
-		source_colour=p->color;
-		p->color=R_SkyLegacyColour((byte)source_colour);
-		D_DrawParticle (p);
-		p->color=source_colour;
+		/* WEATHER-RAIN-67: a drop drawn as a streak through its table (aw_atmos.c: the translucent drop over each
+		 * colour; its number in ramp), else a dot as before */
+		r_part_drawn++;
+		if (p->type == pt_awstreak && aw_streak_draw && aw_streak_tables && (int)p->ramp >= 0 &&
+		    (int)p->ramp < AW_STREAK_TABLES && aw_streak_tables[(int)p->ramp])
+			aw_streak_draw (p, aw_streak_tables[(int)p->ramp]);
+		else
+		{
+			source_colour=p->color;
+			p->color=R_SkyLegacyColour((byte)source_colour);
+			D_DrawParticle (p);
+			p->color=source_colour;
+		}
 #endif
 		p->org[0] += p->vel[0]*frametime;
 		p->org[1] += p->vel[1]*frametime;
@@ -789,6 +808,7 @@ void R_DrawParticles (void)
 		switch (p->type)
 		{
 		case pt_static:
+		case pt_awstreak:	/* falls straight at its speed, as a static one */
 			break;
 		case pt_awember:
 			p->ramp += time1;
@@ -860,4 +880,7 @@ void R_DrawParticles (void)
 #else
 	D_EndParticles ();
 #endif
+	if (aw_part_clock)
+		r_part_seconds += aw_part_clock () - part_t0;
+	r_part_frames++;
 }

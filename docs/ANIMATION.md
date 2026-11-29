@@ -1,6 +1,6 @@
 # Character animation
 
-_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -135,11 +135,18 @@ summary prints the line. The same appearance always takes the same level.
 
 - **Block** is the original shield group (`shield: block start` to `block stop`,
   1.33 s; X = the `block hit` fraction). OpenMW plays it when a block succeeds
-  (CharacterController, hit recoil animations).
+  (CharacterController, hit recoil animations), from `block start`; so does
+  AmiWind since v0.0.70-dev6 (it began at `block hit` before), and the next
+  attack may start under it. The miss style's block (a failed roll shown as a
+  block) starts at `block hit`, so the shield is up at contact.
 - **Dodge** is an AmiWind extension: Morrowind has no dodge group (none of the
   142 groups of base_anim is a dodge, evade or parry). `dodgel` and `dodger` are
   3 in-place frames of `walkleft` and `walkright` (about 16 to 22 KB a model);
-  the combat code moves the actor sideways through collision. Inspiration for
+  the combat code moves the actor sideways through collision. Since
+  v0.0.70-dev6 an actor with an animation table shows the side step as the
+  original's combat side step: the run to the side in its weapon's stance
+  (`runleft1h`, `runright2w`, `runlefthh`; the walk when the table has no run),
+  where it showed those plain walk frames with no stance. Inspiration for
   showing misses: see [implementation ideas](IMPLEMENTATION_IDEAS.md) "Combat:
   make dice-roll outcomes visible".
 

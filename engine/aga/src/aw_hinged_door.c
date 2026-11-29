@@ -569,13 +569,49 @@ static int use_door(hd_door_t *d,int force){
     return 1;
 }
 int AW_HingedDoorUse(void){return use(0);}
+/* DOOR-TRAPS-NOT-SPRUNG-55: the door the last hint named (AW_DoorFocus with reference 0): its reference, whether it is
+ * locked now and the lock level the box shows */
+static unsigned hint_ref;static int hint_locked,hint_level;
 int AW_HingedDoorHint(const char **name,const char **action){
     hd_door_t *d=aimed();const hd_row_t *r;
+    hint_ref=0;hint_locked=hint_level=0;
     if(!d)return 0;
     r=&rows[d->row];
     *name=bases[r->base].name[0]?bases[r->base].name:"Door";
     *action=locked(d)?"Locked":d->dir>0 || (!d->dir && d->amount>0)?"Close: E":"Open: E";
+    hint_ref=d->ref;hint_locked=locked(d);
+    /* the data's own level (0 for a door locked by its key alone) or the one a script or a pick left */
+    hint_level=aw_object_lock_level?aw_object_lock_level(d->ref,r->lock):r->lock;
     return 1;
+}
+/* DOOR-TRAPS-NOT-SPRUNG-55 (aw_scene.c through aw_door_focus: the Morrowind name-label style's box): what the focus box
+ * says of a door, as the original's door tooltip (OpenMW 0.53 apps/openmw/mwclass/door.cpp getToolTipInfo 282-291,
+ * read, not copied): its lock level while it is locked and the level is above 0 (a door locked by its key alone shows
+ * none, as the tooltip's level 0), and that it is trapped while its trap is armed, whatever the player's Security (the
+ * tooltip asks no skill). A trapped container's box said so since v0.0.70-dev2 (aw_inventory.c AW_PlacedFocus); a
+ * door's box held only its name. REFERENCE: a load door's; 0 the hinged door the frame's hint named
+ * (AW_HingedDoorHint). Bit 1 locked now (*LEVEL the level shown, 0 none), bit 2 trapped. Cost: the lock and trap rows'
+ * binary searches and one named fact, only while a door has the focus in that style; no file read. */
+int AW_DoorFocus(unsigned reference,int *level);
+int AW_DoorFocus(unsigned reference,int *level){
+    int flags=0,shown=0,i;const hd_lock_t *k;
+    if(!reference){
+        if(!(reference=hint_ref)){if(level)*level=0;return 0;}
+        if(hint_locked){flags|=1;shown=hint_level;}
+    }else if((i=door_row(reference))>=0){   /* a hinged door by its reference (dbg door security): the placed one's lock */
+        for(i=0;i<placed_count && placed[i].ref!=reference;i++){}
+        if(i<placed_count && locked(&placed[i])){
+            int data=rows[placed[i].row].lock;
+            flags|=1;shown=aw_object_lock_level?aw_object_lock_level(reference,data):data;
+        }
+    }else if(AW_HingedDoorLoadLock(reference,0)){
+        k=lock_row(reference);shown=k?k->lock:0;
+        if(aw_object_lock_level)shown=aw_object_lock_level(reference,shown);
+        flags|=1;
+    }
+    if(AW_TrapSpell(reference))flags|=2;
+    if(level)*level=(flags&1) && shown>0?shown:0;
+    return flags;
 }
 static hd_door_t *add(unsigned reference,int row,const float *origin,float radius,float yaw){
     hd_door_t *d;
@@ -991,7 +1027,7 @@ static void command(void){
         return;
     }
     /* CELL-CHANGES-59 slice 2, test sessions (N: the door's number in "list"; without it the door under the crosshair):
-     *   go [N]                 the player in front of it (go_door)
+     *   go [N]                 the player in front of it (go_door); N past the doors here: a door's reference
      *   use [N]                the player's use of it (its lock holds, as E: a script's Activate, OpenMW's rule)
      *   lock [N [level]]       the console's Lock (no level: the level it had last), kept like a script's
      *   unlock [N]             the console's Unlock, kept the same way */
@@ -1007,6 +1043,9 @@ static void command(void){
     if(!Q_strcasecmp(a,"go")){
         int k=0;
         if(Cmd_Argc()>2 && Q_sscanf(Cmd_Argv(2),"%d",&k)!=1)k=-1;
+        /* DOOR-TRAPS-NOT-SPRUNG-55: a number past this place's doors is a door's reference (a test session's known
+         * trapped door, whatever its place in the list) */
+        if(k>=placed_count){int j;for(j=0;j<placed_count && placed[j].ref!=(unsigned)k;j++){}k=j<placed_count?j:-1;}
         if(k<0 || k>=placed_count){Con_Printf("aw_hinged_door go: %ld doors here.\n",(long)placed_count);return;}
         Con_Printf("aw_hinged_door go: door %lu %s.\n",(unsigned long)placed[k].ref,
                    go_door(k)?"under the crosshair":"not under the crosshair from its front");
@@ -1071,6 +1110,8 @@ void AW_HingedDoorInit(void){
     aw_load_door_lock=AW_HingedDoorLoadLock;
     aw_trap_spring=AW_TrapSpring;   /* the containers' traps (aw_inventory.c container_open) */
     {extern const char *(*aw_trap_armed)(unsigned reference);aw_trap_armed=AW_TrapSpell;}   /* and the box's Trapped line */
+    /* DOOR-TRAPS-NOT-SPRUNG-55: a door's own box, its lock and its trap (aw_scene.c) */
+    {extern int (*aw_door_focus)(unsigned reference,int *level);aw_door_focus=AW_DoorFocus;}
     aw_lock_pass=container_lock_pass;   /* and their locks (LOCKED-CONTAINERS-NEVER-OPEN-67) */
     AW_SecurityInit();   /* lockpicks and the Open spell on the same locks (LOCKPICK-OPEN-67, aw_security.c) */
 }

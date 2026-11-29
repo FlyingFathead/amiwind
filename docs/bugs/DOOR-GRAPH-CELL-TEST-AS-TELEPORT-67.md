@@ -27,12 +27,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67 (bd09b8ed) | 2026-11-19 | gate 11981 of the planning item DOOR-GRAPH-CELL-TEST-AS-TELEPORT-67 | The room planner counts only what moves the player (PositionCell in a script or dialogue result, a travel destination) as a way in; a cell-name test no longer counts. |
+| fixed in source | a gated commit | v0.0.67 (bd09b8ed) | 2026-11-19 | gate 11981 | The room planner counts only what moves the player (PositionCell in a script or dialogue result, a travel destination) as a way in; a cell-name test no longer counts. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-19: reported in v0.0.67
-- 2026-11-19: fixed in source: a gated commit, v0.0.67 (bd09b8ed); gate 11981 of the planning item DOOR-GRAPH-CELL-TEST-AS-TELEPORT-67: The room planner counts only what moves the player (PositionCell in a script or dialogue result, a travel destination) as a way in; a cell-name test no longer counts.
+- 2026-11-19: fixed in source: a gated commit, v0.0.67 (bd09b8ed); gate 11981: The room planner counts only what moves the player (PositionCell in a script or dialogue result, a travel destination) as a way in; a cell-name test no longer counts.
 
 <!-- END GENERATED TIMELINE -->
 

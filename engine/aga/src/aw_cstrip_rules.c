@@ -10,6 +10,15 @@ int AW_CStripPlaceChanged(const void *world_open,const void *world_now,const flo
     for(k=0;k<3;k++){d=at_now[k]-at_open[k];sum+=d*d;}
     return sum>AW_CSTRIP_PLACE_MOVE*AW_CSTRIP_PLACE_MOVE;      /* no square root: the squares compared */
 }
+int AW_CStripProfitAfter(int profit,int value,int count,int put){
+    long change=(long)value*(long)count,now;
+    if(count<=0)return profit;
+    now=put?(long)profit+change:(long)profit-change;
+    if(now>2147483647L)now=2147483647L;
+    if(now<-2147483647L)now=-2147483647L;
+    return (int)now;
+}
+int AW_CStripShareAsks(int has_profit,int profit){return has_profit && profit<0;}
 int AW_CStripTakeLine(char *out,int size,const char *name,int count,int stolen,const char *from,int total){
     int n;
     if(!out || size<2){return 0;}

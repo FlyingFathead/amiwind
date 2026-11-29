@@ -15,7 +15,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "CONTAINER-SCRIPT-ACTIVATE-67": "fixed in source: v0.0.70-dev3 (c1be1539)"
+    "CONTAINER-SCRIPT-ACTIVATE-67": "fixed in source: v0.0.70-dev4 (c1be1539)"
    }
   },
   "additem": {
@@ -37,7 +37,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68": "fixed in source: v0.0.70-dev1 (823b999d)"
+    "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68": "fixed in source: v0.0.70-dev3 (823b999d)"
    }
   },
   "addtopic": {
@@ -121,10 +121,10 @@
    ],
    "checked": {
     "WEREWOLF-BODY-NOT-DRAWN-63": "confirmed in play: v0.0.69-dev5 (the delivered image, with the engine of a later gated commit)",
-    "WEREWOLF-RUN-SPEED-63": "fixed in source: v0.0.69-dev7 (6f9b6181)",
-    "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "fixed in source: v0.0.69-dev7 (6f9b6181)",
-    "WEREWOLF-STATS-FORTIFY-ON-TOP-69": "fixed in source: v0.0.69-dev7 (6f9b6181)",
-    "NPC-WEREWOLF-NO-MODEL-66": "fixed in source: v0.0.68-dev8 (81755190)"
+    "WEREWOLF-RUN-SPEED-63": "fixed in source: v0.0.69-dev8 (6f9b6181)",
+    "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "fixed in source: v0.0.69-dev8 (6f9b6181)",
+    "WEREWOLF-STATS-FORTIFY-ON-TOP-69": "fixed in source: v0.0.69-dev8 (6f9b6181)",
+    "NPC-WEREWOLF-NO-MODEL-66": "fixed in source: v0.0.68-dev9 (81755190)"
    }
   },
   "cast": {
@@ -136,7 +136,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-CAST-PARTIAL-68": "fixed in source: v0.0.70-dev1 (823b999d)"
+    "MWSCRIPT-CAST-PARTIAL-68": "fixed in source: v0.0.70-dev3 (823b999d)"
    }
   },
   "cellchanged": {
@@ -443,7 +443,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-CAST-PARTIAL-68": "fixed in source: v0.0.70-dev1 (823b999d)"
+    "MWSCRIPT-CAST-PARTIAL-68": "fixed in source: v0.0.70-dev3 (823b999d)"
    }
   },
   "face": {
@@ -681,7 +681,7 @@
    "in_play": [],
    "checked": {
     "GETEFFECT-TABLE-84-OF-143-68": "shipped: v0.0.68-dev3 (9a91382c3, build 2026_11_21_v0.0.68-dev3_full-dev3_9a91382)",
-    "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68": "fixed in source: v0.0.70-dev1 (823b999d)"
+    "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68": "fixed in source: v0.0.70-dev3 (823b999d)"
    }
   },
   "getendurance": {
@@ -955,7 +955,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68": "fixed in source: v0.0.70-dev1 (823b999d)"
+    "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68": "fixed in source: v0.0.70-dev3 (823b999d)"
    }
   },
   "getsquareroot": {
@@ -1043,7 +1043,9 @@
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "INVENTORY-EQUIP-KINDS-NOT-YET-67": "fixed in source: v0.0.70-dev6 (2feebb65)"
+   }
   },
   "getwerewolfkills": {
    "effect": "full",
@@ -1054,7 +1056,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "fixed in source: v0.0.69-dev7 (6f9b6181)"
+    "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "fixed in source: v0.0.69-dev8 (6f9b6181)"
    }
   },
   "getwillpower": {
@@ -1601,7 +1603,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "CONTAINER-SCRIPT-ACTIVATE-67": "fixed in source: v0.0.70-dev3 (c1be1539)"
+    "CONTAINER-SCRIPT-ACTIVATE-67": "fixed in source: v0.0.70-dev4 (c1be1539)"
    }
   },
   "ondeath": {
@@ -2364,7 +2366,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68": "fixed in source: v0.0.68-dev7 (db15e97a)",
+    "MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68": "fixed in source: v0.0.68-dev8 (db15e97a)",
     "STARTCOMBAT-SHEET-READ-BEFORE-SLOT-68": "shipped: v0.0.68-dev8 (db15e97a)"
    }
   },
@@ -2452,8 +2454,8 @@
     }
    ],
    "checked": {
-    "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "fixed in source: v0.0.69-dev7 (6f9b6181)",
-    "NPC-WEREWOLF-NO-MODEL-66": "fixed in source: v0.0.68-dev8 (81755190)"
+    "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "fixed in source: v0.0.69-dev8 (6f9b6181)",
+    "NPC-WEREWOLF-NO-MODEL-66": "fixed in source: v0.0.68-dev9 (81755190)"
    }
   },
   "unlock": {

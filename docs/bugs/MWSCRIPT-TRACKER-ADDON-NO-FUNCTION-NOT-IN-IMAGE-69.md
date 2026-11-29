@@ -28,12 +28,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.69-dev6 (ac8b0c46) | 2026-11-27 | gate 13483 of the planning item MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69 | The script tracker counts placements in the cells the image carries, so the two add-on scripts with nothing to run read as running. |
+| fixed in source | a gated commit | v0.0.69-dev7 (ac8b0c46) | 2026-11-27 | gate 13483 | The script tracker counts placements in the cells the image carries, so the two add-on scripts with nothing to run read as running. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-27: reported in v0.0.69-dev5
-- 2026-11-27: fixed in source: a gated commit, v0.0.69-dev6 (ac8b0c46); gate 13483 of the planning item MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69: The script tracker counts placements in the cells the image carries, so the two add-on scripts with nothing to run read as running.
+- 2026-11-27: fixed in source: a gated commit, v0.0.69-dev7 (ac8b0c46); gate 13483: The script tracker counts placements in the cells the image carries, so the two add-on scripts with nothing to run read as running.
 
 <!-- END GENERATED TIMELINE -->
 

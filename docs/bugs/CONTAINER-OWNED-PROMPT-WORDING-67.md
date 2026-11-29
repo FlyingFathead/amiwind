@@ -28,12 +28,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67-dev3 (6af03ce3) | 2026-11-18 | gate 11602 of the planning item CONTAINER-STEAL-FLAG-CHECK-67 | aiming at an owned container says E: Open in red, its window E: Steal in red |
+| fixed in source | a gated commit | v0.0.67-dev3 (6af03ce3) | 2026-11-18 | gate 11602 | aiming at an owned container says E: Open in red, its window E: Steal in red |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
-- 2026-11-18: fixed in source: a gated commit, v0.0.67-dev3 (6af03ce3); gate 11602 of the planning item CONTAINER-STEAL-FLAG-CHECK-67: aiming at an owned container says E: Open in red, its window E: Steal in red
+- 2026-11-18: fixed in source: a gated commit, v0.0.67-dev3 (6af03ce3); gate 11602: aiming at an owned container says E: Open in red, its window E: Steal in red
 
 <!-- END GENERATED TIMELINE -->
 

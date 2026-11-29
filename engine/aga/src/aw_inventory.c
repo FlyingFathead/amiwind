@@ -22,6 +22,9 @@ extern int AW_SceneryCount(void);
 #include "aw_actorstate.h"
 #include "aw_move.h"
 #include "aw_fastrelease.h"
+/* INVENTORY-EQUIP-KINDS-NOT-YET-67: an arrow (weapon 13 = 1 + the original type 12) or a bolt (14) row, equipped in
+ * the ammunition slot as its stack (tools/prepare_inventory.py AMMO_WEAPONS) */
+#define INV_AMMO(weapon) ((weapon)==13 || (weapon)==14)
 /* the inventory window's records of every carried kind (AW_InventoryCarried, set by AW_InventoryInit; NULL in the
  * rules-only fixtures: the window reads one record per kind) */
 int (*aw_inventory_carried)(void (*row)(void *ctx,int state_row,const aw_inventory_item_t *it,int file_row),void *ctx);
@@ -148,7 +151,11 @@ int AW_InventoryEquipSlot(aw_state_t *s,const aw_inventory_item_t *item,int slot
     for(i=0;i<AW_INVENTORY_SLOTS;i++)if(i!=slot && !strcmp(s->inventory.equipped[i],item->id))used++;
     if(used>=AW_StateGet(s,AW_ITEM,item->id))return 0;
     if(s->inventory.equipped[slot][0])slot_clear(s,slot);
-    strcpy(s->inventory.equipped[slot],item->id);s->inventory.equipped_serial[slot]=slot_wear(s,item->id);
+    strcpy(s->inventory.equipped[slot],item->id);
+    /* INVENTORY-EQUIP-KINDS-NOT-YET-67: the ammunition slot holds the whole stack, never one copy of it made its own
+     * instance (OpenMW 0.53 mwclass/weapon.cpp getEquipmentSlots 92-96: stacked) */
+    if(slot==AW_SLOT_AMMUNITION){s->inventory.equipped_serial[slot]=0;s->inventory.initialized=1;return 1;}
+    s->inventory.equipped_serial[slot]=slot_wear(s,item->id);
     s->inventory.initialized=1;return 1;
 }
 int (*aw_inventory_hand_item)(int slot,aw_inventory_item_t *out);
@@ -656,7 +663,7 @@ static int inv_parse_row(const byte *row,aw_inventory_item_t *out){
                !(value.weight>=0 && value.weight<=1000000) ||
                (value.slots&~((1U<<AW_INVENTORY_SLOTS)-1)) ||
                (value.flags&~(127U|AW_INV_BEAST_HEAD|AW_INV_BEAST_FEET|AW_INV_TOOL)) ||
-               value.weapon<0 || value.weapon>12 ||
+               value.weapon<0 || value.weapon>14 || (INV_AMMO(value.weapon) && value.category!=AW_INV_WEAPON) ||
                value.weapon_skill<0 || value.weapon_skill>=27 ||
                !(value.reach>=0 && value.reach<=100) ||
                !(value.speed>=0 && value.speed<=100) ||
@@ -669,7 +676,10 @@ static int inv_parse_row(const byte *row,aw_inventory_item_t *out){
                value.damage[4]>value.damage[5])return 0;
             if(value.flags&AW_INV_EQUIP_SUPPORTED){
                 if(!(value.flags&AW_INV_EQUIP) || !value.slots)return 0;
-                if(value.category==AW_INV_WEAPON &&
+                /* INVENTORY-EQUIP-KINDS-NOT-YET-67: an arrow or a bolt goes to the ammunition slot alone (no condition,
+                 * reach or speed of its own); every other weapon to the right hand */
+                if(value.category==AW_INV_WEAPON && INV_AMMO(value.weapon) && value.slots!=(1U<<AW_SLOT_AMMUNITION))return 0;
+                if(value.category==AW_INV_WEAPON && !INV_AMMO(value.weapon) &&
                    (value.slots!=(1U<<AW_SLOT_RIGHT) || value.weapon<1 ||
                     !(value.health>0 && value.reach>0 && value.speed>0)))return 0;
                 if(value.category==AW_INV_ARMOUR &&
@@ -941,12 +951,14 @@ int AW_InventoryBootstrap(void){
     fclose(f);free(rows);return 0;
 }
 int AW_InventoryEquippedItem(int slot,aw_inventory_item_t *out){
-    static char ids[2][64];static aw_inventory_item_t values[2];int index;
+    /* the hands' and the ammunition slot's rows are kept by id (the shot asks for its round: no catalogue read per
+     * shot, INVENTORY-EQUIP-KINDS-NOT-YET-67) */
+    static char ids[3][64];static aw_inventory_item_t values[3];int index;
     const char *id;
     if(!out || slot<0 || slot>=AW_INVENTORY_SLOTS)return 0;
     id=aw_state.inventory.equipped[slot];
     if(!id[0] || AW_StateGet(&aw_state,AW_ITEM,id)<1)return 0;
-    index=slot==AW_SLOT_RIGHT?0:slot==AW_SLOT_LEFT?1:-1;
+    index=slot==AW_SLOT_RIGHT?0:slot==AW_SLOT_LEFT?1:slot==AW_SLOT_AMMUNITION?2:-1;
     if(index<0)return AW_InventoryRead(id,out);
     if(strcmp(ids[index],id)){
         ids[index][0]=0;
@@ -967,6 +979,10 @@ int AW_InventoryCanEquip(const aw_inventory_item_t *item){
     if(!item || (item->flags&(AW_INV_EQUIP|AW_INV_EQUIP_SUPPORTED))!=(AW_INV_EQUIP|AW_INV_EQUIP_SUPPORTED))return 0;
     /* a beast race (OpenMW 0.51 armor.cpp / clothing.cpp canBeEquipped): no piece over the head, nothing on the feet */
     if((equip_refusal=AW_InventoryBeastRefusal(item,aw_inventory_player_beast && aw_inventory_player_beast())))return 0;
+    /* INVENTORY-EQUIP-KINDS-NOT-YET-67: arrows and bolts go to the ammunition slot whatever the hands hold, carried
+     * being enough: they have no condition and nothing is drawn for them (OpenMW 0.53 mwclass/weapon.cpp hasItemHealth
+     * 62-68 and canBeEquipped 293-306: the Ammo class has no health) */
+    if(item->category==AW_INV_WEAPON && INV_AMMO(item->weapon))return AW_StateGet(&aw_state,AW_ITEM,item->id)>0;
     if(item->category==AW_INV_WEAPON || (item->category==AW_INV_ARMOUR && item->subtype==8)){
         int index=inv_item_index(&aw_state,item->id),count=AW_StateGet(&aw_state,AW_ITEM,item->id);
         /* one copy of the kind is worn (SAVE-ITEM-INSTANCES-ONE-PER-KIND-66: it becomes its own instance when the kind
@@ -995,6 +1011,45 @@ static int inv_weapon_item(int *weapon,char model[64]){
 static int inv_ranged(void){
     aw_inventory_item_t item;
     return AW_InventoryEquippedItem(AW_SLOT_RIGHT,&item) && item.category==AW_INV_WEAPON && AW_INV_RANGED(item.weapon);
+}
+/* INVENTORY-EQUIP-KINDS-NOT-YET-67 (aw_combat.c aw_combat_player_round and aw_combat_player_spend_round, declared there):
+ * the player's round for the right-hand weapon, as OpenMW 0.53 takes it (mwmechanics/character.cpp 1319-1329: a bow's
+ * or a crossbow's round is the ammunition slot's when its type is the weapon's ammunition type, an arrow for a bow, a
+ * bolt for a crossbow; else there is none) and spends it (mwrender/weaponanimation.cpp releaseArrow 121-172: a thrown
+ * weapon is its own round, one of its stack; a bow or a crossbow takes one round of the slot; the stack's last one gone,
+ * the slot is empty). *SLOT: the slot that holds the round. */
+static int inv_round_item(aw_inventory_item_t *round,int *slot){
+    aw_inventory_item_t weapon;
+    if(!AW_InventoryEquippedItem(AW_SLOT_RIGHT,&weapon) || weapon.category!=AW_INV_WEAPON || !AW_INV_RANGED(weapon.weapon))
+        return 0;
+    if(weapon.weapon==12){*round=weapon;*slot=AW_SLOT_RIGHT;return 1;}          /* thrown: the weapon is the round */
+    if(!AW_InventoryEquippedItem(AW_SLOT_AMMUNITION,round) || round->category!=AW_INV_WEAPON ||
+       round->weapon!=(weapon.weapon==10?13:14))return 0;                       /* bow 10: arrows 13; crossbow 11: bolts 14 */
+    *slot=AW_SLOT_AMMUNITION;return 1;
+}
+/* 1 when the player has a round: its chop (min, max), enchanted 1/0, and the rounds of its stack */
+static int inv_round(unsigned char chop[2],int *enchanted,int *count){
+    aw_inventory_item_t round;int slot;
+    if(!inv_round_item(&round,&slot))return 0;
+    if(chop){chop[0]=(unsigned char)round.damage[0];chop[1]=(unsigned char)round.damage[1];}
+    if(enchanted)*enchanted=round.enchantment[0]!=0;
+    if(count)*count=(int)AW_StateGet(&aw_state,AW_ITEM,aw_state.inventory.equipped[slot]);
+    return 1;
+}
+/* one round taken off its stack (AW_ItemAdd -1, which empties the slot with the stack's last one, as the original's
+ * inv.remove); 1 when done, 0 when there was no round */
+static int inv_spend_round(void){
+    aw_inventory_item_t round;int slot;char id[64];
+    if(!inv_round_item(&round,&slot))return 0;
+    memcpy(id,aw_state.inventory.equipped[slot],sizeof(id));id[sizeof(id)-1]=0;
+    return AW_ItemAdd(&aw_state,id,-1);
+}
+/* the two hooks bound (AW_InventoryInit; a fixture calls it alone) */
+void AW_InventoryRoundsBind(void);
+void AW_InventoryRoundsBind(void){
+    extern int (*aw_combat_player_round)(unsigned char chop[2],int *enchanted,int *count);
+    extern int (*aw_combat_player_spend_round)(void);
+    aw_combat_player_round=inv_round;aw_combat_player_spend_round=inv_spend_round;
 }
 /* RESIST-NORMAL-WEAPONS-61: the right-hand weapon is ordinary (OpenMW isNormalWeapon: not silver, not magical, not
  * enchanted, the default "enchanted weapons are magical") */
@@ -1307,6 +1362,11 @@ void AW_InventoryGrantCommand(void){
         Con_Printf("  right hand: %s\n  left hand: %s\n",aw_state.inventory.equipped[AW_SLOT_RIGHT][0]?
             aw_state.inventory.equipped[AW_SLOT_RIGHT]:"-",aw_state.inventory.equipped[AW_SLOT_LEFT][0]?
             aw_state.inventory.equipped[AW_SLOT_LEFT]:"-");
+        /* INVENTORY-EQUIP-KINDS-NOT-YET-67: the ammunition slot, with its stack's count */
+        if(aw_state.inventory.equipped[AW_SLOT_AMMUNITION][0])
+            Con_Printf("  ammunition: %s, %ld carried\n",aw_state.inventory.equipped[AW_SLOT_AMMUNITION],
+                       (long)AW_StateGet(&aw_state,AW_ITEM,aw_state.inventory.equipped[AW_SLOT_AMMUNITION]));
+        else Con_Printf("  ammunition: -\n");
         return;
     }
     /* dbg inventory wear "<id>": one of it given (test only) and worn, as the window's E */
@@ -1366,6 +1426,7 @@ void AW_InventoryInit(void){
     AW_FastReleaseRegister("cached area tables",area_cache_release);
     aw_combat_equipment=inv_combat;aw_combat_equipment_store=inv_store;aw_hand_block_item=inv_block_item;aw_hand_weapon_item=inv_weapon_item;
     aw_combat_player_ranged=inv_ranged;aw_combat_player_weapon_normal=inv_weapon_normal;
+    AW_InventoryRoundsBind();   /* INVENTORY-EQUIP-KINDS-NOT-YET-67: the shot's round */
     aw_inventory_hand_item=AW_InventoryEquippedItem;
     aw_magic_frame=AW_MagicFrame;aw_item_weight=inv_weight;aw_inventory_carried=AW_InventoryCarried;aw_inventory_read_row=AW_InventoryReadRow;
     aw_save_items_loaded=inv_items_loaded;
@@ -3974,6 +4035,30 @@ const float *AW_PlacedDoorAt(int i,unsigned *reference){
     return row->at;
 }
 static int labels_allowed(void);
+/* the focus box's lock and trap words (GMST sLockLevel, sTrapped as gfx/hud-settings.txt holds them; else the masters'
+ * own), read once and shared by a container's box and a door's (DOOR-TRAPS-NOT-SPRUNG-55) */
+static const char *focus_label_lock(void){
+    static char label[32];
+    if(!label[0] && !hud_setting("sLockLevel",label,sizeof(label)))strcpy(label,"Lock Level");
+    return label;
+}
+static const char *focus_label_trap(void){
+    static char label[32];
+    if(!label[0] && !hud_setting("sTrapped",label,sizeof(label)))strcpy(label,"Trapped");
+    return label;
+}
+/* DOOR-TRAPS-NOT-SPRUNG-55 (aw_scene.c, the Morrowind name-label style's box of a door; aw_hinged_door.c AW_DoorFocus
+ * says what holds): FLAGS bit 1 locked now with LEVEL above 0: "Lock Level: N" in LOCK_LINE; bit 2 trapped: "Trapped"
+ * in TRAP_LINE, the words of a container's box (OpenMW 0.53 mwclass/door.cpp getToolTipInfo 282-291 and container.cpp
+ * 250-259 read the same game settings). 1 when either line holds something. */
+int AW_DoorFocusLines(int flags,int level,char *lock_line,char *trap_line,int size);
+int AW_DoorFocusLines(int flags,int level,char *lock_line,char *trap_line,int size){
+    if(!lock_line || !trap_line || size<2)return 0;
+    lock_line[0]=trap_line[0]=0;
+    if((flags&1) && level>0)Q_snprintf(lock_line,size,"%s: %d",focus_label_lock(),level);
+    if(flags&2)Q_snprintf(trap_line,size,"%s",focus_label_trap());
+    return lock_line[0] || trap_line[0];
+}
 int AW_PlacedFocus(const char **name,char *weight_line,char *value_line,int line_size,int *owned){
     static char label_weight[32],label_value[32];static int labels;
     int best,level;char number[24];
@@ -3994,18 +4079,12 @@ int AW_PlacedFocus(const char **name,char *weight_line,char *value_line,int line
         Q_snprintf(value_line,line_size,"%s: %d",label_value,focus_rows[best].value);
     }
     /* CONTAINER-WINDOW-59: a locked container's box says its lock level, as the original's tooltip does */
-    if(focus_rows[best].kind=='C' && (level=container_lock(&focus_rows[best]))>0){
-        static char label_lock[32];
-        if(!label_lock[0] && !hud_setting("sLockLevel",label_lock,sizeof(label_lock)))strcpy(label_lock,"Lock Level");
-        Q_snprintf(weight_line,line_size,"%s: %d",label_lock,level);
-    }
+    if(focus_rows[best].kind=='C' && (level=container_lock(&focus_rows[best]))>0)
+        Q_snprintf(weight_line,line_size,"%s: %d",focus_label_lock(),level);
     /* TRAPS-WHEN-OPENED-63: and a trapped one says so while its trap is armed (OpenMW 0.53 container.cpp
      * getToolTipInfo 258-259: sTrapped) */
-    if(focus_rows[best].kind=='C' && aw_trap_armed && aw_trap_armed(focus_rows[best].reference)){
-        static char label_trap[32];
-        if(!label_trap[0] && !hud_setting("sTrapped",label_trap,sizeof(label_trap)))strcpy(label_trap,"Trapped");
-        Q_snprintf(value_line,line_size,"%s",label_trap);
-    }
+    if(focus_rows[best].kind=='C' && aw_trap_armed && aw_trap_armed(focus_rows[best].reference))
+        Q_snprintf(value_line,line_size,"%s",focus_label_trap());
     if(owned)*owned=focus_rows[best].owned;
     return 1;
 }

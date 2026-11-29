@@ -72,6 +72,9 @@ int AW_DialSpecialEntries(unsigned offers,int person,int *out){
     for(k=0;k<AW_DIAL_SPECIALS;k++)if(offers&AW_DIAL_OFFER(k))out[n++]=k;
     return n;
 }
+unsigned AW_DialCompanionOffer(int declared,long value){
+    return declared && value!=0?AW_DIAL_OFFER(AW_DIAL_SPECIAL_COMPANION):0u;
+}
 int AW_DialDividerWanted(int entries,int topics,int goodbye_only){return entries>0 && topics>0 && !goodbye_only;}
 int AW_DialSeparatorUnder(const int *list,const int *shown,int n,int i){
     if(!list || !shown || i<0 || i+1>=n)return 0;

@@ -1,6 +1,6 @@
 # NPC pathfinding: how NPCs find their way
 
-_Last updated with AmiWind v0.0.69-dev5 (26 November 2026)._
+_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -550,6 +550,42 @@ still not walked off. `chim actors ambient steep on` is the default (`id1/defaul
 `tests/aga_actor_walk_test.c` (the engine's own walk on synthetic shapes: at the foot of a face the player and the new
 step pass, the old step is refused at once; off a crate's 11.2-unit steep edge the new step reaches the street, the old
 one stays on top; a 40-unit ledge holds both) and `tests/aga_ambient_test.c`.
+
+**Where a walk starts, and a walker against a wall (v0.0.70, `GUARD-STUCK-FACING-WALL-70`).** A walk's route began at
+the next point after the package's current destination, which is the destination of the walk before. When that walk had
+ended stuck somewhere else (ten failed steps: another body in the way, a tree), the walker went straight from where it
+stood to that next point, through whatever lay between. On the v0.0.70-dev4 build a Seyda Neen guard (`imperial guard`,
+reference 128965: Wander distance 2000, 40 destinations) stood facing the east wall of a house south of his post
+(`ex_nord_house_03`, reference 113842) beside its door. Read from the build's tables and its frame collision: his routes
+to the destinations west of the house go round its south side, past the large Bitter Coast tree `flora_bc_tree_08`
+(reference 266728, scale 2), whose collision stops a walk on two of those path grid links; the next walk then headed for a
+point on the far side of the house, and the straight line there meets the house's east wall where he stood. The world,
+the compiled routes and the walk code were the same in v0.0.69 (same stage keys); the route start dates from the first
+Wander code (v0.0.54). Now the rules are OpenMW 0.51's (`aiwander.cpp` `setPathToAnAllowedPosition`, `pathfinding.cpp`
+`buildPathByPathgridImpl`, `obstacle.cpp` `ObstacleCheck::update`), our own code in `engine/aga/src/aw_ambient.c`:
+
+- **From where the walker stands:** every Wander walk (a new destination, a walk back to the routes after a fight, an idle
+  far from its destinations or facing a door) starts at the path grid point nearest the walker. When the walker already
+  stands past that point toward the next one of its route and a ray from its feet (16 original units up) to the next one
+  meets nothing of the world, it goes to the next one directly. A destination that is no grid point (its start, a
+  part-way point) and lies nearer than every grid point is walked to straight. Where the collision does not hold the
+  ground (far from the player) nothing is skipped: the route is walked as stored. AITravel keeps its own start (the point
+  nearest the actor, as before).
+- **Progress:** a Wander step that brings the walker closer to its waypoint by less than half the step (it slides along
+  a wall it walks into at a steep angle) counts toward the ten stuck steps like a step that did not move, measured in 3D
+  to where it stands at the waypoint, so a ramp's rise counts as progress. OpenMW evades after 1.5 seconds of such steps
+  and its Wander gives up ten frames later; here the walk gives up after ten such thinks (one second), and a walker
+  stuck by a door takes another destination as before. The side steps of OpenMW's evasion are not made.
+- **The switches:** `chim actors ambient routestart on` and `chim actors ambient progress on` are the defaults (written
+  into `id1/default-game.cfg`); `off` gives the old way back for a comparison. `chim actors ambient` counts the walks
+  started from the nearest grid point, how many of them start elsewhere than the old way's, the nearest points left out,
+  the steps without progress and the walks they ended.
+- **Cost:** one pass over the actor's local points (at most 254) and one point trace when a walk starts; a square root
+  pair per step. Nothing resident added besides five counters.
+
+The tree's collision on those links is its own finding in the bug register. Kept by `tests/aga_ambient_test.c` (the
+guard's compiled points and next hops with the house's box from the dev4 frame: the old start crosses the house, the new
+one does not; the progress rule at the house's wall) and `tests/test_ambient_lut.py`.
 
 Not done yet (said so, not invented): occupied destinations (flyers and swimmers move since v0.0.57, below); the
 time of day is kept but unused (OpenMW reads it nowhere either); a package set by a script keeps the spawn position

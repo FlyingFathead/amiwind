@@ -183,6 +183,12 @@ const char *AW_PlacedPlantHint(int *owned);
 WEAK const char *AW_PlacedPlantHint(int *owned){if(owned)*owned=0;return NULL;}
 WEAK void AW_ConsoleCharacterRed(int x,int y,int c,int red){(void)x;(void)y;(void)c;(void)red;}
 WEAK int AW_PlacedFocus(const char **name,char *weight_line,char *value_line,int line_size,int *owned){(void)name;(void)weight_line;(void)value_line;(void)line_size;(void)owned;return 0;}
+/* DOOR-TRAPS-NOT-SPRUNG-55: aw_inventory.c's lines of a door's box (aw_scene.c AW_SceneDraw): none without it */
+int AW_DoorFocusLines(int flags,int level,char *lock_line,char *trap_line,int size);
+WEAK int AW_DoorFocusLines(int flags,int level,char *lock_line,char *trap_line,int size){(void)flags;(void)level;(void)size;if(lock_line)lock_line[0]=0;if(trap_line)trap_line[0]=0;return 0;}
+/* and aw_hinged_door.c's door state behind it (dbg door security asks it): nothing locked or trapped without it */
+int AW_DoorFocus(unsigned reference,int *level);
+WEAK int AW_DoorFocus(unsigned reference,int *level){(void)reference;if(level)*level=0;return 0;}
 WEAK void AW_MwscriptRoomShift(float shift[3]){shift[0]=shift[1]=shift[2]=0;}
 WEAK int AW_SourceToWorld(const char *name,const float *world,float *local){(void)name;(void)world;(void)local;return 0;}
 /* aw_mwhost.c: the world change list's answer, which the solid boxes read (aw_barrier.c, OPENING-BARRIERS-PER-BOX-68) */

@@ -28,12 +28,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67-dev2 (f6147af6) | 2026-11-17 | gate 11384 of the planning item UI-CHARGEN-CLASS-FONT-67 | the own class rows in the console font, the heading and buttons in the game font, thick buttons; not yet checked in play |
+| fixed in source | a gated commit | v0.0.67-dev3 (f6147af6) | 2026-11-17 | gate 11384 | the own class rows in the console font, the heading and buttons in the game font, thick buttons; not yet checked in play |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-17: reported in v0.0.66
-- 2026-11-17: fixed in source: a gated commit, v0.0.67-dev2 (f6147af6); gate 11384 of the planning item UI-CHARGEN-CLASS-FONT-67: the own class rows in the console font, the heading and buttons in the game font, thick buttons; not yet checked in play
+- 2026-11-17: fixed in source: a gated commit, v0.0.67-dev3 (f6147af6); gate 11384: the own class rows in the console font, the heading and buttons in the game font, thick buttons; not yet checked in play
 
 <!-- END GENERATED TIMELINE -->
 

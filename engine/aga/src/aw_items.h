@@ -71,12 +71,14 @@ extern int (*R_AliasTorchLayer)(const struct model_s *m,const void *skel_table,i
  * same left-arm layer; asked first by AW_ItemsTorchLayer (NULL: none) */
 extern int (*aw_items_player_layer)(const struct model_s *m,const void *skel_table,int frame,float *layer_frame,
                                     int *root);
-/* An actor (of an item table: its arm bones are known) facing into an ash or blight storm while idle, walking,
- * running, turning or sneaking shields its eyes: 1 with its right arm's root and the table frame of the "idlestorm"
- * group (ACTOR-STORM-POSE-51; aw_weather.h). yaw: the drawn entity's. The torso part of the original pose is left
- * out (one arm layer). */
-int AW_ItemsStormLayer(const struct model_s *m,const void *skel_table,int frame,float yaw,float *layer_frame,int *root);
+/* A skeletal actor facing into an ash storm, a blight storm or a blizzard while free of upper-body work shields its
+ * eyes (ACTOR-STORM-POSE-51; aw_weather.h AW_WeatherStormPoseStep, its clock per actor in aw_animkit.c, the player's
+ * body in aw_view.c): 1 with the table frame of its "idlestorm" group now and the roots it plays on, ROOTS[0] the left
+ * arm (its own frame or its torch), [1] the right arm, [2] the torso, as OpenMW plays it on Torso | RightArm (v0.0.70;
+ * before, the right arm alone, on any skeletal model of an item table, by the drawn entity's yaw). yaw: the drawn
+ * entity's (unused: the clock decided). */
+int AW_ItemsStormLayer(const struct model_s *m,const void *skel_table,int frame,float yaw,float *layer_frame,int roots[3]);
 extern int (*R_AliasStormLayer)(const struct model_s *m,const void *skel_table,int frame,float yaw,float *layer_frame,
-    int *root);
+    int roots[3]);
 #endif
 #endif

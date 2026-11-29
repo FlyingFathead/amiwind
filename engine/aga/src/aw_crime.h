@@ -260,4 +260,8 @@ float AW_CrimeAlarmRadius(void);
 int AW_CrimeWerewolfSeen(void);
 float AW_CrimeWerewolfHealth(void);
 int AW_CrimeDetects(struct edict_s *observer,const aw_crime_observer_t *o,struct edict_s *actor,const aw_crime_thief_t *t);
+/* COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69: AW_CrimeDetects without its sight check: OBSERVER's awareness check of ACTOR
+ * alone (OpenMW 0.53 mechanicsmanagerimp.cpp awarenessCheck 1603-1674: the observer's kept roll against the target; 1
+ * noticed). The fight asks it for the victim of the player's opening blow or shot. */
+int AW_CrimeNotices(struct edict_s *observer,const aw_crime_observer_t *o,struct edict_s *actor,const aw_crime_thief_t *t);
 #endif

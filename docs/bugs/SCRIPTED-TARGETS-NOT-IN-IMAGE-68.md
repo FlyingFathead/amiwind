@@ -27,12 +27,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67 (e3eb3f7b) | 2026-11-21 | gate 12271 of the planning item OPENING-BARRIERS-PER-BOX-68 | The game's collision markers outside the opening are solid boxes in the image: Mournhold's five district lids at their moved places with their GetCollidingPC, the wall at 15,5 and the falling mage's platform (8269b4ff0, e3eb3f7b0). |
+| fixed in source | a gated commit | v0.0.68-dev4 (e3eb3f7b) | 2026-11-21 | gate 12271 | The game's collision markers outside the opening are solid boxes in the image: Mournhold's five district lids at their moved places with their GetCollidingPC, the wall at 15,5 and the falling mage's platform (8269b4ff0, e3eb3f7b0). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-20: reported in v0.0.68-dev1
-- 2026-11-21: fixed in source: a gated commit, v0.0.67 (e3eb3f7b); gate 12271 of the planning item OPENING-BARRIERS-PER-BOX-68: The game's collision markers outside the opening are solid boxes in the image: Mournhold's five district lids at their moved places with their GetCollidingPC, the wall at 15,5 and the falling mage's platform (8269b4ff0, e3eb3f7b0).
+- 2026-11-21: fixed in source: a gated commit, v0.0.68-dev4 (e3eb3f7b); gate 12271: The game's collision markers outside the opening are solid boxes in the image: Mournhold's five district lids at their moved places with their GetCollidingPC, the wall at 15,5 and the falling mage's platform (8269b4ff0, e3eb3f7b0).
 - 2026-11-21 07:15 +0200: seen again in v0.0.68: Only one of the three families is fixed in source: the game's collision markers are solid boxes that scripts switch (e3eb3f7b0).
 
 <!-- END GENERATED TIMELINE -->

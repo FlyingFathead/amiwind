@@ -28,12 +28,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67 (347dc5a9) | 2026-11-20 | gate 12048 of the planning item BUILD-KEY-GROUNDING-LAYERS-WHOLE-FILE-68 | The expansions' grounding id file is keyed by layer rows: a person one expansion places only in its own land re-keys only the stages that read that expansion. |
+| fixed in source | a gated commit | v0.0.68-dev2 (347dc5a9) | 2026-11-20 | gate 12048 | The expansions' grounding id file is keyed by layer rows: a person one expansion places only in its own land re-keys only the stages that read that expansion. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-20: reported in v0.0.68-dev1
-- 2026-11-20: fixed in source: a gated commit, v0.0.67 (347dc5a9); gate 12048 of the planning item BUILD-KEY-GROUNDING-LAYERS-WHOLE-FILE-68: The expansions' grounding id file is keyed by layer rows: a person one expansion places only in its own land re-keys only the stages that read that expansion.
+- 2026-11-20: fixed in source: a gated commit, v0.0.68-dev2 (347dc5a9); gate 12048: The expansions' grounding id file is keyed by layer rows: a person one expansion places only in its own land re-keys only the stages that read that expansion.
 
 <!-- END GENERATED TIMELINE -->
 

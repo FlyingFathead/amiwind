@@ -27,12 +27,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.70-dev3 (2bb82034) | 2026-11-29 | gate 14221 of the planning item SOUND-MARKERS-58 | The sound markers' loops, the scripted objects' loops and the placed lights' own sounds play on one route with the original's range, volume and falloff; the six loudest sounds at the player are mixed and never take a voice's channel. |
+| fixed in source | a gated commit | v0.0.70-dev4 (2bb82034) | 2026-11-29 | gate 14221 | The sound markers' loops, the scripted objects' loops and the placed lights' own sounds play on one route with the original's range, volume and falloff; the six loudest sounds at the player are mixed and never take a voice's channel. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-23: reported in v0.0.48-dev2
-- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev3 (2bb82034); gate 14221 of the planning item SOUND-MARKERS-58: The sound markers' loops, the scripted objects' loops and the placed lights' own sounds play on one route with the original's range, volume and falloff; the six loudest sounds at the player are mixed and never take a voice's channel.
+- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev4 (2bb82034); gate 14221: The sound markers' loops, the scripted objects' loops and the placed lights' own sounds play on one route with the original's range, volume and falloff; the six loudest sounds at the player are mixed and never take a voice's channel.
 
 <!-- END GENERATED TIMELINE -->
 

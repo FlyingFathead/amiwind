@@ -209,7 +209,21 @@ int main(void){
      expect("special: Training last",out[2],AW_DIAL_SPECIAL_TRAINING);
      n=AW_DialSpecialEntries(AW_DIAL_OFFER(AW_DIAL_SPECIAL_TRAVEL),0,out);
      expect("special: a creature with travel only",n,1);expect("special: its Travel",out[0],AW_DIAL_SPECIAL_TRAVEL);
-     expect("special: nothing offered",AW_DialSpecialEntries(0,0,out),0);}
+     expect("special: nothing offered",AW_DialSpecialEntries(0,0,out),0);
+     /* DIALOGUE-COMPANION-SHARE-MISSING-68 (v0.0.70; OpenMW 0.53 dialogue.cpp 883-895, 619-620): Companion Share only
+      * for a speaker whose script declares "companion" and holds it not 0; then it is the last entry, after the
+      * services, for a person and for a creature alike (the Pack Rat, the Good Beast). Before v0.0.70 the window never
+      * offered it (this rule did not exist). */
+     expect("companion: not declared",(int)AW_DialCompanionOffer(0,1),0);
+     expect("companion: declared, 0 (not following)",(int)AW_DialCompanionOffer(1,0),0);
+     expect("companion: declared, 1",(int)AW_DialCompanionOffer(1,1),(int)AW_DIAL_OFFER(AW_DIAL_SPECIAL_COMPANION));
+     expect("companion: any value but 0 (getIntVar is truth)",(int)AW_DialCompanionOffer(1,-1),
+            (int)AW_DIAL_OFFER(AW_DIAL_SPECIAL_COMPANION));
+     n=AW_DialSpecialEntries(AW_DIAL_OFFER(AW_DIAL_SPECIAL_PERSUASION)|AW_DIAL_OFFER(AW_DIAL_SPECIAL_REPAIR)|
+                             AW_DialCompanionOffer(1,1),1,out);
+     expect("companion: a person's entries",n,3);expect("companion: after the services",out[2],AW_DIAL_SPECIAL_COMPANION);
+     n=AW_DialSpecialEntries(AW_DIAL_OFFER(AW_DIAL_SPECIAL_PERSUASION)|AW_DialCompanionOffer(1,1),0,out);
+     expect("companion: a creature's one entry",n,1);expect("companion: the share",out[0],AW_DIAL_SPECIAL_COMPANION);}
     {int list[6]={-1,-30,4,7,9,-31},shown[6]={0,1,2,3,4,5},filtered[2]={2,3},only[2]={0,1};
      expect("separator: not under the first entry",AW_DialSeparatorUnder(list,shown,6,0),0);
      expect("separator: under the last entry before the topics",AW_DialSeparatorUnder(list,shown,6,1),1);

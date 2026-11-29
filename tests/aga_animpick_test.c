@@ -41,6 +41,13 @@ static int creature_has(void *context,const char *n) {
     for(i=0;g[i];i++)if(!strcmp(g[i],n))return 1;
     return 0;
 }
+/* a creature's own table with two attack groups only */
+static int two_attacks_has(void *context,const char *n) {
+    static const char *const g[]={"idle","walkforward","runforward","attack1","attack2","hit1","death1",0};
+    int i;(void)context;
+    for(i=0;g[i];i++)if(!strcmp(g[i],n))return 1;
+    return 0;
+}
 
 int main(void) {
     aw_pick_t o;aw_pick_state_t s;int w,e,m,r,k,sw,i,idle,storm,missing=0;
@@ -61,6 +68,11 @@ int main(void) {
     s=st(AW_PW_SPELL,AW_PE_NONE,AW_PM_NONE);assert(!strcmp(pick(s,&o),"idlespell"));
     s=st(AW_PW_SPELL,AW_PE_NONE,AW_PM_BACK);assert(!strcmp(pick(s,&o),"walkback"));   /* no spell walk set: the base */
     s=st(1,AW_PE_NONE,AW_PM_LEFT);s.run=1;assert(!strcmp(pick(s,&o),"runleft1h"));
+    /* ACTOR-SIDE-STEP-NO-STANCE-69: the fight's side step as the kit now states it (aw_animkit.c drive: the move to the
+     * side with the fight's run flag, in the drawn weapon's stance): two-handed wide, the fists, a spear */
+    s=st(5,AW_PE_NONE,AW_PM_RIGHT);s.run=1;assert(!strcmp(pick(s,&o),"runright2w"));
+    s=st(AW_PW_HANDTOHAND,AW_PE_NONE,AW_PM_LEFT);s.run=1;assert(!strcmp(pick(s,&o),"runlefthh"));
+    s=st(6,AW_PE_NONE,AW_PM_LEFT);s.run=1;assert(!strcmp(pick(s,&o),"runleft2w"));
     s=st(5,AW_PE_NONE,AW_PM_RIGHT);s.sneak=1;assert(!strcmp(pick(s,&o),"sneakright2w"));
     s=st(1,AW_PE_NONE,AW_PM_FORWARD);s.swim=1;s.run=1;assert(!strcmp(pick(s,&o),"swimrunforward")); /* no stance in water */
     s=st(AW_PW_NONE,AW_PE_NONE,AW_PM_TURNRIGHT);s.swim=1;assert(!strcmp(pick(s,&o),"swimturnright"));
@@ -85,11 +97,30 @@ int main(void) {
     s=st(11,AW_PE_JUMP,0);assert(!strcmp(pick(s,&o),"jump1h"));
     s=st(AW_PW_NONE,AW_PE_BLOCK,0);assert(!strcmp(pick(s,&o),"shield") && !strcmp(o.start,"block start"));
     s=st(AW_PW_PICKPROBE,AW_PE_ATTACK,0);assert(!strcmp(pick(s,&o),"pickprobe"));
-    /* CREATURE-COMBAT-ANIM-GROUPS-54: a creature attacks with a random one of its own attack1..3, start to stop */
+    /* CREATURE-COMBAT-ANIM-GROUPS-54: a creature attacks with one of its own attack1..3, start to stop.
+     * CREATURE-ATTACK-PICTURE-DAMAGE-APART-69: the one of the fight's attack type (attack1 chop, attack2 slash, attack3
+     * thrust: the fight rolls it among the groups the table has, so the attack shown is the one whose damage lands), its
+     * blow at its "hit" key, whatever the picker's own roll (OpenMW 0.53 character.cpp 894-907, 1083-1146); a type the
+     * table has no group for falls back to a random one of those it has. Before, the group was the picker's own roll. */
     for(r=0;r<3;r++){
         char want[16];
-        s=st(AW_PW_NONE,AW_PE_ATTACK,0);s.roll=(unsigned char)r;sprintf(want,"attack%d",r+1);
-        assert(AW_AnimPick(&s,creature_has,NULL,&o) && !strcmp(o.group,want) && !strcmp(o.start,"start") && !strcmp(o.stop,"stop"));
+        for(k=0;k<3;k++){
+            s=st(AW_PW_NONE,AW_PE_ATTACK,0);s.attack=(unsigned char)r;s.roll=(unsigned char)(k*7+1);sprintf(want,"attack%d",r+1);
+            assert(AW_AnimPick(&s,creature_has,NULL,&o) && !strcmp(o.group,want) && !strcmp(o.start,"start") &&
+                   !strcmp(o.stop,"stop") && !strcmp(o.hit,"hit"));
+        }
+    }
+    {   /* a creature with two attack groups: its thrust (type 2) has none: one of the two by the roll */
+        int seen1=0,seen2=0;
+        for(r=0;r<6;r++){
+            s=st(AW_PW_NONE,AW_PE_ATTACK,0);s.attack=AW_PA_THRUST;s.roll=(unsigned char)r;
+            assert(AW_AnimPick(&s,two_attacks_has,NULL,&o) && (!strcmp(o.group,"attack1") || !strcmp(o.group,"attack2")));
+            seen1+=!strcmp(o.group,"attack1");seen2+=!strcmp(o.group,"attack2");
+        }
+        assert(seen1 && seen2);
+        s=st(AW_PW_NONE,AW_PE_ATTACK,0);s.attack=AW_PA_SLASH;s.roll=0;s.swim=1;   /* in water without swimattack2 */
+        assert(AW_AnimPick(&s,two_attacks_has,NULL,&o) && !strcmp(o.group,"attack2"));
+        printf("creature attack groups ok: the fight's type picks attack1..3, a missing one a random one of the rest\n");
     }
     s=st(AW_PW_NONE,AW_PE_HIT,0);assert(AW_AnimPick(&s,creature_has,NULL,&o) && !strcmp(o.group,"hit1"));
     s=st(AW_PW_NONE,AW_PE_DEATH,0);s.roll=3;assert(AW_AnimPick(&s,creature_has,NULL,&o) && !strcmp(o.group,"death1"));

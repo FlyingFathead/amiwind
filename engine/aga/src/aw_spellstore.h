@@ -36,9 +36,9 @@
  *   act once of its own list's abilities, diseases, blights and curses applied at once (AW_SpellStoreSpawn: a vampire
  *   NPC's gains, an ash creature's blight, a quest NPC's fortified skills), and is marked AWL_BASE_SPELLS, so a
  *   RemoveSpell or a cure of one undoes it and an AddSpell of one back applies it again. Per spell what it does is kept
- *   once read (a static table of 512 answers, 2 KiB; the spells a list holds are seldom of these types). Not yet for
- *   them: the effects that act each second (the regenerations of 34 creature and NPC records), which would need a pool
- *   entry per loaded actor; ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 keeps that part.
+ *   once read (a static table of 512 answers, 2 KiB; the spells a list holds are seldom of these types). Their effects
+ *   that act each second are the regenerations (OWN-LIST-REGEN-NOT-ACTING-70, below): kept as rates by reference, not
+ *   as pool entries (one per loaded actor would take the pool's places for the people and creatures).
  * Not here (as before): the player's spells from character creation (the sheet holds what the race and the birthsign
  * give).
  *
@@ -107,4 +107,29 @@ int AW_SpellStoreCorprusImport(const unsigned char *data,int bytes);
  * Spawns: the records seen, the spells applied to them. */
 void AW_SpellStoreSpawn(aw_actor_t *a,const uint16_t *spells,int n);
 void AW_SpellStoreSpawnCounts(unsigned long out[2]);
+
+/* OWN-LIST-REGEN-NOT-ACTING-70 (v0.0.70): the regenerations of the game data's own lists. A record made from its base
+ * whose own list holds an always-active spell with a Self Restore Health, Restore Magicka or Restore Fatigue (effects
+ * 75, 76, 77; in the masters 60 records: the Bloodmoon bears, draugr, trolls, spriggans and bonewolves, the goblins,
+ * fabricants and ogrims, Lame Corprus, Almalexia and her Hands, Gaenor, Karrod, Gedna Relvel, the Imperfect, Karstaag
+ * and Hircine's aspects) keeps the summed magnitudes as rates a second by its reference, as Corprus' stages are kept:
+ * AW_SPELLSTORE_REGEN of them (16 bytes each), not entries of the effect pool, whose 32 places for the people and
+ * creatures stay for the spells cast on them. Each magnitude is the middle of its range, as the list's other effects.
+ * OpenMW 0.53 (activespells.cpp update 296-308 keeps such a spell active; spelleffects.cpp 1359-1371 multiplies a
+ * lasting effect's magnitude by the frame's seconds; 751-759 adjustDynamicStat, capped at the maximum): the stat comes
+ * back by rate x seconds up to its maximum while the actor lives in the loaded world (the host ticks it, aw_mwhost.c
+ * regen_tick: a fighter's health, fatigue and magicka on its fight sheet, else its record's). A RemoveSpell of such a
+ * spell takes its rates away, an AddSpell of it back gives them again; a death ends them (actors.cpp 1847); a respawn
+ * or a forgotten record drops them (AW_SpellStoreForget); New Game and a load empty the table (AW_SpellStoreReset) and
+ * a load rebuilds it from the loaded records' own lists (AW_SpellStoreRegenRebuild). Nothing is saved: the rates are
+ * the game data's. Rate: OWNER's rates (health, magicka, fatigue) into RATE, 1 when it has one; Tick: SECONDS of them on
+ * A's record, 1 when a stat moved; Owners: the kept references, up to MAX; Count: how many; Counts: kept, refused (the
+ * table full), the records the last rebuild found. */
+#define AW_SPELLSTORE_REGEN 64
+int AW_SpellStoreRegenRate(uint32_t owner,float rate[3]);
+int AW_SpellStoreRegenTick(aw_actor_t *a,float seconds);
+int AW_SpellStoreRegenOwners(uint32_t *out,int max);
+int AW_SpellStoreRegenCount(void);
+int AW_SpellStoreRegenRebuild(void);
+void AW_SpellStoreRegenCounts(unsigned long out[3]);
 #endif

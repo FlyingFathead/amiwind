@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""INVENTORY-EQUIP-KINDS-NOT-YET-67: arrows and bolts are equipped in the ammunition slot, as the original does (OpenMW
+0.53 mwclass/weapon.cpp getEquipmentSlots 84-106: the Ammo class goes to Slot_Ammunition as its stack). The real builder
+stage (tools/prepare_inventory.py) writes the catalogue rows from a synthetic master; the real engine reader and rules
+(tests/aga_ammo_slot_test.c: aw_inventory.c) equip them and give the shot its round through the two hooks of aw_combat.c
+(aw_combat_player_round, aw_combat_player_spend_round); tests/aga_inventory_save_test.c saves the slot and its count."""
+import os
+import shutil
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+for p in (ROOT / 'tests', ROOT / 'tools', ROOT / 'src'):   # src first (TEST-WORKER-SYSPATH-32)
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
+import prepare_inventory as inv  # noqa: E402
+from test_inventory_actions import catalogue, enchantment  # noqa: E402
+from test_weapon_kit import master, text, weapon  # noqa: E402
+
+SRC = ROOT / 'engine' / 'aga' / 'src'
+
+
+def quiver_master():
+    """test_weapon_kit's master (a bow, an iron arrow, a spell's bolt without a name) with a crossbow, its bolts, a
+    thrown weapon and an enchanted arrow"""
+    raw = master() + enchantment('flame_arrow_en', 1)            # Cast When Strikes
+    raw += weapon('steel crossbow', 'Steel Crossbow', 10, 60, (1, 20), weight=8., health=600, speed=1.)
+    raw += weapon('iron bolt', 'Iron Bolt', 13, 1, (3, 6), weight=.1, health=10, speed=1.)
+    raw += weapon('iron dart', 'Iron Dart', 11, 1, (2, 5), weight=.1, health=10, speed=1.)
+    raw += weapon('flame arrow', 'Flame Arrow', 12, 3, (1, 4), weight=.1, health=10, speed=1.,
+                  extra=[('ENAM', text('flame_arrow_en'))])
+    return raw
+
+
+def rows(id1):
+    items = (id1 / 'inventory' / 'items.awi').read_bytes()
+    out = {}
+    for i in range(struct.unpack_from('<I', items, 4)[0]):
+        row = items[8 + i * 512:8 + (i + 1) * 512]
+        out[row[:64].split(b'\0')[0].decode()] = row
+    return out
+
+
+class AmmunitionSlotTests(unittest.TestCase):
+    def test_the_builder_writes_the_ammunition_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            table = rows(catalogue(tmp, quiver_master()))
+        for ident, weapon_field, chop in (('iron arrow', 13, (2, 3)), ('iron bolt', 14, (3, 6)), ('flame arrow', 13, (1, 4))):
+            row = table[ident]
+            slots, flags = struct.unpack_from('<II', row, 176)
+            self.assertEqual(slots, 1 << inv.SLOT_AMMUNITION, ident)
+            self.assertEqual(flags & 5, 5, ident)                                   # equip, supported
+            self.assertEqual(struct.unpack_from('<ii', row, 440), (weapon_field, inv.MARKSMAN), ident)
+            self.assertEqual(struct.unpack_from('<ii', row, 448), chop, ident)      # the round's own chop
+        vfx = table['vfx_bolt']                                                     # no name of its own
+        self.assertEqual(struct.unpack_from('<II', vfx, 176)[0], 0)
+        self.assertEqual(struct.unpack_from('<II', vfx, 176)[1] & 1, 0)
+        self.assertEqual(struct.unpack_from('<i', vfx, 440)[0], 0)
+        self.assertEqual(inv.SLOT_AMMUNITION, 18)    # aw_inventory.h AW_SLOT_AMMUNITION
+
+    @unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
+    @unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
+    def test_the_slot_and_the_shots_round(self):
+        import test_aga_native_source as native
+        with tempfile.TemporaryDirectory() as tmp:
+            id1 = catalogue(tmp, quiver_master())
+            native.NativeSourceTests().compile_run(
+                'aga_ammo_slot_test.c',
+                [SRC / n for n in ('aw_inventory.c', 'aw_state.c', 'aw_ledger.c', 'aw_ledger_drops.c', 'mathlib.c')],
+                arguments=[str(id1)], cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all'])
+
+    def test_the_engine_binds_the_hooks_outside_the_keyed_header(self):
+        inventory = (SRC / 'aw_inventory.c').read_text(encoding='utf-8')
+        init = inventory[inventory.index('void AW_InventoryInit(void){'):]
+        init = init[:init.index('\n}\n')]
+        self.assertIn('AW_InventoryRoundsBind();', init)
+        self.assertIn('aw_combat_player_round=inv_round;aw_combat_player_spend_round=inv_spend_round;', inventory)
+        combat = (SRC / 'aw_combat.c').read_text(encoding='utf-8')
+        self.assertIn('int (*aw_combat_player_round)(unsigned char chop[2],int *enchanted,int *count);', combat)
+        self.assertIn('int (*aw_combat_player_spend_round)(void);', combat)
+        self.assertNotIn('aw_combat_player_round', (SRC / 'aw_combat.h').read_text(encoding='utf-8'))
+
+
+if __name__ == '__main__':
+    unittest.main()

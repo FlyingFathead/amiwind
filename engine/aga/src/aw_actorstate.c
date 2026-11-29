@@ -363,6 +363,14 @@ static void changed(aw_actor_t *a){
     a->flags|=AWL_CHANGED;
 }
 void AW_ActorMarkChanged(aw_actor_t *a){if(st && a && a->reference!=AW_ACTOR_PLAYER_REF)changed(a);}
+/* OWN-LIST-REGEN-NOT-ACTING-70 (aw_actorstate.h) */
+int AW_ActorRecordSlots(void){return st?RECORDS():0;}
+aw_actor_t *AW_ActorRecordAt(int i){
+    aw_actor_t *a;
+    if(!st || i<0 || i>=RECORDS())return NULL;
+    a=REC(i);
+    return (a->flags&AWL_USED)?a:NULL;
+}
 
 /* --- stats --- */
 static float clampf(float v,float lo,float hi){return v<lo?lo:v>hi?hi:v;}
@@ -1183,6 +1191,81 @@ int AW_SoldImport(const unsigned char *p,int bytes){
         at+=7+len;
     }
     return at;
+}
+/* --- Companion Share (DIALOGUE-COMPANION-SHARE-MISSING-68, v0.0.70; aw_actorstate.h) --- */
+/* the gold A carries beyond its record's barter pool (OpenMW keeps the pool apart from the inventory: npc.cpp 376,
+ * creature.cpp 166 setGoldPool), never below 0 */
+static int share_gold(const aw_actor_t *a){
+    aw_actor_base_t b;int pool=0,n=AW_ActorItemCount(a,GOLD_ITEM);
+    if(a->base!=AW_ACTOR_NONE && AW_ActorBase(a->base,&b))pool=(int)(b.gold>32767?32767:b.gold);
+    return n>pool?n-pool:0;
+}
+/* a row of things that can be held (not a levelled list, not a name no record has) */
+static int share_holdable(int item){aw_item_t it;return AW_ActorItem(item,&it) && it.kind!=AWK_LEVELLED && it.kind!=AWK_UNKNOWN;}
+int AW_ActorShareItems(const aw_actor_t *a,uint32_t reference,aw_share_item_t *out,int max){
+    static int items[AW_SHARE_MAX],counts[AW_SHARE_MAX],equipped[AW_SHARE_MAX];   /* static: the 68k stack is small */
+    int n,i,k=0,gold;
+    if(!st || !a || !out || max<1)return 0;
+    if(max>AW_SHARE_MAX)max=AW_SHARE_MAX;
+    n=AW_ActorItems(a,items,counts,equipped,max);
+    for(i=0;i<n && k<max;i++){
+        if(!share_holdable(items[i]) || !AW_ActorItemId(items[i],out[k].id,(int)sizeof(out[k].id)))continue;
+        out[k].count=counts[i];out[k].row=items[i];out[k].equipped=equipped[i];k++;
+    }
+    if(k<max && (gold=share_gold(a))>0 && AW_ActorItemId(GOLD_ITEM,out[k].id,(int)sizeof(out[k].id))){
+        out[k].count=gold;out[k].row=GOLD_ITEM;out[k].equipped=0;k++;
+    }
+    for(i=0;i<sold_count && k<max;i++)   /* the kept list's ids fit (sold_t id[40], AW_SoldAdd) */
+        if(sold[i].reference==reference && sold[i].count>0){
+            memcpy(out[k].id,sold[i].id,sizeof(out[k].id));out[k].id[sizeof(out[k].id)-1]=0;
+            out[k].count=sold[i].count;out[k].row=AW_SHARE_KEPT;out[k].equipped=0;k++;
+        }
+    return k;
+}
+static int share_own_row(const aw_actor_t *a,const char *id);
+/* the entry of ID among A's things now (as AW_ActorShareItems lists it: the gold beyond the pool, a row of its record
+ * that names it with a count, else the kept list), 0 found, -1 none; no list is made for it */
+static int share_find(const aw_actor_t *a,uint32_t reference,const char *id,aw_share_item_t *one){
+    char gold[40];int row,i;
+    memset(one,0,sizeof(*one));
+    if(AW_ActorItemId(GOLD_ITEM,gold,(int)sizeof(gold)) && ci_equal(gold,id)){
+        one->row=GOLD_ITEM;one->count=share_gold(a);return one->count>0?0:-1;}
+    if((row=share_own_row(a,id))>=0 && (one->count=AW_ActorItemCount(a,row))>0){one->row=row;return 0;}
+    for(i=0;i<sold_count;i++)
+        if(sold[i].reference==reference && sold[i].count>0 && ci_equal(sold[i].id,id)){
+            memcpy(one->id,sold[i].id,sizeof(one->id));one->id[sizeof(one->id)-1]=0;
+            one->row=AW_SHARE_KEPT;one->count=sold[i].count;return 0;}
+    return -1;
+}
+int AW_ActorShareCount(const aw_actor_t *a,uint32_t reference,const char *id){
+    aw_share_item_t one;
+    return st && a && id && share_find(a,reference,id,&one)>=0?one.count:0;
+}
+int AW_ActorShareTake(aw_actor_t *a,uint32_t reference,const char *id,int count){
+    aw_share_item_t one;
+    if(!st || !a || !id || count<1 || share_find(a,reference,id,&one)<0)return 0;
+    if(count>one.count)count=one.count;     /* gold: never the record's barter pool (share_gold) */
+    if(one.row==AW_SHARE_KEPT)return AW_SoldAdd(reference,one.id,-count)?count:0;   /* its own spelling there */
+    return AW_ActorRemoveItem(a,one.row,count);
+}
+/* the row of A's record that names ID (its base list, whatever it holds now, and its changes), -1 none */
+static int share_own_row(const aw_actor_t *a,const char *id){
+    aw_actor_base_t b;unsigned char e[AINV_BYTES];char got[40];int i;
+    if(a->base!=AW_ACTOR_NONE && AW_ActorBase(a->base,&b))for(i=0;i<b.inv_count;i++){
+        if(!fetch(st->ainv.offset+(uint32_t)(b.inv_first+i)*AINV_BYTES,e,AINV_BYTES))break;
+        if(share_holdable((int)U16(e)) && AW_ActorItemId((int)U16(e),got,(int)sizeof(got)) && ci_equal(got,id))return (int)U16(e);
+    }
+    for(i=0;i<a->nitems;i++)
+        if(share_holdable(a->items[i].item) && AW_ActorItemId(a->items[i].item,got,(int)sizeof(got)) && ci_equal(got,id))
+            return a->items[i].item;
+    return -1;
+}
+int AW_ActorShareGive(aw_actor_t *a,uint32_t reference,const char *id,int count){
+    char gold[40];int row;
+    if(!st || !a || !id || !*id || count<1 || count>32767)return 0;
+    row=AW_ActorItemId(GOLD_ITEM,gold,(int)sizeof(gold)) && ci_equal(gold,id)?GOLD_ITEM:share_own_row(a,id);
+    if(row>=0 && AW_ActorAddItem(a,row,count))return count;
+    return AW_SoldAdd(reference,id,count)?count:0;   /* no row of its record names it (or its change list is full) */
 }
 /* --- magic effects and spell effects (Spellmaking, Enchanting): read only while a window or a cast needs them --- */
 int AW_ActorMagicEffect(int index,aw_mgef_t *out){

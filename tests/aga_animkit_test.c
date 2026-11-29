@@ -2,9 +2,13 @@
  * dbg animkit parser and group table (aw_animkit_rules.c), and the kit switch and speed in the
  * walk/run selection (aw_anim.c AW_AnimMoveGroup). */
 #include <assert.h>
+#include <stdio.h>
 #include <string.h>
 #include "aw_anim.h"
 #include "aw_animkit.h"
+/* ACTOR-KNOCKOUT-NO-GET-UP-69: weak, so this file also builds on the rules before it and fails there by a check */
+int AW_AnimKitKnockoutFrame(int from,int to,int lfrom,int lto,float rate,float *t,int *inner,float dt,int out,int *done)
+    __attribute__((weak));
 
 static int parse(const char *a,const char *b,const char *c,aw_animkit_cmd_t *out) {
     const char *argv[3]={a,b,c};
@@ -46,6 +50,31 @@ int main(void) {
      t=0;assert(AW_AnimKitSpanFrame(2000,2729,8,&t,90,1,&done)==2000+720 && !done);   /* past frame 255 */
      t=0;assert(AW_AnimKitSpanFrame(5,9,0,&t,-1,1,&done)==5);                    /* no rate, no time: the first */
     }
+    /* ACTOR-KNOCKOUT-NO-GET-UP-69 (OpenMW 0.53 character.cpp refreshHitRecoilAnims 407-423): a knockout group 200..231 at
+     * 8 frames a second (4 s), its loop 208..215 ("loop start", "loop stop", 1 s). While out: from its start into the
+     * loop and round it. Let go: on from where it is through the loop's stop to the group's stop key, then done. */
+    {float t=0;int inner=0,done=0,f;
+     if(!AW_AnimKitKnockoutFrame){printf("FAIL: no knockout frame (AW_AnimKitKnockoutFrame)\n");return 1;}
+     f=AW_AnimKitKnockoutFrame(200,231,208,215,8,&t,&inner,0,1,&done);assert(f==200 && !inner && !done);
+     f=AW_AnimKitKnockoutFrame(200,231,208,215,8,&t,&inner,1,1,&done);assert(f==208 && !inner);
+     f=AW_AnimKitKnockoutFrame(200,231,208,215,8,&t,&inner,.875f,1,&done);assert(f==215 && inner && t==0);   /* in */
+     f=AW_AnimKitKnockoutFrame(200,231,208,215,8,&t,&inner,.5f,1,&done);assert(f==212 && inner);
+     f=AW_AnimKitKnockoutFrame(200,231,208,215,8,&t,&inner,.75f,1,&done);assert(f==210 && inner && !done);  /* round */
+     /* let go at frame 210: 208..231 is 3 s, a quarter of a second of it played */
+     f=AW_AnimKitKnockoutFrame(200,231,208,215,8,&t,&inner,.5f,0,&done);assert(f==214 && !done);
+     f=AW_AnimKitKnockoutFrame(200,231,208,215,8,&t,&inner,2,0,&done);assert(f==230 && !done);   /* past the loop */
+     f=AW_AnimKitKnockoutFrame(200,231,208,215,8,&t,&inner,.5f,0,&done);assert(f==231 && done);
+     /* let go before the loop was reached (half a second in): the whole group once, never round the loop */
+     t=0;inner=0;
+     f=AW_AnimKitKnockoutFrame(200,231,208,215,8,&t,&inner,.5f,1,&done);assert(f==204 && !inner);
+     f=AW_AnimKitKnockoutFrame(200,231,208,215,8,&t,&inner,1.75f,0,&done);assert(f==218 && !inner && !done);
+     f=AW_AnimKitKnockoutFrame(200,231,208,215,8,&t,&inner,2,0,&done);assert(f==231 && done);
+     /* no loop keys (out of order): the group once, held at its end while out, done once let go */
+     t=0;inner=0;
+     f=AW_AnimKitKnockoutFrame(200,231,-1,-1,8,&t,&inner,5,1,&done);assert(f==231 && !done && !inner);
+     f=AW_AnimKitKnockoutFrame(200,231,-1,-1,8,&t,&inner,0,0,&done);assert(f==231 && done);
+     t=0;f=AW_AnimKitKnockoutFrame(200,231,220,210,8,&t,&inner,1,1,&done);assert(f==208 && !inner);
+     printf("knockout frames ok: round its loop while out, on to its stop key once let go\n");}
     assert(parse("aw_animkit","speed","0.5",&c) && c.kind==AW_ANIMKIT_SPEED && c.speed==.5f);
     assert(!parse("aw_animkit","speed","9",&c) && !parse("aw_animkit","speed","x",&c));
     assert(!parse("aw_animkit","dance",NULL,&c) && c.kind==AW_ANIMKIT_HELP);

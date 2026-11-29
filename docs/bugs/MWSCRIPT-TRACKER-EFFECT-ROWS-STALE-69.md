@@ -27,12 +27,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.69-dev6 (ac8b0c46) | 2026-11-27 | gate 13483 of the planning item MWSCRIPT-EFFECT-PARITY-69 | The script feature page's effect rows were measured again against the source and name their register entries; a gate test refuses a row read against an older fix step than its entry has. |
+| fixed in source | a gated commit | v0.0.69-dev7 (ac8b0c46) | 2026-11-27 | gate 13483 | The script feature page's effect rows were measured again against the source and name their register entries; a gate test refuses a row read against an older fix step than its entry has. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-26: reported in v0.0.69-dev5
-- 2026-11-27: fixed in source: a gated commit, v0.0.69-dev6 (ac8b0c46); gate 13483 of the planning item MWSCRIPT-EFFECT-PARITY-69: The script feature page's effect rows were measured again against the source and name their register entries; a gate test refuses a row read against an older fix step than its entry has.
+- 2026-11-27: fixed in source: a gated commit, v0.0.69-dev7 (ac8b0c46); gate 13483: The script feature page's effect rows were measured again against the source and name their register entries; a gate test refuses a row read against an older fix step than its entry has.
 
 <!-- END GENERATED TIMELINE -->
 

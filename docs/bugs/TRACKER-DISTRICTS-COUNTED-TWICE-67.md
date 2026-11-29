@@ -27,12 +27,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67 (4b8bd305) | 2026-11-19 | gate 11961 of the planning item TOOLKIT-EXPANSION-COMPLETION-67 | The progress tracker counts each land once with one unified ready count, Mournhold districts as open terrain only |
+| fixed in source | a gated commit | v0.0.67 (4b8bd305) | 2026-11-19 | gate 11961 | The progress tracker counts each land once with one unified ready count, Mournhold districts as open terrain only |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-19: reported in v0.0.67
-- 2026-11-19: fixed in source: a gated commit, v0.0.67 (4b8bd305); gate 11961 of the planning item TOOLKIT-EXPANSION-COMPLETION-67: The progress tracker counts each land once with one unified ready count, Mournhold districts as open terrain only
+- 2026-11-19: fixed in source: a gated commit, v0.0.67 (4b8bd305); gate 11961: The progress tracker counts each land once with one unified ready count, Mournhold districts as open terrain only
 
 <!-- END GENERATED TIMELINE -->
 

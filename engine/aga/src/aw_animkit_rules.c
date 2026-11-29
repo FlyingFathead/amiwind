@@ -118,6 +118,30 @@ int AW_AnimKitSpanFrame(unsigned first,unsigned last,float rate,float *t,float d
     if(f>=frames)f=frames-1;
     return (int)first+f;
 }
+/* ACTOR-KNOCKOUT-NO-GET-UP-69 (aw_animkit.h): one frame of the knockout group. Rule from OpenMW 0.53
+ * apps/openmw/mwmechanics/character.cpp refreshHitRecoilAnims 407-423 (read, not copied): the group plays from "start"
+ * with its looping on while the actor is out (fatigue below 0), so it goes round "loop start" .. "loop stop"; once its
+ * fatigue is back the looping is switched off and the group plays on from where it is to "stop" (the get-up), and only
+ * then does the hit state end. Before, the fight dropped the knockout the moment fatigue came back: the actor snapped up
+ * from the floor. */
+int AW_AnimKitKnockoutFrame(int from,int to,int lfrom,int lto,float rate,float *t,int *inner,float dt,int out,int *done) {
+    int f;
+    if(done)*done=0;
+    if(from<0 || to<from)return from<0?0:from;
+    if(lfrom<from || lto<lfrom || lto>to){            /* no inner loop: the group once, held at its end while out */
+        int ended=0;
+        f=AW_AnimKitSpanFrame((unsigned)from,(unsigned)to,rate,t,dt,0,&ended);
+        if(done)*done=ended && !out;
+        return f;
+    }
+    if(out){
+        if(*inner)return AW_AnimKitSpanFrame((unsigned)lfrom,(unsigned)lto,rate,t,dt,1,NULL);
+        f=AW_AnimKitSpanFrame((unsigned)from,(unsigned)lto,rate,t,dt,0,NULL);
+        if(f>=lto){*inner=1;*t=0;}
+        return f;
+    }
+    return AW_AnimKitSpanFrame((unsigned)(*inner?lfrom:from),(unsigned)to,rate,t,dt,0,done);   /* let go: to "stop" */
+}
 
 /* Every humanoid animation group hooked up (aw_animpick.h, ANIM-GROUPS-NOT-HOOKED-54): the group choice by OpenMW's
  * rules, kept in this unit (no new engine source file: the Makefile is an input of the world's heap check key,

@@ -40,9 +40,15 @@ SETTINGS = ('fMajorSkillBonus', 'fMinorSkillBonus', 'fMiscSkillBonus', 'fSpecial
 # sInventoryMessage4: a carried book or scroll read during a fight (aw_worldui.c, OpenMW 0.53 mwworld/actionread.cpp
 # 30-38; BOOK-READ-IN-COMBAT-70). sMagicCorprusWorsens: Corprus worsened on the player (aw_mwhost.c, OpenMW 0.53
 # mwmechanics/spelleffects.cpp 1249-1250; ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70).
+# sCompanionShare, sProfitValue, sCompanionWarningMessage and sCompanionWarningButtonOne/Two: the talk window's Companion
+# Share entry and its share window's profit line and closing question (aw_dialwin.c, aw_cstrip.c; OpenMW 0.53
+# mwgui/dialogue.cpp 619-620, companionwindow.cpp 179-206; DIALOGUE-COMPANION-SHARE-MISSING-68). Tribunal and Bloodmoon
+# carry them, Morrowind.esm does not: a build of the base game alone writes none (the engine's English then).
 TEXTS = ('sNotifyMessage39', 'sLevelUpMsg', 'sLevelUpMenu1', 'sLevelUpMenu2', 'sNotifyMessage36', 'sNotifyMessage59',
          'sNotifyMessage60', 'sNotifyMessage61', 'sNotifyMessage62', 'sNotifyMessage63', 'sBookSkillMessage',
-         'sNotifyMessage13', 'sNotifyMessage14', 'sNotifyMessage15', 'sInventoryMessage4', 'sMagicCorprusWorsens')
+         'sNotifyMessage13', 'sNotifyMessage14', 'sNotifyMessage15', 'sInventoryMessage4', 'sMagicCorprusWorsens',
+         'sCompanionShare', 'sProfitValue', 'sCompanionWarningMessage', 'sCompanionWarningButtonOne',
+         'sCompanionWarningButtonTwo')
 # Game settings other engine rules read from this file as "gmst NAME VALUE" lines (aw_levelup.c AW_LevelupGameValue),
 # apart from the levelling "set" lines: fMagicSunBlockedMult, the share of a vampire's Sun Damage that still lands
 # under clouds (OpenMW 0.53 mwmechanics/spelleffects.cpp 767-770; ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70).

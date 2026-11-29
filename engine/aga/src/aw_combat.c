@@ -35,6 +35,7 @@
 #include "aw_animkit.h"
 #include "aw_state.h"           /* AW_INVENTORY_DROPS: the edicts kept for dropped items (ITEMS_KEPT) */
 #include "aw_actor_clip.h"      /* a creature's own contact height (CREATURE-RACER-BODY-ABOVE-POSITION-69) */
+#include "aw_glut.h"            /* the shots' sound moments, AW_SE_* (PLAYER-RANGED-SHOT-MISSING-70) */
 
 #define SLOTS 4               /* fighters whose held weapon and shield have edicts kept for them on every map */
 /* MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68: the fight slots. The original has no limit on the actors fighting at once
@@ -70,8 +71,10 @@ typedef struct {
      * with hit_fraction, 2 the keys of the group the actor is seen to play, aw_animkit.c AW_AnimKitAttackTiming) */
     float swing_hit;unsigned char swing_clock;
     /* the same for a hit recovery, set at its start (start_hit): its time, from the layout's hit group (1) or the hitN
-     * the actor is seen to play (2, aw_animkit.c AW_AnimKitHitTiming) */
-    float hit_time;unsigned char hit_clock;
+     * the actor is seen to play (2, aw_animkit.c AW_AnimKitHitTiming); ACTOR-HIT-CANCELS-OWN-ATTACK-69: hit_under 1 while
+     * a person's hit recovery runs under its own swing, shot or cast (hit_recovery; ends with the attack, set_state) */
+    float hit_time;unsigned char hit_clock,hit_under;
+    unsigned char rising;       /* ACTOR-KNOCKOUT-NO-GET-UP-69: getting up from a knockout (knockout_ends) */
     float decide_at;            /* unreachable player: flee, re-decide at this time */
     signed char dodge_dir;      /* +1 right, -1 left */
     unsigned char has_block,has_dodge;
@@ -393,6 +396,32 @@ static void lower(const char *in,char *out,int size) {
  * (docs/ACTOR_STATE.md, one record for every NPC and creature; aw_mwhost.c opens it), COMBAT-DAEDROTH-NO-HIT-51: a
  * creature without a sheet took no blow. */
 extern int AW_MwscriptActors(void);
+/* CREATURE-SHIELD-NEVER-BLOCKS-69: the shield a creature with the "weapon and shield" flag carries equipped (its actor
+ * row's worn entry whose item is armour of the shield type, the builder's equipment choice as for an NPC: tools/
+ * mwscript/actors.py, prepare_combat.equipment) goes on its sheet: its condition, and its armour class (light, medium,
+ * heavy: the block's hit sound) from the item catalogue (aw_inventory.c sets the hook; NULL or unknown: light). Such a
+ * creature has an inventory and blocks by the NPC's rule (OpenMW 0.53 apps/openmw/mwmechanics/combat.cpp
+ * blockMeleeAttack 71-89: any blocker with an inventory store, its CarriedLeft slot an armour; mwrender/
+ * actoranimation.cpp updateCarriedLeftVisible 162-185: not with a two-handed weapon; read, not copied); its shield adds
+ * no armour rating (a creature's rating is its Shield effect alone, combat local.lua). Before, the sheet took the weapon
+ * alone and such a creature never blocked. */
+int (*aw_combat_armour_class)(const char *id);
+#define CREATURE_ARMOR_SHIELD 8          /* the armour type of a shield (AITM type, the ESM armour type) */
+static unsigned long creature_shields;
+static void creature_shield(int row,aw_fighter_t *o) {
+    aw_actor_t own;int items[24],counts[24],equipped[24],n,i,c;aw_item_t it;char id[64];
+    memset(&own,0,sizeof(own));own.base=(uint16_t)row;
+    n=AW_ActorItems(&own,items,counts,equipped,24);
+    for(i=0;i<n;i++){
+        if(counts[i]<=0 || !equipped[i] || !AW_ActorItem(items[i],&it) || it.kind!=AWK_ARMOR || it.type!=CREATURE_ARMOR_SHIELD)
+            continue;
+        o->shield=1;o->shield_health=o->shield_health_max=(float)it.health;
+        c=aw_combat_armour_class && AW_ActorItemId(items[i],id,sizeof(id))?aw_combat_armour_class(id):-1;
+        o->shield_class=(unsigned char)(c>=0 && c<=2?c:0);
+        creature_shields++;
+        return;
+    }
+}
 static int creature_sheet(const char *id,aw_fighter_t *out) {
     int row;aw_actor_base_t b;
     if(!id[0] || !AW_MwscriptActors())return 0;
@@ -402,6 +431,7 @@ static int creature_sheet(const char *id,aw_fighter_t *out) {
     /* NPC-CREATURE-COMBAT-STYLE-STATS-66: a creature with the weapon flag fights with the weapon its row equips */
     {int item;aw_item_t it;(void)AW_ActorWeaponEnchant(row,&item);
      if(item>=0 && AW_ActorItem(item,&it))(void)AW_CombatCreatureWeapon(out,&it);}
+    if(out->weapon && !AW_TWO_HANDED(out->weapon))creature_shield(row,out);   /* CREATURE-SHIELD-NEVER-BLOCKS-69 */
     return 1;
 }
 /* ESSENTIAL-DEATH-60: an actor whose record carries the essential flag (AWR_ESSENTIAL) dies, in a fight or by dbg kill:
@@ -799,12 +829,17 @@ static void animate(slot_t *s) {
     i=(int)(t/s->step[g]);
     if(g==G_IDLE || g==G_RUN || g==G_DODGEL || g==G_DODGER)i%=s->count[g];
     else if(i>=s->count[g])i=s->count[g]-1;      /* one-shot groups hold the last frame */
-    /* Knocked out: the knockdown clip falls and gets up; hold its lowest (middle) frame until fatigue returns. */
+    /* Knocked out: the knockdown clip falls and gets up; hold its lowest (middle) frame until fatigue returns, then the
+     * get-up plays on from that frame (ACTOR-KNOCKOUT-NO-GET-UP-69, knockout_ends). */
     if(g==G_KNOCK && s->f.knocked==2 && i>s->count[g]/2)i=s->count[g]/2;
     s->e->v.frame=s->base[g]+i;
     group_sounds(s,g,i);
 }
-static void set_state(slot_t *s,int state,int group) {s->state=(unsigned char)state;s->group=(unsigned char)group;s->state_time=0;}
+/* ACTOR-HIT-CANCELS-OWN-ATTACK-69: a hit recovery that ran under the fighter's own attack ends with it (hit_recovery);
+ * ACTOR-KNOCKOUT-NO-GET-UP-69: so does a get-up (knockout_ends) */
+static void set_state(slot_t *s,int state,int group) {
+    s->state=(unsigned char)state;s->group=(unsigned char)group;s->state_time=0;s->hit_under=0;s->rising=0;
+}
 static float duration(slot_t *s,int g) {return s->count[g]*s->step[g];}
 /* ACTOR-ATTACK-ONE-CLOCK-69: the clock of the swing or shot of type s->attack that starts now, at SPEED (the weapon's;
  * 1 without one). Every swing ran on the layout's one attack group (a person's the hand-to-hand chop: about 1 s, the
@@ -830,6 +865,38 @@ static void start_hit(slot_t *s) {
     set_state(s,S_HIT,G_HIT);
     s->hit_time=duration(s,G_HIT);s->hit_clock=1;
     if(AW_AnimKitHitTiming(s->e,&seconds) && seconds>0){s->hit_time=seconds;s->hit_clock=2;}
+}
+/* ACTOR-HIT-CANCELS-OWN-ATTACK-69: the hit recovery of a damaging blow on the fighter of slot S that did not knock it
+ * down. It replaced the fighter's own swing, shot or cast, so its blow never landed and a fast attacker could keep an
+ * enemy from ever striking. The original (OpenMW 0.53 apps/openmw/mwmechanics/character.cpp; read, not copied): a
+ * person's hit plays under its attack (Priority_Hit below the weapon's priority, character.hpp), the attack goes on and
+ * its blow lands, and the hit is cut off when the attack ends (updateWeaponState 1824-1827: "cancel stagger animation at
+ * the end of an attack"); a creature gets no hit recovery at all while it attacks or casts (refreshHitRecoilAnims
+ * 401-405: not an NPC and the upper body past WeaponEquipped); only a knockdown or a knockout cancels the attack
+ * (464-475), as before here. While a person's recovery runs under its attack it is staggered: it cannot block
+ * (combat.cpp blockMeleeAttack refuses getHitRecovery). */
+static unsigned long hits_under_attack,hits_attacking_creature;   /* dbg combat */
+static void hit_recovery(slot_t *s) {
+    if(s->state==S_SWING || s->state==S_CAST){
+        if(s->f.creature)hits_attacking_creature++;
+        else{s->hit_under=1;s->f.staggered=1;hits_under_attack++;}
+        return;
+    }
+    start_hit(s);
+}
+/* ACTOR-KNOCKOUT-NO-GET-UP-69: the knocked-out fighter of slot S has its fatigue back. The fight dropped its knockout
+ * there and then, so it snapped up from the floor. The original lets the knockout group play on from where it is to its
+ * "stop" key, the get-up, with the actor still down (no evasion, the knocked-down damage multiplier, no block), and ends
+ * the hit state only when the group stops playing (OpenMW 0.53 apps/openmw/mwmechanics/character.cpp
+ * refreshHitRecoilAnims 407-423: setLoopingEnabled off, then the end; read, not copied). Here it stays down (knocked 1)
+ * while the send plays the group on to its stop key (aw_animkit.c AW_AnimKitKnockoutFrame), and for an actor the send
+ * does not play that way the layout's knock group goes on from the frame it was held at (its middle) to its end. */
+static unsigned long knockouts_up,knockouts_up_kit;   /* dbg combat */
+static unsigned long own_attack_swings;   /* dbg combat: CREATURE-ATTACK-PICTURE-DAMAGE-APART-69 (think) */
+static void knockout_ends(slot_t *s) {
+    float held=((float)(s->count[G_KNOCK]/2)+.01f)*s->step[G_KNOCK];   /* inside the held frame, not on its edge */
+    s->f.knocked=1;s->rising=1;knockouts_up++;
+    if(s->state_time>held)s->state_time=held;    /* animate held this frame while out: on from it */
 }
 
 /* ---- traces for aw_npcpath.c (the companion's: player passed through) ---- */
@@ -1235,6 +1302,22 @@ int AW_CombatSwingClock(edict_t *e,float *seconds,float *hit,float *progress) {
                           (s->state_time>=s->swing_time?1.f:s->state_time/s->swing_time);
     return s->swing_clock;
 }
+/* ACTOR-SWING-STRENGTH-NOT-SHOWN-69: the strength of E's swing (the roll its blow's damage takes, set before its clock is
+ * read), for the kit's wind-up, release and follow-through (aw_animkit.c swing_plan); -1 with no fight slot. Declared
+ * there, not in aw_combat.h (the CHIM world stage keys that header). */
+float AW_CombatSwingStrength(edict_t *e);   /* its prototype here, as above */
+float AW_CombatSwingStrength(edict_t *e) {
+    slot_t *s=e?slot_of(e):NULL;
+    return s?s->strength:-1;
+}
+/* ACTOR-KNOCKOUT-NO-GET-UP-69: E's knock state for the pick (aw_animkit.c drive plays a get-up as the knockout let go):
+ * 0 no fight slot or standing, 1 knocked down, 2 knocked out, 3 getting up from a knockout (knockout_ends) */
+int AW_CombatKnockState(edict_t *e);   /* its prototype here: aw_combat.h is keyed by the CHIM world stage */
+int AW_CombatKnockState(edict_t *e) {
+    slot_t *s=e?slot_of(e):NULL;
+    if(!s || s->f.dead || s->state!=S_KNOCK || !s->f.knocked)return 0;
+    return s->f.knocked==2?2:s->rising?3:1;
+}
 /* the same for E's hit recovery (start_hit): its clock, its seconds and the share played now (-1 after it) */
 int AW_CombatHitClock(edict_t *e,float *seconds,float *progress);   /* its prototype here, as above */
 int AW_CombatHitClock(edict_t *e,float *seconds,float *progress) {
@@ -1256,11 +1339,24 @@ static int dodge_side(slot_t *s,edict_t *p) {
     }
     (void)p;return 0;
 }
-/* The block clip starts at its hit key ("shield: block hit"), so the shield is
- * up at the attacker's contact time, not a third of a second after it. */
+/* The AmiWind miss style's block (a failed roll shown as a block, npc_react_miss): the clip starts at its hit key
+ * ("shield: block hit"), so the shield is up at the attacker's contact time, not a third of a second after it. */
 static void start_block(slot_t *s) {
     set_state(s,S_BLOCK,G_BLOCK);
     s->state_time=(s->has_block?duration(s,G_BLOCK):block_seconds)*block_hit;
+}
+/* ACTOR-BLOCK-RULES-DIFFER-69: a blow the defender of slot S blocked (the roll: AW_CombatSwing). The original plays its
+ * block as a hit state from the shield group's own start, "block start" to "block stop", after the blow (OpenMW 0.53
+ * apps/openmw/mwmechanics/character.cpp refreshHitRecoilAnims 445-453 and 483-484; read, not copied): here from the
+ * clip's first frame, where it began at its hit key. A defender in the middle of its swing or its cast blocks too and
+ * goes on with it (combat.cpp blockMeleeAttack asks no idle weapon); the original shows the block on the shield arm
+ * over the attack (Priority_Block on the left arm, the weapon's priority above it elsewhere), which one whole-body pose
+ * cannot show here, so its swing or cast stays on screen and its blow still lands (counted: blocks_under_attack). */
+static unsigned long blocks_under_attack;
+static void blocked(slot_t *s) {
+    if(s->f.dead || s->state==S_KNOCK)return;
+    if(s->state==S_SWING || s->state==S_CAST){blocks_under_attack++;return;}
+    set_state(s,S_BLOCK,G_BLOCK);
 }
 /* AmiWind style: the roll was already resolved at the attacker's hit key; this
  * only presents it (no reroll, no shield wear, no block effects). Only a fighter
@@ -1382,7 +1478,7 @@ static slot_t *actor_target(slot_t *s) {
 /* the outcome of a blow on the actor slot V (as the player's strike applies it): the block, the miss reaction, the
  * death (the change list, the essential rule), the knockdown or the hit recovery; 1 when V died */
 static int victim_outcome(slot_t *v,edict_t *attacker,const aw_swing_t *out) {
-    if(out->outcome==AW_HIT_BLOCKED){if(v->state!=S_KNOCK && !v->f.dead)start_block(v);}
+    if(out->outcome==AW_HIT_BLOCKED)blocked(v);       /* ACTOR-BLOCK-RULES-DIFFER-69 */
     else if(out->outcome==AW_HIT_MISS){if(miss_cvar.value)npc_react_miss(v,attacker,out);}
     if(v->f.dead){
         set_state(v,S_DEAD,G_DEATH);v->e->v.solid=SOLID_NOT;SV_LinkEdict(v->e,false);
@@ -1394,7 +1490,7 @@ static int victim_outcome(slot_t *v,edict_t *attacker,const aw_swing_t *out) {
         return 1;
     }
     if(v->f.knocked && v->state!=S_KNOCK)set_state(v,S_KNOCK,G_KNOCK);
-    else if(out->outcome>=AW_HIT_FATIGUE && !out->no_effect && v->state!=S_KNOCK)start_hit(v);
+    else if(out->outcome>=AW_HIT_FATIGUE && !out->no_effect && v->state!=S_KNOCK)hit_recovery(v);   /* HIT-CANCELS-OWN-ATTACK-69 */
     if(out->outcome>=AW_HIT_FATIGUE && !out->no_effect)voice(v->e,AW_VOICE_HIT);
     return 0;
 }
@@ -1535,8 +1631,16 @@ static void player_down_view(edict_t *p) {
     if(!you.knocked && f<=0){p->v.view_ofs[2]=base;pv.view_saved=0;}
 }
 /* FIRST-PERSON-WEAPONS-56: 1 while the player's right hand holds a bow, a crossbow or a thrown weapon (aw_inventory.c sets
- * it; NULL in fixtures): such a swing is the shot, which waits for ranged combat, never a melee blow with it. */
+ * it; NULL in fixtures): such a swing is the shot (player_shoot, PLAYER-RANGED-SHOT-MISSING-70), never a melee blow
+ * with it. */
 int (*aw_combat_player_ranged)(void);
+/* INVENTORY-EQUIP-KINDS-NOT-YET-67 (aw_inventory.c AW_InventoryRoundsBind sets them; NULL in fixtures; declared here,
+ * not in aw_combat.h, which the CHIM world stage keys): the player's round for the right-hand weapon (a bow: the arrow
+ * of the ammunition slot; a crossbow: its bolt; a thrown weapon: its own stack): 1 when there is one, with its chop
+ * (min, max), enchanted 1/0 and the rounds of its stack; and one round spent off that stack (the slot empty with the
+ * last one, as OpenMW 0.53 mwrender/weaponanimation.cpp releaseArrow 143 and 170): 1 when done */
+int (*aw_combat_player_round)(unsigned char chop[2],int *enchanted,int *count);
+int (*aw_combat_player_spend_round)(void);
 /* LOCKPICK-OPEN-67 (aw_security.c sets it; NULL in fixtures; declared there, not in aw_combat.h, which the CHIM world
  * stage keys): 1 while the right hand holds a lockpick or probe, whose strike key it takes for the lock of the focus
  * (OpenMW 0.53 character.cpp 1730-1747: the PickProbe weapon type's attack is Security::pickLock / probeTrap on the
@@ -1643,16 +1747,33 @@ static void resist_notice(void){
     if(readout.value)Con_Printf("Combat: your weapon has no effect on this target (it resists normal weapons)\n");
     if(resist_text[0])AW_MsgBoxShow(resist_text,NULL,0);   /* OpenMW messageBox: the timed box, no buttons */
 }
+/* COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69: the player's first blow or shot on an actor that was in no fight counted as a
+ * strike on an unaware victim, whoever it was and however the player came at it: the critical multiplier and no
+ * evasion, without sneaking. The original counts the victim unaware only when it is in no fight and fails its awareness
+ * check of the player (OpenMW 0.53 apps/openmw/mwclass/npc.cpp hit 643-656, mwmechanics/combat.cpp projectileHit
+ * 278-280 and getHitChance 329-331, mechanicsmanagerimp.cpp awarenessCheck 1603-1674; read, not copied): a player who
+ * does not sneak is always noticed. The check, before the crime's reactions put the victim in a fight: the script host's
+ * (aw_mwhost.c combat_noticed, the crime's awareness rule on the victim's live record); NULL (no actor records): noticed.
+ * Declared here, not in aw_combat.h (a build stage keys it). */
+int (*aw_combat_noticed)(struct edict_s *victim);
+static unsigned long opening_blows,opening_unaware;   /* dbg combat */
+static unsigned char opening_aware(edict_t *victim) {
+    int noticed=!aw_combat_noticed || aw_combat_noticed(victim);
+    opening_blows++;if(!noticed)opening_unaware++;
+    if(readout.value)Con_Printf("Combat: your first blow on %s: it %s you\n",victim && victim->v.netname?pr_strings+victim->v.netname:
+                                "an actor",noticed?"notices":"does not notice (a critical strike)");
+    return (unsigned char)(noticed!=0);
+}
+static void player_shoot(edict_t *p);                   /* PLAYER-RANGED-SHOT-MISSING-70, with the shots below */
+static void shot_sound(edict_t *e,int weapon,int release);
 /* The player's punch reached its hit key: what is in reach takes it. */
 static void player_strike(edict_t *p) {
     edict_t *t,*killed=NULL;slot_t *s;aw_swing_t out;float reach=AW_CombatReach(&aw_combat_settings,&you)*SCALE,dz;
     char id[32];aw_fighter_t sheet;int attack,mapped;
     you.health=p->v.health;
-    if(aw_combat_player_ranged && aw_combat_player_ranged()){
-        static double said;
-        if(realtime-said>10){said=realtime;Con_Printf("The shot of a bow, crossbow or thrown weapon is not in this engine yet.\n");}
-        return;
-    }
+    /* a bow, crossbow or thrown weapon in the right hand: the swing's hit key is the release of a shot, never a blow
+     * (before v0.0.70 the console said the shot was not in this engine: PLAYER-RANGED-SHOT-MISSING-70) */
+    if(aw_combat_player_ranged && aw_combat_player_ranged()){player_shoot(p);return;}
     if(aw_combat_player_tool && aw_combat_player_tool())return;   /* a pick or probe: the lock's, never a blow */
     t=AW_NPCTargetReach(p,p->v.v_angle,reach+16);       /* from the eye: plus the player's own half width */
     if(!t && contact_on)t=contact_target(p,reach);      /* the original's hit cone over the fighters (AW_RULE_CONTACT) */
@@ -1661,14 +1782,17 @@ static void player_strike(edict_t *p) {
         eval_t *v=GetEdictFieldValue(t,"aw_source_id");
         if(!v || !v->string || !*(pr_strings+v->string)){t=NULL;}
         else{
+            unsigned char aware;
             strncpy(id,pr_strings+v->string,sizeof(id)-1);id[sizeof(id)-1]=0;
+            /* COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69: its awareness while it is in no fight yet (opening_aware) */
+            aware=opening_aware(t);
             /* CRIME-59: the assault (OpenMW actorAttacked: canCommitCrimeAgainst, commitCrime OT_Assault) before its
              * fight starts; a witness or the victim itself may start fighting there (the crime's reactions) */
             if(aw_combat_assault)aw_combat_assault(t);
             if(aw_combat_attacked)aw_combat_attacked(t);   /* GetAttacked (MWSCRIPT-GAPS-63) */
-            if((s=slot_of(t))!=NULL)s->f.aware=0;   /* the crime started its fight: the blow is still unaware's */
+            if((s=slot_of(t))!=NULL)s->f.aware=aware;   /* the crime started its fight: the blow is still the first */
             else if(!AW_CombatActorLoad(id,&sheet)){if(readout.value)Con_Printf("Combat: no combat sheet for %s\n",id);t=NULL;}
-            else{sheet.aware=0;if(!AW_CombatEngage(t,&sheet,NULL))t=NULL;else if((s=slot_of(t)))s->f.aware=0;}
+            else{sheet.aware=aware;if(!AW_CombatEngage(t,&sheet,NULL))t=NULL;else if((s=slot_of(t)))s->f.aware=aware;}
         }
     }
     s=t?slot_of(t):NULL;
@@ -1686,7 +1810,7 @@ static void player_strike(edict_t *p) {
     /* The attack type: by the movement at the swing's start, or the best attack
      * (character.cpp); the strength: how long the attack button was held. */
     attack=best_cvar.value?AW_CombatBestAttackPlayer(&you):AW_CombatMovementAttack(pv.move_fwd,pv.move_side);
-    s->f.staggered=s->state==S_HIT;
+    s->f.staggered=s->state==S_HIT || s->hit_under;
     /* RESIST-NORMAL-WEAPONS-61: the target's resistance to ordinary weapons now (its active effects, abilities
      * included) and whether the player's weapon is ordinary; asked only for an ordinary weapon */
     you.weapon_normal=(unsigned char)(you.weapon && (!aw_combat_player_weapon_normal || aw_combat_player_weapon_normal()));
@@ -1704,7 +1828,7 @@ static void player_strike(edict_t *p) {
     mapped=swing_sounds(&out,&s->f,1);
     if(out.outcome==AW_HIT_BLOCKED){
         totals.player_misses++;totals.npc_blocks++;if(!mapped)shield_sound(&s->f);
-        if(s->state!=S_KNOCK && !s->f.dead)start_block(s);
+        blocked(s);                                    /* ACTOR-BLOCK-RULES-DIFFER-69 */
     }else if(out.outcome==AW_HIT_MISS){
         totals.player_misses++;
         if(miss_cvar.value){if(!mapped)sound(SND_SWISH);npc_react_miss(s,p,&out);}  /* AmiWind style */
@@ -1736,7 +1860,8 @@ static void player_strike(edict_t *p) {
         killed=s->e;   /* CRIME-59: the murder, when it is one, after this strike (its witnesses may take slots) */
         if(!AW_CombatHostiles())ended(1);
     }else if(s->f.knocked && s->state!=S_KNOCK){set_state(s,S_KNOCK,G_KNOCK);sound(SND_FALL);}
-    else if(out.outcome>=AW_HIT_FATIGUE && !out.no_effect && s->state!=S_KNOCK)start_hit(s);   /* hit recovery: every damaging hit */
+    /* hit recovery: every damaging hit; under a person's own attack, none for an attacking creature (hit_recovery) */
+    else if(out.outcome>=AW_HIT_FATIGUE && !out.no_effect && s->state!=S_KNOCK)hit_recovery(s);
     if(!s->f.dead && out.outcome>=AW_HIT_FATIGUE && !out.no_effect)voice(s->e,AW_VOICE_HIT);
     /* WEAPON-STRIKE-ENCHANT-NOT-CAST-61: a weapon's Cast When Strikes on a blow that hit or was blocked, the killing
      * blow too (OpenMW npc.cpp hit: the enchantment is cast before the blow's damage; its charge is spent, its effects
@@ -1767,6 +1892,8 @@ static void watch_punch(edict_t *p) {
         /* movement at the swing's start, -1..1 (forward 400 and side 350 = full) */
         pv.move_fwd=c->forwardmove/400.0f;pv.move_side=c->sidemove/350.0f;
         pv.swing_start=started;pv.held=1;pv.held_until=started;
+        /* PLAYER-RANGED-SHOT-MISSING-70: a bow's or crossbow's draw starts: bowPull / crossbowPull (character.cpp) */
+        if(aw_combat_player_ranged && aw_combat_player_ranged() && you_valid)shot_sound(p,you.weapon,0);
     }
     if(punch_struck)return;
     if(pv.held){if(p->v.button0)pv.held_until=(float)sv.time;else pv.held=0;}
@@ -1959,10 +2086,31 @@ static void cast_release(slot_t *s) {
  * short shaft of particles; it hits the first body or wall on its path; on the player it is a hit roll and damage as
  * a melee blow with the weapon's and the ammunition's chop, never blocked; one round of ammunition per shot, taken
  * from the actor's live record (so a save keeps it). Out of ammunition: hand to hand. ---- */
-#define SHOT_LIFE 5.0f
-#define SHOT_GRAVITY (686.0f*.1f*SCALE)   /* projectilemanager.cpp: GravityUnits x 0.1, in game units */
+/* ACTOR-SHOT-FLIGHT-NUMBERS-69: a shot has no lifetime in the original; it ends at a body or the world, and one farther
+ * than 72,000 units from the player is cleared (OpenMW 0.53 apps/openmw/mwworld/projectilemanager.cpp periodicCleanup
+ * 489-514; read, not copied). Every shot here ended after 5 s of flight, so a far, slow one vanished in the air. */
+#define SHOT_FAR (72000.0f*SCALE)
+/* the rules' thrown weapon speed and straight aim (aw_combat_rules.c, declared there; not in aw_combat.h, a build
+ * stage keys it) */
+float AW_CombatThrowSpeed(float strength);
+void AW_CombatShotAimStraight(const float from[3],const float to[3],float dir[3]);
+/* ACTOR-SHOT-FLIGHT-NUMBERS-69: the flight speed of a shot of WEAPON (the sheet's 10 bow, 11 crossbow, 12 thrown) by
+ * the draw STRENGTH, original units: a thrown weapon's fThrownWeaponMinSpeed .. MaxSpeed, a bow's or crossbow's round
+ * fProjectileMinSpeed .. MaxSpeed (weaponanimation.cpp releaseArrow 133-135, 161-163) */
+static float shot_speed(int weapon,float strength) {
+    return weapon==12?AW_CombatThrowSpeed(strength):AW_CombatShotSpeed(strength);
+}
+/* the aim of an actor's shot: straight at its target, as the original's (0, the default), or above it by the drop (1,
+ * the earlier method: dbg combat shotaim raised, not saved) */
+static int shot_aim_raised;
+static unsigned long shots_far_cleared;   /* dbg combat */
+/* projectilemanager.cpp 570-572: a projectile falls at GravityUnits x 0.1, GravityUnits = 9.8 x 64 units a yard = 627.2
+ * (components/misc/constants.hpp 18-24), in game units; it was 686 (9.8 x 70) before v0.0.70 (PLAYER-RANGED-SHOT-MISSING-70,
+ * the drop part of ACTOR-SHOT-FLIGHT-NUMBERS-69) */
+#define SHOT_GRAVITY (627.2f*.1f*SCALE)
+/* PLAYER (PLAYER-RANGED-SHOT-MISSING-70): the player's shot (slot unused); CHOP the round's chop it was fired with */
 static struct {
-    unsigned char used,slot;float strength,born;vec3_t pos,vel;edict_t *from;
+    unsigned char used,slot,player,chop[2];float strength,born;vec3_t pos,vel;edict_t *from;
 } shots[AW_PROJECTILES];
 static unsigned long shots_fired,shots_hit,shots_missed;
 extern int AW_FxParticles(const float at[3],int count,float spread,const float vel[3],float vel_rand,float life,
@@ -2067,6 +2215,7 @@ static void wield_set(slot_t *s,int item) {
     s->items_held=0;memset(s->item_model,0,sizeof(s->item_model));
     if(!AW_ItemsWield(s->e,s->item,item==s->ranged_item?-2:item))wield_unseen++;   /* no model of it: drawn empty */
 }
+static void shot_aim_point(edict_t *t,vec3_t out);   /* below, with the shot */
 /* S weighs its weapons against P (prepareNextAction's weapon part): the best rounds of each type, then every weapon it
  * carries; the best above 0 goes on its sheet and into its hand, none = hand to hand */
 static void rerate(slot_t *s,edict_t *p) {
@@ -2074,19 +2223,22 @@ static void rerate(slot_t *s,edict_t *p) {
     float arrow=0,bolt=0,r,top=0,dz,melee=ai_ok && aw_combat_ai.fAIMeleeWeaponMult>0?aw_combat_ai.fAIMeleeWeaponMult:2;
     aw_actor_t *live;aw_item_t it,chosen;vec3_t at;
     const char *what;
+    /* the enemy the weapons are weighed against: the player, or (ACTOR-SHOTS-ONLY-AT-PLAYER-69) the actor it fights */
+    slot_t *foe_slot=s->target_num?actor_target(s):NULL;const aw_fighter_t *foe=foe_slot?&foe_slot->f:&you;
     memset(&chosen,0,sizeof(chosen));
     rerates++;
     n=carried(s,&live,items,counts,equipped,CARRIED);
     s->inv_sig=record_sig(live);
-    beyond=gap_to(s->e,p,&dz)>=AW_CombatReach(&aw_combat_settings,&you)*SCALE;   /* beyond the enemy's reach */
+    beyond=gap_to(s->e,p,&dz)>=AW_CombatReach(&aw_combat_settings,foe)*SCALE;   /* beyond the enemy's reach */
     VectorCopy(s->e->v.origin,at);at[2]+=s->e->v.mins[2]+(s->e->v.maxs[2]-s->e->v.mins[2])*.75f;
     wet=AW_AmbientInWater(at);
-    VectorCopy(p->v.origin,at);at[2]+=(p->v.view_ofs[2]>1?p->v.view_ofs[2]:22)*.75f;
+    if(foe_slot)shot_aim_point(p,at);
+    else{VectorCopy(p->v.origin,at);at[2]+=(p->v.view_ofs[2]>1?p->v.view_ofs[2]:22)*.75f;}
     wet|=AW_AmbientInWater(at);
     for(i=0;i<n;i++){
         if(counts[i]<=0 || !AW_ActorItem(items[i],&it) || it.kind!=AWK_WEAPON || it.type<12)continue;
-        r=AW_CombatRateWeapon(&aw_combat_settings,&s->f,&you,&it,it.type,0,0,melee,AI_RANGE_MELEE_WEAPON_MULT,beyond,wet,
-                              1,you.resist_normal/100.0f);
+        r=AW_CombatRateWeapon(&aw_combat_settings,&s->f,foe,&it,it.type,0,0,melee,AI_RANGE_MELEE_WEAPON_MULT,beyond,wet,
+                              1,foe->resist_normal/100.0f);
         if(it.type==12 && r>arrow){arrow=r;arrow_i=i;}
         if(it.type==13 && r>bolt){bolt=r;bolt_i=i;}
     }
@@ -2094,8 +2246,8 @@ static void rerate(slot_t *s,edict_t *p) {
         float condition=1;
         if(counts[i]<=0 || !AW_ActorItem(items[i],&it) || it.kind!=AWK_WEAPON || it.type>11)continue;
         if(items[i]==s->wield_item && s->f.weapon && s->f.weapon_health_max>0)condition=s->f.weapon_health/s->f.weapon_health_max;
-        r=AW_CombatRateWeapon(&aw_combat_settings,&s->f,&you,&it,-1,arrow,bolt,melee,AI_RANGE_MELEE_WEAPON_MULT,beyond,wet,
-                              condition,you.resist_normal/100.0f);
+        r=AW_CombatRateWeapon(&aw_combat_settings,&s->f,foe,&it,-1,arrow,bolt,melee,AI_RANGE_MELEE_WEAPON_MULT,beyond,wet,
+                              condition,foe->resist_normal/100.0f);
         if(r>top){top=r;best=i;chosen=it;}
     }
     s->ammo_known=1;s->ammo_item=-1;s->ammo_left=0;s->ammo_chop[0]=s->ammo_chop[1]=0;
@@ -2156,40 +2308,79 @@ static int spares_of(edict_t *e,unsigned short *out,char paths[][AW_ITEMS_PATH],
     }
     return got;
 }
+/* ACTOR-SHOTS-ONLY-AT-PLAYER-69: the point a shot at T is aimed at, and the sight test looks at: the player's as
+ * before (toward its eyes); an actor's body middle, the centre of its box (the original aims a ranged attack at the
+ * target's collision box centre: OpenMW apps/openmw/mwworld/worldimp.cpp aimToTarget, getCollisionObjectPosition;
+ * read, not copied). An actor's origin is at its feet, so the player's eye height put the aim at its chest by luck. */
+static void shot_aim_point(edict_t *t,vec3_t out) {
+    VectorCopy(t->v.origin,out);
+    if(t==player())out[2]+=(t->v.view_ofs[2]>1?t->v.view_ofs[2]:22)*.7f;
+    else out[2]+=(t->v.mins[2]+t->v.maxs[2])*.5f;
+}
+static unsigned long shots_at_actors,shots_hit_actors,shots_kept,shots_bystander;   /* dbg combat */
+/* PLAYER-RANGED-SHOT-MISSING-70: the sound moments of a shot, the original's (OpenMW apps/openmw/mwmechanics/character.cpp:
+ * bowPull or crossbowPull as the draw starts, bowShoot or crossbowShoot at the release, a thrown weapon's Weapon Swish;
+ * read, not copied), through the voice table's sound events (aw_glut.c AW_GlutInit sets the hook to AW_SoundEvent;
+ * NULL: the fight's own swish, as in the tools' fixtures). WEAPON: the sheet's 10 bow, 11 crossbow, 12 thrown. */
+int (*aw_combat_sound_event)(int event,struct edict_s *e,int arg,char *what);
+static unsigned long shot_sounds;
+static void shot_sound(edict_t *e,int weapon,int release) {
+    int ev;
+    if(weapon==10)ev=release?AW_SE_BOW_SHOOT:AW_SE_BOW_DRAW;
+    else if(weapon==11)ev=release?AW_SE_CROSSBOW_SHOOT:AW_SE_CROSSBOW_DRAW;
+    else if(release)ev=AW_SE_THROW;
+    else return;                                  /* a thrown weapon has no draw sound */
+    if(aw_combat_sound_event && e){(void)aw_combat_sound_event(ev,e,-1,NULL);shot_sounds++;}
+    else if(release)sound(SND_SWISH);
+}
 static void shot_fire(slot_t *s,edict_t *p) {
     int i;vec3_t from,to,dir;float speed;aw_actor_t *a;
     for(i=0;i<AW_PROJECTILES && shots[i].used;i++);
     if(i==AW_PROJECTILES)return;                      /* the pool is full: no shot this time */
     if(s->ammo_left<=0)return;                        /* none left: the next think weighs its weapons (rerate) */
     VectorCopy(s->e->v.origin,from);from[2]+=s->e->v.mins[2]+(s->e->v.maxs[2]-s->e->v.mins[2])*.75f;
-    VectorCopy(p->v.origin,to);to[2]+=(p->v.view_ofs[2]>1?p->v.view_ofs[2]:22)*.7f;
-    speed=AW_CombatShotSpeed(s->strength)*SCALE;
-    AW_CombatShotAim(from,to,speed,SHOT_GRAVITY,dir);
+    shot_aim_point(p,to);
+    if(p!=player())shots_at_actors++;
+    speed=shot_speed(s->f.weapon,s->strength)*SCALE;   /* ACTOR-SHOT-FLIGHT-NUMBERS-69: a thrown weapon its own */
+    if(shot_aim_raised)AW_CombatShotAim(from,to,speed,SHOT_GRAVITY,dir);   /* the earlier method */
+    else AW_CombatShotAimStraight(from,to,dir);                            /* the original's */
     shots[i].used=1;shots[i].slot=(unsigned char)(s-slots);shots[i].strength=s->strength;shots[i].born=(float)sv.time;
+    shots[i].player=0;shots[i].chop[0]=s->ammo_chop[0];shots[i].chop[1]=s->ammo_chop[1];
     shots[i].from=s->e;VectorCopy(from,shots[i].pos);VectorScale(dir,speed,shots[i].vel);
     s->ammo_left--;shots_fired++;
     /* the round leaves the live record (a save keeps it), or is counted spent for a fighter without one */
     if((a=AW_MwscriptActorOf(s->e,NULL))!=NULL){if(s->ammo_item>=0)(void)AW_ActorRemoveItem(a,s->ammo_item,1);s->inv_sig=record_sig(a);}
     else if(s->ammo_item>=0)spent_add(s,s->ammo_item);
     s->f.fatigue-=aw_combat_settings.fFatigueAttackBase+s->f.weight*s->strength*aw_combat_settings.fWeaponFatigueMult;
-    totals.npc_swings++;sound(SND_SWISH);
+    totals.npc_swings++;shot_sound(s->e,s->f.weapon,1);   /* the release: bowShoot, crossbowShoot, a throw's swish */
     if(readout.value)Con_Printf("Combat: %s shoots (%d left)\n",s->f.name,s->ammo_left);
 }
-/* the shot of slot S reaches the player: OpenMW projectileHit (the hit chance, the weapon's and the round's chop by the
- * draw strength, armour; no block) */
-static void shot_hit(slot_t *s,edict_t *p,float strength) {
-    aw_swing_t out;aw_fighter_t shooter,before;
+/* the shot of the shooter of sheet A (its edict AE; CHOP its round's chop; NORMAL its weapon counts as ordinary) on the
+ * sheet VICTIM of the edict VE (the player's or an actor's): OpenMW projectileHit (the hit chance, the weapon's and the
+ * round's chop by the draw strength, armour; no block); the victim's sheet as it was just before the swing into *BEFORE
+ * (god mode's undo); the weapon's wear written back into A. One swing for every shot: an actor's at the player or at
+ * an actor, the player's at an actor (PLAYER-RANGED-SHOT-MISSING-70). */
+static void shot_swing(aw_fighter_t *a,const unsigned char chop[2],edict_t *ae,int normal,aw_fighter_t *victim,edict_t *ve,
+                       float strength,aw_fighter_t *before,aw_swing_t *out) {
+    aw_fighter_t shooter;
+    AW_CombatShotSheet(a,chop,&shooter);
+    victim->staggered=0;victim->block_off=1;          /* a shot is never blocked */
+    /* the dbg resistance override applies to the player's targets only (normal_resistance's TEST) */
+    shooter.weapon_normal=(unsigned char)(normal!=0);victim->resist_normal=normal?normal_resistance(ve,ae==player()):0;
+    hit_effects(ae,&shooter);hit_effects(ve,victim);
+    *before=*victim;
+    AW_CombatSwing(&aw_combat_settings,&shooter,victim,0,strength,0,1,&rng,out);
+    victim->block_off=0;
+    a->weapon_health=shooter.weapon_health;
+}
+/* the shot of slot S reaches the player (CHOP: the round's chop as it was fired; the fighter may have changed weapons
+ * since, its rounds run out) */
+static void shot_hit(slot_t *s,edict_t *p,float strength,const unsigned char chop[2]) {
+    aw_swing_t out;aw_fighter_t before;
     you.health=p->v.health;
     if(you.dead)return;
-    AW_CombatShotSheet(&s->f,s->ammo_chop,&shooter);
-    you.staggered=0;you.block_off=1;                  /* a shot is never blocked */
-    shooter.weapon_normal=1;you.resist_normal=normal_resistance(p,0);
-    hit_effects(s->e,&shooter);hit_effects(p,&you);
-    before=you;
-    AW_CombatSwing(&aw_combat_settings,&shooter,&you,0,strength,0,1,&rng,&out);
+    shot_swing(&s->f,chop,s->e,1,&you,p,strength,&before,&out);
     if((int)p->v.flags&FL_GODMODE){AW_CombatGodVictim(&you,&before,&out);god_blows++;}
-    you.block_off=0;
-    s->f.weapon_health=shooter.weapon_health;
     if(out.outcome==AW_HIT_MISS || out.outcome==AW_HIT_BLOCKED){totals.npc_misses++;shots_missed++;}
     else{
         totals.npc_hits++;shots_hit++;
@@ -2205,19 +2396,223 @@ static void shot_hit(slot_t *s,edict_t *p,float strength) {
         voice(p,AW_VOICE_DEATH);sound(SND_FALL);ended(0);
     }
 }
-/* every shot in flight, once a frame: the move, one trace, the shaft */
+/* ACTOR-SHOTS-ONLY-AT-PLAYER-69: the shot of slot S reaches the actor of slot V, its target or another fighter in its
+ * path, by the same rule as a shot on the player (OpenMW apps/openmw/mwmechanics/combat.cpp projectileHit 224-314: the
+ * hit chance, the weapon's and the round's chop by the draw, armour, no block; read, not copied), with a blow's outcome
+ * on an actor (victim_outcome: the knockdown, the hit recovery, the death). The struck actor fights back when the
+ * shooter fights it, as after a blow (mechanicsmanagerimp.cpp actorAttacked 1509-1558: an accidental hit of an actor
+ * the shooter does not fight is ignored); a round that is not enchanted is kept by the struck actor in
+ * fProjectileThrownStoreChance of the hits (the masters' 25: combat.cpp 298-309; never the player's). */
+#define SHOT_STORE_CHANCE 25
+static void shot_hit_actor(slot_t *s,slot_t *v,float strength,const unsigned char chop[2]) {
+    aw_swing_t out;aw_fighter_t before;edict_t *p=player();aw_item_t rnd;aw_actor_t *a;int fights_it;
+    if(v->f.dead)return;
+    shot_swing(&s->f,chop,s->e,1,&v->f,v->e,strength,&before,&out);
+    v->f.aware=1;
+    if(p && original_distance(s->e,p)<1024)swing_sounds(&out,&v->f,0);
+    if(out.outcome==AW_HIT_MISS || out.outcome==AW_HIT_BLOCKED)shots_missed++;
+    else{
+        shots_hit_actors++;
+        if(s->ammo_item>=0 && AW_ActorItem(s->ammo_item,&rnd) && rnd.enchant==AW_ACTOR_NONE &&
+           AW_CombatRoll100(&rng)<SHOT_STORE_CHANCE && (a=AW_MwscriptActorOf(v->e,NULL))!=NULL &&
+           AW_ActorAddItem(a,s->ammo_item,1))shots_kept++;
+    }
+    if(readout.value)print_swing(s->f.name,v->f.name,0,s->f.creature==1,&out);
+    fights_it=s->target_num==(short)NUM_FOR_EDICT(v->e);
+    if(fights_it && !v->f.dead && v->target_num && v->target_num!=(short)NUM_FOR_EDICT(s->e) && !actor_target(v))
+        v->target_num=(short)NUM_FOR_EDICT(s->e);
+    if(victim_outcome(v,s->e,&out))actor_deaths++;
+}
+/* SHOT-STRAY-ACTOR-NO-DAMAGE-70: the shot of slot S meets T, an actor in no fight (a passer-by on the shot's path, a
+ * resident beside the fight, a person or a creature). The original hurts every actor a projectile meets, by the one
+ * rule (OpenMW 0.53 apps/openmw/mwmechanics/combat.cpp projectileHit 224-314: the hit chance, the weapon's and the
+ * round's chop by the draw, armour, no block; a round that is not enchanted kept in fProjectileThrownStoreChance of the
+ * hits); mwclass/npc.cpp and creature.cpp onHit: an actor struck by one it does not fight counts as attacked
+ * (GetAttacked), loses the health, says a Hit line (iVoiceHitOdds) and dies under 1 health; mechanicsmanagerimp.cpp
+ * actorAttacked 1509-1558: such a collateral hit starts no fight (its shooter does not fight it), and commitCrime counts
+ * the player's alone. Read, not copied. Its sheet is its live record's (the record's health, fatigue and magicka) and the
+ * health it loses goes onto that record, its death down the scripts' death path (the body a fight leaves), both through
+ * the actor records' hooks (aw_mwhost.c sets them; NULL, as without actor records: the shot stops there and hurts nobody,
+ * the engine before this fix). Not shown yet: its hit recovery or knockdown, which only a fight slot plays.
+ * ACTOR-SHOT-HITS-NON-TARGETS-70: an actor's shot now flies through an actor it does not fight (shot_passes), as the
+ * original's does; this path is the earlier rule's, kept selectable (dbg combat shotpass off). */
+int (*aw_combat_bystander_sheet)(struct edict_s *e,aw_fighter_t *out);
+int (*aw_combat_bystander_hurt)(struct edict_s *e,float loss);
+static unsigned long shots_bystander_hits,shots_bystander_deaths;
+static void shot_hit_bystander(slot_t *s,edict_t *t,float strength,const unsigned char chop[2]) {
+    aw_swing_t out;aw_fighter_t victim,before;edict_t *p=player();aw_item_t rnd;aw_actor_t *a;float loss;
+    shots_bystander++;
+    if(!aw_combat_bystander_sheet || !aw_combat_bystander_hurt || !aw_combat_bystander_sheet(t,&victim) || victim.dead ||
+       !(victim.health>0)){shots_missed++;return;}
+    victim.aware=1;                                    /* an unaware victim is the player's shot alone (projectileHit) */
+    shot_swing(&s->f,chop,s->e,1,&victim,t,strength,&before,&out);
+    if(aw_combat_attacked)aw_combat_attacked(t);      /* GetAttacked: struck by an actor it does not fight (onHit) */
+    if(p && original_distance(s->e,p)<1024)swing_sounds(&out,&victim,0);
+    if(readout.value)print_swing(s->f.name,victim.name,0,s->f.creature==1,&out);
+    if(out.outcome==AW_HIT_MISS || out.outcome==AW_HIT_BLOCKED){shots_missed++;return;}
+    shots_bystander_hits++;
+    if(s->ammo_item>=0 && AW_ActorItem(s->ammo_item,&rnd) && rnd.enchant==AW_ACTOR_NONE &&
+       AW_CombatRoll100(&rng)<SHOT_STORE_CHANCE && (a=AW_MwscriptActorOf(t,NULL))!=NULL && AW_ActorAddItem(a,s->ammo_item,1))
+        shots_kept++;
+    loss=before.health-victim.health;
+    if(out.no_effect || !(loss>0))return;
+    if(aw_combat_bystander_hurt(t,loss)>0){
+        shots_bystander_deaths++;voice(t,AW_VOICE_DEATH);
+        if(readout.value)Con_Printf("Combat: %s is dead\n",victim.name);
+    }else voice(t,AW_VOICE_HIT);
+}
+/* ---- PLAYER-RANGED-SHOT-MISSING-70: the player's own shot ----
+ * The original (OpenMW 0.53, read, not copied): mwmechanics/character.cpp updateWeaponState 1319-1329 (no round of the
+ * weapon's kind in the ammunition slot: the attack is cancelled, with no message), the draw's bowPull / crossbowPull and
+ * the release's bowShoot / crossbowShoot (a thrown weapon: Weapon Swish); mwrender/weaponanimation.cpp releaseArrow
+ * 102-173 (the round leaves from the head along the view: the player's, at fProjectileMinSpeed .. fProjectileMaxSpeed by
+ * the draw, the attack strength; one round off the slot, a thrown weapon one off its own stack); mwworld/
+ * projectilemanager.cpp (the flight, falling at GravityUnits x 0.1, the first body it collides with); mwmechanics/
+ * combat.cpp projectileHit 224-314 (the hit chance by Marksman, the weapon's and the round's chop by the draw, armour;
+ * Marksman's skill use on a hit); mechanicsmanagerimp.cpp actorAttacked (a struck actor fights the player, an NPC's
+ * assault a crime). The round comes from the inventory (aw_inventory.c AW_InventoryRoundsBind sets both hooks, the
+ * ammunition slot's item for a bow or crossbow and the right hand's own stack for a thrown weapon; NULL: no round). The
+ * two hooks, aw_combat_player_round and aw_combat_player_spend_round, are defined once, above beside
+ * aw_combat_player_ranged (INVENTORY-EQUIP-KINDS-NOT-YET-67). */
+static unsigned long player_shots,player_shot_hits,player_no_round;
+static void player_shoot(edict_t *p) {
+    unsigned char chop[2]={0,0};int i,enchanted=0,count=0;vec3_t from,f,r,u;float speed,strength;
+    if(!aw_combat_player_round || !aw_combat_player_round(chop,&enchanted,&count) || count<1){
+        player_no_round++;
+        if(readout.value)Con_Printf("Combat: no round for the weapon in your hand: no shot\n");
+        return;                                       /* the original cancels the attack, no message */
+    }
+    for(i=0;i<AW_PROJECTILES && shots[i].used;i++);
+    if(i==AW_PROJECTILES)return;                      /* the pool is full: no shot this time */
+    if(aw_combat_player_spend_round && !aw_combat_player_spend_round())return;
+    strength=player_strength();
+    VectorAdd(p->v.origin,p->v.view_ofs,from);
+    AngleVectors(p->v.v_angle,f,r,u);
+    speed=shot_speed(you.weapon,strength)*SCALE;        /* by the draw; a thrown weapon its own (FLIGHT-NUMBERS-69) */
+    memset(&shots[i],0,sizeof(shots[i]));
+    shots[i].used=1;shots[i].player=1;shots[i].strength=strength;shots[i].born=(float)sv.time;shots[i].from=p;
+    shots[i].chop[0]=chop[0];shots[i].chop[1]=chop[1];
+    VectorCopy(from,shots[i].pos);VectorScale(f,speed,shots[i].vel);
+    if(!((int)p->v.flags&FL_GODMODE))   /* god mode: attacks are free, as a blow */
+        you.fatigue-=aw_combat_settings.fFatigueAttackBase+you.weight*strength*aw_combat_settings.fWeaponFatigueMult;
+    totals.player_swings++;player_shots++;shots_fired++;
+    shot_sound(p,you.weapon,1);
+    you_store(p);
+    if(readout.value)Con_Printf("You shoot (%d left)\n",count-1);
+}
+/* the player's shot reaches edict T: an actor is struck as by the player's blow (a resident not fighting starts its
+ * fight, the assault is a crime), by the shot's rule; anything else stops it */
+static void player_shot_hit(edict_t *p,edict_t *t,float strength,const unsigned char chop[2]) {
+    slot_t *s;char id[32];aw_fighter_t sheet,victim_before,you_before;aw_swing_t out;int mapped;unsigned char aware;
+    if(!t || t==sv.edicts || t==p || t->free){shots_missed++;return;}
+    if(!(s=slot_of(t))){
+        eval_t *v=GetEdictFieldValue(t,"aw_source_id");
+        if(strcmp(pr_strings+t->v.classname,"aw_npc") || !v || !v->string || !*(pr_strings+v->string)){shots_missed++;return;}
+        strncpy(id,pr_strings+v->string,sizeof(id)-1);id[sizeof(id)-1]=0;
+        aware=opening_aware(t);                      /* COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69, as the player's blow */
+        if(aw_combat_assault)aw_combat_assault(t);   /* CRIME-59, as the player's blow */
+        if(aw_combat_attacked)aw_combat_attacked(t);
+        if((s=slot_of(t))!=NULL)s->f.aware=aware;
+        else if(!AW_CombatActorLoad(id,&sheet)){shots_missed++;return;}
+        else{sheet.aware=aware;if(!AW_CombatEngage(t,&sheet,NULL)){shots_missed++;return;}s=slot_of(t);if(s)s->f.aware=aware;}
+    }
+    if(!s || s->f.dead || s->state==S_DEAD){shots_missed++;return;}
+    enemy=t;enemy_until=(float)sv.time+aw_combat_settings.fNPCHealthBarTime;
+    if(aw_combat_pc_hit)aw_combat_pc_hit(t);         /* OnPCHitMe */
+    you.weapon_normal=(unsigned char)(you.weapon && (!aw_combat_player_weapon_normal || aw_combat_player_weapon_normal()));
+    you_before=you;
+    shot_swing(&you,chop,p,you.weapon_normal,&s->f,t,strength,&victim_before,&out);
+    if((int)p->v.flags&FL_GODMODE)AW_CombatGodAttacker(&you,&you_before,&out);
+    s->f.aware=1;cost.swings++;
+    if(out.no_effect)resist_notice();
+    mapped=swing_sounds(&out,&s->f,1);
+    if(out.outcome==AW_HIT_MISS || out.outcome==AW_HIT_BLOCKED){totals.player_misses++;shots_missed++;}
+    else{
+        totals.player_hits++;player_shot_hits++;
+        if(!out.no_effect){
+            if(out.outcome==AW_HIT_HEALTH)totals.dealt_health+=out.damage;else totals.dealt_fatigue+=out.damage;
+            AW_LevelupUse(you.weapon?you.weapon_skill:AW_SK_MARKSMAN,0,1);   /* Weapon_SuccessfulHit (Marksman) */
+            if(!mapped)sound(out.critical?SND_CRITICAL:SND_HEALTH);
+        }
+    }
+    print_swing("You",s->f.name,0,0,&out);
+    you_store(p);
+    if(victim_outcome(s,p,&out)){
+        sound(SND_FALL);
+        if(aw_combat_killed)aw_combat_killed(t);           /* CRIME-59: OpenMW actorKilled */
+        if(aw_combat_player_kill)aw_combat_player_kill(t);
+        if(!AW_CombatHostiles())ended(1);
+    }
+}
+/* the slot a shot of S struck when it stopped on edict HIT: a fighter of another slot, alive; NULL otherwise (the world,
+ * an object, a body, or an actor in no fight: shot_bystander) */
+static slot_t *shot_victim(slot_t *s,edict_t *hit) {
+    slot_t *v;
+    if(!hit || hit==sv.edicts || hit==s->e || hit->free)return NULL;
+    if((v=slot_of(hit))!=NULL && !v->f.dead && v->state!=S_DEAD)return v;
+    return NULL;
+}
+/* SHOT-STRAY-ACTOR-NO-DAMAGE-70: HIT is an actor (a person or a creature, aw_actors.c IsActor) in no fight */
+static int shot_bystander(slot_t *s,edict_t *hit) {
+    const char *c;
+    if(!hit || hit==sv.edicts || hit==s->e || hit->free || slot_of(hit) || !hit->v.classname)return 0;
+    c=pr_strings+hit->v.classname;
+    return !strcmp(c,"aw_npc") || !strcmp(c,"aw_creature");
+}
+/* ACTOR-SHOT-HITS-NON-TARGETS-70: HIT, the body a shot of slot S (loosed from FROM) met, is an actor it passes through:
+ * not the one S fights (its target, the player when it fights the player) but the player, another fighter or a person or
+ * creature in no fight. The original gives the projectile of a person or creature its shooter's combat targets as its
+ * only valid targets and lets it fly through every other actor (OpenMW 0.53 apps/openmw/mwworld/projectilemanager.cpp
+ * moveProjectiles 582-587, mwphysics/projectileconvexcallback.cpp addSingleResult 24-29, projectile.cpp isValidTarget
+ * 108-120; read, not copied); the player's shots have no such list and strike any actor. The shot stopped at the first
+ * body here, and since SHOT-STRAY-ACTOR-NO-DAMAGE-70 hurt a passer-by. dbg combat shotpass off (not saved): the earlier
+ * rule. Decided for the project, 29 November 2026. */
+#define SHOT_PASSES 4                 /* the actors one shot's frame passes through at most (a trace each) */
+static int shot_pass_on=1;
+static unsigned long shots_passed,shots_pass_ended;   /* dbg combat */
+static int shot_passes(const slot_t *s,const edict_t *from,edict_t *hit,edict_t *p) {
+    edict_t *target;const char *c;
+    if(!shot_pass_on || !hit || hit==sv.edicts || hit->free || s->e!=from)return 0;
+    target=s->target_num?(s->target_num<sv.num_edicts?EDICT_NUM(s->target_num):NULL):p;
+    if(hit==target)return 0;
+    if(hit==p || slot_of(hit))return 1;
+    c=hit->v.classname?pr_strings+hit->v.classname:"";
+    return !strcmp(c,"aw_npc") || !strcmp(c,"aw_creature");
+}
+/* every shot in flight, once a frame: the move, one trace (more for an actor's shot through actors it passes), the
+ * shaft */
 static void shots_update(edict_t *p,float dt) {
     int i,k;vec3_t next,back;trace_t tr;
     for(i=0;i<AW_PROJECTILES;i++){
         if(!shots[i].used)continue;
-        if(shots[i].from->free || sv.time-shots[i].born>SHOT_LIFE){shots[i].used=0;continue;}
+        if(shots[i].from->free){shots[i].used=0;continue;}
+        /* ACTOR-SHOT-FLIGHT-NUMBERS-69: no lifetime; one far from the player is cleared (periodicCleanup) */
+        {vec3_t far;VectorSubtract(shots[i].pos,p->v.origin,far);
+         if(DotProduct(far,far)>SHOT_FAR*SHOT_FAR){shots_far_cleared++;shots[i].used=0;continue;}}
         AW_CombatShotStep(shots[i].pos,shots[i].vel,SHOT_GRAVITY,dt,next);
         tr=SV_Move(shots[i].pos,vec3_origin,vec3_origin,next,MOVE_NORMAL,shots[i].from);
         cost.traces++;
+        if(!shots[i].player){   /* ACTOR-SHOT-HITS-NON-TARGETS-70: on through the actors it does not fight */
+            const slot_t *ss=&slots[shots[i].slot];int pass,crowded=0;
+            for(pass=0;(tr.fraction<1 || tr.startsolid) && shot_passes(ss,shots[i].from,tr.ent,p);pass++){
+                edict_t *through=tr.ent;vec3_t at;
+                if(pass==SHOT_PASSES){crowded=1;break;}
+                shots_passed++;VectorCopy(tr.endpos,at);
+                tr=SV_Move(at,vec3_origin,vec3_origin,next,MOVE_NORMAL,through);
+                cost.traces++;
+            }
+            if(crowded){shots_pass_ended++;shots_missed++;shots[i].used=0;continue;}   /* never on a body it passes */
+        }
         if(tr.fraction<1 || tr.startsolid){
-            slot_t *s=&slots[shots[i].slot];
-            if(tr.ent==p && s->e==shots[i].from)shot_hit(s,p,shots[i].strength);
-            else shots_missed++;                      /* a wall, the ground or another body: it stops there */
+            /* ACTOR-SHOTS-ONLY-AT-PLAYER-69: the first body on its path is struck, the player or a fighter; a wall,
+             * the ground or anything else stops it (OpenMW projectilemanager.cpp: the projectile's first collision) */
+            slot_t *s=&slots[shots[i].slot],*v;
+            if(shots[i].player)player_shot_hit(p,tr.ent,shots[i].strength,shots[i].chop);   /* PLAYER-RANGED-SHOT-MISSING-70 */
+            else if(s->e!=shots[i].from)shots_missed++;    /* its fighter left the fight */
+            else if(tr.ent==p)shot_hit(s,p,shots[i].strength,shots[i].chop);
+            else if((v=shot_victim(s,tr.ent))!=NULL)shot_hit_actor(s,v,shots[i].strength,shots[i].chop);
+            else if(shot_bystander(s,tr.ent))shot_hit_bystander(s,tr.ent,shots[i].strength,shots[i].chop);   /* SHOT-STRAY-ACTOR-NO-DAMAGE-70 */
+            else shots_missed++;
             shots[i].used=0;continue;
         }
         VectorCopy(next,shots[i].pos);
@@ -2231,18 +2626,34 @@ static void shots_clear(void) {memset(shots,0,sizeof(shots));}
 static void think(slot_t *s,edict_t *p,float dt) {
     int self[3],goal[3],heading,moved=0,step;float dz,gap,reach;aw_path_io_t io;unsigned long before;
     s->f.moving=0;s->f.attacking=s->state==S_SWING;
-    if(AW_CombatRecover(&aw_combat_settings,&s->f,dt))set_state(s,S_CHASE,G_IDLE);
+    /* fatigue back after a knockout: the get-up plays (ACTOR-KNOCKOUT-NO-GET-UP-69); it stood up at once before */
+    if(AW_CombatRecover(&aw_combat_settings,&s->f,dt)){if(s->state==S_KNOCK)knockout_ends(s);else set_state(s,S_CHASE,G_IDLE);}
     if(s->state==S_DEAD)return;
     fighter_were(s);   /* NPC-WEREWOLF-FIGHTS-ARMED-68: a BecomeWerewolf or UndoWerewolf during the fight counts at once */
     if(s->f.fatigue<0 && !s->f.knocked){s->f.knocked=2;set_state(s,S_KNOCK,G_KNOCK);sound(SND_FALL);}   /* knocked out */
     if(s->state==S_KNOCK){
-        /* the knockdown lasts its clip (character.cpp: the hit state ends with the group) */
-        if(s->f.knocked==1 && s->state_time>=duration(s,G_KNOCK)){s->f.knocked=0;set_state(s,S_CHASE,G_IDLE);}
+        /* the knockdown lasts its clip (character.cpp: the hit state ends with the group); a get-up from a knockout
+         * lasts until the send has played the knockout group to its stop key, else the layout's knock group's end */
+        if(s->f.knocked==1){
+            int k=s->rising?AW_AnimKitKnockoutDone(s->e):-1;
+            if(k>0 || (k<0 && s->state_time>=duration(s,G_KNOCK))){
+                if(s->rising){
+                    if(k>0)knockouts_up_kit++;
+                    if(readout.value)Con_Printf("Combat: %s gets up from its knockout (%s)\n",s->f.name,
+                                                k>0?"its knockout group played to its stop key":"the knock group's end");
+                }
+                s->f.knocked=0;set_state(s,S_CHASE,G_IDLE);
+            }
+        }
         return;
     }
-    s->f.staggered=s->state==S_HIT;
+    s->f.staggered=s->state==S_HIT || s->hit_under;   /* ACTOR-HIT-CANCELS-OWN-ATTACK-69: a recovery under its attack */
     if(s->state==S_HIT){if(s->state_time>=s->hit_time)set_state(s,S_CHASE,G_IDLE);s->f.staggered=s->state==S_HIT;return;}
-    if(s->state==S_BLOCK){if(s->state_time>=(s->has_block?duration(s,G_BLOCK):block_seconds))set_state(s,S_CHASE,G_IDLE);return;}
+    /* ACTOR-BLOCK-RULES-DIFFER-69: the block holds the defender no longer than an attack waits: under it the next swing,
+     * shot or cast may start (OpenMW 0.53 character.cpp readyToPrepareAttack and readyToStartAttack 3028-3040, the
+     * attack's start in updateWeaponState 1509-1513: the block state counts as no hit state), and a move it makes
+     * replaces its picture; standing, the block's clip plays out. It held the defender still for the whole clip. */
+    if(s->state==S_BLOCK && s->state_time>=(s->has_block?duration(s,G_BLOCK):block_seconds))set_state(s,S_CHASE,G_IDLE);
     if(s->state==S_DODGE){
         if(s->dodged<DODGE_UNITS && !AW_ActorStationary(s->e)){
             float yaw=(s->e->v.angles[1]+90)*(float)M_PI/180,dstep=DODGE_UNITS*dt/DODGE_SECONDS;vec3_t move;
@@ -2364,11 +2775,13 @@ static void think(slot_t *s,edict_t *p,float dt) {
     /* ARENA-RANGED-NO-AMMO-69: a fighter whose rounds ran out weighs its weapons again when its record's inventory
      * changes (an AddItem of rounds: the bow is taken up again when it rates above what it holds); one compare of the
      * record's change list a think, only for such a fighter */
-    if(s->ranged_item>=0 && !AW_COMBAT_RANGED(s->f.weapon) && !s->target_num && !you.dead && !s->were){
+    /* ACTOR-SHOTS-ONLY-AT-PLAYER-69: against another actor too (P is then that actor, alive: the caller asks); before,
+     * a ranged fighter facing an actor took the melee branch below and struck it with its bow */
+    if(s->ranged_item>=0 && !AW_COMBAT_RANGED(s->f.weapon) && (s->target_num || !you.dead) && !s->were){
         aw_actor_t *a=AW_MwscriptActorOf(s->e,NULL);
         if(a && record_sig(a)!=s->inv_sig)rerate(s,p);
     }
-    if(AW_COMBAT_RANGED(s->f.weapon) && !s->target_num && !you.dead){
+    if(AW_COMBAT_RANGED(s->f.weapon) && (s->target_num || !you.dead)){
         if(s->ammo_known){   /* its live record's rounds changed (a RemoveItem or AddItem): the count read again */
             aw_actor_t *a=AW_MwscriptActorOf(s->e,NULL);
             if(a && record_sig(a)!=s->inv_sig)s->ammo_known=0;
@@ -2378,15 +2791,17 @@ static void think(slot_t *s,edict_t *p,float dt) {
         if(AW_COMBAT_RANGED(s->f.weapon) && s->ammo_left>0){
             trace_t tr;vec3_t from,to;
             VectorCopy(s->e->v.origin,from);from[2]+=s->e->v.mins[2]+(s->e->v.maxs[2]-s->e->v.mins[2])*.75f;
-            VectorCopy(p->v.origin,to);to[2]+=p->v.view_ofs[2]>1?p->v.view_ofs[2]:22;
+            if(s->target_num)shot_aim_point(p,to);   /* an actor: the point the shot flies at (its body's middle) */
+            else{VectorCopy(p->v.origin,to);to[2]+=p->v.view_ofs[2]>1?p->v.view_ofs[2]:22;}
             tr=SV_Move(from,vec3_origin,vec3_origin,to,MOVE_NOMONSTERS,s->e);
             if(AW_CombatShootNow(&s->f,s->ammo_left,gap/SCALE,tr.fraction>=1 && !tr.startsolid)){
-                if(s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);
+                if(s->state!=S_BLOCK && s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);   /* a thrower's block plays on */
                 AW_PathIdle(&s->path,(int)s->e->v.origin[0],(int)s->e->v.origin[1]);
                 if(s->cooldown<=0 && !AW_AnimKitDrawing(s->e)){   /* never under the weapon's draw (BEFORE-DRAW-69) */
                     /* the draw: the actor's attack strength in OpenMW, min(1, 0.1 + a roll) */
                     float x=.1f+AW_CombatRoll01(&rng);
                     s->attack=0;s->strength=x>1?1:x;s->struck=0;s->shooting=1;
+                    shot_sound(s->e,s->f.weapon,0);   /* the draw: bowPull / crossbowPull (PLAYER-RANGED-SHOT-MISSING-70) */
                     swing_clock(s,s->f.speed>0?s->f.speed:1);   /* the release at the shoot group's own key */
                     set_state(s,S_SWING,G_ATTACK);s->f.attacking=1;
                 }
@@ -2395,13 +2810,24 @@ static void think(slot_t *s,edict_t *p,float dt) {
         }
     }
     /* a flyer strikes from its place above the player's eyes, so its height gap may be larger by that much */
-    if(gap<=reach*.8f && dz<reach+((AW_AmbientFlags(s->e)&AW_AMBIENT_FLYER)?64:0) &&
+    /* ACTOR-SWING-FROM-80-PERCENT-REACH-69: the swing starts once the gap between the bodies is within the whole reach
+     * (OpenMW 0.53 apps/openmw/mwmechanics/aicombat.cpp attack 282-300: ready to attack when getDistanceToBounds, the
+     * distance less both half extents as gap_to, is at most the action's combat range, aicombataction.cpp
+     * ActionWeapon::getCombatRange 120-153: fCombatDistance x the weapon's reach, x fHandToHandReach without one; read,
+     * not copied); it was 80 % of it, so a long weapon's fighter stepped in closer than the original's before it swung */
+    if(gap<=reach && dz<reach+((AW_AmbientFlags(s->e)&AW_AMBIENT_FLYER)?64:0) &&
        dz>-reach-((AW_AmbientFlags(s->e)&AW_AMBIENT_FLYER)?64:0)){
-        if(s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);
+        if(s->state!=S_BLOCK && s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);   /* its block plays on until it swings */
         AW_PathIdle(&s->path,(int)s->e->v.origin[0],(int)s->e->v.origin[1]);
         if(s->cooldown<=0 && !AW_AnimKitDrawing(s->e)){   /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: not under the draw */
-            /* AiCombat: best attack, swing strength, then a cooldown */
-            s->attack=(unsigned char)AW_CombatBestAttack(&s->f,&rng);s->strength=AW_CombatRoll01(&rng);
+            /* AiCombat: best attack, swing strength, then a cooldown. CREATURE-ATTACK-PICTURE-DAMAGE-APART-69: a creature
+             * that attacks with its own attack1..N rolls the one among them it plays, and its blow's type follows it
+             * (attack1 chop, attack2 slash, attack3 thrust: OpenMW 0.53 character.cpp 894-907, 1083-1146); the picture
+             * rolled its own before, so a creature with two attack groups still dealt its third attack's damage */
+            {int own=s->f.creature?AW_AnimKitOwnAttacks(s->e):0;
+             if(own>0){s->attack=(unsigned char)(AW_CombatRoll100(&rng)%own);own_attack_swings++;}
+             else s->attack=(unsigned char)AW_CombatBestAttack(&s->f,&rng);}
+            s->strength=AW_CombatRoll01(&rng);
             s->struck=0;s->shooting=0;swing_clock(s,s->f.weapon && s->f.speed>0?s->f.speed:1);
             voice(s->e,AW_VOICE_SWING);
             set_state(s,S_SWING,G_ATTACK);s->f.attacking=1;
@@ -2409,7 +2835,7 @@ static void think(slot_t *s,edict_t *p,float dt) {
         return;
     }
     /* HEART-OF-LORKHAN-FOLLOWS-DAGOTH-65: a creature that can move by no means strikes only within its reach */
-    if(AW_ActorStationary(s->e)){if(s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);return;}
+    if(AW_ActorStationary(s->e)){if(s->state!=S_BLOCK && s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);return;}
     /* A flying fighter (COMBAT-FLYER-FLEES-57): OpenMW 0.51 aipackage.cpp pathTo lets an actor that can move by the
      * Z axis shortcut straight to its target while it is in line of sight (shortcutPath, UpdateFlag_CanMoveByZ),
      * never the walkers' ground route. Here: the standing hull swept straight toward the player's height in three
@@ -2447,7 +2873,7 @@ static void think(slot_t *s,edict_t *p,float dt) {
         }
         s->f.moving=(unsigned char)moved;
         if(moved && s->group!=G_RUN)set_state(s,S_CHASE,G_RUN);
-        else if(!moved && s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);
+        else if(!moved && s->state!=S_BLOCK && s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);
         face_player(s->e,p);
         return;
     }
@@ -2490,7 +2916,7 @@ static void think(slot_t *s,edict_t *p,float dt) {
         set_state(s,S_FLEE,G_RUN);s->decide_at=(float)sv.time+3.0f;return;
     }
     if(moved && s->group!=G_RUN)set_state(s,S_CHASE,G_RUN);
-    else if(!moved && s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);
+    else if(!moved && s->state!=S_BLOCK && s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);
     face_player(s->e,p);
 }
 /* SV_Physics, after the entities and the companion. */
@@ -2534,13 +2960,17 @@ void AW_CombatPhysics(void) {
         if(s->state==S_SWING){
             if(!s->struck && s->state_time>=s->swing_time*s->swing_hit){   /* this swing's own clock (swing_clock) */
                 s->struck=1;b0=Sys_FloatTime();
-                if(s->shooting){if(!you.dead && !((int)p->v.flags&FL_NOTARGET))shot_fire(s,p);}   /* the release */
+                if(s->shooting){   /* the release: at its target, the player or (ACTOR-SHOTS-ONLY-AT-PLAYER-69) an actor */
+                    if(s->target_num){slot_t *v=actor_target(s);if(v)shot_fire(s,v->e);}
+                    else if(!you.dead && !((int)p->v.flags&FL_NOTARGET))shot_fire(s,p);
+                }
                 else if(s->target_num){slot_t *v=actor_target(s);if(v)npc_strike_actor(s,v);}
                 else if(!you.dead && !((int)p->v.flags&FL_NOTARGET))npc_strike(s,p);
                 frame_now.part[FP_BLOW]+=Sys_FloatTime()-b0;
             }
             if(s->state_time>=s->swing_time){
-                s->f.attacking=0;s->shooting=0;set_state(s,S_CHASE,G_IDLE);
+                /* a hit recovery under the swing ends with it (ACTOR-HIT-CANCELS-OWN-ATTACK-69, set_state) */
+                s->f.attacking=0;s->shooting=0;set_state(s,S_CHASE,G_IDLE);s->f.staggered=0;
                 s->cooldown=aw_combat_settings.fCombatDelayNPC+.01f*AW_CombatRoll100(&rng);
                 if(s->cooldown>aw_combat_settings.fCombatDelayNPC+.9f)s->cooldown=aw_combat_settings.fCombatDelayNPC+.9f;
             }
@@ -2552,7 +2982,7 @@ void AW_CombatPhysics(void) {
                 else s->cast_left=1;
             }
             if(s->state_time>=s->cast_end){
-                s->f.attacking=0;set_state(s,S_CHASE,G_IDLE);s->spell_at=(float)sv.time;
+                s->f.attacking=0;set_state(s,S_CHASE,G_IDLE);s->f.staggered=0;s->spell_at=(float)sv.time;
                 s->cooldown=aw_combat_settings.fCombatDelayNPC+.01f*AW_CombatRoll100(&rng);
                 if(s->cooldown>aw_combat_settings.fCombatDelayNPC+.9f)s->cooldown=aw_combat_settings.fCombatDelayNPC+.9f;
             }
@@ -2706,6 +3136,20 @@ static void report(void) {
         readout.value?"on":"off",music.value?"on":"off",seed_used,(long)seed_cvar.value);
     Con_Printf("Blocking: %s%s; blocks: you %lu, NPCs %lu; guards %lu\n",block_cvar.value?"hold to block (AmiWind)":"automatic (original)",
         AW_CombatGuarding()?", guarding":"",totals.player_blocks,totals.npc_blocks,totals.guards);
+    /* ACTOR-BLOCK-RULES-DIFFER-69, CREATURE-SHIELD-NEVER-BLOCKS-69 */
+    Con_Printf("Blocks in the middle of the defender's own swing or cast (it goes on) %lu; creature sheets with a shield "
+        "%lu\n",blocks_under_attack,creature_shields);
+    /* ACTOR-HIT-CANCELS-OWN-ATTACK-69 */
+    Con_Printf("Hits in the middle of the victim's own swing or cast (it goes on): a person's recovery under it %lu, an "
+        "attacking creature's none %lu\n",hits_under_attack,hits_attacking_creature);
+    /* ACTOR-KNOCKOUT-NO-GET-UP-69 */
+    Con_Printf("Get-ups after a knockout %lu (ended as the knockout group reached its stop key %lu, the others at the "
+        "knock group's end)\n",knockouts_up,knockouts_up_kit);
+    /* CREATURE-ATTACK-PICTURE-DAMAGE-APART-69 */
+    Con_Printf("Creature swings with their own attack groups, the attack shown and its damage one roll %lu\n",own_attack_swings);
+    /* COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69 */
+    Con_Printf("Your first blows or shots on an actor in no fight %lu, unaware of you (a critical strike) %lu; awareness "
+        "check %s\n",opening_blows,opening_unaware,aw_combat_noticed?"connected":"not connected (always noticed)");
     Con_Printf("Flee by rating: %s; aggro and flee settings %s; flees %ld\n",flee_on?"on":"off",
         ai_ok?"loaded":"missing (rebuild the image)",(long)totals.npc_flees);
     Con_Printf("Sounds: %s\n",sounds_on?"as OpenMW (dbg combat sounds on)":"one per outcome (dbg combat sounds off)");
@@ -2758,7 +3202,21 @@ static void report(void) {
      else Con_Printf("Think cap: off (aw_combat_think_cap 0: every fighter thinks when its time comes)\n");}
     {int n=0;for(i=0;i<AW_PROJECTILES;i++)n+=shots[i].used;
      Con_Printf("Shots: fired %lu, hit you %lu, missed %lu; in flight %d of %d (%ld bytes)\n",shots_fired,shots_hit,
-        shots_missed,n,AW_PROJECTILES,(long)sizeof(shots));}
+        shots_missed,n,AW_PROJECTILES,(long)sizeof(shots));
+     /* ACTOR-SHOTS-ONLY-AT-PLAYER-69 */
+     Con_Printf("Shots at actors: fired %lu, hit an actor %lu (rounds kept by it %lu); met an actor in no fight %lu (hit %lu, "
+        "killed %lu)\n",shots_at_actors,shots_hit_actors,shots_kept,shots_bystander,shots_bystander_hits,shots_bystander_deaths);
+     /* ACTOR-SHOT-HITS-NON-TARGETS-70 */
+     Con_Printf("An actor's shots: %s; passed through actors the shooter does not fight %lu (ended among too many %lu)\n",
+        shot_pass_on?"through every actor it does not fight (dbg combat shotpass off: the earlier rule)":
+        "stopped by the first body on their path (the earlier rule)",shots_passed,shots_pass_ended);
+     /* ACTOR-SHOT-FLIGHT-NUMBERS-69 */
+     Con_Printf("Shots' flight: an actor aims %s; a thrown weapon at 300 to 1000 units a second, a bow's or crossbow's round "
+        "at 400 to 3000; no lifetime, cleared far from you %lu\n",shot_aim_raised?"above its target by the drop (dbg combat "
+        "shotaim raised)":"straight at its target (dbg combat shotaim raised: the earlier method)",shots_far_cleared);
+     /* PLAYER-RANGED-SHOT-MISSING-70 */
+     Con_Printf("Your shots: %lu fired, %lu hit; refused for want of a round %lu; draw and release sounds %lu\n",player_shots,
+        player_shot_hits,player_no_round,shot_sounds);}
     /* ARENA-RANGED-NO-AMMO-69: the ranged fighters' weighings when their rounds ran out or came back */
     Con_Printf("Out of rounds: weighed %lu times: a melee weapon %lu, the fists %lu, a ranged weapon %lu; drawn without "
                "a model of the weapon %lu\n",rerates,rerate_melee,rerate_fists,rerate_ranged,wield_unseen);
@@ -2850,6 +3308,17 @@ static void command(void) {
         Con_Printf("Hit contact: %s.\n",on?"the original's hit cone when the crosshair misses (OpenMW getHitContact)":"the crosshair's ray only (the earlier rule)");return;}
     if(Cmd_Argc()==3 && !Q_strcasecmp(a,"spells") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){AW_CombatRule(AW_RULE_SPELLS,on);
         Con_Printf("Fighters' spells: %s.\n",on?"each fighter weighs its spells against its weapon and casts the best (OpenMW prepareNextAction)":"weapons and fists only (the earlier rule)");return;}
+    /* dbg combat shotaim straight/raised (ACTOR-SHOT-FLIGHT-NUMBERS-69, not saved) */
+    if(Cmd_Argc()==3 && !Q_strcasecmp(a,"shotaim")){
+        if(!Q_strcasecmp(Cmd_Argv(2),"straight"))on=0;else if(!Q_strcasecmp(Cmd_Argv(2),"raised"))on=1;else on=-1;
+        if(on>=0){shot_aim_raised=on;
+            Con_Printf("An actor's aim: %s.\n",on?"above its target by the shot's drop (the earlier method)":
+                       "straight at its target's middle (the original's)");return;}
+    }
+    /* dbg combat shotpass on/off (ACTOR-SHOT-HITS-NON-TARGETS-70, not saved) */
+    if(Cmd_Argc()==3 && !Q_strcasecmp(a,"shotpass") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){shot_pass_on=on;
+        Con_Printf("An actor's shots: %s.\n",on?"through every actor it does not fight (OpenMW: its combat targets only)":
+                   "stopped by the first body on their path, a passer-by hurt (the earlier rule)");return;}
     /* dbg combat slots [N] (MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68, not saved): the fight slots in use at most, 1 to
      * FIGHTS; 4 = the cap before v0.0.68, for a comparison. Fights under way keep their slots. */
     if(!Q_strcasecmp(a,"slots") && Cmd_Argc()<=3){
@@ -2861,7 +3330,7 @@ static void command(void) {
      * script host's, through aw_combat_calmed), so nobody stays marked hostile and no order starts the fight again */
     if(!Q_strcasecmp(a,"calm") && Cmd_Argc()==2){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();if(battle){battle=0;AW_MusicCombat(0);}Con_Printf("Combat: everyone calms down.\n");return;}
     if((on=AW_CompanionToggleWord(a))>=0 && Cmd_Argc()==2){Cvar_SetValue(combat_on.name,(float)on);if(!on){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();}return;}
-    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music on/off | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | spells on/off | loadout NAME/off | slots N | calm]\n");
+    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music on/off | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | spells on/off | shotpass on/off | shotaim straight/raised | loadout NAME/off | slots N | calm]\n");
 }
 void AW_CombatInit(void) {
     Cvar_RegisterVariable(&combat_on);Cvar_RegisterVariable(&readout);Cvar_RegisterVariable(&music);
@@ -2960,4 +3429,16 @@ int AW_CombatSpellHit(edict_t *e,float health,int harmful) {
 }
 /* aw_actors.c: a resumed fight keeps the health the save or the change list held. */
 int AW_CombatSetHealth(edict_t *e,float health) {slot_t *s=slot_of(e);if(!s || !(health>0))return 0;s->f.health=health;return 1;}
+/* OWN-LIST-REGEN-NOT-ACTING-70 (aw_mwhost.c regen_tick; declared there): a living fighter's own list's regenerations
+ * on its fight sheet, the live values while it fights: HEALTH, FATIGUE and MAGICKA restored, each up to its maximum
+ * (the sheet's health and fatigue maxima, MAGICKA_MAX the record's). 1 when E has a living fight slot. */
+int AW_CombatSlotRestore(edict_t *e,float health,float fatigue,float magicka,float magicka_max);
+int AW_CombatSlotRestore(edict_t *e,float health,float fatigue,float magicka,float magicka_max) {
+    slot_t *s=slot_of(e);
+    if(!s || s->f.dead)return 0;
+    if(health>0 && s->f.health<s->f.health_max){s->f.health+=health;if(s->f.health>s->f.health_max)s->f.health=s->f.health_max;}
+    if(fatigue>0 && s->f.fatigue<s->f.fatigue_max){s->f.fatigue+=fatigue;if(s->f.fatigue>s->f.fatigue_max)s->f.fatigue=s->f.fatigue_max;}
+    if(magicka>0 && s->f.magicka<magicka_max){s->f.magicka+=magicka;if(s->f.magicka>magicka_max)s->f.magicka=magicka_max;}
+    return 1;
+}
 void AW_CombatForget(edict_t *e) {slot_t *s=slot_of(e);if(s)release(s);if(enemy==e)enemy=NULL;}

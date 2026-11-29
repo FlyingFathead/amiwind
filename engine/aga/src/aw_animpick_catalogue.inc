@@ -13,7 +13,7 @@ const aw_pick_catalogue_t aw_pick_catalogue[]={
     PICK("idle2c","standing, two-handed drawn"),PICK("idle2w","standing, two-wide drawn"),PICK("idleswim","standing in water"),
     PICK("idlespell","standing, spell readied"),PICK("idlecrossbow","standing, crossbow drawn"),
     PICK("idlesneak","standing, sneaking"),
-    {"idlestorm","layer: the arm facing an ash or blight storm (aw_items.c, character.cpp updateIdleStormState)"},
+    {"idlestorm","layer: torso and right arm facing into a storm (aw_animkit.c, character.cpp updateIdleStormState)"},
     {"torch","layer: the left arm while carrying a light (aw_items.c, character.cpp updateWeaponState)"},
     PICK("hit1","hit recovery"),PICK("hit2","hit recovery"),PICK("hit3","hit recovery"),PICK("hit4","hit recovery"),
     PICK("hit5","hit recovery"),PICK("death1","death"),PICK("death2","death"),PICK("death3","death"),PICK("death4","death"),

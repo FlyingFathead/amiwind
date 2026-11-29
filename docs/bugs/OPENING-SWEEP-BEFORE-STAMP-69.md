@@ -28,12 +28,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.69-dev6 (317c49c0) | 2026-11-27 | gate 13466 of the planning item OPENING-SWEEP-BEFORE-STAMP-69 | The opening item check reads each room under the room number the build gives it, so the prison ship no longer stops a full build. |
+| fixed in source | a gated commit | v0.0.69-dev7 (317c49c0) | 2026-11-27 | gate 13466 | The opening item check reads each room under the room number the build gives it, so the prison ship no longer stops a full build. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-27: reported in v0.0.69-dev6
-- 2026-11-27: fixed in source: a gated commit, v0.0.69-dev6 (317c49c0); gate 13466 of the planning item OPENING-SWEEP-BEFORE-STAMP-69: The opening item check reads each room under the room number the build gives it, so the prison ship no longer stops a full build.
+- 2026-11-27: fixed in source: a gated commit, v0.0.69-dev7 (317c49c0); gate 13466: The opening item check reads each room under the room number the build gives it, so the prison ship no longer stops a full build.
 
 <!-- END GENERATED TIMELINE -->
 

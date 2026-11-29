@@ -126,6 +126,34 @@ int main(void){
         }
         AW_SaveRelease(&wide);
     }
+    /* INVENTORY-EQUIP-KINDS-NOT-YET-67: arrows in the ammunition slot are saved as their stack (the slot, no instance
+     * made of one copy, the count); a round spent (aw_inventory.c inv_spend_round: AW_ItemAdd -1) and the stack's last
+     * one spent (the slot empty) come back the same way from a save */
+    {
+        static aw_save_t quiver,back;static unsigned char qbytes[AW_SAVE_BYTES];int qsize,i;aw_inventory_item_t arrow;
+        copy_save(&quiver,&save);
+        memset(&arrow,0,sizeof(arrow));strcpy(arrow.id,"synthetic_arrow");strcpy(arrow.name,"Synthetic Arrow");
+        arrow.category=AW_INV_WEAPON;arrow.subtype=12;arrow.weapon=13;arrow.damage[0]=2;arrow.damage[1]=3;
+        arrow.slots=1U<<AW_SLOT_AMMUNITION;arrow.flags=AW_INV_EQUIP|AW_INV_EQUIP_SUPPORTED;
+        assert(AW_ItemAdd(&quiver.state,arrow.id,20) && AW_InventoryEquip(&quiver.state,&arrow));
+        assert(!strcmp(quiver.state.inventory.equipped[AW_SLOT_AMMUNITION],arrow.id));
+        assert(!quiver.state.inventory.equipped_serial[AW_SLOT_AMMUNITION] && AW_InventoryEquipped(&quiver.state,arrow.id)==1);
+        qsize=AW_SaveEncode(qbytes,sizeof(qbytes),&quiver);assert(qsize>0);
+        memset(&back,0,sizeof(back));assert(AW_SaveDecode(qbytes,qsize,&back) && same_state(&back.state,&quiver.state));
+        assert(!strcmp(back.state.inventory.equipped[AW_SLOT_AMMUNITION],arrow.id) && AW_StateGet(&back.state,AW_ITEM,arrow.id)==20);
+        AW_SaveRelease(&back);
+        assert(AW_ItemAdd(&quiver.state,arrow.id,-1));                     /* one shot */
+        qsize=AW_SaveEncode(qbytes,sizeof(qbytes),&quiver);assert(qsize>0);
+        memset(&back,0,sizeof(back));assert(AW_SaveDecode(qbytes,qsize,&back) && same_state(&back.state,&quiver.state));
+        assert(!strcmp(back.state.inventory.equipped[AW_SLOT_AMMUNITION],arrow.id) && AW_StateGet(&back.state,AW_ITEM,arrow.id)==19);
+        AW_SaveRelease(&back);
+        for(i=0;i<19;i++)assert(AW_ItemAdd(&quiver.state,arrow.id,-1));   /* the last one: the slot is empty */
+        assert(!quiver.state.inventory.equipped[AW_SLOT_AMMUNITION][0] && !AW_StateGet(&quiver.state,AW_ITEM,arrow.id));
+        qsize=AW_SaveEncode(qbytes,sizeof(qbytes),&quiver);assert(qsize>0);
+        memset(&back,0,sizeof(back));assert(AW_SaveDecode(qbytes,qsize,&back) && same_state(&back.state,&quiver.state));
+        assert(!back.state.inventory.equipped[AW_SLOT_AMMUNITION][0]);
+        AW_SaveRelease(&back);AW_SaveRelease(&quiver);
+    }
     assert(AW_SaveDecode(bytes,size,&decoded));
     prior=decoded;bytes[size-1]^=1;assert(!AW_SaveDecode(bytes,size,&decoded));assert(!memcmp(&prior,&decoded,sizeof(prior)));
     AW_SaveRelease(&decoded);

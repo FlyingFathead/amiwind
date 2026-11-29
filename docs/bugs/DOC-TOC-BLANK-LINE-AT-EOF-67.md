@@ -30,14 +30,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67-dev3 (a375b13f) | 2026-11-19 | gate 11450 of the planning item DOC-TOC-BLANK-LINE-AT-EOF-67 | Contents lists end a page with one newline and go before a report page's category section, which ends the page |
+| fixed in source | a gated commit | v0.0.67-dev3 (a375b13f) | 2026-11-19 | gate 11450 | Contents lists end a page with one newline and go before a report page's category section, which ends the page |
 | shipped | a development build | v0.0.67-dev3 (a375b13f) | 2026-11-19 | the fix commit a375b13f is the delivered dev3 head itself | the dev3 build holds the Contents list ending a report page with one newline and placed before the category section |
 | confirmed by a test | a test module | v0.0.67-dev3 (a375b13f) | 2026-11-19 | tests/test_doc_toc.py test_page_of_generated_blocks_only_ends_with_one_newline, run by gate 11450 on a375b13f | a documentation tool fix, so no play check applies |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-19: reported in v0.0.67-dev2
-- 2026-11-19: fixed in source: a gated commit, v0.0.67-dev3 (a375b13f); gate 11450 of the planning item DOC-TOC-BLANK-LINE-AT-EOF-67: Contents lists end a page with one newline and go before a report page's category section, which ends the page
+- 2026-11-19: fixed in source: a gated commit, v0.0.67-dev3 (a375b13f); gate 11450: Contents lists end a page with one newline and go before a report page's category section, which ends the page
 - 2026-11-19: shipped: a development build, v0.0.67-dev3 (a375b13f); the fix commit a375b13f is the delivered dev3 head itself: the dev3 build holds the Contents list ending a report page with one newline and placed before the category section
 - 2026-11-19: confirmed by a test: a test module, v0.0.67-dev3 (a375b13f); tests/test_doc_toc.py test_page_of_generated_blocks_only_ends_with_one_newline, run by gate 11450 on a375b13f: a documentation tool fix, so no play check applies
 

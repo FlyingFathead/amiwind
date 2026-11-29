@@ -485,8 +485,11 @@ class NativeSourceTests(unittest.TestCase):
         # CONTAINER-STRIP-TAKE-STALL-59: the real strip opened by E and by the console (aw_placed container REF open):
         # the same open, takes, put, Take All and Esc; the container's data read once while open; the whole-screen
         # copy only after a change (CONTAINER-STRIP-REDRAW-COST-59)
+        # DIALOGUE-COMPANION-SHARE-MISSING-68: and the strip as Companion Share (its closing question through the box
+        # rules, aw_msgbox_rules.c with the shared layout)
         self.compile_run('aga_container_strip_open_test.c', [Path(SOURCE)/'src'/n for n in
-            ('aw_inventory.c','aw_cstrip.c','aw_cstrip_rules.c','aw_state.c','aw_ledger.c','aw_ledger_drops.c','mathlib.c')],
+            ('aw_inventory.c','aw_cstrip.c','aw_cstrip_rules.c','aw_state.c','aw_ledger.c','aw_ledger_drops.c','mathlib.c',
+             'aw_msgbox_rules.c','aw_layout.c')],
             cflags=['-fsanitize=address,undefined','-fno-sanitize-recover=all'])
 
     def test_area_tables_answer_as_the_files_load_unload_and_narrow(self):

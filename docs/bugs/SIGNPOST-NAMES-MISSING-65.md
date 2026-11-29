@@ -28,13 +28,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.70-dev3 (a834c0a0) | 2026-11-29 | gate 14201 of the planning item SIGNPOST-NAMES-MISSING-65 | a looked-at signpost board, sign or other named object is the one focus at its distance with its name shown, the use spent on it, as in the original; in-game check left |
+| fixed in source | a gated commit | v0.0.70-dev4 (a834c0a0) | 2026-11-29 | gate 14201 | a looked-at signpost board, sign or other named object is the one focus at its distance with its name shown, the use spent on it, as in the original; in-game check left |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-13: reported in v0.0.65
 - 2026-11-20 15:27 +0200: seen again in v0.0.67: Seen again on the v0.0.67 release image: pointing the crosshair at a signpost shows no text; the original names the place the sign points to in the lower right, where an actor's name is shown.
-- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev3 (a834c0a0); gate 14201 of the planning item SIGNPOST-NAMES-MISSING-65: a looked-at signpost board, sign or other named object is the one focus at its distance with its name shown, the use spent on it, as in the original; in-game check left
+- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev4 (a834c0a0); gate 14201: a looked-at signpost board, sign or other named object is the one focus at its distance with its name shown, the use spent on it, as in the original; in-game check left
 
 <!-- END GENERATED TIMELINE -->
 

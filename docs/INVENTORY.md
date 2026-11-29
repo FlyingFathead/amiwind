@@ -1,12 +1,13 @@
 # Inventory
 
-_Last updated with AmiWind v0.0.70-dev3 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
 - [Items and actions](#items-and-actions)
   - [One action per kind, and the key line (v0.0.67)](#one-action-per-kind-and-the-key-line-v0067)
+  - [The ammunition slot (v0.0.70)](#the-ammunition-slot-v0070)
   - [The item information box (v0.0.67)](#the-item-information-box-v0067)
   - [Weapon kit for testing (dbg give weapons)](#weapon-kit-for-testing-dbg-give-weapons)
   - [Every weapon, shield and piece of gear (dbg weapon, dbg gear)](#every-weapon-shield-and-piece-of-gear-dbg-weapon-dbg-gear)
@@ -69,12 +70,11 @@ the double-click and the key line at the bottom all take it from the same rule:
 
 | Kind | Action | Key line |
 | --- | --- | --- |
-| Weapon (not arrows or bolts), shield, armour piece, clothing, ring, amulet, carried light, lockpick, probe | Equip; Unequip when worn or held | `E/Enter equip`, `E/Enter unequip` |
+| Weapon, arrows and bolts, shield, armour piece, clothing, ring, amulet, carried light, lockpick, probe | Equip; Unequip when worn or held | `E/Enter equip`, `E/Enter unequip` |
 | Scroll with a Cast Once enchantment | Use: cast at once, the scroll used up | `E/Enter use` |
 | Potion, ingredient, alchemy apparatus, repair tool | Use (drink, eat, the alchemy window, the repair list) | `E/Enter use` |
 | Any other book, note or scroll | Read | `E/Enter read` |
 | Misc items, keys, soul gems | none | (none) |
-| Arrows and bolts | none yet (see below) | (none) |
 
 The words are the original's (sEquip, sUnequip, sUse in the game data). The key line's second row shows the list keys,
 then the selected item's action and the drop key when it can be dropped (`Up/Down select   E/Enter unequip   D drop`);
@@ -85,9 +85,27 @@ line above the key line for a few seconds and only for the row it was said for; 
 until the next action, so after one Equip no other item showed its key hint (EQUIP-ACTION-REGRESSION-62 seen again on
 the v0.0.67-dev2 image).
 
-The original also equips arrows and bolts (the ammunition slot); this engine carries them until the player shoots
-(INVENTORY-EQUIP-KINDS-NOT-YET-67). Lockpicks and probes are equipped and repair tools used since v0.0.70 (below,
+Arrows and bolts are equipped in the ammunition slot since v0.0.70, as in the original (INVENTORY-EQUIP-KINDS-NOT-YET-67;
+below, "The ammunition slot"). Lockpicks and probes are equipped and repair tools used since v0.0.70 (below,
 "Lockpicks, probes and the Open spell" and "Repair with a hammer or tongs").
+
+### The ammunition slot (v0.0.70)
+
+Arrows and bolts are equipped in their own slot, the ammunition slot, as their whole stack: equipping a stack of 20
+iron arrows puts all 20 there, and the row says **Equipped**. As in the original (OpenMW 0.53 `mwclass/weapon.cpp`
+getEquipmentSlots and canBeEquipped), carrying them is enough: they have no condition, nothing is drawn for them, and
+the hands keep what they hold. Equipping another kind of arrow or bolt puts the first back in the pack; there is one
+ammunition slot. A record without a name of its own (the bolts the game's spells use, `VFX_DefaultBolt`) stays carried
+with no action. The slot and the stack's count are part of the save.
+
+The catalogue row of an arrow or a bolt carries its own numbers, as a held weapon's: its type, Marksman, its chop,
+slash and thrust, reach, speed (`tools/prepare_inventory.py` AMMO_WEAPONS). The shot asks the inventory for its round
+through two hooks: the round for the right-hand weapon (a bow: an arrow in the ammunition slot; a crossbow: a bolt; a
+thrown weapon: its own stack in the hand; none otherwise, as `mwmechanics/character.cpp` decides it), with the round's
+chop, whether it is enchanted, and the stack's count; and one round spent, taken off that stack, the slot empty with
+the stack's last one, as the original's release of the arrow (`mwrender/weaponanimation.cpp` releaseArrow). The
+player's shot takes its round from these hooks ([COMBAT.md](COMBAT.md), PLAYER-RANGED-SHOT-MISSING-70). Tests: `tests/test_ammo_slot_native.py`,
+`tests/aga_ammo_slot_test.c`, the ammunition block of `tests/aga_inventory_save_test.c`.
 A table over every item kind and subtype the catalogue takes, built by the real
 builder stage and judged by the engine's own reader and rule, fails the gate when a kind's action changes or a new
 kind has none decided (`tests/test_inventory_actions.py`, `tests/aga_inventory_actions_test.c`).
@@ -236,10 +254,12 @@ its record: chop, slash and thrust damage (for bows, crossbows, thrown weapons a
 ammunition, their damage), speed, reach, weight, value, health, enchantment points,
 and armour for the shields. `dbg give weapons stats` prints the table again without
 giving anything. Each row ends with `equip "ID"` (equippable now, with
-`aw_inventory equip "ID"` or the inventory window) or `carry "ID"` (arrows and bolts
-are carried only until the ammunition slot exists). Since v0.0.61 bows, crossbows and
-thrown weapons are equipped and drawn in both views; their shot waits for ranged
-combat (the attack strikes nobody). The lines wrap to the console's width.
+`aw_inventory equip "ID"` or the inventory window; arrows and bolts go to the
+ammunition slot since v0.0.70) or `carry "ID"`. Since v0.0.61 bows, crossbows and
+thrown weapons are equipped and drawn in both views; since v0.0.70 their attack
+shoots the round of the ammunition slot (a thrown weapon: one off its own stack;
+[COMBAT.md](COMBAT.md)), before that it struck nobody. The lines wrap to the
+console's width.
 
 The items are chosen when the image is built, by a rule, not by a list
 (`tools/prepare_weapon_kit.py`): per type, the plain items (no enchantment, no
@@ -266,8 +286,8 @@ letters and digits only ("longblade2h", "glass", "heavy boots"); Up/Down, Page U
 
 Choosing a row gives one of it when the player has none (a test grant, saved and loaded like any other) and equips
 or wears it by the inventory window's own rules (a two-handed weapon takes the shield off, a weapon only when its
-hand is free to change). A row marked "carry only" is given but not equipped: what this engine does not equip yet
-(arrows and bolts until the ammunition slot exists, and enchanted pieces). There is no limit on the kinds of item;
+hand is free to change; arrows and bolts the ammunition slot). A row marked "carry only" is given but not equipped:
+what this engine does not equip yet (enchanted pieces). There is no limit on the kinds of item;
 a grant is refused only when memory says no, and the console says so.
 
 The rows come from the item catalogue (`inventory/items.awi`), read once when the box opens (a debug command, never in

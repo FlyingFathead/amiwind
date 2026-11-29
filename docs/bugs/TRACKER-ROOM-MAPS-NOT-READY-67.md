@@ -28,12 +28,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67 (467bb795) | 2026-11-20 | gate 12200 of the planning item TRACKER-ROOM-MAPS-NOT-READY-67 | The two opening room maps count as ready again and are named as special interiors; the regression came with the unified readiness count (f87deed76, b82bd6693), which left room maps out |
+| fixed in source | a gated commit | v0.0.67 (467bb795) | 2026-11-20 | gate 12200 | The two opening room maps count as ready again and are named as special interiors; the regression came with the unified readiness count (f87deed76, b82bd6693), which left room maps out |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-20: reported in v0.0.67
-- 2026-11-20: fixed in source: a gated commit, v0.0.67 (467bb795); gate 12200 of the planning item TRACKER-ROOM-MAPS-NOT-READY-67: The two opening room maps count as ready again and are named as special interiors; the regression came with the unified readiness count (f87deed76, b82bd6693), which left room maps out
+- 2026-11-20: fixed in source: a gated commit, v0.0.67 (467bb795); gate 12200: The two opening room maps count as ready again and are named as special interiors; the regression came with the unified readiness count (f87deed76, b82bd6693), which left room maps out
 - 2026-11-20 14:06 +0200: seen again in v0.0.67: Seen again in v0.0.67: the progress tracker counts the two opening rooms, which are in the game as room maps of their own, as not ready (1,129 of 1,131 Vvardenfell rooms), because the ready states leave out room maps.
 
 <!-- END GENERATED TIMELINE -->

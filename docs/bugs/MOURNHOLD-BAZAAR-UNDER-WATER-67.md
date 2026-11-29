@@ -37,14 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67 (cd16e141) | 2026-11-19 | gate 11843 of the planning item MOURNHOLD-BAZAAR-UNDER-WATER-67 | A teleport whose first landing is far under its asked height searches at the asked point at once and takes a higher spot beside it only when no other exists: dbg tp greatbazaar lands on the street (the cause was the Plaza gate wall beside the point, not a late-loading street); fix 2b1bc8db; not yet seen in play. |
+| fixed in source | a gated commit | v0.0.67 (cd16e141) | 2026-11-19 | gate 11843 | A teleport whose first landing is far under its asked height searches at the asked point at once and takes a higher spot beside it only when no other exists: dbg tp greatbazaar lands on the street (the cause was the Plaza gate wall beside the point, not a late-loading street); fix 2b1bc8db; not yet seen in play. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18 16:29 +0200: v0.0.67-dev2: Measured on the test image's own collision, in the original's units: in the Great Bazaar's western cell the surfaces a player can stand on lie between 25 and 297, none of them under 0; the street under the arrival point is at 297.
 - 2026-11-18 18:05 +0200: v0.0.67-dev2: The arrival read second by second on the same test image: one second after the teleport by the district's name the eye is at frame-local -53 (the street is at 74) and it stays there: the player is set down low at once, he does not fall.
-- 2026-11-19: fixed in source: a gated commit, v0.0.67 (cd16e141); gate 11843 of the planning item MOURNHOLD-BAZAAR-UNDER-WATER-67: A teleport whose first landing is far under its asked height searches at the asked point at once and takes a higher spot beside it only when no other exists: dbg tp greatbazaar lands on the street (the cause was the Plaza gate wall beside ...
+- 2026-11-19: fixed in source: a gated commit, v0.0.67 (cd16e141); gate 11843: A teleport whose first landing is far under its asked height searches at the asked point at once and takes a higher spot beside it only when no other exists: dbg tp greatbazaar lands on the street (the cause was the Plaza gate wall beside ...
 - 2026-11-19 12:03 +0200: seen again in v0.0.67-dev3: Seen again on the third development snapshot of v0.0.67, with the cause narrowed: the teleport's point and the Plaza door's arrival lie a few units inside the Bazaar's frame, right beside the gate to Plaza Brindisi Dorom; under that point ...
 - 2026-11-20 13:15 +0200: seen again in v0.0.67: Seen in play on the release image 2b086671 on 19 November 2026: the teleport to the Great Bazaar and the arrivals through the Plaza, Temple courtyard and Godsreach gates set the player down on the street, steady after four seconds.
 

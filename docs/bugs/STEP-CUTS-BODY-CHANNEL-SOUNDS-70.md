@@ -28,12 +28,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.70-dev4 (28778c21) | 2026-11-29 | gate 14321 of the planning item WORLD-SOUNDS-COMPLETE-CENSUS-70 | Every actor's footsteps (the player's, the NPCs', the creatures') play on a feet channel of their own (7): a step no longer cuts a load door's closing sound, a landing or the drowning of the same actor; the player's steps look at the water only when a step is due |
+| fixed in source | a gated commit | v0.0.70-dev5 (28778c21) | 2026-11-29 | gate 14321 | Every actor's footsteps (the player's, the NPCs', the creatures') play on a feet channel of their own (7): a step no longer cuts a load door's closing sound, a landing or the drowning of the same actor; the player's steps look at the water only when a step is due |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-29: reported in v0.0.70-dev4
-- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev4 (28778c21); gate 14321 of the planning item WORLD-SOUNDS-COMPLETE-CENSUS-70: Every actor's footsteps (the player's, the NPCs', the creatures') play on a feet channel of their own (7): a step no longer cuts a load door's closing sound, a landing or the drowning of the same actor; the player's steps look at the water ...
+- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev5 (28778c21); gate 14321: Every actor's footsteps (the player's, the NPCs', the creatures') play on a feet channel of their own (7): a step no longer cuts a load door's closing sound, a landing or the drowning of the same actor; the player's steps look at the water ...
 
 <!-- END GENERATED TIMELINE -->
 

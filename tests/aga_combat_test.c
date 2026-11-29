@@ -36,6 +36,50 @@ static int spell_actor,cast_paid;static unsigned long spell_reads;static aw_acto
  * arrow, chop 2-6); every round taken off it is counted (removed); the shaft's drawn points are counted; a shot that
  * crosses the player's front (shot_player) hits the player's edict */
 static int ranged_actor,arrows,removed,shaft_points;static edict_t *shot_player;
+/* ACTOR-SHOTS-ONLY-AT-PLAYER-69: a shot that crosses SHOT_BODY's front (from the +x side) hits that actor's edict; a
+ * round a struck actor keeps is counted (kept_rounds: AW_ActorAddItem of the round, on the record this fixture gives) */
+static edict_t *shot_body;static int kept_rounds;
+int AW_ActorAddItem(aw_actor_t *a,int item,int count){(void)a;assert(item==40 && count==1);kept_rounds++;return 1;}
+/* SHOT-STRAY-ACTOR-NO-DAMAGE-70: the actor records' side of a stray shot (aw_mwhost.c fight_sheet, actor_world_hurt): the
+ * resident's live sheet ("mevil molor" at BYSTANDER_HEALTH; none once dead) and its health loss on the record, counted;
+ * GetAttacked (aw_mwhost.c attacked_hook) counted */
+static int bystander_sheets,bystander_hurts,bystander_deaths,attacked;static float bystander_health,bystander_loss;
+static int test_bystander_sheet(struct edict_s *e,aw_fighter_t *out){
+    (void)e;bystander_sheets++;
+    if(bystander_health<1 || !AW_CombatActorLoad("mevil molor",out))return 0;
+    out->health=bystander_health;out->health_max=500;return 1;}
+static int test_bystander_hurt(struct edict_s *e,float loss){
+    (void)e;assert(loss>0 && bystander_health>=1);bystander_hurts++;bystander_loss+=loss;bystander_health-=loss;
+    if(bystander_health<1){bystander_deaths++;return 1;}
+    return 0;}
+static void test_attacked(struct edict_s *e){(void)e;attacked++;}
+/* CREATURE-SHIELD-NEVER-BLOCKS-69: the item catalogue's armour class (aw_mwhost.c armour_class_of): the iron shield is
+ * heavy here; every ask counted */
+static int armour_asks;
+static int test_armour_class(const char *id){armour_asks++;return !strcmp(id,"iron_shield")?2:-1;}
+#include "aw_glut.h"   /* AW_SE_* */
+/* aw_combat.c's hooks, declared there, not in aw_combat.h (a build stage keys it) */
+extern int (*aw_combat_player_round)(unsigned char chop[2],int *enchanted,int *count);
+extern int (*aw_combat_player_spend_round)(void);
+extern int (*aw_combat_sound_event)(int event,struct edict_s *e,int arg,char *what);
+/* PLAYER-RANGED-SHOT-MISSING-70: the player's bow (the inventory's hooks: the right hand ranged, PLAYER_ROUNDS iron
+ * arrows of chop 2-6 in the ammunition slot, each spent counted), its sheet (a bow, a sure Marksman) and the sound
+ * moments heard (aw_glut.c AW_SoundEvent's events) */
+static int player_rounds,rounds_spent,bow_draws,bow_shoots;
+static int test_player_ranged(void){return 1;}
+static int test_player_round(unsigned char chop[2],int *enchanted,int *count){
+    if(player_rounds<1)return 0;
+    chop[0]=2;chop[1]=6;*enchanted=0;*count=player_rounds;return 1;}
+static int test_player_spend(void){assert(player_rounds>0);player_rounds--;rounds_spent++;return 1;}
+static int test_sound_event(int event,edict_t *e,int arg,char *what){
+    (void)arg;(void)what;assert(e);
+    if(event==AW_SE_BOW_DRAW)bow_draws++;
+    if(event==AW_SE_BOW_SHOOT)bow_shoots++;
+    return 1;}
+static void test_bow_equipment(aw_fighter_t *sheet){
+    sheet->weapon=10;sheet->weapon_skill=AW_SK_MARKSMAN;sheet->skills[AW_SK_MARKSMAN]=200;
+    sheet->damage[0][0]=5;sheet->damage[0][1]=20;sheet->reach=1;sheet->speed=1;sheet->weight=2;
+    sheet->weapon_health=sheet->weapon_health_max=500;}
 /* ARENA-RANGED-NO-AMMO-69: with INV_N set the fighter carries the rows of INV (their counts are the record's now): the
  * live record's with RANGED_ACTOR set, else, with PLAYGROUND set, the record's own list read by its row (11 "mevil
  * molor", 7 the daedroth): a fighter of the combat playground, which has no live record. AITM rows 40 an iron arrow,
@@ -64,7 +108,7 @@ int AW_ItemsWield(edict_t *a,edict_t *items[AW_ITEMS_KINDS],int item){(void)a;wi
 int (*aw_items_spares)(edict_t *actor,unsigned short *items,char paths[][AW_ITEMS_PATH],int max);   /* aw_items.c */
 int AW_ActorItemHeld(int item,char out[AW_ACTOR_HELD_PATH]){(void)item;out[0]=0;return 0;}
 int AW_ActorItemId(int item,char *out,int capacity){
-    const char *id=item==40?"iron arrow":item==41?"short bow":item==42?"longsword":"";
+    const char *id=item==40?"iron arrow":item==41?"short bow":item==42?"longsword":item==43?"iron_shield":"";
     if(capacity>0){strncpy(out,id,(size_t)capacity-1);out[capacity-1]=0;}
     return id[0]!=0;
 }
@@ -116,6 +160,19 @@ int AW_AnimKitHitTiming(edict_t *e,float *seconds){
     if(!(hit_seconds>0))return 0;
     *seconds=hit_seconds;return 1;
 }
+/* ACTOR-KNOCKOUT-NO-GET-UP-69: the send's answer while a fighter gets up from a knockout (aw_animkit.c): -1 it does not
+ * play the knockout by its own clock (the layout's knock group times the get-up), 0 still playing, 1 at its stop key */
+static int kit_knock_done=-1,kit_knock_asks;
+int AW_AnimKitKnockoutDone(edict_t *e){(void)e;kit_knock_asks++;return kit_knock_done;}
+int AW_CombatKnockState(edict_t *e) __attribute__((weak));   /* aw_combat.c (not in aw_combat.h); weak as above */
+/* COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69: the script host's awareness check of the player's first blow (aw_mwhost.c
+ * combat_noticed): its answer here, every ask counted */
+static int noticed_answer=1,noticed_asks;
+/* CREATURE-ATTACK-PICTURE-DAMAGE-APART-69: the kit's count of a creature's own attack groups (aw_animkit.c): none here
+ * (its attack is not drawn from its table) unless own_attacks is set; every ask counted */
+static int own_attacks,own_asks;
+int AW_AnimKitOwnAttacks(edict_t *e){(void)e;own_asks++;return own_attacks;}
+static int test_noticed(struct edict_s *victim){(void)victim;noticed_asks++;return noticed_answer;}
 unsigned long AW_CastActorCasts(void){return 0;}
 int AW_CastActorRelease(edict_t *caster,edict_t *target,int row,float reach){(void)caster;(void)target;(void)row;(void)reach;return -1;}
 int AW_CastReady(void){return 0;}
@@ -175,6 +232,8 @@ trace_t SV_Move(vec3_t a,vec3_t mi,vec3_t ma,vec3_t b,int type,edict_t *e){
     /* a shot (a point trace that hits bodies) crossing the player's front, from the +x side */
     if(shot_player && type==MOVE_NORMAL && mi==vec3_origin && a[0]>shot_player->v.origin[0]+7 &&
        b[0]<=shot_player->v.origin[0]+7){t.fraction=.5f;t.ent=shot_player;return t;}
+    if(shot_body && type==MOVE_NORMAL && mi==vec3_origin && a[0]>shot_body->v.origin[0]+7 &&
+       b[0]<=shot_body->v.origin[0]+7){t.fraction=.5f;t.ent=shot_body;return t;}
     if(b[2]<0 && a[2]>=0){t.fraction=a[2]/(a[2]-b[2]);t.endpos[2]=0;t.plane.normal[2]=1;}
     return t;
 }
@@ -238,9 +297,13 @@ int AW_ActorBase(int row,aw_actor_base_t *out){
     return 1;
 }
 /* NPC-CREATURE-COMBAT-STYLE-STATS-66: the daedroth's row equips no weapon (its own attacks stay) */
-int AW_ActorWeaponEnchant(int row,int *item){(void)row;if(item)*item=-1;return AW_ACTOR_NONE;}
+/* CREATURE-SHIELD-NEVER-BLOCKS-69: with creature_armed set the daedroth's row equips the longsword (AITM 42), and its
+ * row's list (playground, inv) may hold AITM 43, an iron shield (armour of the shield type, condition 300) */
+static int creature_armed;
+int AW_ActorWeaponEnchant(int row,int *item){if(item)*item=creature_armed && row==7?42:-1;return AW_ACTOR_NONE;}
 int AW_ActorItem(int item,aw_item_t *out){
     static const unsigned char bow[6]={1,10,0,0,0,0},sword[6]={2,13,3,14,1,10};
+    if(item==43){memset(out,0,sizeof(*out));out->kind=AWK_ARMOR;out->type=8;out->health=300;out->weight=9;return 1;}
     if(item<40 || item>42)return 0;
     memset(out,0,sizeof(*out));out->kind=AWK_WEAPON;
     if(item==40){out->type=12;out->damage[0]=2;out->damage[1]=6;return 1;}   /* an arrow: no condition, no speed */
@@ -996,6 +1059,390 @@ int main(void){
      assert(f && f->weapon==0 && f->damage[0][0]==15 && f->damage[0][1]==35 && f->damage[2][1]==35);   /* its attacks */
      printf("ranged creature ok: its own attacks %d-%d out of rounds\n",f->damage[0][0],f->damage[0][1]);
      AW_CombatClear();playground=0;inv_n=0;shot_player=NULL;p->v.health=60;}
+    /* ACTOR-SHOTS-ONLY-AT-PLAYER-69: an archer (a bow, 3 arrows on its record) that fights another actor, not the player
+     * (COMBAT-ACTOR-VS-ACTOR-62), shoots at it from where it stands: each shot takes an arrow off its record, flies at
+     * the actor and hurts it by a shot's rule (the hit roll, the bow's and the arrow's chop, armour, no block); the
+     * player, away from the shots' path, is not hurt; the struck actor keeps fighting the archer; a round it keeps is
+     * the arrow (never more rounds than hits). Neither can step here. The engine before ran the melee branch against an
+     * actor: the archer stood (here) or walked up and struck it with its bow, no arrow left its record; and a shot that
+     * met an actor stopped there and hurt nobody (OpenMW combat.cpp projectileHit). */
+    {aw_fighter_t a,b;const aw_fighter_t *vf;int k;float x0,h0,v0;unsigned long hits_before=AW_CombatStats()->npc_hits;
+     AW_CombatClear();p->v.health=1000;p->v.button0=0;p->v.origin[0]=0;p->v.origin[1]=600;
+     npc->v.solid=resident->v.solid=SOLID_BBOX;npc->v.health=resident->v.health=0;
+     npc->v.origin[0]=500;npc->v.origin[1]=0;resident->v.origin[0]=300;resident->v.origin[1]=0;
+     x0=npc->v.origin[0];h0=p->v.health;
+     assert(AW_CombatActorLoad("mevil molor",&a) && AW_CombatActorLoad("mevil molor",&b));
+     a.weapon=10;a.weapon_skill=AW_SK_MARKSMAN;a.skills[AW_SK_MARKSMAN]=200;a.shield=0;
+     a.damage[0][0]=5;a.damage[0][1]=20;a.reach=1;a.speed=1;
+     b.health=b.health_max=500;                                  /* lives through every shot */
+     ranged_actor=1;arrows=3;removed=0;shaft_points=0;shot_body=resident;kept_rounds=0;stationary=1;
+     assert(AW_CombatEngageAgainst(npc,&a,resident,&b));
+     vf=AW_CombatFighter(resident);assert(vf);v0=vf->health;
+     for(k=0;k<3000 && removed<3;k++)tick(1);
+     assert(removed==3 && arrows==0 && npc->v.origin[0]==x0);     /* three shots from where it stood */
+     tick(300);                                                   /* the last one lands */
+     vf=AW_CombatFighter(resident);
+     assert(vf && vf->health<v0 && shaft_points>0);              /* the actor is hurt by the shots */
+     assert(p->v.health==h0 && AW_CombatStats()->npc_hits==hits_before);   /* the player is not */
+     assert(AW_CombatTargetOf(resident,NULL)==npc);              /* it fights the archer */
+     assert(kept_rounds<=3);
+     printf("ranged at an actor ok: 3 arrows shot from %.0f, its health %.0f -> %.0f, %d rounds kept, the player %.0f\n",
+            (double)x0,(double)v0,(double)vf->health,kept_rounds,(double)p->v.health);
+     AW_CombatClear();ranged_actor=0;shot_body=NULL;stationary=0;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;}
+    /* SHOT-STRAY-ACTOR-NO-DAMAGE-70: an archer (a bow, 3 arrows on its record) fights the player; a resident in no fight
+     * stands on the shots' path. Every shot meets it first and hurts it by a shot's rule (OpenMW combat.cpp projectileHit:
+     * every actor a projectile meets; npc.cpp onHit): the health it loses goes onto its record (the hook's loss), it counts
+     * as attacked (GetAttacked), it says a Hit line, and no fight starts (a collateral hit: mechanicsmanagerimp.cpp
+     * actorAttacked); the player behind it is not hurt. A resident with 1.5 health dies at the first hit (the record's
+     * death, its death line) and is struck no more. The engine before: the shot stopped there and hurt nobody (no record touched,
+     * no GetAttacked). The hooks are weak here, so this file builds on the engine before and fails there by the checks.
+     * Since ACTOR-SHOT-HITS-NON-TARGETS-70 this is the earlier rule, kept selectable: dbg combat shotpass off. */
+    {aw_fighter_t a;int k,hit_voices,death_voices;float x0,h0;
+     extern int (*aw_combat_bystander_sheet)(struct edict_s *e,aw_fighter_t *out) __attribute__((weak));
+     extern int (*aw_combat_bystander_hurt)(struct edict_s *e,float loss) __attribute__((weak));
+     run("aw_combat_cmd shotpass off");
+     AW_CombatClear();p->v.health=1000;p->v.button0=0;p->v.origin[0]=100;p->v.origin[1]=0;
+     npc->v.solid=resident->v.solid=SOLID_BBOX;npc->v.health=resident->v.health=0;
+     npc->v.origin[0]=500;npc->v.origin[1]=0;resident->v.origin[0]=300;resident->v.origin[1]=0;
+     x0=npc->v.origin[0];h0=p->v.health;
+     if(&aw_combat_bystander_sheet)aw_combat_bystander_sheet=test_bystander_sheet;
+     if(&aw_combat_bystander_hurt)aw_combat_bystander_hurt=test_bystander_hurt;
+     aw_combat_attacked=test_attacked;attacked=0;
+     bystander_health=500;bystander_sheets=bystander_hurts=bystander_deaths=0;bystander_loss=0;
+     hit_voices=voices[AW_VOICE_HIT];death_voices=voices[AW_VOICE_DEATH];
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     a.weapon=10;a.weapon_skill=AW_SK_MARKSMAN;a.skills[AW_SK_MARKSMAN]=200;a.shield=0;
+     a.damage[0][0]=5;a.damage[0][1]=20;a.reach=1;a.speed=1;
+     ranged_actor=1;arrows=3;removed=0;shot_body=resident;kept_rounds=0;stationary=1;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     for(k=0;k<3000 && removed<3;k++)tick(1);
+     tick(300);                                                   /* the last one lands */
+     assert(removed==3 && npc->v.origin[0]==x0);
+     assert(bystander_sheets==3 && bystander_hurts==3 && bystander_loss>0);   /* every shot hurt it, on its record */
+     assert(bystander_health>500-bystander_loss-.01f && bystander_health<500-bystander_loss+.01f && bystander_deaths==0);
+     assert(attacked==3);                                         /* GetAttacked, each hit */
+     assert(voices[AW_VOICE_HIT]==hit_voices+3 && voices[AW_VOICE_DEATH]==death_voices);
+     assert(!AW_CombatFighter(resident) && AW_CombatHostiles()==1);    /* no fight: a collateral hit */
+     {int fights_player=0;assert(AW_CombatTargetOf(npc,&fights_player)==NULL && fights_player);}   /* still the player */
+     assert(p->v.health==h0);                                     /* the shots stopped at the resident */
+     assert(kept_rounds<=3);
+     printf("stray shot ok: 3 arrows met a resident in no fight: %.1f health off its record, attacked %d, no fight\n",
+            (double)bystander_loss,attacked);
+     /* a resident with 1.5 health: the first hit (1 at least) is its death; the shots after it meet a dead record */
+     AW_CombatClear();arrows=3;removed=0;bystander_health=1.5f;bystander_sheets=bystander_hurts=bystander_deaths=0;
+     death_voices=voices[AW_VOICE_DEATH];
+     assert(AW_CombatEngage(npc,&a,NULL));
+     for(k=0;k<3000 && removed<3;k++)tick(1);
+     tick(300);
+     assert(removed==3 && bystander_hurts==1 && bystander_deaths==1 && bystander_sheets==3);
+     assert(voices[AW_VOICE_DEATH]==death_voices+1 && !AW_CombatFighter(resident));
+     printf("stray shot death ok: the resident died at the first hit, %d later shots found a dead record\n",bystander_sheets-1);
+     AW_CombatClear();ranged_actor=0;shot_body=NULL;stationary=0;aw_combat_attacked=NULL;
+     if(&aw_combat_bystander_sheet)aw_combat_bystander_sheet=NULL;
+     if(&aw_combat_bystander_hurt)aw_combat_bystander_hurt=NULL;
+     run("aw_combat_cmd shotpass on");
+     p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;}
+    /* ACTOR-SHOT-HITS-NON-TARGETS-70: the same archer fighting the player, the same resident in no fight on the line, by
+     * the original's rule (the default): every arrow flies through the resident (its record untouched, no GetAttacked, no
+     * fight) and on to the player behind it, its target, who is hit (OpenMW 0.53 projectilemanager.cpp moveProjectiles
+     * 582-587, projectileconvexcallback.cpp 24-29). Then the player's own arrow at a resident in no fight: it strikes it,
+     * and its fight starts (the player's shots strike any actor). The code before (ad6285156): every arrow stopped at the
+     * resident and hurt it, the player was never hit. */
+    {aw_fighter_t a;int k;float h0,was_eye=p->v.view_ofs[2],was_z=p->v.origin[2];unsigned long hits0;
+     const aw_fighter_t *vf;edict_t *was_target=target;
+     extern int (*aw_combat_bystander_sheet)(struct edict_s *e,aw_fighter_t *out) __attribute__((weak));
+     extern int (*aw_combat_bystander_hurt)(struct edict_s *e,float loss) __attribute__((weak));
+     AW_CombatClear();p->v.health=1000;p->v.button0=0;p->v.origin[0]=100;p->v.origin[1]=0;
+     npc->v.solid=resident->v.solid=SOLID_BBOX;npc->v.health=resident->v.health=0;
+     npc->v.origin[0]=500;npc->v.origin[1]=0;resident->v.origin[0]=300;resident->v.origin[1]=0;
+     h0=p->v.health;hits0=AW_CombatStats()->npc_hits;
+     if(&aw_combat_bystander_sheet)aw_combat_bystander_sheet=test_bystander_sheet;
+     if(&aw_combat_bystander_hurt)aw_combat_bystander_hurt=test_bystander_hurt;
+     aw_combat_attacked=test_attacked;attacked=0;
+     bystander_health=500;bystander_sheets=bystander_hurts=bystander_deaths=0;bystander_loss=0;
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     a.weapon=10;a.weapon_skill=AW_SK_MARKSMAN;a.skills[AW_SK_MARKSMAN]=200;a.shield=0;
+     a.damage[0][0]=5;a.damage[0][1]=20;a.reach=1;a.speed=1;
+     ranged_actor=1;arrows=3;removed=0;shot_body=resident;shot_player=p;kept_rounds=0;stationary=1;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     for(k=0;k<3000 && removed<3;k++)tick(1);
+     tick(300);                                                   /* the last one lands */
+     printf("shots past a bystander: %d of its records read, %d hurt, attacked %d; the player %.0f -> %.0f\n",
+            bystander_sheets,bystander_hurts,attacked,(double)h0,(double)p->v.health);
+     assert(removed==3 && bystander_sheets==0 && bystander_hurts==0 && attacked==0);   /* through the resident */
+     assert(!AW_CombatFighter(resident) && AW_CombatHostiles()==1);    /* no fight of its own */
+     assert(p->v.health<h0 && AW_CombatStats()->npc_hits>hits0);      /* on to its target */
+     /* the player's own arrow at a resident in no fight: it is struck, its fight starts */
+     AW_CombatClear();ranged_actor=0;shot_player=NULL;stationary=1;aw_combat_attacked=NULL;
+     p->v.health=1000;p->v.origin[0]=600;p->v.origin[1]=0;p->v.origin[2]=0;p->v.view_ofs[2]=22;
+     p->v.v_angle[0]=0;p->v.v_angle[1]=180;p->v.v_angle[2]=0;target=NULL;
+     resident->v.solid=SOLID_BBOX;resident->v.health=0;resident->v.origin[0]=450;resident->v.origin[1]=0;
+     shot_body=resident;player_rounds=1;rounds_spent=0;
+     aw_combat_equipment=test_bow_equipment;aw_combat_player_ranged=test_player_ranged;
+     aw_combat_player_round=test_player_round;aw_combat_player_spend_round=test_player_spend;
+     assert(!AW_CombatFighter(resident));
+     p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;tick(50);
+     fields[1][0]._float=2;tick(100);
+     vf=AW_CombatFighter(resident);
+     printf("the player's shot at a bystander: rounds %d, its fight %s, health %.0f of %.0f\n",rounds_spent,
+            vf?"started":"not started",vf?(double)vf->health:0.0,vf?(double)vf->health_max:0.0);
+     assert(rounds_spent==1 && vf && vf->health<vf->health_max);     /* struck: a hit, its fight started */
+     AW_CombatClear();shot_body=NULL;stationary=0;aw_combat_equipment=NULL;aw_combat_player_ranged=NULL;
+     aw_combat_player_round=NULL;aw_combat_player_spend_round=NULL;
+     if(&aw_combat_bystander_sheet)aw_combat_bystander_sheet=NULL;
+     if(&aw_combat_bystander_hurt)aw_combat_bystander_hurt=NULL;
+     p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[1]=0;target=was_target;
+     p->v.view_ofs[2]=was_eye;p->v.origin[2]=was_z;}
+    /* ACTOR-SWING-FROM-80-PERCENT-REACH-69: a fighter (Mevil Molor, his mace's reach 1.0 x fCombatDistance 128: 32 game
+     * units) that cannot step (stationary) stands with 90 % of its reach between the bodies: it swings, as the original
+     * starts an attack once the gap is within the action's whole combat range (OpenMW aicombat.cpp attack 282-300,
+     * aicombataction.cpp getCombatRange). At 105 % it does not. Fails on the code before: it swung only from 80 %. */
+    {int k,run_no;unsigned long swings;float reach,was_z=p->v.origin[2],was_mins=p->v.mins[2];
+     for(run_no=0;run_no<2;run_no++){
+         AW_CombatClear();aw_combat_scene();p->v.health=100000;p->v.button0=0;
+         npc->v.solid=SOLID_BBOX;npc->v.health=0;npc->v.maxs[0]=0;npc->v.origin[2]=0;npc->v.mins[2]=0;
+         p->v.origin[0]=300;p->v.origin[1]=0;p->v.origin[2]=0;p->v.mins[2]=0;
+         assert(AW_CombatActorLoad("mevil molor",&f) && f.weapon && f.reach==1);
+         reach=AW_CombatReach(&aw_combat_settings,&f)*.25f;assert(reach>31.9f && reach<32.1f);
+         npc->v.origin[0]=p->v.origin[0]-(run_no?1.05f:.9f)*reach-2*7.32f;npc->v.origin[1]=p->v.origin[1];
+         stationary=1;
+         assert(AW_CombatEngage(npc,&f,NULL));swings=AW_CombatStats()->npc_swings;
+         for(k=0;k<300 && AW_CombatStats()->npc_swings==swings;k++)tick(1);
+         printf("reach ok: a gap of %.0f %% of its reach (%.1f units): %s\n",run_no?105.0:90.0,(double)reach,
+                AW_CombatStats()->npc_swings>swings?"it swings":"no swing");
+         if(run_no)assert(AW_CombatStats()->npc_swings==swings);else assert(AW_CombatStats()->npc_swings>swings);
+     }
+     AW_CombatClear();stationary=0;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.origin[2]=was_z;
+     p->v.mins[2]=was_mins;}
+    /* ACTOR-BLOCK-RULES-DIFFER-69: Mevil Molor (a mace and a shield) faces the player's blows, every one he can block
+     * blocked (iBlockMinChance 100). (1) Standing, held from swinging (the kit's draw): the block plays from its clip's
+     * first frame, "block start" (the code before: from its hit key, frame 32), and once the draw is over his next swing
+     * starts under the block, at his next think (OpenMW character.cpp readyToStartAttack: the block counts as no hit
+     * state; the code before held him the rest of the clip, about 1 s). (2) In the middle of his own slow swing he
+     * blocks too and his swing goes on (OpenMW combat.cpp blockMeleeAttack asks no idle weapon; before: no block, the
+     * blow landed). The block group: block:31:4:0.3333 (1.333 s). */
+    {int k,blocks,frame;float sec,hit,q,blocked_at,swung_at=-1;
+     static const char *layout="idle:0:4:0.6667 run:4:6:0.1556 attack:10:8:0.1500:0.667 hit:18:3:0.3333 "
+                               "knock:21:4:0.6667 death:25:6:0.3333 block:31:4:0.3333 dodgel:35:3:0.2000 dodger:38:3:0.2000";
+     model.numframes=48;aw_combat_settings.iBlockMinChance=100;aw_combat_settings.iBlockMaxChance=100;
+     AW_CombatClear();aw_combat_scene();p->v.health=100000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+     npc->v.origin[0]=p->v.origin[0]-20;npc->v.origin[1]=p->v.origin[1];p->v.v_angle[1]=180;target=npc;
+     assert(AW_CombatActorLoad("mevil molor",&f) && f.shield && !AW_TWO_HANDED(f.weapon));
+     kit_drawing=1;                                                      /* no swing of his yet */
+     assert(AW_CombatEngage(npc,&f,layout));tick(40);
+     blocks=AW_CombatStats()->npc_blocks;
+     p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;
+     for(k=0;k<60 && AW_CombatStats()->npc_blocks==blocks;k++)tick(1);
+     fields[1][0]._float=2;
+     assert(AW_CombatStats()->npc_blocks==blocks+1);blocked_at=(float)sv.time;
+     tick(2);frame=(int)npc->v.frame;
+     printf("block ok: the blocked blow shows frame %d (block start 31, its hit key 32)\n",frame);
+     assert(frame==31);
+     kit_drawing=0;                                                      /* the draw is over */
+     for(k=0;k<100;k++){tick(1);if(AW_CombatSwingClock(npc,&sec,&hit,&q) && q>=0){swung_at=(float)sv.time;break;}}
+     printf("block ok: his next swing starts %.2f s into the 1.33 s block\n",(double)(swung_at-blocked_at));
+     assert(swung_at>0 && swung_at-blocked_at<.4f);
+     /* (2) a slow swing (speed 0.05: about 24 s), the player's blow in the middle of it */
+     AW_CombatClear();aw_combat_scene();p->v.health=100000;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+     npc->v.origin[0]=p->v.origin[0]-20;npc->v.origin[1]=p->v.origin[1];
+     assert(AW_CombatActorLoad("mevil molor",&f));f.speed=.05f;
+     assert(AW_CombatEngage(npc,&f,layout));
+     for(k=0;k<200;k++){tick(1);if(AW_CombatSwingClock(npc,&sec,&hit,&q) && q>=0)break;}
+     assert(q>=0 && q<.1f);
+     blocks=AW_CombatStats()->npc_blocks;
+     p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;
+     for(k=0;k<60 && AW_CombatStats()->npc_blocks==blocks && AW_CombatStats()->player_hits==0;k++)tick(1);
+     fields[1][0]._float=2;tick(2);frame=(int)npc->v.frame;
+     printf("block mid-swing ok: blocks %lu -> %lu, his swing at %.2f, frame %d (attack 10-17)\n",(unsigned long)blocks,
+            (unsigned long)AW_CombatStats()->npc_blocks,AW_CombatSwingClock(npc,&sec,&hit,&q)?(double)q:-1.0,frame);
+     assert(AW_CombatStats()->npc_blocks==blocks+1);                   /* blocked in the middle of his swing */
+     assert(AW_CombatSwingClock(npc,&sec,&hit,&q) && q>0 && q<1 && frame>=10 && frame<18);   /* which goes on */
+     AW_CombatClear();aw_combat_settings.iBlockMinChance=10;aw_combat_settings.iBlockMaxChance=50;model.numframes=31;
+     kit_drawing=0;p->v.health=60;}
+    /* ACTOR-HIT-CANCELS-OWN-ATTACK-69: the player's punch lands in the middle of a fighter's own slow swing (6 s). (1) A
+     * person (Mevil Molor, no shield): his swing goes on and its blow lands; he is staggered under it, and no hit
+     * recovery is left once his swing is over (OpenMW 0.53 character.cpp updateWeaponState 1824-1827: the stagger is
+     * cut off at the attack's end). (2) A creature (the daedroth, its own attacks, a swing of 6 s by its table's keys):
+     * no hit recovery while it attacks (refreshHitRecoilAnims 401-405), its swing goes on and its blow lands. The code
+     * before replaced either swing with the hit recovery at once: its clock read -1 after the punch, no blow landed. */
+    {int k,who;unsigned long swings,hits;float sec,hit,q=-1;aw_fighter_t a;const aw_fighter_t *live;
+     int was_h2h=aw_character.skills[AW_SK_H2H];
+     static const char *layout="idle:0:4:0.6667 run:4:6:0.1556 attack:10:8:0.1500:0.667 hit:18:3:0.3333 "
+                               "knock:21:4:0.6667 death:25:6:0.3333";
+     aw_character.skills[AW_SK_H2H]=100;            /* the punch lands: (100 + 10 + 5) x 1.25 against at most 22.5 */
+     for(who=0;who<2;who++){
+         AW_CombatClear();aw_combat_scene();p->v.health=100000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+         npc->v.origin[0]=p->v.origin[0]-20;npc->v.origin[1]=p->v.origin[1];p->v.v_angle[1]=180;target=npc;
+         if(!who){assert(AW_CombatActorLoad("mevil molor",&a));a.speed=.2f;a.shield=0;}   /* 1.2 s / 0.2 */
+         else{assert(AW_CombatActorLoad("daedroth",&a) && a.creature==1 && !a.weapon);table_seconds=6;table_hit=.667f;}
+         assert(AW_CombatEngage(npc,&a,layout));
+         for(k=0;k<300;k++){tick(1);if(AW_CombatSwingClock(npc,&sec,&hit,&q) && q>=0)break;}
+         assert(q>=0 && q<.1f && sec>5.9f && sec<6.1f);
+         swings=AW_CombatStats()->npc_swings;hits=AW_CombatStats()->player_hits;
+         p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;
+         for(k=0;k<60 && AW_CombatStats()->player_hits==hits;k++)tick(1);
+         fields[1][0]._float=2;tick(2);
+         assert(AW_CombatStats()->player_hits==hits+1 && AW_CombatStats()->npc_swings==swings);
+         printf("hit mid-swing (%s): its swing at %.2f after the blow\n",who?"a creature":"a person",
+                AW_CombatSwingClock(npc,&sec,&hit,&q)?(double)q:-1.0);
+         assert(AW_CombatSwingClock(npc,&sec,&hit,&q) && q>0 && q<1);         /* it goes on */
+         live=AW_CombatFighter(npc);assert(live && live->staggered==!who);    /* a person is staggered under it */
+         assert(!AW_CombatHitClock(npc,&sec,&q));                              /* no hit recovery of its own */
+         for(k=0;k<400 && AW_CombatStats()->npc_swings==swings;k++)tick(1);
+         assert(AW_CombatStats()->npc_swings==swings+1);                      /* its blow lands */
+         for(k=0;k<400 && AW_CombatSwingClock(npc,&sec,&hit,&q) && q>=0;k++)tick(1);
+         tick(6);live=AW_CombatFighter(npc);
+         assert(!AW_CombatHitClock(npc,&sec,&q) && live && !live->staggered);   /* none left after the swing */
+     }
+     AW_CombatClear();table_seconds=0;table_hit=0;aw_character.skills[AW_SK_H2H]=was_h2h;p->v.health=60;}
+    /* ACTOR-KNOCKOUT-NO-GET-UP-69: Mevil Molor knocked out (fatigue -30; his layout's knock group 21..24, 0.667 s a
+     * frame) is held at its middle frame, 23, while out. Once his fatigue is back he stays down (knocked 1) and the
+     * group plays on from there to its end, then he stands (OpenMW 0.53 character.cpp refreshHitRecoilAnims 407-423: the
+     * knockout let go plays on to its stop key; the hit state ends with it). (1) The send does not play his knockout
+     * by its own clock: the layout's group times the get-up, 1.33 s. (2) The send plays it: he stays down past that
+     * until the send says the group reached its stop key. The code before: up at once, on his idle frames. */
+    {int k,phase,last_frame;aw_fighter_t *live;float back_at,up_at;
+     static const char *layout="idle:0:4:0.6667 run:4:6:0.1556 attack:10:8:0.1500:0.667 hit:18:3:0.3333 "
+                               "knock:21:4:0.6667 death:25:6:0.3333";
+     for(phase=0;phase<2;phase++){
+         AW_CombatClear();aw_combat_scene();p->v.health=100000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+         npc->v.origin[0]=p->v.origin[0]-20;npc->v.origin[1]=p->v.origin[1];kit_knock_done=-1;
+         assert(AW_CombatActorLoad("mevil molor",&f) && AW_CombatEngage(npc,&f,layout));tick(2);
+         live=(aw_fighter_t *)AW_CombatFighter(npc);assert(live);live->fatigue=-30;
+         for(k=0;k<20 && live->knocked!=2;k++)tick(1);
+         assert(live->knocked==2);
+         tick(100);assert(live->knocked==2 && (int)npc->v.frame==23);          /* held at the middle while out */
+         if(phase)kit_knock_done=0;                                             /* the send plays it on */
+         for(k=0;k<1000 && live->fatigue<0;k++)tick(1);
+         back_at=(float)sv.time;tick(1);
+         printf("knockout (%s): fatigue %.1f back, knocked %d, frame %d\n",phase?"the send's clock":"the layout's",
+                (double)live->fatigue,live->knocked,(int)npc->v.frame);
+         assert(live->fatigue>=0 && live->knocked==1);                         /* still down: the get-up */
+         assert((int)npc->v.frame==23 && AW_CombatKnockState && AW_CombatKnockState(npc)==3);
+         last_frame=23;
+         for(k=0;k<(phase?250:400) && live->knocked;k++){tick(1);if(live->knocked)last_frame=(int)npc->v.frame;}
+         if(phase){                                                             /* past the layout's 1.33 s: down */
+             assert(live->knocked==1 && last_frame==24 && kit_knock_asks>0);
+             kit_knock_done=1;
+             for(k=0;k<20 && live->knocked;k++)tick(1);
+         }
+         up_at=(float)sv.time;
+         printf("knockout (%s): up %.2f s after the fatigue came back, last knock frame %d\n",
+                phase?"the send's clock":"the layout's",(double)(up_at-back_at),last_frame);
+         assert(!live->knocked && AW_CombatKnockState(npc)==0 && last_frame==24);
+         if(!phase)assert(up_at-back_at>1.2f && up_at-back_at<1.6f);
+         else assert(up_at-back_at>5);
+         tick(2);assert((int)npc->v.frame<21);                                  /* standing: out of the knock group */
+     }
+     AW_CombatClear();kit_knock_done=-1;p->v.health=60;}
+    /* COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69: the player's punch on a resident in no fight ("a guard", a sure hit). Its
+     * awareness check (aw_combat_noticed) says it notices the player (one who does not sneak): an ordinary blow; it does
+     * not (a sneak attack): the critical strike, four times the fatigue the same punch takes (OpenMW 0.53 npc.cpp hit
+     * 643-656). Asked once, at the first blow. The code before took every first blow as on an unaware victim: both
+     * were critical, and nothing was asked. */
+    {extern int (*aw_combat_noticed)(struct edict_s *victim) __attribute__((weak));
+     float lost[2];int k,who,was_h2h=aw_character.skills[AW_SK_H2H];const aw_fighter_t *vf;
+     aw_character.skills[AW_SK_H2H]=100;
+     for(who=0;who<2;who++){
+         AW_CombatClear();aw_combat_scene();p->v.health=100000;p->v.button0=0;
+         resident->v.solid=SOLID_BBOX;resident->v.health=0;
+         resident->v.origin[0]=p->v.origin[0]-20;resident->v.origin[1]=p->v.origin[1];
+         p->v.v_angle[1]=180;target=resident;noticed_answer=!who;noticed_asks=0;
+         if(&aw_combat_noticed)aw_combat_noticed=test_noticed;
+         p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;
+         for(k=0;k<60 && !AW_CombatFighter(resident);k++)tick(1);
+         fields[1][0]._float=2;
+         vf=AW_CombatFighter(resident);assert(vf);lost[who]=vf->fatigue_max-vf->fatigue;
+         printf("first blow (%s): its fatigue %.1f lost, the awareness asked %d time(s)\n",
+                who?"unaware":"it notices you",(double)lost[who],noticed_asks);
+         assert(noticed_asks==1);
+     }
+     assert(lost[0]>0 && fabsf(lost[1]-4*lost[0])<.01f);
+     if(&aw_combat_noticed)aw_combat_noticed=NULL;
+     AW_CombatClear();aw_character.skills[AW_SK_H2H]=was_h2h;target=npc;p->v.health=60;tick(60);}
+    /* CREATURE-ATTACK-PICTURE-DAMAGE-APART-69: the daedroth (its own attacks; its table here has two attack groups,
+     * own_attacks 2) swings at the player 30 times: every swing's type is 0 or 1, the groups it has, both seen, the kit
+     * asked at every swing (OpenMW 0.53 character.cpp 894-907: the group rolled, the damage by its number; the pick
+     * shows the group of that number, aga_animpick_test.c). The code before rolled a creature's blow among all three
+     * types apart from the group shown: the third attack's damage from a creature with two attack groups. */
+    {int k,seen[3]={0,0,0},swings=0,in_swing=0;float sec,hit,q;aw_fighter_t a;
+     AW_CombatClear();aw_combat_scene();p->v.health=100000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+     npc->v.origin[0]=p->v.origin[0]-20;npc->v.origin[1]=p->v.origin[1];
+     assert(AW_CombatActorLoad("daedroth",&a) && a.creature==1 && !a.weapon);
+     own_attacks=2;own_asks=0;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     for(k=0;k<6000 && swings<30;k++){
+         tick(1);
+         if(AW_CombatSwingClock(npc,&sec,&hit,&q) && q>=0){
+             if(!in_swing){int t=AW_CombatAttackType(npc);assert(t>=0 && t<3);seen[t]++;swings++;in_swing=1;}
+         }else in_swing=0;
+     }
+     printf("creature attack types: chop %d, slash %d, thrust %d of %d swings; the kit asked %d times\n",seen[0],seen[1],
+            seen[2],swings,own_asks);
+     assert(swings==30 && seen[0] && seen[1] && !seen[2] && own_asks>=30);
+     AW_CombatClear();own_attacks=0;p->v.health=60;}
+    /* CREATURE-SHIELD-NEVER-BLOCKS-69: a creature with the weapon-and-shield flag whose row equips a longsword and an
+     * iron shield (the daedroth's row here) gets the shield on its sheet: its condition 300 and the catalogue's class
+     * (heavy), and it blocks the player's blow as a person does (OpenMW combat.cpp blockMeleeAttack: any blocker with an
+     * inventory). The code before took the weapon alone: no shield, no block. */
+    {aw_fighter_t a;int k,blocks;
+     extern int (*aw_combat_armour_class)(const char *id) __attribute__((weak));
+     static const char *layout="idle:0:4:0.6667 run:4:6:0.1556 attack:10:8:0.1500:0.667 hit:18:3:0.3333 "
+                               "knock:21:4:0.6667 death:25:6:0.3333 block:31:4:0.3333";
+     if(&aw_combat_armour_class)aw_combat_armour_class=test_armour_class;
+     creature_armed=1;playground=1;inv_n=2;inv[0].item=42;inv[0].count=1;inv[0].equipped=1;
+     inv[1].item=43;inv[1].count=1;inv[1].equipped=1;armour_asks=0;
+     assert(AW_CombatActorLoad("daedroth",&a) && a.creature && a.weapon==2);
+     printf("creature shield: weapon %d, shield %d (condition %.0f, class %d), class asked %d\n",a.weapon,a.shield,
+            (double)a.shield_health_max,a.shield_class,armour_asks);
+     assert(a.shield && a.shield_health==300 && a.shield_health_max==300 && a.shield_class==2 && armour_asks==1);
+     assert(a.armor==0);                                                  /* a creature's shield adds no rating */
+     model.numframes=48;aw_combat_settings.iBlockMinChance=100;aw_combat_settings.iBlockMaxChance=100;
+     AW_CombatClear();aw_combat_scene();p->v.health=100000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+     npc->v.origin[0]=p->v.origin[0]-20;npc->v.origin[1]=p->v.origin[1];p->v.v_angle[1]=180;target=npc;
+     kit_drawing=1;assert(AW_CombatEngage(npc,&a,layout));tick(20);
+     blocks=AW_CombatStats()->npc_blocks;
+     p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;
+     for(k=0;k<60 && AW_CombatStats()->npc_blocks==blocks;k++)tick(1);
+     fields[1][0]._float=2;
+     assert(AW_CombatStats()->npc_blocks==blocks+1);
+     printf("creature shield ok: the daedroth blocked the player's blow with its shield\n");
+     AW_CombatClear();aw_combat_settings.iBlockMinChance=10;aw_combat_settings.iBlockMaxChance=50;model.numframes=31;
+     kit_drawing=0;creature_armed=0;playground=0;inv_n=0;p->v.health=60;
+     if(&aw_combat_armour_class)aw_combat_armour_class=NULL;}
+    /* PLAYER-RANGED-SHOT-MISSING-70: the player holds a bow and has 2 arrows in the ammunition slot; an actor that fights
+     * the player stands 150 units ahead in the view. Each swing draws (bowPull) and at its hit key looses an arrow
+     * (bowShoot) from the eye along the view: the arrow leaves the slot, flies, falls, and hurts the actor by a shot's
+     * rule (the hit roll by Marksman, the bow's and the arrow's chop, armour); the third swing has no round: no shot, no
+     * round spent, as the original cancels the attack. The engine before said the shot was not in it. */
+    {aw_fighter_t b;const aw_fighter_t *vf;int k;float v0,h0,was_eye=p->v.view_ofs[2],was_z=p->v.origin[2];
+     edict_t *was_target=target;
+     AW_CombatClear();p->v.health=1000;h0=p->v.health;p->v.button0=0;target=NULL;
+     p->v.origin[0]=600;p->v.origin[1]=0;p->v.origin[2]=0;p->v.view_ofs[2]=22;
+     p->v.v_angle[0]=0;p->v.v_angle[1]=180;p->v.v_angle[2]=0;               /* looking toward -x */
+     resident->v.solid=SOLID_BBOX;resident->v.health=0;resident->v.origin[0]=450;resident->v.origin[1]=0;
+     assert(AW_CombatActorLoad("mevil molor",&b));b.health=b.health_max=500;
+     stationary=1;shot_body=resident;player_rounds=2;rounds_spent=0;bow_draws=bow_shoots=0;
+     aw_combat_equipment=test_bow_equipment;aw_combat_player_ranged=test_player_ranged;
+     aw_combat_player_round=test_player_round;aw_combat_player_spend_round=test_player_spend;
+     aw_combat_sound_event=test_sound_event;
+     assert(AW_CombatEngage(resident,&b,NULL));
+     vf=AW_CombatFighter(resident);assert(vf);v0=vf->health;
+     for(k=0;k<3;k++){
+         p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;tick(50);
+         fields[1][0]._float=2;tick(100);                                  /* the swing, then the flight */
+     }
+     vf=AW_CombatFighter(resident);
+     assert(rounds_spent==2 && player_rounds==0);                         /* two arrows shot, none for the third */
+     assert(bow_shoots==2 && bow_draws==3);                               /* the release twice, the draw each swing */
+     assert(vf && vf->health<v0);                                         /* the actor is hurt by the arrows */
+     assert(p->v.health==h0);                                             /* never the shooter */
+     printf("player shot ok: 2 arrows, the actor's health %.0f -> %.0f, draws %d, releases %d\n",(double)v0,
+            (double)vf->health,bow_draws,bow_shoots);
+     AW_CombatClear();shot_body=NULL;stationary=0;aw_combat_equipment=NULL;aw_combat_player_ranged=NULL;
+     aw_combat_player_round=NULL;aw_combat_player_spend_round=NULL;aw_combat_sound_event=NULL;
+     p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[1]=0;target=was_target;
+     p->v.view_ofs[2]=was_eye;p->v.origin[2]=was_z;}
     /* PLAZA-FABRICANTS-LIVE-AT-START-67 (Tribunal.esm, the game data's numbers): the Plaza's Verminous Fabricant
      * fabricant_verm_attack, reference 24388 of Tribunal.esm (key 4218692), Fight 100, script fab_attack_2 ("if
      * FabAttack == 1 enable ... else disable"), disables itself at its first run on a game that never started An Attack

@@ -28,12 +28,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.70-dev4 (d4b8ff25) | 2026-11-29 | gate 14400 of the planning item WORLD-SOUNDS-COMPLETE-CENSUS-70 | The region a game starts in now plays its random sounds from the start: its sound list is read again once the scripts' file has loaded, instead of staying empty until the player leaves the region and comes back. |
+| fixed in source | a gated commit | v0.0.70-dev5 (d4b8ff25) | 2026-11-29 | gate 14400 | The region a game starts in now plays its random sounds from the start: its sound list is read again once the scripts' file has loaded, instead of staying empty until the player leaves the region and comes back. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-29: reported in v0.0.70-dev4
-- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev4 (d4b8ff25); gate 14400 of the planning item WORLD-SOUNDS-COMPLETE-CENSUS-70: The region a game starts in now plays its random sounds from the start: its sound list is read again once the scripts' file has loaded, instead of staying empty until the player leaves the region and comes back.
+- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev5 (d4b8ff25); gate 14400: The region a game starts in now plays its random sounds from the start: its sound list is read again once the scripts' file has loaded, instead of staying empty until the player leaves the region and comes back.
 
 <!-- END GENERATED TIMELINE -->
 

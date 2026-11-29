@@ -221,6 +221,7 @@ static void level(int draws){
 extern int (*aw_trap_spring)(unsigned reference);
 extern int (*aw_container_open)(unsigned reference,const char *name,int owned);
 static int trap_armed,springs,opens;
+int AW_DoorFocusLines(int flags,int level,char *lock_line,char *trap_line,int size);   /* aw_inventory.c: a door's box */
 static int trap_stand_in(unsigned reference){(void)reference;if(!trap_armed)return 0;trap_armed=0;springs++;return 1;}
 /* LOCKED-CONTAINERS-NEVER-OPEN-67: a stand-in for the doors' lock rule (aw_hinged_door.c container_lock_pass) */
 extern int (*aw_lock_pass)(unsigned reference,const char *key);
@@ -385,6 +386,15 @@ int main(void){
      assert(AW_InventoryUse() && springs==1 && opens==1);
      trap_armed=1;row[3]=50;level(1);
      assert(AW_InventoryUse() && springs==1 && opens==1 && trap_armed && subtitles==1);
+     /* DOOR-TRAPS-NOT-SPRUNG-55: a door's box takes the same words as a container's (aw_scene.c with aw_hinged_door.c
+      * AW_DoorFocus): locked with a level above 0 and trapped, both lines; locked by its key alone (level 0): no lock
+      * line, as the original's tooltip; trapped only; neither: nothing */
+     {char lock[48],trap[48];
+      assert(AW_DoorFocusLines(3,50,lock,trap,sizeof(lock)) && !strcmp(lock,"Lock Level: 50") && !strcmp(trap,"Trapped"));
+      assert(!AW_DoorFocusLines(1,0,lock,trap,sizeof(lock)) && !lock[0] && !trap[0]);
+      assert(AW_DoorFocusLines(2,0,lock,trap,sizeof(lock)) && !lock[0] && !strcmp(trap,"Trapped"));
+      assert(AW_DoorFocusLines(1,75,lock,trap,sizeof(lock)) && !strcmp(lock,"Lock Level: 75") && !trap[0]);
+      assert(!AW_DoorFocusLines(0,0,lock,trap,sizeof(lock)) && !lock[0] && !trap[0]);}
      /* LOCKED-CONTAINERS-NEVER-OPEN-67: the doors' way through a lock (aw_hinged_door.c through aw_lock_pass): when
       * it lets the player through (the key carried, god mode, dbg doorlocks off) the locked container opens (its trap
       * first, as unlocked: the key has disarmed it in the engine); when it refuses, Locked as before */

@@ -33,7 +33,8 @@ typedef struct
 
 typedef enum {
 	pt_static, pt_grav, pt_slowgrav, pt_fire, pt_explode, pt_explode2, pt_blob, pt_blob2,
-	pt_awember	// AmiWind: hearth embers (Quake pt_fire behaviour, AmiWind palette ramp)
+	pt_awember,	// AmiWind: hearth embers (Quake pt_fire behaviour, AmiWind palette ramp)
+	pt_awstreak	// AmiWind: a falling drop drawn as a streak (d_part.c D_DrawParticleStreak; WEATHER-RAIN-67)
 } ptype_t;
 
 // !!! if this is changed, it must be changed in d_ifacea.h too !!!

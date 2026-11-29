@@ -28,12 +28,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.68-dev12 (5e77e121) | 2026-11-24 | gate 13060 of the planning item SOL-SEA-CROSSING-68 | The open sea of the whole map's box is built (542 cells in the base world, 440 in a world of their own beside Solstheim's), the world map spans the same box, and the image step checks every frame, room and crossing of every store at 32 MB in its first seconds; the in-play proof follows. |
+| fixed in source | a gated commit | v0.0.68 (5e77e121) | 2026-11-24 | gate 13060 | The open sea of the whole map's box is built (542 cells in the base world, 440 in a world of their own beside Solstheim's), the world map spans the same box, and the image step checks every frame, room and crossing of every store at 32 MB in its first seconds; the in-play proof follows. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-10: reported in v0.0.64-dev2
-- 2026-11-24: fixed in source: a gated commit, v0.0.68-dev12 (5e77e121); gate 13060 of the planning item SOL-SEA-CROSSING-68: The open sea of the whole map's box is built (542 cells in the base world, 440 in a world of their own beside Solstheim's), the world map spans the same box, and the image step checks every frame, room and crossing of every store at 32 MB ...
+- 2026-11-24: fixed in source: a gated commit, v0.0.68 (5e77e121); gate 13060: The open sea of the whole map's box is built (542 cells in the base world, 440 in a world of their own beside Solstheim's), the world map spans the same box, and the image step checks every frame, room and crossing of every store at 32 MB ...
 - 2026-11-24 08:52 +0200: seen again in v0.0.68-dev12: In v0.0.68-dev12 the world map picture already shows Solstheim, but its bounds follow the land with heights instead of every exterior cell of the game, so the westernmost sea column and the three southern rows of the map are cut off.
 
 <!-- END GENERATED TIMELINE -->

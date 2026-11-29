@@ -143,6 +143,21 @@ static void rules(void){
         n=AW_CStripTakeLine(line,8,"A very long name",1,0,NULL,0);assert(n==7 && strlen(line)==7);   /* never past the buffer */
         assert(AW_CSTRIP_BUTTON_W==56 && AW_CSTRIP_TITLE==14);
     }
+    /* DIALOGUE-COMPANION-SHARE-MISSING-68 (v0.0.70; OpenMW 0.53 companionitemmodel.cpp 8-58, companionwindow.cpp
+     * 193-206): the profit after a move, by example. Calvus Horatius starts at 0 with his 250 gold: the player takes
+     * 100 gold (value 1 each) and his profit is -100; gives back a 40-drake sword: -60; takes 3 potions worth 15: -105;
+     * gives 200 gold: 95. Closing asks only while his script keeps a profit and it is below 0. Before v0.0.70 no profit
+     * was kept (these rules did not exist). */
+    {
+        int profit=0;
+        profit=AW_CStripProfitAfter(profit,1,100,0);assert(profit==-100);
+        profit=AW_CStripProfitAfter(profit,40,1,1);assert(profit==-60);
+        profit=AW_CStripProfitAfter(profit,15,3,0);assert(profit==-105);
+        assert(AW_CStripShareAsks(1,profit) && !AW_CStripShareAsks(0,profit));
+        profit=AW_CStripProfitAfter(profit,1,200,1);assert(profit==95);
+        assert(!AW_CStripShareAsks(1,profit) && !AW_CStripShareAsks(1,0));
+        assert(AW_CStripProfitAfter(7,50,0,0)==7 && AW_CStripProfitAfter(7,0,9,1)==7);   /* nothing moved, a worthless thing */
+    }
 }
 int main(void){
     const char *name,*why;char weight[48],value[48],prompt[48];int owned,steal;

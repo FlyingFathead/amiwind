@@ -522,6 +522,33 @@ int main(int argc,char **argv){
      v2[4]=3;k+=AW_ActorStateImportRecords(v2,n2);v2[4]=1;k+=AW_ActorStateImportRecords(v2,n2);v2[4]=2;
      P(" refused %d live %d",k,AW_ActorStateLive(&ch));
      k=AW_ActorStateImportRecords(v2,n2);c1=AW_ActorOrdersEnd();P(" again %d end %d %d\n",k,c1,AW_ActorOrderCount());}
+    /* DIALOGUE-COMPANION-SHARE-MISSING-68 (v0.0.70): the Companion Share window's view of a companion. A fresh record
+     * of the fixed NPC: its sword (2) and cuirass, not its levelled list, and the 5 gold it carries beyond its record's
+     * pool of 30 (OpenMW keeps the pool out of the inventory). Taking 9 gold gives 5 and leaves the pool; a ring no row
+     * of its record names is kept for it (a vase, 2), a ring onto the row its levelled entry gave it, a sword onto its own
+     * row, gold onto the gold row; taking back caps at what it holds, any case; the record and the kept list come back
+     * through a save; nothing for a bad count. */
+    {static unsigned char rec[65536],kept[1024];int m,k,t1,t2,t3,g1,g2,g3,g4,bad,nr,nk;aw_actor_t *x;aw_share_item_t s[16];
+     AW_ActorStateImport(NULL,0);AW_SoldReset();x=AW_ActorGet(6000,row,1);
+     m=AW_ActorShareItems(x,6000,s,16);P("share %d",m);for(k=0;k<m;k++)P(" %s:%d%s",s[k].id,s[k].count,s[k].row==AW_SHARE_KEPT?"k":"");
+     t1=AW_ActorShareTake(x,6000,"Gold_001",9);P(" | took %d gold %d pool left %d",t1,AW_ActorShareCount(x,6000,"gold_001"),
+       AW_ActorItemCount(x,0));
+     g1=AW_ActorShareGive(x,6000,"misc_vase",2)+10*AW_ActorShareGive(x,6000,"test_ring",2);
+     g2=AW_ActorShareGive(x,6000,"test_sword",1);g3=AW_ActorShareGive(x,6000,"gold_001",7);
+     m=AW_ActorShareItems(x,6000,s,16);P(" | gave %d %d %d share %d",g1,g2,g3,m);
+     for(k=0;k<m;k++)P(" %s:%d%s",s[k].id,s[k].count,s[k].row==AW_SHARE_KEPT?"k":"");
+     P(" sword record %d ring record %d",AW_ActorItemCount(x,sword),AW_ActorItemCount(x,ring));
+     t2=AW_ActorShareTake(x,6000,"MISC_VASE",1);t3=AW_ActorShareTake(x,6000,"test_sword",5);
+     P(" | took %d %d vase %d sword %d none %d",t2,t3,AW_ActorShareCount(x,6000,"misc_vase"),AW_ActorShareCount(x,6000,"test_sword"),
+       AW_ActorShareTake(x,6000,"test_sword",1));
+     bad=AW_ActorShareGive(x,6000,"test_ring",0)+AW_ActorShareGive(x,6000,"test_ring",40000)+AW_ActorShareGive(x,6000,"",1)+
+         AW_ActorShareTake(x,6000,"nothing",1);
+     nr=AW_ActorStateExportRecords(rec,sizeof(rec));nk=AW_SoldExport(kept,sizeof(kept));
+     AW_ActorStateImport(NULL,0);AW_SoldReset();
+     g4=AW_ActorStateImportRecords(rec,nr)+(AW_SoldImport(kept,nk)==nk);x=AW_ActorGet(6000,row,0);
+     m=x?AW_ActorShareItems(x,6000,s,16):-1;P(" | bad %d back %d share %d",bad,g4,m);
+     for(k=0;k<m;k++)P(" %s:%d%s",s[k].id,s[k].count,s[k].row==AW_SHARE_KEPT?"k":"");
+     P("\n");AW_SoldReset();}
     AW_ActorStateClose();free(file);return 0;
 }
 '''
@@ -569,6 +596,19 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(line, 'orders count 1 changed 1 v1 1 bytes 194 v2 2 bytes 570 need 570 '
                                'walk 2 501>0 502>501 then 1 503>502 cursor 0 killed 0 2 '
                                'back2 1 1 501 502 back1 1 1 1 refused 0 live 0 again 1 end 3 0')
+
+    def test_companion_share_view_of_the_record(self):
+        # DIALOGUE-COMPANION-SHARE-MISSING-68 (v0.0.70; OpenMW 0.53 companionitemmodel.cpp over the actor's inventory,
+        # npc.cpp 376 the gold pool apart): the companion's things are its record's (the store its scripts use) and the
+        # ones kept for it that no row of its record names; gold beyond the record's pool only, the pool never taken;
+        # a give onto its own row, gold onto the gold row, else kept; takes cap at what it holds; all of it through a
+        # save. Before v0.0.70 there was no such view (these calls did not exist).
+        # the fixture's levelled entry gives the NPC its ring (test_ring:1, an own row)
+        line = next(l for l in self.out if l.startswith('share '))
+        self.assertEqual(line, 'share 4 test_sword:2 test_cuirass:1 test_ring:1 gold_001:5 | took 5 gold 0 pool left 30 '
+                               '| gave 22 1 7 share 5 test_sword:3 test_cuirass:1 test_ring:3 gold_001:7 misc_vase:2k '
+                               'sword record 3 ring record 3 | took 1 3 vase 1 sword 0 none 0 '
+                               '| bad 0 back 2 share 4 test_cuirass:1 test_ring:3 gold_001:7 misc_vase:1k')
 
     def test_lookup_and_base(self):
         self.assertEqual(self.out[0], 'open 1 count 4')

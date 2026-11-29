@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.70-dev5._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.70-dev6._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -45,7 +45,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg census type` | - | [amiwind / legacy / original (0 / 1 / 2); no argument prints it] census office registration (default amiwind, not saved; set before the office): amiwind = the scripts with AmiWind's own (the clerk talks as you walk up and holds you, lines boxed, nothing taken before his review); legacy = old hand-written; original = scripts alone |
 | `dbg characterchange` | `dbg quickchar` | [race class birthsign review / all] reopen the pier race, gender, head and hair menu over the current scene; confirm to apply (after registration) |
 | `dbg choosecompanion` | `dbg pickcompanion` | same as companion pick |
-| `dbg combat` | - | [on/off / seed N / readout on/off / music on/off / dice / style amiwind/original / block hold/auto / flee / sounds / bestattack / contact on/off / spells on/off / loadout NAME/off / resistnormal N/off / slots N / calm] melee combat: no argument = status; bestattack = Options > Prefs; contact off = ray only (defaults: all on, block auto) |
+| `dbg combat` | - | [on/off / seed N / readout / music / dice / style amiwind/original / block hold/auto / flee / sounds / bestattack / contact / spells on/off / shotpass / shotaim straight/raised / loadout NAME/off / resistnormal N/off / slots N / calm] melee combat: alone = status; bestattack = Options > Prefs; contact off = ray only (defaults: all on, block auto) |
 | `dbg combattest` | - | [opponent] same as arenapit; combattest gallery (or floor): the empty floor test, current hands, then idle/draw/lower/punch/center/help/exit |
 | `dbg companion` | - | [pick/choose/test/off/distance N/mimic speed on/off] NPC follower test (not saved): no argument = status and counters; pick = attack the NPC under the red crosshair; test = spawn one beside you; off = it goes home / is removed; distance 48..512 (default 96); mimic speed (default on) |
 | `dbg companiontest` | - | [on/off] same as companion test / companion off; no argument: status |
@@ -102,8 +102,10 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 
 | Command | Also | Arguments and notes |
 | --- | --- | --- |
-| `dbg ashfall` | - | 0..2 (not saved, default 0, a comparison): the ash of ash and blight storms falls as a blizzard's snow, grey in ash storms and brown in blight storms (1), blown at the old ash's speed (2); 0 the thin drift of before; with dbg atmos 1 or 3 |
+| `dbg ashfall` | - | 0..3 (not saved, default 0, a comparison): the ash of ash and blight storms falls as a blizzard's snow, grey in ash storms and brown in blight storms (1), blown at the old ash's speed (2), as the original's own dark specks, fast, as short streaks (3); 0 the thin drift of before; with dbg atmos 1 or 3 |
 | `dbg atmos` | - | 0..3 (saved, default 2): 1 rain, snow and storm ash outdoors (off until measured), 2 chimney, fire and steam smoke; 3 both |
+| `dbg atmos status` | - | what falls now, and the cost since the last status: the update's time a frame, the particles drawn and their drawing time a frame, the drops started and the streak pixels a frame (for the dbg atmos 3 against 2 cost A/B) |
+| `dbg blizzardlook` | - | 0..1 (not saved, default 1): a blizzard's snow falls as the original's, fast and slanted along the wind (1); 0 the slow drift of before, to compare; with dbg atmos 1 or 3 |
 | `dbg cam` | - | [mark NAME / recall NAME / list / orbit [photo] [speed DEG] [ref N / mark NAME] / orbit off / pan / track] (docs/CAMERA_MARKS.md) mark saves place, view, time, headlamp, fog; recall: a public mark (bm1..bm5, sn1..sn5, vivec-palace) or yours, as dbg tp; orbit circles the crosshair target, player detached: +/- speed, 0 holds, wheel zoom, right click or Esc ends |
 | `dbg cam pan` | `dbg pan cam` | [DEGREES] [HOLD] [speed DEG] [photo] / off: a tripod pan for video from the view now: DEGREES default 360 (negative: to the left), HOLD s on the opening and closing frame (default 3), eased start and stop; speed default the field of view over 6 s (15 deg/s); player detached; nothing on screen; Esc or right click ends (docs/CAMERA_MARKS.md) |
 | `dbg cam track` | - | [SPEED] forward N / to MARK [HOLD] [speed U] [photo] / off: a steadicam glide for video from the view now: N map units along the heading (negative: back) or to a mark on this map, turning to its view; eased start and stop, HOLD s on each end frame (default 3), SPEED default 32 units/s; camera noclip, player stays; Esc or right click ends |
@@ -137,6 +139,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg noclipbob` | `dbg noclipwobble` | same as noclipwobble |
 | `dbg photomode ui` | - | [on/off or 1/0] photo mode's own notice box and hints (saved; default on; off hides them; the Halloween scene turns them off while it runs) |
 | `dbg playvid` | `dbg playvideo`, `dbg videoplay`, `dbg vidplay` | <1..17 / 01..17 / catalogue name> (drains queued game audio first) |
+| `dbg rainlook` | - | 0..1 (not saved, default 1): the rain's drops as the original's streaks, faint white lines along their fall (1); 0 the dots of before, to compare; with dbg atmos 1 or 3 |
 | `dbg render order` | - | 1 legacy / 2 mesh intersections (default) |
 | `dbg seethrough` | - | [0/1/2 or on/off; no value lists them] see-through textures (default 1; not saved): 1 = cobwebs, hanging moss and leaves drawn with their see-through parts instead of solid rectangles; 2 = also seen from behind; 0 = solid rectangles as before; build option --chim-fence-twosided-faces mirror builds the back sides in |
 | `dbg seethroughplaced` | - | [0 / 1; no argument shows the value] see-through faces of placed models (default 0; not saved): 1 = drawn from each placement's own origin (outdoor trees, vines and moss with their see-through parts; needed by the rally-game trees); 0 = as before (most of them not drawn, the rest solid) |
@@ -151,7 +154,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg aim` | - | [YAW PITCH / actor [NAME] / follow [NAME] / follow off] the view set once: YAW 0..359, PITCH -70..80 (down positive); actor: to an actor's chest (NAME its shown name or record id, any case; none: the nearest live actor); follow: kept on it every frame until follow off, or it is gone or dead; you stay in play (for clips of fights) |
 | `dbg breath` | - | (no argument) breath under water and drowning (docs/PLAYER_MOVEMENT.md): the breath left of fHoldBreathTime, head under water, Water Breathing, drowning damage taken, and what god mode held back (world damage, script and spell losses) |
 | `dbg dbgmap` | - | [on/off, true/false or 1/0; no argument toggles] the debug map (M), map version 1: its DEBUG / IN-GAME / WORLD / LOCAL buttons, lava colour and legend; off: map version 2, the default (the original's map in the menus' frame, the place in its title); saved as aw_map_version, from the next opening |
-| `dbg door` | `dbg doorlocks` | [status / list / security / pick; none: open or close the hinged door aimed at, locks ignored] hinged doors: status counts them, list prints each (reference, how far open, lock); security: the aimed door or container's lock, trap and owner, the pick or probe in hand and the chance; pick: its attempt on it, as the attack's |
+| `dbg door` | `dbg doorlocks` | [status / list / security / pick; none: open or close the hinged door aimed at, locks ignored] hinged doors: status counts them, list prints each (reference, how far open, lock); security: the aimed door or container's lock, trap and owner, what a door's box says, the pick or probe in hand and the chance; pick: its attempt on it, as the attack's |
 | `dbg door roulette` | - | [SEED] one random interior: loads you straight into a room of this disk at the room's own start and prints which (name, map id, cell number) and the seed; the same SEED loads the same room again (random tests of interior loading) |
 | `dbg god` | `dbg godmode` | [on/off, true/false or 1/0; no argument toggles] Quake god mode (no damage of any kind: blows, lava, falls, drowning, spells and scripts; the HUD shows GOD) (not saved) |
 | `dbg map compass` | - | 1/0 the compass strip at the top of the view: north and the hot marker's direction, here / near / far (default 0, saved; docs/WORLD_MAP_AND_JOURNAL.md) |

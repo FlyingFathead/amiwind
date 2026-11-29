@@ -28,12 +28,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.68-dev12 (968790cc) | 2026-11-24 | gate 13021 of the planning item README-STATUS-STALE-SCATTERED-68 | The main page is a short summary of the release line: a status without a date, the current snapshot in one paragraph, what works and what comes next checked against the bug tracker, and a test that refuses a stale status |
+| fixed in source | a gated commit | v0.0.68-dev12 (968790cc) | 2026-11-24 | gate 13021 | The main page is a short summary of the release line: a status without a date, the current snapshot in one paragraph, what works and what comes next checked against the bug tracker, and a test that refuses a stale status |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-23: reported in v0.0.68-dev11
-- 2026-11-24: fixed in source: a gated commit, v0.0.68-dev12 (968790cc); gate 13021 of the planning item README-STATUS-STALE-SCATTERED-68: The main page is a short summary of the release line: a status without a date, the current snapshot in one paragraph, what works and what comes next checked against the bug tracker, and a test that refuses a stale status
+- 2026-11-24: fixed in source: a gated commit, v0.0.68-dev12 (968790cc); gate 13021: The main page is a short summary of the release line: a status without a date, the current snapshot in one paragraph, what works and what comes next checked against the bug tracker, and a test that refuses a stale status
 
 <!-- END GENERATED TIMELINE -->
 

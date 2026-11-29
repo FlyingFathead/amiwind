@@ -27,12 +27,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.70-dev4 (6ba686f7) | 2026-11-29 | gate 14340 of the planning item THUNDER-FLASH-NOT-DRAWN-70 | A lightning strike now lights up the picture and fades again: a palette shift toward white at the flash's strength, with the original's flash rule and its fall of 4 a second; not yet seen in play |
+| fixed in source | a gated commit | v0.0.70-dev5 (6ba686f7) | 2026-11-29 | gate 14340 | A lightning strike now lights up the picture and fades again: a palette shift toward white at the flash's strength, with the original's flash rule and its fall of 4 a second; not yet seen in play |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-29: reported in v0.0.70-dev3
-- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev4 (6ba686f7); gate 14340 of the planning item THUNDER-FLASH-NOT-DRAWN-70: A lightning strike now lights up the picture and fades again: a palette shift toward white at the flash's strength, with the original's flash rule and its fall of 4 a second; not yet seen in play
+- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev5 (6ba686f7); gate 14340: A lightning strike now lights up the picture and fades again: a palette shift toward white at the flash's strength, with the original's flash rule and its fall of 4 a second; not yet seen in play
 
 <!-- END GENERATED TIMELINE -->
 
@@ -44,6 +44,7 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 
 - [ANIMKIT-TORCH-STANDING-35](ANIMKIT-TORCH-STANDING-35.md): With the animation kit, guards hold their torch only while standing; walking and running drop it
 - [BALMORA-LAMPS-DIM-31](BALMORA-LAMPS-DIM-31.md): Balmora's street lamps are far too dim at night
+- [BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70](BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70.md): In a blizzard the falling snow drifts slowly, while the original's flakes fall about three times as fast on a slant along the wind
 - [CENSUS-OFFICE-BRIGHT-32](CENSUS-OFFICE-BRIGHT-32.md): The Census and Excise Office walls are about twice as bright as the original
 - [CHIM-EXTERIOR-FLAMES-MISSING-48](CHIM-EXTERIOR-FLAMES-MISSING-48.md): CHIM exteriors draw no fire: campfires, braziers, fire pits and flame lamps outdoors have no flame animation
 - [CHIM-MESHLESS-LIGHTS-33](CHIM-MESHLESS-LIGHTS-33.md): Exterior lights without a mesh have no CHIM light path: 2,284 placed lights give no light in a CHIM frame

@@ -59,8 +59,10 @@ class Coverage(unittest.TestCase):
         # torch: the left arm's layer while a light is carried (aw_items.c, the guards' torches)
         self.assertIn('AW_SkelGroup(tab,"torch")', code('aw_items.c'))
         self.assertTrue(hooks['torch'].startswith('layer: '))
-        # idlestorm: the arm layer facing a storm (aw_items.c, the storm pose)
-        self.assertIn('AW_SkelGroup(tab,"idlestorm")', code('aw_items.c'))
+        # idlestorm: the torso and right arm layer facing into a storm (each person's clock in aw_animkit.c since v0.0.70,
+        # ACTOR-STORM-POSE-51; the player's body in aw_view.c)
+        self.assertIn('AW_SkelGroup(t,"idlestorm")', code('aw_animkit.c'))
+        self.assertIn('AW_SkelGroup(parts_table,"idlestorm")', code('aw_view.c'))
         self.assertTrue(hooks['idlestorm'].startswith('layer: '))
         # the beast file's second spellcast place: its keys are looked up there (key_frame, name_2 ...)
         kit = code('aw_animkit.c')
@@ -71,6 +73,22 @@ class Coverage(unittest.TestCase):
         # the dodge: the walkleft/walkright loops sampled as dodgel/dodger, played by combat
         self.assertIn("'dodgel': ('walkleft'", (ROOT / 'tools/skeletal_actor.py').read_text(encoding='utf-8'))
         self.assertIn('AW_ANIM_DODGEL', code('aw_combat.c'))
+
+    def test_the_side_step_shows_the_weapon_stance(self):
+        """ACTOR-SIDE-STEP-NO-STANCE-69: the AmiWind sidestep (the miss style's dodge) is picked as the original's combat
+        side step: the move to the side with the fight's run flag, in the drawn weapon's stance (OpenMW aicombat.cpp
+        Flag_Run and startCombatMove, character.cpp refreshMovementAnims). Before, drive returned for every fighter
+        but a werewolf and the layout's own walkleft or walkright frames played, with no stance. The picks themselves:
+        tests/aga_animpick_test.c (runleft1h, runright2w, runlefthh)."""
+        kit = code('aw_animkit.c')
+        drive = kit[kit.index('static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,'):]
+        drive = drive[:drive.index('\n}\n')]
+        dodge = drive[drive.index('case AW_ANIM_DODGEL:case AW_ANIM_DODGER:'):]
+        dodge = dodge[:dodge.index('break;') + len('break;')]
+        self.assertNotIn('if(!were)return;', dodge)                        # BEFORE: the layout's frames, no stance
+        self.assertIn('s.move=g==AW_ANIM_DODGEL?AW_PM_LEFT:AW_PM_RIGHT;s.run=1;break;', dodge)
+        # the stance is the drawn weapon's, set for every state before the switch
+        self.assertLess(drive.index('s.weapon=(signed char)(fighting?p->weapon:AW_PW_NONE);'), drive.index('switch(g){'))
 
     def test_picked_frame_only_around_the_send(self):
         server = code('sv_main.c')

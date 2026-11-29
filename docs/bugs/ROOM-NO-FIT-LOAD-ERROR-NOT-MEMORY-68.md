@@ -26,12 +26,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.68-dev12 (c54d9cfb) | 2026-11-24 | gate 13100 of the planning item MEMORY-EMERGENCY-PURGE-64 | a load that runs out of memory frees the re-makeable caches and runs once more, else the box with the place and the KiB needed and available and the way back to where the player came in; a room that does not fit is named as not enough memory; dbg mempurge on, off, test |
+| fixed in source | a gated commit | v0.0.68 (c54d9cfb) | 2026-11-24 | gate 13100 | a load that runs out of memory frees the re-makeable caches and runs once more, else the box with the place and the KiB needed and available and the way back to where the player came in; a room that does not fit is named as not enough memory; dbg mempurge on, off, test |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-24: reported in v0.0.68-dev12
-- 2026-11-24: fixed in source: a gated commit, v0.0.68-dev12 (c54d9cfb); gate 13100 of the planning item MEMORY-EMERGENCY-PURGE-64: a load that runs out of memory frees the re-makeable caches and runs once more, else the box with the place and the KiB needed and available and the way back to where the player came in; a room that does not fit is named as not enough ...
+- 2026-11-24: fixed in source: a gated commit, v0.0.68 (c54d9cfb); gate 13100: a load that runs out of memory frees the re-makeable caches and runs once more, else the box with the place and the KiB needed and available and the way back to where the player came in; a room that does not fit is named as not enough ...
 
 <!-- END GENERATED TIMELINE -->
 

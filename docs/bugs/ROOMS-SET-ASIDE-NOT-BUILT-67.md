@@ -36,12 +36,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67 (bd09b8ed) | 2026-11-19 | gate 11981 of the planning item ROOMS-SET-ASIDE-NOT-BUILT-67 | Every room of the three masters is in the build plan and none is set aside; the four cells the game data leaves empty are built as empty rooms with a teleport-picker link; the tracker shows districts and door-less rooms as they are. To be seen in play on the rebuilt image. |
+| fixed in source | a gated commit | v0.0.67 (bd09b8ed) | 2026-11-19 | gate 11981 | Every room of the three masters is in the build plan and none is set aside; the four cells the game data leaves empty are built as empty rooms with a teleport-picker link; the tracker shows districts and door-less rooms as they are. To be seen in play on the rebuilt image. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-19: reported in v0.0.67
-- 2026-11-19: fixed in source: a gated commit, v0.0.67 (bd09b8ed); gate 11981 of the planning item ROOMS-SET-ASIDE-NOT-BUILT-67: Every room of the three masters is in the build plan and none is set aside; the four cells the game data leaves empty are built as empty rooms with a teleport-picker link; the tracker shows districts and door-less rooms as they are.
+- 2026-11-19: fixed in source: a gated commit, v0.0.67 (bd09b8ed); gate 11981: Every room of the three masters is in the build plan and none is set aside; the four cells the game data leaves empty are built as empty rooms with a teleport-picker link; the tracker shows districts and door-less rooms as they are.
 - 2026-11-19 22:40 +0200: seen again in v0.0.67: In the v0.0.67 image every interior cell of the three game files is built except four cells that hold no scenery (one with a single person, three with nothing); rooms that no door leads to are built in their parity batches.
 - 2026-11-20 13:52 +0200: seen again in v0.0.67: Seen in play on the rooms image on 19 November 2026: the four rooms without scenery load by their names, show their person, and come back after a save, a leave and a load.
 

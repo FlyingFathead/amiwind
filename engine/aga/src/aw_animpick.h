@@ -76,6 +76,23 @@ int AW_AnimPick(const aw_pick_state_t *s,aw_pick_has_t has,void *context,aw_pick
  * above 0. The original's rule: the weapon group's own section at its key times scaled by the weapon's speed, the
  * blow at its hit key (OpenMW 0.53 mwmechanics/character.cpp, read, not copied). Pure (tests/aga_attack_clock_test.c). */
 int AW_PickAttackClock(int from,int hit,int to,float rate,float speed,float *seconds,float *hit_fraction);
+/* ACTOR-SWING-STRENGTH-NOT-SHOWN-69: a melee swing as the original plays it by its STRENGTH (0..1, the roll its damage
+ * takes), in three sections of its group (OpenMW 0.53 mwmechanics/character.cpp updateWeaponState 1703-1810, a fighter's
+ * hold in aicombat.cpp updateAttack 706-715; read, not copied): the wind-up from "<type> start" through "min attack"
+ * to the point the strength reaches between "min attack" and "max attack" (calculateWindUp); the release from "max
+ * attack", a weaker blow skipping more of its pre-hit part (1 - strength of the way to "min hit"), to "hit", where the
+ * blow lands; the follow-through of the strength's size ("small" under 0.33, "medium" under 0.66, else "large":
+ * AW_PickFollow) from its "follow start" to its "follow stop". KEYS: the frames of "<type> start", "min attack",
+ * "max attack", "min hit" (-1: none, then the release skips by the whole pre-hit part), "hit", and the chosen size's
+ * "follow start" and "follow stop". PLAN: the three sections' first and last frames (wind-up 0-1, release 2-3, follow
+ * 4-5; fractions of a frame). 0 when a key is missing or out of order (the caller keeps the one span). Pure
+ * (tests/aga_attack_clock_test.c, on the real keys of base_anim.nif). */
+int AW_PickFollow(float strength);
+int AW_PickSwingPlan(const int keys[7],float strength,float plan[6]);
+/* the plan's time at RATE and SPEED and the share of it at which the blow lands (the end of the release); 0 when empty */
+int AW_PickSwingClock(const float plan[6],float rate,float speed,float *seconds,float *hit_fraction);
+/* the frame on screen at PROGRESS (0..1) through the plan's time: each section at the table's own pace, in turn */
+float AW_PickSwingFrame(const float plan[6],float progress);
 /* OpenMW CharacterController::getWeaponShortGroup / getWeaponAnimation (long group), "" for none. */
 const char *AW_PickShortGroup(int weapon);
 const char *AW_PickLongGroup(int weapon);

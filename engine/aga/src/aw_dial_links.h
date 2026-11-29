@@ -58,6 +58,12 @@ enum {AW_DIAL_SPECIAL_PERSUASION,AW_DIAL_SPECIAL_BARTER,AW_DIAL_SPECIAL_SPELLS,A
 /* the special entries of OFFERS (AW_DIAL_OFFER bits) in the original's order into OUT (room for AW_DIAL_SPECIALS),
  * how many; a speaker that is not a PERSON (a creature) never has Persuasion (OpenMW: an NPC record only) */
 int AW_DialSpecialEntries(unsigned offers,int person,int *out);
+/* DIALOGUE-COMPANION-SHARE-MISSING-68 (v0.0.70): the Companion Share entry (OpenMW 0.53 mwgui/dialogue.cpp 883-895
+ * isCompanion, 619-620): offered when the speaker's script declares the local "companion" (DECLARED) and its VALUE is not
+ * 0 (the game's scripts set it to 1 while the companion follows and to 0 when it leaves); the offer bit, or 0. It is the
+ * last of the special entries (the order above); choosing it opens the share window, with no service refusal asked
+ * (dialogue.cpp 441-442: the share is not a service). */
+unsigned AW_DialCompanionOffer(int declared,long value);
 /* the separator line goes under shown row I of SHOWN[0..N) (indices into LIST, whose special entries have negative
  * codes and whose topics are table topics, 0 or more): row I is a special entry and the next shown row a topic, so a
  * search that hides every special entry, or every topic, draws none (OpenMW: a separator only after an entry) */

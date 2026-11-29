@@ -22,6 +22,17 @@ static unsigned char *data;
 /* WANDER-DOOR-RULE-66: the facing of a Quake yaw (degrees) as the engine gets it, its sine and cosine (Q_SinCosDeg
  * there, the C library here) into AW_AmbientForward */
 static void facing(double yaw,float f[2]) {double a=yaw*3.14159265358979323846/180.0;AW_AmbientForward((float)sin(a),(float)cos(a),f);}
+/* GUARD-STUCK-FACING-WALL-70: 1 when the segment P..Q (in the plane) meets the box B (x0 y0 x1 y1): the slab test */
+static int seg_box(float px,float py,float qx,float qy,const float b[4]) {
+    float t0=0,t1=1,d[2],p[2],lo[2],hi[2];int k;
+    d[0]=qx-px;d[1]=qy-py;p[0]=px;p[1]=py;lo[0]=b[0];lo[1]=b[1];hi[0]=b[2];hi[1]=b[3];
+    for(k=0;k<2;k++){
+        if(d[k]==0){if(p[k]<lo[k] || p[k]>hi[k])return 0;continue;}
+        {float u=(lo[k]-p[k])/d[k],v=(hi[k]-p[k])/d[k];if(u>v){float w=u;u=v;v=w;}
+         if(u>t0)t0=u;if(v<t1)t1=v;if(t0>t1)return 0;}
+    }
+    return 1;
+}
 static void pkg_of(long row,aw_ambient_pkg_t *p) {
     aw_ambient_row_t r;long pa,pb,ha,hb;unsigned char *blob;
     AW_AmbientRow(&t,row,&r);AW_AmbientBlobAt(&t,&r,&pa,&pb,&ha,&hb);
@@ -293,6 +304,94 @@ int main(int argc,char **argv) {
         assert(AW_AmbientRouteHeight(10,30,25,25)==30 && AW_AmbientRouteHeight(10,30,40,25)==30);
         assert(AW_AmbientRouteHeight(10,30,0,0)==30);
         checks+=10;
+    }
+    {   /* GUARD-STUCK-FACING-WALL-70: the Seyda Neen guard (`imperial guard`, reference 128965; Wander distance 2000, 40
+         * destinations) as the v0.0.70-dev4 build compiled him (npc-ambient.lut row 925), seven of his grid points and his
+         * start, offsets from his placement (engine units): F0 grid point 9 (-186 -367), F1 point 10, F2 point 22, F3 point
+         * 23 (the house's west side), F4 point 24, F5 point 34, F6 point 35 (its east side), F7 his start; the next hops
+         * among them are his table's (F5 -> F4 -> F1 -> F0 -> F2 -> F3 goes round the house's south side). In the dev4
+         * frame's collision the house ex_nord_house_03 (reference 113842) fills the box below (its east wall met at -62 -283,
+         * where his picture shows him, the door frame beside it at -65 -229), and the Bitter Coast tree flora_bc_tree_08
+         * (reference 266728) stops the walk on the links F4 -> F1 (at -23 -405) and F1 -> F0. A walk that ends stuck
+         * leaves cur on its unreached destination; the next walk began at the hop from cur, so a walker that stopped by
+         * point 34 bound for F3 headed for F2 on the far side of the house, straight through its wall. Now the route
+         * starts at the grid point nearest the walker (OpenMW 0.51 builds the path from the actor's position). */
+        static const short off[8][3]={{-186,-367,-40},{-61,-461,-33},{-206,-274,-44},{-242,-189,-44},{1,-368,-19},
+                                      {-30,-217,-10},{61,-257,-12},{0,0,0}};
+        static const unsigned char hop[8][8]={{0,1,2,2,1,1,1,1},{0,1,0,0,4,4,4,4},{0,0,2,3,0,0,0,0},{2,2,2,3,2,2,2,2},
+                                              {1,1,1,1,4,5,6,5},{4,4,4,4,4,5,6,7},{4,4,4,4,4,5,6,5},{5,5,5,5,5,5,5,7}};
+        static const float house[4]={-191.66f,-298.61f,-63.66f,-143.61f};   /* x0 y0 x1 y1 */
+        unsigned char blob[8*AW_AMBIENT_POINT+8*8],lone[AW_AMBIENT_POINT+1];aw_ambient_pkg_t pk,one;
+        int i,j,xyz[3],a[3],beyond,first;
+        memset(blob,0,sizeof(blob));
+        for(i=0;i<8;i++){
+            for(j=0;j<3;j++){blob[AW_AMBIENT_POINT*i+2*j]=(unsigned char)((unsigned short)off[i][j]>>8);
+                             blob[AW_AMBIENT_POINT*i+2*j+1]=(unsigned char)((unsigned short)off[i][j]&255);}
+            blob[AW_AMBIENT_POINT*i+6]=i==7?AW_AMBIENT_HOME:AW_AMBIENT_GRID;
+            for(j=0;j<8;j++)blob[8*AW_AMBIENT_POINT+8*i+j]=hop[i][j];
+        }
+        memset(&pk,0,sizeof(pk));pk.blob=blob;pk.points=8;pk.destinations=8;pk.record_distance=2000;
+        AW_AmbientAllow(&pk,2000);assert(pk.count==7 && !pk.manual);
+        /* the route round the house's south side, as the table has it */
+        assert(AW_AmbientHop(&pk,5,3)==4 && AW_AmbientHop(&pk,4,3)==1 && AW_AmbientHop(&pk,1,3)==0 &&
+               AW_AmbientHop(&pk,0,3)==2 && AW_AmbientHop(&pk,2,3)==3);
+#define CROSSES(px,py,qx,qy) seg_box((px),(py),(qx),(qy),house)
+        {   /* stopped just past point 34 (the player or another body in the way) on the walk to F3, cur F3; the next
+             * destination F6. The old start: the hop from F3 toward F6 is F2, and the line there goes through the house */
+            static const int at[3]={-28,-225,-10};
+            assert(AW_AmbientHop(&pk,3,6)==2);
+            AW_AmbientPoint(&pk,2,xyz,NULL);assert(CROSSES(at[0],at[1],xyz[0],xyz[1]));
+            /* the new start: point 34 (F5), the nearest; the walker already stands past it toward F6, so F6 when in view */
+            first=AW_AmbientRouteStart(&pk,at[0],at[1],at[2],6,&beyond);
+            assert(first==5 && beyond==6);
+            AW_AmbientPoint(&pk,first,xyz,NULL);assert(!CROSSES(at[0],at[1],xyz[0],xyz[1]));
+            AW_AmbientPoint(&pk,beyond,xyz,NULL);assert(!CROSSES(at[0],at[1],xyz[0],xyz[1]));
+            /* bound for the west side again: still from point 34, then point 24, round the south */
+            first=AW_AmbientRouteStart(&pk,at[0],at[1],at[2],3,&beyond);
+            assert(first==5 && beyond==4);
+            AW_AmbientPoint(&pk,beyond,xyz,NULL);assert(!CROSSES(at[0],at[1],xyz[0],xyz[1]));
+        }
+        {   /* stopped by the tree on the link from point 24 to point 10 (the dev4 collision's hit): the new start is point
+             * 24 behind him (the next one, point 35, lies the other way: nothing skipped); the old one F2 again */
+            static const int at[3]={-23,-405,-24};
+            first=AW_AmbientRouteStart(&pk,at[0],at[1],at[2],6,&beyond);
+            assert(first==4 && beyond==-1 && AW_AmbientHop(&pk,3,6)==2);
+        }
+        /* coming down from the north toward point 34 (not past it): nothing skipped */
+        assert(AW_AmbientRouteStart(&pk,-33,-200,-10,6,&beyond)==5 && beyond==-1);
+        /* by the destination itself: straight to it */
+        assert(AW_AmbientRouteStart(&pk,60,-255,-12,6,&beyond)==6 && beyond==-1);
+        /* the start as the destination, nearer than every grid point: straight to it (buildPathByPathgridImpl) */
+        assert(AW_AmbientRouteStart(&pk,2,3,0,7,&beyond)==7 && beyond==-1);
+        /* far out: the nearest still found (east of him: point 35); past 16383 units on an axis the differences are
+         * clamped there, so a 32-bit long never overflows (this build's undefined-behaviour check would stop it) */
+        assert(AW_AmbientRouteStart(&pk,5000,-300,0,3,&beyond)==6 && beyond==-1);
+        first=AW_AmbientRouteStart(&pk,30000,-30000,0,3,&beyond);assert(first>=0 && first<7);
+        /* no grid point, a destination out of range: no start (the walk keeps the hop from cur) */
+        memset(lone,0,sizeof(lone));lone[6]=AW_AMBIENT_HOME;
+        memset(&one,0,sizeof(one));one.blob=lone;one.points=1;one.destinations=1;
+        assert(AW_AmbientRouteStart(&one,5,5,0,0,&beyond)==-1 && beyond==-1);
+        assert(AW_AmbientRouteStart(&pk,0,0,0,8,&beyond)==-1 && AW_AmbientRouteStart(&pk,0,0,0,-1,&beyond)==-1);
+        /* the obstacle check's progress (OpenMW obstacle.cpp distanceSameSpot 0.5): at the house's east wall bound for
+         * F2, a 2.5-unit step straight would gain 2.5; the wall (normal 0.99 0.15 there) turns it into a slide of 0.51
+         * units along the wall that gains 0.1: no progress. A clear step, a slide 45 degrees off the way (0.71 of the
+         * step) and exactly half are progress; a step away is not. */
+        {
+            float w[2]={-62.2f,-282.6f},d[2],n[2]={0.989f,0.148f},m[2],dot,len,before,after;
+            AW_AmbientPoint(&pk,2,a,NULL);d[0]=a[0]-w[0];d[1]=a[1]-w[1];len=sqrtf(d[0]*d[0]+d[1]*d[1]);
+            m[0]=d[0]/len*2.5f;m[1]=d[1]/len*2.5f;dot=m[0]*n[0]+m[1]*n[1];
+            assert(dot<0);m[0]-=dot*n[0];m[1]-=dot*n[1];               /* the slide along the wall */
+            before=len;after=sqrtf((d[0]-m[0])*(d[0]-m[0])+(d[1]-m[1])*(d[1]-m[1]));
+            assert(sqrtf(m[0]*m[0]+m[1]*m[1])>0.4f && before-after<0.2f);
+            assert(AW_AmbientSameSpot(before,after,2.5f));
+            assert(!AW_AmbientSameSpot(before,before-2.5f,2.5f));
+            assert(!AW_AmbientSameSpot(100.0f,100.0f-2.5f*0.7071f,2.5f));
+            assert(!AW_AmbientSameSpot(100.0f,98.75f,2.5f) && AW_AmbientSameSpot(100.0f,98.76f,2.5f));
+            assert(AW_AmbientSameSpot(100.0f,101.0f,2.5f));
+            assert(!AW_AmbientSameSpot(100.0f,100.0f,0.0f));          /* no step asked: nothing counted */
+        }
+#undef CROSSES
+        checks+=28;
     }
     printf("aga_ambient_test: %d checks passed\n",checks);
     free(data);

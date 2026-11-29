@@ -35,13 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.68-dev8 (60096ffc) | 2026-11-23 | gate 12828 of the planning item REUSE-POOL-LINK-LIMIT-68 | A reused stage copies a file whose shared copy is at the file system's hard link limit instead of refusing the whole stage's reuse; the reuse code is in no stage key, so nothing re-keys |
+| fixed in source | a gated commit | v0.0.68-dev8 (60096ffc) | 2026-11-23 | gate 12828 | A reused stage copies a file whose shared copy is at the file system's hard link limit instead of refusing the whole stage's reuse; the reuse code is in no stage key, so nothing re-keys |
 | shipped | the v0.0.68-dev9 build | v0.0.68-dev9 (60096ffc) | 2026-11-23 | the delivered build holds the commit (the planning item's shipped list) | the fix is in a numbered build; not yet confirmed by a play check |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-22: reported in v0.0.68-dev8
-- 2026-11-23: fixed in source: a gated commit, v0.0.68-dev8 (60096ffc); gate 12828 of the planning item REUSE-POOL-LINK-LIMIT-68: A reused stage copies a file whose shared copy is at the file system's hard link limit instead of refusing the whole stage's reuse; the reuse code is in no stage key, so nothing re-keys
+- 2026-11-23: fixed in source: a gated commit, v0.0.68-dev8 (60096ffc); gate 12828: A reused stage copies a file whose shared copy is at the file system's hard link limit instead of refusing the whole stage's reuse; the reuse code is in no stage key, so nothing re-keys
 - 2026-11-23: shipped: the v0.0.68-dev9 build, v0.0.68-dev9 (60096ffc); the delivered build holds the commit (the planning item's shipped list): the fix is in a numbered build; not yet confirmed by a play check
 - 2026-11-23 04:23 +0200: seen again in v0.0.68-dev8: Seen again: a build planned the CHIM world stage for reuse, but the reuse was refused when one stored file had reached the file system's link limit, so the stage was converted again from its stored units, about fifteen minutes.
 - 2026-11-23 06:49 +0200: seen again in v0.0.68-dev8: Seen again in the next reuse build: the Solstheim stage and the CHIM world stage both lost their reuse to the same shared file at the link limit and were converted again from their stored units.

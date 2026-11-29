@@ -79,7 +79,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/terrain"
    },
-   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.70-dev4 (2937213c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.70-dev5 (5b6f02c9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -106,7 +106,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/rooms"
    },
-   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.70-dev4 (2937213c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.70-dev5 (5b6f02c9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -133,7 +133,7 @@
     "tracker": "progress",
     "ref": "mournhold/terrain"
    },
-   "evidence": "11 of 11 districts in the game on CHIM in v0.0.70-dev4 (2937213c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "11 of 11 districts in the game on CHIM in v0.0.70-dev5 (5b6f02c9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -160,7 +160,7 @@
     "tracker": "progress",
     "ref": "mournhold/rooms"
    },
-   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.70-dev4 (2937213c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.70-dev5 (5b6f02c9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -187,7 +187,7 @@
     "tracker": "progress",
     "ref": "solstheim/terrain"
    },
-   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.70-dev4 (2937213c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.70-dev5 (5b6f02c9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -214,7 +214,7 @@
     "tracker": "progress",
     "ref": "solstheim/rooms"
    },
-   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.70-dev4 (2937213c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.70-dev5 (5b6f02c9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -376,7 +376,7 @@
     "ref": "weather"
    },
    "evidence": "tests/aga_weather_rules_test.c, tests/test_region_weather.py, tests/aga_move_rules_test.c, tests/aga_move_test.c, tests/aga_weather_sound_test.c, tests/test_weather_sounds.py, tests/aga_arealoop_test.c.",
-   "missing": "Ash storms and blight storms in their regions are not driven by the region records yet. The weathers' sounds are checked by tests and not yet heard in play; the thunderstorm's lightning flash is drawn in the source since v0.0.70-dev5 and not yet seen in play.",
+   "missing": "Ash storms and blight storms in their regions are not driven by the region records yet. The weathers' sounds are checked by tests and not yet heard in play; the thunderstorm's lightning flash is drawn in the source since v0.0.70-dev5 and not yet seen in play. Since v0.0.70-dev6 people and the player's body shield their eyes in ash storms, blight storms and blizzards, the rain can be drawn as streaks and a blizzard's snow falls as the original's (the falling weather stays off by default); all checked by tests, not yet seen in play.",
    "bugs": [
     "STORM-WALK-NOT-SLOWED-68",
     "WEATHER-SOUNDS-MISSING-68",
@@ -384,8 +384,8 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 0,
-    "P1": 3,
+    "P0": 2,
+    "P1": 1,
     "P2": 2,
     "P3": 0
    }
@@ -534,13 +534,13 @@
     "ref": "npc-ai"
    },
    "evidence": "tests/aga_ambient_test.c, tests/aga_npcpath_test.c, tests/test_ambient_lut.py.",
-   "missing": "Schedules by time of day, escort and the other packages are not carried out; compiled wander packages are built but off by default.",
+   "missing": "Schedules by time of day, escort and the other packages are not carried out; compiled wander packages are built but off by default. Since v0.0.70-dev6 a walk starts at the path grid point nearest the walker and a step along a wall counts as stuck, checked by tests, not yet seen in play.",
    "bugs": [],
    "measured": {},
    "todo": {
     "P0": 12,
     "P1": 8,
-    "P2": 14,
+    "P2": 15,
     "P3": 5
    }
   },
@@ -583,7 +583,7 @@
     "ref": "followers"
    },
    "evidence": "tests/aga_companion_test.c, tests/test_companion_native.py, tests/aga_ambient_test.c, tests/test_mwscript.py, tests/test_follow_fold.py.",
-   "missing": "Going through doors and a follower's fight beside the player are not yet seen in game; a follower whose home is outdoors comes back after a saved game is loaded only once its home area is loaded.",
+   "missing": "Going through doors and a follower's fight beside the player are not yet seen in game; a follower whose home is outdoors comes back after a saved game is loaded only once its home area is loaded. Since v0.0.70-dev6 a companion has a Companion Share entry and its share window, checked by tests, not yet seen in play.",
    "bugs": [
     "MWSCRIPT-POSITIONCELL-OUTDOOR-62",
     "COMBAT-ACTOR-VS-ACTOR-62"
@@ -610,7 +610,7 @@
     "ref": "animation"
    },
    "evidence": "tests/aga_animkit_test.c, tests/test_animkit.py, tests/test_anim_coverage.py, tests/test_actor_anim_reach.py, tests/test_actor_library.py.",
-   "missing": "Not every character plays its full set of sequences; the third-person casting gesture and the attack types are not drawn; walk and run cycles are being made cheaper.",
+   "missing": "Not every character plays its full set of sequences; the third-person casting gesture and the attack types are not drawn; walk and run cycles are being made cheaper. Since v0.0.70-dev6 a person's swing shows its strength in its wind-up, release and follow-through, the side step its weapon's stance, a knockout its get-up and a creature the attack its blow is rolled for; checked by tests, not yet seen in play.",
    "bugs": [
     "ANIMKIT-COVERAGE-35",
     "CREATURE-BIPED-ANIMS-62"
@@ -838,7 +838,7 @@
     "ref": "melee-ranged"
    },
    "evidence": "tests/aga_combat_test.c, tests/aga_combat_rules_test.c, tests/aga_weapon_kit_test.c; docs/COMBAT.md.",
-   "missing": "Since v0.0.66 people and creatures draw and shoot bows and crossbows and throw weapons, choose weapons by their skills, move at their own speeds and flee by their Flee rating, checked by tests and a play journey; the player's own ranged shot is not yet checked in play; a Shield effect on the player does not soften the blows that land on it; the resistance to normal weapons is not yet proven with a skilled character in game; the chance to hit is not yet compared with the formula in play, a blow that lands on health with the opponent's bar is not yet seen, and the fights between characters and the guards joining them are not yet seen.",
+   "missing": "Since v0.0.66 people and creatures draw and shoot bows and crossbows and throw weapons, choose weapons by their skills, move at their own speeds and flee by their Flee rating, checked by tests and a play journey; since v0.0.70-dev6 the player shoots a bow, crossbow or thrown weapon from the ammunition slot, archers shoot at the actor they fight and their shots pass through everyone else, and the reach, blocking, the side step, a swing's strength, a blow in the middle of a swing, the knockdown, the get-up after a knockout, a creature's aim and attacks, the shots' flight and the opening blow follow the original, checked by tests and not yet seen in play; a Shield effect on the player does not soften the blows that land on it; the resistance to normal weapons is not yet proven with a skilled character in game; the chance to hit is not yet compared with the formula in play, a blow that lands on health with the opponent's bar is not yet seen, and the fights between characters and the guards joining them are not yet seen.",
    "bugs": [
     "COMBAT-ACTOR-VS-ACTOR-62",
     "GODMODE-LAVA-DEATH-62"
@@ -971,7 +971,7 @@
     "P0": 1,
     "P1": 1,
     "P2": 2,
-    "P3": 1
+    "P3": 0
    }
   },
   {
@@ -1065,7 +1065,7 @@
    "measured": {},
    "todo": {
     "P0": 6,
-    "P1": 5,
+    "P1": 4,
     "P2": 10,
     "P3": 0
    }
@@ -1188,7 +1188,7 @@
    "todo": {
     "P0": 4,
     "P1": 5,
-    "P2": 7,
+    "P2": 6,
     "P3": 0
    }
   },
@@ -2061,7 +2061,7 @@
     "ref": "class 15"
    },
    "evidence": "In the source since v0.0.64: using a trapped door or container casts its trap on the player, and the trap stays used up in saved games. 468 placed: 178 doors, 290 containers.",
-   "missing": "Not yet seen in play; a probe disarms a trap and the traps have their sounds since v0.0.70, and the trap's spell shows its hit effect on the one who opened it since v0.0.70 (checked by tests); a trapped door's box does not say Trapped yet.",
+   "missing": "Not yet seen in play; a probe disarms a trap and the traps have their sounds since v0.0.70, and the trap's spell shows its hit effect on the one who opened it since v0.0.70 (checked by tests); since v0.0.70-dev6 a trapped door's box says Trapped, with its lock level when locked, as a trapped container's does.",
    "bugs": [
     "DOOR-TRAPS-NOT-SPRUNG-55"
    ],
@@ -3144,8 +3144,8 @@
  ],
  "todo_measured": {
   "date": "2026-11-29",
-  "live": 876,
-  "placed": 457,
+  "live": 873,
+  "placed": 455,
   "outside": {
    "builder": {
     "P0": 28,
@@ -3155,8 +3155,8 @@
    },
    "tooling": {
     "P0": 21,
-    "P1": 55,
-    "P2": 52,
+    "P1": 56,
+    "P2": 50,
     "P3": 19
    },
    "docs": {
@@ -3194,8 +3194,8 @@
  "plan": [
   {
    "version": "v0.0.70",
-   "title": "in development, fifth snapshot v0.0.70-dev5 on 29 November 2026",
-   "text": "Opened on 28 November 2026. The fifth snapshot, [v0.0.70-dev5](releases/notes/RELEASE-v0.0.70-dev5.md), completes the world's sounds (the silt striders' calls, the regions' winds and howls, footsteps on their own channel), lights a thunderstorm's lightning, mends the armed creatures' shields and the ranged fighters' weapons, and makes a refused save say why. What the area and weather sounds of the fourth snapshot cost is measured. The fourth, [v0.0.70-dev4](releases/notes/RELEASE-v0.0.70-dev4.md), brought the looping sounds and the weathers' sounds, guardians, scripted containers, names of signposts, beds and shrines, skill books and the always-active spells; the earlier snapshots are [dev3](releases/notes/RELEASE-v0.0.70-dev3.md), [dev2](releases/notes/RELEASE-v0.0.70-dev2.md) and [dev1](releases/notes/RELEASE-v0.0.70-dev1.md). Next: the player's ranged weapons, ranged fighters that shoot at other actors, the held lockpick and probe, the regenerations in a character's own spell list, the storm pose, the pier census door, the companion share, then the rest of the open entries."
+   "title": "in development, sixth snapshot v0.0.70-dev6 on 29 November 2026",
+   "text": "Opened on 28 November 2026. The sixth snapshot, [v0.0.70-dev6](releases/notes/RELEASE-v0.0.70-dev6.md), lets the player shoot a bow, crossbow or thrown weapon with arrows and bolts equipped in the ammunition slot, makes archers shoot at the actor they fight with shots that pass everyone else, and fighters swing, block, side-step, take blows, fall and get up as the original does, has creatures aim and attack by the original's rules, has people and the player shield their faces in ash storms, blight storms and blizzards, draws the rain as faint streaks, and adds Companion Share. The earlier snapshots are [dev5](releases/notes/RELEASE-v0.0.70-dev5.md), [dev4](releases/notes/RELEASE-v0.0.70-dev4.md), [dev3](releases/notes/RELEASE-v0.0.70-dev3.md), [dev2](releases/notes/RELEASE-v0.0.70-dev2.md) and [dev1](releases/notes/RELEASE-v0.0.70-dev1.md). Next: the held lockpick and probe, the pier census door, the trees across the residents' routes, then the rest of the open entries."
   }
  ],
  "reconcile": [

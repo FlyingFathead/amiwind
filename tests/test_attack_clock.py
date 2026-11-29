@@ -111,18 +111,49 @@ class AttackClockWiringTests(unittest.TestCase):
         # the same group lookup as drive's (CREATURE-NIXHOUND-HUMAN-MOVES-67: a creature that is not two-legged its own
         # groups only)
         self.assertIn('AW_AnimPick(&s,has_of(p,e),(void *)t,&o)', timing)
-        self.assertIn('AW_PickAttackClock(key_frame(t,g,o.start),key_frame(t,g,o.hit),key_frame(t,g,o.stop),t->rate,1,'
-                      'seconds,', timing)
+        # the span's start, hit and stop keys; a creature's own attackN without a "hit" key lands at its start
+        # (CREATURE-ATTACK-PICTURE-DAMAGE-APART-69)
+        self.assertIn('int from=key_frame(t,g,o.start),hit=key_frame(t,g,o.hit);', timing)
+        self.assertIn('if(hit<0 && !strcmp(o.hit,"hit"))hit=from;', timing)
+        self.assertIn('AW_PickAttackClock(from,hit,key_frame(t,g,o.stop),t->rate,1,seconds,hit_fraction);', timing)
         drive = body(self.kit, 'static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_t *a,'
                                'int g,int storm,int were) {')
         self.assertIn('case AW_ANIM_ATTACK:attack_state(&s,AW_CombatAttackType(e));break;', drive)
         self.assertIn('p->weapon=were?AW_PW_HANDTOHAND:weapon_of(e);', drive)
         # a table-timed swing is shown by the fight's own clock, after the engine group's progress and before the frame
-        own = 'if(g==AW_ANIM_ATTACK){float q;if(AW_CombatSwingClock(e,NULL,NULL,&q)==2 && q>=0)progress=q;}'
+        own = 'if(AW_CombatSwingClock(e,NULL,NULL,&q)==2 && q>=0){'
         self.assertLess(drive.index('if(progress>1)progress=1;'), drive.index(own))
         self.assertLess(drive.index(own), drive.index('else out=p->from+(int)(progress*(float)(p->to-p->from)+.5f);'))
         state = body(self.kit, 'static void attack_state(aw_pick_state_t *s,int attack) {')
         self.assertIn('s->follow=AW_PF_LARGE;', state)
+
+    def test_a_swing_shows_its_strength(self):
+        """ACTOR-SWING-STRENGTH-NOT-SHOWN-69: a melee swing of a known strength is timed and shown in three sections by
+        it (the wind-up to its point between min and max attack, the release skipping more for a weaker blow, the
+        strength's small, medium or large follow-through), on one plan for the fight's clock and the picture; a shot
+        and a group without the keys keep the one span. Natively: tests/aga_attack_clock_test.c (the real keys)."""
+        timing = body(self.kit, 'int AW_AnimKitAttackTiming(edict_t *e,int attack,float *seconds,float *hit_fraction) {')
+        self.assertIn('if(x>=0 && strncmp(o.start,"shoot",5) && swing_plan(t,g,s.attack,x,plan))return '
+                      'AW_PickSwingClock(plan,t->rate,1,seconds,hit_fraction);', timing)
+        self.assertLess(timing.index('swing_plan('), timing.index('return AW_PickAttackClock('))
+        plan = body(self.kit, 'static int swing_plan(const aw_skel_table_t *t,int g,int attack,float strength,'
+                              'float plan[6]) {')
+        for part in ('"start","min attack","max attack","min hit","hit"', 'sizes[AW_PickFollow(strength)]',
+                     '"%s %s follow start"', '"%s %s follow stop"', 'return AW_PickSwingPlan(k,strength,plan);'):
+            self.assertIn(part, plan)
+        drive = body(self.kit, 'static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_t *a,'
+                               'int g,int storm,int were) {')
+        # a creature's own attackN has no sections: its clock alone (CREATURE-ATTACK-PICTURE-DAMAGE-APART-69)
+        self.assertIn('if(strncmp(p->group,"attack",6) && strncmp(p->group,"swimattack",10) && (x=AW_CombatSwingStrength(e))>=0 &&\n'
+                      '               plan_of(p,t,s.attack,x))planned=1;', drive)
+        self.assertLess(drive.index('else if(planned)out=(int)(AW_PickSwingFrame(p->plan,progress)+.5f);'),
+                        drive.index('else out=p->from+(int)(progress*(float)(p->to-p->from)+.5f);'))
+        # the strength is the roll the blow's damage takes, set before the clock is read
+        swing = self.combat[self.combat.index('s->attack=(unsigned char)AW_CombatBestAttack(&s->f,&rng);'):]
+        self.assertLess(swing.index('s->strength=AW_CombatRoll01(&rng);'), swing.index('swing_clock(s,'))
+        reader = body(self.combat, 'float AW_CombatSwingStrength(edict_t *e) {')
+        self.assertIn('return s?s->strength:-1;', reader)
+        self.assertNotIn('AW_CombatSwingStrength', (SRC / 'aw_combat.h').read_text(encoding='utf-8'))
 
     def test_a_hit_recovery_lasts_the_hit_group_it_is_seen_to_play(self):
         # the fight asks at the hit's start, ends the recovery at that time; both entries into it go through start_hit
@@ -132,11 +163,14 @@ class AttackClockWiringTests(unittest.TestCase):
         self.assertIn('if(AW_AnimKitHitTiming(s->e,&seconds) && seconds>0){s->hit_time=seconds;s->hit_clock=2;}', start)
         self.assertEqual(self.combat.count('set_state(s,S_HIT,G_HIT)'), 1)
         self.assertNotIn('set_state(v,S_HIT,G_HIT)', self.combat)
-        self.assertEqual(self.combat.count('start_hit('), 3)          # its definition, the player's blow, an actor's
+        # ACTOR-HIT-CANCELS-OWN-ATTACK-69: both entries (the player's blow, an actor's) go through hit_recovery, whose
+        # one call starts it unless the victim is in the middle of its own attack
+        self.assertEqual(self.combat.count('start_hit('), 2)          # its definition, hit_recovery's call
+        self.assertEqual(self.combat.count('hit_recovery('), 3)       # its definition, the player's blow, an actor's
         think = body(self.combat, 'static void think(slot_t *s,edict_t *p,float dt) {')
         self.assertIn('if(s->state==S_HIT){if(s->state_time>=s->hit_time)set_state(s,S_CHASE,G_IDLE);', think)
         self.assertNotIn('duration(s,G_HIT)', think)
-        self.assertIn('float hit_time;unsigned char hit_clock;', self.combat)
+        self.assertIn('float hit_time;unsigned char hit_clock,hit_under;', self.combat)
         # the kit rolls the hitN at that moment and keeps the roll for the send, which shows it by the fight's clock
         timing = body(self.kit, 'int AW_AnimKitHitTiming(edict_t *e,float *seconds) {')
         self.assertIn('if(!(t=timing_table(e,AW_ANIM_HIT,&p,&were)) || (!p && !(p=picker_of(e,1))))return 0;', timing)

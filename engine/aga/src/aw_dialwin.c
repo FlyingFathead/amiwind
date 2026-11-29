@@ -46,6 +46,7 @@
 #include "aw_dial_links.h"
 #include "aw_pcstanding.h"
 #include "aw_roll.h"
+#include "aw_cstrip.h"       /* Companion Share opens the strip's share (DIALOGUE-COMPANION-SHARE-MISSING-68) */
 
 #define BOX_X 8
 #define BOX_Y 6
@@ -80,6 +81,13 @@ static aw_dial_facts_t facts;      /* the speaker's disposition facts while the 
 #define CODE_SEPARATOR (-3500)     /* DIALOGUE-WINDOW-LAYOUT-57: the divider row between the special entries and the topics: empty,
                                       * inert, the arrows step over it, drawn as a line across the middle of its row */
 #define CODE_SERVICE(k) (-30-(k))     /* k an index of services_shown[] */
+/* DIALOGUE-COMPANION-SHARE-MISSING-68 (v0.0.70): Companion Share, the last entry for a companion (aw_dial_links.c
+ * AW_DialCompanionOffer); choosing it ends the conversation and the share window opens once the window has gone
+ * (aw_cstrip.c AW_CStripShareLater). Its word is the game's sCompanionShare (Tribunal's and Bloodmoon's, through
+ * levelup/settings.txt), read once, with the first conversation. */
+#define CODE_COMPANION (-3600)
+static int share_after;
+static char companion_word[48];
 /* PERSUASION-BROKEN-62: the persuasion rows had -10..-15, the codes the enchanting page took later
  * (CODE_EN_ITEM -10 ... CODE_EN_BUY -15), and ask() tests those first: Admire opened the item page, Intimidate the
  * gem page, Taunt changed a style, the bribes added, removed or bought. Every list code range is now apart
@@ -340,6 +348,7 @@ static const char *label(void *ctx,int r){
     if(list[r]==CODE_PERSUASION)return T(AW_DIAL_TEXT_PERSUASION,"Persuasion");
     if(list[r]==CODE_BACK)return T(AW_DIAL_TEXT_BACK,"Back");
     if(list[r]==CODE_TRAVEL)return T(AW_DIAL_TEXT_TRAVEL,"Travel");
+    if(list[r]==CODE_COMPANION)return companion_word[0]?companion_word:"Companion Share";
     if(en_label){
         if(list[r]==CODE_EN_NAME)return en_label[0];
         if(list[r]==CODE_EN_ITEM)return en_label[1];
@@ -454,18 +463,21 @@ static void refresh(void){
     }else{
         /* DIALOGUE-WINDOW-LAYOUT-57: the special entries in the original's order, each only when this speaker offers
          * it (aw_dial_links.c AW_DialSpecialEntries), then the topics; the separator line is drawn under the last
-         * entry (draw). The service SERVICE_* and its window as before; Companion Share is not offered yet (no
-         * companion test and no share window in this build: DIALOGUE-COMPANION-SHARE-MISSING-68) */
+         * entry (draw). The service SERVICE_* and its window as before. DIALOGUE-COMPANION-SHARE-MISSING-68: Companion
+         * Share last, while the speaker's script holds its "companion" local not 0, asked again at every refresh (a
+         * result's "Set Companion to 1", Calvus Horatius' contract, offers it at once: OpenMW setKeywords) */
         static const int special_code[AW_DIAL_SPECIALS]={CODE_PERSUASION,CODE_SERVICE(SERVICE_BARTER),
             CODE_SERVICE(SERVICE_SPELLS),CODE_TRAVEL,CODE_SERVICE(SERVICE_SPELLMAKING),CODE_SERVICE(SERVICE_ENCHANTING),
-            CODE_SERVICE(SERVICE_TRAINING),CODE_SERVICE(SERVICE_REPAIR),0};
+            CODE_SERVICE(SERVICE_TRAINING),CODE_SERVICE(SERVICE_REPAIR),CODE_COMPANION};
         int fixed=0,special[AW_DIAL_SPECIALS],n;unsigned offers=AW_DIAL_OFFER(AW_DIAL_SPECIAL_PERSUASION);
+        long companion=0;
         for(i=0;i<SERVICES;i++){
             static const int special_of[SERVICES]={AW_DIAL_SPECIAL_BARTER,AW_DIAL_SPECIAL_SPELLS,AW_DIAL_SPECIAL_TRAVEL,
                 AW_DIAL_SPECIAL_SPELLMAKING,AW_DIAL_SPECIAL_ENCHANTING,AW_DIAL_SPECIAL_TRAINING,AW_DIAL_SPECIAL_REPAIR};
             if(i==SERVICE_TRAVEL?AW_SceneTravelOffers(speaker)!=0:(services&services_mask[i])!=0)
                 offers|=AW_DIAL_OFFER(special_of[i]);
         }
+        offers|=AW_DialCompanionOffer(AW_MwscriptCompanionLocal(speaker,&companion),companion);
         n=AW_DialSpecialEntries(offers,person,special);
         for(i=0;i<n;i++)if(special_code[special[i]])list[fixed++]=special_code[special[i]];
         /* the divider is a row of its own (one row's height, the line centred in it) between the entries and the
@@ -571,10 +583,14 @@ static void release(void){
     choice_count=0;choice_focus=-1;hint_until=0;
 }
 static void closed(void){
-    edict_t *e=speaker;int travel=travel_after,dispo=disposition,fighting=fight_started;
+    edict_t *e=speaker;int travel=travel_after,dispo=disposition,fighting=fight_started,share=share_after;
+    unsigned long share_ref=speaker_reference;
     if(active)goodbye();
     release();
     if(travel && e)AW_SceneTravelWith(e);      /* the menu opens once the window has gone (aw_scene.c AW_SceneTick) */
+    /* DIALOGUE-COMPANION-SHARE-MISSING-68: the share opens once the window has gone (aw_cstrip.c, the next frame) */
+    if(share && e && !e->free && share_ref)AW_CStripShareLater((unsigned)share_ref,pr_strings+e->v.netname);
+    share_after=0;
     /* DIALOGUE-AGGRO-62: an answer's SetFight takes effect when the talk ends (OpenMW 0.51 actors.cpp: the actor whose
      * Fight with the disposition and distance biases reaches 100 engages the player it sees; a robber's "SetFight 100 /
      * Goodbye" with no StartCombat); StartCombat in an answer starts the fight at once (aw_mwhost.c actor_of) */
@@ -1309,6 +1325,8 @@ static void ask(int r){
         return;
     }
     if(list[r]==CODE_TRAVEL){if(!service_refused())travel_after=1;return;}
+    /* DIALOGUE-COMPANION-SHARE-MISSING-68: no service refusal for the share (dialogue.cpp 441-442: not a service) */
+    if(list[r]==CODE_COMPANION){share_after=1;return;}
     if(list[r]<=CODE_SERVICE(0) && list[r]>CODE_SERVICE(SERVICES)){
         /* the service windows come one by one (docs/DIALOGUE_FEATURES.md, services row); the refusal already holds */
         char line[80];
@@ -1369,7 +1387,7 @@ static void step_over(int dir){
 }
 static int key(int k,int mouse_x,int mouse_y){
     int r=AW_LB_NONE;
-    if(choice_count){int c=choice_key(k,mouse_x,mouse_y);if(c>=0)return c?!fight_started && !travel_after && !leave_after:0;}
+    if(choice_count){int c=choice_key(k,mouse_x,mouse_y);if(c>=0)return c?!fight_started && !travel_after && !leave_after && !share_after:0;}
     if(k==K_ESCAPE)return 0;         /* aw_worldui.c gives the window Esc while a Choice is open; after it, Esc closes */
     switch(k){
     /* DIALOGUE-ARROWS-MOVE-POINTER-60, DIALOGUE-LINKS-62: the arrows work in the focused pane (OpenMW 0.51
@@ -1434,7 +1452,8 @@ static int key(int k,int mouse_x,int mouse_y){
     }
     if(scroll<0)scroll=0;
     if(r==AW_LB_CHOSEN)ask(AW_ListBoxSelected(&box));
-    return !fight_started && !travel_after && !leave_after;    /* the speaker attacks, or a service opens: the conversation ends */
+    /* the speaker attacks, or a service or the share opens: the conversation ends */
+    return !fight_started && !travel_after && !leave_after && !share_after;
 }
 
 int AW_DialWindowOpen(edict_t *e,const char *greeting,int again){
@@ -1453,6 +1472,10 @@ int AW_DialWindowOpen(edict_t *e,const char *greeting,int again){
     PHASE();
     if((row=AW_GlutSpeaker(e,again,&cond,&state))<0 || row>=table.npcs){
         eval_t *id=GetEdictFieldValue(e,"aw_source_id");
+        /* DIALOGUE-COMPANION-SHARE-MISSING-68: a companion with no conversation (the Good Beast, the pack rat) opens its
+         * share window instead (OpenMW 0.53 dialogue.cpp 495-503: no greeting, a companion: the share at once) */
+        if(AW_MwscriptCompanionShare(e)){Con_Printf("Dialogue: %s has no conversation; its Companion Share opens.\n",
+                                                    pr_strings+e->v.netname);return 1;}
         Con_Printf("Dialogue: no dialogue row for %s (record %s); a line only.\n",pr_strings+e->v.netname,
                    id && id->string?pr_strings+id->string:"?");
         return 0;
@@ -1468,6 +1491,10 @@ int AW_DialWindowOpen(edict_t *e,const char *greeting,int again){
         person=strcmp(pr_strings+e->v.classname,"aw_creature") &&   /* DIALOGUE-WINDOW-LAYOUT-57 */
                !(aw_actor_creature && aw_actor_creature(e)==1);
         original_base=current_base=facts.base;permanent_change=0;mode=0;fight_started=travel_after=leave_after=0;
+        share_after=0;
+        /* DIALOGUE-COMPANION-SHARE-MISSING-68: the entry's word, the game's own (Tribunal, Bloodmoon), read once */
+        {static int word_read;
+         if(!word_read++ && !AW_LevelupGameText("sCompanionShare",companion_word,sizeof(companion_word)))companion_word[0]=0;}
         choice_count=0;choice_topic=-1;goodbye_only=0;train_count=sale_count=0;
         AW_MwscriptResultsPrepare();   /* MWSCRIPT-RESULT-LONG-FRAME-62: the results' index, once per load (in "facts") */
     }

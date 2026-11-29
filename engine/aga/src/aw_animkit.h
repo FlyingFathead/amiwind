@@ -47,6 +47,11 @@ int AW_AnimKitParse(int argc,const char **argv,aw_animkit_cmd_t *out);
  * second: *t (seconds into the group) advanced by dt; a loop wraps, a one-shot holds the last frame and sets *done
  * (may be NULL). Returns the table frame. Pure (host-tested). */
 int AW_AnimKitSpanFrame(unsigned first,unsigned last,float rate,float *t,float dt,int loop,int *done);
+/* ACTOR-KNOCKOUT-NO-GET-UP-69: one frame of a knockout group FROM..TO (table frames) with its inner loop LFROM..LTO
+ * ("loop start" .. "loop stop"; out of order or outside the group: none) at RATE frames a second, *T the seconds into
+ * the part played, *INNER 1 once in the loop. While OUT it plays from the start into the loop and round it (no loop:
+ * held at its end); let go it plays on from where it is to TO and sets *DONE (may be NULL) there. Pure (host-tested). */
+int AW_AnimKitKnockoutFrame(int from,int to,int lfrom,int lto,float rate,float *t,int *inner,float dt,int out,int *done);
 
 /* aw_anim.c (pure): 0 = movers play their idle frames (the previous method);
  * the playback rate multiplier of dbg animkit speed. */
@@ -72,10 +77,15 @@ float AW_AnimKitCast(struct edict_s *e,const char *variant);
 /* ACTOR-ATTACK-ONE-CLOCK-69, aw_combat.c at the start of a swing or shot (ATTACK: 0 chop, 1 slash, 2 thrust): 1 and
  * the time of the span the pick will show for it (its weapon group's "<type> start" .. "<type> large follow stop", a
  * shot's "shoot start" .. "shoot follow stop") in seconds at the table's rate, the weapon's speed not in, and the share
- * of it where that group's hit key ("<type> hit", "shoot release") lies; 0 when the pick would not show such a span
- * (no table, the pick or the kit off, a group or key missing, a creature's own attackN): the caller keeps its
- * layout's clock. */
+ * of it where that group's hit key ("<type> hit", "shoot release"; a creature's own attackN: "hit", else its start) lies;
+ * 0 when the pick would not show such a span (no table, the pick or the kit off, a group or key missing): the caller
+ * keeps its layout's clock. */
 int AW_AnimKitAttackTiming(struct edict_s *e,int attack,float *seconds,float *hit_fraction);
+/* CREATURE-ATTACK-PICTURE-DAMAGE-APART-69, aw_combat.c at the start of a creature's swing: how many of its own attack
+ * groups (attack1 .. attack3) the pick shows its attack with (the fight rolls its attack type among them: the group
+ * shown and the damage dealt are one roll); 0 when its attack is a weapon's group, or under the conditions above. Since
+ * v0.0.70-dev6 such a creature's swing is timed by its attack group (the "hit" key, or its start). */
+int AW_AnimKitOwnAttacks(struct edict_s *e);
 /* ACTOR-ATTACK-ONE-CLOCK-69, aw_combat.c at the start of a hit recovery: 1 and the seconds of the hitN the pick will
  * show for it (rolled here and kept for the send), its "start" .. "stop" at the table's rate; 0 as above (the caller
  * keeps its layout's hit group). */
@@ -84,4 +94,8 @@ int AW_AnimKitHitTiming(struct edict_s *e,float *seconds);
  * the send will play E's put-away after its fight (its weapon and shield stay in the hand until the detach key). */
 int AW_AnimKitDrawing(struct edict_s *e);
 int AW_AnimKitSheathes(struct edict_s *e);
+/* ACTOR-KNOCKOUT-NO-GET-UP-69, aw_combat.c while E gets up from a knockout: 1 once the send has played E's knockout group
+ * on to its stop key, 0 while it plays, -1 when the send does not play E's knockout by its own clock (no table, the pick
+ * or the kit off, not driven for half a second): the caller times the get-up by its layout's knock group. */
+int AW_AnimKitKnockoutDone(struct edict_s *e);
 #endif

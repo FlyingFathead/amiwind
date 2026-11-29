@@ -28,12 +28,12 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.69-dev7 (c1194f02) | 2026-11-27 | gate 13681 of the planning item COMBAT-MUSIC-PLAYGROUND-SILENT-69 | The title music ends when play begins from the menu by any route, so the battle music plays in a fight |
+| fixed in source | a gated commit | v0.0.69-dev8 (c1194f02) | 2026-11-27 | gate 13681 | The title music ends when play begins from the menu by any route, so the battle music plays in a fight |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-27: reported in v0.0.69-dev7
-- 2026-11-27: fixed in source: a gated commit, v0.0.69-dev7 (c1194f02); gate 13681 of the planning item COMBAT-MUSIC-PLAYGROUND-SILENT-69: The title music ends when play begins from the menu by any route, so the battle music plays in a fight
+- 2026-11-27: fixed in source: a gated commit, v0.0.69-dev8 (c1194f02); gate 13681: The title music ends when play begins from the menu by any route, so the battle music plays in a fight
 
 <!-- END GENERATED TIMELINE -->
 

@@ -64,8 +64,10 @@ class RoundsTests(unittest.TestCase):
         self.assertIn('if(a && record_sig(a)!=s->inv_sig)s->ammo_known=0;', think)   # rounds taken: counted again
         self.assertNotIn('ammo_out', self.combat)
         rerate = body(self.combat, 'static void rerate(slot_t *s,edict_t *p) {')
-        self.assertIn('AW_CombatRateWeapon(&aw_combat_settings,&s->f,&you,&it,it.type,0,0,melee,', rerate)  # rateAmmo
-        self.assertIn('AW_CombatRateWeapon(&aw_combat_settings,&s->f,&you,&it,-1,arrow,bolt,melee,', rerate)
+        # weighed against the enemy: the player, or since v0.0.70 the actor it fights (ACTOR-SHOTS-ONLY-AT-PLAYER-69)
+        self.assertIn('const aw_fighter_t *foe=foe_slot?&foe_slot->f:&you;', rerate)
+        self.assertIn('AW_CombatRateWeapon(&aw_combat_settings,&s->f,foe,&it,it.type,0,0,melee,', rerate)  # rateAmmo
+        self.assertIn('AW_CombatRateWeapon(&aw_combat_settings,&s->f,foe,&it,-1,arrow,bolt,melee,', rerate)
         self.assertIn('bare_hands(s);wield_set(s,-1);', rerate)
         self.assertIn('(void)AW_CombatCreatureWeapon(&s->f,&chosen);', rerate)
         self.assertIn('wield_set(s,items[best]);', rerate)

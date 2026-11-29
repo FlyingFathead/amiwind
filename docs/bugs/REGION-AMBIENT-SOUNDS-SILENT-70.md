@@ -28,13 +28,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.70-dev4 (2d4beefd) | 2026-11-29 | gate 14302 of the planning item SOUND-MARKERS-58 | Outdoors each region plays its own random sounds again, one at a time, rolled every 1 to 5 seconds by each sound's chance as in the original: the winds of the coasts, the howls and rocks of the Ashlands and Red Mountain, the wilderness calls of Solstheim; none in a room. |
+| fixed in source | a gated commit | v0.0.70-dev5 (2d4beefd) | 2026-11-29 | gate 14302 | Outdoors each region plays its own random sounds again, one at a time, rolled every 1 to 5 seconds by each sound's chance as in the original: the winds of the coasts, the howls and rocks of the Ashlands and Red Mountain, the wilderness calls of Solstheim; none in a room. |
 | confirmed in play | an emulator session | v0.0.70-dev5 line test build (2d4beef) | 2026-11-29 | the worldsounds session, FS-UAE 32 MB Fast, JIT, warp off, with sound | the Ashlands at Ald'ruhn played 9 region sounds in 60 s from a list of 20, Solstheim's region 3 from 8, the Bitter Coast its winds after a room and back; none in a room; the first region of a session stays silent (REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70) |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-29: reported in v0.0.70-dev4
-- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev4 (2d4beefd); gate 14302 of the planning item SOUND-MARKERS-58: Outdoors each region plays its own random sounds again, one at a time, rolled every 1 to 5 seconds by each sound's chance as in the original: the winds of the coasts, the howls and rocks of the Ashlands and Red Mountain, the wilderness ...
+- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev5 (2d4beefd); gate 14302: Outdoors each region plays its own random sounds again, one at a time, rolled every 1 to 5 seconds by each sound's chance as in the original: the winds of the coasts, the howls and rocks of the Ashlands and Red Mountain, the wilderness ...
 - 2026-11-29: confirmed in play: an emulator session, v0.0.70-dev5 line test build (2d4beef); the worldsounds session, FS-UAE 32 MB Fast, JIT, warp off, with sound: the Ashlands at Ald'ruhn played 9 region sounds in 60 s from a list of 20, Solstheim's region 3 from 8, the Bitter Coast its winds after a room and back; none in a room; the first region of a session stays silent ...
 
 <!-- END GENERATED TIMELINE -->

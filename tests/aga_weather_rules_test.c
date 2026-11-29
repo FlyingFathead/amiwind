@@ -172,6 +172,59 @@ int main(void)
         assert(!AW_WeatherFacesStorm(180.0f,dir));                               /* back to the wind */
         assert(!AW_WeatherFacesStorm(90.0f,dir) && !AW_WeatherFacesStorm(270.0f,dir));
         assert(!AW_WeatherStormDirection(rm,dir) && !AW_WeatherStormDirection(NULL,dir));
+        /* ACTOR-STORM-POSE-51 (v0.0.70): a converted character faces its local +Y, so its facing is its entity's yaw +
+         * 90: a man standing with entity yaw 270 faces east, toward the mountain from Ald'ruhn; the old call gave the
+         * drawn yaw itself, so he shielded his eyes side-on to the wind (entity yaw 0 is his facing 90: north) */
+        assert(AW_WeatherStormDirection(ald,dir));
+        assert(AW_WeatherFacesStorm(270.0f+90.0f,dir) && !AW_WeatherFacesStorm(0.0f+90.0f,dir));
+        assert(!AW_WeatherFacesStorm(270.0f,dir));       /* his drawn yaw alone (facing south): not into it */
+    }
+    {
+        /* The storm pose's clock (ACTOR-STORM-POSE-51; OpenMW 0.53 character.cpp updateIdleStormState, the idlestorm
+         * group from its start key, looping between its loop keys, played on to its stop key when looping ends): the
+         * game's humanoid table at 8 frames a second, idlestorm 2701..2725, loop start 2703, loop stop 2724 */
+        aw_storm_pose_t p;int f,i,n;float t;
+        memset(&p,0,sizeof p);
+        assert(AW_WeatherStormPoseStep(&p,AW_STORM_POSE_END,0.1f,2701,2703,2724,2725,8)==-1 && !p.on);   /* not wanted */
+        assert(AW_WeatherStormPoseStep(&p,AW_STORM_POSE_PLAY,0.5f,2701,2703,2724,2725,8)==2701 && p.on);  /* the start key */
+        assert(AW_WeatherStormPoseStep(&p,AW_STORM_POSE_PLAY,0.125f,2701,2703,2724,2725,8)==2702);       /* the hand rises */
+        assert(AW_WeatherStormPoseStep(&p,AW_STORM_POSE_PLAY,0.125f,2701,2703,2724,2725,8)==2703);       /* at the loop */
+        /* facing into it: a minute of 30 frames a second stays between the loop keys, never back at the start */
+        for(i=0;i<30*60;i++){
+            f=AW_WeatherStormPoseStep(&p,AW_STORM_POSE_PLAY,1.0f/30,2701,2703,2724,2725,8);
+            assert(f==2703 || f==2710 || f==2717);       /* the hold's three poses */
+        }
+        /* turned away: the loop it is in plays out, then the hand comes down to the stop key and the pose ends */
+        for(n=0,t=0;n<200;n++){
+            f=AW_WeatherStormPoseStep(&p,AW_STORM_POSE_END,1.0f/30,2701,2703,2724,2725,8);t+=1.0f/30;
+            if(f<0)break;
+            assert(f>=2703 && f<2725);
+        }
+        assert(f==-1 && !p.on && t<=21.0f/8+0.2f);     /* within one loop (21 frames, 2.6 s) and the last frame */
+        /* turned away during the raise: one loop, then down (OpenMW plays start to stop with looping off) */
+        memset(&p,0,sizeof p);
+        assert(AW_WeatherStormPoseStep(&p,AW_STORM_POSE_PLAY,0,2701,2703,2724,2725,8)==2701);
+        for(n=0;n<200 && (f=AW_WeatherStormPoseStep(&p,AW_STORM_POSE_END,0.125f,2701,2703,2724,2725,8))>=0;n++);
+        assert(n==23);                                   /* 2702 .. 2724, then the stop key ends it */
+        /* facing into it again before the loop ends: it keeps looping */
+        memset(&p,0,sizeof p);
+        AW_WeatherStormPoseStep(&p,AW_STORM_POSE_PLAY,0,2701,2703,2724,2725,8);
+        for(i=0;i<10;i++)AW_WeatherStormPoseStep(&p,AW_STORM_POSE_END,0.125f,2701,2703,2724,2725,8);
+        for(i=0;i<100;i++)assert(AW_WeatherStormPoseStep(&p,AW_STORM_POSE_PLAY,0.125f,2701,2703,2724,2725,8)>=2703);
+        /* a weapon drawn, a cast, a hit or the water: off at once */
+        assert(AW_WeatherStormPoseStep(&p,AW_STORM_POSE_CUT,0.125f,2701,2703,2724,2725,8)==-1 && !p.on);
+        /* then facing into it again: from the start key once more */
+        assert(AW_WeatherStormPoseStep(&p,AW_STORM_POSE_PLAY,0.125f,2701,2703,2724,2725,8)==2701);
+        /* a stall counts at most a second (8 frames), a NaN nothing; keys out of order or no rate: nothing */
+        memset(&p,0,sizeof p);
+        AW_WeatherStormPoseStep(&p,AW_STORM_POSE_PLAY,0,2701,2703,2724,2725,8);
+        assert(AW_WeatherStormPoseStep(&p,AW_STORM_POSE_PLAY,0.0f/0.0f,2701,2703,2724,2725,8)==2701);
+        /* 2709 in the hold, posed at its step's first frame (every AW_STORM_POSE_LOOP_STEP: 2703, 2710, 2717) */
+        assert(AW_WeatherStormPoseStep(&p,AW_STORM_POSE_PLAY,60.0f,2701,2703,2724,2725,8)==2703);
+        assert(AW_WeatherStormPoseStep(&p,AW_STORM_POSE_PLAY,0.125f,2701,2703,2724,2725,8)==2710);
+        assert(AW_WeatherStormPoseStep(&p,AW_STORM_POSE_PLAY,0.1f,2725,2703,2724,2725,8)==-1);
+        assert(AW_WeatherStormPoseStep(&p,AW_STORM_POSE_PLAY,0.1f,2701,2703,2724,2725,0)==-1);
+        assert(AW_WeatherStormPoseStep(NULL,AW_STORM_POSE_PLAY,0.1f,2701,2703,2724,2725,8)==-1);
     }
     {
         /* Falling weather (WEATHER-RAIN): what falls, and its strength through a transition. */

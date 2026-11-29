@@ -182,6 +182,26 @@ int AW_AmbientEscortStep (long place, long room, float target2, float dest2, flo
 enum {AW_AMBIENT_MOVE_STEP, AW_AMBIENT_MOVE_ROUTE, AW_AMBIENT_MOVE_WAIT};
 int AW_AmbientGroundMove (int ground_here, int ground_there, int route, int on);
 float AW_AmbientRouteHeight (float z, float target_z, float step, float len);
+/* GUARD-STUCK-FACING-WALL-70, where a walk starts and when a walker is stuck (rules from OpenMW 0.51
+ * apps/openmw/mwmechanics/aiwander.cpp setPathToAnAllowedPosition, pathfinding.cpp buildPathByPathgridImpl and
+ * obstacle.cpp ObstacleCheck::update; our own code):
+ *   AW_AmbientRouteStart  the first waypoint of a walk to destination GOAL for an actor standing at the offset X Y Z
+ *                         (engine units from the start): the grid point nearest it (Misc::getClosestPoint, the first
+ *                         of equals), or GOAL itself when GOAL is that point, or when GOAL is no grid point (the start,
+ *                         a part-way point) and lies nearer than it (buildPathByPathgridImpl: straight to the end);
+ *                         -1 when the package has no grid point or no route from it (the caller keeps the hop from
+ *                         cur). *BEYOND: the next point of the route from the nearest one when the actor already stands
+ *                         past the nearest toward it (the dot product of nearest->next and nearest->actor above 0),
+ *                         else -1; the caller takes it instead when the line to it is clear (the original's raycast).
+ *                         The route used to start at cur, the destination of the walk before, also when that walk had
+ *                         ended stuck elsewhere: the actor then walked straight from where it stood to the next point
+ *                         after cur, through whatever lay between (a house, a tree).
+ *   AW_AmbientSameSpot    1 when a step of STEP units took the walker from BEFORE to AFTER units of its waypoint,
+ *                         closer by less than half the step (distanceSameSpot 0.5): a step along a wall it walks into
+ *                         at a steep angle counts toward the stuck steps as a step that did not move (OpenMW evades
+ *                         after 1.5 s of such steps and its Wander gives up ten frames later). */
+int AW_AmbientRouteStart (const aw_ambient_pkg_t *p, int x, int y, int z, int goal, int *beyond);
+int AW_AmbientSameSpot (float before, float after, float step);
 
 #ifndef AW_AMBIENT_HOST_TEST
 struct edict_s;

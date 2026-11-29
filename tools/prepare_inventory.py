@@ -23,10 +23,16 @@ ARMOUR_SLOTS={0:0,1:1,2:3,3:4,4:2,5:7,6:5,7:6,8:17,9:5,10:6}
 ROW=512
 # The weapons the player can hold in the right hand: the melee types 0..8 and, since v0.0.61 (FIRST-PERSON-WEAPONS-56),
 # bow 9, crossbow 10 and thrown 11 (held, drawn and shown in both views; their shot waits for ranged combat, the engine
-# strikes nothing with them). Arrows and bolts (12, 13) stay carried until the ammunition slot exists. A ranged
-# weapon's combat skill is Marksman (the ESM skill index 23), its damage row the record's own (chop = its damage).
+# strikes nothing with them). A ranged weapon's combat skill is Marksman (the ESM skill index 23), its damage row the
+# record's own (chop = its damage).
 HELD_WEAPONS=(0,1,2,3,4,5,6,7,8,9,10,11)
 MARKSMAN=23
+# INVENTORY-EQUIP-KINDS-NOT-YET-67 (v0.0.70): arrows (12) and bolts (13) are equipped in the ammunition slot as their
+# stack (OpenMW 0.53 mwclass/weapon.cpp getEquipmentSlots 84-106: the Ammo class, Slot_Ammunition, stacked), with
+# their own numbers on the row as a held weapon's (1 + the type, Marksman, chop, slash, thrust, reach, speed, health)
+# for the shot. A record without a name of its own (a spell's bolt, VFX_DefaultBolt) stays carried with no action.
+AMMO_WEAPONS=(12,13)
+SLOT_AMMUNITION=18
 # The debug torch (test only; the maintainer's preview-stage request, 17 October 2026): one
 # catalogue row made from the original torch (LIGH "torch": model, icon, weight, value, light
 # radius and colour) whose burn time is LIGHT_INFINITE, the value OpenMW 0.51
@@ -299,6 +305,14 @@ def prepare(data_files,id1,selected=(),palette=None,models=True,jobs=None,model_
             combat=[1+item['subtype'],WEAPON_SKILL.get(item['subtype'],MARKSMAN),*raw[22:28],
                     struct.unpack_from('<f',raw,16)[0],struct.unpack_from('<f',raw,12)[0],float(health),0.,0,0]
             slots=1<<16;flags|=1
+        elif item['kind']=='WEAP' and item['subtype'] in AMMO_WEAPONS and item['name']!=item['id']:
+            # the ammunition slot (AMMO_WEAPONS): no world model is held and no condition is kept (weapon.cpp
+            # hasItemHealth 62-68: the Ammo class has none), so only its script and its enchantment can refuse it
+            raw=item['raw'];health=struct.unpack_from('<h',raw,10)[0]
+            combat=[1+item['subtype'],MARKSMAN,*raw[22:28],
+                    struct.unpack_from('<f',raw,16)[0],struct.unpack_from('<f',raw,12)[0],float(max(0,health)),0.,0,0]
+            slots=1<<SLOT_AMMUNITION;flags|=1
+            if inert and held_inert(item):flags|=4
         elif item['kind']=='ARMO' and item['subtype'] in ARMOUR_SLOTS:
             # Every armour piece in its own slot (OpenMW mwclass/armor.cpp getEquipmentSlots; bracers in the
             # gauntlet slots), its armour class by weight against its type's weight setting (getEquipmentSkill)

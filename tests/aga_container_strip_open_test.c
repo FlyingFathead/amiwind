@@ -105,6 +105,21 @@ int AW_IconLoad(aw_icon_t *slot,const char *key){(void)slot;(void)key;return 0;}
 void AW_IconDraw(const aw_icon_t *icon,int x,int y){(void)icon;(void)x;(void)y;}
 int AW_SceneNameLabelsAmiWind(void){return 1;}
 void AW_UIButton(int x,int y,int w,int h,const char *text,int lit,int colour){(void)x;(void)y;(void)w;(void)h;(void)text;(void)lit;(void)colour;}
+/* DIALOGUE-COMPANION-SHARE-MISSING-68: the share's load bar, its small numbers and its closing question's lines */
+static int bars,question_lines;
+void AW_UIBar(int x,int y,int w,int h,int color,float fraction){(void)x;(void)y;(void)w;(void)h;assert(color==1 && fraction>=0);bars++;}
+void AW_SmallStringColor(int x,int y,int w,const char *s,int c){(void)x;(void)y;(void)w;(void)s;(void)c;}
+int AW_UIHeight(void){return 8;}
+const char *AW_UILine(const char *s,int w,char *out,int size){
+    int n=(int)strlen(s),cut=w/6<size-1?w/6:size-1;(void)w;
+    if(n<=cut){strcpy(out,s);return s+n;}
+    memcpy(out,s,(size_t)cut);out[cut]=0;return s+cut;
+}
+void AW_UICenteredLinesUpTo(int x,int y,int w,int h,const char *s,int most){(void)x;(void)y;(void)w;(void)h;(void)s;question_lines+=most;}
+static int worldui_active;
+int AW_WorldUIActive(void){return worldui_active;}
+/* the game's words of the share (levelup/settings.txt): none in this fixture, the engine's English is used */
+int AW_LevelupGameText(const char *key,char *out,int size){(void)key;if(size>0)out[0]=0;return 0;}
 int AW_IconLoadItem(aw_icon_t *slot,const char *id){(void)slot;(void)id;return 0;}
 void AW_IconDrawFit(const aw_icon_t *icon,int x,int y,int slot_w,int slot_h,int colour){(void)icon;(void)x;(void)y;(void)slot_w;(void)slot_h;(void)colour;}
 void ED_Free(edict_t *e){(void)e;assert(0);}
@@ -300,9 +315,97 @@ static void urn_aim(void){
     assert(aw_cstrip_key(K_ESCAPE) && !AW_CStripActive());
     aw_room_ray=NULL;AW_LedgerClear(&aw_ledger);
 }
+/* DIALOGUE-COMPANION-SHARE-MISSING-68 (v0.0.70): the real strip as Companion Share over a companion's side given by
+ * its hooks (aw_mwhost.c in the game: the actor record and the minimumprofit local; here a fake Calvus Horatius with
+ * his contract's 250 gold, profit 0). Asked for from the talk window it opens on the next frame in play (not while a
+ * world window is up); a take and a give move between his side and the player's inventory and keep the profit as
+ * companionitemmodel.cpp does; the load bar stands where Take All does (a click there takes nothing); Escape with the
+ * profit below 0 asks the game's question first: Escape or the second button go back, the first closes; with the profit
+ * at 0 or more, or without a profit kept (the pack rat), Escape closes at once; his going (killed, gone) closes it; a
+ * new map drops a share still asked for. Before v0.0.70 there was no share (none of this existed). */
+#define CALVUS 900u
+static int fake_gold,fake_quills,fake_profit,fake_has_profit,fake_here,fake_moves;
+static int fake_items(unsigned reference,aw_cstrip_entry_t *out,int max){
+    int n=0;
+    if(reference!=CALVUS)return -1;
+    if(fake_gold>0 && n<max){strcpy(out[n].id,"gold_001");out[n].name[0]=0;out[n].count=fake_gold;n++;}
+    if(fake_quills>0 && n<max){strcpy(out[n].id,"misc_quill");out[n].name[0]=0;out[n].count=fake_quills;n++;}
+    return n;
+}
+static int fake_move(unsigned reference,const char *id,int count,int put,const char **why){
+    int *have=!strcmp(id,"gold_001")?&fake_gold:!strcmp(id,"misc_quill")?&fake_quills:NULL;
+    assert(reference==CALVUS);fake_moves++;
+    if(!have){*why="item";return 0;}
+    if(put){
+        if(AW_StateGet(&aw_state,AW_ITEM,id)<count){*why="carry";return 0;}
+        AW_ItemAdd(&aw_state,id,-count);*have+=count;
+    }else{
+        if(count>*have)count=*have;
+        if(count<1){*why="none";return 0;}
+        if(!AW_ItemAdd(&aw_state,id,count)){*why="capacity";return 0;}
+        *have-=count;
+    }
+    if(fake_has_profit)fake_profit=AW_CStripProfitAfter(fake_profit,1,count,put);   /* gold and quills: value 1 */
+    return count;
+}
+static int fake_profit_of(unsigned reference,int *value){(void)reference;*value=fake_profit;return fake_has_profit;}
+static float fake_load(unsigned reference,float *capacity){(void)reference;*capacity=250;return (float)fake_quills*.5f;}
+static int fake_here_of(unsigned reference){return reference==CALVUS && fake_here;}
+static void share(void){
+    const aw_cstrip_list_t *l;int moves;
+    AW_LedgerClear(&aw_ledger);AW_StateReset();tables();level();
+    vid.width=320;vid.height=200;r_refdef.vrect.width=320;r_refdef.vrect.height=200;
+    aw_cstrip_share.items=fake_items;aw_cstrip_share.move=fake_move;aw_cstrip_share.profit=fake_profit_of;
+    aw_cstrip_share.load=fake_load;aw_cstrip_share.here=fake_here_of;
+    fake_gold=250;fake_quills=0;fake_profit=0;fake_has_profit=1;fake_here=1;
+    assert(AW_ItemAdd(&aw_state,"misc_quill",2));
+    /* asked for by the talk window: not while a world window has the screen, then on the next frame in play */
+    AW_CStripShareLater(CALVUS,"Calvus Horatius");
+    worldui_active=1;aw_cstrip_draw();assert(!AW_CStripActive());
+    worldui_active=0;bars=0;aw_cstrip_draw();assert(AW_CStripActive() && AW_CStripShareActive());
+    l=AW_CStripList();
+    assert(l->count[AW_CSTRIP_CONTAINER]==1 && !strcmp(l->row[0][0].id,"gold_001") && l->row[0][0].count==250);
+    assert(l->count[AW_CSTRIP_INVENTORY]==1 && !strcmp(l->row[1][0].id,"misc_quill"));
+    aw_cstrip_draw();assert(bars>0);                          /* his load on the burden bar */
+    /* take one gold: his side and the player's change, the profit is -1; no theft (nothing stolen on the list) */
+    assert(aw_cstrip_key('e') && AW_StateGet(&aw_state,AW_ITEM,"gold_001")==1 && fake_gold==249 && fake_profit==-1);
+    assert(!AW_LedgerStolenCount(&aw_ledger,"gold_001","Calvus Horatius",0));
+    /* the other side, give a quill: the profit back to 0 */
+    assert(aw_cstrip_key(K_TAB) && aw_cstrip_key('e'));
+    assert(fake_quills==1 && AW_StateGet(&aw_state,AW_ITEM,"misc_quill")==1 && fake_profit==0);
+    /* back, the gold's stack: the profit -249; Take All's place is the bar: a click there moves nothing */
+    assert(aw_cstrip_key(K_TAB) && aw_cstrip_key('q') && fake_gold==0 && fake_profit==-249);
+    moves=fake_moves;
+    {aw_cstrip_layout_t o;AW_CStripLayout(320,200,200,8,8,&o);pointer_to(320-8-2*56-4+10,o.title_y+4);}
+    assert(aw_cstrip_key(K_MOUSE1) && fake_moves==moves && AW_CStripActive());
+    /* Escape asks first (the strip stays, the question has the keys); Escape again goes back; the question's default
+     * is going back, so Enter keeps the share; Left then Enter (the first button) closes it */
+    assert(aw_cstrip_key(K_ESCAPE) && AW_CStripActive());
+    question_lines=0;aw_cstrip_draw();assert(question_lines>0);
+    assert(aw_cstrip_key('q') && fake_moves==moves && AW_CStripActive());   /* a key the question does not use: nothing */
+    question_lines=0;aw_cstrip_draw();assert(question_lines>0);            /* still asking */
+    assert(aw_cstrip_key(K_ESCAPE) && AW_CStripActive());
+    question_lines=0;aw_cstrip_draw();assert(question_lines==0);   /* gone: back to the share */
+    assert(aw_cstrip_key(K_ESCAPE) && aw_cstrip_key(K_ENTER) && AW_CStripActive());
+    assert(aw_cstrip_key(K_ESCAPE) && aw_cstrip_key(K_LEFTARROW) && aw_cstrip_key(K_ENTER) && !AW_CStripActive());
+    /* with the profit at 0 Escape closes at once; without a profit kept (the pack rat) too, whatever it reads */
+    fake_profit=0;assert(AW_CStripShareOpen(CALVUS,"Calvus Horatius") && aw_cstrip_key(K_ESCAPE) && !AW_CStripActive());
+    fake_has_profit=0;fake_profit=-5;
+    assert(AW_CStripShareOpen(CALVUS,"Pack Rat") && aw_cstrip_key(K_ESCAPE) && !AW_CStripActive());
+    /* gone (killed, left): refused, and an open share closes at the next frame */
+    fake_here=0;assert(!AW_CStripShareOpen(CALVUS,"Calvus Horatius"));
+    fake_here=1;assert(AW_CStripShareOpen(CALVUS,"Calvus Horatius"));fake_here=0;aw_cstrip_draw();assert(!AW_CStripActive());
+    /* a share still asked for is dropped by a new map */
+    fake_here=1;AW_CStripShareLater(CALVUS,"Calvus Horatius");level();aw_cstrip_draw();assert(!AW_CStripActive());
+    aw_cstrip_draw();assert(!AW_CStripActive());
+    memset(&aw_cstrip_share,0,sizeof(aw_cstrip_share));
+    assert(!AW_CStripShareOpen(CALVUS,"Calvus Horatius"));     /* no hooks (a build without the script host): none */
+    AW_LedgerClear(&aw_ledger);
+}
 int main(void){
     aw_ledger_on=1;
     AW_CStripInit();
+    share();
     urn_aim();
     run(0);     /* E on the aimed basket */
     run(1);     /* aw_placed container 500 open */

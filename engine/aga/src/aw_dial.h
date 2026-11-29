@@ -350,6 +350,11 @@ void AW_MwscriptSetSpeaker(const char *record,unsigned long reference,int dispos
 int AW_MwscriptSpeakerDisposition(const char *record,unsigned long reference,int fallback);
 void AW_MwscriptSetSpeakerDisposition(const char *record,unsigned long reference,int disposition);
 int AW_MwscriptPlayerGold(int delta);
+/* DIALOGUE-COMPANION-SHARE-MISSING-68 (v0.0.70, aw_mwhost.c): 1 when E's script declares the local "companion" (*VALUE
+ * its value: the talk window offers Companion Share while it is not 0, aw_dial_links.c AW_DialCompanionOffer); and E's
+ * share window opened at once (the talk of a companion with no conversation; 1 opened) */
+int AW_MwscriptCompanionLocal(struct edict_s *e,long *value);
+int AW_MwscriptCompanionShare(struct edict_s *e);
 /* training: the speaker's 27 skills, the player's skill (raised by one when RAISE) and attribute (aw_mwhost.c) */
 int AW_MwscriptNpcSkills(const char *record,unsigned long reference,float *out);
 int AW_MwscriptPlayerSkill(int skill,int raise);

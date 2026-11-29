@@ -28,7 +28,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67 (054bdc00) | 2026-11-20 | gate 12221 of the planning item ITEM-VIEW-ENTER-UNEQUIPS-67 | Enter closes the item information box without unequipping; E still acts on the item; seen in play on the v0.0.68-dev1 image. |
+| fixed in source | a gated commit | v0.0.68-dev2 (054bdc00) | 2026-11-20 | gate 12221 | Enter closes the item information box without unequipping; E still acts on the item; seen in play on the v0.0.68-dev1 image. |
 | fixed in source | a gated commit | v0.0.68-dev2 (054bdc006) | 2026-11-20 | gate 12221 | Pressing Enter in the inventory's item information view only closes the view and does not change what is worn. |
 | confirmed in play | an emulator session | v0.0.68-dev1 image with the engine of 054bdc006 | 2026-11-20 | a journey session at 32 MB Fast, its stills and console log | Pressing Enter in the inventory's item information view only closes the view and does not change what is worn. |
 | shipped | the v0.0.68-dev2 snapshot build | v0.0.68-dev2 (ef709f6be, build 2026_11_21_v0.0.68-dev2_full-dev2_ef709f6) | 2026-11-21 | the delivered build holds the commit (gate 12133) | Pressing Enter in the inventory's item information view only closes the view and does not change what is worn. |
@@ -36,7 +36,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-20: reported in v0.0.67
-- 2026-11-20: fixed in source: a gated commit, v0.0.67 (054bdc00); gate 12221 of the planning item ITEM-VIEW-ENTER-UNEQUIPS-67: Enter closes the item information box without unequipping; E still acts on the item; seen in play on the v0.0.68-dev1 image.
+- 2026-11-20: fixed in source: a gated commit, v0.0.68-dev2 (054bdc00); gate 12221: Enter closes the item information box without unequipping; E still acts on the item; seen in play on the v0.0.68-dev1 image.
 - 2026-11-20: fixed in source: a gated commit, v0.0.68-dev2 (054bdc006); gate 12221: Pressing Enter in the inventory's item information view only closes the view and does not change what is worn.
 - 2026-11-20: confirmed in play: an emulator session, v0.0.68-dev1 image with the engine of 054bdc006; a journey session at 32 MB Fast, its stills and console log: Pressing Enter in the inventory's item information view only closes the view and does not change what is worn.
 - 2026-11-21: shipped: the v0.0.68-dev2 snapshot build, v0.0.68-dev2 (ef709f6be, build 2026_11_21_v0.0.68-dev2_full-dev2_ef709f6); the delivered build holds the commit (gate 12133): Pressing Enter in the inventory's item information view only closes the view and does not change what is worn.

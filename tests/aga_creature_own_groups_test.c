@@ -32,11 +32,13 @@ int main(void) {
     s=st(AW_PW_HANDTOHAND,AW_PE_ATTACK,AW_PM_NONE);assert(AW_AnimPick(&s,appended_has,NULL,&o) && !strcmp(o.group,"handtohand"));
     s=st(AW_PW_HANDTOHAND,AW_PE_NONE,AW_PM_NONE);assert(AW_AnimPick(&s,appended_has,NULL,&o) && !strcmp(o.group,"idlehh"));
     s=st(0,AW_PE_EQUIP,AW_PM_NONE);assert(AW_AnimPick(&s,appended_has,NULL,&o) && !strcmp(o.group,"weapononehand"));
-    /* NOW, its own groups only: a random one of its own attack1..3 start to stop whatever it carries */
+    /* NOW, its own groups only: one of its own attack1..3 start to stop whatever it carries; since v0.0.70-dev6 the one
+     * of the fight's attack type, whose damage lands, its blow at its "hit" key (CREATURE-ATTACK-PICTURE-DAMAGE-APART-69:
+     * the fight rolls the type among the groups the table has), whatever the picker's own roll */
     for(k=0;k<2;k++)for(roll=0;roll<6;roll++){
-        s=st(carried[k],AW_PE_ATTACK,AW_PM_NONE);s.roll=(unsigned char)roll;
+        s=st(carried[k],AW_PE_ATTACK,AW_PM_NONE);s.roll=(unsigned char)(roll*5+3);s.attack=(unsigned char)(roll%3);
         assert(AW_AnimPick(&s,own_has,NULL,&o) && !strncmp(o.group,"attack",6) && o.group[6]=='1'+roll%3 && !o.group[7]);
-        assert(!strcmp(o.start,"start") && !strcmp(o.stop,"stop") && !o.hit[0]);
+        assert(!strcmp(o.start,"start") && !strcmp(o.stop,"stop") && !strcmp(o.hit,"hit"));
     }
     /* its own idle and walk (no weapon stance), no draw and no put-away (the weapon is in the hand at once), no block */
     for(k=0;k<2;k++){

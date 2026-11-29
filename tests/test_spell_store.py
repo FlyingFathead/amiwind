@@ -68,6 +68,9 @@ SPELLS = {
                 enam(17, attribute=2, low=1, high=1), enam(17, attribute=6, low=1, high=1),
                 enam(17, attribute=4, low=1, high=1), enam(79, attribute=0, low=1, high=1),
                 enam(79, attribute=5, low=1, high=1)),
+    # OWN-LIST-REGEN-NOT-ACTING-70: an ability of an own list that regenerates (as the masters' "regenerate"): Restore
+    # Health 3-5 (the middle, 4) and Restore Fatigue 2 a second, and a Touch Restore Magicka that a list never applies
+    'base regen': (1, enam(75, low=3, high=5), enam(77, low=2, high=2), enam(76, rng=1, low=9, high=9)),
 }
 
 
@@ -99,6 +102,10 @@ def master_bytes():
                         for k in ('base ability', 'base disease', 'corprus', 'plain spell')]))
     out.append(record('NPC_', sub('NAME', 'player'), sub('RNAM', 'Test Race'), sub('CNAM', 'Test Class'),
                       sub('NPDT', npdt), sub('FLAG', struct.pack('<I', 0))))
+    # OWN-LIST-REGEN-NOT-ACTING-70: a character whose own list regenerates
+    out.append(record('NPC_', sub('NAME', 'regen_npc'), sub('RNAM', 'Test Race'), sub('CNAM', 'Test Class'),
+                      sub('NPDT', npdt), sub('FLAG', struct.pack('<I', 0)),
+                      sub('NPCS', b'base regen'.ljust(32, b'\0'))))
     return b''.join(out)
 
 
@@ -140,11 +147,11 @@ static void stats(const char *w,const aw_actor_t *a){
 }
 int main(int argc,char **argv){
     FILE *f=fopen(argv[1],"rb");aw_actorstate_io_t io={rd,NULL};aw_actor_t *a,*p;int row;
-    int ability,disease,blight,curse,plain,sun,base,corprus,base_disease;
+    int ability,disease,blight,curse,plain,sun,base,corprus,base_disease,regen;
     static unsigned char rec[65536],efb[4096],pl[4096];int nr,ne,np;unsigned long c[3];
-    if(!f || argc<11)return 2;
+    if(!f || argc<12)return 2;
     ability=ARG(argv,2);disease=ARG(argv,3);blight=ARG(argv,4);curse=ARG(argv,5);plain=ARG(argv,6);sun=ARG(argv,7);
-    base=ARG(argv,8);corprus=ARG(argv,9);base_disease=ARG(argv,10);
+    base=ARG(argv,8);corprus=ARG(argv,9);base_disease=ARG(argv,10);regen=ARG(argv,11);
     fseek(f,0,SEEK_END);size=ftell(f);fseek(f,0,SEEK_SET);file=malloc(size);if(fread(file,1,size,f)!=(size_t)size)return 2;fclose(f);
     if(!AW_ActorStateOpen(file,(uint32_t)size,&io))return 3;
     row=AW_ActorFind("store_npc");a=AW_ActorGet(100,row,1);
@@ -257,6 +264,31 @@ int main(int argc,char **argv){
      o=AW_ActorFromStats(108,row,&blk);stats("block spawn",o);
      P("player flag %d\n",(AW_ActorPlayer()->flags&AWL_BASE_SPELLS)!=0);
      AW_SpellStoreSpawnCounts(g);P("spawn counts %lu %lu\n",g[0],g[1]);}
+    /* OWN-LIST-REGEN-NOT-ACTING-70: a record made from its base with a regenerating ability in its own list keeps its
+     * rates by its reference, not in the effect pool; they restore its stats a second at a time up to the base */
+    {int rr=AW_ActorFind("regen_npc");aw_actor_t *g=AW_ActorGet(120,rr,1);float rate[3]={0,0,0};unsigned long rc[3];
+     int got=AW_SpellStoreRegenRate(120,rate),t;
+     P("regen kept %d rates %.1f %.1f %.1f pool %d\n",got,rate[0],rate[1],rate[2],AW_EffectsCountOn(120));
+     g->dyn_cur[0]-=30;g->dyn_cur[2]-=50;
+     t=AW_SpellStoreRegenTick(g,2.0f);P("regen tick %d health %.0f fatigue %.0f\n",t,g->dyn_cur[0],g->dyn_cur[2]);
+     t=AW_SpellStoreRegenTick(g,60.0f);P("regen upto %d health %.0f fatigue %.0f",t,g->dyn_cur[0],g->dyn_cur[2]);
+     t=AW_SpellStoreRegenTick(g,1.0f);P(" again %d\n",t);
+     /* RemoveSpell of it: no regeneration; AddSpell of it back: again */
+     AW_SpellStoreRemove(g,regen);g->dyn_cur[0]-=10;got=AW_SpellStoreRegenRate(120,NULL);
+     t=AW_SpellStoreRegenTick(g,2.0f);P("regen removed %d tick %d health %.0f\n",got,t,g->dyn_cur[0]);
+     AW_SpellStoreAdd(g,regen);got=AW_SpellStoreRegenRate(120,NULL);
+     t=AW_SpellStoreRegenTick(g,2.0f);P("regen back %d tick %d health %.0f\n",got,t,g->dyn_cur[0]);
+     /* a save and a load: the table emptied, rebuilt from the loaded records' own lists */
+     g->dyn_cur[0]-=20;AW_ActorMarkChanged(g);
+     nr=AW_ActorStateExportRecords(rec,sizeof(rec));AW_SpellStoreReset();AW_ActorStateImport(NULL,0);
+     {int k=AW_ActorStateImportRecords(rec,nr),b=AW_SpellStoreRegenRebuild();got=AW_SpellStoreRegenRate(120,NULL);
+      P("regen load %d rebuilt %d kept %d\n",k,b,got);}
+     g=AW_ActorGet(120,rr,0);t=AW_SpellStoreRegenTick(g,1.0f);P("regen after load tick %d health %.0f\n",t,g->dyn_cur[0]);
+     /* dead: nothing; forgotten (a respawn): gone; another record without one: none */
+     AW_ActorKill(g);t=AW_SpellStoreRegenTick(g,1.0f);P("regen dead tick %d\n",t);
+     AW_SpellStoreForget(120);got=AW_SpellStoreRegenRate(120,NULL);P("regen forgotten %d count %d\n",got,AW_SpellStoreRegenCount());
+     P("regen none %d\n",AW_SpellStoreRegenRate(107,NULL));
+     AW_SpellStoreRegenCounts(rc);P("regen counts %lu %lu %lu\n",rc[0],rc[1],rc[2]);}
     AW_ActorStateClose();free(file);return 0;
 }
 '''
@@ -374,7 +406,8 @@ class EngineTests(unittest.TestCase):
         assert built.returncode == 0, built.stdout + built.stderr
         t = prog.actors
         rows = [str(t.spell_index[k]) for k in ('store ability', 'store disease', 'store blight', 'store curse',
-                                                'plain spell', 'store sun', 'base ability', 'corprus', 'base disease')]
+                                                'plain spell', 'store sun', 'base ability', 'corprus', 'base disease',
+                                                'base regen')]
         r = subprocess.run([str(cls.tmp / 'h'), str(cls.tmp / 'a.awm'), *rows], capture_output=True, text=True)
         assert r.returncode == 0, r.stdout + r.stderr
         cls.out = {}
@@ -387,7 +420,9 @@ class EngineTests(unittest.TestCase):
                         'corprus start', 'corprus 0', 'corprus early', 'corprus due', 'corprus 1', 'corprus again',
                         'corprus catch-up', 'corprus 3', 'corprus saved', 'corprus loaded', 'corprus blight cure',
                         'corprus removed', 'corprus gone', 'own flag', 'own spawn', 'own cure', 'own cured',
-                        'own removed', 'own back', 'own again', 'block spawn', 'player flag', 'spawn counts'):
+                        'own removed', 'own back', 'own again', 'block spawn', 'player flag', 'spawn counts',
+                        'regen kept', 'regen tick', 'regen upto', 'regen removed', 'regen back', 'regen load',
+                        'regen after load tick', 'regen dead tick', 'regen forgotten', 'regen none', 'regen counts'):
                 if line.startswith(key + ' ') and key not in cls.out:
                     cls.out[key] = line[len(key) + 1:]
                     break
@@ -513,6 +548,46 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(self.out['block spawn'], 'str 40/40 int 40 wil 40 luck 40 spd 45 skill5 10/10 health 50/50 fatigue 100/100')
         self.assertEqual(self.out['player flag'], '0')
         self.assertEqual(self.out['spawn counts'], '3 7')
+
+    # OWN-LIST-REGEN-NOT-ACTING-70 (OpenMW 0.53 activespells.cpp 296-308, spelleffects.cpp 1359-1371 and 751-759)
+    def test_own_list_regeneration_kept_by_reference(self):
+        # Restore Health 3-5 (its middle, 4) and Restore Fatigue 2 a second; the Touch Restore Magicka is no Self effect;
+        # the rates are kept by the reference, no entry of the effect pool is taken
+        self.assertEqual(self.out['regen kept'], '1 rates 4.0 0.0 2.0 pool 0')
+
+    def test_own_list_regeneration_acts_each_second_up_to_the_base(self):
+        self.assertEqual(self.out['regen tick'], '1 health 28 fatigue 54')        # 20 + 2 s x 4, 50 + 2 s x 2
+        self.assertEqual(self.out['regen upto'], '1 health 50 fatigue 100 again 0')
+
+    def test_own_list_regeneration_follows_removespell_and_addspell(self):
+        self.assertEqual(self.out['regen removed'], '0 tick 0 health 40')
+        self.assertEqual(self.out['regen back'], '1 tick 1 health 48')
+
+    def test_own_list_regeneration_after_a_load_death_and_respawn(self):
+        # a load empties the table and rebuilds it from the loaded records' own lists; a dead actor does not regenerate;
+        # a forgotten record (a respawn) leaves the table; a record without one has none
+        self.assertEqual(self.out['regen load'], '1 rebuilt 1 kept 1')
+        self.assertEqual(self.out['regen after load tick'], '1 health 32')
+        self.assertEqual(self.out['regen dead tick'], '0')
+        self.assertEqual(self.out['regen forgotten'], '0 count 0')
+        self.assertEqual(self.out['regen none'], '0')
+        self.assertEqual(self.out['regen counts'], '0 0 1')
+
+    def test_host_ticks_the_regenerations_and_rebuilds_them_at_a_load(self):
+        host = (SRC / 'aw_mwhost.c').read_text(encoding='utf-8', errors='replace')
+        self.assertIn('if(AW_SpellStoreRegenCount())regen_tick(dt);', host)
+        tick = host[host.index('static void regen_tick(float dt){'):]
+        tick = tick[:tick.index('\n}\n')]
+        self.assertIn('if(fight==2)continue;', tick)
+        self.assertIn('AW_CombatSlotRestore(e,rate[0]*seconds,rate[2]*seconds,rate[1]*seconds,a->dyn_base[1])', tick)
+        self.assertIn('AW_SpellStoreRegenTick(a,seconds)', tick)
+        body = host[host.index('static void actors_import('):]
+        body = body[:body.index('\n}\n')]
+        self.assertLess(body.index('AW_ActorStateImport(data,actors)'), body.index('AW_SpellStoreRegenRebuild();'))
+        self.assertIn('AW_SpellStoreRegenCount()', host[host.index('unsigned long AW_MwscriptDigest(void){'):])
+        combat = (SRC / 'aw_combat.c').read_text(encoding='utf-8')
+        self.assertIn('int AW_CombatSlotRestore(edict_t *e,float health,float fatigue,float magicka,float magicka_max) {',
+                      combat)
 
 
 if __name__ == '__main__':

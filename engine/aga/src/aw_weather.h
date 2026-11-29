@@ -248,8 +248,29 @@ int AW_WeatherThunderStep(int weather,double ratio,double seconds,double roll,in
 int AW_WeatherFlashPercent(double flash);
 /* the storm's direction at an original-world position (unit, x y); 0 at Red Mountain itself */
 int AW_WeatherStormDirection(const float *source,float dir[2]);
-/* 1 when an actor at yaw degrees (Quake: 0 = +x, 90 = +y; the original world's axes) faces into the storm */
+/* 1 when an actor at yaw degrees (Quake: 0 = +x, 90 = +y; the original world's axes) faces into the storm. A converted
+ * character faces its local +Y: its facing is its entity's yaw + 90 (aw_ambient.h), and that is the yaw to give here
+ * (ACTOR-STORM-POSE-51, v0.0.70: the drawn entity's yaw was given, so the pose came side-on to the wind). */
 int AW_WeatherFacesStorm(float yaw,const float dir[2]);
+/* The storm pose's clock (ACTOR-STORM-POSE-51, v0.0.70). Rule from OpenMW 0.53 apps/openmw/mwmechanics/character.cpp
+ * updateIdleStormState 1180-1220 and its playBlendedAnimation("idlestorm", Priority_Storm, Torso | RightArm, ...,
+ * "start", "stop", loops, loopfallback) (read, not copied): an actor free of upper-body work and out of the water that
+ * faces into the storm plays its idlestorm group from the start key (the hand comes up), then loops between its loop
+ * keys (the hand held over the eyes) while it still faces into the storm; once it no longer does (the storm ends, it
+ * turns away) the loop it is in plays to its end and the group on to its stop key (the hand comes down), unless it
+ * faces into the storm again before that loop ends; an upper-body action or the water stops it at once (disable). An
+ * actor without the group skips it. WANT each step: AW_STORM_POSE_PLAY (faces into it), AW_STORM_POSE_END (does not),
+ * AW_STORM_POSE_CUT (busy or swimming). The game's humanoid tables (8 frames a second): start 0, loop start +2 (the
+ * hand up in a quarter of a second), loop stop +23, stop +24; the loop is the hand held still. One clock per actor. */
+#define AW_STORM_POSE_CUT (-1)
+#define AW_STORM_POSE_END 0
+#define AW_STORM_POSE_PLAY 1
+#define AW_STORM_POSE_LOOP_STEP 7   /* the hold posed every 7th frame: 3 poses for the 21 of the humanoid loop */
+typedef struct {float t;unsigned char on,tail;} aw_storm_pose_t;
+/* one step of SECONDS (a stall counts at most a second) of clock P with WANT over the group's keys START <= LOOP_START
+ * <= LOOP_STOP <= STOP (table frames) at RATE frames a second: the whole frame to pose, or -1 when the pose is off */
+int AW_WeatherStormPoseStep(aw_storm_pose_t *p,int want,float seconds,int start,int loop_start,int loop_stop,int stop,
+                            float rate);
 extern const char *const aw_weather_names[AW_WEATHERS];
 
 /* Runtime (aw_weather.c). */

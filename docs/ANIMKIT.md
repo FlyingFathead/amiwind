@@ -1,6 +1,6 @@
 # Animation kit
 
-_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -169,10 +169,10 @@ group plays on its own clock. `dbg animkit pick off` is the previous method: the
 | --- | --- | --- |
 | Moving | `walk`/`run`/`sneak`/`swimwalk`/`swimrun` + `forward`/`back`/`left`/`right` by the motion against the facing; with a weapon drawn the stance's own set (`walkforward1h`, `runleft2c`, `sneakbackhh`, ...) | `mwmechanics/character.cpp` `refreshMovementAnims`; a missing stance group falls back to the long blade's (`1s`, `1b`, `bow`, `1t` to `1h`, `2b` to `2c`), a missing swim group to its land group, a missing run to walk |
 | Turning on the spot | `turnleft`/`turnright` (+ stance), `swimturnleft`/`-right`, `spellturnleft`/`-right` | `refreshMovementAnims` (not while sneaking) |
-| Standing | `idle`, `idlehh`, `idle1h`, `idle2c`, `idle2w`, `idlespell`, `idlecrossbow`; `idlesneak`, `idleswim`; the wander idles `idle2` to `idle9` by the package's chances; `idlestorm` on the arm facing an ash or blight storm (a layer over the rest) | `refreshIdleAnims`, `aiwander.cpp` `getRandomIdle`, `updateIdleStormState` |
-| Hit | `hit1` to `hit5` at random, `knockdown`, `knockout` (held down while out), `swimknockdown`, `swimknockout`, `shield` (block) | `refreshHitRecoilAnims` |
+| Standing | `idle`, `idlehh`, `idle1h`, `idle2c`, `idle2w`, `idlespell`, `idlecrossbow`; `idlesneak`, `idleswim`; the wander idles `idle2` to `idle9` by the package's chances; `idlestorm` on the torso and the right arm facing into an ash storm, a blight storm or a blizzard (a layer over the rest, each character on its own clock: up, held, down; since v0.0.70 every person and the player's body) | `refreshIdleAnims`, `aiwander.cpp` `getRandomIdle`, `updateIdleStormState` |
+| Hit | `hit1` to `hit5` at random, `knockdown`, `knockout` (round its loop while out; once the fatigue is back it plays on to its stop key, the get-up, and the fighter stays down until then, since v0.0.70-dev6), `swimknockdown`, `swimknockout`, `shield` (block) | `refreshHitRecoilAnims` |
 | Death | `death1` to `death5` at random, `deathknockdown`, `deathknockout`, `swimdeath`, `swimdeathknockdown`, `swimdeathknockout` | `playRandomDeath` |
-| Attack | the weapon's group (`handtohand`, `weapononehand`, `weapontwohand`, `weapontwowide`, `bowandarrow`, `crossbow`, `throwweapon`) from `chop`/`slash`/`thrust` (or `shoot`) `start` to its follow | `updateWeaponState`, `getWeaponAnimation` |
+| Attack | the weapon's group (`handtohand`, `weapononehand`, `weapontwohand`, `weapontwowide`, `bowandarrow`, `crossbow`, `throwweapon`) from `chop`/`slash`/`thrust` (or `shoot`) `start` to its follow; since v0.0.70-dev6 a melee swing by its strength in three sections: the wind-up to the strength's point between `min attack` and `max attack`, the release from `max attack` (a weaker blow skipping more of its way to `min hit`) to `hit`, and the `small`, `medium` or `large` follow-through (`dbg animkit pick` prints them) | `updateWeaponState`, `getWeaponAnimation`, `aicombat.cpp` `updateAttack` |
 | Drawing, putting away | the same group's `equip start` to `equip stop` when a fight starts, `unequip` when it ends | `updateWeaponState` |
 | Casting | `spellcast` from `self`/`touch`/`target start` to its `stop` (the beast file keeps these keys in its second `spellcast` place) | `updateWeaponState` |
 | Others | `jump` + stance, `pickprobe`, the `inventory` poses, `torch` (the left arm while a light is carried) | `refreshJumpAnims`, `characterpreview.cpp` |
@@ -200,7 +200,7 @@ and `pickprobe` and the inventory poses are the player's. Their entry points are
 | `dbg animkit pick cast self` / `touch` / `target` | The NPC under the crosshair casts. |
 | `dbg animkit pick sneak on` / `off` | It sneaks (the sneak gaits and `idlesneak`). |
 | `dbg animkit pick idle C2 C3 C4 C5 C6 C7 C8 C9` | Its wander idle chances (0 to 100 each). |
-| (creatures) | A creature on its own table attacks with a random one of its own `attack1`..`attackN` (`swimattackN` in water), start to stop, as the original picks a creature's attack; hits and deaths take a random `hitN` / `deathN` of its table (v0.0.57). |
+| (creatures) | A creature on its own table attacks with one of its own `attack1`..`attackN` (`swimattackN` in water), start to stop, as the original picks a creature's attack; hits and deaths take a random `hitN` / `deathN` of its table (v0.0.57). Since v0.0.70-dev6 the fight rolls which of the groups its table has it plays, the group's number gives the blow's type and damage (`attack1` chop, `attack2` slash, `attack3` thrust), and the swing is timed by that group, its blow at the group's `hit` key or its start, as in the original (before, the picture's group and the damage were rolled apart, and every attack took the first one's time). |
 | `dbg animkit tables` | The animation tables' bytes: index blocks, frames held against frames on disk (v0.0.57). |
 | `dbg animkit tables paged` / `whole` | Frames read when posed (the default) or the whole file in one block, for the next table loaded. |
 

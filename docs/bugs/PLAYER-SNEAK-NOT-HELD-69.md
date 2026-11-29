@@ -28,14 +28,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.69-dev5 (5ba104af) | 2026-11-26 | gate 13301 of the planning item PLAYER-SNEAK-NOT-HELD-69 | The sneak key toggles (one press on, the next off; Options > Controls Sneak key Hold or aw_sneak_toggle 0 keeps the held key), the crouched third-person body walks at the sneak animation's own rate instead of gliding, and the body's gaits read the player's exact speed; the sneak speed follows the original rule (walk x 0.75). |
+| fixed in source | a gated commit | v0.0.69-dev6 (5ba104af) | 2026-11-26 | gate 13301 | The sneak key toggles (one press on, the next off; Options > Controls Sneak key Hold or aw_sneak_toggle 0 keeps the held key), the crouched third-person body walks at the sneak animation's own rate instead of gliding, and the body's gaits read the player's exact speed; the sneak speed follows the original rule (walk x 0.75). |
 | shipped | the v0.0.69-dev6 build | v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c) | 2026-11-27 | the delivered build holds 6c1365e1d and 5ba104af4 (git merge-base --is-ancestor) | the sneak toggle reached a numbered build |
 | confirmed in play | a scripted play session | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | the census office courtyard in third person on the release image with its own engine at 32 MB Fast: one press of the sneak key and the walk speed drops from 54 to 41, the body crouches (idle sneak, then sneak forward while moving) and stays so after the key is let go; the second press stands up again (54); a held key toggles the same way | one press sneaks until the next press, the default decided for the project (the sneak toggle setting on) |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-26: reported in v0.0.69-dev5
-- 2026-11-26: fixed in source: a gated commit, v0.0.69-dev5 (5ba104af); gate 13301 of the planning item PLAYER-SNEAK-NOT-HELD-69: The sneak key toggles (one press on, the next off; Options > Controls Sneak key Hold or aw_sneak_toggle 0 keeps the held key), the crouched third-person body walks at the sneak animation's own rate instead of gliding, and the body's gaits ...
+- 2026-11-26: fixed in source: a gated commit, v0.0.69-dev6 (5ba104af); gate 13301: The sneak key toggles (one press on, the next off; Options > Controls Sneak key Hold or aw_sneak_toggle 0 keeps the held key), the crouched third-person body walks at the sneak animation's own rate instead of gliding, and the body's gaits ...
 - 2026-11-27: shipped: the v0.0.69-dev6 build, v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c); the delivered build holds 6c1365e1d and 5ba104af4 (git merge-base --is-ancestor): the sneak toggle reached a numbered build
 - 2026-11-28: confirmed in play: a scripted play session, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); the census office courtyard in third person on the release image with its own engine at 32 MB Fast: one press of the sneak key and the walk speed drops from 54 to 41, the body crouches (idle sneak, then sneak forward while moving) and stays so after the key is let go; the second press stands up again (54); a held key toggles the same way: one press sneaks until the next press, the default decided for the project (the sneak toggle setting on)
 
@@ -63,6 +63,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [AW-STATE-32-SLOTS-48](AW-STATE-32-SLOTS-48.md): The game state table holds 32 globals, 32 quests and 32 items; the game has 143 globals and 318 journal topics
 - [AW25-06](AW25-06.md): Quicksave shown as empty; save ordering confusing
 - [BC-TREE-FLOATING-60](BC-TREE-FLOATING-60.md): A Bitter Coast tree near cell -2,-8 floats above the ground
+- [BODY-SEARCH-NOT-ACTOR-RECORD-70](BODY-SEARCH-NOT-ACTOR-RECORD-70.md): A body's search shows the person's things from the game data and earlier searches only: what a script, a conversation or Companion Share gave the person (a mercenary's contract gold) is missing from the body, and what a script took from it is still there
 - [BOOK-READ-IN-COMBAT-70](BOOK-READ-IN-COMBAT-70.md): A book or scroll in the inventory can be read during a fight; the original refuses it with its own line and opens nothing
 - [BOOK-USE-SKIPS-SCRIPT-70](BOOK-USE-SKIPS-SCRIPT-70.md): A book or scroll read from the inventory opens at once without asking its script: the sealed papers show no seal, the council books start no topics
 - [CAPTAIN-EXIT-DOOR-DEAD-AFTER-REENTRY-66](CAPTAIN-EXIT-DOOR-DEAD-AFTER-REENTRY-66.md): The census office's two scripted doors of the captain's wing open only once: used a second time, E does nothing (the exit door to Seyda Neen, and the courtyard door into his room)
@@ -299,6 +300,8 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [PLAYER-RANGED-SHOT-MISSING-70](PLAYER-RANGED-SHOT-MISSING-70.md): The player cannot shoot a bow, a crossbow or a thrown weapon: the attack does nothing
 - [PLAYER-READY-MOVEMENT-39](PLAYER-READY-MOVEMENT-39.md): Third-person player cannot move with fists drawn
 - [PLAYER-READY-WATER-MOVEMENT-38](PLAYER-READY-WATER-MOVEMENT-38.md): Readied weapon or torch appears to allow walking on water
+- [PLAYER-SHOT-RELEASE-AT-SWING-HIT-70](PLAYER-SHOT-RELEASE-AT-SWING-HIT-70.md): The player's shot leaves at the swing's hit moment instead of at the bow, crossbow or throw group's own release moment
+- [PLAYER-SHOT-ROUND-NOT-KEPT-70](PLAYER-SHOT-ROUND-NOT-KEPT-70.md): A round the player shoots into an actor never turns up in that actor's inventory
 - [PLAYER-SPELLS-NOT-SAVED-70](PLAYER-SPELLS-NOT-SAVED-70.md): The player's spells beyond those character creation gives (bought, given by a script, a disease caught) are lost when a saved game is loaded
 - [PLAYER-START-SPELLS-NOT-KNOWN-61](PLAYER-START-SPELLS-NOT-KNOWN-61.md): Character creation never puts the race, birthsign and class spells and abilities on the player record, so they cannot be cast or apply
 - [PLAYER-WALK-SPEED-SLOW-51](PLAYER-WALK-SPEED-SLOW-51.md): The starting walk speed feels very slow; check it against the original and OpenMW

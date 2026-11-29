@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 32 times; something has to be done
+## PERSISTING: reported 35 times; something has to be done
 
 - Reported with v0.0.54 at 2026-10-27 18:21 +0200: Seen first in v0.0.54 (not registered then): the tests of gates 4250 and 4252 failed with "Cannot allocate memory" in the gate's compiler wrapper while several gates, builds and an emulator session ran.
 - Reported with v0.0.66-dev10 at 2026-11-16 (time not recorded): Seen again under load: a pregate run failed every check with "Cannot allocate memory" while a long build check ran.
@@ -36,6 +36,9 @@
 - Reported with v0.0.69-dev6 at 2026-11-27 07:10 +0200: Reads inside the shell container failed now and then with an out-of-memory error during a full build; each read passed when repeated.
 - Reported with v0.0.69-dev6 at 2026-11-27 09:13 +0200: Reads inside the shell container failed with an out-of-memory error during a full build while the virtual machine's memory was fragmented by its file cache; dropping the cache restored the large free blocks.
 - Reported with v0.0.70-dev3 at 2026-11-29 05:36 +0200: Seen again during the v0.0.70-dev3 build: reads in the build containers failed for a few minutes with an out-of-memory error while plenty of memory was free; every retry passed.
+- Reported with v0.0.70-dev5 at 2026-11-29 14:59 +0200: Seen again: a tracker write in the shell container ended with the out-of-memory read error after its writes; the writes were whole
+- Reported with v0.0.70-dev4 at 2026-11-29 15:01 +0200: A gate's test run failed when the compiler could not read a header from the shared folder (out of memory in the container); the same tests passed when run again.
+- Reported with v0.0.70-dev5 at 2026-11-29 15:11 +0200: Seen again during a development build with three gates: reads failed with an out-of-memory error while most memory was cache; dropping the cache and compacting memory restored the large free blocks
 
 <!-- END GENERATED PERSISTING -->
 
@@ -99,6 +102,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-27 07:10 +0200: seen again in v0.0.69-dev6: Reads inside the shell container failed now and then with an out-of-memory error during a full build; each read passed when repeated.
 - 2026-11-27 09:13 +0200: seen again in v0.0.69-dev6: Reads inside the shell container failed with an out-of-memory error during a full build while the virtual machine's memory was fragmented by its file cache; dropping the cache restored the large free blocks.
 - 2026-11-29 05:36 +0200: seen again in v0.0.70-dev3: Seen again during the v0.0.70-dev3 build: reads in the build containers failed for a few minutes with an out-of-memory error while plenty of memory was free; every retry passed.
+- 2026-11-29 14:59 +0200: seen again in v0.0.70-dev5: Seen again: a tracker write in the shell container ended with the out-of-memory read error after its writes; the writes were whole
+- 2026-11-29 15:01 +0200: seen again in v0.0.70-dev4: A gate's test run failed when the compiler could not read a header from the shared folder (out of memory in the container); the same tests passed when run again.
+- 2026-11-29 15:11 +0200: seen again in v0.0.70-dev5: Seen again during a development build with three gates: reads failed with an out-of-memory error while most memory was cache; dropping the cache and compacting memory restored the large free blocks
 
 <!-- END GENERATED TIMELINE -->
 
@@ -107,7 +113,7 @@ _Last updated with AmiWind v0.0.66-dev11 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 32 times; something has to be done](#persisting-reported-32-times-something-has-to-be-done)
+- [PERSISTING: reported 35 times; something has to be done](#persisting-reported-35-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)

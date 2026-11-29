@@ -1,6 +1,6 @@
 # Magic effects
 
-_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -393,7 +393,13 @@ and spell effects code), written independently:
   moment it is made: a quest character's fortified skills, a vampire's gains, a blighted creature's drains. A cure of
   such a disease or blight, or a `RemoveSpell` of such an ability, takes it away again, and an `AddSpell` of it brings
   it back. A character saved before this change keeps the stats it was saved with.
-
-Not yet: the effects that act every second of the spells in a character's own spell list in the game data (the
-regenerations some creatures and people have) do not act; they will need an entry each in the effects of every
-loaded character.
+- The regenerations in a character's own spell list in the game data act every second, as in the original: an
+  ability's Restore Health, Restore Magicka and Restore Fatigue bring the stat back by its magnitude (the middle of
+  its range) a second, up to its maximum, while the character lives in the loaded world. In the masters 60 records
+  have one: the bears, draugr, trolls, spriggans and bonewolves of Solstheim, the goblins, fabricants and ogrims, Lame
+  Corprus, Almalexia and her Hands, Gaenor, Karrod, Gedna Relvel, the Imperfect, Karstaag and Hircine's aspects. In a
+  fight the regeneration acts on the fight's own health, fatigue and magicka; a dead character does not regenerate;
+  a `RemoveSpell` of such an ability stops it and an `AddSpell` of it back starts it again. The rates are kept by the
+  character's reference, not as entries of the active effects, so the places there stay for the spells cast on
+  people and creatures; a loaded game reads them again from the loaded characters' own lists. `dbg cast resist` lists
+  the kept regenerations and each loaded one's health.

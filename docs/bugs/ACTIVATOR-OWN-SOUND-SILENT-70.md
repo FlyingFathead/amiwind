@@ -28,13 +28,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.70-dev4 (4d9f4f6e) | 2026-11-29 | gate 14300 of the planning item SOUND-MARKERS-58 | The sound keys of an animated object's idle animation play at its place on the area sound route, so the silt striders call twice in every 26.6 seconds and the spike traps of the Clockwork City clatter, with the original's volume and falloff. |
+| fixed in source | a gated commit | v0.0.70-dev5 (4d9f4f6e) | 2026-11-29 | gate 14300 | The sound keys of an animated object's idle animation play at its place on the area sound route, so the silt striders call twice in every 26.6 seconds and the spike traps of the Clockwork City clatter, with the original's volume and falloff. |
 | confirmed in play | an emulator session | v0.0.70-dev5 line test build (2d4beef) | 2026-11-29 | the worldsounds session, FS-UAE 32 MB Fast, JIT, warp off, with sound | Seyda Neen's silt strider: its two timed sounds play every 26.6 s while the game runs (5 played in the first 30 s near it, a channel mixed), stop being heard past its range while the count goes on, and hold while the console is open; Ald'ruhn's strider plays too |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-29: reported in v0.0.70-dev4
-- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev4 (4d9f4f6e); gate 14300 of the planning item SOUND-MARKERS-58: The sound keys of an animated object's idle animation play at its place on the area sound route, so the silt striders call twice in every 26.6 seconds and the spike traps of the Clockwork City clatter, with the original's volume and ...
+- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev5 (4d9f4f6e); gate 14300: The sound keys of an animated object's idle animation play at its place on the area sound route, so the silt striders call twice in every 26.6 seconds and the spike traps of the Clockwork City clatter, with the original's volume and ...
 - 2026-11-29: confirmed in play: an emulator session, v0.0.70-dev5 line test build (2d4beef); the worldsounds session, FS-UAE 32 MB Fast, JIT, warp off, with sound: Seyda Neen's silt strider: its two timed sounds play every 26.6 s while the game runs (5 played in the first 30 s near it, a channel mixed), stop being heard past its range while the count goes on, and hold while the console is open ...
 
 <!-- END GENERATED TIMELINE -->

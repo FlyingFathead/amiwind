@@ -39,6 +39,7 @@
 #include "aw_msgbox.h"     /* the death box's button rectangles (MSGBOX-NO-CURSOR-62) */
 #include "aw_tryalloc.h"   /* dbg camera held's measure, allocated per call (CONFIRMED-LOOKBOOK-67) */
 #include "aw_cam.h"        /* the camera shots' timeline (dbg cam pan, dbg cam track; aw_cam_rules.c) */
+#include "aw_weather.h"    /* the storm and its pose's clock for the body (ACTOR-STORM-POSE-51) */
 
 extern cvar_t chase_active;
 /* The hooks (defined beside their callers, NULL in fixtures without this file). */
@@ -1345,6 +1346,54 @@ float AW_ViewRaceHeight(void) {
     float w,h;body_scale(&w,&h);
     return body_parts && h>.5f && h<2?h:1;
 }
+/* ACTOR-STORM-POSE-51 (v0.0.70): the player's own body in third person shields its eyes in a storm as every person does
+ * (aw_animkit.c storm_step, the same rule: aw_weather.h AW_WeatherStormPoseStep): its clock stepped with the body's
+ * frame (AW_ViewBody), its frame read by the renderer (player_storm_layer, aw_items.c aw_items_player_storm) and by the
+ * held items (parts_draws), so a light or a shield on the left arm stays in the hand. Not yet in first person (the
+ * original's first-person arms have the group too, xbase_anim.1st.kf), not with a weapon or a spell ready, swimming,
+ * dead or on the werewolf. 12 bytes, no game state. */
+static aw_storm_pose_t body_storm;static int body_storm_frame=-1;
+int AW_ItemsStormFrame(const void *skel_table,int frame);   /* aw_items.c */
+static int body_storm_roots(int roots[3]) {
+    int neck;
+    if(!parts_table)return 0;
+    roots[0]=AW_SkelLeftArmRoot(parts_table,parts.shield_bone,parts.weapon_bone);
+    roots[1]=AW_SkelRightArmRoot(parts_table,parts.shield_bone,parts.weapon_bone);
+    if(roots[0]<0 || roots[1]<0 || (neck=parts_table->parent[roots[0]])<0 || neck!=parts_table->parent[roots[1]] ||
+       parts_table->parent[neck]<=0)return 0;
+    roots[2]=parts_table->parent[neck];
+    return 1;
+}
+static void body_storm_step(edict_t *p,float dt) {
+    static const aw_skel_table_t *keyed;static int k[4]={-1,-1,-1,-1};   /* the group's keys, looked up once a table */
+    float dir[2];int g,want,roots[3],storm;eval_t *goal;aw_skel_group_t gg;
+    body_storm_frame=-1;
+    storm=AW_WeatherStorm(dir);
+    if(!storm && !body_storm.on)return;   /* no storm and no pose to finish: nothing looked up (the usual frame) */
+    if(!body_parts || !parts_table || parts_were || !body_storm_roots(roots)){body_storm.on=0;return;}
+    if(keyed!=parts_table){
+        keyed=parts_table;k[0]=-1;
+        if((g=AW_SkelGroup(parts_table,"idlestorm"))>=0){
+            AW_SkelGroupAt(parts_table,g,&gg);
+            k[0]=(int)gg.first;k[3]=(int)gg.last;
+            if((k[1]=AW_SkelKeyFrame(parts_table,g,"loop start"))<0)k[1]=k[0];
+            if((k[2]=AW_SkelKeyFrame(parts_table,g,"loop stop"))<0)k[2]=k[3];
+        }
+    }
+    if(k[0]<0){body_storm.on=0;return;}
+    goal=p?GetEdictFieldValue(p,"aw_hand_goal"):NULL;
+    if(!chase_active.value || death.stage!=AW_DEATH_NONE || !p || p->v.health<=0 || p->v.waterlevel>=2 ||
+       (goal && goal->_float==1) || aw_magic_readied || !AW_ItemsStormFrame(parts_table,body.frame))want=AW_STORM_POSE_CUT;
+    else want=storm && AW_WeatherFacesStorm(body.angles[YAW]+90,dir)?AW_STORM_POSE_PLAY:AW_STORM_POSE_END;
+    body_storm_frame=AW_WeatherStormPoseStep(&body_storm,want,dt,k[0],k[1],k[2],k[3],parts_table->rate);
+}
+/* aw_items.c aw_items_player_storm: the body's parts in the storm pose while it plays */
+static int player_storm_layer(const model_t *m,const void *skel_table,int frame,float *layer_frame,int roots[3]) {
+    if(body_storm_frame<0 || !body_parts || !parts_table || skel_table!=(const void *)parts_table || !m ||
+       !parts_in_use(m) || frame!=body.frame || !body_storm_roots(roots))return 0;
+    *layer_frame=(float)body_storm_frame;
+    return 1;
+}
 entity_t *AW_ViewBody(entity_t *ent) {
     float speed=0,rate=1,dt=(float)host_frametime;int group,block=-1,air,fists,layer;edict_t *p=local_player();
     held_visible=0;held_cursor=held_draw_count=0;
@@ -1378,6 +1427,7 @@ entity_t *AW_ViewBody(entity_t *ent) {
     /* Converted characters face local +Y; Quake yaw 0 is +X (world.qc aw_npc_idle). */
     body.angles[PITCH]=0;body.angles[ROLL]=0;
     body.angles[YAW]=(death.stage!=AW_DEATH_NONE?death_angles[YAW]:view.mode==AW_VIEW_PREVIEW || view.mode==AW_VIEW_VANITY?anchor[YAW]:cl.viewangles[YAW])-90;
+    body_storm_step(p,dt);   /* ACTOR-STORM-POSE-51: on the frame and the facing just set */
     body.origin[2]=ent->origin[2]-feet();
     body.colormap=vid.colormap;body.skinnum=0;body.efrag=NULL;body.topnode=NULL;body.aw_sprite_scale=1;
     body.effects&=~AW_EF_ALIAS_SCALE;body.aw_alias_zscale=0;
@@ -1450,7 +1500,7 @@ static float held_light_place[6];            /* its origin and alias angles */
 static double held_light_time=-1;
 static void parts_draws(edict_t *p) {
     static float world[AW_SKEL_MAX_BONES][3][4];static const aw_skel_table_t *posed;static int posed_frame=-1;
-    static float posed_layer=-1;
+    static float posed_layer=-1;static int posed_storm=-1;   /* ACTOR-STORM-POSE-51: the storm frame posed with */
     eval_t *goal;int i,kind,drawn,bone,root=-1,layered=0;float tag[6],scale[3],layer=-1;
     const aw_inventory_item_t *right,*item;const aw_held_light_t *light;
     held_light_model=NULL;
@@ -1486,10 +1536,21 @@ static void parts_draws(edict_t *p) {
             model=Mod_ForName((char *)item->model,false);
             if(!model || model->type!=mod_alias || !Cache_Check(&model->cache))continue;
         }
-        if(posed!=parts_table || posed_frame!=body.frame || posed_layer!=(layered?layer:-1)){
-            if(layered)AW_SkelPoseLayer(parts_table,(float)body.frame,layer,root,world);
+        if(posed!=parts_table || posed_frame!=body.frame || posed_layer!=(layered?layer:-1) ||
+           posed_storm!=body_storm_frame){
+            int sroots[3];
+            /* ACTOR-STORM-POSE-51: shielding its eyes the body is drawn with idlestorm on its torso and right arm
+             * (player_storm_layer), so the items are posed so too: the left arm keeps the light's layer, else the
+             * body's own frame */
+            if(body_storm_frame>=0 && body_storm_roots(sroots)){
+                float layers[AW_SKEL_LAYERS];int roots[AW_SKEL_LAYERS];
+                layers[0]=layered?layer:(float)body.frame;roots[0]=layered?root:sroots[0];
+                layers[1]=layers[2]=(float)body_storm_frame;roots[1]=sroots[1];roots[2]=sroots[2];
+                AW_SkelPoseLayers(parts_table,(float)body.frame,AW_SKEL_LAYERS,layers,roots,world);
+            }
+            else if(layered)AW_SkelPoseLayer(parts_table,(float)body.frame,layer,root,world);
             else AW_SkelPose(parts_table,(float)body.frame,world);
-            posed=parts_table;posed_frame=body.frame;posed_layer=layered?layer:-1;
+            posed=parts_table;posed_frame=body.frame;posed_layer=layered?layer:-1;posed_storm=body_storm_frame;
         }
         AW_SkelBoneTag((const float (*)[4])world[bone],scale,tag);
         *out=body;out->model=model;out->frame=0;out->effects&=~AW_EF_ALIAS_SCALE;out->aw_alias_zscale=0;out->aw_sprite_scale=1;
@@ -2614,6 +2675,8 @@ void AW_ViewInit(void) {
     /* HELD-LIGHT-OWN-MODEL-61: the held light's place, flames and arm pose in both views */
     aw_view_held_flames=view_held_flames;aw_view_held_light=view_held_light;aw_hand_parts_bone_tag=hand_parts_bone_tag;
     aw_items_player_layer=player_light_layer;
+    {extern int (*aw_items_player_storm)(const model_t *m,const void *skel_table,int frame,float *layer_frame,int roots[3]);
+     aw_items_player_storm=player_storm_layer;}   /* ACTOR-STORM-POSE-51: the body's storm pose (aw_items.c) */
     if(!R_AliasTorchLayer)R_AliasTorchLayer=AW_ItemsTorchLayer;
     aw_view_input=AW_ViewInput;aw_view_key=AW_ViewKey;aw_view_draw=AW_ViewDraw;aw_view_fullscreen=AW_ViewVanityFullscreen;
     aw_view_orbiting=AW_ViewOrbiting;aw_view_turned=view_turned;

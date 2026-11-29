@@ -29,14 +29,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67-dev2 (0541f1d7) | 2026-11-19 | gate 11787 of the planning item REGISTER-PAGE-EVERY-ENTRY-67 | bug_register.py add and render make every live entry's report page and list it; check fails an entry without one or an unlisted page; 644 pages backfilled; generated docs rendered again |
+| fixed in source | a gated commit | v0.0.67-dev3 (0541f1d7) | 2026-11-19 | gate 11787 | bug_register.py add and render make every live entry's report page and list it; check fails an entry without one or an unlisted page; 644 pages backfilled; generated docs rendered again |
 | shipped | a development build | v0.0.67-dev3 (a375b13f) | 2026-11-19 | the fix commit 0541f1d7 is an ancestor of the delivered dev3 head a375b13f and not of the dev2 head | the dev3 build holds the register tool making every live entry's report page |
 | confirmed by a test | a test module | v0.0.67-dev3 (a375b13f) | 2026-11-19 | tests/test_bug_register_pages.py (add and render make the page, check names an entry without one, every live entry of the register has its page), run by gate 11787 on 0541f1d7 and gate 11450 on a375b13f; bug_register.py check on this register passes | a register tool fix, so no play check applies |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-19: reported in v0.0.67-dev3
-- 2026-11-19: fixed in source: a gated commit, v0.0.67-dev2 (0541f1d7); gate 11787 of the planning item REGISTER-PAGE-EVERY-ENTRY-67: bug_register.py add and render make every live entry's report page and list it; check fails an entry without one or an unlisted page; 644 pages backfilled; generated docs rendered again
+- 2026-11-19: fixed in source: a gated commit, v0.0.67-dev3 (0541f1d7); gate 11787: bug_register.py add and render make every live entry's report page and list it; check fails an entry without one or an unlisted page; 644 pages backfilled; generated docs rendered again
 - 2026-11-19: shipped: a development build, v0.0.67-dev3 (a375b13f); the fix commit 0541f1d7 is an ancestor of the delivered dev3 head a375b13f and not of the dev2 head: the dev3 build holds the register tool making every live entry's report page
 - 2026-11-19: confirmed by a test: a test module, v0.0.67-dev3 (a375b13f); tests/test_bug_register_pages.py (add and render make the page, check names an entry without one, every live entry of the register has its page), run by gate 11787 on 0541f1d7 and gate 11450 on a375b13f; bug_register.py check on this register passes: a register tool fix, so no play check applies
 
