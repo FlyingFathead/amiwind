@@ -156,9 +156,11 @@ static void global_text(int g, char *out, int capacity)
     else snprintf(out, (size_t)capacity, "%ld", (long)AW_MwvmGlobalInt(g));
 }
 /* The command each action is bound to (config/keymaps.cfg; the original's action names, action_words above), NULL
- * where the game has no such command yet. */
+ * where the game has no such command yet. ^ActionReadyMagic is the key of the ready-magic command (OpenMW
+ * defines.cpp: the action's bound key, "None" only when nothing is bound); before, it showed the action's own words,
+ * so the ring's third tutorial box named the action instead of its key (TUTORIAL-BOX-SHOWN-TWICE-65). */
 static const char *const action_commands[AW_TD_ACTIONS] = {
-    "+moveright", NULL, NULL, NULL, NULL, "+moveleft", "impulse 202", NULL, NULL, "aw_wait", "aw_inventory",
+    "+moveright", "aw_magicfx ready", NULL, NULL, NULL, "+moveleft", "impulse 202", NULL, NULL, "aw_wait", "aw_inventory",
     "+aw_use", "aw_journal", "+forward", "+aw_sneak", "+jump", "+back", "+attack", "+speed"
 };
 /* The first key (lowest key number, so a letter before the arrows) bound to the action's command, a single letter in

@@ -561,6 +561,12 @@
    "note": "a jump distance in map units (half a cell) that counts as an arrival for the region weather (SKY-REDMOUNTAIN-BLUE-44), not a position against the coordinate range"
   },
   {
+   "file": "engine/aga/src/aw_weather_rules.c",
+   "contains": "AW_WeatherFlashDecrementMilli(int weather){return weather==WEATHER_THUNDERSTORM?4000:0;}",
+   "class": "unrelated",
+   "note": "the thunderstorm's Flash Decrement as Morrowind.ini ships it, 4 a second, in thousandths (WEATHER-SOUNDS-MISSING-68): how fast a lightning flash fades, a rate, not a position"
+  },
+  {
    "file": "engine/aga/src/aw_mwvm.h",
    "contains": "AW_MWVM_CELLS_DEFAULT 4096",
    "class": "unrelated",

@@ -78,6 +78,15 @@ static const aw_class_t *player_class(void)
 /* "Your %s skill increased to %d." with the skill and its new value (the game's own line, its two fields filled in
  * order; an AmiWind line when the image has none). */
 int AW_LevelupGameText(const char *key,char *out,int size){return game_text(key,out,size);}
+/* a "gmst NAME VALUE" line (aw_levelup.h AW_LevelupGameValue) */
+int AW_LevelupGameValue(const char *name,float *value)
+{
+    FILE *f=NULL;char line[160],key[64];float v;int found=0;
+    if(COM_FOpenFile("levelup/settings.txt",&f)<0 || !f)return 0;
+    while(!found && read_line(f,line,sizeof(line)))
+        if(Q_sscanf(line,"gmst %63s %f",key,&v)==2 && !Q_strcasecmp(key,(char *)name)){*value=v;found=1;}
+    fclose(f);return found;
+}
 static void raised_message(int sk,int due,int book)
 {
     char form[160],line[320],rest[160];int i=0,o=0,fields=0;
@@ -137,17 +146,19 @@ static int skill_book(const char *id,int *index,int *book_skill)
     }
     fclose(f);return found;
 }
-/* A book opened for reading (OpenMW 0.51 mwworld/actionread.cpp): the first read of a skill book raises its skill
- * through the skill-raise rule with the "book" source (the book's line, the sound, the level progress); the book is
- * remembered as read (saved, AWS4 feature 1024) whether or not the skill could still rise. 1 when it rose. */
+/* A book opened for reading, from any route (aw_reader.c: a placed book read where it lies, a carried one read from
+ * the inventory window; OpenMW 0.53 mwworld/actionread.cpp): the first read of a skill book raises its skill through
+ * the skill-raise rule with the "book" source (AW_LevelupBookFirstRead; then the book's line, the sound, the level
+ * progress); the book is remembered as read (saved, AWS4 feature 1024) whether or not the skill could still rise.
+ * 1 when it rose. */
 int AW_LevelupBookRead(const char *id)
 {
-    int index,book_skill;unsigned long bit;
+    int index,book_skill,was_due;
     if(!id || !aw_character.valid || !skill_book(id,&index,&book_skill))return 0;
-    bit=1UL<<(index&31);
-    if(aw_character.books_read[index>>5]&bit)return 0;
-    aw_character.books_read[index>>5]|=bit;
-    return AW_LevelupRaise(book_skill,AW_RAISE_BOOK);
+    AW_LevelupLoad();       /* no levelling data: the book is marked read, nothing rises (as a raise refuses then) */
+    was_due=AW_LevelupDue(&aw_levelup_rules,&aw_character);
+    if(AW_LevelupBookFirstRead(&aw_levelup_rules,player_class(),&aw_character,index,book_skill)<1)return 0;
+    return raised(book_skill,was_due,1);
 }
 /* OpenMW character.cpp: the player running on the ground (not sneaking) or swimming reports one Athletics use per
  * whole second (RunOneSecond / SwimOneSecond). */

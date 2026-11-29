@@ -52,6 +52,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
 - Probable variant of the same fault: [CREATURE-COMBAT-WEAPON-54](CREATURE-COMBAT-WEAPON-54.md) (open): A creature's carried weapon is not drawn in combat. Why: Both leave an armed creature without its weapon in the hand; here the bone it would hang on is missing.
+- Possibly related: [NPC-WEAPON-MESH-33](NPC-WEAPON-MESH-33.md) (open): NPCs hold no weapons or shields; combat uses them unseen. Why: Armed creatures are part of what this entry asks to be shown in hand.
 
 ## Bugs in the same category
 
@@ -163,6 +164,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [CREATURE-HIT-CHANCE-STEALTH-VALUE-69](CREATURE-HIT-CHANCE-STEALTH-VALUE-69.md): A creature's chance to hit is worked out from its Stealth value where the original uses its Combat value
 - [CREATURE-NETCH-BULL-LEG-REDUCED-58](CREATURE-NETCH-BULL-LEG-REDUCED-58.md): The netch bull's reduced model loses a long stretch of one leg (up to 20 units from the source surface)
 - [CREATURE-NIXHOUND-HUMAN-MOVES-67](CREATURE-NIXHOUND-HUMAN-MOVES-67.md): A nix-hound moves like a person and attacks with a weapon swing, and its model looks wrong
+- [CREATURE-RACER-BODY-ABOVE-POSITION-69](CREATURE-RACER-BODY-ABOVE-POSITION-69.md): A cliff racer's body is drawn 50 to 90 units above the point it is placed at, so a view aimed at the racer shows only a thin line hanging below it
 - CREATURE-RACER-DRAWN-TINY-57 (no report page): The cliff racer is drawn many times too small: a dark speck the size of a bird while its hit box is a full cliff racer
 - [CREATURE-RACER-MESH-SPIKE-58](CREATURE-RACER-MESH-SPIKE-58.md): The cliff racer's model is drawn broken: the wings do not join the body, the parts sit apart, and a long spike runs far below
 - [CREATURE-SCALE-KEYS-54](CREATURE-SCALE-KEYS-54.md): The Heart of Lorkhan beats by a scale key, and the skeletal animation table format holds no scale

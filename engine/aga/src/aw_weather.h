@@ -204,6 +204,37 @@ int AW_WeatherPrecip(int current,int next,double progress,int *strength);
  * a transition the leaving weather's until half way, then the arriving one's (as AW_WeatherPrecip). */
 int AW_WeatherTorchesOf(int weather);
 int AW_WeatherTorches(int current,int next,double progress);
+/* The weathers' sounds (WEATHER-SOUNDS-MISSING-68, v0.0.70; played by aw_weathersnd.c): rules from OpenMW 0.53
+ * apps/openmw/mwworld/weather.cpp (read, not copied), the values Morrowind.ini ships ([Weather NAME] Rain Threshold,
+ * Thunder Threshold, Thunder Frequency, Flash Decrement); the sound ids are the builder's (the WSND section of
+ * id1/mwscript.awm, tools/mwscript/weathersound.py). calculateTransitionResult: the sounds are those of the weather in
+ * effect, the one being left until the arriving one's Rain Threshold T (0.6 for rain and the thunderstorm; 0.5 for a
+ * weather that gives none), the arriving one's from it; their volume is 1 - f/T before it and (f - T)/(1 - T) after (f the
+ * transition's progress), 1 without a transition; update plays the weather's ambient loop and its rain loop at that
+ * volume, with no place (2D), and none indoors (stopSounds). Weather::calculateThunder: a weather in effect by the share
+ * R (1 alone, 1 - f the one being left, f the arriving one) at or past its Thunder Threshold strikes with the chance
+ * Thunder Frequency x 10 / 60 x the frame's seconds x (R - threshold) / (1 - threshold); below it nothing strikes and its
+ * flash is 0. A strike picks one of its four thunder sounds (0 the nearest .. 3 the farthest), plays it once with no
+ * place at the record's volume, and adds 1 - 0.25 x that number to the flash, which falls by the Flash Decrement a
+ * second; paused, nothing changes. As the game ships, only the thunderstorm has thunder (frequency 0.4: about four strikes
+ * a minute; threshold 0.6; decrement 4). */
+#define AW_WEATHER_THUNDERS 4
+#define AW_WEATHER_SOUND_AMBIENT 0   /* the WSND row's six columns: the ambient loop, the rain loop, the four thunders */
+#define AW_WEATHER_SOUND_RAIN 1
+#define AW_WEATHER_SOUND_THUNDER 2
+#define AW_WEATHER_SOUND_COLUMNS 6
+int AW_WeatherRainThresholdMilli(int weather);       /* x 1000; 0: none given (OpenMW then takes 0.5) */
+int AW_WeatherThunderFrequencyMilli(int weather);    /* x 1000; 0: no thunder */
+int AW_WeatherThunderThresholdMilli(int weather);    /* x 1000 */
+int AW_WeatherFlashDecrementMilli(int weather);      /* x 1000, a second */
+/* the weather whose sounds play during CURRENT -> NEXT at PROGRESS 0..1 (NEXT AW_WEATHER_NONE: no transition), and
+ * their LEVEL 0..1 */
+int AW_WeatherSoundOf(int current,int next,double progress,double *level);
+/* this frame's chance of a strike of WEATHER in effect by the share RATIO over SECONDS; 0 none */
+double AW_WeatherThunderChance(int weather,double ratio,double seconds);
+/* one frame of WEATHER's thunder at the share RATIO over SECONDS: ROLL 0..1 the frame's draw, DISTANCE 0..3 the sound of
+ * the next strike (rolled ahead), FLASH its flash brightness (updated); DISTANCE when it strikes, else -1 */
+int AW_WeatherThunderStep(int weather,double ratio,double seconds,double roll,int distance,double *flash);
 /* the storm's direction at an original-world position (unit, x y); 0 at Red Mountain itself */
 int AW_WeatherStormDirection(const float *source,float dir[2]);
 /* 1 when an actor at yaw degrees (Quake: 0 = +x, 90 = +y; the original world's axes) faces into the storm */
@@ -227,10 +258,21 @@ int AW_WeatherFalling(int *strength);
 /* 1 when the weather at the player this frame lets people take their carried lights out (AW_WeatherTorches; 1 without
  * a weather drawn: the clear sky's) */
 int AW_WeatherTorchesNow(void);
+/* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (v0.0.70): the sun's visibility through the weather in effect, 0..1, for a
+ * vampire's Sun Damage (OpenMW 0.53 mwworld/weather.cpp getSunVisibility 1041-1055: the weather's Glare View, toward
+ * the next weather's during a transition; here blended by the transition's progress, as the sky is). Clear's 1 without
+ * the weather table or with the clear sky drawn everywhere (aw_weather 0). Read while it lasts, indoors too (the
+ * caller gives no sun indoors). */
+float AW_WeatherSunVisibility(void);
 /* GetCurrentWeather (OpenMW 0.51 skyextensions.cpp OpGetCurrentWeather, weather.cpp: the weather in effect, the one
  * being left while a transition runs; kept indoors): its number in aw_weather_names' order, the original's (0 clear
  * .. 9 blizzard). MWSCRIPT-SMALL-FUNCTIONS-62. */
 int AW_WeatherCurrent(void);
+/* The weathers' sounds (aw_weathersnd.c, WEATHER-SOUNDS-MISSING-68): 1 with the weather in effect (current, the next
+ * one or AW_WEATHER_NONE, the transition's progress) while the player is outdoors with the region weather on and its
+ * table read; 0 in a room (OpenMW weather.cpp update: the weather's sounds stop indoors), with aw_weather 0 or without
+ * the table. The weather as the last exterior frame left it (the sky's AW_WeatherFrame moves it on). */
+int AW_WeatherSoundState(int *current,int *next,double *progress);
 /* aw_atmos.c: the falling weather and the mesh smoke (WEATHER-RAIN, MESH-PARTICLE-EMITTERS); the update runs each
  * client frame after CL_UpdateTEnts (cl_main.c), the init with the weather's (r_sky.c). */
 void AW_AtmosInit(void);

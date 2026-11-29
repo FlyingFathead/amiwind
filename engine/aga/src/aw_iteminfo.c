@@ -56,6 +56,14 @@ int AW_ItemInfoText(const aw_inventory_item_t *it,const aw_iteminfo_extra_t *x,c
     if((it->flags&AW_INV_ALCHEMY) && it->alchemy_kind==AW_ALCHEMY_APPARATUS){
         number(w,sizeof(w),it->apparatus_quality);snprintf(t,sizeof(t),"Quality: %s",w);add_line(out,size,&at,t);
     }
+    /* LOCKPICK-OPEN-67, REPAIR-WITH-TOOLS-70: a lockpick's, probe's or repair tool's uses left (its condition share of
+     * them) and its quality, as the original's tooltip (OpenMW 0.53 mwclass/lockpick.cpp getToolTipInfo: sUses, sQuality) */
+    if((it->flags&AW_INV_TOOL) && it->tool_kind!=AW_TOOL_NONE && it->health>0){
+        float now=x->condition_known?x->condition*it->health:it->health;
+        if(now<0)now=0;
+        snprintf(t,sizeof(t),"Uses: %d",(int)(now+.5f));add_line(out,size,&at,t);
+        number(w,sizeof(w),it->tool_quality);snprintf(t,sizeof(t),"Quality: %s",w);add_line(out,size,&at,t);
+    }
     number(w,sizeof(w),it->weight);
     if(it->category==AW_INV_ARMOUR && it->slots && it->shield_class>=0 && it->shield_class<=2)
         snprintf(t,sizeof(t),"Weight: %s (%s)",w,armour_class[it->shield_class]);

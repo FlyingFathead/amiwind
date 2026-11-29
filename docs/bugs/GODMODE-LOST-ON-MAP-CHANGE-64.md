@@ -9,7 +9,7 @@
 | Where | tgm or dbg god, then dbg tp, a load door or a loaded game |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.64-dev1 (last seen) |
+| Persists in | fixed in v0.0.64-dev4 |
 | Severity | medium: a debugging switch; checks of lava and other world damage with god mode on fail and the player dies |
 | Family | Debug commands and remote control (`debug-commands`) |
 | Playtest version | v0.0.64-dev1 |
@@ -30,12 +30,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.64-dev3 (dabc5c84) | 2026-11-10 | gate 9520 passed on d973007d, which holds it (the earliest passed gate that does) | god mode is kept across map changes and put back on the new player; New Game clears it |
 | shipped | a numbered build | v0.0.64-dev4 build 2026_11_10_v0.0.64-dev4_full-v0.0.64-dev4-try2_dbe3869 | 2026-11-10 | the delivered build (git merge-base --is-ancestor dabc5c84 dbe3869b) | the build holds dabc5c84 |
+| confirmed in play | a scripted check session | v0.0.69-dev7 (e7a15c7c3, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7) | 2026-11-27 | the v0.0.69-dev7 image with its own engine at 32 MB Fast: god mode switched on in Seyda Neen, then a teleport to Vivec's palace and a fight in the arena, two map changes; every skeleton hit in the arena took 0.0 health | god mode switched on before a map change still holds after it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-10: reported in v0.0.64-dev1
 - 2026-11-10: fixed in source: a gated commit, v0.0.64-dev3 (dabc5c84); gate 9520 passed on d973007d, which holds it (the earliest passed gate that does): god mode is kept across map changes and put back on the new player; New Game clears it
 - 2026-11-10: shipped: a numbered build, v0.0.64-dev4 build 2026_11_10_v0.0.64-dev4_full-v0.0.64-dev4-try2_dbe3869; the delivered build (git merge-base --is-ancestor dabc5c84 dbe3869b): the build holds dabc5c84
+- 2026-11-27: confirmed in play: a scripted check session, v0.0.69-dev7 (e7a15c7c3, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7); the v0.0.69-dev7 image with its own engine at 32 MB Fast: god mode switched on in Seyda Neen, then a teleport to Vivec's palace and a fight in the arena, two map changes; every skeleton hit in the arena took 0.0 health: god mode switched on before a map change still holds after it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -98,6 +100,8 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [MENU-TITLE-AFTER-CONSOLE-START-68](MENU-TITLE-AFTER-CONSOLE-START-68.md): After a game is started from the main menu by a console command (dbg aw hors, a typed map), Escape in play opens the title main menu over the running game, and Escape does not close it
 - [MINIWIND-CITY-COORD-TP-36](MINIWIND-CITY-COORD-TP-36.md): dbg tp X Y Z does not work inside the whole-city Vivec MiniWind: Coordinate teleport unavailable (no map on this disk holds that point)
 - [MWSCRIPT-MOVE-WAITS-FOR-CONSOLE-67](MWSCRIPT-MOVE-WAITS-FOR-CONSOLE-67.md): A script that moves the player to another place runs only after the console is closed
+- [NPCGALLERY-TURN-FRAMING-70](NPCGALLERY-TURN-FRAMING-70.md): The model gallery's 360 turn does not keep the whole model in frame: a cliff racer's raised wing leaves the top of the picture
+- [NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70](NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70.md): The model gallery's turntable (T) stands still while the HUD is hidden or photo mode is on
 - [REMOTE-CONSOLE-APPEND-31](REMOTE-CONSOLE-APPEND-31.md): Remote console log keeps only the last message
 - [REMOTE-CONSOLE-LOG-COST-32](REMOTE-CONSOLE-LOG-COST-32.md): With the remote console on, every console line costs about 7-18 ms in FS-UAE
 - [REMOTE-STATE-WIDTH-31](REMOTE-STATE-WIDTH-31.md): Remote state file printed 51.*ld for fractional fields

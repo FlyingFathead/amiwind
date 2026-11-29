@@ -1,6 +1,6 @@
 # World map and progression journal
 
-_Last updated with AmiWind v0.0.69 (28 November 2026)._
+_Last updated with AmiWind v0.0.70-dev1 (28 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -380,8 +380,11 @@ of one day follow under one heading, a blank line apart; a heading never ends a 
 
 The button row has the original's buttons: **Prev**, **Topics**, **Quests**, **Close** and **Next**. Left/right,
 Page Up/Down, Space and the wheel turn a spread; Home/End go to the first/last spread. **Topics** (or T) opens the
-alphabetical topic index; a topic's page shows what was heard about it, with links to other topics. **Back** (or
-Tab/T) returns to the dated journal. J/Escape closes. The mouse stays in the panel. F10 closes the panel and opens
+original's letter index (since v0.0.70): the 26 letters **( A )** to **( M )** on the left page and **( N )** to
+**( Z )** on the right. A letter (click, or the arrows and Enter) lists the topics whose name starts with it, in
+either case, and a topic opens its page: what was heard about it, with links to other topics. Tab steps back from a
+topic's page to its letter's list and from the list to the letter index; **Back** (or Tab/T) on the index returns to
+the dated journal. Every letter is shown; one without topics lists none, as in the original. J/Escape closes. The mouse stays in the panel. F10 closes the panel and opens
 the console. Startup restores J and M when an older saved configuration leaves them unassigned, while retaining
 custom bindings.
 

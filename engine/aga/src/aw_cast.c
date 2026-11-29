@@ -43,6 +43,7 @@
 #include "aw_iteminfo.h"
 #include "aw_tryalloc.h"
 #include "aw_roll.h"
+#include "aw_security.h"   /* AW_SecurityBoltReaches: a Target bolt at a lock (OPEN-SPELL-TARGET-BOLT-LOCKS-70) */
 
 static void give_spell_command(int first);   /* DBG-GIVE-SPELL-67, below */
 static int cast_on=1;              /* dbg cast casting on|off */
@@ -69,6 +70,7 @@ static float lock_until;
 typedef struct {
     int used,source,target,n;vec3_t at,vel;float until,target_dist,flown;
     int caster;   /* NPC-NO-SPELLCASTING-65: the edict number of an actor that cast it (0: the player's bolt) */
+    int lock;float lock_dist;   /* OPEN-SPELL-TARGET-BOLT-LOCKS-70: a lock in its line (aw_security.c keeps it), how far */
     aw_spell_effect_t e[AW_MADE_EFFECTS];uint32_t flags[AW_MADE_EFFECTS];   /* its own spell: a later selection does not change it */
 } bolt_t;
 static bolt_t bolts[BOLTS];
@@ -141,13 +143,23 @@ static void eye(vec3_t at,vec3_t fwd){
     VectorCopy(sv_player->v.origin,at);at[2]+=sv_player->v.view_ofs[2];
     AngleVectors(sv_player->v.v_angle,fwd,right,up);
 }
+/* LOCKPICK-OPEN-67 (aw_security.c sets it; NULL: none): a Touch spell's Open and Lock effects on the door or container
+ * of the focus when no actor is in reach (OpenMW 0.53 spelleffects.cpp 1269-1322: they work on what canLock); 1 when
+ * one of them was cast on it */
+int (*aw_cast_touch_lock)(const aw_spell_effect_t *e,int n);
 static void touch_effects(const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int source){
     float reach=aw_combat_settings.fCombatDistance*SCALE+16;
     edict_t *t=AW_NPCTargetReach(sv_player,sv_player->v.v_angle,reach);
+    if(!t && aw_cast_touch_lock && aw_cast_touch_lock(e,n)){landed++;return;}
     if(!t){Con_DPrintf("Touch: no actor within %.0f units in front\n",reach);return;}
     if(AW_MwscriptLand(t,e,m,n,AW_RANGE_TOUCH,source)>0)landed++;
 }
 static void touch(void){touch_effects(spell.e,spell.m,spell.n,sel_kind==0?sel_index:-1);}
+/* OPEN-SPELL-TARGET-BOLT-LOCKS-70 (aw_security.c sets them; NULL: none): as bolt SLOT leaves, the first lock along its
+ * line within REACH when it carries a Target Open or Lock (1, *DISTANCE from the eye; OpenMW 0.53 spelleffects.cpp
+ * 1269-1322 on the door or container the bolt hits); when it gets there, those effects on that lock */
+int (*aw_cast_bolt_lock)(int slot,const aw_spell_effect_t *e,int n,float reach,float *distance);
+int (*aw_cast_bolt_lock_land)(int slot,const aw_spell_effect_t *e,int n);
 static void launch_effects(const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int source){
     int i;vec3_t fwd;
     for(i=0;i<BOLTS && bolts[i].used;i++);
@@ -164,6 +176,13 @@ static void launch_effects(const aw_spell_effect_t *e,const aw_mgef_t *m,int n,i
             vec3_t d;VectorSubtract(t->v.origin,bolts[i].at,d);
             bolts[i].target=NUM_FOR_EDICT(t);bolts[i].target_dist=(float)Length(d);
             Con_DPrintf("Bolt: aimed at %s, %.0f units\n",t->v.netname?pr_strings+t->v.netname:"an actor",bolts[i].target_dist);
+        }
+    }
+    {   /* OPEN-SPELL-TARGET-BOLT-LOCKS-70: the lock in the line of the cast, within the bolt's whole flight */
+        float d;
+        if(aw_cast_bolt_lock && aw_cast_bolt_lock(i,bolts[i].e,bolts[i].n,BOLT_SPEED_DEFAULT*SCALE*BOLT_SECONDS,&d)){
+            bolts[i].lock=1;bolts[i].lock_dist=d;
+            Con_DPrintf("Bolt: a lock in its line, %.0f units\n",d);
         }
     }
 }
@@ -246,6 +265,22 @@ int AW_CastOn(edict_t *caster,edict_t *target,int row){
     landed+=(unsigned long)hits;
     return hits;
 }
+/* a bolt of the N Target effects E (their records M) of spell ROW from FROM to the chest of T, sent by the edict
+ * CASTER (an actor or an object: the trace passes through it, and the bolt can strike the player) */
+static void bolt_to(edict_t *caster,const vec3_t from,edict_t *t,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int row){
+    bolt_t *b;vec3_t to,d;float len;int i;
+    for(i=0;i<BOLTS && bolts[i].used;i++);
+    if(i==BOLTS)i=0;
+    b=&bolts[i];memset(b,0,sizeof(*b));
+    VectorCopy(from,b->at);
+    VectorCopy(t->v.origin,to);to[2]+=(t->v.mins[2]+t->v.maxs[2])*.5f;
+    VectorSubtract(to,b->at,d);len=(float)VectorNormalize(d);
+    VectorScale(d,BOLT_SPEED_DEFAULT*SCALE,b->vel);
+    b->used=1;b->until=(float)sv.time+BOLT_SECONDS;b->source=row;b->caster=NUM_FOR_EDICT(caster);
+    b->target=NUM_FOR_EDICT(t);b->target_dist=len;
+    b->n=n>AW_MADE_EFFECTS?AW_MADE_EFFECTS:n;
+    for(i=0;i<b->n;i++){b->e[i]=e[i];b->flags[i]=m[i].flags;}
+}
 /* NPC-NO-SPELLCASTING-65 (aw_cast.h): an actor's cast at the release, delivered as the player's: Self on itself, Touch
  * on the target within REACH, Target as a bolt from its eye to the target's chest (the bolts above) */
 static unsigned long actor_casts;
@@ -268,23 +303,62 @@ int AW_CastActorRelease(edict_t *caster,edict_t *target,int row,float reach){
         hits++;
     }
     if(ranges&(1<<AW_RANGE_TARGET)){
-        bolt_t *b;vec3_t to,d;float len;
-        for(i=0;i<BOLTS && bolts[i].used;i++);
-        if(i==BOLTS)i=0;
-        b=&bolts[i];memset(b,0,sizeof(*b));
-        VectorCopy(caster->v.origin,b->at);b->at[2]+=caster->v.mins[2]+(caster->v.maxs[2]-caster->v.mins[2])*.75f;
-        VectorCopy(t->v.origin,to);to[2]+=(t->v.mins[2]+t->v.maxs[2])*.5f;
-        VectorSubtract(to,b->at,d);len=(float)VectorNormalize(d);
-        VectorScale(d,BOLT_SPEED_DEFAULT*SCALE,b->vel);
-        b->used=1;b->until=(float)sv.time+BOLT_SECONDS;b->source=row;b->caster=NUM_FOR_EDICT(caster);
-        b->target=NUM_FOR_EDICT(t);b->target_dist=len;
-        b->n=n;
-        for(i=0;i<n;i++){b->e[i]=e[i];b->flags[i]=m[i].flags;}
+        vec3_t eye;
+        VectorCopy(caster->v.origin,eye);eye[2]+=caster->v.mins[2]+(caster->v.maxs[2]-caster->v.mins[2])*.75f;
+        bolt_to(caster,eye,t,e,m,n,row);
         hits++;
     }
     return hits;
 }
 unsigned long AW_CastActorCasts(void){return actor_casts;}
+/* MWSCRIPT-CAST-PARTIAL-68 (aw_cast.h): a script's Cast by an actor, an object or nothing */
+static unsigned long scripted_casts,scripted_bolts;
+int AW_CastScripted(edict_t *caster,edict_t *target,int row){
+    aw_spell_effect_t e[AW_MADE_EFFECTS];aw_mgef_t m[AW_MADE_EFFECTS];int i,n,ranges,hits=0;edict_t *t;
+    if(!caster || caster->free || !sv_player)return AW_CastOn(NULL,target,row);   /* no object: as a trap's */
+    n=row>=0?AW_ActorSpellEffects(row,e,AW_MADE_EFFECTS):0;
+    if(n<=0)return -1;
+    for(i=0;i<n;i++)if(!AW_ActorMagicEffect(e[i].effect,&m[i]))memset(&m[i],0,sizeof(m[i]));
+    t=target?target:sv_player;scripted_casts++;
+    if(AW_MwscriptActorOf(caster,NULL)){
+        if(t==caster){   /* cast on itself: the Self effects (aicast.cpp 41-45) */
+            if(AW_MwscriptLand(caster,e,m,n,AW_RANGE_SELF,row)>0)landed++;
+            return 1;
+        }
+        return AW_CastActorRelease(caster,target,row,aw_combat_settings.fCombatDistance*SCALE+16);
+    }
+    /* an object: no actor, so nothing of Self; Touch on the target, Target as a bolt from the object (OpCast 1297-1305) */
+    ranges=AW_CastRanges(e,n);
+    if(ranges&(1<<AW_RANGE_TOUCH)){if(AW_MwscriptLand(target,e,m,n,AW_RANGE_TOUCH,row)>0)landed++;hits++;}
+    if(ranges&(1<<AW_RANGE_TARGET)){
+        aw_spell_effect_t pick[AW_MADE_EFFECTS];aw_mgef_t pm[AW_MADE_EFFECTS];int k=0;vec3_t from;
+        for(i=0;i<n;i++)if(e[i].range==AW_RANGE_TARGET){pick[k]=e[i];pm[k]=m[i];k++;}
+        VectorAdd(caster->v.absmin,caster->v.absmax,from);VectorScale(from,.5f,from);   /* the object's middle */
+        bolt_to(caster,from,t,pick,pm,k,row);scripted_bolts++;hits++;
+    }
+    return hits;
+}
+int AW_CastExplodeFrom(edict_t *ent,const float at[3],int row){
+    aw_spell_effect_t e[AW_MADE_EFFECTS],pick[AW_MADE_EFFECTS];aw_mgef_t pm[AW_MADE_EFFECTS];
+    int i,n,k=0,hits=AW_CastExplode(at,row);
+    if(hits<0 || !ent || ent->free || !sv_player)return hits;
+    n=AW_ActorSpellEffects(row,e,AW_MADE_EFFECTS);
+    for(i=0;i<n;i++)if(e[i].range==AW_RANGE_TARGET){
+        pick[k]=e[i];if(!AW_ActorMagicEffect(e[i].effect,&pm[k]))memset(&pm[k],0,sizeof(pm[k]));k++;}
+    if(k){   /* the Target effects: a bolt along the object's facing (CastSpell::launchMagicBolt) */
+        bolt_t *b;vec3_t fwd,right,up;
+        for(i=0;i<BOLTS && bolts[i].used;i++);
+        if(i==BOLTS)i=0;
+        b=&bolts[i];memset(b,0,sizeof(*b));
+        VectorCopy(at,b->at);AngleVectors(ent->v.angles,fwd,right,up);
+        VectorScale(fwd,BOLT_SPEED_DEFAULT*SCALE,b->vel);
+        b->used=1;b->until=(float)sv.time+BOLT_SECONDS;b->source=row;b->caster=NUM_FOR_EDICT(ent);b->n=k;
+        for(i=0;i<k;i++){b->e[i]=pick[i];b->flags[i]=pm[i].flags;}
+        scripted_bolts++;
+    }
+    return hits;
+}
+void AW_CastScriptedCounts(unsigned long out[2]){out[0]=scripted_casts;out[1]=scripted_bolts;}
 static void bolts_frame(float dt){
     int i;
     for(i=0;i<BOLTS;i++){
@@ -297,14 +371,28 @@ static void bolts_frame(float dt){
             edict_t *from=b->caster>0 && b->caster<sv.num_edicts?EDICT_NUM(b->caster):sv_player;
             tr=SV_Move(b->at,vec3_origin,vec3_origin,end,MOVE_MISSILE,from);
         }
-        if(b->target>0 && b->target<sv.num_edicts){
-            /* the aimed actor is reached before the world stops the bolt: it lands there */
-            edict_t *t=EDICT_NUM(b->target);float step=(float)Length(b->vel)*dt*(tr.fraction<1?tr.fraction:1);
-            if(!t->free && b->flown+step>=b->target_dist){
+        if((b->target>0 && b->target<sv.num_edicts) || b->lock){
+            /* the aimed actor is reached before the world stops the bolt: it lands there; OPEN-SPELL-TARGET-BOLT-LOCKS-70:
+             * so does the lock in its line (or the world stops it just short of the lock: its collision), the nearer of
+             * the two first */
+            edict_t *t=b->target>0 && b->target<sv.num_edicts?EDICT_NUM(b->target):NULL;
+            float step=(float)Length(b->vel)*dt*(tr.fraction<1?tr.fraction:1);
+            int actor=t && !t->free && b->flown+step>=b->target_dist;
+            int lock=b->lock && AW_SecurityBoltReaches(b->flown,step,tr.fraction<1 || tr.allsolid,b->lock_dist);
+            if(actor && lock){if(b->lock_dist<b->target_dist)actor=0;else lock=0;}
+            if(actor){
                 Con_DPrintf("Bolt: struck %s after %.1f s\n",t->v.netname?pr_strings+t->v.netname:"an actor",
                             BOLT_SECONDS-(b->until-(float)sv.time));
                 bolt_land(b,t,b->source);
                 area_land(b,t->v.origin,t);
+                b->used=0;continue;
+            }
+            if(lock){
+                vec3_t at,dir;
+                VectorCopy(b->vel,dir);VectorNormalize(dir);VectorMA(b->at,b->lock_dist-b->flown,dir,at);
+                Con_DPrintf("Bolt: reached a lock after %.1f s\n",BOLT_SECONDS-(b->until-(float)sv.time));
+                if(aw_cast_bolt_lock_land && aw_cast_bolt_lock_land((int)(b-bolts),b->e,b->n))landed++;
+                area_land(b,at,NULL);
                 b->used=0;continue;
             }
             b->flown+=step;
@@ -644,7 +732,8 @@ static int window_status(char *out,int size){
     Q_snprintf(out,size,"%s: cost %d, chance %.0f %%",spell.name,spell.cost,AW_CastChanceNow());
     return 1;
 }
-static void ready_reset(int new_game){(void)new_game;ready=0;held=0;pending=0;release_at=0;memset(looks,0,sizeof(looks));aw_magic_cast_range=AW_RANGE_TARGET;}
+static void ready_reset(int new_game){(void)new_game;ready=0;held=0;pending=0;release_at=0;memset(looks,0,sizeof(looks));aw_magic_cast_range=AW_RANGE_TARGET;
+    memset(bolts,0,sizeof(bolts));}   /* OPEN-SPELL-TARGET-BOLT-LOCKS-70: no bolt (nor the lock it flies at) outlives New Game */
 /* HANDS-STATE-LOST-THROUGH-DOORS-67: P is the player entity a spawned client plays (not a map's entity still waiting
  * for the client during a load) */
 static int player_spawned(const edict_t *p){

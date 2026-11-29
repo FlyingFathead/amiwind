@@ -826,6 +826,7 @@ void AW_GalleryEntities(void);
 void AW_GallerySpawn(edict_t *player);
 int AW_GalleryKey(int key,int down,int shift,int control);
 void AW_GalleryDraw(void);
+void AW_GalleryFrame(void);   /* every frame, drawn or not (screen.c): the v2 turntable (NPCGALLERY-ORBIT-HOTKEY-70) */
 void AW_SweepInit(void);   /* dbg sweep (aw_sweep.c, ENTITY-SWEEP-AB) */
 void AW_StreamInit(void);
 int AW_StreamOption(int,int);

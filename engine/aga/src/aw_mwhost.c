@@ -27,6 +27,7 @@
 #include "aw_animpick.h"
 #include "aw_pcstanding.h"
 #include "aw_effects.h"
+#include "aw_spellstore.h"
 #include "aw_cast.h"
 #include "aw_hand_models.h"
 #include "aw_talk.h"
@@ -62,10 +63,15 @@
 #include "aw_drown.h"       /* NPCs drown (ACTOR-DROWNING-NOT-CARRIED-67, v0.0.68): the health path, the room's water */
 #include "aw_objpose.h"     /* PlayGroup/LoopGroup on a placed object: its end pose (MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68) */
 #include "aw_questdbg.h"    /* dbg quest: the quests the scripts keep (DBG-QUEST-STAGES-69, v0.0.69) */
+#include "aw_links.h"       /* AW_WaterWalkCastable: the Water Walking cast check (WATER-WALKING-DEEP-CAST-NOT-REFUSED-68) */
+#include "aw_arealoop.h"    /* the area sounds: the scripts' 3D loops and the lights' own (SOUND-MARKERS-58, v0.0.70) */
+#include "aw_weathersnd.h"  /* the weathers' sounds take their samples from the sound table (WEATHER-SOUNDS-MISSING-68) */
 
 #define FILE_NAME "mwscript.awm"
 #define MAX_RESIDENT (1024*1024)
-#define LOOPS 32
+/* SOUND-MARKERS-58: 96 (was 32): a map's script sounds, its 3D loops among them (the busiest room loops 36 and an
+ * outdoor cell 42: Molag Mar's canalworks, the lava fields); 52 bytes a slot, 4,992 bytes (was 1,536) */
+#define LOOPS 96
 #define SAYS 16
 #define EDICT_REFS 1024
 #define LOOP_ENTITY 30000          /* sound channels of placements without an edict (never a real edict) */
@@ -98,8 +104,15 @@ static unsigned long server_spawns;   /* AW_MwscriptServerReset: each one attach
 static char *topic_names;static int *topic_offsets;static int32_t *topic_values;
 /* ambience: the loop is a dungeon ambience (the sound table's flag 2, tools/mwscript/awms.py AMBIENCE_SOUNDS): while one
  * plays the exploration music rests (TOMB-MUSIC-OVER-AMBIENT-60, aw_music.c AW_MusicAmbience) */
-typedef struct {int used,instance,looping,sound,channel,entity,ambience;float until,volume;vec3_t origin;} loop_t;
+/* area: the loop is an area source (aw_arealoop.h, key AW_AREALOOP_SCRIPT(slot)), not a sound on an entity channel */
+typedef struct {int used,instance,looping,sound,channel,entity,ambience,area;float until,volume;vec3_t origin;} loop_t;
 static loop_t loops[LOOPS];
+static void loop_stop(int i){
+    if(loops[i].area)AW_AreaLoopStop(AW_AREALOOP_SCRIPT(i));
+    else S_StopSound(loops[i].entity,loops[i].channel);
+    loops[i].used=0;loops[i].area=0;
+}
+static int area_settle_pending;   /* the map's first script tick has run: AW_AreaLoopSettle (attach_map) */
 typedef struct {int entity;float until;} say_t;
 static say_t says[SAYS];
 static struct {uint32_t ref;int entity;} edict_refs[EDICT_REFS];static int edict_ref_count;
@@ -284,20 +297,63 @@ static sfx_t *pool_sound(const unsigned char hash[8]){
     strcpy(name+22,".wav");
     return S_PrecacheSound(name);
 }
+/* WEATHER-SOUNDS-MISSING-68 (aw_weathersnd.h): the sample of the SNDS row SOUND and its record's volume through OpenMW's
+ * curve (the weather plays its sounds with no place at the record's volume); NULL without a converted file */
+sfx_t *AW_MwscriptSoundSfx(int sound,float *level){
+    unsigned char hash[8];int centis,vol,near_units,far_units;sfx_t *s;
+    if(level)*level=0;
+    if(!AW_MwvmSound(sound,hash,&centis,&vol,&near_units,&far_units) || !(s=pool_sound(hash)))return NULL;
+    if(level)*level=AW_AreaLoopRecordVolume(vol);
+    return s;
+}
 /* PlaySound, PlaySoundVP, PlaySound3D(VP), PlayLoopSound3D(VP), StopSound and GetSoundPlaying (rules from OpenMW
  * apps/openmw/mwscript/soundextensions.cpp: the 2D forms on the listener, the 3D forms on the reference, a loop
  * until StopSound; GetSoundPlaying asks about that reference's sound) */
+/* SOUND-MARKERS-58: the reference a loop is silent with while it is disabled or taken (the script's own object, or the
+ * object it names); 0: none (the player, a held item's key) */
+static unsigned loop_reference(int instance,int target){
+    aw_mwvm_instance_t *in;uint32_t ref;
+    if(target==AW_MWVM_PLAYER)return 0;
+    if(target==AW_MWVM_SELF){in=AW_MwvmInstance(instance);ref=in?in->reference:0;}
+    else ref=AW_MwvmObjectReference(target);
+    return ref>0 && ref<=0xFFFFFFu?(unsigned)ref:0;
+}
 static void host_sound(int instance,int target,int sound,int how,float gain,float pitch){
     unsigned char hash[8];int centis,vol,near_units,far_units,entity,i,slot=-1;vec3_t at;sfx_t *s;float attenuation;
     (void)pitch;   /* Quake's mixer has no pitch; the VP forms keep their volume */
     entity=locate(instance,target,at);
     if(how==AW_MWSND_STOP){
-        for(i=0;i<LOOPS;i++)if(loops[i].used && loops[i].instance==instance && loops[i].sound==sound){
-            S_StopSound(loops[i].entity,loops[i].channel);loops[i].used=0;}
+        for(i=0;i<LOOPS;i++)if(loops[i].used && loops[i].instance==instance && loops[i].sound==sound)loop_stop(i);
         return;
     }
     if(entity<0 || !AW_MwvmSound(sound,hash,&centis,&vol,&near_units,&far_units))return;
     if(!(s=pool_sound(hash)))return;
+    if(how==AW_MWSND_LOOP){
+        /* SOUND-MARKERS-58 (OpenMW 0.53 mwscript/soundextensions.cpp OpPlayLoopSound3D: playSound3D on the reference with
+         * PlayMode::Loop until StopSound): the loop is an area source (aw_arealoop.h) with the record's volume through
+         * OpenMW's curve and its hearing distances (game units, 4 to an engine unit): looped by the mixer itself and
+         * mixed only while it is among the loudest at the player, never on the eight entity channels, so it never
+         * cuts a voice, a footstep or a door. It stays at the object it started on (the restart at the script's own
+         * object is gone: MWSCRIPT-SOUND-OWN-SCRIPT-ONLY-68) and goes silent while that object is disabled or taken. */
+        for(i=0;i<LOOPS;i++){
+            if(loops[i].used && loops[i].instance==instance && loops[i].sound==sound){
+                if(loops[i].area && AW_AreaLoopPlaying(AW_AREALOOP_SCRIPT(i)))return;   /* already looping */
+                slot=i;break;
+            }
+            if(!loops[i].used && slot<0)slot=i;
+        }
+        if(slot<0)return;
+        if(loops[slot].used && !loops[slot].area)S_StopSound(loops[slot].entity,loops[slot].channel);
+        gain=gain<0?0:gain>1?1:gain;
+        loops[slot].used=1;loops[slot].instance=instance;loops[slot].sound=sound;loops[slot].area=1;
+        loops[slot].entity=entity>0?entity:LOOP_ENTITY+slot;loops[slot].channel=CHAN_SCRIPT;
+        loops[slot].until=1.0e30f;VectorCopy(at,loops[slot].origin);   /* GetSoundPlaying: 1 until it is stopped */
+        loops[slot].looping=1;loops[slot].volume=gain;
+        loops[slot].ambience=AW_MwvmSoundAmbience(sound);
+        if(!AW_AreaLoopStart(AW_AREALOOP_SCRIPT(slot),s,at,gain*AW_AreaLoopRecordVolume(vol),near_units*0.25f,
+                             far_units*0.25f,loop_reference(instance,target)))loops[slot].area=0;
+        return;
+    }
     gain*=vol/255.0f;
     if(gain>1)gain=1;
     if(gain<0)gain=0;
@@ -306,18 +362,17 @@ static void host_sound(int instance,int target,int sound,int how,float gain,floa
     attenuation=how==AW_MWSND_2D || far_units<=0?0:1000.0f/((float)far_units*0.25f);
     if(how==AW_MWSND_2D){entity=cl.viewentity;VectorCopy(r_origin,at);}
     for(i=0;i<LOOPS;i++){
-        if(loops[i].used && loops[i].instance==instance && loops[i].sound==sound){
-            if(how==AW_MWSND_LOOP && realtime<loops[i].until)return;   /* already looping */
-            slot=i;break;
-        }
+        if(loops[i].used && loops[i].instance==instance && loops[i].sound==sound){slot=i;break;}
         if(!loops[i].used && slot<0)slot=i;
     }
     if(slot<0)return;
+    /* one copy of a sound on an object (OpenMW SoundManager::playSound3D stops the previous one): a loop of it ends */
+    if(loops[slot].used && loops[slot].area){AW_AreaLoopStop(AW_AREALOOP_SCRIPT(slot));loops[slot].area=0;}
     loops[slot].used=1;loops[slot].instance=instance;loops[slot].sound=sound;
     loops[slot].entity=entity>0?entity:LOOP_ENTITY+slot;loops[slot].channel=CHAN_SCRIPT;
     loops[slot].until=(float)realtime+(centis>0?centis/100.0f:0.5f);VectorCopy(at,loops[slot].origin);
-    loops[slot].looping=how==AW_MWSND_LOOP?1:0;loops[slot].volume=gain*255.0f/(vol>0?vol:255);
-    loops[slot].ambience=loops[slot].looping && AW_MwvmSoundAmbience(sound);
+    loops[slot].looping=0;loops[slot].volume=gain*255.0f/(vol>0?vol:255);
+    loops[slot].ambience=0;
     S_StartSound(loops[slot].entity,CHAN_SCRIPT,s,at,gain,attenuation);
 }
 static int host_sound_playing(int instance,int target,int sound){
@@ -334,11 +389,22 @@ static int host_sound_playing(int instance,int target,int sound){
  * (docs/NPC_VOICE_TABLE.md), not a script's Say. */
 /* SCRIPTED-EVENTS-FALLING-MAGE-62: the session's Say calls, started and not (no actor in the world, no voice row, no
  * sample in the pool), and the entity and length of the last one started (aw_mwscript_status) */
-static unsigned long says_started,says_missed;static int say_last_entity;static float say_last_seconds;
+static unsigned long says_started,says_missed,says_placed;static int say_last_entity;static float say_last_seconds;
+/* SAY-NO-ENTITY-SILENT-70: the sound key of a speaker with no entity of its own (an object the world draws without an
+ * edict: a load door outdoors or in a room, a room's scenery; locate gives 0 for it): SAY_ENTITY + its instance, past
+ * every edict and the loops' keys, so its voice has a channel of its own and SayDone a key to ask */
+#define SAY_ENTITY (LOOP_ENTITY+LOOPS)
+static int say_speaker(int instance,int entity){return entity>0?entity:SAY_ENTITY+instance;}
 static void host_say(int instance,int target,int voice,int text){
-    unsigned char hash[8];int centis=0,entity,i,slot=0,voiced,row;vec3_t at;sfx_t *s=NULL;char line[256];double seconds;
+    unsigned char hash[8];int centis=0,entity,i,slot=0,voiced,row,speaker;vec3_t at;sfx_t *s=NULL;char line[256];double seconds;
     entity=locate(instance,target,at);
-    if(entity<=0){says_missed++;return;}
+    /* SAY-NO-ENTITY-SILENT-70 (OpenMW 0.53 mwscript/soundextensions.cpp OpSay: SoundManager::say on the reference, any
+     * reference, at its place, and its text): an object with no entity of its own speaks at its instance's place (the
+     * Cavern of the Incarnate's door: "The star is the key.", the dawn line; the riddle door of Hrothmund's Barrow);
+     * before, its Say was dropped here, voice and line. Only an object that is nowhere (-1) is missed. */
+    if(entity<0){says_missed++;return;}
+    speaker=say_speaker(instance,entity);
+    if(!entity)says_placed++;
     row=AW_MwvmVoice(voice,hash,&centis);
     voiced=row && (s=pool_sound(hash))!=NULL;
     line[0]=0;
@@ -346,20 +412,26 @@ static void host_say(int instance,int target,int voice,int text){
     seconds=row && centis>0?centis/100.0:AW_MsgBoxSeconds(line);
     /* OPENING-REGRESSION-64: the Say's own text in the speech box (OpenMW soundextensions.cpp OpSay shows the text
      * with subtitles on, ours always): the clerk's and the dock guard's lines were voice only, nothing to read on a
-     * machine without sound */
-    if(line[0]){edict_t *e=EDICT_NUM(entity);AW_UIVoiceSubtitle(e->v.netname?pr_strings+e->v.netname:"",line,seconds);}
-    if(voiced){S_StartSound(entity,CHAN_SCRIPT_VOICE,s,at,1.0f,1.0f);says_started++;}
+     * machine without sound. A speaker with no entity has no name to show (OpenMW shows the text alone). */
+    if(line[0]){
+        const char *who="";
+        if(entity>0){edict_t *e=EDICT_NUM(entity);who=e->v.netname?pr_strings+e->v.netname:"";}
+        AW_UIVoiceSubtitle(who,line,seconds);
+    }
+    if(voiced){S_StartSound(speaker,CHAN_SCRIPT_VOICE,s,at,1.0f,1.0f);says_started++;}
     else says_missed++;
     /* SayDone keeps the original's pacing without a sample too: the line's time is recorded either way */
     if(!voiced && !line[0])return;
-    say_last_entity=entity;say_last_seconds=(float)seconds;
-    for(i=0;i<SAYS;i++){if(says[i].entity==entity){slot=i;break;}if(says[i].until<says[slot].until)slot=i;}
-    says[slot].entity=entity;says[slot].until=(float)(realtime+seconds);
+    say_last_entity=speaker;say_last_seconds=(float)seconds;
+    for(i=0;i<SAYS;i++){if(says[i].entity==speaker){slot=i;break;}if(says[i].until<says[slot].until)slot=i;}
+    says[slot].entity=speaker;says[slot].until=(float)(realtime+seconds);
 }
 static int host_say_done(int instance,int target){
-    int entity,i;vec3_t at;
+    int entity,i,speaker;vec3_t at;
     entity=locate(instance,target,at);
-    for(i=0;i<SAYS;i++)if(says[i].entity==entity && entity>0 && realtime<says[i].until)return 0;
+    if(entity<0)return 1;
+    speaker=say_speaker(instance,entity);   /* SAY-NO-ENTITY-SILENT-70: a speaker with no entity is asked by its key */
+    for(i=0;i<SAYS;i++)if(says[i].entity==speaker && realtime<says[i].until)return 0;
     return 1;
 }
 static void host_music(int music){int track=AW_MwvmMusic(music);if(track>=0)AW_MusicScriptTrack(track);}
@@ -1224,8 +1296,12 @@ static void creation_spells(aw_actor_t *a){
     if(applied_race==-2){
         h=AW_ActorSpells(a,held,128);
         for(i=0;i<h;i++){
+            int added=0,c;
+            /* PLAYER-SPELLS-NOT-SAVED-70: only the default player record's own abilities and powers go; a spell the
+             * record's changes hold (a saved game's, a script's) stays */
+            for(c=0;c<a->nspells;c++)if(a->spells[c].spell==held[i] && a->spells[c].change>0)added=1;
             for(j=0;j<n && want[j]!=held[i];j++);
-            if(j==n && AW_ActorSpellInfo(held[i],&type,name,sizeof(name),&cost) && (type==1 || type==5))
+            if(!added && j==n && AW_ActorSpellInfo(held[i],&type,name,sizeof(name),&cost) && (type==1 || type==5))
                 AW_ActorRemoveSpell(a,held[i]);
         }
     }else for(i=0;i<applied_n;i++){for(j=0;j<n && want[j]!=applied[i];j++);if(j==n)AW_ActorRemoveSpell(a,applied[i]);}
@@ -1317,10 +1393,40 @@ aw_actor_t *AW_MwscriptActorOf(edict_t *e,int *row){
  * cures carried out at once as the scripts' Cast does; a harmful effect on an actor is an attack (AW_CombatSpellHit).
  * How many effects landed; -1 when TARGET has no actor record. */
 static unsigned long resists_seen,resists_full,resists_part;static float last_resist;static int last_resist_effect=-1;
+/* WATER-WALKING-DEEP-CAST-NOT-REFUSED-68 (v0.0.70): the game's own line for a Water Walking that cannot land (GMST
+ * sMagicInvalidEffect), from gfx/hud-settings.txt as the builder writes it (tools/prepare_icons.py hud_settings, the
+ * way aw_icons.c reads sSkillHandtohand), read once; data built before it lacks the line: Morrowind.esm's own text. */
+static unsigned long water_walk_casts_refused;
+static const char *invalid_effect_text(void){
+    static char text[128];static int loaded;FILE *f=NULL;char file[512],*p;int n,i;
+    if(!loaded){
+        loaded=1;n=COM_FOpenFile("gfx/hud-settings.txt",&f);
+        if(f){
+            if(n>0 && n<(int)sizeof(file) && fread(file,1,n,f)==(size_t)n){
+                file[n]=0;
+                if((p=strstr(file,"sMagicInvalidEffect "))){
+                    p+=20;for(i=0;i<(int)sizeof(text)-1 && p[i] && p[i]!='\n' && p[i]!='\r';i++)text[i]=p[i];
+                    text[i]=0;
+                }
+            }
+            fclose(f);
+        }
+    }
+    return text[0]?text:"You cannot cast this effect right now.";
+}
+static float sun_share_now(uint32_t owner);   /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70, below */
 /* dbg cast resist (aw_cast.c): the resistance the last landed effect met and the counts */
 void AW_MwscriptResistReport(void){
     Con_Printf("Resistance: %lu resistible effects landed on, %lu resisted in full, %lu reduced; last effect %d at %.0f %%\n",
                resists_seen,resists_full,resists_part,last_resist_effect,(double)last_resist);
+    Con_Printf("Water Walking: %lu casts could not land (too deep, or no room up to the surface)\n",water_walk_casts_refused);
+    {unsigned long c[2],s[3],w[2],g[2];AW_CastScriptedCounts(c);AW_SpellStoreCounts(s);
+     AW_SpellStoreSpawnCounts(g);AW_SpellStoreCorprusCounts(w);
+     Con_Printf("Scripts' casts by an actor or an object: %lu, their bolts %lu; always-active spells applied %lu, undone %lu,"
+                " effects refused %lu\n",c[0],c[1],s[0],s[1],s[2]);
+     /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: the game data's own lists at the spawn, Corprus, the sun */
+     Con_Printf("Own lists: %lu records made, %lu of their spells acting; Corprus: %d kept, %lu worsenings, %lu not kept;"
+                " the sun's share now %.2f\n",g[0],g[1],AW_SpellStoreCorprusCount(),w[0],w[1],(double)sun_share_now(0));}
 }
 int AW_MwscriptLand(edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int range,int source){
     aw_actor_t *a;int i,k=0,harmful=0,on_player=!target || target==sv_player;float health;
@@ -1335,8 +1441,24 @@ int AW_MwscriptLand(edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *
         float mag;int arg;
         if(e[i].range!=range)continue;
         if((m[i].flags&AW_MGEF_HARMFUL) || AW_EffectHarmful(e[i].effect))harmful=1;
-        if(e[i].effect==69 || e[i].effect==70){   /* Cure Common / Blight Disease: those spells go */
-            if(AW_ActorRemoveSpellType(a,e[i].effect==69?3:2)>0)k++;
+        if(e[i].effect==69 || e[i].effect==70 || e[i].effect==100){   /* Cure Common / Blight Disease, Remove Curse: */
+            if(AW_SpellStoreRemoveType(a,e[i].effect==69?3:e[i].effect==70?2:4)>0){k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,0);}   /* those spells go, undone */
+            continue;
+        }
+        /* MWSCRIPT-CAST-PARTIAL-68 (v0.0.70; OpenMW 0.53 spelleffects.cpp 454-459): Cure Poison and Cure Paralyzation end
+         * the Poison and Paralyze effects on the target (the shrines' Cure Poison) */
+        if(e[i].effect==72 || e[i].effect==73){
+            if(AW_EffectsEnd(a,a->reference,e[i].effect==72?AW_EFFECT_POISON:AW_EFFECT_PARALYZE)>0){k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,0);}
+            continue;
+        }
+        /* WATER-WALKING-DEEP-CAST-NOT-REFUSED-68: Water Walking on a target too deep under the water or with no room up
+         * to its surface does not land, and the player is told (OpenMW 0.53 spelleffects.cpp 985-997; aw_walk.c
+         * AW_WaterWalkCastable has the rule); the spell's other effects land as before */
+        if(e[i].effect==AW_EFFECT_WATER_WALKING && !AW_WaterWalkCastable(on_player?sv_player:target)){
+            water_walk_casts_refused++;
+            Con_DPrintf("Spell: Water Walking cannot land on %s here (too deep, or no room up to the surface)\n",
+                        on_player?"you":"the target");
+            if(on_player)AW_MsgBoxShow(invalid_effect_text(),NULL,0);
             continue;
         }
         mag=m[i].flags&AW_MGEF_NO_MAGNITUDE?1:AW_CastMagnitude(e[i].magnitude_min,e[i].magnitude_max,(float)AW_Roll(32768)/32768.0f);
@@ -1361,7 +1483,12 @@ int AW_MwscriptLand(edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *
             }
         }
         arg=e[i].attribute>=0?e[i].attribute:e[i].skill>=0?e[i].skill:AW_EFFECT_NO_ARG;
-        if(AW_EffectsLand(a,e[i].effect,arg,mag,AW_CastDuration(&e[i],&m[i]),source))k++;
+        /* POISON-HIT-VISUAL-69: each effect that lands shows its own hit on the one it landed on, whatever brought it
+         * (OpenMW 0.53 spelleffects.cpp 1351-1358: playEffects as an effect first lands); aw_magic.c leaves out a hit
+         * the cast's own look already shows */
+        if(AW_EffectsLand(a,e[i].effect,arg,mag,AW_CastDuration(&e[i],&m[i]),source)){
+            k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,AW_CastDuration(&e[i],&m[i]));
+        }
     }
     Con_DPrintf("Spell: %d of %d effects (range %d) landed on %s, health %.1f -> %.1f\n",k,n,range,
                 on_player?"you":(target->v.netname?pr_strings+target->v.netname:"an actor"),health,a->dyn_cur[0]);
@@ -1406,11 +1533,54 @@ static void npc_effects_tick(float dt){
     for(i=0;i<n;i++){
         edict_t *e=fx_edict(owners[i]);aw_actor_t *a;float before;
         if(!e || !(a=AW_ActorGet(owners[i],AW_ACTOR_NONE,0)))continue;
+        /* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68: a dead actor's active spells go, an always-active spell's regeneration
+         * too (OpenMW 0.53 actors.cpp 1847: getActiveSpells().clear at the death), however it died */
+        if(a->flags&AWL_DEAD){AW_EffectsForget(owners[i]);continue;}
         before=a->dyn_cur[0];
         if(!AW_EffectsTick(a,dt))continue;
         if(a->dyn_cur[0]!=before)AW_CombatSpellHit(e,a->dyn_cur[0],0);
         if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){AW_EffectsForget(owners[i]);if(!(a->flags&AWL_DEAD))AW_ActorKill(a);}
         AW_MwvmStateChanged();
+    }
+}
+/* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (v0.0.70, aw_spellstore.h): the game clock in game minutes (days x 1440 + the
+ * minute of the day), for Corprus' worsenings; 0 before the clock is ready */
+static long game_minutes(void){
+    long days,ms;
+    if(!AW_ClockEnsure())return 0;
+    days=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:days");ms=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms");
+    return (days<0?0:days)*1440L+(ms<0?0:ms)/60000L;
+}
+/* the share of a Sun Damage that lands now (aw_effects.h aw_effects_sun, OpenMW 0.53 spelleffects.cpp 760-776): only
+ * where the sky is drawn (an exterior and the districts that behave like one; the actors that tick are the player's
+ * and those of the loaded place), by the hour and the weather's Glare View; fMagicSunBlockedMult from the image's
+ * levelling settings (tools/prepare_levelup.py GAME_VALUES), read once; an image built before it: Morrowind.esm's 0.5 */
+static float sun_blocked=-1;
+static float sun_share_now(uint32_t owner){
+    long ms;
+    (void)owner;
+    if(!R_SkyExterior() || !AW_ClockEnsure())return 0;
+    if(sun_blocked<0 && !AW_LevelupGameValue("fMagicSunBlockedMult",&sun_blocked))sun_blocked=.5f;
+    ms=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms");
+    return AW_SpellStoreSunShare((float)ms/3600000.0f,AW_WeatherSunVisibility(),sun_blocked);
+}
+/* Corprus' worsenings (aw_spellstore.h): the player's, with the game's own line (sMagicCorprusWorsens, OpenMW 0.53
+ * spelleffects.cpp 1249-1250), and those of the people in the pool whose record is loaded and alive (OpenMW updates
+ * the actors of the active cells); one a frame while one is due */
+static void corprus_tick(void){
+    uint32_t owners[8];int n=AW_SpellStoreCorprusOwners(owners,8),i;long now=game_minutes();
+    for(i=0;i<n;i++){
+        aw_actor_t *a;
+        if(owners[i]==AW_ACTOR_PLAYER_REF){
+            if(!(a=player_record()) || AW_SpellStoreCorprusTick(a,now)<=0)continue;
+            player_store(a);AW_MwvmStateChanged();
+            {char line[160];
+             if(!AW_LevelupGameText("sMagicCorprusWorsens",line,sizeof(line)))strcpy(line,"Your case of Corprus has worsened.");
+             AW_MsgBoxShow(line,NULL,0);}
+            continue;
+        }
+        if(!(a=AW_ActorGet(owners[i],AW_ACTOR_NONE,0)) || (a->flags&AWL_DEAD))continue;
+        if(AW_SpellStoreCorprusTick(a,now)>0)AW_MwvmStateChanged();
     }
 }
 /* REST-WAIT-59 (aw_wait.c): the player's spell effects over SECONDS of passing time (a rest or a wait), as the frame's
@@ -1517,6 +1687,20 @@ int AW_MwscriptActorHurt(edict_t *e,float loss){
     was_dead=(a->flags&AWL_DEAD)!=0;before=a->dyn_cur[0];
     AW_ActorModCurrent(a,AWA_HEALTH,-loss);
     script_death(a,e,was_dead,before);
+    to_fighter(a,f);
+    return script_deaths!=died;
+}
+/* MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69 (OpenMW 0.53 worldimp.cpp hurtStandingActors, hurtCollidingActors: any actor's
+ * health, a person's or a creature's, setHealth): a living person or creature E loses LOSS health from the world (a
+ * trap, a scalding pool), its fight's sheet read first and written back, its death by the path above; 1 died now, 0
+ * not, -1 no record of a living one (the player is AW_CombatHurtPlayer's) */
+static int actor_world_hurt(edict_t *e,float loss){
+    aw_actor_t *a=record_of_edict(e);aw_fighter_t *f;float before;unsigned long died=script_deaths;
+    if(!a || a->reference==AW_ACTOR_PLAYER_REF || (a->flags&AWL_DEAD) || !(loss>0))return -1;
+    f=fighter_of(e);from_fighter(a,f);
+    before=a->dyn_cur[0];
+    AW_ActorModCurrent(a,AWA_HEALTH,-loss);
+    script_death(a,e,0,before);
     to_fighter(a,f);
     return script_deaths!=died;
 }
@@ -1627,12 +1811,21 @@ static int32_t host_item(int instance,int target,int verb,int item,int32_t count
     if(verb==2)return AW_ActorRemoveItem(a,item,count);
     return AW_ActorItemCount(a,item);
 }
+/* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68 (v0.0.70, aw_spellstore.h): AddSpell and RemoveSpell go through the
+ * always-active spells, so an ability, disease, blight or curse acts on the stats while it is in the list (OpenMW 0.53
+ * statsextensions.cpp OpAddSpell / OpRemoveSpell -> Spells::add / remove, activespells.cpp update); the player's
+ * changes go back to the sheet and the edict */
 static int32_t host_spell(int instance,int target,int verb,int spell){
     edict_t *e;aw_actor_t *a=actor_of(instance,target,&e);
     actor_calls++;
     if(!a){actor_misses++;return 0;}
-    if(verb==1)return AW_ActorAddSpell(a,spell);
-    if(verb==2)return AW_ActorRemoveSpell(a,spell);
+    if(verb==1 || verb==2){
+        int ok=verb==1?AW_SpellStoreAdd(a,spell):AW_SpellStoreRemove(a,spell);
+        if(a->reference==AW_ACTOR_PLAYER_REF)player_store(a);
+        else if(e)fx_edict_keep(a->reference,e);   /* its per-second effects tick while its edict is loaded */
+        AW_MwvmStateChanged();
+        return ok;
+    }
     if(verb==AWM_SPELL_COMMON_DISEASE)return AW_ActorHasSpellType(a,3);   /* ASPT type 3: a common disease */
     if(verb==AWM_SPELL_BLIGHT_DISEASE)return AW_ActorHasSpellType(a,2);   /* ASPT type 2: a blight disease */
     return AW_ActorHasSpell(a,spell);
@@ -2372,10 +2565,31 @@ static uint32_t placed_key(int row){
     for(n=1;n<=0xFFF;n++){key=AW_ACTORS_PLACED|((uint32_t)row<<12)|n;if(AW_ActorsPlacedFree(key))return key;}
     return 0;
 }
+/* MWSCRIPT-PLACE-ROOM-CREATURE-NOTHING-70: 1 when the entity block TEXT (N bytes, "{" .. "}") is an actor's own entity,
+ * one the actor spawner takes (aw_actors.c SpawnOne: classname aw_npc or aw_creature). A room's creature is written in
+ * its room map as an "aw_levelled" stand-in (a list of one the actor table rolls: TOMB-NO-CREATURES-61), which the
+ * spawner refuses. */
+static int actor_block(const char *text,unsigned long n){
+    static const char key[]="\"classname\"";
+    unsigned long i,k=sizeof(key)-1,start;
+    for(i=0;i+k<=n;i++){
+        if(memcmp(text+i,key,k))continue;
+        for(i+=k;i<n && text[i]!='"';i++)if(text[i]=='\n' || text[i]=='}')return 0;
+        for(start=++i;i<n && text[i]!='"';i++);
+        if(i>=n)return 0;
+        return (i-start==6 && !memcmp(text+start,"aw_npc",6)) || (i-start==11 && !memcmp(text+start,"aw_creature",11));
+    }
+    return 0;
+}
 /* the entity text a placed actor of row R spawns from, with its own reference KEY ("{" .. "}", to free; NULL none).
  * v0.0.67 (MWSCRIPT-PLACE-OTHER-KINDS-62): a levelled creature list's row gives one creature of the list rolled for KEY
  * at the player's level, kept under KEY (aw_actors.c AW_ActorsLevelledText; OpenMW 0.51 creaturelevlist.cpp), *PICKED
- * that creature record's hash (its script) */
+ * that creature record's hash (its script).
+ * v0.0.70 (MWSCRIPT-PLACE-ROOM-CREATURE-NOTHING-70, MARKS-SUMMON-CARRIERS-NOT-LIVE-63): an actor's template is taken only
+ * when its block is an actor's own entity; a room creature's levelled stand-in gives way to the record's base in the
+ * actor table, as a template outdoors does (OpenMW 0.51 transformationextensions.cpp OpPlaceAt makes the reference from
+ * the record: the Dremora Lord of the cursed shrine offerings, the dwarven ghost of the cursed coins, the ancestor ghosts
+ * of Ibar-Dad, the Sleepers' ash zombie; before, the spawner refused the stand-in and nothing was made). */
 static char *placed_text(const place_row_t *r,uint32_t key,unsigned long *length,unsigned *picked){
     unsigned long n=0;const char *text=NULL,*block;char *own=NULL,*out,id[64],map[64],tail[40];int t;
     if(r->levelled){
@@ -2385,6 +2599,7 @@ static char *placed_text(const place_row_t *r,uint32_t key,unsigned long *length
         if(ents && (block=AW_MwvmEntityBlock(ents,(unsigned long)strlen(ents),r->template_ref,&n))!=NULL)text=block;
         else if((block=carried_of(r->template_ref,&n))!=NULL)text=block;
         else if(r->home!=AWM_NONE && read_string(r->home,map,sizeof(map)))text=own=home_text(map,r->template_ref,&n);
+        if(text && r->kind==PLACE_ACTOR && !actor_block(text,n)){free(own);own=NULL;text=NULL;n=0;}
     }
     if(!text && read_string(r->id,id,sizeof(id)))text=own=AW_ActorsBaseText(id,&n);
     if(!text || n<2 || text[n-1]!='}' || n>16384){free(own);return NULL;}
@@ -3043,6 +3258,77 @@ static uint32_t transform_reference(int instance,int target){
     if(target==AW_MWVM_SELF){in=AW_MwvmInstance(instance);return in?in->reference:0;}
     return AW_MwvmObjectReference(target);
 }
+/* MWSCRIPT-ROTATE-NO-ENTITY-59 (v0.0.70), aw_hinged_door.c (declared here, not in aw_hinged_door.h: the CHIM world's
+ * stage key reads that header): a placement a script names becomes a mover at its first call; the touch tests */
+int AW_MoverAdopt(unsigned reference,const float *near);
+int AW_MoverAngles(unsigned reference,float *out);
+int AW_PlacementTouches(unsigned reference,const float *near,edict_t *who,int standing);
+/* where the call's own object stands (its attach origin, map units), NULL for a named one */
+static const float *self_origin(int instance,int target){
+    aw_mwvm_instance_t *in=target==AW_MWVM_SELF?AW_MwvmInstance(instance):NULL;
+    return in?in->origin:NULL;
+}
+/* the reference of a transform call's object when it is a mover now: an M row of the door table, or a placement the
+ * loaded CHIM room draws or, outdoors, the streamed frame draws where the script's object stands (its attach origin:
+ * the swinging signs of SignRotate, the crates of Float), which becomes one at its script's first call (OpenMW 0.53
+ * moves and turns any reference of the loaded cell: transformationextensions.cpp OpRotate, OpMove, OpMoveWorld,
+ * OpSetPos, OpSetAngle); 0 none */
+static uint32_t mover_reference(int instance,int target){
+    uint32_t ref=transform_reference(instance,target);
+    return ref && AW_MoverAdopt(ref,self_origin(instance,target))?ref:0;
+}
+/* MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69: WHO stands on (STANDING) or touches the call's object, a placement without an
+ * entity, by the placement's own collision (aw_hinged_door.c AW_PlacementTouches). A script's own object first by its
+ * attach origin: one farther than TOUCH_REACH map units (the largest such placement, the Clockwork City's tenderizer,
+ * reaches 273 from its origin with the player's box) is not even looked up, so the scripted objects of a room cost a
+ * subtraction a frame each while nobody is near them. */
+#define TOUCH_REACH 512.f
+static int placement_touch(int instance,int target,edict_t *who,int standing){
+    uint32_t ref=transform_reference(instance,target);const float *at=self_origin(instance,target);vec3_t d;
+    if(!ref || !who || who->free)return 0;
+    if(at){VectorSubtract(who->v.origin,at,d);if(DotProduct(d,d)>TOUCH_REACH*TOUCH_REACH)return 0;}
+    return AW_PlacementTouches(ref,at,who,standing);
+}
+/* OpenMW 0.53 OpMove and OpMoveWorld (transformationextensions.cpp 750, 785, moveStandingActors): the actors standing on
+ * a moving object go along with it (an elevator, a platform), the player and every person or creature; here for a
+ * mover placement REF that moves by DIFF, before it moves (who stands on it where it is now). The edicts within
+ * TOUCH_REACH of where it stands only. */
+static int is_actor(const edict_t *e);
+static unsigned long carried_standing;
+static void carry_standing(uint32_t ref,const vec3_t diff){
+    int i;edict_t *e;vec3_t at,d;
+    if(!sv.active || !AW_MoverOrigin(ref,at))return;
+    for(i=1;i<sv.num_edicts;i++){
+        e=EDICT_NUM(i);
+        if(e->free || (e!=sv_player && !is_actor(e)) || e->v.movetype==MOVETYPE_NOCLIP)continue;
+        VectorSubtract(e->v.origin,at,d);
+        if(DotProduct(d,d)>TOUCH_REACH*TOUCH_REACH)continue;
+        if(e==sv_player && !((int)e->v.flags&FL_ONGROUND))continue;
+        if(!AW_PlacementTouches(ref,at,e,1))continue;
+        VectorAdd(e->v.origin,diff,e->v.origin);SV_LinkEdict(e,false);carried_standing++;
+    }
+}
+/* MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69 (OpenMW 0.53 worldimp.cpp 2397-2463 hurtStandingActors, hurtCollidingActors:
+ * not in menus; every living actor standing on the object, or colliding with it, loses health a second times the
+ * frame's duration; not the player in god mode): the call's object a placement without an entity, HURT this frame's
+ * loss. The player through the world's damage (aw_combat.c AW_CombatHurtPlayer: god mode holds it), a person or a
+ * creature on its record (actor_world_hurt). 1 when the player was hurt. Cost: per call one distance a living edict
+ * (placement_touch skips those out of reach), one trace against the placement alone for each near one. */
+static unsigned long placement_hurts;
+static int hurt_touching(int instance,int target,int standing,float hurt,const char *cause){
+    int i,player=0;edict_t *e;
+    if(!sv.active || !(hurt>0))return 0;
+    for(i=1;i<sv.num_edicts;i++){
+        e=EDICT_NUM(i);
+        if(e->free || (e!=sv_player && !is_actor(e)))continue;
+        if(e==sv_player){
+            if(e->v.health<=0 || (standing && !((int)e->v.flags&FL_ONGROUND)) || !placement_touch(instance,target,e,standing))
+                continue;
+            AW_CombatHurtPlayer(hurt,cause);player=1;placement_hurts++;
+        }else if(placement_touch(instance,target,e,standing) && actor_world_hurt(e,hurt)>=0)placement_hurts++;
+    }
+    return player;
+}
 /* SetAtStart (OpenMW transformationextensions.cpp OpSetAtStart: the reference back at its placed position and
  * rotation): a script's first change of an object's place or angles keeps where the map put it, until the next map */
 #define STARTS 32
@@ -3380,7 +3666,15 @@ static int small_call(int instance,int target,int function,const aw_mwcell_t *nu
     case AWF_GETANGLE:
         /* GetAngle AXIS (OpenMW OpGetAngle): the reference's rotation on the axis in degrees (aw_move_rules.c) */
         result->f=0;
-        if(!axis || !(e=transform_target(instance,target)))return AW_MWVM_CALL_READ;
+        if(!axis)return AW_MWVM_CALL_READ;
+        if(!(e=transform_entity(instance,target))){
+            /* MWSCRIPT-ROTATE-NO-ENTITY-59: a mover placement reads the angle it stands at now, an object's angle (OpenMW's
+             * object order, aw_move_rules.c AW_MoveScriptObjectAngle); before, 0 */
+            float now[3];uint32_t ref=mover_reference(instance,target);
+            if(ref && AW_MoverAngles(ref,now)){result->f=AW_MoveScriptObjectAngle(now,(unsigned char)axis[0]);transforms++;}
+            else transforms_missed++;
+            return AW_MWVM_CALL_READ;
+        }
         result->f=AW_MoveScriptAngle(e==sv_player?sv_player->v.v_angle:e->v.angles,(unsigned char)axis[0],actor_like(e));
         return AW_MWVM_CALL_READ;
     case AWF_SETANGLE:{
@@ -3388,9 +3682,11 @@ static int small_call(int instance,int target,int function,const aw_mwcell_t *nu
         float q;int k;
         if(!axis || count<1)return 1;
         if(!(e=transform_entity(instance,target))){
-            /* a scripted mover placement (WORLD-BUTTONS-62 part 2): its angle set, as an object's (not an actor's) */
-            if((k=AW_MoveScriptAngleSet((unsigned char)axis[0],numbers[0].f,0,&q))>=0 &&
-               AW_MoverSetAngle(transform_reference(instance,target),k,q)){mover_moves++;transforms++;}
+            /* a scripted mover placement (WORLD-BUTTONS-62 part 2): its angle set, as an object's (not an actor's);
+             * MWSCRIPT-ROTATE-NO-ENTITY-59: in OpenMW's object order (x minus the roll, y minus the pitch), and any
+             * placement of the loaded room, adopted at its script's first call */
+            if((k=AW_MoveScriptObjectAngleSet((unsigned char)axis[0],numbers[0].f,&q))>=0 &&
+               AW_MoverSetAngle(mover_reference(instance,target),k,q)){mover_moves++;transforms++;}
             else transforms_missed++;
             return 1;
         }
@@ -3406,13 +3702,20 @@ static int small_call(int instance,int target,int function,const aw_mwcell_t *nu
         if(!axis)return 1;
         if(!(e=transform_entity(instance,target))){
             /* no entity: a scripted mover the CHIM world draws as a placement (the Ghostgate portcullises) moves
-             * along the world's axes; Move along its own axes needs its angles: not yet (counted as missed) */
-            int k=tolower((unsigned char)axis[0])-'x';
+             * along the world's axes; MWSCRIPT-ROTATE-NO-ENTITY-59: Move along its own axes (OpenMW: its attitude x
+             * the axis; AngleVectors of the angles it stands at: a placement's model axes), any placement of the
+             * loaded room adopted at its script's first call, and the actors standing on it carried along */
+            int k=tolower((unsigned char)axis[0])-'x';uint32_t ref=mover_reference(instance,target);
             diff[0]=diff[1]=diff[2]=0;
-            if(function==AWF_MOVEWORLD && k>=0 && k<=2){
-                diff[k]=step;
-                if(AW_MoverShift(transform_reference(instance,target),diff)){mover_moves++;transforms++;return 1;}
-            }
+            if(ref && function==AWF_MOVEWORLD && k>=0 && k<=2)diff[k]=step;
+            else if(ref && function==AWF_MOVE){
+                float now[3];
+                if(!AW_MoverAngles(ref,now)){transforms_missed++;return 1;}   /* not loaded: no angles to move along */
+                AngleVectors(now,f,r,u);
+                if(!AW_MoveScriptLocal(f,r,u,(unsigned char)axis[0],step,diff)){transforms_missed++;return 1;}
+            }else{transforms_missed++;return 1;}
+            if(diff[0] || diff[1] || diff[2])carry_standing(ref,diff);
+            if(AW_MoverShift(ref,diff)){mover_moves++;transforms++;return 1;}
             transforms_missed++;return 1;
         }
         if(function==AWF_MOVE){
@@ -3434,7 +3737,7 @@ static int small_call(int instance,int target,int function,const aw_mwcell_t *nu
              * entity (the floating crates of Old Mournhold's Forgotten Sewer, script floatAboveStartHeight) moves to
              * the value on that axis: from where it stands now (AW_MoverOrigin, map units) by the difference, the
              * other axes kept (AW_MoverShift); before, SetPos needed an entity and the crates never floated */
-            vec3_t now;uint32_t ref=transform_reference(instance,target);
+            vec3_t now;uint32_t ref=mover_reference(instance,target);   /* MWSCRIPT-ROTATE-NO-ENTITY-59: any room placement */
             if(k>=0 && k<=2 && AW_MoverOrigin(ref,now)){
                 to_game_units(now,game);game[k]=numbers[0].f;map_point(game,local);
                 if(AW_MoverSetAxis(ref,k,local[k])){mover_moves++;transforms++;return 1;}
@@ -3450,8 +3753,9 @@ static int small_call(int instance,int target,int function,const aw_mwcell_t *nu
     case AWF_SETATSTART:{
         int i;
         if(!(e=transform_entity(instance,target))){
-            /* a scripted mover placement back where the game data put it (WORLD-BUTTONS-62) */
-            if(AW_MoverAtStart(transform_reference(instance,target))){mover_moves++;transforms++;}
+            /* a scripted mover placement back where the game data put it (WORLD-BUTTONS-62; MWSCRIPT-ROTATE-NO-ENTITY-59:
+             * any room placement, adopted, which marks one its script sets back now and then) */
+            if(AW_MoverAtStart(mover_reference(instance,target))){mover_moves++;transforms++;}
             else transforms_missed++;
             return 1;
         }
@@ -3512,11 +3816,12 @@ static int small_call(int instance,int target,int function,const aw_mwcell_t *nu
         float step=count>=1?numbers[0].f*(float)host_frametime:0;int k;
         if(!axis)return 1;
         if(!(e=transform_entity(instance,target))){
-            /* a scripted mover placement (the Shishi skull, RotateWorld z): as an upright entity turns */
+            /* a scripted mover placement (the Shishi skull, RotateWorld z): about z exact (Quake's yaw is the outermost
+             * turn); about x and y taken as its own axes (MWSCRIPT-ROTATE-NO-ENTITY-59, aw_move_rules.c: roll and pitch),
+             * exact for a placement not turned about z; any room placement, adopted at its script's first call */
             float d[3]={0,0,0};
-            k=tolower((unsigned char)axis[0]);
-            if(k=='z')d[1]=-step;else if(k=='x')d[0]=step;else if(k=='y')d[2]=step;
-            if(k>='x' && k<='z' && AW_MoverTurn(transform_reference(instance,target),d)){mover_moves++;transforms++;}
+            if(AW_MoveScriptObjectTurn((unsigned char)axis[0],step,d) &&
+               AW_MoverTurn(mover_reference(instance,target),d)){mover_moves++;transforms++;}
             else transforms_missed++;
             return 1;
         }
@@ -3704,10 +4009,36 @@ static void carried_tick(const float player[3]){
     }
 }
 static void carried_reset(void){memset(carried_items,0,sizeof(carried_items));carried_name_count=0;}
+/* SCRIPTED-ITEMS-IN-PLAY-70 (AW_EQUIP_SCRIPT_BOOK): a book or scroll used from the inventory window, before it is read
+ * or cast. OpenMW 0.53 mwgui/inventorywindow.cpp useItem 612-653: the item's PCSkipEquip 1 = its script takes the use
+ * (OnPCEquip 1, nothing read: the sealed papers ask about their seal, the Scroll of the Wolf Ender cures a werewolf);
+ * else OnPCEquip 0, and for a book PCSkipEquip 1 (a book's OnPCEquip is never set by its use), then ActionRead. Before,
+ * the window read every book at once and its script was never asked (BOOK-USE-SKIPS-SCRIPT-70). The values are the
+ * item's own: its kind's carried instance when one runs or was parked (an item used this way before), else its
+ * script's carried run, the instance a carried book runs as from its arrival (aw_mwvm.c AW_MwvmPcAdd), so the
+ * PCSkipEquip its script set there is the one read; with neither, its kind's own from now on. */
+static unsigned long books_used,books_taken;
+static void book_local(int own,uint32_t key,const equip_row_t *r,int slot,uint32_t bits){
+    if(slot<0)return;
+    if(own==2)AW_MwvmCarriedLocal(r->script,slot,NULL,1,bits);else AW_MwvmLocalSet(key,r->script,slot,bits);
+}
+static int book_use(const aw_inventory_item_t *it,const equip_row_t *r){
+    uint32_t key=carried_key(it->id);aw_mwcell_t v;int s,own,probe=r->skip>=0?r->skip:r->on;
+    v.i=0;
+    own=AW_MwvmLocalGet(key,probe,&s,&v) && s==r->script?1:AW_MwvmCarriedLocal(r->script,probe,&v,0,0)?2:0;
+    if(!own){carried_add(it->id,r->script);own=1;v.i=0;}
+    books_used++;
+    if(r->skip>=0 && v.i==1){
+        book_local(own,key,r,r->on,1);books_taken++;AW_MwvmStateChanged();return 1;
+    }
+    book_local(own,key,r,r->on,0);book_local(own,key,r,r->skip,1);AW_MwvmStateChanged();
+    return 0;
+}
 /* the inventory window's Equip: PHASE 0 before (1: the script takes it, nothing is worn), 1 after it was worn */
 static int equip_script(const aw_inventory_item_t *it,int phase){
     equip_row_t r;uint32_t key;
     if(!it || !it->script[0] || !equip_row(it->id,&r))return 0;
+    if(phase==AW_EQUIP_SCRIPT_BOOK)return book_use(it,&r);
     key=carried_key(it->id);carried_add(it->id,r.script);
     /* PHASE 2, taken off (OpenMW 0.51 InventoryStore::unequipSlot): OnPCEquip 0, so a script that acts while its
      * item is worn (ouch_sunder, MWSCRIPT-UNPLACED-RECORD-SCRIPTS-61) stops acting */
@@ -3723,6 +4054,23 @@ static int equip_script(const aw_inventory_item_t *it,int phase){
     }
     if(r.on>=0){AW_MwvmLocalSet(key,r.script,r.on,1);equip_reactions++;AW_MwvmStateChanged();}
     return 0;
+}
+/* SCRIPTED-ITEMS-IN-PLAY-70 (aw_inventory.c slot_clear, the rings' turn and the drops: aw_inventory_slot_left): item ID
+ * left an equipment slot of the player's with its copies still carried, whatever took it off: another cuirass into the
+ * cuirass slot, a two-handed weapon taking the shield, the rings' turn, Unequip, a drop. Its script's OnPCEquip reads 0
+ * from its next run (OpenMW 0.53 mwworld/inventorystore.cpp unequipSlot, which mwworld/actionequip.cpp, the window's
+ * drop and transfer and OpDrop all go through): the uniforms' WearingLegionUni and WearingOrdinatorUni go back to 0,
+ * Sunder and the Darksun Shield stop hurting their wrong bearer, the teleport amulets ask again when next worn. Before,
+ * only the window's own Unequip did it, so a uniform swapped for another cuirass kept the global at 1. The values are
+ * the ones its equipping set (its kind's carried instance, or its parked values); an item no equipping of this session
+ * touched has nothing to change. */
+static unsigned long slot_left_resets;
+static void slot_left(aw_state_t *s,const char *id){
+    equip_row_t r;aw_mwcell_t v;int script;uint32_t key;
+    if(s!=&aw_state || !id || !id[0] || !equip_row(id,&r) || r.on<0)return;
+    key=carried_key(id);
+    if(!AW_MwvmLocalGet(key,r.on,&script,&v) || script!=r.script || !v.i)return;
+    AW_MwvmLocalSet(key,r.script,r.on,0);slot_left_resets++;AW_MwvmStateChanged();
 }
 /* Resurrect (v0.0.62; OpenMW 0.51 statsextensions.cpp OpResurrect: an actor other than the player is reset to its game
  * data, "as per original engine behavior": alive, its stats, inventory and place the data's). Its change row, live
@@ -3923,6 +4271,13 @@ static int uncalled_call(int instance,int target,int function,const aw_mwcell_t 
         if(e && !e->free){
             hit=actor_touches(sv_player,e,function==AWF_GETSTANDINGACTOR);
             for(i=1;!hit && i<sv.num_edicts;i++)hit=actor_touches(EDICT_NUM(i),e,function==AWF_GETSTANDINGACTOR);
+        }else if(!e && sv.active){
+            /* MWSCRIPT-ROTATE-NO-ENTITY-59 (v0.0.70): CHIM scenery without an entity by its own collision; before, 0 */
+            for(i=1;!hit && i<sv.num_edicts;i++){
+                edict_t *a=EDICT_NUM(i);
+                if(a->free || (a!=sv_player && !is_actor(a)))continue;
+                hit=placement_touch(instance,target,a,function==AWF_GETSTANDINGACTOR);
+            }
         }
         result->i=hit;uncalled_calls++;return AW_MWVM_CALL_READ;}
     }
@@ -4064,9 +4419,17 @@ static int gap_call(int instance,int target,int function,const aw_mwcell_t *numb
         /* HurtStandingActor HEALTH-A-SECOND (OpenMW 0.51 miscextensions.cpp OpHurtStandingActor, World::
          * hurtStandingActors: every actor standing on the object loses that health times the frame's duration, not in
          * menus, not the player in god mode): the player standing on the object's entity; the lava volume's own damage
-         * holds back meanwhile (aw_lava.c). CHIM scenery without an entity sees no one standing on it. */
+         * holds back meanwhile (aw_lava.c). MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69 (v0.0.70): a placement a room draws
+         * as scenery without an entity hurts whoever stands on it by its own collision, the player, people and
+         * creatures; before, no one. (The game's lava pools and the Clockwork City's hot oil are no such placement:
+         * their activator becomes the lava liquid, docs/LAVA.md, which the volume's rule covers.) */
         vec3_t at;int n=locate(instance,target,at);edict_t *e=n>0?edict_of(n):NULL;float hurt;
-        if(!e || e->free || !sv_player || host_menu_mode() || !((int)sv_player->v.flags&FL_ONGROUND) ||
+        if(!e){
+            if(host_menu_mode() || count<1)return 1;
+            if(hurt_touching(instance,target,1,numbers[0].f*(float)host_frametime,"lava"))aw_lava_script_hurt=realtime;
+            return 1;
+        }
+        if(e->free || !sv_player || host_menu_mode() || !((int)sv_player->v.flags&FL_ONGROUND) ||
            PROG_TO_EDICT(sv_player->v.groundentity)!=e || sv_player->v.health<=0 ||
            ((int)sv_player->v.flags&FL_GODMODE) || count<1)return 1;
         hurt=numbers[0].f*(float)host_frametime;
@@ -4088,6 +4451,14 @@ static int gap_call(int instance,int target,int function,const aw_mwcell_t *numb
             int AW_BarrierTouching(unsigned int reference);
             uint32_t ref=transform_reference(instance,target);
             touch=ref && AW_BarrierTouching(ref);
+            /* MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69 (v0.0.70): any other placement without an entity by its own
+             * collision (the spikes, dicers and tenderizer of the Clockwork City); HurtCollidingActor hurts everyone
+             * touching it, the player, people and creatures (OpenMW hurtCollidingActors), not only the player */
+            if(function==AWF_HURTCOLLIDINGACTOR && !touch){
+                if(!host_menu_mode() && count>=1)hurt_touching(instance,target,0,numbers[0].f*(float)host_frametime,"a trap");
+                return 1;
+            }
+            if(!touch)touch=placement_touch(instance,target,sv_player,0);
         }
         if(function==AWF_GETCOLLIDINGPC){result->i=touch;return AW_MWVM_CALL_READ;}
         if(!touch || host_menu_mode() || sv_player->v.health<=0 || ((int)sv_player->v.flags&FL_GODMODE) || count<1)return 1;
@@ -4300,12 +4671,17 @@ static int land_spfx(int row){
      for(e=0;e<nfx;e++){
          const unsigned char *x=resident+off+4*rows+8*(first+e);int lo=(x[4]<<8)|x[5],hi=(x[6]<<8)|x[7];
          float m=(float)(hi>lo?lo+AW_Roll(hi-lo+1):lo);
-         if(x[0]==4){   /* a cure: the spells of that type go (0: Cure Poison, no poison state yet) */
-             if(x[1])AW_ActorRemoveSpellType(p,x[1]);
+         if(x[0]==4){   /* a cure: the spells of that type go, their effects undone (0: Cure Poison, no poison state yet) */
+             if(x[1])AW_SpellStoreRemoveType(p,x[1]);
              cures++;continue;
          }
          if(x[0]==5){   /* MWSCRIPT-UNPLACED-ATTACH-62: an effect with no attribute or skill, by its number
                          * (Shield, a resistance, Levitate, Fortify Attack: the shrines' blessings) */
+             /* WATER-WALKING-DEEP-CAST-NOT-REFUSED-68: a script's Cast of Water Walking meets the same check as the
+              * player's own cast (AW_MwscriptLand) */
+             if(x[1]==AW_EFFECT_WATER_WALKING && !AW_WaterWalkCastable(sv_player)){
+                 water_walk_casts_refused++;AW_MsgBoxShow(invalid_effect_text(),NULL,0);continue;
+             }
              if(AW_EffectsLand(p,x[1],AW_EFFECT_NO_ARG,m,(float)((x[2]<<8)|x[3]),AW_EFFECT_NO_SOURCE))effects_cast++;
              continue;
          }
@@ -4521,10 +4897,12 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
         return ai_package(instance,target,function,numbers,count,strings,nstrings);
     case AWF_GETSTANDINGPC:{
         /* GetStandingPC (OpenMW miscextensions.cpp OpGetStandingPc, World::getPlayerStandingOn): 1 while the player
-         * stands on the object. Here an object with an entity (Quake's ground entity); CHIM scenery without one is
-         * part of the world's collision and reads 0 (not yet) */
+         * stands on the object. An object with an entity: Quake's ground entity. MWSCRIPT-ROTATE-NO-ENTITY-59 (v0.0.70):
+         * CHIM scenery without one (the pressure plates, the plague rocks, Dagoth Ur's taunts, the trapped rugs) by its
+         * own collision under the player's feet; before, 0 */
         vec3_t at;int n=locate(instance,target,at);edict_t *e=n>0?edict_of(n):NULL;
         result->i=e && sv_player && ((int)sv_player->v.flags&FL_ONGROUND) && PROG_TO_EDICT(sv_player->v.groundentity)==e;
+        if(!e && sv_player && ((int)sv_player->v.flags&FL_ONGROUND))result->i=placement_touch(instance,target,sv_player,1);
         return AW_MWVM_CALL_READ;}
     case AWF_GETTARGET:{
         /* GetTarget ID (OpenMW aiextensions.cpp OpGetTarget: 1 when the actor's combat package targets ID): the
@@ -4548,23 +4926,39 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
         float step=count>=1?numbers[0].f*(float)host_frametime:0;
         e=n>0?edict_of(n):NULL;
         if(axis && (!e || e->free)){
-            /* WORLD-BUTTONS-62 part 2: a scripted mover placement (a crank, a bar door, a Dwemer door) turns the
-             * same way about its own axes */
-            float d[3]={0,0,0};int a=tolower((unsigned char)axis[0]);
-            if(a=='z')d[1]=-step;else if(a=='x')d[0]=step;else if(a=='y')d[2]=step;
-            if((d[0] || d[1] || d[2] || !step) && AW_MoverTurn(transform_reference(instance,target),d)){
-                mover_moves++;rotations++;return 1;}
+            /* WORLD-BUTTONS-62 part 2: a scripted mover placement (a crank, a bar door, a Dwemer door) turns about its
+             * own axes. MWSCRIPT-ROTATE-NO-ENTITY-59 (v0.0.70): in OpenMW's object order (aw_move_rules.c
+             * AW_MoveScriptObjectTurn: x is minus the roll, y minus the pitch; before, x went into the pitch and the bar
+             * counter flap swung about its own y, across its hinge), and any placement of the loaded room or, outdoors,
+             * of the streamed frame (the swinging signs and lanterns), adopted at its script's first call */
+            float d[3]={0,0,0};
+            if(AW_MoveScriptObjectTurn((unsigned char)axis[0],step,d) &&
+               AW_MoverTurn(mover_reference(instance,target),d)){mover_moves++;rotations++;return 1;}
         }
         if(!axis || !e || e->free){rotations_missed++;return 1;}
-        if(e==sv_player || tolower((unsigned char)axis[0])=='z')e->v.angles[1]-=step;
+        if(e==sv_player){
+            /* the player turns about z only (OpRotate), and he sees it: his view turns (as SetAngle's) */
+            sv_player->v.v_angle[1]-=step;sv_player->v.angles[1]=sv_player->v.v_angle[1];sv_player->v.fixangle=1;
+            rotations++;return 1;
+        }
+        if(tolower((unsigned char)axis[0])=='z')e->v.angles[1]-=step;
         else if(tolower((unsigned char)axis[0])=='x')e->v.angles[0]+=step;
         else if(tolower((unsigned char)axis[0])=='y')e->v.angles[2]+=step;
         rotations++;return 1;}
-    case AWF_GETEFFECT:
-        /* GetEffect (OpenMW miscextensions.cpp OpGetEffect: an active effect of that kind on the actor): only the
-         * player has active effects here (aw_effects.c); an actor's own reads 0, true while no effect lands on it */
-        result->i=count>=1 && target==AW_MWVM_PLAYER?AW_EffectsHas(numbers[0].i):0;
-        return AW_MWVM_CALL_READ;
+    case AWF_GETEFFECT:{
+        /* GetEffect (OpenMW 0.53 miscextensions.cpp OpGetEffect: the actor's magic effects, getMagicEffects, hold that
+         * kind above 0): on any actor, its active effects (aw_effects.c) and, MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68,
+         * the always-active spells of its list (an ability, a disease, a blight or a curse: aw_spellstore.h), kept per
+         * actor so a script asking every frame reads no disk (passive_of). Before v0.0.70 only the player's active
+         * effects counted: an actor's read 0, and so did the player's race abilities and diseases. */
+        edict_t *e;aw_actor_t *a;uint32_t owner;
+        result->i=0;
+        if(count<1)return AW_MWVM_CALL_READ;
+        if(target==AW_MWVM_PLAYER){a=player_record();owner=AW_ACTOR_PLAYER_REF;}
+        else if((a=actor_of(instance,target,&e))!=NULL)owner=a->reference;
+        else return AW_MWVM_CALL_READ;
+        result->i=AW_EffectsHasOn(owner,numbers[0].i) || (a && passive_of(a,owner,numbers[0].i)>0);
+        return AW_MWVM_CALL_READ;}
     case AWF_PLAYBINK:
         /* PlayBink FILE SKIP (OpenMW 0.51 miscextensions.cpp OpPlayBink, WindowManager::playVideo: the video plays over
          * the game, then the game goes on; a video that cannot be played is skipped): the converted video of that
@@ -4624,11 +5018,14 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
         aw_effect_info_t fx;edict_t *e;aw_actor_t *a;uint32_t owner;int k;
         result->i=0;
         if(count<1)return AW_MWVM_CALL_READ;
-        if(target==AW_MWVM_PLAYER)owner=AW_ACTOR_PLAYER_REF;
+        if(target==AW_MWVM_PLAYER){a=AW_MwscriptActors()?player_record():NULL;owner=AW_ACTOR_PLAYER_REF;}
         else if((a=actor_of(instance,target,&e))!=NULL)owner=a->reference;
         else return AW_MWVM_CALL_READ;
         for(k=0;k<AW_EffectsCount() && AW_EffectsAt(k,&fx);k++)
             if(fx.owner==owner && fx.source==numbers[0].i){result->i=1;break;}
+        /* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68: an ability, disease, blight or curse of the actor's list is always
+         * active (OpenMW activespells.cpp update keeps it so), whether it acts once or each second */
+        if(!result->i && a && AW_SpellStoreActive(a,numbers[0].i))result->i=1;
         return AW_MWVM_CALL_READ;}
     case AWF_GETATTACKED:{
         vec3_t at;int n=locate(instance,target,at);edict_t *e=n>0?edict_of(n):NULL;
@@ -4637,8 +5034,17 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
         /* ExplodeSpell SPELL (v0.0.63, MWSCRIPT-GAPS-63; OpenMW miscextensions.cpp OpExplodeSpell): the compiler hands
          * the spell's ASPT row; the object casts it on itself, its effects' areas reach the actors around it (aw_cast.c
          * AW_CastExplode) */
-        vec3_t at;int n=locate(instance,target,at);
-        if(count<1 || n<0 || AW_CastExplode(at,numbers[0].i)<0){explodes_missed++;return 1;}
+        /* MWSCRIPT-CAST-PARTIAL-68 (v0.0.70; OpenMW 0.53 OpExplodeSpell 1310-1349): the player selects the spell
+         * (1328-1332), an actor casts it at itself (AiCast with itself as the target: its Self effects), an object
+         * explodes it where it stands and sends its Target effects as a bolt along its facing (AW_CastExplodeFrom) */
+        vec3_t at;int n=locate(instance,target,at);edict_t *e=n>0?edict_of(n):NULL;
+        if(count<1){explodes_missed++;return 1;}
+        if(target==AW_MWVM_PLAYER || (e && e==sv_player)){AW_CastSelect(0,numbers[0].i);explodes++;return 1;}
+        if(e && !e->free && AW_MwscriptActorOf(e,NULL)){
+            if(AW_CastScripted(e,e,numbers[0].i)<0){explodes_missed++;return 1;}
+            AW_AnimPickCast(e,AW_PR_TOUCH);explodes++;return 1;
+        }
+        if(n<0 || AW_CastExplodeFrom(e,at,numbers[0].i)<0){explodes_missed++;return 1;}
         explodes++;return 1;}
     case AWF_CAST:{
         /* Cast SPELL TARGET (OpenMW apps/openmw/mwscript/miscextensions.cpp OpCast; the cures' effects from
@@ -4649,15 +5055,22 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
         const char *spell=call_string(strings,nstrings,0),*who=call_string(strings,nstrings,1);char s[64];int k,type;
         vec3_t at;edict_t *caster;int n;
         if(count>=2){
-            /* v0.0.64 (MWSCRIPT-GAPS-63; OpenMW 0.53 OpCast, CastSpell::cast): a caster other than the player casts
-             * the spell (its ASPT row) on the target (its object row), always succeeding: Self on the caster when it
-             * is an actor, Touch and Target on the target (aw_cast.c AW_CastOn) */
-            vec3_t tat;int tn=locate(instance,numbers[1].i,tat);edict_t *t=tn>0?edict_of(tn):NULL;
-            if(!t || t->free)t=named_actor(who);   /* an id placed more than once, or made by a script: by its id */
+            /* v0.0.64 (MWSCRIPT-GAPS-63), v0.0.70 (MWSCRIPT-CAST-PARTIAL-68; OpenMW 0.53 miscextensions.cpp OpCast
+             * 1260-1307): the spell (its ASPT row) on the target (its object row; the player: the compiler's NONE,
+             * the console's AW_MWVM_PLAYER), always succeeding. The player as the caster selects the spell (1281-1285);
+             * an actor casts it (AiCast: Self on itself, Touch within reach, Target as a bolt); an object lands its
+             * Touch effects on the target and sends its Target ones as a bolt (aw_cast.c AW_CastScripted). Before
+             * v0.0.70 a Cast at the player went through the SPFX table (below) and every caster landed all at once. */
+            int to=numbers[1].i==AWM_NONE?AW_MWVM_PLAYER:numbers[1].i;vec3_t tat;int tn;edict_t *t;
             n=locate(instance,target,at);caster=n>0?edict_of(n):NULL;
+            if(target==AW_MWVM_PLAYER || (caster && caster==sv_player)){
+                AW_CastSelect(0,numbers[0].i);casts_on++;return 1;}
+            tn=locate(instance,to,tat);t=tn>0?edict_of(tn):NULL;
+            if(to==AW_MWVM_PLAYER)t=sv_player;
+            if(!t || t->free)t=named_actor(who);   /* an id placed more than once, or made by a script: by its id */
             if(!t || t->free){casts_missed++;return 1;}
-            if(AW_CastOn(caster,t==sv_player?NULL:t,numbers[0].i)<0){casts_missed++;return 1;}
-            if(caster && caster!=sv_player)AW_AnimPickCast(caster,AW_PR_TOUCH);
+            if(AW_CastScripted(caster,t==sv_player?NULL:t,numbers[0].i)<0){casts_missed++;return 1;}
+            if(caster && caster!=sv_player && AW_MwscriptActorOf(caster,NULL))AW_AnimPickCast(caster,AW_PR_TOUCH);
             casts_on++;return 1;
         }
         if(count>=1){
@@ -4675,7 +5088,7 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
         else if(strstr(s,"cure blight disease"))type=2;
         else if(strstr(s,"cure poison"))type=0;
         else return 0;
-        if(type){aw_actor_t *p=player_record();if(p && AW_ActorRemoveSpellType(p,type)>0)AW_MwvmStateChanged();}
+        if(type){aw_actor_t *p=player_record();if(p && AW_SpellStoreRemoveType(p,type)>0){player_store(p);AW_MwvmStateChanged();}}
         n=locate(instance,target,at);caster=n>0?edict_of(n):NULL;
         if(caster && caster!=sv_player)AW_AnimPickCast(caster,AW_PR_TOUCH);
         cures++;return 1;}
@@ -5136,6 +5549,45 @@ static void held_recheck(int script){
                                                                      if(held_attached_now>0)held_attached_now--;}
     }
 }
+/* SOUND-MARKERS-58 (OpenMW 0.53 mwclass/light.cpp Light::insertObject: a placed light that is not off by default plays
+ * its record's sound looped at its place, playSound3D with volume 1): the loaded map's rows of the LSND section
+ * (tools/mwscript/awms.py; 24 bytes as a BIND row, the script's place holding the sound's SNDS row), sorted with every
+ * outdoor row (an exterior cell's, a presented district's) first, then the rooms' by their number. Outdoors the
+ * outdoor rows inside the map are placed as BIND's are; in a room its own rows, found by a binary search, at a quarter
+ * of their source position plus the room's shift. Each one an area source keyed by its row, silent while its light is
+ * taken or disabled (aw_arealoop_gone). An older file has no LSND: no light sounds. */
+static unsigned long light_sounds_placed,light_sounds_refused;
+static uint32_t lsnd_u32(const unsigned char *p){return ((uint32_t)p[0]<<24)|((uint32_t)p[1]<<16)|((uint32_t)p[2]<<8)|p[3];}
+static int lsnd_room_row(const unsigned char *row){return (((row[6]<<8)|row[7])&(AWB_INTERIOR|AWB_PRESENTED))==AWB_INTERIOR;}
+static void attach_light_sounds(FILE *f,long base,int outdoors,long room,const vec3_t shift){
+    uint32_t offset,rows,bytes,lo=0,hi,r;unsigned char row[24];int i;
+    if(!AW_MwvmSection("LSND",&offset,&rows,&bytes) || !rows || bytes<24u*rows)return;
+    hi=rows;
+    if(!outdoors){
+        if(!room)return;
+        while(lo<hi){   /* the first row of this room: every outdoor row sorts before the rooms */
+            uint32_t mid=lo+(hi-lo)/2;
+            if(fseek(f,base+(long)offset+24L*(long)mid,SEEK_SET) || fread(row,1,24,f)!=24)return;
+            if(!lsnd_room_row(row) || ((row[8]<<8)|row[9])<room)lo=mid+1;else hi=mid;
+        }
+    }
+    if(fseek(f,base+(long)offset+24L*(long)lo,SEEK_SET))return;
+    for(r=lo;r<rows;r++){
+        unsigned char hash[8];int sound,centis,vol,near_units,far_units;float source[3];vec3_t local;sfx_t *s;
+        if(fread(row,1,24,f)!=24)break;
+        if(lsnd_room_row(row)!=!outdoors)break;
+        if(!outdoors && ((row[8]<<8)|row[9])!=room)break;
+        for(i=0;i<3;i++)source[i]=(float)(int32_t)lsnd_u32(row+12+4*i);
+        if(outdoors){
+            if(!AW_SourceToWorld(sv.name,source,local) || !AW_WorldContains(sv.name,local))continue;
+        }else for(i=0;i<3;i++)local[i]=source[i]*0.25f+shift[i];
+        sound=(row[4]<<8)|row[5];
+        if(!AW_MwvmSound(sound,hash,&centis,&vol,&near_units,&far_units) || !(s=pool_sound(hash)))continue;
+        if(AW_AreaLoopStart(AW_AREALOOP_LIGHT(r),s,local,AW_AreaLoopRecordVolume(vol),near_units*0.25f,far_units*0.25f,
+                            lsnd_u32(row)))light_sounds_placed++;
+        else light_sounds_refused++;
+    }
+}
 static void attach_map(void){
     FILE *f=NULL;int length,i,k,nroom=0,anchored=0;long base,room;uint32_t offset,rows,bytes,r;unsigned char row[24];
     vec3_t local,shift;float source[3];edict_t *e;int outdoors;
@@ -5147,7 +5599,10 @@ static void attach_map(void){
     {float zero[3]={0,0,0};vec3_t at;    /* the player's cell: a room's number (its shift comes with the bindings) */
      map_room=AW_SourceToWorld(sv.name,zero,at)?0:map_cell_number();room_shift[0]=room_shift[1]=room_shift[2]=0;}
     water_room_attach();     /* the room's own water level (GETWATERLEVEL-COLUMN-NOT-ROOM-67) */
-    for(i=0;i<LOOPS;i++)if(loops[i].used){S_StopSound(loops[i].entity,loops[i].channel);loops[i].used=0;}
+    for(i=0;i<LOOPS;i++)if(loops[i].used)loop_stop(i);
+    AW_AreaLoopReset();      /* SOUND-MARKERS-58: the last map's area sources go; its samples are freed once this
+                              * map's first script tick has started its own (area_settle_pending) */
+    area_settle_pending=1;
     memset(says,0,sizeof(says));
     if(!AW_MwvmSection("BIND",&offset,&rows,&bytes))return;
     length=COM_FOpenFile(FILE_NAME,&f);if(!f)return;
@@ -5201,6 +5656,9 @@ static void attach_map(void){
         k=flags&AWB_HELD?held_attach(ref,script,flags,-1,local):attach_script(ref,script,flags,-1,local);
         if(k>=0)attach_places++;else attach_refused++;
     }
+    /* SOUND-MARKERS-58: the map's lights with a sound of their own, from the same open file, placed as the bindings
+     * are (a room's shift is known now: its anchors were in the bindings) */
+    attach_light_sounds(f,base,outdoors,room,shift);
     fclose(f);
     VectorCopy(shift,room_shift);
     /* room maps are the source positions at a quarter scale (tools/prepare_quake.py SCALE), plus a room's shift */
@@ -5584,7 +6042,10 @@ static void dbattack_command(void){
  * they attached; now every spawn does, as OpenMW 0.51 loads a cell from its references' enabled state each time. Cost:
  * the map's attach once per spawn, during its load, as any map change. Declared by its caller, not in a header. */
 void AW_MwscriptServerReset(void);
-void AW_MwscriptServerReset(void){map_model=NULL;script_model=NULL;server_spawns++;}
+void AW_MwscriptServerReset(void){
+    map_model=NULL;script_model=NULL;server_spawns++;
+    AW_AreaLoopReset();   /* SOUND-MARKERS-58: no area source of the last map plays while the new one loads */
+}
 void AW_MwscriptTick(float dt){
     int k,n,i;vec3_t player;
     /* no game running (a load, the main menu): a script's message box goes with it */
@@ -5636,8 +6097,14 @@ void AW_MwscriptTick(float dt){
         }
         if(!loops[i].used || !loops[i].looping)continue;
         in=AW_MwvmInstance(loops[i].instance);
-        if(!in || !(in->flags&AWI_USED) || !(in->flags&AWI_ACTIVE)){
-            S_StopSound(loops[i].entity,loops[i].channel);loops[i].used=0;continue;
+        if(!in || !(in->flags&AWI_USED) || !(in->flags&AWI_ACTIVE)){loop_stop(i);continue;}
+        if(loops[i].area){
+            /* SOUND-MARKERS-58: the mixer loops it; a loop on an actor or a moving object follows its edict */
+            if(loops[i].entity>0 && loops[i].entity<sv.num_edicts){
+                edict_t *e=EDICT_NUM(loops[i].entity);
+                if(!e->free)AW_AreaLoopMove(AW_AREALOOP_SCRIPT(i),e->v.origin);
+            }
+            continue;
         }
         if(realtime>=loops[i].until){
             int instance=loops[i].instance,sound=loops[i].sound;float gain=loops[i].volume;
@@ -5653,6 +6120,7 @@ void AW_MwscriptTick(float dt){
         if(p && AW_EffectsTick(p,dt)){player_store(p);AW_MwvmStateChanged();}
         npc_effects_tick(dt);   /* PLAYER-CASTING-59: the actors a spell landed on */
     }
+    if(AW_SpellStoreCorprusCount())corprus_tick();   /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: Corprus worsens with time */
     carried_tick(player);   /* the carried items' scripts (OnPCEquip, MWSCRIPT-GAP-FUNCTIONS-62) */
     {int sm,any=AW_EffectsCount()>0;   /* SUMMONED-CREATURES-62: nothing to look at without an effect or a summon */
      for(sm=0;!any && sm<SUMMONS;sm++)any=summons[sm].used;
@@ -5666,6 +6134,9 @@ void AW_MwscriptTick(float dt){
      if(aw_mwhost_step_error){script_depth++;aw_mwhost_step_error();script_depth--;}
      script_depth++;AW_MwvmTick(dt,player);script_depth--;   /* SAVE-INSIDE-SCRIPT-STEP-66: a save asked for in here waits */
      if(Sys_FloatTime()-t0>.3)Con_Printf("MWScript tick: %.0f ms (scripts run this frame).\n",(Sys_FloatTime()-t0)*1000);}
+    /* SOUND-MARKERS-58: the map's first tick has started its scripts' loops: the last map's samples this map does not
+     * use are freed now, and every sample of this map's area sources is in memory */
+    if(area_settle_pending){area_settle_pending=0;AW_AreaLoopSettle();}
     dbattack_tick();   /* DBG-DBATTACK-67: what this frame's scripts did with the debug rest */
     deleted_flush();   /* MWSCRIPT-SETDELETE-STOPS-66: the objects SetDelete took out: their scripts stop now */
     leave_now();   /* PositionCell: the actors moved to another place leave this map now */
@@ -5686,6 +6157,10 @@ static void status_counts(void){
                "places, %lu room places, %lu not attached), %d global scripts, %d active, %d sounds\n",
                mwscript.value?"on":"off",AW_MwvmScriptCount(),resident_bytes,map_name,attached,attach_edicts,
                attach_places,attach_rooms,attach_refused,global,active,looping);
+    /* SOUND-MARKERS-58: the area sounds the scripts and the lights started (dbg areasounds: what is mixed) */
+    {const aw_arealoop_stats_t *a=AW_AreaLoopStats();
+     Con_Printf("area sounds: %d sources on this map (%d scripts' loops, %d lights); session: %lu light sounds placed, "
+                "%lu refused\n",a->sources,a->scripts,a->lights,light_sounds_placed,light_sounds_refused);}
     Con_Printf("frames %lu runs %lu quiet-skips %lu far %lu deferred %lu ops %lu (max %lu a frame) aborted %lu not-yet calls %lu\n",
                s->frames,s->runs,s->skipped_quiet,s->skipped_far,s->deferred,s->ops,s->max_ops_frame,s->aborted,s->notyet_calls);
     /* EXPANSION-SCRIPT-LIMITS-66: the tables the build planned from the game against their use (the session's peaks) */
@@ -5715,6 +6190,7 @@ static void status_counts(void){
                actors_enabled);
     Con_Printf("Say: %lu started, %lu not started (no actor, voice or sample); last on entity %d, %.1f s\n",
                says_started,says_missed,say_last_entity,say_last_seconds);
+    Con_Printf("Say from an object with no entity of its own (a door, scenery), at its place: %lu\n",says_placed);
     AW_FallStatus();
     {/* the import route: the not-yet functions this session called most (by function number) */
      int top[8],ntop=0,f,i,j;char name[32];
@@ -5812,12 +6288,20 @@ static void status_counts(void){
                sightings,knockouts,wakeups);
     Con_Printf("Scripted movers (placements without an entity, WORLD-BUTTONS-62): %d in the table, %d away from their "
                "start, %lu moves and returns\n",AW_MoverCount(),AW_MoverMoved(),mover_moves);
+    {int AW_MoverAdoptedCounts(unsigned long out[4]);unsigned long ad[4];AW_MoverAdoptedCounts(ad);
+     /* MWSCRIPT-ROTATE-NO-ENTITY-59, MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69 (v0.0.70) */
+     Con_Printf("Room placements a script names that no table lists: %lu movers now (%lu made, %lu refused: full, %lu "
+                "dropped at a map change); actors carried by a moving one %lu; hurt by one they stand on or touch %lu\n",
+                ad[0],ad[1],ad[2],ad[3],carried_standing,placement_hurts);}
     Con_Printf("Fades %lu (black now %.2f); ForceSneak and ClearForceSneak %lu (%lu not kept), the player forced %d; "
                "resistances read or changed %lu (%lu with no actor or no room); soul gem calls %lu; the player hurt standing "
                "on an object %lu frames; Drop %lu; Resurrect %lu (%lu not possible); OnPCEquip set %lu, PCSkipEquip took %lu, "
                "carried scripts not run %lu\n",fades,(double)V_ScreenFadeLevel(),
                forced_calls,forced_refused,aw_move_force_sneak,resist_calls,resist_refused,gem_calls,hurts,drops,
                resurrections,resurrect_refused,equip_reactions,equip_skipped,carried_refused);
+    Con_Printf("Items whose script read OnPCEquip 0 as they left a slot (another item into it, a turn, a drop) %lu; "
+               "books and scrolls used from the inventory with a script %lu, the use taken by its script %lu\n",
+               slot_left_resets,books_used,books_taken);   /* SCRIPTED-ITEMS-IN-PLAY-70 */
     {   /* MWSCRIPT-PLAYER-CONTROL-62: the switches a script turned off now, by name */
         char off[160];int b;off[0]=0;
         for(b=1;b<=AW_CONTROL_LEVITATION;b<<=1)if(!AW_ControlAllowed(b)){
@@ -6217,7 +6701,7 @@ static void status(void){
     if(on<0 && Q_strcasecmp(a,"about")){status_counts();return;}
     if(on>=0)Cvar_SetValue(mwscript.name,(float)on);
     if(!mwscript.value)   /* off: the scripts' sounds stop with it (the tick no longer runs them) */
-        for(k=0;k<LOOPS;k++)if(loops[k].used){S_StopSound(loops[k].entity,loops[k].channel);loops[k].used=0;}
+        for(k=0;k<LOOPS;k++)if(loops[k].used)loop_stop(k);
     Con_Printf("MWScript %s (aw_mwscript %d, default 1, saved): %s\n",mwscript.value?"ON":"OFF",(int)mwscript.value,
                mwscript.value?"the game's compiled scripts run: ambient and activator sounds, NPC voice lines, music "
                "cues, journal and globals, object state (Disable, Lock), actor records and AIWander (with the Wander "
@@ -6707,6 +7191,10 @@ static int actors_export(unsigned char *out,int capacity){
     ACTOR_PART(AW_GemsExportMore(out+n+s+t,capacity-n-s-t-8),"the filled soul gems past 255");
     ACTOR_PART(AW_RevealedExportMore(out+n+s+t,capacity-n-s-t-8),"the places revealed on the map past 255");   /* AWP2 */
     ACTOR_PART(AW_CrimeActorsExportMore(out+n+s+t,capacity-n-s-t-8),"the crime marks past 255");              /* AWC2 */
+    /* PLAYER-SPELLS-NOT-SAVED-70 (v0.0.70): the player's spell changes (AWPL), before the packages' block */
+    ACTOR_PART(AW_ActorStateReady()?AW_ActorPlayerSpellsExport(out+n+s+t,capacity-n-s-t-8):0,"the player's spells");
+    /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (v0.0.70): each Corprus' worsenings and next due (AWCO; none: no block) */
+    ACTOR_PART(AW_SpellStoreCorprusExport(out+n+s+t,capacity-n-s-t-8),"the Corprus stages");
     if(aw_mwscript_packages_export)   /* the actors' travel and follow packages (aw_ambient.c, SAVEGAME-COMPLETE-57) */
         ACTOR_PART(aw_mwscript_packages_export(out+n+s+t,capacity-n-s-t-8),"the actors' travel and follow packages");
     put_u32(out+n+s+t,(unsigned long)(s+t));memcpy(out+n+s+t+4,"AWTR",4);
@@ -6714,8 +7202,9 @@ static int actors_export(unsigned char *out,int capacity){
 }
 #undef ACTOR_PART
 static void actors_import(const unsigned char *data,int bytes){
-    int actors=bytes;
+    int actors=bytes,player_spells_bytes=0,corprus_bytes=0;const unsigned char *player_spells=NULL,*corprus_saved=NULL;
     forced_reset();V_ScreenFade(0,0);   /* MWSCRIPT-GAP-FUNCTIONS-62: an older save has no AWFS block: none, unfaded */
+    AW_SpellStoreReset();               /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: no Corprus of the last game (New Game too) */
     AW_MoverReset();                    /* WORLD-BUTTONS-62: every scripted mover at its start until the AWMV block */
     AW_CombatLastHitReset();            /* MWSCRIPT-INVENTORY-HITONME-62: no blow of the last game is remembered */
     AW_WeatherScriptClear();            /* MWSCRIPT-COMPLETE-LANDMARK: no region's weather changed by a script */
@@ -6819,6 +7308,16 @@ static void actors_import(const unsigned char *data,int bytes){
                     int k=AW_CrimeActorsImportMore(p+rest,(int)(tail-rest));
                     if(k<0)Con_Printf("Saved crime marks past the first 255 unreadable: those are not kept.\n");else rest+=(unsigned long)k;
                 }
+                if(rest+8<=tail && !memcmp(p+rest,"AWPL",4)){   /* the player's spells (v0.0.70): put back below */
+                    int k=AW_ActorPlayerSpellsBytes(p+rest,tail-rest);
+                    if(k<0)Con_Printf("Saved player spells unreadable: only character creation's are known.\n");
+                    else{player_spells=p+rest;player_spells_bytes=k;rest+=(unsigned long)k;}
+                }
+                if(rest+8<=tail && !memcmp(p+rest,"AWCO",4)){   /* the Corprus stages (v0.0.70): put back below */
+                    int k=AW_SpellStoreCorprusBytes(p+rest,tail-rest);
+                    if(k<0)Con_Printf("Saved Corprus stages unreadable: a Corprus starts again from its first stage.\n");
+                    else{corprus_saved=p+rest;corprus_bytes=k;rest+=(unsigned long)k;}
+                }
                 if(rest+6<=tail && !memcmp(p+rest,"AWPK",4) && aw_mwscript_packages_import &&
                    !aw_mwscript_packages_import(p+rest,(int)(tail-rest)))Con_Printf("Saved actor packages unreadable: none kept.\n");
             }
@@ -6828,6 +7327,13 @@ static void actors_import(const unsigned char *data,int bytes){
     orders_kept=orders_taken=orders_dropped=0;orders_cursor=0;orders_clock=0;orders_live=1;
     if(!AW_MwscriptActors())return;
     if(!AW_ActorStateImport(data,actors))Con_Printf("Saved actor records unreadable: actors start from the game data.\n");
+    /* PLAYER-SPELLS-NOT-SAVED-70: the emptied pool's player record takes the saved spell changes (rows of the game
+     * data the save was made with: a save of other game data keeps only what character creation gives) */
+    if(player_spells && !aw_save_migrating && !AW_ActorPlayerSpellsImport(player_spells,player_spells_bytes))
+        Con_Printf("Saved player spells unreadable: only character creation's are known.\n");
+    /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: the Corprus stages, by reference and spell row (the same game data's) */
+    if(corprus_saved && !aw_save_migrating && !AW_SpellStoreCorprusImport(corprus_saved,corprus_bytes))
+        Con_Printf("Saved Corprus stages unreadable: a Corprus starts again from its first stage.\n");
 }
 /* NEWGAME-STATE-RESET-62 (the reset registry, aw_reset.h; registered in aw_loadfail.c): the scripts' whole session as a
  * fresh start has it. The interpreter is loaded again from the kept file (every instance, local, timer and running
@@ -6864,6 +7370,8 @@ unsigned long AW_MwscriptDigest(void){
     /* the werewolf form, its kept stats and kills (WEREWOLF-BODY-63): none at a fresh start; New Game clears them
      * (actors_import -> forced_reset), the robe goes with the inventory (story and globals) */
     h=((h^(unsigned long)((were.player?1:0)|(were.kept?2:0)|((unsigned long)were.kills<<2)))*16777619UL)&0xffffffffUL;
+    /* the Corprus stages (ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70): none at a fresh start; New Game empties them */
+    h=((h^(unsigned long)AW_SpellStoreCorprusCount())*16777619UL)&0xffffffffUL;
     /* the fight orders on the actors' records (MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68): none at a fresh start */
     return ((h^(unsigned long)(AW_ActorStateReady()?AW_ActorOrderCount():0))*16777619UL)&0xffffffffUL;
 }
@@ -6872,6 +7380,9 @@ static int save_other_ok(void){return AW_PlacedRefs()!=NULL;}
 static int save_ident_refresh(aw_ledger_t *l){return AW_PlacedIdentRefresh(l);}   /* 0: refused (aw_save.c) */
 static long save_migrate(aw_ledger_t *l,void *dropped){return AW_PlacedMigrate(l,dropped);}
 static int save_drop_actor_records(void){return AW_ActorStateReady()?AW_ActorStateDropAll():0;}
+/* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68: a respawned actor's record goes, and its active effects with it (its
+ * always-active spells' too: the respawned actor starts from the game data) */
+static int actor_forget(uint32_t reference){AW_SpellStoreForget(reference);AW_EffectsForget(reference);return AW_ActorForget(reference);}
 extern uint32_t (*aw_actors_ref_flags)(uint32_t key,aw_ledger_respawn_t *rule);
 extern int (*aw_actors_forget)(uint32_t reference);
 static void save_notice(const char *line){AW_UISubtitle("",line,8);}
@@ -6930,7 +7441,10 @@ static int trap_cast(const char *spell);
 void AW_MwscriptInit(void){
     Cvar_RegisterVariable(&mwscript);
     stats_hooks();
-    aw_actors_ref_flags=actors_ref_flags;aw_actors_forget=AW_ActorForget;aw_save_notice=save_notice;
+    aw_actors_ref_flags=actors_ref_flags;aw_actors_forget=actor_forget;aw_save_notice=save_notice;
+    /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (aw_spellstore.h): a record's own list acts on it from its spawn, Corprus
+     * keeps the game clock, a Sun Damage lands by the sun */
+    aw_actor_made=AW_SpellStoreSpawn;aw_spellstore_clock=game_minutes;aw_effects_sun=sun_share_now;
     aw_companion_despawn=spawn_remove;aw_companion_placeholder=placeholder_edict;   /* dbg despawn (DBG-SPAWN-MENU-67) */
     aw_actor_dead_record=actor_dead_record;
     aw_actor_hurt_record=actor_hurt_record;   /* the unload row only for a changed actor (the save contract, rule 2) */
@@ -6942,6 +7456,7 @@ void AW_MwscriptInit(void){
     AW_WaterInit();                   /* the rooms' water planes (MWSCRIPT-WATER-LEVEL-STATIC-67) */
     AW_ObjPoseInit();                 /* the end poses of the scripts' groups on objects (MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68) */
     aw_worldui_equip_script=equip_script;   /* OnPCEquip and PCSkipEquip (MWSCRIPT-GAP-FUNCTIONS-62) */
+    aw_inventory_slot_left=slot_left;       /* OnPCEquip 0 on every route off a slot (SCRIPTED-ITEMS-IN-PLAY-70) */
     aw_inventory_equip_script=equip_script;   /* and the console's equip / unequip (MWSCRIPT-UNPLACED-RECORD-SCRIPTS-61) */
     AW_StandingReset();AW_EffectsReset();
     aw_save_actors_export=actors_export;aw_save_actors_import=actors_import;   /* the actor record (feature 16) */
@@ -6979,6 +7494,7 @@ void AW_MwscriptInit(void){
     aw_scene_followers=followers;          /* the player's followers through a door (v0.0.62) */
     aw_static_flame_gone=AW_ObjectDisabled;   /* a taken candle's flame goes with it (TAKEN-LIGHT-FLAME-STAYS-60) */
     aw_lamp_gone=AW_ObjectDisabled;           /* and outdoors its night lamp light (TAKEN-LIGHT-FLAME-61) */
+    aw_arealoop_gone=AW_ObjectDisabled;       /* and its crackle; a disabled object's loop (SOUND-MARKERS-58) */
     aw_inventory_made_item=AW_MadeItemAt;   /* enchanted items (aw_made_N) read through the inventory */
 #ifdef AW_COMBAT_EFFECT_MAGNITUDE
     aw_combat_effect_magnitude=effect_magnitude_of;   /* RESIST-NORMAL-WEAPONS-61: the blow's resistance (v0.0.61-weapons) */
@@ -7250,21 +7766,42 @@ int AW_MwscriptTrade(const char *record,unsigned long reference,const aw_dial_wa
     AW_MwvmStateChanged();
     return 1;
 }
-/* Repair (OpenMW MerchantRepair): the player's weapons and armour below their full health, equipped ones too, with
- * the record's health and the current points; mending one sets it to full */
+/* Repair (OpenMW MerchantRepair, and the repair tools' list, REPAIR-WITH-TOOLS-70): the player's weapons and armour
+ * below their full health, equipped ones too, with the record's health and the current points. ROW -1: the kind's
+ * plain copies (COUNT of them); ROW = a slot: the worn copy that is its own instance (SAVE-ITEM-INSTANCES-ONE-PER-KIND-66:
+ * the worn copy of a kind carried twice or more keeps its own wear; REPAIR-WORN-COPY-NOT-LISTED-70: before, its wear
+ * was never listed, as only the kind's condition was read). Mending sets the listed copy's condition. */
 int AW_MwscriptRepairables(aw_dial_ware_t *out,int *maximum,int *durability,int max){
-    int i,k=0;aw_inventory_item_t it;aw_value_t row;const aw_value_t *v=&row;
+    int i,k=0,s,plain;aw_inventory_item_t it;aw_value_t row;const aw_value_t *v=&row;
     for(i=0;i<AW_ItemCount(&aw_state) && k<max;i++){
         int full,now;
         strcpy(row.id,AW_ITEM_ID(&aw_state,i));row.value=AW_ITEM_ROW(&aw_state,i)->value;
         if(v->value<=0 || !AW_InventoryRead(v->id,&it) || (it.category!=AW_INV_WEAPON && it.category!=AW_INV_ARMOUR))continue;
-        full=(int)it.health;now=(int)(AW_InventoryCondition(v->id)*it.health);
-        if(full<=0 || now>=full || !ware_of(v->id,&out[k]))continue;
-        out[k].count=v->value;out[k].row=-1;maximum[k]=full;durability[k]=now;k++;
+        full=(int)it.health;
+        if(full<=0)continue;
+        for(s=0;s<AW_INVENTORY_SLOTS && k<max;s++){
+            if(strcmp(aw_state.inventory.equipped[s],v->id) || AW_ItemInstFind(&aw_state,aw_state.inventory.equipped_serial[s])<0)
+                continue;
+            now=(int)(AW_InventorySlotCondition(&aw_state,s)*it.health);
+            if(now>=full || !ware_of(v->id,&out[k]))continue;
+            out[k].count=1;out[k].row=s;maximum[k]=full;durability[k]=now;k++;
+        }
+        plain=AW_ItemPlain(&aw_state,i);
+        if(plain<=0 || k>=max)continue;
+        now=(int)(AW_InventoryCondition(v->id)*it.health);
+        if(now>=full || !ware_of(v->id,&out[k]))continue;
+        out[k].count=plain;out[k].row=-1;maximum[k]=full;durability[k]=now;k++;
     }
     return k;
 }
 int AW_MwscriptMend(const char *id){return AW_InventorySetCondition(id,1);}
+/* a listed copy's condition set to SHARE (ROW as AW_MwscriptRepairables gives it: -1 the kind's plain copies, else the
+ * worn copy of that slot); 1 done */
+int AW_MwscriptMendCopy(const char *id,int row,float share){
+    if(row>=0 && row<AW_INVENTORY_SLOTS)
+        return !strcmp(aw_state.inventory.equipped[row],id) && AW_InventorySlotSetCondition(&aw_state,row,share);
+    return AW_InventorySetCondition(id,share);
+}
 /* Spellmaking (OpenMW SpellCreationDialog / EffectEditorBase::startEditing): the effects the player may use, those of
  * the plain spells he knows and of the spells he made, each effect with its skill or attribute once */
 int AW_MwscriptKnownEffects(aw_spell_effect_t *out,int max){

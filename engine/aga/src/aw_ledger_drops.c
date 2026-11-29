@@ -21,7 +21,7 @@ static int drop_id_ok(const char *id){
 }
 uint32_t AW_LedgerDrop(aw_state_t *s,aw_ledger_t *l,const aw_inventory_item_t *item,int32_t count,
                        int at,int32_t where,const float position[3],float yaw){
-    aw_ledger_row_t *r;aw_ledger_extra_t *x;uint32_t key;int index,j,k,inst;int32_t old;
+    aw_ledger_row_t *r;aw_ledger_extra_t *x;uint32_t key;int index,j,k,inst,worn;int32_t old;
     if(!s || !l || !item || !position || !drop_id_ok(item->id) || !(item->flags&AW_INV_DROP) || !item->model[0] ||
        count<1 || at<AW_AT_CELL || at>AW_AT_SCENE)return 0;
     old=AW_StateGet(s,AW_ITEM,item->id);
@@ -56,8 +56,12 @@ uint32_t AW_LedgerDrop(aw_state_t *s,aw_ledger_t *l,const aw_inventory_item_t *i
     /* the instance goes first (its copy is the one leaving), then AW_ItemAdd, the only fallible change of the
      * inventory: the row goes again when it says no */
     if(inst>=0)AW_ItemInstRemove(s,inst);
+    worn=AW_InventoryEquipped(s,item->id);
     if(!AW_ItemAdd(s,item->id,-count)){r->fields=0;AW_LedgerTidy(l,key);return 0;}
     if(AW_InventoryEquipped(s,item->id)>old-count)AW_InventoryUnequip(s,item->id);
+    /* SCRIPTED-ITEMS-IN-PLAY-70: the last copy, worn, was taken off on its way out: its script is told (aw_inventory.c
+     * AW_InventoryDrop, the same rule) */
+    if(worn && old==count && aw_inventory_slot_left)aw_inventory_slot_left(s,item->id);
     if(old==count)AW_ItemUnmark(s,index,AW_ITEM_CONDITION);
     s->inventory.initialized=1;
     if(inst<0)s->inventory.next_serial++;

@@ -213,6 +213,46 @@ class IconTableTests(unittest.TestCase):
         text, info = icons.hud_settings({'fmagicitemrechargepersecond': .05, 'sskillhandtohand': 'Hand-to-hand'})
         self.assertEqual(text.splitlines()[1], 'sSkillHandtohand Hand-to-hand')   # the unarmed inventory title
 
+    def test_invalid_effect_line_for_the_water_walking_cast(self):
+        # WATER-WALKING-DEEP-CAST-NOT-REFUSED-68: the player's line when a Water Walking cannot land (GMST
+        # sMagicInvalidEffect, Morrowind.esm's text) reaches the engine in gfx/hud-settings.txt, which aw_mwhost.c reads;
+        # with every line the builder writes the file stays under the 256 bytes the engine's readers take.
+        full = {'fmagicitemrechargepersecond': .05, 'sskillhandtohand': 'Hand-to-hand', 'imaxactivatedist': 192,
+                'sweight': 'Weight', 'svalue': 'Value', 'stake': 'Take', 'fstromwalkmult': .25,
+                'smagicinvalideffect': 'You cannot cast this effect right now.'}
+        text, info = icons.hud_settings(full)
+        self.assertIn('sMagicInvalidEffect You cannot cast this effect right now.\n', text)
+        self.assertEqual(info['invalid_effect'], 'You cannot cast this effect right now.')
+        self.assertLess(len(text.encode('ascii')), 256)
+        # a text the engine cannot read whole is left out (the engine then says the original's own line)
+        text, info = icons.hud_settings(dict(full, smagicinvalideffect='x' * 200))
+        self.assertNotIn('sMagicInvalidEffect', text); self.assertNotIn('invalid_effect', info)
+        # the builder keeps the string from the game data, and the engine reads that key
+        self.assertIn("'smagicinvalideffect'", (ROOT / 'tools/prepare_inventory.py').read_text(encoding='utf-8'))
+        host = (ROOT / 'engine/aga/src/aw_mwhost.c').read_text(encoding='utf-8')
+        self.assertIn('strstr(file,"sMagicInvalidEffect ")', host)
+        land = host[host.index('int AW_MwscriptLand('):]
+        land = land[:land.index('\n}\n')]
+        self.assertIn('e[i].effect==AW_EFFECT_WATER_WALKING && !AW_WaterWalkCastable(on_player?sv_player:target)', land)
+        self.assertIn('if(on_player)AW_MsgBoxShow(invalid_effect_text(),NULL,0);', land)
+        # a script's Cast on the player (land_spfx) meets the same check
+        spfx = host[host.index('static int land_spfx('):]
+        spfx = spfx[:spfx.index('\n}\n')]
+        self.assertIn('x[1]==AW_EFFECT_WATER_WALKING && !AW_WaterWalkCastable(sv_player)', spfx)
+
+    def test_storm_walk_setting_reaches_the_engine(self):
+        # STORM-WALK-NOT-SLOWED-68: the storm's factor on the walk (GMST fStromWalkMult, 0.25 in Morrowind.esm) reaches
+        # the engine in gfx/hud-settings.txt, which aw_move.c reads; a value out of range is left out (the engine then
+        # takes Morrowind.esm's value)
+        text, info = icons.hud_settings({'fmagicitemrechargepersecond': .05, 'fstromwalkmult': .25})
+        self.assertIn('fStromWalkMult 0.25\n', text)
+        self.assertEqual(info['storm_walk_mult'], .25)
+        text, info = icons.hud_settings({'fmagicitemrechargepersecond': .05, 'fstromwalkmult': -3.0})
+        self.assertNotIn('fStromWalkMult', text)
+        move = (ROOT / 'engine/aga/src/aw_move.c').read_text(encoding='utf-8')
+        self.assertIn('strstr(text,"fStromWalkMult ")', move)
+        self.assertIn('aw_walk_storm_factor=actor_storm_factor;', move)
+
 
 class EnchantmentChargeTests(unittest.TestCase):
     SETTINGS = {'feffectcostmult': .5, 'imagicitemchargeonce': 1, 'imagicitemchargestrike': 10,

@@ -9,10 +9,9 @@
 | Where | converted cliff racer model (creature library bake), Azura's Coast |
 | Reproduction | unknown |
 | Duplicate of | no |
-| Persists in | v0.0.67-dev2 (last seen) |
+| Persists in | fixed in v0.0.67-dev3 |
 | Severity | high: Regressed in v0.0.67-dev2 (was medium): Every cliff racer in the game is affected if it is the shared model; it is the most common hostile creature outdoors |
 | Family | Actors and NPCs (`actors-npc`) |
-| Deferred by the maintainer | 2026-11-28: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage) |
 | Came back (regression) | in v0.0.67-dev2 (fixed in v0.0.58 before) |
 | Playtest version | v0.0.57-dev4 (c53994d6) |
 | From commit | source c53994d, engine unknown, CHIM world c53994d |
@@ -32,6 +31,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a commit on the dev line | v0.0.67-dev3 line (cfcc4d9a) | 2026-11-18 | tests/test_creature_whole.py and the whole route baked on the game data, measured against the v0.0.65 whole model | the cliff racer baked whole on its own table: 965 of 965 triangles on its 667 vertices with the original textures, its root held, every pose drawn within 1.75 units |
 | shipped | a development build | v0.0.67-dev3 (a375b13f) | 2026-11-19 | the fix commit cfcc4d9a is an ancestor of the delivered dev3 head a375b13f (git merge-base --is-ancestor) and not of the dev2 head 0d6f7ab7 | the whole-model route for the cliff racer is in the dev3 build; it stays open until a play check shows the creature |
+| confirmed by the maintainer | the maintainer | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | three 360-degree turntable videos of the cliff racer, the blighted and the diseased cliff racer (one mesh), recorded on the release image with its own engine at 32 MB Fast in the combat playground with the orbit camera, one variant per video | the racer is drawn whole: wings joined to the body, no holes and no spike, as the look book page CLIFF-RACER-WHOLE asks |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -41,11 +41,26 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: came back in v0.0.67-dev2 (fixed in v0.0.58 before): A regression on the v0.0.67-dev2 image (the maintainer's picture, 2026-11-18): a cliff racer in the Ashlands (`cliff racer`, reference 393760, model progs/c_64031b3f740e_k.mdl) is drawn as flat wing plates apart from a thin body, full of ...
 - 2026-11-18: fixed in source: a commit on the dev line, v0.0.67-dev3 line (cfcc4d9a); tests/test_creature_whole.py and the whole route baked on the game data, measured against the v0.0.65 whole model: the cliff racer baked whole on its own table: 965 of 965 triangles on its 667 vertices with the original textures, its root held, every pose drawn within 1.75 units
 - 2026-11-19: shipped: a development build, v0.0.67-dev3 (a375b13f); the fix commit cfcc4d9a is an ancestor of the delivered dev3 head a375b13f (git merge-base --is-ancestor) and not of the dev2 head 0d6f7ab7: the whole-model route for the cliff racer is in the dev3 build; it stays open until a play check shows the creature
-- 2026-11-28: deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
+- 2026-11-28: confirmed by the maintainer: the maintainer, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); three 360-degree turntable videos of the cliff racer, the blighted and the diseased cliff racer (one mesh), recorded on the release image with its own engine at 32 MB Fast in the combat playground with the orbit camera, one variant per video: the racer is drawn whole: wings joined to the body, no holes and no spike, as the look book page CLIFF-RACER-WHOLE asks
 
 <!-- END GENERATED TIMELINE -->
 
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [CREATURE-RACER-BODY-ABOVE-POSITION-69](CREATURE-RACER-BODY-ABOVE-POSITION-69.md) (open): A cliff racer's body is drawn 50 to 90 units above the point it is placed at, so a view aimed at the racer shows only a thin line hanging below it. Why: Both are about how the cliff racer is drawn; the thin line seen under its point is the tail chain of the whole model, not the broken mesh of that entry.
 
 ## Bugs in the same category
 
@@ -158,6 +173,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [CREATURE-NETCH-BULL-LEG-REDUCED-58](CREATURE-NETCH-BULL-LEG-REDUCED-58.md): The netch bull's reduced model loses a long stretch of one leg (up to 20 units from the source surface)
 - [CREATURE-NIXHOUND-HUMAN-MOVES-67](CREATURE-NIXHOUND-HUMAN-MOVES-67.md): A nix-hound moves like a person and attacks with a weapon swing, and its model looks wrong
 - [CREATURE-OWN-TABLE-NO-ITEM-BONES-69](CREATURE-OWN-TABLE-NO-ITEM-BONES-69.md): Armed creatures with their own skeleton lose the weapon and shield bones when their animation table is built
+- [CREATURE-RACER-BODY-ABOVE-POSITION-69](CREATURE-RACER-BODY-ABOVE-POSITION-69.md): A cliff racer's body is drawn 50 to 90 units above the point it is placed at, so a view aimed at the racer shows only a thin line hanging below it
 - CREATURE-RACER-DRAWN-TINY-57 (no report page): The cliff racer is drawn many times too small: a dark speck the size of a bird while its hit box is a full cliff racer
 - [CREATURE-SCALE-KEYS-54](CREATURE-SCALE-KEYS-54.md): The Heart of Lorkhan beats by a scale key, and the skeletal animation table format holds no scale
 - [CREATURE-SCALE-NOT-HELD-66](CREATURE-SCALE-NOT-HELD-66.md): A creature record's own size (scale) is not carried by the build

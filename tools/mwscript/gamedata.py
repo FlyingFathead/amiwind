@@ -211,6 +211,9 @@ class GameData:
         self.start_scripts = []    # folded script ids (SSCR), in order
         self.new_game = []         # folded script ids Main starts when a new game begins (new_game_scripts)
         self.bases = {}            # folded record id -> (type, folded script id)
+        # SOUND-MARKERS-58 (v0.0.70): folded LIGH id -> (folded SOUN id, LHDT flags) of every light record with a sound
+        # (SNAM), the last master's record winning; a placed one not off by default (flag 0x20) loops it (the LSND rows)
+        self.light_sounds = {}
         self.references = []       # Morrowind.esm placed refs whose base has a script (its final one; load())
         self._placed_mw = []       # every Morrowind.esm placed ref with a record, bound after the last master
         self._placed_addon = []    # the add-ons' own placed refs with a record (MWSCRIPT-ADDON-ATTACH-62)
@@ -445,8 +448,19 @@ class GameData:
                 parts = list(subrecords(payload)); fields = dict(parts)
                 ident = _text(fields.get('NAME', b''))
                 if _deleted(flags, parts):
-                    self.bases.pop(ident.casefold(), None); self.holdings.pop(ident.casefold(), None); continue
+                    self.bases.pop(ident.casefold(), None); self.holdings.pop(ident.casefold(), None)
+                    self.light_sounds.pop(ident.casefold(), None); continue
                 self.bases[ident.casefold()] = (tag, _text(fields.get('SCRI', b'')).casefold())
+                if tag == 'LIGH':
+                    # SOUND-MARKERS-58: the light's own sound and its flags (LHDT: f32 weight, i32 value, time,
+                    # radius, u32 colour, i32 flags; OpenMW components/esm3/loadligh.hpp)
+                    sound = _text(fields.get('SNAM', b'')).casefold()
+                    lhdt = fields.get('LHDT', b'')
+                    if sound:
+                        self.light_sounds[ident.casefold()] = (
+                            sound, struct.unpack_from('<i', lhdt, 20)[0] if len(lhdt) >= 24 else 0)
+                    else:
+                        self.light_sounds.pop(ident.casefold(), None)
                 if tag in HOLDERS:
                     self.holdings[ident.casefold()] = [_text(d[4:36]).casefold() for t, d in parts
                                                        if t == 'NPCO' and len(d) >= 36]

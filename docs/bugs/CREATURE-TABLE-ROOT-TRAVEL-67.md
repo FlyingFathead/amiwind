@@ -45,7 +45,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Probable variant of the same fault: [NPC-WALK-RUBBERBAND-69](NPC-WALK-RUBBERBAND-69.md) (open): Walking residents in Seyda Neen (Indrele Rathryon, Eldafire) move forward and then snap back, again and again. Why: Both keep the root travel of a moving group in the table instead of holding it in place.
+- Probable variant of the same fault: [NPC-WALK-RUBBERBAND-69](NPC-WALK-RUBBERBAND-69.md) (fixed in v0.0.69-dev6): Walking residents in Seyda Neen (Indrele Rathryon, Eldafire) move forward and then snap back, again and again. Why: Both keep the root travel of a moving group in the table instead of holding it in place.
+- Possibly related: [CREATURE-RACER-BODY-ABOVE-POSITION-69](CREATURE-RACER-BODY-ABOVE-POSITION-69.md) (open): A cliff racer's body is drawn 50 to 90 units above the point it is placed at, so a view aimed at the racer shows only a thin line hanging below it. Why: Both draw a creature away from the point it stands at: there the walk and run travel kept in the table, here the racer's body lying high above its model's origin.
 
 ## Bugs in the same category
 
@@ -158,6 +159,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [CREATURE-NETCH-BULL-LEG-REDUCED-58](CREATURE-NETCH-BULL-LEG-REDUCED-58.md): The netch bull's reduced model loses a long stretch of one leg (up to 20 units from the source surface)
 - [CREATURE-NIXHOUND-HUMAN-MOVES-67](CREATURE-NIXHOUND-HUMAN-MOVES-67.md): A nix-hound moves like a person and attacks with a weapon swing, and its model looks wrong
 - [CREATURE-OWN-TABLE-NO-ITEM-BONES-69](CREATURE-OWN-TABLE-NO-ITEM-BONES-69.md): Armed creatures with their own skeleton lose the weapon and shield bones when their animation table is built
+- [CREATURE-RACER-BODY-ABOVE-POSITION-69](CREATURE-RACER-BODY-ABOVE-POSITION-69.md): A cliff racer's body is drawn 50 to 90 units above the point it is placed at, so a view aimed at the racer shows only a thin line hanging below it
 - CREATURE-RACER-DRAWN-TINY-57 (no report page): The cliff racer is drawn many times too small: a dark speck the size of a bird while its hit box is a full cliff racer
 - [CREATURE-RACER-MESH-SPIKE-58](CREATURE-RACER-MESH-SPIKE-58.md): The cliff racer's model is drawn broken: the wings do not join the body, the parts sit apart, and a long spike runs far below
 - [CREATURE-SCALE-KEYS-54](CREATURE-SCALE-KEYS-54.md): The Heart of Lorkhan beats by a scale key, and the skeletal animation table format holds no scale

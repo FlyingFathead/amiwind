@@ -9,7 +9,7 @@
 | Where | the plant pick outdoors (the AmiWind pick, the default): every harvestable plant drawn by the world pieces |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.69-dev7 (last seen) |
+| Persists in | fixed in v0.0.69-dev8 |
 | Severity | medium: an outdoor plant looks unpicked after the pick |
 | Family | Harvestable plants (`harvest`) |
 | Playtest version | v0.0.69-dev7 |
@@ -31,6 +31,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.69-dev7 (2907f19c) | 2026-11-27 | gate 13663 of the planning item PLANT-PICK-COMPLETION-69 | a plant picked outdoors is taken out of the view by its world pieces' hide rows, as one in a room is, and comes back when it refills (the change is 635db1e0f) |
 | fixed in source | a gated commit | v0.0.69-dev8 line (635db1e0f, gate 13663; merged as fa0780c74) | 2026-11-28 | the effect links carry hide rows for picked plants; the engine hides a picked plant outdoors and shows it again when it refills (focus_respawn); tests in test_effect_links | a plant picked outdoors stayed drawn after the pick, as if it had not been taken |
 | confirmed in play | a session | v0.0.69-dev8 (2aa7b52aa) | 2026-11-28 | an emulator session on the v0.0.69-dev8 image (32 MB Fast, its own engine): the Draggle-Tail north of Seyda Neen (cell -2,-8) drawn before the press, gone at the press with the notice Picked up 1 Coda Flower; clip and stills kept | the picked plant must leave the view at once, as in the original |
+| shipped | the v0.0.69-dev8 build | v0.0.69-dev8 (2aa7b52aa, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52) | 2026-11-28 | the delivered build holds 635db1e0f (git merge-base --is-ancestor) | the fix that hides a picked plant outdoors reached a numbered build; its play check on that image is already recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -38,6 +39,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-27: fixed in source: a gated commit, v0.0.69-dev7 (2907f19c); gate 13663 of the planning item PLANT-PICK-COMPLETION-69: a plant picked outdoors is taken out of the view by its world pieces' hide rows, as one in a room is, and comes back when it refills (the change is 635db1e0f)
 - 2026-11-28: fixed in source: a gated commit, v0.0.69-dev8 line (635db1e0f, gate 13663; merged as fa0780c74); the effect links carry hide rows for picked plants; the engine hides a picked plant outdoors and shows it again when it refills (focus_respawn); tests in test_effect_links: a plant picked outdoors stayed drawn after the pick, as if it had not been taken
 - 2026-11-28: confirmed in play: a session, v0.0.69-dev8 (2aa7b52aa); an emulator session on the v0.0.69-dev8 image (32 MB Fast, its own engine): the Draggle-Tail north of Seyda Neen (cell -2,-8) drawn before the press, gone at the press with the notice Picked up 1 Coda Flower; clip and stills kept: the picked plant must leave the view at once, as in the original
+- 2026-11-28: shipped: the v0.0.69-dev8 build, v0.0.69-dev8 (2aa7b52aa, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52); the delivered build holds 635db1e0f (git merge-base --is-ancestor): the fix that hides a picked plant outdoors reached a numbered build; its play check on that image is already recorded
 
 <!-- END GENERATED TIMELINE -->
 

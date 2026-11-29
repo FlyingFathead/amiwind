@@ -86,6 +86,15 @@ int AW_LevelupSkillRaise(const aw_levelup_rules_t *r,const aw_class_t *k,aw_char
     if(source==AW_RAISE_USAGE)c->progress[skill]=0;
     return 1;
 }
+int AW_LevelupBookFirstRead(const aw_levelup_rules_t *r,const aw_class_t *k,aw_character_t *c,int index,int skill)
+{
+    unsigned long bit;
+    if(index<0 || index>=AW_BOOKS_READ_MAX || skill<0 || skill>=AW_LEVELUP_SKILLS)return -1;
+    bit=1UL<<(index&31);
+    if(c->books_read[index>>5]&bit)return -1;
+    c->books_read[index>>5]|=bit;
+    return r->loaded && AW_LevelupSkillRaise(r,k,c,skill,AW_RAISE_BOOK)?1:0;
+}
 int AW_LevelupSkillUsed(const aw_levelup_rules_t *r,const aw_class_t *k,aw_character_t *c,int skill,int use,float scale)
 {
     float gain,need;

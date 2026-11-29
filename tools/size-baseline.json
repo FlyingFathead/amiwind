@@ -4,11 +4,11 @@
   "npc_gallery": true,
   "partial_area": null
  },
- "drive_bytes": 3662733312,
+ "drive_bytes": 3667378176,
  "drives": [
   {
-   "bytes": 3662733312,
-   "file": "AmiWind-v0.0.68.hdf"
+   "bytes": 3667378176,
+   "file": "AmiWind-v0.0.69.hdf"
   }
  ],
  "groups": {
@@ -17,11 +17,11 @@
    "files": 6031
   },
   "chim-world": {
-   "bytes": 1172449234,
+   "bytes": 1174431554,
    "files": 55465
   },
   "classic-maps": {
-   "bytes": 8498601,
+   "bytes": 8516765,
    "files": 1191
   },
   "music": {
@@ -33,12 +33,12 @@
    "files": 1
   },
   "other": {
-   "bytes": 905227420,
-   "files": 20469
+   "bytes": 906677185,
+   "files": 20472
   },
   "progs": {
-   "bytes": 363485866,
-   "files": 7392
+   "bytes": 363487877,
+   "files": 7403
   },
   "sound": {
    "bytes": 204287196,
@@ -51,9 +51,9 @@
  },
  "labels": [],
  "note": "",
- "payload_bytes": 3338365620,
- "run": "2026_11_24_v0.0.68_full-v0.0.68-release_85116a7",
+ "payload_bytes": 3341817880,
+ "run": "2026_11_28_v0.0.69_full-v0.0.69-release_494c872",
  "schema": "amiwind-size-ledger-v1",
  "status": "complete",
- "version": "0.0.68"
+ "version": "0.0.69"
 }

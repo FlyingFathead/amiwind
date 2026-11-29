@@ -6,6 +6,7 @@ server_t sv;server_static_t svs;
 #include <assert.h>
 #include <stdint.h>
 #include "aw_clock.h"
+#include "aw_levelup.h"   /* SKILL-BOOKS-MISSING-62: the book rule against the save (aw_levelup_rules.c) */
 keydest_t key_dest=key_game;
 void IN_AWClearButtons(void){}
 viddef_t vid;int scr_copyeverything;double host_frametime=.02;
@@ -307,5 +308,20 @@ int main(void)
     n=AW_SaveEncode(raw,sizeof(raw),&source);assert(n==i+4+3*4 && AW_SaveDecode(raw,n,&decoded));
     assert(decoded.character.books_read[0]==5 && decoded.character.books_read[1]==0 &&
            decoded.character.books_read[2]==0x80000000UL && decoded.character.books_read[3]==0);
+    /* SKILL-BOOKS-MISSING-62: a skill book read (aw_levelup_rules.c, the rule every reading route takes), the game
+     * saved and loaded: the loaded game has the book's mark, so reading it again raises nothing; a skill book not read
+     * before the save still raises once after the load */
+    {aw_levelup_rules_t r;aw_character_t was;
+     memset(&r,0,sizeof(r));r.loaded=1;r.total=10;r.major_mult=r.minor_mult=1;
+     r.major_attribute=r.minor_attribute=r.misc_attribute=r.specialization=1;
+     source.character=c;memset(source.character.books_read,0,sizeof(source.character.books_read));
+     assert(source.character.skills[15]<100);
+     assert(AW_LevelupBookFirstRead(&r,&aw_classes[0],&source.character,37,15)==1 && source.character.skills[15]==c.skills[15]+1);
+     n=AW_SaveEncode(raw,sizeof(raw),&source);assert(n>0 && AW_SaveDecode(raw,n,&decoded));
+     assert(decoded.character.books_read[1]==(1UL<<5) && decoded.character.skills[15]==source.character.skills[15]);
+     was=decoded.character;
+     assert(AW_LevelupBookFirstRead(&r,&aw_classes[0],&decoded.character,37,15)==-1);
+     assert(!memcmp(&decoded.character,&was,sizeof(was)));
+     assert(AW_LevelupBookFirstRead(&r,&aw_classes[0],&decoded.character,38,15)==1 && decoded.character.skills[15]==was.skills[15]+1);}
     return 0;
 }

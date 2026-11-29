@@ -1,5 +1,15 @@
 # RELEASE-GUARD-SLOW-CLONE-51: The release guard, the fail-fast first step of a release, took 6 minutes on about 0.14 of a core: its release check clones the whole repository through the Windows-mounted drive
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 3 times; something has to be done
+
+- Reported with v0.0.66-dev2 at 2026-11-15 06:12 +0200: Seen again in the v0.0.66-dev2 source step: the release guard took about 15 min on about 0.13 of a core (about 6 min on 0.14 when first reported).
+- Reported with v0.0.70-dev1 at 2026-11-28 23:41 +0200: Seen again in the v0.0.70-dev1 kit: its source step's clone of the repository took over 20 minutes on the mounted folder.
+- Reported with v0.0.70-dev2 at 2026-11-29 04:30 +0200: Seen again in the v0.0.70-dev2 kit: its validation's mirror clone of the repository took over 20 minutes on the mounted folder.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -27,8 +37,19 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-10-25: reported in v0.0.51
 - 2026-11-15 06:12 +0200: seen again in v0.0.66-dev2: Seen again in the v0.0.66-dev2 source step: the release guard took about 15 min on about 0.13 of a core (about 6 min on 0.14 when first reported).
+- 2026-11-28 23:41 +0200: seen again in v0.0.70-dev1: Seen again in the v0.0.70-dev1 kit: its source step's clone of the repository took over 20 minutes on the mounted folder.
+- 2026-11-29 04:30 +0200: seen again in v0.0.70-dev2: Seen again in the v0.0.70-dev2 kit: its validation's mirror clone of the repository took over 20 minutes on the mounted folder.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

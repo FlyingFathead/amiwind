@@ -15,7 +15,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "CONTAINER-SCRIPT-ACTIVATE-67": "fixed in source: v0.0.67 (e5905aea)"
+    "CONTAINER-SCRIPT-ACTIVATE-67": "fixed in source: v0.0.70-dev3 (c1be1539)"
    }
   },
   "additem": {
@@ -29,14 +29,16 @@
    "checked": {}
   },
   "addspell": {
-   "effect": "part",
-   "missing": "The spell joins the actor's list and can be cast, and resistances, water breathing and similar effects of an ability count where they are read, but the attribute, skill, health, magicka and fatigue effects of an ability, disease or curse added this way (a disease's drain, vampirism's gains) are never applied to the stats.",
+   "effect": "full",
+   "missing": "",
    "register": [
     "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68"
    ],
-   "basis": "source",
+   "basis": "test",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68": "fixed in source: v0.0.70-dev1 (823b999d)"
+   }
   },
   "addtopic": {
    "effect": "full",
@@ -127,13 +129,15 @@
   },
   "cast": {
    "effect": "part",
-   "missing": "A spell cast at the player lands only when every effect is a stat change, a cure or a plain effect; then all of its effects land on him, also those meant for the caster, and its fire, frost, shock and poison damage lands with no resistance. A Target spell lands at once with no bolt flying. Cast by the player himself does nothing, where the original makes it his selected spell.",
+   "missing": "An actor that casts lands the spell at once, where in the original it first turns to its target and the spell goes out at the end of its cast.",
    "register": [
     "MWSCRIPT-CAST-PARTIAL-68"
    ],
-   "basis": "source",
+   "basis": "test",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-CAST-PARTIAL-68": "fixed in source: v0.0.70-dev1 (823b999d)"
+   }
   },
   "cellchanged": {
    "effect": "part",
@@ -431,14 +435,16 @@
    "checked": {}
   },
   "explodespell": {
-   "effect": "part",
-   "missing": "The Self and Touch effects with an area reach the actors around the object, but the spell's Target effects are not sent off as a bolt. Called on an actor or on the player it explodes at once where they stand, where the original has the actor cast the spell at itself and only makes it the player's selected spell.",
+   "effect": "full",
+   "missing": "",
    "register": [
     "MWSCRIPT-CAST-PARTIAL-68"
    ],
-   "basis": "source",
+   "basis": "test",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-CAST-PARTIAL-68": "fixed in source: v0.0.70-dev1 (823b999d)"
+   }
   },
   "face": {
    "effect": "part",
@@ -525,14 +531,16 @@
   },
   "getangle": {
    "effect": "part",
-   "missing": "On the player the angle about z reads 90 degrees off the view. A scripted object drawn as part of the scenery without its own entity reads 0 instead of its angle, also one that SetAngle or Rotate has turned, and so does an object in another place than the player's; a script that turns such an object from its own reading goes wrong.",
+   "missing": "On the player the angle about z reads 90 degrees off the view. Outdoor scenery without its own entity reads the angle it stands at when it is the script's own object or a scripted mover (as a placement of a room always does); another such object a script names reads 0, and so does an object in another place than the player's.",
    "register": [
     "GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67",
     "MWSCRIPT-ROTATE-NO-ENTITY-59"
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+   }
   },
   "getattacked": {
    "effect": "part",
@@ -570,23 +578,27 @@
   },
   "getcollidingactor": {
    "effect": "part",
-   "missing": "Only an object with its own entity is asked; scenery without one reads 0.",
+   "missing": "Outdoor scenery without its own entity is asked by its own collision only when it is the script's own object or a scripted mover (a placement of a room always is); another such object a script names reads 0.",
    "register": [
     "MWSCRIPT-ROTATE-NO-ENTITY-59"
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+   }
   },
   "getcollidingpc": {
    "effect": "part",
-   "missing": "Scenery without its own entity reads 0, except the invisible walls built as barrier boxes.",
+   "missing": "Outdoor scenery without its own entity is asked by its own collision only when it is the script's own object or a scripted mover (a placement of a room always is); another such object a script names reads 0, except the invisible walls built as barrier boxes.",
    "register": [
     "MWSCRIPT-ROTATE-NO-ENTITY-59"
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+   }
   },
   "getcommondisease": {
    "effect": "full",
@@ -659,16 +671,17 @@
    "checked": {}
   },
   "geteffect": {
-   "effect": "part",
-   "missing": "Only the player is asked: on any NPC or creature it reads 0. An effect of an ability, disease or curse the player has (not cast) reads 0.",
+   "effect": "full",
+   "missing": "",
    "register": [
     "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68",
     "GETEFFECT-TABLE-84-OF-143-68"
    ],
-   "basis": "source",
+   "basis": "test",
    "in_play": [],
    "checked": {
-    "GETEFFECT-TABLE-84-OF-143-68": "shipped: v0.0.68-dev3 (9a91382c3, build 2026_11_21_v0.0.68-dev3_full-dev3_9a91382)"
+    "GETEFFECT-TABLE-84-OF-143-68": "shipped: v0.0.68-dev3 (9a91382c3, build 2026_11_21_v0.0.68-dev3_full-dev3_9a91382)",
+    "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68": "fixed in source: v0.0.70-dev1 (823b999d)"
    }
   },
   "getendurance": {
@@ -871,7 +884,9 @@
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+   }
   },
   "getrace": {
    "effect": "full",
@@ -932,14 +947,16 @@
    "checked": {}
   },
   "getspelleffects": {
-   "effect": "part",
-   "missing": "Reads 1 only while effects of the spell that were cast are active; an ability, disease or curse the actor carries (always active in the original) reads 0.",
+   "effect": "full",
+   "missing": "",
    "register": [
     "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68"
    ],
-   "basis": "source",
+   "basis": "test",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68": "fixed in source: v0.0.70-dev1 (823b999d)"
+   }
   },
   "getsquareroot": {
    "effect": "full",
@@ -951,23 +968,27 @@
   },
   "getstandingactor": {
    "effect": "part",
-   "missing": "Only an object with its own entity is asked; scenery without one reads 0.",
+   "missing": "Outdoor scenery without its own entity is asked by its own collision only when it is the script's own object or a scripted mover (a placement of a room always is); another such object a script names reads 0.",
    "register": [
     "MWSCRIPT-ROTATE-NO-ENTITY-59"
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+   }
   },
   "getstandingpc": {
    "effect": "part",
-   "missing": "Only an object with its own entity is asked; scenery without one (pressure plates and platforms drawn with the world) reads 0.",
+   "missing": "Outdoor scenery without its own entity is asked by its own collision under the player's feet only when it is the script's own object or a scripted mover (a placement of a room always is: a pressure plate, a trapped rug, a plague rock); another such object a script names reads 0.",
    "register": [
     "MWSCRIPT-ROTATE-NO-ENTITY-59"
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+   }
   },
   "getstat": {
    "effect": "full",
@@ -1088,25 +1109,37 @@
   },
   "hurtcollidingactor": {
    "effect": "part",
-   "missing": "Only the player touching the object is hurt; people and creatures touching it are not. An object drawn without its own entity hurts no one, and every object the game uses this on is one: the spikes, dicers and tenderizers of the Clockwork City do no harm.",
+   "missing": "An object with its own entity hurts only the player touching it, not people or creatures. Outdoor scenery without its own entity hurts whoever touches it only when it is the script's own object or a scripted mover (the game uses this only in rooms: the spikes, dicers and tenderizer of the Clockwork City hurt the player, people and creatures touching them by their own collision). No Health Damage sound is played.",
    "register": [
     "MWSCRIPT-COMBAT-MARKS-PLAYER-ONLY-68",
-    "MWSCRIPT-ROTATE-NO-ENTITY-59"
+    "MWSCRIPT-ROTATE-NO-ENTITY-59",
+    "MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69"
    ],
    "basis": "source",
-   "in_play": [],
-   "checked": {}
+   "in_play": [
+    {
+     "what": "The Clockwork City spikes hurt the player pressed against them: health 1000 to 303 in about 2 s; in god mode it stays 1000 (FS-UAE, 32 MB Fast).",
+     "version": "v0.0.70-dev2",
+     "date": "2026-11-29"
+    }
+   ],
+   "checked": {
+    "MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69": "confirmed in play: v0.0.70-dev2 (c08e01c, build 2026_11_29_v0.0.70-dev2_full-v0.0.70-dev2_c08e01c)",
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+   }
   },
   "hurtstandingactor": {
    "effect": "part",
-   "missing": "Only the player standing on the object is hurt; people and creatures standing on it are not. Scenery drawn without its own entity, which is every placement the game uses this on, hurts no one through this call; the lava hurts the player by the engine's own lava rule instead.",
+   "missing": "An object with its own entity hurts only the player standing on it, not people or creatures. Every lava pool of the game and the Clockwork City's hot oil become the lava liquid (docs/LAVA.md), so the call sees no one standing on them: the player is hurt there by the engine's own lava rule, people and creatures are not. Outdoor scenery without its own entity hurts whoever stands on it only when it is the script's own object or a scripted mover (a placement of a room always: the player, people and creatures standing on it, by its own collision). No Health Damage sound is played.",
    "register": [
     "MWSCRIPT-COMBAT-MARKS-PLAYER-ONLY-68",
     "MWSCRIPT-ROTATE-NO-ENTITY-59"
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+   }
   },
   "iswerewolf": {
    "effect": "full",
@@ -1534,7 +1567,7 @@
   },
   "move": {
    "effect": "part",
-   "missing": "A scripted object drawn as scenery without its own entity does not move along its own axes (only along the world's axes). A moved object with its own entity that is no person or creature that is no person or creature goes back to its place when its map loads again or a game is loaded. Only the player is carried along when standing on it.",
+   "missing": "Outdoor scenery without its own entity moves along its own axes, carrying who stands on it, only when it is the script's own object or a scripted mover (a placement of a room always); another such object a script names does not move. A moved object with its own entity that is no person or creature goes back to its place when its map loads again or a game is loaded, and only the player is carried along when standing on it.",
    "register": [
     "MWSCRIPT-ROTATE-NO-ENTITY-59",
     "WORLD-OBJECT-STATE-NOT-SAVED-59",
@@ -1542,18 +1575,22 @@
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+   }
   },
   "moveworld": {
    "effect": "part",
-   "missing": "A moved object that is no person or creature goes back to its place when its map loads again or a game is loaded; only the player is carried along when standing on it. Scenery drawn without its own entity moves only when its script reacts to its use or to the water, or another script names it, and then carries no one standing on it.",
+   "missing": "A moved object with its own entity that is no person or creature goes back to its place when its map loads again or a game is loaded, and only the player is carried along when standing on it. Outdoor scenery without its own entity moves only when it is the script's own object or a scripted mover (its script reacts to its use or to the water, or another script's line names it); a placement of a room always moves, carrying who stands on it.",
    "register": [
     "WORLD-OBJECT-STATE-NOT-SAVED-59",
     "MWSCRIPT-ROTATE-NO-ENTITY-59"
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+   }
   },
   "onactivate": {
    "effect": "full",
@@ -1564,7 +1601,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "CONTAINER-SCRIPT-ACTIVATE-67": "fixed in source: v0.0.67 (e5905aea)"
+    "CONTAINER-SCRIPT-ACTIVATE-67": "fixed in source: v0.0.70-dev3 (c1be1539)"
    }
   },
   "ondeath": {
@@ -1725,7 +1762,7 @@
   },
   "playloopsound3d": {
    "effect": "part",
-   "missing": "A loop started on another object (named before the call) starts again at the script's own object once its first sample ends.",
+   "missing": "The loop plays at the object it names and the mixer loops it; only the six loudest area sounds at the player are mixed, the others stay silent until they are among them (AmiWind's budget).",
    "register": [
     "MWSCRIPT-SOUND-OWN-SCRIPT-ONLY-68"
    ],
@@ -1735,7 +1772,7 @@
   },
   "playloopsound3dvp": {
    "effect": "part",
-   "missing": "The pitch argument is not used (the mixer has no pitch); the volume is. A loop started on another object starts again at the script's own object once its first sample ends.",
+   "missing": "The pitch argument is not used (the mixer has no pitch); the volume is. The loop plays at the object it names and the mixer loops it; only the six loudest area sounds at the player are mixed (AmiWind's budget).",
    "register": [
     "MWSCRIPT-SOUND-OWN-SCRIPT-ONLY-68"
    ],
@@ -1789,7 +1826,9 @@
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+   }
   },
   "positioncell": {
    "effect": "part",
@@ -1801,7 +1840,9 @@
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+   }
   },
   "raiserank": {
    "effect": "full",
@@ -1855,25 +1896,35 @@
   },
   "rotate": {
    "effect": "part",
-   "missing": "Scenery without its own entity that is no scripted mover does not turn. Rotate on the player changes nothing he sees (his view is not turned). A turned object with its own entity that is no person or creature that is no person or creature is back at its angle when its map loads again or a game is loaded.",
+   "missing": "Outdoor scenery without its own entity turns about its own axes only when it is the script's own object (the swinging signs and lanterns, the bobbing crates) or a scripted mover (a placement of a room always: the bar counter flaps among them); another such object a script names does not turn. A turned object with its own entity that is no person or creature is back at its angle when its map loads again or a game is loaded.",
    "register": [
     "MWSCRIPT-ROTATE-NO-ENTITY-59",
     "WORLD-OBJECT-STATE-NOT-SAVED-59"
    ],
    "basis": "source",
-   "in_play": [],
-   "checked": {}
+   "in_play": [
+    {
+     "what": "The bar counter flap at Meldor's in Balmora turns by its script on E: GetAngle x 0, then 108.8, then 0 again; the open angle is kept over a save and load (FS-UAE, 32 MB Fast).",
+     "version": "v0.0.70-dev2",
+     "date": "2026-11-29"
+    }
+   ],
+   "checked": {
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+   }
   },
   "rotateworld": {
    "effect": "part",
-   "missing": "Scenery without its own entity that is no scripted mover does not turn, and a turned object with its own entity that is no person or creature that is no person or creature is back at its angle when its map loads again or a game is loaded.",
+   "missing": "About x and y a placement turns about its own axes, exact only for one not turned about z (the game's one use turns about z). Outdoor scenery without its own entity turns only when it is the script's own object or a scripted mover, and a turned object with its own entity that is no person or creature is back at its angle when its map loads again or a game is loaded.",
    "register": [
     "MWSCRIPT-ROTATE-NO-ENTITY-59",
     "WORLD-OBJECT-STATE-NOT-SAVED-59"
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+   }
   },
   "say": {
    "effect": "full",
@@ -1936,7 +1987,7 @@
   },
   "setangle": {
    "effect": "part",
-   "missing": "On the player the angle about z is set 90 degrees off from the original's. Scenery drawn without its own entity turns only when its script reacts to its use or another script names it. A changed angle of an object that is no person or creature is not kept when its map loads again or a game is loaded.",
+   "missing": "On the player the angle about z is set 90 degrees off from the original's. Outdoor scenery without its own entity turns only when it is the script's own object or a scripted mover (a placement of a room always). A changed angle of an object with its own entity that is no person or creature is not kept when its map loads again or a game is loaded.",
    "register": [
     "GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67",
     "WORLD-OBJECT-STATE-NOT-SAVED-59",
@@ -1944,7 +1995,9 @@
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+   }
   },
   "setarmorer": {
    "effect": "full",
@@ -2186,7 +2239,7 @@
   },
   "setpos": {
    "effect": "part",
-   "missing": "A changed place of an object with its own entity that is no person or creature that is no person or creature is not kept when its map loads again or a game is loaded. Scenery without an entity that is no scripted mover does not move.",
+   "missing": "A changed place of an object with its own entity that is no person or creature is not kept when its map loads again or a game is loaded. Outdoor scenery without an entity moves only when it is the script's own object or a scripted mover (a placement of a room always).",
    "register": [
     "MWSCRIPT-ROTATE-NO-ENTITY-59",
     "WORLD-OBJECT-STATE-NOT-SAVED-59",
@@ -2195,7 +2248,8 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "SETPOS-MOVER-NO-ENTITY-68": "shipped: v0.0.68-dev2 (ef709f6be, build 2026_11_21_v0.0.68-dev2_full-dev2_ef709f6)"
+    "SETPOS-MOVER-NO-ENTITY-68": "shipped: v0.0.68-dev2 (ef709f6be, build 2026_11_21_v0.0.68-dev2_full-dev2_ef709f6)",
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
    }
   },
   "setrestoration": {

@@ -333,7 +333,9 @@ class Census(unittest.TestCase):
             self.assertIn(fn, body)
         # the host reads them where the line puts them
         self.assertIn('n=locate(instance,target,at);caster=n>0?edict_of(n):NULL;', host)
-        self.assertIn('vec3_t tat;int tn=locate(instance,numbers[1].i,tat);', host)
+        # MWSCRIPT-CAST-PARTIAL-68 (v0.0.70): the target's object row, the compiled player (NONE) as the player
+        self.assertIn('int to=numbers[1].i==AWM_NONE?AW_MWVM_PLAYER:numbers[1].i;', host)
+        self.assertIn('tn=locate(instance,to,tat);', host)
         self.assertIn('if(!t || t->free)t=named_actor(who);', host)      # a target with no object row: by its id
         self.assertIn('if(count<3 || numbers[0].i<1 || !place_row(numbers[2].i,&r))', host)
         awms = (ROOT / 'tools/mwscript/awms.py').read_text(encoding='utf-8')

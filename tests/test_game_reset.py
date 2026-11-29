@@ -175,6 +175,27 @@ class CensusTypeAmiwind(unittest.TestCase):
         self.assertIn('AW_MsgBoxSeconds(line)', say)
         self.assertIn('says[slot].until=(float)(realtime+seconds);', say)
 
+    def test_say_from_an_object_without_an_entity(self):
+        # SAY-NO-ENTITY-SILENT-70 (OpenMW 0.53 mwscript/soundextensions.cpp OpSay: SoundManager::say on any reference,
+        # at its place, and its text): an object the world draws without an entity of its own (the Cavern of the
+        # Incarnate's door, a room's scenery: locate gives 0) speaks on a sound key of its own and shows its line;
+        # only an object that is nowhere (-1) is missed, and SayDone asks the same key. Before, entity 0 was dropped.
+        host = code('aw_mwhost.c')
+        say = host[host.index('static void host_say('):host.index('static int host_say_done(')]
+        self.assertIn('if(entity<0){says_missed++;return;}', say)
+        self.assertNotIn('entity<=0', say)
+        self.assertIn('speaker=say_speaker(instance,entity);', say)
+        self.assertIn('S_StartSound(speaker,CHAN_SCRIPT_VOICE,s,at,1.0f,1.0f);', say)
+        self.assertIn('says[slot].entity=speaker;', say)
+        self.assertLess(say.index('AW_UIVoiceSubtitle(who,line,seconds);'), say.index('S_StartSound('))
+        done = host[host.index('static int host_say_done('):]
+        done = done[:done.index('\n}\n')]
+        self.assertIn('speaker=say_speaker(instance,entity);', done)
+        self.assertIn('says[i].entity==speaker && realtime<says[i].until', done)
+        self.assertIn('static int say_speaker(int instance,int entity){return entity>0?entity:SAY_ENTITY+instance;}',
+                      host)
+        self.assertIn('#define SAY_ENTITY (LOOP_ENTITY+LOOPS)', host)
+
     def test_nothing_taken_before_the_papers_stage(self):
         inv = code('aw_inventory.c')
         use = inv[inv.index('static int placed_use(void){'):]

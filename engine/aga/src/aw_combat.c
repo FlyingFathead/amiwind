@@ -34,6 +34,7 @@
 #include "aw_cast.h"
 #include "aw_animkit.h"
 #include "aw_state.h"           /* AW_INVENTORY_DROPS: the edicts kept for dropped items (ITEMS_KEPT) */
+#include "aw_actor_clip.h"      /* a creature's own contact height (CREATURE-RACER-BODY-ABOVE-POSITION-69) */
 
 #define SLOTS 4               /* fighters whose held weapon and shield have edicts kept for them on every map */
 /* MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68: the fight slots. The original has no limit on the actors fighting at once
@@ -1536,6 +1537,11 @@ static void player_down_view(edict_t *p) {
 /* FIRST-PERSON-WEAPONS-56: 1 while the player's right hand holds a bow, a crossbow or a thrown weapon (aw_inventory.c sets
  * it; NULL in fixtures): such a swing is the shot, which waits for ranged combat, never a melee blow with it. */
 int (*aw_combat_player_ranged)(void);
+/* LOCKPICK-OPEN-67 (aw_security.c sets it; NULL in fixtures; declared there, not in aw_combat.h, which the CHIM world
+ * stage keys): 1 while the right hand holds a lockpick or probe, whose strike key it takes for the lock of the focus
+ * (OpenMW 0.53 character.cpp 1730-1747: the PickProbe weapon type's attack is Security::pickLock / probeTrap on the
+ * focus object, never a blow) */
+int (*aw_combat_player_tool)(void);
 /* RESIST-NORMAL-WEAPONS-61 (aw_combat.h): the effect list's magnitudes (v061-magic fills it), the player's weapon test
  * (aw_inventory.c), and a test override:
  * dbg combat resistnormal N gives every target N % until "off" (not saved), so the rule can be seen before a
@@ -1619,7 +1625,9 @@ static edict_t *contact_target(edict_t *p,float reach){
         gap=gap_to(p,e,&dz);
         to[0]=e->v.origin[0]-p->v.origin[0];to[1]=e->v.origin[1]-p->v.origin[1];
         to[2]=(e->v.origin[2]+e->v.mins[2])-(p->v.origin[2]+p->v.mins[2]);
-        if(!AW_CombatContact(&aw_combat_settings,to,eye,e->v.maxs[2]-e->v.mins[2],gap,dz,reach,
+        /* the head line: twice the creature's own box's half height, as getHitContact reads it (aw_actor_clip.c;
+         * CREATURE-RACER-BODY-ABOVE-POSITION-69), else its box's height */
+        if(!AW_CombatContact(&aw_combat_settings,to,eye,AW_CreatureContactHeight(e),gap,dz,reach,
                              (AW_AmbientFlags(e)&AW_AMBIENT_FLYER)?64:0,forward))continue;
         if(best && gap>=best_gap)continue;
         VectorAdd(p->v.origin,p->v.view_ofs,from);
@@ -1645,6 +1653,7 @@ static void player_strike(edict_t *p) {
         if(realtime-said>10){said=realtime;Con_Printf("The shot of a bow, crossbow or thrown weapon is not in this engine yet.\n");}
         return;
     }
+    if(aw_combat_player_tool && aw_combat_player_tool())return;   /* a pick or probe: the lock's, never a blow */
     t=AW_NPCTargetReach(p,p->v.v_angle,reach+16);       /* from the eye: plus the player's own half width */
     if(!t && contact_on)t=contact_target(p,reach);      /* the original's hit cone over the fighters (AW_RULE_CONTACT) */
     if(t && !(s=slot_of(t))){

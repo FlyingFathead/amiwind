@@ -1,0 +1,514 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * aw_security.c: locks and the tools used on them, the engine glue (aw_security.h; docs/GAME_FORMULAS.md "Crime,
+ * sneaking, locks and detection", docs/INVENTORY.md "Lockpicks").
+ *
+ * Which way each piece follows (the original, OpenMW's reading of it, AmiWind's own): the rules are the original's as
+ * OpenMW 0.53 reads them (mwmechanics/security.cpp, spelleffects.cpp, mechanicsmanagerimp.cpp unlockAttempted,
+ * character.cpp 1730-1747, mwclass/container.cpp activate); the lines and sounds are the game's own (its GMSTs and SOUN
+ * records, id1/security/settings.txt); AmiWind's: the pick happens at the hands' strike key (the original's pickprobe
+ * group starts it at once), and the held pick is drawn as the empty hand until its own model and group are in
+ * (PICKPROBE-HELD-MODEL-70).
+ *
+ * The lock is the one under the crosshair that has the frame's focus (aw_scene.c focus_kind: a hinged door, a load
+ * door or a container), the same lock its key opens (aw_hinged_door.c lock_rule). A pick held in the right hand
+ * (aw_inventory.h AW_INV_TOOL): the attack's strike key picks it (aw_combat.c player_strike through
+ * aw_combat_player_tool), never a blow at anyone. A Touch spell with no actor in reach casts its Open and Lock effects
+ * on it (aw_cast.c through aw_cast_touch_lock); a Target spell's bolt on the first lock along its line, when it gets
+ * there (aw_cast_bolt_lock, OPEN-SPELL-TARGET-BOLT-LOCKS-70).
+ *
+ * Cost (the budget sheet): resident about 1.3 KB (this file's settings, lines and sound paths, read from the 1 KB
+ * settings file at the first use and kept) and the 4 KB of door owners in aw_hinged_door.c; per press one focus look
+ * (the frame's, cached), one item read (the hand's, cached), at most one owner look-up (in memory; a container's area
+ * table, else one read of focus.awf) and one sound; nothing per frame; no draw. */
+#include <stdlib.h>
+#include <string.h>
+#include "quakedef.h"
+#include "aw_security.h"
+#include "aw_hinged_door.h"
+#include "aw_inventory.h"
+#include "aw_activate.h"
+#include "aw_actorstate.h"
+#include "aw_cast.h"
+#include "aw_combat.h"
+#include "aw_crime.h"
+#include "aw_levelup.h"
+#include "aw_msgbox.h"
+#include "aw_roll.h"
+#include "aw_statswin.h"
+#include "aw_dial.h"
+#include "aw_listbox.h"
+#include "aw_tryalloc.h"
+
+#define SETTINGS_FILE "security/settings.txt"
+#define SKILL_SECURITY 18
+#define USE_DISARM_TRAP 0           /* OpenMW ESM::Skill::Security_DisarmTrap */
+#define USE_PICK_LOCK 1             /* ESM::Skill::Security_PickLock */
+#define EFFECT_LOCK 12              /* the game's magic effect numbers (MGEF INDX) */
+#define EFFECT_OPEN 13
+#define SOUND_ENTITY (MAX_EDICTS+512)   /* a sound of no edict, apart from the doors' (aw_hinged_door.c MAX_EDICTS + 0..256) */
+#define SOUND_CHANNEL 6
+enum {T_LOCK_SUCCESS,T_LOCK_FAIL,T_LOCK_IMPOSSIBLE,T_TRAP_SUCCESS,T_TRAP_FAIL,T_TRAP_IMPOSSIBLE,T_OPEN_SUCCESS,
+      T_LOCK_SPELL,T_REPAIR_SUCCESS,T_REPAIR_FAILED,T_USED_UP,T_REPAIR,T_USES,T_QUALITY,T_COUNT};
+static const char *const text_keys[T_COUNT]={"sLockSuccess","sLockFail","sLockImpossible","sTrapSuccess","sTrapFail",
+    "sTrapImpossible","sMagicOpenSuccess","sMagicLockSuccess","sRepairSuccess","sRepairFailed","sNotifyMessage51",
+    "sRepair","sUses","sQuality"};
+/* the words when an image has no line of its own (an older image): the masters' */
+static const char *const text_fallback[T_COUNT]={"Lock pick success!","Lock pick failed.","Lock too complex.",
+    "Trap disarmed!","Disarm trap failed.","Trap too complex, your chance to disarm it is zero",
+    "Your spell has unlocked its target.","Your spell has locked its target.","Your repair succeeded!",
+    "Your repair failed!","The %s has been used up.","Repair","Uses","Quality"};
+enum {S_OPEN,S_OPEN_FAIL,S_DISARM,S_DISARM_FAIL,S_LOCKED_CHEST,S_REPAIR,S_REPAIR_FAIL,S_REPAIR_UP,S_COUNT};
+static const char *const sound_keys[S_COUNT]={"open","open_fail","disarm","disarm_fail","locked_chest","repair",
+    "repair_fail","repair_up"};
+static struct {
+    int loaded;aw_security_settings_t set;char text[T_COUNT][64],sound[S_COUNT][32];
+} data;
+static unsigned long picks,picked,impossible,used_up,opens,opened,locked_by_spell,trespasses,locked_chest;
+static unsigned long probes,disarmed,trap_sounds;
+static float last_chance;
+
+/* ---- the settings file, read once ---- */
+static void load(void){
+    FILE *f=NULL;char line[200];int i;
+    if(data.loaded)return;
+    data.loaded=1;AW_SecurityDefaults(&data.set);
+    for(i=0;i<T_COUNT;i++)snprintf(data.text[i],sizeof(data.text[i]),"%s",text_fallback[i]);
+    if(COM_FOpenFile(SETTINGS_FILE,&f)<0 || !f)return;
+    if(!fgets(line,sizeof(line),f) || strncmp(line,"AWSE1",5)){fclose(f);return;}
+    while(fgets(line,sizeof(line),f)){
+        char name[64],rest[160];float v;
+        line[strcspn(line,"\r\n")]=0;
+        if(Q_sscanf(line,"set %63s %f",name,&v)==2){AW_SecuritySetting(&data.set,name,v);continue;}
+        if(!strncmp(line,"text ",5)){
+            const char *p=line+5,*sp=strchr(p,' ');
+            if(!sp)continue;
+            for(i=0;i<T_COUNT;i++)if((int)strlen(text_keys[i])==sp-p && !strncmp(text_keys[i],p,sp-p))
+                snprintf(data.text[i],sizeof(data.text[i]),"%s",sp+1);
+            continue;
+        }
+        if(Q_sscanf(line,"sound %63s %159s",name,rest)==2 && strlen(rest)<sizeof(data.sound[0]))
+            for(i=0;i<S_COUNT;i++)if(!strcmp(name,sound_keys[i]))memcpy(data.sound[i],rest,strlen(rest)+1);
+    }
+    fclose(f);
+}
+static void say(int which){AW_MsgBoxShow(data.text[which],NULL,0);}   /* OpenMW messageBox: the timed box */
+/* the game's sound at the lock (OpenMW playSound3D at the target) */
+static void sound_at(int which,const float *origin){
+    sfx_t *s;vec3_t at;
+    if(!data.sound[which][0] || !origin || !(s=S_PrecacheSound(data.sound[which])))return;
+    VectorCopy(origin,at);
+    S_StartSound(SOUND_ENTITY,SOUND_CHANNEL,s,at,1,1);
+}
+
+/* ---- the player ---- */
+static void player_stats(float *agility,float *luck,float *security){
+    aw_actor_t *p=AW_MwscriptPlayerRecord();
+    if(p){*agility=AW_ActorStat(p,AWA_ATTRIBUTE+3);*luck=AW_ActorStat(p,AWA_ATTRIBUTE+7);
+          *security=AW_ActorStat(p,AWA_SKILL+SKILL_SECURITY);return;}
+    {aw_stats_sheet_t s;AW_StatsSheet(&s);*agility=s.attributes[3];*luck=s.attributes[7];*security=s.skills[SKILL_SECURITY];}
+}
+static float fatigue_term(void){
+    float maximum=0,current=AW_CombatPlayerFatigue(&maximum);
+    return AW_SecurityFatigueTerm(&data.set,current,maximum);
+}
+
+/* ---- the lock of the frame's focus ---- */
+enum {LOCK_NONE,LOCK_HINGED,LOCK_LOAD,LOCK_CONTAINER};
+static const char *const lock_kind[]={"none","hinged door","load door","container"};
+typedef struct {int kind,level,original,story,owned;unsigned reference;const char *trap;char name[96];vec3_t origin;} target_t;
+static int target(target_t *t){
+    memset(t,0,sizeof(*t));
+    switch(AW_SceneFocusKind()){
+    case AW_FOCUS_HINGED:
+        if(AW_HingedDoorAimed(&t->reference,t->origin,t->name,sizeof(t->name),&t->level,&t->original,&t->story))
+            t->kind=LOCK_HINGED;
+        break;
+    case AW_FOCUS_DOOR:
+        if(AW_SceneAimedLoadDoor(&t->reference,t->origin,t->name,sizeof(t->name))){
+            t->kind=LOCK_LOAD;t->level=AW_DoorLockLevel(t->reference,&t->original);
+        }
+        break;
+    case AW_FOCUS_THING:
+        if(AW_InventoryAimedContainer(&t->reference,t->origin,t->name,sizeof(t->name),&t->level,&t->original,&t->owned))
+            t->kind=LOCK_CONTAINER;
+        break;
+    }
+    if(t->kind)t->trap=AW_TrapSpell(t->reference);
+    return t->kind;
+}
+static int owner_of(const target_t *t,char *owner,int size,int *faction){
+    *faction=0;owner[0]=0;
+    if(t->kind==LOCK_CONTAINER)return t->owned && size>32 && AW_InventoryContainerOwner(t->reference,owner,faction);
+    return AW_DoorOwner(t->reference,owner,size,faction);
+}
+/* unlockAttempted: picking, probing or casting Open on an owned lock that is or ever was locked, or trapped: the
+ * trespass, the crime rule's (aw_crime.c: a witness reports it) */
+static void trespass(const target_t *t){
+    char owner[40];int faction,owned=owner_of(t,owner,sizeof(owner),&faction);
+    if(!AW_SecurityTrespass(owned,t->level,t->original,t->trap!=NULL))return;
+    trespasses++;AW_CrimeTrespass(owner,faction,0);
+}
+
+/* ---- the tool in the right hand ---- */
+static int tool_in_hand(aw_inventory_item_t *it){
+    return AW_InventoryEquippedItem(AW_SLOT_RIGHT,it) && (it->flags&AW_INV_TOOL) &&
+           (it->tool_kind==AW_TOOL_PICK || it->tool_kind==AW_TOOL_PROBE);
+}
+static int uses_of(const aw_inventory_item_t *it){return (int)(it->health+.5f);}
+static int uses_left(const aw_inventory_item_t *it){
+    return AW_SecurityUsesLeft(AW_InventorySlotCondition(&aw_state,AW_SLOT_RIGHT),uses_of(it));
+}
+/* one use spent; with the last the copy goes and the hand is empty (OpenMW 0.53 security.cpp 74-76: removed with its
+ * last use; the held one is its own copy, inventorystore.cpp unstacks on equip) */
+static void use_spent(const aw_inventory_item_t *it){
+    int uses=uses_of(it),left=uses_left(it)-1,k;
+    if(left>0){AW_InventorySlotSetCondition(&aw_state,AW_SLOT_RIGHT,AW_SecurityUsesShare(left,uses));return;}
+    AW_CombatEquipmentStore();
+    k=AW_ItemInstFind(&aw_state,aw_state.inventory.equipped_serial[AW_SLOT_RIGHT]);
+    if(k>=0)AW_ItemInstRemove(&aw_state,k);   /* its copy plain again (the slot naming it cleared) */
+    AW_InventoryUnequip(&aw_state,it->id);
+    AW_ItemAdd(&aw_state,it->id,-1);
+    AW_CombatEquipmentChanged();
+    used_up++;
+}
+/* Security::pickLock on the lock T with the pick IT: 1 when a use was spent */
+static int pick(const aw_inventory_item_t *it,const target_t *t){
+    float agility,luck,security;int r;
+    if(t->story){Con_Printf("Lockpick: the opening's story holds this door's lock.\n");return 0;}
+    if(t->level<=0 || uses_left(it)<=0)return 0;   /* an unlocked lock is not tried: no use spent (pickLock 34-39) */
+    player_stats(&agility,&luck,&security);
+    last_chance=AW_SecurityPickChance(&data.set,agility,luck,security,it->tool_quality,fatigue_term(),t->level);
+    trespass(t);                                   /* before the roll, as unlockAttempted */
+    picks++;
+    r=AW_SecurityRoll(last_chance,AW_Roll(100));
+    if(r==AW_SEC_SUCCESS && aw_object_lock)aw_object_lock(t->reference,0,0);   /* unlocked for good, kept and saved */
+    sound_at(r==AW_SEC_SUCCESS?S_OPEN:S_OPEN_FAIL,t->origin);
+    say(r==AW_SEC_SUCCESS?T_LOCK_SUCCESS:r==AW_SEC_FAIL?T_LOCK_FAIL:T_LOCK_IMPOSSIBLE);
+    if(r==AW_SEC_SUCCESS){picked++;AW_LevelupUse(SKILL_SECURITY,USE_PICK_LOCK,1);}
+    if(r==AW_SEC_IMPOSSIBLE)impossible++;
+    use_spent(it);   /* a use spent either way (pickLock 74-76) */
+    return 1;
+}
+/* Security::probeTrap on the trap of T with the probe IT: 1 when a use was spent. The trap spell's cost counts by
+ * fTrapCostMult, which is 0 in Morrowind, Tribunal and Bloodmoon alike: the cost is not looked up (0), so a probe's
+ * chance is the original's for the game data (a mod with another setting would need the spell row's cost here) */
+static int probe(const aw_inventory_item_t *it,const target_t *t){
+    float agility,luck,security;int r,cost=0;
+    if(!t->trap || t->story || uses_left(it)<=0)return 0;   /* no trap: not tried, no use spent (probeTrap 82-87) */
+    player_stats(&agility,&luck,&security);
+    last_chance=AW_SecurityProbeChance(&data.set,agility,luck,security,it->tool_quality,fatigue_term(),cost);
+    trespass(t);                                   /* before the roll, as unlockAttempted */
+    probes++;
+    r=AW_SecurityRoll(last_chance,AW_Roll(100));
+    if(r==AW_SEC_SUCCESS)AW_TrapDisarm(t->reference);   /* gone for good: its saved fact */
+    sound_at(r==AW_SEC_SUCCESS?S_DISARM:S_DISARM_FAIL,t->origin);
+    say(r==AW_SEC_SUCCESS?T_TRAP_SUCCESS:r==AW_SEC_FAIL?T_TRAP_FAIL:T_TRAP_IMPOSSIBLE);
+    if(r==AW_SEC_SUCCESS){disarmed++;AW_LevelupUse(SKILL_SECURITY,USE_DISARM_TRAP,1);}
+    if(r==AW_SEC_IMPOSSIBLE)impossible++;
+    use_spent(it);   /* a use spent either way (probeTrap 125-127) */
+    return 1;
+}
+/* aw_combat.c player_strike (aw_combat_player_tool): with a pick or a probe in the right hand the strike key is the
+ * tool's, on the lock or the trap of the focus; 1 = taken (nothing is struck, whatever is in front) */
+static int tool_strike(void){
+    aw_inventory_item_t it;target_t t;
+    if(!tool_in_hand(&it))return 0;
+    load();
+    if(target(&t)){
+        if(it.tool_kind==AW_TOOL_PICK)pick(&it,&t);
+        else probe(&it,&t);
+    }
+    return 1;
+}
+/* aw_hinged_door.c (aw_trap_sound): a trap sprung (SPRUNG 1: "Disarm Trap Fail", the trap action's sound, OpenMW 0.53
+ * container.cpp 197-200 and door.cpp) or disarmed by its key (0: "Disarm Trap", container.cpp 172-179), at the object
+ * when it has the focus (the use is on it), else at the player */
+static void trap_sound(unsigned reference,int sprung){
+    target_t t;vec3_t at;
+    load();
+    if(target(&t) && t.reference==reference){VectorCopy(t.origin,at);}
+    else if(sv.active && sv_player){VectorCopy(sv_player->v.origin,at);}
+    else return;
+    trap_sounds++;sound_at(sprung?S_DISARM_FAIL:S_DISARM,at);
+}
+
+/* ---- the Open and Lock effects (spelleffects.cpp 1269-1322) of RANGE among E, on the lock T ---- */
+static int lock_effect_in(const aw_spell_effect_t *e,int n,int range){
+    int i;
+    if(!e || n<=0)return 0;
+    for(i=0;i<n;i++)if(e[i].range==range && (e[i].effect==EFFECT_OPEN || e[i].effect==EFFECT_LOCK))return 1;
+    return 0;
+}
+static int lock_effects(target_t *t,const aw_spell_effect_t *e,int n,int range){
+    int i,cast=0,magnitude;
+    load();
+    for(i=0;i<n;i++){
+        if(e[i].range!=range || (e[i].effect!=EFFECT_OPEN && e[i].effect!=EFFECT_LOCK))continue;
+        magnitude=(int)AW_CastMagnitude(e[i].magnitude_min,e[i].magnitude_max,(float)AW_Roll(32768)/32768.0f);
+        cast++;
+        if(e[i].effect==EFFECT_LOCK){
+            if(!AW_SecurityLock(t->level,magnitude) || !aw_object_lock)continue;
+            if(magnitude>100)magnitude=100;
+            aw_object_lock(t->reference,1,magnitude);t->level=magnitude;locked_by_spell++;
+            sound_at(S_OPEN,t->origin);say(T_LOCK_SPELL);
+            continue;
+        }
+        opens++;
+        trespass(t);    /* the player's attempt, whoever cast it (OpenMW: the player, for the original's crime rule) */
+        switch(AW_SecurityOpen(t->level,t->level>0,magnitude)){
+        case AW_OPEN_UNLOCKS:
+            if(aw_object_lock)aw_object_lock(t->reference,0,0);
+            t->level=0;opened++;sound_at(S_OPEN,t->origin);say(T_OPEN_SUCCESS);break;
+        case AW_OPEN_FAILS:sound_at(S_OPEN_FAIL,t->origin);break;
+        }
+    }
+    return cast>0;
+}
+/* a Touch spell's on the lock of the focus (aw_cast.c through aw_cast_touch_lock, when no actor is in reach) */
+static int touch_lock(const aw_spell_effect_t *e,int n){
+    target_t t;
+    if(!lock_effect_in(e,n,AW_RANGE_TOUCH) || !target(&t) || t.story)return 0;    /* the opening's own door is the story's */
+    return lock_effects(&t,e,n,AW_RANGE_TOUCH);
+}
+/* ---- OPEN-SPELL-TARGET-BOLT-LOCKS-70: a Target spell's bolt on the lock it reaches ----
+ * OpenMW 0.53 lands a magic bolt on whatever object it hits (mwworld/projectilemanager.cpp: the magic projectile's hit
+ * casts on its target, spellcasting.cpp inflict), and spelleffects.cpp 1269-1322 apply Open and Lock to what canLock, a
+ * door or a container, with the effect's magnitude against the lock level (the same as Touch above). Our bolt flies
+ * from the eye along the view (aw_cast.c launch_effects), so the lock it reaches is the first lock along that line
+ * within its flight: each kind asked by its own ray test, the crosshair's (a hinged door, a load door, a container),
+ * the nearest kept for the bolt's slot with the distance, and the effects land when the bolt gets there (aw_cast.c
+ * bolts_frame, AW_SecurityBoltReaches); an actor nearer along the line takes the bolt first, as before. Cost: at the
+ * cast of a bolt that carries Open or Lock, one pass over the hinged doors, the load doors and the place's container
+ * rows with their ray tests; 4 kept locks (about 0.6 KB); nothing per frame. */
+#define BOLT_LOCKS 4                       /* aw_cast.c BOLTS: one kept lock for each bolt in flight */
+static target_t bolt_lock[BOLT_LOCKS];
+static unsigned long bolt_locks_aimed,bolt_locks_reached;
+static int target_in_line(target_t *t,float reach,float *distance){
+    target_t c;float d;
+    memset(t,0,sizeof(*t));*distance=-1;
+    memset(&c,0,sizeof(c));
+    if(AW_HingedDoorInLine(reach,&d,&c.reference,c.origin,c.name,sizeof(c.name),&c.level,&c.original,&c.story)){
+        c.kind=LOCK_HINGED;*t=c;*distance=d;
+    }
+    memset(&c,0,sizeof(c));
+    if(AW_SceneLoadDoorInLine(reach,&d,&c.reference,c.origin,c.name,sizeof(c.name)) && (*distance<0 || d<*distance)){
+        c.kind=LOCK_LOAD;c.level=AW_DoorLockLevel(c.reference,&c.original);*t=c;*distance=d;
+    }
+    memset(&c,0,sizeof(c));
+    if(AW_InventoryContainerInLine(reach,&d,&c.reference,c.origin,c.name,sizeof(c.name),&c.level,&c.original,&c.owned) &&
+       (*distance<0 || d<*distance)){
+        c.kind=LOCK_CONTAINER;*t=c;*distance=d;
+    }
+    if(t->kind)t->trap=AW_TrapSpell(t->reference);
+    return t->kind;
+}
+/* aw_cast.c (aw_cast_bolt_lock), as bolt SLOT leaves: 1 when it carries a Target Open or Lock and a lock is in its line
+ * within REACH (*DISTANCE from the eye; the opening's own door is the story's and takes none) */
+static int bolt_aim(int slot,const aw_spell_effect_t *e,int n,float reach,float *distance){
+    if(slot<0 || slot>=BOLT_LOCKS)return 0;
+    bolt_lock[slot].kind=LOCK_NONE;
+    if(!lock_effect_in(e,n,AW_RANGE_TARGET) || !target_in_line(&bolt_lock[slot],reach,distance))return 0;
+    if(bolt_lock[slot].story){bolt_lock[slot].kind=LOCK_NONE;return 0;}
+    bolt_locks_aimed++;
+    return 1;
+}
+/* aw_cast.c (aw_cast_bolt_lock_land), when bolt SLOT reaches its lock: the Target Open and Lock effects on it, once */
+static int bolt_reached(int slot,const aw_spell_effect_t *e,int n){
+    target_t t;
+    if(slot<0 || slot>=BOLT_LOCKS || !bolt_lock[slot].kind)return 0;
+    t=bolt_lock[slot];bolt_lock[slot].kind=LOCK_NONE;bolt_locks_reached++;
+    return lock_effects(&t,e,n,AW_RANGE_TARGET);
+}
+
+/* aw_inventory.c container_open: a locked container refused (OpenMW container.cpp 203-207: "LockedChest") */
+static void container_locked(const float *origin){load();locked_chest++;sound_at(S_LOCKED_CHEST,origin);}
+
+/* ---- repair with a tool (REPAIR-WITH-TOOLS-70; OpenMW 0.53 mwmechanics/repair.cpp 20-113, mwgui/repair.cpp) ----
+ * A repair hammer or tongs used from the inventory opens the repair list: the player's weapons and armour below their
+ * full condition (aw_mwhost.c AW_MwscriptRepairables, the merchant's list, a worn copy of its own as its own row), in
+ * the list box (aw_listbox.c: the AmiWind way of showing it), its title the tool, its uses and quality. Choosing a row
+ * repairs it once by the original's rule (one use spent first; the chance (0.1 Strength + 0.1 Luck + Armorer) x the
+ * fatigue term; a roll 0..99 at or below it adds the larger of 1 and fRepairAmountMult x quality x the roll points, up
+ * to the full condition, Armorer trained, the Repair sound and sRepairSuccess; else Repair Fail and sRepairFailed), and
+ * the list opens again for the next. A tool's last use: the copy goes, sNotifyMessage51 says so, and the next copy of
+ * the same tool goes on (Item Repair Up). The uses of the copy in use are the tool's condition (saved). Cost: the rows
+ * (64 x 104 bytes) while the list is open, freed when it closes; nothing per frame. */
+#define SKILL_ARMORER 1
+#define USE_REPAIR 0                /* ESM::Skill::Armorer_Repair */
+#define REPAIR_ROWS 64
+#define REPAIR_LABEL 64
+typedef struct {aw_dial_ware_t ware;int max,now;char label[REPAIR_LABEL];} repair_row_t;
+static repair_row_t *repair_rows;static int repair_count;
+static char repair_tool[64],repair_title[128],repair_pending[64];
+static unsigned long repairs,repaired,repair_tools_used_up;
+static void player_body(float *strength,float *luck,float *armorer){
+    aw_actor_t *p=AW_MwscriptPlayerRecord();
+    if(p){*strength=AW_ActorStat(p,AWA_ATTRIBUTE+0);*luck=AW_ActorStat(p,AWA_ATTRIBUTE+7);
+          *armorer=AW_ActorStat(p,AWA_SKILL+SKILL_ARMORER);return;}
+    {aw_stats_sheet_t s;AW_StatsSheet(&s);*strength=s.attributes[0];*luck=s.attributes[7];*armorer=s.skills[SKILL_ARMORER];}
+}
+/* the game's line with the tool's NAME in place of its %s (the line is the data's: never used as a format) */
+static void say_used_up(const char *name){
+    char out[160];const char *t=data.text[T_USED_UP],*at=strstr(t,"%s");
+    if(at)snprintf(out,sizeof(out),"%.*s%.64s%.40s",(int)(at-t),t,name,at+2);
+    else snprintf(out,sizeof(out),"%s",t);
+    AW_MsgBoxShow(out,NULL,0);
+}
+static void ui_sound(int which){if(data.sound[which][0])S_LocalSound(data.sound[which]);}
+/* the repair tool ID carried: its record, its uses left (the condition share of the copy in use) */
+static int repair_tool_read(const char *id,aw_inventory_item_t *it,int *left){
+    if(!id[0] || AW_StateGet(&aw_state,AW_ITEM,id)<1 || !AW_InventoryRead(id,it) || !(it->flags&AW_INV_TOOL) ||
+       it->tool_kind!=AW_TOOL_REPAIR)return 0;
+    *left=AW_SecurityUsesLeft(AW_InventoryCondition(id),uses_of(it));
+    return 1;
+}
+static const char *repair_label(void *ctx,int row){(void)ctx;return repair_rows && row>=0 && row<repair_count?repair_rows[row].label:"";}
+static void repair_closed(void *ctx){(void)ctx;free(repair_rows);repair_rows=NULL;repair_count=0;}
+static int repair_open(const char *id);
+/* Repair::repair on row ROW with the tool of the list */
+static void repair_chosen(void *ctx,int row){
+    aw_inventory_item_t tool;int left,uses,r,points;float strength,luck,armorer,chance;repair_row_t *x;
+    (void)ctx;
+    if(!repair_rows || row<0 || row>=repair_count || !repair_tool_read(repair_tool,&tool,&left) || left<=0)return;
+    x=&repair_rows[row];uses=uses_of(&tool);
+    if(x->max<=0)return;                                   /* the row that says there is nothing to repair */
+    left--;                                                /* the use first (repair.cpp 30-33) */
+    AW_InventorySetCondition(tool.id,AW_SecurityUsesShare(left,uses));
+    player_body(&strength,&luck,&armorer);
+    chance=AW_SecurityRepairChance(strength,luck,armorer,fatigue_term());
+    r=AW_Roll(100);repairs++;
+    if((float)r<=chance){
+        points=AW_SecurityRepaired(x->now,AW_SecurityRepairAmount(&data.set,tool.tool_quality,r),x->max);
+        AW_MwscriptMendCopy(x->ware.id,x->ware.row,(float)points/(float)x->max);
+        repaired++;ui_sound(S_REPAIR);say(T_REPAIR_SUCCESS);
+        AW_LevelupUse(SKILL_ARMORER,USE_REPAIR,1);
+    }else{ui_sound(S_REPAIR_FAIL);say(T_REPAIR_FAILED);}
+    if(left<=0){                                           /* used up: the copy goes, the next one goes on (95-111) */
+        AW_ItemAdd(&aw_state,tool.id,-1);repair_tools_used_up++;
+        say_used_up(tool.name[0]?tool.name:tool.id);
+        if(AW_StateGet(&aw_state,AW_ITEM,tool.id)>0){AW_InventorySetCondition(tool.id,1);ui_sound(S_REPAIR_UP);}
+        else return;                                       /* no tool left: the list stays closed */
+    }
+    /* the list again for the next (the window stays open in the original); one box at a time: once this one closed */
+    {char line[96];snprintf(line,sizeof(line),"aw_inventory repair \"%s\"\n",tool.id);Cbuf_AddText(line);}
+}
+/* the repair list of the tool ID; 1 opened */
+static int repair_open(const char *id){
+    aw_inventory_item_t tool;aw_listbox_spec_t s;aw_dial_ware_t *wares;int *max,*now,n,i,left;
+    load();
+    if(AW_ListBoxActive())return 1;
+    if(!repair_tool_read(id,&tool,&left) || left<=0){Con_Printf("Repair: no repair tool %s carried.\n",id);return 0;}
+    repair_closed(NULL);
+    /* the rows and the list's own arrays on the heap while it is open (not on the 68k stack) */
+    repair_rows=(repair_row_t *)AW_TryCalloc(REPAIR_ROWS,sizeof(*repair_rows));
+    wares=(aw_dial_ware_t *)AW_TryCalloc(REPAIR_ROWS,sizeof(*wares));max=(int *)AW_TryCalloc(2*REPAIR_ROWS,sizeof(int));
+    if(!repair_rows || !wares || !max){free(wares);free(max);repair_closed(NULL);return 0;}
+    now=max+REPAIR_ROWS;
+    snprintf(repair_tool,sizeof(repair_tool),"%s",tool.id);
+    n=AW_MwscriptRepairables(wares,max,now,REPAIR_ROWS);
+    for(i=0;i<n;i++){
+        repair_rows[i].ware=wares[i];repair_rows[i].max=max[i];repair_rows[i].now=now[i];
+        snprintf(repair_rows[i].label,REPAIR_LABEL,"%.40s%s\t%d/%d",wares[i].name[0]?wares[i].name:wares[i].id,
+                 wares[i].row>=0?" (worn)":"",now[i],max[i]);
+    }
+    free(wares);free(max);
+    if(!n){snprintf(repair_rows[0].label,REPAIR_LABEL,"Nothing to repair.");n=1;}   /* AmiWind's words: the list is empty */
+    repair_count=n;
+    snprintf(repair_title,sizeof(repair_title),"%.20s: %.48s  %.16s %d  %.16s %.2f",data.text[T_REPAIR],
+             tool.name[0]?tool.name:tool.id,data.text[T_USES],left,data.text[T_QUALITY],tool.tool_quality);
+    memset(&s,0,sizeof(s));
+    s.title=repair_title;s.count=repair_count;s.label=repair_label;s.chosen=repair_chosen;s.closed=repair_closed;
+    if(!AW_ListBoxOpen(&s)){repair_closed(NULL);return 0;}
+    return 1;
+}
+/* the hooks the inventory's use goes through (aw_alchemy.c set them first: kept, and asked for every other item) */
+static int (*use_before)(const aw_inventory_item_t *it);
+static int (*worldui_use_before)(const aw_inventory_item_t *it);
+static void (*window_open_before)(void);
+static int (*command_before)(void);
+static int is_repair_tool(const aw_inventory_item_t *it){
+    return it && (it->flags&AW_INV_TOOL) && it->tool_kind==AW_TOOL_REPAIR;
+}
+/* the console's aw_inventory use ID: the list at once */
+static int inventory_use(const aw_inventory_item_t *it){
+    if(is_repair_tool(it))return repair_open(it->id);
+    return use_before?use_before(it):0;
+}
+/* the inventory window's Use: 2 = the list opens once the window has closed (as the alchemy window does) */
+static int worldui_use(const aw_inventory_item_t *it){
+    if(is_repair_tool(it)){snprintf(repair_pending,sizeof(repair_pending),"%s",it->id);ui_sound(S_REPAIR_UP);return 2;}
+    return worldui_use_before?worldui_use_before(it):0;
+}
+static void window_open(void){
+    if(repair_pending[0]){char id[64];snprintf(id,sizeof(id),"%s",repair_pending);repair_pending[0]=0;repair_open(id);return;}
+    if(window_open_before)window_open_before();
+}
+/* aw_inventory repair "ID": the list of that tool (the next round of the list, and for tests) */
+static int inventory_command(void){
+    if(!Q_strcasecmp(Cmd_Argv(1),"repair")){
+        if(Cmd_Argc()<3)Con_Printf("Usage: aw_inventory repair <repair tool id>  (%lu repairs, %lu repaired, %lu tools used up)\n",
+                                   repairs,repaired,repair_tools_used_up);
+        else repair_open(Cmd_Argv(2));
+        return 1;
+    }
+    return command_before?command_before():0;
+}
+
+/* ---- dbg door security / pick ---- */
+void AW_SecurityCommand(int first){
+    const char *w=Cmd_Argv(first);aw_inventory_item_t it;target_t t;int hand,kind;
+    load();
+    if(!Q_strcasecmp((char *)w,"pick")){
+        if(!tool_in_hand(&it)){Con_Printf("Security: no lockpick or probe in the right hand (equip one: Inventory, Equip).\n");return;}
+        if(!target(&t)){Con_Printf("Security: no door or container has the focus.\n");return;}
+        Con_Printf("Security: %s %u (%s), lock %d%s%s.\n",lock_kind[t.kind],t.reference,t.name,t.level,
+                   t.trap?", trapped: ":"",t.trap?t.trap:"");
+        tool_strike();
+        target(&t);
+        Con_Printf("Security: lock now %d, %s; chance was %.1f; %lu picks (%lu picked), %lu probes (%lu disarmed).\n",
+                   t.level,t.trap?"still trapped":"no trap",last_chance,picks,picked,probes,disarmed);
+        return;
+    }
+    kind=target(&t);hand=tool_in_hand(&it);
+    if(kind){
+        char owner[40];int faction,owned=owner_of(&t,owner,sizeof(owner),&faction);
+        Con_Printf("Security: %s %u \"%s\": lock %d (data %d)%s%s%s%s%s\n",lock_kind[t.kind],t.reference,t.name,t.level,
+                   t.original,t.story?", the opening's story holds it":"",t.trap?", trapped: ":"",t.trap?t.trap:"",
+                   owned?(faction?", faction ":", owner "):"",owned?owner:"");
+    }else Con_Printf("Security: no door or container has the focus.\n");
+    if(hand){
+        float agility,luck,security,ft=fatigue_term();
+        player_stats(&agility,&luck,&security);
+        Con_Printf("Security: in hand %s (%s), %d of %d uses, quality %.2f; Security %.0f, Agility %.0f, Luck %.0f, "
+                   "fatigue term %.2f",it.name,it.tool_kind==AW_TOOL_PICK?"lockpick":"probe",uses_left(&it),uses_of(&it),
+                   it.tool_quality,security,agility,luck,ft);
+        if(kind && it.tool_kind==AW_TOOL_PICK)
+            Con_Printf("; chance %.1f",AW_SecurityPickChance(&data.set,agility,luck,security,it.tool_quality,ft,t.level));
+        if(kind && it.tool_kind==AW_TOOL_PROBE)
+            Con_Printf("; chance %.1f",AW_SecurityProbeChance(&data.set,agility,luck,security,it.tool_quality,ft,0));
+        Con_Printf(".\n");
+    }else Con_Printf("Security: no lockpick or probe in the right hand.\n");
+    Con_Printf("Security: %lu picks (%lu picked), %lu probes (%lu disarmed), %lu too complex, %lu tools used up; Open %lu "
+               "(%lu unlocked), Lock %lu; bolts at a lock %lu (%lu reached); %lu trespasses; %lu locked chests, %lu trap "
+               "sounds; settings %s, fPickLockMult %g.\n",
+               picks,picked,probes,disarmed,impossible,used_up,opens,opened,locked_by_spell,bolt_locks_aimed,
+               bolt_locks_reached,trespasses,locked_chest,trap_sounds,data.sound[S_OPEN][0]?"read":"not on this disk",
+               data.set.pick_lock_mult);
+}
+
+void AW_SecurityInit(void){
+    extern int (*aw_combat_player_tool)(void);                                  /* aw_combat.c */
+    extern int (*aw_cast_touch_lock)(const aw_spell_effect_t *e,int n);         /* aw_cast.c */
+    extern int (*aw_cast_bolt_lock)(int slot,const aw_spell_effect_t *e,int n,float reach,float *distance);
+    extern int (*aw_cast_bolt_lock_land)(int slot,const aw_spell_effect_t *e,int n);   /* aw_cast.c too */
+    extern void (*aw_container_locked)(const float *origin);                    /* aw_inventory.c */
+    aw_combat_player_tool=tool_strike;aw_cast_touch_lock=touch_lock;aw_container_locked=container_locked;
+    aw_cast_bolt_lock=bolt_aim;aw_cast_bolt_lock_land=bolt_reached;   /* OPEN-SPELL-TARGET-BOLT-LOCKS-70 */
+    aw_trap_sound=trap_sound;   /* aw_hinged_door.c: a trap sprung or disarmed by its key (TRAPS-WHEN-OPENED-63) */
+    /* REPAIR-WITH-TOOLS-70: a repair tool's use (the alchemy's hooks kept for every other item: AW_AlchemyInit runs
+     * before AW_HingedDoorInit, aw_debug.c) */
+    use_before=aw_inventory_use;aw_inventory_use=inventory_use;
+    worldui_use_before=aw_worldui_use;aw_worldui_use=worldui_use;
+    window_open_before=aw_worldui_alchemy_open;aw_worldui_alchemy_open=window_open;
+    command_before=aw_inventory_command;aw_inventory_command=inventory_command;
+}

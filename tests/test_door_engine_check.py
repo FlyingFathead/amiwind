@@ -238,7 +238,10 @@ class DoorEngineCheck(unittest.TestCase):
         self.assertEqual(door_engine_check.door_hit(*box, [0, 35, 25], [0, 1, 0]), [0, 35, 25])   # inside it
         # the engine's own reach and wall slack, as the check uses them
         scene = (SRC / 'aw_scene.c').read_text(encoding='utf-8')
-        self.assertIn('float near=0,far=56', scene)
+        # the reach is door_hit's argument since a Target spell's bolt asks the whole of its flight
+        # (OPEN-SPELL-TARGET-BOLT-LOCKS-70); the use asks 56, the check's reach
+        self.assertIn('float near=0,far=reach', scene)
+        self.assertIn('float closest;int best=door_along(56,&closest);', scene)
         self.assertIn('(1-tr.fraction)*distance>(links[i].bounds?DOOR_USE_SLACK:12.0f)', scene)
         # DOOR-USE-BLOCKED-53: the doorway a door is set in may close it up to 11 units in front; the check reads the
         # engine's own value

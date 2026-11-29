@@ -40,8 +40,10 @@ int NUM_FOR_EDICT(edict_t *e) { return (int)(((byte *)e - (byte *)sv.edicts) / p
 void ClearLink(link_t *l) { l->prev = l->next = l; }
 void RemoveLink(link_t *l) { l->next->prev = l->prev; l->prev->next = l->next; }
 void InsertLinkBefore(link_t *l, link_t *before) { l->next = before; l->prev = before->prev; l->prev->next = l; l->next->prev = l; }
-/* the setting's registration (aw_actor_clip.c AW_ActorClipInit), not exercised here */
+/* the setting's registration and the creature box table's read (aw_actor_clip.c AW_ActorClipInit), not exercised here */
 void Cvar_RegisterVariable(cvar_t *v) { (void)v; }
+int com_filesize;
+byte *COM_LoadHunkFile(char *path) { (void)path; return NULL; }
 void *Mod_Extradata(model_t *m) { return m->cache.data; }
 
 #define FOOT 16.625f

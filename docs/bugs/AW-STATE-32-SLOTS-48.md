@@ -104,6 +104,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ACTOR-STATS-SCATTERED-61](ACTOR-STATS-SCATTERED-61.md): Actor stats are kept in five separate copies, each covering only some beings and some stats
 - ACTORS-TOWN-ROOM-RETURN-59 (no report page): A town resident killed before entering a room is alive again on the way back out
 - [ALCHEMY-MISSING-61](ALCHEMY-MISSING-61.md): Alchemy is missing: no alchemy window, potions cannot be drunk and ingredients cannot be eaten
+- [ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70](ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70.md): A vampire's Sun Damage never hurts, Corprus never worsens, and the abilities in a character's own spell list in the game data do not change its attributes and skills
 - [ARENA-MERGE-54](ARENA-MERGE-54.md): Requested: one arena mode: the main game's arena minigame and the combat playground merged, with NPC against NPC fights to watch
 - [ATTACK-TYPE-ANIMS-62](ATTACK-TYPE-ANIMS-62.md): With a sword and best attack off, slash, chop and thrust play the same attack animation
 - [AW-20260928-10](AW-20260928-10.md): Interior door animation and sound missing
@@ -111,6 +112,8 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [AW-20260928-19](AW-20260928-19.md): Courtyard barrel incorrectly says empty
 - [AW25-06](AW25-06.md): Quicksave shown as empty; save ordering confusing
 - [BC-TREE-FLOATING-60](BC-TREE-FLOATING-60.md): A Bitter Coast tree near cell -2,-8 floats above the ground
+- [BOOK-READ-IN-COMBAT-70](BOOK-READ-IN-COMBAT-70.md): A book or scroll in the inventory can be read during a fight; the original refuses it with its own line and opens nothing
+- [BOOK-USE-SKIPS-SCRIPT-70](BOOK-USE-SKIPS-SCRIPT-70.md): A book or scroll read from the inventory opens at once without asking its script: the sealed papers show no seal, the council books start no topics
 - [CAPTAIN-EXIT-DOOR-DEAD-AFTER-REENTRY-66](CAPTAIN-EXIT-DOOR-DEAD-AFTER-REENTRY-66.md): The census office's two scripted doors of the captain's wing open only once: used a second time, E does nothing (the exit door to Seyda Neen, and the courtyard door into his room)
 - [CARRIED-RECORDS-SEARCH-PER-KIND-61](CARRIED-RECORDS-SEARCH-PER-KIND-61.md): With hundreds of kinds of item carried, a place load takes up to a minute: one catalogue search per kind
 - [CAST-ANIM-THIRD-PERSON-62](CAST-ANIM-THIRD-PERSON-62.md): The player's third-person body plays no spellcasting animation when casting
@@ -171,6 +174,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [CRIME-KILL-BOUNTY-65](CRIME-KILL-BOUNTY-65.md): Killing a guard puts only 80 gold of bounty on the player
 - [CRIME-ONLY-THEFT-62](CRIME-ONLY-THEFT-62.md): Only a theft was a crime: attacking or killing someone in front of witnesses raised no bounty, guards never came to arrest, and the guards' answers to pay the fine or go to jail did nothing
 - [CRIME-SAVE-PURSUERS-62](CRIME-SAVE-PURSUERS-62.md): The marks a crime leaves on people are lost on loading a save: guards forget a pursuit, the Alarmed mark and the crime's disposition change go, and a murder is no longer known
+- [CURE-BLIGHT-CURES-CORPRUS-70](CURE-BLIGHT-CURES-CORPRUS-70.md): A Cure Blight Disease also cures Corprus, which the original's cure never touches
 - [DAMAGE-RED-HUE-67](DAMAGE-RED-HUE-67.md): Requested: the screen takes a red hue when the player takes damage, as in the original
 - [DBG-ARENA-PICKER-62](DBG-ARENA-PICKER-62.md): Requested: dbg arena offers a choose-your-opponent list of every NPC and creature
 - [DBG-SUBWORD-ROUTE-DROPPED-62](DBG-SUBWORD-ROUTE-DROPPED-62.md): dbg camera fpview/hands/parts and dbg cast casting/now/ready/spell/start/strike reach their command without their own word
@@ -278,6 +282,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MWSCRIPT-MEMBER-QUIET-READER-66](MWSCRIPT-MEMBER-QUIET-READER-66.md): A script that reads another object's variable can sleep through a change that object's own script makes to it: such a change does not wake quiet scripts
 - [MWSCRIPT-MEMBER-READS-ID-AS-SCRIPT-66](MWSCRIPT-MEMBER-READS-ID-AS-SCRIPT-66.md): A script's read or write of another object's local variable finds nothing: the engine takes the object row's id as its script, so the read gives 0 and the write is dropped (Dagoth Ur's shield never follows the Heart's count)
 - [MWSCRIPT-MISSING-FUNCTIONS-63](MWSCRIPT-MISSING-FUNCTIONS-63.md): Game scripts call MWScript functions the interpreter does not carry out yet: those calls do nothing and read 0 (69 scripts after the first v0.0.63 batch, most of them in Mournhold and Solstheim)
+- [MWSCRIPT-MOVER-TURN-WRONG-AXIS-70](MWSCRIPT-MOVER-TURN-WRONG-AXIS-70.md): A script's Rotate or SetAngle about x or y turns a scripted object drawn as scenery about the wrong axis: a bar counter flap twists about its length instead of lifting on its hinge
 - [MWSCRIPT-NPC-STATS-SKIP-FIGHT-68](MWSCRIPT-NPC-STATS-SKIP-FIGHT-68.md): An attribute or skill a script sets or changes on an NPC or creature does not reach its fighting, which keeps the game data's values
 - [MWSCRIPT-OLD-CONFIG-OFF-57](MWSCRIPT-OLD-CONFIG-OFF-57.md): An install whose saved config holds aw_mwscript 0 keeps compiled scripts off after the default turned on
 - [MWSCRIPT-ONPCHITME-NEVER-SET-68](MWSCRIPT-ONPCHITME-NEVER-SET-68.md): The script variable OnPCHitMe is never set: a script that waits for the player to strike its actor never sees the blow
@@ -285,6 +290,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MWSCRIPT-PACKAGE-END-NO-FALLBACK-69](MWSCRIPT-PACKAGE-END-NO-FALLBACK-69.md): After a scripted travel, follow or escort has ended, the actor stands where it is and still reports that package, where the original returns it to its own wander
 - [MWSCRIPT-PLACE-NO-MODEL-62](MWSCRIPT-PLACE-NO-MODEL-62.md): A script cannot place an NPC or a creature whose record has no placed reference in Vvardenfell
 - [MWSCRIPT-PLACE-OTHER-KINDS-62](MWSCRIPT-PLACE-OTHER-KINDS-62.md): A script cannot place an activator, a container or a levelled creature list yet
+- [MWSCRIPT-PLACE-ROOM-CREATURE-NOTHING-70](MWSCRIPT-PLACE-ROOM-CREATURE-NOTHING-70.md): A script's PlaceAtPC or PlaceAtMe of a creature the game places only in rooms makes nothing: the Dremora Lord of the cursed shrine offerings, the dwarven ghost of the cursed coins, the ancestor ghosts of Ibar-Dad and the ash zombie that attacks a sleeping player never appear
 - [MWSCRIPT-PLAYBINK-SKIP-FLAG-68](MWSCRIPT-PLAYBINK-SKIP-FLAG-68.md): A video started by a script can always be skipped, also the ones the original plays to the end without a skip
 - [MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68](MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68.md): PlayGroup and LoopGroup play only on a person or creature with a converted skeleton: animated objects and the player do not play the group, and the start mode is not read
 - [MWSCRIPT-PLAYGROUP-FRAME-OBJECTS-68](MWSCRIPT-PLAYGROUP-FRAME-OBJECTS-68.md): A script's PlayGroup or LoopGroup on an object drawn as a placement of an outdoor frame (Mournhold's districts) changes nothing: Azura in the Temple Courtyard keeps her placed look through her appearance and departure at the end of Tribunal's main quest
@@ -312,6 +318,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [NEWGAME-OPENING-UNRESTRICTED-64](NEWGAME-OPENING-UNRESTRICTED-64.md): After New Game the opening runs as a free game: the dock guard stays idle on the pier, the race menu never opens, the pier and the census office hold nothing
 - [NEWGAME-STATE-RESET-62](NEWGAME-STATE-RESET-62.md): A New Game started from the menu after playing leaves the fireplace of the Census and Excise Office unlit
 - [OBJECT-ENABLE-NOT-DRAWN-65](OBJECT-ENABLE-NOT-DRAWN-65.md): Objects switched back on by a script stay invisible: the release papers in the census office can be read but are not drawn on the table
+- [ONPCEQUIP-NOT-RESET-OFF-SLOT-70](ONPCEQUIP-NOT-RESET-OFF-SLOT-70.md): A worn item's script still reads it as worn after another item takes its slot or it is dropped: only the Unequip action told it
 - [ONPCHITME-PEACEFUL-ACTOR-FIGHTS-BACK-68](ONPCHITME-PEACEFUL-ACTOR-FIGHTS-BACK-68.md): An actor whose script answers the player's blow and whose Fight is 0 fights back when struck, where the original leaves the answer to the script
 - [OPENING-CAPTAIN-HINT-SUBTITLE-63](OPENING-CAPTAIN-HINT-SUBTITLE-63.md): The hint about talking to the captain shows as a subtitle instead of the original message box with an Ok button
 - [OPENING-FIGHTING-ON-BEFORE-PAPERS-66](OPENING-FIGHTING-ON-BEFORE-PAPERS-66.md): In the opening, fighting is already switched on before the release papers are taken; the original keeps it off from the ship until the papers
@@ -322,6 +329,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [OPENING-WEATHER-NOT-CLOUDY-63](OPENING-WEATHER-NOT-CLOUDY-63.md): A new game does not start with the Bitter Coast weather set to cloudy, as the original opening script does
 - [OUTDOOR-CONTAINER-AIM-66](OUTDOOR-CONTAINER-AIM-66.md): Containers outdoors (sacks, barrels, crates, chests by the huts and camps) cannot be aimed at, so they never open
 - [OUTDOOR-ITEM-CHIM-COPY-STAYS-69](OUTDOOR-ITEM-CHIM-COPY-STAYS-69.md): Outdoors, a takeable item that the world's scenery also places is drawn twice at the same spot, and its scenery copy stays after the item is taken
+- [OWN-LIST-REGEN-NOT-ACTING-70](OWN-LIST-REGEN-NOT-ACTING-70.md): The regenerations in a character's own spell list in the game data do not act: some creatures and people never regenerate
 - [OWNED-FACTION-RANK-GLOBAL-IGNORED-67](OWNED-FACTION-RANK-GLOBAL-IGNORED-67.md): A faction-owned container or item is free to take for any member of the faction, whatever rank its placement asks, and a placement freed by a global variable stays owned
 - [PERSUASION-BROKEN-62](PERSUASION-BROKEN-62.md): Persuasion in dialogue does nothing: Admire and Intimidate return to the topic list, Taunt shows nothing
 - [PHYSICS-GRAVITY-SCALE-36](PHYSICS-GRAVITY-SCALE-36.md): Gravity is Quake's 800 although the world is scaled 0.25: jumps and falls are several times faster than the original
@@ -340,6 +348,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [PLAYER-READY-MOVEMENT-39](PLAYER-READY-MOVEMENT-39.md): Third-person player cannot move with fists drawn
 - [PLAYER-READY-WATER-MOVEMENT-38](PLAYER-READY-WATER-MOVEMENT-38.md): Readied weapon or torch appears to allow walking on water
 - [PLAYER-SNEAK-NOT-HELD-69](PLAYER-SNEAK-NOT-HELD-69.md): The sneak key no longer keeps the player crouched, and the third-person player body shows no crouch animation
+- [PLAYER-SPELLS-NOT-SAVED-70](PLAYER-SPELLS-NOT-SAVED-70.md): The player's spells beyond those character creation gives (bought, given by a script, a disease caught) are lost when a saved game is loaded
 - [PLAYER-START-SPELLS-NOT-KNOWN-61](PLAYER-START-SPELLS-NOT-KNOWN-61.md): Character creation never puts the race, birthsign and class spells and abilities on the player record, so they cannot be cast or apply
 - [PLAYER-WALK-SPEED-SLOW-51](PLAYER-WALK-SPEED-SLOW-51.md): The starting walk speed feels very slow; check it against the original and OpenMW
 - [POWER-COOLDOWN-NOT-SAVED-66](POWER-COOLDOWN-NOT-SAVED-66.md): Power cooldowns are not saved and not reset by a new game: a save and reload makes a used power ready again
@@ -351,6 +360,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [READY-MAGIC-SHOWS-WEAPON-65](READY-MAGIC-SHOWS-WEAPON-65.md): Readying magic (R by default) raises the equipped weapon instead of the spell-casting hands
 - [REGION-INDEX-BASE-ONLY-68](REGION-INDEX-BASE-ONLY-68.md): In an image with the expansions, a script's ChangeWeather and ModRegion changed another region than the one it names: the end of the main quest changed the Grazelands' weather instead of Red Mountain's, and Mournhold's weather lines did nothing
 - [RENDER-METADATA-29](RENDER-METADATA-29.md): Native renderer metadata warns as an unknown QuakeC field
+- [REPAIR-WORN-COPY-NOT-LISTED-70](REPAIR-WORN-COPY-NOT-LISTED-70.md): With two or more copies of a weapon or armour piece carried, the worn copy's wear is not shown or mended by the repair list
 - [RESIST-NORMAL-WEAPONS-61](RESIST-NORMAL-WEAPONS-61.md): Ghosts and other creatures that resist normal weapons take full damage from ordinary weapons, with no "no effect" message
 - [REST-CENSUS-NO-CELL-ID-61](REST-CENSUS-NO-CELL-ID-61.md): The rest window offers Rest in the Census and Excise Office, a cell the game marks as no sleeping
 - [REST-CUT-NO-CREATURE-67](REST-CUT-NO-CREATURE-67.md): A wilderness rest that is cut short brings no creature and no message
@@ -375,11 +385,13 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SAVE-LAVA-DEATH-LOOP-38](SAVE-LAVA-DEATH-LOOP-38.md): Lava fall can leave an autosave that reloads into repeated death
 - [SAVE-LOCALS-BOUND-UNDER-GAME-66](SAVE-LOCALS-BOUND-UNDER-GAME-66.md): The saved script locals are bounded at 8,192 values while the base game alone declares 7,388
 - [SAVE-MADE-RECORDS-64-CAP-66](SAVE-MADE-RECORDS-64-CAP-66.md): Made spells, enchanted items, potions and filled soul gems are capped at 64 each in the saved game
+- [SAVE-REFUSED-MESSAGE-WRONG-REASON-70](SAVE-REFUSED-MESSAGE-WRONG-REASON-70.md): A save refused while the player is in noclip, has a book open or waits for a load says "Save unavailable: complete registration and release first, and check the writable save folder."
 - [SAVE-REVEALED-PLACES-128-CAP-66](SAVE-REVEALED-PLACES-128-CAP-66.md): The places a script reveals on the map stop at 128 while the dialogue results alone call ShowMap 249 times
 - [SAVE-SCRIPT-ROW-HINT-ONLY-65](SAVE-SCRIPT-ROW-HINT-ONLY-65.md): A saved script's values are matched to the compiled script only by its row: a rebuild in another order drops them
 - [SAVE-STATE-FIXED-CAPS-66](SAVE-STATE-FIXED-CAPS-66.md): The save keeps the changes since a new game in fixed-size parts that are too small for the game, so a save can lose state or be refused
 - SAVE-TAKEN-DISABLED-ONE-FLAG-59 (no report page): A taken object and an object a script disabled share one flag in the save, so one cannot be told from the other
 - [SAVE-TELEPORT-CHECKPOINT-38](SAVE-TELEPORT-CHECKPOINT-38.md): Successful teleport needs a safe destination checkpoint
+- [SAY-NO-ENTITY-SILENT-70](SAY-NO-ENTITY-SILENT-70.md): A script's spoken line from a door or other object drawn without an entity of its own is neither heard nor shown
 - [SCRIPT-ENABLED-ACTOR-NOT-DRAWN-62](SCRIPT-ENABLED-ACTOR-NOT-DRAWN-62.md): An actor a script enables in a loaded area is not drawn: the falling mage near Seyda Neen falls and dies unseen, his body searchable but invisible
 - [SCRIPT-LOOP-SOUND-DISABLED-OBJECT-61](SCRIPT-LOOP-SOUND-DISABLED-OBJECT-61.md): A looping script sound keeps playing after a script disables its object
 - [SCRIPTED-EVENT-FALLING-MAGE-61](SCRIPTED-EVENT-FALLING-MAGE-61.md): The falling mage north of Seyda Neen does not fall: he is in the world from the start and his scripted fall does not run

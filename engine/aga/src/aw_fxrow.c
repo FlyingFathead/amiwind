@@ -166,6 +166,7 @@ static int collect(aw_fx_entry_t *out,int max){
     for(i=0;i<n && k<max;i++){
         aw_fx_entry_t *e;
         if(fx[i].source==AW_EFFECT_SOURCE_SCRIPT)continue;   /* a script's base modifier (SetResistFire): no icon */
+        if(fx[i].kind==2)continue;   /* an always-active spell's (MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68): from the list below */
         e=&out[k++];e->effect=(short)fx[i].effect;e->arg=(short)fx[i].arg;e->magnitude=fx[i].magnitude;
         if(fx[i].source>=AW_EFFECT_SOURCE_CONSTANT){e->from=AW_FX_FROM_WORN;e->source=fx[i].source-AW_EFFECT_SOURCE_CONSTANT;e->left=-1;}
         else{

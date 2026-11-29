@@ -137,6 +137,11 @@ float AW_DialwinMadeItemCost(const aw_spell_effect_t *e,int count,int constant);
 /* aw_magic.c: the look and sounds of a cast of effect MGEF on RANGE (FAIL: the failure's sound only); 0 when the
  * look is off (aw_magic_fx 0) or the effect has none */
 int AW_MagicCastLook(int mgef,int range,int fail,float area);
+/* POISON-HIT-VISUAL-69: the hit look of effect MGEF on ON (NULL: the player), the one it landed on by any route (a
+ * spell, a trap, a potion, a strike, a script's Cast; aw_mwhost.c AW_MwscriptLand calls it for every effect that
+ * lands): the effect record's own hit and sound, its shell held SECONDS for an effect that keeps its hit model for the
+ * duration; nothing when the cast's own look already shows it or the looks are off. Its handle, 0 when nothing plays. */
+int AW_MagicHitLook(struct edict_s *on,int mgef,float seconds);
 /* CAST-EGG-SYNC-62: the look of a cast that plays the cast animation: started on the animation's frame by CASTER (0 the
  * player, else an actor's edict casting at the player), the hand glow, the cast sound and the shell with it; it waits
  * for AW_MagicCastLookRelease on the frame the spell leaves (OK 1), fails (0, the failure sound) or is dropped (-1).
@@ -160,6 +165,21 @@ int AW_CastExplode(const float at[3],int spell);
  * CASTER when it is an actor (the player's edict included), its Touch and Target effects on TARGET (NULL: the player),
  * at once. How many ranges landed; -1 when the spell has no effects here. */
 int AW_CastOn(struct edict_s *caster,struct edict_s *target,int spell);
+/* MWSCRIPT-CAST-PARTIAL-68 (v0.0.70; OpenMW 0.53 miscextensions.cpp OpCast 1287-1305, aicast.cpp 37-95,
+ * spellcasting.cpp CastSpell::cast): a script's Cast of the ASPT SPELL by CASTER on TARGET (NULL: the player), always
+ * succeeding. An actor casts it as its own cast goes (AiCast, scripted: no walk to the target): its Self effects on
+ * itself, its Touch ones on the target within reach, its Target ones as a bolt to the target; cast on itself, its Self
+ * ones only (aicast.cpp 41-45). An object (a shrine, a trapped door) is no actor: nothing of Self lands, the Touch
+ * effects land on the target and the Target ones fly as a bolt from the object to the target (OpCast's hit position
+ * is the target's). No object (CASTER NULL): as AW_CastOn. The player as the caster selects the spell instead (the
+ * host). How many ranges went out; -1 when the spell has no effects here. */
+int AW_CastScripted(struct edict_s *caster,struct edict_s *target,int spell);
+/* MWSCRIPT-CAST-PARTIAL-68: ExplodeSpell by the object E at AT (OpenMW 0.53 OpExplodeSpell 1344-1347: the object casts
+ * at itself): AW_CastExplode's area effects, and the spell's Target effects as a bolt along E's facing (E NULL: none).
+ * As AW_CastExplode. */
+int AW_CastExplodeFrom(struct edict_s *e,const float at[3],int spell);
+/* the scripts' casts by an actor or an object, and the bolts they sent (dbg cast resist prints them) */
+void AW_CastScriptedCounts(unsigned long out[2]);
 /* NPC-NO-SPELLCASTING-65: CASTER (an actor's edict) casts the ASPT spell ROW at TARGET (NULL: the player) as the
  * player's casts go: its Self effects on itself, its Touch effects on the target when it is within REACH (map units)
  * at the release, its Target effects as a bolt from its eye that lands on the target when it reaches it (the world

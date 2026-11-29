@@ -109,6 +109,16 @@ float AW_MoveFatigueRate(const aw_move_settings_t *s,const aw_move_inputs_t *in)
 float AW_MoveJumpFatigue(const aw_move_settings_t *s,const aw_move_inputs_t *in);
 /* OpenMW DynamicStat::setCurrent: a loss never takes fatigue below 0 unless it already is. */
 float AW_MoveFatigueAfter(float fatigue,float loss);
+/* STORM-WALK-NOT-SLOWED-68 (v0.0.70): a storm's wind on a move. The rule is the original's as OpenMW 0.53 states it,
+ * written independently: apps/openmw/mwphysics/movementsolver.cpp 179-186 multiplies the effective velocity of every
+ * actor by 1 + fStromWalkMult x the cosine between the storm's direction and that velocity while the weather is a storm
+ * (outdoors: mwworld/worldimp.cpp 2473-2486), so a move with the wind is faster and one into it slower (fStromWalkMult
+ * 0.25 in Morrowind.esm: from x 0.75 head on to x 1.25 with it, x 1 across). WIND is the direction the storm blows in
+ * the map's x/y (aw_weather.h AW_WeatherStorm: ash and blight away from Red Mountain, files/data-mw/scripts/omw/
+ * weather.lua 5-12; a blizzard north), VELOCITY the move (3 values, its up part counts in its length as in OpenMW's
+ * vector), MULT fStromWalkMult. 1 for no move. Pure. */
+float AW_MoveStormFactor(const float wind[2],const float velocity[3],float mult);
+#define AW_MOVE_STORM_WALK_MULT 0.25f    /* fStromWalkMult, Morrowind.esm (data built before v0.0.70 lacks the line) */
 
 /* Falls (v0.0.62, SCRIPTED-EVENT-FALLING-MAGE-61), for the player and every actor. Rules from OpenMW 0.51, written
  * independently:
@@ -154,6 +164,19 @@ int AW_MoveScriptAngleSet(int axis,float degrees,int actor,float *out);
 /* Move AXIS by AMOUNT (AmiWind units): along the object's own axes (OpenMW: its attitude x the axis), the original's
  * x being Quake's forward, y its left and z its up, from AngleVectors' FORWARD, RIGHT and UP; 0 for an unknown axis */
 int AW_MoveScriptLocal(const float forward[3],const float right[3],const float up[3],int axis,float amount,float out[3]);
+/* MWSCRIPT-ROTATE-NO-ENTITY-59 (v0.0.70): the angles of a placed OBJECT (scenery a script turns: a bar counter flap, a
+ * Dwemer crank), not an actor's. OpenMW 0.53 turns an object by its three angles x first, about its own x axis, then y,
+ * then z (mwworld/scene.cpp makeInversedOrderObjectOsgQuat, the order World::rotateObject takes by default,
+ * worldimp.cpp; OpRotate adds to one angle, transformationextensions.cpp 628-651), each clockwise (Quat(angle, -axis)).
+ * A placement's Quake angles turn it roll first about the model's x, then pitch about its y, then yaw about z
+ * (r_bsp.c R_BuildBmodelRotation, chim_placed_clip.c ChimPlaced_AnglesMatrix): so the original's x is minus the roll,
+ * y minus the pitch and z minus the yaw. AW_MoveScriptObjectTurn: the turn of DEGREES about AXIS into OUT (pitch,
+ * yaw, roll), 0 for an axis that is not x, y or z (OpenMW turns nothing then). AW_MoveScriptObjectAngle: the
+ * original's angle on AXIS of Quake angles QUAKE (0 for another axis). AW_MoveScriptObjectAngleSet: the Quake angle
+ * index SetAngle writes and its value in *OUT, -1 for another axis. Pure. */
+int AW_MoveScriptObjectTurn(int axis,float degrees,float out[3]);
+float AW_MoveScriptObjectAngle(const float quake[3],int axis);
+int AW_MoveScriptObjectAngleSet(int axis,float degrees,float *out);
 
 /* aw_move.c: the engine side. AW_MoveInit registers aw_superspeed and the
  * superspeed command and sets sv_user.c's hooks: the ground/air move and the

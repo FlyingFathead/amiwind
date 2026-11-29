@@ -1,6 +1,6 @@
 {
  "format": "AmiWind tutorial texts 1",
- "note": "OPENING-TUTORIAL-KEYS-65: the game's message boxes that name a control or announce a window, by the normalized FNV-1a hash of their text (lower case, white space folded; engine/aga/src/aw_tutorial_rules.c AW_TutorialHash; the game's own text is never kept here). Each row's AmiWind text replaces the box's text: {text} is the original text as shown, {key:COMMAND} the key the player has bound to COMMAND now (aw_textdef.c AW_TextBoundKeyForCommand; 'not bound' when none), so a rebound key shows as rebound; winkey:NAME is a window's own bindable key list (aw_key_NAME). The wording and the format were set with the maintainer: one plain sentence of what you got, then one line per action with its key in parentheses in a column at the right (a tab before the key: aw_ui.c AW_UICenteredLinesUpTo draws the part before it at the left inner margin and the key right-aligned), an empty row between the sentences and the actions and one before the button, lines of about 36 characters at most for the 320-pixel box. kind 'once' shows the row the first time in a game only, the original text after it. Rendered into engine/aga/src/aw_tutorial_table.inc by tools/tutorial_texts.py render; tests/test_tutorial_texts.py checks both agree. The key marker is parentheses, decided by the maintainer (12 November 2026): the game font's '[' and ']' are ornaments, not brackets.",
+ "note": "OPENING-TUTORIAL-KEYS-65: the game's message boxes that name a control or announce a window, by the normalized FNV-1a hash of their text (lower case, white space folded; engine/aga/src/aw_tutorial_rules.c AW_TutorialHash; the game's own text is never kept here). Each row's AmiWind text replaces the box's text: {text} is the original text as shown, {key:COMMAND} the key the player has bound to COMMAND now (aw_textdef.c AW_TextBoundKeyForCommand; 'not bound' when none), so a rebound key shows as rebound; winkey:NAME is a window's own bindable key list (aw_key_NAME). The wording and the format were set with the maintainer: one plain sentence of what you got, then one line per action with its key in parentheses in a column at the right (a tab before the key: aw_ui.c AW_UICenteredLinesUpTo draws the part before it at the left inner margin and the key right-aligned), an empty row between the sentences and the actions and one before the button, lines of about 36 characters at most for the 320-pixel box. kind 'once' shows the row the first time in a game only, the original text after it. kind 'hide' shows nothing: the original's second box of a pair (the right-click menu hints after the stats, inventory and magic boxes) whose content our box before it already says; the table refuses a shown row whose key lines all repeat another row's (two boxes in turn that read as the same box twice, TUTORIAL-BOX-SHOWN-TWICE-65). Rendered into engine/aga/src/aw_tutorial_table.inc by tools/tutorial_texts.py render; tests/test_tutorial_texts.py checks both agree. The key marker is parentheses, decided by the maintainer (12 November 2026): the game font's '[' and ']' are ornaments, not brackets.",
  "rows": [
   {
    "hash": "0xa1068e72",
@@ -60,14 +60,14 @@
   {
    "hash": "0xbf4fbd1d",
    "kind": "replace",
-   "source": "CharGen, the magic menu announced",
-   "text": "You now have a magic menu: your\npowers, spells and magic items.\n\nOpen it\t({key:aw_magicmenu})\nReady magic\t({key:aw_magicfx ready})\n\n"
+   "source": "CharGen_ring_keley, the magic menu announced (the ring taken); it also says what the hint after it says (choose the active magic there), and readying is left to the third box, whose ^ActionReadyMagic names the bound key",
+   "text": "You now have a magic menu: your\npowers, spells and magic items.\nChoose your active magic there.\n\nOpen it\t({key:aw_magicmenu})\n\n"
   },
   {
    "hash": "0x6c83fe81",
-   "kind": "replace",
-   "source": "CharGen magic menu (the right-click menu hint)",
-   "text": "Choose your active magic\nin the magic menu.\n\nOpen it\t({key:aw_magicmenu})\nReady magic\t({key:aw_magicfx ready})\n\n"
+   "kind": "hide",
+   "source": "CharGen_ring_keley, the magic menu (the right-click menu hint): not shown, the magic menu box before it says it (TUTORIAL-BOX-SHOWN-TWICE-65, as the stats and inventory hints)",
+   "text": ""
   },
   {
    "hash": "0x14a11b94",

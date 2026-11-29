@@ -1846,6 +1846,187 @@ static void roomwater(void){
     printf("roomwater ok%c",10);
 }
 
+/* MWSCRIPT-ROTATE-NO-ENTITY-59 / MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69 (v0.0.70): a room placement no table lists,
+ * named by a script (aw_hinged_door.c AW_MoverAdopt and AW_PlacementTouches through aw_chim_place_adopt, chim_room.c
+ * ChimRoom_Adopt): the plain box 1004 (model 0: x and y -16..16, z 0..64, at 40 -100, pid 3). Before a script names it
+ * no movers' hook takes it; named, it is found by its reference (once a load: the next call searches nothing), its
+ * collision answers alone (a point in it, a point beside it, the player's box swept down onto its top), it turns about
+ * its own x as a script's Rotate x 90 turns it (OpenMW: roll -90 here: the box then lies along y, 64 long, 32 high),
+ * drawn and solid there, its place read; taken out it is no longer solid for its own trace either; a reference nothing
+ * draws is none; a new load starts with nothing taken; the room's report counts it. */
+extern int (*aw_chim_place_adopt)(unsigned reference,const float *near,unsigned *pid);
+static void roomscenery(void){
+    vec3_t zero={0,0,0},a,b,mins={-7.32f,-7.12f,-16.625f},maxs={7.32f,7.12f,16.625f};trace_t t;unsigned pid=99;
+    float d[3]={0,0,0},now[3],near[3]={40,-90,0};int k;
+    for(k=0;k<2;k++){
+        reset_engine();Chim_Init();
+        begin_map(room_map);assert(ChimRoom_Active());frame_at(64,64,40);
+        VectorSet(a,40,-100,30);memset(&t,0,sizeof(t));t.fraction=1;
+        assert(!ChimMovers_Turn(3,d,now) && !ChimChunks_DoorClip(3,a,zero,zero,a,&t));   /* nobody named it yet */
+        pid=99;assert(aw_chim_place_adopt && !aw_chim_place_adopt(4242,NULL,&pid) && pid==99);
+        assert(aw_chim_place_adopt(1004,near,&pid) && pid==3 && aw_chim_place_adopt(1004,NULL,&pid) && pid==3);
+        /* its own collision alone */
+        memset(&t,0,sizeof(t));t.fraction=1;
+        assert(ChimChunks_DoorClip(3,a,zero,zero,a,&t) && (t.startsolid || t.allsolid));
+        VectorSet(a,40,-60,30);memset(&t,0,sizeof(t));t.fraction=1;
+        assert(ChimChunks_DoorClip(3,a,zero,zero,a,&t) && !t.startsolid && !t.allsolid);
+        /* the player standing on its top: his box swept 2 units down meets it from above */
+        VectorSet(a,40,-100,64+16.625f+.03125f);VectorCopy(a,b);b[2]-=2;memset(&t,0,sizeof(t));t.fraction=1;VectorCopy(b,t.endpos);
+        assert(ChimChunks_DoorClip(3,a,mins,maxs,b,&t) && !t.startsolid && t.fraction<1 && t.plane.normal[2]>.7f);
+        assert(ChimMovers_Origin(3,now) && fabs(now[0]-40)<1e-3 && fabs(now[1]+100)<1e-3);
+        if(!k){
+            /* a script's Rotate x 90 (aw_move_rules.c AW_MoveScriptObjectTurn: roll -90): along y from -100 to -36 */
+            assert(door_solid(40,-110) && !door_solid(40,-50));
+            d[2]=-90;assert(ChimMovers_Turn(3,d,now)==1 && fabs(now[2]+90)<1e-3);
+            assert(!door_solid(40,-110) && door_solid(40,-50) && door_solid(40,-40) && !door_solid(40,-30));
+            VectorSet(a,40,-50,10);memset(&t,0,sizeof(t));t.fraction=1;
+            assert(ChimChunks_DoorClip(3,a,zero,zero,a,&t) && (t.startsolid || t.allsolid));   /* 32 high: z -16..16 */
+            VectorSet(a,40,-50,30);memset(&t,0,sizeof(t));t.fraction=1;
+            assert(ChimChunks_DoorClip(3,a,zero,zero,a,&t) && !t.startsolid && !t.allsolid);
+            /* taken out: not solid, not even for its own trace (a disabled trap hurts no one) */
+            assert(ChimRoom_Hide(1004,1)==1 && !door_solid(40,-50));
+            VectorSet(a,40,-50,10);memset(&t,0,sizeof(t));t.fraction=1;
+            assert(!ChimChunks_DoorClip(3,a,zero,zero,a,&t));
+            assert(ChimRoom_Hide(1004,0)==1 && door_solid(40,-50));
+            console_used=0;console[0]=0;console_capture=1;ChimRoom_Report();console_capture=0;
+            assert(strstr(console,"scripts named") && strstr(console,"taken by the movers' hooks"));
+        }else{
+            /* the second load: the box at its start again (the record), nothing taken before the script names it */
+            assert(door_solid(40,-110) && !door_solid(40,-50));
+        }
+        end_map();
+        assert(!ChimRoom_Active() && !aw_chim_place_adopt(1004,NULL,&pid));   /* no room */
+    }
+    printf("roomscenery ok%c",10);
+}
+
+/* MWSCRIPT-ROTATE-NO-ENTITY-59, the outdoor half (v0.0.70): a streamed placement no table lists, named by its own
+ * script (aw_hinged_door.c AW_MoverAdopt through aw_chim_place_adopt, chim_room.c ChimFrame_Adopt): placement 1
+ * (reference 1001, model 1: x -8..8, y -40..40, z 0..32, at 124 64, reaching into the chunk east: two copies). Before
+ * its script names it no movers' hook takes it; named where the script's object stands it is found by its own record
+ * read again (a named object with no place to look, a place where nothing stands, a placement of another reference
+ * standing there and a reference nothing draws are none), every copy taken; four searches a frame, the fifth waits
+ * for the next frame; a script's Rotate x 90 (roll -90) turns both copies and its collision with them (y 24..104
+ * before, 64..96 after, z -40..40), the efrags linked again at the grown box; the next calls search nothing, read
+ * nothing and turn it by the index (no pass over the loaded placements); taken out it is not solid, back it is; a new
+ * map starts with nothing taken. Before, a frame placement no M row listed never turned (the swinging signs). */
+static int loaded_copies(unsigned pid,int flag){
+    int i,j,n=0;
+    for(i=0;i<chim_frame.count;i++){chim_entry_t *e=&chim_frame.entries[i];chim_chunk_t *c=e->chunk.data;
+        if(e->state==CHIM_STATE_ABSENT || !c)continue;
+        for(j=0;j<c->records;j++)if(c->places[j].pid==pid && (c->places[j].flags&flag)==flag)n++;}
+    return n;
+}
+static int hinged_copies(unsigned pid){return loaded_copies(pid,CHIM_PLACE_HINGED);}
+/* the frames' movers line of chim status (chim_room.c ChimRoom_Report): 8 numbers, 1 when it is there */
+static int frame_movers_line(unsigned long v[8]){
+    const char *at;
+    memset(v,0,8*sizeof(v[0]));   /* none counted yet: no line */
+    console_used=0;console[0]=0;console_capture=1;ChimRoom_Report();console_capture=0;
+    if(!(at=strstr(console,"frame movers: ")))return 0;
+    return sscanf(at,"frame movers: %lu copies indexed now (%*[^)]), the index made %lu times for %lu looks (%lu passes over "
+                  "every loaded placement); scripts named %lu placements no table lists (searched), %lu taken by the "
+                  "movers' hooks, %lu records read again, %lu waited a frame",
+                  &v[0],&v[1],&v[2],&v[3],&v[4],&v[5],&v[6],&v[7])==8;
+}
+static void framescenery(void){
+    float d[3]={0,0,0},now[3],near[3]={127,61,0},nothing[3]={170,64,0},at0[3]={32,32,0},on1[3]={124,64,0};
+    unsigned pid=99,first;unsigned long a[8],b[8],base[8];int k,i;
+    for(k=0;k<2;k++){
+        reset_engine();Chim_Init();
+        begin_map(frame_map);frame_at(64,64,40);check_once();
+        first=chim_frame.first_pid;
+        assert(placement(1) && !(placement(1)->flags&CHIM_PLACE_HINGED) && !hinged_copies(1+first));
+        assert(!ChimMovers_Turn(1+first,d,now) && !ChimMovers_Origin(1+first,now));   /* nobody named it yet */
+        assert(door_solid(124,40) && door_solid(124,80) && !door_solid(124,110));
+        assert(aw_chim_place_adopt);frame_movers_line(base);
+        pid=99;
+        assert(!aw_chim_place_adopt(1001,NULL,&pid) && pid==99);      /* a named object: no place to look for it */
+        assert(!aw_chim_place_adopt(1005,nothing,&pid) && pid==99);   /* nothing stands there */
+        assert(!aw_chim_place_adopt(1003,at0,&pid) && pid==99);       /* placement 0 stands there: reference 1000 */
+        assert(!aw_chim_place_adopt(4242,on1,&pid) && pid==99);       /* nothing draws it */
+        assert(aw_chim_place_adopt(1001,near,&pid) && pid==1+first);  /* the fourth search this frame */
+        assert(hinged_copies(1+first)==2);                             /* both copies: its own record and the reach copy */
+        pid=99;assert(!aw_chim_place_adopt(1000,at0,&pid) && pid==99);   /* the fifth waits for the next frame */
+        /* four searches, one found, three records read (nothing stood at the first place), one waited */
+        assert(frame_movers_line(a) && a[4]-base[4]==4 && a[5]-base[5]==1 && a[6]-base[6]==3 && a[7]-base[7]==1);
+        frame_at(64,64,40);
+        assert(aw_chim_place_adopt(1000,at0,&pid) && pid==0+first && hinged_copies(0+first)==loaded_copies(0+first,0));
+        aw_chim_place_adopt(1003,at0,&pid);     /* a miss is searched again once a chunk has loaded since, else kept */
+        /* found once: the next calls search and read nothing */
+        assert(frame_movers_line(a));
+        for(i=0;i<5;i++)assert(aw_chim_place_adopt(1001,near,&pid) && pid==1+first);
+        assert(!aw_chim_place_adopt(1003,at0,&pid));
+        assert(frame_movers_line(b) && b[4]==a[4] && b[6]==a[6]);
+        if(!k){
+            /* a script's Rotate x 90 (aw_move_rules.c AW_MoveScriptObjectTurn: roll -90): both copies, by the index */
+            d[2]=-90;assert(ChimMovers_Turn(1+first,d,now)==2 && fabs(now[2]+90)<1e-3);
+            assert(ChimMovers_Origin(1+first,now) && fabs(now[0]-124)<1e-3 && fabs(now[1]-64)<1e-3);
+            frame_at(64,64,40);check_once();                           /* linked again at the grown box */
+            assert(placement(1) && (placement(1)->flags&CHIM_PLACE_TURNED) && placement(1)->leaves>0);
+            assert(!door_solid(124,40) && door_solid(124,80) && door_solid(124,90) && !door_solid(124,100));
+            /* every frame's turn of a swinging sign: a look in the index, never the index made again */
+            assert(frame_movers_line(a));
+            d[2]=0;for(i=0;i<5;i++)assert(ChimMovers_Turn(1+first,d,now)==2);
+            assert(frame_movers_line(b) && b[1]==a[1] && b[2]==a[2]+5 && b[3]==a[3]);
+            /* taken out (a take or a Disable): not solid; back: solid at its turned pose */
+            assert(ChimChunks_GonePid(1+first,1));frame_at(64,64,40);check_once();
+            assert(!door_solid(124,80));
+            d[2]=0;assert(ChimMovers_Turn(1+first,d,now)==2);frame_at(64,64,40);check_once();
+            assert(!door_solid(124,80));                               /* the turn keeps it out */
+            assert(ChimChunks_GonePid(1+first,0));frame_at(64,64,40);check_once();
+            assert(door_solid(124,80) && !door_solid(124,40));
+            /* turned back (Rotate x -90, then SetAtStart's own turn): at its placed pose again */
+            d[2]=90;assert(ChimMovers_Turn(1+first,d,now)==2 && fabs(now[2])<1e-3);
+            frame_at(64,64,40);check_once();
+            assert(door_solid(124,40) && door_solid(124,100) && !door_solid(124,110));
+            console_used=0;console[0]=0;console_capture=1;ChimRoom_Report();console_capture=0;
+            assert(strstr(console,"copies indexed now (every one)"));
+        }
+        end_map();
+        assert(!ChimRoom_Active() && !aw_chim_place_adopt(1001,near,&pid));   /* no frame, no room */
+    }
+    printf("framescenery ok%c",10);
+}
+
+/* WORLD-BUTTONS-62 kept (the Ghostgate's portcullis: "ex_gg_portcullis_01"->MoveWorld z 70, back with SetAtStart): a
+ * door table M row's placement is taken at its chunk's load by the frames' door hook (here placement 4, reference
+ * 1004, model 1 at 0 32, reaching into the chunks around its chunk's corner: a copy in each) and moves with every copy
+ * and its collision through
+ * the frames' index since MWSCRIPT-ROTATE-NO-ENTITY-59's outdoor half: up 70 (its top from 32 to 102), its place read,
+ * back down. */
+static int gate_rule(unsigned pid,unsigned ref,const float *origin,float radius,float *yaw){
+    (void)pid;(void)origin;(void)radius;(void)yaw;
+    return ref==1004;
+}
+static float top_at(float x,float y){
+    vec3_t a,b,zero={0,0,0};trace_t t;
+    VectorSet(a,x,y,300);VectorSet(b,x,y,10);t=chim_trace(a,zero,zero,b);
+    return t.fraction<1?t.endpos[2]:-1;
+}
+static void framegate(void){
+    float up[3]={0,0,70},down[3]={0,0,-70},at[3];unsigned first;unsigned long a[8],b[8];int n;
+    reset_engine();Chim_Init();
+    chim_hinged_door=gate_rule;
+    begin_map(frame_map);frame_at(64,64,40);check_once();
+    first=chim_frame.first_pid;
+    n=loaded_copies(4+first,0);
+    assert(n>=2 && hinged_copies(4+first)==n && !hinged_copies(1+first));
+    assert(fabs(top_at(0,32)-32)<.1f);
+    frame_movers_line(a);
+    assert(ChimMovers_Shift(4+first,up,1)==n);
+    frame_at(64,64,40);check_once();
+    assert(fabs(top_at(0,32)-102)<.1f);
+    assert(ChimMovers_Origin(4+first,at) && fabs(at[2]-70)<1e-3 && fabs(at[1]-32)<1e-3);
+    assert(ChimMovers_Shift(4+first,down,1)==n);
+    frame_at(64,64,40);check_once();
+    assert(fabs(top_at(0,32)-32)<.1f);
+    assert(frame_movers_line(b) && b[2]>=a[2]+3);     /* each a look in the index */
+    end_map();
+    chim_hinged_door=NULL;
+    printf("framegate ok%c",10);
+}
+
 /* A CHIM room whose models do not fit the map's zone and the cache banks
  * grows (chim_world.c Chim_RoomGrow through chim_room.c ChimRoom_Begin,
  * ROOM-AKULAKHAN-HEAP-52): first a bank of the free Fast RAM (the largest
@@ -2626,6 +2807,9 @@ int main(int argc,char **argv){
     else if(!strcmp(argv[1],"roomdoor"))roomdoor();
     else if(!strcmp(argv[1],"roomtake"))roomtake();
     else if(!strcmp(argv[1],"roomwater"))roomwater();
+    else if(!strcmp(argv[1],"roomscenery"))roomscenery();
+    else if(!strcmp(argv[1],"framescenery"))framescenery();
+    else if(!strcmp(argv[1],"framegate"))framegate();
     else if(!strcmp(argv[1],"roomgrow"))roomgrow();
     else if(!strcmp(argv[1],"placed"))placed_world();
     else if(!strcmp(argv[1],"catalogue"))catalogue_dump();

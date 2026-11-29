@@ -1,6 +1,6 @@
 # Next milestone: dock and Census Office character creation
 
-_Last updated with AmiWind v0.0.67 (19 November 2026)._
+_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -480,11 +480,19 @@ point (less for a skill of your specialization). A weapon hit gives its skill 1 
 for a major weapon skill in the thirties. Low misc skills rise fastest. `dbg levelup` shows each skill's progress.
 
 **Skill books.** Opening a skill book in the reader for the first time raises its skill by one, with the game's book
-line before the usual "Your ... skill increased to ..." line, and the skill-raise sound (rule from OpenMW 0.51
-`apps/openmw/mwworld/actionread.cpp`, the "book" source). The rise counts toward the level like any other. The book
-is remembered as read, also in the save (AWS4 feature 1024), so reading it again does nothing. The list of skill books
-and their skills is read from your master when the image is built (`levelup/books.txt`). Books in the inventory
-cannot be opened yet; a placed book can.
+line before the usual "Your ... skill increased to ..." line, and the skill-raise sound (rule from OpenMW 0.53
+`apps/openmw/mwworld/actionread.cpp`, the "book" source). It makes no difference where the book is read: where it
+lies (E on it) or from the inventory (Read, or a double-click), so a book bought from a merchant, given, taken from a
+container or picked up raises its skill the first time it is read from the pack (since v0.0.70; before, only a book
+read where it lies did). The rise counts toward the level like any other, and the skill's own progress toward its
+next point is kept. The book is remembered as read, also in the save (AWS4 feature 1024), whether or not its skill
+could still rise, so reading it again, by either route and after a load, does nothing. A book whose own script takes
+the use (a sealed letter that asks first) is not read, so it raises nothing. During a fight a book or scroll in the
+pack is not read at all: the inventory shows the game's own line for it and stays open, and nothing rises; a book
+lying in the world can still be read, so it can be picked up (since v0.0.70, as in the original). The list of skill
+books and their skills is read from your master when the image is built (`levelup/books.txt`). Checked by `tests/aga_skillbooks_test.c` (the
+real reader on both routes), `tests/aga_levelup_rules_test.c` (the rule) and `tests/aga_character_state_test.c` (the
+mark through a save and load).
 
 **The line stays.** The skill-raise line is held on screen for its first 3 seconds: a line that comes meanwhile (the
 voice and hit lines of the same blow) waits and follows it. In a view with no strip under it (the third-person and
@@ -497,10 +505,10 @@ any skill by the same rules. Where each will report:
 | --- | --- | --- |
 | Casting a spell | the spell's school | spell casting (today only the test casts) |
 | Using or recharging a magic item, casting on strike, making one | Enchant | casting from items, recharging, the enchanting window of your own |
-| Picking a lock, disarming a trap | Security | lockpicks and probes (doors are locked by the debug switch only) |
+| Picking a lock, disarming a trap | Security | lockpicks and probes: a successful pick or disarm trains it (since v0.0.70; [GAME_FORMULAS.md](GAME_FORMULAS.md)) |
 | Not being noticed while sneaking, picking a pocket | Sneak | the detection rule and pickpocketing |
 | Haggling a better price | Mercantile | an offer you can change: every accepted trade already reports its use, scaled by the share haggled, and Barter takes the merchant's own price today, so it adds nothing yet (as in the original) |
-| Repairing with a hammer | Armorer | repairing your own items (a merchant's repair trains nothing) |
+| Repairing with a hammer | Armorer | in since v0.0.70: a successful repair with a hammer or tongs from the inventory trains it (a merchant's repair trains nothing) |
 | Ranged hits | Marksman | bows, crossbows and thrown weapons in combat |
 
 **Level progress.** Every rise of a major or minor skill adds iLevelupMajorMult or iLevelupMinorMult (1) to the

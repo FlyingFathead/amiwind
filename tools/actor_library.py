@@ -509,6 +509,15 @@ def main(argv=None):
     print('Actor library: item tags for %d armed creature models (%d records) - took %.1fs; %d without: %s' % (
         len(held_tags), sum(len(v['records']) for v in held_tags.values()), time.time() - t3, len(held_left),
         '; '.join('%s (%s)' % kv for kv in sorted(held_left.items())) or 'none'), flush=True)
+    # CREATURE-RACER-BODY-ABOVE-POSITION-69: every creature record's own box (its model's Bounding Box node, the box the
+    # original aims it in and measures its melee contact by) for the engine (aw_actor_clip.c), beside the bake as the
+    # item tags: no creature unit is baked again
+    import creature_boxes
+    t4 = time.time()
+    box_rows, box_left = creature_boxes.write(a.data_files, planned, id1, a.jobs)
+    print('Actor library: own boxes for %d creature records (%s) - took %.1fs; %d meshes without: %s' % (
+        len(box_rows), creature_boxes.FILE, time.time() - t4, len(box_left),
+        '; '.join('%s (%s)' % kv for kv in sorted(box_left.items())) or 'none'), flush=True)
     creature_manifest = dict(L.manifest(planned, models), left_out=failed)
     (a.out / 'creature-library.json').write_text(json.dumps(creature_manifest, indent=1, sort_keys=True) + '\n',
                                                  encoding='utf-8', newline='\n')
@@ -526,6 +535,7 @@ def main(argv=None):
                'creature_models': len(models), 'creature_left_out': failed,
                'creature_item_tags': {m: v['tag'] for m, v in sorted(held_tags.items())},
                'creature_item_tags_left': held_left,
+               'creature_boxes': len(box_rows), 'creature_boxes_left': box_left,
                'creature_bytes': sum(m.get('standing_bytes', 0) + m.get('mover_bytes', 0) for m in models.values()),
                'npc_records': len(npcs), 'npc_appearances': len(npc_manifest['models']),
                'npc_left_out': npc_manifest['left_out'],

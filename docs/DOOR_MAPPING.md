@@ -1,6 +1,6 @@
 # Original door mapping
 
-_Last updated with AmiWind v0.0.68-dev8 (23 November 2026)._
+_Last updated with AmiWind v0.0.70-dev2 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -91,9 +91,9 @@ How it behaves (rules learned from OpenMW, our own code: `apps/openmw/mwclass/do
   the original holds the door without a word (no game setting, script or message in Morrowind.esm says anything;
   OpenMW's `World::rotateDoor` only stops the turn). They come from the census hall door's earlier story rule.
 - A locked door (a lock level above 0, or a key named: the rule OpenMW uses for content files) stays shut and plays
-  the original `LockedDoor` sound; the prompt says "Locked". Keys, lockpicks, Open spells and traps are not in the
-  game yet: the table records them (226 doors name a key, 166 a trap, 90 of those unlocked; an unlocked trapped
-  door opens without its trap for now). The 3 doors with a script open like the others (scripts are not run). A
+  the original `LockedDoor` sound; the prompt says "Locked". Its key, a lockpick or the Open spell opens it (below,
+  "Locks"); the table records the keys and traps (226 doors name a key, 166 a trap, 90 of those unlocked; a trapped
+  door casts its trap on the one who opens it (since v0.0.64)). The 3 doors with a script open like the others. A
   story rule can hold a door's lock in place of its lock level (`aw_hinged_story`, today only the census hall door).
 - The prompt shows the door's name (DOOR FNAM) with "Open: E", "Close: E" or "Locked"; the reach is the load
   doors' 56 units, and an actor or object in front hides the door.
@@ -142,8 +142,17 @@ locked door, load or hinged, follows the original's rule as OpenMW's `apps/openm
 A locked container follows the same rule (v0.0.67): its key, named in its area record, opens it for good and
 disarms its trap; god mode opens it with "God mode used to open a locked container"; otherwise it says Locked.
 
-Lockpicks and the Open spell do not exist yet, so `dbg doorlocks off` switches every lock off, a door's and a
-container's, until they do (default on, not saved; `dbg doorlocks` prints it).
+A lockpick held in the right hand picks a locked door or container under the crosshair with the attack, and a Touch
+Open spell, scroll or item unlocks one of its magnitude or lower (v0.0.70, the original's rules: [GAME_FORMULAS.md](GAME_FORMULAS.md)
+"Lockpicking", [INVENTORY.md](INVENTORY.md) "Lockpicks and the Open spell"). Picking or casting Open on an owned lock
+is trespassing: the door table names the owner of every locked or trapped door, one `O <reference> <faction 0|1>
+<owner ID>` row each (99 in the game data with the expansions; a faction when 1), and a container's owner is in its
+area record. A probe held the same way disarms a trapped door or container ("Disarming a trap"); a trap that springs
+plays the game's trap sound, and a key that disarms it the disarm sound. `dbg door security` shows the lock under the
+crosshair, and `dbg door pick` makes the attempt with the tool in hand.
+
+`dbg doorlocks off` switches every lock off, a door's and a container's, for tests (default on, not saved;
+`dbg doorlocks` prints it).
 
 ### The worked example: the census hall door
 

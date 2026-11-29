@@ -215,6 +215,10 @@ typedef struct {
     int *index_x,*index_y,*index_rows;  /* per row of shown */
     /* the topic pages (OpenMW's journal Topics): the topics heard, by name; the one being read */
     int topics,topic_top,topic_sel,topic_open;short topic_id[BOOK_TOPICS];char topic_name[BOOK_TOPICS][40];
+    /* JOURNAL-TOPIC-LETTER-INDEX-68: the Topics view's A to Z index first (letter 0, letter_sel 0..25 the highlighted
+     * one), then the topics of the chosen letter (letter 'a'..'z'): rows of topic_name in letter_row; topic_sel and
+     * topic_top count in letter_row */
+    int letter,letter_sel,letter_rows;short letter_row[BOOK_TOPICS];
     /* the page's links (OpenMW JournalWindow): the topic of the n-th link mark in text, and where the drawn ones are */
     int links,hits;unsigned short link_topic[BOOK_LINKS];
     struct {short x,y,w;short link;} hit[BOOK_HITS];
@@ -478,6 +482,7 @@ int (*aw_worldui_equip_script)(const aw_inventory_item_t *it,int phase);
 static int inventory_usable(const aw_inventory_item_t *item){return item && aw_worldui_use && AW_INV_USABLE_KIND(item);}
 /* EQUIP-ACTION-REGRESSION-62 (item classes): a book or scroll offers Read (OpenMW mwclass/book.cpp: ActionRead) */
 int (*aw_worldui_read)(const char *id);
+int (*aw_worldui_in_combat)(void);   /* BOOK-READ-IN-COMBAT-70 (aw_inventory.h) */
 /* the game's own lines by key (aw_levelup.c AW_LevelupGameText; NULL in the fixtures) */
 int (*aw_worldui_game_text)(const char *key,char *out,int size);
 static int inventory_readable(const aw_inventory_item_t *item){return item && aw_worldui_read && item->category==AW_INV_BOOK;}
@@ -554,6 +559,9 @@ static void inventory_action(int action){
          * casts it from the magic menu, which stays: Magic Items). The window closes first so the spell is seen; the
          * cast says its own refusal. */
         aw_inventory_item_t cast=*item;
+        /* SCRIPTED-ITEMS-IN-PLAY-70: its script first, as a book's Read below (the Scroll of the Wolf Ender's cure) */
+        if(aw_worldui_equip_script && aw_worldui_equip_script(item,AW_EQUIP_SCRIPT_BOOK)){
+            inventory->message[0]=0;inventory->context=0;inventory_refresh();return;}
         close_panel();
         aw_worldui_cast(&cast);
         return;
@@ -592,6 +600,19 @@ static void inventory_action(int action){
         else inventory->message[0]=0;
     }else if(action==4 && inventory_readable(item)){
         char id[sizeof(item->id)];strcpy(id,item->id);
+        /* SCRIPTED-ITEMS-IN-PLAY-70: the book's script first (OpenMW 0.53 mwgui/inventorywindow.cpp useItem): its
+         * PCSkipEquip takes the use and the window stays (the sealed papers ask about their seal); else it is read,
+         * its OnPCEquip 0 and its PCSkipEquip 1 (the 3E 426 books, Sovngarde) */
+        if(aw_worldui_equip_script && aw_worldui_equip_script(item,AW_EQUIP_SCRIPT_BOOK)){
+            inventory->message[0]=0;inventory->context=0;inventory_refresh();return;}
+        /* BOOK-READ-IN-COMBAT-70 (OpenMW 0.53 mwworld/actionread.cpp 30-38, reached after the item's script as
+         * mwgui/inventorywindow.cpp useItem 610-679): a carried book is not read in a fight; the game's line, nothing
+         * opens, the window stays */
+        if(aw_worldui_in_combat && aw_worldui_in_combat()){
+            if(!aw_worldui_game_text || !aw_worldui_game_text("sInventoryMessage4",inventory->message,sizeof(inventory->message)))
+                strcpy(inventory->message,"You cannot read during battle.");
+            inventory->context=0;inventory_refresh();inventory_said();return;
+        }
         close_panel();
         if(!aw_worldui_read(id))Con_Printf("%s cannot be read.\n",id);
         return;
@@ -613,7 +634,8 @@ static void inventory_action(int action){
  * with OK and Cancel (Enter / Esc), the count slider and number field in it for a stack. */
 static void inventory_text(int x,int y,int width,int height,const char *value,int color);
 static int inventory_consumable(const aw_inventory_item_t *item){
-    return inventory_usable(item) && item->alchemy_kind!=AW_ALCHEMY_APPARATUS;
+    /* a potion or an ingredient (an apparatus and, REPAIR-WITH-TOOLS-70, a repair tool open their window instead) */
+    return inventory_usable(item) && (item->alchemy_kind==AW_ALCHEMY_POTION || item->alchemy_kind==AW_ALCHEMY_INGREDIENT);
 }
 static void inventory_notice(const char *text){
     Q_strcpy_bounded(inventory->notice,text,sizeof(inventory->notice));
@@ -1883,6 +1905,29 @@ static void topic_list(void){
         book->topic_id[j]=(short)topic;book->topics++;
     }
 }
+/* JOURNAL-TOPIC-LETTER-INDEX-68 (v0.0.70): the Topics view as the original's. The rule as OpenMW 0.53 states it,
+ * written independently: mwgui/journalbooks.cpp 232-265 createLatinJournalIndex lays out the 26 letters "( A )" to
+ * "( Z )", A to M in the left column and N to Z in the right, each a link; mwgui/journalwindow.cpp 518-544
+ * notifyIndexLinkClicked lists the topics whose name starts with the chosen letter (journalviewmodel.cpp 259-274
+ * visitTopicNamesStartingWith, first letters compared in lower case), and a topic opens its page; 546-560 notifyTopics
+ * shows the index again. Every letter is shown, one without topics lists none. */
+#define TOPIC_LETTER_Y 30      /* the index: the first row's top, 13 rows a column */
+#define TOPIC_LETTER_ROW 11
+static int topic_letter(const char *name){
+    int c=(unsigned char)name[0];
+    return c>='A' && c<='Z'?c-'A'+'a':c;
+}
+/* the topics starting with LETTER ('a'..'z'), in the list's order; the selection at its first */
+static void topic_letter_rows(int letter){
+    int j;
+    book->letter=letter;book->letter_rows=0;book->topic_sel=book->topic_top=0;
+    for(j=0;j<book->topics;j++)if(topic_letter(book->topic_name[j])==letter)book->letter_row[book->letter_rows++]=(short)j;
+}
+/* the Topics view opens on the index */
+static void topics_open(void){
+    book->index_mode=2;topic_list();book->letter=0;book->letter_sel=0;book->letter_rows=0;
+    book->topic_sel=book->topic_top=0;
+}
 /* the topic list's row of TOPIC, -1 when the journal has no page for it (then its name is not a link) */
 static int topic_row(int topic){
     int j;
@@ -2283,8 +2328,27 @@ int AW_WorldUIKey(int key,int down){
                 }else if(!map_v2 && mouse_y>=184)close_panel();
             }
         }
-    }else if(book->index_mode==2){
+    }else if(book->index_mode==2 && !book->letter){
+        /* JOURNAL-TOPIC-LETTER-INDEX-68: the A to Z index; Back (Tab, T) returns to the dated journal */
         if(key==K_TAB || key=='t' || key=='T' || (key==K_MOUSE1 && mouse_y>=174 && mouse_x<60)){show_dated();return 1;}
+        if(key=='q' || key=='Q'){book->index_mode=1;book->selection=book->index_top=0;return 1;}
+        if(key==K_UPARROW || key==K_MWHEELUP)book->letter_sel--;
+        if(key==K_DOWNARROW || key==K_MWHEELDOWN)book->letter_sel++;
+        if(key==K_LEFTARROW && book->letter_sel>=13)book->letter_sel-=13;
+        if(key==K_RIGHTARROW && book->letter_sel<13)book->letter_sel+=13;
+        if(key==K_HOME)book->letter_sel=0;
+        if(key==K_END)book->letter_sel=25;
+        if(key==K_MOUSE1 && mouse_y>=TOPIC_LETTER_Y && mouse_y<TOPIC_LETTER_Y+13*TOPIC_LETTER_ROW &&
+           ((mouse_x>=14 && mouse_x<146) || (mouse_x>=170 && mouse_x<302))){
+            book->letter_sel=(mouse_x>=170?13:0)+(mouse_y-TOPIC_LETTER_Y)/TOPIC_LETTER_ROW;key=K_ENTER;
+        }
+        book->letter_sel=minmax(book->letter_sel,0,25);
+        if(key==K_ENTER)topic_letter_rows('a'+book->letter_sel);
+        return 1;
+    }else if(book->index_mode==2){
+        /* the chosen letter's topics: Back (Tab) returns to the index, T to the dated journal */
+        if(key==K_TAB || (key==K_MOUSE1 && mouse_y>=174 && mouse_x<60)){book->letter=0;return 1;}
+        if(key=='t' || key=='T'){show_dated();return 1;}
         if(key=='q' || key=='Q'){book->index_mode=1;book->selection=book->index_top=0;return 1;}
         if(key==K_UPARROW || key==K_MWHEELUP)book->topic_sel--;
         if(key==K_DOWNARROW || key==K_MWHEELDOWN)book->topic_sel++;
@@ -2292,19 +2356,19 @@ int AW_WorldUIKey(int key,int down){
         if(key==K_PGDN)book->topic_sel+=22;
         if(key==K_MOUSE1 && mouse_y>=40 && mouse_y<172){
             int k=book->topic_top+(mouse_x>=170?11:0)+(mouse_y-40)/12;
-            if(k<book->topics){book->topic_sel=k;key=K_ENTER;}
+            if(k<book->letter_rows){book->topic_sel=k;key=K_ENTER;}
         }
-        book->topic_sel=minmax(book->topic_sel,0,book->topics?book->topics-1:0);
+        book->topic_sel=minmax(book->topic_sel,0,book->letter_rows?book->letter_rows-1:0);
         if(book->topic_sel<book->topic_top)book->topic_top=book->topic_sel;
         if(book->topic_sel>=book->topic_top+22)book->topic_top=book->topic_sel-21;
-        if(key==K_ENTER && book->topics){book->index_mode=0;load_topic(book->topic_sel);}
+        if(key==K_ENTER && book->letter_rows){book->index_mode=0;load_topic(book->letter_row[book->topic_sel]);}
         return 1;
     }else if(book->index_mode){
         n=book->nshown;
         AW_UIBookBegin();index_layout();AW_UIBookEnd();
         /* the view by subject: Back (Tab, Q) returns to the dated journal, T the topics */
         if(key==K_TAB || key=='q' || key=='Q' || (key==K_MOUSE1 && mouse_y>=174 && mouse_x<60)){show_dated();return 1;}
-        if(key=='t' || key=='T'){book->index_mode=2;topic_list();book->topic_sel=book->topic_top=0;return 1;}
+        if(key=='t' || key=='T'){topics_open();return 1;}
         /* "Show all" / "Show active" (OpenMW's journal window: the finished quests listed too, or not) */
         if(key=='a' || key=='A' || (key==K_MOUSE1 && mouse_y>=176 && mouse_x>=84 && mouse_x<160)){
             book->all=!book->all;book_shown();AW_UIBookBegin();index_layout();AW_UIBookEnd();return 1;
@@ -2343,14 +2407,23 @@ int AW_WorldUIKey(int key,int down){
             else if(mouse_x>=270 && mouse_x<302)key=K_RIGHTARROW;
         }
         if(key=='q' || key=='Q' || key==K_TAB){book->index_mode=1;book->selection=book->index_top=0;return 1;}
-        if(key=='t' || key=='T'){book->index_mode=2;topic_list();book->topic_sel=book->topic_top=0;return 1;}
+        if(key=='t' || key=='T'){topics_open();return 1;}
         if((key==K_LEFTARROW || key==K_PGUP || key==K_MWHEELUP) && book->spread>=2)book->spread-=2;
         if((key==K_RIGHTARROW || key==K_PGDN || key==K_MWHEELDOWN || key==K_SPACE) && book->spread+2<book->jv.pages)book->spread+=2;
         if(key==K_HOME)book->spread=0;
         if(key==K_END)book->spread=AW_JournalViewNewest(&book->jv);
     }else{
         if(key==K_TAB){
-            if(book->entry==-2){book->index_mode=2;return 1;}   /* a topic page: back to the topics */
+            if(book->entry==-2){   /* a topic page: back to the topics of its letter, the topic selected */
+                int k=book->topic_open,j;
+                book->index_mode=2;
+                if(k>=0 && k<book->topics){
+                    topic_letter_rows(topic_letter(book->topic_name[k]));
+                    for(j=0;j<book->letter_rows;j++)if(book->letter_row[j]==k){book->topic_sel=j;break;}
+                    if(book->topic_sel>=22)book->topic_top=book->topic_sel-21;
+                }
+                return 1;
+            }
             book->index_mode=1;book->selection=book->index_top=0;return 1;
         }
         if(key==K_BACKSPACE || key=='q' || key=='Q'){show_dated();return 1;}
@@ -2756,14 +2829,25 @@ static void journal_draw(void){
         if(book->spread>0)AW_UIText(14,176,"Prev",gold);
         AW_UIText(60,176,"Topics",gold);AW_UIText(104,176,"Quests",gold);AW_UIText(196,176,"Close",gold);
         if(book->spread+2<v->pages)AW_UIText(270,176,"Next",gold);
-    }else if(book->index_mode==2){
+    }else if(book->index_mode==2 && !book->letter){
+        /* JOURNAL-TOPIC-LETTER-INDEX-68: the original's A to Z index, A to M on the left page, N to Z on the right */
         AW_UITextBox(14,12,BOOK_WIDTH,14,"Topics",ink);
-        for(j=0;j<22 && book->topic_top+j<book->topics;j++){
+        for(j=0;j<26;j++){
+            x=j<13?14:170;y=TOPIC_LETTER_Y+(j%13)*TOPIC_LETTER_ROW;
+            sprintf(line,"( %c )",'A'+j);
+            if(j==book->letter_sel)AW_UIFill(x-4,y,140,TOPIC_LETTER_ROW,AW_UIColor(203,186,145));
+            AW_UITextCentred(x,y,BOOK_WIDTH,TOPIC_LETTER_ROW,line,gold);
+        }
+        AW_UIText(14,176,"Back",gold);
+    }else if(book->index_mode==2){
+        sprintf(line,"Topics: %c",book->letter>='a' && book->letter<='z'?book->letter-'a'+'A':'?');
+        AW_UITextBox(14,12,BOOK_WIDTH,14,line,ink);
+        for(j=0;j<22 && book->topic_top+j<book->letter_rows;j++){
             i=book->topic_top+j;x=j<11?14:170;y=40+(j%11)*12;
             if(i==book->topic_sel)AW_UIFill(x-4,y,140,12,AW_UIColor(203,186,145));
-            AW_UITextBox(x,y,BOOK_WIDTH,12,book->topic_name[i],gold);
+            AW_UITextBox(x,y,BOOK_WIDTH,12,book->topic_name[book->letter_row[i]],gold);
         }
-        if(!book->topics)AW_UITextBox(14,42,BOOK_WIDTH,14,"No topics yet.",ink);
+        if(!book->letter_rows)AW_UITextBox(14,42,BOOK_WIDTH,14,book->topics?"No topics here.":"No topics yet.",ink);
         AW_UIText(14,176,"Back",gold);
     }else if(book->index_mode){
         AW_UITextBox(14,12,BOOK_WIDTH,14,"Quests",ink);
@@ -2816,7 +2900,8 @@ static void journal_draw(void){
     AW_UIBookEnd();
     if(!book->index_mode && entry==BOOK_DATED)
         sprintf(line,"Page %ld/%ld  Q quests T topics J close",(long)(book->jv.pages?book->spread+1:0),(long)book->jv.pages);
-    else if(book->index_mode==2)strcpy(line,"T/Tab journal  Q quests  J close");
+    else if(book->index_mode==2 && !book->letter)strcpy(line,"T/Tab journal  Q quests  J close");
+    else if(book->index_mode==2)strcpy(line,"Tab letters  T journal  J close");
     else if(book->index_mode)strcpy(line,"Q/Tab journal  T topics  J close");
     else sprintf(line,"%ld/%ld  Tab list Q journal J close",(long)(entry+1),(long)book->qb.entries);
     AW_UIFill(5,188,310,12,AW_UIColor(29,23,17));

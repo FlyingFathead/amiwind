@@ -98,5 +98,11 @@ int AW_AimTakes(float t,float nearest,float reach,int have_best,int best_box_hol
  * container at ITEM (each below 0 when none): the nearer of the two, and a plant met inside the container's measured
  * box (ITEM_BOX_HOLDS_PLANT). Before, an item or container always went first, also from behind the plant. */
 int AW_PlantFirst(float item,float plant,int item_box_holds_plant);
+/* NAMED-ACTIVATOR-FOCUS-66: the thing's distance as the frame's focus weighs it against the person or creature whose box
+ * the ray enters at ACTOR_NEAR (ACTOR_FAR below 0: none there): THING, or -1 when the thing is a named activator (NAMED)
+ * that the ray meets inside that box and not before it. A sign, a shrine or a banner stands behind or beside the body
+ * (a priest before his shrine, a trader before the banner on his wall), where the original's ray meets the body first;
+ * only small things (an item, a plant) lie at his feet inside the coarse box, as AW_ActivateItemFirst lets them. */
+float AW_FocusThingBesideActor(float thing,int named,float actor_near,float actor_far);
 
 #endif

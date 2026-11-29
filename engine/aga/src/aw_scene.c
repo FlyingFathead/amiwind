@@ -27,7 +27,9 @@
 #include "aw_tryalloc.h"
 #include "aw_listbox.h"
 #include "aw_activate.h"
+#include "aw_security.h"
 #include "aw_actors.h"     /* AW_CombatSlotState: a body's use box (FOCUS-NPC-OVERRIDES-ITEM-62) */
+#include "aw_actor_clip.h" /* a creature's own aim box (CREATURE-RACER-BODY-ABOVE-POSITION-69) */
 #include "aw_mapmarks.h"
 #include "aw_loaderr.h"
 /* Ordinary hinged doors (aw_hinged_door.c sets these; NULL: none). */
@@ -411,6 +413,9 @@ static int use_box_creature(edict_t *e) {
 }
 static int actor_use_box(edict_t *e,int frames,const float *mins,const float *maxs,float *out_mins,float *out_maxs) {
     eval_t *scale;
+    /* CREATURE-RACER-BODY-ABOVE-POSITION-69: a creature with its own box (its model's Bounding Box node, the box the
+     * original aims it in; aw_actor_clip.c) is aimed at in it: the cliff racer's body high above its point */
+    if(AW_CreatureOwnBox(e,out_mins,out_maxs))return AW_USEBOX_STORED;
     if(frames!=1 || !AW_ActorPersonHull(e->v.mins,e->v.maxs) || use_box_creature(e))
         return AW_ActorUseBox(frames,0,0,1,mins,maxs,out_mins,out_maxs);
     scale=GetEdictFieldValue(e,"aw_scale");
@@ -427,9 +432,12 @@ edict_t *AW_NPCTargetReach(edict_t *p,vec3_t angles,float reach) {
     VectorAdd(p->v.origin,p->v.view_ofs,eye);AngleVectors(angles,forward,right,up);
     VectorMA(eye,reach,forward,end);
     tr=SV_Move(eye,vec3_origin,vec3_origin,end,MOVE_NORMAL,p);e=tr.ent;
-    /* Keep direct physical hits, including legacy assets without bounds. */
+    /* Keep direct physical hits, including legacy assets without bounds. A creature aimed at in its own box
+     * (CREATURE-RACER-BODY-ABOVE-POSITION-69) is not one: its collision box can stand where nothing of it is drawn
+     * (the cliff racer's, under its body), so the ray goes on to the world and the boxes below decide. */
     limit=reach;
-    if(!tr.startsolid && !tr.allsolid && tr.fraction<1){
+    if(!tr.startsolid && !tr.allsolid && tr.fraction<1 &&
+       !(e && !e->free && !strcmp(pr_strings+e->v.classname,"aw_npc") && AW_CreatureOwnBox(e,NULL,NULL))){
         limit=tr.fraction*reach;
         if(e && !e->free && e->v.modelindex && e->v.netname &&
            !strcmp(pr_strings+e->v.classname,"aw_npc")){best=e;npc_aim_near=npc_aim_far=limit;}
@@ -448,6 +456,9 @@ edict_t *AW_NPCTargetReach(edict_t *p,vec3_t angles,float reach) {
          * extents of the origin, so an NPC farther than limit plus that sum
          * cannot meet the ray (no direction vectors needed). */
         for(o=0,j=0;j<3;j++)o+=fabs(m->mins[j])>fabs(m->maxs[j])?fabs(m->mins[j]):fabs(m->maxs[j]);
+        /* a creature's own box may reach past its drawn poses (the cliff racer's top, 110 against 90 drawn) */
+        if(AW_CreatureOwnBox(e,fmins,fmaxs))
+            for(j=0;j<3;j++)o+=fabs(fmins[j])>fabs(fmaxs[j])?fabs(fmins[j]):fabs(fmaxs[j]);
         if(DotProduct(delta,delta)>(limit+o)*(limit+o))continue;
         AW_FPUCOUNT(AW_FPU_NPCTEST);
         /* The drawn frame's box (CORPSE-INVENTORY-NOT-OPENABLE-59), as aw_inspect.c model_hit: the whole model's
@@ -526,6 +537,9 @@ static int actor_whole_box(edict_t *p,edict_t *target,float *lo,float *hi) {
     actor_use_box(target,(m->flags&AW_MODEL_ONE_STORED_FRAME)?1:0,m->mins,m->maxs,wmins,wmaxs);
     return AW_RayBox(end,ray,wmins,wmaxs,lo,hi) && (tr.ent==target || *lo<tr.fraction*72);
 }
+/* NAMED-ACTIVATOR-FOCUS-66 (aw_inventory.c): the last placed aim is a named activator. Declared here and by its maker,
+ * not in a header a CHIM stage keys. */
+int AW_PlacedAimNamed(void);
 static int focus_kind(void) {
     static int stamp=-1,cached_count;static edict_t *cached_player,*cached_edicts;static vec3_t cached_angles;
     edict_t *p,*e;aw_focus_aim_t aim;
@@ -556,7 +570,11 @@ static int focus_kind(void) {
      if(!focus_plant_first && item>=0 && ((aim.actor_far>=0 && AW_PlacedAimHolds(aim.actor_near)) ||
                                           (aim.door>=0 && AW_PlacedAimHolds(aim.door)) ||
                                           (aim.hinged>=0 && AW_PlacedAimHolds(aim.hinged))))
-         aim.thing=-1;}
+         aim.thing=-1;
+     /* NAMED-ACTIVATOR-FOCUS-66: a named activator (a sign, a shrine, a banner, a bed) takes part as a thing, but one the
+      * ray meets inside a person's box and not before it stands behind or beside his body: the person keeps the focus
+      * (the priest before his shrine, the trader before his banner) */
+     aim.thing=AW_FocusThingBesideActor(aim.thing,!focus_plant_first && AW_PlacedAimNamed(),aim.actor_near,aim.actor_far);}
     focus_held_kind=AW_FocusChoose(&aim,focus_held_kind);
     focus_actor=focus_held_kind==AW_FOCUS_ACTOR?e:NULL;aw_focus_last=aim;
     stamp=host_framecount;cached_player=p;cached_edicts=sv.edicts;cached_count=sv.num_edicts;
@@ -1243,10 +1261,13 @@ int AW_SceneShot(int global,const char *map,const float *point,int has_z,float y
     return 2;
 }
 /* Ray/slab intersection with converted model bounds. The model origin may
- * be buried in the ceiling or far from the visible handle/hatch surface. */
-static int door_hit(aw_scene_link_t *r,vec3_t eye,vec3_t forward,vec3_t hit) {
-    int axis;float near=0,far=56,a,b,t;vec3_t delta;
+ * be buried in the ceiling or far from the visible handle/hatch surface.
+ * REACH: the use's 56; a Target spell's bolt asks the whole of its flight (OPEN-SPELL-TARGET-BOLT-LOCKS-70), where a
+ * row with no box (its point alone, met within the use's cone) has no shape the bolt could meet. */
+static int door_hit(aw_scene_link_t *r,vec3_t eye,vec3_t forward,vec3_t hit,float reach) {
+    int axis;float near=0,far=reach,a,b,t;vec3_t delta;
     if(!r->bounds){
+        if(reach>56)return 0;
         VectorSubtract(r->point,eye,delta);t=Length(delta);
         if(t>56 || t<1 || DotProduct(delta,forward)/t<.45f)return 0;
         VectorCopy(r->point,hit);return 1;
@@ -1256,7 +1277,7 @@ static int door_hit(aw_scene_link_t *r,vec3_t eye,vec3_t forward,vec3_t hit) {
         a=(r->mins[axis]-eye[axis])/forward[axis];b=(r->maxs[axis]-eye[axis])/forward[axis];
         if(a>b){t=a;a=b;b=t;}if(a>near)near=a;if(b<far)far=b;if(near>far)return 0;
     }
-    if(far<0 || near>56)return 0;
+    if(far<0 || near>reach)return 0;
     for(axis=0;axis<3;axis++)hit[axis]=eye[axis]+forward[axis]*near;
     return 1;
 }
@@ -1270,25 +1291,55 @@ static int door_hit(aw_scene_link_t *r,vec3_t eye,vec3_t forward,vec3_t hit) {
 static int door_off(const aw_scene_link_t *r) {
     return r->reference && aw_scene_door_disabled && aw_scene_door_disabled(r->reference);
 }
-static int aimed_door(void) {
-    int i,best=-1;edict_t *p;vec3_t eye,local,shift,delta,hit,forward,right,up;float distance,closest=57;trace_t tr;
+/* the load door the view ray from the player's eye meets first within REACH (door_hit), with a clear line to it; -1
+ * none; *CLOSEST where (the use asks 56, a Target spell's bolt the whole of its flight: OPEN-SPELL-TARGET-BOLT-LOCKS-70) */
+static int door_along(float reach,float *closest) {
+    int i,best=-1;edict_t *p;vec3_t eye,local,shift,delta,hit,forward,right,up;float distance;trace_t tr;
+    *closest=reach+1;
     if(!sv.active || svs.maxclients!=1 || cls.state!=ca_connected)return -1;
     p=svs.clients[0].edict;if(p->v.movetype!=MOVETYPE_WALK)return -1;
     read_links_for(door_scene());door_shift(shift);
     VectorAdd(p->v.origin,p->v.view_ofs,eye);VectorSubtract(eye,shift,local);AngleVectors(cl.viewangles,forward,right,up);
     for(i=0;i<count;i++) {
         if(aw_story.ship_disabled && !strcmp(links[i].target,"prison"))continue;
-        if(strcmp(door_scene(),links[i].source) || !door_hit(&links[i],local,forward,hit))continue;
+        if(strcmp(door_scene(),links[i].source) || !door_hit(&links[i],local,forward,hit,reach))continue;
         /* a switched-off door is not in the scene: the other door of its doorway, or none, is aimed at */
         if(door_off(&links[i]))continue;
         VectorAdd(hit,shift,hit);       /* back into the running map for the wall trace */
-        VectorSubtract(hit,eye,delta);distance=Length(delta);if(distance>=closest)continue;
+        VectorSubtract(hit,eye,delta);distance=Length(delta);if(distance>=*closest)continue;
         tr=SV_Move(eye,vec3_origin,vec3_origin,hit,MOVE_NOMONSTERS,p);
         if(tr.startsolid || (1-tr.fraction)*distance>(links[i].bounds?DOOR_USE_SLACK:12.0f))continue;
-        closest=distance;best=i;
+        *closest=distance;best=i;
     }
+    return best;
+}
+static int aimed_door(void) {
+    float closest;int best=door_along(56,&closest);
     door_aim=best>=0?closest:-1;   /* HUD-TEXTS-OVERLAP-67: weighed against the actor's box (focus_kind) */
     return best;
+}
+/* OPEN-SPELL-TARGET-BOLT-LOCKS-70 (aw_security.h): the load door in the line of the view within REACH, for a Target
+ * spell's bolt: as AW_SceneAimedLoadDoor, without the frame's focus (the bolt weighs the kinds by distance itself) */
+int AW_SceneLoadDoorInLine(float reach,float *distance,unsigned *reference,float origin[3],char *name,int size) {
+    int i;float closest;vec3_t shift;
+    if((i=door_along(reach,&closest))<0 || !links[i].reference)return 0;
+    door_shift(shift);
+    if(distance)*distance=closest;
+    if(reference)*reference=links[i].reference;
+    if(origin)VectorAdd(links[i].point,shift,origin);
+    if(name && size>0)Q_strcpy_bounded(name,links[i].label,(size_t)size);
+    return 1;
+}
+/* LOCKPICK-OPEN-67 (aw_security.h): the load door of this frame's focus, for a pick, a probe or a Touch Open: its
+ * reference, where it is (the running map's units) and its name; 0 when the focus is not a load door */
+int AW_SceneAimedLoadDoor(unsigned *reference,float origin[3],char *name,int size) {
+    int i;vec3_t shift;
+    if(focus_kind()!=AW_FOCUS_DOOR || (i=aimed_door())<0 || !links[i].reference)return 0;
+    door_shift(shift);
+    if(reference)*reference=links[i].reference;
+    if(origin)VectorAdd(links[i].point,shift,origin);
+    if(name && size>0)Q_strcpy_bounded(name,links[i].label,(size_t)size);
+    return 1;
 }
 /* Travel stays unavailable until the destination has a validated arrival
  * and map registration. A stray BSP file alone must never enable a paid ride. */
@@ -1653,7 +1704,7 @@ static void door_status(void) {
     Con_Printf("Doors %ld of %s / aimed %ld / eye %ld %ld %ld / pitch %ld\n",(long)count,door_scene(),
         (long)aimed_door(),(long)eye[0],(long)eye[1],(long)eye[2],(long)cl.viewangles[0]);
     for(i=0;i<count;i++)if(!strcmp(door_scene(),links[i].source)) {
-        if(!door_hit(&links[i],local,forward,hit)){Con_Printf("Door %ld outside aim/reach\n",(long)i);continue;}
+        if(!door_hit(&links[i],local,forward,hit,56)){Con_Printf("Door %ld outside aim/reach\n",(long)i);continue;}
         if(door_off(&links[i])){Con_Printf("Door %ld (%lu) switched off by a script\n",(long)i,(unsigned long)links[i].reference);continue;}
         VectorAdd(hit,shift,hit);
         VectorSubtract(hit,eye,delta);tr=SV_Move(eye,vec3_origin,vec3_origin,hit,MOVE_NOMONSTERS,p);

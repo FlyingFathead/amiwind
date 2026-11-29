@@ -1319,18 +1319,23 @@ End''')
         before = ops[[k for k, (n, a) in enumerate(ops) if n == 'NOTYET'][1] - 1]
         self.assertIn(before[0], ('PUSHF', 'I2F'))                # -50 as a fraction
         cast = names['CastUser']
-        self.assertEqual(cast.notyet, ['cast'])                   # Fireball waits; the cure and the blessing run
-        self.assertEqual(len([a for _, n, a in awms.decode(cast.code) if n == 'NOTYET']), 4)
-        ge = [(n, a) for _, n, a in awms.decode(cast.code)]
-        k = next(i for i, (n, a) in enumerate(ge) if n == 'NOTYET' and a[0] == FUNCTION_NUMBERS['geteffect'])
-        self.assertEqual(ge[k - 1], ('PUSHB', [79]))               # sEffectFortifyAttribute: effect 79
-        self.assertEqual(ge[k - 2], ('REF', [0xFFFF]))
-        # with a cure (kind 4, common disease) and Poison landing as Damage Health
-        self.assertEqual(prog.spfx.rows[0]['effects'], [(3, 0, 60, 10, 10), (2, 35, 0, 5, 15), (4, 3, 0, 0, 0),
-                                                        (1, 35, 3, 2, 2)])
+        # MWSCRIPT-CAST-PARTIAL-68 (v0.0.70): a Cast at the player goes to the host with the spell's ASPT row and the
+        # player as the target (NONE), as every other Cast; the spells this game data has not (the cure, Fireball)
+        # compile to nothing, with a warning (OpenMW reports them); nothing is "not yet"
+        self.assertEqual(cast.notyet, [])
+        ops = [(n, a) for _, n, a in awms.decode(cast.code)]
+        calls = [(k, a) for k, (n, a) in enumerate(ops) if n == 'NOTYET']
+        self.assertEqual([a[0] for _, a in calls], [FUNCTION_NUMBERS['cast'], FUNCTION_NUMBERS['geteffect']])
+        self.assertEqual(calls[0][1][2] & 0x1F, 2)                 # two numbers: the spell's row and the target
+        pushed = [a[0] for n, a in ops[:calls[0][0]] if n.startswith('PUSH')]
+        self.assertEqual(pushed[-2:], [prog.spell('shrine test sp'), 0xFFFF])
+        self.assertEqual(sum(1 for w in cast.warnings if 'a spell the game has not' in w), 2)
+        k = calls[1][0]
+        self.assertEqual(ops[k - 1], ('PUSHB', [79]))              # sEffectFortifyAttribute: effect 79
+        self.assertEqual(ops[k - 2], ('REF', [0xFFFF]))
+        # the SPFX table of v0.0.57 is no longer filled by a Cast (the engine keeps its reader for an older file)
         f = awms.read(awms.write(prog, compiled, bindings(prog))[0])
-        self.assertEqual(f['SPFX_rows'], 1)
-        self.assertEqual(len(f['SPFX']), 4 + 32)
+        self.assertEqual(f['SPFX_rows'], 0)
         self.assertIn('SPFX', awms.RESIDENT)
         header = (ROOT / 'engine/aga/src/aw_mwcode.h').read_text(encoding='utf-8')
         found = {m.group(1).lower(): int(m.group(2)) for m in re.finditer(r'#define AWF_(\w+) (\d+)', header)}
@@ -1451,7 +1456,7 @@ End''')
         self.assertEqual(pushed[-2:], [prog.spell('shrine test sp'), prog.object('chime_obj')])
         self.assertIn(('REF', [prog.object('chime_obj')]), ops[calls[0][0] + 1:calls[1][0]])   # "chime_obj"->Cast
         host = (ROOT / 'engine/aga/src/aw_mwhost.c').read_text(encoding='utf-8')
-        self.assertIn('AW_CastOn(caster,', host)
+        self.assertIn('AW_CastScripted(caster,', host)   # v0.0.70 (MWSCRIPT-CAST-PARTIAL-68); was AW_CastOn
         self.assertIn('int AW_CastOn(', (ROOT / 'engine/aga/src/aw_cast.c').read_text(encoding='utf-8'))
 
     def test_name_race_menus_and_rest_go_through_the_host_call(self):

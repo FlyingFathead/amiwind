@@ -148,6 +148,37 @@ int main(void)
      for(i=0;i<3;i++)assert(s.current[i]==s.maximum[i]);
      printf("dbg stats: setlvl 50 health 50 -> %.0f, maxstats health %.0f magicka %.0f fatigue %.0f\n",
             before.maximum[0],s.maximum[0],s.maximum[1],s.maximum[2]);}
-    puts("levelling rules ok: requirement, use, raises, level progress, multipliers, box, level-up, picture");
+    /* SKILL-BOOKS-MISSING-62: a skill book's first read (OpenMW 0.53 mwworld/actionread.cpp, the "book" source): the
+     * skill one point up and counted toward the level as any raise (a major skill: iLevelupMajorMult, its attribute
+     * and specialization counts), the skill's own progress kept, the book marked in its read-list bit; the second
+     * read of the same book changes nothing; another book of the same skill raises it again */
+    {aw_character_t s,kept;aw_levelup_rules_t none;
+     memset(&s,0,sizeof(s));s.valid=1;s.level=1;for(i=0;i<27;i++)s.skills[i]=20;
+     s.progress[5]=.25f;
+     assert(AW_LevelupBookFirstRead(&rules,&k,&s,37,5)==1);                       /* row 37: word 1, bit 5 */
+     assert(s.skills[5]==21 && s.progress[5]==.25f && s.level_progress==1 && s.raises[0]==1 && s.special[0]==1);
+     assert(s.books_read[1]==(1UL<<5) && !s.books_read[0]);
+     kept=s;
+     assert(AW_LevelupBookFirstRead(&rules,&k,&s,37,5)==-1 && !memcmp(&s,&kept,sizeof(s)));
+     assert(AW_LevelupBookFirstRead(&rules,&k,&s,38,5)==1 && s.skills[5]==22 && s.level_progress==2 && s.raises[0]==2);
+     /* a misc skill's book: no level progress, its attribute (Willpower for Restoration) and specialization count */
+     assert(AW_LevelupBookFirstRead(&rules,&k,&s,0,15)==1 && s.skills[15]==21 && s.level_progress==2);
+     assert(s.raises[2]==1 && s.special[1]==1 && (s.books_read[0]&1UL));
+     /* a skill at 100: the book is marked read all the same (flagAsUsed comes after the raise is refused), so it never
+      * raises later either */
+     s.skills[12]=100;
+     assert(AW_LevelupBookFirstRead(&rules,&k,&s,511,12)==0 && s.skills[12]==100 && (s.books_read[15]&0x80000000UL));
+     s.skills[12]=50;assert(AW_LevelupBookFirstRead(&rules,&k,&s,511,12)==-1 && s.skills[12]==50);
+     /* out of range: refused, nothing marked */
+     kept=s;
+     assert(AW_LevelupBookFirstRead(&rules,&k,&s,AW_BOOKS_READ_MAX,5)==-1 && AW_LevelupBookFirstRead(&rules,&k,&s,-1,5)==-1);
+     assert(AW_LevelupBookFirstRead(&rules,&k,&s,40,AW_LEVELUP_SKILLS)==-1 && AW_LevelupBookFirstRead(&rules,&k,&s,40,-1)==-1);
+     assert(!memcmp(&s,&kept,sizeof(s)));
+     /* no levelling data in the image: the book is marked read, nothing rises */
+     memset(&none,0,sizeof(none));
+     assert(AW_LevelupBookFirstRead(&none,&k,&s,41,5)==0 && s.skills[5]==kept.skills[5] && (s.books_read[1]&(1UL<<9)));
+     printf("skill books: Long Blade 20 -> %d by two books, Restoration 20 -> %d, level progress %d\n",
+            (int)kept.skills[5],(int)kept.skills[15],(int)kept.level_progress);}
+    puts("levelling rules ok: requirement, use, raises, level progress, multipliers, box, level-up, picture, skill books");
     return 0;
 }

@@ -9,7 +9,7 @@
 | Where | Census and Excise Office, Seyda Neen (the opening) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.69-dev5 (last seen) |
+| Persists in | fixed in v0.0.69-dev6 |
 | Severity | medium: A regression in the opening: the first character the player talks to at length speaks with a still face; other voiced characters may be affected too. |
 | Family | Actors and NPCs (`actors-npc`) |
 | Playtest version | v0.0.69-dev5 |
@@ -29,11 +29,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.69-dev5 (63d22fbe) | 2026-11-26 | gate 13282 of the planning item NPC-TALK-MOUTH-STILL-69 | A voiced character now moves its mouth with every line it speaks, in dialogue and in the world: the opening characters by their talk poses, every other character by the talk shapes of its original head, built from the game data. |
+| shipped | the v0.0.69-dev6 build | v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c) | 2026-11-27 | the delivered build holds 63d22fbe6 (git merge-base --is-ancestor) | the fix that moves the mouth with every voice line reached a numbered build |
+| confirmed in play | a scripted play session | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | the opening in the census office on the release image with its own engine at 32 MB Fast: while Socucius Ergalla speaks his lines his talk pose follows the line's level (frames 9, 8, 10 and 9 of his talk frames 8 to 11), and the hall guard's greeting does the same (11, 11, 11, 9, 9, 8); a clip of both is kept | the clerk's mouth moves while his voice lines play, as it did before the regression |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-26: reported in v0.0.69-dev5
 - 2026-11-26: fixed in source: a gated commit, v0.0.69-dev5 (63d22fbe); gate 13282 of the planning item NPC-TALK-MOUTH-STILL-69: A voiced character now moves its mouth with every line it speaks, in dialogue and in the world: the opening characters by their talk poses, every other character by the talk shapes of its original head, built from the game data.
+- 2026-11-27: shipped: the v0.0.69-dev6 build, v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c); the delivered build holds 63d22fbe6 (git merge-base --is-ancestor): the fix that moves the mouth with every voice line reached a numbered build
+- 2026-11-28: confirmed in play: a scripted play session, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); the opening in the census office on the release image with its own engine at 32 MB Fast: while Socucius Ergalla speaks his lines his talk pose follows the line's level (frames 9, 8, 10 and 9 of his talk frames 8 to 11), and the hall guard's greeting does the same (11, 11, 11, 9, 9, 8); a clip of both is kept: the clerk's mouth moves while his voice lines play, as it did before the regression
 
 <!-- END GENERATED TIMELINE -->
 
@@ -150,6 +154,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [CREATURE-NETCH-BULL-LEG-REDUCED-58](CREATURE-NETCH-BULL-LEG-REDUCED-58.md): The netch bull's reduced model loses a long stretch of one leg (up to 20 units from the source surface)
 - [CREATURE-NIXHOUND-HUMAN-MOVES-67](CREATURE-NIXHOUND-HUMAN-MOVES-67.md): A nix-hound moves like a person and attacks with a weapon swing, and its model looks wrong
 - [CREATURE-OWN-TABLE-NO-ITEM-BONES-69](CREATURE-OWN-TABLE-NO-ITEM-BONES-69.md): Armed creatures with their own skeleton lose the weapon and shield bones when their animation table is built
+- [CREATURE-RACER-BODY-ABOVE-POSITION-69](CREATURE-RACER-BODY-ABOVE-POSITION-69.md): A cliff racer's body is drawn 50 to 90 units above the point it is placed at, so a view aimed at the racer shows only a thin line hanging below it
 - CREATURE-RACER-DRAWN-TINY-57 (no report page): The cliff racer is drawn many times too small: a dark speck the size of a bird while its hit box is a full cliff racer
 - [CREATURE-RACER-MESH-SPIKE-58](CREATURE-RACER-MESH-SPIKE-58.md): The cliff racer's model is drawn broken: the wings do not join the body, the parts sit apart, and a long spike runs far below
 - [CREATURE-SCALE-KEYS-54](CREATURE-SCALE-KEYS-54.md): The Heart of Lorkhan beats by a scale key, and the skeletal animation table format holds no scale

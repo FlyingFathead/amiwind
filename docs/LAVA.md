@@ -1,6 +1,6 @@
 # Lava
 
-_Last updated with AmiWind v0.0.66 (14 November 2026)._
+_Last updated with AmiWind v0.0.70-dev2 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -147,8 +147,11 @@ Where it is implemented, once for every builder:
 
 Since v0.0.62 the game's own lava script runs: its HurtStandingActor hurts the player standing on a lava object that
 has an entity, with the script's own number. While it does, the lava volume's damage holds back, so the player is
-hurt once. The volume's damage covers only the lava where the script cannot see the player standing on its object
-(the lava drawn as world scenery, which has no entity).
+hurt once. The volume's damage covers only the lava where the script cannot see the player standing on its object:
+every pool of the game, since its activator becomes the liquid and leaves the scenery (above), Sotha Sil's hot oil
+too. From v0.0.70 a script's HurtStandingActor on a placement a room draws as scenery hurts whoever stands on it, by
+the placement's own collision (the player, people and creatures, as in the original); no lava pool is such a
+placement, so the pools still hurt the player alone, by the volume.
 
 In god mode (`dbg god`) neither hurts: until v0.0.62 the lava volume's damage skipped the god mode check and a
 player could die in a lava pool with god mode on. From v0.0.63 every world damage goes through one check that god

@@ -24,12 +24,21 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed in play | twenty scripted play sessions | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | on the release image with its own engine at 32 MB Fast, twenty Seyda Neen sessions: ten with the edict listings, the actor list, the sweep and the script status, and ten more with the dialogue result scripts read from the files as well; all twenty ran to the end, the frame counter never stopped and the game clock kept moving after every listing | the check the entry names (ten sessions with the edict prints and the dialogue result scripts, none stopping) passes; its fix version after the regression is still to be named |
+| shipped | the v0.0.69 release build | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | the release image, which carries every change since the stall came back in v0.0.64-dev3, ran the entry's own check twenty times at 32 MB Fast (the edict listings, the actor list, the sweep, the script status and the dialogue result scripts read from the files) and none stopped | v0.0.69 is the first build on which the entry's own check is recorded passing; the change that ended the stall after its return in v0.0.64-dev3 is not named, so the fix version is the build where the check first passed |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-07: reported in v0.0.62-dev1
 - 2026-11-07: The falling mage is drawn after his Enable; SCRIPTED-EVENT-PAST-DRAW-DISTANCE-62 registered: SCRIPT-ENABLED-ACTOR-NOT-DRAWN-62 is closed: it was no fault of the Enable.
 - 2026-11-10: came back in v0.0.64-dev3 (fixed in v0.0.62-dev1 before): Seen again once in a scripted Akulakhan Chamber MiniWind session (commit 86c595a5, FS-UAE JIT, 32 MB Fast): after the room load failed and the console teleport back to Balmora, a 1,448 ms frame, then the game stopped at the console picture ...
 - 2026-11-16: v0.0.66-dev11: Seen once since the regression (a v0.0.64-dev3 session).
+- 2026-11-28: confirmed in play: twenty scripted play sessions, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); on the release image with its own engine at 32 MB Fast, twenty Seyda Neen sessions: ten with the edict listings, the actor list, the sweep and the script status, and ten more with the dialogue result scripts read from the files as well; all twenty ran to the end, the frame counter never stopped and the game clock kept moving after every listing: the check the entry names (ten sessions with the edict prints and the dialogue result scripts, none stopping) passes; its fix version after the regression is still to be named
+- 2026-11-28: shipped: the v0.0.69 release build, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); the release image, which carries every change since the stall came back in v0.0.64-dev3, ran the entry's own check twenty times at 32 MB Fast (the edict listings, the actor list, the sweep, the script status and the dialogue result scripts read from the files) and none stopped: v0.0.69 is the first build on which the entry's own check is recorded passing; the change that ended the stall after its return in v0.0.64-dev3 is not named, so the fix version is the build where the check first passed
 - 2026-11-28: deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
 
 <!-- END GENERATED TIMELINE -->

@@ -212,7 +212,7 @@ static void mark_command(const char *name) {
     Con_Printf("Camera mark %s %s: %s\n",name,replaced?"replaced":"saved",line);
 }
 /* ---- dbg cam orbit (the camera itself: aw_view.c) ---- */
-#define ORBIT_RATE 36           /* degrees a second: one orbit in 10 s */
+#define ORBIT_RATE AW_CAM_ORBIT_RATE   /* degrees a second: one orbit in 10 s (aw_cam.h) */
 #define ORBIT_USAGE "Usage: dbg cam orbit [photo] [speed DEG] [ref N | mark NAME] / dbg cam orbit speed DEG / dbg cam orbit off\n"
 static int number_arg(const char *text,double low,double high,float *out) {
     char *end;double value;const char *p;
@@ -222,6 +222,11 @@ static int number_arg(const char *text,double low,double high,float *out) {
     if(end==text || *end || !(value>=low && value<=high))return 0;
     *out=(float)value;return 1;
 }
+/* The centre an orbit takes for entity I: the middle of its drawn frame (dbg ent's pick), else of its box. */
+static void entity_focal(int i,edict_t *e,vec3_t focal) {
+    if(i<cl.num_entities && AW_InspectFrameCentre(&cl_entities[i],focal))return;
+    VectorAdd(e->v.absmin,e->v.absmax,focal);VectorScale(focal,.5f,focal);
+}
 /* The live edict with original reference REF (the converter's aw_ref field). */
 static int ref_target(long ref,int *number,vec3_t focal) {
     int i;edict_t *e;eval_t *v;
@@ -229,11 +234,48 @@ static int ref_target(long ref,int *number,vec3_t focal) {
         e=EDICT_NUM(i);if(e->free)continue;
         v=GetEdictFieldValue(e,"aw_ref");
         if(!v || (long)v->_float!=ref)continue;
-        *number=i;
-        if(i<cl.num_entities && AW_InspectFrameCentre(&cl_entities[i],focal))return 1;
-        VectorAdd(e->v.absmin,e->v.absmax,focal);VectorScale(focal,.5f,focal);return 1;
+        *number=i;entity_focal(i,e,focal);return 1;
     }
     return 0;
+}
+/* The middle of entity I's whole drawn box in the world and the box's half extents (map units): its model's own box,
+ * the domain every frame and every skeletal pose is drawn in (model.c: kept resident with the model), each axis
+ * scaled as the renderer scales it, turned with the entity as AW_InspectFrameCentre turns a frame's box. 0 when the
+ * entity has no alias model (the caller then centres on its drawn frame, as before). NPCGALLERY-TURN-FRAMING-70: the
+ * current frame's box is not what a skeletal model draws (r_alias.c R_AliasEntityBox), so the turn centred off the
+ * model and a cliff racer's raised wing left the picture. */
+static int model_frame(int i,edict_t *e,vec3_t focal,float half[3]) {
+    model_t *m;entity_t *drawn=i<cl.num_entities?&cl_entities[i]:NULL;const float *origin=e->v.origin,*turn=e->v.angles;
+    vec3_t forward,right,up,angles,centre;int j,index=(int)e->v.modelindex;float s;
+    if(drawn && !drawn->model)drawn=NULL;           /* not drawn yet: the server's model, origin and angles */
+    m=drawn?drawn->model:index>0 && index<MAX_MODELS?sv.models[index]:NULL;
+    if(!m || m->type!=mod_alias)return 0;
+    if(drawn){origin=drawn->origin;turn=drawn->angles;}
+    for(j=0;j<3;j++){
+        s=drawn?R_AliasAxisScale(drawn,j):1;
+        centre[j]=(m->mins[j]+m->maxs[j])*.5f*s;
+        half[j]=(m->maxs[j]-m->mins[j])*.5f*s;
+    }
+    VectorCopy(turn,angles);angles[PITCH]=-angles[PITCH];
+    AngleVectors(angles,forward,right,up);
+    for(j=0;j<3;j++)focal[j]=origin[j]+centre[0]*forward[j]-centre[1]*right[j]+centre[2]*up[j];
+    return 1;
+}
+/* The model gallery's turn (aw_gallery.c R, NPCGALLERY-ORBIT-HOTKEY-70): this orbit around the model on show, by its
+ * number as dbg cam orbit ref N takes one (no second orbit: the same start, keys and end), framed on the model's
+ * whole drawn box: the centre at its middle and the distance at which all of it stays in the picture from every side
+ * (aw_cam_rules.c AW_CamFrameDistance, NPCGALLERY-TURN-FRAMING-70). */
+int AW_CamOrbitEntity(int number,int photo,float rate) {
+    vec3_t focal;edict_t *e;float half[3],distance=0;
+    if(!sv.active || number<=0 || number>=sv.num_edicts || (e=EDICT_NUM(number))->free){
+        Con_Printf("Orbit: no such entity on this map.\n");return 0;
+    }
+    /* the view's half width at distance 1 as the renderer projects it (r_main.c), its half height by the engine's own
+     * tangent (mathlib.c Q_TanRad: no C library sine or tangent, which reach the 68040's unimplemented instructions) */
+    if(model_frame(number,e,focal,half))
+        distance=AW_CamFrameDistance(half,r_refdef.horizontalFieldOfView*.5f,Q_TanRad(r_refdef.fov_y*(float)(M_PI/360)));
+    else entity_focal(number,e,focal);
+    return AW_ViewOrbitStart(number,focal,photo,rate,distance);
 }
 static void orbit_command(int argc) {
     char mark[AW_CAM_NAME];int i,photo=0,have_ref=0,have_mark=0,off=0,speed=0,number=0,result;float rate=ORBIT_RATE,ref=0;vec3_t focal;
@@ -266,7 +308,7 @@ static void orbit_command(int argc) {
         if(result<0){Con_Printf("Orbit: the camera is inside collision; move the view.\n");return;}
         if(!result){Con_Printf("Orbit: nothing under the crosshair within reach.\n");return;}
     }
-    if(AW_ViewOrbitStart(number,focal,photo,rate))
+    if(AW_ViewOrbitStart(number,focal,photo,rate,0))
         Con_Printf("Orbit around %s%s.\n",number?"entity ":"the point under the crosshair",number?va("%ld",(long)number):"");
 }
 /* ---- dbg cam pan and dbg cam track (the shots themselves: aw_view.c, the timeline: aw_cam_rules.c) ---- */

@@ -1075,7 +1075,10 @@ void SCR_UpdateScreen (void)
                 aw_msgbox_draw ();
         }
         /* Test-room and gallery instruction text is not part of a photo
-         * (PHOTO-GALLERY-TEXT-33); the light gallery strip stays, it is a tool. */
+         * (PHOTO-GALLERY-TEXT-33); the light gallery strip stays, it is a tool.
+         * The gallery's turntable turns whether its text is drawn or not
+         * (NPCGALLERY-ORBIT-HOTKEY-70: H hides the HUD and the text). */
+        AW_GalleryFrame ();
         if (!AW_PhotoModeActive() && !vanity)
             AW_GalleryDraw();
         if (!vanity)

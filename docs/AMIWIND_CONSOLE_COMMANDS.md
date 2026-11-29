@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.69._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.70-dev4._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -31,7 +31,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg give` | `dbg additem` | [ID [N] / money [N]] no argument: every item of the game in a list box by kind, its name with its record id beside it (type to search by name or id; Enter picks one, then a count from 1 to 1000); ID [N]: N of that item (1 to 99999, default 1); saved like any grant, with a message (docs/INVENTORY.md) |
 | `dbg animkit` | - | [on/off / list / groups / play <group> / cycle [all] / stage [1..8] / stop / speed <0.1..4> / pick [on/off / cast / sneak / idle]] animation kit (docs/ANIMKIT.md): on/off gaits by speed; list/groups, play, cycle, stage: the target's groups; pick: every group by state |
 | `dbg arena` | `dbg arenapit`, `dbg arenatest`, `dbg battlearena`, `dbg playground` | [opponent / list / next / prev / here/pit/floor / seed N / rematch / setup / exit] Vivec Arena combat minigame (also dbgmode arenapit, testarena): title, fight, result, then Enter rematch / S same seed / N, B next, previous / P pick / Esc leave; opponent = Arena fighter, gallery # or NPC record ID; Ctrl+X returns (not saved) |
-| `dbg aw charplane` | `dbg gallery`, `dbg modelgallery`, `dbg npcgallery` | [number/name/ID; next/previous/body/exit] |
+| `dbg aw charplane` | `dbg gallery`, `dbg modelgallery`, `dbg npcgallery` | [number/name/ID; next/previous/body/exit] the model gallery (docs/CHARACTER_MODEL_GALLERY.md): R turns the camera 360 degrees round the model on show (again or Esc ends it), - and + slower and faster, H hides and shows the HUD and the gallery's text |
 | `dbg aw hors` | - | [0] (alone: a new game, reset as New Game does, as Hors (Nord / Barbarian / Steed) who walked out of the census office: papers handed in, Sellus's package, directions and journal, the dagger and Fargoth's ring, menus and controls on, at the exit door facing out; 0: Hors after Census at Seyda Neen's centre; in play or from the main menu) |
 | `dbg bench` | `dbg halloweenbench` | [halloween [skeletons]] the standard benchmark (docs/REAL_HARDWARE.md; also aw halloweenbench, dbg halloween bench): 600 fixed frames of the Halloween scene, FPS small at the bottom left, then the result (drawing and disk measured apart) on the console and in bench/halloween-BUILD-NNN.txt |
 | `dbg cast` | - | [NAME [target / touch / self / fail] [npc] [area FEET] [dur S] [shape egg/sphere] [repeat] / list / stop / orb 0-3 / shell egg/sphere / view tint/veil; no argument: status] a spell's look and sound (docs/MAGIC_EFFECTS.md, dbg magicfx 1/2); shell: egg (default) or sphere; view: your own shell in first person, tint (default) or veil |
@@ -53,7 +53,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg cycleitems` | - | [start [N] / from N / kind KIND / here / status / stop] the item tester in the light test corridor (docs/ITEM_CYCLING.md): every item the hands can hold in turn: hands empty, held, the 20 s walk, its attack; the grip checked every frame; a console line per item, CYCLEITEMS RESULT at the end; its line at the top left |
 | `dbg daycycle gallery` | - | [here/off] (eight-stage camera tour; here keeps this view; Esc returns) |
 | `dbg dbattack` | - | (Tribunal; where Rest is offered) an 8-hour rest on which Tribunal's dbAttackScript attacks for certain: its roll made sure for that rest, the real path runs (asleep, its PlaceAtPC puts the Dark Brotherhood assassin by you, WakeUpPC, the fight, DBAttack 1); each step and any failure on the console |
-| `dbg dbgtorch` | `dbg debugtorch`, `dbg gear`, `dbg give dbgtorch`, `dbg give debugtorch`, `dbg give spell`, `dbg give weapons`, `dbg inventory grant`, `dbg torch`, `dbg weapon` | same as torch: one more debug torch in the inventory, with a message |
+| `dbg dbgtorch` | `dbg debugtorch`, `dbg gear`, `dbg give dbgtorch`, `dbg give debugtorch`, `dbg give spell`, `dbg give weapons`, `dbg inventory grant`, `dbg repair`, `dbg torch`, `dbg weapon` | same as torch: one more debug torch in the inventory, with a message |
 | `dbg demowind` | - | [on / off / next / prev / effect 1-4 / dist 0-7 / status] DemoWind (docs/DEMOWIND.md): the effects test kit, fullscreen, no world; each effect with its ms a frame and bytes on screen (1 and 2 the skies, 3 and 4 the Ghostfence curtain rippling as before and with the original's layers); Left/Right effect, Up/Down distance to Red Mountain, Esc off |
 | `dbg give money` | `dbg give coin`, `dbg give rich` | [N] N gold (default 1000000; at most 999999999, the gold limit, which every gold gain keeps to), saved like any grant, with a message |
 | `dbg halloween` | - | [dagoth / skeletons / bench [skeletons] / fps on/off / camera wide/director / stop / status] Halloween scene (docs/HALLOWEEN.md, an image with the cast): skeletons, Desele's dancers, Dagoth Ur dance on the beat; dagoth (default) or skeletons alone; bench: the standard benchmark, one result line |
@@ -89,6 +89,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 
 | Command | Also | Arguments and notes |
 | --- | --- | --- |
+| `dbg areasounds` | - | [on/off, true/false or 1/0; no argument toggles; status] area sounds (default on, saved): the sound markers' loops, the objects' (lava, steam) and the lights' (fires, Dwemer lamps), with the original's falloff; the six loudest mixed; status: what plays, its cost |
 | `dbg door sounds` | - | on/off (default on) |
 | `dbg footsteps` | - | [on/off, true/false or 1/0; no argument toggles] your own footsteps (default off, saved; also Options > Audio): by your boots (bare, light, medium, heavy), in water and swimming; NPC and creature footsteps stay on (aw_npc_footsteps) |
 | `dbg music` | - | [on/off, true/false or 1/0; no argument toggles; then the switch and the stream] background music (default on; not saved): off closes the stream at once and opens none until on again |
@@ -150,7 +151,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg aim` | - | [YAW PITCH / actor [NAME] / follow [NAME] / follow off] the view set once: YAW 0..359, PITCH -70..80 (down positive); actor: to an actor's chest (NAME its shown name or record id, any case; none: the nearest live actor); follow: kept on it every frame until follow off, or it is gone or dead; you stay in play (for clips of fights) |
 | `dbg breath` | - | (no argument) breath under water and drowning (docs/PLAYER_MOVEMENT.md): the breath left of fHoldBreathTime, head under water, Water Breathing, drowning damage taken, and what god mode held back (world damage, script and spell losses) |
 | `dbg dbgmap` | - | [on/off, true/false or 1/0; no argument toggles] the debug map (M), map version 1: its DEBUG / IN-GAME / WORLD / LOCAL buttons, lava colour and legend; off: map version 2, the default (the original's map in the menus' frame, the place in its title); saved as aw_map_version, from the next opening |
-| `dbg door` | `dbg doorlocks` | [status / list; no argument: open or close the hinged door under the crosshair, locks ignored] ordinary hinged doors (docs/DOOR_MAPPING.md): status counts the table and this map's doors, list prints each (reference, edict or CHIM, how far open, lock) |
+| `dbg door` | `dbg doorlocks` | [status / list / security / pick; none: open or close the hinged door aimed at, locks ignored] hinged doors: status counts them, list prints each (reference, how far open, lock); security: the aimed door or container's lock, trap and owner, the pick or probe in hand and the chance; pick: its attempt on it, as the attack's |
 | `dbg door roulette` | - | [SEED] one random interior: loads you straight into a room of this disk at the room's own start and prints which (name, map id, cell number) and the seed; the same SEED loads the same room again (random tests of interior loading) |
 | `dbg god` | `dbg godmode` | [on/off, true/false or 1/0; no argument toggles] Quake god mode (no damage of any kind: blows, lava, falls, drowning, spells and scripts; the HUD shows GOD) (not saved) |
 | `dbg map compass` | - | 1/0 the compass strip at the top of the view: north and the hot marker's direction, here / near / far (default 0, saved; docs/WORLD_MAP_AND_JOURNAL.md) |
@@ -214,7 +215,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg torch radius` | - | [32..288] (player + admitted guard lights; default 192, classic 144) |
 | `dbg torch strength` | - | [0..1] (player + admitted guards; default 0.7; local light only) |
 | `dbg warm light` | - | 1/0 torch, lamp and window light takes the light hue (default 1) |
-| `dbg weather` | - | [on/off / skyonly / auto / NAME / look on/off] region weather from the region's chances (default on, saved; skyonly: sky and fog only; off: clear sky); NAME (clear .. blizzard) forces one until auto; look: each weather's fog depth, cloud speed (on, saved); no argument: weather, region id (ChangeWeather, ModRegion take it), chances, fog |
+| `dbg weather` | - | [on/off / skyonly / auto / NAME / look on/off / sounds on/off] region weather (default on, saved; skyonly: sky and fog only; off: clear sky); NAME (clear .. blizzard) forces one until auto; look: fog depth, cloud speed; sounds: rain, storms, thunder (both on, saved); no argument: weather, region id (ChangeWeather, ModRegion take it), chances |
 
 ## Ui / Console
 
@@ -258,6 +259,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg cell` | - | (original Morrowind cell here: exterior grid CELL x,y, or interior INT n with its full cell ID; the debug HUD shows the same at the end of its shorter row) |
 | `dbg compass` | - | on/off true/false 1/0 (default off) |
 | `dbg coords` | - | on/off |
+| `dbg creaturebox` | - | [on/off, true/false or 1/0; no argument toggles] creatures are aimed at and struck in the box of their own model (on in a default build; off: the person box for every actor); aw_aim actor prints the box and the melee contact height (not saved) |
 | `dbg dimensions` | - | - |
 | `dbg ent` | - | print and pin the current crosshair target; raw entity, source id/ref when retained, model and position. Snapshot, not live; merged scenery may have no source identity. |
 | `dbg eyeheight` | - | [offset above player origin] |

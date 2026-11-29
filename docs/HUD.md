@@ -1,6 +1,6 @@
 # HUD: weapon and magic boxes
 
-_Last updated with AmiWind v0.0.69-dev5 (26 November 2026)._
+_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -200,6 +200,13 @@ is added to the pipeline once.
   `aw_key_inv_info`, default `P`, the item information box). A test fails on any new
   player-facing text in the engine that names a fixed key letter; `tests/key-hint-allowlist.json` lists the ones
   left to convert.
+- **A box never repeats the one before it.** The original shows some boxes in pairs: a window announced, then a hint
+  on right-clicking to use it. Our first box already names the window's keys, so the hint's row in
+  `config/tutorial-texts.json` is a `hide` row and its point goes into the first box. That covers the stats, the
+  inventory and, since v0.0.70-dev1, the magic menu, whose box after the ring now also says to choose the active
+  magic there; the box after it names the ready-magic key (`^ActionReadyMagic`, the key bound to
+  `aw_magicfx ready`, R by default). `tools/tutorial_texts.py` refuses a shown row whose key lines all repeat another
+  row's, except the other branch of the same script choice (`alternative_of`).
 - **Clearance.** Inside the frame's 4-pixel edge, the text keeps at least 4 clear pixel rows above its first line and
   below its last, and at least one clear row between lines. `tests/aga_ui_clearance_test.c` renders the box layouts
   at the game's font size and measures them; a box that gets too tall rises over the view instead of cutting its text.
@@ -247,3 +254,15 @@ had the focus keeps it while the new nearest is less than 4 units nearer, and a 
 off the ray stays aimed for a quarter of a second, so the focus does not flip between two things from frame to frame.
 The rule is `AW_FocusChoose` in `engine/aga/src/aw_activate_rules.c`, tested by number in
 `tests/aga_activate_rules_test.c`.
+
+Since v0.0.70 a named object that is not an item takes part in that choice like an item, as in the original, where the
+focus is the one object the view ray meets first and the tooltip of such an object is its name: the boards of the
+road signposts (each names the place it points to), the shop and guild signs, banners, beds, shrines, levers and the
+rest. Pointing at one shows its name under the view (or in the framed box of the Morrowind label style), and nothing
+behind it (a person, a door, a plant) takes the focus, the title or the use key from it. The use key does nothing on
+one without a script and goes to its script when it has one. Each is aimed by its measured box, turned as it stands in
+the world: what stands inside that box (an item lying on a bed, the caravaner on the silt strider's platform) is aimed
+first, and a box the player stands inside is not used, unless the object's script takes the use. One that stands
+behind a person, met inside the person's box but not before it (a priest before his shrine, a trader before the
+banner on his wall), leaves the person the focus. Objects without a name and the editor's hidden markers have no
+title. Tested in `tests/aga_focus_pickup_test.c` and `tests/aga_activate_rules_test.c`.

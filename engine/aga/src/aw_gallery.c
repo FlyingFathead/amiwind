@@ -21,6 +21,8 @@
 #include "aw_tryalloc.h"
 #include "aw_hand_models.h"
 #include "aw_cycleitems.h"   /* the light test corridor and the item tester (LIGHTTEST-MAP-67, DBG-CYCLEITEMS-67) */
+#include "aw_cam.h"          /* dbg cam orbit's speed step and its start on one entity: the 360 turn (R, - and +) */
+#include "aw_view.h"         /* the camera move that runs (the turn, a dbg cam pan), its speed and its end */
 typedef struct {
     int number;char kind[8],model[2][24],id[96],name[96];float size[3];
     char race[32],cls[32],cell[64],mdl[64];   /* v2: the race, class, first cell and the game model of the actor */
@@ -33,6 +35,14 @@ static int v2;              /* the catalogue last opened is the v2 one */
 static char subject_text[GALLERY_TEXT+1],match_text[GALLERY_TEXT+1];
 static edict_t *subject;    /* the v2 actor of the loaded inspection room */
 static int turntable;static double turn_last;
+/* NPCGALLERY-ORBIT-HOTKEY-70 (the maintainer, 28 November 2026: a 360 turn of the shown being, the HUD off, the turn
+ * slower and faster, to see its model and textures from every side): R turns dbg cam orbit's camera round the model on
+ * show (SHOWN: the v2 actor or the baked model; aw_cam.c AW_CamOrbitEntity, no second orbit) at TURN_RATE degrees a
+ * second, - and + step it as the orbit's own keys do, H hides the HUD and this text (aw_photo.c AW_HudToggle, the
+ * Ctrl+Alt+H switch; HUD_HIDDEN_HERE: the gallery hid it, so leaving the gallery shows it again). */
+static edict_t *shown;
+static float turn_rate=AW_CAM_ORBIT_RATE;
+static int hud_hidden_here;
 dfunction_t *ED_FindFunction(char *name);
 #define GALLERY_PAGE 8
 static int count,selected,body,editing,session,returning,help;
@@ -297,8 +307,40 @@ void AW_GalleryMouse(int dx,int dy) {
     if(scroll_drag){scroll_mouse();return;}
     row=mouse_row();if(row>=0){page_selected=row;filtering=0;}
 }
+/* ---- the 360 turn and the HUD key (NPCGALLERY-ORBIT-HOTKEY-70; docs/CHARACTER_MODEL_GALLERY.md "Looking at a model
+ * from every side") ---- */
+/* Another map loads (the next model, the body, the return): a turn running ends first, so the orbit puts the player
+ * back before the map goes (aw_view.c AW_ViewOrbitEnd); SAY: the line that says so. */
+static void turn_end(int say) {
+    if(AW_ViewCameraMove()==AW_VIEW_CAM_NONE)return;
+    AW_ViewOrbitEnd(0);
+    if(say)Con_Printf("Gallery turn stopped while the model loads (R turns it again).\n");
+}
+/* R: a camera move running (the turn, a dbg cam pan or track) ends; else the turn starts round the model on show. */
+static void turn_toggle(void) {
+    if(AW_ViewCameraMove()!=AW_VIEW_CAM_NONE){AW_ViewOrbitEnd(1);return;}
+    if(!shown || shown->free || !sv.active){Con_Printf("Gallery turn: no model on show.\n");return;}
+    if(AW_CamOrbitEntity(NUM_FOR_EDICT(shown),0,turn_rate))
+        Con_Printf("Gallery turn: %s (%s), #%ld; R stops it, - / + slower / faster, H hides the HUD.\n",
+                   current.name,current.id,(long)current.number);
+}
+/* - and +: the orbit's own step; the speed is kept for the next turn while the gallery is open. */
+static void turn_speed(int faster) {
+    turn_rate=AW_CamOrbitStep(turn_rate,faster);
+    if(AW_ViewCameraMove()==AW_VIEW_CAM_ORBIT)AW_ViewOrbitSpeed(turn_rate);
+    else Con_Printf("Gallery turn speed: %ld degrees a second (R turns the model).\n",(long)turn_rate);
+}
+static void hud_toggle(void){AW_HudToggle();hud_hidden_here=aw_hud_hidden;}
+/* Out of the gallery (the return, a new game, any other map): the speed back to the orbit's default, the HUD shown
+ * again when the gallery's H hid it. */
+static void turn_reset(void) {
+    shown=NULL;turn_rate=AW_CAM_ORBIT_RATE;
+    if(hud_hidden_here && aw_hud_hidden)AW_HudToggle();
+    hud_hidden_here=0;
+}
 static void reload(void) {
     char command[48];
+    turn_end(!arena && !combat && !torch_test && !light_test);
     close_browser();read_voice();editing=help=0;key_dest=key_game;IN_AWClearButtons();
     if(arena){
         /* "here": the captured scene's own region is selected again. */
@@ -318,6 +360,7 @@ static void leave(void) {
     /* A missing return scene must leave the temporary snapshot available. */
     if(AW_SceneMapSize(back_map,NULL,0)<124){strcpy(notice,"Return scene unavailable; snapshot retained.");Con_Printf("%s\n",notice);return;}
     if(!AW_RegionSelect(back_map,back_origin,back_intro)){strcpy(notice,"Return region unavailable; snapshot retained.");return;}
+    turn_end(0);    /* the orbit's player state back first, then the captured game's */
     AW_SaveSnapshotRestore(back_state);
     close_browser();editing=help=0;returning=1;key_dest=key_game;IN_AWClearButtons();
     sprintf(command,"map %s\n",back_map);Cbuf_InsertText(command);
@@ -575,7 +618,7 @@ void AW_GalleryEntities(void) {
     /* SV_SpawnServer calls this before setting sv.active. Runtime predicates
      * must stay inactive then, but this captured session's map needs its
      * timings and actors before physics/baselines and client spawn. */
-    subject=NULL;
+    subject=shown=NULL;
     if(!session || strcmp(sv.name,arena?arena_map:torch_test?"torchtest":light_test?"lighttest":"charplane"))return;
     if(arena){
         AW_ArenaEntities();return;
@@ -587,7 +630,7 @@ void AW_GalleryEntities(void) {
     if(!strcmp(current.model[0],"v2")){
         /* v2: the game's own actor; in the dark torch room only when it fits there */
         if(!(subject=spawn_subject(torch_test?-40:0)) || !torch_test){
-            if(subject)Con_Printf("NPC Gallery v2.0 #%ld %s: %s (%s)\n",(long)current.number,current.id,current.name,current.mdl);
+            if(subject){shown=subject;Con_Printf("NPC Gallery v2.0 #%ld %s: %s (%s)\n",(long)current.number,current.id,current.name,current.mdl);}
             return;
         }
         if(current.size[0]>96 || current.size[1]>96 || current.size[2]>104){
@@ -616,13 +659,14 @@ void AW_GalleryEntities(void) {
         if(!j)for(i=0;i<3;i++)current.size[i]=m->maxs[i]-m->mins[i];
         e->v.origin[2]=j?0.35f:0.25f-m->mins[2]+lift;
         if(torch_test){e->v.origin[0]=-40-(m->mins[0]+m->maxs[0])*.5f;e->v.origin[1]=-(m->mins[1]+m->maxs[1])*.5f;}
+        else if(!j)shown=e;     /* the model the 360 turn circles (the second is its footprint) */
         SV_LinkEdict(e,false);
     }
     Con_Printf("Gallery #%ld %s: %s (%s)\n",(long)current.number,current.id,current.name,body?"base body":"equipped");
 }
 void AW_GallerySpawn(edict_t *p) {
     float distance;eval_t *goal;
-    if(returning || !AW_GalleryActive()){subject=NULL;turntable=0;}
+    if(returning || !AW_GalleryActive()){subject=NULL;turntable=0;turn_reset();}
     if(returning){
         if(strcmp(sv.name,back_map)){returning=0;strcpy(notice,"Return scene did not load; snapshot retained.");return;}
         AW_SaveSnapshotRestore(back_state);AW_SaveRelease(back_state);free(back_state);back_state=NULL;
@@ -723,6 +767,15 @@ int AW_GalleryKey(int key,int down,int shift,int control) {
     }
     if(key==K_ENTER){if(down){editing=1;query[0]=notice[0]=0;IN_AWClearButtons();}return 1;}
     if(key>='A' && key<='Z')key+='a'-'A';
+    /* NPCGALLERY-ORBIT-HOTKEY-70, every model the gallery shows: R the 360 turn, - and + its speed (= and the keypad's
+     * + and - too: keys.c Key_AmigaRaw), H the HUD and this text. While the turn runs, the wheel (closer or further),
+     * 0 (hold) and Esc (end) are the orbit's own (aw_view.c orbit_key); Shift+N / Shift+P still change the model. */
+    if(!control){
+        if(key=='r'){if(down)turn_toggle();return 1;}
+        if(key=='h'){if(down)hud_toggle();return 1;}
+        if(key=='-' || key=='_' || key=='=' || key=='+'){if(down)turn_speed(key=='=' || key=='+');return 1;}
+    }
+    if((key==K_MWHEELUP || key==K_MWHEELDOWN) && AW_ViewCameraMove()==AW_VIEW_CAM_ORBIT)return 0;
     if(subject){
         /* v2: E is the game's own talk binding (the actor's greeting, or its record's hello from the voice table) */
         if(key=='e')return 0;
@@ -745,6 +798,19 @@ int AW_GalleryKey(int key,int down,int shift,int control) {
     }
     return 0;
 }
+/* Every frame, drawn or not (screen.c, before the gallery's text: H, Ctrl+Alt+H and photo mode hide the text, never
+ * the turn): the v2 turntable (T), a quarter turn every two seconds; the console open, a load or a stall stands it
+ * still. Until NPCGALLERY-ORBIT-HOTKEY-70 it stepped inside AW_GalleryDraw, so it stood still with the HUD hidden. */
+void AW_GalleryFrame(void) {
+    float dt;
+    if(subject && (subject->free || !sv.active))subject=NULL;
+    dt=(float)(realtime-turn_last);turn_last=realtime;
+    if(!subject || !turntable || !AW_GalleryActive() || key_dest!=key_game || arena || combat || torch_test || light_test)return;
+    if(dt>0 && dt<1)subject->v.angles[1]=anglemod(subject->v.angles[1]+45*dt);
+}
+/* The 360 turn's keys (NPCGALLERY-ORBIT-HOTKEY-70): the info panel's line and the F1 help's three lines. */
+#define TURN_LINE "R 360 turn  -/+ speed  H HUD"
+#define TURN_HELP "R: 360 turn round the model on/off","- / +: turn slower / faster","H: hide / show the HUD and the text"
 static void text_at(int x,int y,const char *s,int limit) {
     int w=AW_ConsoleCharWidth();
     if(y<0 || y+AW_ConsoleCharHeight()>(int)vid.height)return;
@@ -761,12 +827,12 @@ void AW_GalleryDraw(void) {
     static const char *guide[]={"Character Model Gallery","Tab / B: browse friendly names","Type keywords; Enter: apply filter",
         "Arrows / wheel / PgUp/PgDn: browse","Shift+Up/Down: page on Amiga keys","Enter / click: show character","Shift+N / Shift+P: next / previous",
         "Shift+B: equipped / base body","Enter (in gallery): exact ID/name/#","WASD + mouse: inspect at true scale",
-        "E: converted greeting, when available",
+        "E: converted greeting, when available",TURN_HELP,
         "Ctrl+X: return to the captured game","F10: console; dbg gallery exit","F1 / Esc: close this help"};
     static const char *guide2[]={"NPC Gallery v2.0: the game's own actors","Tab / B: browse; keywords match name,",
         "  ID, race, class or cell; Enter: filter","Arrows / wheel / PgUp/PgDn: browse","Enter / click: show actor",
         "Shift+N / Shift+P: next / previous","Enter (in gallery): exact ID/name/#","WASD + mouse: inspect at true scale",
-        "E: talk, as in the game","G: play every animation group","T: turntable on/off",
+        "E: talk, as in the game","G: play every animation group","T: turntable on/off",TURN_HELP,
         "F10: dbg animkit groups / play <group>","Ctrl+X: return to the captured game","F1 / Esc: close this help"};
     int v2row=!strcmp(current.model[0],"v2");
     if(!AW_GalleryActive() || key_dest!=key_game)return;
@@ -807,14 +873,7 @@ void AW_GalleryDraw(void) {
         scr_copyeverything=1;return;
     }
     if(v2row){
-        /* NPC Gallery v2.0: the info panel of the game's own actor */
-        if(subject && (subject->free || !sv.active))subject=NULL;
-        if(subject && turntable){
-            /* the turntable: a quarter turn every two seconds (a load or a stall stands still) */
-            float dt=(float)(realtime-turn_last);
-            if(dt>0 && dt<1)subject->v.angles[1]=anglemod(subject->v.angles[1]+45*dt);
-        }
-        turn_last=realtime;
+        /* NPC Gallery v2.0: the info panel of the game's own actor (its turntable turns in AW_GalleryFrame) */
         sprintf(text,"NPC Gallery v2.0  %ld/%ld #%ld %s",(long)(selected+1),(long)count,(long)current.number,current.name);line(0,text);
         line(1,current.id);
         if(!strcmp(current.kind,"NPC_"))sprintf(text,"%s, %s",current.race[0]?current.race:"?",current.cls[0]?current.cls:"?");
@@ -823,12 +882,14 @@ void AW_GalleryDraw(void) {
         line(3,current.cell[0]?current.cell:"(placed by no cell)");
         sprintf(text,"%ld x %ld x %ld units  %s",(long)current.size[0],(long)current.size[1],(long)current.size[2],current.mdl);line(4,text);
         line(5,"Shift+N/P next/prev  G groups  T turn  F1 help");
+        line(6,TURN_LINE);
         if(editing){sprintf(text,"> %s_",query);line(7,text);}if(notice[0])line(8,notice);
     }else{
     sprintf(text,"%ld/%ld #%ld %s",(long)(selected+1),(long)count,(long)current.number,current.name);line(0,text);
     line(1,current.id);
     sprintf(text,"%s: %ld x %ld x %ld units",body?"Base body":"Equipped",(long)current.size[0],(long)current.size[1],(long)current.size[2]);line(2,text);
     line(3,"Wheel / Shift+N/P: next/prev  F1: help");
+    line(4,TURN_LINE);
     if(editing){sprintf(text,"> %s_",query);line(5,text);}if(notice[0])line(6,notice);
     }
     /* The reserved strip remains readable independently of target aim and HUD.

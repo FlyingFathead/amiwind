@@ -97,6 +97,11 @@ int AW_PlantFirst(float item,float plant,int item_box_holds_plant){
     if(item<0)return 1;
     return plant<item || item_box_holds_plant;
 }
+/* NAMED-ACTIVATOR-FOCUS-66 (aw_activate.h) */
+float AW_FocusThingBesideActor(float thing,int named,float actor_near,float actor_far){
+    if(!named || !(thing>=0) || !(actor_far>=0))return thing;
+    return thing<actor_near?thing:-1;
+}
 float AW_FocusDistance(const aw_focus_aim_t *aim,int kind){
     if(!aim)return -1;
     switch(kind){

@@ -30,7 +30,13 @@ void (*aw_hinged_tick)(double seconds);
 int (*aw_hinged_locked_sound)(void);
 int (*aw_load_door_lock)(unsigned reference,int use);
 int (*aw_trap_spring)(unsigned reference);   /* aw_inventory.c in the engine */
+const char *(*aw_trap_armed)(unsigned reference);   /* aw_inventory.c in the engine (the focus box's Trapped line) */
 int (*aw_lock_pass)(unsigned reference,const char *key);   /* aw_inventory.c in the engine (LOCKED-CONTAINERS-NEVER-OPEN-67) */
+/* aw_security.c in the engine (LOCKPICK-OPEN-67: AW_HingedDoorInit starts it, dbg door security and pick go to it) */
+#include "aw_security.h"
+static int security_inits,security_commands;
+void AW_SecurityInit(void){security_inits++;}
+void AW_SecurityCommand(int first){assert(first==1);security_commands++;}
 /* The player's items: the engine's aw_state.c (linked); the key's catalogue name. */
 static void carry_key(int on){AW_StateSet(&aw_state,AW_ITEM,"key_Private Quarters",on);
     assert(AW_StateGet(&aw_state,AW_ITEM,"key_Private Quarters")==on);}
@@ -45,6 +51,12 @@ int (*aw_chim_door_clip)(unsigned pid,vec3_t start,vec3_t mins,vec3_t maxs,vec3_
 int (*aw_chim_place_shift)(unsigned pid,const float *d,int relink);
 int (*aw_chim_place_turn)(unsigned pid,const float *d,float *now);
 int (*aw_chim_place_origin)(unsigned pid,float *out);
+/* chim/chim_room.c's in the engine (ChimRoom_Adopt, MWSCRIPT-ROTATE-NO-ENTITY-59); a stand-in here */
+int (*aw_chim_place_adopt)(unsigned reference,const float *near,unsigned *pid);
+int AW_MoverAdopt(unsigned reference,const float *near);
+int AW_MoverAngles(unsigned reference,float *out);
+int AW_MoverAdoptedCounts(unsigned long out[4]);
+int AW_PlacementTouches(unsigned reference,const float *near,edict_t *who,int standing);
 
 static const char *table;
 static int opens,started,stopped,last_entity,last_channel;static float last_volume,last_attenuation;
@@ -641,6 +653,153 @@ static void turns_mode(void){
     printf("turns ok\n");
 }
 
+/* MWSCRIPT-ROTATE-NO-ENTITY-59 (v0.0.70): a placement of the loaded room a script acts on that is no M row becomes a
+ * mover at its first call (adopted), the room's placement 0 included (a room numbers its placements from 0: a pid of 0
+ * moved nothing before, the rows took pid 0 for "not loaded"); saved with the top bit of its reference and adopted
+ * again by the load; dropped at a map change when at its start or when its script sets it back now and then; full at
+ * 64 (refused, counted); none after New Game. The room's stand-in draws references 8000 (pid 0) to 8099. */
+static unsigned adopt_calls,adopt_last;static float adopt_near[3];static int adopt_had_near;
+static int room_adopt(unsigned reference,const float *near,unsigned *pid){
+    adopt_calls++;adopt_last=reference;adopt_had_near=near!=NULL;if(near)memcpy(adopt_near,near,sizeof(adopt_near));
+    if(reference<8000 || reference>=8100)return 0;
+    *pid=reference-8000;return 1;
+}
+static unsigned room_turn_pid;static float room_turned[3];static int room_turns;
+static int room_turn(unsigned pid,const float *d,float *now){
+    int k;room_turn_pid=pid;room_turns++;
+    for(k=0;k<3;k++)room_turned[k]+=d[k];
+    if(now)for(k=0;k<3;k++)now[k]=room_turned[k];
+    return 1;
+}
+/* the origin hook of a drawn placement (a row's placement is drawn here now) */
+static int room_origin(unsigned pid,float *out){out[0]=out[1]=out[2]=(float)pid;return 1;}
+/* the streamed frame's stand-in (chim/chim_room.c ChimFrame_Adopt): it finds a placement only where the script's object
+ * stands, never without that place (a saved game's row) */
+static int frame_adopt(unsigned reference,const float *near,unsigned *pid){
+    adopt_calls++;
+    if(!near || reference<8000 || reference>=8100)return 0;
+    *pid=reference-8000;return 1;
+}
+static void adopt_mode(void){
+    float d[3]={0,0,0},near[3]={1,2,3},at[3];unsigned long n[4];int i;unsigned char block[2048];int bytes;
+    table="AWHD1\nW doors/d0123456789abcdef.wav 0.5 1.2\nB 0 0 Door\nD 100 0 0 0\nM 5000\n";
+    aw_chim_place_turn=room_turn;aw_chim_place_adopt=NULL;
+    assert(AW_MoverCount()==1);AW_HingedDoorMapBegin();
+    /* the old route: no room hook, no row: the call is not taken */
+    d[2]=-110*.1f;assert(!AW_MoverAdopt(8000,near) && !AW_MoverTurn(8000,d) && room_turns==0);
+    aw_chim_place_adopt=room_adopt;
+    /* an M row needs no room (its placement comes by the frames' hook) */
+    i=adopt_calls;assert(AW_MoverAdopt(5000,NULL) && adopt_calls==i);
+    /* the bar counter flap of the room, its placement 0: adopted, turned as the script says, ten frames of a second */
+    assert(AW_MoverAdopt(8000,near) && adopt_last==8000 && adopt_had_near && adopt_near[2]==3 && AW_MoverCount()==2);
+    for(i=0;i<10;i++)assert(AW_MoverTurn(8000,d));
+    assert(room_turns==10 && room_turn_pid==0 && fabs(room_turned[2]+110)<.01f && AW_MoverMoved()==1);
+    assert(AW_MoverAngles(8000,at) && fabs(at[2]+110)<.01f && room_turns==11);
+    /* found once: the next call asks no room */
+    i=adopt_calls;assert(AW_MoverAdopt(8000,near) && adopt_calls==i);
+    /* not drawn here: refused, nothing made */
+    assert(!AW_MoverAdopt(9000,near) && !AW_MoverTurn(9000,d) && AW_MoverCount()==2);
+    /* the saved game keeps it (the top bit of its reference), a load adopts it again from the loaded room */
+    bytes=AW_MoverExport(block,sizeof(block));
+    assert(bytes==7+28 && block[6]==1 && block[7]==0x80 && block[10]==(8000&255) && block[9]==(8000>>8));
+    AW_MoverReset();assert(AW_MoverCount()==1 && AW_MoverMoved()==0 && fabs(room_turned[2])<.01f);
+    room_turns=0;assert(AW_MoverImport(block,bytes)==bytes && AW_MoverCount()==2 && AW_MoverMoved()==1);
+    AW_HingedDoorTick(.02);assert(room_turns==1 && fabs(room_turned[2]+110)<.01f);
+    /* a top-bit row of reference 0 is no reference: left out */
+    {unsigned char z[7+28];memcpy(z,block,sizeof(z));z[7]=0x80;z[8]=z[9]=z[10]=0;
+     AW_MoverReset();assert(AW_MoverImport(z,sizeof(z))==(int)sizeof(z) && AW_MoverCount()==1);}
+    /* a map change: kept while moved and its script never set it back; gone at its start or once set back */
+    room_turned[0]=room_turned[1]=room_turned[2]=0;
+    assert(AW_MoverAdopt(8001,NULL) && AW_MoverAdopt(8002,NULL) && AW_MoverAdopt(8003,NULL) && AW_MoverCount()==4);
+    assert(AW_MoverTurn(8001,d) && AW_MoverTurn(8002,d) && AW_MoverAtStart(8002) && AW_MoverTurn(8002,d));
+    AW_HingedDoorMapBegin();
+    assert(AW_MoverCount()==2 && AW_MoverMoved()==1);   /* the M row and 8001 (8002 swings, 8003 never moved) */
+    /* not loaded on this map: its turns are kept for when its room loads (the frames' hook), as an M row's */
+    room_turns=0;assert(AW_MoverTurn(8001,d) && room_turns==0);
+    {float yaw=0;assert(AW_HingedDoorPlacement(1,8001,d,10,&yaw));}
+    AW_HingedDoorTick(.02);assert(room_turns==1 && room_turn_pid==1);
+    /* 64 adopted at most (MWSCRIPT-ROTATE-NO-ENTITY-59, the outdoor half: a walk past the streamed towns' swinging signs
+     * adopts more than that in one map): full, a row nothing draws now or at its start makes room (the lowest such
+     * first), so all 70 are taken; a row a script moved for good is never dropped (8001) */
+    {unsigned long before[4];AW_MoverAdoptedCounts(before);
+     for(i=0;i<70;i++)assert(AW_MoverAdopt(8010+(unsigned)i,NULL));
+     AW_MoverAdoptedCounts(n);assert(n[0]==64 && n[2]==before[2] && n[3]==before[3]+7 && AW_MoverCount()==65);}
+    i=adopt_calls;assert(AW_MoverAdopt(8079,NULL) && AW_MoverAdopt(8001,NULL) && adopt_calls==i);   /* kept */
+    assert(AW_MoverAdopt(8010,NULL) && adopt_calls==i+1 && AW_MoverCount()==65);   /* made room again */
+    assert(AW_MoverOrigin(5000,at)==0);   /* the M row is not loaded: nothing */
+    /* every adopted row moved for good: the next is refused and counted */
+    room_turned[0]=room_turned[1]=room_turned[2]=0;
+    for(i=8010;i<8080;i++)AW_MoverTurn((unsigned)i,d);
+    AW_MoverAdoptedCounts(n);i=(int)n[2];
+    assert(!AW_MoverAdopt(8090,NULL));AW_MoverAdoptedCounts(n);assert(n[2]==(unsigned long)i+1 && n[0]==64);
+    /* drawn rows (the origin hook): one at its start goes before one its script sets back, which goes back at its
+     * start first (as its script does), then is dropped */
+    aw_chim_place_origin=room_origin;
+    assert(AW_MoverAtStart(8079) && AW_MoverAtStart(8078) && AW_MoverTurn(8078,d));
+    assert(AW_MoverAdopt(8090,NULL) && AW_MoverTurn(8090,d));
+    i=adopt_calls;assert(AW_MoverAdopt(8078,NULL) && adopt_calls==i);              /* the swinging one is kept */
+    assert(!AW_MoverTurn(8079,d));                                                 /* the one at its start went */
+    room_turns=0;assert(AW_MoverAdopt(8091,NULL) && room_turns==1);                 /* now it goes, set back first */
+    i=adopt_calls;assert(AW_MoverAdopt(8078,NULL) && adopt_calls==i+1);            /* adopted again */
+    aw_chim_place_origin=NULL;
+    /* a saved row read before its placement is known here (the frame's search needs where the script's object stands,
+     * the load has no place): found at its script's first call, then it stands where it was left */
+    AW_MoverReset();room_turned[0]=room_turned[1]=room_turned[2]=0;
+    assert(AW_MoverAdopt(8005,near) && AW_MoverTurn(8005,d) && AW_MoverTurn(8005,d));
+    bytes=AW_MoverExport(block,sizeof(block));assert(bytes==7+28);
+    AW_MoverReset();room_turned[0]=room_turned[1]=room_turned[2]=0;
+    aw_chim_place_adopt=frame_adopt;room_turns=0;
+    assert(AW_MoverImport(block,bytes)==bytes && AW_MoverCount()==2 && AW_MoverMoved()==1);
+    AW_HingedDoorTick(.02);assert(room_turns==0);                                   /* not known yet */
+    assert(AW_MoverAdopt(8005,near) && room_turns==0);
+    AW_HingedDoorTick(.02);assert(room_turns==1 && room_turn_pid==5 && fabs(room_turned[2]-2*d[2])<.01f);
+    AW_MoverReset();AW_MoverAdoptedCounts(n);assert(n[0]==0 && AW_MoverCount()==1);
+    aw_chim_place_turn=NULL;aw_chim_place_adopt=NULL;
+    printf("adopt ok\n");
+}
+
+/* MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69: who stands on or touches a placement (GetStandingPC, HurtCollidingActor ...),
+ * by the placement's own collision (aw_chim_door_clip; here an axis-aligned box of the room's placement 3, x and y
+ * -20..20, z 0..30, swept or overlapped, as the placed collision path answers). The player stands on it with his feet a
+ * hair above its top; walks against its side within a unit; stands beside it a unit and a half away; stands on a
+ * placement it is not. Nothing without the clip hook, for a reference nothing draws, for a free edict. */
+static int box_clip(unsigned pid,vec3_t start,vec3_t mins,vec3_t maxs,vec3_t end,trace_t *tr){
+    static const float lo[3]={-20,-20,0},hi[3]={20,20,30};int k,in=1;
+    if(pid!=3)return 0;
+    for(k=0;k<3;k++)if(start[k]+maxs[k]<=lo[k] || start[k]+mins[k]>=hi[k])in=0;
+    if(in){tr->startsolid=tr->allsolid=true;tr->fraction=0;return 1;}
+    /* a sweep straight down onto its top */
+    if(end[2]<start[2] && start[2]+mins[2]>=hi[2] && end[2]+mins[2]<hi[2]){
+        for(k=0;k<2;k++)if(start[k]+maxs[k]<=lo[k] || start[k]+mins[k]>=hi[k])return 1;
+        tr->fraction=(start[2]+mins[2]-hi[2])/(start[2]-end[2]);tr->plane.normal[2]=1;
+    }
+    return 1;
+}
+static void touch_mode(void){
+    edict_t *p;
+    table="AWHD1\nW doors/d0123456789abcdef.wav 0.5 1.2\nB 0 0 Door\nD 100 0 0 0\n";
+    setup();p=&edicts[2];
+    aw_chim_place_adopt=room_adopt;aw_chim_door_clip=NULL;
+    VectorSet(p->v.origin,0,0,30+16.625f+.03125f);
+    assert(!AW_PlacementTouches(8003,NULL,p,1));         /* no clip hook: nothing */
+    aw_chim_door_clip=box_clip;
+    /* on its top: standing and touching */
+    assert(AW_PlacementTouches(8003,NULL,p,1) && AW_PlacementTouches(8003,NULL,p,0));
+    /* a fall from above, 3 units over it: neither */
+    p->v.origin[2]+=3;assert(!AW_PlacementTouches(8003,NULL,p,1) && !AW_PlacementTouches(8003,NULL,p,0));
+    /* against its side within a unit: touching, not standing; a unit and a half away: neither */
+    VectorSet(p->v.origin,-20-7.32f-.5f,0,16.625f);
+    assert(!AW_PlacementTouches(8003,NULL,p,1) && AW_PlacementTouches(8003,NULL,p,0));
+    p->v.origin[0]-=1;assert(!AW_PlacementTouches(8003,NULL,p,0));
+    /* another placement of the room (pid 4): this box says nothing of it; nothing drawn at 9000; a free edict */
+    VectorSet(p->v.origin,0,0,30+16.625f+.03125f);
+    assert(!AW_PlacementTouches(8004,NULL,p,1) && !AW_PlacementTouches(9000,NULL,p,1));
+    p->free=true;assert(!AW_PlacementTouches(8003,NULL,p,1));p->free=false;
+    assert(!AW_PlacementTouches(0,NULL,p,1));
+    aw_chim_door_clip=NULL;aw_chim_place_adopt=NULL;
+    printf("touch ok\n");
+}
+
 /* TRAPS-WHEN-OPENED-63: the T rows (hinged door 100 and the locked hinged door 200, load door 5000, container 7000;
  * out of order and an id past 63 bytes left out). A trapped door's use casts the trap on the player (aw_mwhost.c
  * trap_cast in the engine; a stand-in here) and does not open it; the next use opens it; the key that opens the
@@ -666,9 +825,14 @@ static const char *trap_table=
     "T 7001 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n";
 static int casts;static char cast_spell[64];
 static int stand_in_cast(const char *spell){casts++;strncpy(cast_spell,spell,sizeof(cast_spell)-1);return 1;}
+/* TRAPS-WHEN-OPENED-63: the trap's sounds (aw_security.c in the engine): sprung, disarmed by the key */
+static int trap_sprung_sounds,trap_disarm_sounds;static unsigned trap_sound_ref;
+static void stand_in_trap_sound(unsigned reference,int sprung){trap_sound_ref=reference;if(sprung)trap_sprung_sounds++;else trap_disarm_sounds++;}
 static void traps_mode(void){
     unsigned long n[4];int i;
     table=trap_table;setup();AW_HingedDoorInit();aw_trap_cast=stand_in_cast;assert(aw_trap_spring==AW_TrapSpring);
+    assert(aw_trap_armed==AW_TrapSpell);   /* the focus box's Trapped line asks the same table */
+    aw_trap_sound=stand_in_trap_sound;trap_sprung_sounds=trap_disarm_sounds=0;
     AW_HingedDoorMapBegin();AW_HingedDoorSpawn();
     AW_TrapCounts(n);assert(n[0]==4);
     assert(AW_TrapSpell(150)==NULL && AW_TrapSpell(7001)==NULL && AW_TrapSpell(9)==NULL);
@@ -693,7 +857,10 @@ static void traps_mode(void){
     /* the container: sprung once through the hook, then it opens */
     assert(aw_trap_spring(7000)==1 && casts==i+2 && aw_trap_spring(7000)==0);
     AW_TrapCounts(n);assert(n[1]==3 && n[2]==1 && n[3]==0);
-    aw_trap_cast=NULL;
+    /* every spring sounded "Disarm Trap Fail" (the door 100, the load door 5000, the container 7000), the key's disarm
+     * of door 200 "Disarm Trap" once; a spent trap and a door without a trap sound nothing */
+    assert(trap_sprung_sounds==3 && trap_disarm_sounds==1 && trap_sound_ref==7000);
+    aw_trap_cast=NULL;aw_trap_sound=NULL;
     printf("traps ok\n");
 }
 /* LOCKED-CONTAINERS-NEVER-OPEN-67: a locked container's way through, the doors' own rule through the hook
@@ -725,12 +892,69 @@ static void container_locks_mode(void){
     aw_trap_cast=NULL;aw_object_lock=NULL;
     printf("container locks ok\n");
 }
+/* LOCKPICK-OPEN-67: the O rows (tools/prepare_door_audio.py door_owners): a locked or trapped door's owner, an NPC or a
+ * faction, found by its reference; out of order and too long ids left out, the rest of the table kept (before, an O row
+ * dropped the whole table as a line the loader did not know). The aimed hinged door with its lock now and the data's,
+ * the lock level of a load door, and dbg door security / pick handed to the security part. */
+static const char *owner_table=
+    "AWHD1\n"
+    "W doors/d0123456789abcdef.wav 0.5 1.2\n"
+    "B 0 0 Door\n"
+    "D 100 0 0 0\n"
+    "D 200 0 50 1\n"
+    "K 5000 30 1\n"
+    "O 200 0 Fargoth\n"
+    "O 150 0 out_of_order\n"
+    "O 5000 1 thieves guild\n"
+    "O 6000 0 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+    "O 7000 2 fargoth\n"
+    "O 8000 0 FARGOTH\n";
+static void owners_mode(void){
+    char owner[40];int faction,level,original,story;unsigned ref;float at[3];char name[32];
+    table=owner_table;setup();security_inits=security_commands=0;AW_HingedDoorInit();assert(security_inits==1);
+    AW_HingedDoorMapBegin();AW_HingedDoorSpawn();
+    assert(AW_HingedDoorRow(100)==0 && AW_HingedDoorRow(200)==1);   /* the table stands with its O rows */
+    assert(AW_DoorOwner(200,owner,sizeof(owner),&faction) && !strcmp(owner,"Fargoth") && faction==0);
+    assert(AW_DoorOwner(5000,owner,sizeof(owner),&faction) && !strcmp(owner,"thieves guild") && faction==1);
+    assert(!AW_DoorOwner(150,owner,sizeof(owner),&faction) && owner[0]==0);   /* out of order */
+    assert(!AW_DoorOwner(6000,owner,sizeof(owner),&faction) && !AW_DoorOwner(7000,owner,sizeof(owner),&faction));
+    assert(AW_DoorOwner(8000,owner,sizeof(owner),&faction) && !strcmp(owner,"Fargoth"));   /* the pool keeps one id */
+    assert(!AW_DoorOwner(100,owner,sizeof(owner),&faction));
+    /* the lock levels: the hinged door's D row, the load door's K row, a script's change through aw_object_lock_level */
+    assert(AW_DoorLockLevel(200,&original)==50 && original==50 && AW_DoorLockLevel(5000,&original)==30 && original==30);
+    assert(AW_DoorLockLevel(100,&original)==0 && original==0 && AW_DoorLockLevel(9999,NULL)==0);
+    script_ref=200;script_level=0;aw_object_lock_level=script_lock;
+    assert(AW_DoorLockLevel(200,&original)==0 && original==50);
+    /* the aimed door: the locked one in front of the player */
+    place_player(340,16,180);
+    assert(AW_HingedDoorAimed(&ref,at,name,sizeof(name),&level,&original,&story) && ref==200 && level==0 &&
+           original==50 && !story && !strcmp(name,"Door") && at[0]==300);
+    script_level=50;
+    assert(AW_HingedDoorAimed(&ref,NULL,NULL,0,&level,NULL,NULL) && level==50);
+    aw_object_lock_level=NULL;
+    place_player(1000,1000,180);assert(!AW_HingedDoorAimed(&ref,NULL,NULL,0,NULL,NULL,NULL));
+    /* OPEN-SPELL-TARGET-BOLT-LOCKS-70: the same door asked along the line of the view within a Target bolt's flight:
+     * 500 units off it is past the use's reach, in the line within 1500 (where the line meets it), not within 100 */
+    place_player(800,16,180);assert(!AW_HingedDoorAimed(&ref,NULL,NULL,0,NULL,NULL,NULL));
+    {float d=-1;
+     assert(AW_HingedDoorInLine(1500,&d,&ref,at,name,sizeof(name),&level,&original,&story) && ref==200 && level==50 &&
+            original==50 && !story && at[0]==300);
+     printf("hinged door in the line at %.1f\n",d);assert(d>400 && d<500);
+     d=-1;assert(!AW_HingedDoorInLine(100,&d,&ref,NULL,NULL,0,NULL,NULL,NULL) && d==-1);
+     place_player(340,16,180);assert(AW_HingedDoorInLine(56,&d,&ref,NULL,NULL,0,NULL,NULL,NULL) && ref==200 && d<56);}
+    /* the console words go to the security part */
+    argv1="security";door_command();argv1="pick";door_command();argv1=NULL;assert(security_commands==2);
+    printf("owners ok\n");
+}
 int main(int argc,char **argv){
     assert(argc==2);
+    if(!strcmp(argv[1],"owners")){owners_mode();return 0;}
     if(!strcmp(argv[1],"traps")){traps_mode();return 0;}
     if(!strcmp(argv[1],"containerlocks")){container_locks_mode();return 0;}
     if(!strcmp(argv[1],"movers")){movers_mode();return 0;}
     if(!strcmp(argv[1],"turns")){turns_mode();return 0;}
+    if(!strcmp(argv[1],"adopt")){adopt_mode();return 0;}
+    if(!strcmp(argv[1],"touch")){touch_mode();return 0;}
     if(!strcmp(argv[1],"locks")){locks_mode();return 0;}
     if(!strcmp(argv[1],"kept")){kept_mode();return 0;}
     if(!strcmp(argv[1],"table"))table_mode();

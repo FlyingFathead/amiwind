@@ -1,6 +1,6 @@
 # Player scale, collision and camera motion
 
-_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
+_Last updated with AmiWind v0.0.70-dev2 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -106,6 +106,7 @@ Every factor of the OpenMW rules, and where it comes from in AmiWind:
 | Acrobatics, Jump, fatigue | fall damage on landing (fFallDamageDistanceMin, fFallDistanceBase/Mult, fFallAcroBase/Mult) | v0.0.62 | [MWSCRIPT_BYTECODE.md "Held actors and falls"](MWSCRIPT_BYTECODE.md#held-actors-and-falls); no knockdown yet |
 | Water Breathing | no breath used under water | v0.0.63 | [Breath and drowning](#breath-and-drowning) |
 | Water Walking | the water's surface is ground: stand, walk, run, jump and land on it; no swimming and no breath used while on it | v0.0.68 | [Water Walking](#water-walking) |
+| Storm wind | outdoors in an ash storm, a blight storm or a blizzard every move, the player's and every actor's, x (1 + fStromWalkMult x the cosine between the wind and the move): x 0.75 straight into the wind, x 1.25 with it, x 1 across it (fStromWalkMult 0.25 in Morrowind.esm); the ash and blight wind blows away from Red Mountain, the blizzard's north | v0.0.70 | OpenMW 0.53 `mwphysics/movementsolver.cpp`; the setting from the image's `gfx/hud-settings.txt`, Morrowind.esm's value when it is missing; superspeed keeps the old movement untouched |
 | Werewolf | run x fWereWolfRunMult (1.3 with Bloodmoon) with the claws put away; nothing carried weighs | v0.0.69 (the multiplier since v0.0.63, then also with the claws readied; the load since v0.0.69) | OpenMW npc.cpp getMaxSpeed (the draw state Nothing) and getEncumbrance; the player in werewolf form is drawn as the werewolf, see the [release notes](releases/notes/RELEASE-v0.0.68.md#the-werewolf) |
 
 The rules are pure functions in `engine/aga/src/aw_move_rules.c` (tested against hand-worked OpenMW
@@ -126,6 +127,7 @@ written independently in `engine/aga/src/aw_walk.c`):
 | --- | --- |
 | The surface | while the magnitude is over 0, the water's surface stops the player as ground does: he stands, walks, runs and jumps on it, lands on it from a fall (a fall still hurts, as on land) and steps onto it from a shore or a quay |
 | Under the water when it starts | lifted onto the surface at once when the way up is clear; under a roof or a ledge he stays and swims |
+| Cast too deep (v0.0.70) | a Water Walking that lands on someone whose feet are more than 1.9 body heights under the surface (fSwimHeightScale 0.9 + 1), or who has no room up to it (a roof, a ledge, ice), does not take: the player gets the game's own line "You cannot cast this effect right now." (sMagicInvalidEffect), and the spell's other effects land as usual (OpenMW 0.53 `mwmechanics/spelleffects.cpp`, `mwworld/worldimp.cpp` isWaterWalkingCastableOnTarget) |
 | When it ends | nothing holds him: he drops into the water and swims as before |
 | Lava | walked on already ([LAVA.md](LAVA.md)); Water Walking does not change it |
 | Swimming | unchanged |
@@ -133,7 +135,9 @@ written independently in `engine/aga/src/aw_walk.c`):
 The surface is read from the level's own water (the height where the water above the feet ends), never an assumed sea
 level. While the player stands on it the walk tests about ten points and sweeps the box once a frame; the effect is
 asked only while his feet are in the water. `tests/aga_waterwalk_test.c` drives the engine's own walk over a synthetic
-sea. Not done yet: the original refuses the spell on someone too deep under the water to be lifted.
+sea, and the cast check at every depth. The check runs once for each Water Walking effect that lands (a spell, a potion,
+a scroll, an enchanted item), on the player and on the people and creatures it lands on, never per frame. Not done yet:
+the original also takes the effect off a creature that only swims while it swims; no creature here is marked as one.
 
 ## Breath and drowning
 
@@ -350,6 +354,23 @@ The switch is `aw_actor_clip` (1, the default, written into `id1/default-game.cf
 engine's collision and walk with the horker's measured height: the walker on the water passes over it, meets it on
 land, and never steps onto a low creature). `tools/world_seams.py` checks every creature of a build's actor table
 against the water surface.
+
+Since v0.0.70 a creature is also aimed at and struck in the box of its own model. The cliff racer is drawn as the
+original draws it, its body about 50 to 75 units above the point it is placed at, but the aim, the crosshair's name and
+the melee contact read the person box, which ends at 33.25 units: the racer was named under its body, where only its
+tail hangs, and a swing at its drawn body could not connect. The original gives each creature the box of its model's
+"Bounding Box" node (OpenMW 0.53 `components/nifbullet/bulletnifloader.cpp` and `apps/openmw/mwphysics/actor.cpp`), and
+its melee contact reaches from the creature's feet up to twice that box's half height (`apps/openmw/mwmechanics/
+combat.cpp` getHitContact). The builder reads that box for every creature record (`tools/creature_boxes.py`, written by
+the actor library stage beside the bake as `id1/progs/creature_boxes.dat`, about 6 KB for the 375 creature records of the
+three masters); the engine reads the table once at start-up and gives a creature its own box after its spawn box
+(`engine/aga/src/aw_actor_clip.c`): the box the crosshair and `aw_aim actor` aim at, and twice its half height as the
+melee contact height. For the cliff racer that is 36 to 110 units over its point and a contact height of 74; for a rat
+0 to 15 and 15, for a kagouti 0 to 40 and 40. Collision keeps the box the creature was given; its own width and the
+turning box are a later step. The switch is `aw_creature_box` (1, the default, written into `id1/default-game.cfg`; 0
+gives the person box back for aiming and contact); `dbg creaturebox` turns it the other way. `aw_aim actor` prints the
+aimed creature's box and contact height. The native test is `tests/aga_creature_box_test.c` (the racer's measured box:
+the view on its body names it and the swing connects only with the switch on).
 
 ## Checkpoint-013 architectural ghost volumes
 

@@ -9,7 +9,7 @@
 | Where | resident walking: the step trace against the CHIM frame collision (Seyda Neen) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.54-dev1 (last seen) |
+| Persists in | fixed in v0.0.69-dev6 |
 | Severity | high: Most residents cannot walk their routes, so a town stands still. |
 | Family | Actors and NPCs (`actors-npc`) |
 | Playtest version | 2026_10_27_v0.0.54-dev1_miniwind-seyda-ambient_55625e2f |
@@ -28,12 +28,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.69-dev5 (df12e8ef) | 2026-11-26 | gate 13340 of the planning item CHIM-COLLISION-WALKS-67 | Residents walk their routes where the collision does not hold the ground (away from the player) and stand on the floor again once it is held; an actor step into a too-steep face slides along it as the player does |
+| shipped | the v0.0.69-dev6 build | v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c) | 2026-11-27 | the delivered build holds df12e8ef9 (git merge-base --is-ancestor) | the walk step fix reached a numbered build |
+| confirmed in play | a scripted play session | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | in Seyda Neen on the release image 66 resident walks with none ended stuck (63 of 83 on the v0.0.69-dev5 image), and over the census minutes no step refused for want of a floor (Balmora 0 and Seyda Neen 0, against 1125 and 1066 on the v0.0.69-dev5 image) | the residents' walks are no longer stopped by the frame collision |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-27: reported in v0.0.54-dev1
 - 2026-11-07 19:00 +0200: seen again in v0.0.62-dev1: Seen in the v0.0.62-dev1 summon test build: a background Seyda Neen resident glitches badly while walking (the stuck-movement retry is the earlier fault, AMBIENT-UNSTUCK-FLOOD-61).
 - 2026-11-26: fixed in source: a gated commit, v0.0.69-dev5 (df12e8ef); gate 13340 of the planning item CHIM-COLLISION-WALKS-67: Residents walk their routes where the collision does not hold the ground (away from the player) and stand on the floor again once it is held; an actor step into a too-steep face slides along it as the player does
+- 2026-11-27: shipped: the v0.0.69-dev6 build, v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c); the delivered build holds df12e8ef9 (git merge-base --is-ancestor): the walk step fix reached a numbered build
+- 2026-11-28: confirmed in play: a scripted play session, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); in Seyda Neen on the release image 66 resident walks with none ended stuck (63 of 83 on the v0.0.69-dev5 image), and over the census minutes no step refused for want of a floor (Balmora 0 and Seyda Neen 0, against 1125 and 1066 on the v0.0.69-dev5 image): the residents' walks are no longer stopped by the frame collision
 
 <!-- END GENERATED TIMELINE -->
 
@@ -52,7 +56,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Possibly related: [NPC-WALK-RUBBERBAND-69](NPC-WALK-RUBBERBAND-69.md) (open): Walking residents in Seyda Neen (Indrele Rathryon, Eldafire) move forward and then snap back, again and again. Why: Walks that end blocked by the frame collision can also look like a step forward and back.
+- Possibly related: [NPC-WALK-RUBBERBAND-69](NPC-WALK-RUBBERBAND-69.md) (fixed in v0.0.69-dev6): Walking residents in Seyda Neen (Indrele Rathryon, Eldafire) move forward and then snap back, again and again. Why: Walks that end blocked by the frame collision can also look like a step forward and back.
 
 ## Bugs in the same category
 
@@ -164,6 +168,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [CREATURE-NETCH-BULL-LEG-REDUCED-58](CREATURE-NETCH-BULL-LEG-REDUCED-58.md): The netch bull's reduced model loses a long stretch of one leg (up to 20 units from the source surface)
 - [CREATURE-NIXHOUND-HUMAN-MOVES-67](CREATURE-NIXHOUND-HUMAN-MOVES-67.md): A nix-hound moves like a person and attacks with a weapon swing, and its model looks wrong
 - [CREATURE-OWN-TABLE-NO-ITEM-BONES-69](CREATURE-OWN-TABLE-NO-ITEM-BONES-69.md): Armed creatures with their own skeleton lose the weapon and shield bones when their animation table is built
+- [CREATURE-RACER-BODY-ABOVE-POSITION-69](CREATURE-RACER-BODY-ABOVE-POSITION-69.md): A cliff racer's body is drawn 50 to 90 units above the point it is placed at, so a view aimed at the racer shows only a thin line hanging below it
 - CREATURE-RACER-DRAWN-TINY-57 (no report page): The cliff racer is drawn many times too small: a dark speck the size of a bird while its hit box is a full cliff racer
 - [CREATURE-RACER-MESH-SPIKE-58](CREATURE-RACER-MESH-SPIKE-58.md): The cliff racer's model is drawn broken: the wings do not join the body, the parts sit apart, and a long spike runs far below
 - [CREATURE-SCALE-KEYS-54](CREATURE-SCALE-KEYS-54.md): The Heart of Lorkhan beats by a scale key, and the skeletal animation table format holds no scale

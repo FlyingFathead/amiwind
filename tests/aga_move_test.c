@@ -101,6 +101,10 @@ int AW_EffectsCount(void){return slowfall_magnitude>0 || jump_magnitude>0;}
 static eval_t hand_goal;static int hand_goal_asks;
 eval_t *GetEdictFieldValue(edict_t *ed,char *field){(void)ed;hand_goal_asks++;return !strcmp(field,"aw_hand_goal")?&hand_goal:NULL;}
 int AW_CombatHurtPlayer(float damage,const char *cause){assert(!strcmp(cause,"a fall"));hurt_total+=damage;hurts++;return 0;}
+/* STORM-WALK-NOT-SLOWED-68: the weather at the player (aw_weather.c AW_WeatherStorm): a storm blowing toward WIND, or
+ * none (the fixtures' default) */
+static int storm_on;static float storm_wind[2];
+int AW_WeatherStorm(float dir[2]){if(storm_on && dir){dir[0]=storm_wind[0];dir[1]=storm_wind[1];}return storm_on;}
 
 static int near(float a,float b){return fabs(a-b)<=.002f*(fabs(b)>1?fabs(b):1);}
 /* A fall of the player from Z0 to Z1 (engine units) in steps of 30 units a 1/20 s frame, then the landing frame. */
@@ -174,6 +178,23 @@ int main(void){
     assert(near(ground(0,120,0),35.15625f));                  /* sideways: x 0.75 */
     assert(near(ground(60,0,0),23.4375f));                    /* half input */
     assert(ground(0,0,0)==0);
+    /* STORM-WALK-NOT-SLOWED-68 (OpenMW 0.53 movementsolver.cpp 179-186): in a storm the walk with the wind is x 1.25,
+     * into it x 0.75, across it x 1 (fStromWalkMult: this fixture's data has no hud-settings line, so Morrowind.esm's
+     * 0.25). The body faces +x (yaw 0), its right is -y. Fails on v0.0.69: no move felt the wind. */
+    storm_on=1;storm_wind[0]=1;storm_wind[1]=0;
+    assert(near(ground(120,0,0),46.875f*1.25f) && near(ground(-120,0,0),46.875f*.75f));
+    assert(near(ground(0,120,0),35.15625f));                  /* sideways: across the wind */
+    storm_wind[0]=0;storm_wind[1]=-1;                         /* blowing toward -y: the step right is with it */
+    assert(near(ground(0,120,0),35.15625f*1.25f) && near(ground(0,-120,0),35.15625f*.75f) && near(ground(120,0,0),46.875f));
+    storm_wind[0]=1;storm_wind[1]=0;
+    assert(near(swim(120,0),25.078125f*1.25f) && near(swim(-120,0),25.078125f*.75f));   /* the swim too */
+    /* the actors' steps through aw_walk.c's hook (AW_ActorStep): into the wind shorter, with it longer, flat */
+    {extern float (*aw_walk_storm_factor)(const float *move);
+     float into[3]={-2,0,0},with[3]={2,0,0},up_and_with[3]={2,0,5};
+     assert(aw_walk_storm_factor && near(aw_walk_storm_factor(into),.75f) && near(aw_walk_storm_factor(with),1.25f));
+     assert(near(aw_walk_storm_factor(up_and_with),1.25f));
+     storm_on=0;assert(aw_walk_storm_factor(into)==1);}
+    assert(near(ground(120,0,0),46.875f) && near(swim(120,0),25.078125f));   /* no storm: as before */
     /* WEREWOLF-RUN-SPEED-63 (v0.0.69; OpenMW 0.51 npc.cpp getMaxSpeed): in werewolf form the run is fWerewolfRunMult (1.3)
      * times a man's only with the claws put away (the draw state Nothing); readied, a man's run; the walk is never
      * faster. The hands' field is asked only while the form holds. Fails on the v0.0.63 rule: readied claws ran 1.3 times */

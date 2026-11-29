@@ -9,10 +9,9 @@
 | Where | Seyda Neen dock, the opening, right after the race choice |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.67-dev2 (last seen) |
+| Persists in | fixed in v0.0.67-dev3 |
 | Severity | critical: Regressed in v0.0.66-dev1 (was high): the opening looks broken and the way to the census office is blocked while he pushes against the door |
 | Family | Actors and NPCs (`actors-npc`) |
-| Deferred by the maintainer | 2026-11-28: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage) |
 | Came back (regression) | in v0.0.66-dev1 (fixed in v0.0.65 before); in v0.0.67-dev2 (fixed in v0.0.66-dev2 before) |
 | Playtest version | v0.0.65-rc2 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
@@ -31,6 +30,8 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev2 (916b21de, with 4386e297; gate 11561 passed on 1b67c7aa) | 2026-11-18 | tests/aga_nav_test.c, tests/aga_opening_test.c, tests/test_pier_guard_route.py, tests/test_journey_smoke.py; gate 11561 | both of the dock guard's walks follow the pier's centre line measured from the built world's collision, with no detour or side step, then the front of the office door and his post beside it; the route keeps clear of every measured post; the opening journey now checks that he reached his post and that his body never stood inside a solid |
+| shipped | the v0.0.67-dev3 build | v0.0.67-dev3 (916b21de, merged in 0ea3f2e07) | 2026-11-19 | the delivered build holds the commit | the fix for the dock guard standing inside a pier post reached a numbered build |
+| confirmed in play | the opening journey | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | journey step 1: dock_done 1, dock_in_solid 0, dock_from_post at most 3; the same in all 15 opening journeys of the delivered builds from v0.0.68-dev8 to v0.0.69, with no blocked-route line in any of them | the dock guard walks his route to the player and back to his post without standing inside a pier post or walking against the office door |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -44,7 +45,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: v0.0.67-dev2: Measured on the built images (SHA-256): no commit between v0.0.66 and v0.0.67-dev2 changed the dock guard's walk or the pier.
 - 2026-11-18: came back in v0.0.67-dev2 (fixed in v0.0.66-dev2 before): Came back on the v0.0.67-dev2 image (the maintainer's pictures, 2026-11-18): in the opening the dock guard stands inside a pier post on the Seyda Neen dock and stays there (cell -2,-9, local 445 -267 and 346 -187 at two moments of one ...
 - 2026-11-18: fixed in source: a gated commit, v0.0.67-dev2 (916b21de, with 4386e297; gate 11561 passed on 1b67c7aa); tests/aga_nav_test.c, tests/aga_opening_test.c, tests/test_pier_guard_route.py, tests/test_journey_smoke.py; gate 11561: both of the dock guard's walks follow the pier's centre line measured from the built world's collision, with no detour or side step, then the front of the office door and his post beside it; the route keeps clear of every measured post ...
-- 2026-11-28: deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
+- 2026-11-19: shipped: the v0.0.67-dev3 build, v0.0.67-dev3 (916b21de, merged in 0ea3f2e07); the delivered build holds the commit: the fix for the dock guard standing inside a pier post reached a numbered build
+- 2026-11-28: confirmed in play: the opening journey, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); journey step 1: dock_done 1, dock_in_solid 0, dock_from_post at most 3; the same in all 15 opening journeys of the delivered builds from v0.0.68-dev8 to v0.0.69, with no blocked-route line in any of them: the dock guard walks his route to the player and back to his post without standing inside a pier post or walking against the office door
 
 <!-- END GENERATED TIMELINE -->
 
@@ -161,6 +163,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [CREATURE-NETCH-BULL-LEG-REDUCED-58](CREATURE-NETCH-BULL-LEG-REDUCED-58.md): The netch bull's reduced model loses a long stretch of one leg (up to 20 units from the source surface)
 - [CREATURE-NIXHOUND-HUMAN-MOVES-67](CREATURE-NIXHOUND-HUMAN-MOVES-67.md): A nix-hound moves like a person and attacks with a weapon swing, and its model looks wrong
 - [CREATURE-OWN-TABLE-NO-ITEM-BONES-69](CREATURE-OWN-TABLE-NO-ITEM-BONES-69.md): Armed creatures with their own skeleton lose the weapon and shield bones when their animation table is built
+- [CREATURE-RACER-BODY-ABOVE-POSITION-69](CREATURE-RACER-BODY-ABOVE-POSITION-69.md): A cliff racer's body is drawn 50 to 90 units above the point it is placed at, so a view aimed at the racer shows only a thin line hanging below it
 - CREATURE-RACER-DRAWN-TINY-57 (no report page): The cliff racer is drawn many times too small: a dark speck the size of a bird while its hit box is a full cliff racer
 - [CREATURE-RACER-MESH-SPIKE-58](CREATURE-RACER-MESH-SPIKE-58.md): The cliff racer's model is drawn broken: the wings do not join the body, the parts sit apart, and a long spike runs far below
 - [CREATURE-SCALE-KEYS-54](CREATURE-SCALE-KEYS-54.md): The Heart of Lorkhan beats by a scale key, and the skeletal animation table format holds no scale

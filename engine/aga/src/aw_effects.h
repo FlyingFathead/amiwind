@@ -37,6 +37,16 @@
 /* v0.0.62 (MWSCRIPT-GAP-FUNCTIONS-62): a script's base modifier of an effect (OpenMW MagicEffects::modifyBase, by
  * SetResistFire and the like): a constant entry of this source, its magnitude may be below 0, saved as the others */
 #define AW_EFFECT_SOURCE_SCRIPT 0xFFFE
+/* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68 (v0.0.70; aw_spellstore.h): the always-active spells of an actor's list (an
+ * ability, disease, blight or curse a script added; OpenMW 0.53 activespells.cpp update 296-308 keeps every such spell
+ * of the list active with no end, Flag_SpellStore). Their effects that act once (Fortify, Drain) act on the record
+ * itself, once when the spell joins the list and undone when it leaves (AW_EffectsStoreAct); those that act each second
+ * (Restore, Damage) are constant entries of the pool whose source is the spell's ASPT row (AW_EffectsLandStore), gone
+ * with AW_EffectsRemoveStore. An ability's own changes move base values (OpenMW Flag_AffectsBaseValues,
+ * spelleffects.cpp 712-713, 733-738, 808-868 and their removal 1134-1190): Fortify Attribute and Fortify Skill raise
+ * the base, Damage Health, Magicka and Fatigue lower base and current (modDynamicStat 77-85), Damage Skill the base;
+ * its Drain, Restore and the other Fortify act as a cast's. The other effects of those spells (resistances, Water
+ * Breathing, ...) are read from the list itself (aw_actorstate.h AW_ActorPassiveMagnitude). */
 enum {AW_FX_DRAIN=0,AW_FX_DAMAGE=1,AW_FX_RESTORE=2,AW_FX_FORTIFY=3};
 /* Some effect numbers the engine reads (OpenMW's MGEF indexes). */
 enum {AW_EFFECT_WATER_BREATHING=0,AW_EFFECT_SWIFT_SWIM=1,AW_EFFECT_WATER_WALKING=2,AW_EFFECT_SHIELD=3,
@@ -70,6 +80,12 @@ int AW_EffectsAdd(aw_actor_t *a,int kind,int stat,float magnitude,float seconds)
 /* The game clock moved DT seconds for A: its per-second effects act, ended ones are undone and leave. 1 when A
  * changed. */
 int AW_EffectsTick(aw_actor_t *a,float dt);
+/* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (v0.0.70): the share 0..1 of a Sun Damage's magnitude that lands on OWNER now
+ * (OpenMW 0.53 mwmechanics/spelleffects.cpp 760-776: outdoors only, by the sun's height and its visibility through the
+ * weather; aw_spellstore.h AW_SpellStoreSunShare has the rule). The host sets it (aw_mwhost.c); NULL (the fixtures): no
+ * sun, so a Sun Damage lands nothing. Every Sun Damage the pool holds is scaled by it, a vampire's ability's and a
+ * cast one's alike, and the once-landing of one without a duration. */
+extern float (*aw_effects_sun)(uint32_t owner);
 int AW_EffectsCount(void);                       /* every actor */
 int AW_EffectsCountOn(uint32_t owner);
 /* GetEffect: 1 when an effect of NUMBER is active on the player (AW_EffectsHas) or on OWNER. */
@@ -95,10 +111,24 @@ int AW_EffectsPurgeTemporary(aw_actor_t *a);
 /* OWNER's effects of NUMBER end now, each undone as at its end when A is OWNER's record (A may be NULL: nothing to
  * undo, as for a summoning effect); how many (a summoned creature died: OpenMW ends its effect). */
 int AW_EffectsEnd(aw_actor_t *a,uint32_t owner,int number);
+/* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68 (above): an always-active spell's EFFECT (ARG, MAGNITUDE) that acts once acts
+ * on A: SIGN +1 when the spell joined A's list, -1 when it left (undone); ABILITY 1 for an ability's (base values). 1
+ * when it acted; 0 for an effect that acts each second or has no stat. */
+int AW_EffectsStoreAct(aw_actor_t *a,int effect,int arg,float magnitude,int ability,int sign);
+/* An always-active spell's EFFECT that acts each second is active on A: a constant entry of source SPELL (its ASPT row)
+ * that never ends on the clock. 1 taken, 0 not one of those effects, -1 refused (the pool is full: counted). */
+int AW_EffectsLandStore(aw_actor_t *a,int effect,int arg,float magnitude,int spell,int ability);
+/* 1 when OWNER has an entry of the always-active SPELL. */
+int AW_EffectsStoreHas(uint32_t owner,int spell);
+/* A's entries of the always-active SPELL go (SPELL -1: every one of A's); they act each second, so nothing is undone;
+ * how many. */
+int AW_EffectsRemoveStore(aw_actor_t *a,int spell);
 /* Moves with every reset and every load of a saved game (the worn items' effects are checked again then). */
 unsigned long AW_EffectsGeneration(void);
-/* The I-th active effect (0..AW_EffectsCount()-1), for the HUD and the status line; 1 when there is one. */
-typedef struct {uint32_t owner;int effect,arg,source;float magnitude,left;} aw_effect_info_t;
+/* The I-th active effect (0..AW_EffectsCount()-1), for the HUD and the status line; 1 when there is one. KIND: 0 one
+ * with a duration, 1 a worn item's or a script's constant one, 2 an always-active spell's (its icon comes from the
+ * actor's list: aw_fxrow.c). */
+typedef struct {uint32_t owner;int effect,arg,source;float magnitude,left;int kind;} aw_effect_info_t;
 int AW_EffectsAt(int i,aw_effect_info_t *out);
 /* HUD-ACTIVE-EFFECTS-ROW-64: OWNER's active effects in one pass of the pool (the HUD's icons each frame), up to MAX;
  * their count. */
@@ -107,11 +137,13 @@ unsigned long AW_EffectsRefused(void);
 /* Saved games: "AWEF" u8 2 u8 count, then per effect u32 owner u8 effect u8 arg u16 source f32 magnitude f32 seconds
  * left (big-endian), 16 bytes. Export: bytes or -1 too small; Import: 1, or 0 for a bad block (then nothing is
  * active); v0.0.57's version 1 blocks (the player's, 10 bytes an effect) still load. The records' stats were saved
- * as they stood, so an import only restores the list; nothing is applied again. */
+ * as they stood, so an import only restores the list; nothing is applied again. v0.0.70: a block that holds an
+ * always-active spell's entry is version 3, each effect a byte longer (17): its kind (1 an always-active spell's, 2
+ * with it an ability's); a block without one is version 2, the bytes it always was. */
 int AW_EffectsExport(unsigned char *out,int capacity);
 int AW_EffectsImport(const unsigned char *data,int bytes);
-/* The bytes of the AWEF block at DATA (of AVAILABLE bytes), by its version: 10 an effect in version 1, 16 in 2; -1 not
- * one or cut (SAVE-EFFECTS-BLOCK-SIZE-61: the save reader took 10 for every block, so a v0.0.61 save with an effect
- * active lost its effects and every block after them). */
+/* The bytes of the AWEF block at DATA (of AVAILABLE bytes), by its version: 10 an effect in version 1, 16 in 2, 17 in
+ * 3; -1 not one or cut (SAVE-EFFECTS-BLOCK-SIZE-61: the save reader took 10 for every block, so a v0.0.61 save with an
+ * effect active lost its effects and every block after them). */
 int AW_EffectsBlockBytes(const unsigned char *data,unsigned long available);
 #endif

@@ -43,6 +43,10 @@ trace_t SV_Move(vec3_t a,vec3_t mins,vec3_t maxs,vec3_t b,int kind,edict_t *skip
 /* CHIM terrain floor (CHIM-GRAFT-REPACK-EMPTY-33, second layer): with noclip
  * off the terrain is the lowest height. */
 static void walk20(edict_t *p,float vx){int i;for(i=0;i<20;i++){p->v.velocity[0]=vx;AW_WalkPlayer(p);}}
+/* STORM-WALK-NOT-SLOWED-68: aw_walk.c's storm hook as aw_move.c gives it, here a step straight into the wind (x 0.75) */
+extern float (*aw_walk_storm_factor)(const float *move);
+static int storm_asked;
+static float into_the_wind(const float *move){storm_asked++;assert(move[0]==2 && move[1]==0);return .75f;}
 static void terrain_floor(void){
  edict_t p,q;int i;float z;
  /* Normal walking is unchanged: the same uphill walk, cliff and jump with the
@@ -145,6 +149,15 @@ int main(void) {
    slope=0;step=-20;memset(&p,0,sizeof(p));p.v.origin[2]=floor_z;p.v.flags=FL_ONGROUND;
    assert(!AW_ActorStep(&p,run,frame_time) && p.v.origin[0]==0 && p.v.origin[2]==floor_z);
    step=0;}
+  /* STORM-WALK-NOT-SLOWED-68: a storm's wind on an actor's step (aw_move.c sets the hook to 1 + fStromWalkMult x the
+   * cosine to the wind, OpenMW 0.53 movementsolver.cpp 179-186): the step is scaled by it, the caller's vector is
+   * kept; no hook (no storm, a fixture without aw_move.c): the step as before. Fails on v0.0.69: no hook. */
+  {vec3_t two={2,0,0};
+   step=0;slope=0;memset(&p,0,sizeof(p));p.v.origin[2]=floor_z;p.v.flags=FL_ONGROUND;
+   aw_walk_storm_factor=into_the_wind;storm_asked=0;
+   assert(AW_ActorStep(&p,two,frame_time) && fabs(p.v.origin[0]-1.5f)<.001f && two[0]==2 && storm_asked==1);
+   aw_walk_storm_factor=NULL;memset(&p,0,sizeof(p));p.v.origin[2]=floor_z;p.v.flags=FL_ONGROUND;
+   assert(AW_ActorStep(&p,two,frame_time) && fabs(p.v.origin[0]-2)<.001f && storm_asked==1);}
  }
  /* Hlaalu's authored stair ramp is just steeper than Quake's old .7 cutoff.
   * It must hold an idle walker and preserve uphill speed in both directions. */

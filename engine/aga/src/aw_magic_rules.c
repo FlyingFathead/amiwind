@@ -206,3 +206,17 @@ float AW_MagicCastRelease(float age) {return age>0?age:0;}
 int AW_MagicInSync(int anim_frame,int sound_frame,int shell_frame) {
     return anim_frame && anim_frame==sound_frame && sound_frame==shell_frame;
 }
+/* POISON-HIT-VISUAL-69 (aw_magic.h) */
+int AW_MagicHitCovered(int kind,int slot_fx,int landed,int slot_target,int fx,int target) {
+    if(slot_fx!=fx || fx<0)return 0;
+    if(kind==AW_MAGIC_LOOK_CAST)return !landed || (target>0 && slot_target==target);
+    if(kind==AW_MAGIC_LOOK_HIT)return target>0 && slot_target==target;
+    return 0;                                     /* a failed cast shows no hit */
+}
+float AW_MagicHitHold(int continuous,float seconds,float fallback) {
+    float s;
+    if(!continuous)return 0;
+    s=seconds>0?seconds:fallback;                 /* also not a number: the fallback */
+    if(!(s>0))return 0;
+    return s>AW_MAGIC_HIT_HOLD_MAX?AW_MAGIC_HIT_HOLD_MAX:s;
+}

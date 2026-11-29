@@ -367,6 +367,8 @@ int AW_MwscriptTrade(const char *record,unsigned long reference,const aw_dial_wa
 /* the player's weapons and armour below full health (their health and current points); mending one to full */
 int AW_MwscriptRepairables(aw_dial_ware_t *out,int *maximum,int *durability,int max);
 int AW_MwscriptMend(const char *id);
+/* REPAIR-WORN-COPY-NOT-LISTED-70: a listed copy's condition (ROW as AW_MwscriptRepairables gives it) set to SHARE */
+int AW_MwscriptMendCopy(const char *id,int row,float share);
 /* the effects the player may make spells with (aw_actorstate.h aw_spell_effect_t) */
 int AW_MwscriptKnownEffects(aw_spell_effect_t *out,int max);
 /* Dialogue result scripts (aw_mwhost.c): the answer's result TEXT (LENGTH bytes) run on the speaker; the window's

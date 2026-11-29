@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 27 times; something has to be done
+## PERSISTING: reported 30 times; something has to be done
 
 - Reported with v0.0.32-dev at 2026-10-08 (time not recorded): BUILD-IMAGE-UNDERUSED-32: parts of the image step still serial
 - Reported with v0.0.36-dev3 at 2026-10-11 00:43 +0300: audio payload and CHIM maps serial, stats on one core
@@ -31,6 +31,9 @@
 - Reported with v0.0.68-dev7 at 2026-11-22 12:09 +0200: Seen again on v0.0.68-dev7: the image step's late checks ran one after another on about one of 24 cores for over five minutes.
 - Reported with v0.0.68-dev8 at 2026-11-22 20:51 +0200: Seen again in the v0.0.68-dev8 build: the image step ran on one or two of 24 cores for minutes at a time (the actor ground check, the finalize phase, the room heap check measuring every room in turn); over its last six builds it averaged about 4 of 24 cores for 13.5 minutes.
 - Reported with v0.0.68 at 2026-11-24 16:24 +0200: The v0.0.68 release build's image step again ran most of its 19 minutes on about 4 of 24 cores, its finishing part over 10 minutes of it.
+- Reported with v0.0.69 at 2026-11-28 19:13 +0200: Seen again in the v0.0.69 release build: the image step took 14 min 33 s at 5.8 of 24 cores; its finalize section ran 11 min 5 s at 4.4 cores, the layout plan and the partitions 55 s and 48 s at 1.3 cores, the room actor bake 1 min 50 s at 1.3 cores, and the build flagged the step under half its cores with units queued 5 times; the v0.0.69 snapshot builds before it were the same.
+- Reported with v0.0.70-dev1 at 2026-11-28 21:50 +0200: Seen again in the v0.0.70-dev1 build: the image stage ran on one core for about five minutes before its parallel work started.
+- Reported with v0.0.70-dev2 at 2026-11-29 02:24 +0200: Seen again in the v0.0.70-dev2 build: the image stage ran on about a third of its cores for six minutes.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -90,6 +93,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-22 20:51 +0200: seen again in v0.0.68-dev8: Seen again in the v0.0.68-dev8 build: the image step ran on one or two of 24 cores for minutes at a time (the actor ground check, the finalize phase, the room heap check measuring every room in turn); over its last six builds it averaged ...
 - 2026-11-24 16:24 +0200: seen again in v0.0.68: The v0.0.68 release build's image step again ran most of its 19 minutes on about 4 of 24 cores, its finishing part over 10 minutes of it.
 - 2026-11-28: deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
+- 2026-11-28 19:13 +0200: seen again in v0.0.69: Seen again in the v0.0.69 release build: the image step took 14 min 33 s at 5.8 of 24 cores; its finalize section ran 11 min 5 s at 4.4 cores, the layout plan and the partitions 55 s and 48 s at 1.3 cores, the room actor bake 1 min 50 s at ...
+- 2026-11-28 21:50 +0200: seen again in v0.0.70-dev1: Seen again in the v0.0.70-dev1 build: the image stage ran on one core for about five minutes before its parallel work started.
+- 2026-11-29 02:24 +0200: seen again in v0.0.70-dev2: Seen again in the v0.0.70-dev2 build: the image stage ran on about a third of its cores for six minutes.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -98,7 +104,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 27 times; something has to be done](#persisting-reported-27-times-something-has-to-be-done)
+- [PERSISTING: reported 30 times; something has to be done](#persisting-reported-30-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Seen again: 7 November 2026 (v0.0.62-dev1)](#seen-again-7-november-2026-v0062-dev1)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)
@@ -113,6 +119,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 - [Repair](#repair)
 - [Verification](#verification)
 - [Prevention](#prevention)
+- [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
 <!-- contents end -->
@@ -236,6 +243,12 @@ passes pending; outputs must stay byte-identical to the serial code.
 Idle-core warnings in the build profile ([BUILD_PROFILE.md](../BUILD_PROFILE.md)).
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Probable variant of the same fault: [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md) (open): The image step scans maps on about one core and runs the actor ground check under half the pool. Why: Both are the image step running under half its cores. Of this entry's own parts the map scan section is gone and the actor ground check runs on 15 of 24 cores in the v0.0.69 release build; what is still seen is the image step's serial sections, the same as the other entry.
 
 ## Bugs in the same category
 

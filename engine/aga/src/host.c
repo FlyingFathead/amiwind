@@ -35,6 +35,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "aw_rest.h"
 #include "aw_combat.h"
 #include "aw_mwvm.h"
+#include "aw_arealoop.h"
 #include <time.h>	/* the boot seed's clock off the Amiga (host tests) */
 
 /*
@@ -1058,6 +1059,7 @@ void Host_Init (quakeparms_t *parms)
 
 #endif	// _WIN32
         CDAudio_Init ();
+        AW_AreaLoopInit ();   /* the area sounds' route beside the mixer (SOUND-MARKERS-58) */
         Sbar_Init ();
         AW_FpuCountInit ();
         AW_FpuStatusInit ();

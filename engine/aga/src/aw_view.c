@@ -1608,7 +1608,6 @@ static void trace(vec3_t from,vec3_t to,vec3_t out,float *fraction) {
  * the position, view, movement and flags as they were. */
 #define ORBIT_MIN_DISTANCE 8
 #define ORBIT_MAX_DISTANCE 1024
-#define ORBIT_STEP 6
 int AW_ViewOrbitActive(void) {return orbit.active;}
 static void orbit_focal(vec3_t out) {
     if(orbit.edict>0 && orbit.edict<cl.num_entities && cl_entities[orbit.edict].model){
@@ -1639,8 +1638,9 @@ static void camera_detach(edict_t *p) {
     IN_AWClearButtons();
 }
 /* Start (or move) the orbit: around edict EDICT (0: the fixed point) whose centre is FOCAL now,
- * the camera starting where the view is, at that distance. 0 = not now. */
-int AW_ViewOrbitStart(int edict,const float *focal,int photo,float rate) {
+ * the camera starting on the side the view is, at that distance (DISTANCE > 0: at DISTANCE, the gallery's turn
+ * framing its whole model, NPCGALLERY-TURN-FRAMING-70). 0 = not now. */
+int AW_ViewOrbitStart(int edict,const float *focal,int photo,float rate,float distance) {
     edict_t *p=local_player();vec3_t d;float flat;
     if(!p || death.stage!=AW_DEATH_NONE || p->v.health<=0){Con_Printf("Orbit: not now (no live player in a running scene).\n");return 0;}
     camera_detach(p);      /* detached: noclip, god, notarget; the state kept unless a camera move already runs */
@@ -1649,7 +1649,7 @@ int AW_ViewOrbitStart(int edict,const float *focal,int photo,float rate) {
     VectorCopy(focal,orbit.point);
     if(orbit.edict){VectorSubtract(focal,cl_entities[orbit.edict].origin,orbit.offset);}else{VectorCopy(vec3_origin,orbit.offset);}
     VectorSubtract(focal,r_refdef.vieworg,d);
-    orbit.distance=Length(d);
+    orbit.distance=distance>0?distance:Length(d);
     if(orbit.distance<ORBIT_MIN_DISTANCE)orbit.distance=ORBIT_MIN_DISTANCE*4;
     if(orbit.distance>ORBIT_MAX_DISTANCE)orbit.distance=ORBIT_MAX_DISTANCE;
     flat=(float)sqrt(d[0]*d[0]+d[1]*d[1]);
@@ -1757,7 +1757,7 @@ static void orbit_frame(float dt,int forced) {
         if(AW_SceneStarting() || cls.signon!=SIGNONS){orbit.pending_since=realtime;return;}
         if(realtime-orbit.pending_since<1.5)return;          /* the arrival view has been drawn */
         orbit.pending=0;
-        if(AW_InspectTarget(&n,focal)>0)AW_ViewOrbitStart(n,focal,orbit.pending_photo,orbit.pending_rate);
+        if(AW_InspectTarget(&n,focal)>0)AW_ViewOrbitStart(n,focal,orbit.pending_photo,orbit.pending_rate,0);
         else Con_Printf("Orbit: nothing under the crosshair of the mark's shot.\n");
         return;
     }
@@ -1774,8 +1774,9 @@ static int orbit_key(int key) {
     if(!orbit.active || key_dest!=key_game)return 0;
     /* a shot: right click or Esc ends it early; every other game key does nothing */
     if(orbit.kind!=AW_VIEW_CAM_ORBIT){if(key==K_ESCAPE || key==K_MOUSE2)AW_ViewOrbitEnd(1);return 1;}
-    if(key=='+' || key=='=')AW_ViewOrbitSpeed(orbit.rate+ORBIT_STEP);
-    else if(key=='-')AW_ViewOrbitSpeed(orbit.rate-ORBIT_STEP);
+    /* the step (aw_cam_rules.c AW_CamOrbitStep) the model gallery's - and + take too (aw_gallery.c) */
+    if(key=='+' || key=='=')AW_ViewOrbitSpeed(AW_CamOrbitStep(orbit.rate,1));
+    else if(key=='-')AW_ViewOrbitSpeed(AW_CamOrbitStep(orbit.rate,0));
     else if(key=='0')AW_ViewOrbitSpeed(0);
     else if(key==K_MWHEELUP || key==K_MWHEELDOWN){
         orbit.distance*=key==K_MWHEELUP?.9f:1.1f;

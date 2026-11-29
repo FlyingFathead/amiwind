@@ -273,6 +273,8 @@
       "docs": [
         "CHANGELOG.md",
         "ROADMAP.md",
+        "complete-game.json",
+        "complete-game.schema.json",
         "RELEASE_WORKFLOW.md",
         "CI.md",
         "CI_DRY_RUN.md",

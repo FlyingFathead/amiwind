@@ -17,7 +17,8 @@
  * cast ends (for measurements) until dbg cast stop. dbg cast list; dbg cast (status and costs).
  * Placement rules follow OpenMW (apps/openmw/mwmechanics/spellcasting.cpp, character.cpp,
  * mwworld/projectilemanager.cpp); the hand glow sits at two points before the caster's chest, not yet on the hand
- * bones. No magicka, skills, chances or effects on actors: the game logic work. */
+ * bones. No magicka, skills, chances or effects on actors: the game logic work. Every effect that lands on someone,
+ * by any route, shows its own hit there (AW_MagicHitLook, POISON-HIT-VISUAL-69) unless the cast's own look shows it. */
 #include "quakedef.h"
 #include "aw_magic.h"
 #include "aw_animkit.h"
@@ -45,7 +46,9 @@ int AW_UIColor(int r,int g,int b);
 #define VIEW_SHARE .35f         /* ...with this share of its particles and half its sprite size */
 
 static cvar_t aw_magic_fx={"aw_magic_fx","0",true};
-enum {MODE_TARGET,MODE_TOUCH,MODE_SELF,MODE_FAIL};
+/* MODE_HIT (POISON-HIT-VISUAL-69): a landing's look, the hit phase alone on whoever the effect landed on (no hands, no
+ * cast, no bolt: AW_MagicHitLook) */
+enum {MODE_TARGET,MODE_TOUCH,MODE_SELF,MODE_FAIL,MODE_HIT};
 typedef struct {
     int used,fx,mode,repeat,hit_actor,bolt_alive,landed;
     int hit_view;               /* 1: it lands on the player seen from his own eyes (a small burst before the view) */
@@ -68,6 +71,7 @@ typedef struct {
 } cast_t;
 static cast_t last_sync;        /* the last released or failed held cast's frame record */
 static unsigned long look_starts,look_releases,look_fails;   /* held looks (AW_MagicCastLookStart) */
+static unsigned long hit_looks,hit_covered;   /* landings' looks (AW_MagicHitLook, POISON-HIT-VISUAL-69) */
 static aw_magic_table_t *table;
 static int table_state;         /* 0 not tried, 1 loaded, -1 refused */
 static char table_why[64];
@@ -472,14 +476,15 @@ static void update_cast(cast_t *c,int slot,float t0,float t1) {
         }
         return;
     }
-    /* the hand glow (VFX_Hands, textured with the effect's particle texture) and the cast at the caster */
+    /* the hand glow (VFX_Hands, textured with the effect's particle texture) and the cast at the caster; a landing's
+     * look (MODE_HIT) has neither: it starts landed (AW_MagicHitLook) */
     ph=&fx->phase[AW_MAGIC_HAND];
-    if(ph->present){
+    if(ph->present && c->mode!=MODE_HIT){
         if(t1<=ph->length){emit_phase(c,AW_MAGIC_HAND,lh,t0,t1);emit_phase(c,AW_MAGIC_HAND,rh,t0,t1);}
         if(end<ph->length)end=ph->length;
     }
     ph=&fx->phase[AW_MAGIC_CAST];
-    if(ph->present){
+    if(ph->present && c->mode!=MODE_HIT){
         if(t1<=ph->length){
             f=AW_MagicFadeFrame(t1,ph->length);
             /* the cast effect wraps the caster (OpenMW mwmechanics/spellcasting.cpp playSpellCastingEffects: the
@@ -707,6 +712,8 @@ static void status(void) {
     Con_Printf("Shell: %s (orb type %d), seen from your eyes: %s; casts with the animation: %lu started, %lu released, %lu failed\n",
                shell_default()==AW_MAGIC_SHAPE_EGG?"egg (the default)":"sphere",orb_type,
                view_look()==VIEW_TINTED?"tint (the default)":"veil",look_starts,look_releases,look_fails);
+    Con_Printf("Hit looks of landed effects (a trap, a potion, a strike, a spell): %lu shown, %lu shown by the cast's own look\n",
+               hit_looks,hit_covered);
     if(last_sync.f_start)Con_Printf("Last cast frames: animation %d, look %d, cast sound %d, shell %d, release %d (%s)\n",
                                    last_sync.f_anim,last_sync.f_start,last_sync.f_sound,last_sync.f_shell,last_sync.f_release,
                                    AW_MagicInSync(last_sync.f_anim,last_sync.f_sound,last_sync.f_shell)?"in sync":"NOT in sync");
@@ -818,6 +825,45 @@ static int look_begin(int caster,int mgef,int range,int fail,float area,int held
 }
 int AW_MagicCastLook(int mgef,int range,int fail,float area) {return look_begin(0,mgef,range,fail,area,0)!=0;}
 int AW_MagicCastLookStart(int caster,int mgef,int range,float area) {return look_begin(caster,mgef,range,0,area,1);}
+/* POISON-HIT-VISUAL-69 (aw_cast.h): the hit look of effect MGEF on the one it landed on (ON; NULL: the player), from
+ * any route (aw_mwhost.c AW_MwscriptLand: a spell, a trap, a potion, a strike, a script's Cast): the effect's own hit
+ * sprite and particles, its hit sound and the shell on that body, held SECONDS for an effect whose record keeps its hit
+ * model for the duration (OpenMW 0.53 spellcasting.cpp playEffects, spelleffects.cpp 1351-1358). Nothing when the
+ * looks are off (aw_magic_fx 0; the game's default settings turn them on, config/game.cfg), when a look already shows
+ * this hit (AW_MagicHitCovered: the cast's own look of a spell, which lands its hit itself), or when every slot is in
+ * use. Cost: one of the looks' CASTS slots for the hit's time, nothing resident beyond the table the first look loads. */
+int AW_MagicHitLook(edict_t *on,int mgef,float seconds) {
+    int i,fx=-1,slot=-1,n;edict_t *t;cast_t *c;aw_mgef_t m;
+    if(!aw_magic_fx.value || mgef<0 || !sv.active || svs.maxclients!=1 || !sv_player || !load_table())return 0;
+    t=on?on:sv_player;
+    if(t->free)return 0;
+    for(i=0;i<table->effects;i++)if(table->fx[i].mgef==mgef){fx=i;break;}
+    if(fx<0 && AW_ActorMagicEffect(mgef,&m))for(i=0;i<table->effects;i++)if(table->fx[i].school==m.school){fx=i;break;}
+    if(fx<0)return 0;
+    n=NUM_FOR_EDICT(t);
+    for(i=0;i<CASTS;i++){
+        c=&casts[i];
+        if(!c->used)continue;
+        if(AW_MagicHitCovered(c->mode==MODE_HIT?AW_MAGIC_LOOK_HIT:c->mode==MODE_FAIL?AW_MAGIC_LOOK_FAIL:AW_MAGIC_LOOK_CAST,
+                              c->fx,c->landed,c->target,fx,n)){hit_covered++;return 0;}
+    }
+    for(i=0;i<CASTS;i++)if(!casts[i].used){slot=i;break;}
+    if(slot<0)return 0;
+    c=&casts[slot];memset(c,0,sizeof(*c));
+    c->used=1;c->fx=fx;c->mode=MODE_HIT;c->start=c->land=cl.time;c->shape=-1;c->begun=1;c->landed=1;
+    c->duration=AW_MagicHitHold((table->fx[fx].flags&AW_MAGIC_CONTINUOUS_VFX)!=0,seconds,HOLD_DEFAULT);
+    /* the particles' axes from the view; the hit at the middle of the body it landed on, followed by its shell */
+    AngleVectors(cl.viewangles,c->forward,c->right,c->up);
+    VectorCopy(sv_player->v.origin,c->eye);c->eye[2]+=sv_player->v.view_ofs[2];
+    c->hit_actor=1;c->target=n;c->hit_height=t->v.maxs[2]-t->v.mins[2];
+    if(c->hit_height<8)c->hit_height=33;          /* an empty hull: a standard character's height (aim's rule) */
+    VectorCopy(t->v.origin,c->hit);c->hit[2]+=(t->v.mins[2]+t->v.maxs[2])*.5f;
+    VectorCopy(c->hit,c->where);
+    if(t==sv_player)view_hit(c);                  /* seen from his own eyes: the small burst before the view */
+    if(last_world!=cl.worldmodel){last_world=cl.worldmodel;last_time=cl.time;}
+    hit_looks++;
+    return slot+1;
+}
 /* OK 1: the spell left on this frame: the bolt, the touch or the self hit from now; 0: the cast failed: the school's
  * failure sound now and the look ends; -1: the cast was dropped, the look ends */
 void AW_MagicCastLookRelease(int handle,int ok) {

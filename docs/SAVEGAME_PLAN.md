@@ -1,6 +1,6 @@
 # Save/load milestone: compact state and a manageable save list
 
-_Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
+_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -587,6 +587,16 @@ part that only wanted a bigger block is not a refusal (the block grows first).
   (feature bit 256) still load. The player's items keep their condition and charge, and recharge over time; an NPC
   weapon's charge is kept for the session only.
 - **Starting spells** are chosen once, when the character is made, and kept with the character.
+- **The player's spells** (v0.0.70) are kept in a block of their own: the spells bought or given by a script, a
+  disease caught, the race's and the birthsign's. Before, a load kept only the spells character creation gives, so a
+  bought spell, an ability a quest gave or a disease was gone after loading a game. The abilities, diseases, blights
+  and curses of an actor's list keep what they did to its stats (saved with the stats) and a mark that they act, and
+  their effects that act every second are kept with the other active effects (that block is one byte longer an effect
+  when it holds one of them; older saves still load).
+- **Corprus** (v0.0.70) keeps its stage: each Corprus a character has, the player's or a person's, is saved with how
+  many times it has worsened and when the next worsening is due, in a small block of its own after the player's
+  spells (twelve bytes a Corprus; none, no block). An actor whose own spell list in the game data acts on it carries a
+  mark with its saved record, so a later cure or removal undoes exactly what the list did.
 
 ## The actor block, the saved actor rows and the explored map (v0.0.66)
 

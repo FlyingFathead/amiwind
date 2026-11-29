@@ -113,6 +113,20 @@ int main(int argc,char **argv) {
      AW_MagicCreatureFit(100,100,250,0,&s,&o);assert(near(s,1.953125f) && near(o,0));            /* tall: by its height */
      AW_MagicCreatureFit(90,180,140,0,&s,&o);assert(near(s,2.8125f) && near(o,-12));             /* long and low: by its length */
     }
+    /* POISON-HIT-VISUAL-69: a landing's hit look is left out only where a look already shows that hit: a cast of the same
+     * effect still on its way (its own hit is coming) or landed on the same one, a landing's look of the same effect on
+     * the same one; never by a failed cast, another effect or another target */
+    assert(AW_MagicHitCovered(AW_MAGIC_LOOK_CAST,4,0,0,4,7));       /* the cast's bolt of the same effect still flies */
+    assert(AW_MagicHitCovered(AW_MAGIC_LOOK_CAST,4,1,7,4,7));       /* it landed on the same one */
+    assert(!AW_MagicHitCovered(AW_MAGIC_LOOK_CAST,4,1,8,4,7));      /* it landed on someone else */
+    assert(!AW_MagicHitCovered(AW_MAGIC_LOOK_CAST,5,0,0,4,7));      /* another effect */
+    assert(AW_MagicHitCovered(AW_MAGIC_LOOK_HIT,4,1,7,4,7) && !AW_MagicHitCovered(AW_MAGIC_LOOK_HIT,4,1,8,4,7));
+    assert(!AW_MagicHitCovered(AW_MAGIC_LOOK_HIT,4,1,0,4,0));       /* no target: nothing to share */
+    assert(!AW_MagicHitCovered(AW_MAGIC_LOOK_FAIL,4,0,0,4,7) && !AW_MagicHitCovered(AW_MAGIC_LOOK_CAST,-1,0,0,-1,7));
+    /* the landing's shell: held for the effect's seconds when its record keeps the hit model (ContinuousVfx), the
+     * fallback when it has none, at most 120 s; else the passing orb (0) */
+    assert(near(AW_MagicHitHold(1,30,8),30) && near(AW_MagicHitHold(1,0,8),8) && near(AW_MagicHitHold(1,600,8),120));
+    assert(AW_MagicHitHold(0,30,8)==0 && near(AW_MagicHitHold(1,NAN,8),8) && AW_MagicHitHold(1,0,0)==0);
     if(argc>1)read_file(argv[1]);
     printf("magic rules ok\n");
     return 0;

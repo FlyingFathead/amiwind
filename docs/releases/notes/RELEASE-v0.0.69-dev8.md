@@ -26,8 +26,7 @@ covered by tests and the gate of its commit; the ones marked as not yet seen in 
   and vines; the lily pads, the muck discs and the plant containers stay meshes under both values. Every full build now
   ends with a count of the outdoor plants of the three game files that nothing draws; the 12 pieces of the Telvanni
   stronghold's construction stages are the known gap in it
-  ([OUTDOOR-PLANTS-NOT-DRAWN-69](../../bugs/OUTDOOR-PLANTS-NOT-DRAWN-69.md),
-  PLANT-PICK-COMPLETION-69). The frame's measured faces and memory
+  ([OUTDOOR-PLANTS-NOT-DRAWN-69](../../bugs/OUTDOOR-PLANTS-NOT-DRAWN-69.md)). The frame's measured faces and memory
   come with this build's own numbers; the estimate is about a tenth more faces in the town's frame, which fits its
   memory plan at 16 MB.
 - **A plant picked outdoors disappears until it refills.** The plant is taken out of the view by its world pieces, as one
@@ -49,8 +48,7 @@ covered by tests and the gate of its commit; the ones marked as not yet seen in 
   clock once a game minute, and a script's or the console's write of one of them moves the clock. Until now every script
   read the data file's start values for ever, so the night events never started: Fargoth's walk to his hiding place and
   the filling of his stump, the Bloodmoon werewolf nights, Raven Rock's night scripts and the others that read the hour
-  ([MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69](../../bugs/MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69.md),
-  SCRIPTED-EVENTS-CENSUS-62).
+  ([MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69](../../bugs/MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69.md)).
 
 ### Fighting and the werewolf
 
@@ -84,12 +82,11 @@ covered by tests and the gate of its commit; the ones marked as not yet seen in 
   with the dated entry and the notice and never lower; `dbg quest ID N quiet` sets it as SetJournalIndex does, the index
   alone, also lower. `dbg quest list` shows the started quests with their stage, and `dbg quest` alone opens a list box
   like `dbg tp`'s with every quest, the started first, and a stage box for the quest you choose
-  ([DBG-QUEST-STAGES-69](../../WORLD_MAP_AND_JOURNAL.md#the-quest-debugger-dbg-quest-since-v0069)). The image carries a
+  ([the quest debugger](../../WORLD_MAP_AND_JOURNAL.md#the-quest-debugger-dbg-quest-since-v0069)). The image carries a
   table of where each stage is set: 3,474 rows for 743 of the 758 journal quests of the three game files.
 - **`aw_aim actor` and `aw_aim follow`.** `aw_aim actor NAME` turns the view once to the chest of the nearest living actor
   or the one the name picks; `aw_aim follow NAME` keeps it there each frame while the player stays in play, and
-  `aw_aim follow off` ends it. It serves the weapon parade, which films each fighter
-  (PARADE-CAMERA-FACES-FIGHTER-69).
+  `aw_aim follow off` ends it. It serves the weapon parade, which films each fighter.
 - **`dbg tp` finds a person or creature by name.** The teleport to a being, `dbg tp lordvivec` and the Beings rows of the
   list, found no living actor and put nobody beside it; it now stands the player beside the being, facing it, on its
   floor. Outdoors it waits up to 3 seconds for an actor that joins the scene after the arrival
@@ -136,7 +133,7 @@ of the following has been seen in play yet except where it says so:
 ## Known in this build
 
 - **NPC weapon use does not follow the original yet** in its stance, attack types, reach, blocking and bows; the grip, the
-  held weapon and the swing's length are fixed, the rest is planned as one item (NPC-WEAPON-USE-PARITY-69).
+  held weapon and the swing's length are fixed, the rest is planned.
 - **People who carry a torch do not light it at night yet,** and only guards carry a light, at most two lit at once
   ([NPC-CARRIED-LIGHTS-ONLY-GUARDS-69](../../bugs/NPC-CARRIED-LIGHTS-ONLY-GUARDS-69.md)).
 - **The combat playground's bow, crossbow and thrown fighters have no ammunition** at their first shot, so they fall back to
@@ -154,7 +151,7 @@ of the following has been seen in play yet except where it says so:
   signs and chimney smoke of the town are drawn by nothing yet
   ([SEYDA-FRAME-DEFERRED-REFS-69](../../bugs/SEYDA-FRAME-DEFERRED-REFS-69.md)).
 - **The plant pick under Original is not complete:** the small mushrooms and bracket fungi keep their one-press pick under
-  both values (PLANT-PICK-COMPLETION-69).
+  both values.
 - **The werewolf form is not complete:** it can still take items, open containers, read books and use activators; the view
   keeps the player's eye height with no werewolf overlay or field of view; there is no werewolf icon on the HUD; and the
   game's werewolf lines are not in the image
@@ -165,8 +162,8 @@ of the following has been seen in play yet except where it says so:
 - **A bow is held in the right hand** where the original attaches it to the left hand's weapon bone
   ([NPC-BOW-RIGHT-HAND-69](../../bugs/NPC-BOW-RIGHT-HAND-69.md)); **a fast walker plays the run animation**
   ([PLAYER-WALK-PLAYS-RUN-GROUP-69](../../bugs/PLAYER-WALK-PLAYS-RUN-GROUP-69.md)); the opening's people still differ from
-  the rest of the world in some of the paths they use (OPENING-ONE-PATH-65).
-- **The open entries of v0.0.68's Known list stand** (KNOWN-68-OPEN-ENTRIES-69):
+  the rest of the world in some of the paths they use.
+- **The open entries of v0.0.68's Known list stand:**
   [Water Walking is applied deep under the water](../../bugs/WATER-WALKING-DEEP-CAST-NOT-REFUSED-68.md),
   [the walk in storms is not slowed](../../bugs/STORM-WALK-NOT-SLOWED-68.md),
   [the skip flag of played videos](../../bugs/MWSCRIPT-PLAYBINK-SKIP-FLAG-68.md),

@@ -138,7 +138,8 @@ _Last updated with AmiWind v0.0.66-dev12 (16 November 2026)._
 <!-- contents end -->
 
 The roadmap entries written up to the v0.0.29 release, kept as they were. The current roadmap is
-[ROADMAP.md](ROADMAP.md).
+[ROADMAP.md](ROADMAP.md), with the road to a feature-complete game at its top; the roadmap's log from v0.0.30 to
+v0.0.70 is in [Roadmap history: v0.0.30 to v0.0.70](history/plans/ROADMAP_HISTORY_v0.0.30-v0.0.70.md).
 
 ## HARVEST-BITTERCOAST-29: one of three nearby mushrooms usable, 6 October 2026
 

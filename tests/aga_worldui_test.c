@@ -744,6 +744,16 @@ static void map_v2_test(void){
     Cvar_SetValue("aw_map_version",1);map_version=0;debug_overlays=1;Cvar_SetValue("aw_map_mode",0);AW_MapFogReset();
     cell_kind=0;cell_name=NULL;strcpy(sv.name,"balmora");key_dest=key_game;
 }
+/* JOURNAL-TOPIC-LETTER-INDEX-68: the dialogue's journal pages as aw_dial.c gives them in the engine: three topics heard,
+ * one entry each, two under B (one of them in lower case) and one under V */
+static const char *const heard_topics[]={"Balmora","bed","Vivec"};
+static int heard_count(void){return 3;}
+static int heard_at(int i,int *entry,int *topic,const char **speaker){*entry=i;*topic=i;*speaker="Caius";return 1;}
+static int heard_topic_name(int topic,char *out,int capacity){
+    if(topic<0 || topic>2)return 0;
+    snprintf(out,capacity,"%s",heard_topics[topic]);return 1;
+}
+static int heard_entry_text(int entry,char *out,int capacity){snprintf(out,capacity,"About %s.",heard_topics[entry]);return 1;}
 int main(int argc,char **argv){
     edict_t player;client_t client;int before;
     memset(&player,0,sizeof(player));memset(&client,0,sizeof(client));
@@ -809,6 +819,33 @@ int main(int argc,char **argv){
     AW_WorldUIKey(K_TAB,1);draw();assert(strstr(drawn,"16 Last Seed (Day 1)"));
     AW_WorldUIKey('q',1);draw();assert(strstr(drawn,"By subject") && strstr(drawn,title));
     AW_WorldUIKey('q',1);draw();assert(strstr(drawn,"Page 1/1"));   /* Q again: back to the dated journal */
+    /* JOURNAL-TOPIC-LETTER-INDEX-68 (OpenMW 0.53 journalbooks.cpp 232-265 createLatinJournalIndex, journalwindow.cpp
+     * 518-560): Topics opens the original's A to Z index, A to M on the left page and N to Z on the right, not the list
+     * of every topic; a letter lists its topics (first letters in any case), a topic opens its page; Tab steps back to
+     * the letter's list, then to the index; T or Back from the index to the dated journal. Fails on v0.0.69: T listed
+     * every topic at once. */
+    {extern int (*aw_journal_heard_count)(void);extern int (*aw_journal_heard_at)(int,int *,int *,const char **);
+     extern int (*aw_journal_topic_name)(int,char *,int);extern int (*aw_journal_entry_text)(int,char *,int);int k;
+     aw_journal_heard_count=heard_count;aw_journal_heard_at=heard_at;aw_journal_topic_name=heard_topic_name;
+     aw_journal_entry_text=heard_entry_text;
+     AW_WorldUIKey('t',1);draw();
+     assert(strstr(drawn,"( A )") && strstr(drawn,"( M )") && strstr(drawn,"( N )") && strstr(drawn,"( Z )"));
+     assert(strstr(drawn,"Topics") && strstr(drawn,"Back") && !strstr(drawn,"Balmora") && !strstr(drawn,"Vivec"));
+     AW_WorldUIKey(K_DOWNARROW,1);AW_WorldUIKey(K_ENTER,1);draw();            /* ( B ) */
+     assert(strstr(drawn,"Topics: B") && strstr(drawn,"Balmora") && strstr(drawn,"bed") && !strstr(drawn,"Vivec"));
+     AW_WorldUIKey(K_DOWNARROW,1);AW_WorldUIKey(K_ENTER,1);draw();            /* bed's page */
+     assert(strstr(drawn,"Caius: About bed.") && !strstr(drawn,"( A )"));
+     AW_WorldUIKey(K_TAB,1);draw();assert(strstr(drawn,"Topics: B") && strstr(drawn,"bed"));   /* back to its letter */
+     AW_WorldUIKey(K_ENTER,1);draw();assert(strstr(drawn,"About bed."));     /* bed still selected */
+     AW_WorldUIKey(K_TAB,1);AW_WorldUIKey(K_TAB,1);draw();assert(strstr(drawn,"( A )"));   /* the index again */
+     AW_WorldUIKey(K_RIGHTARROW,1);for(k=0;k<7;k++)AW_WorldUIKey(K_DOWNARROW,1);   /* ( B ) -> ( O ) -> ( V ) */
+     AW_WorldUIKey(K_ENTER,1);draw();assert(strstr(drawn,"Topics: V") && strstr(drawn,"Vivec") && !strstr(drawn,"bed"));
+     AW_WorldUIKey(K_TAB,1);
+     /* the mouse: ( Z ), the right page's last row; a letter without topics lists none */
+     AW_WorldUIMouse(-1000,-1000);AW_WorldUIMouse(200,30+12*11+3);AW_WorldUIKey(K_MOUSE1,1);draw();
+     assert(strstr(drawn,"Topics: Z") && strstr(drawn,"No topics here."));
+     AW_WorldUIKey(K_TAB,1);AW_WorldUIKey('t',1);draw();assert(strstr(drawn,"Page 1/1"));   /* T: the dated journal */
+     aw_journal_heard_count=NULL;aw_journal_heard_at=NULL;aw_journal_topic_name=NULL;aw_journal_entry_text=NULL;}
     AW_WorldUIKey(K_TAB,1);AW_WorldUIKey(K_ENTER,1);draw();
     assert(strstr(drawn,"Another earned event.") && strstr(drawn,"16 Last Seed (Day 1)"));
     assert(strstr(drawn,title) && heading_rows>1);

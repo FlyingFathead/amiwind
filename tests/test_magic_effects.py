@@ -352,6 +352,40 @@ class EngineWiringTests(unittest.TestCase):
         self.assertIn('PLAYTESTING|cast|aw_magicfx|', catalogue)
         self.assertIn('VIDEO|magicfx|aw_magic_fx|', catalogue)
 
+    def test_every_landing_shows_its_effects_hit(self):
+        # POISON-HIT-VISUAL-69 (OpenMW 0.53 spelleffects.cpp 1351-1358, spellcasting.cpp playEffects 505-538): every
+        # effect that lands, whatever brought it, shows its own hit on the one it landed on: the one landing every route
+        # takes (aw_mwhost.c AW_MwscriptLand) starts the look for each effect that landed
+        host = self.code('aw_mwhost.c')
+        land = host[host.index('int AW_MwscriptLand('):]
+        land = land[:land.index('\n}\n')]
+        self.assertIn('k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,AW_CastDuration(&e[i],&m[i]));', land)
+        self.assertIn('{k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,0);}', land)   # the cures land too
+        # the routes through it: a sprung trap (its spell by AW_CastOn), a script's Cast, a potion, an enchanted strike
+        trap = host[host.index('static int trap_cast(const char *spell){'):]
+        self.assertIn('AW_CastOn(NULL,NULL,row)', trap[:trap.index('\n}\n')])
+        cast = self.code('aw_cast.c')
+        on = cast[cast.index('int AW_CastOn('):]
+        self.assertIn('AW_MwscriptLand(on,pick,pm,k,range,row)', on[:on.index('\n}\n')])
+        self.assertIn('AW_MwscriptLand(victim,mg.e,mg.m,mg.n,AW_RANGE_TOUCH,AW_EFFECT_SOURCE_ITEM);', cast)
+        self.assertIn('AW_MwscriptLand(NULL,e,m,n,AW_RANGE_SELF,AW_EFFECT_SOURCE_ITEM)', self.code('aw_alchemy.c'))
+        # the look: the hit phase alone (no hand glow, no cast), landed at once on that body with its sound and shell,
+        # the shell held for a ContinuousVfx effect's seconds; left out where a look already shows that hit (the cast's
+        # own look of a spell); nothing with the looks off, which the game's default settings turn on
+        magic = self.code('aw_magic.c')
+        look = magic[magic.index('int AW_MagicHitLook(edict_t *on,int mgef,float seconds) {'):]
+        look = look[:look.index('\n}\n')]
+        self.assertIn('if(!aw_magic_fx.value ||', look)
+        self.assertIn('AW_MagicHitCovered(', look)
+        self.assertIn('c->used=1;c->fx=fx;c->mode=MODE_HIT;c->start=c->land=cl.time;c->shape=-1;c->begun=1;c->landed=1;',
+                      look)
+        self.assertIn('AW_MagicHitHold((table->fx[fx].flags&AW_MAGIC_CONTINUOUS_VFX)!=0,seconds,HOLD_DEFAULT)', look)
+        self.assertIn('if(t==sv_player)view_hit(c);', look)
+        self.assertEqual(magic.count('if(ph->present && c->mode!=MODE_HIT){'), 2)
+        self.assertIn('if(c->hit_actor)sound_at(c->fx,AW_MAGIC_HIT,c->hit);', magic)
+        self.assertIn('\naw_magic_fx 1\n', (ROOT / 'config' / 'game.cfg').read_text(encoding='utf-8'))
+        self.assertIn('int AW_MagicHitLook(struct edict_s *on,int mgef,float seconds);', self.code('aw_cast.h'))
+
     def test_shell_on_the_body_by_openmw_add_effect(self):
         # MAGIC-SHELL-EGG-STYLE-67: the shell stands at the character's feet at its own scale (OpenMW 0.53
         # mwrender/animation.cpp Animation::addEffect), the egg's middle from the table (the bubble's radius), a

@@ -1,0 +1,3942 @@
+{
+ "schema": "complete-game 1",
+ "updated": "2026-11-29",
+ "reconciled": "2026-11-28",
+ "intro": "Each line is one feature: its state, the way it follows, what is missing and the open work that moves it. The states are those of the trackers each area names, so the road cannot drift from them; the next versions below are drawn from it.",
+ "areas": [
+  {
+   "key": "worlds",
+   "name": "The worlds",
+   "about": "Every space of the three masters: Vvardenfell, Mournhold and Solstheim, the open land and every room, cave and ruin, and what the rooms and the expansions hold.",
+   "plays_means": "A space plays as the original when it is in the game and can be walked; what it holds is counted by the lines of the game parity tracker."
+  },
+  {
+   "key": "systems",
+   "name": "The game systems",
+   "about": "The rules and windows of the game: people and creatures, the player, combat and the law, magic, items and trade, conversation and the journal, sound and the interface, as the [game features](GAME_FEATURES.md) page lists them.",
+   "plays_means": "A system plays as the original when its row there is done, with its proof."
+  },
+  {
+   "key": "scripts",
+   "name": "The scripts",
+   "about": "The game's own scripts of the three masters and the scripts in the conversations' answers, as the [MWScript tracker](MWSCRIPT_FEATURES.md) measures them from the game data.",
+   "plays_means": "A script that runs whole is not yet a script whose every effect has been seen in play: until it is, it counts as not checked in play."
+  },
+  {
+   "key": "interactions",
+   "name": "The interactive things",
+   "about": "Everything the player can use, open, take, read or set off in the world, by its kind of mechanism: activators, traps, doors, containers, items, and the people and creatures whose script takes the use; 37 kinds, counted from the game data on 28 November 2026.",
+   "plays_means": "A kind plays as the original when it has been seen to work in play as in the original."
+  },
+  {
+   "key": "quests",
+   "name": "The quests",
+   "about": "The journal quests of the three masters by the story or faction they belong to, with the number of quests and of journal stages each holds, measured from the game data.",
+   "plays_means": "Every stage is set by the game's own conversations and scripts; a quest line plays as the original when it has been played through to its end on a build."
+  }
+ ],
+ "outside": [
+  {
+   "key": "builder",
+   "name": "The builder, its caches and the gates"
+  },
+  {
+   "key": "tooling",
+   "name": "The Toolkit and the project's tools"
+  },
+  {
+   "key": "docs",
+   "name": "The documents"
+  },
+  {
+   "key": "release",
+   "name": "Releases, kits and deliveries"
+  },
+  {
+   "key": "performance",
+   "name": "Speed and memory on the Amiga"
+  },
+  {
+   "key": "platform",
+   "name": "Emulators, real Amigas and the Raspberry Pi"
+  },
+  {
+   "key": "extras",
+   "name": "AmiWind's extras: the arena, DemoWind and the other additions of our own"
+  }
+ ],
+ "features": [
+  {
+   "key": "vvardenfell-land",
+   "area": "worlds",
+   "name": "Vvardenfell: the open land",
+   "state": "plays",
+   "way": [
+    "amiwind",
+    "original"
+   ],
+   "source": {
+    "tracker": "progress",
+    "ref": "vvardenfell/terrain"
+   },
+   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.70-dev3 (bcc18a79) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "missing": "",
+   "bugs": [],
+   "measured": {
+    "ready": 1390,
+    "total": 1390
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "vvardenfell-rooms",
+   "area": "worlds",
+   "name": "Vvardenfell: every room, cave and ruin",
+   "state": "plays",
+   "way": [
+    "amiwind",
+    "original"
+   ],
+   "source": {
+    "tracker": "progress",
+    "ref": "vvardenfell/rooms"
+   },
+   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.70-dev3 (bcc18a79) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "missing": "",
+   "bugs": [],
+   "measured": {
+    "ready": 1131,
+    "total": 1131
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "mournhold-land",
+   "area": "worlds",
+   "name": "Mournhold: the city districts",
+   "state": "plays",
+   "way": [
+    "amiwind",
+    "original"
+   ],
+   "source": {
+    "tracker": "progress",
+    "ref": "mournhold/terrain"
+   },
+   "evidence": "11 of 11 districts in the game on CHIM in v0.0.70-dev3 (bcc18a79) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "missing": "",
+   "bugs": [],
+   "measured": {
+    "ready": 11,
+    "total": 11
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "mournhold-rooms",
+   "area": "worlds",
+   "name": "Mournhold: every room, cave and ruin",
+   "state": "plays",
+   "way": [
+    "amiwind",
+    "original"
+   ],
+   "source": {
+    "tracker": "progress",
+    "ref": "mournhold/rooms"
+   },
+   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.70-dev3 (bcc18a79) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "missing": "",
+   "bugs": [],
+   "measured": {
+    "ready": 91,
+    "total": 91
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "solstheim-land",
+   "area": "worlds",
+   "name": "Solstheim: the open land",
+   "state": "plays",
+   "way": [
+    "amiwind",
+    "original"
+   ],
+   "source": {
+    "tracker": "progress",
+    "ref": "solstheim/terrain"
+   },
+   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.70-dev3 (bcc18a79) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "missing": "",
+   "bugs": [],
+   "measured": {
+    "ready": 150,
+    "total": 150
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "solstheim-rooms",
+   "area": "worlds",
+   "name": "Solstheim: every room, cave and ruin",
+   "state": "plays",
+   "way": [
+    "amiwind",
+    "original"
+   ],
+   "source": {
+    "tracker": "progress",
+    "ref": "solstheim/rooms"
+   },
+   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.70-dev3 (bcc18a79) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "missing": "",
+   "bugs": [],
+   "measured": {
+    "ready": 101,
+    "total": 101
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "exterior-world",
+   "area": "worlds",
+   "name": "Vvardenfell exteriors",
+   "state": "plays",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "exterior-world"
+   },
+   "evidence": "docs/chim/CELL_TRACKER.md (1,390 of 1,390 cells converted and audited); tests/aga_chim_world_test.c, tests/test_world_survey.py.",
+   "missing": "",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 2,
+    "P1": 1,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "interiors",
+   "area": "worlds",
+   "name": "Interiors",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "interiors"
+   },
+   "evidence": "tests/test_chim_rooms.py, tests/aga_chim_room_record_test.c, tests/test_world_ledger.py; release notes of v0.0.50 (every entrance linked both ways) and v0.0.63-dev2 (the room census).",
+   "missing": "Every room is in the game (the progress tracker), but 110 items of 82 rooms are not drawn; the aim at containers in rooms is not yet seen in play; the items, containers and creatures of rooms are not yet loaded from per-area tables.",
+   "bugs": [
+    "ROOM-OBJECTS-MISSING-62"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 7,
+    "P1": 5,
+    "P2": 4,
+    "P3": 1
+   }
+  },
+  {
+   "key": "expansions",
+   "area": "worlds",
+   "name": "Tribunal and Bloodmoon",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "expansions"
+   },
+   "evidence": "docs/MWSCRIPT_FEATURES.md (the scripts that run); docs/chim/PROGRESS_TRACKER.md (the cells built); docs/releases/notes/RELEASE-v0.0.68.md (the crossing and the werewolf, seen in play).",
+   "missing": "Mournhold is reached from Ebonheart through Asciene Rane's dialogue and back through Effe-Tei's, and its districts can be walked (shown in the emulator on the v0.0.67-dev3 image, 19 November 2026; both district doors into the Great Bazaar put the player on the street). Known wrong in Mournhold: the districts draw at 8 to 16 frames a second, the debug teleport to the Great Bazaar lands under its street and under water, the Plaza is not drawn from its arrival point, Godsreach's gate cannot be used, the Plaza's fabricants and two Gaenors attack a new player, and a fight is carried over a map change (open entries listed beside). No quest of the expansions is played through yet, on Solstheim either.",
+   "bugs": [
+    "MOURNHOLD-BAZAAR-UNDER-WATER-67",
+    "DISTRICT-GATE-ON-CELL-BORDER-67",
+    "DISTRICT-PLAZA-NOT-DRAWN-FROM-ARRIVAL-67",
+    "DISTRICT-FRAME-RATE-LOW-67",
+    "PLAZA-FABRICANTS-LIVE-AT-START-67",
+    "GAENOR-ATTACKS-AT-START-67",
+    "COMBAT-FIGHT-CARRIED-TO-NEW-MAP-67",
+    "GODSREACH-CANAL-NO-WATER-67",
+    "MWSCRIPT-WATER-LEVEL-STATIC-67"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 10,
+    "P1": 11,
+    "P2": 5,
+    "P3": 0
+   }
+  },
+  {
+   "key": "doors-travel",
+   "area": "systems",
+   "name": "Doors and load doors",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "doors-travel"
+   },
+   "evidence": "tests/aga_hinged_door_test.c, tests/test_world_doors.py, tests/test_doors.py.",
+   "missing": "The bar counter flaps swing up on their own hinge by their script since v0.0.70, checked by tests, not yet seen in play; other gates, trapdoors and hatches do not move. A lock opens for its key, a lockpick or an Open spell (since v0.0.70: a Touch spell on the door in reach, a Target spell's bolt on the door it reaches), checked by tests and not yet seen in play.",
+   "bugs": [
+    "DOOR-LOAD-LOCKS-MISSING-51"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 2,
+    "P1": 2,
+    "P2": 3,
+    "P3": 0
+   }
+  },
+  {
+   "key": "travel",
+   "area": "systems",
+   "name": "Travel services",
+   "state": "plays",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "travel"
+   },
+   "evidence": "tests/aga_travel_test.c, tests/test_travel.py.",
+   "missing": "",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 1,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "weather",
+   "area": "systems",
+   "name": "Weather",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "weather"
+   },
+   "evidence": "tests/aga_weather_rules_test.c, tests/test_region_weather.py, tests/aga_move_rules_test.c, tests/aga_move_test.c, tests/aga_weather_sound_test.c, tests/test_weather_sounds.py, tests/aga_arealoop_test.c.",
+   "missing": "Ash storms and blight storms in their regions are not driven by the region records yet. The weathers' sounds are checked by tests and not yet heard in play, and the thunderstorm's lightning flash is not drawn.",
+   "bugs": [
+    "STORM-WALK-NOT-SLOWED-68",
+    "WEATHER-SOUNDS-MISSING-68"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 1,
+    "P2": 5,
+    "P3": 0
+   }
+  },
+  {
+   "key": "day-night",
+   "area": "systems",
+   "name": "Day, night and sky",
+   "state": "plays",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "day-night"
+   },
+   "evidence": "tests/aga_daynight_test.c, tests/test_night_sky.py, tests/test_night_lighting.py.",
+   "missing": "",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 1,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "water-lava",
+   "area": "systems",
+   "name": "Water and lava",
+   "state": "partial",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "water-lava"
+   },
+   "evidence": "tests/aga_water_move_test.c, tests/aga_lava_rules_test.c, tests/test_chim_ocean.py, tests/aga_combat_rules_test.c, tests/aga_water_plane_test.c, tests/test_water_level.py, tests/aga_waterwalk_test.c.",
+   "missing": "Breath and drowning are checked by tests but not yet seen to work in play: an Argonian's Water Breathing failed the v0.0.63-dev3 check and was fixed in v0.0.63-dev4. Since v0.0.68 scripts raise and lower a room's water (SetWaterLevel, ModWaterLevel; the level is saved), checked by tests but not yet seen in play; rooms whose water lies under every placement have their water surface too; since v0.0.68 people drown as well in rooms with water, a person knocked out with the feet in water starts drowning at once and a drowning person makes the original's drowning sound (checked by tests, not yet seen in play), but people do not yet swim up for air and do not yet drown in the water outdoors. The water gives no ripples under a swimmer or walker.",
+   "bugs": [
+    "UNDERWATER-BREATH-62",
+    "GODMODE-LAVA-DEATH-62",
+    "MWSCRIPT-WATER-LEVEL-STATIC-67",
+    "WATER-WALKING-NOT-ON-SURFACE-68",
+    "WATER-WALKING-DEEP-CAST-NOT-REFUSED-68",
+    "WATER-RIPPLES-UNDER-ACTORS-MISSING-68"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 2,
+    "P1": 1,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "world-objects",
+   "area": "systems",
+   "name": "Placed objects",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "world-objects"
+   },
+   "evidence": "docs/ASSET_COVERAGE.md; tests/test_world_asset_coverage.py; tests/aga_hinged_door_test.c, tests/aga_chim_world_test.c, tests/aga_move_rules_test.c.",
+   "missing": "Not every placed item is drawn and takeable from the shared model table yet; trees have no depth steps; the burning fire pits and the moved world objects are checked by tests, not yet seen in play; outdoors an object drawn as scenery that another script names moves and is touched only when the builder lists it as a mover.",
+   "bugs": [
+    "MWSCRIPT-ROTATE-NO-ENTITY-59",
+    "MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 12,
+    "P1": 7,
+    "P2": 10,
+    "P3": 2
+   }
+  },
+  {
+   "key": "sound-markers",
+   "area": "systems",
+   "name": "Area sounds",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "sound-markers"
+   },
+   "evidence": "tests/aga_arealoop_test.c, tests/test_area_sounds.py; docs/MWSCRIPT_BYTECODE.md (The area sounds).",
+   "missing": "Checked by tests, not yet heard in play; the cost of the mixing is not yet measured on the emulator and the Pi 4B.",
+   "bugs": [
+    "SOUND-MARKERS-SILENT-48"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "npc-placement",
+   "area": "systems",
+   "name": "Residents in the world",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "npc-placement"
+   },
+   "evidence": "tests/aga_ambient_test.c, tests/test_npc_recipes.py, tests/test_chim_actor_table.py.",
+   "missing": "Bodies are still baked into the image rather than built from parts at run time; the recipe tables are being cut per area.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 1,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "npc-ai",
+   "area": "systems",
+   "name": "Wander, idle and travel",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "npc-ai"
+   },
+   "evidence": "tests/aga_ambient_test.c, tests/aga_npcpath_test.c, tests/test_ambient_lut.py.",
+   "missing": "Schedules by time of day, escort and the other packages are not carried out; compiled wander packages are built but off by default.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 12,
+    "P1": 8,
+    "P2": 14,
+    "P3": 5
+   }
+  },
+  {
+   "key": "creatures",
+   "area": "systems",
+   "name": "Creatures",
+   "state": "partial",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "creatures"
+   },
+   "evidence": "tests/test_creature_tables.py, tests/aga_chim_actor_table_test.c, tests/test_actor_anim_reach.py (every creature whose original has walk, run or attack groups reaches them).",
+   "missing": "Outdoor creatures walking and attacking (an ash slave, a corprus stalker), the cliff racer's drawn size, the fish and the pack behaviour are not yet seen in play; Dagoth Ur's fight and voice are not in.",
+   "bugs": [
+    "CREATURE-FLOATING-62",
+    "CREATURE-BIPED-ANIMS-62"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 3,
+    "P1": 7,
+    "P2": 4,
+    "P3": 0
+   }
+  },
+  {
+   "key": "followers",
+   "area": "systems",
+   "name": "Followers and companions",
+   "state": "partial",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "followers"
+   },
+   "evidence": "tests/aga_companion_test.c, tests/test_companion_native.py, tests/aga_ambient_test.c, tests/test_mwscript.py, tests/test_follow_fold.py.",
+   "missing": "Going through doors and a follower's fight beside the player are not yet seen in game; a follower whose home is outdoors comes back after a saved game is loaded only once its home area is loaded.",
+   "bugs": [
+    "MWSCRIPT-POSITIONCELL-OUTDOOR-62",
+    "COMBAT-ACTOR-VS-ACTOR-62"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 2,
+    "P2": 3,
+    "P3": 0
+   }
+  },
+  {
+   "key": "animation",
+   "area": "systems",
+   "name": "Animation",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "animation"
+   },
+   "evidence": "tests/aga_animkit_test.c, tests/test_animkit.py, tests/test_anim_coverage.py, tests/test_actor_anim_reach.py, tests/test_actor_library.py.",
+   "missing": "Not every character plays its full set of sequences; the third-person casting gesture and the attack types are not drawn; walk and run cycles are being made cheaper.",
+   "bugs": [
+    "ANIMKIT-COVERAGE-35",
+    "CREATURE-BIPED-ANIMS-62"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 2,
+    "P1": 2,
+    "P2": 6,
+    "P3": 0
+   }
+  },
+  {
+   "key": "spawning",
+   "area": "systems",
+   "name": "Spawning by script",
+   "state": "partial",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "spawning"
+   },
+   "evidence": "tests/aga_spawn_test.c, tests/test_entity_spawn_contract.py, tests/test_mwscript.py (the placing family); docs/MWSCRIPT_BYTECODE.md (placing objects).",
+   "missing": "Spawned references are not yet proven across a save and reload in game. Records no reference places (no converted model) and activators, containers and levelled lists are not placed yet.",
+   "bugs": [
+    "MWSCRIPT-PLACE-NO-MODEL-62",
+    "MWSCRIPT-PLACE-OTHER-KINDS-62"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 1,
+    "P2": 6,
+    "P3": 1
+   }
+  },
+  {
+   "key": "chargen",
+   "area": "systems",
+   "name": "Character creation",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "chargen"
+   },
+   "evidence": "tests/test_chargen_questions.py, tests/aga_quickchar_test.c, tests/aga_chargen_class_review_test.c, tests/test_mwscript_counterparts.py, tests/aga_opening_test.c, tests/test_game_reset.py, tests/aga_tutorial_test.c, tests/test_tutorial_texts.py; docs/MWSCRIPT_FEATURES.md (the eight scripts and their parity); docs/OPENING_SEQUENCE.md.",
+   "missing": "The opening's changes of v0.0.63 and v0.0.65 are checked by tests, not yet seen in play on a build of this line.",
+   "bugs": [
+    "OPENING-WEATHER-NOT-CLOUDY-63",
+    "CHARGENSTATE-START-VALUE-63"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 9,
+    "P1": 7,
+    "P2": 2,
+    "P3": 2
+   }
+  },
+  {
+   "key": "player-body",
+   "area": "systems",
+   "name": "The player's body and gear",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "player-body"
+   },
+   "evidence": "tests/test_player_parts.py, tests/aga_player_parts_test.c, tests/aga_saved_equipment_test.c.",
+   "missing": "Gauntlets on the first-person hands and a still of every worn piece are not yet seen in game; a held lantern hangs below the hand, and the held light is not in the inventory picture.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 5,
+    "P1": 0,
+    "P2": 3,
+    "P3": 2
+   }
+  },
+  {
+   "key": "movement",
+   "area": "systems",
+   "name": "Player movement",
+   "state": "plays",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "movement"
+   },
+   "evidence": "tests/aga_move_rules_test.c, tests/aga_step_rules_test.c, docs/PLAYER_MOVEMENT.md.",
+   "missing": "",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 2,
+    "P1": 4,
+    "P2": 6,
+    "P3": 0
+   }
+  },
+  {
+   "key": "stats-skills",
+   "area": "systems",
+   "name": "Attributes and skills",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "stats-skills"
+   },
+   "evidence": "tests/aga_statswin_test.c, tests/test_race_stats.py, docs/ACTOR_RECORDS.md (the index of every value a being can hold), docs/GAME_FORMULAS.md (every calculation and its status).",
+   "missing": "The stat window, levelling, rest and the combat sheets still read their own copies instead of the one set of stats every being now carries (docs/ACTOR_STATS.md).",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 1,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "levelling",
+   "area": "systems",
+   "name": "Levelling",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "levelling"
+   },
+   "evidence": "tests/aga_levelup_rules_test.c, tests/test_levelup.py (the rules); the level-up box after a rest was seen in game on v0.0.61-dev1; on the v0.0.67-dev3 image (19 November 2026) a full 12-hour rest opened the box and the character went from level 40 to 41 (Strength 60 to 65, Speed 50 to 51, Endurance 50 to 51, health 250 to 255), the same after a map change, a save and a load.",
+   "missing": "Skills trained at a trainer do not yet count toward the level; the Stats window draws a raised attribute almost black and the birthsign icons brown until a save is loaded (the numbers are right).",
+   "bugs": [
+    "STATS-WINDOW-COLOURS-UNTIL-LOAD-67"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 1,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "rest-wait",
+   "area": "systems",
+   "name": "Rest and wait",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "rest-wait"
+   },
+   "evidence": "tests/aga_rest_rules_test.c, tests/aga_wait_test.c, docs/RESTING.md; on the v0.0.67-dev3 image (19 November 2026) 14 twelve-hour rests on the Bitter Coast: 2 were cut after 9 hours as the rule gives, a full one opened the level-up box.",
+   "missing": "A cut rest places no creature; the Dark Brotherhood's attack in sleep never comes, because the game's script host does not carry out the sleep test (ten rests at level 40 brought none); Until Healed after damage is not yet seen; the in-game behaviour near enemies is not yet proven end to end.",
+   "bugs": [
+    "REST-CUT-NO-CREATURE-67",
+    "GETPCSLEEP-NOT-CARRIED-OUT-67"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 1,
+    "P1": 1,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "saves",
+   "area": "systems",
+   "name": "Saved games",
+   "state": "partial",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "saves"
+   },
+   "evidence": "tests/aga_save_changes_test.c, tests/aga_inventory_save_test.c, tests/test_save_changes.py.",
+   "missing": "Taken objects, doors and locks, script variables and the calendar are not all kept (moved and turned world objects, the werewolf form, the forced run and the water breathing are); no default save titles; no import of the original's saves.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 7,
+    "P1": 0,
+    "P2": 5,
+    "P3": 0
+   }
+  },
+  {
+   "key": "melee-ranged",
+   "area": "systems",
+   "name": "Weapons",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "melee-ranged"
+   },
+   "evidence": "tests/aga_combat_test.c, tests/aga_combat_rules_test.c, tests/aga_weapon_kit_test.c; docs/COMBAT.md.",
+   "missing": "Since v0.0.66 people and creatures draw and shoot bows and crossbows and throw weapons, choose weapons by their skills, move at their own speeds and flee by their Flee rating, checked by tests and a play journey; the player's own ranged shot is not yet checked in play; a Shield effect on the player does not soften the blows that land on it; the resistance to normal weapons is not yet proven with a skilled character in game; the chance to hit is not yet compared with the formula in play, a blow that lands on health with the opponent's bar is not yet seen, and the fights between characters and the guards joining them are not yet seen.",
+   "bugs": [
+    "COMBAT-ACTOR-VS-ACTOR-62",
+    "GODMODE-LAVA-DEATH-62"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 7,
+    "P1": 5,
+    "P2": 9,
+    "P3": 4
+   }
+  },
+  {
+   "key": "death-corpses",
+   "area": "systems",
+   "name": "Death and bodies",
+   "state": "plays",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "death-corpses"
+   },
+   "evidence": "tests/aga_player_dead_test.c, tests/aga_levelled_contents_test.c; CORPSE-LOOT-60 gated in v0.0.60-dev3.",
+   "missing": "",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 2,
+    "P1": 4,
+    "P2": 0,
+    "P3": 1
+   }
+  },
+  {
+   "key": "crime",
+   "area": "systems",
+   "name": "Crime and the law",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "crime"
+   },
+   "evidence": "tests/aga_crime_rules_test.c, tests/test_crime.py (theft, assault, murder and an owned bed: the witnesses, the bounty by the game settings, the crime message, every witness's disposition change, pursuit or attack; the fine, jail and the prison markers; OnMurder, PayFine, PayFineThief, GotoJail and the guards' Alarmed); since v0.0.62.",
+   "missing": "Pickpocketing has its rules but no event in the game (no pickpocket window yet; picking an owned lock or casting Open on it is trespassing since v0.0.70); the arrest, the fine and jail, and the guards that come after a theft in view of them (the witnessed theft in the census office, where nothing can be taken before the papers since v0.0.65), are checked by tests and not yet seen in play; the pursuers and the Alarmed marks are not kept in saved games.",
+   "bugs": [
+    "STEAL-WITNESSED-NO-CRIME-60"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 3,
+    "P1": 2,
+    "P2": 2,
+    "P3": 0
+   }
+  },
+  {
+   "key": "stealth",
+   "area": "systems",
+   "name": "Sneaking and stealing",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "stealth"
+   },
+   "evidence": "tests/aga_move_rules_test.c, tests/aga_crime_rules_test.c; docs/GAME_FORMULAS.md (crime, sneaking, locks and detection).",
+   "missing": "Pickpocketing (no pickpocket window yet; lockpicking and trap disarming with probes are in since v0.0.70), the sneak indicator, and detection by the beings that walk past a sneaking player.",
+   "bugs": [
+    "DOOR-LOAD-LOCKS-MISSING-51"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "spell-effects",
+   "area": "systems",
+   "name": "Spell effects",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "spell-effects"
+   },
+   "evidence": "tests/aga_magic_rules_test.c, tests/test_magic_effects.py, docs/MAGIC_EFFECTS.md, docs/HUD_ACTIVE_EFFECTS.md.",
+   "missing": "Resistances from abilities, reflection, the movement effects, the caster's half of Absorb, and some effects that other systems must read (Shield does not yet soften blows); an ended Fortify Attribute leaves a drop counted as damage.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 3,
+    "P1": 4,
+    "P2": 6,
+    "P3": 0
+   }
+  },
+  {
+   "key": "casting",
+   "area": "systems",
+   "name": "Player casting",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "casting"
+   },
+   "evidence": "tests/test_mwscript.py CastRuleTests and EffectTests, docs/MAGIC_EFFECTS.md (Casting, Enchanted items); the four kinds of enchanted item seen in game on the v0.0.61-dev2 image with the dev3 engine; tests/test_ready_magic.py and tests/aga_ready_magic_test.c (the stance, checked by tests, not yet seen in play).",
+   "missing": "The hands' casting gesture in third person; the worn Constant Effect items of non-player characters; an enchanted blow of a non-player character on the player is not yet seen in game, and its charge is kept for the session only; Tribunal and Bloodmoon items are not in the item table.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 1,
+    "P1": 1,
+    "P2": 2,
+    "P3": 1
+   }
+  },
+  {
+   "key": "spellmaking",
+   "area": "systems",
+   "name": "Spellmaking",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "spellmaking"
+   },
+   "evidence": "tests/aga_dial_test.c (the services row of docs/DIALOGUE_FEATURES.md).",
+   "missing": "The spell's success chance is not shown; the window is checked by tests and not yet seen in play.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "alchemy",
+   "area": "systems",
+   "name": "Alchemy",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "alchemy"
+   },
+   "evidence": "tests/test_alchemy.py, tests/aga_alchemy_rules_test.c, tests/aga_alchemy_catalogue_test.c, docs/ALCHEMY.md.",
+   "missing": "Several potions at once and a typed potion name; ingredient and apparatus pictures in the window; non-player characters do not drink potions.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 1,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "enchanting",
+   "area": "systems",
+   "name": "Enchanting",
+   "state": "missing",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "enchanting"
+   },
+   "evidence": "tests/aga_dial_test.c (the services row of docs/DIALOGUE_FEATURES.md).",
+   "missing": "Ranged and thrown weapons cannot be enchanted (the item catalogue holds melee weapons only), soul trapping and recharging are not in, and the window is checked by tests and not yet seen in play.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 2,
+    "P3": 0
+   }
+  },
+  {
+   "key": "inventory",
+   "area": "systems",
+   "name": "Inventory",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "inventory"
+   },
+   "evidence": "tests/aga_inventory_test.c, tests/aga_inventory_ui_test.c, tests/aga_focus_pickup_test.c, docs/INVENTORY.md.",
+   "missing": "The armour rating adds a Shield effect that the blows do not yet use; the inventory picture does not show a held light.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 6,
+    "P1": 5,
+    "P2": 10,
+    "P3": 0
+   }
+  },
+  {
+   "key": "carry-weight",
+   "area": "systems",
+   "name": "Carry weight",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "carry-weight"
+   },
+   "evidence": "tests/aga_move_rules_test.c, tests/aga_move_test.c, tests/aga_inventory_test.c, tests/aga_inventory_save_test.c, docs/INVENTORY.md.",
+   "missing": "Burden and Feather magnitudes from the spell effects (the call is in), and the in-game check on a numbered build.",
+   "bugs": [
+    "ENCUMBRANCE-INCOMPLETE-61"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 1,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "containers",
+   "area": "systems",
+   "name": "Containers",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "containers"
+   },
+   "evidence": "tests/aga_container_strip_test.c, tests/aga_levelled_contents_test.c, docs/CONTAINERS.md.",
+   "missing": "The container window's in-game check and the per-area tables for container data.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 2,
+    "P1": 0,
+    "P2": 1,
+    "P3": 2
+   }
+  },
+  {
+   "key": "barter",
+   "area": "systems",
+   "name": "Barter",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "barter"
+   },
+   "evidence": "tests/aga_dial_test.c (the services row of docs/DIALOGUE_FEATURES.md).",
+   "missing": "The original's trade window: an offer the player changes, a running total of both sides, the merchant's gold limit and restocking, haggling; the goods are not shown as item icons; a merchant keeps only 12 item changes.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 2,
+    "P3": 0
+   }
+  },
+  {
+   "key": "training",
+   "area": "systems",
+   "name": "Training",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "training"
+   },
+   "evidence": "tests/aga_dial_test.c (the services row of docs/DIALOGUE_FEATURES.md).",
+   "missing": "A trained skill does not yet count toward the level.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "dialogue",
+   "area": "systems",
+   "name": "Dialogue",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "dialogue"
+   },
+   "evidence": "docs/DIALOGUE_FEATURES.md and tests/test_dialogue_features.py; tests/test_converse_window_first.py.",
+   "missing": "The rows of docs/DIALOGUE_FEATURES.md that are not done.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 4,
+    "P1": 5,
+    "P2": 7,
+    "P3": 0
+   }
+  },
+  {
+   "key": "voices",
+   "area": "systems",
+   "name": "Voices",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "voices"
+   },
+   "evidence": "docs/VOICE_FEATURES.md and tests/test_voice_features.py.",
+   "missing": "Rows of the voice tracker not yet heard in game.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 2,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "journal-quests",
+   "area": "systems",
+   "name": "Journal and quests",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "journal-quests"
+   },
+   "evidence": "tests/aga_journal_state_test.c, tests/aga_questbook_test.c, tests/aga_jhist_test.c.",
+   "missing": "Topic names in quest entries are not links yet; quests run only as far as the scripts do.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 1,
+    "P1": 2,
+    "P2": 2,
+    "P3": 0
+   }
+  },
+  {
+   "key": "factions",
+   "area": "systems",
+   "name": "Factions and ranks",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "factions"
+   },
+   "evidence": "docs/DIALOGUE_FEATURES.md (rank requirement conditions live); tests/test_dialogue_lut.py; tests/test_crime.py; tests/test_combat_settings_text.py; tests/aga_statswin_test.c.",
+   "missing": "Not yet walked through in game (the stats page's factions, ranks, next rank's needs, reputation and bounty are new in v0.0.64-dev3).",
+   "bugs": [
+    "FACTION-STATS-PAGE-64",
+    "FACTION-EXPEL-MESSAGE-64"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 1,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "music",
+   "area": "systems",
+   "name": "Music",
+   "state": "plays",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "music"
+   },
+   "evidence": "tests/test_music.py, tests/music_player_test.c, tests/aga_loading_audio_test.c.",
+   "missing": "",
+   "bugs": [
+    "AUDIO-LOAD-29"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 1
+   }
+  },
+  {
+   "key": "sound-effects",
+   "area": "systems",
+   "name": "Sound effects",
+   "state": "partial",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "sound-effects"
+   },
+   "evidence": "tests/aga_door_audio_test.c, tests/aga_sfx_names_test.c, tests/aga_audio_levels_test.c.",
+   "missing": "The creature and combat sounds that are not yet mapped; the area sounds of the markers, objects and lights are checked by tests and not yet heard in play.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 2,
+    "P2": 3,
+    "P3": 0
+   }
+  },
+  {
+   "key": "hud",
+   "area": "systems",
+   "name": "HUD and messages",
+   "state": "partial",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "hud"
+   },
+   "evidence": "tests/aga_hud_test.c, tests/aga_msgbox_test.c, docs/HUD.md.",
+   "missing": "The breath bar, the opponent's health bar and the type 2 text box are checked by tests and not yet seen in play; the opening's tutorial boxes name the player's own keys in one layout (the inventory's use and drop keys can be rebound, a check refuses fixed key letters), also checked by tests only.",
+   "bugs": [
+    "SUBTITLE-BOX-HIDES-STATS-63"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 3,
+    "P1": 2,
+    "P2": 2,
+    "P3": 0
+   }
+  },
+  {
+   "key": "menus-options",
+   "area": "systems",
+   "name": "Menus and options",
+   "state": "partial",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "menus-options"
+   },
+   "evidence": "tests/aga_menu_test.c, tests/aga_keymap_test.c, tests/aga_console_test.c, docs/CONSOLE_COMMANDS_MORROWIND.md (every command and its reason when it is not carried out).",
+   "missing": "A performance and quality preset and a screen-mode choice; new defaults do not reach existing settings files; the console's earlier-command keys are not yet checked in play.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 4,
+    "P1": 1,
+    "P2": 4,
+    "P3": 0
+   }
+  },
+  {
+   "key": "map",
+   "area": "systems",
+   "name": "The in-game map",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "map"
+   },
+   "evidence": "tests/aga_map_focus_test.c, docs/WORLD_MAP_AND_JOURNAL.md.",
+   "missing": "The map's whole behaviour in a long game is not yet checked in play.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 3,
+    "P1": 3,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "world-effects",
+   "area": "systems",
+   "name": "World effects",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "world-effects"
+   },
+   "evidence": "docs/LAVA.md; docs/DEMOWIND.md (the Ghostfence's glow); the Ghostfence's curtain since v0.0.47",
+   "missing": "The Ghostfence's pulsing light, smoke plumes rising from the lava pools, and a side-by-side check of each effect against the original at the same pose.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 1,
+    "P1": 1,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "repair",
+   "area": "systems",
+   "name": "Repair",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "repair"
+   },
+   "evidence": "tests/aga_security_test.c (the chance and the points), tests/aga_security_glue_test.c (the list, the tries, a tool used up), tests/test_inventory_actions.py; since v0.0.70; docs/GAME_FORMULAS.md, docs/INVENTORY.md.",
+   "missing": "The repair list is AmiWind's list box, not the original's window with the tool's picture; an item's script does not get its OnPCRepair yet; not yet seen in play.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "mwscript-compiler",
+   "area": "scripts",
+   "name": "MWScript compiler",
+   "state": "plays",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "mwscript-compiler"
+   },
+   "evidence": "tests/test_mwscript.py; docs/MWSCRIPT_BYTECODE.md (1,207 of 1,207 compiled, none refused).",
+   "missing": "",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "mwscript-functions",
+   "area": "scripts",
+   "name": "MWScript functions",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "mwscript-functions"
+   },
+   "evidence": "tools/mwscript/functions.py (the table and its RUN and HOST sets); tests/test_mwscript.py; tests/aga_controls_test.c; tests/aga_move_rules_test.c; tests/aga_crime_rules_test.c.",
+   "missing": "42 table functions are not carried out, each with its reason on the console commands page (the drawing switches, the path grid, the fog of war, the wind, the vision bonus, the levelled list edits, the skipped animation). How many of the 251 used ones are among them is pending a measurement run; since v0.0.68 no script of the game lacks a function (the last two, in Mournhold, raise and lower a room's water).",
+   "bugs": [
+    "MWSCRIPT-MISSING-FUNCTIONS-63",
+    "MWSCRIPT-CONSOLE-LOCAL-NAMES-63"
+   ],
+   "measured": {},
+   "todo": {
+    "P0": 6,
+    "P1": 8,
+    "P2": 11,
+    "P3": 2
+   }
+  },
+  {
+   "key": "mwscript-scripts",
+   "area": "scripts",
+   "name": "Scripts that run whole",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "game-features",
+    "ref": "mwscript-scripts"
+   },
+   "evidence": "docs/MWSCRIPT_FEATURES.md and docs/mwscript-features.json (measured 28 November 2026, v0.0.69); tests/test_mwscript.py.",
+   "missing": "The game's Main script never rolls the global Random100, which it sets every frame in the original. A script that runs is not yet a script that plays as the original: of the 259 functions the scripts call, 162 have the original's effect in play in full, 91 in part and 6 none (the MWScript tracker, Effect in play). The census tray smoke test is not run.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "scripts-morrowind",
+   "area": "scripts",
+   "name": "Morrowind's scripts",
+   "state": "partial",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "mwscript",
+    "ref": "master:Morrowind.esm"
+   },
+   "evidence": "520 of the 528 scripts that do something run whole (88 more hold no code that acts); the MWScript tracker, docs/MWSCRIPT_FEATURES.md",
+   "missing": "7 are carried out by the engine's own code instead of their script; 1 not yet whole; what they do is not yet checked in play script by script.",
+   "bugs": [],
+   "measured": {
+    "runs": 520,
+    "carried": 7,
+    "doing": 528,
+    "inert": 88
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "scripts-tribunal",
+   "area": "scripts",
+   "name": "Tribunal's scripts",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "mwscript",
+    "ref": "master:Tribunal.esm"
+   },
+   "evidence": "236 of the 236 scripts that do something run whole (19 more hold no code that acts); the MWScript tracker, docs/MWSCRIPT_FEATURES.md",
+   "missing": "What they do is not yet checked in play script by script.",
+   "bugs": [],
+   "measured": {
+    "runs": 236,
+    "carried": 0,
+    "doing": 236,
+    "inert": 19
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "scripts-bloodmoon",
+   "area": "scripts",
+   "name": "Bloodmoon's scripts",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "mwscript",
+    "ref": "master:Bloodmoon.esm"
+   },
+   "evidence": "310 of the 310 scripts that do something run whole (26 more hold no code that acts); the MWScript tracker, docs/MWSCRIPT_FEATURES.md",
+   "missing": "What they do is not yet checked in play script by script.",
+   "bugs": [],
+   "measured": {
+    "runs": 310,
+    "carried": 0,
+    "doing": 310,
+    "inert": 26
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "script-effects",
+   "area": "scripts",
+   "name": "What the script functions do in the game",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "mwscript",
+    "ref": "effects"
+   },
+   "evidence": "166 of the 259 functions the scripts call have the original's whole effect, 87 a part of it, 6 none yet; 6 seen in play (docs/MWSCRIPT_FEATURES.md, Effect in play)",
+   "missing": "87 functions with a part of their effect and 6 with none; most are read from the source, not yet seen in play.",
+   "bugs": [],
+   "measured": {
+    "full": 166,
+    "part": 87,
+    "none": 6,
+    "functions": 259,
+    "in_play": 6
+   },
+   "todo": {
+    "P0": 2,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "dialogue-scripts",
+   "area": "scripts",
+   "name": "The scripts in the conversations' answers",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "mwscript",
+    "ref": "dialogue"
+   },
+   "evidence": "7,411 of 7,411 answer scripts run (docs/MWSCRIPT_FEATURES.md)",
+   "missing": "Their outcomes are not yet checked in play answer by answer.",
+   "bugs": [],
+   "measured": {
+    "runs": 7411,
+    "total": 7411
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "shrines-temple",
+   "area": "interactions",
+   "name": "Temple and Imperial Cult shrines: a donation, then a blessing or a cure",
+   "state": "not-checked",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 1"
+   },
+   "evidence": "Their scripts run. 14 records, 110 placed: the Shrine of the Tribunal, the Shrine of St. Veloth, the Imperial Cult altar.",
+   "missing": "Not yet used in play; a script's Cast lands only for some spells, and an ability's effects are not yet applied.",
+   "bugs": [
+    "MWSCRIPT-CAST-PARTIAL-68",
+    "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68",
+    "NAMED-ACTIVATOR-FOCUS-66"
+   ],
+   "measured": {
+    "records": 14,
+    "placed": 110
+   },
+   "todo": {
+    "P0": 1,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "shrines-pilgrimage",
+   "area": "interactions",
+   "name": "Pilgrimage and quest shrines: an offering, a blessing, a journal stage",
+   "state": "not-checked",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 2"
+   },
+   "evidence": "Their scripts run. 13 records, 14 placed: the Shrine of the Mask, the Koal Cave shrine, the Magic Rock of Maar Gan.",
+   "missing": "Not yet used in play; a script's Cast lands only for some spells.",
+   "bugs": [
+    "MWSCRIPT-CAST-PARTIAL-68"
+   ],
+   "measured": {
+    "records": 13,
+    "placed": 14
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 1,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "shrines-daedric",
+   "area": "interactions",
+   "name": "Daedric shrines and statues: the prince speaks, a quest, servants appear",
+   "state": "not-checked",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 3"
+   },
+   "evidence": "Their scripts run. 15 records, 12 placed: the statues of Azura, Malacath and Sheogorath.",
+   "missing": "Not yet used in play; adding items, casting and reputation by script have a part of their effect.",
+   "bugs": [
+    "MWSCRIPT-CAST-PARTIAL-68"
+   ],
+   "measured": {
+    "records": 15,
+    "placed": 12
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "levers",
+   "area": "interactions",
+   "name": "Levers, switches, cranks and buttons that work another object",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw",
+    "amiwind"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 4"
+   },
+   "evidence": "The Ghostgate switches work with the use key on the v0.0.69 build, and the Clockwork City's first lever door opens to its end pose, both seen in play. 31 records, 32 placed.",
+   "missing": "The moved object shows only its end pose; turning and moving by script are in part; Dagoth Ur's and Akulakhan's cranks and the other levers are not yet used in play.",
+   "bugs": [
+    "MWSCRIPT-ROTATE-NO-ENTITY-59"
+   ],
+   "measured": {
+    "records": 31,
+    "placed": 32
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 3,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "water-levers",
+   "area": "interactions",
+   "name": "Water levers: the water of a room rises and falls",
+   "state": "plays",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 5"
+   },
+   "evidence": "The two Old Mournhold rooms rise and fall in play since v0.0.68-dev2 (the MWScript tracker's seen-in-play rows); the crank's swing shows its end pose. 2 records, 3 placed.",
+   "missing": "",
+   "bugs": [],
+   "measured": {
+    "records": 2,
+    "placed": 3
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 1,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "bar-flaps",
+   "area": "interactions",
+   "name": "Bar counter flaps that swing up",
+   "state": "not-checked",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 6"
+   },
+   "evidence": "The flap's own script turns it up and back. 2 records, 13 placed.",
+   "missing": "Not yet used in play; the flap turns about its own hinge since v0.0.70-dev2, not yet seen in play.",
+   "bugs": [
+    "MWSCRIPT-ROTATE-NO-ENTITY-59"
+   ],
+   "measured": {
+    "records": 2,
+    "placed": 13
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "puzzles",
+   "area": "interactions",
+   "name": "Puzzles and rituals: several objects worked in an order",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 7"
+   },
+   "evidence": "Their scripts run. 14 records, 14 placed: the Dwarven cranks of Nchuleft, Solstheim's hollow stalagmites and beast stones.",
+   "missing": "Not yet used in play; turning, moving and casting by script are in part.",
+   "bugs": [],
+   "measured": {
+    "records": 14,
+    "placed": 14
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 1,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "propylons",
+   "area": "interactions",
+   "name": "The Propylons: travel between the Dunmer strongholds",
+   "state": "not-checked",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 8"
+   },
+   "evidence": "Their scripts run. 10 records, 20 placed.",
+   "missing": "Not yet used in play; moving the player to another place by script is in part.",
+   "bugs": [],
+   "measured": {
+    "records": 10,
+    "placed": 20
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "summon-on-use",
+   "area": "interactions",
+   "name": "Using or nearing something wakes or makes a foe",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 9"
+   },
+   "evidence": "Their scripts run. 7 records, 14 placed: the Clockwork City's monster lever, the werewolf ice statue, the Skaal hunt.",
+   "missing": "Not yet used in play; placing things by script is in part.",
+   "bugs": [],
+   "measured": {
+    "records": 7,
+    "placed": 14
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "blessing-stones",
+   "area": "interactions",
+   "name": "Solstheim's blessing stones: their use casts on the player",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 10"
+   },
+   "evidence": "Their scripts run. 5 records, 5 placed: the stones of Erlendr, Hunroor and Ulfgar.",
+   "missing": "Not yet used in play; casting and setting skills by script are in part.",
+   "bugs": [],
+   "measured": {
+    "records": 5,
+    "placed": 5
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "beds",
+   "area": "interactions",
+   "name": "Beds and bedrolls: rest, and someone else's bed",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 11"
+   },
+   "evidence": "A bed's script opens the rest window. 43 records, 1,359 placed, 866 of them owned.",
+   "missing": "Sleeping in someone else's bed is always refused; the attack in the player's sleep never comes; a bed's use is not yet checked in play.",
+   "bugs": [
+    "REST-OWNED-BED-ALWAYS-REFUSED-62",
+    "GETPCSLEEP-NOT-CARRIED-OUT-67"
+   ],
+   "measured": {
+    "records": 43,
+    "placed": 1359
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "signposts",
+   "area": "interactions",
+   "name": "Signposts: the place a board points to",
+   "state": "not-checked",
+   "way": [
+    "openmw",
+    "amiwind"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 12"
+   },
+   "evidence": "Every board's name is in the table the view reads since v0.0.66; in the v0.0.67 release playtest no name showed. 62 records, 615 placed.",
+   "missing": "Fixed in the source since v0.0.70-dev4: the name of a board shows under the view; not yet seen in play.",
+   "bugs": [
+    "SIGNPOST-NAMES-MISSING-65"
+   ],
+   "measured": {
+    "records": 62,
+    "placed": 615
+   },
+   "todo": {
+    "P0": 1,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "named-objects",
+   "area": "interactions",
+   "name": "Other named things: a name when looked at",
+   "state": "partial",
+   "way": [
+    "openmw",
+    "amiwind"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 13"
+   },
+   "evidence": "The names are in the table the view reads. 94 records, 196 placed: the silt striders, the travel lanterns, the dark crevices.",
+   "missing": "Not yet seen in play.",
+   "bugs": [
+    "NAMED-ACTIVATOR-FOCUS-66"
+   ],
+   "measured": {
+    "records": 94,
+    "placed": 196
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "usable-objects",
+   "area": "interactions",
+   "name": "Other usable things: a sound, a message, a choice or a quest step",
+   "state": "partial",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 14"
+   },
+   "evidence": "The ice wall of the Halls of Penumbra breaks in play since v0.0.68. 19 records, 132 placed: the Sixth House bells, the ice walls, the Dwemer cave-ins.",
+   "missing": "The way past the broken ice wall does not open; inside a room a scripted thing drawn with the room shows no use; the rest are not yet used in play.",
+   "bugs": [
+    "PENUMBRA-ICE-WALL-NO-PASSAGE-68",
+    "ROOM-SCRIPTED-ACTIVATOR-NO-USE-68"
+   ],
+   "measured": {
+    "records": 19,
+    "placed": 132
+   },
+   "todo": {
+    "P0": 1,
+    "P1": 1,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "door-traps",
+   "area": "interactions",
+   "name": "Trapped doors and containers",
+   "state": "partial",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 15"
+   },
+   "evidence": "In the source since v0.0.64: using a trapped door or container casts its trap on the player, and the trap stays used up in saved games. 468 placed: 178 doors, 290 containers.",
+   "missing": "Not yet seen in play; a probe disarms a trap and the traps have their sounds since v0.0.70, and the trap's spell shows its hit effect on the one who opened it since v0.0.70 (checked by tests); a trapped door's box does not say Trapped yet.",
+   "bugs": [
+    "DOOR-TRAPS-NOT-SPRUNG-55"
+   ],
+   "measured": {
+    "placed": 468
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 1,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "clockwork-traps",
+   "area": "interactions",
+   "name": "The Clockwork City's blades, spikes and hot oil",
+   "state": "not-checked",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 16"
+   },
+   "evidence": "Their scripts run and call the harm to a colliding or standing actor. 4 records, 27 placed.",
+   "missing": "Fixed in the source since v0.0.70-dev2: the spikes, dicers and tenderizer hurt whoever touches them; not yet seen in play.",
+   "bugs": [
+    "MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69"
+   ],
+   "measured": {
+    "records": 4,
+    "placed": 27
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "lava-pools",
+   "area": "interactions",
+   "name": "Scripted lava pools",
+   "state": "partial",
+   "way": [
+    "amiwind"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 17"
+   },
+   "evidence": "The player is hurt by the engine's own lava rule (docs/LAVA.md) in place of the pools' script. 6 records, 687 placed.",
+   "missing": "People and creatures in the lava are not hurt.",
+   "bugs": [
+    "MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69"
+   ],
+   "measured": {
+    "records": 6,
+    "placed": 687
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "mines-rugs",
+   "area": "interactions",
+   "name": "Dwemer mines and trapped rugs",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 18"
+   },
+   "evidence": "Their scripts run. 4 records, 12 placed: the strange devices of the Dwemer ruins, the trapped rugs.",
+   "missing": "Not yet used in play; casting by script is in part, and the standing test reads room scenery since v0.0.70-dev2.",
+   "bugs": [],
+   "measured": {
+    "records": 4,
+    "placed": 12
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "summon-on-pickup",
+   "area": "interactions",
+   "name": "Cursed items and chests: taking one summons a guardian",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 19"
+   },
+   "evidence": "Their scripts run. 18 records, 45 placed: the cursed daggers, the Moon-and-Star.",
+   "missing": "Fixed in the source since v0.0.70-dev4: the guardian is made from its record when the item is taken or the chest opened; not yet seen in play.",
+   "bugs": [
+    "MARKS-SUMMON-CARRIERS-NOT-LIVE-63"
+   ],
+   "measured": {
+    "records": 18,
+    "placed": 45
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "approach-events",
+   "area": "interactions",
+   "name": "Events when the player comes near: Dagoth Ur's taunts, the attack on Fort Frostmoth, the assassin in the palace",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 20"
+   },
+   "evidence": "Their scripts run. 27 records, 41 placed.",
+   "missing": "Not yet checked in play as a kind; the standing test is in part for some.",
+   "bugs": [],
+   "measured": {
+    "records": 27,
+    "placed": 41
+   },
+   "todo": {
+    "P0": 2,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "load-doors",
+   "area": "interactions",
+   "name": "Load doors between places",
+   "state": "plays",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 21"
+   },
+   "evidence": "Every move between cells: tests/test_world_doors.py, tests/test_doors.py and every journey of the dev builds. 200 records, 3,619 placed.",
+   "missing": "",
+   "bugs": [],
+   "measured": {
+    "records": 200,
+    "placed": 3619
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "hinged-doors",
+   "area": "interactions",
+   "name": "Doors that swing open in place",
+   "state": "plays",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 22"
+   },
+   "evidence": "A quarter turn on the vertical axis, as OpenMW turns a door (tests/aga_hinged_door_test.c). 63 records, 1,128 placed.",
+   "missing": "",
+   "bugs": [],
+   "measured": {
+    "records": 63,
+    "placed": 1128
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "scripted-doors",
+   "area": "interactions",
+   "name": "Doors with their own script",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw",
+    "amiwind"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 23"
+   },
+   "evidence": "The opening's doors play; a scripted door opens every time its script allows since v0.0.66-dev4. 82 records, 87 placed.",
+   "missing": "The other scripted doors are not yet checked in play.",
+   "bugs": [],
+   "measured": {
+    "records": 82,
+    "placed": 87
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "locked-doors",
+   "area": "interactions",
+   "name": "Locked and keyed doors",
+   "state": "partial",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 24"
+   },
+   "evidence": "A locked door opens for the player who carries its key. 441 locked and 298 keyed placements.",
+   "missing": "Load doors read no lock from the game data; a lockpick, a Touch Open spell and a Target Open spell's bolt open a locked hinged door since v0.0.70, not yet seen in play.",
+   "bugs": [
+    "DOOR-LOAD-LOCKS-MISSING-51"
+   ],
+   "measured": {
+    "locked": 441,
+    "keyed": 298
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "organic-containers",
+   "area": "interactions",
+   "name": "Plants, ores and other harvested containers",
+   "state": "partial",
+   "way": [
+    "original",
+    "amiwind"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 25"
+   },
+   "evidence": "Picked as in the original, with the direct pick as an option of our own. 140 records, 25,695 placed.",
+   "missing": "Picking is not yet complete for every kind, the expansions' kinds included; some bracket fungi float off their trees.",
+   "bugs": [
+    "HARVEST-HYPHA-FACIA-FLOATING-65"
+   ],
+   "measured": {
+    "records": 140,
+    "placed": 25695
+   },
+   "todo": {
+    "P0": 2,
+    "P1": 0,
+    "P2": 2,
+    "P3": 0
+   }
+  },
+  {
+   "key": "locked-containers",
+   "area": "interactions",
+   "name": "Locked and keyed containers",
+   "state": "partial",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 26"
+   },
+   "evidence": "The lock levels and keys are in the data. 1,287 locked and 139 keyed placements.",
+   "missing": "A locked container opens for its key, a lockpick or an Open spell since v0.0.70 (a Touch spell on the container in reach, a Target spell's bolt on the container it reaches), checked by tests and not yet seen in play.",
+   "bugs": [
+    "LOCKED-CONTAINERS-NEVER-OPEN-67"
+   ],
+   "measured": {
+    "locked": 1287,
+    "keyed": 139
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "owned-things",
+   "area": "interactions",
+   "name": "Owned things: theft and trespass",
+   "state": "partial",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 27"
+   },
+   "evidence": "Every witness of a theft says its line, and the ones whose alarm is high report it and attack, as in the original. 10,299 owned containers, 32,960 owned items and 226 owned doors placed.",
+   "missing": "The arrest, the fine and the jail are not complete; pickpocketing has no event yet; picking an owned lock or casting Open on it is trespassing since v0.0.70.",
+   "bugs": [],
+   "measured": {
+    "containers": 10299,
+    "items": 32960,
+    "doors": 226
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 1,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "scripted-containers",
+   "area": "interactions",
+   "name": "Containers whose own script takes the opening",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 28"
+   },
+   "evidence": "The container script's own opening is fixed in the source. 9 records, 33 placed: the hollow treestump of Seyda Neen, the Bag of Winds, the stalhrim deposits.",
+   "missing": "Not yet used in play.",
+   "bugs": [
+    "CONTAINER-SCRIPT-ACTIVATE-67"
+   ],
+   "measured": {
+    "records": 9,
+    "placed": 33
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "loose-items",
+   "area": "interactions",
+   "name": "Loose items to take",
+   "state": "partial",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 29"
+   },
+   "evidence": "Taken with the use key, a red Steal for an owned one, and kept taken in saved games. 2,682 records, 61,768 placed.",
+   "missing": "Not every placed item is drawn and takeable yet.",
+   "bugs": [],
+   "measured": {
+    "records": 2682,
+    "placed": 61768
+   },
+   "todo": {
+    "P0": 1,
+    "P1": 2,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "carried-lights",
+   "area": "interactions",
+   "name": "Lights that can be carried",
+   "state": "partial",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 30"
+   },
+   "evidence": "Taken and held as in the original. 157 records, 2,572 placed.",
+   "missing": "A taken light does not yet burn as the original's does.",
+   "bugs": [],
+   "measured": {
+    "records": 157,
+    "placed": 2572
+   },
+   "todo": {
+    "P0": 1,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "books",
+   "area": "interactions",
+   "name": "Books, letters and notes to read",
+   "state": "partial",
+   "way": [
+    "original",
+    "amiwind"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 31"
+   },
+   "evidence": "The reader opens them, with the game's text macros filled in. 360 records, 3,696 placed.",
+   "missing": "A book shows a picture marker as text where the original draws the picture.",
+   "bugs": [
+    "BOOK-PICTURE-MARKER-SHOWN-67"
+   ],
+   "measured": {
+    "records": 360,
+    "placed": 3696
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "skill-books",
+   "area": "interactions",
+   "name": "Skill books: reading one raises a skill",
+   "state": "not-checked",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 32"
+   },
+   "evidence": "In the source since v0.0.62 for a book read where it lies, and since v0.0.70 for one read from the inventory: the first read raises the skill by one, with the book line and its sound; a second read by either route, also after a load, raises nothing. 141 records, 374 placed.",
+   "missing": "Not yet seen in play.",
+   "bugs": [
+    "SKILL-BOOKS-MISSING-62"
+   ],
+   "measured": {
+    "records": 141,
+    "placed": 374
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 1,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "scrolls",
+   "area": "interactions",
+   "name": "Scrolls to cast",
+   "state": "not-checked",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 33"
+   },
+   "evidence": "In the source since v0.0.67-dev3. 134 records, 240 placed.",
+   "missing": "Not yet seen in play.",
+   "bugs": [],
+   "measured": {
+    "records": 134,
+    "placed": 240
+   },
+   "todo": {
+    "P0": 2,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "keys-tools",
+   "area": "interactions",
+   "name": "Keys, lockpicks, probes and repair tools",
+   "state": "partial",
+   "way": [
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 34"
+   },
+   "evidence": "Keys open their doors. 305 keys, 6 lockpicks, 6 probes and 6 repair tools in the data; the lockpicks and probes are equipped and the repair tools used from the inventory since v0.0.70.",
+   "missing": "Lockpicks and probes pick locks and disarm traps and repair tools repair, since v0.0.70; not yet seen in play; the held tool is drawn as the empty hand.",
+   "bugs": [],
+   "measured": {
+    "keys": 305,
+    "lockpicks": 6,
+    "probes": 6,
+    "repair": 6
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "scripted-items",
+   "area": "interactions",
+   "name": "Items whose script acts when taken, read or worn",
+   "state": "not-checked",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 35"
+   },
+   "evidence": "Their scripts run: a quest stage or topic, taking refused, a cast on the taker, the museum pieces, a teleport when worn, the uniforms and disguises; about 100 records and 400 placements.",
+   "missing": "Not yet used in play; adding items, moving the player and starting scripts are in part.",
+   "bugs": [],
+   "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "endgame-tools",
+   "area": "interactions",
+   "name": "Keening, Sunder and Wraithguard: they hurt unless Wraithguard is worn",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 36"
+   },
+   "evidence": "Their scripts run; the play session for the Heart is written. 4 records, 1 placed.",
+   "missing": "Not yet used in play: the Heart's play session has not run yet.",
+   "bugs": [],
+   "measured": {
+    "records": 4,
+    "placed": 1
+   },
+   "todo": {
+    "P0": 1,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "scripted-actors",
+   "area": "interactions",
+   "name": "People and creatures whose script takes the use",
+   "state": "partial",
+   "way": [
+    "amiwind",
+    "original"
+   ],
+   "source": {
+    "tracker": "census",
+    "ref": "class 37"
+   },
+   "evidence": "The opening's six play as our own adaptations of their scripts (the opening journeys). 16 records, 19 placed: Jiub, Ralen Hlaalo, the spriggans.",
+   "missing": "The ten others are not yet checked in play.",
+   "bugs": [],
+   "measured": {
+    "records": 16,
+    "placed": 19
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-main",
+   "area": "quests",
+   "name": "The main quest",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-main"
+   },
+   "evidence": "104 quests with 366 journal stages, from the first orders to the Heart of Lorkhan; every stage is set by the game's own conversations and scripts, which run, and the console's quest command shows where each one is set. The opening, from the prison ship to the first orders, plays in the opening journeys of every dev build.",
+   "missing": "Not yet played through to its end on a build.",
+   "bugs": [],
+   "measured": {
+    "quests": 104,
+    "stages": 366
+   },
+   "todo": {
+    "P0": 5,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-hlaalu",
+   "area": "quests",
+   "name": "House Hlaalu",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-hlaalu"
+   },
+   "evidence": "31 quests with 162 journal stages, set by the game's own conversations and scripts, which run.",
+   "missing": "Not yet played through to its end on a build.",
+   "bugs": [],
+   "measured": {
+    "quests": 31,
+    "stages": 162
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-redoran",
+   "area": "quests",
+   "name": "House Redoran",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-redoran"
+   },
+   "evidence": "39 quests with 193 journal stages, set by the game's own conversations and scripts, which run.",
+   "missing": "Not yet played through to its end on a build.",
+   "bugs": [],
+   "measured": {
+    "quests": 39,
+    "stages": 193
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-telvanni",
+   "area": "quests",
+   "name": "House Telvanni",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-telvanni"
+   },
+   "evidence": "32 quests with 124 journal stages, set by the game's own conversations and scripts, which run.",
+   "missing": "Not yet played through to its end on a build.",
+   "bugs": [],
+   "measured": {
+    "quests": 32,
+    "stages": 124
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-fighters",
+   "area": "quests",
+   "name": "The Fighters Guild",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-fighters"
+   },
+   "evidence": "32 quests with 124 journal stages, set by the game's own conversations and scripts, which run.",
+   "missing": "Not yet played through to its end on a build.",
+   "bugs": [],
+   "measured": {
+    "quests": 32,
+    "stages": 124
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-mages",
+   "area": "quests",
+   "name": "The Mages Guild",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-mages"
+   },
+   "evidence": "34 quests with 119 journal stages, set by the game's own conversations and scripts, which run.",
+   "missing": "Not yet played through to its end on a build.",
+   "bugs": [],
+   "measured": {
+    "quests": 34,
+    "stages": 119
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-thieves",
+   "area": "quests",
+   "name": "The Thieves Guild",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-thieves"
+   },
+   "evidence": "31 quests with 125 journal stages, set by the game's own conversations and scripts, which run.",
+   "missing": "Not yet played through to its end on a build.",
+   "bugs": [],
+   "measured": {
+    "quests": 31,
+    "stages": 125
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-morag-tong",
+   "area": "quests",
+   "name": "The Morag Tong",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-morag-tong"
+   },
+   "evidence": "49 quests with 133 journal stages, the writs included, set by the game's own conversations and scripts, which run.",
+   "missing": "Not yet played through to its end on a build.",
+   "bugs": [],
+   "measured": {
+    "quests": 49,
+    "stages": 133
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-legion",
+   "area": "quests",
+   "name": "The Imperial Legion",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-legion"
+   },
+   "evidence": "22 quests with 91 journal stages, set by the game's own conversations and scripts, which run.",
+   "missing": "Not yet played through to its end on a build.",
+   "bugs": [],
+   "measured": {
+    "quests": 22,
+    "stages": 91
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-imperial-cult",
+   "area": "quests",
+   "name": "The Imperial Cult",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-imperial-cult"
+   },
+   "evidence": "96 quests with 200 journal stages, the alms collections included, set by the game's own conversations and scripts, which run.",
+   "missing": "Not yet played through to its end on a build.",
+   "bugs": [],
+   "measured": {
+    "quests": 96,
+    "stages": 200
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-temple",
+   "area": "quests",
+   "name": "The Tribunal Temple",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-temple"
+   },
+   "evidence": "31 quests with 90 journal stages, the pilgrimages included, set by the game's own conversations and scripts, which run.",
+   "missing": "Not yet played through to its end on a build.",
+   "bugs": [],
+   "measured": {
+    "quests": 31,
+    "stages": 90
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-daedric",
+   "area": "quests",
+   "name": "The Daedric princes",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-daedric"
+   },
+   "evidence": "7 quests with 44 journal stages, set by the game's own conversations and scripts, which run.",
+   "missing": "Not yet played through to its end on a build; the shrines' part is in the interactive things.",
+   "bugs": [],
+   "measured": {
+    "quests": 7,
+    "stages": 44
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-vampires",
+   "area": "quests",
+   "name": "The vampire clans",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-vampires"
+   },
+   "evidence": "13 quests with 92 journal stages, set by the game's own conversations and scripts, which run.",
+   "missing": "Not yet played through to its end on a build.",
+   "bugs": [],
+   "measured": {
+    "quests": 13,
+    "stages": 92
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-side-vvardenfell",
+   "area": "quests",
+   "name": "Side quests of Vvardenfell",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-side-vvardenfell"
+   },
+   "evidence": "110 quests with 626 journal stages: the freelance quests, the towns' quests, the Blades and the romances; set by the game's own conversations and scripts, which run.",
+   "missing": "Not yet played through to their end on a build.",
+   "bugs": [],
+   "measured": {
+    "quests": 110,
+    "stages": 626
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-tribunal-main",
+   "area": "quests",
+   "name": "Tribunal: the main quest",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-tribunal-main"
+   },
+   "evidence": "31 quests with 179 journal stages, set by the game's own conversations and scripts, which run. Mournhold is reached from Ebonheart through Asciene Rane's conversation and left through Effe-Tei's.",
+   "missing": "Not yet played through to its end on a build.",
+   "bugs": [],
+   "measured": {
+    "quests": 31,
+    "stages": 179
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-tribunal-side",
+   "area": "quests",
+   "name": "Tribunal: side quests",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-tribunal-side"
+   },
+   "evidence": "28 quests with 186 journal stages, the museum and the mercenary included, set by the game's own conversations and scripts, which run.",
+   "missing": "Not yet played through to their end on a build.",
+   "bugs": [],
+   "measured": {
+    "quests": 28,
+    "stages": 186
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-bloodmoon-main",
+   "area": "quests",
+   "name": "Bloodmoon: the main quest",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-bloodmoon-main"
+   },
+   "evidence": "44 quests with 327 journal stages, the Skaal's and the hunt's, set by the game's own conversations and scripts, which run. The crossing to Fort Frostmoth plays both ways.",
+   "missing": "Not yet played through to its end on a build.",
+   "bugs": [],
+   "measured": {
+    "quests": 44,
+    "stages": 327
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 1,
+    "P2": 0,
+    "P3": 0
+   }
+  },
+  {
+   "key": "quest-bloodmoon-colony",
+   "area": "quests",
+   "name": "Bloodmoon: the Raven Rock colony",
+   "state": "not-checked",
+   "way": [
+    "original"
+   ],
+   "source": {
+    "tracker": "quests",
+    "ref": "quest-bloodmoon-colony"
+   },
+   "evidence": "23 quests with 171 journal stages, set by the game's own conversations and scripts, which run.",
+   "missing": "Not yet played through to its end on a build.",
+   "bugs": [],
+   "measured": {
+    "quests": 23,
+    "stages": 171
+   },
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+   }
+  }
+ ],
+ "todo_measured": {
+  "date": "2026-11-29",
+  "live": 873,
+  "placed": 457,
+  "outside": {
+   "builder": {
+    "P0": 28,
+    "P1": 37,
+    "P2": 42,
+    "P3": 18
+   },
+   "tooling": {
+    "P0": 21,
+    "P1": 55,
+    "P2": 51,
+    "P3": 19
+   },
+   "docs": {
+    "P0": 1,
+    "P1": 12,
+    "P2": 6,
+    "P3": 0
+   },
+   "release": {
+    "P0": 21,
+    "P1": 18,
+    "P2": 17,
+    "P3": 0
+   },
+   "performance": {
+    "P0": 13,
+    "P1": 9,
+    "P2": 13,
+    "P3": 6
+   },
+   "platform": {
+    "P0": 4,
+    "P1": 2,
+    "P2": 7,
+    "P3": 0
+   },
+   "extras": {
+    "P0": 1,
+    "P1": 1,
+    "P2": 4,
+    "P3": 1
+   }
+  }
+ },
+ "plan": [
+  {
+   "version": "v0.0.70",
+   "title": "in development, fourth snapshot v0.0.70-dev4 on 29 November 2026",
+   "text": "Opened on 28 November 2026. The fourth snapshot, [v0.0.70-dev4](releases/notes/RELEASE-v0.0.70-dev4.md), brings the looping sounds of the markers, the objects and the lights and the weathers' sounds, guardians that a cursed item or a guarded chest summons, Bloodmoon's scripted containers, the names of signposts, beds and shrines, skill books that raise their skill from the inventory, and a vampire's Sun Damage, Corprus and a character's own abilities. The third, [v0.0.70-dev3](releases/notes/RELEASE-v0.0.70-dev3.md), brought spells that scripts add and cast, scenery that moves outdoors, item scripts as the original and a Target Open or Lock bolt that works on a lock; the second, [v0.0.70-dev2](releases/notes/RELEASE-v0.0.70-dev2.md), keys, lockpicks, probes and repair tools; the first, [v0.0.70-dev1](releases/notes/RELEASE-v0.0.70-dev1.md), the small game rules. Next: the held lockpick and probe drawn with their own models, the regenerations in a character's own spell list, the thunderstorm's lightning flash, every weapon used as in the original, the pier census door, the companion share, then the rest of the open entries. Every snapshot keeps the confirmed behaviour working."
+  }
+ ],
+ "reconcile": [
+  {
+   "match": "In progress: the conversation system complete against the original",
+   "went": "carried",
+   "feature": "dialogue",
+   "note": "The conversation's own tracker page lists every part and its proof."
+  },
+  {
+   "match": "The dialogue conditions read the live state of the game",
+   "went": "carried",
+   "feature": "dialogue",
+   "note": "The journal, globals and faction standing have been read live since v0.0.57."
+  },
+  {
+   "match": "In progress: the rest of the original dialogue window",
+   "went": "shipped",
+   "version": "v0.0.62",
+   "note": "The choices as rows to pick came with it; what is left of the conversation is in the Dialogue line."
+  },
+  {
+   "match": "In progress: joining and rising in factions",
+   "went": "carried",
+   "feature": "factions",
+   "note": ""
+  },
+  {
+   "match": "The full trade window: buying and selling with prices",
+   "went": "carried",
+   "feature": "barter",
+   "note": ""
+  },
+  {
+   "match": "Topic names in the journal quest entries become links too",
+   "went": "carried",
+   "feature": "journal-quests",
+   "note": ""
+  },
+  {
+   "match": "Companions and escorted characters follow the player through doors",
+   "went": "carried",
+   "feature": "followers",
+   "note": ""
+  },
+  {
+   "match": "Levelling as in the original: skills rise with use",
+   "went": "carried",
+   "feature": "levelling",
+   "note": ""
+  },
+  {
+   "match": "Morrowind's own mouse cursor from your game data in every window",
+   "went": "shipped",
+   "version": "v0.0.59",
+   "note": ""
+  },
+  {
+   "match": "In progress: every item has its own model when dropped or placed",
+   "went": "carried",
+   "feature": "world-objects",
+   "note": "The items have been placed from the shared model table since v0.0.59."
+  },
+  {
+   "match": "In progress: each map can use more models than before",
+   "went": "shipped",
+   "version": "v0.0.59",
+   "note": "512 models per map."
+  },
+  {
+   "match": "A test that every kind of item can be dropped from the inventory",
+   "went": "carried",
+   "feature": "inventory",
+   "note": ""
+  },
+  {
+   "match": "A scripted check of the game's own scripts: taking the silver tray",
+   "went": "carried",
+   "feature": "mwscript-scripts",
+   "note": ""
+  },
+  {
+   "match": "In progress: every character voice line and every creature sound",
+   "went": "carried",
+   "feature": "voices",
+   "note": ""
+  },
+  {
+   "match": "The area sounds of the invisible sound markers play as looping sounds",
+   "went": "carried",
+   "feature": "sound-markers",
+   "note": ""
+  },
+  {
+   "match": "The original crime system: theft, pickpocketing, attacks, killing",
+   "went": "carried",
+   "feature": "crime",
+   "note": ""
+  },
+  {
+   "match": "Player casting: ready a spell, pay its magicka, roll to succeed",
+   "went": "shipped",
+   "version": "v0.0.61",
+   "note": "What is left is in the Player casting line."
+  },
+  {
+   "match": "A spell-effect system: effects applied over their duration",
+   "went": "shipped",
+   "version": "v0.0.61",
+   "note": "143 effects; what is left is in the Spell effects line."
+  },
+  {
+   "match": "Weapons and shields of every type in first and third person",
+   "went": "shipped",
+   "version": "v0.0.61",
+   "note": "With the debug weapon and gear menus; what is left is in the Weapons line."
+  },
+  {
+   "match": "First-person hands with the weapon in them for every weapon type",
+   "went": "carried",
+   "feature": "player-body",
+   "note": ""
+  },
+  {
+   "match": "Cliff racers that attack the player land their strikes",
+   "went": "carried",
+   "feature": "creatures",
+   "note": ""
+  },
+  {
+   "match": "Characters and creatures placed by scripts through one shared spawn",
+   "went": "carried",
+   "feature": "spawning",
+   "note": ""
+  },
+  {
+   "match": "An object spawner for scripts that place characters, creatures",
+   "went": "carried",
+   "feature": "spawning",
+   "note": ""
+  },
+  {
+   "match": "Characters that live by their records: creatures on their own skeletons",
+   "went": "carried",
+   "feature": "creatures",
+   "note": ""
+  },
+  {
+   "match": "Walk and run cycles for every moving character at low CPU cost",
+   "went": "carried",
+   "feature": "animation",
+   "note": ""
+  },
+  {
+   "match": "Every character plays its full animation sequences",
+   "went": "carried",
+   "feature": "animation",
+   "note": ""
+  },
+  {
+   "match": "Every guard that carries a torch in the original has it lit at night",
+   "went": "shipped",
+   "version": "v0.0.69",
+   "note": "Everyone whose own record carries a light holds it lit at night and puts it away by day, by the original's rule."
+  },
+  {
+   "match": "The arena minigame and the MiniWind playground merge into one arena mode",
+   "went": "outside",
+   "feature": "extras",
+   "note": ""
+  },
+  {
+   "match": "Compiled scripts and compiled wander packages, built but off by default",
+   "went": "carried",
+   "feature": "npc-ai",
+   "note": ""
+  },
+  {
+   "match": "More of the game's scripts run as compact bytecode",
+   "went": "carried",
+   "feature": "mwscript-scripts",
+   "note": "The scripts have run as bytecode since v0.0.54; 1,066 run whole now."
+  },
+  {
+   "match": "Saves that keep the whole game: moved or taken objects",
+   "went": "carried",
+   "feature": "saves",
+   "note": "One change list has kept the world's changes since v0.0.59."
+  },
+  {
+   "match": "Saves are titled by default with the player's name",
+   "went": "carried",
+   "feature": "saves",
+   "note": ""
+  },
+  {
+   "match": "Import saves from the original game and OpenMW",
+   "went": "carried",
+   "feature": "saves",
+   "note": ""
+  },
+  {
+   "match": "The in-game map in the original style: explored areas shown as visited",
+   "went": "carried",
+   "feature": "map",
+   "note": ""
+  },
+  {
+   "match": "An index of every item you can pick up, from the game's records",
+   "went": "shipped",
+   "version": "v0.0.59",
+   "note": ""
+  },
+  {
+   "match": "New defaults reach existing installs: the settings file records its version",
+   "went": "carried",
+   "feature": "menus-options",
+   "note": ""
+  },
+  {
+   "match": "A Performance, Balanced or Quality preset in the options",
+   "went": "carried",
+   "feature": "menus-options",
+   "note": ""
+  },
+  {
+   "match": "A screen-mode choice in Options > Video, PAL letterbox or NTSC",
+   "went": "carried",
+   "feature": "menus-options",
+   "note": ""
+  },
+  {
+   "match": "Later: an Extras entry on the main menu, and a two-player arena",
+   "went": "outside",
+   "feature": "extras",
+   "note": ""
+  },
+  {
+   "match": "Every tested build visits all 82 named places by teleport",
+   "went": "outside",
+   "feature": "release",
+   "note": "Every delivered build runs its journeys through the named places."
+  },
+  {
+   "match": "Lighter large interiors: Ald'ruhn Manor District built from tiles",
+   "went": "outside",
+   "feature": "performance",
+   "note": ""
+  },
+  {
+   "match": "The most expensive models go through the mesh optimizer",
+   "went": "outside",
+   "feature": "performance",
+   "note": ""
+  },
+  {
+   "match": "Fog distance 300 is the default since v0.0.57",
+   "went": "outside",
+   "feature": "performance",
+   "note": ""
+  },
+  {
+   "match": "Render cost on the Raspberry Pi 4: the town alone against the scene",
+   "went": "outside",
+   "feature": "performance",
+   "note": ""
+  },
+  {
+   "match": "A study of why DoomAttack runs so fast on the same machines",
+   "went": "outside",
+   "feature": "performance",
+   "note": ""
+  },
+  {
+   "match": "Trees with depth by distance: the real mesh near the player",
+   "went": "carried",
+   "feature": "world-objects",
+   "note": ""
+  },
+  {
+   "match": "Gates, trapdoors, hatches, bar counter flaps and lids that move",
+   "went": "carried",
+   "feature": "doors-travel",
+   "note": "The bar counter flaps and the trapped doors are also lines of the interactive things."
+  },
+  {
+   "match": "Weather by region from the region records: ash storms in the Ashlands",
+   "went": "carried",
+   "feature": "weather",
+   "note": ""
+  },
+  {
+   "match": "The Ghostfence shimmers from the original's own animation",
+   "went": "carried",
+   "feature": "world-effects",
+   "note": "The curtain ripples since v0.0.47 and the pylons' glow came in v0.0.68-dev4."
+  },
+  {
+   "match": "DemoWind, a fullscreen browser of cheap effects with their cost",
+   "went": "outside",
+   "feature": "extras",
+   "note": ""
+  },
+  {
+   "match": "Teleports to Suran, the Suran club and Ald'ruhn land on the street",
+   "went": "outside",
+   "feature": "tooling",
+   "note": ""
+  },
+  {
+   "match": "The in-game warning shown in solid view mode is checked in game",
+   "went": "outside",
+   "feature": "tooling",
+   "note": ""
+  },
+  {
+   "match": "QuakeC's share of the frame is measured, then only its hot functions",
+   "went": "outside",
+   "feature": "performance",
+   "note": ""
+  },
+  {
+   "match": "A per-version table of boot time, load times and the standard Halloween",
+   "went": "outside",
+   "feature": "performance",
+   "note": ""
+  },
+  {
+   "match": "The actor-library build stage uses all the cores it is allowed",
+   "went": "outside",
+   "feature": "builder",
+   "note": ""
+  },
+  {
+   "match": "The CHIM frame heap report becomes identical between a reused build",
+   "went": "outside",
+   "feature": "builder",
+   "note": ""
+  },
+  {
+   "match": "A whole-world build checks the machine's memory before it starts",
+   "went": "outside",
+   "feature": "builder",
+   "note": ""
+  },
+  {
+   "match": "The world-map tracker is fed by every build; the one remaining odd cell",
+   "went": "outside",
+   "feature": "tooling",
+   "note": ""
+  },
+  {
+   "match": "Builder fixes: whole mesh-table keys, building under memory pressure",
+   "went": "outside",
+   "feature": "builder",
+   "note": ""
+  },
+  {
+   "match": "The build garbage collector ages its unit cache",
+   "went": "outside",
+   "feature": "builder",
+   "note": ""
+  },
+  {
+   "match": "The release kit validation runs its independent cases side by side",
+   "went": "outside",
+   "feature": "release",
+   "note": ""
+  },
+  {
+   "match": "One GitHub check run per release: tag pushes no longer rerun",
+   "went": "outside",
+   "feature": "release",
+   "note": ""
+  },
+  {
+   "match": "Stale topic pages are refreshed or moved to the history folder",
+   "went": "outside",
+   "feature": "docs",
+   "note": "The docs index shows each page's last update and marks the pages due for a refresh."
+  },
+  {
+   "match": "The project status card lists every drive in use",
+   "went": "outside",
+   "feature": "tooling",
+   "note": ""
+  },
+  {
+   "match": "Six bugs deferred out of v0.0.55 are each fixed or have their deferral",
+   "went": "outside",
+   "feature": "tooling",
+   "note": ""
+  },
+  {
+   "match": "A tool that makes a Raspberry Pi boot stick with Amiberry",
+   "went": "shipped",
+   "version": "v0.0.56",
+   "note": ""
+  },
+  {
+   "match": "Later: the builder builds both expansions, interiors and exteriors",
+   "went": "shipped",
+   "version": "v0.0.68",
+   "note": "Mournhold came in v0.0.67 and Solstheim in v0.0.68."
+  },
+  {
+   "match": "In progress: the release check also verifies two kinds of claim",
+   "went": "outside",
+   "feature": "release",
+   "note": ""
+  },
+  {
+   "match": "A build from scratch of the release line, recorded with its result",
+   "went": "outside",
+   "feature": "release",
+   "note": ""
+  },
+  {
+   "match": "A from-scratch build of each release line is made and recorded",
+   "went": "outside",
+   "feature": "release",
+   "note": ""
+  },
+  {
+   "match": "Survey what the game data holds for each effect",
+   "went": "shipped",
+   "version": "v0.0.66",
+   "note": "The spells' look, first an experiment in v0.0.54, has been on by default since v0.0.66."
+  },
+  {
+   "match": "What AmiQuake already draws, cheaply, before anything new",
+   "went": "shipped",
+   "version": "v0.0.66",
+   "note": "The spells' look is drawn with Quake's own machinery."
+  },
+  {
+   "match": "The casting glow as a small animated sprite on each hand",
+   "went": "shipped",
+   "version": "v0.0.66",
+   "note": ""
+  },
+  {
+   "match": "Bolts as animated sprites in flight, the hit and area bursts",
+   "went": "shipped",
+   "version": "v0.0.66",
+   "note": ""
+  },
+  {
+   "match": "Shields and force fields as a see-through plane or shell",
+   "went": "shipped",
+   "version": "v0.0.66",
+   "note": ""
+  },
+  {
+   "match": "Each one A/B'd against the original at the same pose before it is adopted",
+   "went": "carried",
+   "feature": "casting",
+   "note": "The side-by-side check of each spell's look goes with the casting line."
+  },
+  {
+   "match": "Build Amiberry from its source in a Docker image",
+   "went": "outside",
+   "feature": "platform",
+   "note": ""
+  },
+  {
+   "match": "Boot the AmiWind hard disk image directly, with no Workbench needed",
+   "went": "shipped",
+   "version": "v0.0.56",
+   "note": "The Raspberry Pi image starts straight into Amiberry and AmiWind."
+  },
+  {
+   "match": "Measure with 2 MB Chip, 32 MB Fast, the CPU JIT and the FPU JIT on",
+   "went": "outside",
+   "feature": "platform",
+   "note": ""
+  },
+  {
+   "match": "The engine reads the CPU and FPU type at start-up",
+   "went": "outside",
+   "feature": "performance",
+   "note": ""
+  },
+  {
+   "match": "The CPU support library (`68040.library` or `68060.library`",
+   "went": "outside",
+   "feature": "platform",
+   "note": ""
+  },
+  {
+   "match": "If the CPU needs a library that is not there, the game says so",
+   "went": "outside",
+   "feature": "platform",
+   "note": ""
+  },
+  {
+   "match": "dbg orbit` (planned): an inspection camera that orbits",
+   "went": "outside",
+   "feature": "tooling",
+   "note": ""
+  },
+  {
+   "match": "The stair gate only where something changed: each flight walked once",
+   "went": "superseded",
+   "note": "Stair walks were stopped for the project; the stairs are checked by geometry on the collision data instead."
+  },
+  {
+   "match": "dbg flyingcam` (planned): a fly-over camera that spirals",
+   "went": "outside",
+   "feature": "tooling",
+   "note": ""
+  },
+  {
+   "match": "Seabed cells (land records entirely under water) planned and converted",
+   "went": "outside",
+   "feature": "builder",
+   "note": "The seabed cells are still read as open sea (its register entry is open); the creatures of the rooms have been placed since v0.0.62-dev1."
+  },
+  {
+   "match": "Every Vivec interior in the build. Today 14 of 144 rooms are left out",
+   "went": "shipped",
+   "version": "v0.0.68",
+   "note": "Every room of the three masters is in the game."
+  },
+  {
+   "match": "Vivec himself in his palace: the demigod floats above the floor",
+   "went": "carried",
+   "feature": "animation",
+   "note": ""
+  },
+  {
+   "match": "The city frame owns only the city's cells, on whole-cell borders",
+   "went": "carried",
+   "feature": "world-objects",
+   "note": ""
+  },
+  {
+   "match": "The open Vivec entries of the bug register reviewed",
+   "went": "outside",
+   "feature": "tooling",
+   "note": ""
+  },
+  {
+   "match": "Vivec's interior plants that cost frame time drawn as sprites",
+   "went": "outside",
+   "feature": "performance",
+   "note": ""
+  },
+  {
+   "match": "The batch import of the easy cells (maintainer, 16 October 2026)",
+   "went": "shipped",
+   "version": "v0.0.43",
+   "note": "Every outdoor cell of Vvardenfell joined CHIM."
+  },
+  {
+   "match": "The builder names the neighbour overlap (maintainer, 16 October 2026)",
+   "went": "outside",
+   "feature": "builder",
+   "note": ""
+  },
+  {
+   "match": "An automatic cause overview for every frame over the budget or tight",
+   "went": "outside",
+   "feature": "builder",
+   "note": ""
+  },
+  {
+   "match": "The remaining cells, by weight: a table generated from the tracker",
+   "went": "superseded",
+   "note": "Every outdoor cell of Vvardenfell joined CHIM in v0.0.43, so no cell is left to list."
+  },
+  {
+   "match": "The inland lava group as ordinary region cells, with the lava stored once",
+   "went": "outside",
+   "feature": "performance",
+   "note": "The lava cells joined CHIM in v0.0.43; storing the lava surface once is left."
+  },
+  {
+   "match": "The electric pulse: a flickering light style",
+   "went": "carried",
+   "feature": "world-effects",
+   "note": ""
+  },
+  {
+   "match": "Smoke plumes rising from the lava pools (maintainer, 16 October 2026",
+   "went": "carried",
+   "feature": "world-effects",
+   "note": ""
+  },
+  {
+   "match": "Each effect A/B'd against the original at the same pose, headlamp off",
+   "went": "carried",
+   "feature": "world-effects",
+   "note": ""
+  },
+  {
+   "match": "Builder: chim stage key only its own inputs; stair walks and units reused",
+   "went": "outside",
+   "feature": "builder",
+   "note": ""
+  },
+  {
+   "match": "Town frames own only the town's cells, on whole-cell borders",
+   "went": "carried",
+   "feature": "world-objects",
+   "note": ""
+  },
+  {
+   "match": "Mesh optimizer threshold measured (50 to 400 faces)",
+   "went": "outside",
+   "feature": "performance",
+   "note": ""
+  },
+  {
+   "match": "Interior map: each original interior cell, our maps and their format",
+   "went": "outside",
+   "feature": "tooling",
+   "note": "The progress tracker lists every room of the three masters with its state."
+  },
+  {
+   "match": "Planar merge and the mesh optimizer for interiors",
+   "went": "outside",
+   "feature": "performance",
+   "note": "Every room is in the game as CHIM rooms or a room map of our own."
+  },
+  {
+   "match": "Inventory: the original posture per weapon type",
+   "went": "carried",
+   "feature": "inventory",
+   "note": ""
+  },
+  {
+   "match": "Quest journal indices as a small table, with a",
+   "went": "shipped",
+   "version": "v0.0.69",
+   "note": "The debug console's quest command shows every stage of every quest and where it is set."
+  },
+  {
+   "match": "Toolkit: a settlement list from your own game files",
+   "went": "outside",
+   "feature": "tooling",
+   "note": ""
+  },
+  {
+   "match": "Full rotation and scale in the CHIM placement record",
+   "went": "outside",
+   "feature": "builder",
+   "note": ""
+  },
+  {
+   "match": "Telvanni towns (Vos, Sadrith Mora) fit with per-mesh recipes",
+   "went": "shipped",
+   "version": "v0.0.43",
+   "note": "Every outdoor cell of Vvardenfell joined CHIM."
+  },
+  {
+   "match": "Whole-region CHIM for the lava regions; revisit Seyda Neen",
+   "went": "shipped",
+   "version": "v0.0.43",
+   "note": "The town optimizations are part of the speed work."
+  },
+  {
+   "match": "Tracker: inclusion by release with a percentage, label fixes",
+   "went": "outside",
+   "feature": "tooling",
+   "note": ""
+  },
+  {
+   "match": "Bug tracker: an \"introduced in\" commit for regressions",
+   "went": "outside",
+   "feature": "tooling",
+   "note": ""
+  }
+ ],
+ "redirects": [
+  {
+   "anchor": "build-turnaround-first-24-october-2026",
+   "title": "Build turnaround first, 24 October 2026"
+  },
+  {
+   "anchor": "cell-crossings-one-continuous-world-19-october-2026",
+   "title": "Cell crossings: one continuous world, 19 October 2026"
+  },
+  {
+   "anchor": "distant-views-without-pop-in-and-the-screen-the-amiga-need-not-redraw-19-october-2026",
+   "title": "Distant views without pop-in, and the screen the Amiga need not redraw, 19 October 2026"
+  },
+  {
+   "anchor": "interiors-shell-baked-takeable-things-as-objects",
+   "title": "Interiors: shell baked, takeable things as objects"
+  },
+  {
+   "anchor": "near-future-fires-and-lava-across-the-world",
+   "title": "Near future: fires and lava across the world"
+  },
+  {
+   "anchor": "near-future-one-game-for-the-68040-and-the-68060-16-october-2026",
+   "title": "Near future: one game for the 68040 and the 68060, 16 October 2026"
+  },
+  {
+   "anchor": "near-term-magic-effects-as-sprites-and-bitmap-planes-25-october-2026",
+   "title": "Near-term: magic effects as sprites and bitmap planes, 25 October 2026"
+  },
+  {
+   "anchor": "one-standard-timedemo-for-real-amigas-v0049",
+   "title": "One standard timedemo for real Amigas (v0.0.49)"
+  },
+  {
+   "anchor": "roadmap-horizon-one-partition-with-chim",
+   "title": "Roadmap horizon: one partition with CHIM"
+  },
+  {
+   "anchor": "test-on-amiberry-21-october-2026",
+   "title": "Test on Amiberry, 21 October 2026"
+  },
+  {
+   "anchor": "the-actors-get-the-chim-rule-store-once-place-many-times",
+   "title": "The actors get the CHIM rule: store once, place many times"
+  },
+  {
+   "anchor": "the-cache-plan-extra-ram-spent-on-not-doing-work-twice-16-october-2026",
+   "title": "The cache plan: extra RAM spent on not doing work twice (16 October 2026)"
+  },
+  {
+   "anchor": "the-road-after-v0044-19-october-2026",
+   "title": "The road after v0.0.44, 19 October 2026"
+  },
+  {
+   "anchor": "v0040---unfinished-work-and-new-features",
+   "title": "v0.0.40 - Unfinished work and new features"
+  },
+  {
+   "anchor": "v0041-dev1-ring3-feasibility-after-v0040-delivery",
+   "title": "v0.0.41-dev1: ring3 feasibility after v0.0.40 delivery"
+  },
+  {
+   "anchor": "v0042-complete-vivec-the-city-16-october-2026",
+   "title": "v0.0.42: Complete Vivec (the city), 16 October 2026"
+  },
+  {
+   "anchor": "v0050-the-doors-riders-on-the-chim-24-october-2026",
+   "title": "v0.0.50: The Doors: Riders On The CHIM, 24 October 2026"
+  }
+ ]
+}

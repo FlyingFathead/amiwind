@@ -83,8 +83,10 @@ class InventoryAssetsTests(unittest.TestCase):
                 inv.prepare(base,base/'id1',palette=b'\0'*768,models=False)
             items=base.joinpath('id1/inventory/items.awi').read_bytes()
         rows={items[8+i*512:8+i*512+64].split(b'\0')[0]:struct.unpack_from('<iiif',items,8+i*512+160) for i in range(4)}
-        self.assertEqual(rows,{b'apparatus_a_mortar_01':(7,0,10,1.),b'pick_apprentice_01':(7,-1,20,.25),
-                               b'probe_bent':(7,-1,6,.5),b'hammer_repair':(7,-1,10,3.)})
+        # LOCKPICK-OPEN-67 / REPAIR-WITH-TOOLS-70: a tool's subtype is its kind (0 lockpick, 1 probe, 2 repair tool;
+        # tools/prepare_security.py), its uses and quality in the row's numbers (tests/test_security.py)
+        self.assertEqual(rows,{b'apparatus_a_mortar_01':(7,0,10,1.),b'pick_apprentice_01':(7,0,20,.25),
+                               b'probe_bent':(7,1,6,.5),b'hammer_repair':(7,2,10,3.)})
 
     def test_model_table_names_each_item_model_by_mesh(self):
         # One model per mesh path, shared by every item that names it (ITEM-WORLD-MODELS-58).

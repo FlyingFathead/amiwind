@@ -1,0 +1,225 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Locks and the tools used on them (LOCKPICK-OPEN-67, LOCKED-CONTAINERS-NEVER-OPEN-67; docs/GAME_FORMULAS.md "Crime,
+sneaking, locks and detection"): the rules in host C against numbers worked out from the original's (OpenMW 0.53
+mwmechanics/security.cpp, spelleffects.cpp), the engine side on stand-ins (aw_security.c: the pick on the lock of the
+focus, the use spent, the crime, the Open and Lock spells, LockedChest), the catalogue's tool rows and
+security/settings.txt from a synthetic master (tools/prepare_security.py), and the source contracts that wire the pick
+into the strike, the spells into Touch and the sound into the locked container."""
+import os
+import re
+import shutil
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / 'engine' / 'aga' / 'src'
+UBSAN = ['-fsanitize=undefined', '-fno-sanitize-recover=all']
+for p in (ROOT / 'tests', ROOT / 'tools', ROOT / 'src'):   # src first (TEST-WORKER-SYSPATH-32)
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
+import test_aga_native_source as native  # noqa: E402
+
+
+def code(name):
+    return re.sub(r'/\*.*?\*/', '', (SRC / name).read_text(encoding='utf-8'), flags=re.S)
+
+
+def record(kind, fields):
+    data = b''.join(k.encode() + struct.pack('<I', len(v)) + v for k, v in fields)
+    return kind.encode() + struct.pack('<III', len(data), 0, 0) + data
+
+
+def text(value):
+    return value.encode() + b'\0'
+
+
+def gmst(name, value):
+    if name[0] == 'f':
+        return record('GMST', [('NAME', text(name)), ('FLTV', struct.pack('<f', value))])
+    return record('GMST', [('NAME', text(name)), ('STRV', value.encode('cp1252'))])
+
+
+def master():
+    """A lockpick, a probe, a repair hammer and a plain Misc item (the records' own layouts: LKDT and PBDT weight,
+    value, quality, uses; RIDT weight, value, uses, quality), and some of the game settings."""
+    raw = record('LOCK', [('NAME', text('pick_test')), ('FNAM', text('Test Lockpick')),
+                          ('LKDT', struct.pack('<fifi', .25, 6, 1.25, 25))])
+    raw += record('PROB', [('NAME', text('probe_test')), ('FNAM', text('Test Probe')),
+                           ('PBDT', struct.pack('<fifi', .25, 6, 1.5, 20))])
+    raw += record('REPA', [('NAME', text('hammer_test')), ('FNAM', text('Test Hammer')),
+                           ('RIDT', struct.pack('<fiif', 2., 10, 15, 1.3))])
+    raw += record('MISC', [('NAME', text('misc_test')), ('MCDT', struct.pack('<fii', .1, 1, 0))])
+    for name, value in (('fPickLockMult', -1.), ('fTrapCostMult', 0.), ('fRepairAmountMult', 3.),
+                        ('sLockSuccess', 'Lock pick success!'), ('sLockFail', 'Lock pick failed.')):
+        raw += gmst(name, value)
+    return raw
+
+
+def build(tmp):
+    import prepare_inventory as inv
+    base = Path(tmp)
+    (base / 'Morrowind.esm').write_bytes(master())
+    with patch.object(inv, 'resolve_data_files', return_value=base):
+        report = inv.prepare(base, base / 'id1', palette=b'\0' * 768, models=False)
+    return base / 'id1', report
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
+@unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
+class SecurityNativeTests(unittest.TestCase):
+    def test_rules_pick_probe_open_lock_trespass_uses(self):
+        native.NativeSourceTests().compile_run('aga_security_test.c', [SRC / 'aw_security_rules.c'], cflags=UBSAN)
+
+    def test_engine_pick_on_the_focus_lock_spells_and_the_locked_chest(self):
+        native.NativeSourceTests().compile_run('aga_security_glue_test.c',
+                                               [SRC / 'aw_security.c', SRC / 'aw_security_rules.c'], cflags=UBSAN)
+
+
+class SecurityBuilderTests(unittest.TestCase):
+    def test_tool_numbers_from_the_records_layouts(self):
+        import prepare_security as sec
+        self.assertEqual(sec.tool_numbers('LOCK', struct.pack('<fifi', .25, 6, 1.25, 25)), (0, 25, 1.25))
+        self.assertEqual(sec.tool_numbers('PROB', struct.pack('<fifi', .25, 6, 1.5, 20)), (1, 20, 1.5))
+        self.assertEqual(sec.tool_numbers('REPA', struct.pack('<fiif', 2., 10, 15, 1.25)), (2, 15, 1.25))
+        self.assertIsNone(sec.tool_numbers('MISC', struct.pack('<fii', .1, 1, 0) + b'\0' * 4))
+        self.assertIsNone(sec.tool_numbers('LOCK', b'\0' * 12))
+        self.assertEqual(sec.tool_numbers('LOCK', struct.pack('<fifi', .25, 6, 1., 0))[1], 1)   # at least one use
+        with self.assertRaises(ValueError):
+            sec.tool_numbers('LOCK', struct.pack('<fifi', .25, 6, 0., 25))
+
+    def test_the_catalogue_rows_and_the_settings_file(self):
+        import prepare_security as sec
+        with tempfile.TemporaryDirectory() as tmp:
+            id1, report = build(tmp)
+            items = (id1 / 'inventory/items.awi').read_bytes()
+            settings = (id1 / sec.PATH).read_text(encoding='cp1252')
+        rows = {items[8 + i * 512:8 + i * 512 + 64].split(b'\0')[0].decode(): items[8 + i * 512:8 + (i + 1) * 512]
+                for i in range(struct.unpack_from('<I', items, 4)[0])}
+        def numbers(ident):
+            row = rows[ident]
+            category, subtype, _, _, slots, flags = struct.unpack_from('<iiifII', row, 160)
+            health, armor = struct.unpack_from('<ff', row, 480)
+            return category, subtype, slots, flags, health, round(armor, 4)
+        # the lockpick: a tool (512), held in the right hand (slot 16: equip 1, supported 4), 25 uses, quality 1.25
+        self.assertEqual(numbers('pick_test'), (7, 0, 1 << 16, 512 | 1 | 4, 25., 1.25))
+        # the probe: held in the right hand as the pick (TRAPS-WHEN-OPENED-63); the hammer: a tool, not held
+        self.assertEqual(numbers('probe_test'), (7, 1, 1 << 16, 512 | 1 | 4, 20., 1.5))
+        self.assertEqual(numbers('hammer_test'), (7, 2, 0, 512, 15., 1.3))
+        self.assertEqual(numbers('misc_test'), (7, -1, 0, 0, 0., 0.))
+        self.assertTrue(settings.startswith(sec.FORMAT + '\n'))
+        self.assertIn('set fPickLockMult -1\n', settings)
+        self.assertIn('text sLockSuccess Lock pick success!\n', settings)
+        # the synthetic master has no archive: the sounds are held, named in the report, and the file still written
+        self.assertNotIn('sound ', settings)
+        self.assertIn('sound open', report['security']['held'])
+        self.assertEqual(report['security']['tools'], {'LOCK': 1, 'PROB': 1, 'REPA': 1})
+        self.assertIn('sLockImpossible', report['security']['missing_texts'])
+
+    def test_the_image_step_writes_it_beside_the_catalogue(self):
+        source = (ROOT / 'tools/prepare_inventory.py').read_text(encoding='utf-8')
+        self.assertIn("report['security']=prepare_security(data,id1,items)", source)
+
+
+class SecuritySourceContracts(unittest.TestCase):
+    def test_the_pick_takes_the_strike_and_never_strikes(self):
+        combat = code('aw_combat.c')
+        strike = combat[combat.index('static void player_strike(edict_t *p)'):]
+        strike = strike[:strike.index('\n}\n')]
+        # after the ranged refusal, before any target is looked for
+        self.assertLess(strike.index('aw_combat_player_ranged()'), strike.index('aw_combat_player_tool()'))
+        self.assertLess(strike.index('aw_combat_player_tool()'), strike.index('AW_NPCTargetReach'))
+        self.assertIn('aw_combat_player_tool=tool_strike', code('aw_security.c'))
+
+    def test_touch_open_and_the_locked_chest_are_wired(self):
+        cast = code('aw_cast.c')
+        touch = cast[cast.index('static void touch_effects('):]
+        touch = touch[:touch.index('\n}\n')]
+        self.assertIn('if(!t && aw_cast_touch_lock && aw_cast_touch_lock(e,n))', touch)
+        inventory = code('aw_inventory.c')
+        opened = inventory[inventory.index('static int container_open(focus_row_t *row)'):]
+        self.assertIn('aw_container_locked(at)', opened[:opened.index('\n}\n')])
+        security = code('aw_security.c')
+        self.assertIn('aw_cast_touch_lock=touch_lock', security)
+        self.assertIn('aw_container_locked=container_locked', security)
+
+    def test_a_target_bolt_lands_open_and_lock_on_the_lock_in_its_line(self):
+        # OPEN-SPELL-TARGET-BOLT-LOCKS-70 (OpenMW 0.53 spelleffects.cpp 1269-1322 on the object a bolt hits): the player's
+        # bolt (a spell or a magic item's use) asks for the first lock along its line as it leaves, within its flight
+        cast = code('aw_cast.c')
+        launch = cast[cast.index('static void launch_effects('):]
+        launch = launch[:launch.index('\n}\n')]
+        self.assertIn('aw_cast_bolt_lock(i,bolts[i].e,bolts[i].n,BOLT_SPEED_DEFAULT*SCALE*BOLT_SECONDS,&d)', launch)
+        self.assertIn('bolts[i].lock=1;bolts[i].lock_dist=d;', launch)
+        # in flight it lands there when it gets there (or stops just short: the lock's collision), the nearer of the
+        # aimed actor and the lock first; the area at that point
+        flight = cast[cast.index('static void bolts_frame(float dt){'):]
+        flight = flight[:flight.index('\n}\n')]
+        self.assertIn('int lock=b->lock && AW_SecurityBoltReaches(b->flown,step,tr.fraction<1 || tr.allsolid,b->lock_dist);',
+                      flight)
+        self.assertIn('if(actor && lock){if(b->lock_dist<b->target_dist)actor=0;else lock=0;}', flight)
+        self.assertIn('if(aw_cast_bolt_lock_land && aw_cast_bolt_lock_land((int)(b-bolts),b->e,b->n))landed++;', flight)
+        self.assertIn('area_land(b,at,NULL);', flight)
+        # an actor's bolt is aimed at its target only (no lock); no bolt outlives New Game
+        actor = cast[cast.index('int AW_CastActorRelease('):]
+        self.assertNotIn('aw_cast_bolt_lock', actor[:actor.index('\n}\n')])
+        reset = cast[cast.index('static void ready_reset(int new_game)'):]
+        self.assertIn('memset(bolts,0,sizeof(bolts));', reset[:reset.index('\n')+120])
+        # one kept lock for each bolt in flight
+        security = code('aw_security.c')
+        self.assertEqual(re.search(r'#define BOLTS (\d+)', cast).group(1),
+                         re.search(r'#define BOLT_LOCKS (\d+)', security).group(1))
+        self.assertIn('aw_cast_bolt_lock=bolt_aim;aw_cast_bolt_lock_land=bolt_reached;', security)
+        # each kind asked along the longer line by its own ray test, the use's own reach kept for the crosshair
+        hinged = code('aw_hinged_door.c')
+        self.assertIn('static hd_door_t *aimed(void){return aimed_in(HD_REACH);}', hinged)
+        self.assertIn('hd_door_t *d=aimed_in(reach);', hinged)
+        scene = code('aw_scene.c')
+        self.assertIn('float closest;int best=door_along(56,&closest);', scene)
+        self.assertIn('if((i=door_along(reach,&closest))<0 || !links[i].reference)return 0;', scene)
+        inventory = code('aw_inventory.c')
+        self.assertIn("placed_reach=reach;placed_only='C';i=placed_target();placed_reach=0;placed_only=0;", inventory)
+        self.assertIn('float reach=placed_reach>0?placed_reach:AW_ActivateDistance()', inventory)
+
+    def test_repair_tool_use_and_the_shared_repair_list(self):
+        # REPAIR-WITH-TOOLS-70: the repair tool's use goes through the inventory's hooks the alchemy sets first (its
+        # init runs before the doors' init, which starts the security part), and the window's Use of it is a Use
+        debug = code('aw_debug.c')
+        self.assertLess(debug.index('AW_AlchemyInit();'), debug.index('AW_HingedDoorInit();'))
+        security = code('aw_security.c')
+        for hook in ('use_before=aw_inventory_use;aw_inventory_use=inventory_use;',
+                     'worldui_use_before=aw_worldui_use;aw_worldui_use=worldui_use;',
+                     'window_open_before=aw_worldui_alchemy_open;aw_worldui_alchemy_open=window_open;',
+                     'command_before=aw_inventory_command;aw_inventory_command=inventory_command;'):
+            self.assertIn(hook, security)
+        header = code('aw_inventory.h')
+        usable = header[header.index('#define AW_INV_USABLE_KIND(it)'):]
+        self.assertIn('(it)->tool_kind==AW_TOOL_REPAIR', usable[:400])
+        # a repair tool opens its window, it is not drunk: the count box is for potions and ingredients only
+        self.assertIn('(item->alchemy_kind==AW_ALCHEMY_POTION || item->alchemy_kind==AW_ALCHEMY_INGREDIENT)',
+                      code('aw_worldui.c'))
+        # REPAIR-WORN-COPY-NOT-LISTED-70: one list for the merchant's Repair and the tools': a worn copy of its own is
+        # its own row (its slot), read and mended as that copy
+        host = code('aw_mwhost.c')
+        listed = host[host.index('int AW_MwscriptRepairables('):]
+        listed = listed[:listed.index('\n}\n')]
+        self.assertIn('AW_InventorySlotCondition(&aw_state,s)', listed)
+        self.assertIn('out[k].row=s;', listed)
+        self.assertIn('AW_InventorySlotSetCondition(&aw_state,row,share)', host)
+        self.assertIn('AW_MwscriptMendCopy(wares[k].id,wares[k].row,1)', code('aw_dialwin.c'))
+
+    def test_started_with_the_doors_and_built(self):
+        self.assertIn('AW_SecurityInit();', code('aw_hinged_door.c'))
+        makefile = (ROOT / 'engine/aga/Makefile').read_text(encoding='utf-8')
+        self.assertIn('aw_security_rules.c aw_security.c', makefile)
+        files = (ROOT / 'tools/release-files.json').read_text(encoding='utf-8')
+        for name in ('engine/aga/src/aw_security.c', 'engine/aga/src/aw_security.h', 'engine/aga/src/aw_security_rules.c',
+                     'tools/prepare_security.py', 'tests/aga_security_test.c', 'tests/aga_security_glue_test.c'):
+            self.assertIn('"%s"' % name, files)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -255,6 +255,8 @@ static void from_block(aw_actor_t *a,const aw_stat_block_t *s){
     a->ai[0]=(unsigned char)(s->hello>255?255:s->hello);a->ai[1]=s->fight;a->ai[2]=s->flee;a->ai[3]=s->alarm;
     a->disposition=s->disposition;
 }
+/* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (aw_actorstate.h): the host's look at every record made from its base */
+void (*aw_actor_made)(aw_actor_t *a,const uint16_t *spells,int n);
 static void from_base(aw_actor_t *a,uint32_t reference,int row){
     aw_actor_base_t b;int i;aw_stat_block_t got;
     release(a);memset(a,0,sizeof(*a));
@@ -262,7 +264,11 @@ static void from_base(aw_actor_t *a,uint32_t reference,int row){
     if(stats_on && reference!=AW_ACTOR_PLAYER_REF){
         const aw_stat_block_t *s=pending_block;
         if(!s && aw_actor_stats_source && aw_actor_stats_source(reference,&got))s=&got;
-        if(s && s->valid){from_block(a,s);made_from_area++;return;}
+        if(s && s->valid){
+            from_block(a,s);made_from_area++;
+            if(aw_actor_made)aw_actor_made(a,s->spells,s->nspells<0?0:s->nspells>AWS_SPELLS?AWS_SPELLS:s->nspells);
+            return;
+        }
     }
     made_from_table++;
     if(!AW_ActorBase(row,&b))return;
@@ -271,6 +277,7 @@ static void from_base(aw_actor_t *a,uint32_t reference,int row){
     for(i=0;i<27;i++)a->skill_base[i]=b.skills[i];
     a->dyn_base[0]=a->dyn_cur[0]=b.health;a->dyn_base[1]=a->dyn_cur[1]=b.magicka;a->dyn_base[2]=a->dyn_cur[2]=b.fatigue;
     a->ai[0]=b.hello;a->ai[1]=b.fight;a->ai[2]=b.flee;a->ai[3]=b.alarm;a->disposition=b.disposition;
+    if(aw_actor_made && reference!=AW_ACTOR_PLAYER_REF)aw_actor_made(a,NULL,-1);
 }
 aw_actor_t *AW_ActorPlayer(void){
     if(!st)return NULL;
@@ -355,6 +362,7 @@ static void changed(aw_actor_t *a){
     if(!(a->flags&AWL_CHANGED))st->stats.changed++;
     a->flags|=AWL_CHANGED;
 }
+void AW_ActorMarkChanged(aw_actor_t *a){if(st && a && a->reference!=AW_ACTOR_PLAYER_REF)changed(a);}
 
 /* --- stats --- */
 static float clampf(float v,float lo,float hi){return v<lo?lo:v>hi?hi:v;}
@@ -718,15 +726,28 @@ int AW_ActorItemHeld(int item,char out[AW_ACTOR_HELD_PATH]){
 }
 
 /* --- spells --- */
-static int base_spell(const aw_actor_t *a,int spell){
-    aw_actor_base_t b;int i;unsigned char e[2];
-    if(a->base==AW_ACTOR_NONE || !AW_ActorBase(a->base,&b))return 0;
-    for(i=0;i<b.spell_count;i++){
-        if(!fetch(st->aspl.offset+2u*(uint32_t)(b.spell_first+i),e,2))break;
-        if((int)U16(e)==spell)return 1;
+/* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: the base list's ASPL run in pieces of BASE_RUN rows, one read each (before, one
+ * read a row: a list of 40 spells was 40 reads, and AW_ActorSpells asked each row's presence again, 40 x 41 reads).
+ * FOUND: SPELL when >= 0, the call stops at it (1); else every row goes to OUT (MAX); the rows seen. */
+#define BASE_RUN 128
+static int base_rows(const aw_actor_t *a,int spell,int *out,int max){
+    aw_actor_base_t b;static unsigned char run[2*BASE_RUN];int i=0,k,n=0;
+    if(!st || !a || a->base==AW_ACTOR_NONE || !AW_ActorBase(a->base,&b))return 0;
+    while(i<b.spell_count){
+        int piece=b.spell_count-i>BASE_RUN?BASE_RUN:b.spell_count-i;
+        if(!fetch(st->aspl.offset+2u*(uint32_t)(b.spell_first+i),run,2u*(uint32_t)piece))break;
+        for(k=0;k<piece;k++){
+            int row=(int)U16(run+2*k);
+            if(spell>=0){if(row==spell)return 1;continue;}
+            if(n<max)out[n++]=row;
+        }
+        i+=piece;
     }
-    return 0;
+    return spell>=0?0:n;
 }
+static int base_spell(const aw_actor_t *a,int spell){return spell>=0 && base_rows(a,spell,NULL,0);}
+int AW_ActorBaseSpells(const aw_actor_t *a,int *out,int max){return out && max>0?base_rows(a,-1,out,max):0;}
+int AW_ActorBaseSpell(const aw_actor_t *a,int spell){return st && a && base_spell(a,spell);}
 int AW_ActorHasSpell(const aw_actor_t *a,int spell){
     int i;
     if(!st || !a || spell<0)return 0;
@@ -738,6 +759,7 @@ static int spell_change(aw_actor_t *a,int spell,int has){
     if(!st || !a || spell<0 || (uint32_t)spell>=st->aspt.rows)return 0;
     base=base_spell(a,spell);
     for(i=0;i<a->nspells;i++)if(a->spells[i].spell==spell)break;
+    if(has && i<a->nspells && a->spells[i].change>0)return 1;   /* added already: it stays, its applied mark too */
     if(base==has){if(i<a->nspells){a->spells[i]=a->spells[--a->nspells];changed(a);}return 1;}
     if(i==a->nspells){
         void *list=a->spells;
@@ -788,6 +810,61 @@ int AW_ActorRemoveSpellType(aw_actor_t *a,int type){
 }
 int AW_ActorAddSpell(aw_actor_t *a,int spell){return spell_change(a,spell,1);}
 int AW_ActorRemoveSpell(aw_actor_t *a,int spell){return spell_change(a,spell,0);}
+int AW_ActorSpellMark(aw_actor_t *a,int spell,int applied){
+    int i;
+    if(!a)return 0;
+    for(i=0;i<a->nspells;i++)if(a->spells[i].spell==spell && a->spells[i].change>0){
+        a->spells[i].change=(int16_t)(applied?AW_ACTOR_SPELL_APPLIED:1);changed(a);return 1;}
+    return 0;
+}
+int AW_ActorSpellApplied(const aw_actor_t *a,int spell){
+    int i;
+    if(!a)return 0;
+    for(i=0;i<a->nspells;i++)if(a->spells[i].spell==spell)return a->spells[i].change==AW_ACTOR_SPELL_APPLIED;
+    return 0;
+}
+/* PLAYER-SPELLS-NOT-SAVED-70 (aw_actorstate.h): the player's spell changes in a block of their own */
+int AW_ActorPlayerSpellsExport(unsigned char *out,int capacity){
+    const aw_actor_t *p;int i,need;
+    if(!st || !(st->player.flags&AWL_USED) || !st->player.nspells)return 0;
+    p=&st->player;need=8+4*p->nspells;
+    if(need>capacity)return -1;
+    memcpy(out,"AWPL",4);out[4]=1;out[5]=0;out[6]=(unsigned char)(p->nspells>>8);out[7]=(unsigned char)p->nspells;
+    for(i=0;i<p->nspells;i++){
+        unsigned char *q=out+8+4*i;
+        q[0]=(unsigned char)(p->spells[i].spell>>8);q[1]=(unsigned char)p->spells[i].spell;
+        q[2]=(unsigned char)((uint16_t)p->spells[i].change>>8);q[3]=(unsigned char)p->spells[i].change;
+    }
+    return need;
+}
+int AW_ActorPlayerSpellsBytes(const unsigned char *data,unsigned long available){
+    unsigned long n;
+    if(available<8 || memcmp(data,"AWPL",4) || data[4]!=1)return -1;
+    n=8+4UL*(((unsigned long)data[6]<<8)|data[7]);
+    return n>available?-1:(int)n;
+}
+int AW_ActorPlayerSpellsImport(const unsigned char *data,int bytes){
+    aw_actor_t *p;int i,n;
+    if(!st || bytes<8 || AW_ActorPlayerSpellsBytes(data,(unsigned long)bytes)!=bytes)return 0;
+    n=(data[6]<<8)|data[7];
+    if(n>AW_ACTOR_SPELLS)return 0;
+    for(i=0;i<n;i++){   /* every change checked first: a bad one adds nothing */
+        int spell=(data[8+4*i]<<8)|data[9+4*i],change=(int16_t)((data[10+4*i]<<8)|data[11+4*i]);
+        if((uint32_t)spell>=st->aspt.rows || (change!=1 && change!=-1 && change!=AW_ACTOR_SPELL_APPLIED))return 0;
+    }
+    if(!(p=AW_ActorPlayer()))return 0;
+    for(i=0;i<n;i++){
+        int spell=(data[8+4*i]<<8)|data[9+4*i],change=(int16_t)((data[10+4*i]<<8)|data[11+4*i]),k;void *list;
+        for(k=0;k<p->nspells && p->spells[k].spell!=(uint16_t)spell;k++){}
+        if(k==p->nspells){
+            list=p->spells;
+            if(!change_room(&list,p->nspells,&p->spells_capacity))return 0;
+            p->spells=(struct aw_actor_spell_s *)list;p->spells[k].spell=(uint16_t)spell;p->nspells++;
+        }
+        p->spells[k].change=(int16_t)change;
+    }
+    return 1;
+}
 int AW_ActorSpellInfo(int spell,int *type,char *name,int capacity,int *cost){
     unsigned char e[4];
     if(name && capacity>0)name[0]=0;
@@ -836,7 +913,7 @@ static unsigned char *putf(unsigned char *p,float f){uint32_t u;memcpy(&u,&f,4);
 #define KEPT(a) (((a)->flags&(AWL_USED|AWL_CHANGED))==(AWL_USED|AWL_CHANGED))
 static unsigned char *put_record(unsigned char *p,const aw_actor_t *a,int version){
     int j;
-    p=put32(p,a->reference);p=put16(p,a->base);p=put16(p,a->flags&(AWL_CHANGED|AWL_DEAD|AWL_DIED|AWL_COMBAT));
+    p=put32(p,a->reference);p=put16(p,a->base);p=put16(p,a->flags&(AWL_CHANGED|AWL_DEAD|AWL_DIED|AWL_COMBAT|AWL_BASE_SPELLS));
     p=put16(p,(unsigned)(uint16_t)a->level);
     for(j=0;j<8;j++){p=put16(p,(unsigned)(uint16_t)a->attr_base[j]);p=put16(p,(unsigned)(uint16_t)a->attr_mod[j]);}
     for(j=0;j<27;j++){p=put16(p,(unsigned)(uint16_t)a->skill_base[j]);p=put16(p,(unsigned)(uint16_t)a->skill_mod[j]);}
@@ -922,7 +999,7 @@ static int get_record(const unsigned char *p,const unsigned char *end,aw_actor_t
     for(j=0;j<ns;j++){
         int spell=(int)U16(p),change=(int16_t)U16(p+2);void *list=a->spells;
         p+=4;
-        if(spell>=(int)st->aspt.rows || (change!=1 && change!=-1) ||
+        if(spell>=(int)st->aspt.rows || (change!=1 && change!=-1 && change!=AW_ACTOR_SPELL_APPLIED) ||
            !change_room(&list,a->nspells,&a->spells_capacity))return 0;
         a->spells=(struct aw_actor_spell_s *)list;
         a->spells[a->nspells].spell=(uint16_t)spell;a->spells[a->nspells].change=(int16_t)change;a->nspells++;

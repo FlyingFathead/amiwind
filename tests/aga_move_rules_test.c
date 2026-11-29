@@ -9,6 +9,35 @@
 #include "aw_move.h"
 
 static int near(float a,float b) {return fabs(a-b)<=.001f*(fabs(b)>1?fabs(b):1);}
+/* MWSCRIPT-ROTATE-NO-ENTITY-59: column-vector rotations (degrees, counter-clockwise looking down the axis) */
+static void rot(int axis,double deg,double m[3][3]) {
+    double c=cos(deg*M_PI/180),s=sin(deg*M_PI/180);int i,j;
+    for(i=0;i<3;i++)for(j=0;j<3;j++)m[i][j]=i==j;
+    if(axis==0){m[1][1]=c;m[1][2]=-s;m[2][1]=s;m[2][2]=c;}
+    else if(axis==1){m[0][0]=c;m[0][2]=s;m[2][0]=-s;m[2][2]=c;}
+    else{m[0][0]=c;m[0][1]=-s;m[1][0]=s;m[1][1]=c;}
+}
+static void mul(double a[3][3],double b[3][3],double out[3][3]) {
+    double t[3][3];int i,j,k;
+    for(i=0;i<3;i++)for(j=0;j<3;j++){t[i][j]=0;for(k=0;k<3;k++)t[i][j]+=a[i][k]*b[k][j];}
+    memcpy(out,t,sizeof(t));
+}
+/* OpenMW 0.53's object rotation (scene.cpp makeInversedOrderObjectOsgQuat: Quat(x,-X) * Quat(y,-Y) * Quat(z,-Z), osg
+ * applying the left one first): x first about the object's own axis, then y, then z, each clockwise */
+static void openmw_object(double x,double y,double z,double m[3][3]) {
+    double a[3][3],b[3][3];
+    rot(2,-z,m);rot(1,-y,a);mul(m,a,m);rot(0,-x,b);mul(m,b,m);
+}
+/* a placement's model-to-world matrix from Quake angles (pitch, yaw, roll): chim_placed_clip.c ChimPlaced_AnglesMatrix
+ * (r_bsp.c R_BuildBmodelRotation transposed), roll about the model's x first, then pitch about y, then yaw about z */
+static void quake_object(const float q[3],double m[3][3]) {
+    double a[3][3],b[3][3];
+    rot(2,q[1],m);rot(1,q[0],a);mul(m,a,m);rot(0,q[2],b);mul(m,b,m);
+}
+static int same(double a[3][3],double b[3][3]) {
+    int i,j;for(i=0;i<3;i++)for(j=0;j<3;j++)if(fabs(a[i][j]-b[i][j])>1e-4)return 0;
+    return 1;
+}
 /* AmiWind units/s for the straight full input: x race weight x 0.25. */
 static float units(const aw_move_settings_t *s,const aw_move_inputs_t *in) {
     return AW_MoveCurrentSpeed(s,in,1,0)*AW_MOVE_UNIT_SCALE;
@@ -255,6 +284,45 @@ int main(void) {
         /* GetAngle reads back what SetAngle wrote */
         q[0]=q[1]=q[2]=0;AW_MoveScriptAngleSet('z',123.5f,0,&q[1]);assert(near(AW_MoveScriptAngle(q,'z',0),123.5f));
     }
+    /* MWSCRIPT-ROTATE-NO-ENTITY-59 (v0.0.70): an object's angles (a placement a script turns), OpenMW's order. The bar
+     * counter flap (script BarDoor: Rotate x 110 a second; meshes f/active_de_bar_door.nif spans x -32..32, y -81..1,
+     * its hinge along its own x at y 0) placed at the original's z 0, 90, 180 and 270: after the script's second its
+     * free edge (0, -81, 0) has risen to 76 above the hinge and come back over it to 27.7, about the flap's own hinge
+     * whatever way it faces. The rule the engine had for an object (x as Quake's pitch, actor-style) turns it about its
+     * own y instead: the free edge does not rise at all. */
+    {
+        static const float yaws[4]={0,90,180,270};int i,k;
+        for(i=0;i<4;i++){
+            float q[3]={0,0,0},d[3],old[3];double m[3][3],want[3][3],edge[3],up;
+            assert(AW_MoveScriptObjectAngleSet('z',yaws[i],&q[1])==1 && near(q[1],-yaws[i]));
+            assert(AW_MoveScriptObjectTurn('x',110,d) && d[0]==0 && d[1]==0 && d[2]==-110);
+            for(k=0;k<3;k++)q[k]+=d[k];
+            quake_object(q,m);openmw_object(110,0,yaws[i],want);assert(same(m,want));
+            /* the free edge in the world, less the hinge: risen 76.1 over it, 27.7 back across it in the flap's own frame */
+            for(k=0;k<3;k++)edge[k]=m[k][1]*-81;
+            up=edge[2];assert(fabs(up-76.12)<.05);
+            assert(fabs(edge[0]*-sin(-yaws[i]*M_PI/180)+edge[1]*cos(-yaws[i]*M_PI/180)-27.70)<.05);
+            /* GetAngle reads back the original's angles */
+            assert(near(AW_MoveScriptObjectAngle(q,'x'),110) && near(AW_MoveScriptObjectAngle(q,'z'),yaws[i]) &&
+                   near(AW_MoveScriptObjectAngle(q,'y'),0));
+            /* the old rule: x added to the pitch; the edge stays on the hinge's level */
+            old[0]=110;old[1]=-yaws[i];old[2]=0;quake_object(old,m);assert(fabs(m[2][1]*-81)<1e-3 && !same(m,want));
+        }
+        /* y and z, and every axis at once in OpenMW's order (x first about its own axis) */
+        {
+            float q[3]={0,0,0};double m[3][3],want[3][3];
+            assert(AW_MoveScriptObjectAngleSet('x',30,&q[2])==2 && AW_MoveScriptObjectAngleSet('Y',-20,&q[0])==0 &&
+                   AW_MoveScriptObjectAngleSet('z',45,&q[1])==1);
+            quake_object(q,m);openmw_object(30,-20,45,want);assert(same(m,want));
+            assert(near(AW_MoveScriptObjectAngle(q,'y'),-20) && near(AW_MoveScriptObjectAngle(q,'X'),30));
+        }
+        /* no other axis: OpenMW's OpRotate turns nothing ('u' is no object axis here) */
+        {
+            float d[3]={1,1,1},out=7;
+            assert(!AW_MoveScriptObjectTurn('u',10,d) && d[0]==0 && d[1]==0 && d[2]==0);
+            assert(AW_MoveScriptObjectAngleSet('w',10,&out)==-1 && out==7 && AW_MoveScriptObjectAngle(d,'q')==0);
+        }
+    }
     /* Move along the object's own axes: x forward, y left (minus right), z up */
     {
         float f[3]={0,1,0},r[3]={1,0,0},u[3]={0,0,1},d[3];
@@ -262,6 +330,20 @@ int main(void) {
         assert(AW_MoveScriptLocal(f,r,u,'Y',5,d) && d[0]==-5 && d[1]==0);
         assert(AW_MoveScriptLocal(f,r,u,'z',-2,d) && d[2]==-2 && d[0]==0);
         assert(!AW_MoveScriptLocal(f,r,u,'w',5,d) && d[0]==0 && d[1]==0 && d[2]==0);
+    }
+    /* STORM-WALK-NOT-SLOWED-68 (OpenMW 0.53 movementsolver.cpp 179-186): the velocity x (1 + fStromWalkMult x its cosine
+     * to the storm's direction), Morrowind.esm's 0.25: head on into the wind x 0.75, with it x 1.25, across x 1, at 60
+     * degrees into it x 0.875; the up part of a swim counts in the length; no move: 1 */
+    {
+        float east[2]={1,0},north[2]={0,1};
+        float with[3]={30,0,0},into[3]={-30,0,0},across[3]={0,12,0},slant[3]={-1,1.7320508f,0},swim[3]={3,0,4},still[3]={0,0,0};
+        assert(near(AW_MOVE_STORM_WALK_MULT,.25f));
+        assert(near(AW_MoveStormFactor(east,with,.25f),1.25f) && near(AW_MoveStormFactor(east,into,.25f),.75f));
+        assert(near(AW_MoveStormFactor(east,across,.25f),1) && near(AW_MoveStormFactor(north,across,.25f),1.25f));
+        assert(near(AW_MoveStormFactor(east,slant,.25f),.875f));
+        assert(near(AW_MoveStormFactor(east,swim,.25f),1.15f));          /* cos = 3 / 5 */
+        assert(AW_MoveStormFactor(east,still,.25f)==1 && AW_MoveStormFactor(NULL,with,.25f)==1);
+        assert(near(AW_MoveStormFactor(east,into,0),1));                   /* a setting of 0: no wind on the walk */
     }
     return 0;
 }

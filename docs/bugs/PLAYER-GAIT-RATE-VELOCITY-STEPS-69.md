@@ -9,7 +9,7 @@
 | Where | Third-person player body (walk, run and sneak animation speed) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.69-dev5 (last seen) |
+| Persists in | fixed in v0.0.69-dev6 |
 | Severity | low: the legs move up to a fifth slower than the ground covered: a slight slide, most visible when sneaking |
 | Family | Actors and NPCs (`actors-npc`) |
 | Playtest version | v0.0.69-dev5 |
@@ -28,11 +28,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.69-dev5 (5ba104af) | 2026-11-26 | gate 13301 of the planning item PLAYER-SNEAK-NOT-HELD-69 | The sneak key toggles (one press on, the next off; Options > Controls Sneak key Hold or aw_sneak_toggle 0 keeps the held key), the crouched third-person body walks at the sneak animation's own rate instead of gliding, and the body's gaits read the player's exact speed; the sneak speed follows the original rule (walk x 0.75). |
+| shipped | the v0.0.69-dev6 build | v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c) | 2026-11-27 | the delivered build holds 5ba104af4 (git merge-base --is-ancestor) | the body's pace from the exact speed reached a numbered build |
+| confirmed in play | a scripted play session | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | the same session: the crouched walk plays at a stance rate of 4.72 to 4.85, the rate the exact sneak speed gives (41 units a second over the clip's 8.39), where the engine before the fix read 3.82 from its speed in steps of 16 units | the third-person walk, run and sneak keep pace with the player's speed |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-26: reported in v0.0.69-dev5
 - 2026-11-26: fixed in source: a gated commit, v0.0.69-dev5 (5ba104af); gate 13301 of the planning item PLAYER-SNEAK-NOT-HELD-69: The sneak key toggles (one press on, the next off; Options > Controls Sneak key Hold or aw_sneak_toggle 0 keeps the held key), the crouched third-person body walks at the sneak animation's own rate instead of gliding, and the body's gaits ...
+- 2026-11-27: shipped: the v0.0.69-dev6 build, v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c); the delivered build holds 5ba104af4 (git merge-base --is-ancestor): the body's pace from the exact speed reached a numbered build
+- 2026-11-28: confirmed in play: a scripted play session, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); the same session: the crouched walk plays at a stance rate of 4.72 to 4.85, the rate the exact sneak speed gives (41 units a second over the clip's 8.39), where the engine before the fix read 3.82 from its speed in steps of 16 units: the third-person walk, run and sneak keep pace with the player's speed
 
 <!-- END GENERATED TIMELINE -->
 
@@ -149,6 +153,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [CREATURE-NETCH-BULL-LEG-REDUCED-58](CREATURE-NETCH-BULL-LEG-REDUCED-58.md): The netch bull's reduced model loses a long stretch of one leg (up to 20 units from the source surface)
 - [CREATURE-NIXHOUND-HUMAN-MOVES-67](CREATURE-NIXHOUND-HUMAN-MOVES-67.md): A nix-hound moves like a person and attacks with a weapon swing, and its model looks wrong
 - [CREATURE-OWN-TABLE-NO-ITEM-BONES-69](CREATURE-OWN-TABLE-NO-ITEM-BONES-69.md): Armed creatures with their own skeleton lose the weapon and shield bones when their animation table is built
+- [CREATURE-RACER-BODY-ABOVE-POSITION-69](CREATURE-RACER-BODY-ABOVE-POSITION-69.md): A cliff racer's body is drawn 50 to 90 units above the point it is placed at, so a view aimed at the racer shows only a thin line hanging below it
 - CREATURE-RACER-DRAWN-TINY-57 (no report page): The cliff racer is drawn many times too small: a dark speck the size of a bird while its hit box is a full cliff racer
 - [CREATURE-RACER-MESH-SPIKE-58](CREATURE-RACER-MESH-SPIKE-58.md): The cliff racer's model is drawn broken: the wings do not join the body, the parts sit apart, and a long spike runs far below
 - [CREATURE-SCALE-KEYS-54](CREATURE-SCALE-KEYS-54.md): The Heart of Lorkhan beats by a scale key, and the skeletal animation table format holds no scale

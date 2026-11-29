@@ -17,6 +17,7 @@ extern int AW_SceneryCount(void);
 #include <math.h>
 #include <limits.h>
 #include "aw_inventory.h"
+#include "aw_security.h"
 #include "aw_tryalloc.h"
 #include "aw_actorstate.h"
 #include "aw_move.h"
@@ -105,6 +106,7 @@ int AW_InventoryEquipped(const aw_state_t *s,const char *id){
 /* EQUIP-ACTION-REGRESSION-62 (aw_inventory.h): the beast races' rules, pure, beside the slot rules */
 int (*aw_inventory_player_beast)(void);
 int (*aw_inventory_equip_script)(const aw_inventory_item_t *it,int phase);   /* aw_inventory.h; aw_mwhost.c sets it */
+void (*aw_inventory_slot_left)(aw_state_t *s,const char *id);              /* SCRIPTED-ITEMS-IN-PLAY-70, aw_inventory.h */
 static const char *equip_refusal;
 const char *AW_InventoryEquipRefusal(void){return equip_refusal;}
 const char *AW_InventoryBeastRefusal(const aw_inventory_item_t *it,int beast){
@@ -126,10 +128,16 @@ static uint32_t slot_wear(aw_state_t *s,const char *id){
     }
     return 0;
 }
-/* a slot emptied: its instance, a plain copy again when nothing else tells it apart, goes */
+/* a slot emptied: its instance, a plain copy again when nothing else tells it apart, goes. SCRIPTED-ITEMS-IN-PLAY-70:
+ * the item that wore it left it with its copies still carried, so its script is told (aw_inventory_slot_left: OnPCEquip
+ * 0), whatever emptied the slot; OpenMW 0.53 mwworld/inventorystore.cpp unequipSlot sets it there for every route,
+ * when the item still has a count */
 static void slot_clear(aw_state_t *s,int slot){
+    char id[64];
+    memcpy(id,s->inventory.equipped[slot],sizeof(id));id[sizeof(id)-1]=0;
     memset(s->inventory.equipped[slot],0,64);s->inventory.equipped_serial[slot]=0;
     AW_ItemInstSweep(s);
+    if(id[0] && aw_inventory_slot_left && AW_StateGet(s,AW_ITEM,id)>0)aw_inventory_slot_left(s,id);
 }
 int AW_InventoryEquipSlot(aw_state_t *s,const aw_inventory_item_t *item,int slot){
     int i,used=0;
@@ -174,7 +182,11 @@ static int equip_into(aw_state_t *s,const aw_inventory_item_t *item){
         s->inventory.equipped_serial[AW_SLOT_LRING]=s->inventory.equipped_serial[AW_SLOT_RRING];   /* the worn copy moves with its ring */
         strcpy(s->inventory.equipped[AW_SLOT_RRING],item->id);
         s->inventory.equipped_serial[AW_SLOT_RRING]=slot_wear(s,item->id);
-        s->inventory.initialized=1;return 1;
+        s->inventory.initialized=1;
+        /* SCRIPTED-ITEMS-IN-PLAY-70: the ring that moved to the left hand left the right one first (OpenMW 0.53
+         * mwworld/actionequip.cpp 88-98: each slot of the turn is unequipped, then given the next one's item) */
+        if(right[0] && aw_inventory_slot_left)aw_inventory_slot_left(s,right);
+        return 1;
     }
     return first>=0?AW_InventoryEquipSlot(s,item,first):0;
 }
@@ -215,7 +227,7 @@ int AW_InventorySlotSetCondition(aw_state_t *s,int slot,float value){
 }
 int AW_InventoryDrop(aw_state_t *s,const aw_inventory_item_t *item,int32_t count,
                      const char *scene,const float position[3],float yaw){
-    aw_dropped_item_t drop;int i,j,item_index;int32_t old;
+    aw_dropped_item_t drop;int i,j,item_index,worn;int32_t old;
     if(!s || !item || !position || !inv_id(item->id,64) || !inv_id(scene,16) ||
        !(item->flags&AW_INV_DROP) || !item->model[0] || count<1)return -1;
     old=AW_StateGet(s,AW_ITEM,item->id);if(count>old || s->inventory.next_serial==UINT32_MAX)return -1;
@@ -235,8 +247,13 @@ int AW_InventoryDrop(aw_state_t *s,const aw_inventory_item_t *item,int32_t count
     memcpy(drop.position,position,sizeof(drop.position));
     /* AW_ItemAdd is the only fallible mutation. All placement/admission checks
      * precede it; inventory and world ownership commit together afterwards. */
+    worn=AW_InventoryEquipped(s,item->id);
     if(!AW_ItemAdd(s,item->id,-count))return -1;
     if(AW_InventoryEquipped(s,item->id)>old-count)AW_InventoryUnequip(s,item->id);
+    /* SCRIPTED-ITEMS-IN-PLAY-70: the last copy, worn, was taken off on its way out (its slots emptied by AW_ItemAdd):
+     * its script is told as the window's drop and OpDrop tell it, by unequipping first (OpenMW 0.53
+     * mwgui/inventorywindow.cpp dropItem / ensureSelectedItemUnequipped, mwscript/miscextensions.cpp OpDrop) */
+    if(worn && old==count && aw_inventory_slot_left)aw_inventory_slot_left(s,item->id);
     if(old==count)AW_ItemUnmark(s,item_index,AW_ITEM_CONDITION);
     s->inventory.initialized=1;
     s->inventory.dropped[i]=drop;s->inventory.next_serial=drop.serial;return i;
@@ -626,10 +643,19 @@ static int inv_parse_row(const byte *row,aw_inventory_item_t *out){
                   value.weapon_flags=row[506];
                   if(value.weapon_flags&~3 || (value.weapon_flags && value.category!=AW_INV_WEAPON))return 0;
                   for(n=507;n<512;n++)if(row[n])return 0;}
+            if(value.flags&AW_INV_TOOL){
+                /* LOCKPICK-OPEN-67, REPAIR-WITH-TOOLS-70: a lockpick, probe or repair tool (aw_inventory.h): its kind,
+                 * its quality (the row's armor), its uses (health) */
+                if(value.category!=AW_INV_MISC || value.subtype<0 || value.subtype>2 || (value.flags&(AW_INV_ALCHEMY|AW_INV_LIGHT)) ||
+                   !(value.armor>0 && value.armor<=100) || !(value.health>=1 && value.health<=65535) || value.weapon ||
+                   (value.subtype==AW_TOOL_REPAIR-1 && value.slots) ||
+                   (value.subtype!=AW_TOOL_REPAIR-1 && value.slots && value.slots!=(1U<<AW_SLOT_RIGHT)))return 0;
+                value.tool_kind=value.subtype+1;value.tool_quality=value.armor;value.armor=0;
+            }
             if(value.category<1 || value.category>7 || value.value<0 ||
                !(value.weight>=0 && value.weight<=1000000) ||
                (value.slots&~((1U<<AW_INVENTORY_SLOTS)-1)) ||
-               (value.flags&~(127U|AW_INV_BEAST_HEAD|AW_INV_BEAST_FEET)) ||
+               (value.flags&~(127U|AW_INV_BEAST_HEAD|AW_INV_BEAST_FEET|AW_INV_TOOL)) ||
                value.weapon<0 || value.weapon>12 ||
                value.weapon_skill<0 || value.weapon_skill>=27 ||
                !(value.reach>=0 && value.reach<=100) ||
@@ -2997,6 +3023,9 @@ int (*aw_container_lock)(unsigned reference,int original);
 /* TRAPS-WHEN-OPENED-63 (aw_hinged_door.c AW_TrapSpring sets it; NULL in the tools' tests: no traps): a trapped
  * container's use springs its trap instead of opening it; 1 when it sprang */
 int (*aw_trap_spring)(unsigned reference);
+/* TRAPS-WHEN-OPENED-63 (aw_hinged_door.c AW_TrapSpell sets it; NULL in the tools' tests: none shown): the armed trap's
+ * spell of REFERENCE, NULL none, for the focus box's Trapped line */
+const char *(*aw_trap_armed)(unsigned reference);
 /* LOCKED-CONTAINERS-NEVER-OPEN-67 (aw_hinged_door.c container_lock_pass sets it; NULL in the tools' tests: a lock
  * holds): the doors' way through a lock, for a container: its key carried, god mode, dbg doorlocks off */
 int (*aw_lock_pass)(unsigned reference,const char *key);
@@ -3080,6 +3109,9 @@ static int plant_pick(focus_row_t *row){
     if(AW_ContainerContents(row->reference,items,AW_CONTAINER_ITEMS,NULL)<=0){row->picked=1;plant_hide(row);}
     return 1;
 }
+/* LOCKPICK-OPEN-67 (aw_security.c sets it; NULL in the tools' tests: silent): a locked container's use refused, at
+ * ORIGIN (the running map's units): the game's "LockedChest" sound (OpenMW 0.53 mwclass/container.cpp 203-207) */
+void (*aw_container_locked)(const float *origin);
 /* a container that opens (not organic): its strip, or the locked line; 1 when E was used here */
 static int container_open(focus_row_t *row){
     static char line[64];char key[FOCUS_ID+1];
@@ -3089,7 +3121,13 @@ static int container_open(focus_row_t *row){
     if(container_lock(row)>0 &&
        !(aw_lock_pass && aw_lock_pass(row->reference,AW_AreaContainerKey(row->reference,key,sizeof(key))?key:NULL))){
         if(!line[0] && !hud_setting("sLocked",line,sizeof(line)))strcpy(line,"Locked");
-        AW_UISubtitle(row->name,line,3);return 1;
+        AW_UISubtitle(row->name,line,3);
+        if(aw_container_locked){
+            float at[3],shift[3];
+            if(focus_outdoor)shift[0]=shift[1]=shift[2]=0;else AW_MwscriptRoomShift(shift);
+            VectorAdd(row->at,shift,at);aw_container_locked(at);
+        }
+        return 1;
     }
     if(aw_trap_spring && aw_trap_spring(row->reference))return 1;   /* the trap instead of the strip */
     if(plant_row(row))return plant_pick(row);   /* PLANT-PICK-DIRECT-DEFAULT-69: one press, no window */
@@ -3670,15 +3708,32 @@ static int scripted_board(const focus_row_t *row){
     return row->kind=='N' && aw_inventory_takes_use && aw_inventory_takes_use(row->reference);
 }
 /* PLANT-BOX-AIM-69 (aw_activate.h AW_BoxHolds): 1 when the point the view ray EYE + T*F reaches lies inside ROW's
- * measured box, ROW a container aimed by its box (a room's: SHIFT added, as placed_target aims it) */
+ * measured box, ROW a container aimed by its box (a room's: SHIFT added, as placed_target aims it).
+ * NAMED-ACTIVATOR-FOCUS-66: or a named activator ('N' row, its box index in its value): its box is as coarse as a
+ * container's around anything the model leaves open (a bed's canopy over its pillow, the silt strider's 2,080-unit box
+ * over its caravaner's platform, Akulakhan's over his chamber), and the original's focus ray meets the drawn mesh
+ * first (OpenMW 0.53 worldimp.cpp getFocusObject: castCameraToViewportRay), so what stands inside the box wins.
+ * A thin one (a half axis under FOCUS_COARSE_HALF map units: a signpost's board, 1.4 thick, a banner, a hanging sign) is
+ * its own drawn shape: a point of the ray inside it is the board itself, and a bush under the post whose nearest point
+ * on the ray falls within the board's thickness is not standing in it (Balmora's northern signpost lost its "Balmora"
+ * board to a Roobrush so) */
+#define FOCUS_COARSE_HALF 3.0f
+static int focus_box_of(const focus_row_t *row){
+    int b=!row?-1:row->kind=='C'?row->box:row->kind=='N'?row->value:-1,k;
+    if(b<0 || b>=focus_boards)return -1;
+    if(row->kind=='N')
+        for(k=0;k<3;k++)
+            if(DotProduct(focus_board_axis[b][k],focus_board_axis[b][k])<FOCUS_COARSE_HALF*FOCUS_COARSE_HALF)return -1;
+    return b;
+}
 static int focus_box_holds(const focus_row_t *row,const float *shift,const vec3_t eye,const vec3_t f,float t){
-    vec3_t at,point;int k;
-    if(!row || row->kind!='C' || row->box<0 || row->box>=focus_boards || t<0)return 0;
+    vec3_t at,point;int k,b=focus_box_of(row);
+    if(b<0 || t<0)return 0;
     for(k=0;k<3;k++){at[k]=row->at[k]+shift[k];point[k]=eye[k]+t*f[k];}
-    return AW_BoxHolds(at,(const float (*)[3])focus_board_axis[row->box],point);
+    return AW_BoxHolds(at,(const float (*)[3])focus_board_axis[b],point);
 }
 /* PLANT-BOX-AIM-69 (aw_activate.h AW_AimTakes): whether row I, met at T, takes the aim from BEST (met at NEAREST, -1
- * none): the nearer, and what the ray meets inside a container's measured box wins over that container */
+ * none): the nearer, and what the ray meets inside a container's (or a named activator's) measured box wins over it */
 static int aim_takes(int i,float t,int best,float nearest,float reach,const float *shift,const vec3_t eye,const vec3_t f){
     int holds=0;
     if(!(t>=0) || t>reach)return 0;
@@ -3686,8 +3741,11 @@ static int aim_takes(int i,float t,int best,float nearest,float reach,const floa
                                focus_box_holds(&focus_rows[i],shift,eye,f,nearest);
     return AW_AimTakes(t,nearest,reach,best>=0,t>nearest && holds,t<=nearest && holds);
 }
+/* OPEN-SPELL-TARGET-BOLT-LOCKS-70: placed_target asked along a longer line for one kind of row (a Target spell's bolt:
+ * the containers within the whole of its flight, AW_InventoryContainerInLine); 0: the use's reach, every kind */
+static float placed_reach;static int placed_only;
 static int placed_target(void){
-    int i,best=-1;float reach=AW_ActivateDistance(),nearest,along,side,length,shift[3],hit,rank,view_hit,inner_hit;
+    int i,best=-1;float reach=placed_reach>0?placed_reach:AW_ActivateDistance(),nearest,along,side,length,shift[3],hit,rank,view_hit,inner_hit;
     edict_t *p;vec3_t f,r,u,eye,delta,at;unsigned view_ref,inner_ref;
     trace_t tr;
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict))return -1;
@@ -3701,6 +3759,7 @@ static int placed_target(void){
     for(i=0;i<focus_count;i++){
         focus_row_t *row=&focus_rows[i];
         if(row->edict || AW_ObjectDisabled(row->reference))continue;
+        if(placed_only && row->kind!=placed_only)continue;    /* OPEN-SPELL-TARGET-BOLT-LOCKS-70: a bolt's containers */
         /* FOCUS-NPC-OVERRIDES-ITEM-62: an actor's row is never used here (AW_PlacedFocus and the use refuse it; the
          * actor himself is aimed at by aw_scene.c), so his feet near the crosshair line no longer hide an item */
         if(row->kind=='A')continue;
@@ -3734,9 +3793,14 @@ static int placed_target(void){
         /* SIGNPOST-NAMES-MISSING-65: a named board is aimed at where the view ray meets its box (as the original and
          * OpenMW test the ray against the object), within the reach, with a clear line to that point; never by the
          * near-the-origin test */
+        /* NAMED-ACTIVATOR-FOCUS-66: a box that holds the eye says nothing of where the object is along the ray (the
+         * box entry is 0 whatever the view: standing in a sign board's box beside its post showed that board's name
+         * over the one the crosshair was on, the silt strider's over its platform), so it is not aimed, as a
+         * container's (PLANT-BOX-AIM-69); one whose script takes the use stays a thing to use from inside its box (the
+         * Halls of Penumbra's ice wall, ROOM-SCRIPTED-ACTIVATOR-NO-USE-68), and what the ray meets inside wins over it */
         if(row->kind=='N'){
             if(row->value<0 || row->value>=focus_boards || length>(reach+256)*(reach+256) ||
-               (hit=focus_board_ray(focus_board_axis[row->value],at,eye,f))<0 ||
+               (hit=focus_board_ray(focus_board_axis[row->value],at,eye,f))<0 || (!(hit>0) && !scripted_board(row)) ||
                !aim_takes(i,hit,best,nearest,reach,shift,eye,f))continue;
             VectorMA(eye,hit,f,delta);
             tr=SV_Move(eye,vec3_origin,vec3_origin,delta,MOVE_NOMONSTERS,p);
@@ -3782,11 +3846,59 @@ static int placed_target(void){
         if(tr.fraction<1 && (1-tr.fraction)*sqrt(length)>6)continue;      /* a wall between: not in view */
         nearest=rank;best=i;
     }
-    /* what the use key takes or opens (placed_use): an item or a container */
-    if(best>=0 && (focus_rows[best].kind=='I' || focus_rows[best].kind=='C' || scripted_board(&focus_rows[best])))
+    /* what the use key takes or opens (placed_use): an item or a container.
+     * SIGNPOST-NAMES-MISSING-65, NAMED-ACTIVATOR-FOCUS-66: and every named activator: the original's focus is the ONE
+     * object the view ray meets first within iMaxActivateDist, an activator as much as an item (OpenMW 0.53
+     * worldimp.cpp getFocusObject; its tooltip is its name, mwclass/activator.cpp hasToolTip/getToolTipInfo; its use a
+     * NullAction without a script), so it takes part in the frame's one focus (aw_scene.c focus_kind) at its distance.
+     * Before, only one whose script reads OnActivate did: a sign board, a banner or a shrine without a script had no
+     * distance there, and a person, a door or a plant met behind or beside it took the focus, the title and E */
+    if(best>=0 && (focus_rows[best].kind=='I' || focus_rows[best].kind=='C' || focus_rows[best].kind=='N'))
         placed_aim=nearest;
     placed_best=best;VectorCopy(eye,placed_eye);VectorCopy(f,placed_dir);VectorCopy(shift,placed_shift);
     return best;
+}
+/* LOCKPICK-OPEN-67 (aw_security.h): the aimed container, for a pick, a probe or a Touch Open: its reference, where it
+ * is (the running map's units), its name, its lock now and the data's, and whether it is owned; 0 when the aimed placed
+ * row is not a container. Its owner: AW_InventoryContainerOwner (the area's owner list, else focus.awf's). */
+static int container_lock_of(int i,unsigned *reference,float origin[3],char *name,int size,int *level,int *original,
+                             int *owned);
+int AW_InventoryAimedContainer(unsigned *reference,float origin[3],char *name,int size,int *level,int *original,int *owned){
+    return container_lock_of(placed_target(),reference,origin,name,size,level,original,owned);
+}
+/* OPEN-SPELL-TARGET-BOLT-LOCKS-70 (aw_security.h): the container in the line of the view within REACH, for a Target
+ * spell's bolt: placed_target's own ray tests along the longer line, the containers alone; *DISTANCE where it meets it */
+int AW_InventoryContainerInLine(float reach,float *distance,unsigned *reference,float origin[3],char *name,int size,
+                                int *level,int *original,int *owned){
+    int i;
+    placed_reach=reach;placed_only='C';i=placed_target();placed_reach=0;placed_only=0;
+    if(i<0 || focus_rows[i].kind!='C')return 0;
+    if(distance)*distance=placed_aim;
+    return container_lock_of(i,reference,origin,name,size,level,original,owned);
+}
+static int container_lock_of(int i,unsigned *reference,float origin[3],char *name,int size,int *level,int *original,
+                             int *owned){
+    const focus_row_t *row;
+    if(i<0 || focus_rows[i].kind!='C')return 0;
+    row=&focus_rows[i];
+    if(reference)*reference=row->reference;
+    if(origin)VectorAdd(row->at,placed_shift,origin);
+    if(name && size>0)Q_strcpy_bounded(name,row->name,(size_t)size);
+    if(level)*level=container_lock(row);
+    if(original)*original=row->lock;
+    if(owned)*owned=row->owned!=0;
+    return 1;
+}
+int AW_InventoryContainerOwner(unsigned reference,char *owner,int *faction){
+    owner[0]=0;*faction=0;
+    return container_owner(reference,owner,faction)>0 && owner[0];
+}
+/* NAMED-ACTIVATOR-FOCUS-66 (aw_scene.c focus_kind, aw_activate.h AW_FocusThingBesideActor): 1 when what the last
+ * AW_InventoryAimDistance aimed at is a named activator. Declared here and by its caller, not in a header a CHIM stage
+ * keys. */
+int AW_PlacedAimNamed(void);
+int AW_PlacedAimNamed(void){
+    return aim_is_placed && placed_best>=0 && placed_best<focus_count && focus_rows[placed_best].kind=='N';
 }
 /* PLANT-BOX-AIM-69 (aw_inventory.h) */
 int AW_PlacedAimHolds(float distance){
@@ -3887,6 +3999,13 @@ int AW_PlacedFocus(const char **name,char *weight_line,char *value_line,int line
         if(!label_lock[0] && !hud_setting("sLockLevel",label_lock,sizeof(label_lock)))strcpy(label_lock,"Lock Level");
         Q_snprintf(weight_line,line_size,"%s: %d",label_lock,level);
     }
+    /* TRAPS-WHEN-OPENED-63: and a trapped one says so while its trap is armed (OpenMW 0.53 container.cpp
+     * getToolTipInfo 258-259: sTrapped) */
+    if(focus_rows[best].kind=='C' && aw_trap_armed && aw_trap_armed(focus_rows[best].reference)){
+        static char label_trap[32];
+        if(!label_trap[0] && !hud_setting("sTrapped",label_trap,sizeof(label_trap)))strcpy(label_trap,"Trapped");
+        Q_snprintf(value_line,line_size,"%s",label_trap);
+    }
     if(owned)*owned=focus_rows[best].owned;
     return 1;
 }
@@ -3980,9 +4099,12 @@ static int placed_id(unsigned reference,char *id){
     fclose(f);
     return id[0]!=0;
 }
+/* CONTAINER-SCRIPT-ACTIVATE-67 (REF-IDENTITY-MERGED-MASTER-66): a row names an expansion's reference by its stable id
+ * (master index x 2^20 + number) and a script's Activate by the merged master's number of its BIND row (master index x
+ * 2^22 + number); a row is found under either form (ref_stable above; the base game's numbers are both) */
 static focus_row_t *placed_row(unsigned reference){
-    int i;
-    for(i=0;i<focus_count;i++)if(focus_rows[i].kind=='I' && focus_rows[i].reference==reference)return &focus_rows[i];
+    int i;unsigned stable=ref_stable(reference);
+    for(i=0;i<focus_count;i++)if(focus_rows[i].kind=='I' && focus_rows[i].reference==stable)return &focus_rows[i];
     return NULL;
 }
 static int take_row(focus_row_t *);
@@ -4010,7 +4132,8 @@ int (*aw_inventory_intercept)(unsigned reference);
  * papers' CharGenStatsSheet takes the player's use and passes it on): the item's own use, as E without a script. */
 int AW_PlacedActivate(unsigned reference){
     focus_row_t *row=placed_row(reference);
-    if(!row || AW_ObjectDisabled(reference))return 0;
+    /* gone under the script's form (its Disable) or the row's (the player took it) */
+    if(!row || AW_ObjectDisabled(reference) || AW_ObjectDisabled(row->reference))return 0;
     if((row->action&3)==FOCUS_ACT_READ && aw_book_reader && aw_book_reader(row->reference))return 1;
     if(!inventory_allowed())return 1;     /* PRISON-SHIP-ITEMS-TAKEABLE-65: the class's NullAction, as for E */
     return take_row(row);
@@ -4019,14 +4142,16 @@ int AW_PlacedActivate(unsigned reference){
  * Stalhrim deposits' ColonyStalhrim takes the player's use and passes it on when the pick is in his hand): the
  * container's own use, as E without a script: nothing while the Inventory window is not allowed, else its lock, its
  * trap, its strip (container_open). 0 when REFERENCE is no container among this place's rows (OpenMW 0.51
- * mwscript/miscextensions.cpp OpActivate runs the class's own activation, mwclass/container.cpp; rule read). */
+ * mwscript/miscextensions.cpp OpActivate runs the class's own activation, mwclass/container.cpp; rule read).
+ * v0.0.70: the row is found under either form of REFERENCE (placed_row above): the script of a Bloodmoon container
+ * names it by its BIND row's merged number, its row by the stable id, so the Stalhrim deposits' Activate opened none. */
 int AW_ContainerActivate(unsigned reference){
-    int i;
+    int i;unsigned stable=ref_stable(reference);
     if(!reference || !sv.active || !svs.clients || !svs.clients[0].edict)return 0;
     focus_refresh(svs.clients[0].edict);
     for(i=0;i<focus_count;i++){
-        if(focus_rows[i].kind!='C' || focus_rows[i].reference!=reference)continue;
-        if(AW_ObjectDisabled(reference))return 0;
+        if(focus_rows[i].kind!='C' || focus_rows[i].reference!=stable)continue;
+        if(AW_ObjectDisabled(reference) || AW_ObjectDisabled(focus_rows[i].reference))return 0;
         if(inventory_allowed())container_open(&focus_rows[i]);
         return 1;
     }
@@ -4056,9 +4181,14 @@ static int placed_use(void){
         return inventory_allowed()?container_open(&focus_rows[best]):1;   /* CONTAINER-WINDOW-59 */
     }
     /* ROOM-SCRIPTED-ACTIVATOR-NO-USE-68: a named activator under the crosshair whose script reads OnActivate gives it the
-     * use (the ice wall's question box, a lever, a bed's rest); one without such a script stays a name alone */
-    if(best>=0 && focus_rows[best].kind=='N')
-        return aw_inventory_intercept && aw_inventory_intercept(focus_rows[best].reference)?1:0;
+     * use (the ice wall's question box, a lever, a bed's rest); one without such a script stays a name alone.
+     * NAMED-ACTIVATOR-FOCUS-66: either way the use is spent on it, as the original activates the faced object alone: a
+     * sign board or a banner does nothing (OpenMW 0.53 mwclass/activator.cpp Activator::activate: a NullAction), and
+     * nothing behind it (a plant, a person) is used through it */
+    if(best>=0 && focus_rows[best].kind=='N'){
+        if(aw_inventory_intercept)(void)aw_inventory_intercept(focus_rows[best].reference);
+        return 1;
+    }
     if(best<0 || (row=&focus_rows[best])->kind!='I')return 0;
     /* an item whose script reads OnActivate takes the use (the original's rule, as for doors and actors: aw_mwhost.c
      * object_intercept); the item does nothing until the script's Activate (AW_PlacedActivate above) */

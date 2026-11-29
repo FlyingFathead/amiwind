@@ -36,6 +36,29 @@ def load():
     return check_rows(data['rows'])
 
 
+def key_lines(text):
+    """The action lines of a row's text (a tab before the key column), as a set."""
+    return {line for line in text.split('\n') if '\t' in line}
+
+
+def check_repeats(rows):
+    """TUTORIAL-BOX-SHOWN-TWICE-65 (seen again on v0.0.66 to v0.0.69 with the magic menu): the original's second box of
+    a pair (the right-click menu hint) had our first box's key lines with another sentence, so the player saw the
+    same box twice. A shown row whose key lines all repeat another shown row's is refused, wherever the two are in the
+    table: hide the second box and say its point in the first. Not counted: "hide" rows, "add" rows (their own
+    original text first, a different item each) and a declared other branch of the same if/else ("alternative_of")."""
+    shown = [r for r in rows if r['kind'] in ('replace', 'once')]
+    for row in shown:
+        mine = key_lines(row['text'])
+        for other in shown:
+            if other is row or not mine or row.get('alternative_of') == other['hash'] \
+                    or other.get('alternative_of') == row['hash']:
+                continue
+            if mine <= key_lines(other['text']):
+                raise ValueError('row %s repeats the key lines of row %s: the two read as the same box; hide the '
+                                 'second and say its point in the first' % (row['hash'], other['hash']))
+
+
 def check_rows(rows):
     """ROWS checked (ValueError on the first bad one); returns ROWS."""
     seen = set()
@@ -76,6 +99,7 @@ def check_rows(rows):
                 raise ValueError('line over %d characters in %s: %r' % (LINE_MAX, row['hash'], line))
         if any((ord(c) > 126 or c in '"\\') and c not in '\n\t' for c in row['text']):
             raise ValueError('plain ASCII without quotes or backslashes: ' + row['hash'])
+    check_repeats(rows)
     return rows
 
 

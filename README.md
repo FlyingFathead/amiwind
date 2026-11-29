@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.69 (28 November 2026)._
+_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -62,6 +62,18 @@ the game ([its notes](docs/releases/notes/RELEASE-v0.0.68.md)), and **v0.0.67: T
 Mournhold ([its notes](docs/releases/notes/RELEASE-v0.0.67.md)). The emulator presets of this version are
 `AmiWind-v0.0.69-FS-UAE.fs-uae` and `AmiWind-v0.0.69-WinUAE.uae`, both with 32 MB of Fast RAM.
 
+The snapshot in development is **v0.0.70-dev4**, the fourth of v0.0.70 (title to come): the world's looping sounds and
+the weathers' rain, thunder and winds play, a cursed item or a guarded chest summons its guardian, Bloodmoon's scripted
+containers open, signposts, beds and shrines show their names, skill books raise their skill from the inventory, and a
+vampire's Sun Damage, Corprus and a character's own abilities act ([its notes](docs/releases/notes/RELEASE-v0.0.70-dev4.md)).
+The third snapshot, [v0.0.70-dev3](docs/releases/notes/RELEASE-v0.0.70-dev3.md), made the spells that scripts add and
+cast act, moved the swinging signs outdoors and made item scripts follow the original; the second,
+[v0.0.70-dev2](docs/releases/notes/RELEASE-v0.0.70-dev2.md), brought keys, lockpicks, probes and the Open and Lock spells
+on locks, repair tools, the creature box and the gallery's full turn, and the first,
+[v0.0.70-dev1](docs/releases/notes/RELEASE-v0.0.70-dev1.md), took the Water Walking, storm-wind and journal-index rules.
+The emulator presets are `AmiWind-v0.0.70-dev4-FS-UAE.fs-uae` and `AmiWind-v0.0.70-dev4-WinUAE.uae`, both with 32 MB of
+Fast RAM.
+
 ## What already works
 
 - **Vvardenfell.** All 1,409 exterior cells of the main island on CHIM (1,292 land and 117 sea), streamed as you walk;
@@ -92,8 +104,8 @@ Mournhold ([its notes](docs/releases/notes/RELEASE-v0.0.67.md)). The emulator pr
   each quest reaches, quests moving under the finished ones (success and failure alike), a restart entry that reopens a
   quest, and dates read as in the original; the topic pages of the journal carry working links.
 - **The game's scripts:** of the 1,074 scripts the original uses, 1,066 run and 7 more are AmiWind adaptations, where
-  AmiWind's own code does every step of the script; of the 259 functions they call, 162 have the original's effect in
-  play in full so far and 91 in part ([the MWScript tracker](docs/MWSCRIPT_FEATURES.md)).
+  AmiWind's own code does every step of the script; of the 259 functions they call, 166 have the original's effect in
+  play in full so far and 87 in part ([the MWScript tracker](docs/MWSCRIPT_FEATURES.md)).
 - **Hardware:** the target is an A1200-class machine with AGA, a 68040 with FPU, 2 MiB Chip and 32 MiB Fast RAM, in
   emulators with JIT; accelerators such as the PiStorm are a route to real hardware. The figures so far come from
   emulators and the Raspberry Pi 4B ([real hardware](docs/REAL_HARDWARE.md)).
@@ -107,15 +119,16 @@ With the framework in place, the next work is playing it through:
   refusals, view and icon).
 - **Quests:** playing Tribunal's and Bloodmoon's quests through from start to finish.
 - **Talking:** conversation with the creatures that have lines, and the Companion Share entry.
-- **The journal's dated quest entries:** they carry no link spans yet, and the topic list has no letter index yet.
+- **The journal's dated quest entries:** they carry no link spans yet.
 - **Solstheim on the world map:** each of its sites with a marker of its own.
 - **Frame rate:** the heaviest places, Mournhold's districts above all, which run at 8 to 16 frames a second in the
   emulator.
-- **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, picking owned locks and
-  locks on doors and containers, making your own enchantments, schedules by the time of day, and smoother shores.
+- **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
-**The next version** carries the expansions on to their finished content, taking the open entries of v0.0.69's list first, the game rules first, and the rest of the open plan follows. The order of record is the [roadmap](docs/ROADMAP.md); no dates are promised. Every system with
-its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The next version** carries the expansions on to their finished content, taking the open entries of v0.0.69's list first, the game rules first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
+quests), with each feature's state, the way it follows and its open work, is the
+[road to a feature-complete game](docs/ROADMAP.md#the-road-to-a-feature-complete-game) at the top of the roadmap, which
+is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 
 ## Build it from your own Morrowind
 
@@ -162,7 +175,7 @@ else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYIN
 - Every document, by topic: [the documentation index](docs/README.md) · every release with its notes:
   [releases](docs/releases/README.md) · the history of every version: [changelog](docs/CHANGELOG.md)
 - Project: [FAQ](docs/FAQ.md) · [Gallery](docs/GALLERY.md) · [Project state](docs/PROJECT_STATE.md) ·
-  [Roadmap](docs/ROADMAP.md) · [Open bug reports](docs/BUGS.md)
+  [Roadmap: the road to a feature-complete game](docs/ROADMAP.md) · [Open bug reports](docs/BUGS.md)
 - How it works: [Architecture](docs/ARCHITECTURE.md) · [CHIM](docs/chim/README.md) ·
   [CHIM progress tracker](docs/chim/PROGRESS_TRACKER.md) · [Game features](docs/GAME_FEATURES.md)
 - Building: [Building and playing](docs/BUILDING_AND_PLAYING.md) · [Build dependencies](docs/BUILD_DEPENDENCIES.md) ·

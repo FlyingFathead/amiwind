@@ -1,6 +1,6 @@
 {
  "format": "AmiWind key hint allowlist 1",
- "count": 41,
+ "count": 42,
  "files": {
   "aw_arena.c": [
    "Enter: rematch  S: same seed",
@@ -28,6 +28,7 @@
    "F: draw/lower using normal animation",
    "F: hands; weapon retains minimum visibility",
    "G: play every animation group",
+   "H: hide / show the HUD and the text",
    "Shift+B: equipped / base body",
    "Shift+N / Shift+P: next / previous",
    "T: turntable on/off",

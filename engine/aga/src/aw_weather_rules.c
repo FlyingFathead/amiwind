@@ -385,6 +385,59 @@ int AW_WeatherTorches(int current,int next,double progress)
     if(next==AW_WEATHER_NONE || progress<0.5)return AW_WeatherTorchesOf(current);
     return AW_WeatherTorchesOf(next);
 }
+/* The weathers' sounds (aw_weather.h; WEATHER-SOUNDS-MISSING-68). Morrowind.ini as it ships, x 1000: the Rain Threshold
+ * of rain and the thunderstorm ([Weather Rain], [Weather Thunderstorm] Rain Threshold=0.6; no other weather gives one),
+ * the thunderstorm's Thunder Frequency .4, Thunder Threshold 0.6 and Flash Decrement 4 (no other weather has thunder). */
+#define WEATHER_THUNDERSTORM 5
+static const short rain_threshold[AW_WEATHERS]={0,0,0,0,600,600,0,0,0,0};
+int AW_WeatherRainThresholdMilli(int weather){return weather>=0 && weather<AW_WEATHERS?rain_threshold[weather]:0;}
+int AW_WeatherThunderFrequencyMilli(int weather){return weather==WEATHER_THUNDERSTORM?400:0;}
+int AW_WeatherThunderThresholdMilli(int weather){return weather==WEATHER_THUNDERSTORM?600:0;}
+int AW_WeatherFlashDecrementMilli(int weather){return weather==WEATHER_THUNDERSTORM?4000:0;}
+/* calculateTransitionResult 1405-1422: the arriving weather's Rain Threshold, 0.5 when it gives none */
+int AW_WeatherSoundOf(int current,int next,double progress,double *level)
+{
+    double t,l;
+    if(current<0 || current>=AW_WEATHERS)current=AW_WEATHER_CLEAR;
+    if(next<0 || next>=AW_WEATHERS){if(level)*level=1;return current;}
+    if(!(progress>0))progress=0;   /* a NaN too */
+    if(progress>1)progress=1;
+    t=AW_WeatherRainThresholdMilli(next)/1000.0;
+    if(t<=0)t=0.5;
+    if(progress<t){
+        if(level)*level=1-progress/t;
+        return current;
+    }
+    l=t<1?(progress-t)/(1-t):1;
+    if(level)*level=l;
+    return next;
+}
+/* Weather::thunderChance 187-195 (the observed ten strikes a minute at a frequency of 1, linear in it, scaled past the
+ * threshold during a transition) */
+double AW_WeatherThunderChance(int weather,double ratio,double seconds)
+{
+    double f=AW_WeatherThunderFrequencyMilli(weather)/1000.0,t=AW_WeatherThunderThresholdMilli(weather)/1000.0,scale;
+    if(!(f>0) || !(seconds>0) || !(ratio>=t))return 0;
+    if(ratio>1)ratio=1;
+    scale=t<1?(ratio-t)/(1-t):1;
+    return f*10.0/60.0*seconds*scale;
+}
+/* Weather::calculateThunder 154-177, flashDecrement 179-185, lightningAndThunder 197-208 */
+int AW_WeatherThunderStep(int weather,double ratio,double seconds,double roll,int distance,double *flash)
+{
+    double t=AW_WeatherThunderThresholdMilli(weather)/1000.0,d,chance;
+    if(!flash)return -1;
+    if(!(AW_WeatherThunderFrequencyMilli(weather)>0) || !(ratio>=t)){*flash=0;return -1;}
+    if(!(seconds>0))seconds=0;
+    d=AW_WeatherFlashDecrementMilli(weather)/1000.0*seconds;
+    *flash=d>*flash?0:*flash-d;
+    chance=AW_WeatherThunderChance(weather,ratio,seconds);
+    if(!(chance>0) || !(roll<=chance))return -1;
+    if(distance<0)distance=0;
+    if(distance>=AW_WEATHER_THUNDERS)distance=AW_WEATHER_THUNDERS-1;
+    *flash+=1-distance*0.25;   /* additive: strikes close together take longer to fade */
+    return distance;
+}
 int AW_WeatherStormDirection(const float *source,float dir[2])
 {
     float x,y,length;

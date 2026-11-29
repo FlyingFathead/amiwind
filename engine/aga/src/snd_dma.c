@@ -68,6 +68,12 @@ int		desired_bits = 16;
 
 int sound_started=0;
 qboolean aw_loading_music=false;
+/* SOUND-MARKERS-58: the area sounds' own route beside the eight entity channels (aw_arealoop.c sets these at start;
+ * NULL in the native mixer tests): the frame's choice of what is mixed, the silence of S_StopAllSounds, and a name slot
+ * an area source holds */
+void (*S_AreaUpdateHook)(const vec3_t listener,const vec3_t right);
+void (*S_AreaSilenceHook)(void);
+int (*S_AreaUsesHook)(const sfx_t *sfx);
 
 cvar_t bgmvolume = {"bgmvolume", "1", true};
 cvar_t volume = {"volume", "0.7", true};
@@ -366,6 +372,8 @@ qboolean S_SfxFree (sfx_t *sfx)
 	for (i = 0 ; i < MAX_SOUNDS ; i++)
 		if (cl.sound_precache[i] == sfx)
 			return false;
+	if (S_AreaUsesHook && S_AreaUsesHook (sfx))	/* an area source keeps it (SOUND-MARKERS-58) */
+		return false;
 	return true;
 }
 
@@ -640,6 +648,8 @@ void S_StopAllSounds(qboolean clear)
 			channels[i].sfx = NULL;
 
 	Q_memset(channels, 0, MAX_CHANNELS * sizeof(channel_t));
+	if (S_AreaSilenceHook)
+		S_AreaSilenceHook ();	/* the area loops' channels too (their sources stay: SOUND-MARKERS-58) */
 
 	if (clear && !aw_loading_music)
 		S_ClearBuffer ();
@@ -904,6 +914,10 @@ void S_Update(vec3_t origin, vec3_t forward, vec3_t right, vec3_t up)
 
 		Con_Printf ("----(%i)----\n", total);
 	}
+
+	/* SOUND-MARKERS-58: what the area loops mix this frame (the loudest at the listener; aw_arealoop.c) */
+	if (S_AreaUpdateHook)
+		S_AreaUpdateHook (listener_origin, listener_right);
 
 // mix some sound
 	S_Update_();

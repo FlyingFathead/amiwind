@@ -58,5 +58,10 @@ void AW_WalkPlayer(edict_t *p);
  * the water's surface held him / could not (no open surface over him, no room to get there) */
 extern float (*aw_walk_water_walking)(edict_t *p);
 void AW_WaterWalkCounts(unsigned long *lifts,unsigned long *refused);
+/* WATER-WALKING-DEEP-CAST-NOT-REFUSED-68: 1 when Water Walking may land on E now (dry feet, or under water no deeper
+ * than fSwimHeightScale + 1 heights and with room up to the surface), 0 when the original refuses the cast */
+int AW_WaterWalkCastable(edict_t *e);
+/* STORM-WALK-NOT-SLOWED-68: the storm's factor on an actor's step MOVE (aw_move.c sets it; NULL = none) */
+extern float (*aw_walk_storm_factor)(const float *move);
 
 #endif

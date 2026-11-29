@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.63-dev1 at 2026-11-09 09:07 +0200: Also: neither the actor library nor the arena fighters of the image step used the existing NPC gallery and parts caches, and the image step baked its 10 arena fighters again in every build at low core use. The gallery and parts caches hold another kind of model (one static gallery pose), so the actor library and the arena fighters get unit caches of their own (docs/BUILD_CACHE.md says why).
 - Reported with v0.0.63-dev1 at 2026-11-09 09:21 +0200: Also in the image step: the CHIM room actor bake fitted all 2,342 room residents again (11 min 3 s on 22.5 cores) and the guard torches tried 6 guards again at every level, all 6 skipped (5 min 20 s on 4.7 cores): neither kept its results.
 - Reported with v0.0.64-dev2 at 2026-11-10 12:11 +0200: Creature half: two MiniWind runs of the same source tree (akulakhan-chamber try2 and try3, 10 November) each baked all 48 creature models of the actor library again while the NPC appearances came from their unit cache (450 of 451).
+- Reported with v0.0.69-dev8 at 2026-11-28 19:34 +0200: Seen again for the creature models: the v0.0.69-dev7 and v0.0.69-dev8 builds took all 530 NPC appearances from their unit cache but none of the 98 creature models, which were baked again in each build; a v0.0.69-dev6 build baked all 530 appearances and the creatures again.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -45,6 +46,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-10 12:11 +0200: seen again in v0.0.64-dev2: Creature half: two MiniWind runs of the same source tree (akulakhan-chamber try2 and try3, 10 November) each baked all 48 creature models of the actor library again while the NPC appearances came from their unit cache (450 of 451).
 - 2026-11-16: v0.0.66-dev11: The v0.0.66-dev11 chain build took the actor library from its unit caches (the stage took 2.0 s on 4 cores); the rebakes after a change outside the actors' own inputs are BUILD-UNIT-KEYS-REACH-64.
 - 2026-11-28: deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
+- 2026-11-28 19:34 +0200: seen again in v0.0.69-dev8: Seen again for the creature models: the v0.0.69-dev7 and v0.0.69-dev8 builds took all 530 NPC appearances from their unit cache but none of the 98 creature models, which were baked again in each build; a v0.0.69-dev6 build baked all 530 ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -53,7 +55,7 @@ _Last updated with AmiWind v0.0.63-dev1 (9 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 9 November 2026](#status-9-november-2026)
 - [Symptom](#symptom)

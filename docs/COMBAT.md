@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.69-dev9 (28 November 2026)._
+_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -209,6 +209,10 @@ your own master file when the image is built.
   the weapon's reach and the original's hit cone (fCombatAngleXY to the side,
   fCombatAngleZ up and down, about 42 degrees each), in sight. A flyer such as
   a cliff racer can be struck this way while it hovers beside the crosshair.
+  The target's height in that cone is a creature's own: twice the half height
+  of its model's Bounding Box node (since v0.0.70; before, every actor had
+  the person box's 33.25 units, under the cliff racer's body), see
+  [PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md) and `dbg creaturebox`.
   A swing that reaches nobody is not a miss of the dice: it only costs fatigue.
   Console: `dbg combat contact on/off` (on by default; off = the crosshair
   alone, the earlier rule); `dbg combat` counts the swings the cone found.
@@ -629,7 +633,7 @@ release key; the hit recovery lasts the shown hit group; the AmiWind dodge and b
 (ACTOR-ATTACK-ONE-CLOCK-69). The weapon and shield appear at the draw's attach key and go at the put-away's detach key, no
 swing starts under the draw, and a draw while moving plays on the torso so the legs keep walking
 (ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69, ACTOR-DRAW-STOPS-LEGS-69). A creature collides only up to its drawn height
-(ACTOR-CLIP-ABOVE-DRAWN-BODY-69). Open: the rest of the original's weapon use (NPC-WEAPON-USE-PARITY-69).
+(ACTOR-CLIP-ABOVE-DRAWN-BODY-69). Open: the rest of the original's weapon use.
 
 Per fighter: one
 think every 0.1 s using the companion's navigation (at most two search traces

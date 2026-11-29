@@ -18,10 +18,9 @@
 | Where | The whole island outdoors (the Bitter Coast, the waters, the roads) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.65, v0.0.66, v0.0.67-dev1 (last seen) |
+| Persists in | fixed in v0.0.67-dev2 |
 | Severity | critical: the island has no wildlife: no creatures to fight, a core part of the game gone |
 | Family | Actors and NPCs (`actors-npc`) |
-| Deferred by the maintainer | 2026-11-28: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage) |
 | Playtest version | v0.0.65 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -34,6 +33,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| shipped | the v0.0.67-dev2 build | v0.0.67-dev2 (0d6f7ab7, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab) | 2026-11-18 | the delivered build holds 635f6a10c (the arrival cell joins its levelled creatures, a new map drops the old map's queue) and e3c4532ff (the frame message sends the nearest actors and the creatures first and never writes past its buffer) | the last two of the three causes, after the town join of v0.0.66-dev2, reached a numbered build |
+| confirmed in play | the maintainer's playtest and the opening journeys | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | in the v0.0.67 release playtest of 2026-11-20 the maintainer fought mudcrabs on the Ascadian Isles shore (cell 0,-6) and was chased by a slaughterfish in the sea; journey step 5 of all 15 delivered builds from v0.0.68-dev8 to v0.0.69 counts 53 creatures alive at Seyda Neen; the v0.0.69 release build's actor spec check places 329 of 329 placed and 4974 of 4974 levelled creature points of the region cells, 4 and 112 of the town cells, 131 and 1236 in the water; no packet overflow line in the hops of any delivery since v0.0.67 | outdoor creatures spawn, are drawn and fight in the wild and in the towns, as in the original |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-13: reported in v0.0.65
@@ -42,7 +48,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-17: v0.0.66: When it changed, from the delivery hops of every version (the same teleports each time): the region frames of v0.0.62, v0.0.65 and v0.0.66-dev1 join the same three cells around the arrival with the same counts (by Ald'ruhn -3 6, -3 7, -2 ...
 - 2026-11-17: v0.0.66: Seen again in play on the v0.0.66 release on 17 November: no wildlife outdoors.
 - 2026-11-17 19:42 +0200: seen again in v0.0.66: seen again in play on the v0.0.66 release: no outdoor creatures at all; v0.0.67-dev1 has the same engine
-- 2026-11-28: deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
+- 2026-11-18: shipped: the v0.0.67-dev2 build, v0.0.67-dev2 (0d6f7ab7, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab); the delivered build holds 635f6a10c (the arrival cell joins its levelled creatures, a new map drops the old map's queue) and e3c4532ff (the frame message sends the nearest actors and the creatures first and never writes past its buffer): the last two of the three causes, after the town join of v0.0.66-dev2, reached a numbered build
+- 2026-11-28: confirmed in play: the maintainer's playtest and the opening journeys, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); in the v0.0.67 release playtest of 2026-11-20 the maintainer fought mudcrabs on the Ascadian Isles shore (cell 0,-6) and was chased by a slaughterfish in the sea; journey step 5 of all 15 delivered builds from v0.0.68-dev8 to v0.0.69 counts 53 creatures alive at Seyda Neen; the v0.0.69 release build's actor spec check places 329 of 329 placed and 4974 of 4974 levelled creature points of the region cells, 4 and 112 of the town cells, 131 and 1236 in the water; no packet overflow line in the hops of any delivery since v0.0.67: outdoor creatures spawn, are drawn and fight in the wild and in the towns, as in the original
 
 <!-- END GENERATED TIMELINE -->
 
@@ -267,6 +274,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [CREATURE-NETCH-BULL-LEG-REDUCED-58](CREATURE-NETCH-BULL-LEG-REDUCED-58.md): The netch bull's reduced model loses a long stretch of one leg (up to 20 units from the source surface)
 - [CREATURE-NIXHOUND-HUMAN-MOVES-67](CREATURE-NIXHOUND-HUMAN-MOVES-67.md): A nix-hound moves like a person and attacks with a weapon swing, and its model looks wrong
 - [CREATURE-OWN-TABLE-NO-ITEM-BONES-69](CREATURE-OWN-TABLE-NO-ITEM-BONES-69.md): Armed creatures with their own skeleton lose the weapon and shield bones when their animation table is built
+- [CREATURE-RACER-BODY-ABOVE-POSITION-69](CREATURE-RACER-BODY-ABOVE-POSITION-69.md): A cliff racer's body is drawn 50 to 90 units above the point it is placed at, so a view aimed at the racer shows only a thin line hanging below it
 - CREATURE-RACER-DRAWN-TINY-57 (no report page): The cliff racer is drawn many times too small: a dark speck the size of a bird while its hit box is a full cliff racer
 - [CREATURE-RACER-MESH-SPIKE-58](CREATURE-RACER-MESH-SPIKE-58.md): The cliff racer's model is drawn broken: the wings do not join the body, the parts sit apart, and a long spike runs far below
 - [CREATURE-SCALE-KEYS-54](CREATURE-SCALE-KEYS-54.md): The Heart of Lorkhan beats by a scale key, and the skeletal animation table format holds no scale

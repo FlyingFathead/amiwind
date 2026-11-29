@@ -38,6 +38,12 @@ enum {AW_SLOT_HELMET,AW_SLOT_CUIRASS,AW_SLOT_GREAVES,AW_SLOT_LPAULDRON,
  * (tools/prepare_alchemy.py) in place of the weapon and armour numbers: u8 kind (AW_ALCHEMY_*), u8 count, u16 0,
  * f32 the apparatus quality, then 8 x (u8 effect, u8 argument, u16 duration, u16 magnitude), little-endian. */
 #define AW_INV_ALCHEMY 64U
+/* LOCKPICK-OPEN-67, REPAIR-WITH-TOOLS-70 (tools/prepare_security.py): a lockpick, probe or repair tool row. Its subtype
+ * is the kind (0 lockpick, 1 probe, 2 repair tool), its health its uses, its armor its quality; read into tool_kind
+ * (AW_TOOL_*: the subtype + 1, AW_TOOL_NONE for every other row) and tool_quality (armor 0). A lockpick and a probe are
+ * held in the right hand, a repair tool is used from the inventory. */
+#define AW_INV_TOOL 512U
+enum {AW_TOOL_NONE=0,AW_TOOL_PICK=1,AW_TOOL_PROBE=2,AW_TOOL_REPAIR=3};
 #define AW_INV_ALCHEMY_EFFECTS 8
 #define AW_ALCHEMY_NO_EFFECT 0xFF
 enum {AW_ALCHEMY_NOT=0,AW_ALCHEMY_INGREDIENT=1,AW_ALCHEMY_POTION=2,AW_ALCHEMY_APPARATUS=3};
@@ -80,6 +86,10 @@ typedef struct {
     unsigned char alchemy_kind,alchemy_count;
     aw_alchemy_effect_t alchemy[AW_INV_ALCHEMY_EFFECTS];
     float apparatus_quality;
+    /* AW_INV_TOOL rows: AW_TOOL_* (AW_TOOL_NONE for any other row) and the tool's quality; its uses are HEALTH (a
+     * copy's uses left: its condition share of them, as a weapon's condition) */
+    int tool_kind;
+    float tool_quality;
 } aw_inventory_item_t;
 #define AW_LIGHT_FLAGS_SET 0x80
 #define AW_LIGHT_FLICKER 1
@@ -261,17 +271,30 @@ extern int (*aw_inventory_command)(void);
 extern int (*aw_worldui_use)(const aw_inventory_item_t *it);
 /* MWSCRIPT-GAP-FUNCTIONS-62: the item's script around its equipping (aw_mwhost.c; phase 0 before: 1 = its
  * PCSkipEquip takes the equipping; phase 1 after it was worn: OnPCEquip set; phase 2 after it was taken off: OnPCEquip
- * 0, as OpenMW 0.51 InventoryStore::unequipSlot) */
+ * 0, as OpenMW 0.51 InventoryStore::unequipSlot). SCRIPTED-ITEMS-IN-PLAY-70: phase 3 (AW_EQUIP_SCRIPT_BOOK), a book or
+ * scroll used from the window (Read, or a Cast Once scroll's Use) before it is read or cast: 1 = its PCSkipEquip takes
+ * the use (OnPCEquip set, nothing read or cast, the window stays), 0 = it is read or cast (OnPCEquip 0, then PCSkipEquip
+ * 1: OpenMW 0.53 mwgui/inventorywindow.cpp useItem, a book's OnPCEquip is never set by its use) */
+#define AW_EQUIP_SCRIPT_BOOK 3
 extern int (*aw_worldui_equip_script)(const aw_inventory_item_t *it,int phase);
 /* the same hook for the console's aw_inventory equip / unequip (aw_inventory.c defines it, aw_mwhost.c sets it;
  * MWSCRIPT-UNPLACED-RECORD-SCRIPTS-61) */
 extern int (*aw_inventory_equip_script)(const aw_inventory_item_t *it,int phase);
+/* SCRIPTED-ITEMS-IN-PLAY-70 (aw_inventory.c defines it, aw_mwhost.c sets it; NULL in the fixtures): item ID left an
+ * equipment slot of S with its copies still carried, whatever took it off: another item into the slot, the two-handed
+ * weapon and the shield, the rings' turn, Unequip, a drop of the worn copy. Its script's OnPCEquip reads 0 from then on
+ * (OpenMW 0.53 mwworld/inventorystore.cpp unequipSlot, which every one of those routes goes through). A script's
+ * RemoveItem of the last copy does not call it (remove() empties the slot with no copy left: unequipSlot skips the
+ * script then). */
+extern void (*aw_inventory_slot_left)(aw_state_t *s,const char *id);
 extern void (*aw_worldui_alchemy_open)(void);
 /* MADE-ITEM-NO-PICTURE-62: the id whose picture the inventory row shows (a made item's base item; aw_alchemy.c) */
 extern const char *(*aw_worldui_icon_id)(const char *id);
-/* a row that can be used: a potion, an ingredient or an apparatus */
-#define AW_INV_USABLE_KIND(it) (((it)->flags&AW_INV_ALCHEMY) && (it)->alchemy_kind>=AW_ALCHEMY_INGREDIENT && \
-                                (it)->alchemy_kind<=AW_ALCHEMY_APPARATUS)
+/* a row that can be used: a potion, an ingredient or an apparatus, and (REPAIR-WITH-TOOLS-70) a repair tool, whose use
+ * opens the repair list (OpenMW 0.53 mwclass/repair.cpp use: ActionRepair) */
+#define AW_INV_USABLE_KIND(it) ((((it)->flags&AW_INV_ALCHEMY) && (it)->alchemy_kind>=AW_ALCHEMY_INGREDIENT && \
+                                 (it)->alchemy_kind<=AW_ALCHEMY_APPARATUS) || \
+                                (((it)->flags&AW_INV_TOOL) && (it)->tool_kind==AW_TOOL_REPAIR))
 /* the carried row's use: 1 when IT is a usable kind and aw_inventory_use is set */
 int AW_InventoryUsable(const aw_inventory_item_t *it);
 /* INVENTORY-EQUIP-HINTS-67 (EQUIP-ACTION-REGRESSION-62, SCROLL-CAST-64): the one action the inventory window offers for
@@ -338,6 +361,11 @@ const char *AW_InventoryEquipRefusal(void);
 /* EQUIP-ACTION-REGRESSION-62 (item classes): a carried book or scroll read from the inventory window (aw_reader.c sets
  * it; aw_worldui.c defines it, NULL in the fixtures: no Read). 1 when the reader opened. */
 extern int (*aw_worldui_read)(const char *id);
+/* BOOK-READ-IN-COMBAT-70 (v0.0.70): 1 while the player is in a fight (aw_reader.c sets it to aw_combat.c
+ * AW_PlayerInCombat; aw_worldui.c defines it, NULL in the fixtures: never in a fight). A carried book or scroll is not
+ * read then: the window says the game's sInventoryMessage4 and stays open (OpenMW 0.53 mwworld/actionread.cpp 30-38);
+ * a book that lies in the world is still read (its reader is aw_reader.c book_open, which does not ask). */
+extern int (*aw_worldui_in_combat)(void);
 /* BOOK-READER-58: the placed book's record id (FOCUS id, 33 bytes) and ownership; 1 when it is in the focus table. */
 int AW_PlacedBook(unsigned reference,char *id,int *owned);
 /* BOOK-READER-58: take the placed item REFERENCE as E on it would (owned: stolen); 1 when taken or refused. */

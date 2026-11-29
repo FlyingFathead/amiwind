@@ -59,6 +59,14 @@ int AW_LevelupSkillUsed(const aw_levelup_rules_t *r,const aw_class_t *k,aw_chara
  * attribute's count (iLevelupMajor/Minor/MiscMultAttribute) and the specialization count; progress back to 0 for a
  * raise by use. 1 when raised, 0 at 100. */
 int AW_LevelupSkillRaise(const aw_levelup_rules_t *r,const aw_class_t *k,aw_character_t *c,int skill,int source);
+/* SKILL-BOOKS-MISSING-62: a skill book opened for reading, from wherever it is read (OpenMW 0.53 mwworld/
+ * actionread.cpp: the book's skill id, the read set npcStats.hasBeenUsed / flagAsUsed, skillLevelUp with the "book"
+ * source). The first read of the book in row INDEX of the read list (levelup/books.txt) marks it read in c->books_read
+ * and raises SKILL by one through the rule above with the book source (level progress, attribute and specialization
+ * counts; the skill's own progress kept); a book read before changes nothing, as the book is marked whether or not
+ * its skill could still rise. 1 when the skill rose, 0 when the book is now marked read but the skill did not rise (at
+ * 100, or no rules loaded), -1 when it was read before or INDEX or SKILL is out of range. */
+int AW_LevelupBookFirstRead(const aw_levelup_rules_t *r,const aw_class_t *k,aw_character_t *c,int index,int skill);
 /* The level-up is due: level progress at iLevelupTotal. */
 int AW_LevelupDue(const aw_levelup_rules_t *r,const aw_character_t *c);
 /* An attribute's multiplier for the box: 1 with no raises, else iLevelUpNNMult for min(10, raises). */
@@ -121,6 +129,10 @@ void AW_LevelupMoveSeconds(int running,int swimming,float seconds);
 /* One of the game's own lines from levelup/settings.txt ("text KEY ..."; tools/prepare_levelup.py TEXTS), read from
  * disk on each call (callers keep it); 0 when the image does not have it. */
 int AW_LevelupGameText(const char *key,char *out,int size);
+/* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (v0.0.70): one of the game settings other rules read, a "gmst NAME VALUE" line of
+ * levelup/settings.txt (tools/prepare_levelup.py GAME_VALUES), read from disk on each call (callers keep it); 1 with
+ * *VALUE set, 0 when the image does not have it (an image built before it: the caller's own default). */
+int AW_LevelupGameValue(const char *name,float *value);
 /* A rest ended normally: the box opens when the level-up is due. Returns 1 when it opened. */
 int AW_LevelupRested(void);
 int AW_LevelupBoxActive(void);

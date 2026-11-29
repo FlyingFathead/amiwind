@@ -292,6 +292,24 @@ int main(void){
         assert(AW_FocusChoose(&a,AW_FOCUS_THING)==AW_FOCUS_DOOR);
         printf("plant boxes: the mushroom in the fern, a person and a door in a plant's box ok\n");
     }
+    {
+        /* NAMED-ACTIVATOR-FOCUS-66: a named activator is a thing of the frame's one focus. A priest standing before his
+         * shrine (the ray enters his box at 20 and leaves it at 40; the shrine's box is met at 30, inside his box, behind
+         * his body): the priest keeps the focus and the talk; a sign between the player and him (met at 15) takes it;
+         * an item at his feet (not named, met at 30) keeps the old rule and takes him out (AW_ActivateItemFirst); with no
+         * one there the activator's distance stands; the eye inside his box (entry 0): him */
+        aw_focus_aim_t a;
+        a.actor_near=20;a.actor_far=40;a.door=-1;a.hinged=-1;
+        a.thing=AW_FocusThingBesideActor(30,1,20,40);
+        assert(a.thing<0 && AW_FocusChoose(&a,AW_FOCUS_NONE)==AW_FOCUS_ACTOR && AW_FocusChoose(&a,AW_FOCUS_THING)==AW_FOCUS_ACTOR);
+        a.thing=AW_FocusThingBesideActor(15,1,20,40);
+        assert(a.thing==15 && AW_FocusChoose(&a,AW_FOCUS_NONE)==AW_FOCUS_THING);
+        a.thing=AW_FocusThingBesideActor(30,0,20,40);
+        assert(a.thing==30 && AW_FocusChoose(&a,AW_FOCUS_NONE)==AW_FOCUS_THING);
+        assert(AW_FocusThingBesideActor(30,1,-1,-1)==30 && AW_FocusThingBesideActor(-1,1,20,40)<0);
+        assert(AW_FocusThingBesideActor(10,1,0,40)<0);
+        printf("named activators: behind a person's body him, before it the activator ok\n");
+    }
     printf("activate rules ok\n");
     return 0;
 }

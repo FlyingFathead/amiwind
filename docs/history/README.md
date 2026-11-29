@@ -1,6 +1,6 @@
 # AmiWind history
 
-_Generated from `docs/history/MOVES.json` with AmiWind v0.0.69._
+_Generated from `docs/history/MOVES.json` with AmiWind v0.0.70-dev4._
 
 Records of earlier work, kept as history and never deleted: each file sits in the folder of its kind. Nothing here describes the current state; the [documentation index](../README.md) does. [MOVES.json](MOVES.json) maps every file that left the docs/ root in v0.0.55 to its new place (release notes and baselines: [releases](../releases/README.md); journals: [journals](../journals/)).
 
@@ -95,6 +95,7 @@ Release plans.
 | [PLAN-v0.0.29.md](plans/PLAN-v0.0.29.md) | v0.0.29 immediate fixes and follow-up work | `docs/PLAN-v0.0.29.md` |
 | [PLAN-v0.0.42.md](plans/PLAN-v0.0.42.md) | v0.0.42 working plan: Things Are Starting To Look Pretty Khuul | `docs/PLAN-v0.0.42.md` |
 | [PLAN-v0.0.45.md](plans/PLAN-v0.0.45.md) | v0.0.45 working plan: crossings, then every interior | `docs/PLAN-v0.0.45.md` |
+| [ROADMAP_HISTORY_v0.0.30-v0.0.70.md](plans/ROADMAP_HISTORY_v0.0.30-v0.0.70.md) | Roadmap history: v0.0.30 to v0.0.70 | `docs/history/plans/ROADMAP_HISTORY_v0.0.30-v0.0.70.md` |
 
 ## merges
 

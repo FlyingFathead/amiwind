@@ -696,7 +696,8 @@ class NativeSourceTests(unittest.TestCase):
         self.compile_run('aga_alias_budget_test.c', [Path(SOURCE)/'src'/n for n in SKEL_MODEL])
 
     def test_gallery_lookup_variants_keys_bounds_and_return_scene(self):
-        self.compile_run('aga_gallery_test.c', [Path(SOURCE)/'src'/n for n in ('aw_gallery.c','aw_intro.c','aw_story.c','aw_state.c','keys.c','in_amiga.c')],
+        # aw_cam_rules.c: dbg cam orbit's speed step, the 360 turn's - and + (NPCGALLERY-ORBIT-HOTKEY-70)
+        self.compile_run('aga_gallery_test.c', [Path(SOURCE)/'src'/n for n in ('aw_gallery.c','aw_intro.c','aw_story.c','aw_state.c','keys.c','in_amiga.c','aw_cam_rules.c')],
             cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'])
 
     def test_npc_visible_head_close_target_and_bounded_ground_contact(self):
@@ -794,8 +795,9 @@ class NativeSourceTests(unittest.TestCase):
             cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'])
 
     def test_character_stats_conditional_state_and_save_corruption(self):
+        # aw_levelup_rules.c: a skill book's read mark through a save and load (SKILL-BOOKS-MISSING-62)
         self.compile_run('aga_character_state_test.c', [Path(SOURCE)/'src'/n for n in
-            ('aw_character.c','aw_story.c','aw_state.c','aw_save_codec.c','aw_clock.c')],
+            ('aw_character.c','aw_story.c','aw_state.c','aw_save_codec.c','aw_clock.c','aw_levelup_rules.c')],
             cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'])
 
     def test_chargen_class_list_and_review_sheet(self):
@@ -828,6 +830,12 @@ class NativeSourceTests(unittest.TestCase):
 
     def test_ship_ambience_gain_is_local_to_static_prison_channels(self):
         self.compile_run("aga_ship_ambience_test.c", [Path(SOURCE)/"src/snd_dma.c", Path(SOURCE)/"src/mathlib.c"])
+
+    def test_area_sounds_budget_falloff_and_loop(self):
+        # SOUND-MARKERS-58: OpenMW's volume curve and falloff, the six mixed sounds (the loudest first, one channel a
+        # sound), the fades, the mixer's own loop, a taken light silent, the last map's samples freed at the swap
+        self.compile_run("aga_arealoop_test.c", [Path(SOURCE)/"src/aw_arealoop.c"],
+                         cflags=["-fsanitize=address,undefined", "-fno-sanitize-recover=all"])
 
     def test_sound_name_table_never_fills(self):
         # AUDIO-SFX-NAME-TABLE-FULL-58: more than MAX_SFX different sounds in a session, the newest still found
@@ -945,7 +953,7 @@ class NativeSourceTests(unittest.TestCase):
         self.compile_run("aga_hinged_door_test.c", [ROOT/"engine/aga/src/aw_hinged_door.c", Path(SOURCE)/"src/world.c",
                                                     Path(SOURCE)/"src/mathlib.c"],
                          argument_sets=[["table"], ["badtable"], ["door"], ["chim"], ["census"], ["locks"], ["kept"], ["movers"], ["turns"],
-                                        ["traps"], ["containerlocks"]],
+                                        ["traps"], ["containerlocks"], ["owners"], ["adopt"], ["touch"]],
                          cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all"])
 
     def test_object_poses_end_state_of_a_scripts_group_on_a_placed_object(self):

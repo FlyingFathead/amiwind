@@ -12,6 +12,7 @@
 #include "aw_world.h"
 #include "aw_state.h"
 #include "aw_clock.h"
+#include "aw_weathersnd.h"
 
 static cvar_t aw_weather={"aw_weather","1",true};
 /* The Red Mountain sky (REDMOUNTAIN-SKY-55, aw_weather.h AW_WeatherMountainPull): 1 (saved, default) pulls the sky,
@@ -124,6 +125,18 @@ int AW_WeatherCurrent(void)
 {
     return state.current<0 || state.current>=AW_WEATHERS?0:state.current;
 }
+/* The weathers' sounds (aw_weathersnd.c, WEATHER-SOUNDS-MISSING-68): the weather in effect while the player is outdoors
+ * with the region weather on (OpenMW weather.cpp update: indoors its sounds stop) */
+int AW_WeatherSoundState(int *current,int *next,double *progress)
+{
+    float source[3];
+    if(!player_source(source))return 0;   /* first: no table read before a game runs */
+    load();
+    if(!loaded || (aw_weather.value<=0 && forced<0))return 0;
+    *current=state.current<0 || state.current>=AW_WEATHERS?AW_WEATHER_CLEAR:state.current;
+    *next=state.next;*progress=state.progress;
+    return 1;
+}
 /* The storm at the player this frame (ACTOR-STORM-POSE-51): set by AW_WeatherFrame. */
 static int storm;
 static float storm_dir[2];
@@ -142,6 +155,20 @@ int AW_WeatherFalling(int *strength)
 /* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: whether the weather in effect lets carried lights out (set with the storm) */
 static int torches=1;
 int AW_WeatherTorchesNow(void){return torches;}
+/* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (aw_weather.h): the Glare View of the weather in effect */
+float AW_WeatherSunVisibility(void)
+{
+    int cur;float glare,t;
+    load();
+    if(!loaded || (aw_weather.value<=0 && forced<0))return 1.0f;
+    cur=state.current<0 || state.current>=AW_WEATHERS?AW_WEATHER_CLEAR:state.current;
+    glare=table.look[cur].glare/100.0f;
+    if(state.next>=0 && state.next<AW_WEATHERS){
+        t=(float)state.progress;if(!(t>0))t=0;if(t>1)t=1;
+        glare=(1.0f-t)*glare+t*(table.look[state.next].glare/100.0f);
+    }
+    return glare<0?0:glare>1?1.0f:glare;
+}
 int AW_WeatherFrame(int days,int milliseconds,aw_weather_blend_t *out)
 {
     float source[3];int target,region,step,key;double now=realtime,seconds;long hour;
@@ -210,11 +237,13 @@ static void weather_command(void)
         else if(!strcmp(s,"on") || !strcmp(s,"1")){Cvar_SetValue(aw_weather.name,1);forced=-1;}
         else if(!strcmp(s,"skyonly") || !strcmp(s,"2")){Cvar_SetValue(aw_weather.name,2);forced=-1;}
         else if((w=AW_WeatherIndex(s))>=0)forced=w;
-        else{Con_Printf("Usage: dbg weather [on/off / skyonly / auto / clear cloudy foggy overcast rain thunder ash blight snow blizzard / look on/off]\n");return;}
+        else{Con_Printf("Usage: dbg weather [on/off / skyonly / auto / clear cloudy foggy overcast rain thunder ash blight snow blizzard / look on/off / sounds on/off]\n");return;}
         instant=1;
     }else if(Cmd_Argc()==3 && !strcmp(s,"look") && (!strcmp(Cmd_Argv(2),"on") || !strcmp(Cmd_Argv(2),"off"))){
         Cvar_SetValue(aw_weather_look.name,!strcmp(Cmd_Argv(2),"on"));   /* the weather's fog depth and cloud speed */
-    }else if(Cmd_Argc()!=1){Con_Printf("Usage: dbg weather [on/off / auto / NAME / look on/off]\n");return;}
+    }else if(Cmd_Argc()==3 && !strcmp(s,"sounds") && (!strcmp(Cmd_Argv(2),"on") || !strcmp(Cmd_Argv(2),"off"))){
+        Cvar_SetValue("aw_weather_sounds",!strcmp(Cmd_Argv(2),"on"));   /* the weather's loops and thunder (aw_weathersnd.c) */
+    }else if(Cmd_Argc()!=1){Con_Printf("Usage: dbg weather [on/off / auto / NAME / look on/off / sounds on/off]\n");return;}
     load();
     now=aw_weather_names[state.current<0 || state.current>=AW_WEATHERS?0:state.current];
     Con_Printf("Region weather %s%s: %s",aw_weather.value>0?(AW_WeatherLightOn()?"on":"on, sky only"):"off",forced>=0?", forced":"",now);
@@ -226,6 +255,7 @@ static void weather_command(void)
     Con_Printf("; look %s: fog x%ld/256 day x%ld/256 night, clouds %ld%%",aw_weather_look.value>0?"on":"off",
         (long)AW_WeatherFogScaleAt(0,0,0),(long)AW_WeatherFogScaleAt(3,3,0),(long)AW_WeatherCloudPercentNow());
     if(storm)Con_Printf("; storm, wind %ld %ld /100",(long)(storm_dir[0]*100),(long)(storm_dir[1]*100));
+    AW_WeatherSoundPrint();   /* the weather's sounds (WEATHER-SOUNDS-MISSING-68) */
     /* the land's light of this weather against Clear's by day and by night, per channel in 1/256 (AW_WeatherLightTone) */
     if(loaded && table.light){
         aw_weather_blend_t b;int day[3],night[3],cur=state.current<0 || state.current>=AW_WEATHERS?0:state.current;
@@ -259,4 +289,5 @@ void AW_WeatherInit(void)
     Cvar_RegisterVariable(&aw_redmountain);
     Cvar_RegisterVariable(&aw_weather_look);
     Cmd_AddCommand("aw_weather_set",weather_command);
+    AW_WeatherSoundInit();   /* the weather's sounds on the area sounds' route (WEATHER-SOUNDS-MISSING-68) */
 }

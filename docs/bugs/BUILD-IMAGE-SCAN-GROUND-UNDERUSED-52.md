@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 8 times; something has to be done
+## PERSISTING: reported 9 times; something has to be done
 
 - Reported with v0.0.53 at 2026-10-27 07:45 +0200: Seen again: the v0.0.53 final run 2026_10_27_v0.0.53_final_45f4c426 ran its image stage under half its cores with units queued, 4 times (the build summary Needs attention item)
 - Reported with v0.0.64-dev1 at 2026-11-10 05:31 +0200: dev1 build of 4bd67418: the image step's hidden-surface cull walked its 1,136 maps at about one core (107 percent of 24)
@@ -12,6 +12,7 @@
 - Reported with v0.0.69-dev2 at 2026-11-25 17:32 +0200: Seen again on v0.0.69-dev2: the image step ran on about 10 of 24 cores for six minutes.
 - Reported with v0.0.69-dev4 at 2026-11-25 23:26 +0200: Seen again on v0.0.69-dev4: the image step ran on about 9 of 24 cores for five minutes.
 - Reported with v0.0.69-dev5 at 2026-11-26 09:46 +0200: The v0.0.69-dev5 build's image stage again ran under half its cores with units queued, 7 times (6 in the build before it).
+- Reported with v0.0.70-dev3 at 2026-11-29 05:30 +0200: Seen again in the v0.0.70-dev3 build: the image step ran on about one core for several minutes.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -52,6 +53,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-25 23:26 +0200: seen again in v0.0.69-dev4: Seen again on v0.0.69-dev4: the image step ran on about 9 of 24 cores for five minutes.
 - 2026-11-26 09:46 +0200: seen again in v0.0.69-dev5: The v0.0.69-dev5 build's image stage again ran under half its cores with units queued, 7 times (6 in the build before it).
 - 2026-11-28: deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
+- 2026-11-29 05:30 +0200: seen again in v0.0.70-dev3: Seen again in the v0.0.70-dev3 build: the image step ran on about one core for several minutes.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -60,12 +62,13 @@ _Last updated with AmiWind v0.0.64-dev2 (10 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 8 times; something has to be done](#persisting-reported-8-times-something-has-to-be-done)
+- [PERSISTING: reported 9 times; something has to be done](#persisting-reported-9-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 10 November 2026](#status-10-november-2026)
 - [Symptom](#symptom)
 - [Where](#where)
 - [Reproduction](#reproduction)
+- [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
 <!-- contents end -->
@@ -90,6 +93,12 @@ rooms), while the early room check of the interiors stage does the same work on 
 Always: a full build; read the sections in the build profile.
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Probable variant of the same fault: [BUILD-IMAGE-UNDERUSED-32](BUILD-IMAGE-UNDERUSED-32.md) (open): Parts of the image step still run serially or leave most CPUs idle. Why: Both are the image step running under half its cores. Of this entry's own parts the map scan section is gone and the actor ground check runs on 15 of 24 cores in the v0.0.69 release build; what is still seen is the image step's serial sections, the same as the other entry.
 
 ## Bugs in the same category
 

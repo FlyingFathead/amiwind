@@ -64,7 +64,7 @@ the ones marked as not yet seen in play are listed in the checklist.
   at once never lose each other's entries; the check refuses a report page that has no entry
   ([REGISTER-CONCURRENT-WRITE-LOST-67](../../bugs/REGISTER-CONCURRENT-WRITE-LOST-67.md)).
 - Entries can be linked as probable variants of the same fault or as possibly related, also within one family, and the
-  link shows on both pages (TRACK-POSSIBLY-RELATED-LINKS-69).
+  link shows on both pages.
 
 ## Needs 32 MB Fast RAM
 
@@ -92,12 +92,12 @@ of the following has been seen in play yet:
 ## Known in this build
 
 - **NPC weapon use does not follow the original yet** in its stance, attack types, speed, reach, blocking, bows and thrown
-  weapons; the grip is fixed, the rest is planned as one item (NPC-WEAPON-USE-PARITY-69).
+  weapons; the grip is fixed, the rest is planned.
 - **A bow is held in the right hand** where the original attaches it to the left hand's weapon bone
   ([NPC-BOW-RIGHT-HAND-69](../../bugs/NPC-BOW-RIGHT-HAND-69.md)).
 - **A creature's carried weapon is not drawn in combat**
   ([CREATURE-COMBAT-WEAPON-54](../../bugs/CREATURE-COMBAT-WEAPON-54.md)), and the opening's people still differ from the
-  rest of the world in some of the paths they use (OPENING-ONE-PATH-65).
+  rest of the world in some of the paths they use.
 - **A fast walker plays the run animation:** the walk or run animation is chosen by the speed, not by whether the
   character runs ([PLAYER-WALK-PLAYS-RUN-GROUP-69](../../bugs/PLAYER-WALK-PLAYS-RUN-GROUP-69.md)).
 - **The build monitor's first minutes:** [TOOLKIT-MONITOR-BLIND-PHASES-36](../../bugs/TOOLKIT-MONITOR-BLIND-PHASES-36.md).

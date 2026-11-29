@@ -184,3 +184,33 @@ float AW_CamTurn(float from,float to) {
     if(d>180)d-=360;                       /* -180 < turn <= 180 */
     return (float)d;
 }
+/* dbg cam orbit's + and - (aw_view.c orbit_key), the model gallery's - and + (aw_gallery.c): one step, held in range
+ * (a speed that is not a number starts again from the default) */
+float AW_CamOrbitStep(float rate,int faster) {
+    if(!(rate>=-AW_CAM_ORBIT_RATE_MAX && rate<=AW_CAM_ORBIT_RATE_MAX))rate=AW_CAM_ORBIT_RATE;
+    rate+=faster?AW_CAM_ORBIT_STEP:-AW_CAM_ORBIT_STEP;
+    if(rate>AW_CAM_ORBIT_RATE_MAX)rate=AW_CAM_ORBIT_RATE_MAX;
+    if(rate<-AW_CAM_ORBIT_RATE_MAX)rate=-AW_CAM_ORBIT_RATE_MAX;
+    return rate;
+}
+/* The model gallery's turn framing (aw_cam.h, NPCGALLERY-TURN-FRAMING-70): a sphere of radius R seen from distance D
+ * fills a cone of half angle A with sin A = R / D, so the whole sphere, and the box inside it, is in the picture from
+ * every side when A is at most half the narrower field of view, whose tangent is T: D = R / sin A = R sqrt(1 + 1/T^2)
+ * (1 / sin = sqrt(1 + cot^2)), and the margin on top. A square root is all it takes. */
+static int tangent_ok(float t){return t>=AW_CAM_FRAME_TAN_MIN && t<=AW_CAM_FRAME_TAN_MAX;}
+float AW_CamFrameDistance(const float half[3],float tan_x,float tan_y) {
+    double r=0,t,d;int i;
+    for(i=0;i<3;i++){
+        if(!(half[i]>=0 && half[i]<1e5f))return 0;      /* also not a number */
+        r+=(double)half[i]*half[i];
+    }
+    r=sqrt(r);
+    if(!tangent_ok(tan_x))tan_x=tan_y;
+    if(!tangent_ok(tan_y))tan_y=tan_x;
+    if(!tangent_ok(tan_x))tan_x=tan_y=1;
+    t=tan_x<tan_y?tan_x:tan_y;
+    d=AW_CAM_FRAME_MARGIN*r*sqrt(1+1/(t*t));
+    if(d<AW_CAM_FRAME_MIN)d=AW_CAM_FRAME_MIN;
+    if(d>AW_CAM_FRAME_MAX)d=AW_CAM_FRAME_MAX;
+    return (float)d;
+}

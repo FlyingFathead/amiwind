@@ -997,7 +997,8 @@ static void repair_open(void){
 }
 static void mend(int k){
     if(k<0 || k>=ware_count || AW_MwscriptPlayerGold(0)<ware_price[k])return;
-    if(AW_MwscriptMend(wares[k].id)){AW_MwscriptPlayerGold(-ware_price[k]);repair_open();}
+    /* the listed copy: the kind's plain copies or a worn copy of its own (REPAIR-WORN-COPY-NOT-LISTED-70) */
+    if(AW_MwscriptMendCopy(wares[k].id,wares[k].row,1)){AW_MwscriptPlayerGold(-ware_price[k]);repair_open();}
 }
 /* the effect EFFECT's record: its name, flags and base cost (AMGE); a fallback name when the table has none */
 static int sm_effect_info(int effect,aw_mgef_t *m,char *name,int capacity){

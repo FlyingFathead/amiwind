@@ -251,5 +251,6 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 Related bugs in other categories:
 
 - [CHIM-ZONE-RELEASE-FLICKER-42](CHIM-ZONE-RELEASE-FLICKER-42.md): Full CHIM zone: distant buildings pop in and out while standing still, and the retry costs frames
+- [CREATURE-RACER-BODY-ABOVE-POSITION-69](CREATURE-RACER-BODY-ABOVE-POSITION-69.md): A cliff racer's body is drawn 50 to 90 units above the point it is placed at, so a view aimed at the racer shows only a thin line hanging below it
 
 <!-- END GENERATED CATEGORY -->

@@ -1,0 +1,422 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * The engine side of locks and tools (engine/aga/src/aw_security.c) on stand-ins of the parts it asks: the lock of the
+ * frame's focus (a hinged door, a load door, a container), the right hand, the player's stats, the crime rule, the
+ * world change list's lock, the sounds and lines. LOCKPICK-OPEN-67, LOCKED-CONTAINERS-NEVER-OPEN-67:
+ *   - no pick in the right hand: the strike is the fight's; a pick: the strike is the lock's, never a blow, whatever
+ *     has the focus;
+ *   - a locked lock: the roll by Security::pickLock's chance, unlocked for good on a success (the world change list),
+ *     the game's sound at the lock and its line, Security trained, one use spent either way; too complex: the line,
+ *     the fail sound, a use spent; an unlocked lock and the opening's story door: nothing spent;
+ *   - the last use: the copy goes and the hand is empty;
+ *   - an owned lock is trespassing (the crime rule), an unowned one is not;
+ *   - a Touch spell's Open and Lock on the lock of the focus; a locked container's use plays LockedChest. */
+#include "quakedef.h"
+#include "aw_security.h"
+#include "aw_hinged_door.h"
+#include "aw_inventory.h"
+#include "aw_activate.h"
+#include "aw_actorstate.h"
+#include "aw_cast.h"
+#include "aw_combat.h"
+#include "aw_crime.h"
+#include "aw_levelup.h"
+#include "aw_msgbox.h"
+#include "aw_roll.h"
+#include "aw_statswin.h"
+#include "aw_dial.h"
+#include "aw_listbox.h"
+#include <assert.h>
+#include <math.h>
+#include <stdarg.h>
+#include <strings.h>
+
+aw_state_t aw_state;
+server_t sv;edict_t *sv_player;static edict_t player_edict;
+void (*aw_trap_sound)(unsigned reference,int sprung);   /* aw_hinged_door.c in the engine */
+int (*aw_object_lock)(unsigned reference,int lock,int level);
+int (*aw_combat_player_tool)(void);
+int (*aw_cast_touch_lock)(const aw_spell_effect_t *e,int n);
+void (*aw_container_locked)(const float *origin);
+
+static const char *settings=
+    "AWSE1\n"
+    "set fPickLockMult -1\n"
+    "set fFatigueBase 1.25\n"
+    "text sLockSuccess Lock pick success!\n"
+    "text sLockFail Lock pick failed.\n"
+    "text sLockImpossible Lock too complex.\n"
+    "text sMagicOpenSuccess Your spell has unlocked its target.\n"
+    "text sMagicLockSuccess Your spell has locked its target.\n"
+    "text sTrapSuccess Trap disarmed!\n"
+    "text sTrapFail Disarm trap failed.\n"
+    "text sRepairSuccess Your repair succeeded!\n"
+    "text sRepairFailed Your repair failed!\n"
+    "text sNotifyMessage51 The %s has been used up.\n"
+    "text sRepair Repair\n"
+    "text sUses Uses\n"
+    "text sQuality Quality\n"
+    "sound repair security/repair.wav\n"
+    "sound repair_fail security/repair_fail.wav\n"
+    "sound repair_up security/repair_up.wav\n"
+    "sound open security/open.wav\n"
+    "sound open_fail security/open_fail.wav\n"
+    "sound disarm security/disarm.wav\n"
+    "sound disarm_fail security/disarm_fail.wav\n"
+    "sound locked_chest security/locked_chest.wav\n";
+int COM_FOpenFile(char *path,FILE **f){
+    if(strcmp(path,"security/settings.txt")){*f=NULL;return -1;}
+    *f=tmpfile();fputs(settings,*f);rewind(*f);return (int)strlen(settings);
+}
+int Q_strcasecmp(char *a,char *b){return strcasecmp(a,b);}
+static char *argv1,*argv2;
+char *Cmd_Argv(int i){return i==1 && argv1?argv1:i==2 && argv2?argv2:"";}
+int Cmd_Argc(void){return argv2?3:argv1?2:1;}
+static char cbuf[128];static int cbufs;
+void Cbuf_AddText(char *text){snprintf(cbuf,sizeof(cbuf),"%s",text);cbufs++;}
+static char local_sound[64];static int local_sounds;
+void S_LocalSound(char *name){snprintf(local_sound,sizeof(local_sound),"%s",name);local_sounds++;}
+/* REPAIR-WITH-TOOLS-70: the inventory's use hooks (aw_inventory.c, aw_worldui.c in the engine; aw_alchemy.c's before) */
+int (*aw_inventory_use)(const aw_inventory_item_t *it);
+int (*aw_inventory_command)(void);
+int (*aw_worldui_use)(const aw_inventory_item_t *it);
+void (*aw_worldui_alchemy_open)(void);
+static int alch_uses,alch_worldui_uses,alch_opens,alch_commands;
+static int alch_use(const aw_inventory_item_t *it){(void)it;alch_uses++;return 1;}
+static int alch_worldui_use(const aw_inventory_item_t *it){(void)it;alch_worldui_uses++;return 2;}
+static void alch_open(void){alch_opens++;}
+static int alch_command(void){alch_commands++;return 0;}
+/* the repair tool, its count and uses (the kind's condition), the list of things to repair, the list box */
+static aw_inventory_item_t hammer;static int hammers;static float hammer_condition=1;
+static int wares_given;static aw_dial_ware_t ware_rows[2];static int ware_max[2]={80,20},ware_now[2]={40,10};
+int AW_InventoryRead(const char *id,aw_inventory_item_t *out){if(strcmp(id,hammer.id))return 0;*out=hammer;return 1;}
+int32_t AW_StateGet(const aw_state_t *s,int kind,const char *id){
+    assert(s==&aw_state && kind==AW_ITEM);return !strcmp(id,hammer.id)?hammers:0;
+}
+float AW_InventoryCondition(const char *id){assert(!strcmp(id,hammer.id));return hammer_condition;}
+static char mend_id[40];static int mend_row,mends;static float mend_share;
+int AW_InventorySetCondition(const char *id,float share){
+    if(!strcmp(id,hammer.id)){hammer_condition=share;return 1;}
+    assert(0);return 0;
+}
+int AW_MwscriptRepairables(aw_dial_ware_t *out,int *maximum,int *durability,int max){
+    int i;assert(max>=2);
+    for(i=0;i<wares_given;i++){out[i]=ware_rows[i];maximum[i]=ware_max[i];durability[i]=ware_now[i];}
+    return wares_given;
+}
+int AW_MwscriptMendCopy(const char *id,int row,float share){
+    snprintf(mend_id,sizeof(mend_id),"%s",id);mend_row=row;mend_share=share;mends++;return 1;
+}
+static aw_listbox_spec_t box;static int boxes;static char box_title[128],box_labels[4][64];
+int AW_ListBoxActive(void){return 0;}
+int AW_ListBoxOpen(const aw_listbox_spec_t *spec){
+    int i;box=*spec;boxes++;snprintf(box_title,sizeof(box_title),"%s",spec->title);
+    for(i=0;i<spec->count && i<4;i++)snprintf(box_labels[i],sizeof(box_labels[i]),"%s",spec->label(spec->ctx,i));
+    return 1;
+}
+void Con_Printf(char *fmt,...){va_list ap;va_start(ap,fmt);vprintf(fmt,ap);va_end(ap);}
+static sfx_t sample;static char sound_path[64];static int sounds;static vec3_t sound_origin;static float sound_attenuation;
+sfx_t *S_PrecacheSound(char *name){snprintf(sound_path,sizeof(sound_path),"%s",name);return &sample;}
+void S_StartSound(int entnum,int channel,sfx_t *s,vec3_t origin,float volume,float attenuation){
+    assert(s==&sample && entnum==MAX_EDICTS+512 && channel==6 && volume==1);
+    VectorCopy(origin,sound_origin);sound_attenuation=attenuation;sounds++;
+}
+static char line[96];static int lines;
+void AW_MsgBoxShow(const char *text,const char *const *buttons,int count){
+    assert(!buttons && !count);snprintf(line,sizeof(line),"%s",text);lines++;
+}
+/* the player: Agility 50, Luck 40, Security 30, rested */
+static aw_actor_t player;
+aw_actor_t *AW_MwscriptPlayerRecord(void){return &player;}
+float AW_ActorStat(const aw_actor_t *a,int stat){
+    assert(a==&player);
+    /* Agility 50, Luck 40, Security 30; for the repair Strength 50 and Armorer 30 */
+    return stat==AWA_ATTRIBUTE+3?50:stat==AWA_ATTRIBUTE+7?40:stat==AWA_SKILL+18?30:stat==AWA_ATTRIBUTE+0?50:
+           stat==AWA_SKILL+1?30:0;
+}
+int AW_StatsSheet(aw_stats_sheet_t *out){(void)out;assert(0);return 0;}
+float AW_CombatPlayerFatigue(float *maximum){*maximum=100;return 100;}
+/* the focus and its lock */
+static int focus,door_level,door_original,door_story,chest_level,chest_original,chest_owned,load_level;
+static const char *trap;
+int AW_SceneFocusKind(void){return focus;}
+int AW_HingedDoorAimed(unsigned *reference,float origin[3],char *name,int size,int *level,int *original,int *story){
+    *reference=200;origin[0]=300;origin[1]=16;origin[2]=24;snprintf(name,(size_t)size,"Door");
+    *level=door_level;*original=door_original;*story=door_story;return 1;
+}
+int AW_SceneAimedLoadDoor(unsigned *reference,float origin[3],char *name,int size){
+    *reference=5000;origin[0]=origin[1]=origin[2]=-64;snprintf(name,(size_t)size,"Balmora");return 1;
+}
+int AW_DoorLockLevel(unsigned reference,int *original){assert(reference==5000);*original=30;return load_level;}
+int AW_InventoryAimedContainer(unsigned *reference,float origin[3],char *name,int size,int *level,int *original,int *owned){
+    *reference=7000;origin[0]=10;origin[1]=20;origin[2]=30;snprintf(name,(size_t)size,"Chest");
+    *level=chest_level;*original=chest_original;*owned=chest_owned;return 1;
+}
+/* OPEN-SPELL-TARGET-BOLT-LOCKS-70: the three kinds along the line of the view (the stand-ins above), at these distances
+ * from the eye (-1: none of that kind in the line); the reach the bolt asked */
+static float line_door=-1,line_load=-1,line_chest=-1,line_reach;
+int AW_HingedDoorInLine(float reach,float *distance,unsigned *reference,float origin[3],char *name,int size,int *level,
+                        int *original,int *story){
+    line_reach=reach;if(line_door<0)return 0;
+    *distance=line_door;return AW_HingedDoorAimed(reference,origin,name,size,level,original,story);
+}
+int AW_SceneLoadDoorInLine(float reach,float *distance,unsigned *reference,float origin[3],char *name,int size){
+    assert(reach==line_reach);if(line_load<0)return 0;
+    *distance=line_load;return AW_SceneAimedLoadDoor(reference,origin,name,size);
+}
+int AW_InventoryContainerInLine(float reach,float *distance,unsigned *reference,float origin[3],char *name,int size,
+                                int *level,int *original,int *owned){
+    assert(reach==line_reach);if(line_chest<0)return 0;
+    *distance=line_chest;return AW_InventoryAimedContainer(reference,origin,name,size,level,original,owned);
+}
+int (*aw_cast_bolt_lock)(int slot,const aw_spell_effect_t *e,int n,float reach,float *distance);
+int (*aw_cast_bolt_lock_land)(int slot,const aw_spell_effect_t *e,int n);
+const char *AW_TrapSpell(unsigned reference){(void)reference;return trap;}
+static int disarms;static unsigned disarm_ref;
+void AW_TrapDisarm(unsigned reference){disarms++;disarm_ref=reference;trap=NULL;}
+int AW_InventoryContainerOwner(unsigned reference,char *owner,int *faction){
+    assert(reference==7000 && chest_owned);strcpy(owner,"arrille");*faction=0;return 1;
+}
+int AW_DoorOwner(unsigned reference,char *owner,int size,int *faction){
+    if(reference!=5000)return 0;
+    snprintf(owner,(size_t)size,"thieves guild");*faction=1;return 1;
+}
+static int crimes;static char crime_owner[40];static int crime_faction;
+int AW_CrimeTrespass(const char *owner,int faction,int bed){
+    assert(!bed);crimes++;snprintf(crime_owner,sizeof(crime_owner),"%s",owner);crime_faction=faction;return 0;
+}
+/* the right hand */
+static aw_inventory_item_t held;static int holding;static float condition=1;
+int AW_InventoryEquippedItem(int slot,aw_inventory_item_t *out){
+    if(slot!=AW_SLOT_RIGHT || !holding)return 0;
+    *out=held;return 1;
+}
+float AW_InventorySlotCondition(const aw_state_t *s,int slot){assert(s==&aw_state && slot==AW_SLOT_RIGHT);return condition;}
+int AW_InventorySlotSetCondition(aw_state_t *s,int slot,float value){
+    assert(s==&aw_state && slot==AW_SLOT_RIGHT && value>=0 && value<=1);condition=value;return 1;
+}
+static int stores,changes,removed,unequipped,taken;
+void AW_CombatEquipmentStore(void){stores++;}
+void AW_CombatEquipmentChanged(void){changes++;}
+int AW_ItemInstFind(const aw_state_t *s,uint32_t serial){(void)s;return serial==77?3:-1;}
+void AW_ItemInstRemove(aw_state_t *s,int i){assert(s==&aw_state && i==3);removed++;}
+int AW_InventoryUnequip(aw_state_t *s,const char *id){assert(s==&aw_state && !strcmp(id,held.id));holding=0;unequipped++;return 1;}
+static char taken_id[64];
+int AW_ItemAdd(aw_state_t *s,const char *id,int32_t count){
+    assert(s==&aw_state && count==-1);snprintf(taken_id,sizeof(taken_id),"%s",id);taken++;
+    if(!strcmp(id,hammer.id))hammers--;
+    return 1;
+}
+static int trained,trained_skill,trained_use;
+int AW_LevelupUse(int skill,int use,float scale){assert(scale==1);trained++;trained_skill=skill;trained_use=use;return 0;}
+float AW_CastMagnitude(int lo,int hi,float r){assert(lo==hi);(void)r;return (float)lo;}
+/* the world change list's lock */
+static int lock_calls;static unsigned lock_ref;static int lock_lock,lock_level;
+static int kept_lock(unsigned reference,int lock,int level){lock_calls++;lock_ref=reference;lock_lock=lock;lock_level=level;return 1;}
+
+static void hold_pick(float quality,int uses,float share){
+    memset(&held,0,sizeof(held));strcpy(held.id,"pick_apprentice_01");strcpy(held.name,"Apprentice's Lockpick");
+    held.category=AW_INV_MISC;held.flags=AW_INV_TOOL|AW_INV_EQUIP|AW_INV_EQUIP_SUPPORTED;held.slots=1U<<AW_SLOT_RIGHT;
+    held.tool_kind=AW_TOOL_PICK;held.tool_quality=quality;held.health=(float)uses;holding=1;condition=share;
+    aw_state.inventory.equipped_serial[AW_SLOT_RIGHT]=0;
+}
+static void hold_probe(float quality,int uses,float share){
+    hold_pick(quality,uses,share);strcpy(held.id,"probe_apprentice_01");strcpy(held.name,"Apprentice's Probe");
+    held.tool_kind=AW_TOOL_PROBE;
+}
+/* a seed whose first roll is above ABOVE */
+static unsigned seed_above(int above){unsigned s;for(s=1;;s++){srand(s);if(AW_Roll(100)>above)return s;}}
+static unsigned seed_at_most(int most){unsigned s;for(s=1;;s++){srand(s);if(AW_Roll(100)<=most)return s;}}
+
+int main(void){
+    int n;
+    /* the alchemy's hooks are set first (AW_AlchemyInit before AW_HingedDoorInit): the security part keeps them */
+    aw_inventory_use=alch_use;aw_worldui_use=alch_worldui_use;aw_worldui_alchemy_open=alch_open;
+    aw_inventory_command=alch_command;
+    AW_SecurityInit();
+    assert(aw_combat_player_tool && aw_cast_touch_lock && aw_container_locked);
+    assert(aw_inventory_use!=alch_use && aw_worldui_use!=alch_worldui_use && aw_worldui_alchemy_open!=alch_open &&
+           aw_inventory_command!=alch_command);
+    aw_object_lock=kept_lock;
+    /* no pick in the hand: the fight's strike */
+    holding=0;focus=AW_FOCUS_HINGED;door_level=50;
+    assert(!aw_combat_player_tool() && !lines && !sounds && !lock_calls);
+    /* a pick and nothing with the focus (a person, the air): taken, no blow, nothing spent */
+    hold_pick(1,25,1);focus=AW_FOCUS_ACTOR;
+    assert(aw_combat_player_tool() && !lines && !sounds && condition==1);
+    focus=AW_FOCUS_NONE;assert(aw_combat_player_tool() && condition==1);
+    /* an unlocked door: not tried (pickLock 34-39) */
+    focus=AW_FOCUS_HINGED;door_level=0;door_original=50;
+    assert(aw_combat_player_tool() && !lines && condition==1 && !crimes);
+    /* the census hall door: the opening's story holds it, nothing spent */
+    door_level=100;door_story=1;assert(aw_combat_player_tool() && !lines && condition==1);door_story=0;
+    /* a lock of level 5: chance (10 + 4 + 30) x 1 x 1.25 - 5 = 50; a roll at most 50 picks it */
+    door_level=5;door_original=5;srand(seed_at_most(50));
+    assert(aw_combat_player_tool());
+    assert(lock_calls==1 && lock_ref==200 && lock_lock==0);                      /* unlocked for good */
+    assert(!strcmp(sound_path,"security/open.wav") && sound_origin[0]==300 && sound_attenuation==1 && sounds==1);
+    assert(!strcmp(line,"Lock pick success!") && trained==1 && trained_skill==18 && trained_use==1);
+    assert(AW_SecurityUsesLeft(condition,25)==24 && !taken);                     /* one use of 25 spent */
+    assert(!crimes);                                                             /* the hinged door 200 has no owner */
+    /* a roll above the chance fails: the fail sound and line, nothing unlocked, a use spent */
+    srand(seed_above(50));
+    assert(aw_combat_player_tool() && lock_calls==1 && !strcmp(sound_path,"security/open_fail.wav"));
+    assert(!strcmp(line,"Lock pick failed.") && trained==1 && AW_SecurityUsesLeft(condition,25)==23);
+    /* too complex (55 - 60 = -5): its line, the fail sound, a use spent, no roll */
+    door_level=60;n=sounds;
+    assert(aw_combat_player_tool() && !strcmp(line,"Lock too complex.") && sounds==n+1 && lock_calls==1);
+    assert(AW_SecurityUsesLeft(condition,25)==22);
+    /* an owned, locked load door: trespassing against its faction before the roll */
+    focus=AW_FOCUS_DOOR;load_level=30;hold_pick(5,25,1);
+    assert(aw_combat_player_tool() && crimes==1 && !strcmp(crime_owner,"thieves guild") && crime_faction==1);
+    assert(lock_calls==2 && lock_ref==5000 && sound_origin[0]==-64);         /* 44 x 5 x 1.25 - 30: always */
+    /* an owned, unlocked but trapped container is not picked (no lock to pick): no crime, no use */
+    focus=AW_FOCUS_THING;chest_level=0;chest_original=0;chest_owned=1;trap="trap_poison00";hold_pick(1,25,1);
+    assert(aw_combat_player_tool() && crimes==1 && condition==1);
+    /* the owned, locked container: trespassing against its owner, and the last use takes the pick (its own copy) */
+    chest_level=10;chest_original=10;hold_pick(5,25,AW_SecurityUsesShare(1,25));
+    aw_state.inventory.equipped_serial[AW_SLOT_RIGHT]=77;stores=changes=0;
+    assert(aw_combat_player_tool() && crimes==2 && !strcmp(crime_owner,"arrille") && crime_faction==0);
+    assert(lock_ref==7000 && removed==1 && unequipped==1 && taken==1 && stores==1 && changes==1 && !holding);
+    /* the hand is empty now: the next strike is the fight's again */
+    assert(!aw_combat_player_tool());
+    trap=NULL;chest_owned=0;
+    /* a Touch spell: Open 50 on a locked container of level 50 unlocks it; on level 60 it fails */
+    {aw_spell_effect_t e[2];memset(e,0,sizeof(e));
+     e[0].effect=13;e[0].range=AW_RANGE_TOUCH;e[0].magnitude_min=e[0].magnitude_max=50;
+     focus=AW_FOCUS_THING;chest_level=50;lock_calls=0;
+     assert(aw_cast_touch_lock(e,1) && lock_calls==1 && lock_ref==7000 && lock_lock==0);
+     assert(!strcmp(line,"Your spell has unlocked its target.") && !strcmp(sound_path,"security/open.wav"));
+     chest_level=60;n=lines;
+     assert(aw_cast_touch_lock(e,1) && lock_calls==1 && lines==n && !strcmp(sound_path,"security/open_fail.wav"));
+     /* an unlocked one: nothing at all (no sound, no line) */
+     chest_level=0;n=sounds;assert(aw_cast_touch_lock(e,1) && sounds==n && lock_calls==1);
+     /* Lock 40 on it locks it to 40; on a lock of 50 it does nothing */
+     e[0].effect=12;e[0].magnitude_min=e[0].magnitude_max=40;
+     assert(aw_cast_touch_lock(e,1) && lock_calls==2 && lock_lock==1 && lock_level==40);
+     assert(!strcmp(line,"Your spell has locked its target."));
+     chest_level=50;assert(aw_cast_touch_lock(e,1) && lock_calls==2);
+     /* a spell without Open or Lock, or one on Self: not the lock's (the actor's Touch path stays) */
+     e[0].effect=14;assert(!aw_cast_touch_lock(e,1));
+     e[0].effect=13;e[0].range=AW_RANGE_SELF;assert(!aw_cast_touch_lock(e,1));
+     e[0].range=AW_RANGE_TOUCH;focus=AW_FOCUS_ACTOR;assert(!aw_cast_touch_lock(e,1));
+     /* the story door takes no spell either */
+     focus=AW_FOCUS_HINGED;door_story=1;door_level=100;assert(!aw_cast_touch_lock(e,1));door_story=0;}
+    /* OPEN-SPELL-TARGET-BOLT-LOCKS-70: a Target spell's bolt on the first lock along its line, when it gets there
+     * (OpenMW 0.53 spelleffects.cpp 1269-1322 on the door or container the bolt hits); the focus plays no part, the
+     * bolt flies past the use's reach */
+    {aw_spell_effect_t e[2];float d=-5;memset(e,0,sizeof(e));
+     assert(aw_cast_bolt_lock && aw_cast_bolt_lock_land);
+     e[0].effect=13;e[0].range=AW_RANGE_TARGET;e[0].magnitude_min=e[0].magnitude_max=50;
+     e[1].effect=23;e[1].range=AW_RANGE_TARGET;e[1].magnitude_min=e[1].magnitude_max=10;   /* Damage Health: an actor's */
+     focus=AW_FOCUS_NONE;line_door=line_load=line_chest=-1;trap=NULL;chest_owned=0;
+     assert(!aw_cast_bolt_lock(0,e,2,1500,&d) && line_reach==1500);          /* no lock in the line */
+     /* a chest 300 along and the owned load door (level 30) 120 along: the nearer is the bolt's */
+     line_chest=300;line_load=120;load_level=30;chest_level=50;lock_calls=0;n=crimes;
+     assert(aw_cast_bolt_lock(1,e,2,1500,&d) && d==120);
+     assert(!lock_calls && crimes==n);                                       /* nothing until it gets there */
+     assert(aw_cast_bolt_lock_land(1,e,2) && lock_calls==1 && lock_ref==5000 && lock_lock==0);
+     assert(!strcmp(line,"Your spell has unlocked its target.") && sound_origin[0]==-64);
+     assert(crimes==n+1 && !strcmp(crime_owner,"thieves guild"));            /* an owned lock: trespassing */
+     assert(!aw_cast_bolt_lock_land(1,e,2) && lock_calls==1);                /* once */
+     /* the hinged door 80 along is nearer still: Open 50 on its lock of 60 fails (the fail sound, no line) */
+     line_door=80;door_level=60;door_original=60;door_story=0;n=lines;
+     assert(aw_cast_bolt_lock(2,e,2,1500,&d) && d==80);
+     assert(aw_cast_bolt_lock_land(2,e,2) && lock_calls==1 && lines==n);
+     assert(!strcmp(sound_path,"security/open_fail.wav") && sound_origin[0]==300);
+     /* Lock 40 by bolt on the unlocked chest alone: locked to 40 */
+     line_door=line_load=-1;chest_level=0;e[0].effect=12;e[0].magnitude_min=e[0].magnitude_max=40;
+     assert(aw_cast_bolt_lock(3,e,2,1500,&d) && d==300 && aw_cast_bolt_lock_land(3,e,2));
+     assert(lock_calls==2 && lock_ref==7000 && lock_lock==1 && lock_level==40);
+     assert(!strcmp(line,"Your spell has locked its target."));
+     /* not the lock's: a bolt without Open or Lock, an Open on Touch (the Touch path's), a slot out of range, a slot
+      * that aimed at no lock, the story door */
+     e[0].effect=14;assert(!aw_cast_bolt_lock(0,e,2,1500,&d));
+     e[0].effect=13;e[0].range=AW_RANGE_TOUCH;assert(!aw_cast_bolt_lock(0,e,2,1500,&d));
+     e[0].range=AW_RANGE_TARGET;assert(!aw_cast_bolt_lock(4,e,2,1500,&d) && !aw_cast_bolt_lock(-1,e,2,1500,&d));
+     assert(!aw_cast_bolt_lock_land(4,e,2) && !aw_cast_bolt_lock_land(0,e,2));
+     line_door=80;door_story=1;door_level=100;assert(!aw_cast_bolt_lock(0,e,2,1500,&d));door_story=0;
+     line_door=line_load=line_chest=-1;}
+    /* a locked container's use: the game's LockedChest at the container */
+    {float at[3]={1,2,3};n=sounds;aw_container_locked(at);
+     assert(sounds==n+1 && !strcmp(sound_path,"security/locked_chest.wav") && sound_origin[2]==3);}
+    /* TRAPS-WHEN-OPENED-63, a probe in the right hand: an untrapped container is not probed (nothing spent) */
+    focus=AW_FOCUS_THING;chest_level=0;chest_original=0;chest_owned=0;trap=NULL;hold_probe(5,25,1);n=lines;
+    assert(aw_combat_player_tool() && condition==1 && lines==n && !disarms);
+    /* a trapped one: (10 + 4 + 30 + 0 x cost) x 5 x 1.25 = 275: disarmed for good, its sound and line, Security's
+     * disarm use, a use spent */
+    trap="trap_poison00";trained=0;
+    assert(aw_combat_player_tool() && disarms==1 && disarm_ref==7000 && !trap);
+    assert(!strcmp(sound_path,"security/disarm.wav") && sound_origin[0]==10 && !strcmp(line,"Trap disarmed!"));
+    assert(trained==1 && trained_skill==18 && trained_use==0 && AW_SecurityUsesLeft(condition,25)==24);
+    /* a poor probe (44 x 0.01 x 1.25 = 0.55): a roll above it fails, the trap stays, a use spent */
+    trap="trap_poison00";hold_probe(.01f,25,1);srand(seed_above(1));
+    assert(aw_combat_player_tool() && disarms==1 && trap && !strcmp(sound_path,"security/disarm_fail.wav"));
+    assert(!strcmp(line,"Disarm trap failed.") && trained==1 && AW_SecurityUsesLeft(condition,25)==24);
+    /* an owned trapped container: probing it is trespassing, locked or not */
+    chest_owned=1;n=crimes;hold_probe(5,25,1);
+    assert(aw_combat_player_tool() && crimes==n+1 && !strcmp(crime_owner,"arrille") && disarms==2);
+    chest_owned=0;
+    /* the probe never picks: a locked, untrapped door is left as it is */
+    focus=AW_FOCUS_HINGED;door_level=20;trap=NULL;lock_calls=0;hold_probe(5,25,1);
+    assert(aw_combat_player_tool() && !lock_calls && condition==1);
+    /* a trap's sounds (aw_hinged_door.c through aw_trap_sound): sprung at the object of the focus, disarmed by its key
+     * at the player when the object is not the focus's */
+    assert(aw_trap_sound);
+    sv.active=true;player_edict.v.origin[0]=77;sv_player=&player_edict;focus=AW_FOCUS_THING;n=sounds;
+    aw_trap_sound(7000,1);assert(sounds==n+1 && !strcmp(sound_path,"security/disarm_fail.wav") && sound_origin[0]==10);
+    aw_trap_sound(4242,0);assert(sounds==n+2 && !strcmp(sound_path,"security/disarm.wav") && sound_origin[0]==77);
+    sv.active=false;sv_player=NULL;
+    /* REPAIR-WITH-TOOLS-70: any other item's use is the alchemy's, as before */
+    {aw_inventory_item_t potion;memset(&potion,0,sizeof(potion));strcpy(potion.id,"p_test");
+     potion.flags=AW_INV_ALCHEMY;potion.alchemy_kind=AW_ALCHEMY_POTION;
+     assert(aw_inventory_use(&potion)==1 && alch_uses==1 && aw_worldui_use(&potion)==2 && alch_worldui_uses==1);
+     aw_worldui_alchemy_open();assert(alch_opens==1);
+     argv1="drink";assert(!aw_inventory_command() && alch_commands==1);argv1=NULL;}
+    /* a repair hammer: 10 uses, quality 1.5; two things to repair, a cuirass (40/80) and a worn dagger of its own (10/20) */
+    memset(&hammer,0,sizeof(hammer));strcpy(hammer.id,"hammer_repair");strcpy(hammer.name,"Apprentice's Armorer's Hammer");
+    hammer.category=AW_INV_MISC;hammer.flags=AW_INV_TOOL;hammer.tool_kind=AW_TOOL_REPAIR;hammer.tool_quality=1.5f;
+    hammer.health=10;hammers=2;hammer_condition=1;
+    memset(ware_rows,0,sizeof(ware_rows));strcpy(ware_rows[0].id,"iron_cuirass");strcpy(ware_rows[0].name,"Iron Cuirass");
+    ware_rows[0].row=-1;strcpy(ware_rows[1].id,"steel dagger");strcpy(ware_rows[1].name,"Steel Dagger");ware_rows[1].row=16;
+    wares_given=2;
+    /* the inventory window's Use: the window closes first (2), then the list opens */
+    n=local_sounds;
+    assert(aw_worldui_use(&hammer)==2 && alch_worldui_uses==1 && local_sounds==n+1 && !strcmp(local_sound,"security/repair_up.wav"));
+    aw_worldui_alchemy_open();
+    assert(alch_opens==1 && boxes==1 && box.count==2 && !strcmp(box_labels[0],"Iron Cuirass\t40/80"));
+    assert(!strcmp(box_labels[1],"Steel Dagger (worn)\t10/20"));
+    assert(!strcmp(box_title,"Repair: Apprentice's Armorer's Hammer  Uses 10  Quality 1.50"));
+    /* a roll at most the chance (0.1 x 50 + 0.1 x 40 + 30) x 1.25 = 48.75 repairs: 3 x 1.5 x the roll points, at most 80 */
+    {unsigned seed=seed_at_most(48);int r,points;srand(seed);r=AW_Roll(100);srand(seed);
+     points=40+(int)(3*1.5f*(float)r);if(points<41)points=41;if(points>80)points=80;
+     trained=0;cbufs=0;box.chosen(box.ctx,0);
+     assert(mends==1 && !strcmp(mend_id,"iron_cuirass") && mend_row==-1 && fabsf(mend_share-(float)points/80)<1e-4f);
+     assert(!strcmp(line,"Your repair succeeded!") && !strcmp(local_sound,"security/repair.wav"));
+     assert(trained==1 && trained_skill==1 && trained_use==0 && fabsf(hammer_condition-.9f)<1e-4f);   /* one use spent */
+     assert(cbufs==1 && !strcmp(cbuf,"aw_inventory repair \"hammer_repair\"\n"));}
+    /* the list again through the console, the worn dagger's row; a roll above the chance fails, a use spent */
+    argv1="repair";argv2="hammer_repair";assert(aw_inventory_command() && boxes==2 && alch_commands==1);argv1=argv2=NULL;
+    srand(seed_above(49));box.chosen(box.ctx,1);
+    assert(mends==1 && !strcmp(line,"Your repair failed!") && !strcmp(local_sound,"security/repair_fail.wav"));
+    assert(fabsf(hammer_condition-.8f)<1e-4f && trained==1);
+    /* the last use: that hammer goes, the line names it, the next hammer goes on (full) and the list opens again */
+    hammer_condition=AW_SecurityUsesShare(1,10);cbufs=0;n=taken;box.chosen(box.ctx,0);
+    assert(taken==n+1 && !strcmp(taken_id,"hammer_repair") && hammers==1 && hammer_condition==1);
+    assert(!strcmp(line,"The Apprentice's Armorer's Hammer has been used up.") && !strcmp(local_sound,"security/repair_up.wav"));
+    assert(cbufs==1);
+    /* the last hammer's last use: no list again */
+    hammer_condition=AW_SecurityUsesShare(1,10);cbufs=0;box.chosen(box.ctx,0);
+    assert(hammers==0 && cbufs==0);
+    /* no hammer carried: nothing opens; nothing to repair: one row says so, and choosing it spends nothing */
+    n=boxes;assert(!aw_inventory_use(&hammer) && boxes==n);
+    hammers=1;hammer_condition=1;wares_given=0;
+    assert(aw_inventory_use(&hammer) && boxes==n+1 && box.count==1 && !strcmp(box_labels[0],"Nothing to repair."));
+    box.chosen(box.ctx,0);assert(hammer_condition==1);
+    box.closed(box.ctx);
+    /* the console: the status, and the pick as the strike key would make it */
+    hold_pick(5,25,1);focus=AW_FOCUS_HINGED;door_level=20;lock_calls=0;
+    argv1="security";AW_SecurityCommand(1);assert(lock_calls==0);
+    argv1="pick";AW_SecurityCommand(1);assert(lock_calls==1 && lock_ref==200);
+    printf("security glue ok\n");
+    return 0;
+}

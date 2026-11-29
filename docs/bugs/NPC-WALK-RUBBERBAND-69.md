@@ -18,7 +18,7 @@
 | Where | Seyda Neen, the walking residents |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.69-dev5 (last seen) |
+| Persists in | fixed in v0.0.69-dev6 |
 | Severity | high: A regression in the first town: the residents who walk keep jumping back, which looks broken to every player. |
 | Family | Actors and NPCs (`actors-npc`) |
 | Playtest version | v0.0.69-dev5 |
@@ -38,6 +38,8 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.69-dev5 (cd8cb358) | 2026-11-26 | gate 13220 of the planning item NPC-WALK-RUBBERBAND-69 | The shared animation table holds the female walk and every root-bone creature's moving groups in place, so a walker is drawn at its position through the whole walk cycle; builder change, to be confirmed in play on the next build. |
+| shipped | the v0.0.69-dev6 build | v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c) | 2026-11-27 | the delivered build holds df12e8ef9 and cd8cb3583 (git merge-base --is-ancestor) | the walk fix reached a numbered build |
+| confirmed in play | a scripted play session | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | two sessions on the release image with its own engine at 32 MB Fast, the residents sampled once a second: in Seyda Neen 66 walks with none stuck (83 walks with 63 stuck on the v0.0.69-dev5 baseline of the same script); over the census minutes of Balmora and Seyda Neen 431 walking samples of 17 residents, Indrele Rathryon 20 and Eldafire 20 among them, with no step of theirs turning back; clips of both kept | the walking residents walk on to their destinations without being set back to an earlier spot |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -45,6 +47,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-26: fixed in source: a gated commit, v0.0.69-dev5 (cd8cb358); gate 13220 of the planning item NPC-WALK-RUBBERBAND-69: The shared animation table holds the female walk and every root-bone creature's moving groups in place, so a walker is drawn at its position through the whole walk cycle; builder change, to be confirmed in play on the next build.
 - 2026-11-26 19:24 +0200: seen again in v0.0.62-dev1: An earlier sighting: on v0.0.62-dev1 (7 November 2026) a resident walking in the background of a Seyda Neen recording jumped back and forth in the same way.
 - 2026-11-26 19:40 +0200: seen again in v0.0.69-dev5: Cause found on the v0.0.69-dev5 build: the fault is in the baked walk animation, not in the movement.
+- 2026-11-27: shipped: the v0.0.69-dev6 build, v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c); the delivered build holds df12e8ef9 and cd8cb3583 (git merge-base --is-ancestor): the walk fix reached a numbered build
+- 2026-11-28: confirmed in play: a scripted play session, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); two sessions on the release image with its own engine at 32 MB Fast, the residents sampled once a second: in Seyda Neen 66 walks with none stuck (83 walks with 63 stuck on the v0.0.69-dev5 baseline of the same script); over the census minutes of Balmora and Seyda Neen 431 walking samples of 17 residents, Indrele Rathryon 20 and Eldafire 20 among them, with no step of theirs turning back; clips of both kept: the walking residents walk on to their destinations without being set back to an earlier spot
 
 <!-- END GENERATED TIMELINE -->
 
@@ -66,8 +70,8 @@ Entries that are probably the same fault seen another way, or that may share its
 
 - Probable variant of the same fault: [AMBIENT-UNSTUCK-FLOOD-61](AMBIENT-UNSTUCK-FLOOD-61.md) (fixed in v0.0.61): Walking residents in Seyda Neen keep falling back to the stuck-movement retry. Why: The same Seyda Neen residents step forward and fall back; the older entry saw it as the stuck-movement retry.
 - Probable variant of the same fault: [CREATURE-TABLE-ROOT-TRAVEL-67](CREATURE-TABLE-ROOT-TRAVEL-67.md) (open): A creature whose root bone is not named Bip01 keeps its walk and run travel in its own animation table: its drawn poses are coarse and it is drawn away from its place. Why: Both keep the root travel of a moving group in the table instead of holding it in place.
-- Possibly related: [AMBIENT-WALK-STUCK-COLLISION-54](AMBIENT-WALK-STUCK-COLLISION-54.md) (open): Eight of 15 resident walks in the Seyda Neen MiniWind ended stuck: the step trace against the CHIM frame collision blocks most routes. Why: Walks that end blocked by the frame collision can also look like a step forward and back.
-- Possibly related: [NPC-WANDER-NOT-EXECUTED-35](NPC-WANDER-NOT-EXECUTED-35.md) (open): Residents stand still: the original's Wander AI packages (radius, duration, idles) are decoded but not executed. Why: The wander packages decide where these residents walk.
+- Possibly related: [AMBIENT-WALK-STUCK-COLLISION-54](AMBIENT-WALK-STUCK-COLLISION-54.md) (fixed in v0.0.69-dev6): Eight of 15 resident walks in the Seyda Neen MiniWind ended stuck: the step trace against the CHIM frame collision blocks most routes. Why: Walks that end blocked by the frame collision can also look like a step forward and back.
+- Possibly related: [NPC-WANDER-NOT-EXECUTED-35](NPC-WANDER-NOT-EXECUTED-35.md) (fixed in v0.0.69-dev6): Residents stand still: the original's Wander AI packages (radius, duration, idles) are decoded but not executed. Why: The wander packages decide where these residents walk.
 - Possibly related: [SKEL-TABLE-SHARED-FEMALE-52](SKEL-TABLE-SHARED-FEMALE-52.md) (open): The female animation table repeats the common table whole for its three own groups: 561 KB of Fast RAM, kept all session. Why: The walk that travelled ahead is a group of the female animation table.
 
 ## Bugs in the same category
@@ -181,6 +185,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [CREATURE-NETCH-BULL-LEG-REDUCED-58](CREATURE-NETCH-BULL-LEG-REDUCED-58.md): The netch bull's reduced model loses a long stretch of one leg (up to 20 units from the source surface)
 - [CREATURE-NIXHOUND-HUMAN-MOVES-67](CREATURE-NIXHOUND-HUMAN-MOVES-67.md): A nix-hound moves like a person and attacks with a weapon swing, and its model looks wrong
 - [CREATURE-OWN-TABLE-NO-ITEM-BONES-69](CREATURE-OWN-TABLE-NO-ITEM-BONES-69.md): Armed creatures with their own skeleton lose the weapon and shield bones when their animation table is built
+- [CREATURE-RACER-BODY-ABOVE-POSITION-69](CREATURE-RACER-BODY-ABOVE-POSITION-69.md): A cliff racer's body is drawn 50 to 90 units above the point it is placed at, so a view aimed at the racer shows only a thin line hanging below it
 - CREATURE-RACER-DRAWN-TINY-57 (no report page): The cliff racer is drawn many times too small: a dark speck the size of a bird while its hit box is a full cliff racer
 - [CREATURE-RACER-MESH-SPIKE-58](CREATURE-RACER-MESH-SPIKE-58.md): The cliff racer's model is drawn broken: the wings do not join the body, the parts sit apart, and a long spike runs far below
 - [CREATURE-SCALE-KEYS-54](CREATURE-SCALE-KEYS-54.md): The Heart of Lorkhan beats by a scale key, and the skeletal animation table format holds no scale

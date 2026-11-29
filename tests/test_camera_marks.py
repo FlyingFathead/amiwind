@@ -217,7 +217,41 @@ class Orbit(unittest.TestCase):
             self.assertIn(word, orbit)
         self.assertIn('AW_InspectTarget(&number,focal)', orbit)        # the crosshair pick of dbg ent
         self.assertIn('AW_ViewOrbitPending(photo,rate)', orbit)        # mark: after the recall has arrived
-        self.assertIn('#define ORBIT_RATE 36', cam)                    # one orbit in 10 s
+        # one orbit in 10 s, + and - 6 degrees a second a press: one definition, the model gallery's turn takes it too
+        # (NPCGALLERY-ORBIT-HOTKEY-70; the steps run natively in aga_cam_test.c orbit_steps)
+        self.assertIn('#define ORBIT_RATE AW_CAM_ORBIT_RATE', cam)
+        header = (SRC / 'aw_cam.h').read_text(encoding='utf-8')
+        self.assertIn('#define AW_CAM_ORBIT_RATE 36.0f', header)
+        self.assertIn('#define AW_CAM_ORBIT_STEP 6.0f', header)
+        key = self.view[self.view.index('static int orbit_key('):self.view.index('static int shot_camera(')]
+        self.assertIn('AW_ViewOrbitSpeed(AW_CamOrbitStep(orbit.rate,1));', key)
+        self.assertIn('AW_ViewOrbitSpeed(AW_CamOrbitStep(orbit.rate,0));', key)
+        # the gallery's R starts this orbit on its model (no second orbit), framed on the model's whole drawn box: the
+        # centre at the box's middle and the distance at which all of it stays in the picture (NPCGALLERY-TURN-FRAMING-70;
+        # the distance runs natively in aga_cam_test.c turn_framing); a model without a box: the drawn frame's centre
+        start = cam[cam.index('int AW_CamOrbitEntity('):]
+        self.assertIn('if(model_frame(number,e,focal,half))\n        distance=AW_CamFrameDistance(half,'
+                      'r_refdef.horizontalFieldOfView*.5f,Q_TanRad(r_refdef.fov_y*(float)(M_PI/360)));', start[:1000])
+        self.assertIn('else entity_focal(number,e,focal);', start[:1000])
+        self.assertIn('return AW_ViewOrbitStart(number,focal,photo,rate,distance);', start[:1000])
+        # no C library sine or tangent in the rule (they reach the 68040's unimplemented instructions; the engine
+        # build's check refused the first version, gate 14141): one square root
+        rule = (SRC / 'aw_cam_rules.c').read_text(encoding='utf-8')
+        rule = rule[rule.index('float AW_CamFrameDistance('):]
+        rule = rule[:rule.index('\n}\n')]
+        for call in ('sin(', 'tan(', 'cos(', 'atan('):
+            self.assertNotIn(call, rule)
+        self.assertIn('sqrt(1+1/(t*t))', rule)
+        frame = cam[cam.index('static int model_frame('):cam.index('int AW_CamOrbitEntity(')]
+        # the model's own box (every frame and pose), scaled per axis as drawn, never the current frame's box
+        self.assertIn('centre[j]=(m->mins[j]+m->maxs[j])*.5f*s;', frame)
+        self.assertIn('half[j]=(m->maxs[j]-m->mins[j])*.5f*s;', frame)
+        self.assertIn('R_AliasAxisScale(drawn,j)', frame)
+        self.assertNotIn('frames[', frame)
+        # the crosshair pick and a mark's subject keep the distance the view stands at
+        self.assertIn('AW_ViewOrbitStart(number,focal,photo,rate,0)', orbit)
+        self.assertIn('AW_ViewOrbitStart(n,focal,orbit.pending_photo,orbit.pending_rate,0);', self.view)
+        self.assertIn('orbit.distance=distance>0?distance:Length(d);', self.start)
         self.assertIn('if(!Q_strcasecmp(sub,"orbit")){orbit_command(n);return;}', cam)
         self.assertIn('orbit [photo] [speed DEG] [ref N / mark NAME]', doc.CATALOGUE.read_text(encoding='utf-8'))
         inspect = (SRC / 'aw_inspect.c').read_text(encoding='utf-8')

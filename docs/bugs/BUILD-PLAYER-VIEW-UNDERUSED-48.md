@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.62 at 2026-11-08 17:57 +0000: Every player body was made again in each run of the v0.0.62 release build: no player view unit had been stored since 5 November, because the units were stored only when the whole map ended (UNIT-STORED-AT-MAP-END-62).
 - Reported with v0.0.62 at 2026-11-08 18:18 +0000: Release build 7011540: the player view used all 24 cores for about 15 minutes, 11 to 12 cores from about 37 minutes in and 7 cores after 63 minutes. Each of the about 20 body units runs its whole fitting search on one core, so the cores of finished units stay idle, and the torch bodies run in a second map after every body.
+- Reported with v0.0.68 at 2026-11-28 17:52 +0200: Seen again after the fix: in the v0.0.68 from-scratch build the player view stage baked the player bodies in 3 h 37 min at 6.9 of 24 cores, and in a v0.0.68-dev4 test build in 2 h 44 min at 9.1 cores, longer than the 95 minutes of the v0.0.62 release build that the fix was measured against.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -50,6 +51,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-09: fixed in source: a gated commit, v0.0.63 (dc440813, branch v0.0.63-speed); tools/player_view_schedule.py: one flow, each torch body after its own body, the fitting tries of a body as units over idle workers; tests/test_player_view_schedule.py: on the v0.0.62 release build's unit times the stage falls from 95 to about 44 minutes once the fitted tries are known
 - 2026-11-15: shipped: the v0.0.66-dev2 release build, v0.0.66-dev2 (3988c6e4, build 2026_11_14_v0.0.66-dev2_full); the delivered dev2 build holds the commit: a numbered build carries the fix
 - 2026-11-28: deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
+- 2026-11-28 17:52 +0200: seen again in v0.0.68: Seen again after the fix: in the v0.0.68 from-scratch build the player view stage baked the player bodies in 3 h 37 min at 6.9 of 24 cores, and in a v0.0.68-dev4 test build in 2 h 44 min at 9.1 cores, longer than the 95 minutes of the ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -58,7 +60,7 @@ _Last updated with AmiWind v0.0.48-dev2 (22 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 22 October 2026](#status-22-october-2026)
 - [Symptom](#symptom)

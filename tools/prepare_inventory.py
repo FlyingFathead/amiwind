@@ -128,7 +128,7 @@ def source_items(data):
         if kind=='GMST':
             key=text(fields,'NAME').casefold();value=first(fields,'FLTV') or first(fields,'INTV')
             if len(value)==4:settings[key]=struct.unpack('<f' if first(fields,'FLTV') else '<i',value)[0]
-            elif key in ('sskillhandtohand','sweight','svalue','stake'):settings[key]=text(fields,'STRV')
+            elif key in ('sskillhandtohand','sweight','svalue','stake','smagicinvalideffect'):settings[key]=text(fields,'STRV')
             continue
         if kind=='SCPT':
             header=first(fields,'SCHD');name=header[:32].split(b'\0')[0].decode('cp1252').casefold()
@@ -318,6 +318,18 @@ def prepare(data_files,id1,selected=(),palette=None,models=True,jobs=None,model_
         if item.get('light'):
             # Equipped like a torch: the left hand (its own slot rules; never a weapon or shield).
             slots=1<<SLOT_LEFT;flags|=1|4|FLAG_LIGHT
+        # LOCKPICK-OPEN-67, REPAIR-WITH-TOOLS-70: a lockpick, probe or repair tool keeps its kind (the row's subtype), its
+        # uses (health) and its quality (armor), catalogue flag 512 (tools/prepare_security.py); a lockpick and a probe
+        # are held in the right hand as the original's (OpenMW 0.53 mwclass/lockpick.cpp, probe.cpp: CarriedRight)
+        row_subtype=item['subtype']
+        from prepare_security import FLAG_TOOL,HELD_TOOLS,SLOT_RIGHT as TOOL_HAND,tool_numbers
+        tool=tool_numbers(item['kind'],item['raw'])
+        if tool:
+            row_subtype,uses,quality=tool
+            combat=[0,26,*([0]*6),0.,0.,float(uses),quality,0,0];flags|=FLAG_TOOL
+            if row_subtype in HELD_TOOLS:
+                slots=1<<TOOL_HAND;flags|=1
+                if inert:flags|=4
         # EQUIP-ACTION-REGRESSION-62: what a beast race cannot wear (OpenMW 0.51 mwclass/armor.cpp and clothing.cpp
         # canBeEquipped): a piece with a Head part (128) or a foot part, left or right (256)
         if item['kind'] in ('ARMO','CLOT') and slots:
@@ -395,7 +407,7 @@ def prepare(data_files,id1,selected=(),palette=None,models=True,jobs=None,model_
             if source and not script_inert_after_registration(source) and \
                not script_allows(source,EQUIP_REACTION_WORDS):
                 report.setdefault('equip_reaction_not_run',[]).append(identifier)
-        row=safe_text(identifier,64)+safe_text(item['name'],96)+struct.pack('<iiifII',item['category'],item['subtype'],item['value'],item['weight'],slots,flags)
+        row=safe_text(identifier,64)+safe_text(item['name'],96)+struct.pack('<iiifII',item['category'],row_subtype,item['value'],item['weight'],slots,flags)
         row+=safe_text(model,64)+safe_text(icon,64)+safe_text(item['enchantment'],64)+safe_text(item['script'],64)
         # Bytes 496..511 (zero in older catalogues): the enchantment's kind (0 none, else ENDT
         # type + 1: cast once, when strikes, when used, constant) and its maximum charge, so
@@ -437,6 +449,10 @@ def prepare(data_files,id1,selected=(),palette=None,models=True,jobs=None,model_
     # ALCHEMY-61: the alchemy settings, lines, sounds and bottle looks (alchemy/settings.txt), in the same step
     from prepare_alchemy import prepare as prepare_alchemy
     report['alchemy']=prepare_alchemy(data,id1,items)
+    # LOCKPICK-OPEN-67, TRAPS-WHEN-OPENED-63, REPAIR-WITH-TOOLS-70: the locks', traps' and repair's settings, lines and
+    # sounds (security/settings.txt, tools/prepare_security.py), in the same step
+    from prepare_security import prepare as prepare_security
+    report['security']=prepare_security(data,id1,items)
     # dbg give weapons (DBG-GIVE-WEAPONS-59): one plain item of every weapon type and two shields, chosen from the
     # records by a rule (tools/prepare_weapon_kit.py), every one a row of the catalogue just written.
     from prepare_weapon_kit import write_kit

@@ -1,15 +1,15 @@
 {
  "schema": "mwscript-features 1",
- "updated": "2026-11-28",
- "version": "0.0.69",
- "intro": "One row per script record of the game: what names it, where it stands, which functions it calls and what its conditions test, and what state AmiWind has it in. The data is measured from the game's masters with the builder's own compiler; the page lists record ids, counts and states only. When the work list runs dry, the scripting work is taken from here row by row, toward the next landmark: every game script playing as in the original, which means every function the scripts call with the original's effect in play (the section Effect in play) and every script AmiWind's own code does an adaptation with no step open.",
+ "updated": "2026-11-29",
+ "version": "0.0.70-dev4",
+ "intro": "One row per script record of the game: what names it, where it stands, which functions it calls and what its conditions test, and what state AmiWind has it in. The data is measured from the game's masters with the builder's own compiler; the page lists record ids, counts and states only. When the work list runs dry, the scripting work is taken from here row by row, toward the next landmark: every game script playing as in the original, which means every function the scripts call with the original's effect in play (the section Effect in play) and every script AmiWind's own code does an adaptation with no step open. The scripts by master, the functions' effect in play and the answer scripts are the scripts area of the [road to a feature-complete game](ROADMAP.md#the-road-to-a-feature-complete-game) at the top of the roadmap.",
  "measured": {
   "masters": {
    "Morrowind.esm": "5c3c8c2cbd20e25901b59b3ece33d36b7ef0e3d60ad8d11828bcc61a5ead1647",
    "Tribunal.esm": "2ace511f23cc2a9ddd5f3aa59c7919789b9378cf4b17c8ae3375dd6b782f3f2b",
    "Bloodmoon.esm": "bd27090d0e6ad4c1bf1abc83f1a2dac56fcc82cae7bfe8263c413fb301801357"
   },
-  "compiler": "ad09d5810b16e8bea323e23d3095d6852a1605e45235a38a714d01acb1ad9d64",
+  "compiler": "07c4f39aa8dc3aca4efc1fa7dcbb1024bbf38e6ec25dd645ac53be01f5511257",
   "host": [
    "addsoulgem",
    "addtopic",
@@ -283,12 +283,12 @@
    "user4",
    "wakeuppc"
   ],
-  "date": "2026-11-28",
+  "date": "2026-11-29",
   "bindings": 11542,
   "start_scripts": 4,
   "placed_scripted": 11171,
   "image": {
-   "build": "v0.0.69-dev9",
+   "build": "v0.0.70-dev3",
    "addons": [
     "Tribunal.esm",
     "Bloodmoon.esm"
@@ -5057,7 +5057,7 @@
   {"id":"shrineAldSotha","master":"Morrowind.esm","defined_in":["Morrowind.esm"],"area":"ascadian isles region","areas":{"ascadian isles region":1},"refs":{"records":{"ACTI":["active_dae_mehrunes_as"]},"placed":{"Morrowind.esm":{"ACTI":1}},"placed_in_image":{"Morrowind.esm":1},"levelled":0,"dialogue_starts":0,"dialogue_speaker":0,"placed_by_scripts":0,"made_by":[]},"start":false,"started_by":[],"bound":1,"held":0,"handwritten":false,"inert":false,"error":false,"functions":{"cast":2,"getjournalindex":3,"journal":1,"messagebox":1,"modreputation":1,"onactivate":1},"tests":4,"conditions":["getjournalindex","onactivate"],"openmw":[],"notyet":[],"state":"runs","why":""},
   {"id":"shrineAralor","master":"Morrowind.esm","defined_in":["Morrowind.esm"],"area":"ascadian isles region","areas":{"ascadian isles region":1,"ashlands region":1,"azura's coast region":1},"refs":{"records":{"ACTI":["furn_shrine_aralor_cure_01"]},"placed":{"Morrowind.esm":{"ACTI":3}},"placed_in_image":{"Morrowind.esm":3},"levelled":0,"dialogue_starts":0,"dialogue_speaker":0,"placed_by_scripts":0,"made_by":[]},"start":false,"started_by":[],"bound":3,"held":0,"handwritten":false,"inert":false,"error":false,"functions":{"cast":4,"getblightdisease":1,"getbuttonpressed":2,"getcommondisease":1,"geteffect":1,"getitemcount":1,"getpcrank":2,"menumode":1,"messagebox":6,"onactivate":1,"removeitem":8},"tests":26,"conditions":["getblightdisease","getcommondisease","geteffect","getitemcount","getpcrank","local","menumode","onactivate"],"openmw":[],"notyet":[],"state":"runs","why":""},
   {"id":"shrineAssarnibibi","master":"Morrowind.esm","defined_in":["Morrowind.esm"],"area":"molag mar region","areas":{"molag mar region":1},"refs":{"records":{"ACTI":["ac_shrine_assarnibibi"]},"placed":{"Morrowind.esm":{"ACTI":1}},"placed_in_image":{"Morrowind.esm":1},"levelled":0,"dialogue_starts":0,"dialogue_speaker":0,"placed_by_scripts":0,"made_by":[]},"start":false,"started_by":[],"bound":1,"held":0,"handwritten":false,"inert":false,"error":false,"functions":{"additem":1,"cast":1,"getjournalindex":6,"journal":1,"messagebox":6,"modreputation":1,"onactivate":1},"tests":7,"conditions":["getjournalindex","onactivate"],"openmw":[],"notyet":[],"state":"runs","why":""},
-  {"id":"shrineBalUr","master":"Morrowind.esm","defined_in":["Morrowind.esm"],"area":"named by nothing","areas":{},"refs":{"records":{},"placed":{},"placed_in_image":{},"levelled":0,"dialogue_starts":0,"dialogue_speaker":0,"placed_by_scripts":0,"made_by":[]},"start":false,"started_by":[],"bound":0,"held":0,"handwritten":false,"inert":false,"error":false,"functions":{"cast":1,"journal":1,"messagebox":1,"onactivate":1},"tests":1,"conditions":["onactivate"],"openmw":[],"notyet":["cast"],"state":"inert","why":"nothing names it: it never runs in the original either"},
+  {"id":"shrineBalUr","master":"Morrowind.esm","defined_in":["Morrowind.esm"],"area":"named by nothing","areas":{},"refs":{"records":{},"placed":{},"placed_in_image":{},"levelled":0,"dialogue_starts":0,"dialogue_speaker":0,"placed_by_scripts":0,"made_by":[]},"start":false,"started_by":[],"bound":0,"held":0,"handwritten":false,"inert":false,"error":false,"functions":{"cast":1,"journal":1,"messagebox":1,"onactivate":1},"tests":1,"conditions":["onactivate"],"openmw":[],"notyet":[],"state":"inert","why":"nothing names it: it never runs in the original either"},
   {"id":"ShrineBoethiah","master":"Morrowind.esm","defined_in":["Morrowind.esm"],"area":"dialogue only","areas":{},"refs":{"records":{},"placed":{},"placed_in_image":{},"levelled":0,"dialogue_starts":1,"dialogue_speaker":0,"placed_by_scripts":0,"made_by":[]},"start":false,"started_by":[],"bound":0,"held":0,"handwritten":false,"inert":false,"error":false,"functions":{"disable":17,"enable":18,"getdeadcount":2,"getpccell":2,"stopscript":1},"tests":8,"conditions":["getdeadcount","getpccell","global","local"],"openmw":[],"notyet":[],"state":"runs","why":""},
   {"id":"shrineDagonFel","master":"Morrowind.esm","defined_in":["Morrowind.esm"],"area":"sheogorad","areas":{"sheogorad":1},"refs":{"records":{"ACTI":["active_dae_malacath_df"]},"placed":{"Morrowind.esm":{"ACTI":1}},"placed_in_image":{"Morrowind.esm":1},"levelled":0,"dialogue_starts":0,"dialogue_speaker":0,"placed_by_scripts":0,"made_by":[]},"start":false,"started_by":[],"bound":1,"held":0,"handwritten":false,"inert":false,"error":false,"functions":{"cast":2,"getitemcount":1,"getjournalindex":1,"journal":1,"messagebox":1,"modreputation":1,"onactivate":1,"removeitem":1},"tests":3,"conditions":["getitemcount","getjournalindex","onactivate"],"openmw":[],"notyet":[],"state":"runs","why":""},
   {"id":"shrineDelyn","master":"Morrowind.esm","defined_in":["Morrowind.esm"],"area":"ascadian isles region","areas":{"ascadian isles region":1,"ashlands region":1,"azura's coast region":1},"refs":{"records":{"ACTI":["furn_shrine_delyn_cure_01"]},"placed":{"Morrowind.esm":{"ACTI":3}},"placed_in_image":{"Morrowind.esm":3},"levelled":0,"dialogue_starts":0,"dialogue_speaker":0,"placed_by_scripts":0,"made_by":[]},"start":false,"started_by":[],"bound":3,"held":0,"handwritten":false,"inert":false,"error":false,"functions":{"cast":4,"getblightdisease":1,"getbuttonpressed":2,"getcommondisease":1,"geteffect":1,"getitemcount":1,"getpcrank":2,"menumode":1,"messagebox":6,"onactivate":1,"removeitem":8},"tests":26,"conditions":["getblightdisease","getcommondisease","geteffect","getitemcount","getpcrank","local","menumode","onactivate"],"openmw":[],"notyet":[],"state":"runs","why":""},

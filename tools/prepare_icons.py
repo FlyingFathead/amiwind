@@ -460,4 +460,16 @@ def hud_settings(settings):
         label = settings.get(key)
         if isinstance(label, str) and label and len(label) < 32 and all(32 <= ord(c) < 127 for c in label):
             text += '%s %s\n' % (gmst, label); info[key] = label
+    # STORM-WALK-NOT-SLOWED-68: a storm's wind on the walk (GMST fStromWalkMult; OpenMW 0.53 mwphysics/movementsolver.cpp
+    # 179-186), read by aw_move.c (here, not in combat/settings.txt's move lines: prepare_combat.py feeds many stages)
+    mult = settings.get('fstromwalkmult')
+    if isinstance(mult, float) and 0 <= mult <= 10:
+        text += 'fStromWalkMult %.6g\n' % mult; info['storm_walk_mult'] = mult
+    # WATER-WALKING-DEEP-CAST-NOT-REFUSED-68: the line the player gets when a Water Walking cannot land (GMST
+    # sMagicInvalidEffect; OpenMW 0.53 mwmechanics/spelleffects.cpp 985-997), read by aw_mwhost.c. The engine's readers of
+    # this file take at most 255 bytes (aw_icons.c, aw_inventory.c): the line is left out rather than push it past them.
+    line = settings.get('smagicinvalideffect')
+    if (isinstance(line, str) and line and len(line) < 128 and all(32 <= ord(c) < 127 for c in line)
+            and len(text) + len('sMagicInvalidEffect %s\n' % line) < 256):
+        text += 'sMagicInvalidEffect %s\n' % line; info['invalid_effect'] = line
     return text, info

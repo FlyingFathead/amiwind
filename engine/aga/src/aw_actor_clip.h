@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * aw_actor_clip.h: a creature collides only as high as its drawn body (SOL-SEA-INVISIBLE-BLOCKER-68,
- * ACTOR-CLIP-ABOVE-DRAWN-BODY-69). See aw_actor_clip.c. */
+ * ACTOR-CLIP-ABOVE-DRAWN-BODY-69), and is aimed at and struck in its own box (CREATURE-RACER-BODY-ABOVE-POSITION-69).
+ * See aw_actor_clip.c. */
 #ifndef AW_ACTOR_CLIP_H
 #define AW_ACTOR_CLIP_H
 
@@ -25,5 +26,29 @@ void AW_ActorClipSet(edict_t *e);
 /* The top E collides up to (world.c through aw_actor_clip_top): its own box top, or the lower one set above. */
 float AW_ActorClipTop(const edict_t *e);
 void AW_ActorClipInit(void);
+
+/* A creature's own box for aiming and the melee contact height (CREATURE-RACER-BODY-ABOVE-POSITION-69; see
+ * aw_actor_clip.c): the table id1/progs/creature_boxes.dat of tools/creature_boxes.py. */
+#define AW_CREATURE_BOX_VERSION 1
+#define AW_CREATURE_BOX_FIXED 16        /* the table's values are sixteenths of a unit */
+#define AW_CREATURE_BOX_MAX 2048        /* rows a table may hold (375 for the three masters) */
+/* 1 (the default, also written into id1/default-game.cfg): a creature is aimed at and struck in its own box; 0: the
+ * person box, the method before v0.0.70. Not saved. */
+extern cvar_t aw_creature_box;
+/* The table's key of a record id: the 32-bit FNV-1a hash of its bytes, A-Z lowered (tools/creature_boxes.py key). */
+unsigned AW_CreatureBoxKey(const char *id);
+/* Take RAW (SIZE bytes) as the table: its row count, or 0 when it is no valid table (then there is none). */
+int AW_CreatureBoxDecode(const byte *raw, int size);
+/* The row of KEY in the table, -1 when it has none. */
+int AW_CreatureBoxFind(unsigned key);
+/* The rule (pure, host tested): row ROW's box drawn at SCALE into MINS..MAXS (either may be NULL; units over the
+ * origin, in the model's own axes) and its melee contact height (twice its half height), 0 for no row. */
+float AW_CreatureBoxRule(int row, float scale, float mins[3], float maxs[3]);
+/* 1 and E's own box in MINS..MAXS when E is a creature with a row (the setting on), else 0. */
+int AW_CreatureOwnBox(const edict_t *e, float mins[3], float maxs[3]);
+/* E's melee contact height: twice its own box's half height, else its box's height. */
+float AW_CreatureContactHeight(const edict_t *e);
+/* Read the table (start-up: AW_ActorClipInit). */
+void AW_CreatureBoxLoad(void);
 
 #endif

@@ -258,6 +258,57 @@ def held_bindings(program, compiled=None, addons=()):
     return rows
 
 
+LIGHT_OFF_DEFAULT = 0x20   # LHDT flags: off by default (OpenMW ESM::Light::OffDefault)
+
+
+def light_sound_order(row):
+    """The LSND rows' order (awms.py): every outdoor row (an exterior cell's, a presented district's) first, then the
+    rooms' by their stable number; within a group by reference."""
+    room = bool(row['flags'] & BIND_INTERIOR) and not row['flags'] & BIND_PRESENTED
+    return (1 if room else 0, row['cell'] if room else 0, row['reference'])
+
+
+def light_sounds(program, addons=()):
+    """SOUND-MARKERS-58 (v0.0.70; rule from OpenMW 0.53 apps/openmw/mwclass/light.cpp Light::insertObject: a placed
+    light whose record names a sound and is not off by default plays that sound looped at its place, at volume 1):
+    one row per such placement of Morrowind.esm and of the ADDONS whose world the image carries (as bindings binds
+    them), [{'reference', 'sound' (the SNDS row, interned here), 'flags' (BIND_INTERIOR, BIND_PRESENTED), 'cell' (the
+    room's stable number, or (x, y)), 'position' (source units), 'id'}] in light_sound_order. A light whose sound has
+    no converted file is left out (the media catalogue's reason is in the stage report's unmapped uses).
+    Returns (rows, counts)."""
+    data = program.data
+    sounds = getattr(data, 'light_sounds', None) or {}
+    wanted = {m.casefold() for m in addons}
+    placed = list(getattr(data, '_placed_mw', ()) or ()) + [
+        r for r in getattr(data, '_placed_addon', ()) or () if r['master'].casefold() in wanted]
+    rows, counts = [], Counter()
+    for ref in placed:
+        light = sounds.get(ref['id'].casefold())
+        if light is None:
+            continue
+        sound_id, flags_light = light
+        if flags_light & LIGHT_OFF_DEFAULT:
+            counts['off_by_default'] += 1
+            continue
+        index = program.sound(sound_id, '(the light %s)' % ref['id'])
+        if not program.sounds.rows[index].get('resolved'):
+            counts['sound_not_mapped'] += 1
+            continue
+        flags = BIND_INTERIOR if ref['interior'] else 0
+        position = ref['position']
+        moved = presented_spot(program, ref)
+        if moved is not None:
+            flags |= BIND_PRESENTED
+            position = moved
+        rows.append({'reference': ref['reference'], 'sound': index, 'flags': flags,
+                     'cell': data.interior_numbers.get(ref['cell'].casefold(), 0) if ref['interior']
+                     else tuple(ref['cell']),
+                     'position': [int(round(v)) for v in position], 'id': ref['id']})
+        counts['rooms' if ref['interior'] and moved is None else 'outdoors'] += 1
+    rows.sort(key=light_sound_order)
+    return rows, dict(counts)
+
+
 def usage(compiled):
     """Counter of function names over every compiled script (each use counted)."""
     total = Counter()

@@ -9,7 +9,7 @@
 | Where | Seyda Neen and around it (seen on the Draggle-Tail plants north of the town and the hollow treestump); outdoor organic containers |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.69-dev7 (last seen) |
+| Persists in | fixed in v0.0.69-dev8 |
 | Severity | high: plants and a quest stash are invisible in the world |
 | Family | Harvestable plants (`harvest`) |
 | Playtest version | v0.0.69-dev7 |
@@ -30,12 +30,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.69-dev7 (f93d4428) | 2026-11-28 | gate 13701 of the planning item PLANT-PICK-COMPLETION-69 | Seyda Neen's frame draws every plant and muck pond of its own cells that nothing else drew, as CHIM statics with the island's reduced meshes; a picked one leaves the view and comes back on its refill; an outdoor plant count runs after every full build |
 | confirmed in play | a session | v0.0.69-dev8 (2aa7b52aa) | 2026-11-28 | an emulator session on the v0.0.69-dev8 image: the Draggle-Tail, its neighbours and the mushrooms north of Seyda Neen drawn where the v0.0.69-dev7 image drew nothing; the build's plant count holds (organic placements drawn by none: 0 in the three game files) | every outdoor plant the original shows must be drawn |
+| shipped | the v0.0.69-dev8 build | v0.0.69-dev8 (2aa7b52aa, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52) | 2026-11-28 | the delivered build holds f93d44287 (git merge-base --is-ancestor) | the fix that draws the plants of the town frame reached a numbered build; its play check on that image is already recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-27: reported in v0.0.69-dev7
 - 2026-11-28: fixed in source: a gated commit, v0.0.69-dev7 (f93d4428); gate 13701 of the planning item PLANT-PICK-COMPLETION-69: Seyda Neen's frame draws every plant and muck pond of its own cells that nothing else drew, as CHIM statics with the island's reduced meshes; a picked one leaves the view and comes back on its refill; an outdoor plant count runs after ...
 - 2026-11-28: confirmed in play: a session, v0.0.69-dev8 (2aa7b52aa); an emulator session on the v0.0.69-dev8 image: the Draggle-Tail, its neighbours and the mushrooms north of Seyda Neen drawn where the v0.0.69-dev7 image drew nothing; the build's plant count holds (organic placements drawn by none: 0 in the three game files): every outdoor plant the original shows must be drawn
+- 2026-11-28: shipped: the v0.0.69-dev8 build, v0.0.69-dev8 (2aa7b52aa, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52); the delivered build holds f93d44287 (git merge-base --is-ancestor): the fix that draws the plants of the town frame reached a numbered build; its play check on that image is already recorded
 
 <!-- END GENERATED TIMELINE -->
 

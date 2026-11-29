@@ -112,7 +112,7 @@ point, which this snapshot changes. None of the following has been seen in play 
   the Pi 4B, and the default stays until then. A night street can show 3 to 5 carriers near one another (Fort Frostmoth 5,
   Sadrith Mora and Wolverine Hall 4, Ald-ruhn and Seyda Neen 3): the two nearest are lit and the rest keep their flames.
 - **NPC weapon use does not follow the original yet** in its stance, attack types, reach, blocking and bows; the grip, the
-  held weapon and the swing's length are fixed, the rest is planned as one item (NPC-WEAPON-USE-PARITY-69).
+  held weapon and the swing's length are fixed, the rest is planned.
 - **An armed creature with a shield swings in an odd way:** the shield is drawn on the striking hand and the weapon is not
   seen, and the creature uses the hand-to-hand swing instead of its weapon's attack
   ([CREATURE-SHIELD-ON-STRIKING-HAND-69](../../bugs/CREATURE-SHIELD-ON-STRIKING-HAND-69.md),
@@ -126,7 +126,7 @@ point, which this snapshot changes. None of the following has been seen in play 
   signs and chimney smoke of the town are drawn by nothing yet
   ([SEYDA-FRAME-DEFERRED-REFS-69](../../bugs/SEYDA-FRAME-DEFERRED-REFS-69.md)).
 - **The plant pick under Original is not complete:** the small mushrooms and bracket fungi keep their one-press pick under
-  both values (PLANT-PICK-COMPLETION-69).
+  both values.
 - **The werewolf form is not complete:** it can still take items, open containers, read books and use activators; the view
   keeps the player's eye height with no werewolf overlay or field of view; there is no werewolf icon on the HUD; and the
   game's werewolf lines are not in the image
@@ -137,8 +137,8 @@ point, which this snapshot changes. None of the following has been seen in play 
 - **A bow is held in the right hand** where the original attaches it to the left hand's weapon bone
   ([NPC-BOW-RIGHT-HAND-69](../../bugs/NPC-BOW-RIGHT-HAND-69.md)); **a fast walker plays the run animation**
   ([PLAYER-WALK-PLAYS-RUN-GROUP-69](../../bugs/PLAYER-WALK-PLAYS-RUN-GROUP-69.md)); the opening's people still differ from
-  the rest of the world in some of the paths they use (OPENING-ONE-PATH-65).
-- **The open entries of v0.0.68's Known list stand** (KNOWN-68-OPEN-ENTRIES-69):
+  the rest of the world in some of the paths they use.
+- **The open entries of v0.0.68's Known list stand:**
   [Water Walking is applied deep under the water](../../bugs/WATER-WALKING-DEEP-CAST-NOT-REFUSED-68.md),
   [the walk in storms is not slowed](../../bugs/STORM-WALK-NOT-SLOWED-68.md),
   [the skip flag of played videos](../../bugs/MWSCRIPT-PLAYBINK-SKIP-FLAG-68.md),

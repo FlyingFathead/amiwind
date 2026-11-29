@@ -1,6 +1,6 @@
 # Inventory
 
-_Last updated with AmiWind v0.0.69-dev5 (27 November 2026)._
+_Last updated with AmiWind v0.0.70-dev3 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -15,6 +15,8 @@ _Last updated with AmiWind v0.0.69-dev5 (27 November 2026)._
 - [Carry weight](#carry-weight)
 - [Armour rating](#armour-rating)
 - [World models](#world-models)
+  - [Lockpicks, probes and the Open spell (v0.0.70)](#lockpicks-probes-and-the-open-spell-v0070)
+  - [Repair with a hammer or tongs (v0.0.70)](#repair-with-a-hammer-or-tongs-v0070)
 - [Item pictures, slots and the house button style](#item-pictures-slots-and-the-house-button-style)
 - [The container strip](#the-container-strip)
   - [Where container data comes from (AREA-TABLES-59)](#where-container-data-comes-from-area-tables-59)
@@ -67,12 +69,12 @@ the double-click and the key line at the bottom all take it from the same rule:
 
 | Kind | Action | Key line |
 | --- | --- | --- |
-| Weapon (not arrows or bolts), shield, armour piece, clothing, ring, amulet, carried light | Equip; Unequip when worn or held | `E/Enter equip`, `E/Enter unequip` |
+| Weapon (not arrows or bolts), shield, armour piece, clothing, ring, amulet, carried light, lockpick, probe | Equip; Unequip when worn or held | `E/Enter equip`, `E/Enter unequip` |
 | Scroll with a Cast Once enchantment | Use: cast at once, the scroll used up | `E/Enter use` |
-| Potion, ingredient, alchemy apparatus | Use (drink, eat, the alchemy window) | `E/Enter use` |
+| Potion, ingredient, alchemy apparatus, repair tool | Use (drink, eat, the alchemy window, the repair list) | `E/Enter use` |
 | Any other book, note or scroll | Read | `E/Enter read` |
 | Misc items, keys, soul gems | none | (none) |
-| Arrows and bolts, lockpicks and probes, repair tools | none yet (see below) | (none) |
+| Arrows and bolts | none yet (see below) | (none) |
 
 The words are the original's (sEquip, sUnequip, sUse in the game data). The key line's second row shows the list keys,
 then the selected item's action and the drop key when it can be dropped (`Up/Down select   E/Enter unequip   D drop`);
@@ -83,9 +85,10 @@ line above the key line for a few seconds and only for the row it was said for; 
 until the next action, so after one Equip no other item showed its key hint (EQUIP-ACTION-REGRESSION-62 seen again on
 the v0.0.67-dev2 image).
 
-The original also equips arrows and bolts (the ammunition slot), lockpicks and probes (the right hand), and uses
-repair tools (the repair window); this engine carries them until the player shoots, picks locks and repairs
-(INVENTORY-EQUIP-KINDS-NOT-YET-67). A table over every item kind and subtype the catalogue takes, built by the real
+The original also equips arrows and bolts (the ammunition slot); this engine carries them until the player shoots
+(INVENTORY-EQUIP-KINDS-NOT-YET-67). Lockpicks and probes are equipped and repair tools used since v0.0.70 (below,
+"Lockpicks, probes and the Open spell" and "Repair with a hammer or tongs").
+A table over every item kind and subtype the catalogue takes, built by the real
 builder stage and judged by the engine's own reader and rule, fails the gate when a kind's action changes or a new
 kind has none decided (`tests/test_inventory_actions.py`, `tests/aga_inventory_actions_test.c`).
 
@@ -126,7 +129,10 @@ double-click): the window closes and the scroll's spell is cast as the cast butt
 roll, the scroll used up (decided for the project on 18 November 2026; the original reads a scroll there and casts it
 only from the magic menu, which still works: the Magic window's Magic Items, below, since v0.0.64). A script that
 switches magic off (the opening, before the release papers) refuses it. Any scroll or book can still be read from the
-right button's menu. Tests: `tests/aga_inventory_ui_test.c`.
+right button's menu. Since v0.0.70 a book's or scroll's Read and Use ask the item's own script first, as the original
+does: a script that keeps the item shut takes the use and the window stays (the sealed papers ask whether to break
+their seal, the Scroll of the Wolf Ender cures a werewolf); otherwise the book is read or the scroll cast, and the
+script learns it was used (the council books of 3E 426 start their topics). Tests: `tests/aga_inventory_ui_test.c`.
 
 The equipment set is rings and amulets (a Constant Effect ring or amulet acts while worn and ends when taken off, also
 across a save; see [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md) "Magic items"), clothing, armour, and converted melee, ranged
@@ -140,8 +146,12 @@ when the script handles OnPCDrop. Affected were weapons (the Census Office dagge
 Darksun shield), armour (Imperial, Indoril, Templar and Dukesguard pieces, the Lord's cuirass, Wraithguard), clothing
 (Therana's skirt, a glove) and scripted amulets. Since v0.0.62 the builder follows the original rule, and the catalogue
 stage checks every item record of the game and stops on a wearable one refused without a named reason. The scripts'
-OnPCEquip reactions (the census dagger's tutorial message, the faction armour's checks) run once that script function
-lands; until then such items are worn without them. The original starter shirt, pants and
+OnPCEquip reactions (the census dagger's tutorial message, the faction armour's checks) run since v0.0.62. Since
+v0.0.70 an item's script also learns that the item was taken off by any route, as in the original: another item put
+into its slot, the rings' turn, the two-handed weapon and the shield taking each other's place, Unequip, or a drop of
+the worn copy (a Legion or Ordinator uniform swapped for another cuirass no longer counts as worn, Sunder put away by
+drawing another weapon stops hurting). A script's RemoveItem of the last worn copy does not tell it, as in the
+original. The original starter shirt, pants and
 shoes are initialized once from the original player record. Earned items remain earned: opening inventory does not
 grant gold, the healing ring, a sword or a shield. The healing ring is a CastWhenUsed item; wearing it never heals the
 player.
@@ -274,8 +284,8 @@ are ammunition, not held); a shield or a carried light in the left hand; a lockp
 action is the original's animation of its use: the weapon type's attack (`shortbladeonehand`, `weapononehand`,
 `weapontwohand`, `bluntonehand`, `blunttwohand`, `weapontwowide`, `bowandarrow`, `crossbow`, `throwweapon`), `block`
 for a shield, `pickprobe` for a lockpick or a probe, `none` for a light (it is carried). A last column says whether
-the inventory equips it today. On the current game data that is 632 items, 620 of them equipped today (the 6
-lockpicks and 6 probes are not held yet): 417 weapons, 51 shields, 152 lights. It is the list the item tester goes
+the inventory equips it today. On the game data of v0.0.69 that was 632 items, 620 of them equipped (417 weapons, 51
+shields, 152 lights); since v0.0.70 the 6 lockpicks and the 6 probes are held too. It is the list the item tester goes
 through (`dbg cycleitems`, [ITEM_CYCLING.md](ITEM_CYCLING.md)); nothing reads it in play. The build receipt names its counts (`inventory-data.json` "holdable"). Tests:
 `tests/test_holdable_items.py`.
 
@@ -370,8 +380,52 @@ holds; two records name no picture. A build made before the model table
 converted only ten models.
 
 The catalogue also holds apparatus, lockpicks, probes, repair tools (weight,
-value, and the apparatus type) and every light that can be carried (weight,
+value, and the apparatus type; a tool's kind, uses and quality) and every light that can be carried (weight,
 value, burn time, radius and colour; equipped in the left hand like the torch).
+
+### Lockpicks, probes and the Open spell (v0.0.70)
+
+A lockpick or a probe is equipped in the right hand, as in the original. With the weapon stance up (F), the attack on a locked
+door (a hinged one or a door to another place) or a locked container under the crosshair tries to pick it, by the
+original's rule ([GAME_FORMULAS.md](GAME_FORMULAS.md) "Lockpicking"): the chance from Security, Agility, Luck, the
+pick's quality, the fatigue term and the lock's level; the game's own lines (`Lock pick success!`, `Lock pick
+failed.`, `Lock too complex.`) and sounds at the lock; one use spent either way, and the pick gone with its last use.
+A picked lock stays open, in saved games too, and Security is trained. An unlocked lock is not tried. While a pick is
+held the attack strikes nobody. Picking an owned lock is trespassing, a crime when a witness sees it. The information
+box shows a tool's uses left and its quality. A locked container's use plays the game's locked chest sound.
+
+A probe works the same way on a trapped door or container ([GAME_FORMULAS.md](GAME_FORMULAS.md) "Disarming a trap"):
+the chance from Security, Agility, Luck, the probe's quality and the fatigue term; `Trap disarmed!` and the disarm
+sound, or `Disarm trap failed.`; one use spent either way. A disarmed trap stays disarmed in saved games. A trap that
+springs on the one who opens the object plays the game's trap sound, and the key that opens its lock disarms it with the
+disarm sound. A trapped container's focus box says Trapped. Probing an owned trapped object is trespassing.
+
+A Touch spell, scroll or item with Open or Lock, cast with no one in reach, works on the door or container under the
+crosshair: Open unlocks a lock of its magnitude or lower, Lock locks one to its magnitude. A Target Open or Lock spell's
+bolt works on the first door or container it reaches along the view, with the same rules (an actor nearer along the line
+takes the bolt first).
+
+The tools' numbers are in the catalogue row (`tools/prepare_security.py`: the kind, the uses, the quality), the lines,
+sounds and settings in `security/settings.txt`, the door owners in the door table (`id1/hinged-doors.txt` O rows). In
+the console: `dbg door security` (the lock under the crosshair, its level, trap and owner, the tool in hand, its uses
+and the chance now) and `dbg door pick` (the attack's attempt on it, with the pick or the probe). For now the held tool
+is drawn as the empty hand and the hands play the punch; its own model and the original's `pickprobe` animation follow.
+Tests: `tests/test_security.py` (`tests/aga_security_test.c`, `tests/aga_security_glue_test.c`).
+
+### Repair with a hammer or tongs (v0.0.70)
+
+A repair tool (an armorer's hammer or repair tongs) is used from the inventory (`E/Enter use`, or a double-click): the
+inventory closes and the repair list opens, in the list box AmiWind's own lists use, with the tool, its uses left and its
+quality in its title and a row for every weapon and armour piece below its full condition, with its condition now and
+its full one (a worn piece of a kind carried twice or more is its own row, marked worn). Choosing a row is one try, by
+the original's rule ([GAME_FORMULAS.md](GAME_FORMULAS.md) "Repair with a tool"): one use spent first; the chance from
+Strength, Luck, Armorer and the fatigue term; a success adds points from the tool's quality and the roll, up to the full
+condition, with the game's `Your repair succeeded!` and sound, and trains Armorer; else `Your repair failed!`. The list
+opens again for the next try. With a tool's last use that copy is gone (`The <tool> has been used up.`) and the next copy
+of the same tool is taken. The tool's uses and every repaired condition are kept in saved games. The merchant's Repair
+service lists the same rows. In the console: `aw_inventory repair "<tool id>"` opens the list of that tool.
+Tests: `tests/test_security.py` (the rule in `tests/aga_security_test.c`, the list and its tries in
+`tests/aga_security_glue_test.c`), `tests/test_inventory_actions.py` (a repair tool's action is Use).
 
 A held candle, candlestick or lantern is drawn as itself (HELD-LIGHT-OWN-MODEL-61): its own item model on the left
 hand, in first and third person, with the flames its placed copy has (a three-candle holder keeps its three; the

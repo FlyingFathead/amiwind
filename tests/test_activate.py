@@ -54,13 +54,18 @@ class ScriptedActivatorUseTests(unittest.TestCase):
         return (SRC / name).read_text(encoding='latin-1')
 
     def test_a_named_activator_whose_script_takes_the_use_is_used(self):
+        # NAMED-ACTIVATOR-FOCUS-66: every named activator under the crosshair is the use's object, as the original
+        # activates the faced object alone (OpenMW 0.53 Activator::activate: the script's OnActivate, else a NullAction):
+        # its script is asked and the use is spent on it either way; every aimed one has its distance in the frame's one
+        # focus; a scripted one stays usable from inside its box (scripted_board)
         inv = self.code('aw_inventory.c')
         body = inv[inv.index('static int placed_use(void){'):inv.index('/* COLLECT-CAPACITY-REJECTED-60')]
-        self.assertIn("if(best>=0 && focus_rows[best].kind=='N')\n"
-                      "        return aw_inventory_intercept && aw_inventory_intercept(focus_rows[best].reference)?1:0;",
-                      body)
+        self.assertIn("if(best>=0 && focus_rows[best].kind=='N'){\n"
+                      "        if(aw_inventory_intercept)(void)aw_inventory_intercept(focus_rows[best].reference);\n"
+                      "        return 1;\n    }", body)
         self.assertIn("return row->kind=='N' && aw_inventory_takes_use && aw_inventory_takes_use(row->reference);", inv)
-        self.assertIn("focus_rows[best].kind=='C' || scripted_board(&focus_rows[best])))\n        placed_aim=nearest;", inv)
+        self.assertIn("(!(hit>0) && !scripted_board(row))", inv)
+        self.assertIn("focus_rows[best].kind=='C' || focus_rows[best].kind=='N'))\n        placed_aim=nearest;", inv)
         host = self.code('aw_mwhost.c')
         self.assertIn('aw_inventory_takes_use=object_takes_use;', host)
         vm = self.code('aw_mwvm.c')
@@ -130,8 +135,12 @@ class ActivateSourceTests(unittest.TestCase):
         # the census registration's refusal stays first (OPENING-REGRESSION-64)
         self.assertLess(use.index('aw_census_take_refused()'), held)
         activate = body('aw_inventory.c', 'int AW_ContainerActivate(unsigned reference){')
-        self.assertIn("if(focus_rows[i].kind!='C' || focus_rows[i].reference!=reference)continue;", activate)
+        # v0.0.70: the row under either form of the reference (a Bloodmoon container's script names it by its BIND
+        # row's merged number, its row by the stable id); aga_focus_pickup_test.c opens a Stalhrim deposit both ways
+        self.assertIn('unsigned stable=ref_stable(reference);', activate)
+        self.assertIn("if(focus_rows[i].kind!='C' || focus_rows[i].reference!=stable)continue;", activate)
         self.assertIn('if(inventory_allowed())container_open(&focus_rows[i]);', activate)
+        self.assertIn('unsigned stable=ref_stable(reference);', body('aw_inventory.c', 'static focus_row_t *placed_row('))
         host = body('aw_mwhost.c', 'static void object_activate(uint32_t reference){')
         self.assertLess(host.index('if(AW_PlacedActivate(reference))return;'),
                         host.index('if(AW_ContainerActivate(reference))return;'))
@@ -242,9 +251,9 @@ class ActivateSourceTests(unittest.TestCase):
     def test_an_actors_own_focus_row_never_hides_an_item(self):
         placed = body('aw_inventory.c', 'static int placed_target(void){')
         self.assertIn("if(row->kind=='A')continue;", placed)
-        # an item, a container, or a named activator whose script takes the use (ROOM-SCRIPTED-ACTIVATOR-NO-USE-68);
-        # never an actor's row
-        self.assertIn("(focus_rows[best].kind=='I' || focus_rows[best].kind=='C' || scripted_board(&focus_rows[best])))"
+        # an item, a container, or a named activator (NAMED-ACTIVATOR-FOCUS-66: every one, as the original's one
+        # focus object; ROOM-SCRIPTED-ACTIVATOR-NO-USE-68 had the scripted ones alone); never an actor's row
+        self.assertIn("(focus_rows[best].kind=='I' || focus_rows[best].kind=='C' || focus_rows[best].kind=='N'))"
                       "\n        placed_aim=nearest;", placed)
 
     def test_an_item_lying_on_another_goes_to_what_the_ray_meets_first(self):
@@ -310,8 +319,17 @@ class ActivateSourceTests(unittest.TestCase):
         takes = body('aw_inventory.c', 'static int aim_takes(')
         self.assertIn('return AW_AimTakes(t,nearest,reach,best>=0,t>nearest && holds,t<=nearest && holds);', takes)
         holds = body('aw_inventory.c', 'static int focus_box_holds(')
-        self.assertIn("row->kind!='C' || row->box<0 || row->box>=focus_boards", holds)
-        self.assertIn('AW_BoxHolds(at,(const float (*)[3])focus_board_axis[row->box],point)', holds)
+        self.assertIn('int k,b=focus_box_of(row);', holds)
+        self.assertIn('AW_BoxHolds(at,(const float (*)[3])focus_board_axis[b],point)', holds)
+        # NAMED-ACTIVATOR-FOCUS-66: a named activator's box gives way the same way (its box index in its value); the eye
+        # inside a plain one's box: not aimed at all (it has no point test); a scripted one stays usable from inside
+        box_of = body('aw_inventory.c', 'static int focus_box_of(')
+        self.assertIn("int b=!row?-1:row->kind=='C'?row->box:row->kind=='N'?row->value:-1,k;", box_of)
+        # a thin named activator (a board, a banner) is its own shape: no box for what stands in it
+        self.assertIn("DotProduct(focus_board_axis[b][k],focus_board_axis[b][k])<FOCUS_COARSE_HALF*FOCUS_COARSE_HALF)"
+                      "return -1;", box_of)
+        self.assertIn('#define FOCUS_COARSE_HALF 3.0f', code('aw_inventory.c'))
+        self.assertIn("(!(hit>0) && !scripted_board(row))", placed)
         # the box the use key's thing is aimed by gives way to a person or a door met inside it, and a plant to pick
         # nearer than the container (or inside its box) takes the use, the title and the action line
         self.assertIn('if(!aim_is_placed || placed_best<0 || placed_best>=focus_count || !(distance>=0))return 0;',
@@ -335,6 +353,23 @@ class ActivateSourceTests(unittest.TestCase):
         self.assertLess(draw.index('!focus_plant_first &&\n           (AW_InventoryFocus('), draw.index('AW_PlacedFocus(&focus_name,'))
         self.assertIn('!focus_plant_first &&\n            AW_ItemPrompt(take,sizeof(take),&steal)', draw)
         self.assertIn('WEAK int AW_PlacedAimHolds(float distance)', (ROOT / 'tests' / 'aga_hook_stubs.c').read_text(
+            encoding='utf-8'))
+
+    def test_a_named_activator_behind_a_person_leaves_him_the_focus(self):
+        # NAMED-ACTIVATOR-FOCUS-66: every aimed named activator is a thing of the frame's one focus, but one the ray meets
+        # inside a person's box and not before it stands behind his body (a priest before his shrine): after the boxes
+        # gave way, before the choice, the rule of aw_activate_rules.c AW_FocusThingBesideActor (host tested in
+        # aga_activate_rules_test.c) decides with the kind of the last placed aim (aw_inventory.c AW_PlacedAimNamed)
+        choice = body('aw_scene.c', 'static int focus_kind(void) {')
+        rule = ('aim.thing=AW_FocusThingBesideActor(aim.thing,!focus_plant_first && AW_PlacedAimNamed(),aim.actor_near,'
+                'aim.actor_far);')
+        self.assertIn(rule, choice)
+        self.assertLess(choice.index('aim.thing=-1;'), choice.index(rule))
+        self.assertLess(choice.index(rule), choice.index('focus_held_kind=AW_FocusChoose(&aim,focus_held_kind);'))
+        self.assertIn("return aim_is_placed && placed_best>=0 && placed_best<focus_count && focus_rows[placed_best].kind=='N';",
+                      body('aw_inventory.c', 'int AW_PlacedAimNamed(void){'))
+        self.assertIn('return thing<actor_near?thing:-1;', body('aw_activate_rules.c', 'float AW_FocusThingBesideActor('))
+        self.assertIn('WEAK int AW_PlacedAimNamed(void){return 0;}', (ROOT / 'tests' / 'aga_hook_stubs.c').read_text(
             encoding='utf-8'))
 
     def test_the_rules_file_is_built(self):

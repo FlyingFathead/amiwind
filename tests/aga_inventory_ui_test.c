@@ -56,6 +56,13 @@ static char *test_book_text(const char *id){
 static int cast_calls,read_calls;static char cast_id[64],read_id[64];
 static int test_cast(const aw_inventory_item_t *it){cast_calls++;strcpy(cast_id,it->id);return 1;}
 static int test_read(const char *id){read_calls++;strcpy(read_id,id);return 1;}
+/* SCRIPTED-ITEMS-IN-PLAY-70: the item script's hook as aw_mwhost.c equip_script answers a book's use (1: its
+ * PCSkipEquip takes it) */
+static int script_calls,script_phase,script_takes;static char script_id[64];
+static int test_book_script(const aw_inventory_item_t *it,int phase){
+    script_calls++;script_phase=phase;strcpy(script_id,it->id);
+    return phase==AW_EQUIP_SCRIPT_BOOK && script_takes;
+}
 extern int (*aw_worldui_cast)(const aw_inventory_item_t *it);
 extern int (*aw_worldui_read)(const char *id);
 /* Controlled shared-helper results test modal routing, not a duplicate of the
@@ -580,6 +587,31 @@ int main(void){
         AW_WorldUIKey(K_ESCAPE,1);AW_WorldUIKey('i',1);assert(!AW_InventoryActive());
         aw_worldui_read=NULL;aw_worldui_book_text=NULL;kinds_mode=layout_capture=0;
         puts("inventory information box: P, Esc, I, OK, the use key's action, the right button's Info, a book's text and its scroll pass");
+    }
+    /* SCRIPTED-ITEMS-IN-PLAY-70 (BOOK-USE-SKIPS-SCRIPT-70): a book's Read and a Cast Once scroll's Use ask the item's
+     * script first (OpenMW 0.53 mwgui/inventorywindow.cpp useItem): when it takes the use (its PCSkipEquip, the hook's
+     * phase AW_EQUIP_SCRIPT_BOOK answering 1) nothing is read or cast and the window stays; else the book is read and
+     * the scroll cast, each after its script was asked once. Before, the window read and cast with no word to it. */
+    {
+        int i;
+        kinds_fill();kinds_mode=1;layout_capture=0;layout_mode=sorting=scroll_mode=0;test_clock=600;
+        memset(&aw_state,0,sizeof(aw_state));
+        for(i=0;i<7;i++)assert(AW_ItemAdd(&aw_state,kinds[i].id,1));
+        aw_worldui_read=test_read;aw_worldui_cast=test_cast;aw_worldui_equip_script=test_book_script;
+        read_calls=cast_calls=script_calls=0;script_takes=1;
+        AW_InventoryOpen();for(i=0;i<4;i++)AW_WorldUIKey(K_DOWNARROW,1);   /* E Book */
+        AW_WorldUIKey('e',1);
+        assert(script_calls==1 && script_phase==AW_EQUIP_SCRIPT_BOOK && !strcmp(script_id,"e_book"));
+        assert(!read_calls && AW_InventoryActive());                          /* taken by its script: not read */
+        script_takes=0;AW_WorldUIKey('e',1);
+        assert(script_calls==2 && read_calls==1 && !strcmp(read_id,"e_book") && !AW_InventoryActive());
+        script_takes=1;AW_InventoryOpen();for(i=0;i<3;i++)AW_WorldUIKey(K_DOWNARROW,1);   /* D Scroll */
+        AW_WorldUIKey('e',1);
+        assert(script_calls==3 && !strcmp(script_id,"d_scroll") && !cast_calls && AW_InventoryActive());
+        script_takes=0;AW_WorldUIKey('e',1);
+        assert(script_calls==4 && cast_calls==1 && !strcmp(cast_id,"d_scroll") && !AW_InventoryActive());
+        aw_worldui_read=NULL;aw_worldui_cast=NULL;aw_worldui_equip_script=NULL;kinds_mode=0;
+        puts("inventory book use: the item's script asked before Read and a scroll's Use; its PCSkipEquip keeps the window, else read or cast pass");
     }
     return 0;
 }

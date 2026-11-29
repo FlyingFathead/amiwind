@@ -127,6 +127,21 @@ int AW_MagicStartDue(int started,float t1);
 float AW_MagicCastRelease(float age);
 /* 1 when the cast animation, the cast sound and the shell started on the same host frame (all non-zero) */
 int AW_MagicInSync(int anim_frame,int sound_frame,int shell_frame);
+/* POISON-HIT-VISUAL-69: every magic effect that lands on someone shows its own hit look there (OpenMW 0.53
+ * mwmechanics/spelleffects.cpp 1351-1358 and spellcasting.cpp playEffects 505-538: the effect record's hit model on
+ * the target, and its hit sound, when an effect first lands, whatever brought it: a spell, a trap, a potion, a
+ * strike). The look of a landing is a slot of its own (aw_magic.c AW_MagicHitLook) unless a look already shows it:
+ * AW_MagicHitCovered is 1 when a slot of KIND (a cast's look, AW_MAGIC_LOOK_CAST, or a landing's, AW_MAGIC_LOOK_HIT;
+ * a failed cast's shows no hit) of table effect SLOT_FX, LANDED or still on its way, on SLOT_TARGET (an edict
+ * number, 0 none) already plays effect FX's hit on TARGET: a cast of the same effect still on its way (its own hit is
+ * coming), or one that landed on the same one, or a landing's look of the same effect on the same one. */
+enum {AW_MAGIC_LOOK_CAST,AW_MAGIC_LOOK_HIT,AW_MAGIC_LOOK_FAIL};
+int AW_MagicHitCovered(int kind,int slot_fx,int landed,int slot_target,int fx,int target);
+/* How long a landing's shell stays on its target: an effect whose record keeps its hit model for the duration
+ * (CONTINUOUS 1: ContinuousVfx, OpenMW loops it while the effect lasts) its SECONDS, FALLBACK when it has none; at most
+ * AW_MAGIC_HIT_HOLD_MAX; else 0 (the passing orb, the bubble's own length) */
+#define AW_MAGIC_HIT_HOLD_MAX 120.0f
+float AW_MagicHitHold(int continuous,float seconds,float fallback);
 
 /* ---- engine glue (aw_magic.c) ---- */
 /* The shared effect path (stable API for other effects: rain, smoke ...; independent of aw_magic_fx):

@@ -9,7 +9,7 @@
 | Where | NPC combat, for example the South Wall Cornerclub, Balmora |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.69-dev5 (last seen) |
+| Persists in | fixed in v0.0.69-dev6 |
 | Severity | high: Every armed NPC fight shows it; the weapon visibly floats apart from the hands. |
 | Family | Actors and NPCs (`actors-npc`) |
 | Playtest version | v0.0.69-dev5 |
@@ -31,6 +31,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.69-dev5 (83c50a2d) | 2026-11-26 | gate 13240 of the planning item NPC-WEAPON-GRIP-WRONG-69 | held items and carried lights are posed again at the frame the actor is sent with, after the state pick and before the send (aw_items.c AW_ItemsPreSend); engine only, nothing re-keys; the proof in play is the after-13240 session |
 | confirmed by the maintainer | the maintainer | v0.0.69-dev6 line (83c50a2d8, gate 13240), its engine on the v0.0.69-dev5 image | 2026-11-26 | a before/after session clip of Sugar-Lips Habasi attacking with her dagger in the Arena | with the fix the dagger stays in her hand through the attack; the maintainer confirmed the after clip as correct |
 | confirmed by the maintainer | the maintainer | v0.0.69-dev6 line (83c50a2d8, gate 13240), its engine on the v0.0.69-dev5 image | 2026-11-26 | a before/after session clip of Sottilde swinging her warhammer in the Arena | with the fix the two-handed warhammer stays in both hands through the swing; the maintainer confirmed it works |
+| shipped | the v0.0.69-dev6 build | v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c) | 2026-11-27 | the delivered build holds 83c50a2d8 (git merge-base --is-ancestor) | the fix the maintainer confirmed in the before and after clips reached a numbered build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -38,6 +39,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-26: fixed in source: a gated commit, v0.0.69-dev5 (83c50a2d); gate 13240 of the planning item NPC-WEAPON-GRIP-WRONG-69: held items and carried lights are posed again at the frame the actor is sent with, after the state pick and before the send (aw_items.c AW_ItemsPreSend); engine only, nothing re-keys; the proof in play is the after-13240 session
 - 2026-11-26: confirmed by the maintainer: the maintainer, v0.0.69-dev6 line (83c50a2d8, gate 13240), its engine on the v0.0.69-dev5 image; a before/after session clip of Sugar-Lips Habasi attacking with her dagger in the Arena: with the fix the dagger stays in her hand through the attack; the maintainer confirmed the after clip as correct
 - 2026-11-26: confirmed by the maintainer: the maintainer, v0.0.69-dev6 line (83c50a2d8, gate 13240), its engine on the v0.0.69-dev5 image; a before/after session clip of Sottilde swinging her warhammer in the Arena: with the fix the two-handed warhammer stays in both hands through the swing; the maintainer confirmed it works
+- 2026-11-27: shipped: the v0.0.69-dev6 build, v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c); the delivered build holds 83c50a2d8 (git merge-base --is-ancestor): the fix the maintainer confirmed in the before and after clips reached a numbered build
 
 <!-- END GENERATED TIMELINE -->
 
@@ -173,6 +175,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [CREATURE-NETCH-BULL-LEG-REDUCED-58](CREATURE-NETCH-BULL-LEG-REDUCED-58.md): The netch bull's reduced model loses a long stretch of one leg (up to 20 units from the source surface)
 - [CREATURE-NIXHOUND-HUMAN-MOVES-67](CREATURE-NIXHOUND-HUMAN-MOVES-67.md): A nix-hound moves like a person and attacks with a weapon swing, and its model looks wrong
 - [CREATURE-OWN-TABLE-NO-ITEM-BONES-69](CREATURE-OWN-TABLE-NO-ITEM-BONES-69.md): Armed creatures with their own skeleton lose the weapon and shield bones when their animation table is built
+- [CREATURE-RACER-BODY-ABOVE-POSITION-69](CREATURE-RACER-BODY-ABOVE-POSITION-69.md): A cliff racer's body is drawn 50 to 90 units above the point it is placed at, so a view aimed at the racer shows only a thin line hanging below it
 - CREATURE-RACER-DRAWN-TINY-57 (no report page): The cliff racer is drawn many times too small: a dark speck the size of a bird while its hit box is a full cliff racer
 - [CREATURE-RACER-MESH-SPIKE-58](CREATURE-RACER-MESH-SPIKE-58.md): The cliff racer's model is drawn broken: the wings do not join the body, the parts sit apart, and a long spike runs far below
 - [CREATURE-SCALE-KEYS-54](CREATURE-SCALE-KEYS-54.md): The Heart of Lorkhan beats by a scale key, and the skeletal animation table format holds no scale

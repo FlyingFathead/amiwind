@@ -163,6 +163,10 @@ int AW_MwvmScriptFarTrigger(int script);                 /* game units of a far 
 /* 1 mapped; NEAR/FAR: hearing distances in game units */
 int AW_MwvmSound(int sound,unsigned char hash[8],int *centis,int *volume,int *near_units,int *far_units);
 int AW_MwvmSoundAmbience(int sound);                     /* 1: a mapped dungeon ambience (flags 1|2) */
+/* WEATHER-SOUNDS-MISSING-68: the SNDS row of a weather's sound (WSND, resident; tools/mwscript/weathersound.py): COLUMN 0
+ * its ambient loop, 1 its rain loop, 2..5 its four thunders (aw_weather.h AW_WEATHER_SOUND_*); -1 none (no such sound,
+ * no converted file, an older file without the section) */
+int AW_MwvmWeatherSound(int weather,int column);
 int AW_MwvmVoice(int voice,unsigned char hash[8],int *centis);                               /* 1 mapped */
 int AW_MwvmMusic(int music);                             /* track number, -1 none */
 /* v0.0.68 (MW-CONSOLE-COMMANDS-62): the rows the console finds a typed sound or music file in, and each row's name
@@ -205,6 +209,10 @@ int AW_MwvmPcAdd(uint32_t reference,int script,int slot);
  * Script: the LACT row of an actor record (the FNV-1a of its folded id), 1 found. */
 #define AW_MWVM_NO_SLOT 0xFF
 int AW_MwvmCarriedStop(int script);
+/* SCRIPTED-ITEMS-IN-PLAY-70: the local SLOT of SCRIPT's carried run (the instance PcAdd starts for a carried item with no
+ * placement of its own, a book that was given or bought): read into *OUT (when not NULL), then, with SET, written with
+ * BITS. 1 when that instance exists (it is not made here); 0 otherwise, nothing read or written. */
+int AW_MwvmCarriedLocal(int script,int slot,aw_mwcell_t *out,int set,uint32_t bits);
 int AW_MwvmScriptAttached(int script);
 int AW_MwvmLevelledScript(uint32_t hash,int *script);
 int AW_MwvmScriptHeld(int script);

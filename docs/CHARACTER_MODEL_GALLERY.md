@@ -1,11 +1,12 @@
 # Character Model Gallery
 
-_Last updated with AmiWind v0.0.56 (30 October 2026)._
+_Last updated with AmiWind v0.0.70-dev3 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
 - [NPC Gallery v2.0 (the default since v0.0.54)](#npc-gallery-v20-the-default-since-v0054)
+- [Looking at a model from every side](#looking-at-a-model-from-every-side)
 - [Controls](#controls)
 - [Memory and return state](#memory-and-return-state)
 - [Dialogue and coverage boundaries](#dialogue-and-coverage-boundaries)
@@ -37,6 +38,8 @@ existing features so that NPCs can still be looked up. NPC Gallery v2.0 is that 
 - **Animations.** G plays every animation group of the actor's table once (`dbg animkit cycle`); `dbg animkit
   groups` lists them and `dbg animkit play <group>` plays one. T turns the actor round (turntable). E talks to the
   actor as in the game.
+- **A full turn.** R turns the camera 360 degrees round the model on show, - and + make it slower and faster, H
+  hides the HUD: [Looking at a model from every side](#looking-at-a-model-from-every-side).
 - **What it lists** is what the image holds: an NPC or creature that no map of the image places is not in the
   gallery (the build report `npc-gallery-v2-not-built.json` lists them).
 
@@ -111,6 +114,37 @@ Such an image carries `id1/npc-gallery-disabled.txt`; the gallery commands
 of failing.
 The future static-asset gallery must follow the same rule once implemented.
 
+## Looking at a model from every side
+
+R in the gallery turns the camera a full 360 degrees round the model on show and keeps turning until R is pressed
+again (or Esc). It works for every model the gallery shows: characters, creatures and the baked gallery's models
+alike. It is the way to judge a model and its textures from every side (seams, holes, a wrong texture, a spike):
+one model at a time, one full turn, the HUD hidden.
+
+The camera is the debug orbit's (`dbg cam orbit`, [CAMERA_MARKS.md](CAMERA_MARKS.md#orbit)), not a second one. It
+frames the whole model: it circles the middle of the model's whole drawn box (the box every frame and pose of the
+model is drawn in, followed if the model moves), from the side the view is on, at the distance where all of that box
+stays in the picture from every side and at every height of the camera, so a cliff racer's raised wing or a long tail
+never leaves the frame. It pulls in in front of walls; while it turns the player is held where it stood, and the end
+puts the view back as it was.
+
+| Key | What it does |
+| --- | --- |
+| R | starts the turn; R again, or Esc, ends it |
+| - / + | slower / faster by 6 degrees a second a press (= and the keypad's - and + work too). The turn starts at 36 degrees a second, one turn in 10 seconds; 0 holds it still, below 0 it turns the other way. The speed is kept for the next turn until the gallery is left |
+| H | hides and shows the HUD and the gallery's own text (the same switch as Ctrl+Alt+H). Leaving the gallery shows the HUD again when H hid it |
+| Mouse, wheel | while it turns: the mouse moves the camera round the model (higher or lower), the wheel brings it closer or further |
+
+While it turns, Shift+N and Shift+P still change the model; the turn stops while the next model loads, and R turns
+that one. The console says which model turns, by its game name and record ID, for example
+`Gallery turn: Fargoth (fargoth), #5; R stops it, - / + slower / faster, H hides the HUD.`, and the orbit's own
+lines give the speed and the time of one turn. A clip of one full turn: `dbg npcgallery ID`, R, H, then 15 seconds
+of recording (one and a half turns at the starting speed).
+
+In the gallery R is the turn; outside it R readies magic as before. T keeps the NPC Gallery v2.0 turntable, which
+turns the actor itself (a quarter turn every two seconds) instead of the camera; it now turns with the HUD hidden
+and in photo mode as well.
+
 ## Controls
 
 | Action | Control |
@@ -126,6 +160,9 @@ The future static-asset gallery must follow the same rule once implemented.
 | Equipped / base body | Shift+B |
 | Exact source ID, display name or conversion number | Enter in the gallery |
 | Preview an available converted greeting | E |
+| A 360 turn of the camera round the model | R; R again, or Escape, ends it ([Looking at a model from every side](#looking-at-a-model-from-every-side)) |
+| The turn slower / faster | - / + (also = and the keypad's - and +) |
+| Hide / show the HUD and the gallery's text | H (the Ctrl+Alt+H switch) |
 | Gallery-only help | F1; F1 or Escape closes it |
 | Return to the captured game | Ctrl+X or F10, then `dbg gallery exit` |
 

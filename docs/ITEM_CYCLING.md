@@ -1,6 +1,6 @@
 # The light test and the item tester (dbg lighttest, dbg cycleitems)
 
-_Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
+_Last updated with AmiWind v0.0.70-dev3 (29 November 2026)._
 
 Two debug commands of every build, one tool. `dbg lighttest` takes the player to a long, dark corridor with nothing in
 it, where a carried light is the only light and nothing is drawn over the view but the names of what the hands hold.
@@ -49,13 +49,13 @@ For each item, in this order, from the corridor's west end:
 2. the item in the hand or hands, equipped as the inventory's Equip does (one is given first when the player has none);
 3. the walk of `dbg lighttest 1`: 20 seconds forward, looking down at the hands from 10 to 15 seconds;
 4. its action where it has one: a weapon's attack (the attack key); a shield blocks by itself, a light is carried, and
-   a lockpick or probe waits for lockpicking;
+   a lockpick or probe has its own action, the original's `pickprobe`, which is not drawn yet;
 5. the item put away again (the test grant taken back), then the next item.
 
 The grip is measured in every frame from the item in the hand to the end of its action: the distance from the item's
 attach point on its hand's bone to the nearest vertex of that hand as it is drawn (the engine's held-item readout); a
-grip over 2 units is off the hand. An item the inventory does not equip yet (today the lockpicks and probes) is named
-and skipped.
+grip over 2 units is off the hand. An item the inventory does not equip is named
+and skipped (since v0.0.70 the inventory equips the lockpicks and probes, [INVENTORY.md](INVENTORY.md#lockpicks-probes-and-the-open-spell-v0070)).
 
 ## Running the item tester
 
@@ -89,7 +89,8 @@ and at the end `CYCLEITEMS RESULT PASS 632 of 632 items checked, 0 with the grip
 
 - the grip number: until the engine's held-item readout measures it, each item's line says "grip not measured" and
   the run checks that every item is held, walked with and used;
-- the grip number in third person, and the lockpicks' and probes' own action (the original's `pickprobe`).
+- the grip number in third person, and the lockpicks' and probes' own model and action in the hand (the original's `pickprobe`; the held tool is drawn as the
+  empty hand for now).
 
 Tests: `tests/test_cycleitems.py`, `tests/aga_cycleitems_test.c`, `tests/test_holdable_items.py`,
 `tests/test_lighttest_room.py`.

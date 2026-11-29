@@ -1,6 +1,6 @@
 # Creatures: every creature of the game and what the build makes of it
 
-_Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
+_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -29,6 +29,14 @@ flies, swims, two-legged), its behaviour values and its sounds. The world uses a
 The build makes one model per creature mesh, shared by every record that uses it (the creature library), and every
 placed creature outdoors is spawned from the actor table, which also rolls the levelled lists. Rooms carry their
 creatures and levelled creature points as entities the game spawns from the same table. What every record holds is listed in [ACTOR_RECORDS.md](ACTOR_RECORDS.md).
+
+A creature a script places is made from its record, as in the original. The compiled script names a placed reference
+of the record as its template, a room's when it has one. A room's creature is not an entity of its own in the room's
+map but the stand-in the actor table rolls, so since v0.0.70 the game takes the record's own entry in the actor table
+instead, as it does for a template outdoors. Before that, four such creatures were never made: the Dremora Lord that
+guards the cursed offerings of the Daedric shrines, the dwarven ghost of the cursed Dwemer coins in Ald Sotha, the
+ancestor ghosts of the cursed silver daggers in Ibar-Dad, and the ash zombie that wakes a sleeping player in the main
+quest.
 
 ## How each creature moves and fights (v0.0.67)
 

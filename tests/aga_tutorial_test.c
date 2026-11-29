@@ -46,9 +46,12 @@ int main(void){
     AW_TutorialFill(r->text,"",bound,out,sizeof(out));
     assert(!strcmp(out,"To equip the dagger:\n\nOpen your inventory\t(I)\nSelect the dagger\t(E) or (Enter)\n"
                        "(or double-click it)\t\nReady or sheathe it\t(F)\n\n"));
-    /* the magic box: two actions, both from the bindings */
+    /* the magic box (the ring taken): the menu's key and what the hint after it said, choosing the active magic; the
+     * ready key is the third box's, its ^ActionReadyMagic (TUTORIAL-BOX-SHOWN-TWICE-65: before, the hint repeated
+     * this box's key lines and the third box repeated Ready magic, so the box seemed to come twice) */
     r=NULL;for(i=0;i<n;i++)if(AW_TutorialRow(i)->hash==0xbf4fbd1dUL)r=AW_TutorialRow(i);
-    AW_TutorialFill(r->text,"",bound,out,sizeof(out));assert(strstr(out,"Open it\t(O)\nReady magic\t(R)\n"));
+    AW_TutorialFill(r->text,"",bound,out,sizeof(out));
+    assert(strstr(out,"Choose your active magic there.\n\nOpen it\t(O)\n") && !strstr(out,"Ready magic"));
     /* an "add" row keeps the original text first */
     r=NULL;for(i=0;i<n;i++)if(AW_TutorialRow(i)->hash==0x62ac0e03UL)r=AW_TutorialRow(i);
     AW_TutorialFill(r->text,"Equip lights.",bound,out,sizeof(out));assert(!strncmp(out,"Equip lights.\n",14));
@@ -58,10 +61,12 @@ int main(void){
      assert(!AW_TutorialApply("No such box.",bound,out,sizeof(out)));
      r=NULL;for(i=0;i<n;i++)if(AW_TutorialRow(i)->once==AW_TUTORIAL_ONCE)r=AW_TutorialRow(i);
      assert(r && r->hash==0x14a11b94UL);
-     /* the original's second menu hints after the stats and the inventory boxes: hidden, never the same box twice */
+     /* the original's second menu hints after the stats, the inventory and the magic boxes: hidden, never the same
+      * box twice */
      {int hidden=0;for(i=0;i<n;i++){r=AW_TutorialRow(i);
-         if(r->hash==0x63f76653UL || r->hash==0x0640f16dUL){assert(r->once==AW_TUTORIAL_HIDE);hidden++;}}
-      assert(hidden==2);}
+         if(r->hash==0x63f76653UL || r->hash==0x0640f16dUL || r->hash==0x6c83fe81UL){
+             assert(r->once==AW_TUTORIAL_HIDE);hidden++;}}
+      assert(hidden==3);}
      assert(AW_TutorialApply("Your journal has been updated.",bound,out,sizeof(out)) && strstr(out,"(J)"));
      assert(!AW_TutorialApply("Your journal has been updated.",bound,out,sizeof(out)));
      AW_TutorialReset();assert(AW_TutorialApply("your journal has  been updated.",bound,out,sizeof(out)));(void)text;}

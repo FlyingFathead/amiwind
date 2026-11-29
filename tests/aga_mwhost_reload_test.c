@@ -50,6 +50,8 @@ static char map_name[64];static void *map_model,*script_model;
 static unsigned long server_spawns;
 #define EDICT_REFS 1024
 static struct {uint32_t ref;int entity;} edict_refs[EDICT_REFS];static int edict_ref_count;
+/* a server spawn also drops the last map's area sounds (aw_arealoop.c, SOUND-MARKERS-58): none here, counted */
+static int area_resets;static void AW_AreaLoopReset(void){area_resets++;}
 #include "mwhost_reload_slice.c"
 
 typedef struct {const char *id;uint32_t ref;float x,y,z;int disabled;} actor_t;

@@ -1,6 +1,6 @@
 # Magic effects
 
-_Last updated with AmiWind v0.0.68-dev1 (20 November 2026)._
+_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -16,6 +16,7 @@ _Last updated with AmiWind v0.0.68-dev1 (20 November 2026)._
   - [Magic items (v0.0.61)](#magic-items-v0061)
   - [Summoning (v0.0.62)](#summoning-v0062)
   - [Starting spells (v0.0.61)](#starting-spells-v0061)
+  - [Always-active spells (v0.0.70)](#always-active-spells-v0070)
 
 <!-- contents end -->
 
@@ -57,7 +58,12 @@ them, what the effects do and how enchanted items work, which are on by default 
 - **Cast**: the school's cast effect around the caster: its particles rising from the feet and a glowing orb as tall
   as the caster (seen from outside), or the burst before the hands (first person), and a glow sprite on each hand.
 - **Bolt**: a sprite flying along the view with its trail of particles; with the light setting, a moving light.
-- **Hit**: a growing, fading sprite and a burst of particles on the actor the bolt strikes.
+- **Hit**: a growing, fading sprite and a burst of particles on the actor the bolt strikes. Since v0.0.70 every
+  effect that lands on someone shows its own hit there, its hit sound and its shell, whatever brought it: a sprung
+  trap's spell (the poison trap's green puff on the one who opened the lock), a potion drunk, a weapon's enchantment
+  on a strike, a script's spell, as well as the spells themselves, as in OpenMW, which plays the effect record's hit
+  model on the target when the effect first lands. A spell whose own cast already plays its hit shows it once. The
+  look of a landing takes one of the six looks' places for its time and nothing more; `dbg cast` counts them.
 - **Area**: an orb where the bolt lands (a target spell always makes one; a larger area adds a ring of sprites
   spreading to its size).
 - **Sounds**: the cast, the bolt (looping and following the bolt in flight, stopped where it lands), the hit, the
@@ -352,3 +358,42 @@ race, class and birthsign there and never later. `dbg cast start` lists them.
 These words live under the magic effects' own command (`aw_magicfx`), so casting adds no console command or setting
 to the engine's resident registries. Burden and Feather on the player go to the encumbrance once the inventory's
 encumbrance call is in the build.
+
+### Always-active spells (v0.0.70)
+
+An ability, a disease, a blight or a curse that a script adds to a character (`AddSpell`), the player included, acts
+on that character for as long as it stays in the character's spell list, by OpenMW 0.53's rules (its active spells
+and spell effects code), written independently:
+
+- Only the spell's effects on the character itself count, and no resistance applies to them.
+- A disease's or a blight's Drain lowers the attribute or the fatigue at once; a curse's Fortify raises it as a cast
+  spell would. An ability changes the base values: its Fortify Attribute and Fortify Skill raise the attribute and the
+  skill themselves (a vampire's Strength, a werewolf's), its Damage of health, magicka or fatigue lowers the maximum.
+- Effects that act every second, such as a regeneration's Restore Health, act every second while the spell is there.
+- Each magnitude is the middle of its range (the game data's abilities have one value; its diseases a range), the
+  same value the engine has used for these spells' resistances since v0.0.62, so a removal takes away exactly what was
+  given.
+- `RemoveSpell` and a cure (Cure Common Disease, Cure Blight Disease, the cures of a Temple or Imperial Cult shrine)
+  take a spell's effects away again: the drained attribute comes back.
+- `GetEffect` reads these effects on any character, and `GetSpellEffects` reads 1 for every such spell in the list.
+- A saved game keeps them: what they did to the stats, the list (the player's own spells, bought or given, are now
+  saved too) and the effects that act every second.
+- A vampire's Sun Damage hurts outdoors by day: each second it takes its magnitude times the sun's share, which is
+  the sun's height (none before 6:00 and from 20:00, rising until 8:00, setting from 18:00, the times the game's
+  settings ship with) times how much of the sun the weather lets through (a clear or cloudy sky all of it, fog a
+  quarter, overcast, rain, snow and the storms none), but at least the sun's height times the game setting for a sun
+  behind clouds (half in the game data). Indoors, at night and in god mode it hurts nothing. It lowers the current
+  health only. A cast Sun Damage lands by the same rule.
+- Corprus worsens with time: from the day it is caught, every 24 game hours its drains and fortifications act once
+  more (weaker Intelligence, Willpower, Personality and Speed, stronger Strength and Endurance), and the player is
+  told with the game's own line. A long wait or rest is caught up one worsening at a time. Cure Blight Disease does
+  not cure it, as in the original. When it leaves the list, every drain comes back and what the worsenings added to
+  Strength and Endurance stays. A saved game keeps each Corprus' worsenings and when the next one is due.
+- The abilities, diseases, blights and curses in a character's own spell list in the game data act on it from the
+  moment it is made: a quest character's fortified skills, a vampire's gains, a blighted creature's drains. A cure of
+  such a disease or blight, or a `RemoveSpell` of such an ability, takes it away again, and an `AddSpell` of it brings
+  it back. A character saved before this change keeps the stats it was saved with.
+
+Not yet: the effects that act every second of the spells in a character's own spell list in the game data (the
+regenerations some creatures and people have) do not act; they will need an entry each in the effects of every
+loaded character.

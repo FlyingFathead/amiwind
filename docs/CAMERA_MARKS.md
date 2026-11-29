@@ -1,6 +1,6 @@
 # Camera marks
 
-_Last updated with AmiWind v0.0.68-dev7 (22 November 2026)._
+_Last updated with AmiWind v0.0.70-dev3 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -127,6 +127,12 @@ front of walls, the same full view. While it runs the player is not there for th
 notarget (fighting characters stop chasing and attacking, nobody starts an idle line), the player's body hidden, the
 position held and every game key taken by the orbit, so no door, trigger, pick-up or dialogue starts. When it ends
 the position, view, movement mode and the god and notarget switches are as they were before.
+
+In the model gallery (`dbg npcgallery`, `dbg modelgallery`) the R key starts and stops this orbit round the model on
+show, framed on the model's whole drawn box (its middle, at the distance where all of the model stays in the picture
+from every side) instead of the view's distance, its - and + are the orbit's own 6-degree steps (the speed is kept
+for the next turn), and H hides the HUD and the gallery's text:
+[CHARACTER_MODEL_GALLERY.md](CHARACTER_MODEL_GALLERY.md#looking-at-a-model-from-every-side).
 
 ## Pan
 

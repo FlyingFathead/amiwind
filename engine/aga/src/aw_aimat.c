@@ -14,6 +14,7 @@
 #include "aw_actors.h"
 #include "aw_reset.h"
 #include "aw_aimat.h"
+#include "aw_actor_clip.h"   /* a creature's own aim box (CREATURE-RACER-BODY-ABOVE-POSITION-69) */
 
 aw_aimat_follow_t aw_aimat_follow;
 
@@ -42,10 +43,13 @@ static int aimat_each(void *ctx,int i,aw_aimat_actor_t *out){
 static void aimat_eye(edict_t *p,float eye[3]){
     eye[0]=p->v.origin[0]+p->v.view_ofs[0];eye[1]=p->v.origin[1]+p->v.view_ofs[1];eye[2]=p->v.origin[2]+p->v.view_ofs[2];
 }
-/* the view from the player's eye to E's chest: its own box, else its model's (aw_aimat_rules.c: else the standing box) */
+/* the view from the player's eye to E's chest: a creature's own box (aw_actor_clip.c, CREATURE-RACER-BODY-ABOVE-
+ * POSITION-69: the cliff racer's body high above its point), else its box, else its model's (aw_aimat_rules.c: else the
+ * standing box) */
 static float aimat_view(edict_t *p,edict_t *e,float *yaw,float *pitch){
-    float eye[3],zmin=e->v.mins[2],zmax=e->v.maxs[2];int index=(int)e->v.modelindex;
-    if(zmax-zmin<1 && index>0 && index<MAX_MODELS && sv.models[index]){zmin=sv.models[index]->mins[2];zmax=sv.models[index]->maxs[2];}
+    float eye[3],zmin=e->v.mins[2],zmax=e->v.maxs[2],own_lo[3],own_hi[3];int index=(int)e->v.modelindex;
+    if(AW_CreatureOwnBox(e,own_lo,own_hi)){zmin=own_lo[2];zmax=own_hi[2];}
+    else if(zmax-zmin<1 && index>0 && index<MAX_MODELS && sv.models[index]){zmin=sv.models[index]->mins[2];zmax=sv.models[index]->maxs[2];}
     aimat_eye(p,eye);
     return AW_AimAtAngles(eye,e->v.origin,zmin,zmax,yaw,pitch);
 }
@@ -87,6 +91,12 @@ int AW_AimAtCommand(void){
     Con_Printf("aw_aim %s: %s (%s) at %d units, yaw %.1f pitch %.1f%s\n",verb,a.name[0]?a.name:"no name",
                a.id[0]?a.id:"no record id",(int)(d+.5f),(double)yaw,(double)pitch,
                follow?"; the view follows it until aw_aim follow off":"");
+    {   /* CREATURE-RACER-BODY-ABOVE-POSITION-69: the box it is aimed at in and its melee contact height, by number */
+        float lo[3],hi[3];int own=AW_CreatureOwnBox(e,lo,hi);
+        if(!own){VectorCopy(e->v.mins,lo);VectorCopy(e->v.maxs,hi);}
+        Con_Printf("aw_aim %s: aim box %s z %.1f..%.1f, contact height %.1f\n",verb,own?"own":"given",(double)lo[2],
+                   (double)hi[2],(double)AW_CreatureContactHeight(e));
+    }
     return 1;
 }
 void AW_AimAtFrame(void){

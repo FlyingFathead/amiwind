@@ -1,5 +1,14 @@
 # TRACK-UPDATE-MOVED-ITEM-FIRST-68: Updating a work item whose id also exists as a moved copy in an older version file wrote the note into the old moved copy instead of the live item
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.70-dev1 at 2026-11-28 21:31 +0200: Seen again: a note added to a work item that also has moved copies in older version files went to the oldest moved copy, and the live item did not get it.
+- Reported with v0.0.70-dev1 at 2026-11-28 21:32 +0200: Seen again: a note added to a work item that also has moved copies in older version files went to the oldest moved copy, and the live item did not get it.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -19,6 +28,36 @@
 | Platform or emulator | not in game (the tracker tooling) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a change to the tracker intake | v0.0.70 (the tracker intake, kept outside the repository: no commit) | 2026-11-29 | the intake now reads and writes the copy of an item that is not marked moved, in the current work list first, else the newest list; the list named with --in is honoured; a write to a moved copy is refused and names the live list; the finishing step and the ask counter keep to the live copy as well | notes reach the live item; an old moved copy stays as it is, as history |
+| confirmed by a test | the tracker intake self-test | v0.0.70 (the tracker intake; its copies from before the fix kept) | 2026-11-29 | fourteen new self-test cases on a list folder where an older list holds a moved copy of an item, two for the finishing step and two for the ask counter, each run against the fixed files and against the copies from before the fix | the copies from before the fix fail them all and write the moved copy; the fixed files pass every case (145 of 145 in the intake self-test) |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-21: reported in v0.0.68-dev2
+- 2026-11-28 21:31 +0200: seen again in v0.0.70-dev1: Seen again: a note added to a work item that also has moved copies in older version files went to the oldest moved copy, and the live item did not get it.
+- 2026-11-28 21:32 +0200: seen again in v0.0.70-dev1: Seen again: a note added to a work item that also has moved copies in older version files went to the oldest moved copy, and the live item did not get it.
+- 2026-11-29: fixed in source: a change to the tracker intake, v0.0.70 (the tracker intake, kept outside the repository: no commit); the intake now reads and writes the copy of an item that is not marked moved, in the current work list first, else the newest list; the list named with --in is honoured; a write to a moved copy is refused and names the live list; the finishing step and the ask counter keep to the live copy as well: notes reach the live item; an old moved copy stays as it is, as history
+- 2026-11-29: confirmed by a test: the tracker intake self-test, v0.0.70 (the tracker intake; its copies from before the fix kept); fourteen new self-test cases on a list folder where an older list holds a moved copy of an item, two for the finishing step and two for the ask counter, each run against the fixed files and against the copies from before the fix: the copies from before the fix fail them all and write the moved copy; the fixed files pass every case (145 of 145 in the intake self-test)
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -77,12 +116,14 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - GATE-NUMBER-RACE-53 (no report page): Two workers started gate 4074 at the same moment: the gate scripts number-is-free check is not atomic
 - HANDOFF-WRAPPER-01 (no report page): Source handoff wrapper reused an existing extraction directory
 - IMAGE-HDF-COPY-SPARSE-JDRIVE-59 (no report page): Copying a padded HDF from the build volume onto a mounted folder fails with Permission denied
+- [INDEX-ROWS-STALE-TRACKER-VIEW-69](INDEX-ROWS-STALE-TRACKER-VIEW-69.md): The tracker view counted its flags against an older development line's register, because the line it reads from was not moved on at the later version changes
 - [KIT-BASE-LABEL-NAMES-RELEASE-TAG-69](KIT-BASE-LABEL-NAMES-RELEASE-TAG-69.md): A development pre-push kit labels its base commit with the newest release's version and tag, though the base is a later push
 - [MESH-EXPORT-FULL-67](MESH-EXPORT-FULL-67.md): tools/mesh_export.py writes no texture names in its material file and no texture coordinates
 - MONITOR-WARNINGS-ROW-54 (no report page): Requested: the Toolkit build monitor gathers every warning of a build in one yellow row, Warnings: N with a view of the lines
 - [MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69](MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69.md): The script tracker lists two add-on scripts as placed only in cells the image does not carry, although their cells are in the image: scripts with no function have no binding, and only bindings were counted
 - [MWSCRIPT-TRACKER-EFFECT-ROWS-STALE-69](MWSCRIPT-TRACKER-EFFECT-ROWS-STALE-69.md): The script tracker's effect table still describes a function as it was before its fix
 - [MWSCRIPT-TRACKER-MAIN-INERT-63](MWSCRIPT-TRACKER-MAIN-INERT-63.md): The script tracker called Main named by nothing, although the game always starts it and AmiWind carries its work
+- [OPENING-WORKER-BASE-RELEASE-VERSION-TRACKER-REFUSAL-70](OPENING-WORKER-BASE-RELEASE-VERSION-TRACKER-REFUSAL-70.md): Worker branches of a newly opened development line were stopped at the pre-gate check by tracker changes made after the release, because their base still carried the release version and the release's copy of the register
 - [PACKAGE-PORTABILITY-28](PACKAGE-PORTABILITY-28.md): Rebundled ZIPs lost exec modes; Windows path aliases accepted
 - [PERF-DB-CHIMPORT-NO-WALL-67](PERF-DB-CHIMPORT-NO-WALL-67.md): The performance database records the master builder's CHIM import runs without their times, so it cannot answer how long such a run takes
 - [PKG-STALE-RUNTIME-32](PKG-STALE-RUNTIME-32.md): The sealed v0.0.31 playtest contains a stale launcher preset folder
@@ -100,6 +141,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [REGISTER-STEP-RENDERS-ALL-PAGES-68](REGISTER-STEP-RENDERS-ALL-PAGES-68.md): Every single closure step or field change in the bug register rewrites all of its generated pages, so a batch of steps for a handful of entries takes half an hour
 - [REGISTER-WRITE-EINVAL-68](REGISTER-WRITE-EINVAL-68.md): Writing the bug tracker's files sometimes fails with an invalid-argument error and leaves them half written
 - [RELEASE-ROUTE-NO-LOOKBOOK-69](RELEASE-ROUTE-NO-LOOKBOOK-69.md): The release route did not run the look book of confirmed behaviour on the release image, though every development snapshot's delivery does
+- [RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69](RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69.md): The release route skipped the step that records which work items a release carries, without a message, when it was started without that step's two arguments
 - [RELEASE-WORKING-VERSION-ISOLATION-39](RELEASE-WORKING-VERSION-ISOLATION-39.md): Publishing an earlier release reads the next development version record
 - [RELEASE-WS-BASELINE-VERSION-33](RELEASE-WS-BASELINE-VERSION-33.md): Every new VERSION failed the whitespace preflight until a docs/PATCH-v<VERSION>.json was made by hand
 - [ROOM-RESIDENTS-NOT-CACHED-48](ROOM-RESIDENTS-NOT-CACHED-48.md): The room stages bake every resident again on every run: 26 s of a 39 s rerun with every room unit reused

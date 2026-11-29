@@ -1858,6 +1858,10 @@ ACTOR_LOGIC_LINES = (b'// Compiled game logic (default on since v0.0.57): the ga
                      b'// or above the water over a swimming one; a step never lands on a body (SOL-SEA-INVISIBLE-\n'
                      b'// BLOCKER-68). 0 = the person box for every actor, the method before v0.0.69.\n'
                      b'aw_actor_clip 1\n'
+                     b'// A creature is aimed at and struck in the box of its own model, as in the original: the cliff\n'
+                     b'// racer\'s body high above its point is where the aim names it and a swing connects (CREATURE-\n'
+                     b'// RACER-BODY-ABOVE-POSITION-69). 0 = the person box, the method before v0.0.70.\n'
+                     b'aw_creature_box 1\n'
                      b'// Fight slots (sixteen since v0.0.68): the actors that fight at a time. "dbg combat slots 4" in\n'
                      b'// the console gives the cap before, for a comparison (MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68).\n'
                      b'aw_combat_slots 16\n')

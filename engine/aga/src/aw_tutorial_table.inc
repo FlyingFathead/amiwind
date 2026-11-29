@@ -17,10 +17,10 @@
 {0xe6c264d8UL,0,"Ready or sheathe it\t({key:impulse 202})\nSwing: hold, then let go\t({key:+attack})\nA harder swing hurts more\nbut tires you more.\n\n"},
 /* CharGenFatigueBarrel, the map announced (replace) */
 {0x85f66d2bUL,0,"You now have a map. It shows\nwhere you are and your facing.\n\nOpen it\t({key:aw_worldmap})\n\n"},
-/* CharGen, the magic menu announced (replace) */
-{0xbf4fbd1dUL,0,"You now have a magic menu: your\npowers, spells and magic items.\n\nOpen it\t({key:aw_magicmenu})\nReady magic\t({key:aw_magicfx ready})\n\n"},
-/* CharGen magic menu (the right-click menu hint) (replace) */
-{0x6c83fe81UL,0,"Choose your active magic\nin the magic menu.\n\nOpen it\t({key:aw_magicmenu})\nReady magic\t({key:aw_magicfx ready})\n\n"},
+/* CharGen_ring_keley, the magic menu announced (the ring taken); it also says what the hint after it says (choose the active magic there), and readying is left to the third box, whose ^ActionReadyMagic names the bound key (replace) */
+{0xbf4fbd1dUL,0,"You now have a magic menu: your\npowers, spells and magic items.\nChoose your active magic there.\n\nOpen it\t({key:aw_magicmenu})\n\n"},
+/* CharGen_ring_keley, the magic menu (the right-click menu hint): not shown, the magic menu box before it says it (TUTORIAL-BOX-SHOWN-TWICE-65, as the stats and inventory hints) (hide) */
+{0x6c83fe81UL,2,""},
 /* the journal's update notice, its first time (GMST sJournalEntry) (once) */
 {0x14a11b94UL,1,"Your journal keeps your quests.\n\nOpen it\t({key:aw_journal})\n\n"},
 /* CharGen ingredients (equip in the inventory menu) (add) */

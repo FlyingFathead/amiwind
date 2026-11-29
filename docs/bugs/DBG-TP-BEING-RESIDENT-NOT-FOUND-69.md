@@ -9,7 +9,7 @@
 | Where | The debug teleport: dbg tp lordvivec and the teleport list's beings, in the Palace of Vivec |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.69-dev7 (last seen) |
+| Persists in | fixed in v0.0.69-dev8 |
 | Severity | low: a debug teleport lands at the being's spot instead of beside it; the being is still in view |
 | Family | Debug commands and remote control (`debug-commands`) |
 | Playtest version | v0.0.69-dev7 |
@@ -29,11 +29,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.69-dev7 (c2cf9e96) | 2026-11-27 | gate 13562 of the planning item DBG-TP-LORDVIVEC-69 | the teleport to a person or creature finds the living being in its scene and stands the player beside it on its floor, facing it |
+| shipped | the v0.0.69-dev8 build | v0.0.69-dev8 (2aa7b52aa, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52) | 2026-11-28 | the delivered build holds c2cf9e962 (git merge-base --is-ancestor) | the teleport to a living being reached a numbered build |
+| confirmed in play | a scripted play session | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | dbg tp lordvivec on the release image with its own engine at 32 MB Fast: the teleport went to the Palace of Vivec and stood the player beside Vivec on his floor, about 45 units away, facing him; the aim and the use key went to Vivec | the teleport to a person finds the living being in its scene and stands the player beside it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-27: reported in v0.0.69-dev7
 - 2026-11-27: fixed in source: a gated commit, v0.0.69-dev7 (c2cf9e96); gate 13562 of the planning item DBG-TP-LORDVIVEC-69: the teleport to a person or creature finds the living being in its scene and stands the player beside it on its floor, facing it
+- 2026-11-28: shipped: the v0.0.69-dev8 build, v0.0.69-dev8 (2aa7b52aa, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52); the delivered build holds c2cf9e962 (git merge-base --is-ancestor): the teleport to a living being reached a numbered build
+- 2026-11-28: confirmed in play: a scripted play session, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); dbg tp lordvivec on the release image with its own engine at 32 MB Fast: the teleport went to the Palace of Vivec and stood the player beside Vivec on his floor, about 45 units away, facing him; the aim and the use key went to Vivec: the teleport to a person finds the living being in its scene and stands the player beside it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -96,6 +100,8 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [MENU-TITLE-AFTER-CONSOLE-START-68](MENU-TITLE-AFTER-CONSOLE-START-68.md): After a game is started from the main menu by a console command (dbg aw hors, a typed map), Escape in play opens the title main menu over the running game, and Escape does not close it
 - [MINIWIND-CITY-COORD-TP-36](MINIWIND-CITY-COORD-TP-36.md): dbg tp X Y Z does not work inside the whole-city Vivec MiniWind: Coordinate teleport unavailable (no map on this disk holds that point)
 - [MWSCRIPT-MOVE-WAITS-FOR-CONSOLE-67](MWSCRIPT-MOVE-WAITS-FOR-CONSOLE-67.md): A script that moves the player to another place runs only after the console is closed
+- [NPCGALLERY-TURN-FRAMING-70](NPCGALLERY-TURN-FRAMING-70.md): The model gallery's 360 turn does not keep the whole model in frame: a cliff racer's raised wing leaves the top of the picture
+- [NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70](NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70.md): The model gallery's turntable (T) stands still while the HUD is hidden or photo mode is on
 - [REMOTE-CONSOLE-APPEND-31](REMOTE-CONSOLE-APPEND-31.md): Remote console log keeps only the last message
 - [REMOTE-CONSOLE-LOG-COST-32](REMOTE-CONSOLE-LOG-COST-32.md): With the remote console on, every console line costs about 7-18 ms in FS-UAE
 - [REMOTE-STATE-WIDTH-31](REMOTE-STATE-WIDTH-31.md): Remote state file printed 51.*ld for fractional fields

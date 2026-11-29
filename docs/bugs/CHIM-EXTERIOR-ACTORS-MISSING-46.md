@@ -21,10 +21,9 @@
 | Where | CHIM region frames (1,348); town frames place their residents |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.46, v0.0.48-dev2, v0.0.65 (last seen) |
+| Persists in | fixed in v0.0.66-dev2 |
 | Severity | high: the open world is empty of people and creatures; gameplay outdoors is missing |
 | Family | CHIM world streamer (`chim-streamer`) |
-| Deferred by the maintainer | 2026-11-28: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | v0.0.46 release |
 | From commit | source a3fb9b7, engine a3fb9b7, CHIM world a3fb9b7 |
@@ -44,6 +43,9 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.66-dev2 (d3dc2493) | 2026-11-13 | a town map joins its own cells' creatures and levelled points from the actor table; tools/chim/actor_census_check.py stops a build whose placed counts per area fall short of the original | the 116 creature points of the Seyda Neen and Balmora cells are placed; a shortfall fails the build |
 | shipped | the v0.0.66-dev2 release build | v0.0.66-dev2 (3988c6e4, build 2026_11_14_v0.0.66-dev2_full) | 2026-11-15 | the delivered dev2 build holds the commit | a numbered build carries the fix |
+| shipped | the v0.0.67-dev2 build | v0.0.67-dev2 (0d6f7ab7, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab) | 2026-11-18 | the delivered build holds 635f6a10c: a region frame map joins its own arrival cell's levelled points from the actor table | the arrival cell, the last outdoor area that placed none of its creatures, is joined in a numbered build |
+| confirmed in play | the maintainer's playtest and the opening journeys | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | in the v0.0.67 release playtest of 2026-11-20 the maintainer fought mudcrabs on the Ascadian Isles shore (cell 0,-6) and was chased by a slaughterfish in the sea; journey step 5 of all 15 delivered builds from v0.0.68-dev8 to v0.0.69 counts 53 creatures alive at Seyda Neen; the v0.0.69 release build's actor spec check places every outdoor reference: region cells 329 creatures, 4974 levelled points and 534 NPCs, town cells 4, 112 and 35, water 131 and 1236 | the outdoor NPCs and creatures of the original are placed and met in play |
+| confirmed by a build | the v0.0.69 release build | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | the image step's actor spec check counts what the game can spawn and passed: region cells 329 of 329 placed creatures, 4974 of 4974 levelled points and 534 of 534 NPCs, town cells 4, 112 and 35, water 131 and 1236, the actor table and the creatures on in the shipped settings | every outdoor actor reference of the original is placed in the shipped image; the town join of v0.0.66-dev2 is the entry's own fix |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -56,7 +58,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-13: fixed in source: a gated commit, v0.0.66-dev2 (d3dc2493); a town map joins its own cells' creatures and levelled points from the actor table; tools/chim/actor_census_check.py stops a build whose placed counts per area fall short of the original: the 116 creature points of the Seyda Neen and Balmora cells are placed; a shortfall fails the build
 - 2026-11-13 10:28 +0200: seen again in v0.0.65: Seen again with v0.0.65: no mudcrabs or slaughterfish around Seyda Neen.
 - 2026-11-15: shipped: the v0.0.66-dev2 release build, v0.0.66-dev2 (3988c6e4, build 2026_11_14_v0.0.66-dev2_full); the delivered dev2 build holds the commit: a numbered build carries the fix
-- 2026-11-28: deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
+- 2026-11-18: shipped: the v0.0.67-dev2 build, v0.0.67-dev2 (0d6f7ab7, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab); the delivered build holds 635f6a10c: a region frame map joins its own arrival cell's levelled points from the actor table: the arrival cell, the last outdoor area that placed none of its creatures, is joined in a numbered build
+- 2026-11-28: confirmed in play: the maintainer's playtest and the opening journeys, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); in the v0.0.67 release playtest of 2026-11-20 the maintainer fought mudcrabs on the Ascadian Isles shore (cell 0,-6) and was chased by a slaughterfish in the sea; journey step 5 of all 15 delivered builds from v0.0.68-dev8 to v0.0.69 counts 53 creatures alive at Seyda Neen; the v0.0.69 release build's actor spec check places every outdoor reference: region cells 329 creatures, 4974 levelled points and 534 NPCs, town cells 4, 112 and 35, water 131 and 1236: the outdoor NPCs and creatures of the original are placed and met in play
+- 2026-11-28: confirmed by a build: the v0.0.69 release build, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); the image step's actor spec check counts what the game can spawn and passed: region cells 329 of 329 placed creatures, 4974 of 4974 levelled points and 534 of 534 NPCs, town cells 4, 112 and 35, water 131 and 1236, the actor table and the creatures on in the shipped settings: every outdoor actor reference of the original is placed in the shipped image; the town join of v0.0.66-dev2 is the entry's own fix
 
 <!-- END GENERATED TIMELINE -->
 

@@ -60,7 +60,9 @@ HEALTH_DAMAGE_EFFECTS = (14, 15, 16, 27)
 # stays "not yet".
 PASSIVE_EFFECTS = frozenset(list(range(0, 12)) + list(range(28, 37)) + list(range(39, 44)) + [64, 65, 66, 67, 68, 84]
                             + list(range(90, 100)) + [117])
-# Cast carried out (v0.0.57): the cures on the player (aw_mwhost.c AWF_CAST)
+# Cast carried out (v0.0.57): the cures on the player (aw_mwhost.c AWF_CAST). History since v0.0.70: every Cast goes
+# to the host with its spell's ASPT row (cast_on, MWSCRIPT-CAST-PARTIAL-68); the engine keeps the name route for an
+# older compiled file
 CURES = ('cure common disease', 'cure blight disease', 'cure poison')
 # The placing family (v0.0.62, MWSCRIPT-PLACE-OBJECTS-62): the calls (their object id is always the first argument),
 # the kinds of a PLAC row, the record types the inventory carries, and the most rows a placed actor's key can name
@@ -1030,20 +1032,14 @@ class ScriptCompiler:
         string) and the script is not marked NOTYET. A read wakes with the state generation (the host moves it when
         a script changes the standing), so it is not VOLATILE."""
         if fn.name == 'cast':
-            # v0.0.57: on the player, the cures and the spells whose every effect is a Fortify, Drain, Damage or
-            # Restore of an attribute, a skill, health, magicka or fatigue (SPELL-EFFECTS-57, the first slice: the
-            # spell's SPFX row as the number); any other Cast stays "not yet"
+            # MWSCRIPT-CAST-PARTIAL-68 (v0.0.70): every Cast goes to the host with the spell's ASPT row and its target's
+            # object row, the player's too (cast_on). Before, a Cast at the player landed only through the SPFX table
+            # (v0.0.57, SPELL-EFFECTS-57: a spell whose every effect was a stat change, a cure or a plain effect), all
+            # its effects on the player whatever their range, without a resistance and with no source the scripts'
+            # GetSpellEffects could see (the shrines' blessings read 0), and any other spell did nothing
             strs = [a[1].casefold() for a in args if a[0] == 'str']
             spell, who = (strs + ['', ''])[:2]
-            if who != 'player':
-                return self.cast_on(fn, ref, args, spell, who)
-            if not any(c in spell for c in CURES):
-                row = self.p.spell_effects(spell)
-                if row is None:
-                    return self.notyet(fn, ref, args, None)
-                if ref is not None:
-                    self.e.op('REF', self.p.object(ref))
-                return self.notyet(fn, None, [('str', spell), ('str', who), ('int', row)], None, carried=True)
+            return self.cast_on(fn, ref, args, spell, who)
         if fn.name == 'removespelleffects' and args and args[0][0] == 'str':
             # v0.0.63 (MWSCRIPT-GAPS-63): the spell's ASPT row (the active effects' source) as the call's number
             if ref is not None:
@@ -1132,14 +1128,13 @@ class ScriptCompiler:
         return self.notyet(fn, None, args, None, carried=True)
 
     def cast_on(self, fn, ref, args, spell, who):
-        """Cast SPELL TARGET on anything but the player (v0.0.64, MWSCRIPT-GAPS-63; rule from OpenMW 0.53
-        apps/openmw/mwscript/miscextensions.cpp OpCast, mwmechanics/spellcasting.cpp CastSpell::cast): a spell the
-        game has not does nothing (OpenMW reports it); the player as the caster only selects the spell there (kept "not
-        yet"); any other caster casts it on the target and it always succeeds: its Self effects on the caster when it
-        is an actor, its Touch and Target effects on the target. The host gets the spell's ASPT row and the target's
-        object row (aw_mwhost.c AWF_CAST, aw_cast.c AW_CastOn)."""
-        if ref is not None and ref.casefold() == 'player':
-            return self.notyet(fn, ref, args, None)
+        """Cast SPELL TARGET (v0.0.64, MWSCRIPT-GAPS-63; the player as the target too since v0.0.70,
+        MWSCRIPT-CAST-PARTIAL-68; rule from OpenMW 0.53 apps/openmw/mwscript/miscextensions.cpp OpCast 1260-1307,
+        mwmechanics/aicast.cpp, spellcasting.cpp CastSpell::cast): a spell the game has not does nothing (OpenMW reports
+        it); the player as the caster selects the spell; an actor casts it as its own cast does, an object (a shrine)
+        lands its Touch effects on the target and sends its Target ones as a bolt; it always succeeds. The host gets the
+        spell's ASPT row and the target's object row, the player's NONE (aw_mwhost.c AWF_CAST, aw_cast.c
+        AW_CastScripted). Every spell a Cast names gets its ASPT row here, as the GetSpellEffects of its blessing asks."""
         if not spell or not who:
             return self.notyet(fn, ref, args, None)
         if spell not in getattr(self.p.actors, 'records', {}).get('SPEL', {}):

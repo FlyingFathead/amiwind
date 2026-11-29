@@ -1,6 +1,6 @@
 # Keyboard and command reference
 
-_Last updated with AmiWind v0.0.69-dev8 (28 November 2026)._
+_Last updated with AmiWind v0.0.70-dev2 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -181,6 +181,7 @@ is tracked in [UI-KEY-HELP-STALE-38](bugs/UI-KEY-HELP-STALE-38.md).
 | I | `aw_inventory` | Open inventory |
 | P | `aw_stats` | Open the Stats window: health, magicka, fatigue, level, race, class, attributes, skills ([windows](INVENTORY.md#stats-and-magic-windows-23-october-2026)) |
 | O | `aw_magicmenu` | Open the Magic window (placeholder until spells exist: race and birthsign spells by name) |
+| R | `aw_magicfx ready` | Ready or lower the magic; the attack button then casts the selected spell ([MAGIC_EFFECTS.md](MAGIC_EFFECTS.md)). The game's `^ActionReadyMagic` in a text names this key. In the shipped key file since v0.0.70-dev1, so Reset to defaults keeps it. |
 | T | `aw_wait` | Wait panel |
 | F1 | `aw_quick_help` | Quick help |
 | F5 / F9 | `aw_quicksave` / `aw_quickload` | Quick save / load |

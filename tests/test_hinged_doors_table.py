@@ -231,6 +231,30 @@ class HingedDoorTable(unittest.TestCase):
                     ref(55, 'load_door', ('DODT', struct.pack('<6f', 0, 0, 0, 0, 0, 0)), ('TNAM', z('x'))))
         self.assertEqual([n for n, _ in trap_catalogue(raw)], [40, 55, 90])
 
+    def test_locked_or_trapped_doors_owners_are_the_o_rows(self):
+        # LOCKPICK-OPEN-67: a locked (level or key) or trapped door with an owner (ANAM, faction 0) or else an owning
+        # faction (CNAM, faction 1) is an O row: whom a pick, a probe or Open on it trespasses against; an unlocked
+        # owned door, a deleted one and a container are not; the engine's bounds are the tool's
+        from prepare_door_audio import HINGED_OWNERS, HINGED_OWNER_POOL, door_owners
+        raw = master() + record('CONT', sub('NAME', z('chest')) + sub('MODL', z('c\\x.nif')))
+        raw += cell('Balmora',
+                    ref(301, 'in_door', ('FLTV', struct.pack('<i', 30)), ('ANAM', z('Nine-Toes'))),
+                    ref(302, 'load_door', ('DODT', struct.pack('<6f', 0, 0, 0, 0, 0, 0)), ('KNAM', z('key_x')),
+                        ('CNAM', z('Thieves Guild'))),
+                    ref(303, 'in_door', ('TNAM', z('trap_fire00')), ('ANAM', z('nine-toes')), ('CNAM', z('x'))),
+                    ref(304, 'in_door', ('ANAM', z('Unlocked Owner'))),
+                    ref(305, 'in_door', ('FLTV', struct.pack('<i', 30)), ('ANAM', z('gone')), ('DELE', struct.pack('<i', 0))),
+                    ref(306, 'chest', ('FLTV', struct.pack('<i', 30)), ('ANAM', z('a chest owner'))),
+                    ref(307, 'in_door', ('FLTV', struct.pack('<i', 30))))
+        owners = door_owners(raw)
+        self.assertEqual(owners, [(301, 0, 'nine-toes'), (302, 1, 'thieves guild'), (303, 0, 'nine-toes')])
+        bases, rows, sounds = hinged_catalogue(raw)
+        lines = hinged_text(bases, rows, sounds, lambda s: (sample_name(s), 1), owners=reversed(owners)).splitlines()
+        self.assertEqual(lines[-3:], ['O 301 0 nine-toes', 'O 302 1 thieves guild', 'O 303 0 nine-toes'])
+        source = (ROOT / 'engine/aga/src/aw_hinged_door.c').read_text(encoding='utf-8')
+        defines = dict(re.findall(r'#define (HD_\w+) (\d+)', source))
+        self.assertEqual((int(defines['HD_OWNERS']), int(defines['HD_OWNER_POOL'])), (HINGED_OWNERS, HINGED_OWNER_POOL))
+
     def test_a_missing_authored_sound_stops_the_build(self):
         raw = door('d', 'Door', 'Nowhere') + cell('Room', ref(1, 'd'))
         with self.assertRaises(ValueError):

@@ -4,8 +4,9 @@
 
 Writes into the image's id1:
   levelup/settings.txt   AWLU1: the levelling game settings, each skill's governing attribute, specialization and
-                         four use values (SKIL SKDT), the skill-raise sound, the game's own lines (GMST strings) and,
-                         when the install has a Morrowind.ini, each level's own sentence ([Level Up] LevelN)
+                         four use values (SKIL SKDT), the skill-raise sound, the game's own lines (GMST strings), a
+                         few game settings other rules read (GAME_VALUES, "gmst" lines) and, when the install has a
+                         Morrowind.ini, each level's own sentence ([Level Up] LevelN)
   levelup/books.txt      AWLB1: the skill books (BOOK records with a skill), their skill and their place in the read
                          list a save keeps (SKILL-BOOKS-MISSING-62)
   levelup/<name>.awi     the level-up pictures (textures/levelup/<name>.dds), 128 x 64, the game palette (AWI1)
@@ -36,9 +37,16 @@ SETTINGS = ('fMajorSkillBonus', 'fMinorSkillBonus', 'fMiscSkillBonus', 'fSpecial
 # sBookSkillMessage: the line before a skill book's raise (SKILL-BOOKS-MISSING-62).
 # sNotifyMessage13-15: a beast race refused a helmet over the head, armour boots, shoes (aw_inventory.c, OpenMW 0.51
 # mwclass/armor.cpp and clothing.cpp canBeEquipped; EQUIP-ACTION-REGRESSION-62).
+# sInventoryMessage4: a carried book or scroll read during a fight (aw_worldui.c, OpenMW 0.53 mwworld/actionread.cpp
+# 30-38; BOOK-READ-IN-COMBAT-70). sMagicCorprusWorsens: Corprus worsened on the player (aw_mwhost.c, OpenMW 0.53
+# mwmechanics/spelleffects.cpp 1249-1250; ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70).
 TEXTS = ('sNotifyMessage39', 'sLevelUpMsg', 'sLevelUpMenu1', 'sLevelUpMenu2', 'sNotifyMessage36', 'sNotifyMessage59',
          'sNotifyMessage60', 'sNotifyMessage61', 'sNotifyMessage62', 'sNotifyMessage63', 'sBookSkillMessage',
-         'sNotifyMessage13', 'sNotifyMessage14', 'sNotifyMessage15')
+         'sNotifyMessage13', 'sNotifyMessage14', 'sNotifyMessage15', 'sInventoryMessage4', 'sMagicCorprusWorsens')
+# Game settings other engine rules read from this file as "gmst NAME VALUE" lines (aw_levelup.c AW_LevelupGameValue),
+# apart from the levelling "set" lines: fMagicSunBlockedMult, the share of a vampire's Sun Damage that still lands
+# under clouds (OpenMW 0.53 mwmechanics/spelleffects.cpp 767-770; ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70).
+GAME_VALUES = ('fMagicSunBlockedMult',)
 BOOKS_MAX = 512           # the engine's read list (aw_character.h AW_BOOKS_READ_MAX)
 # The level-up pictures by name (aw_levelup_rules.c AW_LevelupClassImage; OpenMW getLevelupClassImage).
 PICTURES = ('acrobat', "agent", 'archer', 'assassin', 'barbarian', 'bard', 'battlemage', 'crusader', 'healer',
@@ -118,6 +126,12 @@ def settings_text(kinds, levels, sound):
             continue
         if value:
             lines.append('text %s %s' % (name, value))
+    for name in GAME_VALUES:
+        try:
+            value = gmst_value(kinds, name)
+        except ValueError:
+            continue
+        lines.append('gmst %s %s' % (name, ('%.6g' % value) if name[0] == 'f' else '%d' % value))
     for level in sorted(levels):
         lines.append('level %d %s' % (level, levels[level]))
     return '\n'.join(lines) + '\n'

@@ -129,6 +129,14 @@ float AW_MoveCurrentSpeed(const aw_move_settings_t *s,const aw_move_inputs_t *in
     if(strafing)speed*=.75f;
     return speed*(in->scale>0?in->scale:1);
 }
+/* STORM-WALK-NOT-SLOWED-68 (aw_move.h): movementsolver.cpp 179-186, the velocity x (1 + mult x its cosine to the wind) */
+float AW_MoveStormFactor(const float wind[2],const float velocity[3],float mult) {
+    float length;
+    if(!wind || !velocity)return 1;
+    length=(float)sqrt((double)(velocity[0]*velocity[0]+velocity[1]*velocity[1]+velocity[2]*velocity[2]));
+    if(!(length>0))return 1;
+    return 1+mult*(wind[0]*velocity[0]+wind[1]*velocity[1])/length;
+}
 /* CreatureStats::getFatigueTerm. */
 float AW_MoveFatigueTerm(const aw_move_settings_t *s,const aw_move_inputs_t *in) {
     float normalised=in->fatigue_max>0?in->fatigue/in->fatigue_max:1;
@@ -257,4 +265,26 @@ int AW_MoveScriptLocal(const float forward[3],const float right[3],const float u
     if(k<0 || axis=='u' || axis=='U' || axis=='v' || axis=='V' || axis=='w' || axis=='W'){out[0]=out[1]=out[2]=0;return 0;}
     for(i=0;i<3;i++)out[i]=amount*(k==0?forward[i]:k==1?-right[i]:up[i]);
     return 1;
+}
+/* MWSCRIPT-ROTATE-NO-ENTITY-59 (aw_move.h): an object's own axes, the original's x y z to Quake's roll, pitch, yaw
+ * (each the other way round); only x, y and z (OpenMW OpRotate knows no other) */
+static int object_axis(int axis) {
+    switch(axis){case 'x':case 'X':return 2;case 'y':case 'Y':return 0;case 'z':case 'Z':return 1;}
+    return -1;
+}
+int AW_MoveScriptObjectTurn(int axis,float degrees,float out[3]) {
+    int k=object_axis(axis);
+    out[0]=out[1]=out[2]=0;
+    if(k<0)return 0;
+    out[k]=-degrees;
+    return 1;
+}
+float AW_MoveScriptObjectAngle(const float quake[3],int axis) {
+    int k=object_axis(axis);
+    return k<0?0:-quake[k];
+}
+int AW_MoveScriptObjectAngleSet(int axis,float degrees,float *out) {
+    int k=object_axis(axis);
+    if(k>=0)*out=-degrees;
+    return k;
 }

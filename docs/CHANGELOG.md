@@ -1,10 +1,14 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.69 (28 November 2026)._
+_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.70-dev4: fourth snapshot of v0.0.70, 29 November 2026](#v0070-dev4-fourth-snapshot-of-v0070-29-november-2026)
+- [v0.0.70-dev3: third snapshot of v0.0.70, 29 November 2026](#v0070-dev3-third-snapshot-of-v0070-29-november-2026)
+- [v0.0.70-dev2: second snapshot of v0.0.70, 29 November 2026](#v0070-dev2-second-snapshot-of-v0070-29-november-2026)
+- [v0.0.70-dev1: first snapshot of v0.0.70, 28 November 2026](#v0070-dev1-first-snapshot-of-v0070-28-november-2026)
 - [v0.0.69: Fix The World After You Put It Together, 28 November 2026](#v0069-fix-the-world-after-you-put-it-together-28-november-2026)
 - [v0.0.69-dev9: ninth snapshot of v0.0.69, 28 November 2026](#v0069-dev9-ninth-snapshot-of-v0069-28-november-2026)
 - [v0.0.69-dev8: eighth snapshot of v0.0.69, 28 November 2026](#v0069-dev8-eighth-snapshot-of-v0069-28-november-2026)
@@ -231,6 +235,173 @@ _Last updated with AmiWind v0.0.69 (28 November 2026)._
 
 <!-- contents end -->
 
+## v0.0.70-dev4: fourth snapshot of v0.0.70, 29 November 2026
+
+The fourth development snapshot of v0.0.70, title to come ([release notes](releases/notes/RELEASE-v0.0.70-dev4.md)). It
+brings the area sounds and the weathers' sounds, guardians that appear when a cursed item is taken or a guarded chest
+opened, Bloodmoon's scripted containers, the names of signposts, beds and shrines, skill books read from the inventory
+and the parts left of the always-active spells. Emulator presets: `AmiWind-v0.0.70-dev4-FS-UAE.fs-uae` and
+`AmiWind-v0.0.70-dev4-WinUAE.uae`, both with 32 MB of Fast RAM. Each change is fixed in the source, covered by tests and
+the gate of its commit; none has been seen in play yet. The cost of the new sounds is being measured on the emulator and
+the Raspberry Pi 4B before the snapshot ships.
+
+**Fixed**
+
+- The looping sounds of the sound markers, of scripted objects (lava, waterfalls, steam) and of the placed lights
+  (torches, fires, Dwemer lamps) play with the original's range and volume, the six loudest at a time and never on a
+  voice's channel; the setting `aw_area_sounds` switches them off (SOUND-MARKERS-SILENT-48).
+- The weathers have their sounds outdoors: rain, the thunderstorm's heavy rain and thunder, the ash storm, the blight
+  storm and the blizzard, faded with the weather's change and silent in rooms; the setting `aw_weather_sounds` switches
+  them off (WEATHER-SOUNDS-MISSING-68).
+- Taking a cursed item or opening a guarded chest summons its guardian (the Dremora Lord, a dwarven ghost, an ancestor
+  ghost), and a creature the game places only in rooms is made from its record
+  (MARKS-SUMMON-CARRIERS-NOT-LIVE-63, MWSCRIPT-PLACE-ROOM-CREATURE-NOTHING-70).
+- Bloodmoon's scripted containers open: the Stalhrim deposits with a pick, Hircine's chest and the others
+  (CONTAINER-SCRIPT-ACTIVATE-67).
+- Looking at a signpost shows the place it names and a named object, a bed or a shrine, shows its name; an item lying in a
+  bed's or a shrine's box can be taken and a person standing before a shrine or a banner keeps the talk
+  (SIGNPOST-NAMES-MISSING-65, NAMED-ACTIVATOR-FOCUS-66).
+- A skill book read from the inventory raises its skill once, with the line and the sound, kept in saved games
+  (SKILL-BOOKS-MISSING-62); a book or scroll cannot be read from the inventory in a fight (BOOK-READ-IN-COMBAT-70).
+- A vampire's Sun Damage hurts outdoors by daylight, Corprus worsens every 24 game hours and is kept in a saved game, and
+  the abilities in a character's own spell list act from its spawn (ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70); a cure of blight
+  no longer cures Corprus (CURE-BLIGHT-CURES-CORPRUS-70).
+
+**Known**
+
+- The regenerations in a character's own spell list do not act (OWN-LIST-REGEN-NOT-ACTING-70). A thunderstorm's
+  lightning does not flash (THUNDER-FLASH-NOT-DRAWN-70). A refused save names the wrong reason
+  (SAVE-REFUSED-MESSAGE-WRONG-REASON-70). The held lockpick or probe is drawn as an empty hand
+  (PICKPROBE-DRAWN-EMPTY-HAND-70). NPC weapon use does not
+  follow the original yet; an armed creature with a shield swings in an odd way (CREATURE-SHIELD-ON-STRIKING-HAND-69,
+  CREATURE-ARMED-SWINGS-HANDTOHAND-69). A trapped door's box does not say Trapped (DOOR-TRAPS-NOT-SPRUNG-55). The other
+  open items of [v0.0.70-dev3](releases/notes/RELEASE-v0.0.70-dev3.md#known-in-this-build) stand.
+
+## v0.0.70-dev3: third snapshot of v0.0.70, 29 November 2026
+
+The third development snapshot of v0.0.70, title to come ([release notes](releases/notes/RELEASE-v0.0.70-dev3.md)). It
+brings spells that scripts add and cast, scenery that moves outdoors, item scripts as the original and a bolt that works
+on locks. Emulator presets: `AmiWind-v0.0.70-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.70-dev3-WinUAE.uae`, both with 32 MB
+of Fast RAM. Each change is fixed in the source, covered by tests and the gate of its commit; none has been seen in play
+yet.
+
+**Fixed**
+
+- An ability, disease or curse a script adds acts until it is removed, and the shrines' cures and Remove Curse take it
+  away; a dead or respawned person's or creature's effects end and an added regeneration ticks
+  (MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68).
+- The player's spells (bought, given by a script, a disease caught, the race's and the birthsign's) are kept in a saved
+  game; older saves still load (PLAYER-SPELLS-NOT-SAVED-70).
+- A script's Cast and ExplodeSpell cast any spell by its caster, with a bolt as the original, and the effects meet the
+  target's resistances (MWSCRIPT-CAST-PARTIAL-68).
+- Scripts turn and move the scenery they belong to outdoors: the swinging signs and lanterns and the floating crates
+  (MWSCRIPT-ROTATE-NO-ENTITY-59).
+- An item's script learns when the item leaves its slot by any route; a book or scroll used from the inventory asks its
+  script first; Say from a door or another object without a body of its own is heard and its line shown
+  (ONPCEQUIP-NOT-RESET-OFF-SLOT-70, BOOK-USE-SKIPS-SCRIPT-70, SAY-NO-ENTITY-SILENT-70).
+- A Target Open or Lock spell's bolt works on the first lock it reaches.
+- Every magic effect that lands shows its own hit on whoever it lands on, from a trap, a spell, a potion, a strike or a
+  script.
+- The model gallery's 360 turn frames the whole model, so a cliff racer's raised wing stays in the picture
+  (NPCGALLERY-TURN-FRAMING-70).
+
+**Changed**
+
+- The roadmap's own check refuses pages that carry private work names.
+
+**Known**
+
+- A vampire's Sun Damage does not hurt, Corprus does not worsen and the abilities in a character's own spell list in the
+  game data do not change its attributes (ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70). The held lockpick or probe is drawn as an
+  empty hand (PICKPROBE-DRAWN-EMPTY-HAND-70). The weathers have no sounds (WEATHER-SOUNDS-MISSING-68). NPC weapon use does not
+  follow the original yet; an armed creature with a shield swings in an odd way (CREATURE-SHIELD-ON-STRIKING-HAND-69,
+  CREATURE-ARMED-SWINGS-HANDTOHAND-69). A trapped door's box does not say Trapped (DOOR-TRAPS-NOT-SPRUNG-55). The other
+  open items of [v0.0.70-dev2](releases/notes/RELEASE-v0.0.70-dev2.md#known-in-this-build) stand.
+
+## v0.0.70-dev2: second snapshot of v0.0.70, 29 November 2026
+
+The second development snapshot of v0.0.70, title to come ([release notes](releases/notes/RELEASE-v0.0.70-dev2.md)). It
+brings the locks and traps of the original, the creature box, scripted scenery in the rooms, the gallery's full turn and
+the tutorial boxes, and a roadmap that is one forward page. Emulator presets: `AmiWind-v0.0.70-dev2-FS-UAE.fs-uae` and
+`AmiWind-v0.0.70-dev2-WinUAE.uae`, both with 32 MB of Fast RAM. Each change is fixed in the source, covered by tests and
+the gate of its commit; none has been seen in play yet.
+
+**Fixed**
+
+- Keys open their locks; a lockpick or a probe is equipped in the right hand and its attack picks a lock or disarms a trap
+  by the original's rule; the Open and Lock spells work on a lock in reach; a probe disarms the trap of a door or container and the traps have their sounds;
+  picking an owned lock is trespassing (LOCKED-CONTAINERS-NEVER-OPEN-67,
+  DOOR-TRAPS-NOT-SPRUNG-55).
+- Repair hammers and tongs repair weapons and armour from the inventory with the Armorer skill; a worn copy of a piece
+  carried twice has its own row (REPAIR-WORN-COPY-NOT-LISTED-70).
+- A cliff racer and every creature are aimed at and struck in the box of their own model
+  (CREATURE-RACER-BODY-ABOVE-POSITION-69).
+- Scripts move and turn the scenery they name in the rooms about its own axes, carry whoever stands on it and hurt whoever
+  touches it: the bar counter's flaps swing up, the cranks turn about their own axes, the Clockwork City's traps hurt
+  (MWSCRIPT-MOVER-TURN-WRONG-AXIS-70, MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69).
+- The model gallery turns the shown model a full 360 degrees with R, hides the HUD with H and makes the turn slower and
+  faster with the minus and plus keys (NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70).
+- The tutorial boxes after the ring no longer repeat the box before them, and the ready-magic box names its key
+  (TUTORIAL-BOX-SHOWN-TWICE-65).
+
+**Changed**
+
+- The roadmap is one forward page that opens with the road to a feature-complete game; the log of earlier versions is on
+  its own history page.
+
+**Known**
+
+- The held lockpick or probe is drawn as an empty hand. A Target Open spell's bolt does not
+  reach a lock. The signs and lanterns that swing outdoors do not move (MWSCRIPT-ROTATE-NO-ENTITY-59). The weathers have
+  no sounds (WEATHER-SOUNDS-MISSING-68). NPC weapon use does not follow the original yet; an
+  armed creature with a shield swings in an odd way (CREATURE-SHIELD-ON-STRIKING-HAND-69,
+  CREATURE-ARMED-SWINGS-HANDTOHAND-69). The player can end up stuck by the census office door on the pier
+  (PIER-CENSUS-DOOR-PLAYER-STUCK-69) and the talk window has no Companion Share entry
+  (DIALOGUE-COMPANION-SHARE-MISSING-68). The other open items of
+  [v0.0.70-dev1](releases/notes/RELEASE-v0.0.70-dev1.md#known-in-this-build) stand.
+
+## v0.0.70-dev1: first snapshot of v0.0.70, 28 November 2026
+
+The first development snapshot of v0.0.70, title to come ([release notes](releases/notes/RELEASE-v0.0.70-dev1.md)). It
+opens the line after v0.0.69. Emulator presets: `AmiWind-v0.0.70-dev1-FS-UAE.fs-uae` and
+`AmiWind-v0.0.70-dev1-WinUAE.uae`, both with 32 MB of Fast RAM. Each change is covered by tests and the gate of its
+commit; none has been seen in play yet.
+
+**Fixed**
+
+- A Water Walking cast is turned down with the game's own line when its target is more than 1.9 body heights under the
+  water or has no way up to the surface; the other effects of the spell still land
+  (WATER-WALKING-DEEP-CAST-NOT-REFUSED-68).
+- Walking into the wind of an ash storm, a blight storm or a blizzard is slower and walking with it faster, outdoors only,
+  for the player and every walking actor, by the original's rule (STORM-WALK-NOT-SLOWED-68). The weathers' sounds are
+  still missing (WEATHER-SOUNDS-MISSING-68).
+- The journal's Topics open on the original's letter index, A to Z in two columns; a letter lists its topics and a topic
+  opens its page (JOURNAL-TOPIC-LETTER-INDEX-68).
+
+**Checked and confirmed fixed**
+
+- On 28 November 2026 these entries of earlier versions were confirmed fixed in play on the v0.0.69 build: the walking
+  residents no longer snap back and the standing ones walk (NPC-WALK-RUBBERBAND-69, NPC-WANDER-NOT-EXECUTED-35,
+  AMBIENT-WALK-STUCK-COLLISION-54), voiced characters move their mouths (NPC-TALK-MOUTH-STILL-69), the sneak key toggles
+  (PLAYER-SNEAK-NOT-HELD-69, PLAYER-GAIT-RATE-VELOCITY-STEPS-69), the outdoor creatures are there
+  (OUTDOOR-CREATURES-REGRESSION-66, CHIM-EXTERIOR-ACTORS-MISSING-46), the opening's dock guard greets the player and keeps
+  to his route (PIER-GUARD-WALKS-INTO-DOOR-65, DOCK-GREETING-OUT-OF-REACH-67), the prison ship's dishes stay in the scene
+  (PRISON-SHIP-ITEMS-TAKEABLE-65), god mode holds across a map change (GODMODE-LOST-ON-MAP-CHANGE-64, checked on
+  27 November 2026), and both Ghostgate gate switches work with the use key (WORLD-BUTTONS-62). One entry is proven in
+  part and stays open: the opening guards' spears in a fight (NPC-WEAPON-MESH-33). One was found to work as the
+  original and is closed: of the people who see a theft only those whose alarm is high report it and turn hostile, so a
+  house owner with no alarm only complains (STEAL-WITNESS-NO-ATTACK-69).
+
+**Known**
+
+- The weathers have no sounds (WEATHER-SOUNDS-MISSING-68). NPC weapon use does not follow the original yet;
+  an armed creature with a shield swings in an odd way
+  (CREATURE-SHIELD-ON-STRIKING-HAND-69, CREATURE-ARMED-SWINGS-HANDTOHAND-69). A cliff racer is hard to hit and to aim at
+  (CREATURE-RACER-BODY-ABOVE-POSITION-69). The same tutorial box is shown twice (TUTORIAL-BOX-SHOWN-TWICE-65), the
+  player can end up stuck by the census office door on the pier (PIER-CENSUS-DOOR-PLAYER-STUCK-69) and the talk window has no Companion Share entry
+  (DIALOGUE-COMPANION-SHARE-MISSING-68). The other open items of
+  [v0.0.69-dev9](releases/notes/RELEASE-v0.0.69-dev9.md#known-in-this-build) stand.
+
 ## v0.0.69: Fix The World After You Put It Together, 28 November 2026
 
 v0.0.69 is made from the ninth development snapshot, from the snapshot's build and caches ([release
@@ -360,7 +531,7 @@ covered by tests and the gate of its commit; none has been seen in play yet exce
   (COMBAT-MUSIC-PLAYGROUND-SILENT-69).
 - Seyda Neen draws every outdoor plant of its own cells, 392 plants, 24 green muck discs and 118 plant containers, with a
   build switch for meshes (default) or sprites and a count of undrawn plants after every full build
-  (OUTDOOR-PLANTS-NOT-DRAWN-69, PLANT-PICK-COMPLETION-69); a plant picked outdoors disappears until it refills
+  (OUTDOOR-PLANTS-NOT-DRAWN-69); a plant picked outdoors disappears until it refills
   (PLANT-PICKED-OUTDOOR-STAYS-DRAWN-69).
 - An object without a name shows its record id in the focus box and in the pick-up notice
   (ITEM-NAMELESS-NO-NAME-SHOWN-69).
@@ -381,13 +552,13 @@ covered by tests and the gate of its commit; none has been seen in play yet exce
 **New**
 
 - `dbg quest`: every stage of every quest with where each is set, a quest list and a stage box like `dbg tp`'s, stages set
-  as Journal or quietly as SetJournalIndex (DBG-QUEST-STAGES-69).
-- `aw_aim actor` and `aw_aim follow` turn the view to an actor's chest or keep it there (PARADE-CAMERA-FACES-FIGHTER-69).
+  as Journal or quietly as SetJournalIndex.
+- `aw_aim actor` and `aw_aim follow` turn the view to an actor's chest or keep it there.
 
 **Known**
 
 - The open items of v0.0.69-dev7 stand ([its Known list](releases/notes/RELEASE-v0.0.69-dev7.md#known-in-this-build)); among
-  them NPC weapon use (NPC-WEAPON-USE-PARITY-69), people who carry a torch not lighting it at night
+  them NPC weapon use, people who carry a torch not lighting it at night
   (NPC-CARRIED-LIGHTS-ONLY-GUARDS-69), the combat playground's ranged fighters without ammunition
   (ARENA-RANGED-NO-AMMO-69), armed creatures with a shield (CREATURE-SHIELD-ON-STRIKING-HAND-69,
   CREATURE-ARMED-SWINGS-HANDTOHAND-69), the console's Set line (CONSOLE-SET-UNKNOWN-69), the ponds hidden by Seyda Neen's
@@ -404,7 +575,7 @@ covered by tests and the gate of its commit; none has been seen in play yet.
 
 - Plants, mushrooms, egg sacks, kollops, spore pods and ore rocks are picked with one press, with the pick sound and no
   window; the option Plant and mushroom picking has the values AmiWind (default) and Original (the container window);
-  stashes keep their window (PLANT-PICK-DIRECT-DEFAULT-69).
+  stashes keep their window.
 - Items without a name are aimed at and taken as in OpenMW, so the Temple Sewers' burned-out torches can be picked up
   (ITEM-NAMELESS-NOT-TAKEN-69). Plants carry their measured aim boxes (PLANT-BOX-AIM-69), outdoor items are drawn once
   (OUTDOOR-ITEM-CHIM-COPY-STAYS-69), and Fargoth's stash in the stump opens (FARGOTH-STASH-STUMP-69).
@@ -425,17 +596,16 @@ covered by tests and the gate of its commit; none has been seen in play yet.
 - A creature collides only up to its drawn height, so no invisible wall stands in the open sea off Solstheim, and the
   world's seams and store edges are checked by a gate test (SOL-SEA-INVISIBLE-BLOCKER-68, ACTOR-CLIP-ABOVE-DRAWN-BODY-69).
 - The actor checks judge every placed actor on the model it stands in (ACTOR-CHECKS-MISS-PLACED-MODELS-69).
-- The script feature page is measured again (MWSCRIPT-EFFECT-PARITY-69, MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69), and
+- The script feature page is measured again (MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69), and
   the werewolf's kill count starts at zero again (WEREWOLF-KILLS-NOT-RESET-69).
-- `dbg tp lordvivec` takes the player to Lord Vivec in his palace
-  (DBG-TP-LORDVIVEC-69).
+- `dbg tp lordvivec` takes the player to Lord Vivec in his palace.
 
 **Known**
 
 - The open items of v0.0.69-dev6 stand ([its Known list](releases/notes/RELEASE-v0.0.69-dev6.md#known-in-this-build)); NPC
-  weapon use beyond the grip, the held weapon and the swing's length (NPC-WEAPON-USE-PARITY-69), the combat playground's
+  weapon use beyond the grip, the held weapon and the swing's length, the combat playground's
   ranged fighters without ammunition (ARENA-RANGED-NO-AMMO-69), the plant pick's outdoor plants and small mushrooms
-  (PLANT-PICK-COMPLETION-69) and the open entries of v0.0.68's Known list are open.
+  and the open entries of v0.0.68's Known list are open.
 
 ## v0.0.69-dev6: sixth snapshot of v0.0.69, 26 November 2026
 
@@ -450,10 +620,10 @@ covered by tests and the gate of its commit; none has been seen in play yet.
 - Armed people hold their weapons in their hands through every attack: a held item follows the frame its actor is sent
   with (NPC-WEAPON-GRIP-WRONG-69).
 - Items can be dropped in every room, the opening's rooms included; a drop that would pass an invisible wall lands at the
-  player's feet (DROP-REFUSED-CENSUS-ROOM-67, DROP-IN-ROOMS-REFUSED-62).
+  player's feet (DROP-REFUSED-CENSUS-ROOM-67).
 - The census office's Limeware Platter can be aimed at and taken (CENSUS-SHELF-PLATE-BAKED-67).
 - The opening's two Seyda Neen guards hold their spears: an actor whose layout names a library model as its mover reads
-  that model's weapon data with the data's own frame count (NPC-WEAPON-MESH-33, GUARD-WEAPON-INVISIBLE-65).
+  that model's weapon data with the data's own frame count (NPC-WEAPON-MESH-33).
 - Every voice line moves the speaker's mouth from its own loudness, also a line without a lip file, and every voiced
   character whose face is drawn moves its mouth from the original heads' talk shapes, in conversation and in the world
   (NPC-TALK-MOUTH-STILL-69, NPC-TALK-POSES-ONLY-OPENING-69).
@@ -462,15 +632,15 @@ covered by tests and the gate of its commit; none has been seen in play yet.
   (PLAYER-SNEAK-NOT-HELD-69).
 - The third-person body's gaits play at the player's own speed (PLAYER-GAIT-RATE-VELOCITY-STEPS-69).
 - Residents walk their routes where the collision does not hold the ground and settle when it loads; a step against a face
-  that is too steep slides along it (CHIM-COLLISION-WALKS-67, AMBIENT-WALK-STUCK-COLLISION-54,
+  that is too steep slides along it (AMBIENT-WALK-STUCK-COLLISION-54,
   NPC-WANDER-NOT-EXECUTED-35, ACTOR-STEP-STEEP-CONTACT-REFUSED-69).
 - The bug register locks its file and saves by compare-and-swap, so concurrent writers keep every entry, and entries can be
-  linked as probable variants or possibly related (REGISTER-CONCURRENT-WRITE-LOST-67, TRACK-POSSIBLY-RELATED-LINKS-69).
+  linked as probable variants or possibly related (REGISTER-CONCURRENT-WRITE-LOST-67).
 
 **Known**
 
 - The open items of v0.0.69-dev5 stand ([its Known list](releases/notes/RELEASE-v0.0.69-dev5.md#known-in-this-build));
-  NPC weapon use beyond the grip (NPC-WEAPON-USE-PARITY-69), the bow's hand (NPC-BOW-RIGHT-HAND-69) and a creature's
+  NPC weapon use beyond the grip, the bow's hand (NPC-BOW-RIGHT-HAND-69) and a creature's
   carried weapon in combat (CREATURE-COMBAT-WEAPON-54) are open.
 
 ## v0.0.69-dev5: fifth snapshot of v0.0.69, 26 November 2026

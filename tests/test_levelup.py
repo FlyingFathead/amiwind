@@ -33,6 +33,12 @@ class LevelupNativeTests(unittest.TestCase):
     def test_rest_rules_restoration_until_healed_interruption_refusals_and_beds(self):
         native.NativeSourceTests().compile_run('aga_rest_rules_test.c', [SRC / 'aw_rest_rules.c'], cflags=UBSAN)
 
+    def test_skill_books_raise_once_from_every_reading_route(self):
+        # SKILL-BOOKS-MISSING-62: the real reader and levelling on the image's files: a placed book read where it lies
+        # and a carried one read from the inventory each raise their skill once; a second read by either route nothing
+        native.NativeSourceTests().compile_run('aga_skillbooks_test.c', [SRC / 'aw_reader.c', SRC / 'aw_levelup.c',
+                                                                          SRC / 'aw_levelup_rules.c'], cflags=UBSAN)
+
 
 def gmst(name, value):
     if name[0] == 'f':
@@ -114,6 +120,29 @@ class LevelupBuilderTests(unittest.TestCase):
         self.assertEqual(p.BOOKS_MAX, int(re.search(r'#define AW_BOOKS_READ_MAX (\d+)',
                                                     (SRC / 'aw_character.h').read_text(encoding='utf-8')).group(1)))
 
+    def test_settings_text_carries_the_fight_and_magic_lines(self):
+        """BOOK-READ-IN-COMBAT-70 and ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: the game's lines for a carried book in a fight
+        (sInventoryMessage4) and for a worsened Corprus (sMagicCorprusWorsens), and the share of the sun that still
+        burns under clouds (fMagicSunBlockedMult) as a "gmst" line, when the master has them; a missing one is left out,
+        and the levelling's own 22 "set" lines stay as they were."""
+        import prepare_levelup as p
+        self.assertIn('sInventoryMessage4', p.TEXTS)
+        self.assertIn('sMagicCorprusWorsens', p.TEXTS)
+        self.assertEqual(p.GAME_VALUES, ('fMagicSunBlockedMult',))
+        kinds = fixture_kinds()
+        lines = p.settings_text(kinds, {}, None).splitlines()
+        self.assertFalse([l for l in lines if l.startswith('gmst ') or 'sInventoryMessage4' in l])
+        kinds['GMST']['sinventorymessage4'] = gmst('sInventoryMessage4', 'You cannot read during battle.')
+        kinds['GMST']['smagiccorprusworsens'] = gmst('sMagicCorprusWorsens', 'Your case of Corprus has worsened.')
+        kinds['GMST']['fmagicsunblockedmult'] = gmst('fMagicSunBlockedMult', .5)
+        lines = p.settings_text(kinds, {}, None).splitlines()
+        self.assertIn('text sInventoryMessage4 You cannot read during battle.', lines)
+        self.assertIn('text sMagicCorprusWorsens Your case of Corprus has worsened.', lines)
+        self.assertIn('gmst fMagicSunBlockedMult 0.5', lines)
+        self.assertEqual(len([l for l in lines if l.startswith('set ')]), 22)
+        # the engine reads the "gmst" lines by name, apart from the levelling's "set" lines
+        self.assertIn('Q_sscanf(line,"gmst %63s %f",key,&v)==2', code('aw_levelup.c'))
+
     def test_level_texts_from_the_install_ini(self):
         import prepare_levelup as p
         with tempfile.TemporaryDirectory() as folder:
@@ -165,16 +194,48 @@ class LevelupSourceContractTests(unittest.TestCase):
         self.assertIn("if(!error && data[3]=='4' && (features&1024))books_fields(&candidate.character);", codec)
 
     def test_skill_book_read_and_held_raise_line(self):
-        # SKILL-BOOKS-MISSING-62: the placed book's reader reports the read; the rule marks it read once
-        self.assertIn('AW_LevelupBookRead(id);', code('aw_reader.c'))
+        # SKILL-BOOKS-MISSING-62: every route the reader opens a book by reports the read (OpenMW 0.53
+        # mwworld/actionread.cpp makes no difference): a placed book (E on it) and a carried one (the inventory's
+        # Read, which a bought, given or looted book is read by); the rule marks it read once (aw_levelup_rules.c,
+        # host tested by tests/aga_levelup_rules_test.c and, on the real reader, tests/aga_skillbooks_test.c)
+        reader = code('aw_reader.c')
+        for route in ('static int book_open(unsigned reference)', 'static int carried_open(const char *id)'):
+            body = reader.split(route)[1].split('\n}')[0]
+            self.assertEqual(body.count('AW_LevelupBookRead(id);'), 1, route)
+            self.assertLess(body.index('active=1;'), body.index('AW_LevelupBookRead(id);'), route)   # once it is open
         lu = code('aw_levelup.c')
-        self.assertIn('return AW_LevelupRaise(book_skill,AW_RAISE_BOOK);', lu)
-        self.assertIn('if(aw_character.books_read[index>>5]&bit)return 0;', lu)
+        read = lu.split('int AW_LevelupBookRead(const char *id)')[1].split('\n}')[0]
+        self.assertIn('if(AW_LevelupBookFirstRead(&aw_levelup_rules,player_class(),&aw_character,index,book_skill)<1)'
+                      'return 0;', read)
+        self.assertIn('return raised(book_skill,was_due,1);', read)
+        rules = code('aw_levelup_rules.c')
+        self.assertIn('if(c->books_read[index>>5]&bit)return -1;', rules)
+        self.assertIn('return r->loaded && AW_LevelupSkillRaise(r,k,c,skill,AW_RAISE_BOOK)?1:0;', rules)
         # SKILL-RAISE-NOT-SEEN-62: the raise line is held against the same blow's voice and hit lines
         self.assertIn('AW_UIHeldNotice(line,due?6:4,3);', lu)
         self.assertNotIn('AW_UISubtitle("",line,due?6:4)', lu)
         # LEVEL-UP-INGAME-62: Acrobatics from a landing that hurt without a knockdown
         self.assertIn('if(!knockdown)AW_LevelupUse(AW_LU_ACROBATICS,AW_USE_FALL,1);', code('aw_move.c'))
+
+    def test_no_carried_book_read_in_a_fight(self):
+        # BOOK-READ-IN-COMBAT-70 (OpenMW 0.53 mwworld/actionread.cpp 30-38): the inventory's Read of a carried book or
+        # scroll in a fight says the game's sInventoryMessage4 and opens nothing; it asks after the item's script (as
+        # mwgui/inventorywindow.cpp useItem 610-679: PCSkipEquip and OnPCEquip first) and before the window closes, so
+        # the window stays with its line; the double-click reaches the same branch. A book lying in the world is read in
+        # a fight (the reader's book_open does not ask): so it can be picked up.
+        ui = code('aw_worldui.c')
+        read = ui.split('}else if(action==4 && inventory_readable(item)){')[1].split('}else if(action==2')[0]
+        fight = read.index('if(aw_worldui_in_combat && aw_worldui_in_combat()){')
+        self.assertLess(read.index('aw_worldui_equip_script(item,AW_EQUIP_SCRIPT_BOOK)'), fight)
+        self.assertLess(fight, read.index('close_panel();'))
+        refusal = read[fight:read.index('close_panel();')]
+        self.assertIn('aw_worldui_game_text("sInventoryMessage4",inventory->message,sizeof(inventory->message))', refusal)
+        self.assertIn('inventory_said();return;', refusal)
+        self.assertNotIn('aw_worldui_read(', refusal)
+        self.assertIn('if(inventory_readable(item)){inventory_action(4);return;}', ui)
+        reader = code('aw_reader.c')
+        self.assertIn('if(!aw_worldui_in_combat)aw_worldui_in_combat=AW_PlayerInCombat;', reader)
+        self.assertNotIn('AW_PlayerInCombat()', reader.split('static int book_open(unsigned reference)')[1].split('\n}')[0])
 
     def test_engine_wiring_build_route_and_budget(self):
         make = (ROOT / 'engine/aga/Makefile').read_text(encoding='utf-8')
@@ -191,7 +252,8 @@ class LevelupSourceContractTests(unittest.TestCase):
         self.assertIn('triumph_id=manual_lookup("mw_triumph",&group);', code('aw_music.c'))
         shipped = set(json.loads((ROOT / 'tools/release-files.json').read_text(encoding='utf-8')))
         for path in ('engine/aga/src/aw_levelup.c', 'engine/aga/src/aw_levelup.h', 'engine/aga/src/aw_levelup_rules.c',
-                     'tools/prepare_levelup.py', 'tests/aga_levelup_rules_test.c', 'tests/test_levelup.py'):
+                     'tools/prepare_levelup.py', 'tests/aga_levelup_rules_test.c', 'tests/aga_skillbooks_test.c',
+                     'tests/test_levelup.py'):
             self.assertIn(path, shipped)
 
     def test_docs_describe_levelling(self):

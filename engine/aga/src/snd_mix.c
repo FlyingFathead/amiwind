@@ -555,6 +555,10 @@ static void S_PaintSceneVoice(int start,int end)
 }
 
 
+/* SOUND-MARKERS-58: the area loops paint their own channels (aw_arealoop.c AW_AreaLoopPaint; NULL in the native mixer
+ * tests), when the world's channels paint: not under the debug movie and not while a load plays the music alone */
+void (*S_AreaPaintHook)(int start,int end);
+
 void S_PaintChannels(int endtime)
 {
 	int	i;
@@ -624,6 +628,8 @@ void S_PaintChannels(int endtime)
 			}
 
 		}
+		if (S_AreaPaintHook && !debug_movie && !aw_loading_music)
+			S_AreaPaintHook (paintedtime, end);
 
 	// transfer out according to DMA format
 		S_TransferPaintBuffer(end);

@@ -75,4 +75,32 @@ int AW_CamShotDone(const aw_cam_shot_t *shot);
 float AW_CamPanSpeed(float fov_x);
 /* The shortest turn from yaw FROM to yaw TO in degrees: -180 < turn <= 180. */
 float AW_CamTurn(float from,float to);
+
+/* ---- dbg cam orbit's speed (aw_cam.c, aw_view.c), the model gallery's 360 turn too (aw_gallery.c: R, - and +;
+ * NPCGALLERY-ORBIT-HOTKEY-70) ---- */
+#define AW_CAM_ORBIT_RATE 36.0f       /* degrees a second: one orbit in 10 s */
+#define AW_CAM_ORBIT_STEP 6.0f        /* + and -: 6 degrees a second a press */
+#define AW_CAM_ORBIT_RATE_MAX 360.0f  /* either way: a negative speed turns the other way, 0 holds */
+/* RATE one step faster (FASTER 1) or slower (0), held within -AW_CAM_ORBIT_RATE_MAX..AW_CAM_ORBIT_RATE_MAX. */
+float AW_CamOrbitStep(float rate,int faster);
+/* The model gallery's turn (aw_cam.c): dbg cam orbit around entity NUMBER, framed on its model's whole drawn box (the
+ * centre at the box's middle, the distance AW_CamFrameDistance's); 0 = not now (the orbit says why). */
+int AW_CamOrbitEntity(int number,int photo,float rate);
+/* ---- the model gallery's turn framing (NPCGALLERY-TURN-FRAMING-70) ----
+ * The camera's distance from the middle of a model's whole drawn box (every pose and frame: the model's own box, the
+ * domain its poses are drawn in) at which all of it stays in the picture from every side and at every pitch: the
+ * box's bounding sphere inside the narrower of the two fields of view, AW_CAM_FRAME_MARGIN more, held within
+ * AW_CAM_FRAME_MIN..AW_CAM_FRAME_MAX. HALF: the box's half extents in map units. TAN_X, TAN_Y: the tangents of half
+ * the horizontal and half the vertical field of view (the view's half width and half height at distance 1, as the
+ * renderer projects them: r_main.c horizontalFieldOfView); no sine or tangent is taken here (the C library's reach
+ * the 68040's unimplemented instructions, tools/check_fpu_unimplemented.py). A tangent out of the fov setting's range
+ * (10..170 degrees) takes the other one (both out: 1, 90 degrees). 0 = no box (not a number, negative or huge): the
+ * caller keeps the view's own distance. A cliff racer's raised wing reached out of the picture when the turn took the
+ * current frame's box and the distance from where the view stood (the gallery's camera, 1.5 times the largest side). */
+#define AW_CAM_FRAME_MARGIN 1.1f
+#define AW_CAM_FRAME_MIN 32.0f
+#define AW_CAM_FRAME_MAX 1024.0f      /* the orbit's farthest (aw_view.c ORBIT_MAX_DISTANCE) */
+#define AW_CAM_FRAME_TAN_MIN .0874887f   /* tan 5 degrees: half the fov setting's least (10) */
+#define AW_CAM_FRAME_TAN_MAX 11.430052f  /* tan 85 degrees: half its most (170) */
+float AW_CamFrameDistance(const float half[3],float tan_x,float tan_y);
 #endif

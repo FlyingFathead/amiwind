@@ -144,42 +144,170 @@ static void TurnPlace (chim_place_t *p, float *rot, const float *d, vec3_t mins,
  * leaves such a placement out, never brings it back (chim_chunks.c) */
 int ChimChunks_GoneNow (unsigned pid);
 
-int ChimMovers_Turn (unsigned pid, const float *d, float *now)
+/* MWSCRIPT-ROTATE-NO-ENTITY-59 (v0.0.70): the index of the loaded room's mover (or door) placement PID, -1 none. A room
+ * record numbers its placements in order (tools/chim/interior.py: the pid is the index), so one look finds it; a
+ * record that does not is searched. A script turns or tests the same placement every frame: no search of the room's
+ * placements for each call (a room with a dozen swinging signs would search it a dozen times a frame). */
+static int RoomPid (unsigned pid)
 {
-	int i, j, n = 0, grown = 0;
-	if (ChimRoom_Active ())
-	{
-		for (i=0 ; i<room.count ; i++)
-			if (room.places[i].pid == pid && (room.places[i].flags & CHIM_PLACE_HINGED))
-			{
-				TurnPlace (&room.places[i], room.rot + 9*i, d, room.mins, room.maxs);
-				if (now && !n)
-					VectorCopy (room.places[i].ent.angles, now);
-				n++;
-			}
-		return n;
-	}
-	for (i=0 ; i<chim_frame.count ; i++)
+	int i;
+	if (pid < (unsigned)room.count && room.places[pid].pid == pid)
+		i = (int)pid;
+	else
+		for (i=0 ; i<room.count && room.places[i].pid != pid ; i++)
+			;
+	return i < room.count && (room.places[i].flags & CHIM_PLACE_HINGED) ? i : -1;
+}
+
+/* MWSCRIPT-ROTATE-NO-ENTITY-59, the outdoor half (v0.0.70): the frames' copies of the placements the movers' hooks
+ * take (CHIM_PLACE_HINGED: the hinged doors, the door table's M rows, the placements a script adopted, below), as pid,
+ * chunk entry and record, ascending by pid (a placement's copies in the order of the loaded catalogues). Made by one
+ * pass over the loaded catalogues when one has loaded since (chim_world.chunk_loads) or a placement was adopted; a
+ * chunk that went since leaves rows that no longer check out (skipped). A script that turns its object every frame
+ * (the swinging signs and lanterns of SignRotate: Vivec's cantons draw 80 of them, Balmora 39) then costs a binary
+ * search a call, never a pass over every loaded placement (a town's active ring alone owns about 300; before, every
+ * call of every mover searched them all). 512 x 8 = 4,096 bytes; a frame with more copies than that is searched as
+ * before (counted). */
+#define FRAME_COPIES 512
+static struct {unsigned pid; unsigned short entry, record;} frame_copies[FRAME_COPIES];
+static int frame_copy_count, frame_copies_over, frame_copies_ok, frame_copies_frames;
+static unsigned long frame_copies_loads;
+static const chim_entry_t *frame_copies_entries;
+static unsigned long frame_index_made, frame_index_looks, frame_index_searches;
+
+static void FrameIndex (void)
+{
+	int i, j, k, n = 0;
+	frame_copies_over = 0;
+	for (i=0 ; i<chim_frame.count && !frame_copies_over ; i++)
 	{
 		chim_entry_t *e = &chim_frame.entries[i];
 		chim_chunk_t *c = e->chunk.data;
 		if (e->state == CHIM_STATE_ABSENT || !c)
 			continue;
 		for (j=0 ; j<c->records ; j++)
-			if (c->places[j].pid == pid && (c->places[j].flags & CHIM_PLACE_HINGED))
+		{
+			unsigned pid = c->places[j].pid;
+			if (!(c->places[j].flags & CHIM_PLACE_HINGED))
+				continue;
+			if (n == FRAME_COPIES)
 			{
-				if (!(c->places[j].flags & CHIM_PLACE_TURNED) && !grown)
-				{
-					/* out before the box grows (a gone one is out already and stays so: -1) */
-					grown = ChimChunks_GoneNow (pid) ? -1 : 1;
-					if (grown > 0)
-						ChimChunks_GonePid (pid, 1);
-				}
-				TurnPlace (&c->places[j], c->rot ? c->rot + 9*j : NULL, d, c->mins, c->maxs);
-				if (now && !n)
-					VectorCopy (c->places[j].ent.angles, now);
-				n++;
+				frame_copies_over = 1;
+				break;
 			}
+			/* in order of pid, a placement's copies as the catalogues hold them (a few dozen rows a frame) */
+			for (k=n ; k>0 && frame_copies[k-1].pid > pid ; k--)
+				frame_copies[k] = frame_copies[k-1];
+			frame_copies[k].pid = pid;
+			frame_copies[k].entry = (unsigned short)i;
+			frame_copies[k].record = (unsigned short)j;
+			n++;
+		}
+	}
+	frame_copy_count = n;
+	frame_copies_loads = chim_world.chunk_loads;
+	frame_copies_entries = chim_frame.entries;
+	frame_copies_frames = chim_frame.count;
+	frame_copies_ok = 1;
+	frame_index_made++;
+}
+
+/* The loaded copies of placement PID the movers' hooks take, one by one: FrameFirst, then FrameNext until NULL (its
+ * chunk, and its record in *J). By the index; a frame whose copies do not fit it, by a pass over the catalogues. */
+typedef struct {unsigned pid; int k, i, j, scan;} frame_cursor_t;
+
+static void FrameFirst (frame_cursor_t *at, unsigned pid)
+{
+	int low = 0, high, mid;
+	if (!frame_copies_ok || frame_copies_loads != chim_world.chunk_loads || frame_copies_entries != chim_frame.entries ||
+		frame_copies_frames != chim_frame.count)
+		FrameIndex ();
+	at->pid = pid;
+	at->i = at->j = 0;
+	at->scan = frame_copies_over;
+	if (at->scan)
+	{
+		frame_index_searches++;
+		return;
+	}
+	frame_index_looks++;
+	high = frame_copy_count - 1;
+	while (low <= high)
+	{
+		mid = (low + high) / 2;
+		if (frame_copies[mid].pid < pid)
+			low = mid + 1;
+		else
+			high = mid - 1;
+	}
+	at->k = low;
+}
+
+static chim_chunk_t *FrameNext (frame_cursor_t *at, int *j)
+{
+	chim_entry_t *e;
+	chim_chunk_t *c;
+	if (at->scan)
+	{
+		for ( ; at->i<chim_frame.count ; at->i++, at->j=0)
+		{
+			e = &chim_frame.entries[at->i];
+			c = e->chunk.data;
+			if (e->state == CHIM_STATE_ABSENT || !c)
+				continue;
+			for ( ; at->j<c->records ; at->j++)
+				if (c->places[at->j].pid == at->pid && (c->places[at->j].flags & CHIM_PLACE_HINGED))
+				{
+					*j = at->j++;
+					return c;
+				}
+		}
+		return NULL;
+	}
+	for ( ; at->k<frame_copy_count && frame_copies[at->k].pid == at->pid ; at->k++)
+	{
+		if (frame_copies[at->k].entry >= chim_frame.count)
+			continue;
+		e = &chim_frame.entries[frame_copies[at->k].entry];
+		c = e->chunk.data;
+		*j = frame_copies[at->k].record;
+		/* its chunk went since (the next load makes the index again) */
+		if (e->state == CHIM_STATE_ABSENT || !c || *j >= c->records || c->places[*j].pid != at->pid ||
+			!(c->places[*j].flags & CHIM_PLACE_HINGED))
+			continue;
+		at->k++;
+		return c;
+	}
+	return NULL;
+}
+
+int ChimMovers_Turn (unsigned pid, const float *d, float *now)
+{
+	int i, j, n = 0, grown = 0;
+	frame_cursor_t at;
+	chim_chunk_t *c;
+	if (ChimRoom_Active ())
+	{
+		if ((i = RoomPid (pid)) < 0)
+			return 0;
+		TurnPlace (&room.places[i], room.rot + 9*i, d, room.mins, room.maxs);
+		if (now)
+			VectorCopy (room.places[i].ent.angles, now);
+		return 1;
+	}
+	for (FrameFirst (&at, pid) ; (c = FrameNext (&at, &j)) != NULL ; )
+	{
+		if (!(c->places[j].flags & CHIM_PLACE_TURNED) && !grown)
+		{
+			/* out before the box grows (a gone one is out already and stays so: -1) */
+			grown = ChimChunks_GoneNow (pid) ? -1 : 1;
+			if (grown > 0)
+				ChimChunks_GonePid (pid, 1);
+		}
+		TurnPlace (&c->places[j], c->rot ? c->rot + 9*j : NULL, d, c->mins, c->maxs);
+		if (now && !n)
+			VectorCopy (c->places[j].ent.angles, now);
+		n++;
 	}
 	if (grown > 0)
 		ChimChunks_GonePid (pid, 0);
@@ -189,31 +317,22 @@ int ChimMovers_Turn (unsigned pid, const float *d, float *now)
 int ChimMovers_Shift (unsigned pid, const float *d, int relink)
 {
 	int i, j, n = 0;
+	frame_cursor_t at;
+	chim_chunk_t *c;
 	if (ChimRoom_Active ())
 	{
-		for (i=0 ; i<room.count ; i++)
-			if (room.places[i].pid == pid && (room.places[i].flags & CHIM_PLACE_HINGED))
-			{
-				ShiftPlace (&room.places[i], d, room.mins, room.maxs);
-				n++;
-			}
-		return n;
+		if ((i = RoomPid (pid)) < 0)
+			return 0;
+		ShiftPlace (&room.places[i], d, room.mins, room.maxs);
+		return 1;
 	}
 	relink = relink && !ChimChunks_GoneNow (pid);	/* a gone placement stays out: no relink of it */
 	if (relink)
 		ChimChunks_GonePid (pid, 1);
-	for (i=0 ; i<chim_frame.count ; i++)
+	for (FrameFirst (&at, pid) ; (c = FrameNext (&at, &j)) != NULL ; )
 	{
-		chim_entry_t *e = &chim_frame.entries[i];
-		chim_chunk_t *c = e->chunk.data;
-		if (e->state == CHIM_STATE_ABSENT || !c)
-			continue;
-		for (j=0 ; j<c->records ; j++)
-			if (c->places[j].pid == pid && (c->places[j].flags & CHIM_PLACE_HINGED))
-			{
-				ShiftPlace (&c->places[j], d, c->mins, c->maxs);
-				n++;
-			}
+		ShiftPlace (&c->places[j], d, c->mins, c->maxs);
+		n++;
 	}
 	if (relink)
 		ChimChunks_GonePid (pid, 0);
@@ -226,53 +345,118 @@ int ChimMovers_Shift (unsigned pid, const float *d, int relink)
 int ChimMovers_Origin (unsigned pid, float *out)
 {
 	int i, j;
+	frame_cursor_t at;
+	chim_chunk_t *c;
 	if (ChimRoom_Active ())
 	{
-		for (i=0 ; i<room.count ; i++)
-			if (room.places[i].pid == pid && (room.places[i].flags & CHIM_PLACE_HINGED))
-			{
-				VectorCopy (room.places[i].ent.origin, out);
-				return 1;
-			}
+		if ((i = RoomPid (pid)) < 0)
+			return 0;
+		VectorCopy (room.places[i].ent.origin, out);
+		return 1;
+	}
+	FrameFirst (&at, pid);
+	if (!(c = FrameNext (&at, &j)))
 		return 0;
-	}
-	for (i=0 ; i<chim_frame.count ; i++)
-	{
-		chim_entry_t *e = &chim_frame.entries[i];
-		chim_chunk_t *c = e->chunk.data;
-		if (e->state == CHIM_STATE_ABSENT || !c)
-			continue;
-		for (j=0 ; j<c->records ; j++)
-			if (c->places[j].pid == pid && (c->places[j].flags & CHIM_PLACE_HINGED))
-			{
-				VectorCopy (c->places[j].ent.origin, out);
-				return 1;
-			}
-	}
-	return 0;
+	VectorCopy (c->places[j].ent.origin, out);
+	return 1;
 }
 
 /* The trace against door placement pid alone (through ChimChunks_DoorClip):
- * the same placed collision path as every room placement. 0: not a door. */
+ * the same placed collision path as every room placement. 0: not a door, or
+ * out of the room now (taken, disabled, hidden by its pose: not solid, as a
+ * frame's placement then; MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69: a disabled
+ * trap hurts no one). */
 int ChimRoom_DoorClip (unsigned pid, vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end, trace_t *trace)
 {
 	int i;
-	if (!room.on)
+	chim_place_t *p;
+	if (!room.on || (i = RoomPid (pid)) < 0)
 		return 0;
-	for (i=0 ; i<room.count ; i++)
-	{
-		chim_place_t *p = &room.places[i];
-		if (p->pid != pid || !(p->flags & CHIM_PLACE_HINGED) || !p->ent.model)
-			continue;
-		ChimChunks_ClipPlace (p, room.rot + 9*i, start, mins, maxs, end, trace);
-		return 1;
-	}
-	return 0;
+	p = &room.places[i];
+	if (!p->linked || !p->ent.model)
+		return 0;
+	ChimChunks_ClipPlace (p, room.rot + 9*i, start, mins, maxs, end, trace);
+	return 1;
 }
+
+/* MWSCRIPT-ROTATE-NO-ENTITY-59 / MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69 (v0.0.70): a script names a placement of the
+ * loaded room that no M row of the door table lists (aw_hinged_door.c AW_MoverAdopt, AW_PlacementTouches; OpenMW 0.53
+ * acts on any reference of the loaded cell): the placement of REFERENCE (the record's own form or its stable id,
+ * RoomRefIs) nearest NEAR (map units; NULL: the first), with a model, becomes one the movers' hooks take by its pid
+ * (CHIM_PLACE_HINGED: ChimMovers_Turn, ChimMovers_Shift, ChimMovers_Origin, ChimRoom_DoorClip; it is drawn and solid
+ * as before, its box grows when it first turns). 1 and *PID; 0 none or no room. What a room load found is kept
+ * (ROOM_REFS, the most recent; a miss too): a script asks every frame, the room's placements are searched once. */
+#define ROOM_REFS 64
+static int RoomRefIs (int, unsigned);	/* below, with ChimRoom_Hide */
+static struct {unsigned reference; int index; unsigned long load;} room_refs[ROOM_REFS];
+static int room_refs_next;
+static unsigned long room_refs_searched, room_refs_adopted;
+
+static int ChimRoom_Adopt (unsigned reference, const float *near, unsigned *pid)
+{
+	int i, k, best = -1;
+	float d, nearest = 0;
+	if (!room.on || !reference)
+		return 0;
+	for (k=0 ; k<ROOM_REFS ; k++)
+		if (room_refs[k].load == room_loads && room_refs[k].reference == reference)
+			break;
+	if (k < ROOM_REFS)
+		best = room_refs[k].index;
+	else
+	{
+		room_refs_searched++;
+		for (i=0 ; i<room.count ; i++)
+		{
+			chim_place_t *p = &room.places[i];
+			vec3_t delta;
+			if (!p->ent.model || !RoomRefIs (i, reference))
+				continue;
+			if (!near)
+			{
+				best = i;
+				break;
+			}
+			VectorSubtract (p->ent.origin, near, delta);
+			d = DotProduct (delta, delta);
+			if (best < 0 || d < nearest)
+			{
+				best = i;
+				nearest = d;
+			}
+		}
+		k = room_refs_next;
+		room_refs_next = (room_refs_next + 1) % ROOM_REFS;
+		room_refs[k].reference = reference;
+		room_refs[k].index = best;
+		room_refs[k].load = room_loads;
+	}
+	if (best < 0)
+		return 0;
+	if (!(room.places[best].flags & CHIM_PLACE_HINGED))
+	{
+		room.places[best].flags |= CHIM_PLACE_HINGED;
+		room_refs_adopted++;
+	}
+	*pid = room.places[best].pid;
+	return 1;
+}
+
+static int ChimFrame_Adopt (unsigned reference, const float *near, unsigned *pid);	/* below, with RoomRefIs */
+static unsigned long frame_maps;	/* maps ended (ChimRoom_End): what a frame's search found belongs to its map */
+
+/* the hook aw_hinged_door.c asks (declared there): the placement the loaded room draws, else the loaded frame's */
+static int ChimPlace_Adopt (unsigned reference, const float *near, unsigned *pid)
+{
+	return room.on ? ChimRoom_Adopt (reference, near, pid) : ChimFrame_Adopt (reference, near, pid);
+}
+int (*aw_chim_place_adopt)(unsigned reference, const float *near, unsigned *pid) = ChimPlace_Adopt;
 
 void ChimRoom_End (void)
 {
 	int i;
+	frame_maps++;			/* a frame's index and its searches go with its map */
+	frame_copies_ok = 0;
 	if (room.model)
 		for (i=0 ; i<room.models ; i++)
 			if (room.model[i])
@@ -695,6 +879,151 @@ static int RoomRefIs (int i, unsigned reference)
 	unsigned n = ChimFormat_U32 (room.records + (long)i*CHIM_RECORD_BYTES_PLACED + 4) & ROOM_SOURCE_MASK;
 	return n == reference || (n >= (1u << 22) && (((n >> 22) << 20) | (n & 0x3FFFFFu)) == reference);
 }
+
+/* MWSCRIPT-ROTATE-NO-ENTITY-59, the outdoor half (v0.0.70): a script names a placement of the loaded frame that no M
+ * row of the door table lists (aw_hinged_door.c AW_MoverAdopt, AW_PlacementTouches; OpenMW 0.53 moves and turns any
+ * reference of the active cells: mwscript/transformationextensions.cpp OpRotate, OpMove, OpSetPos, OpSetAtStart,
+ * mwworld/worldimp.cpp rotateObject): the swinging signs and lanterns of script SignRotate (377 placements outdoors),
+ * the bobbing crates of Float (66), the Holamayan cover. A chunk keeps no reference after its load (chim_chunks.c
+ * LoadCatalogue reads each record's and gives it only to the door hook), so the placement is looked for where the
+ * script's object stands (NEAR, its attach origin, map units; a named object has none and stays a door-table row's
+ * work): an owned record of a loaded chunk within FRAME_ADOPT_NEAR units of it across (x and y), confirmed by its own
+ * record read again from its sector (its reference, as RoomRefIs compares one; one 48-byte read, as dbg hud pin reads
+ * one, ChimChunks_Pick), at most FRAME_ADOPT_READS of them. Every loaded copy of it then carries CHIM_PLACE_HINGED, so
+ * the movers' hooks take it by its pid (ChimMovers_Turn, ChimMovers_Shift, ChimMovers_Origin, ChimChunks_DoorClip; it
+ * is drawn and solid as before, its box grows when it first turns); a chunk loaded later takes it through the door
+ * table's row (the frames' door hook) or, for a touch test, the next call here, with no read. What a search found or
+ * missed is kept (FRAME_REFS, the most recent): a found one for its map, a miss until a chunk has loaded since. At most
+ * FRAME_ADOPT_SEARCHES searches a frame (a town's signs are taken over a few frames; the rest wait, counted). Cost: a
+ * look at the kept rows a call; a search one pass over the loaded chunks' squares and the owned records of the one or
+ * two that hold NEAR. 64 x 20 = 1,280 bytes. */
+#define FRAME_REFS				64
+#define FRAME_ADOPT_NEAR		16.f
+#define FRAME_ADOPT_SQUARE		128.f		/* a chunk's own square, widened: an origin at its border */
+#define FRAME_ADOPT_SEARCHES	4
+#define FRAME_ADOPT_READS		4
+static struct {unsigned reference, pid; int found; unsigned long loads, map;} frame_refs[FRAME_REFS];
+static int frame_refs_next, frame_searches_now, frame_searches_tick;
+static unsigned long frame_refs_searched, frame_refs_adopted, frame_refs_read, frame_refs_waited;
+
+/* Every loaded copy of PID carries CHIM_PLACE_HINGED (the index made again when one did not): the copies */
+static int FrameMark (unsigned pid)
+{
+	int i, j, n = 0;
+	for (i=0 ; i<chim_frame.count ; i++)
+	{
+		chim_entry_t *e = &chim_frame.entries[i];
+		chim_chunk_t *c = e->chunk.data;
+		if (e->state == CHIM_STATE_ABSENT || !c)
+			continue;
+		for (j=0 ; j<c->records ; j++)
+			if (c->places[j].pid == pid)
+			{
+				if (!(c->places[j].flags & CHIM_PLACE_HINGED))
+				{
+					c->places[j].flags |= CHIM_PLACE_HINGED;
+					frame_copies_ok = 0;
+				}
+				n++;
+			}
+	}
+	return n;
+}
+
+/* the reference of owned record J (placement PID) of chunk ENTRY, read again from its sector: 1 and *REF */
+static int FrameRecordRef (int entry, int j, unsigned pid, unsigned *ref)
+{
+	const chim_entry_t *e = &chim_frame.entries[entry];
+	const chim_chunk_t *c = e->chunk.data;
+	unsigned char raw[CHIM_RECORD_BYTES];
+	chim_record_t r;
+	chim_pack_t *pack;
+	long at = (long)j*(c->rot ? CHIM_RECORD_BYTES_PLACED : ChimFormat_RecordBytes (chim_world.minor));
+	frame_refs_read++;
+	if (j >= c->owned || !(pack = Chim_File (e->file)) ||
+		!Chim_PackRead (pack, e->disk.offset + CHIM_CHUNK_HEAD_BYTES + at, raw, CHIM_RECORD_BYTES) ||
+		!ChimFormat_Record (raw, &r) || r.pid != pid)
+		return 0;
+	*ref = r.ref;
+	return 1;
+}
+
+static int ChimFrame_Adopt (unsigned reference, const float *near, unsigned *pid)
+{
+	int i, j, k, reads = 0, found = 0;
+	unsigned ref, n, at_pid = 0;
+	if (!reference || !near || !chim_frame.count || !chim_frame.entries)
+		return 0;
+	for (k=0 ; k<FRAME_REFS ; k++)
+		if (frame_refs[k].map == frame_maps && frame_refs[k].reference == reference && frame_refs[k].loads)
+			break;
+	if (k < FRAME_REFS && frame_refs[k].found)
+	{
+		/* the copies loaded since take the movers' hooks too (a mover's through its row already) */
+		if (frame_refs[k].loads != chim_world.chunk_loads + 1)
+		{
+			FrameMark (frame_refs[k].pid);
+			frame_refs[k].loads = chim_world.chunk_loads + 1;
+		}
+		*pid = frame_refs[k].pid;
+		return 1;
+	}
+	if (k < FRAME_REFS && frame_refs[k].loads == chim_world.chunk_loads + 1)
+		return 0;		/* missed, and no chunk has loaded since */
+	if (frame_searches_tick != host_framecount)
+	{
+		frame_searches_tick = host_framecount;
+		frame_searches_now = 0;
+	}
+	if (frame_searches_now >= FRAME_ADOPT_SEARCHES)
+	{
+		frame_refs_waited++;	/* the next frame looks */
+		return 0;
+	}
+	frame_searches_now++;
+	frame_refs_searched++;
+	for (i=0 ; i<chim_frame.count && !found && reads < FRAME_ADOPT_READS ; i++)
+	{
+		chim_entry_t *e = &chim_frame.entries[i];
+		chim_chunk_t *c = e->chunk.data;
+		if (e->state == CHIM_STATE_ABSENT || !c ||
+			near[0] < e->low[0] - FRAME_ADOPT_SQUARE || near[0] > e->high[0] + FRAME_ADOPT_SQUARE ||
+			near[1] < e->low[1] - FRAME_ADOPT_SQUARE || near[1] > e->high[1] + FRAME_ADOPT_SQUARE)
+			continue;
+		for (j=0 ; j<c->owned && reads < FRAME_ADOPT_READS ; j++)
+		{
+			float dx = c->places[j].ent.origin[0] - near[0], dy = c->places[j].ent.origin[1] - near[1];
+			if (dx*dx + dy*dy > FRAME_ADOPT_NEAR*FRAME_ADOPT_NEAR)
+				continue;
+			reads++;
+			if (!FrameRecordRef (i, j, c->places[j].pid, &ref))
+				continue;
+			n = ref & ROOM_SOURCE_MASK;
+			if (n == reference || (n >= (1u << 22) && (((n >> 22) << 20) | (n & 0x3FFFFFu)) == reference))
+			{
+				at_pid = c->places[j].pid;
+				found = 1;
+				break;
+			}
+		}
+	}
+	if (k == FRAME_REFS)
+	{
+		k = frame_refs_next;
+		frame_refs_next = (frame_refs_next + 1) % FRAME_REFS;
+	}
+	frame_refs[k].reference = reference;
+	frame_refs[k].map = frame_maps;
+	frame_refs[k].loads = chim_world.chunk_loads + 1;		/* 0: an empty row */
+	frame_refs[k].found = found;
+	frame_refs[k].pid = at_pid;
+	if (!found)
+		return 0;
+	FrameMark (at_pid);
+	frame_refs_adopted++;
+	*pid = at_pid;
+	return 1;
+}
 /* The loaded room's drawn placements of REFERENCE (0: the room does not draw
  * it). Read once per map by the focus table (aw_inventory.c focus_load). */
 int ChimRoom_Has (unsigned reference)
@@ -850,6 +1179,14 @@ int ChimRoom_PoseModel (unsigned reference, int model, const short *box)
 
 void ChimRoom_Report (void)
 {
+	/* MWSCRIPT-ROTATE-NO-ENTITY-59: the frames' movers (since the start; the index now) */
+	if (!room.on && (frame_refs_searched || frame_index_made))
+		Con_Printf ("frame movers: %lu copies indexed now (%s), the index made %lu times for %lu looks (%lu passes over every "
+			"loaded placement); scripts named %lu placements no table lists (searched), %lu taken by the movers' hooks, %lu "
+			"records read again, %lu waited a frame\n", (unsigned long)frame_copy_count,
+			frame_copies_over ? "full: the loaded placements are searched" : "every one", frame_index_made,
+			frame_index_looks, frame_index_searches, frame_refs_searched, frame_refs_adopted, frame_refs_read,
+			frame_refs_waited);
 	if (!room.on)
 		return;
 	Con_Printf ("room: %s, %ld placements (%ld linked, %ld efrags, %ld waiting, %ld hinged doors), %ld models %ld KiB, record %ld bytes, loaded in %ld ms\n",
@@ -861,4 +1198,7 @@ void ChimRoom_Report (void)
 	if (room.water_moves)
 		Con_Printf ("room: the water plane moved %ld times; %ld placements it passed were linked again\n",
 			room.water_moves, room.water_relinked);
+	if (room_refs_searched)
+		Con_Printf ("room: scripts named %lu placements no table lists (searched since the start); %lu taken by the movers' hooks\n",
+			room_refs_searched, room_refs_adopted);
 }

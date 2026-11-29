@@ -880,6 +880,39 @@ class ChimWorldTests(unittest.TestCase):
         out = self.run_world(['roomtake'], placed=True, room=True)[0]
         self.assertIn('roomtake ok', out)
 
+    def test_a_room_placement_a_script_names_turns_and_answers_its_own_collision(self):
+        # MWSCRIPT-ROTATE-NO-ENTITY-59 / MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69 (v0.0.70): a room placement no table
+        # lists, named by a script (chim_room.c ChimRoom_Adopt through aw_chim_place_adopt): found once a load by its
+        # reference, turned about its own x, its own collision alone for the standing and touch tests, not solid once
+        # taken out; before, no movers' hook took it (the bar counter flaps' and the Clockwork City traps' gap)
+        out = self.run_world(['roomscenery'], placed=True, room=True)[0]
+        self.assertIn('roomscenery ok', out)
+        source = (SRC / 'chim' / 'chim_room.c').read_text(encoding='utf-8')
+        self.assertIn('int (*aw_chim_place_adopt)(unsigned reference, const float *near, unsigned *pid) = ChimPlace_Adopt;',
+                      source)
+        self.assertIn('return room.on ? ChimRoom_Adopt (reference, near, pid) : ChimFrame_Adopt (reference, near, pid);',
+                      source)
+        hinged = (SRC / 'aw_hinged_door.c').read_text(encoding='utf-8')
+        self.assertIn('extern int (*aw_chim_place_adopt)(unsigned reference,const float *near,unsigned *pid);', hinged)
+
+    def test_a_streamed_placement_its_script_names_turns_and_is_found_by_an_index(self):
+        # MWSCRIPT-ROTATE-NO-ENTITY-59, the outdoor half (v0.0.70): a frame placement no table lists, named by its own
+        # script where its object stands (chim_room.c ChimFrame_Adopt: its own record read again for its reference),
+        # every copy taken, turned about its own x with its collision, linked again at the grown box; the next calls
+        # search and read nothing and the turns go through the frames' index (no pass over every loaded placement a
+        # call: the swinging signs of SignRotate turn every frame). Before, only the door table's M rows moved
+        # outdoors. Both world formats of the reach copies (full records, references).
+        for reach in (False, True):
+            out = self.run_world(['framescenery', 'framegate'], placed=True, reach=reach)
+            self.assertIn('framescenery ok', out[0])
+            # WORLD-BUTTONS-62 kept: a door table M row's placement (the Ghostgate's portcullis) moves with every copy
+            self.assertIn('framegate ok', out[1])
+        source = (SRC / 'chim' / 'chim_room.c').read_text(encoding='utf-8')
+        turn = source[source.index('int ChimMovers_Turn (unsigned pid'):]
+        turn = turn[:turn.index('\n}\n')]
+        self.assertIn('for (FrameFirst (&at, pid) ; (c = FrameNext (&at, &j)) != NULL ; )', turn)
+        self.assertNotIn('for (i=0 ; i<chim_frame.count ; i++)', turn)
+
     def test_the_water_plane_relinks_only_the_placements_it_passed(self):
         # MWSCRIPT-WATER-LEVEL-STATIC-67: a script moves a room's water (aw_water.c through the room loader's hook,
         # chim_room.c ChimRoom_WaterMoved): only the placements whose side of the plane changed are linked again, the

@@ -40,8 +40,11 @@ static int serve(const void *data,int size,FILE **file){
 static byte stacked_file[8+12+2*96];static int stacked;
 /* PLANT-PICK-DIRECT-DEFAULT-69: an AWF3 table of one room container row (a plant) with its contents list */
 static byte plant_file[8+12+96+12+8+12+4+36];static int plant;
+/* NAMED-ACTIVATOR-FOCUS-66: a named activator (a bed, 'N') and an item lying inside its measured box (a pillow) */
+static byte bed_file[8+12+2*96];static int bed;
 int COM_FOpenFile(char *name,FILE **file){
     *file=NULL;
+    if(!strcmp(name,"focus.awf") && bed)return serve(bed_file,sizeof(bed_file),file);
     if(!strcmp(name,"focus.awf") && plant)return serve(plant_file,sizeof(plant_file),file);
     if(!strcmp(name,"focus.awf") && stacked)return serve(stacked_file,sizeof(stacked_file),file);
     if(!strcmp(name,"focus.awf"))return serve(focus_file,focus_size,file);
@@ -74,7 +77,8 @@ int AW_SourceToWorld(const char *name,const float *in,float *local){(void)name;(
 void AW_MwscriptRoomShift(float shift[3]){shift[0]=shift[1]=shift[2]=0;}
 int AW_ObjectDisabled(unsigned reference){return disabled && reference==QUILL;}
 int AW_ObjectTake(unsigned reference,int stolen){(void)stolen;take_reference=(int)reference;taken++;disabled=1;return 1;}
-int ChimRoom_Has(unsigned reference){return room_draws && reference==QUILL;}
+static unsigned draws_also;   /* v0.0.70: one more reference the room draws (an expansion's item, by its stable id) */
+int ChimRoom_Has(unsigned reference){return room_draws && (reference==QUILL || (draws_also && reference==draws_also));}
 /* PLANT-PICK-DIRECT-DEFAULT-69: a plant's pick says what it took, as the mushrooms' ("Picked up 2 Quill Pen.") */
 static char picked_line[128];static int picked_lines;
 void AW_UIPickupNotice(const char *name,double duration){
@@ -152,6 +156,36 @@ static void stacked_tables(void){
         put32(row+20,bits);put32(row+24,1);memcpy(row+28,"Quill Pen",9);memcpy(row+64,"misc_quill",10);
     }
 }
+/* NAMED-ACTIVATOR-FOCUS-66: room 763, the bed BED ('N', no action) centred at game units (80,0,116), map (20,0,29),
+ * its box half (40,60,40) game units, map (10,15,10), unturned: met 10 map units ahead; the quill (QUILL, 'I') lying in
+ * it at game (100,0,116), map 25 units ahead, on the crosshair line. ITEM_FIRST: the quill's row comes first. */
+#define BED 205233u
+static void bed_table(int item_first){
+    static const float box[7]={40,60,40,1,0,0,0};
+    byte *p=bed_file,*b=bed_file+8+12+96*(item_first?1:0),*q=bed_file+8+12+96*(item_first?0:1);
+    float weight=.1f;unsigned long bits;int k;
+    memset(bed_file,0,sizeof(bed_file));memcpy(p,"AWF2",4);put32(p+4,1);put32(p+8,763);put32(p+12,0);put32(p+16,2);
+    b[0]='N';put32(b+4,BED);put32(b+8,80);put32(b+12,0);put32(b+16,116);memcpy(b+28,"Bed",3);
+    for(k=0;k<7;k++){memcpy(&bits,&box[k],4);put32(b+64+4*k,bits);}
+    memcpy(&bits,&weight,4);
+    q[0]='I';q[1]=0;put32(q+4,QUILL);put32(q+8,100);put32(q+12,0);put32(q+16,116);put32(q+20,bits);put32(q+24,1);
+    memcpy(q+28,"Quill Pen",9);memcpy(q+64,"misc_quill",10);
+    bed=1;
+}
+/* NAMED-ACTIVATOR-FOCUS-66: the same table with a signpost's board ('N', box half 4 x 38 x 16 game units, 2 map units
+ * thick, unturned) at the bed's place and a bush ('C' that opens, its record id in its id field: no box, aimed at its
+ * point) at game (82,8,116), map (20.5,2,29): 2 units off the crosshair line, its nearest point on the ray inside the
+ * board's thickness (19..21). BUSH_FIRST: the bush's row comes first. */
+#define BUSH 476141u
+static void board_plant_table(int bush_first){
+    static const float box[7]={4,38,16,1,0,0,0};
+    byte *b=bed_file+8+12+96*(bush_first?1:0),*q=bed_file+8+12+96*(bush_first?0:1);unsigned long bits;int k;
+    bed_table(0);memset(bed_file+8+12,0,2*96);
+    b[0]='N';put32(b+4,BED);put32(b+8,80);put32(b+12,0);put32(b+16,116);memcpy(b+28,"Pelagiad (back road)",20);
+    for(k=0;k<7;k++){memcpy(&bits,&box[k],4);put32(b+64+4*k,bits);}
+    q[0]='C';q[1]=0;q[2]=1;put32(q+4,BUSH);put32(q+8,82);put32(q+12,8);put32(q+16,116);
+    memcpy(q+28,"Roobrush",8);memcpy(q+64,"flora_roobrush_01",17);
+}
 /* PLANT-PICK-DIRECT-DEFAULT-69: the plant at the quill's place (reference QUILL, room 763), unowned, its row's action
  * ACTION (tools/prepare_focus.py: 1 opens, +16 the AmiWind pick, +32 stays drawn), its record holding two of
  * misc_quill (the item table's "Quill Pen"): AWF3, the rows, an empty owners list, the AWC1 contents list */
@@ -196,6 +230,9 @@ static int open_stand_in(unsigned reference,const char *name,int owned){(void)re
 /* CONTAINER-SCRIPT-ACTIVATE-67: a stand-in for the scripts' hold on an object's use (aw_mwhost.c object_intercept) */
 static int intercept_answer,intercepts;static unsigned intercept_ref;
 static int intercept_stand_in(unsigned reference){intercepts++;intercept_ref=reference;return intercept_answer;}
+/* ROOM-SCRIPTED-ACTIVATOR-NO-USE-68: a stand-in for "its script would take the use" (aw_mwhost.c object_takes_use) */
+extern int (*aw_inventory_takes_use)(unsigned reference);
+static int takes_use_stand_in(unsigned reference){(void)reference;return 1;}
 static int reader_opened;
 static int fake_reader(unsigned reference){reader_opened=(int)reference;return 1;}
 /* PRISON-SHIP-ITEMS-TAKEABLE-65: the Inventory window not allowed / allowed (aw_story.c AW_StoryInventoryAllowed) */
@@ -255,7 +292,17 @@ int main(void){
      assert(AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !strcmp(name,"Pelagiad (back road)") &&
             !weight[0] && !value[0] && !owned);
      assert(!AW_ItemPrompt(prompt,sizeof(prompt),&steal));
-     assert(!AW_InventoryUse() && !taken);
+     /* NAMED-ACTIVATOR-FOCUS-66: the board takes part in the frame's one focus at its distance, its near face 19 map
+      * units out (before: -1, so a person, a door or a plant met behind or beside it took the focus, the title and E);
+      * a board's box is its own shape (2 map units thick), so nothing stands in it; and E is spent on it: nothing is
+      * taken, and its script's OnActivate is asked (before: E went on to whatever else was aimed) */
+     {float d=AW_InventoryAimDistance();
+      if(!(d>18.9f && d<19.1f))fprintf(stderr,"board distance %g\n",(double)d),assert(0);}
+     assert(!AW_PlacedAimHolds(19.5f) && !AW_PlacedAimHolds(25.0f));
+     assert(AW_InventoryUse() && !taken);
+     aw_inventory_intercept=intercept_stand_in;intercept_answer=0;intercepts=0;
+     assert(AW_InventoryUse() && intercepts==1 && intercept_ref==QUILL && !taken);
+     aw_inventory_intercept=NULL;intercepts=0;
      /* PRISON-SHIP-ITEMS-TAKEABLE-65: a named object that is not an item (a board here; the prison ship's hammock,
       * an activator of its own) shows no name before the papers */
      aw_object_labels=not_allowed;assert(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned));
@@ -269,7 +316,48 @@ int main(void){
      box[3]=box[6]=0.70710678f;for(k=3;k<7;k++){memcpy(&bits,&box[k],4);put32(row+64+4*k,bits);}
      level(1);entities[1].v.v_angle[1]=20;assert(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned));
      entities[1].v.v_angle[1]=0;assert(AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned));
+     /* NAMED-ACTIVATOR-FOCUS-66: a box that holds the eye (100 game units along the view: map -5..45 around the eye at
+      * 0) is not aimed, ahead or behind: its entry is 0 whatever the view and says nothing of where the object is
+      * (before: aimed at 0, its name over everything the crosshair was on); one whose script takes the use is (the
+      * Halls of Penumbra's ice wall, ROOM-SCRIPTED-ACTIVATOR-NO-USE-68) */
+     box[0]=100;box[3]=1;box[4]=box[5]=box[6]=0;for(k=0;k<7;k++){memcpy(&bits,&box[k],4);put32(row+64+4*k,bits);}
+     level(1);assert(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned));
+     entities[1].v.v_angle[1]=180;assert(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned));
+     entities[1].v.v_angle[1]=0;
+     aw_inventory_takes_use=takes_use_stand_in;level(1);
+     assert(AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !strcmp(name,"Pelagiad (back road)"));
+     aw_inventory_takes_use=NULL;
      tables();level(1);
+    }
+    /* NAMED-ACTIVATOR-FOCUS-66: what lies inside a named activator's measured box (the quill on a bed, its box from the
+     * floor to the canopy) is aimed over it, in either row order, as the original's ray meets the drawn quill first
+     * (before: the bed's box entry, nearer, always won and the quill could not be taken from it); turned 15 degrees,
+     * past the quill's line but still in the bed's box, the bed */
+    {
+     int order;
+     (void)AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned);   /* read on this map: the next map reads again */
+     for(order=0;order<2;order++){
+      bed_table(order);level(1);
+      if(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) || strcmp(name,"Quill Pen"))
+          fprintf(stderr,"bed order %d: %s\n",order,name?name:"(none)"),assert(0);
+     }
+     entities[1].v.v_angle[1]=15;
+     assert(AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !strcmp(name,"Bed"));
+     /* the bed's box (20 map units deep) is coarse: a person or a door the ray meets in it, 20 units out, stands in it
+      * and takes the focus from it (aw_scene.c focus_kind); 40 units out is past it */
+     {float d=AW_InventoryAimDistance();
+      if(!(d>10 && d<11))fprintf(stderr,"bed distance %g\n",(double)d),assert(0);}
+     assert(AW_PlacedAimHolds(20.0f) && !AW_PlacedAimHolds(40.0f));
+     entities[1].v.v_angle[1]=0;
+     /* a thin named activator's box (a signpost's board, 2 map units thick) is the board itself: a bush beside the post
+      * (a container aimed at its point, 2 units off the crosshair line, 20.5 out: its nearest point on the ray falls in
+      * the board's thickness) does not stand in it, and the board keeps the focus in either row order */
+     for(order=0;order<2;order++){
+      board_plant_table(order);level(1);
+      if(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) || strcmp(name,"Pelagiad (back road)"))
+          fprintf(stderr,"board and bush order %d: %s\n",order,name?name:"(none)"),assert(0);
+     }
+     bed=0;tables();level(1);
     }
     /* OUTDOOR-CONTAINER-AIM-66: a container whose id field holds its measured box (tools/prepare_focus.py
      * CONTAINER_BOXES: an exterior one) is aimed at by that box: a sack 76 x 32 game units, 20 map units ahead, seen
@@ -339,8 +427,27 @@ int main(void){
      row[3]=0;level(1);
      aw_inventory_allowed=not_allowed;assert(AW_ContainerActivate(QUILL) && opens==2);aw_inventory_allowed=NULL;
      intercept_answer=0;assert(AW_InventoryUse() && opens==3 && intercepts==4);
+     /* v0.0.70 (CONTAINER-SCRIPT-ACTIVATE-67, REF-IDENTITY-MERGED-MASTER-66): a Bloodmoon container's row names it by
+      * the stable id (master 2 x 2^20 + number) and its script's Activate by its BIND row's merged number (2 x 2^22 +
+      * number): a Stalhrim deposit of Kolbjorn Barrow, 2115707 / 8407163. The script's Activate opens it under either form
+      * (before, the merged number found no row and the deposit stayed shut even with the pick); a number of another
+      * container opens nothing. */
+     put32(row+4,2115707ul);level(1);
+     {int before=opens;
+      assert(AW_ContainerActivate(8407163u) && opens==before+1);                         /* the script's form */
+      assert(AW_ContainerActivate(2115707u) && opens==before+2);                         /* the row's own form */
+      assert(!AW_ContainerActivate(8407164u) && !AW_ContainerActivate(2115708u) && opens==before+2);}
+     put32(row+4,QUILL);
      aw_trap_spring=NULL;aw_container_open=NULL;
      tables();level(1);
+     (void)AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned);   /* read on this map: the next map reads again */
+     /* the same for an item of the expansion whose script passes the use on: taken under the row's own reference */
+     put32(focus_file+8+12+4,2115707ul);draws_also=2115707u;level(1);
+     (void)AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned);   /* this map's rows */
+     assert(!AW_PlacedActivate(8407164u) && !taken);
+     assert(AW_PlacedActivate(8407163u) && taken==1 && take_reference==2115707);
+     put32(focus_file+8+12+4,QUILL);draws_also=0;tables();level(1);
+     (void)AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned);
      /* and an item whose script holds the use is not taken by E (MWSCRIPT-MORE-57, the same hook) */
      intercept_answer=1;assert(AW_InventoryUse() && !taken && intercepts==5);
      aw_inventory_intercept=NULL;

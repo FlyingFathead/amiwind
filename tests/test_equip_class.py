@@ -191,6 +191,31 @@ class EquipScriptRouteTests(unittest.TestCase):
         action = action[:action.index('\n}\n')]
         self.assertIn('if(ok && aw_worldui_equip_script)aw_worldui_equip_script(item,2);', action)
 
+    def test_a_books_use_asks_its_script_first(self):
+        # SCRIPTED-ITEMS-IN-PLAY-70 (BOOK-USE-SKIPS-SCRIPT-70; OpenMW 0.53 mwgui/inventorywindow.cpp useItem 612-653): the
+        # window's Read and a Cast Once scroll's Use ask the item's script before the reader or the cast; its
+        # PCSkipEquip 1 takes the use (OnPCEquip 1), else OnPCEquip 0 and PCSkipEquip 1, then the book is read
+        ui = self.src('aw_worldui.c')
+        action = ui[ui.index('static void inventory_action(int action){'):]
+        action = action[:action.index('\n}\n')]
+        ask = 'if(aw_worldui_equip_script && aw_worldui_equip_script(item,AW_EQUIP_SCRIPT_BOOK)){'
+        self.assertEqual(action.count(ask), 2)
+        read = action[action.index('}else if(action==4 && inventory_readable(item)){'):]
+        self.assertLess(read.index(ask), read.index('aw_worldui_read(id)'))
+        cast = action[action.index('if(action==5 && inventory_castable(item)){'):]
+        self.assertLess(cast.index(ask), cast.index('aw_worldui_cast(&cast);'))
+        host = self.src('aw_mwhost.c')
+        equip = host[host.index('static int equip_script(const aw_inventory_item_t *it,int phase){'):]
+        self.assertLess(equip.index('if(phase==AW_EQUIP_SCRIPT_BOOK)return book_use(it,&r);'),
+                        equip.index('carried_add(it->id,r.script);'))
+        use = host[host.index('static int book_use(const aw_inventory_item_t *it,const equip_row_t *r){'):]
+        use = use[:use.index('\n}\n')]
+        self.assertIn('if(r->skip>=0 && v.i==1){', use)
+        self.assertIn('book_local(own,key,r,r->on,1);', use)
+        self.assertIn('book_local(own,key,r,r->on,0);book_local(own,key,r,r->skip,1);', use)
+        self.assertIn('AW_MwvmCarriedLocal(r->script,probe,&v,0,0)', use)   # the carried book's own values
+        self.assertIn('#define AW_EQUIP_SCRIPT_BOOK 3', self.src('aw_inventory.h'))
+
 
 if __name__ == '__main__':
     unittest.main()

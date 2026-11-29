@@ -1,6 +1,6 @@
 # MWScript compiled by the builder
 
-_Last updated with AmiWind v0.0.69-dev9 (28 November 2026)._
+_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -275,6 +275,7 @@ on disk.
 | LACT | 8 | every NPC or creature record a levelled creature list names that has a script (v0.0.62), sorted by the FNV-1a of its folded id (the actor table's base hash): the hash, the script, 0. The actor a levelled list gives runs its record's script under the list's reference from its spawn (OpenMW 0.51's rule); its values are kept as any placed actor's | 656 (82 rows) |
 | PLAC | 12 | every object a Place call names (v0.0.62), sorted by id: the id, a template reference of the same record and its home room map's name, the record's script, the kind (NPC or creature, carried item, other) and whether the engine can make it, [below](#what-runs-today-what-is-not-yet) | 492 (41 rows) |
 | WATR | 8 | every room whose cell has the water flag (v0.0.68), sorted by the room's stable number: the number, the flag, the room's water level in the original's units (its record's INTV or WHGT, a later master's record winning; the flag alone: 0). `GetWaterLevel` reads the loaded room's row: 0 outdoors, the room's own level in a room with water, the lowest float in a room without (OpenMW 0.51's rule). Before, the engine looked for water in the player's column and read 0 where it found none, which a room whose water lies under every placement (its map holds no water) read for its own level | 1,896 (237 rows by the three masters' records) |
+| WSND | 12 | the weathers' sounds (v0.0.70, resident): one row a weather in their order (clear to blizzard), the SNDS rows of its ambient loop, its rain loop and its four thunders (0 the nearest to 3 the farthest), 0xFFFF none. The ids are those `Morrowind.ini` ships (rain: `Rain`; thunderstorm: `rain heavy` and `Thunder0` to `Thunder3`; ash storm: `Ashstorm`; blight: `Blight`; blizzard: `BM Blizzard`), interned in SNDS as a script's sound is; the engine plays them with no place on the area sounds' route ([below](#the-weathers-sounds-v0070)). An older file has none: no weather sound | 120 (10 rows) |
 | CODE | | the bytecode | 132,376 |
 | BIND | 24 | placed scripted objects, by reference: script, flags, cell (grid or the room's stable number), position | 117,768 (4,907 rows) |
 | STRS | | strings (names for the log, messages, ids of not-yet calls) | 145,333 |
@@ -288,6 +289,7 @@ on disk.
 | EFFN | 2 | the magic effects' game setting ids without `sEffect`, in the game's numbering (v0.0.68, on disk): row N is the number a compiled `GetEffect` hands the engine. The console's `GetEffect` finds a typed id here (one read of the section, then the names up to the match, never in a frame of play); an older file has none and the console takes a number only | 286 (143 rows) |
 | CELN | 24 | the cells a console line can name (v0.0.68, on disk): every interior cell (its stable number, its room map's name and recentring), every exterior cell name, every district the build presents as exterior cells (its move), sorted by the 32-bit FNV-1a of the name with A-Z lowered. The console's `PositionCell`, `PlaceItemCell`, `AIFollowCell` and `AIEscortCell` find a typed cell here by a binary search (about a dozen reads of 24 bytes, then the name) and work it out as the compiler does; its `GetPCCell` reads a room's name by its number. Rows of one hash are each checked by their own name (the three game files have no two names of one hash). An older file has none: the console's cell forms refuse | about 34,000 (1,423 rows: 1,328 interiors and 95 exterior names of the three game files) |
 | CELG | 4 | every exterior grid cell by the name OpenMW gives it (v0.0.68, on disk): its own name, else its region's, else `sDefaultCellname`; a presented district's block cells by the district's name. The console's `GetPCCell` outdoors reads the player's cell here (a binary search) | about 6,300 (1,559 grid cells of the three game files and the presented blocks) |
+| LSND | 24 | every placed light whose record names a sound of its own and is not off by default (v0.0.70, on disk): a BIND row with the sound's SNDS row in the script's place. The outdoor rows (an exterior cell's, a presented district's) come first, then the rooms' by their stable number: at a map change the engine reads an outdoor map's outdoor rows, or a room's own rows found by a binary search, and each light becomes an area source ([below](#the-originals-sound-markers)). An older file has none: no light sounds | 150,144 (6,256 rows of the three game files: 163 outdoors, 6,093 in rooms) |
 | | | file / resident | 446,316 / 183,212 |
 
 CODE, PCEL and PMOV measured 27 October 2026 (v0.0.54, without the media catalogue: the whole file 1,062,900 bytes
@@ -375,7 +377,10 @@ Every sound a script names resolves at build time to the converted file in the m
 What each does follows OpenMW's script sound rules (apps/openmw/mwscript/soundextensions.cpp): the 2D forms play on
 the listener, the 3D forms on the reference, a loop until `StopSound`, `GetSoundPlaying` asks about that reference's
 sound, `Say` plays the voice file on the actor with its text only as a subtitle, `SayDone` reads the actor's say
-finished. The dialogue's own voice lines (greetings, combat taunts, hit and flee lines) go through OpenMW's
+finished. Since v0.0.70 an object that is not an actor speaks too, at its place, as the original's does: a door or
+other object the world draws without an entity of its own (the Cavern of the Incarnate's door with its locked and dawn
+lines, the riddle door of Hrothmund's Barrow) is heard and its line shown; before, its `Say` was dropped. The
+dialogue's own voice lines (greetings, combat taunts, hit and flee lines) go through OpenMW's
 DialogueManager::say instead (apps/openmw/mwdialogue/dialoguemanagerimp.cpp), which also refuses an actor that is
 already speaking, an NPC under water and a knocked-down actor; AmiWind's greeting and combat tables carry that rule
 ([NPC_VOICE_TABLE.md](NPC_VOICE_TABLE.md)), not a script's `Say`. The pool file of a sound is the same one the voice
@@ -414,6 +419,60 @@ Quake's mixer. Besides the markers, 2,112 other placed objects (activators, cont
 play a 3D sound. The built world draws none of the markers: `editor_markers.py check-built` on the v0.0.48-dev2
 Balmora MiniWind run found 0 problems in 54 scenery indexes. Register:
 [SOUND-MARKERS-SILENT-48](BUGS.md).
+
+#### The area sounds (v0.0.70)
+
+Since v0.0.70 every looping sound of the world plays on a route of its own beside the mixer's eight channels
+(`engine/aga/src/aw_arealoop.c`): the markers' loops, the scripted objects' own (lava, waterfalls, steam, the
+Ghostfence) and the placed lights' own sounds (the LSND section above: a light record that names a sound loops it at
+its place unless it is off by default, as OpenMW's Light::insertObject does: torches and fires crackle, the Dwemer lamps
+hum). Counted from the three game files (29 November 2026; the light rows by the script stage itself):
+
+| Kind | Placements | Of them in rooms |
+| --- | ---: | ---: |
+| Sound markers (an invisible activator whose script loops a sound) | 2,565 | 2,365 |
+| Other placed objects whose script loops a sound | 2,297 | 1,154 |
+| Lights with a sound of their own, not off by default | 6,256 | 6,093 |
+| Lights with a sound, off by default (silent, as the original) | 82 | 82 |
+
+The rules are OpenMW's, written as our own code: the record's volume byte V is heard at 10^((V/255 x 3348 - 3348) /
+2000) (a torch's "Fire 40" at about a tenth); the sound is at full volume up to the record's min distance, falls off as
+min / distance beyond it and is silent past its max (the inverse distance of OpenAL, clamped; the distances are the
+record's bytes times fAudioMinDistanceMult and fAudioMaxDistanceMult). A script's loop stays at the object it started on
+and goes silent while that object is disabled; a light goes silent when it is taken or disabled. What AmiWind adds is the
+budget: of the sounds heard at the player, the six loudest different sounds are mixed (the nearest, for one sound), and
+the sources of one sound are summed onto one channel, as Quake mixes its static sounds, so a tomb's forty torches and
+twelve markers cost three or four channels. A loop never takes one of the eight channels the voices, footsteps, doors
+and spells use, so it never cuts one of them; it is looped by the mixer itself (no gap at the sample's end) and fades in
+and out over a quarter of a second. The samples of a map's sources are read at the map change, and the previous map's
+samples the new one does not use are freed then. `dbg areasounds` tells what plays and what was read and freed;
+`dbg areasounds off` (the setting `aw_area_sounds`, default on, saved) fades them all out. The other script sounds (the
+one-shots of `PlaySound3D`) still play on the eight channels.
+
+#### The weathers' sounds (v0.0.70)
+
+The weathers' sounds ride on the same route as sounds with no place of their own: heard alike everywhere and centred,
+on the same budget of six mixed sounds, never on one of the eight channels (`engine/aga/src/aw_weathersnd.c`). The WSND
+section above names them; the rules are OpenMW's (`apps/openmw/mwworld/weather.cpp`), written as our own code:
+
+- the sounds are those of the weather in effect: during a change, the weather being left until the arriving one's
+  `Rain Threshold` (0.6 for rain and the thunderstorm, 0.5 for the others), the arriving one's from it, so the rain
+  fades out before the heavy rain fades in and two weathers' loops never play at once; their level is 1 - f / T before
+  the threshold and (f - T) / (1 - T) after it (f how far the change has come), full when no change runs; each sound at
+  its record's volume through the curve above (`Rain` at about half, `rain heavy` and the thunders at full, the ash
+  storm's, the blight storm's and the blizzard's at about a seventh);
+- a thunderstorm strikes, once its share of the weather is at its `Thunder Threshold` (0.6) or more, with the chance
+  `Thunder Frequency` x 10 / 60 a second (about four strikes a minute in a full storm, fewer during a change); a strike
+  plays one of its four thunders once, from the nearest to the farthest, and lights a flash that fades at 4 a second
+  (the flash is not drawn yet). No strike while the game is paused;
+- in a room the weather is silent, as in the original (OpenMW stops the weather's sounds indoors); a district the game
+  treats as outdoors has its weather and its sounds.
+
+A weather's samples are read when its sounds start (a change passing the threshold, an arrival) and freed once they
+have faded out, so only the weather heard is in memory: Rain 74,570 bytes, rain heavy 52,046, the storms about 50,000
+each, the four thunders 35,178 to 60,284 (only the next strike's sound is held, picked ahead). `dbg weather` shows what
+plays, at what level, and the strikes; `dbg weather sounds off` (the setting `aw_weather_sounds`, default on, saved)
+silences them, and `dbg areasounds status` counts them with the other area sounds and their cost.
 
 ## The interpreter
 
@@ -788,8 +847,9 @@ import route (no new opcode, no change of the file's format):
 | `GetPCSleep` | 1 while the hours of a rest pass (over the frames since v0.0.67, so every rest gives the scripts at least one frame asleep), 0 while the window only offers the rest, during a wait and in play; a whole number (before v0.0.67 the host wrote it as a fraction, so a script's `GetPCSleep == 1` never held) | miscextensions.cpp OpGetPcSleep; waitdialog.hpp getSleeping; timeadvancer.cpp |
 | `WakeUpPC` | the hours of a rest or wait stop where they are (the hours passed count, no level-up; a planned wilderness interruption still comes) and the window closes, also when it only offers the rest | miscextensions.cpp OpWakeUpPC; waitdialog.cpp wakeUp |
 
-Angles and moves act on an object with an entity; CHIM scenery without one cannot turn or move yet (counted in
-`aw_mwscript_status`, as Rotate's). The reads that change without the state generation moving (the angles, detection,
+Angles and moves act on an object with an entity, and since v0.0.70 on the scenery a script's own object is drawn as,
+outdoors as in the rooms (the swinging signs and lanterns of the towns and camps, the floating crates); only an object
+the world cannot find by its placement is still counted in `aw_mwscript_status`, as Rotate's. The reads that change without the state generation moving (the angles, detection,
 the line of sight, a knockdown, the weather, sneaking, a weapon out) make their script VOLATILE, as GetPos does;
 GetInterior does not (the player's cell moves it). Measured 7 November 2026 with the feature tracker: scripts that run
 whole 437 before, 468 after (of 1,207); 277 of 504 functions carried out (259 before). GetDetected alone held 9 attached
@@ -912,7 +972,7 @@ shrines' cure blessings (16 shrine scripts, 48 casts); the same scripts also cas
 waits for the spell effects (SPELL-EFFECTS-57: an effect table on disk, active effects per actor, saved), so they
 do not run whole yet and the count of scripts that run whole stays 799. Every other Cast compiles as "not yet".
 
-`Cast` on anything but the player (v0.0.64; OpenMW 0.53 miscextensions.cpp OpCast, spellcasting.cpp CastSpell::cast):
+`Cast` on anything but the player (v0.0.64, replaced by "Every Cast as the original's" below since v0.0.70; OpenMW 0.53 miscextensions.cpp OpCast, spellcasting.cpp CastSpell::cast):
 the call hands the spell's ASPT row and the target's object row. A caster other than the player casts the spell on the
 target and it always succeeds: its Self effects land on the caster when the caster is an actor, its Touch and Target
 effects on the target, at once (no bolt flies). A target placed more than once, or made by a script, is found by its
@@ -947,8 +1007,8 @@ rule). While the player is a werewolf the use key talks to nobody. A script's `F
 part: it opens the conversation for a turned character as before. Not done: the refusal's sound for a werewolf player.
 
 `Rotate` (v0.0.57; OpenMW transformationextensions.cpp OpRotate: the given degrees a second times the frame's
-duration, the player only around z) turns an object that has an entity; CHIM scenery without one cannot turn yet
-(counted). `GetTarget` (OpenMW aiextensions.cpp OpGetTarget): the combat layer here fights the player only, so it
+duration, the player only around z) turns an object that has an entity, and since v0.0.70 the scenery a script's own object is drawn as, outdoors too (a
+sign or lantern outside Balmora or Caldera); an object the world cannot find is counted. `GetTarget` (OpenMW aiextensions.cpp OpGetTarget): the combat layer here fights the player only, so it
 reads 1 for the player while the actor fights and lives, else 0; a fight starts without the state generation moving,
 so a script that asks runs every frame. Scripts that run whole: 899 before, 919 after (of 1,207).
 
@@ -1121,6 +1181,18 @@ action effect (Lock, Open, Mark, Recall, the interventions, Dispel, the summons,
 Command) still wait. Measured 8 November 2026 with the MWScript tracker: scripts that run 541 before, 551 after (the
 10 Vvardenfell shrines that waited only for their blessing: Aldsotha, Delyn, Ghostgate, Kummu, Meris, Olms, the Puzzle
 Canal, Seryn, Stop Moon, Vivec's Fury); scripts that use a function the interpreter lacks 94 before, 82 after.
+
+**Every Cast as the original's (v0.0.70).** The table above is no longer filled: every `Cast` hands the engine the
+spell's row of the actor table and its target (the player as well), so any spell lands, by OpenMW 0.53's rules (its
+script, cast package and spell casting code), written independently. The player as the caster selects the spell; a
+character casts it as its own cast does (its Self effects on itself, Touch on the target within reach, Target as a bolt
+to the target; on itself, its Self effects only); an object, such as a shrine or a trapped door, lands its Touch
+effects on the target and sends its Target effects as a bolt from the object. Each effect meets the target's
+resistances, and the spell's row is the active effects' source, so `GetSpellEffects` of a blessing reads 1 while it
+lasts. Cure Poison and Cure Paralyzation end those effects, Remove Curse takes the curses away (undone, as the cures
+of diseases). `ExplodeSpell` by the player selects the spell, by a character casts it at itself, by an object explodes
+its area effects where it stands and sends its Target effects as a bolt along the object's facing. The engine still
+reads the old table, so an older compiled file plays as before.
 
 `PlayBink` (v0.0.62; OpenMW 0.51 miscextensions.cpp OpPlayBink: the video plays over the game, which goes on after
 it): the converted video of the same catalogue name (the file name less ".bik", `intro/videos.awl`) plays over the

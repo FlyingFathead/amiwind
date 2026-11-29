@@ -3,6 +3,8 @@
 #include <assert.h>
 #include "aw_save.h"
 #include "aw_story.h"
+#include "aw_view.h"     /* the camera move kinds (the 360 turn) */
+#include "aw_cam.h"      /* dbg cam orbit's default speed and its start on one entity */
 server_t sv;server_static_t svs;client_state_t cl;viddef_t vid;
 vec3_t vec3_origin;
 int scr_copyeverything;
@@ -80,6 +82,19 @@ eval_t *GetEdictFieldValue(edict_t *e,char *name){
 static char stringstore[128];char *pr_strings=stringstore;
 static edict_t actor;static model_t actor_model;static int allocations,model_loads,budget_ok=1;
 edict_t *ED_Alloc(void){allocations++;memset(&actor,0,sizeof(actor));return &actor;}
+/* The 360 turn (NPCGALLERY-ORBIT-HOTKEY-70): dbg cam orbit's camera (aw_view.c, aw_cam.c AW_CamOrbitEntity) and the
+ * HUD switch of Ctrl+Alt+H (aw_photo.c AW_HudToggle), as the gallery sees them. The step is the real one
+ * (aw_cam_rules.c AW_CamOrbitStep). */
+static int cam_move,orbit_starts,orbit_ends,orbit_number,orbit_photo=-1,hud_toggles;static float orbit_rate=-1;
+int aw_hud_hidden;
+int AW_ViewCameraMove(void){return cam_move;}
+void AW_ViewOrbitEnd(int say){(void)say;if(cam_move)orbit_ends++;cam_move=AW_VIEW_CAM_NONE;}
+void AW_ViewOrbitSpeed(float rate){assert(cam_move==AW_VIEW_CAM_ORBIT);orbit_rate=rate;}
+int AW_CamOrbitEntity(int number,int photo,float rate){
+    assert(!cam_move);orbit_starts++;orbit_number=number;orbit_photo=photo;orbit_rate=rate;cam_move=AW_VIEW_CAM_ORBIT;return 1;
+}
+void AW_HudToggle(void){aw_hud_hidden=!aw_hud_hidden;hud_toggles++;}
+int NUM_FOR_EDICT(edict_t *e){assert(e==&actor);return 5;}
 char *ED_NewString(char *s){strcpy(stringstore+1,s);return stringstore+1;}
 model_t *Mod_ForName(char *s,qboolean crash){assert(!crash && !strcmp(s,"gallery/m0000000000000003.mdl"));model_loads++;return &actor_model;}
 int AW_AliasBudgetAllows(int vertices,int triangles){assert(vertices==3 && triangles==1);return budget_ok;}
@@ -325,7 +340,13 @@ int main(void){
     draw();assert(strstr(drawn,"NPC Gallery v2.0") && strstr(drawn,"Wood Elf, Commoner") && strstr(drawn,"Seyda Neen"));
     assert(!AW_GalleryKey('e',1,0,0));                     /* the game's own talk binding */
     queued[0]=0;assert(AW_GalleryKey('g',1,0,0) && !strcmp(queued,"aw_animkit_cmd cycle\n"));
-    assert(AW_GalleryKey('t',1,0,0));realtime=1;draw();realtime=1.5;draw();assert(actor.v.angles[1]>270);
+    /* T, the turntable, turns every frame whether the gallery's text is drawn or not (screen.c AW_GalleryFrame): with
+     * the HUD hidden (H, Ctrl+Alt+H) or in photo mode the text is not drawn, and the turn stepped only inside the draw
+     * until NPCGALLERY-ORBIT-HOTKEY-70 */
+    assert(AW_GalleryKey('t',1,0,0));realtime=1;AW_GalleryFrame();realtime=1.5;AW_GalleryFrame();assert(actor.v.angles[1]>270);
+    {float before=actor.v.angles[1];realtime=1.75;draw();assert(actor.v.angles[1]==before);   /* the draw turns nothing */
+     realtime=2;AW_GalleryFrame();assert(actor.v.angles[1]>before);}
+    assert(AW_GalleryKey('t',1,0,0));
     AW_GalleryKey(K_TAB,1,0,0);AW_GalleryKey('W',1,0,0);AW_GalleryKey('O',1,0,0);AW_GalleryKey('O',1,0,0);
     AW_GalleryKey(K_ENTER,1,0,0);draw();assert(strstr(drawn,"1 matches") && strstr(drawn,"#5 fargoth - Wood Elf"));
     AW_GalleryKey(K_ESCAPE,1,0,0);
@@ -337,7 +358,55 @@ int main(void){
     {char id[96],name[96],model[64];int total=0;
      assert(AW_GalleryFind("fargoth",0,id,name,model,&total) && total==2 && !strcmp(model,"progs/a_000000000001.mdl"));
      draw();assert(strstr(drawn,"Mudcrab"));}            /* the arena's lookup leaves the shown actor as it was */
+    /* NPCGALLERY-ORBIT-HOTKEY-70: the 360 turn of the creature on show. R starts dbg cam orbit's camera round it (no
+     * second orbit, no photo flag: H is the HUD's key) at the orbit's default speed; the console line names its game
+     * name and its id. The panel and the F1 help name the keys. */
+    draw();assert(strstr(drawn,"R 360 turn  -/+ speed  H HUD"));
+    AW_GalleryKey(K_F1,1,0,0);draw();
+    assert(strstr(drawn,"R: 360 turn round the model on/off") && strstr(drawn,"- / +: turn slower / faster"));
+    assert(strstr(drawn,"H: hide / show the HUD and the text") && strstr(drawn,"F1 / Esc: close this help"));
+    assert(AW_GalleryKey('r',1,0,0) && !orbit_starts);   /* the help box takes the keys while it is open */
+    AW_GalleryKey(K_F1,1,0,0);
+    printed[0]=0;assert(AW_GalleryKey('r',1,0,0) && AW_GalleryKey('r',0,0,0));
+    assert(orbit_starts==1 && orbit_number==5 && orbit_photo==0 && orbit_rate==36 && cam_move==AW_VIEW_CAM_ORBIT);
+    assert(strstr(printed,"Gallery turn: Mudcrab (mudcrab), #9"));
+    /* - and + (= and Shift+= alike, the keypad's too): the orbit's own step, on the running turn */
+    assert(AW_GalleryKey('=',1,0,0) && orbit_rate==42 && AW_GalleryKey('+',1,1,0) && orbit_rate==48);
+    assert(AW_GalleryKey('-',1,0,0) && AW_GalleryKey('-',1,0,0) && AW_GalleryKey('_',1,1,0) && orbit_rate==30);
+    /* while it turns the wheel is the orbit's (closer or further), not the next model */
+    queued[0]=0;assert(!AW_GalleryKey(K_MWHEELDOWN,1,0,0) && !AW_GalleryKey(K_MWHEELDOWN,0,0,0) && !queued[0]);
+    /* H: the HUD and the gallery's text hidden (the Ctrl+Alt+H switch); the turn goes on. Ctrl+H and Ctrl+R are not
+     * the gallery's keys */
+    assert(AW_GalleryKey('H',1,1,0) && AW_GalleryKey('H',0,1,0) && aw_hud_hidden && hud_toggles==1 && cam_move==AW_VIEW_CAM_ORBIT);
+    assert(!AW_GalleryKey('h',1,0,1) && !AW_GalleryKey('r',1,0,1) && aw_hud_hidden && hud_toggles==1 && cam_move);
+    /* R again ends it; not turning, - and + set the speed the next turn starts with */
+    assert(AW_GalleryKey('r',1,0,0) && orbit_ends==1 && !cam_move);
+    printed[0]=0;assert(AW_GalleryKey('=',1,0,0) && strstr(printed,"36 degrees a second") && orbit_rate==30);
+    assert(AW_GalleryKey('r',1,0,0) && orbit_starts==2 && orbit_rate==36);
+    /* the previous model while it turns: the turn ends before the map goes (the orbit puts the player back first), the
+     * HUD stays hidden for the next one */
+    queued[0]=0;AW_GalleryKey('P',1,1,0);
+    assert(!strcmp(queued,"map charplane\n") && orbit_ends==2 && !cam_move && aw_hud_hidden && strstr(printed,"Gallery turn stopped"));
+    printed[0]=0;assert(AW_GalleryKey('=',1,0,0) && strstr(printed,"42 degrees a second"));
     queued[0]=0;AW_GalleryKey('x',1,0,1);assert(!strcmp(queued,"map balmora\n"));
-    strcpy(sv.name,"balmora");AW_GallerySpawn(&player);assert(!AW_GalleryActive());
+    /* out of the gallery: the HUD its H hid shows again, the speed is the orbit's default again */
+    strcpy(sv.name,"balmora");AW_GallerySpawn(&player);assert(!AW_GalleryActive() && !aw_hud_hidden && hud_toggles==2);
+    /* the baked gallery's model (AWG1) too: the equipped model, not its footprint, is the one the turn circles; leaving
+     * while it turns ends the turn before the return map */
+    v2cat=0;argc=2;args[1]="3";queued[0]=0;command();assert(!strcmp(queued,"map charplane\n"));
+    strcpy(sv.name,"charplane");sv.active=false;AW_GalleryEntities();sv.active=true;AW_GallerySpawn(&player);
+    draw();assert(strstr(drawn,"Clagius Clanler") && strstr(drawn,"R 360 turn  -/+ speed  H HUD"));
+    AW_GalleryKey(K_F1,1,0,0);draw();
+    assert(strstr(drawn,"R: 360 turn round the model on/off") && strstr(drawn,"F1 / Esc: close this help"));
+    AW_GalleryKey(K_F1,1,0,0);
+    printed[0]=0;assert(AW_GalleryKey('r',1,0,0) && orbit_starts==3 && orbit_rate==36);
+    assert(strstr(printed,"Gallery turn: Clagius Clanler (clagius clanler), #3"));
+    assert(AW_GalleryKey('h',1,0,0) && aw_hud_hidden);
+    queued[0]=0;AW_GalleryKey('x',1,0,1);assert(!strcmp(queued,"map balmora\n") && orbit_ends==3 && !cam_move);
+    strcpy(sv.name,"balmora");AW_GallerySpawn(&player);assert(!AW_GalleryActive() && !aw_hud_hidden);
+    /* a HUD hidden outside the gallery (Ctrl+Alt+H) is not the gallery's to show again */
+    aw_hud_hidden=1;AW_GallerySpawn(&player);assert(aw_hud_hidden);aw_hud_hidden=0;
+    /* out of the gallery R and H are the game's again (R readies magic: keys.c AW_ControlsMigrate) */
+    argc=1;assert(!AW_GalleryKey('r',1,0,0) && !AW_GalleryKey('h',1,0,0) && orbit_starts==3 && hud_toggles==4);
     return 0;
 }

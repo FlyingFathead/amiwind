@@ -19,10 +19,9 @@
 | Where | the residents' Wander packages (engine/aga/src/aw_ambient.c); seen at the Seyda Neen census office's street door |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.66-dev12 (last seen) |
+| Persists in | fixed in v0.0.67-dev3 |
 | Severity | medium: Regressed in v0.0.66-dev12 (was low): a resident can stand on a door's arrival point or in front of a door; since DOOR-ARRIVAL-INSIDE-ACTOR-66 it no longer t... |
 | Family | Actors and NPCs (`actors-npc`) |
-| Deferred by the maintainer | 2026-11-28: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage) |
 | Came back (regression) | in v0.0.66-dev12 (fixed in v0.0.66-dev11 before) |
 | Playtest version | 2026_11_15_v0.0.66-dev7_full-v0.0.66-dev7_a33bba9 |
 | From commit | source and engine a33bba9 |
@@ -40,6 +39,8 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev2 (3e7308b9) | 2026-11-18 | tests/aga_ambient_test.c (Fargoth's compiled Wander package as the v0.0.67-dev2 build has it, after a load that left him by the census street door; it fails with the old rule) and tests/test_ambient_lut.py test_routes_stay_at_the_placement (the wiring) | a loaded wanderer's routes stay where the game data has them and its current destination is the one nearest it, so the door rule sends it on from a door as before the save; the cause of the return in the v0.0.67-dev2 journey (every destination moved by the saved offset after the load) |
 | confirmed by a test | the opening journey | v0.0.67-dev2 image with the engine of 2d772eb7 (gate 11463) | 2026-11-18 | tests/sessions/journey_opening.txt, both parts in FS-UAE at 32 MB Fast, warp off, with that engine; and two sessions from the v0.0.67-dev2 journey's quicksave, on that image's own engine and on the engine of gate 11462 | the journey passed 46 of 46 checks: after the game's own quicksave was loaded, step 9 went through the census office's street door (the census map, the package carried, no save held back), with no resident standing at the door (Fargoth was at 143 93); from the quicksave, the old engine kept Fargoth by the door for 90 seconds and the use key went to him in 5 of 8 aims, the fixed one left him at his saved spot 160 units away. One journey of the two the closure rule wants for this bug |
+| shipped | the v0.0.67-dev3 build | v0.0.67-dev3 (a375b13f, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 | the delivered build holds 3e7308b99 (git merge-base --is-ancestor), which the v0.0.67-dev2 build 0d6f7ab7 does not | the fix that keeps a loaded wanderer's routes at its placement reached a numbered build |
+| confirmed in play | the opening journeys | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | journey step 9 of all 15 delivered builds from v0.0.68-dev8 to v0.0.69: after the game's own quicksave is loaded, the use key aimed at the census office's street door (113833) goes to the door on the first aim in 13 runs and the fourth in two, with no actor in the way in any run; Fargoth stands away from the door in every run | a loaded wanderer keeps its destinations where the game data has them, so no resident stands at the door; the journey's step 9 guards it until its look book page is written |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -56,7 +57,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: v0.0.67-dev2: The same session with the fixed engine (gate 11462 on d9556d22): the use key went to the street door on the 4th aim from its arrival point, no actor in the way (aims 1 to 3 had the door 6.0 to 6.7 units off the aim).
 - 2026-11-18: fixed in source: a gated commit, v0.0.67-dev2 (3e7308b9); tests/aga_ambient_test.c (Fargoth's compiled Wander package as the v0.0.67-dev2 build has it, after a load that left him by the census street door; it fails with the old rule) and tests/test_ambient_lut.py test_routes_stay_at_the_placement (the wiring): a loaded wanderer's routes stay where the game data has them and its current destination is the one nearest it, so the door rule sends it on from a door as before the save; the cause of the return in the v0.0.67-dev2 journey (every ...
 - 2026-11-18: confirmed by a test: the opening journey, v0.0.67-dev2 image with the engine of 2d772eb7 (gate 11463); tests/sessions/journey_opening.txt, both parts in FS-UAE at 32 MB Fast, warp off, with that engine; and two sessions from the v0.0.67-dev2 journey's quicksave, on that image's own engine and on the engine of gate 11462: the journey passed 46 of 46 checks: after the game's own quicksave was loaded, step 9 went through the census office's street door (the census map, the package carried, no save held back), with no resident standing at the door (Fargoth was ...
-- 2026-11-28: deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
+- 2026-11-19: shipped: the v0.0.67-dev3 build, v0.0.67-dev3 (a375b13f, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13); the delivered build holds 3e7308b99 (git merge-base --is-ancestor), which the v0.0.67-dev2 build 0d6f7ab7 does not: the fix that keeps a loaded wanderer's routes at its placement reached a numbered build
+- 2026-11-28: confirmed in play: the opening journeys, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); journey step 9 of all 15 delivered builds from v0.0.68-dev8 to v0.0.69: after the game's own quicksave is loaded, the use key aimed at the census office's street door (113833) goes to the door on the first aim in 13 runs and the fourth in two, with no actor in the way in any run; Fargoth stands away from the door in every run: a loaded wanderer keeps its destinations where the game data has them, so no resident stands at the door; the journey's step 9 guards it until its look book page is written
 
 <!-- END GENERATED TIMELINE -->
 
@@ -268,6 +270,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [CREATURE-NETCH-BULL-LEG-REDUCED-58](CREATURE-NETCH-BULL-LEG-REDUCED-58.md): The netch bull's reduced model loses a long stretch of one leg (up to 20 units from the source surface)
 - [CREATURE-NIXHOUND-HUMAN-MOVES-67](CREATURE-NIXHOUND-HUMAN-MOVES-67.md): A nix-hound moves like a person and attacks with a weapon swing, and its model looks wrong
 - [CREATURE-OWN-TABLE-NO-ITEM-BONES-69](CREATURE-OWN-TABLE-NO-ITEM-BONES-69.md): Armed creatures with their own skeleton lose the weapon and shield bones when their animation table is built
+- [CREATURE-RACER-BODY-ABOVE-POSITION-69](CREATURE-RACER-BODY-ABOVE-POSITION-69.md): A cliff racer's body is drawn 50 to 90 units above the point it is placed at, so a view aimed at the racer shows only a thin line hanging below it
 - CREATURE-RACER-DRAWN-TINY-57 (no report page): The cliff racer is drawn many times too small: a dark speck the size of a bird while its hit box is a full cliff racer
 - [CREATURE-RACER-MESH-SPIKE-58](CREATURE-RACER-MESH-SPIKE-58.md): The cliff racer's model is drawn broken: the wings do not join the body, the parts sit apart, and a long spike runs far below
 - [CREATURE-SCALE-KEYS-54](CREATURE-SCALE-KEYS-54.md): The Heart of Lorkhan beats by a scale key, and the skeletal animation table format holds no scale

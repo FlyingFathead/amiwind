@@ -4,6 +4,7 @@
 #include "quakedef.h"
 #include "aw_links.h"
 #include "aw_ambient.h"	/* AW_ActorStep's failure diagnostics */
+#include "aw_drown.h"	/* fSwimHeightScale for the Water Walking cast check */
 #include "chim/chim.h"
 /* CHIM ring loading and actor freezing (chim/chim_world.c sets them only
  * when its data exists). */
@@ -195,6 +196,27 @@ void AW_WaterWalkCounts(unsigned long *lifts,unsigned long *refused)
     if(lifts)*lifts=water_walk_lifts;
     if(refused)*refused=water_walk_refused;
 }
+/* WATER-WALKING-DEEP-CAST-NOT-REFUSED-68 (v0.0.70): may Water Walking land on E now? The original's rule as OpenMW 0.53
+ * states it, written independently: apps/openmw/mwworld/worldimp.cpp 2153-2171 isWaterWalkingCastableOnTarget is no
+ * when the point (fSwimHeightScale + 1) x the body's height over its feet (worldimp.cpp 2128-2139 isUnderwater: 2 x the
+ * half height) is under the water, or when its feet are under the water and its box cannot rise to the surface
+ * (mwphysics/actor.cpp 325-334 canMoveToWaterSurface: one sweep from where it stands to standing on the surface);
+ * spelleffects.cpp 985-997 then takes the effect away and tells the player sMagicInvalidEffect. Dry feet: yes. The
+ * surface and the sweep are the walk's own (water_surface, water_walk above): no surface over the feet (a roof, ice,
+ * out of reach) is no room up. Lava is never water here. Read once per cast effect, never per frame. */
+int AW_WaterWalkCastable(edict_t *e)
+{
+    vec3_t feet,up;trace_t t;float surface,height;
+    if(!e)return 1;
+    VectorCopy(e->v.origin,feet);feet[2]+=e->v.mins[2];
+    if(!walk_water(feet))return 1;
+    height=e->v.maxs[2]-e->v.mins[2];
+    if(!water_surface(feet,&surface))return 0;
+    if(surface>feet[2]+(AW_DROWN_SWIM_HEIGHT_SCALE+1)*height)return 0;   /* too deep */
+    VectorCopy(e->v.origin,up);up[2]=surface-e->v.mins[2];
+    t=SV_Move(e->v.origin,e->v.mins,e->v.maxs,up,MOVE_NORMAL,e);
+    return !t.startsolid && !t.allsolid && t.fraction>=1;
+}
 
 void AW_WalkPlayer(edict_t *p)
 {
@@ -332,11 +354,19 @@ static qboolean steep_step(edict_t *p,const vec3_t move,double dt,const vec3_t o
     return delta[0]*delta[0]+delta[1]*delta[1]>.00001f && delta[2]<=0.5f && steep_contact(p,ACTOR_SLOPE_TEST,&face) &&
            centre_ground(p,ACTOR_SLOPE_TEST) && !(feet_in_lava(p,p->v.origin) && !feet_in_lava(p,origin));
 }
+/* STORM-WALK-NOT-SLOWED-68 (v0.0.70): a storm's wind on an actor's step (aw_move.c sets it: 1 + fStromWalkMult x the
+ * cosine between the storm's direction and the step while the weather outdoors is a storm, OpenMW 0.53
+ * movementsolver.cpp 179-186, which moves every actor so); NULL (the fixtures without aw_move.c) or no storm: 1 */
+float (*aw_walk_storm_factor)(const float *move);
 qboolean AW_ActorStep(edict_t *p,vec3_t move,double dt)
 {
-    vec3_t origin,oldorigin,velocity,delta;float flags,groundentity,movetype;trace_t floor;int i;
+    vec3_t origin,oldorigin,velocity,delta,windblown;float flags,groundentity,movetype;trace_t floor;int i;
     void (*ring)(vec3_t)=aw_chim_player;
     if(dt<=0)return false;
+    if(aw_walk_storm_factor){
+        float wind=aw_walk_storm_factor(move);
+        if(wind!=1){windblown[0]=move[0]*wind;windblown[1]=move[1]*wind;windblown[2]=move[2];move=windblown;}
+    }
     VectorCopy(p->v.origin,origin);VectorCopy(p->v.oldorigin,oldorigin);VectorCopy(p->v.velocity,velocity);
     flags=p->v.flags;groundentity=p->v.groundentity;movetype=p->v.movetype;
     VectorCopy(origin,p->v.oldorigin);

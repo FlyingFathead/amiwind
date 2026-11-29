@@ -34,10 +34,6 @@ CLOTHING_TYPES = range(10)    # CTDT 0..9: pants ... amulet
 NOT_YET = {
     'arrow': 'arrows and bolts are equipped in the ammunition slot in the original; carried here until the player '
              'shoots (ACTOR-RANGED-COMBAT-MISSING-66, INVENTORY-EQUIP-KINDS-NOT-YET-67)',
-    'lockpick': 'equipped in the right hand in the original (mwclass/lockpick.cpp, probe.cpp); carried here until '
-                'lockpicking and probing land (LOCKED-CONTAINERS-NEVER-OPEN-67, INVENTORY-EQUIP-KINDS-NOT-YET-67)',
-    'repair': 'used in the original (mwclass/repair.cpp: the repair window); carried here until repairing lands '
-              '(INVENTORY-EQUIP-KINDS-NOT-YET-67)',
 }
 
 
@@ -123,7 +119,9 @@ def every_kind():
     raw += potion('plain potion') + ingredient('plain ingredient') + tool('APPA', 'plain apparatus')
     want.update({'plain potion': 'use', 'plain ingredient': 'use', 'plain apparatus': 'use'})
     raw += tool('LOCK', 'plain lockpick') + tool('PROB', 'plain probe') + tool('REPA', 'plain repair')
-    want.update({'plain lockpick': 'none', 'plain probe': 'none', 'plain repair': 'none'})   # NOT_YET
+    # LOCKPICK-OPEN-67, TRAPS-WHEN-OPENED-63: the lockpick and the probe are equipped in the right hand, as the
+    # original's; REPAIR-WITH-TOOLS-70: a repair tool is used (its repair list)
+    want.update({'plain lockpick': 'equip', 'plain probe': 'equip', 'plain repair': 'use'})
     return raw, want
 
 

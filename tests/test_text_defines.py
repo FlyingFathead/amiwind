@@ -255,6 +255,12 @@ class TextDefineWiringTests(unittest.TestCase):
         import re
         for command in re.findall(r'"([^"]+)"', table):
             self.assertIn(command, keymaps)        # every command the table names is bound by default
+        # ^ActionReadyMagic is the ready-magic key (OpenMW defines.cpp: the action's bound key), second in the
+        # original's action order; before, it was NULL and the ring's third tutorial box named the action, not its key
+        # (TUTORIAL-BOX-SHOWN-TWICE-65)
+        self.assertEqual(re.findall(r'"[^"]+"|NULL', table)[:2], ['"+moveright"', '"aw_magicfx ready"'])
+        self.assertIn('bind "r" "aw_magicfx ready"', keymaps)
+        self.assertIn('Key_SetBinding(\'r\',"aw_magicfx ready")', self.code('keys.c'))
 
     def test_player_values_from_the_character(self):
         textdef = self.code('aw_textdef.c')

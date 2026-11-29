@@ -63,6 +63,12 @@ enum {AWV_GET=0,AWV_SET=1,AWV_MOD=2,AWV_MODCURRENT=3,AWV_RATIO=4};
  * target's death or a Resurrect of the actor (OpenMW 0.51: the AiCombat package stacked on the actor), whether or not
  * a fight slot holds the actor now: the script host takes a waiting order up (aw_mwhost.c fight_orders) */
 #define AWL_COMBAT 16
+/* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (v0.0.70; aw_spellstore.h AW_SpellStoreSpawn): the always-active spells of the
+ * record's own list in the game data (its NPCS, and an NPC's race's) act on it: set when the record was made with them
+ * applied, so a RemoveSpell or a cure of one of them undoes it and an AddSpell of one back applies it again. Saved with
+ * the record; a record saved before it (or made without the host's hook) has its base list's spells unapplied, and
+ * nothing is undone for it. */
+#define AWL_BASE_SPELLS 32
 /* Inventory entry flags (AINV). */
 #define AWI_INV_EQUIPPED 1
 #define AWI_INV_LEVELLED 2
@@ -148,6 +154,16 @@ extern int (*aw_actor_stats_source)(uint32_t reference,struct aw_stat_block_s *o
 int AW_ActorStatsSwitch(int on);
 /* records made from area blocks, from the actor table's rows */
 void AW_ActorStatsCounts(unsigned long out[2]);
+/* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (v0.0.70): called once each time a record other than the player's is made from
+ * its base (a new record, one made again after it gave its place, a respawn), after its stats are set: SPELLS the
+ * record's own list and its race's as its area's stat block holds them (N of them; AWS_NO_SPELL rows among them), or
+ * NULL with N -1 for a record made from the actor table's row (the hook reads the base list itself,
+ * AW_ActorBaseSpells). NULL (the default, the fixtures): nothing (aw_mwhost.c binds aw_spellstore.c
+ * AW_SpellStoreSpawn). */
+extern void (*aw_actor_made)(aw_actor_t *a,const uint16_t *spells,int n);
+/* The record's changes are to be kept and saved (an effect changed its stats outside the calls above: Corprus'
+ * worsening, aw_spellstore.c). */
+void AW_ActorMarkChanged(aw_actor_t *a);
 
 /* Stats with OpenMW's semantics (docs/ACTOR_STATE.md "The calls"). */
 float AW_ActorStat(const aw_actor_t *a,int stat);                 /* GET: modified value, current dynamic */
@@ -193,13 +209,33 @@ float AW_ActorCarriedWeight(const aw_actor_t *a);
 int AW_ActorWeaponEnchant(int row,int *item);
 /* Spells: the base list plus the changes; SPELL an ASPT row. */
 int AW_ActorHasSpell(const aw_actor_t *a,int spell);
+/* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: the record's base list alone (its ACTB row's ASPL run, read in one piece), up to
+ * MAX rows into OUT, the count; and 1 when SPELL is in it (whether a change removed it or not). */
+int AW_ActorBaseSpells(const aw_actor_t *a,int *out,int max);
+int AW_ActorBaseSpell(const aw_actor_t *a,int spell);
 /* Any spell of an ASPT type (2 blight, 3 disease) in the base list and the changes (GetBlightDisease,
  * GetCommonDisease). */
 int AW_ActorHasSpellType(const aw_actor_t *a,int type);
+/* 1 when SPELL is in A's list afterwards; a spell already there stays as it is (its applied mark too). */
 int AW_ActorAddSpell(aw_actor_t *a,int spell);
 /* A cure: every spell of an ASPT TYPE (2 blight, 3 disease) leaves the actor's list; how many were removed. */
 int AW_ActorRemoveSpellType(aw_actor_t *a,int type);
 int AW_ActorRemoveSpell(aw_actor_t *a,int spell);
+/* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68 (aw_spellstore.h): an added spell's change is AW_ACTOR_SPELL_APPLIED once the
+ * effects of the always-active spell act on the record (kept and saved with it). Mark: APPLIED 1 sets it, 0 clears it,
+ * on a spell A's change list adds (1 when there is one); Applied: 1 when it is set. */
+#define AW_ACTOR_SPELL_APPLIED 2
+int AW_ActorSpellMark(aw_actor_t *a,int spell,int applied);
+int AW_ActorSpellApplied(const aw_actor_t *a,int spell);
+/* PLAYER-SPELLS-NOT-SAVED-70: the player's spell changes (bought, given by a script, a disease caught; the race's and
+ * the birthsign's too) as a block of the saved game: "AWPL" u8 version 1, u8 0, u16 changes, then u16 spell (ASPT row)
+ * i16 change each, big-endian. Before, the player's record was not in any block, so a load (and a New Game) left only
+ * the spells character creation gives again. Export: bytes, 0 none, -1 too small; Bytes: the block's length at DATA
+ * (AVAILABLE bytes), -1 not one or cut; Import: the changes onto the player's record (after the pool was emptied by
+ * the load), 1 good, 0 a bad block (nothing added). */
+int AW_ActorPlayerSpellsExport(unsigned char *out,int capacity);
+int AW_ActorPlayerSpellsBytes(const unsigned char *data,unsigned long available);
+int AW_ActorPlayerSpellsImport(const unsigned char *data,int bytes);
 /* A spell's type (ASPT), name and price cost (ASPC, the game's rule: tools/mwscript/actors.py spell_cost); 0 when
  * the table has no ASPC (before v0.0.58) or SPELL is out of range. */
 int AW_ActorSpellInfo(int spell,int *type,char *name,int capacity,int *cost);

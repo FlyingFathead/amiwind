@@ -1,8 +1,8 @@
 {
-  "version": "0.0.68",
-  "published": "04ad2d47ddc4e0426b82cccecfd89e06ee3bf285",
+  "version": "0.0.69",
+  "published": "27854b5a311765cbc1f6d870d76b0c38e0fd643f",
   "commits": [
-    "04ad2d47ddc4e0426b82cccecfd89e06ee3bf285"
+    "27854b5a311765cbc1f6d870d76b0c38e0fd643f"
   ],
-  "note": "The previous published release is v0.0.68. Every release candidate and final must contain this exact published commit; advance this pin only after publication."
+  "note": "The previous published release is v0.0.69. Every release candidate and final must contain this exact published commit; advance this pin only after publication."
 }

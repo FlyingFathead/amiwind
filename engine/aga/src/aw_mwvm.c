@@ -53,6 +53,7 @@ typedef struct {
     int16_t story_held[AW_MWVM_HELD_SCRIPTS];int nheld_scripts;   /* held by the host now (AW_MwvmScriptHold) */
     const unsigned char *padd;int npadd;      /* the carried items' script rows (PADD; older file: none) */
     const unsigned char *lact;int nlact;      /* the levelled lists' scripted actors (LACT; older file: none) */
+    const unsigned char *wsnd;int nwsnd;      /* the weathers' sounds (WSND, v0.0.70; older file: none) */
     int16_t global_instance[MAX_SCRIPTS];
     aw_mwcell_t globals[MAX_GLOBALS];
     aw_mwvm_instance_t *inst;int ninst,cursor;                /* size_inst of them */
@@ -289,6 +290,9 @@ int AW_MwvmLoad(const unsigned char *data,unsigned long bytes,const aw_mwvm_host
     /* the scripted actors a levelled list can give (v0.0.62, MWSCRIPT-UNPLACED-ATTACH-62; a file without them: none) */
     vm.lact=section("LACT",&vm.nlact,&len);
     if(!vm.lact || vm.nlact<0 || 8ul*(unsigned long)vm.nlact>len)vm.nlact=0;
+    /* the weathers' sounds (v0.0.70, WEATHER-SOUNDS-MISSING-68; a file without them: no weather sound) */
+    vm.wsnd=section("WSND",&vm.nwsnd,&len);
+    if(!vm.wsnd || vm.nwsnd<0 || 12ul*(unsigned long)vm.nwsnd>len)vm.nwsnd=0;
     vm.range=u32(conf);vm.ops_frame=(int)U16(conf+4);vm.ops_run=(int)U16(conf+6);
     if(vm.ops_frame<1)vm.ops_frame=1;
     if(vm.ops_run<1)vm.ops_run=1;
@@ -318,6 +322,13 @@ int AW_MwvmSound(int k,unsigned char hash[8],int *centis,int *volume,int *near_u
 }
 /* TOMB-MUSIC-OVER-AMBIENT-60: the sound is a dungeon ambience (flag 2, tools/mwscript/awms.py AMBIENCE_SOUNDS) */
 int AW_MwvmSoundAmbience(int k){return ON && k>=0 && k<vm.nsnds && (vm.snds[18*k+11]&3)==3;}
+/* WEATHER-SOUNDS-MISSING-68: WSND, 12 bytes a weather (six u16 SNDS rows, 0xFFFF none) */
+int AW_MwvmWeatherSound(int weather,int column){
+    unsigned v;
+    if(!ON || weather<0 || weather>=vm.nwsnd || column<0 || column>=6)return -1;
+    v=U16(vm.wsnd+12*weather+2*column);
+    return v==0xFFFFu || (int)v>=vm.nsnds?-1:(int)v;
+}
 int AW_MwvmVoice(int k,unsigned char hash[8],int *centis){
     const unsigned char *r;if(!ON || k<0 || k>=vm.nvoic)return 0;
     r=vm.voic+12*k;memcpy(hash,r,8);*centis=(int)U16(r+8);
@@ -818,6 +829,15 @@ int AW_MwvmCarriedStop(int script){
     int k;
     if(!ON || script<0 || script>=vm.nscrp || (k=global_instance(script,0))<0 || !(vm.inst[k].flags&AWI_RUNNING))return 0;
     vm.inst[k].flags&=~AWI_RUNNING;
+    return 1;
+}
+/* SCRIPTED-ITEMS-IN-PLAY-70 (aw_mwvm.h): a local of SCRIPT's carried run, the values a book's use from the inventory
+ * asks (its PCSkipEquip) and sets (its OnPCEquip); the instance is never made here */
+int AW_MwvmCarriedLocal(int script,int slot,aw_mwcell_t *out,int set,uint32_t bits){
+    int k;
+    if(!ON || script<0 || script>=vm.nscrp || slot<0 || slot>=nlocals(script) || (k=global_instance(script,0))<0)return 0;
+    if(out)*out=vm.cells[vm.inst[k].locals+slot];
+    if(set){vm.cells[vm.inst[k].locals+slot].i=(int32_t)bits;vm.inst[k].flags&=~AWI_QUIET;vm.generation++;}
     return 1;
 }
 /* 1 when an object attached to the loaded map runs SCRIPT (a placement the player took keeps its own instance) */

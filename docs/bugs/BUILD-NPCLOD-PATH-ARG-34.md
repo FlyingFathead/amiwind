@@ -9,10 +9,9 @@
 | Where | tools/build.py npc_lod_arguments (resident stages' extra arguments) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.67-dev2 (last seen) |
+| Persists in | fixed in v0.0.67-dev3 |
 | Severity | high: Regressed in v0.0.67-dev2 (was medium): Unreleased branch only; the build fails at the first resident stage, about 4 minutes in, and resumes from the stages... |
 | Family | Build speed (`build-speed`) |
-| Deferred by the maintainer | 2026-11-28: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage) |
 | Came back (regression) | in v0.0.67-dev2 (fixed in v0.0.35 before) |
 
 <!-- END GENERATED FACTS -->
@@ -26,13 +25,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | developer | v0.0.67-dev2 (tools/build.py tribunal_mournhold_commands, tools/build_parallel.py require_plan_arguments) | 2026-11-18 12:10 +0200 | the receipt option is a string; and the plan itself is checked in its first second, for a build and for a check alike and again before the first stage: every command argument must be a string and the plan must serialize, else the build stops there and names the stage, the argument and the option before it; tests/test_presented_data_stage.py holds the module's plan and a plan with a path | a plan that cannot be recorded must stop before any stage starts, whichever option adds the path |
+| shipped | the v0.0.67-dev3 build | v0.0.67-dev3 (a375b13f, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 | the delivered build holds 58d580893 (the plan checked for recordable arguments in its first second; the module's receipt option a string), which the v0.0.67-dev2 build 0d6f7ab7 does not | the builder fix reached a numbered build |
+| confirmed by a build | the v0.0.69 release build | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | every full build since v0.0.67-dev3 checks its stage plan before the first stage and writes it to build-state.json with the Tribunal module's stages in it; the v0.0.69 release build passed with its plan written; tests/test_presented_data_stage.py passed in gate 13882 on d70955cf9 | the stage plan holds only strings, so the plan file is written and no build stops on it; a builder-only fix, no play check applies |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-09: reported in v0.0.34-dev
 - 2026-11-18 12:10 +0200: came back in v0.0.67-dev2 (fixed in v0.0.35 before): Seen again, in another place: a test build with the module that builds Mournhold's districts stopped 171 seconds in, in the builder itself, when the stage plan was written to build-state.json: "Object of type PosixPath is not JSON ...
 - 2026-11-18 12:10 +0200: fixed in source: developer, v0.0.67-dev2 (tools/build.py tribunal_mournhold_commands, tools/build_parallel.py require_plan_arguments); the receipt option is a string; and the plan itself is checked in its first second, for a build and for a check alike and again before the first stage: every command argument must be a string and the plan must serialize, else the build stops there and names the stage, the argument and the option before it; tests/test_presented_data_stage.py holds the module's plan and a plan with a path: a plan that cannot be recorded must stop before any stage starts, whichever option adds the path
-- 2026-11-28: deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
+- 2026-11-19: shipped: the v0.0.67-dev3 build, v0.0.67-dev3 (a375b13f, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13); the delivered build holds 58d580893 (the plan checked for recordable arguments in its first second; the module's receipt option a string), which the v0.0.67-dev2 build 0d6f7ab7 does not: the builder fix reached a numbered build
+- 2026-11-28: confirmed by a build: the v0.0.69 release build, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); every full build since v0.0.67-dev3 checks its stage plan before the first stage and writes it to build-state.json with the Tribunal module's stages in it; the v0.0.69 release build passed with its plan written; tests/test_presented_data_stage.py passed in gate 13882 on d70955cf9: the stage plan holds only strings, so the plan file is written and no build stops on it; a builder-only fix, no play check applies
 
 <!-- END GENERATED TIMELINE -->
 

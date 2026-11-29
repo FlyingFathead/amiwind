@@ -70,6 +70,40 @@ class TutorialTableTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             tutorial_texts.check_rows(twice)
 
+    def test_no_box_repeats_the_key_lines_of_another(self):
+        # TUTORIAL-BOX-SHOWN-TWICE-65 seen again from v0.0.66 to the v0.0.69 release (every opening journey: the magic
+        # menu box, then the hint with another sentence and the same two key lines, then the ready-magic box): the
+        # magic hint hides too, its point (choose the active magic) is said in the magic menu box, and the table
+        # refuses any shown row whose key lines all repeat another shown row's
+        import tutorial_texts
+        rows = tutorial_texts.load()
+        by_hash = {r['hash']: r for r in rows}
+        self.assertEqual(by_hash['0x6c83fe81']['kind'], 'hide')
+        magic = by_hash['0xbf4fbd1d']['text']
+        self.assertIn('Choose your active magic there.', magic)
+        self.assertNotIn('aw_magicfx ready', magic)       # the third box names the ready key (^ActionReadyMagic)
+        shown = [r for r in rows if r['kind'] in ('replace', 'once')]
+        for row in shown:
+            for other in shown:
+                if other is row or row.get('alternative_of') == other['hash'] or \
+                        other.get('alternative_of') == row['hash']:
+                    continue
+                mine = tutorial_texts.key_lines(row['text'])
+                self.assertFalse(mine and mine <= tutorial_texts.key_lines(other['text']), (row['hash'], other['hash']))
+        # the pair as it was is refused: another sentence, the same key lines
+        pair = [dict(by_hash['0xbf4fbd1d']), dict(by_hash['0x6c83fe81'])]
+        pair[0]['text'] = ('You now have a magic menu: your\npowers, spells and magic items.\n\n'
+                           'Open it\t({key:aw_magicmenu})\nReady magic\t({key:aw_magicfx ready})\n\n')
+        pair[1]['kind'] = 'replace'
+        pair[1]['text'] = ('Choose your active magic\nin the magic menu.\n\n'
+                           'Open it\t({key:aw_magicmenu})\nReady magic\t({key:aw_magicfx ready})\n\n')
+        with self.assertRaisesRegex(ValueError, 'repeats the key lines of row 0x6c83fe81|repeats the key lines of '
+                                                'row 0xbf4fbd1d'):
+            tutorial_texts.check_rows(pair)
+        # a declared other branch of the same if/else may share them (the dagger's two hints)
+        self.assertEqual(by_hash['0xdccbb17b']['alternative_of'], '0xc2ddd5ca')
+        tutorial_texts.check_rows([by_hash['0xc2ddd5ca'], by_hash['0xdccbb17b']])
+
     def test_every_box_goes_through_the_table_and_the_bound_keys(self):
         box = code('aw_msgbox.c')
         self.assertIn('if(aw_msgbox_tutorial && (row=aw_msgbox_tutorial(raw,keyed,sizeof(keyed)))<0)', box)

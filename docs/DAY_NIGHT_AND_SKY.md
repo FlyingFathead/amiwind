@@ -1,6 +1,6 @@
 # Trees and Grass, Day and Night
 
-_Last updated with AmiWind v0.0.69-dev9 (28 November 2026)._
+_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -184,8 +184,25 @@ front of the view each send up three puffs that rise their emitter's height in i
 particle simulation. `tools/particle_emitters.py sweep` lists every emitter of every placed mesh by kind (fire, fire
 ash, sparks, smoke, steam, spray, mist, bubbles, lava).
 
-Not yet: the weathers' own cloud textures, the rain and storm sounds, the rain's own drop texture, and the slower walk
-into a storm's wind.
+The wind slows the walk (v0.0.70, [STORM-WALK-NOT-SLOWED-68](bugs/STORM-WALK-NOT-SLOWED-68.md)): outdoors in an ash
+storm, a blight storm or a blizzard, a move into the wind is slower and a move with it faster, for the player and for
+every walking actor, by the original's rule (the speed times one plus the setting `fStromWalkMult` (the game's own spelling), 0.25, times the cosine
+between the wind and the move: about three quarters of the pace straight into the wind and a quarter more with it).
+[The movement page](PLAYER_MOVEMENT.md) has the rule's row.
+
+The weathers' sounds (v0.0.70, [WEATHER-SOUNDS-MISSING-68](bugs/WEATHER-SOUNDS-MISSING-68.md)): outdoors the rain
+loops its rain, the thunderstorm its heavy rain and its thunder, the ash storm, the blight storm and the blizzard their
+wind, the sounds `Morrowind.ini` ships for them, at their records' volumes. The rules are OpenMW's (file
+`apps/openmw/mwworld/weather.cpp`): during a change the sounds are the leaving weather's, fading out, until the arriving
+one's rain threshold (0.6 for rain and the thunderstorm, half way for the others), then the arriving weather's, fading in,
+so two weathers' loops never sound at once; a thunderstorm strikes about four times a minute once it is at least 60 % in,
+each strike one of its four thunders, from close to far; nothing in a room. They play with no place of their own on the
+area sounds' route, within its six mixed sounds and never on a channel a voice or a door uses ([the area sounds and the
+weathers' sounds](MWSCRIPT_BYTECODE.md#the-weathers-sounds-v0070)). `dbg weather sounds off` (`aw_weather_sounds 0`)
+silences them; `dbg weather` shows what plays. The strike's flash, which brightens the sky and the land in the original,
+is not drawn yet.
+
+Not yet: the weathers' own cloud textures, the thunderstorm's lightning flash and the rain's own drop texture.
 
 ## Clouds missing in v0.0.40 and v0.0.41 (17 October 2026)
 

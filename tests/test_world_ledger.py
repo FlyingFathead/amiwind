@@ -117,7 +117,10 @@ class ActorStateWiringTests(unittest.TestCase):
         self.assertIn('AW_LedgerActorRespawns (c, (flags & (AW_REFS_RESPAWN | AW_REFS_LEVELLED)) != 0, GameHours (), &rule)',
                       respawned)
         self.assertIn('aw_actors_forget (c->key);', respawned)   # it comes back as the game data has it
-        self.assertIn('aw_actors_ref_flags=actors_ref_flags;aw_actors_forget=AW_ActorForget;', code('aw_mwhost.c'))
+        # v0.0.70 (MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68): through actor_forget, which drops the actor's active effects
+        # with its record
+        self.assertIn('aw_actors_ref_flags=actors_ref_flags;aw_actors_forget=actor_forget;', code('aw_mwhost.c'))
+        self.assertIn('AW_EffectsForget(reference);return AW_ActorForget(reference);', code('aw_mwhost.c'))
         self.assertIn('AW_LedgerActorReset (c);', respawned)
         spawn = body(actors, 'static int SpawnOne (pending_t *q)')
         self.assertLess(spawn.index('Respawned (c);'), spawn.index('if (c && c->dead'))

@@ -19,6 +19,11 @@ WEAK int AW_QuickCharActive(void){return 0;}
 #include "aw_layout.h"
 WEAK aw_layout_record_t *AW_LayoutRecording=0;
 WEAK void AW_LayoutRecord(int kind,int x,int y,int w,int h,const char *label){(void)kind;(void)x;(void)y;(void)w;(void)h;(void)label;}
+/* CREATURE-RACER-BODY-ABOVE-POSITION-69: a creature's own aim box and contact height (aw_actor_clip.c): a fixture without
+ * it aims every actor in the box it was given */
+#include "aw_actor_clip.h"
+WEAK int AW_CreatureOwnBox(const edict_t *e,float mins[3],float maxs[3]){(void)e;(void)mins;(void)maxs;return 0;}
+WEAK float AW_CreatureContactHeight(const edict_t *e){return e->v.maxs[2]-e->v.mins[2];}
 /* HUD-TEXTS-OVERLAP-67: the frame's one focus (aw_scene.c): a fixture without the scene has none */
 #include "aw_activate.h"
 WEAK aw_focus_aim_t aw_focus_last={-1,-1,-1,-1,-1};
@@ -149,6 +154,8 @@ WEAK int AW_InventoryUse(void){return 0;}
 WEAK const char *AW_InventoryHint(void){return NULL;}
 WEAK float AW_InventoryAimDistance(void){return -1;}   /* FOCUS-NPC-OVERRIDES-ITEM-62: no item aimed at */
 WEAK int AW_PlacedAimHolds(float distance){(void)distance;return 0;}   /* PLANT-BOX-AIM-69: no box aimed at */
+int AW_PlacedAimNamed(void);
+WEAK int AW_PlacedAimNamed(void){return 0;}   /* NAMED-ACTIVATOR-FOCUS-66: no named activator aimed at */
 WEAK int (*aw_inventory_allowed)(void);   /* PRISON-SHIP-ITEMS-TAKEABLE-65: NULL, allowed (aw_inventory.c defines it) */
 WEAK int AW_InventoryFocus(const char **name,char *weight_line,char *value_line,int line_size,int *owned){(void)name;(void)weight_line;(void)value_line;(void)line_size;(void)owned;return 0;}
 WEAK float AW_ActivateDistance(void){return 48;}
@@ -163,6 +170,13 @@ WEAK float (*aw_view_sneak)(void);   /* view.c's hook (SNEAK-58), for fixtures w
  * and asks, for fixtures with aw_move.c and neither of them (NULL: no hook) */
 WEAK float (*aw_walk_water_walking)(struct edict_s *p);
 WEAK float (*aw_combat_effect_magnitude)(struct edict_s *actor,int effect);
+/* WATER-WALKING-DEEP-CAST-NOT-REFUSED-68: aw_walk.c's cast check, which aw_mwhost.c's spell landing asks, for fixtures
+ * with aw_mwhost.c and no aw_walk.c: every cast may land, as before the check */
+int AW_WaterWalkCastable(struct edict_s *e);
+WEAK int AW_WaterWalkCastable(struct edict_s *e){(void)e;return 1;}
+/* STORM-WALK-NOT-SLOWED-68: aw_walk.c's hook for the storm's wind on an actor's step, which aw_move.c sets, for fixtures
+ * with aw_move.c and no aw_walk.c (NULL: no hook) */
+WEAK float (*aw_walk_storm_factor)(const float *move);
 WEAK int AW_ItemPrompt(char *line,int size,int *steal){(void)line;(void)size;if(steal)*steal=0;return 0;}
 /* PLANT-PICK-DIRECT-DEFAULT-69: aw_inventory.c's aimed plant for the AmiWind pick (aw_scene.c draws its line): none */
 const char *AW_PlacedPlantHint(int *owned);

@@ -1,6 +1,6 @@
 # Town containers and inventory plan
 
-_Last updated with AmiWind v0.0.69-dev8 (28 November 2026)._
+_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
 
 ## Status: 13 November 2026
 
@@ -58,6 +58,16 @@ lookout's script: 300 gold, a journeyman's lockpick, and Fargoth's ring when he 
 script with no target, or typed on the console with the container as the target (`"flora_treestump_unique"->additem
 gold_001 300`). Up to v0.0.69-dev7 only the first form reached the contents; the other two answered 0
 (CONSOLE-ADDITEM-PLACED-CONTAINER-69).
+
+A container whose own script reads OnActivate takes the use key: the script decides, and only its Activate opens the
+container (the lock, the trap and the window then come as for any other). Thirty-six containers of the three masters
+work this way: the two cursed chests of the Daedric shrines (a Dremora Lord appears before they open), the nobleman's
+chest of Sandas Ancestral Tomb (the first use wakes the skeletons and keeps it shut), Fargoth's hollow treestump, and
+in Bloodmoon the 26 Stalhrim deposits (they open only with the Nordic pick), Antonius Nuncius' desk and closet, the
+chest in Uryn Maren's house, the Greedy Man's Bag, Hircine's chest and the totem chest. Up to v0.0.70-dev3 the
+Bloodmoon ones never opened at all: their script names them by another form of their reference number than the one
+their row in the game's lists carries, and the script's Activate found no row (CONTAINER-SCRIPT-ACTIVATE-67). An item
+whose script passes the use on is found the same way.
 
 ## The original plan
 

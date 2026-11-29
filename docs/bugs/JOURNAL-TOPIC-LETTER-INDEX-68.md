@@ -20,6 +20,23 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.69 (b19ef84c) | 2026-11-28 | gate 13923 of the planning item DIALOGUE-COMPLETE-67 | The journal's Topics open on the letters A to Z, two columns as in the original; a letter lists its topics and a topic opens its page |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-24: reported in v0.0.68-dev12
+- 2026-11-28: fixed in source: a gated commit, v0.0.69 (b19ef84c); gate 13923 of the planning item DIALOGUE-COMPLETE-67: The journal's Topics open on the letters A to Z, two columns as in the original; a letter lists its topics and a topic opens its page
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category

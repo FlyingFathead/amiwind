@@ -9,7 +9,7 @@
 | Where | tools/chimport.py cell_key (CELL_KEY_IGNORED_ENV) with the CHIM import route of tools/aw_service.py |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.67-dev1 (last seen) |
+| Persists in | fixed in v0.0.67-dev1 |
 | Severity | medium: every CHIM import request through the master builder converts its cells again although their inputs did not change (not yet measured) |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
@@ -28,6 +28,8 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev1 (edca36e0, with b8967a0a) | 2026-11-17 | gate 11078 passed on b8967a0a; tests/test_chimport_pool.py CellKey | two requests with the same cell inputs and different request ids take one cell key (before the fix the key differed by the request id), and every run fact of the cache provenance records is out of both the cell key and the stage keys |
+| shipped | the v0.0.67-dev1 build | v0.0.67-dev1 (eb5f8d8, build 2026_11_17_v0.0.67-dev1_full-v0.0.67-dev1_eb5f8d8) | 2026-11-17 | the delivered build holds edca36e0 and b8967a0a (git merge-base --is-ancestor) | the cell key fix reached a numbered build |
+| confirmed by a test | the release gate | v0.0.69 (d70955cf9, gate 13882) | 2026-11-28 | tests/test_chimport_pool.py CellKey (two requests with the same cell inputs and different request ids take one cell key) passed with the whole suite in gate 13882 (914 modules, 9596 tests, 0 failures), as in every gate since the fix | a cell converted by one request is linked whole by the next with the same inputs; a builder-only fix, no play check applies |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -35,6 +37,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-17: seen again in v0.0.67-dev1: Confirmed on a real run: the whole-cell keys of the CHIM import run 2026_11_17_v0.0.67-dev1_sol-batch1-light-try2_256ce99 recomputed read only.
 - 2026-11-17: v0.0.67-dev1: Measured on the cell key itself (tests/test_chimport_pool.py, the same cell, inputs, palette and qbsp): with the request id request-1 the key was 5da94960..., with request-2 26871265..., so the second request could not link the first one's ...
 - 2026-11-17: fixed in source: a gated commit, v0.0.67-dev1 (edca36e0, with b8967a0a); gate 11078 passed on b8967a0a; tests/test_chimport_pool.py CellKey: two requests with the same cell inputs and different request ids take one cell key (before the fix the key differed by the request id), and every run fact of the cache provenance records is out of both the cell key and the stage keys
+- 2026-11-17: shipped: the v0.0.67-dev1 build, v0.0.67-dev1 (eb5f8d8, build 2026_11_17_v0.0.67-dev1_full-v0.0.67-dev1_eb5f8d8); the delivered build holds edca36e0 and b8967a0a (git merge-base --is-ancestor): the cell key fix reached a numbered build
+- 2026-11-28: confirmed by a test: the release gate, v0.0.69 (d70955cf9, gate 13882); tests/test_chimport_pool.py CellKey (two requests with the same cell inputs and different request ids take one cell key) passed with the whole suite in gate 13882 (914 modules, 9596 tests, 0 failures), as in every gate since the fix: a cell converted by one request is linked whole by the next with the same inputs; a builder-only fix, no play check applies
 
 <!-- END GENERATED TIMELINE -->
 

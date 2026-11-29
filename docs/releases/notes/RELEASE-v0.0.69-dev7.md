@@ -22,8 +22,8 @@ by tests and the gate of its commit; the ones marked as not yet seen in play are
   window opens, as in the earlier builds. The setting **Plant and mushroom picking** in the options has two values:
   **AmiWind** (the default) and **Original**, which opens the original's container window for every plant. Stashes keep their
   window under both values; Fargoth's hollow treestump is one of them
-  (PLANT-PICK-DIRECT-DEFAULT-69). Two parts of the plant pick are still to come, the
-  outdoor plants shown as picked and the small mushrooms' window under Original (PLANT-PICK-COMPLETION-69, see Known).
+  Two parts of the plant pick are still to come, the
+  outdoor plants shown as picked and the small mushrooms' window under Original (see Known).
 - **Items without a name can be taken, as in OpenMW.** An item whose record has no name is aimed at and taken, and a carriable
   light gets its use row whatever its name, so the burned-out torches of the Temple Sewers can be picked up
   ([ITEM-NAMELESS-NOT-TAKEN-69](../../bugs/ITEM-NAMELESS-NOT-TAKEN-69.md)).
@@ -32,8 +32,8 @@ by tests and the gate of its commit; the ones marked as not yet seen in play are
   ([PLANT-BOX-AIM-69](../../bugs/PLANT-BOX-AIM-69.md)).
 - **Items outdoors are drawn once.** A takeable item that the scenery also places is no longer drawn twice at the same spot
   ([OUTDOOR-ITEM-CHIM-COPY-STAYS-69](../../bugs/OUTDOOR-ITEM-CHIM-COPY-STAYS-69.md)). The world's items are counted, and the
-  organic containers that open are built for every land (WORLD-OBJECT-PLACEMENT-59,
-  [CONTAINER-COUNT-LOOSE-ROOM-PATH-68](../../bugs/CONTAINER-COUNT-LOOSE-ROOM-PATH-68.md)).
+  organic containers that open are built for every land
+  ([CONTAINER-COUNT-LOOSE-ROOM-PATH-68](../../bugs/CONTAINER-COUNT-LOOSE-ROOM-PATH-68.md)).
 - **Fargoth's stash in the stump can be opened.** The hollow treestump in Seyda Neen is a container with its contents
   ([FARGOTH-STASH-STUMP-69](../../bugs/FARGOTH-STASH-STUMP-69.md)).
 - **The census office's table items are drawn whole.** The office keeps the small faces of the models its table names, so the
@@ -80,15 +80,14 @@ by tests and the gate of its commit; the ones marked as not yet seen in play are
 - **The actor checks judge every placed actor** on the model it stands in, and a census of every placed actor runs in the
   image's actor check
   ([ACTOR-CHECKS-MISS-PLACED-MODELS-69](../../bugs/ACTOR-CHECKS-MISS-PLACED-MODELS-69.md)).
-- **`dbg tp lordvivec`** takes the player to Lord Vivec in his palace
-  (DBG-TP-LORDVIVEC-69).
+- **`dbg tp lordvivec`** takes the player to Lord Vivec in his palace.
 
 ### Scripts
 
 - **The script feature page is measured again.** Every script function shows in-play and checked fields, a function is an
   AmiWind adaptation only when every step matches the original, 133 scripts the original does not use are confirmed, and the
-  Toolkit shows script counts per land (MWSCRIPT-EFFECT-PARITY-69,
-  [MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69](../../bugs/MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69.md)).
+  Toolkit shows script counts per land
+  ([MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69](../../bugs/MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69.md)).
 - **The werewolf's kill count starts again at zero** when the player changes into the werewolf
   ([WEREWOLF-KILLS-NOT-RESET-69](../../bugs/WEREWOLF-KILLS-NOT-RESET-69.md)).
 
@@ -122,16 +121,16 @@ of the following has been seen in play yet:
 ## Known in this build
 
 - **NPC weapon use does not follow the original yet** in its stance, attack types, reach, blocking and bows; the grip, the
-  held weapon and the swing's length are fixed, the rest is planned as one item (NPC-WEAPON-USE-PARITY-69).
+  held weapon and the swing's length are fixed, the rest is planned.
 - **The combat playground's bow, crossbow and thrown fighters have no ammunition** at their first shot, so they fall back to
   hand to hand ([ARENA-RANGED-NO-AMMO-69](../../bugs/ARENA-RANGED-NO-AMMO-69.md)).
 - **The plant pick is not complete:** a plant outdoors is not shown picked, it stays drawn and is not aimed at again until it
-  refills, and the small mushrooms and bracket fungi keep their one-press pick under Original too (PLANT-PICK-COMPLETION-69).
+  refills, and the small mushrooms and bracket fungi keep their one-press pick under Original too.
   Both need a rebuild of the world.
 - **The rieklings and the lich Barilzar (`lich_barilzar`) do not hold their weapons yet**
   ([CREATURE-OWN-TABLE-NO-ITEM-BONES-69](../../bugs/CREATURE-OWN-TABLE-NO-ITEM-BONES-69.md)), and a creature's carried weapon
   is not drawn in combat for those records ([CREATURE-COMBAT-WEAPON-54](../../bugs/CREATURE-COMBAT-WEAPON-54.md)). The opening's
-  people still differ from the rest of the world in some of the paths they use (OPENING-ONE-PATH-65).
+  people still differ from the rest of the world in some of the paths they use.
 - **A bow is held in the right hand** where the original attaches it to the left hand's weapon bone
   ([NPC-BOW-RIGHT-HAND-69](../../bugs/NPC-BOW-RIGHT-HAND-69.md)).
 - **A fast walker plays the run animation:** the walk or run animation is chosen by the speed, not by whether the

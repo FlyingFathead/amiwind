@@ -1,0 +1,95 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "complete-game 1",
+ "title": "The road to a feature-complete game",
+ "description": "The data of the roadmap's generated block (docs/ROADMAP.md): one record per feature of the game, in five areas, with its state, the way it follows, its source tracker, its evidence, what is missing and its open work. Written only by tools/complete_game.py (measure, add, set); checked by tools/complete_game.py check against this schema and against the source trackers.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["schema", "updated", "reconciled", "intro", "areas", "outside", "features", "todo_measured", "plan",
+              "reconcile", "redirects"],
+ "properties": {
+  "schema": {"const": "complete-game 1"},
+  "updated": {"$ref": "#/$defs/date"},
+  "reconciled": {"$ref": "#/$defs/date"},
+  "intro": {"type": "string", "minLength": 1},
+  "areas": {"type": "array", "minItems": 5, "maxItems": 5, "items": {"$ref": "#/$defs/area"}},
+  "outside": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/part"}},
+  "features": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/feature"}},
+  "todo_measured": {
+   "type": "object", "additionalProperties": false, "required": ["date", "live", "placed", "outside"],
+   "properties": {
+    "date": {"$ref": "#/$defs/date"},
+    "live": {"type": "integer", "minimum": 0},
+    "placed": {"type": "integer", "minimum": 0},
+    "outside": {"type": "object", "additionalProperties": {"$ref": "#/$defs/priorities"}}
+   }
+  },
+  "plan": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/plan"}},
+  "reconcile": {"type": "array", "items": {"$ref": "#/$defs/reconcile"}},
+  "redirects": {"type": "array", "items": {"$ref": "#/$defs/redirect"}}
+ },
+ "$defs": {
+  "date": {"type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\d$"},
+  "key": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48},
+  "area_key": {"enum": ["worlds", "systems", "scripts", "interactions", "quests"]},
+  "state": {"enum": ["plays", "partial", "missing", "not-checked"]},
+  "way": {"enum": ["original", "openmw", "amiwind"]},
+  "tracker": {"enum": ["progress", "game-features", "mwscript", "census", "quests"]},
+  "version": {"type": "string", "pattern": "^v\\d+\\.\\d+\\.\\d+(-[a-z]+\\d+)?$"},
+  "register_id": {"type": "string", "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$"},
+  "text": {"type": "string", "minLength": 1, "maxLength": 1200},
+  "priorities": {
+   "type": "object", "additionalProperties": false, "required": ["P0", "P1", "P2", "P3"],
+   "properties": {"P0": {"type": "integer", "minimum": 0}, "P1": {"type": "integer", "minimum": 0},
+                  "P2": {"type": "integer", "minimum": 0}, "P3": {"type": "integer", "minimum": 0}}
+  },
+  "area": {
+   "type": "object", "additionalProperties": false, "required": ["key", "name", "about", "plays_means"],
+   "properties": {"key": {"$ref": "#/$defs/area_key"}, "name": {"$ref": "#/$defs/text"},
+                  "about": {"$ref": "#/$defs/text"}, "plays_means": {"$ref": "#/$defs/text"}}
+  },
+  "part": {
+   "type": "object", "additionalProperties": false, "required": ["key", "name"],
+   "properties": {"key": {"$ref": "#/$defs/key"}, "name": {"$ref": "#/$defs/text"}}
+  },
+  "feature": {
+   "type": "object", "additionalProperties": false,
+   "required": ["key", "area", "name", "state", "way", "source", "evidence", "missing", "bugs", "measured", "todo"],
+   "properties": {
+    "key": {"$ref": "#/$defs/key"},
+    "area": {"$ref": "#/$defs/area_key"},
+    "name": {"type": "string", "minLength": 1, "maxLength": 120},
+    "state": {"$ref": "#/$defs/state"},
+    "way": {"type": "array", "minItems": 1, "maxItems": 3, "uniqueItems": true, "items": {"$ref": "#/$defs/way"}},
+    "source": {
+     "type": "object", "additionalProperties": false, "required": ["tracker", "ref"],
+     "properties": {"tracker": {"$ref": "#/$defs/tracker"}, "ref": {"type": "string", "minLength": 1, "maxLength": 80}}
+    },
+    "evidence": {"$ref": "#/$defs/text"},
+    "missing": {"type": "string", "maxLength": 1200},
+    "bugs": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/register_id"}},
+    "measured": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+    "todo": {"$ref": "#/$defs/priorities"}
+   }
+  },
+  "plan": {
+   "type": "object", "additionalProperties": false, "required": ["version", "title", "text"],
+   "properties": {"version": {"$ref": "#/$defs/version"}, "title": {"$ref": "#/$defs/text"},
+                  "text": {"$ref": "#/$defs/text"}}
+  },
+  "reconcile": {
+   "type": "object", "additionalProperties": false, "required": ["match", "went", "note"],
+   "properties": {
+    "match": {"type": "string", "minLength": 16, "maxLength": 160},
+    "went": {"enum": ["shipped", "carried", "outside", "superseded"]},
+    "version": {"$ref": "#/$defs/version"},
+    "feature": {"$ref": "#/$defs/key"},
+    "note": {"type": "string", "maxLength": 400}
+   }
+  },
+  "redirect": {
+   "type": "object", "additionalProperties": false, "required": ["anchor", "title"],
+   "properties": {"anchor": {"type": "string", "pattern": "^[a-z0-9_-]+$"}, "title": {"$ref": "#/$defs/text"}}
+  }
+ }
+}

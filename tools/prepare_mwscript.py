@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(ROOT / 'tools'))
 
 from mwscript.gamedata import GameData, MASTERS  # noqa: E402
-from mwscript.compiler import compile_program, bindings  # noqa: E402
+from mwscript.compiler import compile_program, bindings, light_sounds  # noqa: E402
 from mwscript.media import MediaMap  # noqa: E402
 from mwscript import awms  # noqa: E402
 from mwscript import newgame  # noqa: E402
@@ -134,6 +134,11 @@ def build(data_files, media, music, out, config=CONFIG, addons=None, presented=N
     from mwscript.plan import plan as table_plan
     sizes_plan = table_plan(program, compiled, bindings(program, compiled, addons=tuple(MASTERS[1:])), data)
     conf.update({k: sizes_plan[k] for k in ('instances', 'cells', 'parked', 'park_cells')})
+    # SOUND-MARKERS-58: the placed lights that loop their own sound (the LSND section), for the worlds this image binds
+    program.light_sounds, light_counts = light_sounds(program, addons=addons)
+    # WEATHER-SOUNDS-MISSING-68: the weathers' loops and thunders (the WSND section), interned in SNDS before it is written
+    from mwscript.weathersound import weather_sound_rows
+    program.weather_sounds, weather_report = weather_sound_rows(program)
     raw, sizes = awms.write(program, compiled, binds, conf)
     awms.read(raw)   # the output schema: the file reads back
     for row in awms.scripts(awms.read(raw)):
@@ -152,6 +157,11 @@ def build(data_files, media, music, out, config=CONFIG, addons=None, presented=N
               'sections': sizes, 'scripts': len(compiled),
               'not_compiled': [c.name for c in compiled if c.error],
               'bindings': len(binds), 'globals': len(program.globals), 'journal_topics': len(program.journal),
+              # SOUND-MARKERS-58: the lights that loop their own sound (LSND), and those left out with their reason
+              'light_sounds': dict(light_counts, rows=len(program.light_sounds),
+                                   sounds=sorted({program.sounds.rows[r['sound']]['id'] for r in program.light_sounds})),
+              # WEATHER-SOUNDS-MISSING-68: the weathers' sounds (WSND) by weather, and those without a converted file
+              'weather_sounds': weather_report,
               # EXPANSION-SCRIPT-LIMITS-66: the script engine's tables as the file plans them, and how they were counted
               'tables': {k: sizes_plan[k] for k in ('instances', 'cells', 'parked', 'park_cells')},
               'tables_counted': sizes_plan['report'],
@@ -250,6 +260,18 @@ def main(argv=None):
               report['scripts'], len(report['not_compiled']), report['bytes'], report['sha256'][:12],
               report['bindings'], m['sounds']['mapped'], m['sounds']['names'], m['voices']['mapped'],
               m['voices']['names'], m['music']['mapped'], m['music']['names'], result), flush=True)
+    ls = report.get('light_sounds')
+    if ls:   # SOUND-MARKERS-58: the lights that loop their own sound (LSND)
+        print('[mwscript] light sounds: %d placed lights loop their own sound (%d outdoors, %d in rooms; %s); left out: '
+              '%d off by default, %d without a converted file' % (
+                  ls['rows'], ls.get('outdoors', 0), ls.get('rooms', 0), ', '.join(ls.get('sounds', [])),
+                  ls.get('off_by_default', 0), ls.get('sound_not_mapped', 0)), flush=True)
+    ws = report.get('weather_sounds')
+    if ws:   # WEATHER-SOUNDS-MISSING-68: the weathers' sounds (WSND)
+        print('[mwscript] weather sounds: %s; without a converted file: %s' % (
+            '; '.join('%s %s' % (w, ', '.join('%s %s' % kv for kv in cols.items()))
+                      for w, cols in ws.get('sounds', {}).items()) or 'none',
+            ', '.join(ws.get('not_mapped', [])) or 'none'), flush=True)
     ba = report.get('bound_addons')
     if ba:   # EXPANSION-SCRIPTS-NOT-ATTACHED-66
         print("[mwscript] the expansions' own scripted placements bound: %s (of them items their holders carry: %s)" % (

@@ -160,11 +160,73 @@ static void turns(void) {
     assert(close_to(AW_CamTurn(-720,45),45,1e-3f) && close_to(AW_CamTurn(400,30),-10,1e-3f));
     assert(AW_CamTurn(not_a_number(),10)==0);
 }
+/* dbg cam orbit's + and -, the model gallery's - and + (NPCGALLERY-ORBIT-HOTKEY-70): 6 degrees a second a press from
+ * the default 36 (one orbit in 10 s), through 0 (held) to the other way, held at 360 either way */
+static void orbit_steps(void) {
+    float r=AW_CAM_ORBIT_RATE;int i;
+    assert(AW_CAM_ORBIT_RATE==36 && AW_CAM_ORBIT_STEP==6 && AW_CAM_ORBIT_RATE_MAX==360);
+    assert(AW_CamOrbitStep(r,1)==42 && AW_CamOrbitStep(r,0)==30);
+    for(i=0;i<6;i++)r=AW_CamOrbitStep(r,0);
+    assert(r==0 && AW_CamOrbitStep(r,0)==-6);
+    assert(AW_CamOrbitStep(357,1)==360 && AW_CamOrbitStep(360,1)==360 && AW_CamOrbitStep(-360,0)==-360);
+    assert(AW_CamOrbitStep(not_a_number(),1)==42 && AW_CamOrbitStep(1e9f,0)==30);
+}
+/* The model gallery's turn framing (NPCGALLERY-TURN-FRAMING-70): from the distance AW_CamFrameDistance gives, every
+ * corner of the model's whole box is inside both fields of view with the camera on any side (every 10 degrees round)
+ * and at any pitch the orbit allows; the cliff racer's box (103 x 223 x 112, the gallery's 320 x 200 view: 90 by 64
+ * degrees) was cut at the top from the old turn's camera. */
+static double frame_deg(double r){return r*180.0/3.14159265358979;}
+static float half_tan(float fov){return (float)tan(fov*3.14159265358979/360.0);}   /* the host's tan: a test only */
+static void frame_fits(const float half[3],float fov_x,float fov_y) {
+    float d=AW_CamFrameDistance(half,half_tan(fov_x),half_tan(fov_y));int yaw,pitch,c,j;
+    assert(d>=AW_CAM_FRAME_MIN && d<=AW_CAM_FRAME_MAX);
+    for(yaw=0;yaw<360;yaw+=10)for(pitch=-80;pitch<=80;pitch+=20){
+        double y=yaw*3.14159265358979/180,p=pitch*3.14159265358979/180;
+        double f[3],r[3],u[3],cam[3];
+        f[0]=cos(p)*cos(y);f[1]=cos(p)*sin(y);f[2]=-sin(p);          /* the view's forward, towards the centre */
+        r[0]=sin(y);r[1]=-cos(y);r[2]=0;                              /* its right */
+        u[0]=r[1]*f[2]-r[2]*f[1];u[1]=r[2]*f[0]-r[0]*f[2];u[2]=r[0]*f[1]-r[1]*f[0];   /* its up */
+        for(j=0;j<3;j++)cam[j]=-d*f[j];
+        for(c=0;c<8;c++){
+            double corner[3],v[3],ahead=0,across=0,upward=0;
+            corner[0]=c&1?half[0]:-half[0];corner[1]=c&2?half[1]:-half[1];corner[2]=c&4?half[2]:-half[2];
+            for(j=0;j<3;j++)v[j]=corner[j]-cam[j];
+            for(j=0;j<3;j++){ahead+=v[j]*f[j];across+=v[j]*r[j];upward+=v[j]*u[j];}
+            assert(ahead>0);
+            assert(frame_deg(atan(fabs(across)/ahead))<=fov_x*.5+1e-3);
+            assert(frame_deg(atan(fabs(upward)/ahead))<=fov_y*.5+1e-3);
+        }
+    }
+}
+static void turn_framing(void) {
+    const float racer[3]={51.5f,111.5f,56},npc[3]={16,14,32},big[3]={60,40,70},cube[3]={10,10,10};
+    const float huge[3]={2000,2000,2000},bad[3]={1,-1,1};float nan3[3]={1,1,1},d;
+    float fov_y=(float)frame_deg(2*atan(tan(45*3.14159265358979/180)*200.0/320.0));   /* 64 degrees */
+    float tx=half_tan(90),ty=half_tan(fov_y);                                          /* 1 and 0.625 */
+    frame_fits(racer,90,fov_y);frame_fits(npc,90,fov_y);frame_fits(big,90,fov_y);frame_fits(racer,90,90);
+    frame_fits(racer,120,fov_y);frame_fits(npc,20,12);
+    assert(close_to(AW_CAM_FRAME_TAN_MIN,half_tan(10),1e-5f) && close_to(AW_CAM_FRAME_TAN_MAX,half_tan(170),1e-3f));
+    /* the racer: its sphere (radius 135) in the narrower field, 10 % more: about 280 units */
+    d=AW_CamFrameDistance(racer,tx,ty);
+    assert(d>275 && d<285);
+    assert(close_to(AW_CamFrameDistance(racer,ty,tx),d,1e-3f));                   /* the narrower field, either way */
+    assert(close_to(AW_CamFrameDistance(cube,1,1),AW_CAM_FRAME_MIN,1e-6f));        /* never closer than the least */
+    assert(close_to(AW_CamFrameDistance(huge,1,1),AW_CAM_FRAME_MAX,1e-6f));        /* never past the orbit's farthest */
+    assert(close_to(AW_CamFrameDistance(racer,not_a_number(),ty),d,1e-3f));       /* a bad field takes the other */
+    assert(close_to(AW_CamFrameDistance(racer,.01f,not_a_number()),AW_CamFrameDistance(racer,1,1),1e-3f));
+    assert(close_to(AW_CamFrameDistance(racer,0,100),AW_CamFrameDistance(racer,1,1),1e-3f));
+    assert(AW_CamFrameDistance(bad,1,1)==0);                                       /* no box: the view's distance */
+    nan3[2]=not_a_number();assert(AW_CamFrameDistance(nan3,1,1)==0);
+}
 int main(int argc,char **argv) {
     fields();refused();
     if(argc>1)public_file(argv[1]);
     puts("camera marks rules ok");
     pan_360();pan_180_hold_5();pan_speed();short_track_and_refusals();turns();
     puts("camera shots ok");
+    orbit_steps();
+    puts("orbit steps ok");
+    turn_framing();
+    puts("turn framing ok");
     return 0;
 }

@@ -19,6 +19,23 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.70-dev3 (2bb82034) | 2026-11-29 | gate 14221 of the planning item SOUND-MARKERS-58 | The sound markers' loops, the scripted objects' loops and the placed lights' own sounds play on one route with the original's range, volume and falloff; the six loudest sounds at the player are mixed and never take a voice's channel. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-10-23: reported in v0.0.48-dev2
+- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev3 (2bb82034); gate 14221 of the planning item SOUND-MARKERS-58: The sound markers' loops, the scripted objects' loops and the placed lights' own sounds play on one route with the original's range, volume and falloff; the six loudest sounds at the player are mixed and never take a voice's channel.
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category
@@ -71,6 +88,7 @@ Family: Music and sound (`audio`). The mixer must stay fed through loads and sce
 - PLAYER-FOOTSTEPS-NONE-58 (no report page): The player has no footstep sounds: only NPCs play them, and there is no setting for the player's own
 - [PUNCH-AUDIO-COVERAGE-29](PUNCH-AUDIO-COVERAGE-29.md): Original punch swing/hit sound coverage unverified
 - [TOMB-MUSIC-OVER-AMBIENT-60](TOMB-MUSIC-OVER-AMBIENT-60.md): Ancestral tombs play the exploration music over the tomb ambience
+- [WEATHER-SOUNDS-MISSING-68](WEATHER-SOUNDS-MISSING-68.md): The weathers have no sounds: no rain, thunderstorm, ash storm, blight storm or blizzard sound plays
 - WIN-05 (no report page): Intermittent WinUAE background-music snapping
 
 <!-- END GENERATED CATEGORY -->

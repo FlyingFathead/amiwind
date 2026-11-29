@@ -627,22 +627,26 @@ int main(int count,char **values){
  argc=2;args[0]="dbg";args[1]="help";printed[0]=0;debug_command();page_all();
  /* Normal builds: the gallery commands are listed plainly. */
  assert(gallery_checks==1 && !strstr(printed,"(not in this build)"));
- assert(strstr(printed," npcgallery [number/name/ID]\n"));
+ /* the gallery's 360 turn and HUD keys in its help (NPCGALLERY-ORBIT-HOTKEY-70) */
+#define GALLERY_KEYS " the model gallery: R turns the camera 360 degrees round the model, - and + slower and faster, H hides the HUD"
+ assert(strstr(printed," npcgallery [number/name/ID]" GALLERY_KEYS "\n"));
  /* A --no-npc-gallery build marks every gallery route, and only those, in the
   * full list and in dbg help <word>; dispatch never checks the marker. */
  gallery_omitted=1;printed[0]=0;debug_command();page_all();
  assert(gallery_checks==2);
- assert(strstr(printed," npcgallery [number/name/ID] (not in this build)\n"));
- assert(strstr(printed," modelgallery [number/name/ID] (not in this build)\n"));
- assert(strstr(printed," gallery [number/name/ID; next/previous/body/browse/help/exit] (not in this build)\n"));
- assert(strstr(printed," aw charplane [number/name/ID; next/previous/body/exit] (not in this build)\n"));
+ assert(strstr(printed," npcgallery [number/name/ID]" GALLERY_KEYS " (not in this build)\n"));
+ assert(strstr(printed," modelgallery [number/name/ID]" GALLERY_KEYS " (not in this build)\n"));
+ assert(strstr(printed," gallery [number/name/ID; next/previous/body/browse/help/exit]" GALLERY_KEYS " (not in this build)\n"));
+ assert(strstr(printed," aw charplane [number/name/ID; next/previous/body/exit] the model gallery (docs/CHARACTER_MODEL_GALLERY.md): R "
+               "turns the camera 360 degrees round the model on show (again or Esc ends it), - and + slower and faster, H hides and "
+               "shows the HUD and the gallery's text (not in this build)\n"));
  /* dbg combattest is the Vivec Arena (no gallery needed); its floor test explains itself. */
  assert(strstr(printed," combattest [opponent] same as arenapit; combattest gallery (or floor): the empty floor test, current hands, then idle/draw/lower/punch/center/help/exit\n"));
  assert(strstr(printed," arenapit [opponent / list / next / prev / here/pit/floor / seed N / rematch / setup / exit] Vivec Arena"));
  {char *p=printed;int marks=0;while((p=strstr(p,"(not in this build)"))){marks++;p++;}assert(marks==4);}
  assert(!strstr(printed,"Esc done (not in this build)") && !strstr(printed,"Esc returns) (not in this build)"));
  argc=3;args[1]="help";args[2]="npcgallery";printed[0]=0;debug_command();
- assert(gallery_checks==3 && !strcmp(printed," dbg npcgallery [number/name/ID] (not in this build)\n"));
+ assert(gallery_checks==3 && !strcmp(printed," dbg npcgallery [number/name/ID]" GALLERY_KEYS " (not in this build)\n"));
  args[2]="lightgallery";printed[0]=0;debug_command();
  assert(gallery_checks==4 && strstr(printed," dbg lightgallery [off]") && !strstr(printed,"(not in this build)"));
  argc=2;args[1]="npcgallery";strcpy(queued,"untouched");debug_command();

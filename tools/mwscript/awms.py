@@ -110,6 +110,18 @@
         u16 the name OpenMW's getCellName gives it (the cell's own name, else its region's, else sDefaultCellname; a
         presented district's block cells its name). The console's GetPCCell outdoors reads the player's cell's name
         here (a binary search). On disk, optional.
+  LSND  24 bytes a placed light with a sound of its own (v0.0.70, SOUND-MARKERS-58; compiler.light_sounds: a light
+        record's SNAM, not off by default, as OpenMW's Light::insertObject plays it looped): a BIND row with the sound's
+        SNDS row in the script's place, u32 reference u16 sound u16 flags (1 a room, 16 a presented district's place)
+        i16 cell x (or u16 the room's stable number) i16 cell y i32 x y z (game units). Sorted with every outdoor row
+        (an exterior cell's, a presented district's) first, then the rooms' by their number (compiler.light_sound_order):
+        the engine reads an outdoor map's outdoor rows and a room's own rows found by a binary search, at the map change
+        (aw_mwhost.c attach_light_sounds), and each becomes an area source (aw_arealoop.h). On disk, optional (an older
+        file: no light sounds).
+  WSND  12 bytes a weather, the ten weathers in their order (v0.0.70, WEATHER-SOUNDS-MISSING-68; weathersound.py: the
+        sound ids of Morrowind.ini as the game ships it): u16 the SNDS row of its ambient loop, its rain loop and its
+        four thunders (0 the nearest .. 3 the farthest), 0xFFFF none. The engine plays them with no place on the area
+        sounds' route (aw_weathersnd.c). Resident, optional (an older file: no weather sound).
 
 The engine keeps scripts, globals, quests and worn items in a save by the name hash of their id (aw_ledger.h,
 name_hash below): write() refuses a file in which two different names share one (their saved values would mix).
@@ -123,9 +135,10 @@ from .opcodes import NAME, LAYOUT
 MAGIC = b'AWMS'
 VERSION = 1
 TYPES = {'s': 0, 'l': 1, 'f': 2}
-ORDER = ('CONF', 'GLOB', 'JRNL', 'SNDS', 'VOIC', 'MUSI', 'OBJS', 'SCRP', 'STRT', 'NEWG', 'NGWE', 'NGCS', 'HELD', 'OACT', 'PCEL', 'PMOV', 'SPFX', 'VISI', 'PLAC', 'PADD', 'LACT', 'EQUP', 'WATR', 'CODE', 'BIND', 'STRS',
+ORDER = ('CONF', 'GLOB', 'JRNL', 'SNDS', 'VOIC', 'MUSI', 'OBJS', 'SCRP', 'STRT', 'NEWG', 'NGWE', 'NGCS', 'HELD', 'OACT', 'PCEL', 'PMOV', 'SPFX', 'VISI', 'PLAC', 'PADD', 'LACT', 'EQUP', 'WATR', 'WSND', 'CODE', 'BIND', 'STRS',
          'ACTB', 'AINV', 'AITM', 'ASPT', 'ASPL', 'TOPC', 'ASPC', 'ASPE', 'AEFF', 'AMGE', 'DRSC', 'AENC', 'APCS',
-         'AIDX', 'ASPX') + ('BNAM',) + ('LOCN', 'HITM', 'SCRH') + ('RGNS', 'WERE', 'EFFN') + ('CELN', 'CELG')
+         'AIDX', 'ASPX') + ('BNAM',) + ('LOCN', 'HITM', 'SCRH') + ('RGNS', 'WERE', 'EFFN') + ('CELN', 'CELG') + \
+        ('LSND',)
 # The actor sections (actors.py, docs/ACTOR_STATE.md): OACT is resident (a script's target -> its actor row); the
 # others stay on disk and are read a row at a time by the engine's actor state (aw_actorstate.c).
 ACTOR_SECTIONS = ('OACT', 'ACTB', 'AINV', 'AITM', 'ASPT', 'ASPL', 'ASPC', 'ASPE', 'AEFF', 'AMGE', 'AENC', 'APCS',
@@ -520,6 +533,23 @@ def bound_name_rows(binds):
                    if b.get('id') and b.get('type') != 'HELD' and not b['flags'] & 8})
 
 
+def light_sound_section(rows):
+    """(bytes, rows) of LSND (SOUND-MARKERS-58): ROWS as compiler.light_sounds gives them, in their order (checked)."""
+    from .compiler import light_sound_order
+    keys = [light_sound_order(r) for r in rows]
+    if keys != sorted(keys):
+        raise ValueError('LSND rows are not in light_sound_order')
+    out = bytearray()
+    for r in rows:
+        if isinstance(r['cell'], tuple):
+            cx, cy = r['cell']
+            cell = struct.pack('>hh', max(-32768, min(32767, cx)), max(-32768, min(32767, cy)))
+        else:
+            cell = struct.pack('>Hh', r['cell'], 0)
+        out += struct.pack('>IHH', r['reference'], r['sound'], r['flags']) + cell + struct.pack('>iii', *r['position'])
+    return bytes(out), len(rows)
+
+
 def write(program, compiled, binds, conf=None):
     """The file's bytes, and a size table {section: bytes}. CONF: config/mwscript.json's activation and budget."""
     p = program
@@ -692,6 +722,11 @@ def write(program, compiled, binds, conf=None):
     sections['EFFN'] = effn
     sections['CELN'] = celn
     sections['CELG'] = celg
+    sections['LSND'] = light_sound_section(getattr(p, 'light_sounds', None) or [])
+    # WSND (v0.0.70, WEATHER-SOUNDS-MISSING-68): the weathers' sounds, resident (weathersound.weather_sound_rows interned
+    # them in SNDS before it was written above)
+    from .weathersound import weather_sound_section
+    sections['WSND'] = weather_sound_section(getattr(p, 'weather_sounds', None) or [])
     actors = getattr(p, 'actors', None)
     if actors is not None:
         sections.update(actors.sections(p.objects.rows))

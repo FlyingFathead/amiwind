@@ -22,6 +22,7 @@
 #include "aw_combat.h"
 #include "aw_inventory.h"
 #include "aw_effects.h"
+#include "aw_weather.h"   /* AW_WeatherStorm: a storm's wind on the move (STORM-WALK-NOT-SLOWED-68) */
 
 #define SKILL_ATHLETICS 8       /* original skill order (aw_character.c skills[]) */
 #define SKILL_ACROBATICS 20
@@ -184,6 +185,37 @@ static float water_walking(edict_t *p) {
     if(aw_combat_effect_magnitude)return aw_combat_effect_magnitude(p,AW_EFFECT_WATER_WALKING);
     return AW_EffectsCount()?AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_EFFECT_WATER_WALKING,AW_EFFECT_NO_ARG):0;
 }
+/* STORM-WALK-NOT-SLOWED-68 (v0.0.70; aw_move.h AW_MoveStormFactor): fStromWalkMult from gfx/hud-settings.txt as the
+ * builder writes it (tools/prepare_icons.py hud_settings; the combat/settings.txt move lines come from
+ * tools/prepare_combat.py, which half the builder's stages read), read once; data built before it lacks the line:
+ * Morrowind.esm's value. */
+static float storm_walk_mult(void) {
+    static float mult=-1;FILE *f=NULL;char text[512],*p;int n;float value;
+    if(mult>=0)return mult;
+    mult=AW_MOVE_STORM_WALK_MULT;
+    n=COM_FOpenFile("gfx/hud-settings.txt",&f);
+    if(f){
+        if(n>0 && n<(int)sizeof(text) && fread(text,1,n,f)==(size_t)n){
+            text[n]=0;
+            if((p=strstr(text,"fStromWalkMult ")) && Q_sscanf(p+15,"%f",&value)==1 && value>=0 && value<=10)mult=value;
+        }
+        fclose(f);
+    }
+    return mult;
+}
+/* The storm's factor on a move VELOCITY (map x, y, up) while the weather at the player is a storm (aw_weather.c: only
+ * outdoors, as OpenMW worldimp.cpp isInStorm), else 1. */
+static float storm_factor(const float *velocity) {
+    float wind[2];
+    if(!AW_WeatherStorm(wind))return 1;
+    return AW_MoveStormFactor(wind,velocity,storm_walk_mult());
+}
+/* the actors' steps (aw_walk.c AW_ActorStep): the step is the move, flat */
+extern float (*aw_walk_storm_factor)(const float *move);
+static float actor_storm_factor(const float *move) {
+    float flat[3];flat[0]=move[0];flat[1]=move[1];flat[2]=0;
+    return storm_factor(flat);
+}
 /* The command's input as a fraction of full input on each axis (Shift scales
  * the command by cl_movespeedkey, so it is divided out). */
 static float axis(float move,float full) {return full>0?move/full:0;}
@@ -200,6 +232,14 @@ static void ground(float *forwardmove,float *sidemove) {
     if(len<=0){*forwardmove=*sidemove=0;return;}
     last_factor=len>1?1:len;last_swimming=0;last_running=in.running;last_sneaking=in.sneaking;
     speed=AW_MoveCurrentSpeed(&settings,&in,last_factor,AW_MoveStrafing(y,x))*AW_MOVE_UNIT_SCALE;
+    /* STORM-WALK-NOT-SLOWED-68: the storm's wind on the move, by the direction sv_user.c SV_AirMove gives it (the body's
+     * angles, nothing upward on foot) */
+    if(sv_player){
+        vec3_t f,r,u,wish;int i;
+        AngleVectors(sv_player->v.angles,f,r,u);
+        for(i=0;i<2;i++)wish[i]=f[i]*y+r[i]*x;
+        wish[2]=0;speed*=storm_factor(wish);
+    }
     *forwardmove=y/len*speed;*sidemove=x/len*speed;
 }
 static int water(float forwardmove,float sidemove,float upmove,float *wishspeed) {
@@ -215,6 +255,14 @@ static int water(float forwardmove,float sidemove,float upmove,float *wishspeed)
     over_encumbered(&in,len>0);
     last_factor=len>1?1:len;last_swimming=1;last_running=in.running;last_sneaking=0;
     *wishspeed=AW_MoveCurrentSpeed(&settings,&in,last_factor,AW_MoveStrafing(y,x))*AW_MOVE_UNIT_SCALE;
+    /* STORM-WALK-NOT-SLOWED-68: the storm's wind on the swim too (OpenMW scales the effective velocity whatever the
+     * medium), by the direction sv_user.c SV_WaterMove gives it (the view's angles, the up command added) */
+    if(sv_player && len>0){
+        vec3_t f,r,u,wish;int i;
+        AngleVectors(sv_player->v.v_angle,f,r,u);
+        for(i=0;i<3;i++)wish[i]=f[i]*forwardmove+r[i]*sidemove;
+        wish[2]+=upmove;*wishspeed*=storm_factor(wish);
+    }
     return 1;
 }
 /* Falls (aw_move.h, SCRIPTED-EVENT-FALLING-MAGE-61): the health a landing from HEIGHT original units costs, with the
@@ -337,4 +385,5 @@ void AW_MoveInit(void) {
     Cmd_AddCommand("superspeed",superspeed_command);
     aw_move_ground=ground;aw_move_water=water;aw_move_after=after;aw_view_sneak=view_sneak;
     aw_walk_water_walking=water_walking;
+    aw_walk_storm_factor=actor_storm_factor;   /* STORM-WALK-NOT-SLOWED-68: the actors' steps */
 }

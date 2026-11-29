@@ -31,6 +31,7 @@ SELF_TOGGLING = {
     'aw_magicfx': ('aw_cast.c', 'else cast_on=!cast_on;'),
     'aw_cull': ('aw_console.c', 'if(argc==j)on=!(value&bit);'),
     'aw_map_debug': ('aw_worldui.c', 'if(Cmd_Argc()<2)on=aw_map_version.value!=1;'),   # MAP-VERSION-2-DEFAULT-68
+    'aw_areasounds_cmd': ('aw_arealoop.c', 'else if(!*a)Cvar_SetValue("aw_area_sounds",area_sounds.value?0:1);'),   # SOUND-MARKERS-58
 }
 # plain switches whose bare form stays something else, by an earlier decision
 EXCEPTIONS = {

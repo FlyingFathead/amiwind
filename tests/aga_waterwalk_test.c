@@ -216,6 +216,30 @@ int main(void)
         before = asked; AW_ActorStep(&p, move, host_frametime);
         assert(asked == before && feet() < W - 50);
     }
+
+    /* WATER-WALKING-DEEP-CAST-NOT-REFUSED-68: may a Water Walking cast land (aw_walk.c AW_WaterWalkCastable; OpenMW
+     * 0.53 worldimp.cpp 2153-2171)? The body is 2 x FOOT = 33.25 high, so the depth limit is (fSwimHeightScale 0.9 + 1)
+     * x 33.25 = 63.2 of water over the feet; deeper, or with no room up to the surface, the cast is refused. */
+    nsolids = 1;                                         /* the sea bed alone */
+    before = contents_calls;
+    player(0, W + 10);       assert(AW_WaterWalkCastable(&p));       /* dry feet: lands */
+    player(0, W - 2*FOOT);   assert(AW_WaterWalkCastable(&p));       /* one height under, way up clear */
+    player(0, W - 60);       assert(AW_WaterWalkCastable(&p));       /* 1.8 heights under: still within */
+    player(0, W - 70);       assert(!AW_WaterWalkCastable(&p));      /* 2.1 heights under: too deep */
+    player(0, W - 250);      assert(!AW_WaterWalkCastable(&p));      /* far down */
+    assert(contents_calls - before < 200);               /* a handful of point tests per cast, never a scan */
+    quad(-30, W - 20, 30, W - 10);                        /* a roof under the surface over him */
+    player(0, W - 60);       assert(!AW_WaterWalkCastable(&p));
+    nsolids = 1;
+    quad(4, W - 20, 40, W - 10);                          /* a slab over part of his box: the sweep up meets it */
+    player(0, W - 60);       assert(!AW_WaterWalkCastable(&p));
+    nsolids = 1;
+    lava_x0 = -100; lava_x1 = 100;                        /* lava is never water: nothing to refuse */
+    player(0, W - 70);       assert(AW_WaterWalkCastable(&p));
+    lava_x0 = lava_x1 = 1e9f;
+    assert(AW_WaterWalkCastable(NULL));
+    puts("water walking cast: lands with dry feet and within 1.9 heights under the water, refused deeper, under a roof "
+         "and with no room up");
     puts("water walking: lands on the surface, stands, walks, runs and jumps on it, steps off a quay onto it, is lifted "
          "from under it, swims again when the effect ends; a roof or a slab keeps him swimming; lava and actors never");
     return 0;

@@ -6,11 +6,21 @@
 #define FL_STAT 1        /* acts on a stat (AW_EffectKind >= 0) */
 #define FL_PER_SECOND 2
 #define FL_CONSTANT 4    /* a worn item's or an ability's: lasts until taken off (AW_EffectsRemoveSource) */
+#define FL_STORE 8       /* an always-active spell's of the actor's list (OpenMW Flag_SpellStore): AW_EffectsRemoveStore */
+#define FL_BASE 16       /* with FL_STORE: an ability's (OpenMW Flag_AffectsBaseValues): it moves base values */
 #define SAVED_CONSTANT 1e7f   /* the seconds left a constant effect is saved with (its source says it is one) */
 typedef struct {uint32_t owner;unsigned char used,effect,arg,flags;uint16_t source;float magnitude,left;} effect_t;
 static effect_t fx[AW_EFFECTS_MAX];
 static unsigned long refused;
 static unsigned long generation=1;   /* moves with every reset and load: the worn items' effects are set again */
+static int free_slot(uint32_t owner);
+/* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (aw_effects.h): the sun's share on an owner; a Sun Damage's magnitude times it */
+float (*aw_effects_sun)(uint32_t owner);
+static float sun_share(uint32_t owner){
+    float s=aw_effects_sun?aw_effects_sun(owner):0.0f;
+    return s>0?(s<1?s:1.0f):0.0f;
+}
+static float landing(int effect,uint32_t owner,float m){return effect==AW_EFFECT_SUN_DAMAGE?m*sun_share(owner):m;}
 
 void AW_EffectsReset(void){memset(fx,0,sizeof(fx));generation++;}
 int AW_EffectsCount(void){int i,n=0;for(i=0;i<AW_EFFECTS_MAX;i++)n+=fx[i].used;return n;}
@@ -94,9 +104,34 @@ static void act(aw_actor_t *a,int kind,int stat,float m,int sign){
     case AW_FX_RESTORE:if(*mod<0){*mod=clamp_short(*mod+m);if(*mod>0)*mod=0;}break;   /* RestoreAttribute: the damage back */
     }
 }
+/* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68: an ability's step (OpenMW 0.53 spelleffects.cpp Flag_AffectsBaseValues, rule
+ * in aw_effects.h): Fortify Attribute / Skill on the base, Damage of a dynamic on base and current (modDynamicStat: the
+ * base not under 0), Damage Skill on the base (not under 0); every other kind as a cast's (act) */
+static short *base_of(aw_actor_t *a,int stat){
+    if(stat>=AWA_ATTRIBUTE && stat<AWA_ATTRIBUTE+8)return &a->attr_base[stat-AWA_ATTRIBUTE];
+    if(stat>=AWA_SKILL && stat<AWA_SKILL+27 && mod_of(a,stat))return &a->skill_base[stat-AWA_SKILL];   /* no creature */
+    return NULL;
+}
+static void act_base(aw_actor_t *a,int kind,int stat,float m,int sign){
+    int d=dynamic(stat);short *base;
+    if(d>=0 && kind==AW_FX_DAMAGE){
+        a->dyn_base[d]-=sign*m;if(a->dyn_base[d]<0)a->dyn_base[d]=0;
+        a->dyn_cur[d]-=sign*m;if(d==0 && a->dyn_cur[0]<0)a->dyn_cur[0]=0;
+        return;
+    }
+    if(d<0 && (kind==AW_FX_FORTIFY || (kind==AW_FX_DAMAGE && stat>=AWA_SKILL)) && (base=base_of(a,stat))!=NULL){
+        *base=clamp_short(*base+(kind==AW_FX_FORTIFY?sign*m:-sign*m));
+        if(kind==AW_FX_DAMAGE && *base<0)*base=0;
+        return;
+    }
+    act(a,kind,stat,m,sign);
+}
 static void act_entry(aw_actor_t *a,const effect_t *e,float m,int sign){
     int group,kind=AW_EffectKind(e->effect,&group),stat=kind>=0?AW_EffectStat(group,e->arg):-1;
-    if(stat>=0)act(a,kind,stat,m,sign);
+    if(stat<0)return;
+    /* an ability's Sun Damage hurts the current health only (OpenMW 0.53 spelleffects.cpp 760-776 adjustDynamicStat:
+     * not the Damage Health branch whose ability lowers the maximum, 697-722) */
+    if((e->flags&FL_BASE) && e->effect!=AW_EFFECT_SUN_DAMAGE)act_base(a,kind,stat,m,sign);else act(a,kind,stat,m,sign);
 }
 
 int AW_EffectsHasOn(uint32_t owner,int number){
@@ -159,13 +194,16 @@ int AW_EffectsEnd(aw_actor_t *a,uint32_t owner,int number){
     return n;
 }
 unsigned long AW_EffectsGeneration(void){return generation;}
+static void info_of(const effect_t *e,aw_effect_info_t *out){
+    out->owner=e->owner;out->effect=e->effect;out->arg=e->arg==AW_EFFECT_NO_ARG?-1:e->arg;
+    out->source=e->source==AW_EFFECT_NO_SOURCE?-1:e->source;out->magnitude=e->magnitude;out->left=e->left;
+    out->kind=(e->flags&FL_STORE)?2:(e->flags&FL_CONSTANT)?1:0;
+}
 int AW_EffectsList(uint32_t owner,aw_effect_info_t *out,int max){
     int k,n=0;
     for(k=0;k<AW_EFFECTS_MAX && n<max;k++){
         if(!fx[k].used || fx[k].owner!=owner)continue;
-        out[n].owner=owner;out[n].effect=fx[k].effect;out[n].arg=fx[k].arg==AW_EFFECT_NO_ARG?-1:fx[k].arg;
-        out[n].source=fx[k].source==AW_EFFECT_NO_SOURCE?-1:fx[k].source;out[n].magnitude=fx[k].magnitude;
-        out[n].left=fx[k].left;n++;
+        info_of(&fx[k],&out[n]);n++;
     }
     return n;
 }
@@ -174,11 +212,49 @@ int AW_EffectsAt(int i,aw_effect_info_t *out){
     for(k=0;k<AW_EFFECTS_MAX;k++){
         if(!fx[k].used)continue;
         if(i--)continue;
-        out->owner=fx[k].owner;out->effect=fx[k].effect;out->arg=fx[k].arg==AW_EFFECT_NO_ARG?-1:fx[k].arg;
-        out->source=fx[k].source==AW_EFFECT_NO_SOURCE?-1:fx[k].source;out->magnitude=fx[k].magnitude;out->left=fx[k].left;
+        info_of(&fx[k],out);
         return 1;
     }
     return 0;
+}
+/* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68 (aw_effects.h): the always-active spells' effects */
+int AW_EffectsStoreAct(aw_actor_t *a,int effect,int arg,float m,int ability,int sign){
+    int group,kind,stat;
+    if(!a || effect<0 || effect>=AW_EFFECT_COUNT || !(m>=0) || m>1e6f || AW_EffectPerSecond(effect))return 0;
+    kind=AW_EffectKind(effect,&group);stat=kind>=0?AW_EffectStat(group,arg):-1;
+    if(stat<0)return 0;
+    sign=sign<0?-1:1;
+    if(ability)act_base(a,kind,stat,m,sign);else act(a,kind,stat,m,sign);
+    return 1;
+}
+int AW_EffectsLandStore(aw_actor_t *a,int effect,int arg,float m,int spell,int ability){
+    int i,group,kind;effect_t *e;
+    if(!a || effect<0 || effect>=AW_EFFECT_COUNT || !(m>=0) || m>1e6f || spell<0 || spell>=AW_EFFECT_SOURCE_ITEM ||
+       !AW_EffectPerSecond(effect))return 0;
+    kind=AW_EffectKind(effect,&group);
+    if(kind<0 || AW_EffectStat(group,arg)<0)return 0;
+    if((i=free_slot(a->reference))<0){refused++;return -1;}
+    e=&fx[i];memset(e,0,sizeof(*e));
+    e->used=1;e->owner=a->reference;e->effect=(unsigned char)effect;
+    e->arg=(unsigned char)(arg>=0 && arg<255?arg:AW_EFFECT_NO_ARG);
+    e->flags=(unsigned char)(FL_STAT|FL_PER_SECOND|FL_CONSTANT|FL_STORE|(ability?FL_BASE:0));
+    e->source=(uint16_t)spell;e->magnitude=m;e->left=SAVED_CONSTANT;
+    return 1;
+}
+int AW_EffectsStoreHas(uint32_t owner,int spell){
+    int i;
+    for(i=0;i<AW_EFFECTS_MAX;i++)
+        if(fx[i].used && (fx[i].flags&FL_STORE) && fx[i].owner==owner && fx[i].source==(uint16_t)spell)return 1;
+    return 0;
+}
+int AW_EffectsRemoveStore(aw_actor_t *a,int spell){
+    int i,n=0;
+    if(!a)return 0;
+    for(i=0;i<AW_EFFECTS_MAX;i++)
+        if(fx[i].used && (fx[i].flags&FL_STORE) && fx[i].owner==a->reference && (spell<0 || fx[i].source==(uint16_t)spell)){
+            fx[i].used=0;n++;   /* each acts each second: nothing to undo */
+        }
+    return n;
 }
 
 static int free_slot(uint32_t owner){
@@ -204,7 +280,7 @@ int AW_EffectsLand(aw_actor_t *a,int effect,int arg,float m,float seconds,int so
         return 1;
     }
     if(!(seconds>0)){                               /* once: a per-second effect acts its whole magnitude */
-        if(per_second && kind>=0 && m>0)act(a,kind,AW_EffectStat(group,arg),m,1);
+        if(per_second && kind>=0 && m>0){float l=landing(effect,a->reference,m);if(l>0)act(a,kind,AW_EffectStat(group,arg),l,1);}
         return 1;
     }
     if((i=free_slot(a->reference))<0){refused++;return 0;}
@@ -247,14 +323,16 @@ int AW_EffectsTick(aw_actor_t *a,float dt){
     int i,changed=0;
     if(!a || dt<=0)return 0;
     for(i=0;i<AW_EFFECTS_MAX;i++){
-        effect_t *e=&fx[i];float step;
+        effect_t *e=&fx[i];float step,m;
         if(!e->used || e->owner!=a->reference)continue;
+        /* a Sun Damage lands by the sun's share (ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70): nothing indoors or at night */
+        m=landing(e->effect,a->reference,e->magnitude);
         if(e->flags&FL_CONSTANT){   /* never ends on the clock; a per-second one acts each second it is worn */
-            if((e->flags&FL_PER_SECOND) && (e->flags&FL_STAT)){act_entry(a,e,e->magnitude*dt,1);changed=1;}
+            if((e->flags&FL_PER_SECOND) && (e->flags&FL_STAT) && m>0){act_entry(a,e,m*dt,1);changed=1;}
             continue;
         }
         step=dt<e->left?dt:e->left;
-        if(e->flags&FL_PER_SECOND){if(e->flags&FL_STAT){act_entry(a,e,e->magnitude*step,1);changed=1;}}
+        if(e->flags&FL_PER_SECOND){if((e->flags&FL_STAT) && m>0){act_entry(a,e,m*step,1);changed=1;}}
         e->left-=dt;
         if(e->left<=0){
             if(!(e->flags&FL_PER_SECOND) && (e->flags&FL_STAT))act_entry(a,e,e->magnitude,-1);
@@ -273,16 +351,19 @@ static float get32(const unsigned char *p){
     unsigned int v=(unsigned int)get_u32(p);float f;
     memcpy(&f,&v,4);return f;}
 int AW_EffectsExport(unsigned char *out,int capacity){
-    int i,n=AW_EffectsCount();unsigned char *p=out;
-    if(6+16*n>capacity)return -1;
-    memcpy(p,"AWEF",4);p[4]=2;p[5]=(unsigned char)n;p+=6;
+    int i,n=AW_EffectsCount(),store=0,size;unsigned char *p=out;
+    for(i=0;i<AW_EFFECTS_MAX;i++)if(fx[i].used && (fx[i].flags&FL_STORE))store=1;
+    size=store?17:16;   /* version 3 only with an always-active spell's entry: else the bytes of version 2 */
+    if(6+size*n>capacity)return -1;
+    memcpy(p,"AWEF",4);p[4]=(unsigned char)(store?3:2);p[5]=(unsigned char)n;p+=6;
     for(i=0;i<AW_EFFECTS_MAX;i++)if(fx[i].used){
         uint32_t o=fx[i].owner;
         *p++=(unsigned char)(o>>24);*p++=(unsigned char)(o>>16);*p++=(unsigned char)(o>>8);*p++=(unsigned char)o;
         *p++=fx[i].effect;*p++=fx[i].arg;*p++=(unsigned char)(fx[i].source>>8);*p++=(unsigned char)fx[i].source;
         p=put32(p,fx[i].magnitude);p=put32(p,fx[i].left);
+        if(store)*p++=(unsigned char)((fx[i].flags&FL_STORE)?((fx[i].flags&FL_BASE)?3:1):0);
     }
-    return 6+16*n;
+    return 6+size*n;
 }
 static int import_one(int i,uint32_t owner,int effect,int arg,int source,float m,float left){
     int group,kind;
@@ -299,15 +380,15 @@ static int import_one(int i,uint32_t owner,int effect,int arg,int source,float m
 }
 int AW_EffectsBlockBytes(const unsigned char *data,unsigned long available){
     unsigned long n;
-    if(available<6 || memcmp(data,"AWEF",4) || (data[4]!=1 && data[4]!=2))return -1;
-    n=6+(data[4]==1?10UL:16UL)*data[5];
+    if(available<6 || memcmp(data,"AWEF",4) || data[4]<1 || data[4]>3)return -1;
+    n=6+(data[4]==1?10UL:data[4]==2?16UL:17UL)*data[5];
     return n>available?-1:(int)n;
 }
 int AW_EffectsImport(const unsigned char *data,int bytes){
     static const int base[4]={17,22,74,79};int i,n,size;
     AW_EffectsReset();
-    if(bytes<6 || memcmp(data,"AWEF",4) || (data[4]!=1 && data[4]!=2))return 0;
-    n=data[5];size=data[4]==1?10:16;
+    if(bytes<6 || memcmp(data,"AWEF",4) || data[4]<1 || data[4]>3)return 0;
+    n=data[5];size=data[4]==1?10:data[4]==2?16:17;
     if(n>AW_EFFECTS_MAX || bytes!=6+size*n)return 0;
     for(i=0;i<n;i++){
         const unsigned char *p=data+6+size*i;int ok;
@@ -319,6 +400,11 @@ int AW_EffectsImport(const unsigned char *data,int bytes){
             ok=import_one(i,AW_ACTOR_PLAYER_REF,base[kind]+group,arg,AW_EFFECT_NO_SOURCE,get32(p+2),get32(p+6));
             if(ok && !(fx[i].magnitude>0))ok=0;
         }else ok=import_one(i,get_u32(p),p[4],p[5],(p[6]<<8)|p[7],get32(p+8),get32(p+12));
+        if(ok && data[4]==3 && p[16]){   /* an always-active spell's entry: per second, never on the clock */
+            if(p[16]>3 || !(fx[i].flags&FL_STAT) || !(fx[i].flags&FL_PER_SECOND) || fx[i].source>=AW_EFFECT_SOURCE_ITEM ||
+               fx[i].left!=SAVED_CONSTANT)ok=0;
+            else fx[i].flags=(unsigned char)(fx[i].flags|FL_CONSTANT|FL_STORE|((p[16]&2)?FL_BASE:0));
+        }
         if(!ok){AW_EffectsReset();return 0;}
     }
     return 1;

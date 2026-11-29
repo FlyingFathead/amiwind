@@ -27,6 +27,7 @@
 #include "aw_activated.h"
 #include "aw_state.h"
 #include "aw_inventory.h"
+#include "aw_security.h"
 #include "chim/chim.h"
 
 #define HD_ROWS 2048		/* placed doors in the table (the original game has 1,026) */
@@ -56,14 +57,33 @@ static hd_door_t placed[HD_PLACED];static int placed_count,moving,overflow;
 typedef struct {unsigned ref;unsigned char lock,flags;unsigned short key;} hd_lock_t;   /* key: pool offset + 1, 0 none */
 static hd_lock_t locks[HD_LOCKS];static int lock_count,key_pool_used;static char key_pool[HD_KEY_POOL];
 static char key_used[48];   /* GMST sKeyUsed */
-/* WORLD-BUTTONS-62: the M rows, references ascending; pid: its CHIM placement once loaded (0 none); shift: how far
- * the scripts moved it (map units); turn: how far they turned it (Quake angles: pitch, yaw, roll); since: travel since
- * its efrags were last relinked, -1 while a loaded placement waits for the next tick. 128 x 36 = 4,608 bytes. */
+/* WORLD-BUTTONS-62: the M rows, references ascending; pid: its CHIM placement once loaded (loaded 1; a CHIM room
+ * numbers its placements from 0, so pid 0 is one); shift: how far the scripts moved it (map units); turn: how far they
+ * turned it (Quake angles: pitch, yaw, roll); since: travel since its efrags were last relinked, -1 while a loaded
+ * placement waits for the next tick.
+ * MWSCRIPT-ROTATE-NO-ENTITY-59 (v0.0.70): beside them, in the same ascending order, up to HD_ADOPTED rows the game
+ * makes at run time (adopted): a placement of the loaded CHIM room a script names (Rotate, Move, MoveWorld, SetPos,
+ * SetAngle, SetAtStart) that is no M row, at its script's first call (AW_MoverAdopt; the builder lists only the movers
+ * a use, the water or another script drives: the plague rocks of Mournhold move on a quest stage, the signs and
+ * floating crates of the rooms on their own). OpenMW 0.53 moves and turns any reference of the loaded cell this way
+ * (mwscript/transformationextensions.cpp OpRotate, OpMove, OpMoveWorld, OpSetPos). Since the outdoor half (v0.0.70) a
+ * placement of the streamed frame is adopted too, the script's own object found where it stands (the swinging signs
+ * and lanterns of SignRotate, the crates of Float outdoors; chim/chim_room.c ChimFrame_Adopt). An adopted row that is
+ * back at its start at a map change goes; one its script put back at its start before (oscillates: a sign that swings,
+ * a crate that bobs) goes then too, wherever it is, since its pose is its script's passing state; the others are kept
+ * with the game (AWMV). Full, a row of the first kinds makes room (mover_evict). (128 + 64) x 40 = 7,680 bytes. */
 #define HD_MOVERS 128
-typedef struct {unsigned ref,pid;vec3_t shift,turn;float since;} hd_mover_t;
+#define HD_ADOPTED 64
+typedef struct {unsigned ref,pid;vec3_t shift,turn;float since;unsigned char loaded,adopted,oscillates;} hd_mover_t;
 #define MOVED(m) ((m)->shift[0] || (m)->shift[1] || (m)->shift[2] || (m)->turn[0] || (m)->turn[1] || (m)->turn[2])
-static hd_mover_t movers[HD_MOVERS];static int mover_count,mover_pending;
+static hd_mover_t movers[HD_MOVERS+HD_ADOPTED];static int mover_count,mover_pending,adopted_count;
+static unsigned long adopted_made,adopted_refused,adopted_dropped;
 static void movers_pending(void);
+/* MWSCRIPT-ROTATE-NO-ENTITY-59: the loaded CHIM room's placement of REFERENCE (the one nearest NEAR, map units; NULL
+ * the first), else the loaded frame's (the one standing at NEAR; none without it), taken by the movers' hooks from now
+ * on (its pid in *PID); 0 when nothing loaded draws it (chim/chim_room.c ChimPlace_Adopt, which sets it; NULL in a
+ * build without the CHIM rooms) */
+extern int (*aw_chim_place_adopt)(unsigned reference,const float *near,unsigned *pid);
 /* TRAPS-WHEN-OPENED-63: the T rows, references ascending (every placed door and container that names a trap spell),
  * each with its spell's place in the pool of distinct spell ids. 768 x 6 + 128 x 2 + 3,072 = 7,936 bytes; the
  * original's Morrowind.esm has 457 rows and 85 spells (tools/world_mechanisms.py). */
@@ -74,6 +94,13 @@ typedef struct {unsigned ref;unsigned short spell;} hd_trap_t;   /* spell: index
 static hd_trap_t traps[HD_TRAPS];static int trap_count,trap_spell_count,trap_pool_used;
 static unsigned short trap_spell[HD_TRAP_SPELLS];static char trap_pool[HD_TRAP_POOL];
 static unsigned long traps_sprung,traps_disarmed,traps_missed;
+/* LOCKPICK-OPEN-67: the O rows, references ascending (every locked or trapped door with an owner or an owning faction:
+ * whom a pick, a probe or Open on it trespasses against), each owner id once in the pool. 256 x 8 + 2,048 = 4,096
+ * bytes; the masters' own count: 99 rows, 83 owners, 1,092 bytes (tools/prepare_door_audio.py door_owners). */
+#define HD_OWNERS 256
+#define HD_OWNER_POOL 2048
+typedef struct {unsigned ref;unsigned short owner;unsigned char faction,pad;} hd_owner_t;   /* owner: pool offset */
+static hd_owner_t owners[HD_OWNERS];static int owner_count,owner_pool_used;static char owner_pool[HD_OWNER_POOL];
 /* dbg doorlocks on|off (the coordinator, 2026-10-27: on by default, a debug switch until lockpicks and the Open
  * spell exist; no cvar: the resident registry is full). Not saved. */
 static int door_locks=1;
@@ -174,10 +201,27 @@ static void load(void){
                 trap_spell[trap_spell_count++]=(unsigned short)trap_pool_used;trap_pool_used+=len+1;
             }
             traps[trap_count].ref=ref;traps[trap_count++].spell=(unsigned short)k;
+        }else if(line[0]=='O' && line[1]==' '){
+            /* a door's owner (LOCKPICK-OPEN-67): left out when out of order, its id unusable or no room */
+            char *id;int len,k,faction;
+            n=0;
+            if(owner_count>=HD_OWNERS || Q_sscanf(line+2,"%u %d%n",&ref,&faction,&n)!=2 || faction<0 || faction>1 ||
+               (owner_count && ref<=owners[owner_count-1].ref))continue;
+            id=line+2+n;while(*id==' ')id++;
+            len=(int)strcspn(id,"\r\n");
+            if(len<=0 || len>32)continue;
+            for(k=0;k<owner_pool_used;k+=(int)strlen(owner_pool+k)+1)
+                if((int)strlen(owner_pool+k)==len && same_folded(owner_pool+k,id,len))break;
+            if(k>=owner_pool_used){
+                if(owner_pool_used+len+1>HD_OWNER_POOL)continue;
+                k=owner_pool_used;memcpy(owner_pool+k,id,len);owner_pool[k+len]=0;owner_pool_used+=len+1;
+            }
+            owners[owner_count].ref=ref;owners[owner_count].owner=(unsigned short)k;
+            owners[owner_count++].faction=(unsigned char)faction;
         }else{bad=1;break;}
     }
     if(bad){row_count=base_count=sound_count=lock_count=key_pool_used=mover_count=0;locked_sound=-1;key_used[0]=0;
-            trap_count=trap_spell_count=trap_pool_used=0;}
+            trap_count=trap_spell_count=trap_pool_used=0;owner_count=owner_pool_used=0;}
     fclose(f);
 }
 int AW_HingedDoorRow(unsigned reference){
@@ -235,6 +279,31 @@ int AW_HingedDoorOriginalLock(unsigned reference){
     k=lock_row(reference);
     return k && (k->flags&AW_HINGE_LOCKED)?(k->lock?k->lock:1):-1;
 }
+/* LOCKPICK-OPEN-67 (aw_security.h): a door's lock level now (a script's or a pick's change on the world change list,
+ * else the data's) and the data's in *ORIGINAL; 0 for a door that is not locked or not one */
+int AW_DoorLockLevel(unsigned reference,int *original){
+    int level=AW_HingedDoorOriginalLock(reference);
+    if(level<0)level=0;
+    if(original)*original=level;
+    return aw_object_lock_level?aw_object_lock_level(reference,level):level;
+}
+/* the owner of a locked or trapped door (the O rows): 1 with its id (an NPC's, or a faction's when *FACTION) */
+int AW_DoorOwner(unsigned reference,char *owner,int size,int *faction){
+    int low=0,high,mid;
+    load();high=owner_count-1;
+    if(owner && size>0)owner[0]=0;
+    if(faction)*faction=0;
+    while(low<=high){
+        mid=(low+high)/2;
+        if(owners[mid].ref==reference){
+            if(owner && size>0)snprintf(owner,(size_t)size,"%s",owner_pool+owners[mid].owner);
+            if(faction)*faction=owners[mid].faction;
+            return 1;
+        }
+        if(owners[mid].ref<reference)low=mid+1;else high=mid-1;
+    }
+    return 0;
+}
 /* ---- Traps (TRAPS-WHEN-OPENED-63; rules read in OpenMW 0.53, not copied: mwclass/door.cpp and container.cpp
  * activate, mwworld/actiontrap.cpp). A door or container whose reference names a trap spell (the T rows) casts it on
  * the one who opens it: the use does not open it then, the spell lands on the player (the trap object is no actor:
@@ -264,11 +333,15 @@ void AW_TrapDisarm(unsigned reference){
     if(!AW_TrapSpell(reference))return;
     trap_fact(reference,id,sizeof(id));AW_StateSet(&aw_state,AW_GLOBAL,id,1);traps_disarmed++;
 }
+/* TRAPS-WHEN-OPENED-63 (aw_security.h; aw_security.c sets it, NULL in tests without it): the trap's sound, sprung or
+ * disarmed by the key */
+void (*aw_trap_sound)(unsigned reference,int sprung);
 int AW_TrapSpring(unsigned reference){
     const char *spell=AW_TrapSpell(reference);char id[32];
     if(!spell)return 0;
     trap_fact(reference,id,sizeof(id));AW_StateSet(&aw_state,AW_GLOBAL,id,1);
     if(aw_trap_cast && aw_trap_cast(spell))traps_sprung++;else traps_missed++;
+    if(aw_trap_sound)aw_trap_sound(reference,1);   /* "Disarm Trap Fail" (OpenMW: the trap action's sound) */
     return 1;
 }
 void AW_TrapCounts(unsigned long out[4]){
@@ -294,7 +367,8 @@ static int lock_rule(unsigned reference,const char *key,const char *god){
         AW_UISubtitle("",text,3);
         /* the key unlocks it for good (OpenMW 0.51 door.cpp: the reference is unlocked, its level kept for a Lock) */
         if(aw_object_lock)aw_object_lock(reference,0,0);
-        AW_TrapDisarm(reference);   /* and disarms its trap (OpenMW 0.53 door.cpp: "using a key disarms the trap") */
+        /* and disarms its trap (OpenMW 0.53 door.cpp: "using a key disarms the trap"), with "Disarm Trap" */
+        if(AW_TrapSpell(reference)){AW_TrapDisarm(reference);if(aw_trap_sound)aw_trap_sound(reference,0);}
         return 1;
     }
     p=sv.active && svs.clients?svs.clients[0].edict:NULL;
@@ -398,8 +472,8 @@ void AW_HingedDoorTick(double seconds){
         }
     }
 }
-static int near_eye(const hd_door_t *d,const vec3_t eye){
-    vec3_t delta;float r=HD_REACH+d->radius;
+static int near_eye(const hd_door_t *d,const vec3_t eye,float reach){
+    vec3_t delta;float r=reach+d->radius;
     VectorSubtract(d->origin,eye,delta);
     return DotProduct(delta,delta)<r*r;
 }
@@ -408,29 +482,60 @@ static int near_eye(const hd_door_t *d,const vec3_t eye){
 /* HUD-TEXTS-OVERLAP-67: where aimed() met its door along the view (map units from the eye), for the one focus a frame
  * (aw_scene.c focus_kind weighs it against an actor's box, an item and a load door) */
 static float aimed_at=-1;
-static hd_door_t *aimed(void){
+/* REACH: the use's HD_REACH (aimed); a Target spell's bolt asks the whole of its flight along the same line
+ * (AW_HingedDoorInLine, OPEN-SPELL-TARGET-BOLT-LOCKS-70) */
+static hd_door_t *aimed_in(float reach){
     edict_t *p;vec3_t eye,end,forward,right,up;trace_t tr,own;int i;hd_door_t *d,*best=NULL;float nearest;
     aimed_at=-1;
     if(!placed_count || !sv.active || !svs.clients)return NULL;
     p=svs.clients[0].edict;if(!p || p->v.movetype!=MOVETYPE_WALK)return NULL;
     VectorAdd(p->v.origin,p->v.view_ofs,eye);
-    for(i=0;i<placed_count && !near_eye(&placed[i],eye);i++);
+    for(i=0;i<placed_count && !near_eye(&placed[i],eye,reach);i++);
     if(i==placed_count)return NULL;
-    AngleVectors(cl.viewangles,forward,right,up);VectorMA(eye,HD_REACH,forward,end);
+    AngleVectors(cl.viewangles,forward,right,up);VectorMA(eye,reach,forward,end);
     tr=SV_Move(eye,vec3_origin,vec3_origin,end,MOVE_NORMAL,p);
     if(tr.startsolid || tr.fraction>=1)return NULL;
-    nearest=tr.fraction+.5f/HD_REACH;
+    nearest=tr.fraction+.5f/reach;
     for(;i<placed_count;i++){
         d=&placed[i];
-        if(!near_eye(d,eye))continue;
-        if(d->edict){if(tr.ent==EDICT_NUM(d->edict)){aimed_at=tr.fraction*HD_REACH;return d;}continue;}
+        if(!near_eye(d,eye,reach))continue;
+        if(d->edict){if(tr.ent==EDICT_NUM(d->edict)){aimed_at=tr.fraction*reach;return d;}continue;}
         if(tr.ent!=sv.edicts || !clip(d,eye,vec3_origin,vec3_origin,end,&own))continue;
         if(own.fraction<1 && own.fraction<=nearest){best=d;nearest=own.fraction;}
     }
-    if(best)aimed_at=nearest*HD_REACH;
+    if(best)aimed_at=nearest*reach;
     return best;
 }
+static hd_door_t *aimed(void){return aimed_in(HD_REACH);}
 float AW_HingedDoorAimDistance(void){return aimed()?aimed_at:-1;}
+static int door_lock_of(hd_door_t *d,unsigned *reference,float origin[3],char *name,int size,int *level,int *original,
+                        int *story_lock);
+/* OPEN-SPELL-TARGET-BOLT-LOCKS-70 (aw_security.h): the hinged door in the line of the view within REACH, for a Target
+ * spell's bolt; *DISTANCE where the line meets it */
+int AW_HingedDoorInLine(float reach,float *distance,unsigned *reference,float origin[3],char *name,int size,int *level,
+                        int *original,int *story_lock){
+    hd_door_t *d=aimed_in(reach);
+    if(!d)return 0;
+    if(distance)*distance=aimed_at;
+    return door_lock_of(d,reference,origin,name,size,level,original,story_lock);
+}
+/* LOCKPICK-OPEN-67 (aw_security.h): the hinged door under the crosshair, for a pick, a probe or a Touch Open */
+int AW_HingedDoorAimed(unsigned *reference,float origin[3],char *name,int size,int *level,int *original,int *story_lock){
+    return door_lock_of(aimed(),reference,origin,name,size,level,original,story_lock);
+}
+static int door_lock_of(hd_door_t *d,unsigned *reference,float origin[3],char *name,int size,int *level,int *original,
+                        int *story_lock){
+    const hd_row_t *r;int o;
+    if(!d)return 0;
+    r=&rows[d->row];o=original_lock(d->row);
+    if(reference)*reference=d->ref;
+    if(origin)VectorCopy(d->origin,origin);
+    if(name && size>0)snprintf(name,(size_t)size,"%s",bases[r->base].name[0]?bases[r->base].name:"Door");
+    if(original)*original=o;
+    if(level)*level=aw_object_lock_level?aw_object_lock_level(d->ref,o):o;
+    if(story_lock)*story_lock=story(d->ref,AW_HINGE_STORY_LOCK)>=0;   /* the census hall door: the opening holds it */
+    return 1;
+}
 /* Object state (v0.0.51, aw_mwhost.c sets it; NULL without the scripts): 1 when a script that reads OnActivate
  * takes the use of the door REFERENCE (the original's rule); it opens on the script's Activate. */
 int (*aw_hinged_intercept)(unsigned reference);
@@ -479,10 +584,15 @@ static hd_door_t *add(unsigned reference,int row,const float *origin,float radiu
     d->ref=reference;d->row=row;VectorCopy(origin,d->origin);d->radius=radius;d->closed=yaw;
     return d;
 }
+static void mover_drop(int i);
 void AW_HingedDoorMapBegin(void){
     int i;
     load();placed_count=moving=overflow=0;
-    for(i=0;i<mover_count;i++){movers[i].pid=0;movers[i].since=0;}   /* placed again as the new map's chunks load */
+    for(i=mover_count-1;i>=0;i--){
+        /* MWSCRIPT-ROTATE-NO-ENTITY-59: an adopted row at its start, or one whose script sets it back now and then, goes */
+        if(movers[i].adopted && (!MOVED(&movers[i]) || movers[i].oscillates)){mover_drop(i);continue;}
+        movers[i].pid=0;movers[i].loaded=0;movers[i].since=0;   /* placed again as the new map's chunks load */
+    }
 }
 /* ---- Scripted movers (WORLD-BUTTONS-62). The Ghostgate's switches (scripts GG_OpenGate1/2) raise their
  * portcullis with "ex_gg_portcullis_01"->MoveWorld z 70 for three seconds and put it back with SetAtStart; in the
@@ -513,15 +623,81 @@ int AW_MoverPlacement(unsigned pid,unsigned reference){
     int i;
     if(!mover_count && loaded)return 0;
     if((i=mover_find(reference))<0)return 0;
-    movers[i].pid=pid;
+    movers[i].pid=pid;movers[i].loaded=1;
     if(MOVED(&movers[i])){movers[i].since=-1;mover_pending=1;}
     return 1;
 }
 static void mover_place(hd_mover_t *m,const float *d,int relink){
-    if(m->pid && aw_chim_place_shift)aw_chim_place_shift(m->pid,d,relink);
+    if(m->loaded && aw_chim_place_shift)aw_chim_place_shift(m->pid,d,relink);
 }
 static int mover_turn(hd_mover_t *m,const float *d,float *now){
-    return m->pid && aw_chim_place_turn?aw_chim_place_turn(m->pid,d,now):0;
+    return m->loaded && aw_chim_place_turn?aw_chim_place_turn(m->pid,d,now):0;
+}
+/* MWSCRIPT-ROTATE-NO-ENTITY-59: an adopted row for REFERENCE in its place in the ascending order (its index), -1 when
+ * the adopted rows are full and none can make room (counted) */
+static int mover_evict(void);
+static int mover_insert(unsigned reference){
+    int at=0,i;
+    if(adopted_count>=HD_ADOPTED && !mover_evict()){adopted_refused++;return -1;}
+    while(at<mover_count && movers[at].ref<reference)at++;
+    for(i=mover_count;i>at;i--)movers[i]=movers[i-1];
+    memset(&movers[at],0,sizeof(movers[0]));movers[at].ref=reference;movers[at].adopted=1;
+    mover_count++;adopted_count++;adopted_made++;
+    return at;
+}
+static void mover_drop(int i){
+    if(!movers[i].adopted)return;
+    for(;i+1<mover_count;i++)movers[i]=movers[i+1];
+    mover_count--;adopted_count--;adopted_dropped++;
+}
+/* MWSCRIPT-ROTATE-NO-ENTITY-59, the outdoor half (v0.0.70): the adopted rows are full (a walk through the streamed
+ * towns adopts every swinging sign and lantern it passes: Vivec's cantons draw 80, the Ashlander camps 32 each, and the
+ * rows went only at a map change). One row makes room, the first of the best kind: one whose placement nothing loaded
+ * draws now and whose pose is its script's passing state or its start; else one at its start; else one its script sets
+ * back now and then (an oscillating one), put back at its start first, as its script does every few seconds (a sign's
+ * swing is two degrees). A row a script moved for good (a plague rock, kept with the game) is never one. 1 made room. */
+static int mover_evict(void){
+    int i,best=-1,rank=0,r;float at[3];
+    for(i=0;i<mover_count && rank<3;i++){
+        hd_mover_t *m=&movers[i];
+        if(!m->adopted || (MOVED(m) && !m->oscillates))continue;
+        if(!m->loaded || !aw_chim_place_origin || !aw_chim_place_origin(m->pid,at))r=3;
+        else r=MOVED(m)?1:2;
+        if(r>rank){rank=r;best=i;}
+    }
+    if(best<0)return 0;
+    if(rank==1)AW_MoverAtStart(movers[best].ref);
+    mover_drop(best);
+    return 1;
+}
+/* MWSCRIPT-ROTATE-NO-ENTITY-59 (OpenMW 0.53 transformationextensions.cpp: a script moves and turns any reference of the
+ * loaded cell): 1 when REFERENCE is a mover now: an M row, an adopted row, or a placement the loaded CHIM room or, since
+ * the outdoor half, the loaded frame draws (the one nearest NEAR, map units; NULL: the first, in a room only), which
+ * becomes an adopted row. 0 none (nothing draws it here, the adopted rows are full). An adopted row whose placement is
+ * not known here yet (a saved game's row, read before its room or chunk loaded) is found the same way, then stands
+ * where it was left. Cost: the row's binary search; a placement not a row yet, one search of the room's placements
+ * once a room load, or of the frame's (chim_room.c ChimFrame_Adopt: the owned records about NEAR, one small read each,
+ * a few searches a frame), each kept (chim_room.c). */
+int AW_MoverAdopt(unsigned reference,const float *near);
+int AW_MoverAdopt(unsigned reference,const float *near){
+    unsigned pid=0;int i;
+    if(!reference)return 0;
+    if((i=mover_find(reference))>=0){
+        if(movers[i].adopted && !movers[i].loaded && near && aw_chim_place_adopt && aw_chim_place_adopt(reference,near,&pid)){
+            movers[i].pid=pid;movers[i].loaded=1;
+            if(MOVED(&movers[i])){movers[i].since=-1;mover_pending=1;}
+        }
+        return 1;
+    }
+    if(!aw_chim_place_adopt || !aw_chim_place_adopt(reference,near,&pid) || (i=mover_insert(reference))<0)return 0;
+    movers[i].pid=pid;movers[i].loaded=1;
+    return 1;
+}
+/* the adopted rows now, made, refused (full) and dropped since the start (dbg mwscript and the tests) */
+int AW_MoverAdoptedCounts(unsigned long out[4]);
+int AW_MoverAdoptedCounts(unsigned long out[4]){
+    out[0]=(unsigned long)adopted_count;out[1]=adopted_made;out[2]=adopted_refused;out[3]=adopted_dropped;
+    return adopted_count;
 }
 static void movers_pending(void){
     int i;
@@ -569,7 +745,47 @@ int AW_MoverOrigin(unsigned reference,float *out){
     int i;
     if((i=mover_find(reference))<0)return 0;
     if(movers[i].since<0)movers_pending();
-    return movers[i].pid && aw_chim_place_origin?aw_chim_place_origin(movers[i].pid,out):0;
+    return movers[i].loaded && aw_chim_place_origin?aw_chim_place_origin(movers[i].pid,out):0;
+}
+/* MWSCRIPT-ROTATE-NO-ENTITY-59 (GetAngle, OpenMW OpGetAngle): the Quake angles mover REFERENCE stands at now (its loaded
+ * placement); 1 found. A turn of nothing through the turn hook, as SetAngle reads them. */
+int AW_MoverAngles(unsigned reference,float *out);
+int AW_MoverAngles(unsigned reference,float *out){
+    int i;float d[3]={0,0,0};
+    if((i=mover_find(reference))<0)return 0;
+    if(movers[i].since<0)movers_pending();
+    return mover_turn(&movers[i],d,out);
+}
+/* MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69 / MWSCRIPT-ROTATE-NO-ENTITY-59: WHO stands on or touches placement REFERENCE
+ * (OpenMW 0.53 worldimp.cpp 2369-2463 getPlayerStandingOn, getActorStandingOn, getPlayerCollidingWith,
+ * hurtStandingActors, hurtCollidingActors: the physics' record of the actors standing on the object or colliding with
+ * it). The placement: a mover's, else the one the loaded CHIM room draws nearest NEAR (map units, NULL the first), or
+ * the loaded frame draws at NEAR (no adopted row: the lava pools alone are hundreds; outdoors they are the lava liquid,
+ * no placement, so their searches miss once a chunk load), tested by its own collision and nothing else (aw_chim_door_clip:
+ * the placed collision path every move takes). STANDING: WHO's box swept HD_STAND_PROBE map units down meets it from
+ * above (a floor under the feet); otherwise WHO's box grown by a unit overlaps it (a contact from any side, the top
+ * included). 0 for WHO free or nothing that draws it here. Cost: a binary search, a placement not a row yet one search
+ * of the room once a load (chim_room.c keeps it), one trace against that placement alone. */
+#define HD_STAND_PROBE 2.f
+int AW_PlacementTouches(unsigned reference,const float *near,edict_t *who,int standing);
+int AW_PlacementTouches(unsigned reference,const float *near,edict_t *who,int standing){
+    int i,k;unsigned pid=0;trace_t tr;vec3_t lo,hi,end;
+    if(!reference || !who || who->free || !aw_chim_door_clip)return 0;
+    if((i=mover_find(reference))>=0){
+        if(movers[i].since<0)movers_pending();
+        if(!movers[i].loaded)return 0;
+        pid=movers[i].pid;
+    }else if(!aw_chim_place_adopt || !aw_chim_place_adopt(reference,near,&pid))return 0;
+    memset(&tr,0,sizeof(tr));tr.fraction=1;
+    if(standing){
+        VectorCopy(who->v.origin,end);end[2]-=HD_STAND_PROBE;VectorCopy(end,tr.endpos);
+        if(!aw_chim_door_clip(pid,who->v.origin,who->v.mins,who->v.maxs,end,&tr))return 0;
+        return !tr.startsolid && tr.fraction<1 && tr.plane.normal[2]>0.7f;
+    }
+    for(k=0;k<3;k++){lo[k]=who->v.mins[k]-1;hi[k]=who->v.maxs[k]+1;}
+    VectorCopy(who->v.origin,tr.endpos);
+    if(!aw_chim_door_clip(pid,who->v.origin,lo,hi,who->v.origin,&tr))return 0;
+    return tr.startsolid || tr.allsolid;
 }
 /* SETPOS-MOVER-NO-ENTITY-68 (v0.0.68; SetPos, OpenMW 0.51 transformationextensions.cpp OpSetPos): axis K of mover
  * REFERENCE to VALUE (map units) from where its loaded placement stands now, the other axes kept; 1 when done (its
@@ -592,16 +808,23 @@ int AW_MoverAtStart(unsigned reference){
         if(back[0] || back[1] || back[2])mover_place(m,back,1);
     }
     m->since=0;
+    if(m->adopted)m->oscillates=1;   /* MWSCRIPT-ROTATE-NO-ENTITY-59: its script sets it back now and then */
     return 1;
 }
 void AW_MoverReset(void){
     int i;
     for(i=0;i<mover_count;i++)AW_MoverAtStart(movers[i].ref);
+    for(i=mover_count-1;i>=0;i--)if(movers[i].adopted)mover_drop(i);   /* New Game, a loaded game: none adopted */
 }
 /* Saved games (WORLD-BUTTONS-62 part 3; OpenMW keeps a moved reference's position and rotation with the game):
  * "AWMV" u8 1 u16 count, count x (u32 reference, f32 shift x y z, f32 turn pitch yaw roll), big-endian: 7 + 28 x
  * count bytes, only the movers away from their start. Import: a row whose reference is not a mover of this image is
- * left out (other game data); the movers stand there when their placements load. -1: no room / unreadable. */
+ * left out (other game data); the movers stand there when their placements load. -1: no room / unreadable.
+ * MWSCRIPT-ROTATE-NO-ENTITY-59: an adopted row is written with the reference's top bit set (AWMV_ADOPTED; a
+ * reference of the game data never has it: the merged master's numbers and the cut pieces' bits stay below 2^31), so
+ * an older reader leaves it out as other game data, and this one adopts it again: it stands there when the room that
+ * draws it loads, or now when the loaded room draws it. */
+#define AWMV_ADOPTED 0x80000000UL
 static void mv_put32(unsigned char *p,unsigned long v){p[0]=(unsigned char)(v>>24);p[1]=(unsigned char)(v>>16);p[2]=(unsigned char)(v>>8);p[3]=(unsigned char)v;}
 static unsigned long mv_get32(const unsigned char *p){return ((unsigned long)p[0]<<24)|((unsigned long)p[1]<<16)|((unsigned long)p[2]<<8)|p[3];}
 static void mv_putf(unsigned char *p,float f){union{float f;unsigned int u;}x;x.f=f;mv_put32(p,x.u);}
@@ -613,7 +836,7 @@ int AW_MoverExport(unsigned char *out,int capacity){
     memcpy(out,"AWMV",4);out[4]=1;out[5]=(unsigned char)(n>>8);out[6]=(unsigned char)n;
     for(i=0;i<mover_count;i++){
         if(!MOVED(&movers[i]))continue;
-        mv_put32(out+at,movers[i].ref);at+=4;
+        mv_put32(out+at,(unsigned long)movers[i].ref|(movers[i].adopted?AWMV_ADOPTED:0));at+=4;
         for(k=0;k<3;k++){mv_putf(out+at,movers[i].shift[k]);at+=4;}
         for(k=0;k<3;k++){mv_putf(out+at,movers[i].turn[k]);at+=4;}
     }
@@ -624,12 +847,22 @@ int AW_MoverImport(const unsigned char *p,int bytes){
     if(bytes<7 || memcmp(p,"AWMV",4) || p[4]!=1)return -1;
     n=(p[5]<<8)|p[6];
     if(bytes<7+28*n)return -1;
-    for(i=0;i<n;i++,at+=28){
+    for(i=0;i<n;i++){
         float v[6];
-        for(k=0;k<6;k++){v[k]=mv_getf(p+at+4+4*k);if(!isfinite(v[k]) || v[k]>1e6f || v[k]<-1e6f)return -1;}
-        if((row=mover_find((unsigned)mv_get32(p+at)))<0)continue;
+        for(k=0;k<6;k++){v[k]=mv_getf(p+at+28*i+4+4*k);if(!isfinite(v[k]) || v[k]>1e6f || v[k]<-1e6f)return -1;}
+    }
+    for(i=0;i<n;i++,at+=28){
+        float v[6];unsigned long ref=mv_get32(p+at);unsigned pid=0;
+        for(k=0;k<6;k++)v[k]=mv_getf(p+at+4+4*k);
+        if(ref&AWMV_ADOPTED){
+            /* MWSCRIPT-ROTATE-NO-ENTITY-59: a placement a script moved, adopted again (left out when the rows are full) */
+            ref&=~AWMV_ADOPTED;
+            if(!ref || ((row=mover_find((unsigned)ref))<0 && (row=mover_insert((unsigned)ref))<0))continue;
+            if(movers[row].adopted && !movers[row].loaded && aw_chim_place_adopt &&
+               aw_chim_place_adopt((unsigned)ref,NULL,&pid)){movers[row].pid=pid;movers[row].loaded=1;}
+        }else if((row=mover_find((unsigned)ref))<0)continue;
         for(k=0;k<3;k++){movers[row].shift[k]=v[k];movers[row].turn[k]=v[3+k];}
-        if(movers[row].pid){movers[row].since=-1;mover_pending=1;}   /* loaded already: placed on the next tick */
+        if(movers[row].loaded){movers[row].since=-1;mover_pending=1;}   /* loaded already: placed on the next tick */
     }
     return at;
 }
@@ -762,6 +995,9 @@ static void command(void){
      *   use [N]                the player's use of it (its lock holds, as E: a script's Activate, OpenMW's rule)
      *   lock [N [level]]       the console's Lock (no level: the level it had last), kept like a script's
      *   unlock [N]             the console's Unlock, kept the same way */
+    /* LOCKPICK-OPEN-67: dbg door security (the aimed lock, the tool in hand, the counts) and dbg door pick (the attack
+     * with the tool in hand on the aimed lock, as its hit key would do it), aw_security.c */
+    if(!Q_strcasecmp(a,"security") || !Q_strcasecmp(a,"pick")){AW_SecurityCommand(1);return;}
     if(!Q_strcasecmp(a,"use")){
         if(!(d=chosen(2))){Con_Printf("No such hinged door here (%ld doors).\n",(long)placed_count);return;}
         use_door(d,0);
@@ -834,5 +1070,7 @@ void AW_HingedDoorInit(void){
     aw_hinged_locked_sound=AW_HingedDoorLockedSound;
     aw_load_door_lock=AW_HingedDoorLoadLock;
     aw_trap_spring=AW_TrapSpring;   /* the containers' traps (aw_inventory.c container_open) */
+    {extern const char *(*aw_trap_armed)(unsigned reference);aw_trap_armed=AW_TrapSpell;}   /* and the box's Trapped line */
     aw_lock_pass=container_lock_pass;   /* and their locks (LOCKED-CONTAINERS-NEVER-OPEN-67) */
+    AW_SecurityInit();   /* lockpicks and the Open spell on the same locks (LOCKPICK-OPEN-67, aw_security.c) */
 }

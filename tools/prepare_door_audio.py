@@ -32,6 +32,9 @@ hinged-doors.txt (AWHD1, AW-20260928-12): every placed DOOR reference of Morrowi
                                                 door by its number in the game data (as the door's map carries it),
                                                 a container by its stable id (tools/ref_identity.py stable_ref), the
                                                 key its use-table row has (aw_inventory.c container_open)
+  O <reference> <faction 0|1> <owner ID>        door owners, ascending (LOCKPICK-OPEN-67): every locked or trapped
+                                                door with an owner (0, ANAM) or else an owning faction (1, CNAM),
+                                                the one a pick, a probe or Open trespasses against
 flags: 1 locked (a lock level above 0 or a key: OpenMW components/esm3/cellref.cpp for content files), 2 key
 (KNAM), 4 trap (TNAM), 8 the DOOR record has a script. The census hall door keeps its story rule in the engine.
 """
@@ -303,6 +306,44 @@ def trap_catalogue(raw):
     return rows
 
 
+HINGED_OWNERS,HINGED_OWNER_POOL=256,2048   # aw_hinged_door.c HD_OWNERS, HD_OWNER_POOL
+
+
+def door_owners(raw):
+    """LOCKPICK-OPEN-67: [(reference, faction, owner ID)] ascending of every placed DOOR reference (a load door or a
+    hinged one) that is locked (a lock level above 0 or a key) or trapped and has an owner (ANAM; FACTION 0) or else an
+    owning faction (CNAM; FACTION 1): whom picking its lock, probing its trap or casting Open on it trespasses against
+    (OpenMW 0.53 mwmechanics/mechanicsmanagerimp.cpp unlockAttempted and isOwned: the reference's owner, else its
+    faction). By the door's number in the game data, as its D, K and T rows. The masters' own count (Morrowind.esm with
+    the expansions merged): 99 references, 83 distinct owners, 1,092 bytes of IDs."""
+    doors=set();refs=[]
+    for tag,_,payload in records(raw):
+        if tag=='DOOR':
+            s=dict(subrecords(payload))
+            if 'DELE' not in s and 'NAME' in s:doors.add(string(s['NAME']).casefold())
+        elif tag=='CELL':
+            ref=None
+            for t,data in subrecords(payload):
+                if t=='FRMR':
+                    ref={'number':struct.unpack('<I',data)[0],'lock':0};refs.append(ref)
+                elif ref is None:continue
+                elif t=='NAME':ref['id']=string(data)
+                elif t=='FLTV':ref['lock']=struct.unpack('<i',data[:4])[0]
+                elif t in ('KNAM','TNAM','ANAM','CNAM'):ref[t]=string(data)
+                elif t=='DELE':ref['deleted']=True
+    out={}
+    for ref in refs:
+        if ref.get('deleted') or ref.get('id','').casefold() not in doors:continue
+        if not (ref['lock']>0 or ref.get('KNAM') or ref.get('TNAM')):continue
+        if ref.get('ANAM'):out[ref['number']]=(0,key_id(ref['ANAM'].casefold()))
+        elif ref.get('CNAM'):out[ref['number']]=(1,key_id(ref['CNAM'].casefold()))
+    rows=[(n,)+out[n] for n in sorted(out)]
+    owners={o for _,_,o in rows}
+    if len(rows)>HINGED_OWNERS or sum(len(o)+1 for o in owners)>HINGED_OWNER_POOL:
+        raise ValueError('Door owner table exceeds the runtime bounds (%d rows, %d owners)' % (len(rows),len(owners)))
+    return rows
+
+
 def key_id(text):
     """A key's record ID as the engine compares it (aw_state item IDs, at most 63 characters, printable ASCII)."""
     if len(text)>63 or any(not 32<=ord(c)<127 for c in text):raise ValueError('Unusable key ID: %r' % text)
@@ -319,9 +360,10 @@ def safe_name(text):
     return out[:HINGED_NAME]
 
 
-def hinged_text(bases,rows,sounds,sample,locks=(),key_used='',movers=(),traps=()):
+def hinged_text(bases,rows,sounds,sample,locks=(),key_used='',movers=(),traps=(),owners=()):
     """The AWHD1 table. sample(source) -> (path, seconds) converts (or reuses) one SOUN file; LOCKS and KEY_USED from
-    door_locks() (K and U rows); MOVERS from mover_catalogue() (M rows); TRAPS from trap_catalogue() (T rows)."""
+    door_locks() (K and U rows); MOVERS from mover_catalogue() (M rows); TRAPS from trap_catalogue() (T rows); OWNERS
+    from door_owners() (O rows)."""
     samples=[];index={}
     def w(identifier):
         if not identifier:return -1
@@ -349,6 +391,7 @@ def hinged_text(bases,rows,sounds,sample,locks=(),key_used='',movers=(),traps=()
     if key_used:lines.append('U '+key_used)
     lines+=['M %d' % r for r in sorted(movers)]
     lines+=['T %d %s' % (r,s) for r,s in sorted(traps)]
+    lines+=['O %d %d %s' % (r,f,o) for r,f,o in sorted(owners)]
     return '\n'.join(lines)+'\n'
 
 
@@ -382,7 +425,8 @@ def prepare(data,scene,ffmpeg='ffmpeg'):
     locks,key_used=door_locks(raw,hinged)
     movers,moved=mover_catalogue(raw,{r['reference'] for r in hinged})
     traps=trap_catalogue(raw)
-    (scene/'id1/hinged-doors.txt').write_text(hinged_text(bases,hinged,sounds,sample,locks,key_used,movers,traps),
+    owners=door_owners(raw)
+    (scene/'id1/hinged-doors.txt').write_text(hinged_text(bases,hinged,sounds,sample,locks,key_used,movers,traps,owners),
                                                encoding='ascii',newline='\n')
     pairs=sum(1 for line in lines if line.startswith('p '))
     report={'doors':rows,'files':list(converted.values()),'format':'AWSFX2','pairs':pairs,
@@ -397,7 +441,9 @@ def prepare(data,scene,ffmpeg='ffmpeg'):
                                                                    {r['reference'] for r in hinged}),
                        'with_key':sum(1 for k in locks if k['key'])},
             'movers':{'references':len(movers),'records':moved},
-            'traps':{'references':len(traps),'spells':len({s.casefold() for _,s in traps})}}
+            'traps':{'references':len(traps),'spells':len({s.casefold() for _,s in traps})},
+            'owners':{'references':len(owners),'faction':sum(1 for _,f,_ in owners if f),
+                      'owners':len({o for _,_,o in owners})}}
     (scene/'door-audio.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8',newline='\n');return report
 
 
