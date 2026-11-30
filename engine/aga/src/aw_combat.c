@@ -251,6 +251,23 @@ static int fighter_step(slot_t *s,float dt) {
 static cvar_t miss_cvar={"aw_combat_miss","1",true};
 static cvar_t dice_cvar={"aw_combat_dice","1",true};
 static cvar_t best_cvar={"aw_combat_best_attack","1",true};
+/* COMBAT-DIFFICULTY-NOT-SCALED-69: the game's difficulty, -100 (easiest) to 100 (hardest), 0 the default: Options >
+ * Prefs "Difficulty" (aw_menu.c, the original's Preferences slider) and the console's aw_difficulty are this one saved
+ * value. It scales the health damage of the hits between the player and another (aw_combat_rules.c
+ * AW_CombatDifficultyFactor) by the masters' fDifficultyMult (5: Morrowind.esm and the expansions; the editor's default,
+ * OpenMW apps/opencs/model/world/defaultgmsts.cpp). */
+static cvar_t difficulty_cvar={"aw_difficulty","0",true};
+#define DIFFICULTY_MULT 5.0f
+float AW_CombatDifficultyFactor(int difficulty,float mult,int attacker_player,int victim_player);   /* the rules' */
+extern float aw_combat_difficulty;                                                                   /* the rules' */
+static unsigned long difficulty_scaled;   /* hits the difficulty scaled (dbg combat) */
+/* the factor of the next swing (ATTACKER_PLAYER, VICTIM_PLAYER: whether either is the player), and back to none */
+static void difficulty_on(int attacker_player,int victim_player) {
+    int d=(int)difficulty_cvar.value;
+    aw_combat_difficulty=d?AW_CombatDifficultyFactor(d,DIFFICULTY_MULT,attacker_player,victim_player):1;
+    if(aw_combat_difficulty!=1)difficulty_scaled++;
+}
+static void difficulty_off(void) {aw_combat_difficulty=1;}
 static char resist_text[128];        /* sMagicTargetResistsWeapons (combat/settings.txt; RESIST-NORMAL-WEAPONS-61) */
 static short normal_resistance(edict_t *t,int test);
 static void hit_effects(edict_t *e,aw_fighter_t *f);
@@ -1419,8 +1436,10 @@ static void npc_strike(slot_t *s,edict_t *p) {
     {aw_fighter_t before=you;
      /* NPC-WEREWOLF-FIGHTS-ARMED-68: a werewolf's blow is its claws' (claws_of: -1 for any other fighter) */
      if(s->were)were_claw_blows++;
+     difficulty_on(0,1);   /* COMBAT-DIFFICULTY-NOT-SCALED-69: a hit on the player */
      AW_CombatSwingClaws(&aw_combat_settings,&s->f,&you,s->attack,s->strength,bearing(p,s->e,0),
         svs.clients[0].cmd.forwardmove<=0,claws_of(s),&rng,&out);
+     difficulty_off();
      /* GODMODE-COMBAT-DAMAGE-61: dbg god on (Quake's FL_GODMODE): no damage, no knockdown (OpenMW npc.cpp) */
      if((int)p->v.flags&FL_GODMODE){AW_CombatGodVictim(&you,&before,&out);god_blows++;}}
     you.block_off=0;
@@ -1575,12 +1594,20 @@ int AW_CombatHurtPlayer(float damage,const char *cause) {
     sound(SND_FALL);ended(0);
     return 1;
 }
-/* The player's swing strength: the share of the wind-up (start to the hit key)
+/* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70 (aw_animkit.c shot_release sets it; NULL in fixtures; declared here, not in
+ * aw_combat.h, which the CHIM world stage keys): the share of the player's first-person swing with ranged WEAPON (10
+ * bow, 11 crossbow, 12 thrown) at which his shot leaves, by the weapon group's own "shoot release" key (the pose of the
+ * hands nearest it); -1 unknown. The shot left at the punch's hit moment (aw_combat_punch_hit, 0.71 of the swing),
+ * which the bow's release is near (0.7) but not the crossbow's (0.2) or a throw's (0.3). */
+float (*aw_combat_shot_release)(int weapon);
+static float swing_hit=-1;    /* the share of the swing at which this swing strikes or shoots (set at its start) */
+static unsigned long shots_at_release,shots_at_hit;   /* dbg combat */
+/* The player's swing strength: the share of the wind-up (start to the hit key, a shot's release)
  * during which the attack button stayed down. The original draws back while the
  * button is held and strikes on release; our QuakeC punch plays at once, so the
  * hold until the hit key stands in for the draw-back. */
 static float player_strength(void) {
-    float wind=AW_HandDuration(AW_HAND_PUNCH,.9f)*punch_hit.value,held=pv.held_until-pv.swing_start;
+    float wind=AW_HandDuration(AW_HAND_PUNCH,.9f)*(swing_hit>0?swing_hit:punch_hit.value),held=pv.held_until-pv.swing_start;
     if(!(wind>0))return 1;
     held/=wind;return held<0?0:held>1?1:held;
 }
@@ -1641,6 +1668,13 @@ int (*aw_combat_player_ranged)(void);
  * last one, as OpenMW 0.53 mwrender/weaponanimation.cpp releaseArrow 143 and 170): 1 when done */
 int (*aw_combat_player_round)(unsigned char chop[2],int *enchanted,int *count);
 int (*aw_combat_player_spend_round)(void);
+/* PLAYER-SHOT-ROUND-NOT-KEPT-70 (declared here, not in aw_combat.h; NULL in fixtures): the id of that round, into ID
+ * (CAPACITY bytes), 1 when there is one (aw_inventory.c AW_InventoryRoundsBind sets it with the two above); and one
+ * round of id ID kept by the actor E the player's shot struck, 1 when kept (aw_mwhost.c sets it: onto E's live record,
+ * the round's actor table row by the build's id index, else beside its rows, as Companion Share keeps a thing its
+ * record has no row for) */
+int (*aw_combat_player_round_id)(char *id,int capacity);
+int (*aw_combat_keep_round)(struct edict_s *e,const char *id);
 /* LOCKPICK-OPEN-67 (aw_security.c sets it; NULL in fixtures; declared there, not in aw_combat.h, which the CHIM world
  * stage keys): 1 while the right hand holds a lockpick or probe, whose strike key it takes for the lock of the focus
  * (OpenMW 0.53 character.cpp 1730-1747: the PickProbe weapon type's attack is Security::pickLock / probeTrap on the
@@ -1819,8 +1853,10 @@ static void player_strike(edict_t *p) {
     {aw_fighter_t before=you;
      /* NPC-WEREWOLF-FIGHTS-ARMED-68: the player in werewolf form strikes with the claws (his sheet: AW_CombatPlayerSheet) */
      if(aw_move_werewolf)were_claw_blows++;
+     difficulty_on(1,0);   /* COMBAT-DIFFICULTY-NOT-SCALED-69: the player's own blow */
      AW_CombatSwingClaws(&aw_combat_settings,&you,&s->f,attack,player_strength(),bearing(t,p,90),!s->f.moving,
                          aw_move_werewolf?claw_mult():-1,&rng,&out);
+     difficulty_off();
      /* GODMODE-COMBAT-DAMAGE-61: no fatigue, no weapon wear in god mode (OpenMW combat.cpp) */
      if((int)p->v.flags&FL_GODMODE)AW_CombatGodAttacker(&you,&before,&out);}
     s->f.aware=1;cost.swings++;
@@ -1878,9 +1914,19 @@ static void player_strike(edict_t *p) {
 int AW_CombatPlayerAttackType(void) {
     return best_cvar.value?AW_CombatBestAttackPlayer(&you):AW_CombatMovementAttack(pv.move_fwd,pv.move_side);
 }
+/* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70: the share for the swing that starts now: a ranged weapon's release key when it is
+ * known (aw_combat_shot_release), else the punch's hit moment (a melee blow, or the key not known yet) */
+static float swing_strike_share(void) {
+    float r;
+    if(!aw_combat_player_ranged || !aw_combat_player_ranged())return punch_hit.value;
+    if(you_valid && AW_COMBAT_RANGED(you.weapon) && aw_combat_shot_release && (r=aw_combat_shot_release(you.weapon))>0 && r<1){
+        shots_at_release++;return r;}
+    shots_at_hit++;
+    return punch_hit.value;
+}
 /* The punch (aw_hand_models.c AW_HandsTick state 3): strike once at the
  * hit key, aw_combat_punch_hit of the punch duration (the original
- * HandToHand chop: hit key at 0.67 s of a 0.93 s chop). */
+ * HandToHand chop: hit key at 0.67 s of a 0.93 s chop); a shot at its group's release key (swing_strike_share). */
 static void watch_punch(edict_t *p) {
     float state=field(p,"aw_hand_state",0),started=field(p,"aw_hand_started",-1),length;
     watching=state==3 || p->v.button0;
@@ -1894,10 +1940,11 @@ static void watch_punch(edict_t *p) {
         pv.swing_start=started;pv.held=1;pv.held_until=started;
         /* PLAYER-RANGED-SHOT-MISSING-70: a bow's or crossbow's draw starts: bowPull / crossbowPull (character.cpp) */
         if(aw_combat_player_ranged && aw_combat_player_ranged() && you_valid)shot_sound(p,you.weapon,0);
+        swing_hit=swing_strike_share();   /* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70 */
     }
     if(punch_struck)return;
     if(pv.held){if(p->v.button0)pv.held_until=(float)sv.time;else pv.held=0;}
-    if(sv.time<started+length*punch_hit.value)return;
+    if(sv.time<started+length*(swing_hit>0?swing_hit:punch_hit.value))return;
     punch_struck=1;player_strike(p);
 }
 
@@ -2108,9 +2155,12 @@ static unsigned long shots_far_cleared;   /* dbg combat */
  * (components/misc/constants.hpp 18-24), in game units; it was 686 (9.8 x 70) before v0.0.70 (PLAYER-RANGED-SHOT-MISSING-70,
  * the drop part of ACTOR-SHOT-FLIGHT-NUMBERS-69) */
 #define SHOT_GRAVITY (627.2f*.1f*SCALE)
-/* PLAYER (PLAYER-RANGED-SHOT-MISSING-70): the player's shot (slot unused); CHOP the round's chop it was fired with */
+/* PLAYER (PLAYER-RANGED-SHOT-MISSING-70): the player's shot (slot unused); CHOP the round's chop it was fired with;
+ * ROUND (PLAYER-SHOT-ROUND-NOT-KEPT-70): the id of the player's round when it is not enchanted, the one a struck actor
+ * may keep ("" none: an enchanted round, an actor's shot, no inventory) */
+#define SHOT_ROUND_ID 40
 static struct {
-    unsigned char used,slot,player,chop[2];float strength,born;vec3_t pos,vel;edict_t *from;
+    unsigned char used,slot,player,chop[2];float strength,born;vec3_t pos,vel;edict_t *from;char round[SHOT_ROUND_ID];
 } shots[AW_PROJECTILES];
 static unsigned long shots_fired,shots_hit,shots_missed;
 extern int AW_FxParticles(const float at[3],int count,float spread,const float vel[3],float vel_rand,float life,
@@ -2359,7 +2409,12 @@ static void shot_fire(slot_t *s,edict_t *p) {
  * sheet VICTIM of the edict VE (the player's or an actor's): OpenMW projectileHit (the hit chance, the weapon's and the
  * round's chop by the draw strength, armour; no block); the victim's sheet as it was just before the swing into *BEFORE
  * (god mode's undo); the weapon's wear written back into A. One swing for every shot: an actor's at the player or at
- * an actor, the player's at an actor (PLAYER-RANGED-SHOT-MISSING-70). */
+ * an actor, the player's at an actor (PLAYER-RANGED-SHOT-MISSING-70). SHOT-UNAWARE-MELEE-CRITICAL-70: by the shot's own
+ * rule (aw_combat_rules.c AW_CombatShotSwing: x fCombatKODamageMult once on a victim down or unaware, never the blow's
+ * critical multiplier); it took the melee blow's, four times the damage on an unaware victim. */
+void AW_CombatShotSwing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,float strength,aw_combat_rng_t *r,
+                        aw_swing_t *out);   /* aw_combat_rules.c, declared there */
+static unsigned long shots_unaware,shots_on_downed;   /* dbg combat */
 static void shot_swing(aw_fighter_t *a,const unsigned char chop[2],edict_t *ae,int normal,aw_fighter_t *victim,edict_t *ve,
                        float strength,aw_fighter_t *before,aw_swing_t *out) {
     aw_fighter_t shooter;
@@ -2369,7 +2424,10 @@ static void shot_swing(aw_fighter_t *a,const unsigned char chop[2],edict_t *ae,i
     shooter.weapon_normal=(unsigned char)(normal!=0);victim->resist_normal=normal?normal_resistance(ve,ae==player()):0;
     hit_effects(ae,&shooter);hit_effects(ve,victim);
     *before=*victim;
-    AW_CombatSwing(&aw_combat_settings,&shooter,victim,0,strength,0,1,&rng,out);
+    if(!victim->aware)shots_unaware++;else if(victim->knocked)shots_on_downed++;
+    difficulty_on(ae==player(),ve==player());   /* COMBAT-DIFFICULTY-NOT-SCALED-69: a shot of or at the player */
+    AW_CombatShotSwing(&aw_combat_settings,&shooter,victim,strength,&rng,out);
+    difficulty_off();
     victim->block_off=0;
     a->weapon_health=shooter.weapon_health;
 }
@@ -2474,9 +2532,9 @@ static void shot_hit_bystander(slot_t *s,edict_t *t,float strength,const unsigne
  * ammunition slot's item for a bow or crossbow and the right hand's own stack for a thrown weapon; NULL: no round). The
  * two hooks, aw_combat_player_round and aw_combat_player_spend_round, are defined once, above beside
  * aw_combat_player_ranged (INVENTORY-EQUIP-KINDS-NOT-YET-67). */
-static unsigned long player_shots,player_shot_hits,player_no_round;
+static unsigned long player_shots,player_shot_hits,player_no_round,player_rounds_kept;
 static void player_shoot(edict_t *p) {
-    unsigned char chop[2]={0,0};int i,enchanted=0,count=0;vec3_t from,f,r,u;float speed,strength;
+    unsigned char chop[2]={0,0};int i,enchanted=0,count=0;vec3_t from,f,r,u;float speed,strength;char round[SHOT_ROUND_ID];
     if(!aw_combat_player_round || !aw_combat_player_round(chop,&enchanted,&count) || count<1){
         player_no_round++;
         if(readout.value)Con_Printf("Combat: no round for the weapon in your hand: no shot\n");
@@ -2484,6 +2542,11 @@ static void player_shoot(edict_t *p) {
     }
     for(i=0;i<AW_PROJECTILES && shots[i].used;i++);
     if(i==AW_PROJECTILES)return;                      /* the pool is full: no shot this time */
+    /* PLAYER-SHOT-ROUND-NOT-KEPT-70: the round's id before it is spent (the stack's last one empties the slot); an
+     * enchanted round is never kept (projectileHit 299: only a round whose enchantment did not strike) */
+    round[0]=0;
+    if(!enchanted && aw_combat_player_round_id && !aw_combat_player_round_id(round,(int)sizeof(round)))round[0]=0;
+    round[sizeof(round)-1]=0;
     if(aw_combat_player_spend_round && !aw_combat_player_spend_round())return;
     strength=player_strength();
     VectorAdd(p->v.origin,p->v.view_ofs,from);
@@ -2491,7 +2554,7 @@ static void player_shoot(edict_t *p) {
     speed=shot_speed(you.weapon,strength)*SCALE;        /* by the draw; a thrown weapon its own (FLIGHT-NUMBERS-69) */
     memset(&shots[i],0,sizeof(shots[i]));
     shots[i].used=1;shots[i].player=1;shots[i].strength=strength;shots[i].born=(float)sv.time;shots[i].from=p;
-    shots[i].chop[0]=chop[0];shots[i].chop[1]=chop[1];
+    shots[i].chop[0]=chop[0];shots[i].chop[1]=chop[1];memcpy(shots[i].round,round,sizeof(round));
     VectorCopy(from,shots[i].pos);VectorScale(f,speed,shots[i].vel);
     if(!((int)p->v.flags&FL_GODMODE))   /* god mode: attacks are free, as a blow */
         you.fatigue-=aw_combat_settings.fFatigueAttackBase+you.weight*strength*aw_combat_settings.fWeaponFatigueMult;
@@ -2501,8 +2564,12 @@ static void player_shoot(edict_t *p) {
     if(readout.value)Con_Printf("You shoot (%d left)\n",count-1);
 }
 /* the player's shot reaches edict T: an actor is struck as by the player's blow (a resident not fighting starts its
- * fight, the assault is a crime), by the shot's rule; anything else stops it */
-static void player_shot_hit(edict_t *p,edict_t *t,float strength,const unsigned char chop[2]) {
+ * fight, the assault is a crime), by the shot's rule; anything else stops it. ROUND: the shot's round id ("" none).
+ * PLAYER-SHOT-ROUND-NOT-KEPT-70: a round that is not enchanted turns up in the struck actor's inventory in
+ * fProjectileThrownStoreChance of the hits, the masters' 25 (OpenMW 0.53 apps/openmw/mwmechanics/combat.cpp
+ * projectileHit 295-309: any victim but the player, a hit, the enchantment not applied; read, not copied), as the
+ * round of an actor's shot (shot_hit_actor). It never did for the player's own shots. */
+static void player_shot_hit(edict_t *p,edict_t *t,float strength,const unsigned char chop[2],const char *round) {
     slot_t *s;char id[32];aw_fighter_t sheet,victim_before,you_before;aw_swing_t out;int mapped;unsigned char aware;
     if(!t || t==sv.edicts || t==p || t->free){shots_missed++;return;}
     if(!(s=slot_of(t))){
@@ -2534,6 +2601,8 @@ static void player_shot_hit(edict_t *p,edict_t *t,float strength,const unsigned 
             AW_LevelupUse(you.weapon?you.weapon_skill:AW_SK_MARKSMAN,0,1);   /* Weapon_SuccessfulHit (Marksman) */
             if(!mapped)sound(out.critical?SND_CRITICAL:SND_HEALTH);
         }
+        if(round && round[0] && aw_combat_keep_round && AW_CombatRoll100(&rng)<SHOT_STORE_CHANCE &&
+           aw_combat_keep_round(t,round))player_rounds_kept++;   /* PLAYER-SHOT-ROUND-NOT-KEPT-70 */
     }
     print_swing("You",s->f.name,0,0,&out);
     you_store(p);
@@ -2607,7 +2676,7 @@ static void shots_update(edict_t *p,float dt) {
             /* ACTOR-SHOTS-ONLY-AT-PLAYER-69: the first body on its path is struck, the player or a fighter; a wall,
              * the ground or anything else stops it (OpenMW projectilemanager.cpp: the projectile's first collision) */
             slot_t *s=&slots[shots[i].slot],*v;
-            if(shots[i].player)player_shot_hit(p,tr.ent,shots[i].strength,shots[i].chop);   /* PLAYER-RANGED-SHOT-MISSING-70 */
+            if(shots[i].player)player_shot_hit(p,tr.ent,shots[i].strength,shots[i].chop,shots[i].round);   /* PLAYER-RANGED-SHOT-MISSING-70 */
             else if(s->e!=shots[i].from)shots_missed++;    /* its fighter left the fight */
             else if(tr.ent==p)shot_hit(s,p,shots[i].strength,shots[i].chop);
             else if((v=shot_victim(s,tr.ent))!=NULL)shot_hit_actor(s,v,shots[i].strength,shots[i].chop);
@@ -3216,7 +3285,23 @@ static void report(void) {
         "shotaim raised)":"straight at its target (dbg combat shotaim raised: the earlier method)",shots_far_cleared);
      /* PLAYER-RANGED-SHOT-MISSING-70 */
      Con_Printf("Your shots: %lu fired, %lu hit; refused for want of a round %lu; draw and release sounds %lu\n",player_shots,
-        player_shot_hits,player_no_round,shot_sounds);}
+        player_shot_hits,player_no_round,shot_sounds);
+     /* PLAYER-SHOT-ROUND-NOT-KEPT-70 */
+     Con_Printf("Your rounds kept by the actors they struck (a quarter of the hits, not an enchanted round): %lu\n",
+        player_rounds_kept);
+     /* SHOT-UNAWARE-MELEE-CRITICAL-70 */
+     Con_Printf("Shots on a victim unaware of the shooter %lu, on one knocked down %lu: x fCombatKODamageMult once, never "
+        "a blow's critical multiplier\n",shots_unaware,shots_on_downed);
+     /* COMBAT-DIFFICULTY-NOT-SCALED-69 */
+     Con_Printf("Difficulty %ld (aw_difficulty, Options > Prefs): your hits x %.2f, the hits on you x %.2f; %lu hits "
+        "scaled\n",(long)difficulty_cvar.value,
+        (double)AW_CombatDifficultyFactor((int)difficulty_cvar.value,DIFFICULTY_MULT,1,0),
+        (double)AW_CombatDifficultyFactor((int)difficulty_cvar.value,DIFFICULTY_MULT,0,1),difficulty_scaled);
+     /* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70 */
+     {float r[3];int k;for(k=0;k<3;k++)r[k]=aw_combat_shot_release?aw_combat_shot_release(10+k):-1;
+      Con_Printf("Your shots leave at the weapon group's release key %lu times (bow %.2f, crossbow %.2f, thrown %.2f of the "
+         "swing; -1 not known yet), at the punch's hit moment (%.2f) %lu times\n",shots_at_release,(double)r[0],
+         (double)r[1],(double)r[2],(double)punch_hit.value,shots_at_hit);}}
     /* ARENA-RANGED-NO-AMMO-69: the ranged fighters' weighings when their rounds ran out or came back */
     Con_Printf("Out of rounds: weighed %lu times: a melee weapon %lu, the fists %lu, a ranged weapon %lu; drawn without "
                "a model of the weapon %lu\n",rerates,rerate_melee,rerate_fists,rerate_ranged,wield_unseen);
@@ -3337,6 +3422,7 @@ void AW_CombatInit(void) {
     Cvar_RegisterVariable(&seed_cvar);Cvar_RegisterVariable(&punch_hit);Cvar_RegisterVariable(&think_interval);
     Cvar_RegisterVariable(&chase_speed);Cvar_RegisterVariable(&slots_cvar);Cvar_RegisterVariable(&think_cap);
     Cvar_RegisterVariable(&miss_cvar);Cvar_RegisterVariable(&dice_cvar);Cvar_RegisterVariable(&best_cvar);
+    Cvar_RegisterVariable(&difficulty_cvar);   /* COMBAT-DIFFICULTY-NOT-SCALED-69 */
     Cvar_RegisterVariable(&block_cvar);aw_combat_buttons=guard_buttons;aw_combat_guard_marker=AW_CombatGuarding;
     aw_combat_input_locked=player_locked;
     Cmd_AddCommand("aw_combat_cmd",command);   /* not "aw_combat": the cvar of that name would shadow it (CONSOLE-COMMAND-SHADOWED-BY-CVAR-36) */

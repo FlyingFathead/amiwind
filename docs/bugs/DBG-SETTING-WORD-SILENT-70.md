@@ -19,6 +19,25 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.70-dev7 (8febe633, after v0.0.70-dev6) | 2026-11-29 | gate 14511 | A debug command routed onto a numeric setting refuses a word its help does not name (an unknown debug command) instead of setting the value to 0 without a message; dbg atmos status prints its cost line every time |
+| shipped | a development build | v0.0.70-dev7 (3be4af7f, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7) | 2026-11-30 | the fix commit 8febe633 is an ancestor of the delivered v0.0.70-dev7 head 3be4af7f and not of the v0.0.70-dev6 head 07c03de9 (git merge-base --is-ancestor); the dev7 delivery passed (smoke, hops, readback, look book, journey, package, verify) | a numeric setting now refuses a word its help does not name in the delivered v0.0.70-dev7 build; it stays open until a play check shows the refusal |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-29: reported in v0.0.70-dev4
+- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev7 (8febe633, after v0.0.70-dev6); gate 14511: A debug command routed onto a numeric setting refuses a word its help does not name (an unknown debug command) instead of setting the value to 0 without a message; dbg atmos status prints its cost line every time
+- 2026-11-30: shipped: a development build, v0.0.70-dev7 (3be4af7f, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7); the fix commit 8febe633 is an ancestor of the delivered v0.0.70-dev7 head 3be4af7f and not of the v0.0.70-dev6 head 07c03de9 (git merge-base --is-ancestor); the dev7 delivery passed (smoke, hops, readback, look book, journey, package, verify): a numeric setting now refuses a word its help does not name in the delivered v0.0.70-dev7 build; it stays open until a play check shows the refusal
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category

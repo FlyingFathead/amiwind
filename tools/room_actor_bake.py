@@ -482,17 +482,27 @@ def _fit_all(tasks, jobs, keep=None):
     return heads, found
 
 
+def _ground_entities_keyed(task):
+    """Worker: the ground residents of one map (_ground_entities) and each one's _ground_key, in file order. A key
+    reads the town table (check_actor_ground.owner: town_config.runtime_towns, every town's settings) for each
+    resident: about 6 ms, which the bake paid twice for each of 2,614 residents on one core (BUILD-IMAGE-SERIAL-32);
+    here once, on the workers."""
+    maps, path = task
+    actors = _ground_entities(path)
+    return actors, [_ground_key(Path(maps), Path(path).stem, e) for e in actors]
+
+
 def _bake(maps, paths, jobs, token):
-    """actor_grounding.bake_ground's fit and write over PATHS (room maps in MAPS) with the room fitter."""
+    """actor_grounding.bake_ground's fit and write over PATHS (room maps in MAPS) with the room fitter. The residents
+    and their keys are read on JOBS workers (_ground_entities_keyed), in map order."""
     from build_parallel import ordered_map
 
     def workers(count):
         return max(1, min(jobs, count))
-    found = list(ordered_map(_ground_entities, [str(p) for p in paths], workers(len(paths))))
+    read = list(ordered_map(_ground_entities_keyed, [(str(maps), str(p)) for p in paths], workers(len(paths))))
     order, keyed, pending = [], {}, {}
-    for path, actors in zip(paths, found):
-        for e in actors:
-            selected, key, authored, angles = _ground_key(maps, path.stem, e)
+    for path, (actors, keys) in zip(paths, read):
+        for e, (selected, key, authored, angles) in zip(actors, keys):
             if key in keyed:
                 continue
             keyed[key] = (selected, len(pending.setdefault(selected, [])))
@@ -525,8 +535,9 @@ def _bake(maps, paths, jobs, token):
         owner_name, index = keyed[key]
         results[key] = fitted[owner_name][index]
         report.append(results[key])
-    tasks = [(str(path), {key: results[key] for key in {_ground_key(maps, path.stem, e)[1] for e in actors}})
-             for path, actors in zip(paths, found) if actors]
+    # each map's residents by the keys read above (the same set the keys of its residents give again)
+    tasks = [(str(path), {key: results[key] for key in {k[1] for k in keys}})
+             for path, (actors, keys) in zip(paths, read) if actors]
     list(ordered_map(_bake_map, tasks, workers(len(tasks))))
     return report
 

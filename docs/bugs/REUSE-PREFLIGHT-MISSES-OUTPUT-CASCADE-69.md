@@ -19,6 +19,17 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-27: reported in v0.0.69-dev5
+- 2026-11-29 19:13 +0200: seen again in v0.0.70-dev5: A MiniWind build reusing a full build's stages ran the actor library again (about half a minute) because the map and intro stages before it made other outputs; the reuse check had marked it as at risk but still counted it reusable.
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category

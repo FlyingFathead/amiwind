@@ -19,6 +19,23 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.70-dev7 (74d07d1e, after v0.0.70-dev6) | 2026-11-29 | gate 14591 | The player's shot leaves at the bow, crossbow or throw group's own release key, as in the original (fix commit a35b0d1a1) |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-29: reported in v0.0.70-dev4
+- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev7 (74d07d1e, after v0.0.70-dev6); gate 14591: The player's shot leaves at the bow, crossbow or throw group's own release key, as in the original (fix commit a35b0d1a1)
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category
@@ -27,6 +44,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 
 - [ACTOR-DROWNING-NOT-CARRIED-67](ACTOR-DROWNING-NOT-CARRIED-67.md): People and creatures under water never run out of breath or drown; only the player does, so the flood that drowns the Black Dart gang in Old Mournhold: Temple Sewers West cannot work once the water moves
 - [ACTOR-HELLO-CLAMPED-61](ACTOR-HELLO-CLAMPED-61.md): An actor's Hello value is cut to 255 although the record holds it in 16 bits (up to 300 in the game data)
+- [ACTOR-LEVELLED-ITEMS-BUILD-PICK-70](ACTOR-LEVELLED-ITEMS-BUILD-PICK-70.md): A person's or creature's levelled carried items are picked once when the game is built, by the actor's own level and always the same entry; the original rolls them at random by the player's level when the actor is first met
 - [ACTOR-LOAD-NOT-COUNTED-66](ACTOR-LOAD-NOT-COUNTED-66.md): The carried load of NPCs and creatures was not counted in their fights
 - [ACTOR-STATS-FAR-FALLBACK-61](ACTOR-STATS-FAR-FALLBACK-61.md): A being outside the loaded areas still reads its stats from the island-wide actor table
 - [ACTOR-STATS-SCATTERED-61](ACTOR-STATS-SCATTERED-61.md): Actor stats are kept in five separate copies, each covering only some beings and some stats

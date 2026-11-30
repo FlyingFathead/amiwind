@@ -84,6 +84,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 
 - [ACTOR-MODEL-ERROR-UNNAMED-48](ACTOR-MODEL-ERROR-UNNAMED-48.md): The actor model decoder's stops name neither the model nor the refused field
 - ACTOR-RECEIPT-01 (no report page): Windows actor-audit receipt hash did not match the CRLF-written file
+- [ASKS-LEDGER-FILING-OVERWRITTEN-70](ASKS-LEDGER-FILING-OVERWRITTEN-70.md): A request filed while the request ledger was being collected was written over and showed as unfiled again
 - [AW-CHIMPORT-ONE-NEGATIVE-CELL-68](AW-CHIMPORT-ONE-NEGATIVE-CELL-68.md): A CHIM import request for one cell whose coordinate starts with a minus sign is refused: the converter reads the cell as an option
 - [AW-CHIMPORT-REGION-NO-PALETTE-66](AW-CHIMPORT-REGION-NO-PALETTE-66.md): aw chimport-region passes a palette, qbsp and SDK the builder image does not hold: every cell fails in seconds
 - [AW-CHIMPORT-REGION-PASSED-ALL-FAILED-66](AW-CHIMPORT-REGION-PASSED-ALL-FAILED-66.md): aw chimport-region reports passed when every cell of the run failed
@@ -91,6 +92,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - AW25-07 (no report page): Python FS-UAE launcher not executable after extraction
 - [BUILD-END-USER-LAUNCHERS-36](BUILD-END-USER-LAUNCHERS-36.md): Requested: the builder's simple mode writes a Python launcher, an FS-UAE config and a WinUAE config for the end user, matching the build
 - [BUILD-FAILURE-NO-DETAILS-66](BUILD-FAILURE-NO-DETAILS-66.md): Requested: a failed build shows its failure details: the monitor showed only the percentage done and the word failed, and the failed stage's error line came without its traceback
+- [BUILD-GATE-CHECK-PARTS-MISSING-70](BUILD-GATE-CHECK-PARTS-MISSING-70.md): The build launcher counted a gate whose last parts never reported as a passed gate
 - [BUILD-MOJIBAKE-32](BUILD-MOJIBAKE-32.md): A builder error message contains mojibake
 - [BUILD-NAME-MOJIBAKE-32](BUILD-NAME-MOJIBAKE-32.md): A builder error message shows mojibake
 - BUILD-PY-AT-TEXT-LIMIT-49 (no report page): tools/build.py stands at 99.6 % of the 256 KiB release text limit: a 1.2 KB builder change failed the gate preflight
@@ -132,14 +134,17 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [EXPANSION-COUNTS-MISS-FRAME-STORES-68](EXPANSION-COUNTS-MISS-FRAME-STORES-68.md): The build's record of the expansions' actors and the script tracker leave out what the frame stores of the image hold: actors there count as not placed, Solstheim's built cells as missing, its attached scripts as outside the image, and scripts that only declare dialogue variables as not attached
 - GATE-NUMBER-RACE-53 (no report page): Two workers started gate 4074 at the same moment: the gate scripts number-is-free check is not atomic
 - HANDOFF-WRAPPER-01 (no report page): Source handoff wrapper reused an existing extraction directory
+- [HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70](HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70.md): A second session working in the project folder was given another session's alarms, and its receipts listed tracker entries that other sessions had filed
 - IMAGE-HDF-COPY-SPARSE-JDRIVE-59 (no report page): Copying a padded HDF from the build volume onto a mounted folder fails with Permission denied
 - [INDEX-ROWS-STALE-TRACKER-VIEW-69](INDEX-ROWS-STALE-TRACKER-VIEW-69.md): The tracker view counted its flags against an older development line's register, because the line it reads from was not moved on at the later version changes
 - [KIT-BASE-LABEL-NAMES-RELEASE-TAG-69](KIT-BASE-LABEL-NAMES-RELEASE-TAG-69.md): A development pre-push kit labels its base commit with the newest release's version and tag, though the base is a later push
+- [LOOKBOOK-COUNT-READS-REGISTER-TREE-70](LOOKBOOK-COUNT-READS-REGISTER-TREE-70.md): The confirmed-pages reminder counts the look book pages of an older worktree, not of the line being made
 - [MESH-EXPORT-FULL-67](MESH-EXPORT-FULL-67.md): tools/mesh_export.py writes no texture names in its material file and no texture coordinates
 - MONITOR-WARNINGS-ROW-54 (no report page): Requested: the Toolkit build monitor gathers every warning of a build in one yellow row, Warnings: N with a view of the lines
 - [MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69](MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69.md): The script tracker lists two add-on scripts as placed only in cells the image does not carry, although their cells are in the image: scripts with no function have no binding, and only bindings were counted
 - [MWSCRIPT-TRACKER-EFFECT-ROWS-STALE-69](MWSCRIPT-TRACKER-EFFECT-ROWS-STALE-69.md): The script tracker's effect table still describes a function as it was before its fix
 - [MWSCRIPT-TRACKER-MAIN-INERT-63](MWSCRIPT-TRACKER-MAIN-INERT-63.md): The script tracker called Main named by nothing, although the game always starts it and AmiWind carries its work
+- [NOTIFY-REFUSED-MESSAGE-SHOWN-SENT-70](NOTIFY-REFUSED-MESSAGE-SHOWN-SENT-70.md): The notification tool reported a refused message as sent
 - [OPENING-WORKER-BASE-RELEASE-VERSION-TRACKER-REFUSAL-70](OPENING-WORKER-BASE-RELEASE-VERSION-TRACKER-REFUSAL-70.md): Worker branches of a newly opened development line were stopped at the pre-gate check by tracker changes made after the release, because their base still carried the release version and the release's copy of the register
 - [PACKAGE-PORTABILITY-28](PACKAGE-PORTABILITY-28.md): Rebundled ZIPs lost exec modes; Windows path aliases accepted
 - [PERF-DB-CHIMPORT-NO-WALL-67](PERF-DB-CHIMPORT-NO-WALL-67.md): The performance database records the master builder's CHIM import runs without their times, so it cannot answer how long such a run takes
@@ -150,8 +155,10 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [PROGRESS-SNAPSHOT-TAKES-RAW-RUN-DATA-68](PROGRESS-SNAPSHOT-TAKES-RAW-RUN-DATA-68.md): The public progress snapshot accepts a build's raw tracker data without readiness counts and writes rooms 0 of 0 and no build history
 - [PUBLIC-REFERENCE-SCREENSHOT-40](PUBLIC-REFERENCE-SCREENSHOT-40.md): Original-game reference screenshot included in the public source list
 - [README-STATUS-STALE-SCATTERED-68](README-STATUS-STALE-SCATTERED-68.md): The main page's status section is stuck at the previous release and several of its claims no longer match the bug tracker
+- [RECALL-INDEX-REDACTS-PROSE-70](RECALL-INDEX-REDACTS-PROSE-70.md): The project's search index blanked ordinary words that followed words such as secret, token or password
 - [REGISTER-ADD-NO-RELEASE-ROW-48](REGISTER-ADD-NO-RELEASE-ROW-48.md): bug_register.py add does not list a new report page in tools/release-files.json or write its contents list: the v0.0.48 final gate failed on both
 - [REGISTER-CONCURRENT-WRITE-LOST-67](REGISTER-CONCURRENT-WRITE-LOST-67.md): Two register writes at the same time in one checkout lose an entry: the later writer saves the register from a copy read before the earlier writer's change
+- [REGISTER-COPY-DROPS-MERGED-README-70](REGISTER-COPY-DROPS-MERGED-README-70.md): Copying the register's pages into a release line replaced the bug tracking page whole and dropped a rule paragraph that a merged branch had added to it
 - REGISTER-DEFERRAL-EXPIRES-53 (no report page): A maintainer deferral naming a release (deferred to v0.0.52) still counted as a reason inside that release, so deferrals never expired
 - [REGISTER-REGRESSION-HANDLER-52](REGISTER-REGRESSION-HANDLER-52.md): Requested: a bug that comes back after it was fixed or closed must be found and reopened as a regression, never registered again as new
 - [REGISTER-REPORT-PERSISTS-STALE-64](REGISTER-REPORT-PERSISTS-STALE-64.md): bug_register.py report records a new sighting but leaves the versions the bug persists in unchanged
@@ -166,7 +173,10 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [SESSION-AW-VIEW-IN-SOLID-54](SESSION-AW-VIEW-IN-SOLID-54.md): The session tooling's aw_view puts the camera outside the room or inside a wall without a warning
 - [SETTLEMENT-SWEEP-TABLE-VERSION-68](SETTLEMENT-SWEEP-TABLE-VERSION-68.md): The settlement sweep check reads only the first version of the teleport place table, so it refuses the table every image has written since v0.0.66
 - [SHOWSTOPPER-HOOK-EARLY-CHECK-ALARM-69](SHOWSTOPPER-HOOK-EARLY-CHECK-ALARM-69.md): A by-hand early release check that reported its expected problems was sent to the maintainer as a blocked, waiting-for-him alarm with speech, though nothing waited on him
+- [SHOWSTOPPER-HOOK-READ-TEXT-AS-RELEASE-STOP-70](SHOWSTOPPER-HOOK-READ-TEXT-AS-RELEASE-STOP-70.md): The show-stopper hook took release-failure lines found in a file read in the session (its own test cases) as a stopped release and asked for a wake-up alarm, though no release ran
+- [SHOWSTOPPER-HOOK-WITHDRAWN-BOX-LOOPS-70](SHOWSTOPPER-HOOK-WITHDRAWN-BOX-LOOPS-70.md): A next-step question box withdrawn later in the same turn kept the session's turn end refused, and the refusal repeated on every retry, so the session was held for many turns
 - [SMOKE-START-ENTER-MENU-52](SMOKE-START-ENTER-MENU-52.md): An engine smoke script started with START enter can stay in the main menu: its Return skipped the intro movie instead
+- [STALL-HOOK-WAKER-DOWN-AFTER-REARM-70](STALL-HOOK-WAKER-DOWN-AFTER-REARM-70.md): Right after each re-arm the session's stall hook reported the waker as down, with a heartbeat age of about 57 years
 - [STALL-WATCH-LEFTOVER-AGE-WRONG-69](STALL-WATCH-LEFTOVER-AGE-WRONG-69.md): The development process watch reported a short-lived test compile as running for decades and as a leftover to end
 - [STUCK-WATCH-NIGHT-BY-HOUR-ONLY-68](STUCK-WATCH-NIGHT-BY-HOUR-ONLY-68.md): The stall watcher judged night only by the clock, so an alert the session had not yet acknowledged still reached the maintainer after night mode was switched on in the evening
 - [TEST-CHIMPORT-POOL-COPY-MODE-48](TEST-CHIMPORT-POOL-COPY-MODE-48.md): test_chimport_pool's copy-mode reuse test fails in the gate container: the units are computed again
@@ -198,13 +208,22 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TOOLKIT-VERSION-CHECK-NO-GIT-64](TOOLKIT-VERSION-CHECK-NO-GIT-64.md): The Toolkit version check passes in a source tree without git history, so the gate lets a stale Toolkit version line through and the dev delivery stops after the build
 - [TOOLKIT-WORLD-MAP-FRAME-LOOP-64](TOOLKIT-WORLD-MAP-FRAME-LOOP-64.md): The World Map vanished in Firefox after the frame was sized to its own content
 - [TOOLKIT-WORLD-MAP-NESTED-SCROLL-64](TOOLKIT-WORLD-MAP-NESTED-SCROLL-64.md): The World Map scrolls as separate boxes: the headline stays while the map frame scrolls, and the wheel over the map never scrolls the page
+- [TRACK-AREA-HINT-OUTSIDE-KEYS-MISSING-70](TRACK-AREA-HINT-OUTSIDE-KEYS-MISSING-70.md): The intake's area hint named only the roadmap's feature lines, so the outside parts such as tooling and builder were never offered
+- [TRACK-FIX-EVIDENCE-UNTESTED-GATE-70](TRACK-FIX-EVIDENCE-UNTESTED-GATE-70.md): The fix record accepted a gate that ran on the working folder instead of an export of the commit
 - [TRACK-FIXED-CLOSES-UMBRELLA-HOME-69](TRACK-FIXED-CLOSES-UMBRELLA-HOME-69.md): The tracker's fix command marks a work item done when any one of its bugs is fixed
 - [TRACK-FIXED-DONE-BEFORE-SHIPPED-69](TRACK-FIXED-DONE-BEFORE-SHIPPED-69.md): Recording a fix marks its work item done at once, while the bug entry waits for a shipped build, so the tracker check refuses every gate in between
 - [TRACK-FIXED-STEPS-WHOLE-HOME-68](TRACK-FIXED-STEPS-WHOLE-HOME-68.md): Recording a fix of one register entry through its planning item marks every other entry of that item as fixed by the same commit
 - [TRACK-FIXED-UMBRELLA-STEPS-ALL-67](TRACK-FIXED-UMBRELLA-STEPS-ALL-67.md): Marking one fault fixed through the tracker intake marked every fault of its plan item fixed when that item groups many
+- [TRACK-HALF-FILED-NO-RECOVERY-70](TRACK-HALF-FILED-NO-RECOVERY-70.md): A filing stopped between its register half and its plan half had no named recovery, and running it again was refused
 - [TRACK-INTAKE-QUEUE-TIMEOUT-69](TRACK-INTAKE-QUEUE-TIMEOUT-69.md): Filings into the bug tracker queue behind each other and are refused after fifteen minutes when several are made at once
+- [TRACK-LOOKUP-RECALL-AGE-MINUTES-UNREAD-70](TRACK-LOOKUP-RECALL-AGE-MINUTES-UNREAD-70.md): The intake's look-up said the search index stated no age whenever the index was two minutes or more old
 - [TRACK-NEW-REGISTER-BEFORE-TODO-68](TRACK-NEW-REGISTER-BEFORE-TODO-68.md): A fault filed through the tracker intake stays without its planning item while the register renders, and an item made by hand in that time makes the intake refuse its own item as a duplicate
+- [TRACK-RECEIPT-WORDS-HOLD-DESCRIPTIONS-70](TRACK-RECEIPT-WORDS-HOLD-DESCRIPTIONS-70.md): The end-of-turn tracker check held turns on plain descriptions of the trackers as if they claimed a filing without a ticket
+- [TRACK-SEEN-AFTER-FIX-OLD-STEPS-70](TRACK-SEEN-AFTER-FIX-OLD-STEPS-70.md): A bug still open with the steps of its fix and seen again after that fix kept the old steps as its current fix
+- [TRACK-SELFTEST-TICKETS-REACH-RECEIPT-70](TRACK-SELFTEST-TICKETS-REACH-RECEIPT-70.md): The tracker intake's self-test printed its test filings as real ticket lines, and the receipt check took them for real ones
 - [TRACK-STEP-PRIVATE-PATH-NOT-REFUSED-69](TRACK-STEP-PRIVATE-PATH-NOT-REFUSED-69.md): A private folder path in a closure step's text reaches the public bug pages; only the release check stops it
+- [TRACK-TODO-WRITE-NOT-FLUSHED-70](TRACK-TODO-WRITE-NOT-FLUSHED-70.md): Plan file writes were not flushed to the disk before the replace, and every write stored another full backup even when nothing changed
+- [TRACK-TOOLS-CONTAINER-ROOT-RELATIVE-70](TRACK-TOOLS-CONTAINER-ROOT-RELATIVE-70.md): A tracker tool run inside the build tool container wrote its cache into a stray folder in the project root
 - [TRACK-UPDATE-MOVED-ITEM-FIRST-68](TRACK-UPDATE-MOVED-ITEM-FIRST-68.md): Updating a work item whose id also exists as a moved copy in an older version file wrote the note into the old moved copy instead of the live item
 - [TRACK-UPDATE-SET-LAST-ONLY-68](TRACK-UPDATE-SET-LAST-ONLY-68.md): The tracker intake's update command applied only the last of several field options and dropped the others without a message
 - [TRACKER-AREA-CELLS-RUN-WIDE-42](TRACKER-AREA-CELLS-RUN-WIDE-42.md): The CHIM tracker gives every area of a build all of the build's cells: Balmora holds 811 cells, so an area or shipped-towns plan selector takes most of the island
@@ -233,6 +252,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TRACKER-SEA-CELL-SET-36](TRACKER-SEA-CELL-SET-36.md): The CHIM tracker's island view leaves out 37 land cells that hold only terrain and sea; one is labelled Solstheim
 - [TRACKER-STAMP-BLOCKS-WORKER-GATES-68](TRACKER-STAMP-BLOCKS-WORKER-GATES-68.md): After the main line takes a new development version, every other branch's pre-check is refused until that version is published
 - [TRACKERS-COUNT-MOURNHOLD-OUT-67](TRACKERS-COUNT-MOURNHOLD-OUT-67.md): The script tracker and the CHIM progress tracker still count Mournhold as not in the game: 187 Tribunal scripts are listed as add-on only and Mournhold's exterior shows 0
+- [WAKE-INBOX-TORN-LINE-BLINDS-READERS-70](WAKE-INBOX-TORN-LINE-BLINDS-READERS-70.md): A record cut off at the end of a line-per-record list file swallowed the next record, and one such line left the list empty for every reader
 - [WIN-02](WIN-02.md): Cancelled Windows stage leaves child workers alive
 
 Related bugs in other categories:

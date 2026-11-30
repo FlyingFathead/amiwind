@@ -1,6 +1,6 @@
 # CHIM Engine tracker
 
-_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.70-dev6._
+_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.70._
 
 <!-- Generated whole by tools/bug_register.py render from docs/bugs/bugs.json; do not edit by hand. -->
 
@@ -87,16 +87,16 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 Newest first: the last 10 dated events of CHIM bugs, from their entries (reports, history, closure steps).
 
+- 2026-11-30 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): deferred by the maintainer: deferred by the maintainer to v0.0.71 (the v0.0.70 release triage)
 - 2026-11-29 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): seen again in v0.0.70-dev4: Seen again in a development build: the image stage's room actor bake runs on one core for minutes
 - 2026-11-29 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): seen again in v0.0.70-dev3: Seen again in the v0.0.70-dev3 build: the image step ran on about one core for several minutes.
+- 2026-11-29 [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): fixed in source: a gated commit, v0.0.70-dev7 (05fd989d3, branch v0.0.70-imageserial, gate 14570); tests/test_image_serial_passes.py; the old and the new bake inputs and work lists compared on the v0.0.70-dev6 full build's own room maps: The cached room actor bake no longer takes each room's models out of whole packs (193.4 GB for its 835 rooms in the v0.0.70-dev6 build) and no longer looks up the town table twice per resident on one core (2 x 2,614 lookups of about 6 ms) ...
+- 2026-11-29 [IMAGE-ROOM-HEAP-ONE-CORE-66](IMAGE-ROOM-HEAP-ONE-CORE-66.md): fixed in source: a gated commit, v0.0.70-dev7 (05fd989d3, branch v0.0.70-imageserial, gate 14570); tests/test_image_serial_passes.py and tests/test_build_jobs_workers.py; the old and the new check compared on the v0.0.70-dev6 full build's own room maps: The image step's room heap check now measures its rooms side by side on the step's workers, one room per task, the reports in room map order.
 - 2026-11-28 [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): seen again in v0.0.69-dev9: Seen again in a development build: with all 2,594 room residents taken from the cache and none to fit, the room resident step still took two minutes on about one core, which with the image step's other one-core steps left most cores idle ...
 - 2026-11-28 [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): seen again in v0.0.69-dev8: Seen again on v0.0.69-dev8: the room actor bake took about two minutes on one core.
 - 2026-11-28 [CHIMPORT-DOOR-MARKER-AUDIT-36](CHIMPORT-DOOR-MARKER-AUDIT-36.md): confirmed by a test: the release gate, v0.0.69 (d70955cf9, gate 13882); tests/test_chimport.py test_door_audit_leaves_out_marker_doors and test_door_audit_leaves_out_editor_marker_doors passed with the whole suite in gate 13882 (914 modules, 9596 tests, 0 failures), as in every gate since the fix: a cell whose marker door is deferred under either marker text passes its door audit; a tooling-only fix, no play check applies
 - 2026-11-28 [CHIM-EXTERIOR-ACTORS-MISSING-46](CHIM-EXTERIOR-ACTORS-MISSING-46.md): confirmed in play: the maintainer's playtest and the opening journeys, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); in the v0.0.67 release playtest of 2026-11-20 the maintainer fought mudcrabs on the Ascadian Isles shore (cell 0,-6) and was chased by a slaughterfish in the sea; journey step 5 of all 15 delivered builds from v0.0.68-dev8 to v0.0.69 counts 53 creatures alive at Seyda Neen; the v0.0.69 release build's actor spec check places every outdoor reference: region cells 329 creatures, 4974 levelled points and 534 NPCs, town cells 4, 112 and 35, water 131 and 1236: the outdoor NPCs and creatures of the original are placed and met in play
 - 2026-11-28 [CHIM-EXTERIOR-ACTORS-MISSING-46](CHIM-EXTERIOR-ACTORS-MISSING-46.md): confirmed by a build: the v0.0.69 release build, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); the image step's actor spec check counts what the game can spawn and passed: region cells 329 of 329 placed creatures, 4974 of 4974 levelled points and 534 of 534 NPCs, town cells 4, 112 and 35, water 131 and 1236, the actor table and the creatures on in the shipped settings: every outdoor actor reference of the original is placed in the shipped image; the town join of v0.0.66-dev2 is the entry's own fix
-- 2026-11-28 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
-- 2026-11-26 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): seen again in v0.0.69-dev5: The v0.0.69-dev5 build's image stage again ran under half its cores with units queued, 7 times (6 in the build before it).
-- 2026-11-25 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): seen again in v0.0.69-dev4: Seen again on v0.0.69-dev4: the image step ran on about 9 of 24 cores for five minutes.
 
 ## Engine streaming and memory
 

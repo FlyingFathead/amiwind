@@ -28,11 +28,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev2 (6d67671d) | 2026-11-28 | gate 14020 | The model gallery turns the camera a full 360 degrees round the model on show with R, minus and plus set the speed, H hides the HUD; the turntable keeps turning with the HUD hidden. |
+| shipped | a development build | v0.0.70-dev2 (c08e01c5, build 2026_11_29_v0.0.70-dev2_full-v0.0.70-dev2_c08e01c) | 2026-11-29 | the fix commit 6d67671d is an ancestor of the delivered v0.0.70-dev2 head c08e01c5 (git merge-base --is-ancestor) and not of the v0.0.70-dev1 head e4940a47 | the gallery's turntable steps every frame, also with the HUD hidden, in the delivered v0.0.70-dev2 build; it stays open until a play check shows it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-28: reported in v0.0.69
 - 2026-11-28: fixed in source: a gated commit, v0.0.70-dev2 (6d67671d); gate 14020: The model gallery turns the camera a full 360 degrees round the model on show with R, minus and plus set the speed, H hides the HUD; the turntable keeps turning with the HUD hidden.
+- 2026-11-29: shipped: a development build, v0.0.70-dev2 (c08e01c5, build 2026_11_29_v0.0.70-dev2_full-v0.0.70-dev2_c08e01c); the fix commit 6d67671d is an ancestor of the delivered v0.0.70-dev2 head c08e01c5 (git merge-base --is-ancestor) and not of the v0.0.70-dev1 head e4940a47: the gallery's turntable steps every frame, also with the HUD hidden, in the delivered v0.0.70-dev2 build; it stays open until a play check shows it
 
 <!-- END GENERATED TIMELINE -->
 

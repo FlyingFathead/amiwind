@@ -38,6 +38,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and game state. See [families](README.md#families).
 
 - [ACTOR-DROWNING-NOT-CARRIED-67](ACTOR-DROWNING-NOT-CARRIED-67.md): People and creatures under water never run out of breath or drown; only the player does, so the flood that drowns the Black Dart gang in Old Mournhold: Temple Sewers West cannot work once the water moves
+- [ACTOR-LEVELLED-ITEMS-BUILD-PICK-70](ACTOR-LEVELLED-ITEMS-BUILD-PICK-70.md): A person's or creature's levelled carried items are picked once when the game is built, by the actor's own level and always the same entry; the original rolls them at random by the player's level when the actor is first met
 - [ACTOR-LOAD-NOT-COUNTED-66](ACTOR-LOAD-NOT-COUNTED-66.md): The carried load of NPCs and creatures was not counted in their fights
 - [ACTOR-STATS-FAR-FALLBACK-61](ACTOR-STATS-FAR-FALLBACK-61.md): A being outside the loaded areas still reads its stats from the island-wide actor table
 - [ACTOR-STATS-SCATTERED-61](ACTOR-STATS-SCATTERED-61.md): Actor stats are kept in five separate copies, each covering only some beings and some stats

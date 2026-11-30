@@ -279,10 +279,12 @@ def esm_record(tag, *subs, flags=0):
     return tag.encode('ascii') + struct.pack('<III', len(payload), 0, flags) + payload
 
 
-def esm_cell(name, x, y, interior, refs):
-    """A CELL with REFS [(number, id, (x, y, z), (rx, ry, rz), scale)]."""
+def esm_cell(name, x, y, interior, refs, flags=None):
+    """A CELL with REFS [(number, id, (x, y, z), (rx, ry, rz), scale)]; FLAGS: its DATA flags (default 1 for an
+    interior, 0 for an exterior cell)."""
     import struct
-    parts = [esm_sub('NAME', name), esm_sub('DATA', struct.pack('<Iii', 1 if interior else 0, x, y))]
+    bits = flags if flags is not None else 1 if interior else 0
+    parts = [esm_sub('NAME', name), esm_sub('DATA', struct.pack('<Iii', bits, x, y))]
     for number, ident, pos, rot, scale in refs:
         parts += [esm_sub('FRMR', struct.pack('<I', number)), esm_sub('NAME', ident)]
         if scale != 1:
@@ -295,9 +297,12 @@ class CollisionBoxTests(unittest.TestCase):
     """OPENING-BARRIERS-PER-BOX-68 / INVISIBLE-WALLS-NOT-BUILT-68 (v0.0.68): every collision marker of the game masters
     becomes a solid box at its placement (the model's collision box through the placement's rotation and scale), the
     opening's boxes keep their own tables and give only their references, a box in a district the build presents is at
-    its moved place and a box in any other room is refused; the image's world-barriers.txt (engine aw_barrier.c)."""
+    its moved place, a box in a room the build does not hold is left out and counted (MINIWIND-SOLID-BOX-ROOM-REFUSED-70)
+    and a box in a room it holds is refused; the image's world-barriers.txt (engine aw_barrier.c)."""
 
-    def data(self, tmp, tribunal_cell='Mournhold, Test'):
+    def data(self, tmp, tribunal_cell='Mournhold, Test', tribunal_flags=0x81):
+        """Synthetic game files: Tribunal's box in TRIBUNAL_CELL, an interior with TRIBUNAL_FLAGS (default a district:
+        interior and behaves like an exterior, 0x81, as Mournhold's five)."""
         import math
         d = Path(tmp)
         (d / 'meshes/x').mkdir(parents=True)
@@ -319,19 +324,28 @@ class CollisionBoxTests(unittest.TestCase):
         tr = [esm_record('TES3', esm_sub('HEDR', b'\0' * 300), esm_sub('MAST', 'Morrowind.esm'),
                          esm_sub('DATA', b'\0' * 8)),
               acti('EditorMarker_box_02', 'x/EditorMarker_box_02.NIF', 'ExitBlockMessage'),
-              esm_cell(tribunal_cell, 0, 0, True, [(301, 'EditorMarker_box_02', (64, -64, 1056), (0, 0, 0), 1)])]
+              esm_cell(tribunal_cell, 0, 0, True, [(301, 'EditorMarker_box_02', (64, -64, 1056), (0, 0, 0), 1)],
+                       flags=tribunal_flags)]
         (d / 'Tribunal.esm').write_bytes(b''.join(tr))
         return d
 
     PLACES = {'mournhold, test': {'cell': 'Mournhold, Test', 'block': [0, -30], 'size': [1, 1],
                                   'offset': [1000.0, -2000.0]}}
+    LID = (1 << 22) + 301                                                       # Tribunal's own placement's key
 
-    def test_every_collision_marker_is_a_box_at_its_placement(self):
+    def boxes_of(self, places, rooms=None, **data):
         import editor_markers
         import world_barriers as E
         with tempfile.TemporaryDirectory() as tmp:
-            boxes, opening = E.collision_boxes(self.data(tmp), self.PLACES)
-            editor_markers._RECORDS.clear()
+            try:
+                return E.collision_boxes(self.data(tmp, **data), places, rooms)
+            finally:
+                editor_markers._RECORDS.clear()
+
+    def test_every_collision_marker_is_a_box_at_its_placement(self):
+        import world_barriers as E
+        boxes, opening, left_out = self.boxes_of(self.PLACES, set())
+        self.assertEqual(left_out, [])                                          # the district is presented
         self.assertEqual(opening, {'exterior': [101, 102], 'ship': [103]})     # prepare_character's rows, in order
         by = {b['id']: b for b in boxes}
         self.assertEqual(sorted(by), ['EditorMarker_box_02', 'wall_box'])       # the plain model is no marker
@@ -353,17 +367,136 @@ class CollisionBoxTests(unittest.TestCase):
         self.assertEqual(len(text[3].split()), 2 + 3 + 9 + 3)
 
     def test_a_box_in_a_room_not_presented_is_refused(self):
-        import editor_markers
+        # ROOMS None: every room counts as held, the rule before (any caller that does not know its rooms)
+        with self.assertRaisesRegex(ValueError, 'outdoors only'):
+            self.boxes_of(self.PLACES, tribunal_cell='Some Room', tribunal_flags=1)
+
+    def test_a_box_in_a_room_the_image_holds_is_still_refused(self):
+        # MINIWIND-SOLID-BOX-ROOM-REFUSED-70: the image holds the room, so its box cannot be left out: the engine places
+        # these boxes outdoors only (a room name in any case)
+        with self.assertRaisesRegex(ValueError, "in the room 'Some Room': the engine places solid boxes outdoors only"):
+            self.boxes_of({}, {'balmora, guild of mages', 'SOME ROOM'}, tribunal_cell='Some Room', tribunal_flags=1)
+        # a district the image holds as a room and does not present: refused the same way
+        with self.assertRaisesRegex(ValueError, 'outdoors only'):
+            self.boxes_of({}, {'mournhold, test'})
+
+    def test_a_district_the_build_does_not_present_is_left_out_and_counted(self):
+        # MINIWIND-SOLID-BOX-ROOM-REFUSED-70: a MiniWind presents no district (no presented-data stage, places {}) and
+        # holds none of Mournhold's rooms; the code before refused the first lid and stopped the image step
         import world_barriers as E
+        boxes, opening, left_out = self.boxes_of({}, set())
+        self.assertEqual([b['id'] for b in boxes], ['wall_box'])               # the outdoor box is kept
+        self.assertEqual(opening, {'exterior': [101, 102], 'ship': [103]})
+        self.assertEqual(left_out, [{'key': self.LID, 'id': 'EditorMarker_box_02', 'master': 'Tribunal.esm',
+                                     'cell': 'Mournhold, Test', 'why': E.NOT_PRESENTED}])
+        self.assertEqual(E.left_out_counts(left_out), {'Tribunal.esm': {'Mournhold, Test': 1}})
+        self.assertEqual(E.left_out_counts([]), {})
+        # the outdoor box is the one the build with the district presented writes, line for line
+        presented, _, _ = self.boxes_of(self.PLACES, set())
+        self.assertEqual(E.world_barriers_text(boxes, opening).splitlines(),
+                         [line for line in E.world_barriers_text(presented, opening).splitlines()
+                          if not line.startswith('box %d ' % self.LID)])
+
+    def test_a_box_in_a_room_the_image_does_not_hold_is_left_out(self):
+        import world_barriers as E
+        boxes, _, left_out = self.boxes_of({}, {'balmora, guild of mages'}, tribunal_cell='Some Room',
+                                           tribunal_flags=1)
+        self.assertEqual([b['id'] for b in boxes], ['wall_box'])
+        self.assertEqual([(r['cell'], r['why']) for r in left_out], [('Some Room', E.NOT_HELD)])
+
+    def test_the_presented_district_is_placed_whatever_the_rooms(self):
+        # a full build: the district presented, its box at its moved place, the same box with or without the room list
+        _, _, none = self.boxes_of(self.PLACES, set())
+        old, _, _ = self.boxes_of(self.PLACES)
+        new, _, _ = self.boxes_of(self.PLACES, {'mournhold, test'})
+        self.assertEqual(old, new)
+        self.assertEqual(none, [])
+        self.assertEqual([b['centre'] for b in new if b['key'] == self.LID], [[1168.0, -2060.0, 1056.0]])
+
+    def image_args(self, tmp, data, receipt=None, cells='', batches=None):
+        from types import SimpleNamespace
+        scene = Path(tmp) / 'scene'
+        (scene / 'id1').mkdir(parents=True)
+        path = None
+        if receipt is not None:
+            path = Path(tmp) / 'presented-data.json'
+            path.write_text(json.dumps(receipt), encoding='utf-8', newline='\n')
+        return SimpleNamespace(data_files=data, scene=scene, presented_receipt=path, presented_cells=cells,
+                               chim_room_batches=batches)
+
+    def write_barriers(self, receipt=None, cells='', batches=None, **data):
+        """build_aga.write_world_barriers on synthetic game files: (world-barriers.txt, world-barriers.json)."""
+        import build_aga
+        import editor_markers
         with tempfile.TemporaryDirectory() as tmp:
+            try:
+                args = self.image_args(tmp, self.data(tmp, **data), receipt, cells, batches)
+                id1, out = Path(tmp) / 'boot' / 'id1', Path(tmp) / 'out'
+                (id1 / 'maps').mkdir(parents=True)
+                out.mkdir()
+                build_aga.write_world_barriers(args, id1, out)
+                return ((id1 / 'world-barriers.txt').read_text(encoding='ascii'),
+                        json.loads((out / 'world-barriers.json').read_text(encoding='utf-8')))
+            finally:
+                editor_markers._RECORDS.clear()
+
+    RECEIPT = {'cells': [{'cell': 'Mournhold, Test', 'block': [0, -30], 'size': [1, 1], 'offset': [1000.0, -2000.0]}]}
+
+    def test_a_miniwind_image_step_leaves_the_district_box_out(self):
+        # the image step of a MiniWind (no --presented-receipt): the code before stopped here with "collision box
+        # EditorMarker_box_02 (Tribunal.esm, ...) in the room 'Mournhold, ...': the engine places solid boxes outdoors only"
+        text, report = self.write_barriers()
+        self.assertEqual([line.split()[1] for line in text.splitlines() if line.startswith('box ')], ['201'])
+        self.assertEqual(report['left_out'], {'Tribunal.esm': {'Mournhold, Test': 1}})
+        self.assertEqual([(r['key'], r['cell']) for r in report['left_out_boxes']], [(self.LID, 'Mournhold, Test')])
+        # a receipt whose district block this build does not convert holds the district back: left out the same way
+        text, report = self.write_barriers(self.RECEIPT, '5,5')
+        self.assertEqual(report['left_out'], {'Tribunal.esm': {'Mournhold, Test': 1}})
+
+    def test_a_full_image_step_writes_the_same_table(self):
+        # the district presented (the full build's presented-data stage): every box placed, the text as the code
+        # before wrote it (collision_boxes with every room held), nothing left out
+        import world_barriers as E
+        text, report = self.write_barriers(self.RECEIPT, '0,-30:l')
+        boxes, opening, _ = self.boxes_of(self.PLACES)
+        self.assertEqual(text, E.world_barriers_text(boxes, opening))
+        self.assertEqual([line.split()[1] for line in text.splitlines() if line.startswith('box ')],
+                         ['201', str(self.LID)])
+        self.assertEqual((report['left_out'], report['left_out_boxes']), ({}, []))
+        self.assertEqual(report['boxes'], boxes)
+
+    def test_a_room_the_image_holds_still_stops_the_image_step(self):
+        # the room batch stage made the room (its record names it): the box cannot be placed, the step stops
+        with tempfile.TemporaryDirectory() as stage:
+            (Path(stage) / 'room-batches.json').write_text(json.dumps({'rooms': [{'room': 'Some Room',
+                                                                                  'map': 'ri0123456789'}]}),
+                                                           encoding='utf-8', newline='\n')
             with self.assertRaisesRegex(ValueError, 'outdoors only'):
-                E.collision_boxes(self.data(tmp, tribunal_cell='Some Room'), self.PLACES)
-            editor_markers._RECORDS.clear()
+                self.write_barriers(batches=stage, tribunal_cell='Some Room', tribunal_flags=1)
+
+    def test_the_image_rooms_are_its_staged_maps_and_its_batch_rooms(self):
+        import build_aga
+        from town_config import town_interiors
+        room = town_interiors()[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            id1, stage = Path(tmp) / 'id1', Path(tmp) / 'stage'
+            (id1 / 'maps').mkdir(parents=True)
+            stage.mkdir()
+            args = self.image_args(tmp, tmp)
+            self.assertNotIn(room['cell'].casefold(), build_aga.image_room_cells(args, id1))
+            (id1 / 'maps' / (room['map'] + '.bsp')).write_bytes(b'')       # a town list's room map, staged
+            self.assertIn(room['cell'].casefold(), build_aga.image_room_cells(args, id1))
+            (stage / 'room-batches.json').write_text(json.dumps({'rooms': [{'room': 'Mournhold, Trader',
+                                                                            'map': 'ri0123456789'}]}),
+                                                     encoding='utf-8', newline='\n')
+            args.chim_room_batches = stage
+            self.assertEqual(build_aga.image_room_cells(args, id1), {room['cell'].casefold(), 'mournhold, trader'})
 
     def test_the_image_writes_and_the_engine_reads_the_table(self):
         aga = (ROOT / 'tools/build_aga.py').read_text(encoding='utf-8')
         self.assertIn("write_world_barriers(args,boot/'id1',out)", aga)
-        self.assertIn("world_barriers.collision_boxes(args.data_files, presented_places(args)[0])", aga)
+        self.assertIn("world_barriers.collision_boxes(args.data_files, presented_places(args)[0],\n"
+                      "                                                              image_room_cells(args, id1))", aga)
         # the CHIM world stages read tools/editor_markers.py: the boxes live in a module only the image step reads
         self.assertNotIn('def collision_boxes', (ROOT / 'tools/editor_markers.py').read_text(encoding='utf-8'))
         barrier = (ROOT / 'engine/aga/src/aw_barrier.c').read_text(encoding='utf-8')

@@ -1065,7 +1065,7 @@ def room_heap(blocks, limits, walk=True, lib=None):
     return out
 
 
-def room_map_heap(id1, sizes, heap_mb=None, stems=None, walk=True):
+def room_map_heap(id1, sizes, heap_mb=None, stems=None, walk=True, jobs=1):
     """The zone each CHIM room map needs (IMAGE-ROOM-MAPS-LATE-PASSES-48: the BSP heap estimate of a room map counts
     only its shell world and entities, while the room loads every model of its record, with their textures, into the
     map's zone: chim/chim_room.c). Per room map: what the engine gives the room (room_zone_limits: the zone by the
@@ -1074,37 +1074,60 @@ def room_map_heap(id1, sizes, heap_mb=None, stems=None, walk=True):
     the engine's own blocks of the room (room_blocks: the record with its placements, every listed model and texture
     once, the store index, the prefetch table), added up and, with WALK, loaded through the engine's allocator
     (room_heap). 'actors': the room's actor models in Quake's Cache against the Hunk gap (actor_cache, recorded).
-    STEMS: only these room maps (default every one). Returns {room map stem: report}."""
+    STEMS: only these room maps (default every one). Rooms side by side on JOBS workers (IMAGE-ROOM-HEAP-ONE-CORE-66,
+    BUILD-IMAGE-SERIAL-32: the 1,321 rooms of a full image took about a minute on one core), each room its own task
+    (_room_map_task), the reports in room map order; the allocator walk's library is compiled once, here, for every
+    worker. Returns {room map stem: report}."""
+    from pathlib import Path
+    from build_parallel import ordered_map
+    from engine_limits import chim_memory
+    from map_files import map_stem, room_maps
+    paths = [p for p in room_maps(Path(id1) / 'maps') if stems is None or map_stem(p.name) in stems]
+    gap = chim_memory(heap_mb=heap_mb)['gap_bytes']
+    workers = max(1, min(int(jobs or 1), len(paths)))
+    lib = None
+    if walk and workers > 1:
+        from chim.room_zone import library
+        lib = str(library())
+    tasks = [(str(id1), str(p), sizes, heap_mb, walk, gap, lib) for p in paths]
+    reports = list(ordered_map(_room_map_task, tasks, workers))
+    return {map_stem(p.name): report for p, report in zip(paths, reports)}
+
+
+_ROOM_STORE_INDEX = {}
+
+
+def _room_map_task(task):
+    """One room map of room_map_heap (on a pool worker, or in order on one): its report. The store index is read once
+    per store file as it is (its path, size and time) in each process."""
     from pathlib import Path
     from chim import format as F
     from chim.frame_map import HUNK_KEY, entities
     from chim.interior import installed_room
-    from engine_limits import MEASURED_HUNK, chim_memory
-    from map_files import map_stem, room_maps
-    out, indexes = {}, {}
-    gap = chim_memory(heap_mb=heap_mb)['gap_bytes']
-    for path in room_maps(Path(id1) / 'maps'):
-        if stems is not None and map_stem(path.name) not in stems:
-            continue
-        data = path.read_bytes()
-        rows = entities(data)
-        room = installed_room(path)
-        if room['store'] not in indexes:
-            indexes[room['store']] = F.read_index((Path(id1) / room['store'] / 'world.cwi').read_bytes())
-        before = MEASURED_HUNK['before_map_bytes'] + _a16(len(data) + sizes['hunk'])
-        after = int(rows[0].get(HUNK_KEY, MEASURED_HUNK['client_per_map_bytes']))
-        limits = room_zone_limits(before, after, heap_mb)
-        report = room_heap(room_blocks(id1, room, sizes, indexes[room['store']]), limits, walk)
-        report.update({'map': path.name, 'room': room['room'], 'placements': len(room['placements']),
-                       'before_zone_bytes': before, 'after_zone_bytes': after,
-                       'actors': actor_cache(id1, rows, sizes, gap)})
-        # a room past the 16 MB zone may take the free Fast RAM down to CHIM_ROOM_KEEP; its actors' tables and posed
-        # frames load from what is left (CHIM-ROOM-HEART-CHAMBER-LOAD-50)
-        report['actor_fast'] = actor_fast_ram(id1, rows)
-        if not report.get('fits_zone') and not report['actor_fast']['fits_keep']:
-            report['ok'] = False
-        out[map_stem(path.name)] = report
-    return out
+    from engine_limits import MEASURED_HUNK
+    id1, path, sizes, heap_mb, walk, gap, lib = task
+    path = Path(path)
+    data = path.read_bytes()
+    rows = entities(data)
+    room = installed_room(path)
+    where = Path(id1) / room['store'] / 'world.cwi'
+    seen = where.stat()
+    key = (str(where), seen.st_size, seen.st_mtime_ns)
+    if key not in _ROOM_STORE_INDEX:
+        _ROOM_STORE_INDEX[key] = F.read_index(where.read_bytes())
+    before = MEASURED_HUNK['before_map_bytes'] + _a16(len(data) + sizes['hunk'])
+    after = int(rows[0].get(HUNK_KEY, MEASURED_HUNK['client_per_map_bytes']))
+    limits = room_zone_limits(before, after, heap_mb)
+    report = room_heap(room_blocks(id1, room, sizes, _ROOM_STORE_INDEX[key]), limits, walk, lib)
+    report.update({'map': path.name, 'room': room['room'], 'placements': len(room['placements']),
+                   'before_zone_bytes': before, 'after_zone_bytes': after,
+                   'actors': actor_cache(id1, rows, sizes, gap)})
+    # a room past the 16 MB zone may take the free Fast RAM down to CHIM_ROOM_KEEP; its actors' tables and posed
+    # frames load from what is left (CHIM-ROOM-HEART-CHAMBER-LOAD-50)
+    report['actor_fast'] = actor_fast_ram(id1, rows)
+    if not report.get('fits_zone') and not report['actor_fast']['fits_keep']:
+        report['ok'] = False
+    return report
 
 
 _STORE_INDEX = {}
@@ -1216,8 +1239,9 @@ def room_grows_32mb(rooms):
     return out
 
 
-def require_room_map_heap(id1, sdk=None, sizes=None, heap_mb=None, report_path=None):
-    """The image step's zone gate per CHIM room map (room_map_heap): report_path (JSON). A room that fits the 16 MB
+def require_room_map_heap(id1, sdk=None, sizes=None, heap_mb=None, report_path=None, jobs=1):
+    """The image step's zone gate per CHIM room map (room_map_heap, the rooms on JOBS workers): report_path (JSON). A
+    room that fits the 16 MB
     baseline ('fits_zone': the zone and the Hunk rest less the loading buffer, room_zone_limits) is 'fast_mb' 16; one
     that fits only what the 32 MB minimum gives a room (its zone, the automatic cache bank, the room's bank of free
     Fast RAM and the Hunk rest, 'min_fast_room_bytes', with its largest model within one block and, past one bank, its
@@ -1233,7 +1257,7 @@ def require_room_map_heap(id1, sdk=None, sizes=None, heap_mb=None, report_path=N
         if sizes is None:
             from check_world_map_heap import compile_target_sizes
             sizes = compile_target_sizes(sdk)[0]
-        rooms = room_map_heap(id1, sizes, heap_mb)
+        rooms = room_map_heap(id1, sizes, heap_mb, jobs=jobs)
         for r in rooms.values():
             r['fits_16mb'] = r['fits_zone']
             r['zone_32mb_bytes'] = r['min_fast_room_bytes']
@@ -1241,7 +1265,7 @@ def require_room_map_heap(id1, sdk=None, sizes=None, heap_mb=None, report_path=N
         marked = mark_room_fast_ram(id1, sorted(n for n, r in rooms.items() if r['ok'] and not r['fits_16mb']))
         # the mark makes each marked map a few bytes longer, and the map sits before the zone in the Hunk: the marked
         # rooms are measured again as they ship (CHIM-ROOM-FAST-MB-AFTER-OPTIMIZER-48)
-        for n, r in (room_map_heap(id1, sizes, heap_mb, stems=set(marked)) if marked else {}).items():
+        for n, r in (room_map_heap(id1, sizes, heap_mb, stems=set(marked), jobs=jobs) if marked else {}).items():
             r.update(fits_16mb=False, zone_32mb_bytes=r['min_fast_room_bytes'], fast_mb=SAFE_FAST_MB, marked=True)
             rooms[n] = r
         report = {'rooms': rooms, 'ok': all(r['ok'] for r in rooms.values()), 'marked_32mb': marked,

@@ -28,12 +28,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev6 (2feebb65) | 2026-11-29 | gate 14385 | Arrows and bolts are equipped from the inventory in the ammunition slot as their stack, saved with their count; the shot's round and its spending are given through two hooks |
+| shipped | a development build | v0.0.70-dev6 (07c03de9, build 2026_11_29_v0.0.70-dev6_full-v0.0.70-dev6_07c03de) | 2026-11-29 | the last part, 2feebb65 (arrows and bolts in the ammunition slot), is an ancestor of the delivered v0.0.70-dev6 head 07c03de9 (git merge-base --is-ancestor) and not of the v0.0.70-dev5 head 5b6f02c9; the lockpick and probe (1fc72050) and the repair tools (9ac6de0a) came with the delivered v0.0.70-dev2 build c08e01c5 | every kind the entry names is equipped or used from the inventory in the delivered v0.0.70-dev6 build, and the inventory's action table names no kind left out; it stays open until a play check shows it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-20 16:39 +0200: seen again in v0.0.67: Seen again in the v0.0.67 release: a lockpick cannot be equipped from the inventory.
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev6 (2feebb65); gate 14385: Arrows and bolts are equipped from the inventory in the ammunition slot as their stack, saved with their count; the shot's round and its spending are given through two hooks
+- 2026-11-29: shipped: a development build, v0.0.70-dev6 (07c03de9, build 2026_11_29_v0.0.70-dev6_full-v0.0.70-dev6_07c03de); the last part, 2feebb65 (arrows and bolts in the ammunition slot), is an ancestor of the delivered v0.0.70-dev6 head 07c03de9 (git merge-base --is-ancestor) and not of the v0.0.70-dev5 head 5b6f02c9; the lockpick and probe (1fc72050) and the repair tools (9ac6de0a) came with the delivered v0.0.70-dev2 build c08e01c5: every kind the entry names is equipped or used from the inventory in the delivered v0.0.70-dev6 build, and the inventory's action table names no kind left out; it stays open until a play check shows it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -45,6 +47,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 
 - [ACTOR-DROWNING-NOT-CARRIED-67](ACTOR-DROWNING-NOT-CARRIED-67.md): People and creatures under water never run out of breath or drown; only the player does, so the flood that drowns the Black Dart gang in Old Mournhold: Temple Sewers West cannot work once the water moves
 - [ACTOR-HELLO-CLAMPED-61](ACTOR-HELLO-CLAMPED-61.md): An actor's Hello value is cut to 255 although the record holds it in 16 bits (up to 300 in the game data)
+- [ACTOR-LEVELLED-ITEMS-BUILD-PICK-70](ACTOR-LEVELLED-ITEMS-BUILD-PICK-70.md): A person's or creature's levelled carried items are picked once when the game is built, by the actor's own level and always the same entry; the original rolls them at random by the player's level when the actor is first met
 - [ACTOR-LOAD-NOT-COUNTED-66](ACTOR-LOAD-NOT-COUNTED-66.md): The carried load of NPCs and creatures was not counted in their fights
 - [ACTOR-STATS-FAR-FALLBACK-61](ACTOR-STATS-FAR-FALLBACK-61.md): A being outside the loaded areas still reads its stats from the island-wide actor table
 - [ACTOR-STATS-SCATTERED-61](ACTOR-STATS-SCATTERED-61.md): Actor stats are kept in five separate copies, each covering only some beings and some stats

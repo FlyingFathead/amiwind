@@ -20,6 +20,10 @@
  *
  * aw_atmos (saved, dbg atmos): bit 1 the falling weather, bit 2 the smoke; default 2 (smoke on; the falling weather
  * off until its frame cost is measured at 32 MB on the 68040, the TODO's default-off setting first).
+ *
+ * The storm sprites (v0.0.70, aw_stormfx.c: small sprites flying almost horizontally in ash storms, blight storms and
+ * blizzards) are stepped here each frame outdoors, with their own switch (aw_stormfx, dbg stormsprites), and their two
+ * lines close dbg atmos status.
  */
 #include "quakedef.h"
 #include "aw_world.h"
@@ -27,6 +31,7 @@
 #include "aw_weather.h"
 #include "aw_magic.h"
 #include "aw_curtain.h"
+#include "aw_stormfx.h"
 
 static cvar_t aw_atmos={"aw_atmos","2",true};
 #define ATMOS_PRECIP 1
@@ -220,12 +225,13 @@ static void atmos_status(void)
                (int)aw_atmos.value,kind>=0 && kind<=5?names[kind]:"?",strength,AW_WEATHER_STEPS,
                aw_rain_look.value>0?"streaks":"dots",aw_blizzard_look.value>0?"as the original's":"as before v0.0.70",
                (int)aw_ashfall.value,streak_built,STREAK_TABLES*256);
-    if(frames)
-        Con_Printf("Since the last status: %lu frames; the update %ld us a frame; particles drawn %lu a frame in %ld us a "
-                   "frame (all of them); %lu drops started (%lu as streaks), %lu streak pixels a frame\n",frames,
-                   uframes?(long)(precip_seconds*1e6/uframes):0L,(r_part_drawn-status_drawn)/frames,
-                   (long)((r_part_seconds-status_part_seconds)*1e6/frames),precip_spawned-status_spawned,
-                   streak_spawned-status_streaks,(d_part_streak_pixels-status_streak_pixels)/frames);
+    /* BLIGHT-WIND-SPRITES-68: printed every time, 0 frames too (before, nothing when no frame had been drawn since) */
+    Con_Printf("Since the last status: %lu frames; the update %ld us a frame; particles drawn %lu a frame in %ld us a "
+               "frame (all of them); %lu drops started (%lu as streaks), %lu streak pixels a frame\n",frames,
+               uframes?(long)(precip_seconds*1e6/uframes):0L,frames?(r_part_drawn-status_drawn)/frames:0UL,
+               frames?(long)((r_part_seconds-status_part_seconds)*1e6/frames):0L,precip_spawned-status_spawned,
+               streak_spawned-status_streaks,frames?(d_part_streak_pixels-status_streak_pixels)/frames:0UL);
+    AW_StormFxStatus();    /* the storm sprites' two lines (aw_stormfx.c) */
     status_part_frames=r_part_frames;status_part_seconds=r_part_seconds;status_streak_pixels=d_part_streak_pixels;
     status_drawn=r_part_drawn;status_spawned=precip_spawned;status_streaks=streak_spawned;
     status_precip_frames=precip_frames;precip_seconds=0;
@@ -420,7 +426,8 @@ static void glow_update(void)
 void AW_AtmosUpdate(void)
 {
     int bits=(int)aw_atmos.value;
-    if(cls.state!=ca_connected || !sv.active || !cl.worldmodel || !R_SkyExterior()){precip_last=-1;return;}
+    if(cls.state!=ca_connected || !sv.active || !cl.worldmodel || !R_SkyExterior()){precip_last=-1;AW_StormFxIndoors();return;}
+    AW_StormFxUpdate();    /* BLIGHT-WIND-SPRITES-68: the storm sprites, their own switch (aw_stormfx.c) */
     if(bits&ATMOS_PRECIP){
         double t0=Sys_FloatTime();
         precip_update();
@@ -437,6 +444,7 @@ void AW_AtmosInit(void)
     Cvar_RegisterVariable(&aw_blizzard_look);       /* BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70: the original's fall */
     Cmd_AddCommand("aw_atmos_status",atmos_status);
     aw_streak_tables=streak_ready;aw_streak_draw=D_DrawParticleStreak;aw_part_clock=Sys_FloatTime;
+    AW_StormFxInit();      /* BLIGHT-WIND-SPRITES-68: aw_stormfx, aw_stormfx_count and their hook in R_DrawParticles */
     Cvar_RegisterVariable(&aw_glow);
     Cvar_RegisterVariable(&aw_glow_draw);
     Cvar_RegisterVariable(&aw_glow_range);

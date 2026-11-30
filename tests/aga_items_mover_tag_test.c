@@ -13,12 +13,16 @@
 #define AW_ITEMS_HOST_TEST
 #include "aw_items.h"
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
 float Q_SinRad(float r) {(void)r;return 0;}
 float Q_CosRad(float r) {(void)r;return 1;}
 int AW_ItemsTagFrames(const char *text,int numframes);
+/* ACTOR-HELD-ITEM-NOT-RACE-SCALED-69 (aw_items.c, not in aw_items.h); weak, so this file also builds on the engine
+ * before it and fails there by a check */
+float AW_ItemsHeldScale(const float scale[3]) __attribute__((weak));
 
 static const char *const boat_guard=   /* progs/n_795b72e8da35d80f.tag, the mover of progs/np_deck.mdl */
     "AWTS1 2932\nweapon items/wed2c14f9ae68.mdl\nshield -\nbones 18 9\nscale 0.275000 0.275000 0.255000\n";
@@ -80,5 +84,21 @@ int main(void) {
     assert(AW_ItemsTagFrames("AWTG1 256\n",0)==256 && !AW_ItemsTagFrames("AWTG1 257\n",0));
     assert(!AW_ItemsTagFrames(boat_guard,-1));
     printf("item tags mover count ok\n");
+    /* ACTOR-HELD-ITEM-NOT-RACE-SCALED-69: a held item is drawn at its actor's race size, the mean of the actor's own
+     * scale over the map's 0.25 (the original's item takes the skeleton's scale; one uniform scale for an alias item):
+     * the boat guard (0.275 0.275 0.255) 1.073, the dock guard (0.3125 0.3125 0.25) 1.167, a scale of 1 or within a
+     * hundredth of it, or one not usable, nothing (1). Every item kept its bake size (1) before. */
+    if(!AW_ItemsHeldScale){printf("FAIL: no held item scale\n");assert(!"AW_ItemsHeldScale missing");}
+    {float s[3];
+     assert(skel(boat_guard,2932,paths,bones,scale,&lit)==2932);
+     assert(fabsf(AW_ItemsHeldScale(scale)-1.0733f)<.001f);
+     assert(skel(dock_guard,2932,paths,bones,scale,&lit)==2932);
+     assert(fabsf(AW_ItemsHeldScale(scale)-1.1667f)<.001f);
+     assert(skel(torch_guard,2932,paths,bones,scale,&lit)==2932 && AW_ItemsHeldScale(scale)==1);
+     s[0]=s[1]=.251f;s[2]=.25f;assert(AW_ItemsHeldScale(s)==1);               /* within a hundredth */
+     s[0]=s[1]=s[2]=0;assert(AW_ItemsHeldScale(s)==1);                       /* not usable */
+     s[0]=s[1]=s[2]=.6f;assert(AW_ItemsHeldScale(s)==1);                     /* 2.4 times: not a race's */
+     assert(AW_ItemsHeldScale(NULL)==1);
+     printf("held item scale ok: boat guard 1.073, dock guard 1.167\n");}
     return 0;
 }

@@ -29,6 +29,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev3 (6af03ce3) | 2026-11-18 | gate 11602 | a worn or held item's row ends in Equipped, in green |
+| shipped | a development build | v0.0.67-dev3 (a375b13f, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 | the fix commit 6af03ce3 is an ancestor of the delivered v0.0.67-dev3 head a375b13f (git merge-base --is-ancestor) and not of the v0.0.67-dev2 head 0d6f7ab7 | a worn or held item's row ends in Equipped and its hint says unequip in the delivered v0.0.67-dev3 build and every build since; it stays open until a play check shows it (the inventory's look book page has not run yet) |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -36,6 +37,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: v0.0.67-dev2: Guarded by the look book page INVENTORY-HINT-PER-KIND (docs/lookbook/INVENTORY-HINT-PER-KIND.md): The inventory's key line names the right action for every kind of item; a change to the code it lives in must pass that page before it is ...
 - 2026-11-18: fixed in source: a gated commit, v0.0.67-dev3 (6af03ce3); gate 11602: a worn or held item's row ends in Equipped, in green
 - 2026-11-18 12:46 +0200: v0.0.67-dev2: Cause found: the key hint's word came from the item's class alone (equippable: "equip"), never from whether it is worn, and the only mark of a worn item was a "* " before its name.
+- 2026-11-19: shipped: a development build, v0.0.67-dev3 (a375b13f, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13); the fix commit 6af03ce3 is an ancestor of the delivered v0.0.67-dev3 head a375b13f (git merge-base --is-ancestor) and not of the v0.0.67-dev2 head 0d6f7ab7: a worn or held item's row ends in Equipped and its hint says unequip in the delivered v0.0.67-dev3 build and every build since; it stays open until a play check shows it (the inventory's look book page has not run yet)
 
 <!-- END GENERATED TIMELINE -->
 

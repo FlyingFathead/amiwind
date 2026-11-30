@@ -288,8 +288,10 @@ def room_actor_inputs(maps, task, memo):
     """What one room placement's fit depends on besides the fit code and its settings: the room map it is fitted in
     (its bytes before the bake writes the fitted origins), the store models that room places (their collision), the
     actor's model and layout (its soles), and the placement (entity, authored origin, angles). MEMO: per-room digests
-    of this bake."""
-    from chim.room_records import installed_room, store_model_images
+    of this bake. The store models are read by range, with each store's index read once a bake (store_model_ranges:
+    the same bytes as store_model_images, which read their whole packs for every room, BUILD-IMAGE-SERIAL-32)."""
+    from chim import format as F
+    from chim.room_records import installed_room, store_model_ranges
     from map_files import map_file
     _, _, selected, e, authored, angles = task
     maps = Path(maps)
@@ -298,7 +300,11 @@ def room_actor_inputs(maps, task, memo):
         raw = path.read_bytes()
         try:
             room = installed_room(path)
-            images = store_model_images(maps.parent, room['store'], [p['model'] for p in room['placements']])
+            if ('store index', room['store']) not in memo:
+                memo[('store index', room['store'])] = F.read_index(
+                    (maps.parent / room['store'] / 'world.cwi').read_bytes())
+            images = store_model_ranges(maps.parent, room['store'], [p['model'] for p in room['placements']],
+                                        memo[('store index', room['store'])])
             store = {str(name): _sha(data if isinstance(data, bytes) else json.dumps(data, default=str).encode())
                      for name, data in sorted(images.items())}
         except (ValueError, KeyError, OSError, TypeError) as error:

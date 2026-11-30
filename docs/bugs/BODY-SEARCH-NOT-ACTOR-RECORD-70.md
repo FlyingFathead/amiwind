@@ -20,6 +20,23 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.71-dev1 (bb0ac326b, gate 14670) | 2026-11-30 | tests/aga_body_search_test.c through tests/test_body_search.py, and tests/test_actorstate.py for old saves (gate 14670). The body's search (aw_corpse.c, aw_body_open) opens the container strip on the actor record through the Companion Share hooks (aw_cstrip.c); aw_mwhost.c moves an old save's body changes onto it once (aw_actorstate.c AW_ActorBodyMerge). The rule as OpenMW 0.51 keeps it: mwclass/npc.cpp 846-855 and creature.cpp 462 getContainerStore, mwscript/containerextensions.cpp 158 and 271-283, mwgui/container.cpp 163-175; the gold pool apart, npc.cpp 376. | A body's search lists what the person or creature carried at its death: what a script, a conversation, a trade or Companion Share gave it is there, what a script took from it is gone, its game-data items and levelled picks stay; a take or a put changes the same record. On the old code the test's body listed two swords, the cuirass and 5 gold where the person held two swords, two rings and 255 gold. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-29: reported in v0.0.70-dev5
+- 2026-11-30: fixed in source: a gated commit, v0.0.71-dev1 (bb0ac326b, gate 14670); tests/aga_body_search_test.c through tests/test_body_search.py, and tests/test_actorstate.py for old saves (gate 14670). The body's search (aw_corpse.c, aw_body_open) opens the container strip on the actor record through the Companion Share hooks (aw_cstrip.c); aw_mwhost.c moves an old save's body changes onto it once (aw_actorstate.c AW_ActorBodyMerge). The rule as OpenMW 0.51 keeps it: mwclass/npc.cpp 846-855 and creature.cpp 462 getContainerStore, mwscript/containerextensions.cpp 158 and 271-283, mwgui/container.cpp 163-175; the gold pool apart, npc.cpp 376.: A body's search lists what the person or creature carried at its death: what a script, a conversation, a trade or Companion Share gave it is there, what a script took from it is gone, its game-data items and levelled picks stay; a take or ...
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category
@@ -28,6 +45,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 
 - [ACTOR-DROWNING-NOT-CARRIED-67](ACTOR-DROWNING-NOT-CARRIED-67.md): People and creatures under water never run out of breath or drown; only the player does, so the flood that drowns the Black Dart gang in Old Mournhold: Temple Sewers West cannot work once the water moves
 - [ACTOR-HELLO-CLAMPED-61](ACTOR-HELLO-CLAMPED-61.md): An actor's Hello value is cut to 255 although the record holds it in 16 bits (up to 300 in the game data)
+- [ACTOR-LEVELLED-ITEMS-BUILD-PICK-70](ACTOR-LEVELLED-ITEMS-BUILD-PICK-70.md): A person's or creature's levelled carried items are picked once when the game is built, by the actor's own level and always the same entry; the original rolls them at random by the player's level when the actor is first met
 - [ACTOR-LOAD-NOT-COUNTED-66](ACTOR-LOAD-NOT-COUNTED-66.md): The carried load of NPCs and creatures was not counted in their fights
 - [ACTOR-STATS-FAR-FALLBACK-61](ACTOR-STATS-FAR-FALLBACK-61.md): A being outside the loaded areas still reads its stats from the island-wide actor table
 - [ACTOR-STATS-SCATTERED-61](ACTOR-STATS-SCATTERED-61.md): Actor stats are kept in five separate copies, each covering only some beings and some stats

@@ -1044,12 +1044,21 @@ static int inv_spend_round(void){
     memcpy(id,aw_state.inventory.equipped[slot],sizeof(id));id[sizeof(id)-1]=0;
     return AW_ItemAdd(&aw_state,id,-1);
 }
-/* the two hooks bound (AW_InventoryInit; a fixture calls it alone) */
+/* PLAYER-SHOT-ROUND-NOT-KEPT-70 (aw_combat.c aw_combat_player_round_id): the id of that round into ID, 1 when there is
+ * one and it fits (the one a struck actor may keep) */
+static int inv_round_id(char *id,int capacity){
+    aw_inventory_item_t round;int slot;
+    if(!id || capacity<2 || !inv_round_item(&round,&slot) || !round.id[0] || (int)strlen(round.id)>=capacity)return 0;
+    strcpy(id,round.id);return 1;
+}
+/* the hooks bound (AW_InventoryInit; a fixture calls it alone) */
 void AW_InventoryRoundsBind(void);
 void AW_InventoryRoundsBind(void){
     extern int (*aw_combat_player_round)(unsigned char chop[2],int *enchanted,int *count);
     extern int (*aw_combat_player_spend_round)(void);
+    extern int (*aw_combat_player_round_id)(char *id,int capacity);
     aw_combat_player_round=inv_round;aw_combat_player_spend_round=inv_spend_round;
+    aw_combat_player_round_id=inv_round_id;
 }
 /* RESIST-NORMAL-WEAPONS-61: the right-hand weapon is ordinary (OpenMW isNormalWeapon: not silver, not magical, not
  * enchanted, the default "enchanted weapons are magical") */

@@ -1,6 +1,6 @@
 # Interiors on CHIM: CHIM rooms on a shared store
 
-_Last updated with AmiWind v0.0.68-dev8 (23 November 2026)._
+_Last updated with AmiWind v0.0.70-dev7 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -191,6 +191,16 @@ The record format and its readers (`read_room_record`, `installed_room`: the rec
 stand actors on (`tools/chim/room_scene.py`) import them from `room_records.py` directly, so the room actor key holds
 this small module, not the conversion and the room settings (BUILD-ROOM-ACTOR-REKEY-67: a new room conversion setting
 re-keyed all 2,342 room actor fits).
+
+`store_model_images` reads every pack a room's models are in whole (about 68 MB each) to take a few kilobytes of
+models from it; `store_model_ranges` gives the same bytes and errors, each model read at its own offset. The room
+actor bake's unit inputs read through it, with the store index read once a bake: in the v0.0.70-dev6 build the
+image step read about 807 GB in all, and the bake's inputs took about 110 s on one core with every resident cached
+(BUILD-IMAGE-SERIAL-32). The fits themselves, the room collision of the checks and the room heap gates still read
+through `store_model_images`, whose code their keys reach; they move to the range reader with the next change that
+re-keys them anyway. The image step's room heap gate runs its rooms on the image step's workers (`room_map_heap`
+`jobs`, the reports in room map order: the same report as one room after another), where it took about a minute on
+one core for 1,321 rooms.
 
 ### The room map's keys
 

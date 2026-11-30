@@ -9,7 +9,7 @@
 | Where | the roadmap data check (tools/complete_game.py) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.70-dev2 (last seen) |
+| Persists in | fixed in v0.0.70-dev3 |
 | Severity | low: a gate run lost to a late failure the early check should have caught |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Playtest version | gate 13902 |
@@ -28,11 +28,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev3 (e475f416) | 2026-11-29 | gate 14140 | the roadmap check, and every command that writes its data, refuses a work item id in a text the pages show unless it is a register entry the data links |
+| shipped | a development build | v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7) | 2026-11-29 | the fix commit e475f416 is an ancestor of the delivered v0.0.70-dev3 head bcc18a79 (git merge-base --is-ancestor) and not of the v0.0.70-dev2 head c08e01c5 | the roadmap data's check that refuses a work item id is in the builder source of the delivered v0.0.70-dev3 build |
+| confirmed by a test | the gate's test suite | v0.0.70-dev3 (bcc18a79, gate 13904) | 2026-11-29 | tests/test_complete_game.py Road.test_the_check_and_set_refuse_a_work_item_id_before_any_page_is_drawn, in the full suite of gate 13904 on the delivered head: a work item id put into a gap text, the introduction, a plan line or an outside part is refused by the check and by set, which then writes nothing; a register entry the data links is still allowed | the roadmap data's own check now catches a work item id before any page is drawn; a builder-side fix, so no play check applies |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-28: reported in v0.0.70-dev2
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev3 (e475f416); gate 14140: the roadmap check, and every command that writes its data, refuses a work item id in a text the pages show unless it is a register entry the data links
+- 2026-11-29: shipped: a development build, v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7); the fix commit e475f416 is an ancestor of the delivered v0.0.70-dev3 head bcc18a79 (git merge-base --is-ancestor) and not of the v0.0.70-dev2 head c08e01c5: the roadmap data's check that refuses a work item id is in the builder source of the delivered v0.0.70-dev3 build
+- 2026-11-29: confirmed by a test: the gate's test suite, v0.0.70-dev3 (bcc18a79, gate 13904); tests/test_complete_game.py Road.test_the_check_and_set_refuse_a_work_item_id_before_any_page_is_drawn, in the full suite of gate 13904 on the delivered head: a work item id put into a gap text, the introduction, a plan line or an outside part is refused by the check and by set, which then writes nothing; a register entry the data links is still allowed: the roadmap data's own check now catches a work item id before any page is drawn; a builder-side fix, so no play check applies
 
 <!-- END GENERATED TIMELINE -->
 

@@ -140,7 +140,8 @@ class ImageCallSiteTests(unittest.TestCase):
     PASSES = {'configure_staged_maps', 'cull_staged_maps', 'stamp_staged_hands', 'optimize_maps',
               'require_actor_ground', 'verify_optimized_maps', 'audit_world_map_heap_with_receipt',
               'write_content_fingerprint', 'convert_builder_scene', 'entity_gate', 'pack_world_volumes',
-              'assemble_drives', 'annotate', 'bake_ground', 'install_world_scenery', 'install_world_flora'}
+              'assemble_drives', 'annotate', 'bake_ground', 'install_world_scenery', 'install_world_flora',
+              'require_room_map_heap'}
 
     def calls(self, function):
         tree = ast.parse((ROOT / 'tools/build_aga.py').read_text(encoding='utf-8'))

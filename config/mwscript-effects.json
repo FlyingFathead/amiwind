@@ -37,7 +37,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68": "fixed in source: v0.0.70-dev3 (823b999d)"
+    "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "addtopic": {
@@ -136,7 +136,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-CAST-PARTIAL-68": "fixed in source: v0.0.70-dev3 (823b999d)"
+    "MWSCRIPT-CAST-PARTIAL-68": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "cellchanged": {
@@ -443,7 +443,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-CAST-PARTIAL-68": "fixed in source: v0.0.70-dev3 (823b999d)"
+    "MWSCRIPT-CAST-PARTIAL-68": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "face": {
@@ -539,7 +539,7 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "getattacked": {
@@ -585,7 +585,7 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "getcollidingpc": {
@@ -597,7 +597,7 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "getcommondisease": {
@@ -681,7 +681,7 @@
    "in_play": [],
    "checked": {
     "GETEFFECT-TABLE-84-OF-143-68": "shipped: v0.0.68-dev3 (9a91382c3, build 2026_11_21_v0.0.68-dev3_full-dev3_9a91382)",
-    "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68": "fixed in source: v0.0.70-dev3 (823b999d)"
+    "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "getendurance": {
@@ -885,7 +885,7 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "getrace": {
@@ -955,7 +955,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68": "fixed in source: v0.0.70-dev3 (823b999d)"
+    "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "getsquareroot": {
@@ -975,7 +975,7 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "getstandingpc": {
@@ -987,7 +987,7 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "getstat": {
@@ -1044,7 +1044,7 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "INVENTORY-EQUIP-KINDS-NOT-YET-67": "fixed in source: v0.0.70-dev6 (2feebb65)"
+    "INVENTORY-EQUIP-KINDS-NOT-YET-67": "shipped: v0.0.70-dev6 (07c03de9, build 2026_11_29_v0.0.70-dev6_full-v0.0.70-dev6_07c03de)"
    }
   },
   "getwerewolfkills": {
@@ -1126,8 +1126,8 @@
     }
    ],
    "checked": {
-    "MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69": "confirmed in play: v0.0.70-dev2 (c08e01c, build 2026_11_29_v0.0.70-dev2_full-v0.0.70-dev2_c08e01c)",
-    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+    "MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69": "shipped: v0.0.70-dev2 (c08e01c5, build 2026_11_29_v0.0.70-dev2_full-v0.0.70-dev2_c08e01c)",
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "hurtstandingactor": {
@@ -1140,7 +1140,7 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "iswerewolf": {
@@ -1578,7 +1578,7 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "moveworld": {
@@ -1591,7 +1591,7 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "onactivate": {
@@ -1829,7 +1829,7 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "positioncell": {
@@ -1843,7 +1843,7 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "raiserank": {
@@ -1912,7 +1912,7 @@
     }
    ],
    "checked": {
-    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "rotateworld": {
@@ -1925,7 +1925,7 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "say": {
@@ -1998,7 +1998,7 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "setarmorer": {
@@ -2251,7 +2251,7 @@
    "in_play": [],
    "checked": {
     "SETPOS-MOVER-NO-ENTITY-68": "shipped: v0.0.68-dev2 (ef709f6be, build 2026_11_21_v0.0.68-dev2_full-dev2_ef709f6)",
-    "MWSCRIPT-ROTATE-NO-ENTITY-59": "confirmed in play: v0.0.70-dev2 (c08e01c)"
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
    }
   },
   "setrestoration": {

@@ -1,6 +1,6 @@
 {
  "schema": "complete-game 1",
- "updated": "2026-11-29",
+ "updated": "2026-11-30",
  "reconciled": "2026-11-28",
  "intro": "Each line is one feature: its state, the way it follows, what is missing and the open work that moves it. The states are those of the trackers each area names, so the road cannot drift from them; the next versions below are drawn from it.",
  "areas": [
@@ -79,7 +79,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/terrain"
    },
-   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.70-dev5 (5b6f02c9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.70-dev6 (07c03de9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -106,7 +106,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/rooms"
    },
-   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.70-dev5 (5b6f02c9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.70-dev6 (07c03de9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -133,7 +133,7 @@
     "tracker": "progress",
     "ref": "mournhold/terrain"
    },
-   "evidence": "11 of 11 districts in the game on CHIM in v0.0.70-dev5 (5b6f02c9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "11 of 11 districts in the game on CHIM in v0.0.70-dev6 (07c03de9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -160,7 +160,7 @@
     "tracker": "progress",
     "ref": "mournhold/rooms"
    },
-   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.70-dev5 (5b6f02c9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.70-dev6 (07c03de9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -187,7 +187,7 @@
     "tracker": "progress",
     "ref": "solstheim/terrain"
    },
-   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.70-dev5 (5b6f02c9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.70-dev6 (07c03de9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -214,7 +214,7 @@
     "tracker": "progress",
     "ref": "solstheim/rooms"
    },
-   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.70-dev5 (5b6f02c9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.70-dev6 (07c03de9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -376,7 +376,7 @@
     "ref": "weather"
    },
    "evidence": "tests/aga_weather_rules_test.c, tests/test_region_weather.py, tests/aga_move_rules_test.c, tests/aga_move_test.c, tests/aga_weather_sound_test.c, tests/test_weather_sounds.py, tests/aga_arealoop_test.c.",
-   "missing": "Ash storms and blight storms in their regions are not driven by the region records yet. The weathers' sounds are checked by tests and not yet heard in play; the thunderstorm's lightning flash is drawn in the source since v0.0.70-dev5 and not yet seen in play. Since v0.0.70-dev6 people and the player's body shield their eyes in ash storms, blight storms and blizzards, the rain can be drawn as streaks and a blizzard's snow falls as the original's (the falling weather stays off by default); all checked by tests, not yet seen in play.",
+   "missing": "Ash storms and blight storms in their regions are not driven by the region records yet. The weathers' sounds are checked by tests and not yet heard in play; the thunderstorm's lightning flash is drawn in the source since v0.0.70-dev5 and not yet seen in play. Since v0.0.70-dev6 people and the player's body shield their eyes in ash storms, blight storms and blizzards, the rain can be drawn as streaks and a blizzard's snow falls as the original's (the falling weather stays off by default); all checked by tests, not yet seen in play. Since v0.0.70-dev7 storm sprites fly along the wind across the view in ash storms, blight storms and blizzards, by default the big square sprites in ash and blight storms and the streaks in blizzards; their five looks have been seen in play on a test image, the look by storm is checked by tests, and their see-through parts are not dimmed at night.",
    "bugs": [
     "STORM-WALK-NOT-SLOWED-68",
     "WEATHER-SOUNDS-MISSING-68",
@@ -838,7 +838,7 @@
     "ref": "melee-ranged"
    },
    "evidence": "tests/aga_combat_test.c, tests/aga_combat_rules_test.c, tests/aga_weapon_kit_test.c; docs/COMBAT.md.",
-   "missing": "Since v0.0.66 people and creatures draw and shoot bows and crossbows and throw weapons, choose weapons by their skills, move at their own speeds and flee by their Flee rating, checked by tests and a play journey; since v0.0.70-dev6 the player shoots a bow, crossbow or thrown weapon from the ammunition slot, archers shoot at the actor they fight and their shots pass through everyone else, and the reach, blocking, the side step, a swing's strength, a blow in the middle of a swing, the knockdown, the get-up after a knockout, a creature's aim and attacks, the shots' flight and the opening blow follow the original, checked by tests and not yet seen in play; a Shield effect on the player does not soften the blows that land on it; the resistance to normal weapons is not yet proven with a skilled character in game; the chance to hit is not yet compared with the formula in play, a blow that lands on health with the opponent's bar is not yet seen, and the fights between characters and the guards joining them are not yet seen.",
+   "missing": "Since v0.0.66 people and creatures draw and shoot bows and crossbows and throw weapons, choose weapons by their skills, move at their own speeds and flee by their Flee rating, checked by tests and a play journey. Since v0.0.70-dev6 the player shoots from the ammunition slot, archers shoot at the actor they fight and their shots pass through everyone else, and the reach, blocking, the side step, a swing's strength, a blow in a swing, the knockdown, the get-up, a creature's aim and attacks, the shots' flight and the opening blow follow the original; since v0.0.70-dev7 so do the player's rounds kept by those they hit, the shot's release, the sneak shot's damage, held items at their holder's size and the difficulty; all checked by tests, not yet seen in play. A Shield effect on the player does not soften the blows that land on it; the resistance to normal weapons is not yet proven with a skilled character in game; the chance to hit is not yet compared with the formula in play, a blow that lands on health with the opponent's bar is not yet seen, and the fights between characters and the guards joining them are not yet seen.",
    "bugs": [
     "COMBAT-ACTOR-VS-ACTOR-62",
     "GODMODE-LAVA-DEATH-62"
@@ -1115,8 +1115,8 @@
    "measured": {},
    "todo": {
     "P0": 2,
-    "P1": 0,
-    "P2": 1,
+    "P1": 1,
+    "P2": 0,
     "P3": 2
    }
   },
@@ -1354,7 +1354,7 @@
     "ref": "menus-options"
    },
    "evidence": "tests/aga_menu_test.c, tests/aga_keymap_test.c, tests/aga_console_test.c, docs/CONSOLE_COMMANDS_MORROWIND.md (every command and its reason when it is not carried out).",
-   "missing": "A performance and quality preset and a screen-mode choice; new defaults do not reach existing settings files; the console's earlier-command keys are not yet checked in play.",
+   "missing": "A performance and quality preset and a screen-mode choice; new defaults do not reach existing settings files; the console's earlier-command keys are not yet checked in play. Since v0.0.70-dev7 Options > Prefs has the original's Difficulty, one saved value shared with the console, checked by tests, not yet seen in play.",
    "bugs": [],
    "measured": {},
    "todo": {
@@ -1501,7 +1501,7 @@
     "ref": "mwscript-scripts"
    },
    "evidence": "docs/MWSCRIPT_FEATURES.md and docs/mwscript-features.json (measured 28 November 2026, v0.0.69); tests/test_mwscript.py.",
-   "missing": "The game's Main script never rolls the global Random100, which it sets every frame in the original. A script that runs is not yet a script that plays as the original: of the 259 functions the scripts call, 162 have the original's effect in play in full, 91 in part and 6 none (the MWScript tracker, Effect in play). The census tray smoke test is not run.",
+   "missing": "The game's Main script never rolls the global Random100, which it sets every frame in the original. A script that runs is not yet a script that plays as the original: of the 259 functions the scripts call, 166 have the original's effect in play in full, 87 in part and 6 none (the MWScript tracker, Effect in play). The census tray smoke test is not run.",
    "bugs": [],
    "measured": {},
    "todo": {
@@ -1665,7 +1665,7 @@
     "ref": "class 1"
    },
    "evidence": "Their scripts run. 14 records, 110 placed: the Shrine of the Tribunal, the Shrine of St. Veloth, the Imperial Cult altar.",
-   "missing": "Not yet used in play; a script's Cast lands only for some spells, and an ability's effects are not yet applied.",
+   "missing": "Not yet used in play. Fixed in the source since v0.0.70-dev3: a script's Cast casts any spell by its caster and an ability's effects act until removed; not yet seen in play.",
    "bugs": [
     "MWSCRIPT-CAST-PARTIAL-68",
     "MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68",
@@ -1696,7 +1696,7 @@
     "ref": "class 2"
    },
    "evidence": "Their scripts run. 13 records, 14 placed: the Shrine of the Mask, the Koal Cave shrine, the Magic Rock of Maar Gan.",
-   "missing": "Not yet used in play; a script's Cast lands only for some spells.",
+   "missing": "Not yet used in play. Fixed in the source since v0.0.70-dev3: a script's Cast casts any spell by its caster; not yet seen in play.",
    "bugs": [
     "MWSCRIPT-CAST-PARTIAL-68"
    ],
@@ -1725,7 +1725,7 @@
     "ref": "class 3"
    },
    "evidence": "Their scripts run. 15 records, 12 placed: the statues of Azura, Malacath and Sheogorath.",
-   "missing": "Not yet used in play; adding items, casting and reputation by script have a part of their effect.",
+   "missing": "Not yet used in play. Fixed in the source since v0.0.70-dev3: a script's Cast casts any spell by its caster; not yet seen in play. Adding items and reputation by script have a part of their effect.",
    "bugs": [
     "MWSCRIPT-CAST-PARTIAL-68"
    ],
@@ -3143,20 +3143,20 @@
   }
  ],
  "todo_measured": {
-  "date": "2026-11-29",
-  "live": 873,
+  "date": "2026-11-30",
+  "live": 887,
   "placed": 455,
   "outside": {
    "builder": {
-    "P0": 28,
-    "P1": 37,
-    "P2": 44,
-    "P3": 18
+    "P0": 30,
+    "P1": 39,
+    "P2": 46,
+    "P3": 20
    },
    "tooling": {
     "P0": 21,
-    "P1": 56,
-    "P2": 50,
+    "P1": 57,
+    "P2": 53,
     "P3": 19
    },
    "docs": {
@@ -3166,7 +3166,7 @@
     "P3": 0
    },
    "release": {
-    "P0": 21,
+    "P0": 22,
     "P1": 18,
     "P2": 17,
     "P3": 0
@@ -3194,8 +3194,13 @@
  "plan": [
   {
    "version": "v0.0.70",
-   "title": "in development, sixth snapshot v0.0.70-dev6 on 29 November 2026",
-   "text": "Opened on 28 November 2026. The sixth snapshot, [v0.0.70-dev6](releases/notes/RELEASE-v0.0.70-dev6.md), lets the player shoot a bow, crossbow or thrown weapon with arrows and bolts equipped in the ammunition slot, makes archers shoot at the actor they fight with shots that pass everyone else, and fighters swing, block, side-step, take blows, fall and get up as the original does, has creatures aim and attack by the original's rules, has people and the player shield their faces in ash storms, blight storms and blizzards, draws the rain as faint streaks, and adds Companion Share. The earlier snapshots are [dev5](releases/notes/RELEASE-v0.0.70-dev5.md), [dev4](releases/notes/RELEASE-v0.0.70-dev4.md), [dev3](releases/notes/RELEASE-v0.0.70-dev3.md), [dev2](releases/notes/RELEASE-v0.0.70-dev2.md) and [dev1](releases/notes/RELEASE-v0.0.70-dev1.md). Next: the held lockpick and probe, the pier census door, the trees across the residents' routes, then the rest of the open entries."
+   "title": "Weather The Storm, released on 30 November 2026",
+   "text": "Released on 30 November 2026, made from the seventh snapshot ([release notes](releases/notes/RELEASE-v0.0.70.md); snapshots [dev1](releases/notes/RELEASE-v0.0.70-dev1.md) to [dev7](releases/notes/RELEASE-v0.0.70-dev7.md)). It gave the world its weather and its sounds: storm sprites along the wind, the walk slowed into a storm, the thunderstorm's lightning, the weathers' sounds, the world's looping sounds and every actor's footsteps. The player shoots a bow, crossbow or thrown weapon, fighters fight as the original does and the game has its difficulty setting. Keys, lockpicks, probes, the Open and Lock spells and repair tools work, skill books raise their skill, signposts and shrines show their names, guardians appear, and a companion has a Companion Share window. Moved to v0.0.71: the held lockpick and probe drawn in the hand, the pier census door, the trees across the residents' routes, the hits outside a fight shown, the storm sprites' cost measured on the Pi 4B, and the rest of the open entries."
+  },
+  {
+   "version": "v0.0.71",
+   "title": "Open, after the v0.0.70 release",
+   "text": "Opens after the v0.0.70 release. It starts with the corpse search reading the live record of the actor, so a body's search shows what a script, Companion Share or a kept round gave the person; then the weapon use that is left (a fighter changing its weapon in a fight, what a person holds following what it carries), the held lockpick and probe, and the rest of the open entries, the game rules first. No dates are promised."
   }
  ],
  "reconcile": [

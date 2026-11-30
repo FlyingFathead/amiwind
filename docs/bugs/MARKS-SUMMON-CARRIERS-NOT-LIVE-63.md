@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev4 (c1be1539) | 2026-11-29 | gate 14180 | Taking a cursed offering, coin or dagger, or opening a cursed chest, places its guardian as its script says (the guardian made from its record), once; kept by host tests, the in-play check is the next step. |
+| shipped | a development build | v0.0.70-dev4 (2937213c, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213) | 2026-11-29 | the fix commit c1be1539 is an ancestor of the delivered v0.0.70-dev4 head 2937213c (git merge-base --is-ancestor) and not of the v0.0.70-dev3 head bcc18a79 | taking a cursed offering, coin or dagger, or opening a cursed chest places its guardian in the delivered v0.0.70-dev4 build; it stays open until a play check shows it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-10: reported in v0.0.63
 - 2026-11-10 06:01 +0200: seen again in v0.0.64-dev1: Seen again in the v0.0.64-dev1 in-game check: in Ald Sotha Lower Level (ri93d76837b7) "misc_dwrv_cursed_coin00"->activate answers "no such reference here"; no dwarven ghost appears.
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev4 (c1be1539); gate 14180: Taking a cursed offering, coin or dagger, or opening a cursed chest, places its guardian as its script says (the guardian made from its record), once; kept by host tests, the in-play check is the next step.
+- 2026-11-29: shipped: a development build, v0.0.70-dev4 (2937213c, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213); the fix commit c1be1539 is an ancestor of the delivered v0.0.70-dev4 head 2937213c (git merge-base --is-ancestor) and not of the v0.0.70-dev3 head bcc18a79: taking a cursed offering, coin or dagger, or opening a cursed chest places its guardian in the delivered v0.0.70-dev4 build; it stays open until a play check shows it
 - 2026-11-29 05:12 +0200: seen again in v0.0.70-dev2: Seen again on the v0.0.70-dev2 image in an emulator session in Ramimilk, Shrine: the Glass Dagger was taken and no Dremora Lord appeared.
 - 2026-11-29 05:47 +0200: seen again in v0.0.70-dev2: Seen again on v0.0.70-dev2 in a test session: the Glass Dagger in the Ramimilk shrine is taken by the use key and counted in the inventory, and no Dremora Lord appears in the following ten seconds; the console finds no such reference.
 
@@ -65,6 +67,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 
 - [ACTOR-DROWNING-NOT-CARRIED-67](ACTOR-DROWNING-NOT-CARRIED-67.md): People and creatures under water never run out of breath or drown; only the player does, so the flood that drowns the Black Dart gang in Old Mournhold: Temple Sewers West cannot work once the water moves
 - [ACTOR-HELLO-CLAMPED-61](ACTOR-HELLO-CLAMPED-61.md): An actor's Hello value is cut to 255 although the record holds it in 16 bits (up to 300 in the game data)
+- [ACTOR-LEVELLED-ITEMS-BUILD-PICK-70](ACTOR-LEVELLED-ITEMS-BUILD-PICK-70.md): A person's or creature's levelled carried items are picked once when the game is built, by the actor's own level and always the same entry; the original rolls them at random by the player's level when the actor is first met
 - [ACTOR-LOAD-NOT-COUNTED-66](ACTOR-LOAD-NOT-COUNTED-66.md): The carried load of NPCs and creatures was not counted in their fights
 - [ACTOR-STATS-FAR-FALLBACK-61](ACTOR-STATS-FAR-FALLBACK-61.md): A being outside the loaded areas still reads its stats from the island-wide actor table
 - [ACTOR-STATS-SCATTERED-61](ACTOR-STATS-SCATTERED-61.md): Actor stats are kept in five separate copies, each covering only some beings and some stats

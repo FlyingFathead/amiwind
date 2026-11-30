@@ -120,15 +120,19 @@ static int tab,focus;
 /* Prefs and Video rows (Prefs: the HUD and gameplay; Video: view, loading, memory). */
 enum {ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_FRAME,ROW_FONT,ROW_VOICE,ROW_DIALOGUE,ROW_AIMED,ROW_NPC,ROW_OBJECTS,
     ROW_AUTOSAVE,ROW_FOG,ROW_FOG_AUTO,ROW_FAR,ROW_PHOTO,ROW_AREA,ROW_METHOD,ROW_BUFFER,ROW_MEMORY,ROW_GRAPHICS,ROW_CURSOR,
-    ROW_TOPICS,ROW_LABELS,ROW_BEST,ROW_TEXTBOX,ROW_ROOMFOG,ROW_FOG_INDOORS,ROW_TREES,ROW_PLANTS};
+    ROW_TOPICS,ROW_LABELS,ROW_BEST,ROW_TEXTBOX,ROW_ROOMFOG,ROW_FOG_INDOORS,ROW_TREES,ROW_PLANTS,ROW_DIFFICULTY};
 /* Mouse cursor (CURSOR-MW-58): Morrowind's own pointer or AmiWind's, beside the crosshair's choices.
  * Always use best attack (BEST-ATTACK-OPTION-62): the original's Preferences setting, the same saved value as the
  * console's aw_combat_best_attack and dbg combat bestattack (aw_combat.c); on by default (an AmiWind default).
  * Plant and mushroom picking (PLANT-PICK-DIRECT-DEFAULT-69): AmiWind (the default: one press picks a plant, the pick
  * sound, no window) or Original (its container window), the same saved value as the console's aw_plant_pick and dbg
- * plantpick (aw_cstrip.c, aw_inventory.c plant_pick). */
+ * plantpick (aw_cstrip.c, aw_inventory.c plant_pick).
+ * Difficulty (COMBAT-DIFFICULTY-NOT-SCALED-69): the original's Preferences slider, -100 to 100, 0 the default; arrows
+ * 10 (Shift 1), Enter back to 0; the same saved value as the console's aw_difficulty and dbg difficulty (aw_combat.c:
+ * the health damage of the hits between the player and another). */
 static const unsigned char prefs_rows[]={ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_CURSOR,ROW_FRAME,ROW_FONT,ROW_VOICE,
-    ROW_DIALOGUE,ROW_TEXTBOX,ROW_TOPICS,ROW_AIMED,ROW_NPC,ROW_OBJECTS,ROW_LABELS,ROW_BEST,ROW_PLANTS,ROW_AUTOSAVE};
+    ROW_DIALOGUE,ROW_TEXTBOX,ROW_TOPICS,ROW_AIMED,ROW_NPC,ROW_OBJECTS,ROW_LABELS,ROW_BEST,ROW_PLANTS,ROW_AUTOSAVE,
+    ROW_DIFFICULTY};
 /* Fog in large rooms and the indoor fog distance (LARGE-ROOM-FOG-SETTING-64): aw_fog_large_rooms (on by default) and
  * aw_fog_distance_interior (arrows 10 units, Shift 1; Enter steps 150, 300, 540, 1000), both saved (aw_fog.c); the
  * Fog distance row above is the outdoor one (aw_drawdistance).
@@ -417,6 +421,11 @@ static void prefs_video_change(int id,int direction,int enter){
     case ROW_BEST:Cvar_SetValue("aw_combat_best_attack",Cvar_VariableValue("aw_combat_best_attack")?0:1);break;
     case ROW_PLANTS:Cvar_SetValue("aw_plant_pick",Cvar_VariableValue("aw_plant_pick")?0:1);break;
     case ROW_AUTOSAVE:if(enter)AW_SetAutosaveCount((AW_AutosaveCount()+1)%17);else AW_SetAutosaveCount(AW_AutosaveCount()+direction);break;
+    case ROW_DIFFICULTY:{
+        int d=(int)Cvar_VariableValue("aw_difficulty");
+        d=enter?0:d+direction*(keydown[K_SHIFT]?1:10);
+        Cvar_SetValue("aw_difficulty",(float)(d<-100?-100:d>100?100:d));
+        break;}
     case ROW_FOG:
         if(AW_DrawDistanceAuto())break;   /* greyed: the region's own default while Auto is on */
         if(enter){fog_slider=1;fog_drag=fog_typing=0;fog_typed[0]=0;fog_before=fog_value();}
@@ -717,6 +726,7 @@ static void prefs_video_line(int id,char *line){
     case ROW_OBJECTS:sprintf(line,"Objects: %s",places[AW_SceneUIOption(2,0)-1]);break;
     case ROW_LABELS:strcpy(line,AW_SceneUIOption(3,0)?"Name labels: AmiWind":"Name labels: Morrowind");break;
     case ROW_AUTOSAVE:sprintf(line,"Autosave history: %ld",(long)AW_AutosaveCount());break;
+    case ROW_DIFFICULTY:sprintf(line,"Difficulty: %ld",(long)Cvar_VariableValue("aw_difficulty"));break;
     case ROW_BEST:{
         int on=Cvar_VariableValue("aw_combat_best_attack")!=0;
         strcpy(line,on?"Always use best attack: On":"Always use best attack: Off");

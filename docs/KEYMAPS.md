@@ -1,6 +1,6 @@
 # Keyboard and command reference
 
-_Last updated with AmiWind v0.0.70-dev2 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev7 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -73,7 +73,7 @@ Prefs     Show crosshairs, Crosshair colour, Crosshair shape, Mouse cursor,
           Gold frame, UI font, Voice speaker names, Dialogue style, Text box,
           Topic colours, Aimed NPC names, NPC (name place), Objects (name place),
           Name labels, Always use best attack, Plant and mushroom picking,
-          Autosave history
+          Autosave history, Difficulty
 Audio     Master, Music, Effects, Dialogue (sliders)
 Controls  Mouse sensitivity (slider), Invert Y axis, the gameplay actions,
           Combat style, Dice rolls, Blocking, Weapon sway, Reset to defaults
@@ -115,6 +115,14 @@ Neen, Ahnassi's two barrels and the guild supply chests. The small mushrooms and
 the bracket fungi keep their one-press pick under both values for now.
 `dbg plantpick 1` and `dbg plantpick 0` do the same from the console; the choice
 is saved in `config.cfg` (`aw_plant_pick`).
+
+Prefs > Difficulty is the original game's difficulty, from -100 to 100 (0, the
+default, changes nothing). Left and Right change it by 10 (with Shift by 1) and
+Enter puts it back to 0. Above 0 the blows and shots that strike you do more
+damage and yours do less, below 0 the other way, by the game's own rule (see
+[COMBAT.md](COMBAT.md)). `dbg difficulty 50` does the same from the console; the
+value is saved in `config.cfg` (`aw_difficulty`). Since v0.0.70-dev7; before,
+there was no difficulty.
 
 ## Options > Controls
 

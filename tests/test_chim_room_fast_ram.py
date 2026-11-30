@@ -36,7 +36,7 @@ def write_room(id1, name):
 
 def fake_heap(needs):
     """room_map_heap's report for rooms of the given (need, largest model) bytes."""
-    def heap(id1, sizes, heap_mb=None, stems=None):
+    def heap(id1, sizes, heap_mb=None, stems=None, jobs=1):
         return {n: {'map': n + '.chim', 'room': n, 'need_bytes': need, 'zone_bytes': ZONE_16 + 4096,
                     'zone_room_bytes': ZONE_16, 'min_fast_room_bytes': ROOM_32, 'block_bytes_min_fast': BLOCK_32,
                     'largest_model_bytes': largest, 'heap_mb': heap_mb or 11, 'fits_zone': need <= ZONE_16,

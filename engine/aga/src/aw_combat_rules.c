@@ -240,9 +240,32 @@ float AW_CombatNormalWeaponFactor(int normal,float resist,int *no_effect) {
     if(resist>=1){if(no_effect)*no_effect=1;return 0;}
     return 1-resist;                    /* a weakness (resist < 0) makes the blow stronger */
 }
-/* the swing; CLAWS below 0: no werewolf, else the werewolf's claws (aw_combat_were.h AW_CombatSwingClaws) */
+/* COMBAT-DIFFICULTY-NOT-SCALED-69: the game's difficulty (the Options > Prefs setting, -100 to 100, 0 the default) scales
+ * the health damage of a hit between the player and another, after armour: the player struck takes x (1 + d x
+ * fDifficultyMult) above 0 and x (1 + d / fDifficultyMult) below, the player's own hits do x (1 - d / fDifficultyMult)
+ * above 0 and x (1 - d x fDifficultyMult) below, d the difficulty / 100; a hit between two others, or of the player on
+ * himself, as it is (OpenMW 0.53 files/data-mw/scripts/omw/combat/common.lua adjustDamageForDifficulty 230-259 and
+ * apps/openmw/mwmechanics/difficultyscaling.cpp scaleDamage, which also scales the damage an elemental shield returns;
+ * read, not copied). MULT the game's fDifficultyMult (the masters' 5). The factor; 1 at difficulty 0. Pure. Declared
+ * where it is used (aw_combat.c), not in aw_combat.h (a build stage keys it). Before, there was no difficulty. */
+float AW_CombatDifficultyFactor(int difficulty,float mult,int attacker_player,int victim_player);
+float AW_CombatDifficultyFactor(int difficulty,float mult,int attacker_player,int victim_player) {
+    float t,x=0;
+    if(!attacker_player==!victim_player || !(mult>0))return 1;
+    if(difficulty<-100)difficulty=-100;
+    if(difficulty>100)difficulty=100;
+    t=difficulty*.01f;
+    if(victim_player)x=t>0?t*mult:t/mult;
+    else x=t>0?-t/mult:-t*mult;
+    return 1+x;
+}
+/* the factor of the swing being resolved (AW_CombatDifficultyFactor; aw_combat.c sets it around a swing between the
+ * player and another and puts it back to 1 after); 1: none. Declared there, not in aw_combat.h. */
+float aw_combat_difficulty=1;
+/* the swing; CLAWS below 0: no werewolf, else the werewolf's claws (aw_combat_were.h AW_CombatSwingClaws); SHOT 1: a
+ * shot's (AW_CombatShotSwing) */
 static void swing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,int attack,float strength,
-                  float angle,int still,float claws,aw_combat_rng_t *r,aw_swing_t *out) {
+                  float angle,int still,float claws,int shot,aw_combat_rng_t *r,aw_swing_t *out) {
     float d,agility,unarmoured;int health;
     memset(out,0,sizeof(*out));out->strength=strength=clampf(strength,0,1);out->blocked_roll=-1;
     /* applyFatigueLoss: every swing, hit or miss, with the load (ACTOR-MECHANICS-USE-STATS-66; not clamped there) */
@@ -285,8 +308,16 @@ static void swing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,
         if(health)d*=s->fHandtoHandHealthPer;
     }
     out->raw=d;
-    if(!v->aware){d*=s->fCombatCriticalStrikeMult;out->critical=1;}
-    if(v->knocked)d*=s->fCombatKODamageMult;
+    if(shot){
+        /* SHOT-UNAWARE-MELEE-CRITICAL-70: a shot on a victim that is down or does not notice the shooter takes
+         * fCombatKODamageMult once, the critical sound only when it is not down, and never the blow's
+         * fCombatCriticalStrikeMult (OpenMW 0.53 apps/openmw/mwmechanics/combat.cpp projectileHit 278-289; read, not
+         * copied). A sneak shot did four times the damage here, six on a victim that was down too. */
+        if(v->knocked || !v->aware){d*=s->fCombatKODamageMult;if(!v->knocked)out->critical=1;}
+    }else{
+        if(!v->aware){d*=s->fCombatCriticalStrikeMult;out->critical=1;}
+        if(v->knocked)d*=s->fCombatKODamageMult;
+    }
     if(aw_combat_dice && blocks(s,a,v,strength,angle,still,d,r,out)){out->outcome=AW_HIT_BLOCKED;out->damage=0;return;}
     /* COMBAT-KNOCKDOWN-AFTER-ARMOUR-69: the health damage the knockdown is weighed against is the blow's before armour,
      * after the critical and downed multipliers (OpenMW 0.53 files/data-mw/scripts/omw/combat/local.lua onHit 99-123
@@ -299,6 +330,9 @@ static void swing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,
         d*=x>s->fCombatArmorMinMult?x:s->fCombatArmorMinMult;
         if(d<1)d=1;
     }
+    /* COMBAT-DIFFICULTY-NOT-SCALED-69: the difficulty's factor on the health damage after armour (combat/local.lua
+     * onHit 105-107, adjustDamageForDifficulty; aw_combat_difficulty below) */
+    if(health && d>0 && aw_combat_difficulty!=1 && aw_combat_difficulty>0)d*=aw_combat_difficulty;
     out->damage=d;out->outcome=health?AW_HIT_HEALTH:AW_HIT_FATIGUE;
     if(health)v->health-=d;else v->fatigue-=d;
     /* Npc::onHit knockdown check (health damage only): a blow that does damage (hasDamage, after armour), weighed on the
@@ -317,12 +351,21 @@ static void swing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,
 }
 void AW_CombatSwing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,int attack,float strength,
                     float angle,int still,aw_combat_rng_t *r,aw_swing_t *out) {
-    swing(s,a,v,attack,strength,angle,still,-1,r,out);
+    swing(s,a,v,attack,strength,angle,still,-1,0,r,out);
+}
+/* SHOT-UNAWARE-MELEE-CRITICAL-70: a shot of the sheet A (AW_CombatShotSheet: the weapon's and the round's chop) on V at
+ * the draw STRENGTH: the swing above with a shot's multiplier (no block: the caller sets V's block_off). Declared where
+ * it is used (aw_combat.c), not in aw_combat.h (a build stage keys it). */
+void AW_CombatShotSwing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,float strength,aw_combat_rng_t *r,
+                        aw_swing_t *out);
+void AW_CombatShotSwing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,float strength,aw_combat_rng_t *r,
+                        aw_swing_t *out) {
+    swing(s,a,v,0,strength,0,1,-1,1,r,out);
 }
 /* ---- the werewolf's fight (aw_combat_were.h, NPC-WEREWOLF-FIGHTS-ARMED-68) ---- */
 void AW_CombatSwingClaws(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,int attack,float strength,
                          float angle,int still,float claws,aw_combat_rng_t *r,aw_swing_t *out) {
-    swing(s,a,v,attack,strength,angle,still,claws<0?-1:claws,r,out);
+    swing(s,a,v,attack,strength,angle,still,claws<0?-1:claws,0,r,out);
 }
 /* setWerewolf 1898-1903 (every item off, the robe worn), getEncumbrance (no load) */
 void AW_CombatWerewolfClaws(const aw_combat_settings_t *s,aw_fighter_t *f) {
@@ -528,6 +571,24 @@ void AW_CombatShotAim(const float from[3],const float to[3],float speed,float gr
     len=(float)sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);
     if(len<1e-4f){dir[0]=1;dir[1]=dir[2]=0;return;}
     for(k=0;k<3;k++)dir[k]=d[k]/len;
+}
+/* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70: the share of the player's first-person swing at which his shot leaves. The hands
+ * play a ranged weapon's group from "shoot start" to "shoot follow stop" as FRAMES poses sampled evenly from the one key
+ * to the other, both ends included (tools/prepare_hands.py stance_clips and sample_clips: the punch's 10), pose i shown
+ * over the i-th FRAMES-th of the swing (aw_hand_models.c AW_HandClipFrame). The original looses the round at the group's
+ * "shoot release" key (OpenMW 0.53 apps/openmw/mwmechanics/character.cpp handleTextKey 1150-1157; read, not copied), so
+ * the shot leaves as the pose nearest that key is shown. FROM, RELEASE, TO: the three keys' frames in a table of the
+ * group (any rate). The original's first-person file puts the release at 0.759 of the bow's span, 0.217 of the
+ * crossbow's and 0.385 of a throw's (base_anim.1st.nif; the third-person base_anim.nif the same): the poses 7, 2 and 3 of
+ * 10, a share of 0.7, 0.2 and 0.3, where every shot left at the punch's hit moment (0.71). Declared where it is used
+ * (aw_animkit.c), not in aw_combat.h (a build stage keys it). -1 when the keys make no span. Pure. */
+float AW_CombatShotReleaseShare(int from,int release,int to,int frames);
+float AW_CombatShotReleaseShare(int from,int release,int to,int frames) {
+    int k;
+    if(frames<2 || from<0 || release<from || to<=release)return -1;
+    k=(int)((float)(release-from)*(float)(frames-1)/(float)(to-from)+.5f);
+    if(k>frames-1)k=frames-1;
+    return (float)k/(float)frames;
 }
 void AW_CombatShotStep(const float pos[3],float vel[3],float gravity,float dt,float next[3]) {
     int k;

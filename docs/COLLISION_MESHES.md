@@ -1,6 +1,6 @@
 # Morrowind collision meshes: where they are and how AmiWind uses them
 
-_Last updated with AmiWind v0.0.66-dev1 (13 November 2026)._
+_Last updated with AmiWind v0.0.70-dev7 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -471,7 +471,10 @@ The rest of the path:
   `id1/world-barriers.txt` (`tools/world_barriers.py collision_boxes`): the model's collision box, turned and scaled
   by the placement. For the three game files these are the five lids over Mournhold's districts, the wall at exterior
   cell 15,5 and the falling mage's platform. A box in a district the build presents as exterior cells is at its moved
-  place. The engine (`aw_barrier.c`) keeps the player out of these boxes, walking or levitating. A box goes once a
+  place. A box in a room the image does not hold (a district a MiniWind does not present, a room not among the image's
+  maps) is left out and counted by game file and room in the image step's `world-barriers.json`; a box in a room the
+  image holds stops the image step, since these boxes are placed outdoors only (MINIWIND-SOLID-BOX-ROOM-REFUSED-70,
+  v0.0.70). The engine (`aw_barrier.c`) keeps the player out of these boxes, walking or levitating. A box goes once a
   script disables its reference (the world change list's row; the opening's boxes also keep their story condition),
   and `GetCollidingPC` reads the box the player last met. A plane with no thickness collides as a slab one unit thick.
 - No converter reads `Bounding Box` nodes (the actor boxes come from the creature and NPC

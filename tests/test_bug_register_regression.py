@@ -48,6 +48,38 @@ class RegressionTests(unittest.TestCase):
     def test_only_a_fixed_or_closed_bug_can_come_back(self):
         with self.assertRaises(ValueError):
             R.reopen(bug('OPEN-40', 'x', state='open'), 'v0.0.52', '2026-10-26')
+        # an open bug whose steps are not a fix (a confirmation alone) has no fix that could have failed
+        b = bug('OPEN-41', 'x', state='open', closure=[{'stage': 'confirmed by a test', 'who': 'a test',
+                                                        'where': 'v0.0.52 (abc)', 'when': '2026-10-26', 'how': 'h',
+                                                        'why': 'w'}])
+        with self.assertRaises(ValueError):
+            R.reopen(b, 'v0.0.53', '2026-10-27')
+
+    def test_an_open_bug_closed_internally_comes_back_and_its_fix_becomes_history(self):
+        # a bug fixed in source and shipped (closed internally, awaiting its confirmation) and seen again in a build that
+        # holds the fix: the steps of the fix that did not hold must not stay the current fix
+        steps = [{'stage': 'fixed in source', 'who': 'a gated commit', 'where': 'v0.0.52-dev3 (abc12345)',
+                  'when': '2026-10-26', 'how': 'gate 1', 'why': 'the ferry waits'},
+                 {'stage': 'shipped', 'who': 'the v0.0.52-dev3 build', 'where': 'v0.0.52-dev3 (abc12345, build x)',
+                  'when': '2026-10-27', 'how': 'the build holds it', 'why': 'players get it'}]
+        b = bug('FERRY-LEAVES-52', 'The ferry leaves without its passengers', state='open', closure=steps,
+                fix_commit='abc12345', fixed_date='2026-10-26', todo='FERRY-LEAVES-52')
+        entry = R.reopen(b, 'v0.0.52-dev5', '2026-10-29 10:00 +0200', note='left without them again')
+        self.assertEqual((entry['was'], entry['fixed_in'], b['state']), ('open, closed internally', None, 'open'))
+        self.assertNotIn('closure', b)
+        self.assertFalse(R.closed_internally(b))
+        self.assertEqual(R.closure_stage(b), R.closure_stage({'id': 'X', 'state': 'open'}))
+        notes = [h['note'] for h in b['history']]
+        self.assertTrue(any(n.startswith('Before the regression: fixed in source, v0.0.52-dev3') for n in notes))
+        self.assertTrue(any(n.startswith('Before the regression: shipped') for n in notes))
+        self.assertTrue(any('Came back in v0.0.52-dev5' in n for n in notes))
+        self.assertEqual(R.validate_history(b, b['id']), [])
+        self.assertEqual(b['reports'][-1]['version'], 'v0.0.52-dev5')
+        self.assertTrue(b['status'].startswith('REGRESSED in v0.0.52-dev5 (closed internally before: v0.0.52-dev3)'))
+        self.assertEqual(b['severity'], 'high')
+        self.assertNotIn('fix_commit', b)
+        self.assertNotIn('regressions', b)                 # that list keeps fixed or closed bugs only
+        self.assertTrue(R.REOPENS_CLOSED_INTERNALLY)      # the intake looks for this name before it asks for the reopen
 
     def test_a_critical_bug_stays_critical_and_a_closed_one_says_so(self):
         b = bug('BAD-41', 'x', state='closed', severity='critical')

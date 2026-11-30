@@ -85,3 +85,36 @@ def store_model_images(id1, store, ids):
             raise ValueError('%s: model %d runs past its pack %s' % (store, i, path))
         out[i] = data
     return out
+
+
+def store_model_ranges(id1, store, ids, index=None):
+    """store_model_images read by range: the same {model id: brush image bytes} and the same errors, each model read at
+    its own offset in its pack (each pack opened once), never a whole pack. INDEX: the store's chim.format.read_index
+    of id1/<store>/world.cwi (read when not given; a caller that reads many rooms of one store reads it once).
+    BUILD-IMAGE-SERIAL-32: store_model_images reads every pack a room's models are in whole (about 68 MB each) for a
+    few kilobytes of models: 301.6 GB for the 1,321 rooms of the v0.0.70-dev6 image. The room actor bake's unit inputs
+    read through this one (actor_units.room_actor_inputs); the room fits, the room collision of the checks and the room
+    heap gates (chim.heap.room_blocks) still read through store_model_images, whose code their keys reach (the
+    room-actor unit key, tests/test_actor_units.py; the chim-interiors stage's early heap check), so they move to this
+    reader with the next change that re-keys them anyway."""
+    root = Path(id1) / store
+    _, files, models, _ = index if index is not None else F.read_index((root / 'world.cwi').read_bytes())
+    handles, out = {}, {}
+    try:
+        for i in sorted(set(ids)):
+            if not 0 <= i < len(models):
+                raise ValueError('%s: model %d is not in the store (%d models)' % (store, i, len(models)))
+            m = models[i]
+            path = files[m['file']]['path']
+            if path not in handles:
+                handles[path] = (root / path).open('rb')
+            handle = handles[path]
+            handle.seek(m['offset'])
+            data = handle.read(m['bytes'])
+            if len(data) != m['bytes']:
+                raise ValueError('%s: model %d runs past its pack %s' % (store, i, path))
+            out[i] = data
+    finally:
+        for handle in handles.values():
+            handle.close()
+    return out

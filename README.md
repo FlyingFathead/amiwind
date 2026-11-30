@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
+_Last updated with AmiWind v0.0.70 (30 November 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -33,54 +33,38 @@ Morrowind, Tribunal and Bloodmoon, AmiWind builds the three game files into one 
 Vvardenfell, take the road from Ebonheart into Tribunal's Mournhold, and cross the sea to Bloodmoon's Solstheim, with
 their people, creatures, doors and scripts around you. It runs on CHIM Engine v0.2.2 with 32 MB of Fast RAM.
 
-**The newest release is v0.0.69: Fix The World After You Put It Together.** It mends the world that v0.0.68 put together,
-with no new world of its own. The headlines:
+**The newest release is v0.0.70: Weather The Storm.** It gives the world its weather and its sounds and brings the
+fighting, the locks and the magic closer to the original's rules, with no new world of its own. The headlines:
 
 *New*
 
-- The people of the world hold the weapons, shields and lights of their own records: whoever's own record carries a light
-  takes it out at night by the original game's own rule (nobody whose record holds no light is given one), and every armed
-  person and creature holds its own weapon.
-- Bow, crossbow and thrown-weapon fighters shoot the rounds they carry and take up a melee weapon or their fists when the
-  rounds run out.
-- Plants, mushrooms and egg sacks are picked with one press, and Seyda Neen's outdoor plants and plant containers are
-  drawn.
-- The scripts' clock follows the game's, so the night events can start: Fargoth's night walk goes on to his stump.
-- `dbg quest` shows every stage of every quest and where it is set.
+- Storms: ash storms, blight storms and blizzards slow the walk into the wind, carry storm sprites that fly along it and
+  make people shield their faces, and a thunderstorm's lightning lights the picture.
+- Sound: the weathers, the world's fires, torches and machines, the silt striders and the regions' winds and howls are
+  heard, and every footstep has its own channel.
+- You shoot a bow, crossbow or thrown weapon with arrows and bolts in an ammunition slot, archers shoot at whoever they
+  fight, fighters swing, block, side-step and fall as the original's do, and the game has the original's difficulty
+  setting.
+- Keys, lockpicks, probes and the Open spell work on locks and traps, and repair tools repair your gear.
+- Skill books raise their skill from the inventory, signposts, beds and shrines show their names, a cursed item or a
+  guarded chest summons its guardian, and Bloodmoon's scripted containers open.
 
 *Fixed*
 
-- The walking residents no longer snap back, voiced characters move their mouths, the sneak key toggles again and items
-  can be dropped in every room.
-- The werewolf form follows the game's rules for health, attributes, speed and witnesses.
-- The open sea off Solstheim has no invisible wall, a place shows on the world map as soon as any cell of it is explored,
-  and the game finds a usable screen mode on more graphics card setups.
+- The spells that scripts add and cast act, the vampire's Sun Damage and Corprus work, and your spells are kept in a saved
+  game.
+- A companion has a Companion Share window, the journal's Topics open on the original's letter index, and the tutorial
+  boxes no longer repeat themselves.
 
-The detail: the [v0.0.69 release notes](docs/releases/notes/RELEASE-v0.0.69.md), with its nine development snapshots in
-the [changelog](docs/CHANGELOG.md). The release before it, **v0.0.68: Solstheim Is Here**, brought Bloodmoon's island into
-the game ([its notes](docs/releases/notes/RELEASE-v0.0.68.md)), and **v0.0.67: Tribunal Introduced** brought Tribunal and
-Mournhold ([its notes](docs/releases/notes/RELEASE-v0.0.67.md)). The emulator presets of this version are
-`AmiWind-v0.0.69-FS-UAE.fs-uae` and `AmiWind-v0.0.69-WinUAE.uae`, both with 32 MB of Fast RAM.
+The detail: the [v0.0.70 release notes](docs/releases/notes/RELEASE-v0.0.70.md), with its seven development snapshots in
+the [changelog](docs/CHANGELOG.md). The release before it, **v0.0.69: Fix The World After You Put It Together**, mended
+the world that v0.0.68 put together ([its notes](docs/releases/notes/RELEASE-v0.0.69.md)); **v0.0.68: Solstheim Is Here**
+brought Bloodmoon's island into the game ([its notes](docs/releases/notes/RELEASE-v0.0.68.md)), and **v0.0.67: Tribunal
+Introduced** brought Tribunal and Mournhold ([its notes](docs/releases/notes/RELEASE-v0.0.67.md)). The emulator presets of
+this version are `AmiWind-v0.0.70-FS-UAE.fs-uae` and `AmiWind-v0.0.70-WinUAE.uae`, both with 32 MB of Fast RAM.
 
-The snapshot in development is **v0.0.70-dev6**, the sixth of v0.0.70 (title to come): the player shoots a bow, crossbow
-or thrown weapon with arrows and bolts equipped in an ammunition slot, archers shoot at the actor they fight and their
-shots pass everyone else, fighters swing, block, side-step, take blows, fall and get up as the original does, creatures
-aim and attack by the original's rules, people and the player shield their faces in ash storms, blight storms and
-blizzards, a trapped door's box says Trapped, a companion has a Companion Share window, and the regenerations in a
-character's own spell list act ([its notes](docs/releases/notes/RELEASE-v0.0.70-dev6.md)). The fifth snapshot,
-[v0.0.70-dev5](docs/releases/notes/RELEASE-v0.0.70-dev5.md) (a development snapshot, on GitHub main), made the silt striders call and the regions' winds, howls
-and wilderness calls play, lit a thunderstorm's lightning, and mended armed creatures' shields and ranged fighters'
-weapons. The fourth snapshot,
-[v0.0.70-dev4](docs/releases/notes/RELEASE-v0.0.70-dev4.md), made the world's looping sounds and the weathers' rain,
-thunder and winds play, a cursed item or a guarded chest summon its guardian, Bloodmoon's scripted containers open,
-signposts, beds and shrines show their names, skill books raise their skill from the inventory, and a vampire's Sun
-Damage, Corprus and a character's own abilities act. The third snapshot, [v0.0.70-dev3](docs/releases/notes/RELEASE-v0.0.70-dev3.md), made the spells that scripts add and
-cast act, moved the swinging signs outdoors and made item scripts follow the original; the second,
-[v0.0.70-dev2](docs/releases/notes/RELEASE-v0.0.70-dev2.md), brought keys, lockpicks, probes and the Open and Lock spells
-on locks, repair tools, the creature box and the gallery's full turn, and the first,
-[v0.0.70-dev1](docs/releases/notes/RELEASE-v0.0.70-dev1.md), took the Water Walking, storm-wind and journal-index rules.
-The emulator presets are `AmiWind-v0.0.70-dev6-FS-UAE.fs-uae` and `AmiWind-v0.0.70-dev6-WinUAE.uae`, both with 32 MB of
-Fast RAM.
+The development line goes on with **v0.0.71**, which opens with a body's search showing everything the person carried,
+not only what the game data gave it ([the roadmap](docs/ROADMAP.md)).
 
 ## What already works
 
@@ -103,10 +87,12 @@ Fast RAM.
   one open sea joins it to Vvardenfell, so you can take the boat from Khuul or swim across, its quest and underwater entrances can be used, and its
   werewolves, its weathers and its ice are in. Of Bloodmoon's 310 scripts, all 310 run.
 - **Play:** character creation through the opening; the inventory, the journal and the map; saving and loading, with what
-  you change staying changed; combat and casting by the original's rules; talking, persuasion and the services; crime with
-  witnesses, guards, fines and jail; alchemy; containers and bodies to search; plants picked; torches and lanterns, also in the hands of the people who carry them; weather, music and
-  travel by silt strider, boat, gondola and guild guide; levelling and resting as in the original
-  ([game features](docs/GAME_FEATURES.md)).
+  you change staying changed; combat and casting by the original's rules, with bows, crossbows and thrown weapons shot by
+  you and by the people and a difficulty setting; keys, lockpicks, probes, traps and repair tools; skill books; talking,
+  persuasion, the services and a companion's share; crime with witnesses, guards, fines and jail; alchemy; containers and
+  bodies to search; plants picked; torches and lanterns, also in the hands of the people who carry them; weather with its
+  storms and sounds, music and travel by silt strider, boat, gondola and guild guide; levelling and resting as in the
+  original ([game features](docs/GAME_FEATURES.md)).
 - **Dialogue, the journal and the quests:** the clickable topic words in conversation; the journal with dated entries
   and the quest book, its indexes kept by the dialogue and the scripts so that quests progress, the entry of the ending
   each quest reaches, quests moving under the finished ones (success and failure alike), a restart entry that reopens a
@@ -122,18 +108,20 @@ Fast RAM.
 
 With the framework in place, the next work is playing it through:
 
-- **Weapons and the werewolf:** every character's and creature's weapon use as in the original (stance, attack types,
-  reach, blocking, bows), the measured frame cost of the carried lights, and the rest of the werewolf form (its
-  refusals, view and icon).
+- **Weapons and the werewolf:** the last of every character's and creature's weapon use (a fighter changing its weapon
+  in a fight, what a person holds following what it carries, a shown hit outside a fight), the measured frame cost of the
+  carried lights, and the rest of the werewolf form (its refusals, view and icon).
+- **Storms:** the storm sprites' cost measured on the Pi 4B, and the falling rain, snow and ash, which are off until
+  measured.
 - **Quests:** playing Tribunal's and Bloodmoon's quests through from start to finish.
-- **Talking:** conversation with the creatures that have lines, and the Companion Share entry.
+- **Talking:** conversation with the creatures that have lines.
 - **The journal's dated quest entries:** they carry no link spans yet.
 - **Solstheim on the world map:** each of its sites with a marker of its own.
 - **Frame rate:** the heaviest places, Mournhold's districts above all, which run at 8 to 16 frames a second in the
   emulator.
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
-**The next version** carries the expansions on to their finished content, taking the open entries of v0.0.69's list first, the game rules first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
+**The next version** carries the expansions on to their finished content, taking the open entries of v0.0.70's list first, the game rules first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
 quests), with each feature's state, the way it follows and its open work, is the
 [road to a feature-complete game](docs/ROADMAP.md#the-road-to-a-feature-complete-game) at the top of the roadmap, which
 is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
@@ -172,8 +160,8 @@ finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
 The emulator presets of this version are
-[`AmiWind-v0.0.69-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.69-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.69-WinUAE.uae`](resources/emulators/AmiWind-v0.0.69-WinUAE.uae); both start with 32 MB of Fast
+[`AmiWind-v0.0.70-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.70-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.70-WinUAE.uae`](resources/emulators/AmiWind-v0.0.70-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).

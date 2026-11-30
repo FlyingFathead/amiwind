@@ -5805,6 +5805,9 @@ static int fight_sheet(edict_t *e,aw_fighter_t *out){
  * record, its death by the scripts' death path (actor_world_hurt) */
 extern int (*aw_combat_bystander_sheet)(struct edict_s *e,aw_fighter_t *out);
 extern int (*aw_combat_bystander_hurt)(struct edict_s *e,float loss);
+/* PLAYER-SHOT-ROUND-NOT-KEPT-70: the player's round a struck actor keeps (keep_round, below with the id lookups) */
+extern int (*aw_combat_keep_round)(struct edict_s *e,const char *id);
+static int keep_round(edict_t *e,const char *id);
 /* COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69 (aw_combat.c aw_combat_noticed; not in aw_combat.h, the CHIM world's key): does
  * VICTIM, a person or a creature not yet in a fight, notice the player as his blow or shot reaches it. The original asks
  * the awareness check with the player as the one noticed and the victim as the observer (OpenMW 0.53
@@ -7786,6 +7789,7 @@ void AW_MwscriptInit(void){
     aw_actors_fight_resume=fight_resume;   /* COMBAT-RESUMED-FIGHT-TARGETS-PLAYER-68 */
     aw_combat_attacked=attacked_hook;   /* GetAttacked (MWSCRIPT-GAPS-63) */
     aw_combat_bystander_sheet=fight_sheet;aw_combat_bystander_hurt=actor_world_hurt;   /* SHOT-STRAY-ACTOR-NO-DAMAGE-70 */
+    aw_combat_keep_round=keep_round;          /* the player's round a struck actor keeps (PLAYER-SHOT-ROUND-NOT-KEPT-70) */
     aw_combat_armour_class=armour_class_of;   /* a creature's shield's class (CREATURE-SHIELD-NEVER-BLOCKS-69) */
     aw_combat_noticed=combat_noticed;         /* the opening blow's awareness (COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69) */
     aw_combat_player_kill=were_kill_hook;   /* GetWerewolfKills (MWSCRIPT-GAPS-63) */
@@ -8369,6 +8373,21 @@ static int console_row(int spell,const char *id){
 }
 static int console_item_row(const char *id){return console_row(0,id);}
 static int console_spell_row(const char *id){return console_row(1,id);}
+/* PLAYER-SHOT-ROUND-NOT-KEPT-70 (aw_combat.c aw_combat_keep_round; not in aw_combat.h, the CHIM world's key): the round
+ * ID of the player's shot that E, the actor it struck, keeps (OpenMW 0.53 apps/openmw/mwmechanics/combat.cpp
+ * projectileHit 295-309: the victim's container store gains one of the projectile's id; read, not copied), onto E's live
+ * record as the round of an actor's shot is (aw_combat.c shot_hit_actor): the round's row by the build's id index
+ * (console_item_row: about 13 short reads, only on a hit that keeps one), else, an id no row names, beside the record's
+ * rows under E's reference (AW_ActorShareGive's rule for a thing its record has no row for; kept and saved). Where a
+ * body's search does not list the record's changes yet, that is BODY-SEARCH-NOT-ACTOR-RECORD-70. */
+static int keep_round(edict_t *e,const char *id){
+    aw_actor_t *a=e && !e->free?record_of_edict(e):NULL;aw_item_t it;int row;uint32_t ref;
+    if(!a || !id || !*id)return 0;
+    if((row=console_item_row(id))>=0 && AW_ActorItem(row,&it) && it.kind!=AWK_UNKNOWN && AW_ActorAddItem(a,row,1)){
+        AW_MwvmStateChanged();return 1;}
+    if(!(ref=ref_of_edict(e)) || !AW_SoldAdd(ref,id,1))return 0;
+    AW_MwvmStateChanged();return 1;
+}
 /* TRAPS-WHEN-OPENED-63 (aw_hinged_door.c AW_TrapSpring): the trap spell's ASPT row (the builder gives every trap
  * spell one, tools/mwscript/actors.py) cast by the trapped object on the player (OpenMW 0.53 actiontrap.cpp: the
  * trap source casts on the actor who opened it); the object is no actor, so its Touch and Target effects land on the

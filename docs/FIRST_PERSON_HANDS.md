@@ -1,6 +1,6 @@
 # First-person geometry and sprite experiment
 
-_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev7 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -414,7 +414,11 @@ v0.0.70 the attack shoots: arrows and bolts are equipped in the ammunition slot
 kind leaves it (a thrown weapon is its own round, one off its stack) and flies along
 the view ([COMBAT.md](COMBAT.md)); with no such round the attack shoots nothing, as
 in the original. Before v0.0.70 the attack played the shot's motion and struck
-nobody. Nothing is drawn for the arrows and bolts. A bow or a crossbow takes the
+nobody. Since v0.0.70-dev7 the round leaves as the pose nearest the group's own
+`shoot release` key is shown (the original's: about 0.7 of the swing for a bow,
+0.2 for a crossbow, 0.3 for a throw); before, every shot left at the punch's hit
+moment, well after the crossbow and the throw are seen to let go
+(PLAYER-SHOT-RELEASE-AT-SWING-HIT-70). Nothing is drawn for the arrows and bolts. A bow or a crossbow takes the
 shield off the left arm, as two-handed weapons do.
 
 These stances come with the arms from parts (the default). They have no baked

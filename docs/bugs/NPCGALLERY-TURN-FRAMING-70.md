@@ -28,11 +28,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev3 (4df6b8c4) | 2026-11-29 | gate 14142 | the model gallery's 360 turn circles the middle of the model's whole drawn box at the distance where all of it stays in the picture from every side |
+| shipped | a development build | v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7) | 2026-11-29 | the fix commit 4df6b8c4 is an ancestor of the delivered v0.0.70-dev3 head bcc18a79 (git merge-base --is-ancestor) and not of the v0.0.70-dev2 head c08e01c5 | the model gallery's 360 turn circles the middle of the model's whole drawn box in the delivered v0.0.70-dev3 build; it stays open until a play check shows it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-28: reported in v0.0.70-dev2
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev3 (4df6b8c4); gate 14142: the model gallery's 360 turn circles the middle of the model's whole drawn box at the distance where all of it stays in the picture from every side
+- 2026-11-29: shipped: a development build, v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7); the fix commit 4df6b8c4 is an ancestor of the delivered v0.0.70-dev3 head bcc18a79 (git merge-base --is-ancestor) and not of the v0.0.70-dev2 head c08e01c5: the model gallery's 360 turn circles the middle of the model's whole drawn box in the delivered v0.0.70-dev3 build; it stays open until a play check shows it
 
 <!-- END GENERATED TIMELINE -->
 

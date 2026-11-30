@@ -2,12 +2,14 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## PERSISTING: reported 6 times; something has to be done
 
 - Reported with v0.0.32-dev1 at 2026-10-08 (time not recorded): BUILD-IMAGE-SERIAL-32: image step on one core
 - Reported with v0.0.36-dev3 at 2026-10-11 00:43 +0300: audio payload and CHIM maps serial, stats on one core
 - Reported with v0.0.45 at 2026-10-20 02:30 +0300: v0.0.45 release-try2 perf guard: image finalize 2.76/24 cores 4m09s, CHIM world volume 1.00, boot partition 0.98, payload preflight 1.08
 - Reported with v0.0.68-dev7 at 2026-11-22 16:46 +0200: Seen again: the image step of a test build ran on one core for about five minutes in its serial steps; its usual run is about twelve minutes at four cores.
+- Reported with v0.0.70-dev5 at 2026-11-29 19:36 +0200: The image step's hidden-surface pass still walks every map on one core, several minutes even for the room maps it leaves unchanged.
+- Reported with v0.0.70-dev6 at 2026-11-29 22:36 +0200: Seen again in the v0.0.70-dev6 full build: the image step took 948.8 s at about 5 of 24 cores, and 352 s of it ran under 2 cores in stretches of 30 s or more. The two longest were the room actor bake with every resident cached (109 s) and the room heap check (62 s); both took each room's models out of whole packs (about 300 GB in one pass over the rooms), and the bake looked up the town table twice per resident. The hidden-surface pass took 1.3 s and the payload sharing 6.2 s.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -41,6 +43,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-11 00:43 +0300: seen again in v0.0.36-dev3: audio payload and CHIM maps serial, stats on one core
 - 2026-10-20 02:30 +0300: seen again in v0.0.45: v0.0.45 release-try2 perf guard: image finalize 2.76/24 cores 4m09s, CHIM world volume 1.00, boot partition 0.98, payload preflight 1.08
 - 2026-11-22 16:46 +0200: seen again in v0.0.68-dev7: Seen again: the image step of a test build ran on one core for about five minutes in its serial steps; its usual run is about twelve minutes at four cores.
+- 2026-11-29 19:36 +0200: seen again in v0.0.70-dev5: The image step's hidden-surface pass still walks every map on one core, several minutes even for the room maps it leaves unchanged.
+- 2026-11-29 22:36 +0200: seen again in v0.0.70-dev6: Seen again in the v0.0.70-dev6 full build: the image step took 948.8 s at about 5 of 24 cores, and 352 s of it ran under 2 cores in stretches of 30 s or more.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -49,7 +53,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [PERSISTING: reported 6 times; something has to be done](#persisting-reported-6-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 8 October 2026](#status-8-october-2026)
 - [Symptom](#symptom)
@@ -327,6 +331,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PROFILE-SECTIONS-MISSING-36](BUILD-PROFILE-SECTIONS-MISSING-36.md): Long builder phases printed no elapsed time and recorded no sections: the chim stage's 44-minute stair gate was visible only from cache file times
 - [BUILD-PROFILER-NO-WASTE-ALARM-36](BUILD-PROFILER-NO-WASTE-ALARM-36.md): No profiler, perf ledger or gate flagged idle cores, work done for maps that are removed, or growth of the image
 - [BUILD-PROGRESS-ETA-BASIS-36](BUILD-PROGRESS-ETA-BASIS-36.md): The live build progress took a stage's expected time from earlier runs of any size: dev3's chim stage was expected at 154 s and ran 1 h 48 min
+- [BUILD-PROGRESS-TMP-REFUSES-STAGE-RECORD-70](BUILD-PROGRESS-TMP-REFUSES-STAGE-RECORD-70.md): A stage's results can be refused for reuse when the build's own progress file is being rewritten at the moment the stage finishes
 - [BUILD-PVS-RECOMPUTE-UNANNOUNCED-64](BUILD-PVS-RECOMPUTE-UNANNOUNCED-64.md): The visibility step of the CHIM world ran almost from scratch after a world-wide hull change, unannounced
 - BUILD-PY-TEXT-LIMIT-52 (no report page): tools/build.py is a few bytes under the release text size limit: the next change to it fails the gate unless it is split
 - [BUILD-REGION-KEY-NO-LEGACY-64](BUILD-REGION-KEY-NO-LEGACY-64.md): The world flora and scenery region caches lost every stored region when their key changed form
@@ -346,6 +351,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-REUSE-VERIFY-DISK-48](BUILD-REUSE-VERIFY-DISK-48.md): Reusing the chim stage reads and hashes all 9.35 GB of its outputs again: 78 s at 1.7 of 11 cores, counted as an underused stage
 - [BUILD-ROOM-ACTOR-KEY-SWITCH-64](BUILD-ROOM-ACTOR-KEY-SWITCH-64.md): The image step fitted all 2,342 room residents again: the room-actor cache key moved and the reuse preflight did not see that cache
 - [BUILD-ROOM-BATCHES-UNDERUSED-54](BUILD-ROOM-BATCHES-UNDERUSED-54.md): The chim-room-batches stage ran 43.5 minutes at 9 of 24 cores in the v0.0.54-dev2 full build
+- [BUILD-ROOM-MODELS-WHOLE-PACKS-70](BUILD-ROOM-MODELS-WHOLE-PACKS-70.md): The builder takes a CHIM room's models out of whole packs: one pass over a full image's rooms reads about 300 GB for a few megabytes
 - [BUILD-SCHEDULER-EVEN-SHARE-33](BUILD-SCHEDULER-EVEN-SHARE-33.md): The stage scheduler splits the workers evenly between running stages, so the longest stage gets no more than the shortest (MiniWind media on 1 of 4 workers for 1,195 s)
 - [BUILD-SCHEDULER-JOBSHARE-32](BUILD-SCHEDULER-JOBSHARE-32.md): The stage scheduler fixes a stage's worker share when it starts
 - [BUILD-SCHEDULER-LOWBUDGET-33](BUILD-SCHEDULER-LOWBUDGET-33.md): With a small --jobs budget the stage scheduler starts nothing when more branches are ready than the budget (busy loop)
@@ -421,6 +427,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [ROOM-BATCH-CORES-49](ROOM-BATCH-CORES-49.md): The room batches stage ran on about two of its eight cores for minutes before its first room, and kept few of its finished rooms when stopped
 - ROOM-RESIDENTS-KEY-SERIAL-49 (no report page): The room residents step opens its unit cache once per resident: 233 s on one core before any cached resident is restored
 - [SHELL-ORPHAN-STARVES-GATE-66](SHELL-ORPHAN-STARVES-GATE-66.md): A leftover process in the shell container starved a gate; nothing in the master builder noticed the stall
+- [SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70](SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70.md): The slow-stage alert reports a normal reuse of a stage as a stall: it compares it with a recorded time lower than any recent reuse of that stage
 - [SOL-MODULE-CONVERSION-HALF-CORES-68](SOL-MODULE-CONVERSION-HALF-CORES-68.md): Solstheim's world stage converted on about half of its cores
 - [SOL-STAGE-ASSEMBLY-SERIAL-68](SOL-STAGE-ASSEMBLY-SERIAL-68.md): The Solstheim stage, rebuilt with every CHIM unit taken from the cache, spends about six minutes of its world assembly on one core
 - [STALL-SLOW-STAGE-VS-REUSE-TIME-68](STALL-SLOW-STAGE-VS-REUSE-TIME-68.md): The builder's slow-stage warning compared a stage that had to run with the few seconds an earlier build took to reuse it, and so called a normal run eight times too slow

@@ -1373,10 +1373,24 @@ def add_history(b, at, note, version=None):
     return line
 
 
+# An open bug that is closed internally (it carries the closure steps of a fix) and is seen again in a build that holds
+# the fix came back as much as a fixed one: `reopen` takes it too (the intake's track.py seen looks for this name in the
+# tool before it asks for that reopen; a tool without it reopens fixed or closed bugs only).
+REOPENS_CLOSED_INTERNALLY = True
+FIX_STEP_STAGES = ('fixed in source', 'shipped')
+
+
 def reopen(b, version, at, by=None, note=None):
-    """Reopen a fixed or closed bug as a regression: one entry in regressions, state open, one severity step up."""
+    """Reopen a fixed or closed bug as a regression: one entry in regressions, state open, one severity step up.
+    An OPEN bug with the closure steps of a fix (closed internally) came back the same way: its steps move into its
+    history, a dated history line says it came back, its status says so, one severity step up; the regressions list
+    (whose records are of fixed or closed bugs) is not written for it, and the sighting itself is a report."""
+    if b['state'] == 'open' and any(isinstance(s, dict) and s.get('stage') in FIX_STEP_STAGES
+                                    for s in b.get('closure') or []):
+        return reopen_closed_internally(b, version, at, by, note)
     if b['state'] not in ('fixed', 'closed'):
-        raise ValueError('%s is %s: only a fixed or closed bug can come back' % (b['id'], b['state']))
+        raise ValueError('%s is %s: only a fixed or closed bug, or an open one with the closure steps of a fix, can come '
+                         'back' % (b['id'], b['state']))
     entry = {'version': version, 'at': at, 'was': b['state'], 'fixed_in': b.get('fixed_in')}
     if by:
         entry['by'] = by
@@ -1400,6 +1414,50 @@ def reopen(b, version, at, by=None, note=None):
         if raised != b['severity']:
             r = 'Regressed in %s (was %s): %s' % (version, b['severity'], b.get('severity_reason'))
             # the field's limit is 160 characters (check above): a long earlier reason is cut, never refused
+            b['severity_reason'] = r if len(r) <= 160 else r[:157].rstrip() + '...'
+            b['severity'] = raised
+    if has_facts(b):
+        b['persists_in'] = [version]
+    return entry
+
+
+def reopen_closed_internally(b, version, at, by=None, note=None):
+    """`reopen` of an OPEN bug that carries the closure steps of a fix (fixed in source, shipped): seen again in a build
+    that holds the fix, the fix did not hold. The steps move into the history ("Before the regression: ..."), so they
+    are never read as the current fix again (closure_stage, closed_internally and the set --state fixed ratchet read
+    only `closure`), a history line and a report record the return, the status says it, one severity step up. The
+    returned record is the regression's facts; the regressions list keeps fixed or closed bugs only, so it is not
+    written. Returns {version, at, was: 'open, closed internally', fixed_in: None, ...}."""
+    steps = [s for s in b.get('closure') or [] if isinstance(s, dict)]
+    fixes = sorted({str(s.get('where', '')).split(' ')[0] for s in steps if s.get('stage') in FIX_STEP_STAGES} - {''})
+    entry = {'version': version, 'at': at, 'was': 'open, closed internally', 'fixed_in': None}
+    if by:
+        entry['by'] = by
+    if note:
+        entry['note'] = note
+    for s in b.pop('closure', None) or []:
+        line = {'at': s['when'], 'note': 'Before the regression: %s, %s (%s; %s: %s)' % (
+            s['stage'], s['where'], s['who'], s['how'], s['why'])}
+        if line not in (b.get('history') or []):
+            b['history'] = sorted((b.get('history') or []) + [line], key=lambda h: str(h['at']))
+    back = {'at': at, 'version': version, 'note': 'Came back in %s after its fix (%s, closed internally) did not '
+                                                  'hold%s' % (version, ', '.join(fixes) or 'its closure steps',
+                                                              ': ' + note if note else '')}
+    if back not in (b.get('history') or []):
+        b['history'] = sorted((b.get('history') or []) + [back], key=lambda h: str(h['at']))
+    report = {'version': version, 'at': at}
+    if note:
+        report['note'] = note
+    if report not in (b.get('reports') or []):
+        b['reports'] = sorted((b.get('reports') or []) + [report], key=lambda r: r['at'])
+    for k in ('fix_commit', 'fixed_date', 'todo'):
+        b.pop(k, None)                      # the fix record belongs to the fix that did not hold
+    b['status'] = 'REGRESSED in %s (closed internally before: %s)%s. Before: %s' % (
+        version, ', '.join(fixes) or 'its closure steps', ': ' + note if note else '', b.get('status') or '')
+    if b.get('severity') in SEVERITIES:
+        raised = SEVERITIES[max(SEVERITIES.index(b['severity']) - 1, 0)]
+        if raised != b['severity']:
+            r = 'Regressed in %s (was %s): %s' % (version, b['severity'], b.get('severity_reason'))
             b['severity_reason'] = r if len(r) <= 160 else r[:157].rstrip() + '...'
             b['severity'] = raised
     if has_facts(b):

@@ -99,6 +99,23 @@ class MoverTagWiringTests(unittest.TestCase):
                         prep.index('if((at=table_slot())<0){'))
         self.assertIn('if(declared && !full_spawns++)', prep)
 
+    def test_a_held_item_takes_its_actors_race_size(self):
+        # ACTOR-HELD-ITEM-NOT-RACE-SCALED-69 (OpenMW 0.53 actoranimation.cpp attachMesh: the item a child of the scaled
+        # skeleton): every item entity a skeletal actor shows or takes up in a fight gets the mean of the actor's own
+        # scale as its instance scale (aw_scale, drawn by the client: AWU_SCALE); the rule in the host half. Before:
+        # every item at its bake size.
+        held = body(self.items, 'static void held_scale(edict_t *e,int t) {')
+        self.assertIn('!table[t].skel || (s=AW_ItemsHeldScale(table[t].scale))==1', held)
+        self.assertIn('GetEdictFieldValue(e,"aw_scale")', held)
+        show = body(self.items, 'int AW_ItemsShow(edict_t *actor,edict_t *out[AW_ITEMS_KINDS]) {')
+        self.assertLess(show.index('e=ED_Alloc();'), show.index('held_scale(e,t);'))
+        wield = body(self.items, 'int AW_ItemsWield(edict_t *actor,edict_t *items[AW_ITEMS_KINDS],int item) {')
+        self.assertLess(wield.index('e=ED_Alloc();'), wield.index('held_scale(e,t);'))
+        host = self.items[:self.items.index('#ifndef AW_ITEMS_HOST_TEST')]
+        self.assertIn('float AW_ItemsHeldScale(const float scale[3]) {', host)
+        self.assertNotIn('AW_ItemsHeldScale', (SRC / 'aw_items.h').read_text(encoding='utf-8'))   # a stage reads it
+        self.assertIn('AW_ItemsHeldScaled()', code('aw_animkit.c'))                              # dbg animkit pick
+
     def test_the_pick_status_shows_the_tables(self):
         kit = code('aw_animkit.c')
         self.assertIn('AW_ItemsTables(e,counts,&model,info);', kit)

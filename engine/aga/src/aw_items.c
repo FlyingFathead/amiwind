@@ -253,6 +253,25 @@ int AW_ItemsActorScale(const float mdl_scale[3],const float pose_step[3],float o
     return 1;
 }
 
+/* ACTOR-HELD-ITEM-NOT-RACE-SCALED-69: the drawn size of an item an actor holds. The original's item is a child of its
+ * bone and takes the actor's own scale with the skeleton, the race's weight on the two flat axes and its height on the
+ * vertical (OpenMW 0.53 apps/openmw/mwrender/actoranimation.cpp attachMesh 69-87 under the scaled root; read, not
+ * copied); every item here kept the one size it was baked at (0.25, tools/npc_items.py), whatever the race: an Imperial
+ * guard's sword (weight 1.1, height 1.02) a tenth too small. An alias entity takes one uniform scale (aw_scale, the
+ * client draws it: AWU_SCALE), and the skeleton's scale does not keep its axes on an item turned in the hand, so the
+ * item takes the mean of the actor's three: SCALE the actor's own (weight, weight, height x the map's 0.25, its tag's
+ * "scale" line). 1 when the scale is not usable or within a hundredth of 1 (nothing sent). Pure; declared here and in
+ * its fixture, not in aw_items.h (a build stage reads that header). */
+#define ITEMS_MAP_SCALE .25f
+float AW_ItemsHeldScale(const float scale[3]);
+float AW_ItemsHeldScale(const float scale[3]) {
+    float s;
+    if(!scale || !(scale[0]>0) || !(scale[1]>0) || !(scale[2]>0))return 1;
+    s=(scale[0]+scale[1]+scale[2])/(3*ITEMS_MAP_SCALE);
+    if(!(s>.5f && s<2) || (s>.99f && s<1.01f))return 1;
+    return s;
+}
+
 #ifndef AW_ITEMS_HOST_TEST
 /* One tag table per actor model in use, reset per level (like aw_anim.c's layouts);
  * rows live on the hunk, which the level owns. */
@@ -822,6 +841,17 @@ static void mismatch_told(int t) {
     Con_Printf("Item tags of %s: %d frames, the model has %d, items not drawn\n",table[t].model->name,table[t].frames,
                table[t].model->numframes);
 }
+/* ACTOR-HELD-ITEM-NOT-RACE-SCALED-69: an item entity E of table entry T's actor drawn at the actor's race size
+ * (AW_ItemsHeldScale, the entity's aw_scale); a baked model's rows carry no scale of their own: its items as before */
+static unsigned long held_scaled;   /* item entities given their actor's size (dbg animkit pick) */
+unsigned long AW_ItemsHeldScaled(void);   /* declared where it is read (aw_animkit.c), not in aw_items.h */
+unsigned long AW_ItemsHeldScaled(void) {return held_scaled;}
+static void held_scale(edict_t *e,int t) {
+    eval_t *v;float s;
+    if(!e || t<0 || t>=used || !table[t].skel || (s=AW_ItemsHeldScale(table[t].scale))==1 ||
+       !(v=GetEdictFieldValue(e,"aw_scale")))return;
+    v->_float=s;held_scaled++;
+}
 int AW_ItemsShow(edict_t *actor,edict_t *out[AW_ITEMS_KINDS]) {
     int t=-1,k,n=0,own;edict_t *e;
     level_check();
@@ -843,6 +873,7 @@ int AW_ItemsShow(edict_t *actor,edict_t *out[AW_ITEMS_KINDS]) {
         e->v.classname=item_classname();      /* one string a level (HELD-ITEM-NAME-HUNK-GROWS-68) */
         e->v.model=sv.model_precache[i]-pr_strings;e->v.modelindex=i;
         e->v.movetype=MOVETYPE_NONE;e->v.solid=SOLID_NOT;e->v.frame=0;
+        held_scale(e,t);                      /* ACTOR-HELD-ITEM-NOT-RACE-SCALED-69: at its actor's race size */
         out[k]=e;n++;
     }
     /* the set is known from here to its AW_ItemsHide, so the send can pose it at the frame sent (AW_ItemsPreSend) */
@@ -1263,6 +1294,7 @@ int AW_ItemsWield(edict_t *actor,edict_t *items[AW_ITEMS_KINDS],int item) {
             e->v.classname=name;
             e->v.model=sv.model_precache[i]-pr_strings;e->v.modelindex=i;
             e->v.movetype=MOVETYPE_NONE;e->v.solid=SOLID_NOT;e->v.frame=0;
+            held_scale(e,t);                  /* ACTOR-HELD-ITEM-NOT-RACE-SCALED-69 */
             items[0]=e;
             if(shown_of(items)<0 && shown_count<AW_ITEMS_SHOWN){
                 shown[shown_count].actor=actor;shown[shown_count].items=items;shown[shown_count].frame=-1;shown_count++;

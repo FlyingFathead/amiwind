@@ -285,6 +285,18 @@
    "note": "a size, count, buffer or flag value, not a position"
   },
   {
+   "file": "engine/aga/src/aw_stormfx.h",
+   "contains": "#define AW_STORMFX_PIXELS 4096",
+   "class": "unrelated",
+   "note": "the storm sprites' pixel budget a frame (screen pixels written), a count, not a position"
+  },
+  {
+   "file": "engine/aga/src/aw_stormfx_draw.c",
+   "contains": "return *u>-4096.0f && *u<4096.0f && *w>-4096.0f && *w<4096.0f;",
+   "class": "unrelated",
+   "note": "a projected storm sprite's screen pixel kept within +-4096 before it is turned into an integer (a mote at the eye's plane), screen pixels, not a world position"
+  },
+  {
    "file": "engine/aga/src/aw_ui.c",
    "contains": "static char subtitle[4096],speaker",
    "class": "unrelated",

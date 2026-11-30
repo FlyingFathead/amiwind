@@ -8,7 +8,7 @@
     "miniwind_description": "DemoWind: effects only, no world (dbg demowind)",
     "direct_to_game_map": "balmora",
     "exclude_unreferenced": "voice,npcs",
-    "miniwind_boot": "dbg demowind on"
+    "miniwind_boot": "dbg demowind storm 1"
   },
   "inputs": [],
   "written_with": null,

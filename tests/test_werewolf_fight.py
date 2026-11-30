@@ -100,7 +100,8 @@ class WerewolfFightWiring(unittest.TestCase):
         swing = body(rules, 'static void swing(')
         self.assertIn('if(claws>=0){health=1;d*=claws;}', swing)
         self.assertLess(swing.index('if(claws>=0){health=1;d*=claws;}'), swing.index('if(health)d*=s->fHandtoHandHealthPer;'))
-        self.assertIn('swing(s,a,v,attack,strength,angle,still,-1,r,out);', body(rules, 'void AW_CombatSwing('))
+        # the blow's swing (no claws, not a shot: SHOT-UNAWARE-MELEE-CRITICAL-70 added the shot's flag)
+        self.assertIn('swing(s,a,v,attack,strength,angle,still,-1,0,r,out);', body(rules, 'void AW_CombatSwing('))
 
     def test_the_claws_multiplier_is_the_live_global(self):
         host = code('aw_mwhost.c')

@@ -28,6 +28,9 @@ OPENING_SHIP = 'imperial prison ship'        # its one interior box (prepare_cha
 SLAB = 0.5                                   # a plane of no thickness collides as a slab one original unit thick
 KEY_STRIDE = 1 << 22                         # tools/mwscript/gamedata.py ADDON_KEY_STRIDE: an add-on's reference keys
 WORLD_BOXES = 16                             # engine aw_barrier.c AW_WORLD_BOXES: the rows it holds
+BEHAVES_EXTERIOR = 0x80                      # a room the game shows as outdoors (tools/presented_exterior.py: a district)
+NOT_PRESENTED = 'a district this build does not present'
+NOT_HELD = 'a room this image does not hold'
 
 
 def collision_extents(raw, N=None):
@@ -105,18 +108,25 @@ def master_lists(data):
     return out
 
 
-def collision_boxes(data, places=None):
-    """(boxes, opening): every collision-marker placement of the game masters as a solid box, and the references of
-    the opening's boxes in the order tools/prepare_character.py writes them (exterior, then the prison ship's).
+def collision_boxes(data, places=None, rooms=None):
+    """(boxes, opening, left_out): every collision-marker placement of the game masters as a solid box, the references
+    of the opening's boxes in the order tools/prepare_character.py writes them (exterior, then the prison ship's), and
+    the boxes of rooms this build does not hold.
 
     A box: {'key' (the engine's reference key), 'id', 'master', 'cell', 'script', 'centre' (x, y, z, the original's
     units), 'axes' (three unit columns), 'half' (x, y, z, the original's units)}, in load order. The opening's boxes
     (OPENING_BOX_ID) stay in their own tables and are left out here. A box in a district the build presents as exterior
     cells (PLACES: tools/presented_exterior.py receipt_places) is at its moved place (moved_position: x and y plus
-    the district's offset). A box in any other interior is refused: the engine places these boxes outdoors only, and
-    no game master has one (measured 2026-11-21)."""
+    the district's offset). A box in a room this build does not hold (ROOMS: the folded names of the rooms the image
+    holds, tools/build_aga.py image_room_cells) is left out: a district the build does not present (a MiniWind, a
+    build without the presented-data stage) or a room not among the image's maps; the engine never loads that room
+    (MINIWIND-SOLID-BOX-ROOM-REFUSED-70). Each is a row of LEFT_OUT {'key', 'id', 'master', 'cell', 'why'}, in load
+    order (left_out_counts). A box in a room the build holds is refused: the engine places these boxes outdoors only,
+    and no game master has one (measured 2026-11-21). ROOMS None holds every room (each such box refused, as before)."""
     import numpy as np
     places = places or {}
+    held = None if rooms is None else {room.casefold() for room in rooms}
+    left_out = []
     markers = EditorMarkers(data, masters=GAME_MASTERS)
     _, objects, scripts, _, cells = read_masters(data, with_cells=True)
     lists = master_lists(data)
@@ -153,6 +163,10 @@ def collision_boxes(data, places=None):
             at = np.array(ref['position'], dtype=float) + axes @ (np.array(centre) * scale)
             if interior:
                 place = places.get(name.casefold())
+                if place is None and held is not None and name.casefold() not in held:
+                    left_out.append({'key': key, 'id': ref['id'], 'master': master, 'cell': name,
+                                     'why': NOT_PRESENTED if cell['flags'] & BEHAVES_EXTERIOR else NOT_HELD})
+                    continue
                 if place is None:
                     raise ValueError('collision box %s (%s, %s) in the room %r: the engine places solid boxes '
                                      'outdoors only' % (ref['id'], master, ref['number'], name))
@@ -163,7 +177,16 @@ def collision_boxes(data, places=None):
                           'centre': [round(float(v), 3) for v in at],
                           'axes': [[round(float(axes[k][j]), 6) for k in range(3)] for j in range(3)],
                           'half': [round(max(v * scale, SLAB), 3) for v in half]})
-    return boxes, {'exterior': opening, 'ship': ship}
+    return boxes, {'exterior': opening, 'ship': ship}, left_out
+
+
+def left_out_counts(left_out):
+    """{master: {room: boxes}} of collision_boxes' LEFT_OUT rows (OUT/world-barriers.json "left_out"); {} for none."""
+    out = {}
+    for row in left_out:
+        rooms = out.setdefault(row['master'], {})
+        rooms[row['cell']] = rooms.get(row['cell'], 0) + 1
+    return out
 
 
 def world_barriers_text(boxes, opening):

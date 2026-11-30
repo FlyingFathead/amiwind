@@ -23,11 +23,22 @@
  * wall facing the view, the 64 x 64 texture once every DW_CURTAIN_REPEAT pixels): 3 the rippling of today (Quake's
  * turbulence, the curtain's composed layers held at time 0 as its texture), 4 the original's three layers composed
  * every frame (aw_curtain_rules.c AW_CurtainCompose and AW_CurtainBlock, as aw_curtain 1 draws them) and drawn
- * straight (the still table). Their difference is the compose; both need the image's id1/world/curtain.awc. */
+ * straight (the still table). Their difference is the compose; both need the image's id1/world/curtain.awc.
+ *
+ * Effects 5 to 9 (BLIGHT-WIND-SPRITES-68, v0.0.70): the storm sprites' five looks (aw_stormfx.h: 5 Quake's dots, 6
+ * the streaks, 7 Quake II's trails, 8 Quake III's flurry, 9 temporary sprite entities), flying almost horizontally
+ * across the view from left to right along a wind blowing a little away from the eye, in front of a storm backdrop
+ * of our own (a gradient and the back layer's noise, drifting with the wind; not timed). Up / Down picks the storm:
+ * 0 the ash storm (grey-brown), 1 the blight storm (red-brown), 2 the blizzard (white and pale blue). The motes, the
+ * looks and the colours are the game's own code (aw_stormfx_rules.c, aw_stormfx_draw.c, aw_stormfx.c), seen through
+ * a 90-degree view from an eye at the origin with no depth buffer; the count is the game's setting (dbg stormsprites
+ * count, 0 each look's own). The cost shown is the step and the drawing, measured; the bake is the storm's 1,024
+ * see-through colours, built once a storm. */
 #include "quakedef.h"
 #include "r_local.h"
 #include "aw_tryalloc.h"
 #include "aw_curtain.h"
+#include "aw_stormfx.h"
 
 byte R_SkyNearest(int r,int g,int b);	/* r_sky.c */
 
@@ -35,25 +46,42 @@ byte R_SkyNearest(int r,int g,int b);	/* r_sky.c */
 #define DW_TILE (DW_SIZE*DW_SIZE)
 #define DW_STEPS 8
 #define DW_AVG 32
-#define DW_EFFECTS 4
+#define DW_EFFECTS 9
 #define DW_CURTAIN_RIPPLE 2		/* effect 3 */
 #define DW_CURTAIN_LAYERS 3		/* effect 4 */
+#define DW_STORM 4			/* effects 5 .. 9: the storm sprites' looks 1 .. 5 */
 #define DW_CURTAIN_REPEAT 80
 #define DW_CURTAIN_BYTES (AW_CURTAIN_SIZE*AW_CURTAIN_SIZE+AW_CURTAIN_DRAWN*AW_CURTAIN_DRAWN)
+#define DW_STORM_BYTES (sizeof(aw_stormfx_t)+AW_STORMFX_KINDS*sizeof(aw_stormfx_colours_t))
 
 typedef struct {
     byte *noise_back,*noise_cloud;	/* our own texture sources, 0..255 */
     byte *back,*cloud,*tile;		/* palette-index tiles: back layer, cloud layer (0 = hole), the composed sky */
     byte *curtain;			/* the composed curtain and the 64 x 64 block drawn from it */
-    byte lut_back[64],lut_cloud[64];
+    aw_stormfx_t *storm;		/* the storm sprites' motes and their three storms' colours */
+    aw_stormfx_colours_t *storm_colours;
+    byte lut_back[64],lut_cloud[64],storm_ramp[32];
     int on,effect,step,baked_effect,baked_step,frames;
-    double start,sum,avg[DW_EFFECTS],bake_ms;
+    double start,sum,avg[DW_EFFECTS],bake_ms,storm_last;
     int avg_frames[DW_EFFECTS],logged[DW_EFFECTS][DW_STEPS];
     float speed,coverage;
+    /* the storm sprites: the averages by look and storm, and this window's step, drawing and pixels */
+    double storm_avg[AW_STORMFX_LOOKS][AW_STORMFX_KINDS],step_sum,draw_sum;
+    unsigned long storm_pixels[AW_STORMFX_LOOKS][AW_STORMFX_KINDS],pixel_sum;
+    int storm_alive;
 } dw_t;
 static dw_t dw;
 static const char *dw_names[DW_EFFECTS]={"PLAIN SKY (CLEAR WEATHER)","RED MOUNTAIN SKY (BLIGHT)",
-    "GHOSTFENCE CURTAIN (RIPPLE, AS BEFORE)","GHOSTFENCE CURTAIN (THE ORIGINAL'S LAYERS)"};
+    "GHOSTFENCE CURTAIN (RIPPLE, AS BEFORE)","GHOSTFENCE CURTAIN (THE ORIGINAL'S LAYERS)",
+    "STORM SPRITES: DOTS (QUAKE)","STORM SPRITES: STREAKS","STORM SPRITES: TRAILS (QUAKE II)",
+    "STORM SPRITES: FLURRY (QUAKE III)","STORM SPRITES: SPRITES (TEMP ENTITIES)"};
+static const char *dw_storms[AW_STORMFX_KINDS]={"ASH STORM: GREY-BROWN","BLIGHT STORM: RED-BROWN",
+    "BLIZZARD: WHITE AND BLUE"};
+/* the storm backdrops (our own): the ramp from dark to light the gradient and the noise are drawn in */
+static const int dw_storm_dark[AW_STORMFX_KINDS][3]={{58,44,34},{52,16,14},{66,74,86}};
+static const int dw_storm_light[AW_STORMFX_KINDS][3]={{150,122,98},{150,62,50},{198,206,216}};
+/* the wind across the view: to the right (the view's right is -y), a little away from the eye */
+static const float dw_wind[2]={0.34f,-0.94f};
 static const char *dw_places[DW_STEPS]={"Seyda Neen","Ascadian Isles","Ashlands edge","Ald'ruhn",
     "Ghostfence outside","Ghostfence","inner slopes","the crater"};
 
@@ -103,6 +131,18 @@ static void dw_bake(void)
     static const int blight_sky[3]={90,35,35},blight_night[3]={44,14,14},blight_fog[3]={128,19,19};
     static const int blight_sun[3]={224,84,84},ash_sky[3]={124,73,58};
     int back_lo[3],back_hi[3],cloud_lo[3],cloud_hi[3],tmp[3],tmp2[3],m,i,v,thr,k;double t0=Sys_FloatTime();
+    if(dw.effect>=DW_STORM){
+        /* the storm sprites: the storm's 1,024 see-through colours (once a storm) and the backdrop's ramp */
+        int kind=dw.step,rgb[3];
+        AW_StormFxColoursStep(&dw.storm_colours[kind],kind,AW_STORMFX_TABLE_ENTRIES);
+        for(i=0;i<32;i++){
+            for(k=0;k<3;k++)rgb[k]=dw_storm_dark[kind][k]+(dw_storm_light[kind][k]-dw_storm_dark[kind][k])*i/31;
+            dw.storm_ramp[i]=R_SkyNearest(rgb[0],rgb[1],rgb[2]);
+        }
+        dw.baked_effect=dw.effect;dw.baked_step=dw.step;
+        dw.bake_ms=(Sys_FloatTime()-t0)*1000.0;
+        return;
+    }
     m=dw.effect==1?dw.step*256/(DW_STEPS-1):0;
     for(k=0;k<3;k++)tmp[k]=clear_sky[k]*3/4;
     dw_mix(tmp,blight_night,m,back_lo);
@@ -192,11 +232,56 @@ static int dw_curtain(double time)
     return 1;
 }
 
-static unsigned long dw_bytes(void) {return 5UL*DW_TILE+DW_CURTAIN_BYTES+sizeof dw.lut_back+sizeof dw.lut_cloud;}
+/* effects 5 to 9: the storm backdrop (not timed), then the motes stepped and drawn (timed: the step and the drawing) */
+static void dw_storm_backdrop(double time)
+{
+    int x,y,h=(int)vid.height,w=(int)vid.width,horizon=h*3/5,base,i,sx=(int)(time*24.0),sy=(int)(time*6.0);byte *dest;
+    const byte *noise;
+    for(y=0;y<h;y++){
+        dest=vid.buffer+y*vid.rowbytes;
+        base=y<horizon?6+20*y/(horizon>0?horizon:1):26-14*(y-horizon)/(h-horizon>0?h-horizon:1);
+        noise=dw.noise_back+((y-sy)&(DW_SIZE-1))*DW_SIZE;
+        for(x=0;x<w;x++){
+            i=base+(noise[(x-sx)&(DW_SIZE-1)]>>4)-8;      /* the back layer's noise drifting with the wind */
+            if(i<0)i=0;
+            if(i>31)i=31;
+            *dest++=dw.storm_ramp[i];
+        }
+    }
+}
+static void dw_storm(double now,double *step_ms,double *draw_ms,unsigned long *pixels)
+{
+    static const float eye[3]={0,0,0},forward[3]={1,0,0};
+    aw_stormfx_view_t v;int look=dw.effect-DW_STORM+1,kind=dw.step,want;double t0,t1;float seconds;
+    float scale=(float)((int)vid.width-6)/2.0f;      /* a 90-degree view, as Quake's xscaleshrink */
+    seconds=dw.storm_last<0?0:(float)(now-dw.storm_last);dw.storm_last=now;
+    dw_storm_backdrop(now-dw.start);
+    memset(&v,0,sizeof v);
+    v.buffer=vid.buffer;v.rowbytes=(int)vid.rowbytes;v.zbuffer=NULL;
+    v.left=0;v.top=0;v.right=(int)vid.width-1;v.bottom=(int)vid.height-1;
+    v.forward[0]=1;v.right_axis[1]=-scale;v.up_axis[2]=scale;
+    v.xcenter=(float)vid.width*0.5f;v.ycenter=(float)vid.height*0.5f;v.scale=scale;
+    v.pix_shift=8-(int)((float)vid.width/320.0f+0.5f);
+    v.pix_min=(int)vid.width/320;if(v.pix_min<1)v.pix_min=1;
+    v.pix_max=(int)((float)vid.width/80.0f+0.5f);
+    t0=Sys_FloatTime();
+    want=AW_StormFxBudget(look,AW_StormFxCountSetting(),1,1);
+    AW_StormFxStep(dw.storm,kind,look,dw_wind,eye,forward,want,seconds);
+    t1=Sys_FloatTime();
+    *pixels=AW_StormFxDraw(dw.storm,look,&v,&dw.storm_colours[kind].paint,AW_STORMFX_PIXELS,NULL);
+    *step_ms=(t1-t0)*1000.0;*draw_ms=(Sys_FloatTime()-t1)*1000.0;
+    dw.storm_alive=dw.storm->alive;
+}
+
+static unsigned long dw_bytes(void)
+{
+    return 5UL*DW_TILE+DW_CURTAIN_BYTES+sizeof dw.lut_back+sizeof dw.lut_cloud+(unsigned long)DW_STORM_BYTES;
+}
 static void dw_free(void)
 {
     free(dw.noise_back);free(dw.noise_cloud);free(dw.back);free(dw.cloud);free(dw.tile);free(dw.curtain);
-    dw.noise_back=dw.noise_cloud=dw.back=dw.cloud=dw.tile=dw.curtain=NULL;dw.on=0;
+    free(dw.storm);free(dw.storm_colours);
+    dw.noise_back=dw.noise_cloud=dw.back=dw.cloud=dw.tile=dw.curtain=NULL;dw.storm=NULL;dw.storm_colours=NULL;dw.on=0;
 }
 static int dw_start(void)
 {
@@ -204,13 +289,20 @@ static int dw_start(void)
     dw.noise_back=AW_TryMalloc(DW_TILE);dw.noise_cloud=AW_TryMalloc(DW_TILE);
     dw.back=AW_TryMalloc(DW_TILE);dw.cloud=AW_TryMalloc(DW_TILE);dw.tile=AW_TryMalloc(DW_TILE);
     dw.curtain=AW_TryMalloc(DW_CURTAIN_BYTES);
-    if(!dw.noise_back || !dw.noise_cloud || !dw.back || !dw.cloud || !dw.tile || !dw.curtain){
+    dw.storm=AW_TryMalloc(sizeof(aw_stormfx_t));
+    dw.storm_colours=AW_TryMalloc(AW_STORMFX_KINDS*sizeof(aw_stormfx_colours_t));
+    if(!dw.noise_back || !dw.noise_cloud || !dw.back || !dw.cloud || !dw.tile || !dw.curtain || !dw.storm || !dw.storm_colours){
         dw_free();Con_Printf("DemoWind: not enough memory for %lu bytes.\n",dw_bytes());return 0;
     }
     dw_make_noise();
-    dw.on=1;dw.baked_effect=dw.baked_step=-1;dw.start=Sys_FloatTime();dw.frames=0;dw.sum=0;
+    {int k;
+     memset(dw.storm,0,sizeof(aw_stormfx_t));dw.storm->kind=AW_STORMFX_NONE;
+     memset(dw.storm_colours,0,AW_STORMFX_KINDS*sizeof(aw_stormfx_colours_t));
+     for(k=0;k<AW_STORMFX_KINDS;k++)dw.storm_colours[k].kind=AW_STORMFX_NONE;}
+    dw.on=1;dw.baked_effect=dw.baked_step=-1;dw.start=Sys_FloatTime();dw.frames=0;dw.sum=0;dw.storm_last=-1;
     memset(dw.logged,0,sizeof dw.logged);
-    Con_Printf("DemoWind on: %lu bytes (5 tiles of 128x128, the curtain's 32x32 and 64x64, 2 colour tables of 64). Keys: Left/Right effect, Up/Down distance, Esc off.\n",dw_bytes());
+    Con_Printf("DemoWind on: %lu bytes (5 tiles of 128x128, the curtain's 32x32 and 64x64, 2 colour tables of 64, the storm sprites' %d motes and 3 storms' colours). Keys: Left/Right effect, Up/Down distance or storm, Esc off.\n",
+               dw_bytes(),AW_STORMFX_MAX);
     return 1;
 }
 static void dw_select(int effect,int step)
@@ -218,16 +310,57 @@ static void dw_select(int effect,int step)
     dw.effect=(effect+DW_EFFECTS)%DW_EFFECTS;
     if(step<0)step=0;
     if(step>DW_STEPS-1)step=DW_STEPS-1;
-    dw.step=step;dw.frames=0;dw.sum=0;
+    if(dw.effect>=DW_STORM && step>AW_STORMFX_KINDS-1)step=AW_STORMFX_KINDS-1;   /* the storm sprites: 0..2 the storm */
+    dw.step=step;dw.frames=0;dw.sum=0;dw.step_sum=dw.draw_sum=0;dw.pixel_sum=0;
 }
 
 int AW_DemoWindActive(void) {return dw.on;}
+
+/* effects 5 to 9: one frame of the storm sprites, its cost averaged over DW_AVG frames by look and storm */
+static void dw_storm_frame(void)
+{
+    char line[96];double step_ms,draw_ms;unsigned long pixels;int look=dw.effect-DW_STORM+1,kind=dw.step,y=4,l;
+    dw_storm(Sys_FloatTime(),&step_ms,&draw_ms,&pixels);
+    dw.step_sum+=step_ms;dw.draw_sum+=draw_ms;dw.pixel_sum+=pixels;dw.frames++;
+    if(dw.frames==DW_AVG){
+        dw.storm_avg[look-1][kind]=(dw.step_sum+dw.draw_sum)/DW_AVG;dw.storm_pixels[look-1][kind]=dw.pixel_sum/DW_AVG;
+        dw.avg[dw.effect]=dw.storm_avg[look-1][kind];dw.avg_frames[dw.effect]=DW_AVG;
+        if(!dw.logged[dw.effect][kind]){
+            dw.logged[dw.effect][kind]=1;
+            Con_Printf("DEMOWIND COST effect %d %s storm %d (%s): %.2f ms/frame (the step %.3f ms, the drawing %.3f ms) "
+                       "over %d frames, %d sprites, %lu pixels a frame (budget %d), %lu bytes, bake %.2f ms, %dx%d\n",
+                       dw.effect+1,dw_names[dw.effect],kind,AW_StormFxKindName(kind),dw.storm_avg[look-1][kind],
+                       dw.step_sum/DW_AVG,dw.draw_sum/DW_AVG,DW_AVG,dw.storm_alive,dw.storm_pixels[look-1][kind],
+                       AW_STORMFX_PIXELS,dw_bytes(),dw.bake_ms,vid.width,vid.height);
+        }
+        dw.frames=0;dw.step_sum=dw.draw_sum=0;dw.pixel_sum=0;
+    }
+    sprintf(line,"DEMOWIND %d/%d: STORM SPRITES %d/%d",dw.effect+1,DW_EFFECTS,look,AW_STORMFX_LOOKS);
+    Draw_String(4,y,line);y+=10;
+    Draw_String(4,y,(char *)dw_names[dw.effect]+15);y+=10;   /* the look's name after "STORM SPRITES: " */
+    Draw_String(4,y,(char *)dw_storms[kind]);y+=10;
+    sprintf(line,"%.2f MS  %d SPRITES  %lu PX",dw.avg_frames[dw.effect]?dw.storm_avg[look-1][kind]:step_ms+draw_ms,
+            dw.storm_alive,dw.avg_frames[dw.effect]?dw.storm_pixels[look-1][kind]:pixels);
+    Draw_String(4,y,line);y+=10;
+    /* every look measured so far in this storm, milliseconds a frame */
+    line[0]=0;
+    for(l=0;l<AW_STORMFX_LOOKS;l++){
+        static const char *const tag[AW_STORMFX_LOOKS]={"DOT","STR","TRL","FLU","SPR"};
+        if(dw.storm_avg[l][kind]>0)sprintf(line+strlen(line),"%s %.2f ",tag[l],dw.storm_avg[l][kind]);
+        if(l==2 && line[0]){Draw_String(4,y,line);y+=10;line[0]=0;}
+    }
+    if(line[0]){Draw_String(4,y,line);y+=10;}
+    sprintf(line,"%lu BYTES  BAKE %.2f MS",dw_bytes(),dw.bake_ms);Draw_String(4,y,line);
+    Draw_String(4,vid.height-34,"<- -> EFFECT  UP/DOWN STORM  ESC OFF");
+    scr_copyeverything=1;
+}
 
 void AW_DemoWindDraw(void)
 {
     char line[96];double t0,ms;int e,y=4;
     if(!dw.on || !vid.buffer)return;
     if(dw.baked_effect!=dw.effect || dw.baked_step!=dw.step)dw_bake();
+    if(dw.effect>=DW_STORM){dw_storm_frame();return;}
     t0=Sys_FloatTime();
     if(dw.effect>=DW_CURTAIN_RIPPLE){
         if(!dw_curtain(t0-dw.start)){
@@ -279,10 +412,19 @@ static void dw_command(void)
     if(!Q_strcasecmp((char *)a,"on") || !Q_strcasecmp((char *)a,"start")){if(dw_start())dw_select(dw.effect,dw.step);return;}
     if(!Q_strcasecmp((char *)a,"off") || !Q_strcasecmp((char *)a,"stop")){dw_free();Con_Printf("DemoWind off.\n");return;}
     if(!Q_strcasecmp((char *)a,"status")){
+        int k;
         Con_Printf("DemoWind %s: effect %d (%s), distance step %d (%s); plain %.2f ms, red %.2f ms, curtain ripple %.2f ms, "
                    "curtain layers %.2f ms (averages of %d frames); %lu bytes; bake %.2f ms\n",
-                   dw.on?"on":"off",dw.effect+1,dw_names[dw.effect],dw.step,dw_places[dw.step],dw.avg[0],dw.avg[1],
+                   dw.on?"on":"off",dw.effect+1,dw_names[dw.effect],dw.step,
+                   dw.effect>=DW_STORM?AW_StormFxKindName(dw.step):dw_places[dw.step],dw.avg[0],dw.avg[1],
                    dw.avg[2],dw.avg[3],DW_AVG,dw_bytes(),dw.bake_ms);
+        /* the storm sprites (effects 5 to 9): each look's milliseconds and pixels a frame in each storm measured */
+        for(k=0;k<AW_STORMFX_KINDS;k++)
+            Con_Printf("DemoWind storm sprites, %s: dots %.2f ms %lu px, streaks %.2f ms %lu px, trails %.2f ms %lu px, "
+                       "flurry %.2f ms %lu px, sprites %.2f ms %lu px (0: not shown yet; count %d, 0 each look's own)\n",
+                       AW_StormFxKindName(k),dw.storm_avg[0][k],dw.storm_pixels[0][k],dw.storm_avg[1][k],
+                       dw.storm_pixels[1][k],dw.storm_avg[2][k],dw.storm_pixels[2][k],dw.storm_avg[3][k],
+                       dw.storm_pixels[3][k],dw.storm_avg[4][k],dw.storm_pixels[4][k],AW_StormFxCountSetting());
         return;
     }
     if(!dw.on && !dw_start())return;
@@ -290,7 +432,12 @@ static void dw_command(void)
     else if(!Q_strcasecmp((char *)a,"prev"))dw_select(dw.effect-1,dw.step);
     else if(!Q_strcasecmp((char *)a,"effect") && Cmd_Argc()==3)dw_select(atoi(Cmd_Argv(2))-1,dw.step);
     else if(!Q_strcasecmp((char *)a,"dist") && Cmd_Argc()==3)dw_select(dw.effect,atoi(Cmd_Argv(2)));
-    else Con_Printf("Usage: dbg demowind [on / off / next / prev / effect 1-%d / dist 0-%d / status]\n",DW_EFFECTS,DW_STEPS-1);
+    /* dbg demowind storm [0-2]: the storm sprites (effect 5, or the look shown), in that storm (0 ash, 1 blight,
+     * 2 blizzard) */
+    else if(!Q_strcasecmp((char *)a,"storm") && Cmd_Argc()<=3)
+        dw_select(dw.effect>=DW_STORM?dw.effect:DW_STORM,Cmd_Argc()==3?atoi(Cmd_Argv(2)):dw.step);
+    else Con_Printf("Usage: dbg demowind [on / off / next / prev / effect 1-%d / dist 0-%d / storm 0-2 / status]\n",
+                    DW_EFFECTS,DW_STEPS-1);
 }
 
 void AW_DemoWindInit(void) {Cmd_AddCommand("aw_demowind",dw_command);}

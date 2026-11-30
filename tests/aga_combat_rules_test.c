@@ -20,6 +20,14 @@ float AW_CombatRateWeapon(const aw_combat_settings_t *s,const aw_fighter_t *acto
 /* ACTOR-SHOT-FLIGHT-NUMBERS-69 (aw_combat_rules.c, not in aw_combat.h); weak as above */
 float AW_CombatThrowSpeed(float strength) __attribute__((weak));
 void AW_CombatShotAimStraight(const float from[3],const float to[3],float dir[3]) __attribute__((weak));
+/* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70 (aw_combat_rules.c, not in aw_combat.h); weak as above */
+float AW_CombatShotReleaseShare(int from,int release,int to,int frames) __attribute__((weak));
+/* COMBAT-DIFFICULTY-NOT-SCALED-69 (aw_combat_rules.c, not in aw_combat.h); weak as above */
+float AW_CombatDifficultyFactor(int difficulty,float mult,int attacker_player,int victim_player) __attribute__((weak));
+extern float aw_combat_difficulty __attribute__((weak));
+/* SHOT-UNAWARE-MELEE-CRITICAL-70 (aw_combat_rules.c, not in aw_combat.h); weak as above */
+void AW_CombatShotSwing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,float strength,aw_combat_rng_t *r,
+                        aw_swing_t *out) __attribute__((weak));
 static void settings(void) {
     static const struct {const char *n;float v;} rows[]={
         {"fFatigueBase",1.25f},{"fFatigueMult",.5f},{"fCombatDistance",128},{"fHandToHandReach",1},
@@ -658,6 +666,75 @@ int main(void) {
      cr=mm;cr.creature=1;cr.skills[AW_SK_LONG]=60;cr.weapon=2;cr.weapon_skill=AW_SK_LONG;hc=AW_CombatHitChance(&s,&cr,&y)/100.0f;
      assert(near(AW_CombatRateWeapon(&s,&cr,&y,&bow,-1,ra,0,2,5,1,0,1,0),(5.5f*1.12f+ra)*hc*5));
      printf("weapon rating ok: arrow %.2f, bow %.2f (0 without arrows), longsword %.2f\n",(double)ra,(double)rb,(double)rs);}
+
+    /* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70: the player's shot leaves as the hands show the pose nearest the group's "shoot
+     * release" key, the hands playing "shoot start" .. "shoot follow stop" as 10 poses from end to end. The original's
+     * keys: the first-person file base_anim.1st.nif at 30 frames a second (bow 58 / 102 / 116, crossbow 4348 / 4358 /
+     * 4394, throw 1476 / 1486 / 1502: the release at 0.759, 0.217, 0.385 of the span) and the common table as the engine
+     * holds it (base_anim.nif at its 8 frames a second: bow 2472 / 2484 / 2487, crossbow 2450 / 2452 / 2462, throw 394 /
+     * 396 / 401) give the same poses, 7, 2 and 3: a share of 0.7, 0.2 and 0.3 of the swing. Every shot left at the
+     * punch's hit moment (0.71) before. */
+    if(!AW_CombatShotReleaseShare){printf("FAIL: no shot release share\n");assert(!"AW_CombatShotReleaseShare missing");}
+    assert(near(AW_CombatShotReleaseShare(58,102,116,10),.7f) && near(AW_CombatShotReleaseShare(2472,2484,2487,10),.7f));
+    assert(near(AW_CombatShotReleaseShare(4348,4358,4394,10),.2f) && near(AW_CombatShotReleaseShare(2450,2452,2462,10),.2f));
+    assert(near(AW_CombatShotReleaseShare(1476,1486,1502,10),.3f) && near(AW_CombatShotReleaseShare(394,396,401,10),.3f));
+    assert(near(AW_CombatShotReleaseShare(0,0,10,10),0) && near(AW_CombatShotReleaseShare(0,9,10,10),.8f));  /* the ends */
+    assert(AW_CombatShotReleaseShare(-1,2,5,10)<0 && AW_CombatShotReleaseShare(3,2,5,10)<0 &&
+           AW_CombatShotReleaseShare(0,5,5,10)<0 && AW_CombatShotReleaseShare(0,2,5,1)<0);   /* no span: unknown */
+    printf("shot release ok: bow 0.7, crossbow 0.2, thrown 0.3 of the swing\n");
+
+    /* SHOT-UNAWARE-MELEE-CRITICAL-70: a shot (a bow 5-20 and an iron arrow 2-6, the weakest draw: 7 x the strength term
+     * 0.5 + 62 x 0.01 = 7.84 before armour; dice off, a victim without armour) on a victim that is unaware of the shooter, down,
+     * or both takes x fCombatKODamageMult (1.5) once, the critical sound only when it is not down (OpenMW 0.53
+     * combat.cpp projectileHit 278-289); a blow on an unaware victim keeps fCombatCriticalStrikeMult (4). The rules
+     * before took the blow's for a shot: 4x unaware, 6x unaware and down. */
+    if(!AW_CombatShotSwing){printf("FAIL: no shot swing\n");assert(!"AW_CombatShotSwing missing");}
+    {aw_fighter_t archer=mevil(),sh,v,v0=mevil();aw_swing_t o;float d[4];int crit[4],k;aw_combat_rng_t rr;
+     static const unsigned char round[2]={2,6};
+     archer.weapon=10;archer.weapon_skill=AW_SK_MARKSMAN;archer.damage[0][0]=5;archer.damage[0][1]=20;
+     archer.weapon_health=archer.weapon_health_max=500;
+     v0.armor=0;v0.shield=0;v0.block_off=1;
+     AW_CombatSeed(&rr,7);aw_combat_dice=0;
+     for(k=0;k<4;k++){
+         AW_CombatShotSheet(&archer,round,&sh);v=v0;v.aware=(unsigned char)!(k&1);v.knocked=(unsigned char)(k>>1);
+         AW_CombatShotSwing(&s,&sh,&v,0,&rr,&o);
+         assert(o.outcome==AW_HIT_HEALTH);d[k]=o.damage;crit[k]=o.critical;
+     }
+     printf("shot on the unaware: %.2f standing, %.2f unaware, %.2f down, %.2f both (critical %d %d %d %d)\n",(double)d[0],
+            (double)d[1],(double)d[2],(double)d[3],crit[0],crit[1],crit[2],crit[3]);
+     assert(near(d[0],7*1.12f) && !crit[0]);
+     assert(near(d[1],d[0]*1.5f) && crit[1]);                        /* unaware: x 1.5, the critical sound */
+     assert(near(d[2],d[0]*1.5f) && !crit[2]);                       /* down: x 1.5, no critical sound */
+     assert(near(d[3],d[0]*1.5f) && !crit[3]);                       /* both: once */
+     /* the blow keeps its rule: x 4 on the unaware */
+     {aw_fighter_t m=mevil(),w=v0;aw_swing_t b0,b1;w.aware=1;
+      AW_CombatSwing(&s,&m,&w,AW_ATTACK_CHOP,0,0,1,&rr,&b0);w=v0;w.aware=0;m=mevil();
+      AW_CombatSwing(&s,&m,&w,AW_ATTACK_CHOP,0,0,1,&rr,&b1);
+      assert(near(b1.damage,b0.damage*4) && b1.critical);}
+     aw_combat_dice=1;}
+
+    /* COMBAT-DIFFICULTY-NOT-SCALED-69: the difficulty (-100 to 100) scales the health damage of a hit between the player
+     * and another by fDifficultyMult (5), after armour (OpenMW 0.53 combat/common.lua adjustDamageForDifficulty
+     * 230-259): at 100 the player struck takes x 6 and his own hits do x 0.8; at -100 he takes x 0.8 and does x 6; at 50
+     * x 3.5 and x 0.9; 0 nothing; a hit between two others, or both the player, nothing; past the range clamped. The
+     * swing of a sure blow at armour 0 lands its damage x the factor, its knockdown still weighed on the damage before
+     * armour and the factor. There was no difficulty before. */
+    if(!AW_CombatDifficultyFactor || !&aw_combat_difficulty){printf("FAIL: no difficulty\n");assert(!"difficulty missing");}
+    assert(near(AW_CombatDifficultyFactor(100,5,0,1),6) && near(AW_CombatDifficultyFactor(100,5,1,0),.8f));
+    assert(near(AW_CombatDifficultyFactor(-100,5,0,1),.8f) && near(AW_CombatDifficultyFactor(-100,5,1,0),6));
+    assert(near(AW_CombatDifficultyFactor(50,5,0,1),3.5f) && near(AW_CombatDifficultyFactor(50,5,1,0),.9f));
+    assert(near(AW_CombatDifficultyFactor(-50,5,0,1),.9f) && near(AW_CombatDifficultyFactor(-50,5,1,0),3.5f));
+    assert(AW_CombatDifficultyFactor(0,5,0,1)==1 && AW_CombatDifficultyFactor(100,5,0,0)==1 &&
+           AW_CombatDifficultyFactor(100,5,1,1)==1 && AW_CombatDifficultyFactor(100,0,0,1)==1);
+    assert(near(AW_CombatDifficultyFactor(500,5,0,1),6) && near(AW_CombatDifficultyFactor(-500,5,1,0),6));
+    {aw_fighter_t m=mevil(),w=mevil();aw_swing_t b0,b1;aw_combat_rng_t rr;
+     w.armor=0;w.shield=0;w.aware=1;AW_CombatSeed(&rr,3);aw_combat_dice=0;
+     AW_CombatSwing(&s,&m,&w,AW_ATTACK_CHOP,1,0,1,&rr,&b0);
+     m=mevil();w=mevil();w.armor=0;w.shield=0;w.aware=1;aw_combat_difficulty=AW_CombatDifficultyFactor(100,5,1,0);
+     AW_CombatSwing(&s,&m,&w,AW_ATTACK_CHOP,1,0,1,&rr,&b1);aw_combat_difficulty=1;aw_combat_dice=1;
+     printf("difficulty ok: your blow %.2f at 0, %.2f at 100 (x 0.8)\n",(double)b0.damage,(double)b1.damage);
+     assert(b0.outcome==AW_HIT_HEALTH && near(b1.damage,b0.damage*.8f) && near(w.health,w.health_max-b1.damage));
+     assert(near(b1.raw,b0.raw) && b1.knockdown==b0.knockdown);}
 
     /* a fighter sheet stays small (bytes per actor) */
     assert(sizeof(aw_fighter_t)<=192);   /* +4 since v0.0.63: the hit chance's effect terms (HIT-CHANCE-CHECK-62); +4 since

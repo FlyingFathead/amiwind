@@ -55,6 +55,7 @@ REASONS = {
                                      'one unit per frame, each a fraction of a second'),
     'tools/chim/heap.py:ring_peak': SORTED,
     'tools/chim/heap.py:_frame_ring': SMALL,
+    'tools/chim/heap.py:room_map_heap': GATE,   # the image's room heap gate: 1,321 rooms of about 50 ms each
     'tools/chim/ownership.py:binary_failures': SMALL,
     'tools/chim/seyda.py:retain_authored_collision': FEW,
     # v0.0.63: the pool call of tools/chim/units.py run_units moved into the shared unit store (stored as each unit

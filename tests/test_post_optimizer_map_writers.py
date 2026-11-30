@@ -101,9 +101,9 @@ class RoomMarksKeepTheReceipt(unittest.TestCase):
         calls = []
         heap = fake_heap({'small': (3 << 20, 1 << 20), 'big': (ZONE_16 + (1 << 20), 2 << 20)})
 
-        def counted(id1, sizes, heap_mb=None, stems=None):
+        def counted(id1, sizes, heap_mb=None, stems=None, jobs=1):
             calls.append(None if stems is None else sorted(stems))
-            return heap(id1, sizes, heap_mb, stems)
+            return heap(id1, sizes, heap_mb, stems, jobs)
         with tempfile.TemporaryDirectory() as tmp:
             for name in ('small', 'big'):
                 write_room(tmp, name)

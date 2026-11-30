@@ -28,11 +28,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev5 (6ba686f7) | 2026-11-29 | gate 14340 | A lightning strike now lights up the picture and fades again: a palette shift toward white at the flash's strength, with the original's flash rule and its fall of 4 a second; not yet seen in play |
+| shipped | a development build | v0.0.70-dev5 (5b6f02c9, build 2026_11_29_v0.0.70-dev5_full-v0.0.70-dev5_5b6f02c) | 2026-11-29 | the fix commit 6ba686f7 is an ancestor of the delivered v0.0.70-dev5 head 5b6f02c9 (git merge-base --is-ancestor) and not of the v0.0.70-dev4 head 2937213c | a lightning strike brightens the picture and fades again in the delivered v0.0.70-dev5 build; it stays open until a play check shows it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-29: reported in v0.0.70-dev3
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev5 (6ba686f7); gate 14340: A lightning strike now lights up the picture and fades again: a palette shift toward white at the flash's strength, with the original's flash rule and its fall of 4 a second; not yet seen in play
+- 2026-11-29: shipped: a development build, v0.0.70-dev5 (5b6f02c9, build 2026_11_29_v0.0.70-dev5_full-v0.0.70-dev5_5b6f02c); the fix commit 6ba686f7 is an ancestor of the delivered v0.0.70-dev5 head 5b6f02c9 (git merge-base --is-ancestor) and not of the v0.0.70-dev4 head 2937213c: a lightning strike brightens the picture and fades again in the delivered v0.0.70-dev5 build; it stays open until a play check shows it
 
 <!-- END GENERATED TIMELINE -->
 

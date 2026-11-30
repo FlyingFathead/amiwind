@@ -1,10 +1,12 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
+_Last updated with AmiWind v0.0.70 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.70: Weather The Storm, 30 November 2026](#v0070-weather-the-storm-30-november-2026)
+- [v0.0.70-dev7: seventh snapshot of v0.0.70, 30 November 2026](#v0070-dev7-seventh-snapshot-of-v0070-30-november-2026)
 - [v0.0.70-dev6: sixth snapshot of v0.0.70, 29 November 2026](#v0070-dev6-sixth-snapshot-of-v0070-29-november-2026)
 - [v0.0.70-dev5: fifth snapshot of v0.0.70, 29 November 2026](#v0070-dev5-fifth-snapshot-of-v0070-29-november-2026)
 - [v0.0.70-dev4: fourth snapshot of v0.0.70, 29 November 2026](#v0070-dev4-fourth-snapshot-of-v0070-29-november-2026)
@@ -236,6 +238,208 @@ _Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.70: Weather The Storm, 30 November 2026
+
+v0.0.70 is made from the seventh development snapshot, from the snapshot's build and caches ([release
+notes](releases/notes/RELEASE-v0.0.70.md)). The version is titled Weather The Storm. It carries every snapshot of the
+line, each with its own notes: [dev1](releases/notes/RELEASE-v0.0.70-dev1.md),
+[dev2](releases/notes/RELEASE-v0.0.70-dev2.md), [dev3](releases/notes/RELEASE-v0.0.70-dev3.md),
+[dev4](releases/notes/RELEASE-v0.0.70-dev4.md), [dev5](releases/notes/RELEASE-v0.0.70-dev5.md),
+[dev6](releases/notes/RELEASE-v0.0.70-dev6.md) and [dev7](releases/notes/RELEASE-v0.0.70-dev7.md). It runs on CHIM Engine
+v0.2.2 and needs 32 MB of Fast RAM; emulator presets `AmiWind-v0.0.70-FS-UAE.fs-uae` and `AmiWind-v0.0.70-WinUAE.uae`. It
+gives the world its weather and its sounds and brings the fighting, the locks and the magic closer to the original's
+rules. The version carries no new world: every room of the three game files stays in the game (1,134 of 1,134 of
+Morrowind, 96 of 96 of Tribunal, 98 of 98 of Bloodmoon). Of this version's changes the silt strider's calls, the regions'
+random sounds and the player's own footsteps were heard on a test image of the fifth snapshot's line and the storm
+sprites' five looks were seen on a test image of the seventh snapshot's line; the rest is fixed in the source, covered by
+tests and the gates of its commits, and the [bug tracker](BUGS.md) keeps its entries open until they are seen in play.
+
+**New**
+
+- Storms: small storm sprites fly almost level across the view along the wind in ash storms, blight storms and
+  blizzards, each storm in its own look by default (big square sprites in ash and blight storms, streaks in blizzards;
+  `dbg stormsprites`, five looks, 0 off; at most 192 sprites and 4,096 pixels a frame; DemoWind's effects 5 to 9 show the
+  looks) (dev7). Walking into a storm's wind is slower and walking with it faster, outdoors only, for the player and
+  every walking actor (dev1; STORM-WALK-NOT-SLOWED-68). People and the player's third-person body shield their faces
+  facing into the wind (dev6; ACTOR-STORM-POSE-51). A thunderstorm's lightning lights the picture, switched by
+  `aw_weather_flash` (dev5; THUNDER-FLASH-NOT-DRAWN-70). The rain can be drawn as the original's faint streaks and a
+  blizzard's snow falls at the original's speed, with the falling weather on, which stays off by default until measured
+  (dev6; BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70).
+- Sound: the weathers' sounds outdoors, faded with the weather's change and silent in rooms, switched by
+  `aw_weather_sounds` (dev4; WEATHER-SOUNDS-MISSING-68); the looping sounds of the sound markers, scripted objects and
+  placed lights with the original's range and volume, the six loudest at a time, switched by `aw_area_sounds` (dev4;
+  SOUND-MARKERS-SILENT-48); the silt striders' calls and the spike traps' sounds from their animations' sound keys (dev5;
+  ACTIVATOR-OWN-SOUND-SILENT-70); the regions' random sounds outdoors, from the first moment in the region a session
+  starts in (dev5; REGION-AMBIENT-SOUNDS-SILENT-70, REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70); every actor's footsteps on
+  their own channel, so a step no longer cuts a door's closing sound, a landing or a drowning (dev5;
+  STEP-CUTS-BODY-CHANNEL-SOUNDS-70); a refused save names its own cause (dev5; SAVE-REFUSED-MESSAGE-WRONG-REASON-70).
+- Shooting: the player shoots a bow, crossbow or thrown weapon, the round leaving along the view by the draw's length
+  with the original's draw and release sounds, falling with the original's gravity and striking the first body on its path
+  (dev6; PLAYER-RANGED-SHOT-MISSING-70); arrows and bolts are equipped in the ammunition slot as their stack, with the
+  count saved (dev6; INVENTORY-EQUIP-KINDS-NOT-YET-67); the shot leaves at the weapon's own release key and a round that is
+  not enchanted turns up in the inventory of the actor it hits in a quarter of the hits (dev7;
+  PLAYER-SHOT-RELEASE-AT-SWING-HIT-70, PLAYER-SHOT-ROUND-NOT-KEPT-70); a shot on someone who does not notice the shooter,
+  or is down, does 1.5 times the damage once and never a blow's critical multiplier (dev7; SHOT-UNAWARE-MELEE-CRITICAL-70);
+  a ranged fighter shoots at the actor it fights and an actor's shot passes every actor it does not fight, with the
+  earlier rule selectable by `dbg combat shotpass off` (dev6; ACTOR-SHOTS-ONLY-AT-PLAYER-69,
+  ACTOR-SHOT-HITS-NON-TARGETS-70, SHOT-STRAY-ACTOR-NO-DAMAGE-70); a thrown weapon flies at its own speeds, an actor aims
+  straight at its target and a shot has no lifetime (dev6; ACTOR-SHOT-FLIGHT-NUMBERS-69).
+- Fighting: fighters swing from their weapon's whole reach, block by the original's rules in a swing's middle and with a
+  creature's shield, side step in their weapon's stance and show a swing's strength in its wind-up (dev6;
+  ACTOR-SWING-FROM-80-PERCENT-REACH-69, ACTOR-BLOCK-RULES-DIFFER-69, CREATURE-SHIELD-NEVER-BLOCKS-69,
+  ACTOR-SIDE-STEP-NO-STANCE-69, ACTOR-SWING-STRENGTH-NOT-SHOWN-69); a blow no longer cancels its victim's own swing or
+  cast, a knockdown is weighed on the damage before armour and a knocked-out fighter gets up over the end of its knockout
+  clip (dev6; ACTOR-HIT-CANCELS-OWN-ATTACK-69, COMBAT-KNOCKDOWN-AFTER-ARMOUR-69, ACTOR-KNOCKOUT-NO-GET-UP-69); a creature
+  aims with its Combat value and its shown attack and its damage are one roll (dev6; CREATURE-HIT-CHANCE-STEALTH-VALUE-69,
+  CREATURE-ATTACK-PICTURE-DAMAGE-APART-69); the player's first blow is a critical strike only on an actor that does not
+  notice him (dev6; COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69); an armed creature with a shield holds it on its shield arm and
+  swings its own weapon, and a person with a bow, crossbow or thrown weapon holds it (dev5;
+  CREATURE-SHIELD-ON-STRIKING-HAND-69, CREATURE-ARMED-SWINGS-HANDTOHAND-69, ACTOR-RANGED-WEAPON-NOT-HELD-69); a held
+  weapon or shield is drawn at its holder's size (dev7; ACTOR-HELD-ITEM-NOT-RACE-SCALED-69); a cliff racer and every
+  creature are aimed at and struck in the box of their own model (dev2; CREATURE-RACER-BODY-ABOVE-POSITION-69); the game
+  has the original's difficulty, Options > Prefs > Difficulty and `dbg difficulty`, -100 to 100, 0 the default, saved
+  (dev7; COMBAT-DIFFICULTY-NOT-SCALED-69).
+- Locks, traps and repair: keys open their locks; a lockpick or a probe is equipped in the right hand and its attack picks
+  a lock or disarms a trap by the original's rule; the Open and Lock spells work on a lock in reach and a Target bolt works
+  on the first lock it reaches (dev2, dev3); a probe disarms the trap of a door or container, the traps have their sounds
+  and every landed effect shows its own hit (dev2, dev3); picking an owned lock is trespassing; a trapped door's box says
+  Trapped (dev6; LOCKED-CONTAINERS-NEVER-OPEN-67, DOOR-TRAPS-NOT-SPRUNG-55); repair hammers and tongs repair weapons and
+  armour from the inventory with the Armorer skill, and a worn copy of a piece carried twice has its own row (dev2;
+  REPAIR-WORN-COPY-NOT-LISTED-70).
+- Books, names and guardians: a skill book read from the inventory raises its skill once, with the line and the sound,
+  kept in saved games; a book or scroll cannot be read from the inventory in a fight (dev4; SKILL-BOOKS-MISSING-62,
+  BOOK-READ-IN-COMBAT-70); looking at a signpost shows the place it names and a bed or a shrine shows its name, an item in
+  a bed's or a shrine's box can be taken and a person before a shrine or a banner keeps the talk (dev4;
+  SIGNPOST-NAMES-MISSING-65, NAMED-ACTIVATOR-FOCUS-66); taking a cursed item or opening a guarded chest summons its guardian,
+  and Bloodmoon's scripted containers open (dev4; MARKS-SUMMON-CARRIERS-NOT-LIVE-63,
+  MWSCRIPT-PLACE-ROOM-CREATURE-NOTHING-70, CONTAINER-SCRIPT-ACTIVATE-67).
+- Magic and scripts: an ability, disease or curse a script adds acts until it is removed, and the shrines' cures and Remove
+  Curse take it away (dev3; MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68); the player's spells are kept in a saved game (dev3;
+  PLAYER-SPELLS-NOT-SAVED-70); a script's Cast and ExplodeSpell cast any spell by its caster (dev3;
+  MWSCRIPT-CAST-PARTIAL-68); a vampire's Sun Damage hurts by daylight, Corprus worsens every 24 game hours and is kept in a
+  saved game, the abilities in a character's own spell list act from its spawn, a cure of blight no longer cures Corprus
+  and the regenerations in the list act each second (dev4, dev6; ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70,
+  CURE-BLIGHT-CURES-CORPRUS-70, OWN-LIST-REGEN-NOT-ACTING-70); a Water Walking cast is turned down with the game's own
+  line when its target is more than 1.9 body heights under the water (dev1; WATER-WALKING-DEEP-CAST-NOT-REFUSED-68);
+  scripts move and turn the scenery they belong to, in the rooms about its own axes, carrying whoever stands on it and
+  hurting whoever touches it (the bar counter's flaps, the cranks, the Clockwork City's traps) and outdoors the swinging
+  signs, lanterns and floating crates (dev2, dev3; MWSCRIPT-MOVER-TURN-WRONG-AXIS-70,
+  MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69, MWSCRIPT-ROTATE-NO-ENTITY-59); an item's script learns when the item leaves its
+  slot by any route, a book or scroll used from the inventory asks its script first and Say from a door or another object
+  without a body of its own is heard (dev3; ONPCEQUIP-NOT-RESET-OFF-SLOT-70, BOOK-USE-SKIPS-SCRIPT-70,
+  SAY-NO-ENTITY-SILENT-70).
+- People and the journal: a companion has a Companion Share entry in its talk window and the share window shows the profit
+  with the game's warning (dev6; DIALOGUE-COMPANION-SHARE-MISSING-68); the journal's Topics open on the original's letter
+  index, A to Z in two columns (dev1; JOURNAL-TOPIC-LETTER-INDEX-68).
+
+**Fixed**
+
+- The tutorial boxes after the ring no longer repeat the box before them, and the ready-magic box names its key (dev2;
+  TUTORIAL-BOX-SHOWN-TWICE-65).
+- Seyda Neen's walking residents start each walk at the path grid point nearest them, and a step along a wall counts as
+  stuck (dev6; GUARD-STUCK-FACING-WALL-70).
+- Every magic effect that lands shows its own hit on whoever it lands on, from a trap, a spell, a potion, a strike or a
+  script (dev3).
+- The model gallery turns the shown model a full 360 degrees with R, frames the whole model, hides the HUD with H and
+  changes the turn's speed with the minus and plus keys (dev2, dev3; NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70,
+  NPCGALLERY-TURN-FRAMING-70).
+- A debug command that sets a number refuses a word its help does not name, and `dbg atmos status` prints its cost line
+  every time (dev7; DBG-SETTING-WORD-SILENT-70).
+
+**Checked and confirmed fixed**
+
+- On 28 November 2026 the entries of earlier versions listed in the
+  [first snapshot's entry](#v0070-dev1-first-snapshot-of-v0070-28-november-2026) were confirmed fixed in play on the
+  v0.0.69 build: the walking residents, the voiced characters' mouths, the sneak key, the outdoor creatures, the opening's
+  dock guard, the prison ship's dishes, god mode across a map change and the Ghostgate gate switches.
+
+**Performance**
+
+- The sounds' cost, measured on the fourth snapshot's image: on the emulator 14 to 34 microseconds a frame to mix the area
+  sounds and 24 to 38 the weathers', and on the Raspberry Pi 4B about 0.5 % of a frame (245 microseconds of mixing and 16
+  of choosing in a frame of 53.5 milliseconds) at about 18 to 19 frames a second, over a window of about 56 seconds
+  ([the measurements](performance/SOUND-COST.md)); the fifth snapshot's own sounds were read on the emulator only.
+- The storm sprites cost about 0.1 to 0.6 milliseconds a frame on the emulator, depending on the look; the measurement on
+  the Raspberry Pi 4B is still to come, and the falling rain, snow and ash stay off by default until their cost is measured.
+- The image step's room heap check and room actor bake run on its workers, with the same image; about 150 seconds a full
+  build are expected to be saved and the next full build's profile measures it (dev7; IMAGE-ROOM-HEAP-ONE-CORE-66,
+  IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66).
+
+**Builder and tools**
+
+- A MiniWind build with the expansions no longer stops in its image step on a solid box in a room the image does not hold
+  (dev7; MINIWIND-SOLID-BOX-ROOM-REFUSED-70).
+- A bug still open with the steps of its fix that is seen again in a build holding the fix is reopened by the register
+  tool, the fix's steps moving into its history (dev7; TRACK-SEEN-AFTER-FIX-OLD-STEPS-70).
+- The roadmap is one forward page that opens with the road to a feature-complete game, generated from the game's feature
+  list; its own check refuses private work names and the log of earlier versions is on its own history page (dev2, dev3).
+- The clip-recording test waits for the clip's data and a failure names the wait and the recorder's log
+  (dev6); DemoWind shows the storm sprites' five looks and the MiniWind preset `--miniwind-demowind` starts on them
+  (dev7).
+- This release is made from the caches of the seventh snapshot's build and has not been built from nothing.
+
+**Known**
+
+- A person or creature hurt in no fight shows no hit recovery (ACTOR-NO-FIGHT-HIT-NOT-SHOWN-70); a person's shield is drawn
+  only in a fight (ACTOR-SHIELD-HIDDEN-OUT-OF-FIGHT-69); what an actor holds is fixed per model when the game is built
+  (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69); a ranged fighter's shot flies as particles, with no round in the hand
+  (ACTOR-SHOT-NO-MODEL-69); a fighter never changes weapon in a fight (ACTOR-FIGHT-WEAPON-NEVER-RERATED-69); a body's
+  search does not show what a script, Companion Share or a kept round gave the person (BODY-SEARCH-NOT-ACTOR-RECORD-70),
+  which the next version starts with. The storm sprites' see-through parts are not dimmed at night, their cost is not yet
+  measured on the Raspberry Pi 4B and the eye-shielding pose is not in first person; the falling rain, snow and ash stay off
+  by default until measured. A tree's collision lies across path grid links of Seyda Neen's residents
+  (TREE-COLLISION-ON-PATHGRID-70), each thunder's sample is read in the frame it is chosen
+  (AMBIENT-SOUND-READ-IN-FRAME-68), the held lockpick or probe is drawn as an empty hand (PICKPROBE-DRAWN-EMPTY-HAND-70),
+  the player can end up stuck by the census office door on the pier (PIER-CENSUS-DOOR-PLAYER-STUCK-69) and a creature
+  still collides in the box of a person's width (CREATURE-BOX-NOT-OWN-MODEL-69). The
+  [Known list of the release notes](releases/notes/RELEASE-v0.0.70.md#known-in-this-build) holds the entries carried from
+  v0.0.69 and v0.0.68.
+
+## v0.0.70-dev7: seventh snapshot of v0.0.70, 30 November 2026
+
+The seventh and last development snapshot of v0.0.70, "Weather The Storm"
+([release notes](releases/notes/RELEASE-v0.0.70-dev7.md)); the v0.0.70 release comes next. Storm sprites fly along
+the wind in ash storms, blight storms and blizzards, each storm in its own look, and the fighting takes five more of the
+original's rules, the difficulty setting among them. Emulator presets: `AmiWind-v0.0.70-dev7-FS-UAE.fs-uae` and
+`AmiWind-v0.0.70-dev7-WinUAE.uae`, both with 32 MB of Fast RAM. The storm sprites' five looks were seen in play on a
+test image before each storm had its own look; every other change is fixed in the source, covered by tests and the gate
+of its commit, and still to be seen in play.
+
+**Fixed**
+
+- Small storm sprites fly almost horizontally across the view along the wind in ash storms, blight storms and
+  blizzards, at the speed of the original's storm clouds; by default the big square sprites in ash and blight storms
+  and the streaks in blizzards (`dbg stormsprites`, five looks, 0 off), at most 192 and 4,096 pixels a frame, with
+  their cost in `dbg atmos status`. DemoWind's effects 5 to 9 show the five looks in the three storms with their cost.
+- A debug command that sets a number refuses a word its help does not name, and `dbg atmos status` prints its cost
+  line every time (DBG-SETTING-WORD-SILENT-70).
+- A round of the player's that is not enchanted turns up in the inventory of the person or creature it hits in a
+  quarter of the hits (PLAYER-SHOT-ROUND-NOT-KEPT-70), and the player's shot leaves at the bow's, crossbow's or throw's
+  own release key (PLAYER-SHOT-RELEASE-AT-SWING-HIT-70).
+- A shot on an actor that does not notice the shooter, or is down, does 1.5 times the damage once and never a blow's
+  critical multiplier (SHOT-UNAWARE-MELEE-CRITICAL-70).
+- A held weapon or shield is drawn at its holder's size, the mean of the actor's own scales
+  (ACTOR-HELD-ITEM-NOT-RACE-SCALED-69).
+- The game has the original's difficulty, Options > Prefs > Difficulty and `dbg difficulty` (-100 to 100, 0 the
+  default, saved): it scales the damage of the hits between the player and another (COMBAT-DIFFICULTY-NOT-SCALED-69).
+- The builder: a MiniWind build with the expansions no longer stops in its image step on a Mournhold solid box
+  (MINIWIND-SOLID-BOX-ROOM-REFUSED-70); the image step's room heap check and its room actor bake run on its workers and
+  read each room's models by their place in the pack, with the same image (IMAGE-ROOM-HEAP-ONE-CORE-66,
+  IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66; about 150 seconds a full build expected, to be measured).
+- The register: a bug still open with the steps of its fix that is seen again in a build holding the fix is reopened,
+  its fix's steps moved into its history (TRACK-SEEN-AFTER-FIX-OLD-STEPS-70).
+
+**Known**
+
+- A person hurt in no fight shows no hit recovery (ACTOR-NO-FIGHT-HIT-NOT-SHOWN-70); a person's shield is drawn only in
+  a fight (ACTOR-SHIELD-HIDDEN-OUT-OF-FIGHT-69); what an actor holds is fixed per model when the game is built
+  (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69); a ranged fighter's shot flies as particles, with no round in the hand
+  (ACTOR-SHOT-NO-MODEL-69); a fighter never changes weapon in a fight (ACTOR-FIGHT-WEAPON-NEVER-RERATED-69); a body's
+  search does not show what a script, Companion Share or a kept round gave the person
+  (BODY-SEARCH-NOT-ACTOR-RECORD-70). The storm sprites' see-through parts are not dimmed at night and their cost is not
+  yet measured on the Pi 4B; the falling rain, snow and ash stay off by default until measured. The other open items of
+  [v0.0.70-dev6](releases/notes/RELEASE-v0.0.70-dev6.md#known-in-this-build) stand, except what is fixed above.
 
 ## v0.0.70-dev6: sixth snapshot of v0.0.70, 29 November 2026
 

@@ -57,7 +57,11 @@ void Cmd_AddCommand(char *name,void (*fn)(void)){
  if(!strcmp(name,"dbg"))dbg_command=fn;
  if(!strcmp(name,"aw_console_font"))font_command=fn;
 }
-cvar_t *Cvar_FindVar(char *n){static cvar_t c;return !strcmp(n,"aw_fog") || !strcmp(n,"aw_skyline_fill")?&c:NULL;}
+/* aw_atmos with its number (DBG-SETTING-WORD-SILENT-70: a numeric setting refuses a word its help does not name); the
+ * two others with no string, as before */
+static cvar_t atmos_setting={"aw_atmos","2",true};
+cvar_t *Cvar_FindVar(char *n){static cvar_t c;return !strcmp(n,"aw_atmos")?&atmos_setting:
+                              !strcmp(n,"aw_fog") || !strcmp(n,"aw_skyline_fill")?&c:NULL;}
 static float cull_value=4,switch_value;   /* switch_value: every other setting a bare switch reads (DBG-SUPERSPEED-62) */
 float Cvar_VariableValue(char *n){return !strcmp(n,"aw_cull")?cull_value:switch_value;}
 int AW_DebugPureToggle(const char *a);
@@ -679,7 +683,29 @@ int main(int count,char **values){
   catalogue_override="AWDC1\nTEST|sample|aw_pos|ok\n";
   catalogue_size_adjust=1;assert(AW_DebugTranslate(2,query,output,sizeof(output))==-1);
   catalogue_size_adjust=65536;assert(AW_DebugTranslate(2,query,output,sizeof(output))==-1);
-  catalogue_size_adjust=0;catalogue_override=NULL;catalogue_missing=1;
+  catalogue_size_adjust=0;
+  { /* DBG-SETTING-WORD-SILENT-70: an image whose catalogue has no "atmos status" entry routed dbg atmos status onto the
+     * setting: "aw_atmos status", read as 0, the falling weather and the smoke turned off and nothing printed. A
+     * numeric setting now takes a number or a switch word; another word is an unknown debug command, unless the
+     * entry's help names it */
+    char *status[]={"dbg","atmos","status"},*three[]={"dbg","atmos","3"},*on[]={"dbg","atmos","on"},
+         *half[]={"dbg","atmos","-0.5"},*named[]={"dbg","atmos","auto"},*bare[]={"dbg","atmos"};
+    catalogue_override="AWDC1\nVIDEO|atmos|aw_atmos|0..3 (saved, default 2): 1 rain, snow and storm ash, 2 smoke; 3 both\n";
+    assert(AW_DebugTranslate(3,status,output,sizeof(output))==0);
+    assert(AW_DebugTranslate(3,three,output,sizeof(output))==1 && !strcmp(output,"aw_atmos 3\n"));
+    assert(AW_DebugTranslate(3,on,output,sizeof(output))==1 && !strcmp(output,"aw_atmos 1\n"));
+    assert(AW_DebugTranslate(3,half,output,sizeof(output))==1 && !strcmp(output,"aw_atmos -0.5\n"));
+    assert(AW_DebugTranslate(3,named,output,sizeof(output))==0);
+    assert(AW_DebugTranslate(2,bare,output,sizeof(output))==1 && !strcmp(output,"aw_atmos\n"));
+    catalogue_override="AWDC1\nVIDEO|atmos|aw_atmos|0..3 or auto: the falling weather\n";
+    assert(AW_DebugTranslate(3,named,output,sizeof(output))==1 && !strcmp(output,"aw_atmos auto\n"));
+    named[2]="AUTO";assert(AW_DebugTranslate(3,named,output,sizeof(output))==1);
+    named[2]="aut";assert(AW_DebugTranslate(3,named,output,sizeof(output))==0);   /* a part of a word is not named */
+    /* with the entry, the status command (the shipped catalogue, every_entry_translates above, checks it too) */
+    catalogue_override="AWDC1\nVIDEO|atmos|aw_atmos|0..3\nVIDEO|atmos status|aw_atmos_status|what falls now\n";
+    assert(AW_DebugTranslate(3,status,output,sizeof(output))==1 && !strcmp(output,"aw_atmos_status\n"));
+  }
+  catalogue_override=NULL;catalogue_missing=1;
   argc=2;args[1]="coords";strcpy(queued,"untouched");printed[0]=0;debug_command();
   assert(!strcmp(queued,"untouched") && strstr(printed,"Debug catalogue missing/invalid"));
   catalogue_missing=0;

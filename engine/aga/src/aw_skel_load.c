@@ -269,6 +269,18 @@ int AW_SkelLinkAlias (aliashdr_t *h, byte *block, long size, int verts, int *fra
 	return 1;
 }
 
+/* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70 (declared where it is used, aw_animkit.c; aw_skel.h keys build stages): the table
+ * at game path NAME when it is in memory now (loaded and not given back), never loaded for the asking; NULL otherwise */
+const aw_skel_table_t *AW_SkelTableLoaded (const char *name);
+const aw_skel_table_t *AW_SkelTableLoaded (const char *name)
+{
+	int i;
+	for (i=0 ; name && i<AW_SKEL_TABLES && tables[i].name[0] ; i++)
+		if (!strcmp (tables[i].name, name))
+			return tables[i].released || tables[i].failed ? NULL : &tables[i].table;
+	return NULL;
+}
+
 const aw_skel_table_t *AW_SkelTableFor (const char *name)
 {
 	int i, size;

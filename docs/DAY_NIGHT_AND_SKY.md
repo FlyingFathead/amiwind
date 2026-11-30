@@ -1,6 +1,6 @@
 # Trees and Grass, Day and Night
 
-_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev7 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -210,7 +210,45 @@ blizzard's fog here; `dbg blizzardlook 0` (not saved) shows the slow drift of be
 prints what falls and its cost since the last status: the update's time a frame, the particles drawn and their drawing
 time a frame, the drops started and the streak pixels a frame; for the frame-cost comparison, `dbg atmos 3` against
 `dbg atmos 2` at one place, about 20 seconds each, a status before and after each. The falling weather stays off by
-default until that cost is measured on the 68040 and the Pi 4B.
+default until that cost is measured on the 68040 and the Pi 4B. The status always prints both lines (0 frames when
+none was drawn since the last one). A debug command routed onto a numeric setting now refuses a word that the
+command's help does not name (an unknown debug command); before, an image whose command list had no `atmos status`
+entry turned `dbg atmos status` into the setting `aw_atmos status`, which reads as 0: the falling weather and the smoke
+went off and nothing was printed (DBG-SETTING-WORD-SILENT-70 in [the bug register](bugs/README.md)).
+
+Storm sprites (v0.0.70; `dbg stormsprites`, not saved, on by default, each storm with its own look): in an
+ash storm, a blight storm and a blizzard, small sprites fly almost horizontally across the view along the storm's wind
+(outward from Red Mountain for the ash and the blight, the blizzard's own), over the scene: grey-brown in an ash storm,
+red-brown in a blight storm, white and pale blue in a blizzard. Their speed is the original's own storm clouds' (the
+ash and blight dust puffs fly at 375 units a second, give or take a quarter; the blizzard's sheets at 300), a quarter of
+it in local units, dropping only a tenth (the blizzard a sixth) of that as they fly; their colours are the original's
+dust textures made much lighter (and redder for the blight) so they read against the storm's own fog. They live in a
+box round the view, 144 units across, its centre 64 units ahead: one that leaves it comes back on the other side at a new
+place, so the count stays what the budget gives with nothing spawned or freed. The budget: at most 192, each look's own
+count (`dbg stormsprites count N` asks for another, 0 the look's own), fewer while the storm comes in or dies away, and
+at most 4,096 pixels a frame (the rest left out and counted). Five looks, each an AmiWind version of a cheap way id
+Software drew particles (their released GPL sources read for the method; nothing copied):
+
+| `dbg stormsprites` | Look | After | Count |
+| --- | --- | --- | --- |
+| 1 | dots: a solid square of one to four pixels by the distance | Quake's particles | 160 |
+| 2 | streaks: a line back along the flight, solid at the head, see-through behind | the rain's streak | 128 |
+| 3 | trails: the head opaque and three fading dots behind it (a third and two thirds see-through) | Quake II's trails and its three see-through levels | 80 |
+| 4 | flurry: small round flakes wobbling across the wind, one in ten a large faint one | Quake III's snow flurry | 128 |
+| 5 | sprites: a small picture with holes (grit, or a snowflake in a blizzard), facing the view | Quake's temporary sprite entities | 48 |
+| 6 (default) | each storm its own look: the sprites (5) in ash and blight storms, the streaks (2) in blizzards | the maintainer's choice | 48 or 128 |
+
+By default (`dbg stormsprites 6`, since v0.0.70-dev7) each storm has its own look: the big square sprites in ash and
+blight storms and the streaks in blizzards, chosen by the maintainer from clips of all five looks in the three storms
+(before, the streaks flew in every storm). `dbg stormsprites 1` to `5` draws that one look in every storm, as before.
+`dbg stormsprites 0` turns them off; `dbg atmos status` adds their two lines: the setting, the storm and the look it is
+drawn in, how many fly, and
+since the last status their step's and their drawing's time a frame, the motes drawn and the pixels a frame, those left
+out past the pixel budget and those hidden. [DemoWind](DEMOWIND.md) shows the five looks side by side in the three storms
+with their cost on the screen (effects 5 to 9). The five looks were seen in play in the three storms on a test image built
+from the storm sprites' own branch, before the look by storm; not yet: their see-through parts are not dimmed at night
+as their solid parts are, and their cost in a frame of the game is measured on the emulator only (about 0.1 to 0.6 ms
+a frame in the emulator, depending on the look), with the measurement on the Pi 4B still to come.
 
 Smoke (v0.0.54, MESH-PARTICLE-EMITTERS, on by default, `dbg atmos 2`): the smoke and steam emitters of the placed
 meshes outdoors (chimneys, campfires, torches, braziers, steam vents and lava vents; 531 in the three masters) are in
@@ -248,8 +286,8 @@ script's fade to black stays on top of it, and the menus keep their own colours.
 sounds off too, then silent. `dbg weather flash off` (`aw_weather_flash 0`, saved) leaves the flash undrawn;
 `dbg weather` shows the shift of the moment.
 
-Not yet: the weathers' own cloud textures, the storms' dust clouds as particles, and the drop texture itself (the
-streaks follow its length, width and opacity).
+Not yet: the weathers' own cloud textures, the storms' large dust clouds as particles (the storm sprites fly at their
+speed, small), and the drop texture itself (the streaks follow its length, width and opacity).
 
 ## Clouds missing in v0.0.40 and v0.0.41 (17 October 2026)
 

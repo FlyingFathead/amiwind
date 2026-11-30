@@ -1,5 +1,14 @@
 # TEST-POOL-RESUME-SHELL-CONTAINER-58: A stage-key test fails when run on its own in the shell container: a pool-mode resume reuses the scene-chain stage it should rerun
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.67-dev2 at 2026-11-18 05:03 +0200: Seen again in the shell container on the v0.0.67-dev3 line (274de9da) and on a branch of it: test_stage_key_coverage.PoolSceneWriteTests.test_a_pool_mode_resume_reruns_a_scene_chain_stage reuses the chain stage, whose only change is an added comment line (a comment edit keeps a code key by design).
+- Reported with v0.0.70-dev5 at 2026-11-29 20:02 +0200: Seen again in v0.0.70-dev5: the test fails the same way for a non-root user on the base commit and with an unrelated builder change; run as root it is skipped, so the gate does not run it.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -27,8 +36,18 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-01: reported in v0.0.58-dev3
 - 2026-11-18 05:03 +0200: seen again in v0.0.67-dev2: Seen again in the shell container on the v0.0.67-dev3 line (274de9da) and on a branch of it: test_stage_key_coverage.PoolSceneWriteTests.test_a_pool_mode_resume_reruns_a_scene_chain_stage reuses the chain stage, whose only change is an ...
+- 2026-11-29 20:02 +0200: seen again in v0.0.70-dev5: Seen again in v0.0.70-dev5: the test fails the same way for a non-root user on the base commit and with an unrelated builder change; run as root it is skipped, so the gate does not run it.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

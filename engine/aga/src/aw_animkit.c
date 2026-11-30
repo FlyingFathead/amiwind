@@ -950,6 +950,30 @@ int AW_AnimKitOwnAttacks(edict_t *e) {
     for(n=0;n<3;n++){snprintf(name,sizeof(name),"attack%d",n+1);if(!h((void *)t,name))break;}
     return n;
 }
+/* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70 (aw_combat.c aw_combat_shot_release, declared there; bound in AW_AnimPickInit):
+ * the share of the player's first-person swing with ranged WEAPON (the sheet's 10 bow, 11 crossbow, 12 thrown) at which
+ * his shot leaves, by the group's own "shoot release" key (aw_combat_rules.c AW_CombatShotReleaseShare, the hands'
+ * 10 poses). The keys are read from the common humanoid table (progs/humanoid.awsk, the original's base_anim.nif, whose
+ * ranged groups put the release where its first-person file does) only while it is in memory (the people about hold
+ * it): never loaded for this; each weapon's share kept once read (the game's data does not change). -1 while unknown:
+ * the shot leaves at the punch's hit moment, as before. Cost: once per swing, a look at a kept number; the first time,
+ * three key lookups by name. */
+const aw_skel_table_t *AW_SkelTableLoaded(const char *name);                 /* aw_skel_load.c, declared there */
+float AW_CombatShotReleaseShare(int from,int release,int to,int frames);    /* aw_combat_rules.c, declared there */
+extern float (*aw_combat_shot_release)(int weapon);                         /* aw_combat.c, declared there */
+#define HAND_SWING_POSES 10   /* the first-person swing's poses (tools/prepare_hands.py stance_clips: punch 10) */
+static float shot_shares[3]={-1,-1,-1};
+static float shot_release(int weapon) {
+    static const char *const groups[3]={"bowandarrow","crossbow","throwweapon"};
+    const aw_skel_table_t *t;int i=weapon-10,g;float r;
+    if(i<0 || i>2)return -1;
+    if(shot_shares[i]>0)return shot_shares[i];
+    if(!(t=AW_SkelTableLoaded("progs/humanoid.awsk")) || (g=AW_SkelGroup(t,groups[i]))<0)return -1;
+    r=AW_CombatShotReleaseShare(key_frame(t,g,"shoot start"),key_frame(t,g,"shoot release"),
+                                key_frame(t,g,"shoot follow stop"),HAND_SWING_POSES);
+    if(r>0)shot_shares[i]=r;
+    return r;
+}
 /* ACTOR-ATTACK-ONE-CLOCK-69 (aw_animkit.h): the time of E's hit recovery that starts now. Every hit played a random
  * hit1..hitN stretched onto the layout's one hit group (hit1's length) and ended with it. Here the roll is made now and
  * kept for the send (drive: hit_rolled), the pick names the same hitN, and its own span ("start" .. "stop") at the
@@ -1054,6 +1078,10 @@ static void pick_command(void) {
             Con_Printf("Held items at the sent frame: %d sets shown; posed again %lu sets, %lu carried lights; largest "
                        "move %ld.%ld units.\n",shown_now,sets,lights,(long)far_units,(long)(far_units*10)%10);
         }
+        {   /* ACTOR-HELD-ITEM-NOT-RACE-SCALED-69: held items drawn at their actor's race size (aw_items.c held_scale) */
+            unsigned long AW_ItemsHeldScaled(void);
+            Con_Printf("Held items drawn at their actor's race size: %lu.\n",AW_ItemsHeldScaled());
+        }
         {   /* GUARD-WEAPON-INVISIBLE-65: the level's item tag tables, and the one of the NPC under the crosshair */
             int AW_ItemsTables(edict_t *actor,int counts[11],const char **model,int info[3]);
             int counts[11],info[3];const char *model="";
@@ -1113,6 +1141,7 @@ void AW_AnimPickInit(void) {
     pick_on=1;R_AliasTorsoLayer=torso_render;aw_items_torso_layer=torso_items;
     aw_items_spawned=pick_spawned;   /* CREATURE-SHIELD-ON-STRIKING-HAND-69: an actor's spawn drops its edict's picks */
     aw_items_storm_frame=storm_of_number;   /* ACTOR-STORM-POSE-51: the drawn pose and the held items */
+    aw_combat_shot_release=shot_release;    /* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70: the player's shot at its key */
 }
 
 /* ---- the combat playground (aw_arena.c animation mode; aw_animkit.h) ---- */

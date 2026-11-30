@@ -66,10 +66,20 @@ extern int (*aw_combat_sound_event)(int event,struct edict_s *e,int arg,char *wh
  * arrows of chop 2-6 in the ammunition slot, each spent counted), its sheet (a bow, a sure Marksman) and the sound
  * moments heard (aw_glut.c AW_SoundEvent's events) */
 static int player_rounds,rounds_spent,bow_draws,bow_shoots;
+/* PLAYER-SHOT-ROUND-NOT-KEPT-70: the round enchanted or not (round_enchanted), its id ("iron arrow") with every ask
+ * counted, and every round a struck actor keeps (aw_mwhost.c keep_round): counted, its actor and id checked */
+static int round_enchanted,round_id_asks,rounds_kept;static edict_t *round_keeper;
 static int test_player_ranged(void){return 1;}
 static int test_player_round(unsigned char chop[2],int *enchanted,int *count){
     if(player_rounds<1)return 0;
-    chop[0]=2;chop[1]=6;*enchanted=0;*count=player_rounds;return 1;}
+    chop[0]=2;chop[1]=6;*enchanted=round_enchanted;*count=player_rounds;return 1;}
+static int test_player_round_id(char *id,int capacity){
+    round_id_asks++;assert(capacity>=11 && player_rounds>0);strcpy(id,"iron arrow");return 1;}
+static int test_keep_round(struct edict_s *e,const char *id){
+    assert(e==round_keeper && !strcmp(id,"iron arrow"));rounds_kept++;return 1;}
+/* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70: the animation kit's share of the swing at which a shot of the weapon leaves
+ * (aw_animkit.c shot_release): 0.2 for the bow here */
+static float test_shot_release(int weapon){return weapon==10?.2f:-1;}
 static int test_player_spend(void){assert(player_rounds>0);player_rounds--;rounds_spent++;return 1;}
 static int test_sound_event(int event,edict_t *e,int arg,char *what){
     (void)arg;(void)what;assert(e);
@@ -1442,6 +1452,120 @@ int main(void){
      AW_CombatClear();shot_body=NULL;stationary=0;aw_combat_equipment=NULL;aw_combat_player_ranged=NULL;
      aw_combat_player_round=NULL;aw_combat_player_spend_round=NULL;aw_combat_sound_event=NULL;
      p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[1]=0;target=was_target;
+     p->v.view_ofs[2]=was_eye;p->v.origin[2]=was_z;}
+    /* PLAYER-SHOT-ROUND-NOT-KEPT-70: the player (in god mode, his shots free) shoots 40 iron arrows, not enchanted, at an
+     * actor that fights him 150 units ahead, every one a hit (a sure Marksman): the struck actor keeps about a quarter of
+     * them, each kept round given to it by its id (fProjectileThrownStoreChance 25, OpenMW 0.53 combat.cpp projectileHit
+     * 295-309), as the rounds of an actor's shots are; then 20 enchanted rounds: none kept, the id never asked. The code
+     * before kept none of the player's rounds. */
+    {extern int (*aw_combat_player_round_id)(char *id,int capacity) __attribute__((weak));
+     extern int (*aw_combat_keep_round)(struct edict_s *e,const char *id) __attribute__((weak));
+     aw_fighter_t b;int k,kept_plain=0,was_flags=(int)p->v.flags,was_marksman=aw_character.skills[AW_SK_MARKSMAN];
+     unsigned long hits0,misses0;float was_eye=p->v.view_ofs[2],was_z=p->v.origin[2];edict_t *was_target=target;
+     AW_CombatClear();p->v.health=1000;p->v.button0=0;target=NULL;p->v.flags=(float)(was_flags|FL_GODMODE);
+     aw_character.skills[AW_SK_MARKSMAN]=200;                   /* the character's (the sheet takes it every frame) */
+     p->v.origin[0]=600;p->v.origin[1]=0;p->v.origin[2]=0;p->v.view_ofs[2]=22;
+     p->v.v_angle[0]=0;p->v.v_angle[1]=180;p->v.v_angle[2]=0;
+     resident->v.solid=SOLID_BBOX;resident->v.health=0;resident->v.origin[0]=450;resident->v.origin[1]=0;
+     assert(AW_CombatActorLoad("mevil molor",&b));b.health=b.health_max=100000;
+     stationary=1;shot_body=resident;round_keeper=resident;player_rounds=60;rounds_spent=0;
+     round_enchanted=0;round_id_asks=rounds_kept=0;
+     aw_combat_equipment=test_bow_equipment;aw_combat_player_ranged=test_player_ranged;
+     aw_combat_player_round=test_player_round;aw_combat_player_spend_round=test_player_spend;
+     if(&aw_combat_player_round_id)aw_combat_player_round_id=test_player_round_id;
+     if(&aw_combat_keep_round)aw_combat_keep_round=test_keep_round;
+     assert(AW_CombatEngage(resident,&b,NULL));
+     hits0=AW_CombatStats()->player_hits;misses0=AW_CombatStats()->player_misses;
+     for(k=0;k<60;k++){
+         if(k==40){kept_plain=rounds_kept;round_enchanted=1;round_id_asks=0;}
+         p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;tick(50);
+         fields[1][0]._float=2;tick(100);
+     }
+     printf("player rounds kept: %d of 40 plain rounds that hit, %d of 20 enchanted (%lu hits, %lu misses, %d spent; the "
+            "id asked %d times for the enchanted)\n",kept_plain,rounds_kept-kept_plain,AW_CombatStats()->player_hits-hits0,
+            AW_CombatStats()->player_misses-misses0,rounds_spent,round_id_asks);
+     fflush(stdout);
+     assert(rounds_spent==60 && AW_CombatStats()->player_hits-hits0==60);   /* every arrow shot and a hit */
+     assert(kept_plain>=4 && kept_plain<=18);                               /* about a quarter */
+     assert(rounds_kept==kept_plain && round_id_asks==0);                   /* never an enchanted one */
+     AW_CombatClear();shot_body=NULL;stationary=0;aw_combat_equipment=NULL;aw_combat_player_ranged=NULL;
+     aw_combat_player_round=NULL;aw_combat_player_spend_round=NULL;round_enchanted=0;round_keeper=NULL;
+     if(&aw_combat_player_round_id)aw_combat_player_round_id=NULL;
+     if(&aw_combat_keep_round)aw_combat_keep_round=NULL;
+     aw_character.skills[AW_SK_MARKSMAN]=was_marksman;
+     p->v.flags=(float)was_flags;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[1]=0;target=was_target;
+     p->v.view_ofs[2]=was_eye;p->v.origin[2]=was_z;}
+    /* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70: the player's bow shot leaves at its group's release key (the animation kit's
+     * share of the swing, here 0.2: the crossbow's, aw_combat_rules.c AW_CombatShotReleaseShare): 0.18 s into the 0.9 s
+     * swing; with the share not known (NULL) at the punch's hit moment, 0.71 x 0.9 = 0.64 s, as every shot left before.
+     * The code before shot at the hit moment either way. */
+    {extern float (*aw_combat_shot_release)(int weapon) __attribute__((weak));
+     float left[2],start;int k,run_no,was_flags=(int)p->v.flags;float was_eye=p->v.view_ofs[2],was_z=p->v.origin[2];
+     edict_t *was_target=target;aw_fighter_t b;
+     for(run_no=0;run_no<2;run_no++){
+         AW_CombatClear();p->v.health=1000;p->v.button0=0;target=NULL;p->v.flags=(float)(was_flags|FL_GODMODE);
+         p->v.origin[0]=600;p->v.origin[1]=0;p->v.origin[2]=0;p->v.view_ofs[2]=22;
+         p->v.v_angle[0]=0;p->v.v_angle[1]=180;p->v.v_angle[2]=0;
+         resident->v.solid=SOLID_BBOX;resident->v.health=0;resident->v.origin[0]=450;resident->v.origin[1]=0;
+         assert(AW_CombatActorLoad("mevil molor",&b));b.health=b.health_max=100000;
+         stationary=1;shot_body=resident;player_rounds=5;rounds_spent=0;
+         aw_combat_equipment=test_bow_equipment;aw_combat_player_ranged=test_player_ranged;
+         aw_combat_player_round=test_player_round;aw_combat_player_spend_round=test_player_spend;
+         if(&aw_combat_shot_release)aw_combat_shot_release=run_no?NULL:test_shot_release;
+         assert(AW_CombatEngage(resident,&b,NULL));
+         p->v.button0=1;tick(1);fields[1][0]._float=3;start=(float)sv.time;fields[1][1]._float=start;p->v.button0=0;
+         for(k=0;k<60 && !rounds_spent;k++)tick(1);
+         left[run_no]=(float)sv.time-start;
+         fields[1][0]._float=2;tick(100);
+         printf("player shot release (%s): %.2f s into the 0.9 s swing\n",run_no?"the punch's hit moment":"the group's key",
+                (double)left[run_no]);
+         fflush(stdout);
+         assert(rounds_spent==1);
+     }
+     assert(left[0]>.15f && left[0]<.22f);       /* 0.2 x 0.9 s, within a frame */
+     assert(left[1]>.62f && left[1]<.68f);       /* 0.71 x 0.9 s */
+     AW_CombatClear();shot_body=NULL;stationary=0;aw_combat_equipment=NULL;aw_combat_player_ranged=NULL;
+     aw_combat_player_round=NULL;aw_combat_player_spend_round=NULL;
+     if(&aw_combat_shot_release)aw_combat_shot_release=NULL;
+     p->v.flags=(float)was_flags;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[1]=0;target=was_target;
+     p->v.view_ofs[2]=was_eye;p->v.origin[2]=was_z;}
+    /* SHOT-UNAWARE-MELEE-CRITICAL-70: the player's arrow (the weakest draw, a sure Marksman) at a resident in no fight, "a
+     * guard" (armour 1): once it notices him (aw_combat_noticed 1), once not (0). Unaware it takes the shot's x 1.5
+     * (fCombatKODamageMult; 10.5 before armour, 9.59 after, against 7 and 6.13: 1.56 times), never the blow's critical x 4
+     * (OpenMW 0.53 combat.cpp projectileHit 278-289). The code before: 28 before armour, 27.03 after, 4.41 times. */
+    /* COMBAT-DIFFICULTY-NOT-SCALED-69: the third time at difficulty 100 (aw_difficulty, the Options > Prefs value): the
+     * player's arrow on the guard who notices him does x 0.8 after armour (combat/common.lua adjustDamageForDifficulty);
+     * before, no difficulty. */
+    {extern int (*aw_combat_noticed)(struct edict_s *victim) __attribute__((weak));
+     float lost[3];int who,was_flags=(int)p->v.flags,was_marksman=aw_character.skills[AW_SK_MARKSMAN];
+     float was_eye=p->v.view_ofs[2],was_z=p->v.origin[2];edict_t *was_target=target;const aw_fighter_t *vf;
+     aw_character.skills[AW_SK_MARKSMAN]=200;
+     for(who=0;who<3;who++){
+         Cvar_SetValue("aw_difficulty",who==2?100.0f:0.0f);
+         AW_CombatClear();p->v.health=1000;p->v.button0=0;target=NULL;p->v.flags=(float)(was_flags|FL_GODMODE);
+         p->v.origin[0]=600;p->v.origin[1]=0;p->v.origin[2]=0;p->v.view_ofs[2]=22;
+         p->v.v_angle[0]=0;p->v.v_angle[1]=180;p->v.v_angle[2]=0;
+         resident->v.solid=SOLID_BBOX;resident->v.health=0;resident->v.origin[0]=450;resident->v.origin[1]=0;
+         stationary=1;shot_body=resident;player_rounds=1;rounds_spent=0;noticed_answer=who!=1;noticed_asks=0;
+         if(&aw_combat_noticed)aw_combat_noticed=test_noticed;
+         aw_combat_equipment=test_bow_equipment;aw_combat_player_ranged=test_player_ranged;
+         aw_combat_player_round=test_player_round;aw_combat_player_spend_round=test_player_spend;
+         assert(!AW_CombatFighter(resident));
+         p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;tick(50);
+         fields[1][0]._float=2;tick(100);
+         vf=AW_CombatFighter(resident);assert(vf && rounds_spent==1);lost[who]=vf->health_max-vf->health;
+         printf("shot on %s: %.2f health lost (asked %d)\n",who==1?"the unaware":who?"one that notices you, difficulty 100":
+                "one that notices you",(double)lost[who],noticed_asks);
+         fflush(stdout);
+     }
+     Cvar_SetValue("aw_difficulty",0);
+     assert(lost[0]>6 && lost[0]<6.3f);                         /* 7 x 7 / 8 */
+     assert(lost[1]/lost[0]>1.45f && lost[1]/lost[0]<1.7f);     /* x 1.5 before armour, not x 4 */
+     assert(fabsf(lost[2]-lost[0]*.8f)<.02f);                   /* difficulty 100: x 0.8 after armour */
+     if(&aw_combat_noticed)aw_combat_noticed=NULL;
+     AW_CombatClear();shot_body=NULL;stationary=0;aw_combat_equipment=NULL;aw_combat_player_ranged=NULL;
+     aw_combat_player_round=NULL;aw_combat_player_spend_round=NULL;aw_character.skills[AW_SK_MARKSMAN]=was_marksman;
+     p->v.flags=(float)was_flags;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[1]=0;target=was_target;
      p->v.view_ofs[2]=was_eye;p->v.origin[2]=was_z;}
     /* PLAZA-FABRICANTS-LIVE-AT-START-67 (Tribunal.esm, the game data's numbers): the Plaza's Verminous Fabricant
      * fabricant_verm_attack, reference 24388 of Tribunal.esm (key 4218692), Fight 100, script fab_attack_2 ("if

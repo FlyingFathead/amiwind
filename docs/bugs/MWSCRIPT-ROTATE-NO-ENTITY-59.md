@@ -30,6 +30,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev3 (c97af4aa) | 2026-11-29 | gate 14120 | A script now turns and moves its own object drawn as scenery outdoors too, so the swinging signs and lanterns of the towns and the floating crates move as in the original; the movers of the streamed world find their placements through an index instead of a search of every loaded placement. |
 | confirmed in play | a proof session | v0.0.70-dev2 (c08e01c) | 2026-11-29 | the 3-barflap session v2 on the dev2 image | the bar flap turns by the use key: its angle about x reads 0, 108.8 after the first use and 0 after the second, and the open state survives a save and a load |
+| shipped | a development build | v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7) | 2026-11-29 | the fix commit c97af4aa is an ancestor of the delivered v0.0.70-dev3 head bcc18a79 (git merge-base --is-ancestor) and not of the v0.0.70-dev2 head c08e01c5 | a script turns and moves its own object drawn as scenery outdoors in the delivered v0.0.70-dev3 build; the play check on v0.0.70-dev2 showed a bar flap in a room, before this fix, so it stays open until a play check shows an outdoor object turn |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -37,6 +38,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-22 12:22 +0200: seen again in v0.0.68-dev6: Still so in the source of v0.0.68-dev6 (read from the source, not yet proven in play).
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev3 (c97af4aa); gate 14120: A script now turns and moves its own object drawn as scenery outdoors too, so the swinging signs and lanterns of the towns and the floating crates move as in the original; the movers of the streamed world find their placements through an ...
 - 2026-11-29: confirmed in play: a proof session, v0.0.70-dev2 (c08e01c); the 3-barflap session v2 on the dev2 image: the bar flap turns by the use key: its angle about x reads 0, 108.8 after the first use and 0 after the second, and the open state survives a save and a load
+- 2026-11-29: shipped: a development build, v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7); the fix commit c97af4aa is an ancestor of the delivered v0.0.70-dev3 head bcc18a79 (git merge-base --is-ancestor) and not of the v0.0.70-dev2 head c08e01c5: a script turns and moves its own object drawn as scenery outdoors in the delivered v0.0.70-dev3 build; the play check on v0.0.70-dev2 showed a bar flap in a room, before this fix, so it stays open until a play check shows an outdoor object ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -48,6 +50,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 
 - [ACTOR-DROWNING-NOT-CARRIED-67](ACTOR-DROWNING-NOT-CARRIED-67.md): People and creatures under water never run out of breath or drown; only the player does, so the flood that drowns the Black Dart gang in Old Mournhold: Temple Sewers West cannot work once the water moves
 - [ACTOR-HELLO-CLAMPED-61](ACTOR-HELLO-CLAMPED-61.md): An actor's Hello value is cut to 255 although the record holds it in 16 bits (up to 300 in the game data)
+- [ACTOR-LEVELLED-ITEMS-BUILD-PICK-70](ACTOR-LEVELLED-ITEMS-BUILD-PICK-70.md): A person's or creature's levelled carried items are picked once when the game is built, by the actor's own level and always the same entry; the original rolls them at random by the player's level when the actor is first met
 - [ACTOR-LOAD-NOT-COUNTED-66](ACTOR-LOAD-NOT-COUNTED-66.md): The carried load of NPCs and creatures was not counted in their fights
 - [ACTOR-STATS-FAR-FALLBACK-61](ACTOR-STATS-FAR-FALLBACK-61.md): A being outside the loaded areas still reads its stats from the island-wide actor table
 - [ACTOR-STATS-SCATTERED-61](ACTOR-STATS-SCATTERED-61.md): Actor stats are kept in five separate copies, each covering only some beings and some stats

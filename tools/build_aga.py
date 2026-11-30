@@ -2639,15 +2639,35 @@ def awb1_rows(path):
     return raw[4] | raw[5] << 8 if raw[:4] == b'AWB1' and len(raw) >= 6 else None
 
 
+def image_room_cells(args, id1):
+    """MINIWIND-SOLID-BOX-ROOM-REFUSED-70: {cell casefold} of the rooms this image holds, by the table the image stamps
+    its rooms' cells from (tools/cell_numbers.py interior_map_cells: the scene catalogue, the town lists and the repo's
+    room list) over the maps staged in ID1 (a MiniWind's after its prune), and every room the room batch stage made
+    (--chim-room-batches: room_batches.install puts each room of its record into the image later in this step)."""
+    import room_batches
+    from cell_numbers import interior_map_cells
+    from map_files import map_files, map_stem
+    staged = {map_stem(path) for path in map_files(Path(id1) / 'maps')}
+    rooms = {cell.casefold() for cell in interior_map_cells(staged).values()}
+    stage = getattr(args, 'chim_room_batches', None)
+    if stage:
+        record = json.loads((Path(stage) / room_batches.RECORD).read_text(encoding='utf-8'))
+        rooms.update(row['room'].casefold() for row in record.get('rooms') or ())
+    return rooms
+
+
 def write_world_barriers(args, id1, out):
     """id1/world-barriers.txt (OPENING-BARRIERS-PER-BOX-68, INVISIBLE-WALLS-NOT-BUILT-68): the references of the opening's
     boxes, row for row with intro/barriers.awb and barriers-ship.awb, so a script's Disable reaches each one; and every
     other collision marker of the game masters as a solid box in the original's units, a box in a district this build
-    presents at its moved place (tools/world_barriers.py collision_boxes; engine aw_barrier.c). A reference count that is
-    not the AWB1 table's stops the step. Also OUT/world-barriers.json."""
+    presents at its moved place (tools/world_barriers.py collision_boxes; engine aw_barrier.c). A box in a room this
+    image does not hold (image_room_cells: a district a MiniWind does not present) is left out and counted by master and
+    room (MINIWIND-SOLID-BOX-ROOM-REFUSED-70); one in a room it holds stops the step. A reference count that is not the
+    AWB1 table's stops the step. Also OUT/world-barriers.json."""
     import world_barriers
     from collections import Counter
-    boxes, opening = world_barriers.collision_boxes(args.data_files, presented_places(args)[0])
+    boxes, opening, left_out = world_barriers.collision_boxes(args.data_files, presented_places(args)[0],
+                                                              image_room_cells(args, id1))
     for name, refs in (('barriers.awb', opening['exterior']), ('barriers-ship.awb', opening['ship'])):
         for where in (Path(id1)/'intro'/name, Path(args.scene)/'id1/intro'/name):
             rows = awb1_rows(where)
@@ -2658,11 +2678,18 @@ def write_world_barriers(args, id1, out):
                 break
     (Path(id1)/world_barriers.WORLD_BARRIERS).write_text(world_barriers.world_barriers_text(boxes, opening),
                                                          encoding='ascii', newline='\n')
-    (Path(out)/'world-barriers.json').write_text(json.dumps({'opening': opening, 'boxes': boxes}, indent=1)+'\n',
+    counts = world_barriers.left_out_counts(left_out)
+    (Path(out)/'world-barriers.json').write_text(json.dumps({'opening': opening, 'boxes': boxes, 'left_out': counts,
+                                                             'left_out_boxes': left_out}, indent=1)+'\n',
                                                  encoding='utf-8', newline='\n')
     print('Solid boxes: the opening %d + %d by reference, %d more of the game (%s) (world-barriers.txt)' % (
         len(opening['exterior']), len(opening['ship']), len(boxes),
         ', '.join('%s %d' % (k, v) for k, v in sorted(Counter(b['id'].casefold() for b in boxes).items()))), flush=True)
+    if left_out:
+        where = '; '.join('%s: %s' % (master, ', '.join('%s %d' % (room, n) for room, n in sorted(rooms.items())))
+                          for master, rooms in sorted(counts.items()))
+        print('Solid boxes left out: %d in rooms this image does not hold (%s) (world-barriers.json)' % (
+            len(left_out), where), flush=True)
     return boxes
 
 
@@ -3801,7 +3828,7 @@ def finalize_image(args):
         from optimize_world_maps import rebind_marked_maps
         verify_optimized_maps(boot/'id1/maps', optimization, jobs=jobs)
         room_heap=require_room_map_heap(boot/'id1', args.sdk, heap_mb=engine_record.get('heap_mb'),
-                                        report_path=out/'chim-room-heap.json')
+                                        report_path=out/'chim-room-heap.json',jobs=jobs)
         for name, r in sorted(room_heap.get('rooms', {}).items()):
             print('[chim] room heap %s: %d models, %d textures, %d of %d zone bytes%s' % (
                 name, r['models'], r['textures'], r['need_bytes'], r['zone_bytes'],

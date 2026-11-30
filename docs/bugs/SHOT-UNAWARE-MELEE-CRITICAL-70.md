@@ -19,6 +19,23 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.70-dev7 (74d07d1e, after v0.0.70-dev6) | 2026-11-29 | gate 14591 | A shot on an actor that does not notice the shooter, or is down, takes the shot's multiplier once and never a blow's critical multiplier, as in the original (fix commit 35145d579) |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-29: reported in v0.0.70-dev5
+- 2026-11-29: fixed in source: a gated commit, v0.0.70-dev7 (74d07d1e, after v0.0.70-dev6); gate 14591: A shot on an actor that does not notice the shooter, or is down, takes the shot's multiplier once and never a blow's critical multiplier, as in the original (fix commit 35145d579)
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category

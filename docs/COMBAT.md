@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev7 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -254,6 +254,14 @@ your own master file when the image is built.
   helm, greaves, boots and pauldrons 0.1; gauntlets 0.05; empty slots count
   the Unarmored skill. Reference: `combat/local.lua` adjustDamageForArmor and
   getArmorRating.
+- Difficulty (Options > Prefs, `aw_difficulty` / `dbg difficulty`, -100 to 100,
+  0 the default): after armour the health damage of a blow or shot between you
+  and another is scaled by the game's fDifficultyMult (5): above 0 a hit on you
+  takes x (1 + d x 5) and yours x (1 - d / 5), below 0 a hit on you x (1 + d / 5)
+  and yours x (1 - d x 5), d the difficulty / 100 (at 100: x 6 and x 0.8); a hit
+  between two others is not scaled, nor fatigue damage. As in the original; there
+  was no difficulty before v0.0.70-dev7. Reference: `combat/common.lua`
+  adjustDamageForDifficulty.
 - Block: a shield with a one-handed weapon (fists and two-handed weapons
   cannot block), the attacker in front (fCombatBlockLeftAngle..
   fCombatBlockRightAngle), not staggered or down; since v0.0.70-dev6 also in the
@@ -289,7 +297,12 @@ your own master file when the image is built.
   notices you. Before v0.0.70-dev6 every first blow was a critical strike.
   `dbg combat` counts the first blows and the unaware ones. Reference:
   `npc.cpp` hit, `mechanicsmanagerimp.cpp` awarenessCheck. x fCombatKODamageMult
-  on a knocked-down victim.
+  on a knocked-down victim. A shot (an arrow, a bolt, a thrown weapon) on a victim
+  that does not notice the shooter, or is down, or both, takes x
+  fCombatKODamageMult (1.5) once, with the critical sound when it is not down,
+  and never the blow's critical multiplier, as in the original; before
+  v0.0.70-dev7 a sneak shot took the blow's x 4 (x 6 on a victim also down).
+  `dbg combat` counts such shots. Reference: `combat.cpp` projectileHit.
 - Every damaging hit staggers the victim briefly (no block meanwhile). A
   person struck in the middle of its own swing, shot or cast goes on with it
   and its blow still lands; the stagger runs under the attack and ends with it.
@@ -760,13 +773,22 @@ the four fighters (about 0.3 MB each).
 - First-person weapon views: since v0.0.59 an equipped melee weapon is drawn in the hands in the original's three
   stances (one-handed, two-handed close, two-handed wide; see [FIRST_PERSON_HANDS.md](FIRST_PERSON_HANDS.md)), and
   v0.0.61-dev2 adds the bow, crossbow and thrown stances (not yet seen in game as stills). Since v0.0.70 the player
-  shoots too: the swing of a bow, crossbow or thrown weapon looses a round at its hit key from the eye along the view,
-  as fast as the draw was long (the attack button held), with the original's draw and release sounds; the round comes
+  shoots too: the swing of a bow, crossbow or thrown weapon looses a round from the eye along the view,
+  as fast as the draw was long (the attack button held), with the original's draw and release sounds. Since
+  v0.0.70-dev7 the round leaves as the hands show the weapon group's own "shoot release" key (the original's: 0.7 of the
+  swing for a bow, 0.2 for a crossbow, 0.3 for a throw, read from the common animation table's keys while it is in
+  memory; reference: `character.cpp` handleTextKey); before, every shot left at the punch's hit moment (0.71), well
+  after the crossbow and the throw are seen to let go. `dbg combat` says which moment each shot took. The round comes
   from the ammunition slot (a thrown weapon is its own round, one off its stack) and leaves it; with none of the
   weapon's kind there the attack shoots nothing, as in the original. The round falls with the original's projectile
   gravity and strikes the first body on its path as the player's blow does (a resident not fighting starts its fight,
   the hit roll by Marksman, the weapon's and the round's damage, Marksman's skill use on a hit); `dbg combat` counts
-  the player's shots. Since v0.0.66 people and creatures shoot theirs (bows, crossbows, thrown
+  the player's shots. Since v0.0.70-dev7 a round of the player's that is not enchanted turns up in the inventory of the
+  person or creature it hits in a quarter of the hits (fProjectileThrownStoreChance, 25), as the rounds of an actor's
+  shots do and as in the original (reference: `combat.cpp` projectileHit); before, the player's rounds were never
+  kept. The round goes onto the actor's record (what its scripts read; kept as Companion Share keeps a thing); a body's
+  search does not list a record's changes yet (BODY-SEARCH-NOT-ACTOR-RECORD-70). `dbg combat` counts the rounds kept.
+  Since v0.0.66 people and creatures shoot theirs (bows, crossbows, thrown
   weapons with their ammunition; the rules and the budget in [ACTOR_RECORDS.md](ACTOR_RECORDS.md#ranged-fighters),
   not yet checked in a running game), and since v0.0.70 at the actor they fight as well as at the player. Since
   v0.0.70-dev6 an actor's shot strikes only the one it fights and flies on through every other actor on its path (the

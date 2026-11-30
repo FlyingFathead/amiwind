@@ -1,6 +1,6 @@
 # What every being can have: the actor records
 
-_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
+_Last updated with AmiWind v0.0.70-dev7 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -629,6 +629,16 @@ scale, and its own item models are loaded only for an actor whose record cannot 
 field: the engine then draws exactly what it drew before). The cost is a handful of small reads of the actor table at
 the spawn of an armed model's actor, five bytes of memory an entity, and up to 256 item model names a level
 (`dbg animkit pick` shows how many are in use). Not yet checked in a running game.
+
+Since v0.0.70-dev7 a held weapon or shield is drawn at its actor's race size (ACTOR-HELD-ITEM-NOT-RACE-SCALED-69).
+The original's item is a child of its bone and takes the actor's own scale with the skeleton, the race's weight on the
+two flat axes and its height on the vertical (rule from OpenMW `mwrender/actoranimation.cpp` attachMesh); every item
+here kept the one size it was baked at, so an Imperial guard's sword (weight 1.1, height 1.02) was a tenth too small.
+An item is drawn as one model entity with one uniform scale, and the skeleton's three axes do not stay on an item turned
+in the hand, so the item takes the mean of the actor's three scales (its tag's `scale` line over the map's 0.25): the
+Imperial guard's 1.073, a race of weight and height 1 nothing. The scale goes to the client as any live entity's
+instance scale (five bytes in its update). An actor drawn from a baked model's rows (not skeletal) keeps its items'
+size. `dbg animkit pick` counts the items drawn so. Not yet checked in a running game.
 
 Creatures hold their weapons the same way. A creature whose record has the "weapon and shield" flag had its weapon in
 its fight data and nothing in its hands, because no creature model had a tag. The actor library now writes one beside

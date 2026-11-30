@@ -28,11 +28,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev3 (fc03c24f) | 2026-11-29 | gate 14161 | A book's or scroll's use from the inventory now asks its script first: the sealed papers ask about their seal, the council books start their topics. |
+| shipped | a development build | v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7) | 2026-11-29 | the fix commit fc03c24f is an ancestor of the delivered v0.0.70-dev3 head bcc18a79 (git merge-base --is-ancestor) and not of the v0.0.70-dev2 head c08e01c5 | a book or scroll used from the inventory asks its script first in the delivered v0.0.70-dev3 build; it stays open until a play check shows it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-29: reported in v0.0.70-dev2
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev3 (fc03c24f); gate 14161: A book's or scroll's use from the inventory now asks its script first: the sealed papers ask about their seal, the council books start their topics.
+- 2026-11-29: shipped: a development build, v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7); the fix commit fc03c24f is an ancestor of the delivered v0.0.70-dev3 head bcc18a79 (git merge-base --is-ancestor) and not of the v0.0.70-dev2 head c08e01c5: a book or scroll used from the inventory asks its script first in the delivered v0.0.70-dev3 build; it stays open until a play check shows it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -44,6 +46,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 
 - [ACTOR-DROWNING-NOT-CARRIED-67](ACTOR-DROWNING-NOT-CARRIED-67.md): People and creatures under water never run out of breath or drown; only the player does, so the flood that drowns the Black Dart gang in Old Mournhold: Temple Sewers West cannot work once the water moves
 - [ACTOR-HELLO-CLAMPED-61](ACTOR-HELLO-CLAMPED-61.md): An actor's Hello value is cut to 255 although the record holds it in 16 bits (up to 300 in the game data)
+- [ACTOR-LEVELLED-ITEMS-BUILD-PICK-70](ACTOR-LEVELLED-ITEMS-BUILD-PICK-70.md): A person's or creature's levelled carried items are picked once when the game is built, by the actor's own level and always the same entry; the original rolls them at random by the player's level when the actor is first met
 - [ACTOR-LOAD-NOT-COUNTED-66](ACTOR-LOAD-NOT-COUNTED-66.md): The carried load of NPCs and creatures was not counted in their fights
 - [ACTOR-STATS-FAR-FALLBACK-61](ACTOR-STATS-FAR-FALLBACK-61.md): A being outside the loaded areas still reads its stats from the island-wide actor table
 - [ACTOR-STATS-SCATTERED-61](ACTOR-STATS-SCATTERED-61.md): Actor stats are kept in five separate copies, each covering only some beings and some stats

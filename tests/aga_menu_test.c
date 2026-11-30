@@ -39,7 +39,10 @@ static float best_attack=1;
 static float plant_pick=1;
 /* Video > Fog distance indoors and Fog in large rooms (aw_fog.c, LARGE-ROOM-FOG-SETTING-64: 300 and on by default). */
 static float fog_indoors=300,fog_large_rooms=1;
+/* Prefs > Difficulty (aw_difficulty, aw_combat.c, COMBAT-DIFFICULTY-NOT-SCALED-69: -100 to 100, 0 by default). */
+static float difficulty;
 float Cvar_VariableValue(char *name){
+    if(!strcmp(name,"aw_difficulty"))return difficulty;
     if(!strcmp(name,"aw_fog_distance_interior"))return fog_indoors;
     if(!strcmp(name,"aw_fog_large_rooms"))return fog_large_rooms;
     if(!strcmp(name,"aw_combat_best_attack"))return best_attack;
@@ -63,6 +66,7 @@ void Cvar_SetValue(char *name,float value){cvar_t *rows[]={&volume,&bgmvolume,&e
     if(!strcmp(name,"aw_player_footsteps")){assert(value==0 || value==1);player_steps=value;return;}
     if(!strcmp(name,"aw_fp_sway")){assert(value==1 || value==2);fp_sway=value;return;}
     if(!strcmp(name,"aw_fog_distance_interior")){assert(value>=100 && value<=4*1024);fog_indoors=value;return;}
+    if(!strcmp(name,"aw_difficulty")){assert(value>=-100 && value<=100 && value==(float)(int)value);difficulty=value;return;}
     assert(value>=0 && value<=1);
     if(!strcmp(name,"aw_fog_large_rooms")){fog_large_rooms=value;return;}
     if(!strcmp(name,"aw_combat_miss")){combat_miss=value;return;}
@@ -105,7 +109,8 @@ void AW_UIScrollbar(int x,int y,int h,int total,int visible,int top){assert(x>=0
 int AW_UIScrollHit(int mx,int my,int x,int y,int h,int total,int visible,int top){return -1;}
 /* What the Options page drew: labels by their start, every tab and box. */
 static char crosshair_label[64],photo_label[64],far_label[64],colour_label[64],shape_label[64],invert_label[64],cursor_label[64],
-            best_label[64],plants_label[64],room_fog_label[64],indoor_label[64],outdoor_label[64],fog_auto_label[64];
+            best_label[64],plants_label[64],room_fog_label[64],indoor_label[64],outdoor_label[64],fog_auto_label[64],
+            difficulty_label[64];
 static int outdoor_colour;
 /* The mouse cursor (aw_ui.c, CURSOR-MW-58): aw_cursor_type 2 = Morrowind's pointer (drawn when the image has it), 1 = AmiWind's. */
 static int cursor_kind=2,cursor_calls,cursor_art=1;
@@ -122,6 +127,7 @@ void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){assert(y>=0 && y+
  if(!strncmp(s,"Mouse cursor",12))strcpy(cursor_label,s);
  if(!strncmp(s,"Always use best attack",22)){strcpy(best_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(!strncmp(s,"Plant and mushroom picking",26)){strcpy(plants_label,s);assert(AW_UIWidth(s)<=w-4);}
+ if(!strncmp(s,"Difficulty",10)){strcpy(difficulty_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(!strncmp(s,"Invert Y axis",13))strcpy(invert_label,s);
  if(x==252)strcpy(sens_value,s); /* the value beside the sensitivity rail */
  if(x==10 && y==176)strcpy(help,s);
@@ -222,7 +228,17 @@ static void check_prefs(void){
  M_Keydown(K_ENTER);M_Draw();assert(plant_pick==0 && !strcmp(plants_label,"Plant and mushroom picking: Original"));
  M_Keydown(K_RIGHTARROW);M_Draw();assert(plant_pick==1 && !strcmp(plants_label,"Plant and mushroom picking: AmiWind"));
  plant_pick=0;M_Draw();assert(!strcmp(plants_label,"Plant and mushroom picking: Original"));plant_pick=1;
- down(1);assert(scroll_total==17 && scroll_top==10 && highlight_y==150); /* Autosave history, the last row (17 rows: topic colours, name labels, best attack, plant picking, text box) */
+ down(1);assert(scroll_total==18 && scroll_top==10 && highlight_y==150); /* Autosave history (18 rows: topic colours, name labels, best attack, plant picking, text box, difficulty) */
+ /* Difficulty (COMBAT-DIFFICULTY-NOT-SCALED-69), the last row: 0 by default; Right / Left step 10 (Shift 1) within
+  * -100 to 100, Enter back to 0; a console change (aw_difficulty, dbg difficulty) shows at once */
+ down(1);assert(!strcmp(difficulty_label,"Difficulty: 0") && difficulty==0 && scroll_top==11 && highlight_y==150);
+ M_Keydown(K_RIGHTARROW);M_Draw();assert(difficulty==10 && !strcmp(difficulty_label,"Difficulty: 10"));
+ for(i=0;i<12;i++)M_Keydown(K_RIGHTARROW);
+ M_Draw();assert(difficulty==100 && !strcmp(difficulty_label,"Difficulty: 100"));
+ for(i=0;i<25;i++)M_Keydown(K_LEFTARROW);
+ M_Draw();assert(difficulty==-100 && !strcmp(difficulty_label,"Difficulty: -100"));
+ M_Keydown(K_ENTER);M_Draw();assert(difficulty==0 && !strcmp(difficulty_label,"Difficulty: 0"));
+ difficulty=-30;M_Draw();assert(!strcmp(difficulty_label,"Difficulty: -30"));difficulty=0;
  /* Past the last row: Back, which holds; Up returns to the last row, Up past the first to the tabs. */
  down(3);assert(highlight_y==179 && highlight_w==74 && !strcmp(help,"Enter: back to the menu"));
  up(1);assert(highlight_y==150 && highlight_w==280);

@@ -122,7 +122,27 @@ class CombatSourceContractTests(unittest.TestCase):
         # configuration saved before it (defaults level below 2) takes the new default once.
         self.assertIn('static cvar_t best_cvar={"aw_combat_best_attack","1",true};', code('aw_combat.c'))
         menu = code('aw_menu.c')
-        self.assertIn('ROW_LABELS,ROW_BEST,ROW_PLANTS,ROW_AUTOSAVE};', menu)   # PLANT-PICK-DIRECT-DEFAULT-69 beside it
+        # PLANT-PICK-DIRECT-DEFAULT-69 beside it; the difficulty last (COMBAT-DIFFICULTY-NOT-SCALED-69)
+        self.assertIn('ROW_LABELS,ROW_BEST,ROW_PLANTS,ROW_AUTOSAVE,\n    ROW_DIFFICULTY};', menu)
+
+    def test_the_difficulty_scales_the_players_hits(self):
+        # COMBAT-DIFFICULTY-NOT-SCALED-69 (OpenMW 0.53 combat/common.lua adjustDamageForDifficulty): one saved value
+        # (aw_difficulty, -100 to 100, 0 by default) the Options > Prefs row and the console both set; the factor on the
+        # health damage after armour, set around the swings between the player and another only
+        combat = code('aw_combat.c')
+        self.assertIn('static cvar_t difficulty_cvar={"aw_difficulty","0",true};', combat)
+        self.assertIn('Cvar_RegisterVariable(&difficulty_cvar);', combat)
+        self.assertEqual(combat.count('difficulty_on('), 4)          # the definition and three swings
+        self.assertEqual(combat.count('difficulty_off();'), 3)
+        self.assertIn('difficulty_on(ae==player(),ve==player());', combat)
+        rules = code('aw_combat_rules.c')
+        self.assertIn('if(health && d>0 && aw_combat_difficulty!=1 && aw_combat_difficulty>0)d*=aw_combat_difficulty;',
+                      rules)
+        menu = code('aw_menu.c')
+        self.assertIn('case ROW_DIFFICULTY:sprintf(line,"Difficulty: %ld",(long)Cvar_VariableValue("aw_difficulty"));',
+                      menu)
+        catalogue = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
+        self.assertIn('\nPLAYTESTING|difficulty|aw_difficulty|', catalogue)
         self.assertIn('Cvar_SetValue("aw_combat_best_attack",Cvar_VariableValue("aw_combat_best_attack")?0:1)', menu)
         self.assertIn('aw_defaults_migrate=AW_CombatDefaultsMigrate;', code('aw_combat.c'))
         self.assertIn('#define DEFAULTS_LEVEL 3',(SRC / 'aw_fog.c').read_text(encoding='utf-8'))
@@ -152,12 +172,14 @@ class CombatSourceContractTests(unittest.TestCase):
         # another actor (COMBAT-ACTOR-VS-ACTOR-62), and since v0.0.66 a shot's on the player when it lands
         # (ACTOR-RANGED-COMBAT-MISSING-66, shot_hit); since v0.0.68 the three melee strikes carry the werewolf's claws
         # (AW_CombatSwingClaws, NPC-WEREWOLF-FIGHTS-ARMED-68: -1 for a fighter in its own form, tests/test_werewolf_fight.py)
-        self.assertEqual(combat.count('AW_CombatSwing('), 1)
+        # since v0.0.70-dev7 the shot's swing is the rules' own (AW_CombatShotSwing, SHOT-UNAWARE-MELEE-CRITICAL-70: the
+        # shot's multiplier on an unaware or downed victim), so no AW_CombatSwing is left in the engine layer
+        self.assertEqual(combat.count('AW_CombatSwing('), 0)
         self.assertEqual(combat.count('AW_CombatSwingClaws('), 3)
         # since v0.0.70 the shot's one swing (shot_swing) serves every shot: an actor's at the player and at an actor
         # (ACTOR-SHOTS-ONLY-AT-PLAYER-69), the player's at an actor (PLAYER-RANGED-SHOT-MISSING-70)
         shot = combat[combat.index('static void shot_swing'):combat.index('static void shots_update')]
-        self.assertEqual(shot.count('AW_CombatSwing('), 1)
+        self.assertEqual(shot.count('AW_CombatShotSwing('), 1)
         self.assertIn('victim->block_off=1', shot)
         self.assertIn('shot_swing(&s->f,chop,s->e,1,&you,p,strength,&before,&out);', shot)
         self.assertIn('shot_swing(&s->f,chop,s->e,1,&v->f,v->e,strength,&before,&out);', shot)

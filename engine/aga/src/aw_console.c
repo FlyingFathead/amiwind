@@ -101,8 +101,26 @@ const char *AW_DebugToggleState(const char *words,const char *command) {
     for(i=0;i<(int)(sizeof(toggle_state)/sizeof(toggle_state[0]));i++)if(!strcmp(words,toggle_state[i][0]))return toggle_state[i][1];
     return NULL;
 }
+/* DBG-SETTING-WORD-SILENT-70 (v0.0.70): a number as Quake's Cvar_Set reads one (a sign, digits, a point), nothing after */
+static int plain_number(const char *s) {
+    int digits=0;
+    if(!s)return 0;
+    if(*s=='+' || *s=='-')s++;
+    for(;*s>='0' && *s<='9';s++)digits++;
+    if(*s=='.')for(s++;*s>='0' && *s<='9';s++)digits++;
+    return digits>0 && !*s;
+}
+static int word_char(char c) {return (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9') || c=='_';}
+/* 1 when HELP names WORD as a word of its own (any case) */
+static int help_names(const char *help,const char *word) {
+    int n=(int)strlen(word);const char *p;
+    if(!help || !n)return 0;
+    for(p=help;*p;p++)
+        if((p==help || !word_char(p[-1])) && !Q_strncasecmp((char *)p,(char *)word,n) && !word_char(p[n]))return 1;
+    return 0;
+}
 static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capacity) {
-    int used,n,k,setting,quoted,spaced;char *token;const char *flip;
+    int used,n,k,setting,quoted,spaced;char *token;const char *flip;cvar_t *var;
     /* dbg tp X Y [Z]: a fourth number is refused; a place's name as the list shows it may take more words (dbg tp
      * reception area, DBG-TP-EXPANSION-ARRIVALS-66), at most 8 */
     if(!strcmp(r->command,"aw_teleport") && argc-j>3 &&
@@ -292,7 +310,7 @@ static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capa
         if(used+13>capacity)return 0;
         strcpy(out+used," playerrace");used+=11;
     }
-    setting=Cvar_FindVar(r->command)!=NULL;
+    var=Cvar_FindVar(r->command);setting=var!=NULL;
     /* A quoted word with a space or an apostrophe (a record ID such as "agronian guy", a topic, a race) reaches every
      * command route quoted again, as one argument; a setting takes one plain value. Up to v0.0.62-dev1 only the
      * inventory, race and result routes took them, and dbg npcs talk "agronian guy" was refused as an unknown
@@ -308,6 +326,12 @@ static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capa
         if(setting && argc-j==1){
             if(!Q_strcasecmp(token,"on") || !Q_strcasecmp(token,"true") || !Q_strcasecmp(token,"yes"))token="1";
             else if(!Q_strcasecmp(token,"off") || !Q_strcasecmp(token,"false") || !Q_strcasecmp(token,"no"))token="0";
+            /* DBG-SETTING-WORD-SILENT-70: a numeric setting takes a number; another word is refused (unknown debug
+             * command) unless the entry's help names it. Before, the word was set and read as 0: dbg atmos status on
+             * an image whose catalogue had no "atmos status" entry set aw_atmos to "status", the falling weather and
+             * the smoke off, with nothing printed */
+            else if(var->string && plain_number(var->string) && !plain_number(token) && !help_names(r->arguments,token))
+                return 0;
         }
         n=(int)strlen(token);
         quoted=spaced && (strchr(token,' ')!=NULL || strchr(token,'\'')!=NULL ||   /* Quake's parser splits at ' */

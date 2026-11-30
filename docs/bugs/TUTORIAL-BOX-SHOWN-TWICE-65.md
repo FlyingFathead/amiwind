@@ -9,10 +9,9 @@
 | Where | Census and Excise Office: the stats and inventory boxes after the review and the papers |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.66 (last seen) |
+| Persists in | fixed in v0.0.70-dev2 |
 | Severity | medium: Regressed in v0.0.66 (was low): a repeated box to close; nothing is blocked |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
-| Deferred by the maintainer | 2026-11-28: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage) |
 | Came back (regression) | in v0.0.66 (fixed in v0.0.65 before) |
 | Playtest version | v0.0.65-rc3 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
@@ -31,14 +30,17 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev2 (d3924383) | 2026-11-28 | gate 13962 | after the ring the hint box no longer repeats the magic box's key lines, and the ready-magic box names the bound key (R) |
+| shipped | a development build | v0.0.70-dev2 (c08e01c5, build 2026_11_29_v0.0.70-dev2_full-v0.0.70-dev2_c08e01c) | 2026-11-29 | the fix commit bad3b7ac1 (merged by d3924383) is an ancestor of the delivered v0.0.70-dev2 head c08e01c5 and not of the v0.0.70-dev1 head e4940a47 (git merge-base --is-ancestor) | the ring's magic menu box is shown once, its hint is not shown a second time, and the third box names the ready-magic key, in the delivered v0.0.70-dev2 build |
+| confirmed in play | the opening journey | v0.0.70-dev7 (3be4af7f, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7) | 2026-11-30 | the delivered v0.0.70-dev7 image's opening journey (part A, step 4, FS-UAE at 32 MB Fast; 50 of 50 checks passed): after the ring is taken from the barrel the console shows the magic menu box once with its own key, the hint box after it is not shown, and the third box names the ready-magic key; the stats and inventory hints are not shown a second time either | the tutorial boxes after the papers are shown once each, as in the original |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-12: reported in v0.0.65-rc3
 - 2026-11-17: came back in v0.0.66 (fixed in v0.0.65 before): The v0.0.65 fix hid the second hint after the stats box and the inventory box only.
 - 2026-11-28: fixed in source: a gated commit, v0.0.70-dev2 (d3924383); gate 13962: after the ring the hint box no longer repeats the magic box's key lines, and the ready-magic box names the bound key (R)
-- 2026-11-28: deferred by the maintainer: deferred by the maintainer to v0.0.70, kept open (the v0.0.69 release triage)
 - 2026-11-28 18:03 +0200: seen again in v0.0.69: Seen again in all fifteen opening journeys from v0.0.68-dev8 to v0.0.69: the magic menu hint comes as two boxes in a row, the second repeating the first.
+- 2026-11-29: shipped: a development build, v0.0.70-dev2 (c08e01c5, build 2026_11_29_v0.0.70-dev2_full-v0.0.70-dev2_c08e01c); the fix commit bad3b7ac1 (merged by d3924383) is an ancestor of the delivered v0.0.70-dev2 head c08e01c5 and not of the v0.0.70-dev1 head e4940a47 (git merge-base --is-ancestor): the ring's magic menu box is shown once, its hint is not shown a second time, and the third box names the ready-magic key, in the delivered v0.0.70-dev2 build
+- 2026-11-30: confirmed in play: the opening journey, v0.0.70-dev7 (3be4af7f, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7); the delivered v0.0.70-dev7 image's opening journey (part A, step 4, FS-UAE at 32 MB Fast; 50 of 50 checks passed): after the ring is taken from the barrel the console shows the magic menu box once with its own key, the hint box after it is not shown, and the third box names the ready-magic key; the stats and inventory hints are not shown a second time either: the tutorial boxes after the papers are shown once each, as in the original
 
 <!-- END GENERATED TIMELINE -->
 

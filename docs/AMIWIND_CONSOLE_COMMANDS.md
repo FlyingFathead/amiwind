@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.70-dev6._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.70._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -54,7 +54,8 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg daycycle gallery` | - | [here/off] (eight-stage camera tour; here keeps this view; Esc returns) |
 | `dbg dbattack` | - | (Tribunal; where Rest is offered) an 8-hour rest on which Tribunal's dbAttackScript attacks for certain: its roll made sure for that rest, the real path runs (asleep, its PlaceAtPC puts the Dark Brotherhood assassin by you, WakeUpPC, the fight, DBAttack 1); each step and any failure on the console |
 | `dbg dbgtorch` | `dbg debugtorch`, `dbg gear`, `dbg give dbgtorch`, `dbg give debugtorch`, `dbg give spell`, `dbg give weapons`, `dbg inventory grant`, `dbg repair`, `dbg torch`, `dbg weapon` | same as torch: one more debug torch in the inventory, with a message |
-| `dbg demowind` | - | [on / off / next / prev / effect 1-4 / dist 0-7 / status] DemoWind (docs/DEMOWIND.md): the effects test kit, fullscreen, no world; each effect with its ms a frame and bytes on screen (1 and 2 the skies, 3 and 4 the Ghostfence curtain rippling as before and with the original's layers); Left/Right effect, Up/Down distance to Red Mountain, Esc off |
+| `dbg demowind` | - | [on / off / next / prev / effect 1-9 / dist 0-7 / storm 0-2 / status] DemoWind (docs/DEMOWIND.md): effects, fullscreen, no world, each with its ms a frame on screen: 1, 2 the skies; 3, 4 the Ghostfence curtain; 5 to 9 the storm sprites' looks (storm 0 ash, 1 blight, 2 blizzard); Left/Right effect, Up/Down distance or storm, Esc off |
+| `dbg difficulty` | - | [-100 to 100; no argument: query] the game's difficulty (default 0, saved; also Options > Prefs): above 0 the hits that strike you do more and yours less, below 0 the other way, by the game's fDifficultyMult (5); 0 as the hits are |
 | `dbg give money` | `dbg give coin`, `dbg give rich` | [N] N gold (default 1000000; at most 999999999, the gold limit, which every gold gain keeps to), saved like any grant, with a message |
 | `dbg halloween` | - | [dagoth / skeletons / bench [skeletons] / fps on/off / camera wide/director / stop / status] Halloween scene (docs/HALLOWEEN.md, an image with the cast): skeletons, Desele's dancers, Dagoth Ur dance on the beat; dagoth (default) or skeletons alone; bench: the standard benchmark, one result line |
 | `dbg halloweentest` | - | [same words as halloween] the Halloween scene with the FPS counter on (bottom left) |
@@ -104,7 +105,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | --- | --- | --- |
 | `dbg ashfall` | - | 0..3 (not saved, default 0, a comparison): the ash of ash and blight storms falls as a blizzard's snow, grey in ash storms and brown in blight storms (1), blown at the old ash's speed (2), as the original's own dark specks, fast, as short streaks (3); 0 the thin drift of before; with dbg atmos 1 or 3 |
 | `dbg atmos` | - | 0..3 (saved, default 2): 1 rain, snow and storm ash outdoors (off until measured), 2 chimney, fire and steam smoke; 3 both |
-| `dbg atmos status` | - | what falls now, and the cost since the last status: the update's time a frame, the particles drawn and their drawing time a frame, the drops started and the streak pixels a frame (for the dbg atmos 3 against 2 cost A/B) |
+| `dbg atmos status` | - | what falls now, and the cost since the last status: the update's time a frame, the particles drawn and their drawing time a frame, the drops started and the streak pixels a frame (for the dbg atmos 3 against 2 cost A/B); the storm sprites' step, drawing and pixels a frame |
 | `dbg blizzardlook` | - | 0..1 (not saved, default 1): a blizzard's snow falls as the original's, fast and slanted along the wind (1); 0 the slow drift of before, to compare; with dbg atmos 1 or 3 |
 | `dbg cam` | - | [mark NAME / recall NAME / list / orbit [photo] [speed DEG] [ref N / mark NAME] / orbit off / pan / track] (docs/CAMERA_MARKS.md) mark saves place, view, time, headlamp, fog; recall: a public mark (bm1..bm5, sn1..sn5, vivec-palace) or yours, as dbg tp; orbit circles the crosshair target, player detached: +/- speed, 0 holds, wheel zoom, right click or Esc ends |
 | `dbg cam pan` | `dbg pan cam` | [DEGREES] [HOLD] [speed DEG] [photo] / off: a tripod pan for video from the view now: DEGREES default 360 (negative: to the left), HOLD s on the opening and closing frame (default 3), eased start and stop; speed default the field of view over 6 s (15 deg/s); player detached; nothing on screen; Esc or right click ends (docs/CAMERA_MARKS.md) |
@@ -144,6 +145,8 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg seethrough` | - | [0/1/2 or on/off; no value lists them] see-through textures (default 1; not saved): 1 = cobwebs, hanging moss and leaves drawn with their see-through parts instead of solid rectangles; 2 = also seen from behind; 0 = solid rectangles as before; build option --chim-fence-twosided-faces mirror builds the back sides in |
 | `dbg seethroughplaced` | - | [0 / 1; no argument shows the value] see-through faces of placed models (default 0; not saved): 1 = drawn from each placement's own origin (outdoor trees, vines and moss with their see-through parts; needed by the rally-game trees); 0 = as before (most of them not drawn, the rest solid) |
 | `dbg setpov` | - | [1 first / 2 vanity / 3 third / off; no argument: the state] lock the view (for test stills): no idle vanity camera, Toggle POV, wheel or camera command changes it until off; a message on the screen and in the console (docs/THIRD_PERSON.md) |
+| `dbg stormsprites` | - | 0..6 (not saved, default 6): sprites flying with the wind in ash storms (grey-brown), blight storms (red-brown), blizzards (white, blue); 6 each storm its own look: sprites in ash and blight storms, streaks in blizzards; everywhere: 1 dots (Quake), 2 streaks, 3 trails (Quake II), 4 flurry (Quake III), 5 sprites; 0 off; DemoWind 5-9 shows all |
+| `dbg stormsprites count` | - | 0..192 (not saved, default 0): how many storm sprites fly at a storm's full strength; 0 each look's own (dots 160, streaks 128, trails 80, flurry 128, sprites 48) |
 | `dbg treecrowns` | - | [0 to 5; no argument shows the value] how trees with an alternative in the image are drawn, from the next map load (saved; default 0; Options > Video > Tree crowns): 0 the originals, 1 star crowns, 2 to 5 rally-game trees of a test image (2 crown, 3 slices, 4 crown and simple trunk, 5 slices and simple trunk) |
 | `dbg vanitycam` | `dbg vanitycamera` | same as vanitycamera |
 
