@@ -18,9 +18,10 @@
 | Where | The whole island outdoors (the Bitter Coast, the waters, the roads) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | fixed in v0.0.67-dev2 |
+| Persists in | v0.0.70-dev7 (last seen) |
 | Severity | critical: the island has no wildlife: no creatures to fight, a core part of the game gone |
 | Family | Actors and NPCs (`actors-npc`) |
+| Came back (regression) | in v0.0.70-dev7 (fixed in v0.0.67-dev2 before) |
 | Playtest version | v0.0.65 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -33,13 +34,6 @@
 
 ## Timeline
 
-Closure steps (how this bug was closed, [the schema](README.md#closure)):
-
-| Stage | Who | Where | When | How | Why |
-| --- | --- | --- | --- | --- | --- |
-| shipped | the v0.0.67-dev2 build | v0.0.67-dev2 (0d6f7ab7, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab) | 2026-11-18 | the delivered build holds 635f6a10c (the arrival cell joins its levelled creatures, a new map drops the old map's queue) and e3c4532ff (the frame message sends the nearest actors and the creatures first and never writes past its buffer) | the last two of the three causes, after the town join of v0.0.66-dev2, reached a numbered build |
-| confirmed in play | the maintainer's playtest and the opening journeys | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | in the v0.0.67 release playtest of 2026-11-20 the maintainer fought mudcrabs on the Ascadian Isles shore (cell 0,-6) and was chased by a slaughterfish in the sea; journey step 5 of all 15 delivered builds from v0.0.68-dev8 to v0.0.69 counts 53 creatures alive at Seyda Neen; the v0.0.69 release build's actor spec check places 329 of 329 placed and 4974 of 4974 levelled creature points of the region cells, 4 and 112 of the town cells, 131 and 1236 in the water; no packet overflow line in the hops of any delivery since v0.0.67 | outdoor creatures spawn, are drawn and fight in the wild and in the towns, as in the original |
-
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-13: reported in v0.0.65
@@ -48,8 +42,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-17: v0.0.66: When it changed, from the delivery hops of every version (the same teleports each time): the region frames of v0.0.62, v0.0.65 and v0.0.66-dev1 join the same three cells around the arrival with the same counts (by Ald'ruhn -3 6, -3 7, -2 ...
 - 2026-11-17: v0.0.66: Seen again in play on the v0.0.66 release on 17 November: no wildlife outdoors.
 - 2026-11-17 19:42 +0200: seen again in v0.0.66: seen again in play on the v0.0.66 release: no outdoor creatures at all; v0.0.67-dev1 has the same engine
-- 2026-11-18: shipped: the v0.0.67-dev2 build, v0.0.67-dev2 (0d6f7ab7, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab); the delivered build holds 635f6a10c (the arrival cell joins its levelled creatures, a new map drops the old map's queue) and e3c4532ff (the frame message sends the nearest actors and the creatures first and never writes past its buffer): the last two of the three causes, after the town join of v0.0.66-dev2, reached a numbered build
-- 2026-11-28: confirmed in play: the maintainer's playtest and the opening journeys, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); in the v0.0.67 release playtest of 2026-11-20 the maintainer fought mudcrabs on the Ascadian Isles shore (cell 0,-6) and was chased by a slaughterfish in the sea; journey step 5 of all 15 delivered builds from v0.0.68-dev8 to v0.0.69 counts 53 creatures alive at Seyda Neen; the v0.0.69 release build's actor spec check places 329 of 329 placed and 4974 of 4974 levelled creature points of the region cells, 4 and 112 of the town cells, 131 and 1236 in the water; no packet overflow line in the hops of any delivery since v0.0.67: outdoor creatures spawn, are drawn and fight in the wild and in the towns, as in the original
+- 2026-11-18: Before the regression: shipped, v0.0.67-dev2 (0d6f7ab7, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab) (the v0.0.67-dev2 build; the delivered build holds 635f6a10c (the arrival cell joins its levelled creatures, a new map drops ...
+- 2026-11-28: Before the regression: confirmed in play, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) (the maintainer's playtest and the opening journeys; in the v0.0.67 release playtest of 2026-11-20 the maintainer fought ...
+- 2026-11-30 12:07 +0200: came back in v0.0.70-dev7 (fixed in v0.0.67-dev2 before): Reported again on the v0.0.70-dev7 image: while roaming outdoors no wandering creatures were met; to be measured with a creature count near the places visited.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -258,6 +253,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [COMPANION-NO-RUN-ANIM-33](COMPANION-NO-RUN-ANIM-33.md): The companion slides instead of walking or running, and mimic mode does not mirror the gait
 - [CORPSE-CLOTHES-NOT-UPDATED-62](CORPSE-CLOTHES-NOT-UPDATED-62.md): Clothing, armour and held items taken from a body or a living actor stay drawn on it
 - [CORPSE-NEEDS-FIGHT-SLOT-68](CORPSE-NEEDS-FIGHT-SLOT-68.md): A dead actor's body is not laid down when every fight slot holds a living fighter: the body is missing and cannot be searched
+- [CORPSE-SINKS-INTO-GROUND-70](CORPSE-SINKS-INTO-GROUND-70.md): A Dark Brotherhood assassin killed outdoors lies mostly under the ground
 - [CORPSE-WEAPON-GONE-AFTER-FIGHT-69](CORPSE-WEAPON-GONE-AFTER-FIGHT-69.md): A fallen fighter's weapon disappears from its hand when its fight slot is given up or the area loads again
 - [CREATURE-ARCHER-NO-DAMAGE-OUT-OF-ROUNDS-69](CREATURE-ARCHER-NO-DAMAGE-OUT-OF-ROUNDS-69.md): A creature with a bow that runs out of rounds fights on with no damage: its own attacks are zeroed
 - [CREATURE-ARMED-SWINGS-HANDTOHAND-69](CREATURE-ARMED-SWINGS-HANDTOHAND-69.md): An armed creature swings the hand-to-hand chop instead of its weapon's attack, so a skeleton champion with axe and shield seems to strike with its shield in both hands
@@ -357,6 +353,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [OUTDOOR-DEAD-BODY-GONE-66](OUTDOOR-DEAD-BODY-GONE-66.md): An outdoor body is gone at once on a later visit: it cannot be looted after leaving
 - PICKUP-E-OWNED-NO-TAKE-58 (no report page): On the v0.0.58-dev5 image the activate key on an aimed owned item (the Census Office Quill Pen, red name, red E: Steal) takes nothing; it is not in the inventory after a save and reload
 - [PIER-GUARD-WALKS-INTO-DOOR-65](PIER-GUARD-WALKS-INTO-DOOR-65.md): After the race choice the dock guard walks against the office door for about half a minute before stepping aside
+- [PLAYER-3P-HAND-SEAMS-DETACHED-70](PLAYER-3P-HAND-SEAMS-DETACHED-70.md): In third person the player's hands are drawn apart from the arms: a gap shows at both wrists
 - PLAYER-BODY-THIRD-PERSON-GEAR-59 (no report page): Third-person view: the assembled player body shows no worn clothes or armour, and the shield is not drawn
 - [PLAYER-GAIT-RATE-VELOCITY-STEPS-69](PLAYER-GAIT-RATE-VELOCITY-STEPS-69.md): The third-person body's walk, run and sneak play a little too slowly: the body reads the player's speed in steps of 16 units
 - [PLAYER-ROBE-RUN-ANIM-67](PLAYER-ROBE-RUN-ANIM-67.md): With a robe on, the player's run animation does not play in third person

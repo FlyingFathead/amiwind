@@ -1,6 +1,6 @@
 # The player's body: parts per race and sex, first and third person
 
-_Last updated with AmiWind v0.0.67 (19 November 2026)._
+_Last updated with AmiWind v0.0.71-dev1 (30 November 2026)._
 
 The player character is put together from the game's own body parts, the same way the modular NPCs are
 ([MODULAR_NPCS.md](MODULAR_NPCS.md)): for each of the twenty choices of race and sex, each body slot takes that race's
@@ -60,6 +60,17 @@ a measured factor per channel, aiming within 8 (one step of the palette's skin c
 `tools/prepare_player_fp_parts.py` ('seams', the default; 'forearm', the first v0.0.67 method; 'off'). All parts are
 lit with one light value, so what is measured in the skins is what is seen.
 
+## The hands at the wrists (third person)
+
+Each third-person part is reduced to its slot's triangle cap, 32 for a hand. A race's hand is three shapes of its skin
+mesh, the fingers, the thumb and the palm, and only the palm meets the wrist part. Up to v0.0.70 the cap was shared by
+the shapes' own triangle counts, so the palm kept 7 of the 32 and its wrist end folded to a point: a gap between the
+wrist and the hand on every race and sex (PLAYER-3P-HAND-SEAMS-DETACHED-70). Now the shape nearest the hand bone's joint
+takes 20 of the 32 and the fingers and thumb share the rest; the hand keeps its cap. Switch: `HAND_QUOTAS` in
+`tools/prepare_player_parts.py` ('wrist', the default; 'faces', the previous split). Gloves and gauntlets keep the
+previous split until they are measured against what they meet at the wrist; details and numbers:
+[THIRD_PERSON.md](THIRD_PERSON.md#the-assembled-body).
+
 ## What loads and what is let go
 
 - **Assigned, present, loaded when drawn.** Every slot of every race and sex has its part in the image; a part is
@@ -89,8 +100,11 @@ All console commands: [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md)
 - The image step stops when a player part (first or third person) is another race's or sex's, or when a seam of the
   first-person arm steps by more than 16 (`check_own_hands`, `check_seams`, `foreign_skin_parts`;
   `player-fp-parts.json` "own_hand_meshes", "seam_gaps").
+- The player-view stage stops when a race's third-person wrist part stands more than 2 units off its hand, measured on
+  every race and sex as the engine poses them (`wrist_seams`; `player-view.json` "parts" "wrist_seams").
 - `tests/test_fp_hands_per_race.py`: the five records, the rule, the seam measure, the chain match, the checks, the
-  release of old parts and `dbg race`; `tests/test_fp_bare_hand_skin.py`.
+  release of old parts and `dbg race`; `tests/test_fp_bare_hand_skin.py`; `tests/test_player_hand_seams.py`: the
+  third-person hand split and its wrist measure.
 - Planned: an image-step check that every part file the part tables name is in the image.
 
 Related: [THIRD_PERSON.md](THIRD_PERSON.md), [CHARACTER_EQUIPMENT_ROADMAP.md](CHARACTER_EQUIPMENT_ROADMAP.md),

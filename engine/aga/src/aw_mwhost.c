@@ -7117,9 +7117,34 @@ static int share_here(unsigned reference){
     edict_t *e=share_edict(reference);
     return e && record_of_edict(e) && AW_CombatSlotState(e,NULL)!=2;
 }
+/* BODY-SEARCH-NOT-ACTOR-RECORD-70 (v0.0.71; aw_cstrip.h): a dead actor's body is searched through these hooks too, its
+ * things its record's (OpenMW 0.51 mwclass/npc.cpp 846-855, creature.cpp 462 getContainerStore: the one inventory store
+ * the scripts change, mwscript/containerextensions.cpp 158 and 271, and the window shows a dead actor's from,
+ * mwgui/container.cpp 163-175). 1 while REFERENCE's loaded actor is dead. */
+static int share_dead(unsigned reference){edict_t *e=share_edict(reference);return e && AW_CombatSlotState(e,NULL)==2;}
+/* what a save of v0.0.70 or before keeps of a body on the world change list (what was taken from it or put into it,
+ * its levelled entries' rolls and their mark, under its reference) moved onto its record once, at its first search
+ * (aw_actorstate.h AW_ActorBodyMerge), then dropped there: from then on the record is the body's one store. No room
+ * for the list: kept as it is for the next search. */
+static void body_merge(aw_actor_t *a,uint32_t reference){
+    aw_share_item_t *c;int first,m,i,n=0,rolled=0,made;
+    if(!aw_ledger_on || (m=AW_LedgerContentOf(&aw_ledger,reference,&first))<1)return;
+    if(!(c=(aw_share_item_t *)AW_TryMalloc(sizeof(aw_share_item_t)*(unsigned long)m)))return;
+    for(i=first;i<first+m;i++){
+        const aw_ledger_content_t *e=&aw_ledger.content[i];
+        if(e->item[0]=='*'){if(e->count>0)rolled=1;continue;}   /* the levelled entries' rolled mark, no item */
+        Q_strcpy_bounded(c[n].id,e->item,sizeof(c[n].id));c[n].count=(int)e->count;c[n].row=0;c[n].equipped=0;n++;
+    }
+    made=AW_ActorBodyMerge(a,reference,c,n,rolled);
+    free(c);
+    AW_LedgerContentDrop(&aw_ledger,reference);
+    Con_DPrintf("Body search: %lu's %d earlier changes moved onto its record (%d made%s)\n",(unsigned long)reference,n,made,
+                rolled?", its levelled rolls for its own picks":"");
+}
 static int share_items(unsigned reference,aw_cstrip_entry_t *out,int max){
     aw_share_item_t *got;aw_actor_t *a=share_record(reference);int n,i;   /* the list on the heap, for the fill only */
     if(!a)return -1;
+    if(share_dead(reference))body_merge(a,reference);   /* BODY-SEARCH-NOT-ACTOR-RECORD-70: an old save's body */
     if(max>AW_SHARE_MAX)max=AW_SHARE_MAX;
     if(max<1 || !(got=(aw_share_item_t *)AW_TryMalloc(sizeof(aw_share_item_t)*(unsigned long)max)))return 0;
     n=AW_ActorShareItems(a,reference,got,max);
@@ -7148,7 +7173,9 @@ static int share_move(unsigned reference,const char *id,int count,int put,const 
         aw_state.inventory.initialized=1;
     }
     AW_CombatEquipmentChanged();
-    if(share_local(reference,SHARE_PROFIT,&profit))
+    /* the profit is a living companion's share (BODY-SEARCH-NOT-ACTOR-RECORD-70: a body's search moves the same way,
+     * without it, as OpenMW's container window over a dead actor does) */
+    if(share_here(reference) && share_local(reference,SHARE_PROFIT,&profit))
         share_local_set(reference,SHARE_PROFIT,AW_CStripProfitAfter(profit,item.value,moved,put));
     AW_MwvmStateChanged();
     return moved;

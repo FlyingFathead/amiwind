@@ -4,7 +4,9 @@
  * entry's name below and the keys. Its second side lists what the player carries, to put in. Keys: A / D or the
  * arrows select, E or Enter takes (or puts) one, Q the whole stack, T takes everything, Tab / W / S the other side,
  * Esc closes. Mouse: a cell selects, the selected cell again takes (or puts) one; the title row's side names, Take
- * All and Close. All of it is allocated on open and freed on close (no resident cost while closed). */
+ * All and Close. All of it is allocated on open and freed on close (no resident cost while closed). The same strip
+ * shows a companion's things (Companion Share) and a dead actor's body (BODY-SEARCH-NOT-ACTOR-RECORD-70), both from
+ * the actor's record through the script host's hooks (aw_cstrip.h aw_cstrip_share). */
 #include "quakedef.h"
 #include "aw_inventory.h"
 #include "aw_were_rules.h"   /* the werewolf robe is never listed (WEREWOLF-BODY-63) */
@@ -34,9 +36,16 @@ typedef struct {
     float load,capacity;
     char profit_word[32];
     aw_msgbox_t *ask;
+    /* BODY-SEARCH-NOT-ACTOR-RECORD-70: a dead actor's body, its side the actor's record through the same hooks as a
+     * share (no profit, no load, no question: a search, as of a container) */
+    int body;
 } strip_t;
+/* what the first side is: a container's contents (data and deltas), a companion's things, a dead actor's things */
+enum {STRIP_CONTAINER,STRIP_SHARE,STRIP_BODY};
 static strip_t *strip;
 aw_cstrip_share_t aw_cstrip_share;
+/* the first side is an actor record's things (a share or a body): moved through the share's hooks */
+static int on_record(void){return strip->share || strip->body;}
 /* a share asked for from the talk window (AW_CStripShareLater), opened on the next drawn frame in play */
 static unsigned share_pending;static char share_pending_name[40];static const void *share_pending_world;
 static int mouse_x=160,mouse_y=160;
@@ -50,7 +59,8 @@ int AW_CStripActive(void){return strip!=NULL;}
 int AW_CStripShareActive(void){return strip && strip->share;}
 const aw_cstrip_list_t *AW_CStripList(void){return strip?&strip->list:NULL;}
 static int strip_open(unsigned reference,const char *name,int owned);
-static int strip_open_as(unsigned reference,const char *name,int owned,int share);
+static int strip_open_as(unsigned reference,const char *name,int owned,int side);
+static int body_open(unsigned reference,const char *name);
 /* PLANT-PICK-DIRECT-DEFAULT-69: Options > Prefs "Plant and mushroom picking", one saved value (also dbg plantpick):
  * 1 AmiWind (the default), a plant is picked with one press and no window (aw_inventory.c plant_pick); 0 Original,
  * every organic container opens its window. The pick sound is the mushrooms' (aw_harvest_runtime.c PICKUP_SOUND, the
@@ -69,7 +79,7 @@ static void plant_pick_sound(void){
 /* aw_placed.c AW_PlacedInit: E on containers opens the strip; the input, drawing and prompt reach it (hooks only,
  * nothing allocated); and the plant pick's setting and hooks */
 void AW_CStripInit(void){
-    aw_container_open=strip_open;aw_container_lock=AW_ObjectLockLevel;
+    aw_container_open=strip_open;aw_container_lock=AW_ObjectLockLevel;aw_body_open=body_open;
     aw_cstrip_mouse=AW_CStripMouse;aw_cstrip_key=AW_CStripKey;aw_cstrip_draw=AW_CStripDraw;aw_cstrip_open_now=AW_CStripActive;
     Cvar_RegisterVariable(&plant_pick);
     aw_plant_pick_amiwind=plant_pick_amiwind;aw_plant_pick_sound=plant_pick_sound;aw_plant_hide=ChimRoom_Hide;
@@ -189,7 +199,8 @@ static void strip_fill(void){
     if(!side[0] || !side[1]){free(side[0]);free(side[1]);return;}   /* the lists stay as they were */
     oldl=*l;l->row[0]=side[0];l->row[1]=side[1];l->cap[0]=AW_CSTRIP_ROWS;l->cap[1]=kinds;
     AW_InventoryBatchBegin();   /* the names below share one open of the item file (TRADEHOUSE-LONG-FRAME-59) */
-    if(strip->share)n=share_contents(items,AW_CONTAINER_ITEMS);   /* DIALOGUE-COMPANION-SHARE-MISSING-68 */
+    /* DIALOGUE-COMPANION-SHARE-MISSING-68, BODY-SEARCH-NOT-ACTOR-RECORD-70: a companion's or a body's things, its record */
+    if(strip->share || strip->body)n=share_contents(items,AW_CONTAINER_ITEMS);
     else n=AW_ContainerContents(strip->reference,items,AW_CONTAINER_ITEMS,NULL);
     for(i=k=0;i<n && k<AW_CSTRIP_ROWS;i++){
         aw_cstrip_entry_t *e=&l->row[AW_CSTRIP_CONTAINER][k];
@@ -209,8 +220,21 @@ static void strip_fill(void){
     if(strip->share)share_state();
 }
 /* the hook E reaches (aw_inventory.c container_open): an unlocked container that opens */
-static int strip_open(unsigned reference,const char *name,int owned){return strip_open_as(reference,name,owned,0);}
-static int strip_open_as(unsigned reference,const char *name,int owned,int share){
+static int strip_open(unsigned reference,const char *name,int owned){return strip_open_as(reference,name,owned,STRIP_CONTAINER);}
+/* BODY-SEARCH-NOT-ACTOR-RECORD-70: 1 when the script host has the record of the actor REFERENCE (the share's hooks;
+ * the list a fill reads, here only asked whether there is one: aw_mwhost.c share_items also moves a save's old body
+ * changes onto it then) */
+static int body_record(unsigned reference){
+    aw_cstrip_entry_t one;
+    return aw_cstrip_share.items && aw_cstrip_share.move && reference && aw_cstrip_share.items(reference,&one,1)>=0;
+}
+/* the hook E on a body reaches (aw_corpse.c, aw_inventory.h aw_body_open): the body's things are what its actor
+ * record holds, the one store of them (OpenMW 0.51 mwgui/container.cpp 163-175: a dead actor's window over its
+ * inventory store); a dead actor the actor table has no record for shows its data's list (nothing can differ from it) */
+static int body_open(unsigned reference,const char *name){
+    return strip_open_as(reference,name,0,body_record(reference)?STRIP_BODY:STRIP_CONTAINER);
+}
+static int strip_open_as(unsigned reference,const char *name,int owned,int side){
     if(strip || key_dest!=key_game || !sv.active)return 0;
     if(!(strip=(strip_t *)AW_TryMalloc(sizeof(strip_t)))){AW_UISubtitle(name,"Not enough memory to open it.",3);return 1;}
     memset(strip,0,sizeof(*strip));
@@ -218,15 +242,17 @@ static int strip_open_as(unsigned reference,const char *name,int owned,int share
     strip->world=sv.worldmodel;
     {const float *at=player_at();if(at){strip->at[0]=at[0];strip->at[1]=at[1];strip->at[2]=at[2];}}
     strip->list.columns=1;
+    strip->body=side==STRIP_BODY;
     /* DIALOGUE-COMPANION-SHARE-MISSING-68: the game's "Profit Value" (sProfitValue, Tribunal's and Bloodmoon's), read
      * once with the open */
-    if((strip->share=share)!=0 && (!AW_LevelupGameText("sProfitValue",strip->profit_word,sizeof(strip->profit_word)) ||
-                                   !strip->profit_word[0]))
+    if((strip->share=side==STRIP_SHARE)!=0 && (!AW_LevelupGameText("sProfitValue",strip->profit_word,sizeof(strip->profit_word)) ||
+                                               !strip->profit_word[0]))
         Q_strcpy_bounded(strip->profit_word,"Profit Value",sizeof(strip->profit_word));
     {   /* CONTAINER-STRIP-TAKE-STALL-59: the container's data read once here, not again on every take or put;
          * TRADEHOUSE-LONG-FRAME-59: an open of 100 ms or more says so */
         double t0=Sys_FloatTime(),t1;
-        if(!share)AW_ContainerHold(reference);   /* a share holds no container data: its side is the actor record */
+        /* a share and a body hold no container data: their side is the actor record */
+        if(side==STRIP_CONTAINER)AW_ContainerHold(reference);
         t1=Sys_FloatTime();
         strip_fill();
         if(Sys_FloatTime()-t0>=.1)Con_Printf("Container strip: the open held the frame %d ms (contents and owner %d ms, names %d ms).\n",
@@ -244,7 +270,7 @@ static int strip_open_as(unsigned reference,const char *name,int owned,int share
 int AW_CStripShareOpen(unsigned reference,const char *name){
     if(!aw_cstrip_share.items || !aw_cstrip_share.move || !reference ||
        (aw_cstrip_share.here && !aw_cstrip_share.here(reference)))return 0;
-    if(!strip_open_as(reference,name?name:"",0,1))return 0;
+    if(!strip_open_as(reference,name?name:"",0,STRIP_SHARE))return 0;
     Con_DPrintf("Companion Share: %s, %d things, %s\n",name?name:"",strip?strip->list.count[AW_CSTRIP_CONTAINER]:0,
                 strip && strip->has_profit?"with a profit":"no profit kept");
     return strip!=NULL;
@@ -296,7 +322,8 @@ static void ctext(int x,int y,const char *s,int right,int red){
         else AW_ConsoleCharacter(x,y,(unsigned char)*s);
     }
 }
-/* DIALOGUE-COMPANION-SHARE-MISSING-68: COUNT of ID out of the companion (PUT 0) or into it (1), through its hook */
+/* DIALOGUE-COMPANION-SHARE-MISSING-68: COUNT of ID out of the companion (PUT 0) or into it (1), through its hook; and
+ * out of a body or into it (BODY-SEARCH-NOT-ACTOR-RECORD-70: the same record, no theft, no profit) */
 static int share_move(const char *id,int count,int put,const char **why){
     *why="item";
     return aw_cstrip_share.move?aw_cstrip_share.move(strip->reference,id,count,put,why):0;
@@ -370,7 +397,7 @@ static void strip_act(int how){
         if(l->side!=AW_CSTRIP_CONTAINER)return;
         for(i=0;i<l->count[AW_CSTRIP_CONTAINER];i++){
             const aw_cstrip_entry_t *t=&l->row[AW_CSTRIP_CONTAINER][i];
-            int n=strip->share?share_move(t->id,t->count,0,&why):
+            int n=on_record()?share_move(t->id,t->count,0,&why):
                   AW_ContainerTake(strip->reference,t->id,t->count,strip->owned,&why);
             if(!n && !strcmp(why,"capacity")){refused=i;break;}
             moved+=n;
@@ -385,12 +412,12 @@ static void strip_act(int how){
     }
     if(!e)return;
     if(l->side==AW_CSTRIP_CONTAINER){
-        moved=strip->share?share_move(e->id,how?e->count:1,0,&why):
+        moved=on_record()?share_move(e->id,how?e->count:1,0,&why):
               AW_ContainerTake(strip->reference,e->id,how?e->count:1,strip->owned,&why);
         if(moved && AW_SceneNameLabelsAmiWind()){AW_CStripTakeLine(line,sizeof(line),e->name,moved,strip->owned,NULL,0);AW_UIPickupNotice(line,3);}
         else if(!strcmp(why,"capacity"))AW_InventoryRefused(strip->title,e->id,how?e->count:1);
     }else{
-        moved=strip->share?share_move(e->id,how?e->count:1,1,&why):AW_ContainerPut(strip->reference,e->id,how?e->count:1,&why);
+        moved=on_record()?share_move(e->id,how?e->count:1,1,&why):AW_ContainerPut(strip->reference,e->id,how?e->count:1,&why);
         if(!moved)AW_UISubtitle(strip->title,"Cannot put it here.",3);
     }
     strip_fill();

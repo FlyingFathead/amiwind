@@ -62,7 +62,9 @@ class BodyMotionRestartWiring(unittest.TestCase):
         for field in ('now.mode=view.mode', 'now.movetype=', 'now.swimming=', 'now.playing=', 'now.drawn=owned'):
             self.assertIn(field, check)
         restart = body(view, 'static void body_motion_restart(const char *why)')
-        for reset in ('AW_ViewBodyRestart(&body_play,&body_air);', 'stance.picked=0;', 'memset(&turn,0,sizeof(turn));'):
+        # PLAYER-READY-MOVEMENT-39: the stance's picks and the clocks of its groups
+        for reset in ('AW_ViewBodyRestart(&body_play,&body_air);', 'memset(&stance.body,0,sizeof(stance.body));',
+                      'memset(&stance.clock,0,sizeof(stance.clock));', 'memset(&turn,0,sizeof(turn));'):
             self.assertIn(reset, restart)
 
     def test_a_new_map_restarts_it_and_the_status_shows_it(self):

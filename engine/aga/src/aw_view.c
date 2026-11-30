@@ -1185,17 +1185,68 @@ static int body_hand_layer(edict_t *p,int frame) {
  * state changes. aw_player_stances 0 (saved) = the previous way: the fixed layout (the bare-hand poses) with the weapon
  * on the hand bone. */
 static cvar_t stances_cvar={"aw_player_stances","1",true};
+/* PLAYER-READY-MOVEMENT-39 (v0.0.71): one pick of the body's table: the group, its keys' frames, the upper body's group
+ * under a legs-only group (aw_pick_t upper) and the state it was picked for (picked again only when that changes) */
+typedef struct {
+    aw_pick_state_t last;int picked,ok,gi,from,to,lfrom,lto,loop,ugi,ufrom,uto,ulfrom,ulto;const aw_skel_table_t *table;
+    char group[AW_PICK_NAME],upper[AW_PICK_NAME];const char *rule;
+} stance_pick_t;
+/* body: the body's state; legs: the legs' own group under a draw, a swing or a put-away (AW_PickPlayerLegs). clock and
+ * upper: the clocks of the groups played round (AW_PickLoopStep: one per group, kept across the picks of other groups;
+ * PLAYER-READY-MOVEMENT-39). hit_over: the hit whose recovery has played (the fight answers it for as long as the
+ * player's fight sheet lives). rate: the moving group's last play rate (dbg camera; PLAYER-SNEAK-NOT-HELD-69). */
 static struct {
-    aw_pick_state_t last;int picked,from,to,lfrom,loop;float t,rate;const aw_skel_table_t *table;
-    char group[AW_PICK_NAME];const char *rule;unsigned long changes;
-} stance;   /* rate: the moving group's last play rate (dbg camera; PLAYER-SNEAK-NOT-HELD-69) */
-static int stance_has(void *c,const char *name){return AW_SkelGroup((const aw_skel_table_t *)c,name)>=0;}
+    stance_pick_t body,legs;aw_pick_clock_t clock,upper;float rate,hit_over;int hit_seen,torso;
+    unsigned long changes,resets,legs_layered;
+} stance;
+/* PLAYER-READY-MOVEMENT-39: a group of the body's table by name, a woman's own first (the table's "f:" groups: her walk
+ * and idles from base_anim_female.nif, which the original layers over base_anim.nif; the layout's walk took it already),
+ * -1 none */
+static int stance_group(const aw_skel_table_t *t,const char *name){
+    char own[AW_SKEL_NAME];int g;
+    if(!t)return -1;
+    if(aw_character.valid && aw_character.female && strlen(name)+2<sizeof(own)){
+        own[0]='f';own[1]=':';strcpy(own+2,name);
+        if((g=AW_SkelGroup(t,own))>=0)return g;
+    }
+    return AW_SkelGroup(t,name);
+}
+static int stance_has(void *c,const char *name){return stance_group((const aw_skel_table_t *)c,name)>=0;}
 static int stance_key(const aw_skel_table_t *t,int g,const char *key){
-    aw_skel_group_t gg;
+    aw_skel_group_t gg;char name[AW_SKEL_NAME+4];int k,i,n;
     AW_SkelGroupAt(t,g,&gg);
     if(!strcmp(key,"start"))return (int)gg.first;
     if(!strcmp(key,"stop"))return (int)gg.last;
-    return AW_SkelKeyFrame(t,g,key);
+    if((k=AW_SkelKeyFrame(t,g,key))>=0)return k;
+    /* PLAYER-READY-MOVEMENT-39: the same key in the group's later places (spellcast_2: the beast file's second spellcast,
+     * as aw_animkit.c key_frame reads it for every actor); a beast player's cast played its whole draw group */
+    for(i=2;i<=4;i++){
+        n=snprintf(name,sizeof(name),"%s_%d",gg.name,i);
+        if(n<0 || n>=(int)sizeof(name) || (n=AW_SkelGroup(t,name))<0)break;
+        if((k=AW_SkelKeyFrame(t,n,key))>=0)return k;
+    }
+    return -1;
+}
+/* P picked for state S (again only when S or the table changed): 1 when the table has its group */
+static int stance_pick(stance_pick_t *p,const aw_pick_state_t *s){
+    aw_pick_t o;int gi;aw_skel_group_t gg;
+    if(p->picked && p->table==parts_table && !memcmp(s,&p->last,sizeof(*s)))return p->ok;
+    p->last=*s;p->picked=1;p->ok=0;p->table=parts_table;p->gi=p->ugi=-1;p->group[0]=p->upper[0]=0;p->rule=NULL;
+    if(!AW_AnimPick(s,stance_has,(void *)parts_table,&o) || (gi=stance_group(parts_table,o.group))<0)return 0;
+    p->gi=gi;stance.changes++;
+    p->from=stance_key(parts_table,gi,o.start);p->to=stance_key(parts_table,gi,o.stop);
+    if(p->from<0 || p->to<p->from){AW_SkelGroupAt(parts_table,gi,&gg);p->from=(int)gg.first;p->to=(int)gg.last;}
+    p->lfrom=o.loop_start[0]?stance_key(parts_table,gi,o.loop_start):-1;
+    p->lto=o.loop_stop[0]?stance_key(parts_table,gi,o.loop_stop):-1;
+    memcpy(p->group,o.group,sizeof(p->group));p->rule=o.rule;p->loop=o.loop;
+    if(o.upper[0] && (gi=stance_group(parts_table,o.upper))>=0){
+        AW_SkelGroupAt(parts_table,gi,&gg);
+        p->ugi=gi;memcpy(p->upper,o.upper,sizeof(p->upper));p->ufrom=(int)gg.first;p->uto=(int)gg.last;
+        p->ulfrom=stance_key(parts_table,gi,"loop start");p->ulto=stance_key(parts_table,gi,"loop stop");
+        if(p->ufrom<0 || p->uto>=parts_table->frames){p->ugi=-1;p->upper[0]=0;}
+    }
+    p->ok=p->from>=0 && p->to<parts_table->frames;
+    return p->ok;
 }
 static float hand_fraction(edict_t *p,int clip){
     eval_t *v=GetEdictFieldValue(p,"aw_hand_started");float d=AW_HandDuration(clip,0),f;
@@ -1216,10 +1267,51 @@ static int body_turn(int move,float dt){
     else if((turn.hold-=dt)<=0 || move!=AW_PM_NONE){turn.dir=0;turn.hold=0;}
     return turn.dir;
 }
-/* The body's frame for the drawn weapon's stance, or -1 (nothing drawn, bare hands, swimming, a torch, no such group).
- * SPEED: the body's ground speed (units/s), for the sneak gaits' own rate (PLAYER-SNEAK-NOT-HELD-69). */
-static int body_stance_frame(edict_t *p,int group,int air,float dt,float rate,float speed){
-    eval_t *v;aw_pick_state_t s;aw_pick_t o;aw_pick_player_t in;int hand,goal,move=AW_PM_NONE,run=0,gi,react,roll;float age;
+/* PLAYER-READY-MOVEMENT-39: a moving group's play rate: the speed over the layout's own speed of its gait (the walk or
+ * the run as the run key says, the raised hands' when a stance is up, the swim in water: OpenMW 0.51 character.cpp,
+ * speedMult = speed / the group's velocity, capped at 10), a sneak gait's at the sneak animation's own speed
+ * (AW_PickSneakRate, PLAYER-SNEAK-NOT-HELD-69); a turn and a standing group at their own time. Every direction and
+ * stance of a gait takes its forward group's own speed (the layout keeps those only). */
+static float stance_rate(const aw_pick_state_t *s,float speed){
+    const aw_anim_group_t *g;int up;float r;
+    if(s->move==AW_PM_NONE || s->move==AW_PM_TURNLEFT || s->move==AW_PM_TURNRIGHT)return 1;
+    if(s->sneak)return AW_PickSneakRate(speed)*aw_anim_kit_speed;
+    up=s->weapon!=AW_PW_NONE && body_anim.g[AW_ANIM_READYWALK].present && body_anim.g[AW_ANIM_READYRUN].present;
+    g=&body_anim.g[s->swim?AW_ANIM_SWIM:s->run?(up?AW_ANIM_READYRUN:AW_ANIM_RUN):(up?AW_ANIM_READYWALK:AW_ANIM_WALK)];
+    if(!g->present || !(g->x>0))return aw_anim_kit_speed;
+    r=speed/g->x;
+    if(r<.25f)r=.25f;
+    if(r>10)r=10;
+    return r*aw_anim_kit_speed;
+}
+/* PLAYER-READY-MOVEMENT-39: a group played round on its own clock (a gait, a turn, a standing group), and the stance's
+ * standing group on the upper body under a legs-only gait (*TORSO, NULL: not asked) */
+static int stance_round(const stance_pick_t *sp,const aw_pick_state_t *s,float dt,float speed,int *torso){
+    float rate=stance_rate(s,speed);
+    stance.rate=rate;
+    if(torso && sp->upper[0])
+        *torso=AW_PickLoopStep(&stance.upper,sp->upper,sp->ufrom,sp->ulfrom,sp->ulto,sp->uto,parts_table->rate,dt);
+    return AW_PickLoopStep(&stance.clock,sp->group,sp->from,sp->lfrom,sp->lto,sp->to,parts_table->rate,dt*rate);
+}
+/* PLAYER-READY-MOVEMENT-39: the jump group's takeoff, or its landing, by the body's air state (AW_AnimAirFrame: the
+ * progress through its jump or land group, a fall from an edge at the held air pose), AW_PickJumpFrame */
+static int stance_jump(const stance_pick_t *sp,float dt,int *torso){
+    const aw_anim_group_t *g;float progress=1;
+    if(body_air.play.group<AW_ANIM_GROUPS && (g=&body_anim.g[body_air.play.group])->present && g->count>1)
+        progress=body_air.play.phase/(float)(g->count-1);
+    if(torso && sp->upper[0])
+        *torso=AW_PickLoopStep(&stance.upper,sp->upper,sp->ufrom,sp->ulfrom,sp->ulto,sp->uto,parts_table->rate,dt);
+    return AW_PickJumpFrame(sp->from,sp->lfrom,sp->lto,sp->to,!body_air.airborne && body_air.landing,progress);
+}
+/* The body's frame for its state (PLAYER-READY-MOVEMENT-39: every state of the assembled body, one mapping: nothing
+ * drawn, the fists, every weapon, the spell stance; walking, running, sneaking, turning, standing, jumping, swimming),
+ * or -1 (the baked body, its torch pose, no group in the table: the body's own layout). *TORSO: the upper body's frame
+ * when it plays apart from the legs (a draw, swing or put-away over a gait, a jump or a sneak; a stance's standing group
+ * over a legs-only gait), -1 none. SPEED: the body's ground speed (units/s). */
+static int body_stance_frame(edict_t *p,int group,float dt,float speed,int *torso){
+    eval_t *v;aw_pick_state_t s,legs;aw_pick_player_t in;stance_pick_t *sp=&stance.body;
+    int hand,goal,move=AW_PM_NONE,run=0,react,roll,swim,frame;float age,hit_at=-1;
+    *torso=-1;
     if(!stances_cvar.value || !body_parts || !parts_table || !p || p->v.health<=0)return -1;
     /* LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67: a lit light no longer takes the weapon's stance away: the body holds the
      * weapon's stance and its left arm the light (parts_light_layer, on the renderer's pose), as the original layers the
@@ -1229,12 +1321,18 @@ static int body_stance_frame(edict_t *p,int group,int air,float dt,float rate,fl
     if(body_torch)return -1;
     hand=(v=GetEdictFieldValue(p,"aw_hand_state"))?(int)v->_float:0;
     goal=(v=GetEdictFieldValue(p,"aw_hand_goal"))?(int)v->_float:0;
-    if(group==AW_ANIM_WALK || group==AW_ANIM_RUN || group==AW_ANIM_READYWALK || group==AW_ANIM_READYRUN){
-        /* the motion against the facing, as aw_animkit.c drive() reads an NPC's */
+    swim=p->v.waterlevel>=2;
+    if(group==AW_ANIM_WALK || group==AW_ANIM_RUN || group==AW_ANIM_READYWALK || group==AW_ANIM_READYRUN ||
+       group==AW_ANIM_SWIM){
+        /* the motion against the facing, as aw_animkit.c drive() reads an NPC's; the player's own velocity (the copy the
+         * screen side gets is in steps of 16 units: PLAYER-GAIT-RATE-VELOCITY-STEPS-69) */
         float yaw=cl.viewangles[YAW]*(float)M_PI/180,fx=Q_CosRad(yaw),fy=Q_SinRad(yaw);
-        float fwd=cl.velocity[0]*fx+cl.velocity[1]*fy,side=cl.velocity[0]*fy-cl.velocity[1]*fx;
-        run=group==AW_ANIM_RUN || group==AW_ANIM_READYRUN;
+        float fwd=p->v.velocity[0]*fx+p->v.velocity[1]*fy,side=p->v.velocity[0]*fy-p->v.velocity[1]*fx;
         if(side*side>fwd*fwd)move=side>0?AW_PM_RIGHT:AW_PM_LEFT;else move=fwd>=0?AW_PM_FORWARD:AW_PM_BACK;
+        /* PLAYER-READY-MOVEMENT-39: walk or run as the run key says (OpenMW character.cpp: isRunning), not by the speed:
+         * a fast walker (Speed 100: 50 units a second) showed the run. In water the swim walk (the layout has no own
+         * speed of the swim run groups yet). */
+        run=!swim && ((in_speed.state&1)!=0 || aw_move_force_run);
     }
     /* READY-MAGIC-SHOWS-WEAPON-65 / PLAYER-CASTING-59 (v0.0.66): the spell stance holds no weapon: the original's spell
      * groups (idlespell, spellcast equip / unequip, the cast by the selected spell's first range) */
@@ -1248,53 +1346,58 @@ static int body_stance_frame(edict_t *p,int group,int air,float dt,float rate,fl
      * the assembled body (61b64c83f, v0.0.59-dev5) the baked body's hand layers were not there and the stance pick
      * took real weapons only: in third person the fists had no draw, punch or lower (the swing heard, the body
      * still; the raised fists only after the draw clip had run out). */
-    if(in.weapon==AW_PW_NONE && (hand==1 || hand==3 || hand==4))in.weapon=AW_PW_HANDTOHAND;
-    in.hand=hand;in.goal=goal;in.move=move;
-    in.run=run;in.attack=AW_CombatPlayerAttackType();in.air=air;in.swim=p->v.waterlevel>=2;
+    /* PLAYER-READY-MOVEMENT-39: the fists up with nothing in the right hand, ready too (HAND 2), are the hand-to-hand
+     * stance of the one mapping (idlehh, walkbackhh, runlefthh, sneakrighthh, turnlefthh, jumphh); before, the ready
+     * fists kept the body's own layout (idlehh, walkforwardhh, runforwardhh), forward only */
+    if(in.weapon==AW_PW_NONE && (hand==1 || hand==3 || hand==4 || (hand==2 && goal==1)))in.weapon=AW_PW_HANDTOHAND;
+    in.hand=hand;in.goal=goal;in.move=move;in.run=run;in.attack=AW_CombatPlayerAttackType();in.swim=swim;
+    /* PLAYER-READY-MOVEMENT-39: in the air, and landing while standing (a gait takes over from a landing, OpenMW
+     * character.cpp: a move state clears the jump state) */
+    in.air=body_air.airborne || (body_air.landing && move==AW_PM_NONE);
     in.sneak=AW_MoveSneaking() || aw_move_force_sneak;in.turn=body_turn(move,dt);
     react=AW_CombatPlayerReaction(&age,&roll);
+    /* PLAYER-READY-MOVEMENT-39: a hit's recovery plays once (OpenMW refreshHitRecoilAnims: the hit state ends with its
+     * group). The fight answers a hit for as long as the player's fight sheet lives, its age growing; the hit whose
+     * group has ended is not picked again. Before, it was picked every frame, found over, and the stance picked after
+     * it: the stance's clock went back to its start twice a frame, so every gait of a drawn weapon showed its first frame
+     * (the body glided) from the first blow taken until the fight sheet ended. */
+    if(react==1){
+        hit_at=(float)sv.time-age;
+        if(stance.hit_seen && hit_at-stance.hit_over<.01f && stance.hit_over-hit_at<.01f)react=0;
+    }
     in.react=react==1?AW_PE_HIT:react==2?AW_PE_KNOCKDOWN:react==3?AW_PE_KNOCKOUT:0;in.roll=roll;
 again:
-    if(!AW_PickPlayerBody(&in,&s)){stance.picked=0;return -1;}
+    if(!AW_PickPlayerBody(&in,&s)){sp->picked=0;return -1;}
     if(aw_magic_readied)s.range=(unsigned char)(aw_magic_cast_range>=0 && aw_magic_cast_range<3?aw_magic_cast_range:AW_PR_TARGET);
-    if(!stance.picked || stance.table!=parts_table || memcmp(&s,&stance.last,sizeof(s))){
-        int from=-1,to=-1;
-        stance.last=s;stance.picked=1;stance.table=parts_table;
-        if(AW_AnimPick(&s,stance_has,(void *)parts_table,&o) && (gi=AW_SkelGroup(parts_table,o.group))>=0){
-            from=stance_key(parts_table,gi,o.start);to=stance_key(parts_table,gi,o.stop);
-            if(from<0 || to<from){aw_skel_group_t gg;AW_SkelGroupAt(parts_table,gi,&gg);from=(int)gg.first;to=(int)gg.last;}
-            stance.lfrom=o.loop_start[0]?stance_key(parts_table,gi,o.loop_start):-1;
-            if(from!=stance.from || strcmp(o.group,stance.group))stance.t=0;
-            memcpy(stance.group,o.group,sizeof(stance.group));stance.rule=o.rule;stance.loop=o.loop;stance.changes++;
-        }else stance.group[0]=0;
-        stance.from=from;stance.to=to;
-    }
-    if(stance.from<0 || stance.to>=parts_table->frames){
-        if(in.react==AW_PE_HIT){in.react=0;goto again;}   /* no hit group in the table: the stance */
+    if(!stance_pick(sp,&s)){
+        /* no hit group in the table: the stance (and this hit counts as played) */
+        if(in.react==AW_PE_HIT){stance.hit_over=hit_at;stance.hit_seen=1;in.react=0;goto again;}
         return -1;
     }
     if(s.event==AW_PE_HIT || s.event==AW_PE_KNOCKDOWN || s.event==AW_PE_KNOCKOUT){
         /* the reaction from the moment of the blow (or of going down), at the table's rate: a hit plays once and then
          * gives way to the stance; a knockdown holds its last frame until the player gets up; a knockout loops from its
          * "loop start" while the player is out */
-        float f=(float)stance.from+age*(parts_table->rate>0?parts_table->rate:15);
-        if(s.event==AW_PE_HIT && f>(float)stance.to){in.react=0;goto again;}
-        if(s.event==AW_PE_KNOCKOUT && stance.lfrom>stance.from && stance.lfrom<stance.to && f>(float)stance.to)
-            f=(float)(stance.lfrom+(int)(f-(float)stance.lfrom)%(stance.to-stance.lfrom));   /* whole frames: no libm */
-        return f>(float)stance.to?stance.to:(int)f;
+        float f=(float)sp->from+age*(parts_table->rate>0?parts_table->rate:15);
+        if(s.event==AW_PE_HIT && f>(float)sp->to){stance.hit_over=hit_at;stance.hit_seen=1;in.react=0;goto again;}
+        if(s.event==AW_PE_KNOCKOUT && sp->lfrom>sp->from && sp->lfrom<sp->to && f>(float)sp->to)
+            f=(float)(sp->lfrom+(int)(f-(float)sp->lfrom)%(sp->to-sp->lfrom));   /* whole frames: no libm */
+        return f>(float)sp->to?sp->to:(int)f;
     }
     switch(s.event){
-    case AW_PE_EQUIP:return stance.from+(int)(hand_fraction(p,AW_HAND_DRAW)*(float)(stance.to-stance.from)+.5f);
-    case AW_PE_UNEQUIP:return stance.from+(int)(hand_fraction(p,AW_HAND_LOWER)*(float)(stance.to-stance.from)+.5f);
-    case AW_PE_ATTACK:return stance.from+(int)(hand_fraction(p,AW_HAND_PUNCH)*(float)(stance.to-stance.from)+.5f);
-    case AW_PE_JUMP:return stance.lfrom>=stance.from && stance.lfrom<=stance.to?stance.lfrom:stance.from;   /* held in the air */
-    default:
-        /* PLAYER-SNEAK-NOT-HELD-69: a sneak gait at the speed over the sneak animation's own (AW_PickSneakRate, OpenMW
-         * 0.53 character.cpp refreshMovementAnims); before, at the walk's rate, 4.6 times too slowly: the body glided */
-        if(s.sneak && s.move!=AW_PM_NONE)rate=AW_PickSneakRate(speed)*aw_anim_kit_speed;
-        stance.rate=move!=AW_PM_NONE && rate>0?rate:1;
-        return AW_AnimKitSpanFrame((unsigned)stance.from,(unsigned)stance.to,parts_table->rate,&stance.t,
-                                   dt*stance.rate,1,NULL);
+    case AW_PE_EQUIP:case AW_PE_UNEQUIP:case AW_PE_ATTACK:
+        frame=sp->from+(int)((s.event==AW_PE_EQUIP?hand_fraction(p,AW_HAND_DRAW):s.event==AW_PE_UNEQUIP?
+                              hand_fraction(p,AW_HAND_LOWER):hand_fraction(p,AW_HAND_PUNCH))*(float)(sp->to-sp->from)+.5f);
+        /* PLAYER-READY-MOVEMENT-39: over a gait, a turn, a sneak or a jump the draw, swing or put-away is the upper body's;
+         * the legs go on with their own group (AW_PickPlayerLegs). Before, the swing posed the whole body: the legs
+         * stopped while the body went on */
+        if(AW_PickPlayerLegs(&in,&s,&legs) && stance_pick(&stance.legs,&legs)){
+            *torso=frame;stance.legs_layered++;
+            return legs.event==AW_PE_JUMP?stance_jump(&stance.legs,dt,NULL):stance_round(&stance.legs,&legs,dt,speed,NULL);
+        }
+        return frame;
+    case AW_PE_JUMP:return stance_jump(sp,dt,torso);
+    default:return stance_round(sp,&s,dt,speed,torso);
     }
 }
 /* ---- the body's animation state across camera and control changes (PLAYER-VANITY-WALK-STUCK-67) ----
@@ -1312,7 +1415,9 @@ static struct {unsigned long restarts,switches,air_flips,window_switches,window_
                int last_group,last_air;float speed;char why[24];} motion;
 static void body_motion_restart(const char *why) {
     AW_ViewBodyRestart(&body_play,&body_air);
-    stance.picked=0;stance.t=0;stance.group[0]=0;stance.from=stance.to=-1;stance.rule=NULL;
+    /* the picks and their clocks (PLAYER-READY-MOVEMENT-39); the hit already played stays played */
+    memset(&stance.body,0,sizeof(stance.body));memset(&stance.legs,0,sizeof(stance.legs));
+    memset(&stance.clock,0,sizeof(stance.clock));memset(&stance.upper,0,sizeof(stance.upper));stance.resets++;
     memset(&turn,0,sizeof(turn));
     motion.restarts++;strncpy(motion.why,why,sizeof(motion.why)-1);motion.why[sizeof(motion.why)-1]=0;
 }
@@ -1394,6 +1499,19 @@ static int player_storm_layer(const model_t *m,const void *skel_table,int frame,
     *layer_frame=(float)body_storm_frame;
     return 1;
 }
+/* PLAYER-READY-MOVEMENT-39: the body's upper half on its own frame (stance.torso: a draw, swing or put-away over the
+ * legs' gait, a stance's standing group over a legs-only gait), asked by the renderer for every skeletal entity it draws
+ * (r_alias.c R_AliasTorsoLayer, through aw_animkit.c torso_render): the body and its parts drawn this frame, the root
+ * the torso (Bip01 Spine2, the bone both arms' roots hang from: OpenMW's upper body from Bip01 Spine1, whose lean our
+ * stick figure's Spine2 carries); the held items are posed the same way (parts_draws) */
+static int player_torso_layer(const entity_t *e,float *layer_frame,int *root) {
+    int roots[3];
+    if(stance.torso<0 || !body_parts || !parts_table || stance.torso>=parts_table->frames || !e ||
+       (e!=&body && (e<part_ents || e>=part_ents+AW_PARTS_MAX)) || e->frame!=body.frame || !body_storm_roots(roots))
+        return 0;
+    *layer_frame=(float)stance.torso;*root=roots[2];
+    return 1;
+}
 entity_t *AW_ViewBody(entity_t *ent) {
     float speed=0,rate=1,dt=(float)host_frametime;int group,block=-1,air,fists,layer;edict_t *p=local_player();
     held_visible=0;held_cursor=held_draw_count=0;
@@ -1420,8 +1538,11 @@ entity_t *AW_ViewBody(entity_t *ent) {
     if(air>=0)body.frame=air;
     body_motion_count(air,speed);
     if(death.stage==AW_DEATH_NONE && (layer=body_hand_layer(p,body.frame))>=0)body.frame=layer;
-    if(death.stage==AW_DEATH_NONE && (layer=body_stance_frame(p,group,air>=0,dt,rate,speed))>=0)body.frame=layer;
-    if(death.stage==AW_DEATH_NONE && (block=body_block_frame(dt))>=0)body.frame=block;
+    /* PLAYER-READY-MOVEMENT-39: the stance's frame, and its upper body's when it plays apart (player_torso_layer) */
+    stance.torso=-1;
+    if(death.stage!=AW_DEATH_NONE || (layer=body_stance_frame(p,group,dt,speed,&stance.torso))<0)stance.torso=-1;
+    else body.frame=layer;
+    if(death.stage==AW_DEATH_NONE && (block=body_block_frame(dt))>=0){body.frame=block;stance.torso=-1;}
     /* the assembled body's frame is a frame of its table (every part draws it); the baked body's one of its own */
     if(body.frame<0 || body.frame>=(body_parts && parts_table?parts_table->frames:body_model->numframes))body.frame=0;
     /* Converted characters face local +Y; Quake yaw 0 is +X (world.qc aw_npc_idle). */
@@ -1498,9 +1619,32 @@ static float held_light_place[6];            /* its origin and alias angles */
 /* the host frame (realtime) it was placed in: the body's items are placed when the client relinks its entities, before
  * the frame's render, so the render's own counter is one ahead of it by then */
 static double held_light_time=-1;
+/* The body's bones as the renderer draws them this frame (r_alias.c AW_SkelEntityKey): a held light's layer on the left
+ * arm (LAYERED: LAYER from ROOT), the storm pose's on the torso and the right arm (ACTOR-STORM-POSE-51), or the upper
+ * body on its own frame (PLAYER-READY-MOVEMENT-39: player_torso_layer; a draw is upper-body work, which stops the storm
+ * pose), for the held items and the light's measure (dbg camera held) */
+static void parts_pose(float world[][3][4],int layered,float layer,int root) {
+    int sroots[3];
+    if((stance.torso>=0 || body_storm_frame>=0) && body_storm_roots(sroots)){
+        float layers[AW_SKEL_LAYERS];int roots[AW_SKEL_LAYERS];
+        if(stance.torso>=0){
+            layers[0]=layered?layer:0;roots[0]=layered?root:-1;layers[1]=0;roots[1]=-1;
+            layers[2]=(float)stance.torso;roots[2]=sroots[2];
+        }else{
+            /* shielding its eyes the body is drawn with idlestorm on its torso and right arm (player_storm_layer), so
+             * the items are posed so too: the left arm keeps the light's layer, else the body's own frame */
+            layers[0]=layered?layer:(float)body.frame;roots[0]=layered?root:sroots[0];
+            layers[1]=layers[2]=(float)body_storm_frame;roots[1]=sroots[1];roots[2]=sroots[2];
+        }
+        AW_SkelPoseLayers(parts_table,(float)body.frame,AW_SKEL_LAYERS,layers,roots,world);
+    }
+    else if(layered)AW_SkelPoseLayer(parts_table,(float)body.frame,layer,root,world);
+    else AW_SkelPose(parts_table,(float)body.frame,world);
+}
 static void parts_draws(edict_t *p) {
     static float world[AW_SKEL_MAX_BONES][3][4];static const aw_skel_table_t *posed;static int posed_frame=-1;
     static float posed_layer=-1;static int posed_storm=-1;   /* ACTOR-STORM-POSE-51: the storm frame posed with */
+    static int posed_torso=-1;                               /* PLAYER-READY-MOVEMENT-39: the upper body's frame */
     eval_t *goal;int i,kind,drawn,bone,root=-1,layered=0;float tag[6],scale[3],layer=-1;
     const aw_inventory_item_t *right,*item;const aw_held_light_t *light;
     held_light_model=NULL;
@@ -1537,20 +1681,10 @@ static void parts_draws(edict_t *p) {
             if(!model || model->type!=mod_alias || !Cache_Check(&model->cache))continue;
         }
         if(posed!=parts_table || posed_frame!=body.frame || posed_layer!=(layered?layer:-1) ||
-           posed_storm!=body_storm_frame){
-            int sroots[3];
-            /* ACTOR-STORM-POSE-51: shielding its eyes the body is drawn with idlestorm on its torso and right arm
-             * (player_storm_layer), so the items are posed so too: the left arm keeps the light's layer, else the
-             * body's own frame */
-            if(body_storm_frame>=0 && body_storm_roots(sroots)){
-                float layers[AW_SKEL_LAYERS];int roots[AW_SKEL_LAYERS];
-                layers[0]=layered?layer:(float)body.frame;roots[0]=layered?root:sroots[0];
-                layers[1]=layers[2]=(float)body_storm_frame;roots[1]=sroots[1];roots[2]=sroots[2];
-                AW_SkelPoseLayers(parts_table,(float)body.frame,AW_SKEL_LAYERS,layers,roots,world);
-            }
-            else if(layered)AW_SkelPoseLayer(parts_table,(float)body.frame,layer,root,world);
-            else AW_SkelPose(parts_table,(float)body.frame,world);
+           posed_storm!=body_storm_frame || posed_torso!=stance.torso){
+            parts_pose(world,layered,layer,root);   /* as the renderer draws the body (ACTOR-STORM-POSE-51, PLAYER-READY-MOVEMENT-39) */
             posed=parts_table;posed_frame=body.frame;posed_layer=layered?layer:-1;posed_storm=body_storm_frame;
+            posed_torso=stance.torso;
         }
         AW_SkelBoneTag((const float (*)[4])world[bone],scale,tag);
         *out=body;out->model=model;out->frame=0;out->effects&=~AW_EF_ALIAS_SCALE;out->aw_alias_zscale=0;out->aw_sprite_scale=1;
@@ -2459,9 +2593,8 @@ static void held_measure(void) {
         memcpy(origin,held_light_place,sizeof(origin));memcpy(angles,held_light_place+3,sizeof(angles));
         hand=parts_table->parent[parts.shield_bone];
         {
-            float layer;int root;
-            if(parts_light_layer(body.frame,&layer,&root))AW_SkelPoseLayer(parts_table,(float)body.frame,layer,root,world);
-            else AW_SkelPose(parts_table,(float)body.frame,world);
+            float layer=0;int root=-1,layered=parts_light_layer(body.frame,&layer,&root);
+            parts_pose(world,layered,layer,root);   /* posed as drawn (PLAYER-READY-MOVEMENT-39: the upper body's own frame) */
         }
         scale[0]=scale[1]=parts.weight>0?parts.weight:1;scale[2]=parts.height>0?parts.height:1;
         for(i=0;i<parts.count;i++)
@@ -2550,8 +2683,17 @@ static void command(void) {
                 body.frame,body_model->numframes,body_play.group,body_layers.count,
                 aw_anim_kit_enabled,body_water,body_torch);
             Con_Printf("Weapon stance: %s (aw_player_stances %d), group %s (%s), frames %d..%d, %lu picks\n",
-                stance.picked && stance.group[0]?"playing":"not now",(int)stances_cvar.value,
-                stance.group[0]?stance.group:"-",stance.rule?stance.rule:"-",stance.from,stance.to,stance.changes);
+                stance.body.picked && stance.body.group[0]?"playing":"not now",(int)stances_cvar.value,
+                stance.body.group[0]?stance.body.group:"-",stance.body.rule?stance.body.rule:"-",stance.body.from,
+                stance.body.to,stance.changes);
+            /* PLAYER-READY-MOVEMENT-39: the clock of the group played round (its frame in the first round or the loop),
+             * the upper body apart (a draw or swing over the legs' group, a stance's standing group over a legs-only
+             * gait), the legs' own group under it, the hit whose recovery has played, the restarts */
+            Con_Printf("Stance clock: %s at %.2f s (%s), upper body %s (frame %d), legs %s (%lu layered), hit played %s, "
+                "restarts %lu\n",stance.clock.group[0]?stance.clock.group:"-",stance.clock.t,
+                stance.clock.inner?"loop":"first round",stance.body.upper[0]?stance.body.upper:stance.torso>=0?"the event":"-",
+                stance.torso,stance.torso>=0 && stance.legs.group[0]?stance.legs.group:"-",stance.legs_layered,
+                stance.hit_seen?"yes":"no",stance.resets);
             /* PLAYER-SNEAK-NOT-HELD-69: the moving group's play rate (1 = its own time; a sneak gait: the speed over
              * the sneak animation's own, AW_PICK_SNEAK_SPEED) and the sneak state */
             Con_Printf("Stance rate: %.2f, sneaking %d (toggled %d, aw_sneak_toggle %d, forced %d)\n",stance.rate,AW_MoveSneaking(),
@@ -2618,7 +2760,7 @@ static void command(void) {
         }
         /* the drawn weapon's stance on the assembled body (on, the default) or the fixed layout (off, the previous way) */
         if(!Q_strcasecmp(a,"stances")){
-            Cvar_SetValue(stances_cvar.name,(float)on);stance.picked=0;
+            Cvar_SetValue(stances_cvar.name,(float)on);stance.body.picked=stance.legs.picked=0;
             Con_Printf("Weapon stances in third person %s (aw_player_stances %d, saved).\n",on?"on":"off: the fixed layout",on);
             return;
         }
@@ -2677,6 +2819,8 @@ void AW_ViewInit(void) {
     aw_items_player_layer=player_light_layer;
     {extern int (*aw_items_player_storm)(const model_t *m,const void *skel_table,int frame,float *layer_frame,int roots[3]);
      aw_items_player_storm=player_storm_layer;}   /* ACTOR-STORM-POSE-51: the body's storm pose (aw_items.c) */
+    {extern int (*aw_animkit_player_torso)(const entity_t *e,float *layer_frame,int *root);
+     aw_animkit_player_torso=player_torso_layer;}   /* PLAYER-READY-MOVEMENT-39: the body's upper half apart (aw_animkit.c) */
     if(!R_AliasTorchLayer)R_AliasTorchLayer=AW_ItemsTorchLayer;
     aw_view_input=AW_ViewInput;aw_view_key=AW_ViewKey;aw_view_draw=AW_ViewDraw;aw_view_fullscreen=AW_ViewVanityFullscreen;
     aw_view_orbiting=AW_ViewOrbiting;aw_view_turned=view_turned;

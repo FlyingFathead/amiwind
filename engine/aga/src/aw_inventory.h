@@ -469,6 +469,9 @@ int AW_ContainerPut(unsigned reference,const char *id,int count,const char **why
  * aimed, unlocked container (1 opened); the lock level now from the data's (AW_ObjectLockLevel). */
 extern int (*aw_container_open)(unsigned reference,const char *name,int owned);
 extern int (*aw_container_lock)(unsigned reference,int original);
+/* BODY-SEARCH-NOT-ACTOR-RECORD-70 (aw_cstrip.c sets it; NULL: nothing opens): the strip on the body of the dead actor
+ * REFERENCE, NAME its title, over what its actor record holds (aw_cstrip.h); 1 opened. */
+extern int (*aw_body_open)(unsigned reference,const char *name);
 /* CELL-CHANGES-59 slice 7 (aw_ledger.h): a save's record hashes and content files from the build's reference identity
  * table; a save of other game data migrated (-1: no table, refused; else the changes dropped, by part in OUT); a placed
  * reference's flags (AW_REFS_RESPAWN, AW_REFS_LEVELLED; 0 none or no table). */

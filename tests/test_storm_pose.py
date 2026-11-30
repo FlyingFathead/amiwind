@@ -122,11 +122,14 @@ class HeldItemsTests(unittest.TestCase):
         self.assertIn('aw_items_player_storm=player_storm_layer;', view)
         draws = body('aw_view.c', 'static void parts_draws(edict_t *p) {')
         self.assertIn('posed_storm!=body_storm_frame', draws)
-        self.assertIn('layers[0]=layered?layer:(float)body.frame;roots[0]=layered?root:sroots[0];', draws)
-        self.assertIn('AW_SkelPoseLayers(parts_table,(float)body.frame,AW_SKEL_LAYERS,layers,roots,world);', draws)
+        # PLAYER-READY-MOVEMENT-39: the posing as drawn is parts_pose's, for the held items and the light's measure
+        self.assertIn('parts_pose(world,layered,layer,root);', draws)
+        pose = body('aw_view.c', 'static void parts_pose(float world[][3][4],int layered,float layer,int root) {')
+        self.assertIn('layers[0]=layered?layer:(float)body.frame;roots[0]=layered?root:sroots[0];', pose)
+        self.assertIn('AW_SkelPoseLayers(parts_table,(float)body.frame,AW_SKEL_LAYERS,layers,roots,world);', pose)
         # with no storm the items are posed exactly as before (the confirmed held light's page)
-        self.assertIn('else if(layered)AW_SkelPoseLayer(parts_table,(float)body.frame,layer,root,world);', draws)
-        self.assertIn('else AW_SkelPose(parts_table,(float)body.frame,world);', draws)
+        self.assertIn('else if(layered)AW_SkelPoseLayer(parts_table,(float)body.frame,layer,root,world);', pose)
+        self.assertIn('else AW_SkelPose(parts_table,(float)body.frame,world);', pose)
 
 
 class BuildTests(unittest.TestCase):

@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.70-dev7 (30 November 2026)._
+_Last updated with AmiWind v0.0.71-dev1 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -90,7 +90,12 @@ Other switches:
   fight; this is the cvar `aw_combat_seed`).
 - `dbg combat readout on/off`: one console line per swing with the hit
   chance, the roll, the outcome and the damage (cvar `aw_combat_readout`,
-  default on).
+  default on). Your own blows that land end with what the victim has left,
+  for example `[fatigue 42 of 180, health 61 of 61]`, with `down`, `out` or
+  `dead` when it is; a swing of yours that meets no one in reach says so
+  (`out of reach`, with the gap and your reach, or `no one in reach` while a
+  fight is on). Before v0.0.71 both were silent, so fist blows that only took
+  fatigue read as no damage at all.
 - `dbg combat`: status, both sheets, thinks per second, trace counts and the
   bytes per NPC. `dbg combat calm` ends every fight and every fight order
   (below), so nobody stays hostile; `dbg combat off` does the same and turns
@@ -248,7 +253,14 @@ your own master file when the image is built.
   + (fMaxHandToHandMult - fMinHandToHandMult) x swing). It drains fatigue;
   only a knocked-down victim loses health (x fHandtoHandHealthPer).
   Strength does not count (the original rule). Reference: `combat.cpp`
-  getHandToHandDamage.
+  getHandToHandDamage. Worked through with the game's numbers (Hand-to-hand
+  100 against Terenu Uveran in Ulummusa: fatigue 180, Endurance 33, no armour,
+  Unarmored 20, so an armour rating of 2.6): a quick tap (swing 7 %) takes
+  12.9 fatigue, a full swing 50; she is out once her fatigue is below 0, and
+  then a full swing takes 50 x 0.1 x 1.5 = 7.5, 5.6 after armour, and a tap
+  the 1-point minimum; from -45 fatigue she is out for about 14 seconds (3.16
+  a second back). The health bar shows no fatigue, so the first blows look
+  like no damage; the readout's own lines show it.
 - Armour: health damage x max(damage / (damage + armour rating),
   fCombatArmorMinMult), at least 1. The rating weighs cuirass 0.3; shield,
   helm, greaves, boots and pauldrons 0.1; gauntlets 0.05; empty slots count

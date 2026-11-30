@@ -9,7 +9,7 @@
 | Where | Player melee, hand to hand (aw_combat.c) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.64 (last seen) |
+| Persists in | v0.0.64, v0.0.70-dev7 (last seen) |
 | Severity | high: A changed character (a level, dbg maxstats, a potion) did not count until the fight ended. |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Playtest version | v0.0.64 release (ffdf7d97) |
@@ -19,11 +19,30 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.71-dev1 (e64251b52) | 2026-11-30 | the native combat readout and rules tests (aga_combat_readout_test.c, aga_combat_rules_test.c) and the source contract in test_combat.py; gate 14710 on the branch head 3c8b90da6 | The fists follow the original rule: a standing victim loses fatigue only, Hand-to-hand x (0.1 + 0.4 x swing); a victim that is down or out loses a tenth of it to health, times 1.5, at least 1 after armour, and stays out until its fatigue is back at 0. The combat readout now ends each landed blow of the player with the victim's fatigue and health left, and a swing that meets no one in reach leaves its line; before, both were silent, so blows that only took fatigue read as no damage. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-11: reported in v0.0.64
+- 2026-11-30: fixed in source: a gated commit, v0.0.71-dev1 (e64251b52); the native combat readout and rules tests (aga_combat_readout_test.c, aga_combat_rules_test.c) and the source contract in test_combat.py; gate 14710 on the branch head 3c8b90da6: The fists follow the original rule: a standing victim loses fatigue only, Hand-to-hand x (0.1 + 0.4 x swing); a victim that is down or out loses a tenth of it to health, times 1.5, at least 1 after armour, and stays out until its fatigue ...
+- 2026-11-30 12:11 +0200: seen again in v0.0.70-dev7: Reported on the v0.0.70-dev7 image in Ulummusa: a fistfight against Terenu Uveran never ends; to check whether the blows land and whether they take health once his fatigue is gone.
+
+<!-- END GENERATED TIMELINE -->
+
 _Last updated with AmiWind v0.0.64 (11 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [Timeline](#timeline)
 - [What happens](#what-happens)
 - [Cause](#cause)
 - [Fix](#fix)
@@ -46,7 +65,7 @@ The fight reads the character's attributes, skills, level and maxima every frame
 
 ## Status
 
-Fix on the v0.0.65 line; open until it is seen in the game.
+The character's sheet counts at once in a fight since v0.0.65. The fists follow the original rule, checked number for number on a fight of v0.0.70-dev7; the combat readout that shows the target's fatigue and health after each blow, and a swing that reaches no one, is fixed in source in v0.0.71-dev1 (e64251b52). Open until both are seen in the game.
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

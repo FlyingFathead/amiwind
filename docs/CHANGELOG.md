@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.70 (30 November 2026)._
+_Last updated with AmiWind v0.0.71-dev1 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.71-dev1: first snapshot of v0.0.71, 30 November 2026](#v0071-dev1-first-snapshot-of-v0071-30-november-2026)
 - [v0.0.70: Weather The Storm, 30 November 2026](#v0070-weather-the-storm-30-november-2026)
 - [v0.0.70-dev7: seventh snapshot of v0.0.70, 30 November 2026](#v0070-dev7-seventh-snapshot-of-v0070-30-november-2026)
 - [v0.0.70-dev6: sixth snapshot of v0.0.70, 29 November 2026](#v0070-dev6-sixth-snapshot-of-v0070-29-november-2026)
@@ -238,6 +239,42 @@ _Last updated with AmiWind v0.0.70 (30 November 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.71-dev1: first snapshot of v0.0.71, 30 November 2026
+
+The first development snapshot of v0.0.71, title to come ([release notes](releases/notes/RELEASE-v0.0.71-dev1.md)). It
+opens the line after the v0.0.70 release with four faults found in play on v0.0.70-dev7. Emulator presets:
+`AmiWind-v0.0.71-dev1-FS-UAE.fs-uae` and `AmiWind-v0.0.71-dev1-WinUAE.uae`, both with 32 MB of Fast RAM. Each change is
+fixed in the source, covered by tests and the gate of its commit; none has been seen in play yet.
+
+**Fixed**
+
+- A body's search lists the dead person's or creature's actor record: what the game data gave it and every change made
+  while it lived (a script's or a conversation's items, a sale, Companion Share), so a hired mercenary's contract gold
+  is on his body and what a script took from a person is gone. A take or a put changes the record, never as theft; a
+  saved game's earlier changes to a body move onto its record at its first search (BODY-SEARCH-NOT-ACTOR-RECORD-70).
+- The combat readout ends every landed blow of the player's with the target's fatigue and health left, and down, out or
+  dead, and a swing that reaches no one says so. The fists follow the original's rule, fatigue first and health once the
+  target is out, checked number for number against a fight in Ulummusa (HAND-TO-HAND-NO-HIT-64).
+- The player's hands meet the wrists again in third person on every race and sex: the palm, the part of the hand that
+  meets the wrist, takes 20 of the hand's 32 triangles, and the build stops on a wrist more than 2 units off its hand
+  (PLAYER-3P-HAND-SEAMS-DETACHED-70).
+- The player's third-person body walks, runs, sneaks and jumps with a weapon drawn: after a damaging blow the ended hit
+  was picked again every frame and every looping stance showed its first frame, since v0.0.66-dev4. A played hit is not
+  picked again, each looping stance keeps its own clock, every direction has its group, the run key decides walk or
+  run, the jump takes off and lands, and a swing while moving plays on the upper body only; `aw_player_stances 0`
+  keeps the old way (PLAYER-READY-MOVEMENT-39).
+
+**Known**
+
+- A body can lie mostly under the ground or a floor (CORPSE-SINKS-INTO-GROUND-70); the hammocks of the Ulummusa mine
+  show only their frame (HAMMOCK-CANVAS-NOT-DRAWN-70); no outdoor creatures were met while roaming on v0.0.70-dev7, and
+  the entry is reopened (OUTDOOR-CREATURES-REGRESSION-66); the fungi on the Bitter Coast trees float beside the flat
+  trees and the russulas by them often cannot be picked (FUNGI-FLOATING-62, HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47);
+  gloves and gauntlets keep the previous split of the hand; a levelled carried item is picked when the game is built
+  (ACTOR-LEVELLED-ITEMS-BUILD-PICK-70). Eleven entries were moved to this version by the v0.0.70 release: the inland
+  shoreline, the container window's buttons, a test session's stop after a long frame, the gate's boot smoke and seven
+  of the builder. The other open items of [v0.0.70](releases/notes/RELEASE-v0.0.70.md#known-in-this-build) stand.
 
 ## v0.0.70: Weather The Storm, 30 November 2026
 

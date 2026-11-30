@@ -36,11 +36,27 @@ static void weapon_group(int w,aw_pick_has_t h,void *c,char *out) {
     put(out,AW_PICK_NAME,AW_PickLongGroup(w),NULL);
     if(real(w) && !has(h,c,out))put(out,AW_PICK_NAME,two_handed_melee(w)?"weapontwohand":"weapononehand",NULL);
 }
-/* fallbackShortWeaponGroup: a real weapon's missing stance group -> the long blade's (2c / 1h), else the base group */
-static void fallback_short(int w,const char *base,aw_pick_has_t h,void *c,char *out) {
-    if(!real(w)){put(out,AW_PICK_NAME,base,NULL);return;}
+/* fallbackShortWeaponGroup: a real weapon's missing stance group -> the long blade's (2c / 1h), else the base group.
+ * PLAYER-READY-MOVEMENT-39: *LOWER (NULL: not asked, as refreshIdleAnims) 1 when the group serves the legs only
+ * (BlendMask_LowerBody): the base group of a stance that is no weapon or tool (the spell stance, the bare hands), the
+ * crossbow's one-handed group, a weapon's base group when even the long blade's is missing */
+static void fallback_short(int w,const char *base,aw_pick_has_t h,void *c,char *out,int *lower) {
+    if(lower)*lower=0;
+    if(!real(w) && w!=AW_PW_PICKPROBE){put(out,AW_PICK_NAME,base,NULL);if(lower)*lower=1;return;}
     put(out,AW_PICK_NAME,base,two_handed_melee(w)?"2c":"1h");
-    if(!has(h,c,out))put(out,AW_PICK_NAME,base,NULL);
+    if(w==10 && lower)*lower=1;               /* the crossbow: the one-handed set on its legs only */
+    if(!has(h,c,out)){put(out,AW_PICK_NAME,base,NULL);if(lower)*lower=1;}
+}
+static int standing(const aw_pick_state_t *s,aw_pick_has_t h,void *c,aw_pick_t *o);
+/* PLAYER-READY-MOVEMENT-39: the stance's standing group held on the upper body over a legs-only group: the idle state's
+ * group as refreshIdleAnims picks it (idlesneak while sneaking, not in a jump; else idle + the stance's short group,
+ * with its fallback) */
+static void upper_of(const aw_pick_state_t *s,int jumping,aw_pick_has_t h,void *c,aw_pick_t *o) {
+    aw_pick_state_t t=*s;aw_pick_t u;
+    t.event=AW_PE_NONE;t.move=AW_PM_NONE;t.run=0;t.idle=0;t.storm=0;t.swim=0;
+    if(jumping)t.sneak=0;
+    memset(&u,0,sizeof(u));
+    if(standing(&t,h,c,&u))put(o->upper,AW_PICK_NAME,u.group,NULL);
 }
 /* chooseRandomGroup: PREFIX1..PREFIXn (n consecutive groups present), one of them by the roll */
 static int random_group(const char *prefix,int roll,aw_pick_has_t h,void *c,char *out) {
@@ -65,7 +81,7 @@ static int numbered(const char *prefix,int attack,aw_pick_has_t h,void *c,char *
 
 static int movement(const aw_pick_state_t *s,aw_pick_has_t h,void *c,aw_pick_t *o) {
     static const char *const dirs[AW_PM_COUNT]={"","forward","back","left","right","left","right"};
-    char name[AW_PICK_NAME],w[AW_PICK_NAME];const char *kind,*sg=AW_PickShortGroup(s->weapon);int swim=s->swim,turning;char *p;
+    char name[AW_PICK_NAME],w[AW_PICK_NAME];const char *kind,*sg=AW_PickShortGroup(s->weapon);int swim=s->swim,turning,lower=0;char *p;
     turning=s->move==AW_PM_TURNLEFT || s->move==AW_PM_TURNRIGHT;
     if(turning && s->sneak)return 0;              /* no turning animation while sneaking (character.cpp) */
     if(turning)kind=swim?"swimturn":"turn";
@@ -76,7 +92,7 @@ static int movement(const aw_pick_state_t *s,aw_pick_has_t h,void *c,aw_pick_t *
     if(!swim && sg[0]){
         if(s->weapon==AW_PW_SPELL && turning)put(w,sizeof(w),sg,name);      /* spellturnleft */
         else put(w,sizeof(w),name,sg);                                      /* walkforward1h, runleft2c ... */
-        if(!has(h,c,w))fallback_short(s->weapon,name,h,c,w);
+        if(!has(h,c,w))fallback_short(s->weapon,name,h,c,w,&lower);
         put(name,sizeof(name),w,NULL);
         o->rule="moving or turning with the stance drawn: refreshMovementAnims + weapon short group";
     }
@@ -85,6 +101,10 @@ static int movement(const aw_pick_state_t *s,aw_pick_has_t h,void *c,aw_pick_t *
         if(!has(h,c,name))return 0;
     }
     put(o->group,AW_PICK_NAME,name,NULL);keys(o,"start","stop");o->loop=1;
+    /* PLAYER-READY-MOVEMENT-39: a moving group plays its lead-in once and then goes round its loop keys (Animation::play,
+     * handleTextKey); a group without them goes round whole (the clock's caller: AW_PickLoopStep) */
+    put(o->loop_start,AW_PICK_KEY,"loop start",NULL);put(o->loop_stop,AW_PICK_KEY,"loop stop",NULL);
+    if(lower){upper_of(s,0,h,c,o);o->rule="moving or turning, the stance's group on the legs only: refreshMovementAnims + fallbackShortWeaponGroup";}
     return 1;
 }
 
@@ -106,7 +126,7 @@ static int standing(const aw_pick_state_t *s,aw_pick_has_t h,void *c,aw_pick_t *
     if((s->swim || s->sneak) && !has(h,c,name))put(name,sizeof(name),"idle",NULL);
     if(!strcmp(name,"idle") && sg[0]){
         put(w,sizeof(w),"idle",sg);
-        if(!has(h,c,w))fallback_short(s->weapon,"idle",h,c,w);
+        if(!has(h,c,w))fallback_short(s->weapon,"idle",h,c,w,NULL);
         put(name,sizeof(name),w,NULL);
         o->rule="standing with the stance drawn: refreshIdleAnims + weapon short group";
     }
@@ -190,11 +210,13 @@ int AW_AnimPick(const aw_pick_state_t *s,aw_pick_has_t h,void *c,aw_pick_t *o) {
         if(s->event==AW_PE_EQUIP)keys(o,"equip start","equip stop");else keys(o,"unequip start","unequip stop");
         return has(h,c,o->group);
     case AW_PE_JUMP:{
-        const char *sg=AW_PickShortGroup(w);
+        const char *sg=AW_PickShortGroup(w);int lower=0;
         o->rule="jump: refreshJumpAnims";
         put(o->group,AW_PICK_NAME,"jump",sg);
-        if(sg[0] && !has(h,c,o->group))fallback_short(w,"jump",h,c,o->group);
+        if(sg[0] && !has(h,c,o->group))fallback_short(w,"jump",h,c,o->group,&lower);
         put(o->loop_start,AW_PICK_KEY,"loop start",NULL);put(o->loop_stop,AW_PICK_KEY,"loop stop",NULL);
+        /* PLAYER-READY-MOVEMENT-39: the spell stance's and the crossbow's jump on the legs, the stance on the upper body */
+        if(lower){upper_of(s,1,h,c,o);o->rule="jump, the stance's group on the legs only: refreshJumpAnims + fallbackShortWeaponGroup";}
         break;}
     case AW_PE_USE:
         o->rule="a lockpick or probe used: updateWeaponState";
@@ -286,6 +308,9 @@ int AW_PickPlayerState(int weapon,int hand,int goal,int move,int run,int attack,
 
 int AW_PickPlayerBody(const aw_pick_player_t *in,aw_pick_state_t *out) {
     int drawn=in->goal==1 && (in->hand==2 || in->hand==3),turning=in->turn==AW_PM_TURNLEFT || in->turn==AW_PM_TURNRIGHT;
+    /* PLAYER-READY-MOVEMENT-39: the hands up (rising, ready, striking, lowering) with nothing in them: the hand-to-hand
+     * stance (the caller says so too) */
+    int weapon=in->weapon==AW_PW_NONE && (in->hand==1 || in->hand==3 || in->hand==4 || drawn)?AW_PW_HANDTOHAND:in->weapon;
     if(in->react==AW_PE_HIT || in->react==AW_PE_KNOCKDOWN || in->react==AW_PE_KNOCKOUT){
         /* a hit, a knockdown or a knockout plays over every stance (the upper body's is cancelled) */
         memset(out,0,sizeof(*out));
@@ -293,7 +318,7 @@ int AW_PickPlayerBody(const aw_pick_player_t *in,aw_pick_state_t *out) {
         out->event=(unsigned char)in->react;out->swim=(unsigned char)(in->swim!=0);out->roll=(unsigned char)in->roll;
         return 1;
     }
-    if(AW_PickPlayerState(in->weapon,in->hand,in->goal,in->move,in->run,in->attack,in->air,in->swim,out)){
+    if(AW_PickPlayerState(weapon,in->hand,in->goal,in->move,in->run,in->attack,in->air,in->swim,out)){
         if(out->event==AW_PE_NONE){
             out->sneak=(unsigned char)(in->sneak!=0);
             if(out->sneak)out->run=0;
@@ -301,14 +326,65 @@ int AW_PickPlayerBody(const aw_pick_player_t *in,aw_pick_state_t *out) {
         }
         return 1;
     }
-    /* nothing drawn (or fists ready): the sneak and the turn on the spot, never over the hand layer or in water */
-    if(in->swim || in->air || in->hand==1 || in->hand==3 || in->hand==4)return 0;
-    if(!in->sneak && !(turning && in->move==AW_PM_NONE))return 0;
+    /* PLAYER-READY-MOVEMENT-39: every other state through the same mapping (aw_animpick.h): nothing drawn, the fists up
+     * (the caller's AW_PW_HANDTOHAND), swimming. Before, only the sneak and the turn on the spot came here and the rest
+     * kept the body's own layout, whose groups face forward only. A draw, swing or put-away in water keeps the swim. */
     memset(out,0,sizeof(*out));
-    out->weapon=(signed char)(drawn?AW_PW_HANDTOHAND:AW_PW_NONE);
-    out->sneak=(unsigned char)(in->sneak!=0);
-    out->move=(unsigned char)(in->move>AW_PM_NONE && in->move<=AW_PM_RIGHT?in->move:in->sneak?AW_PM_NONE:in->turn);
+    out->swim=(unsigned char)(in->swim!=0);
+    out->weapon=(signed char)(!drawn?AW_PW_NONE:real(in->weapon) || in->weapon==AW_PW_SPELL?in->weapon:AW_PW_HANDTOHAND);
+    if(in->air && !in->swim){out->event=AW_PE_JUMP;return 1;}
+    out->sneak=(unsigned char)(in->sneak!=0 && !in->swim);
+    out->run=(unsigned char)(in->run!=0 && !out->sneak);
+    if(in->move>AW_PM_NONE && in->move<=AW_PM_RIGHT)out->move=(unsigned char)in->move;
+    else if(turning && in->move==AW_PM_NONE && !out->sneak)out->move=(unsigned char)in->turn;
     return 1;
+}
+
+/* PLAYER-READY-MOVEMENT-39 (aw_animpick.h): a weapon's draw, put-away or swing over the legs' own group */
+int AW_PickPlayerLegs(const aw_pick_player_t *in,const aw_pick_state_t *s,aw_pick_state_t *legs) {
+    int turning=in->turn==AW_PM_TURNLEFT || in->turn==AW_PM_TURNRIGHT,moving=in->move>AW_PM_NONE && in->move<=AW_PM_RIGHT;
+    if(s->event!=AW_PE_EQUIP && s->event!=AW_PE_UNEQUIP && s->event!=AW_PE_ATTACK)return 0;
+    if(in->swim || !(moving || (turning && !in->sneak) || in->sneak || in->air))return 0;   /* standing: the whole body */
+    memset(legs,0,sizeof(*legs));
+    legs->weapon=s->weapon;
+    if(in->air){legs->event=AW_PE_JUMP;return 1;}
+    legs->sneak=(unsigned char)(in->sneak!=0);
+    legs->run=(unsigned char)(in->run!=0 && !legs->sneak);
+    legs->move=(unsigned char)(moving?in->move:legs->sneak?AW_PM_NONE:in->turn);
+    return 1;
+}
+
+/* PLAYER-READY-MOVEMENT-39 (aw_animpick.h): the clock of a group played round, one per group name */
+int AW_PickLoopStep(aw_pick_clock_t *c,const char *group,int from,int lfrom,int lto,int to,float fps,float dt) {
+    int f,span;
+    if(strncmp(c->group,group,AW_PICK_NAME)){put(c->group,AW_PICK_NAME,group,NULL);c->t=0;c->inner=0;}
+    if(!(fps>0))fps=8;
+    if(dt>0)c->t+=dt;
+    if(to<from)to=from;
+    /* no loop keys: the whole group round, its "stop" the pose of its "start" again (as the layout's loops, npc_anim.py
+     * table_groups) */
+    if(!(lfrom>=from && lto>lfrom && lto<=to)){lfrom=from;lto=to;}
+    if(lto<=lfrom)return from;                    /* one frame */
+    if(!c->inner){
+        f=(int)(c->t*fps);                        /* the first round: "start" to "loop stop" */
+        if(from+f<lto)return from+f;
+        c->t-=(float)(lto-from)/fps;c->inner=1;
+    }
+    span=lto-lfrom;                               /* then "loop start" .. the frame before "loop stop" (its pose again) */
+    while(c->t*fps>=(float)span)c->t-=(float)span/fps;
+    if(c->t<0)c->t=0;
+    f=(int)(c->t*fps);
+    return lfrom+(f<span?f:span-1);
+}
+
+/* PLAYER-READY-MOVEMENT-39 (aw_animpick.h): the takeoff or the landing of a jump group */
+int AW_PickJumpFrame(int from,int lfrom,int lstop,int to,int landing,float progress) {
+    if(!(progress>0))progress=0;
+    if(progress>1)progress=1;
+    if(lfrom<from || lfrom>to)lfrom=from;
+    if(lstop<lfrom || lstop>to)lstop=lfrom;
+    if(landing)return lstop+(int)(progress*(float)(to-lstop)+.5f);
+    return from+(int)(progress*(float)(lfrom-from)+.5f);
 }
 
 /* PLAYER-SNEAK-NOT-HELD-69 (aw_animpick.h): the sneak gait at the speed over the sneak animation's own */

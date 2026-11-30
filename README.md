@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.70 (30 November 2026)._
+_Last updated with AmiWind v0.0.71-dev1 (30 November 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -63,8 +63,12 @@ brought Bloodmoon's island into the game ([its notes](docs/releases/notes/RELEAS
 Introduced** brought Tribunal and Mournhold ([its notes](docs/releases/notes/RELEASE-v0.0.67.md)). The emulator presets of
 this version are `AmiWind-v0.0.70-FS-UAE.fs-uae` and `AmiWind-v0.0.70-WinUAE.uae`, both with 32 MB of Fast RAM.
 
-The development line goes on with **v0.0.71**, which opens with a body's search showing everything the person carried,
-not only what the game data gave it ([the roadmap](docs/ROADMAP.md)).
+The snapshot in development is **v0.0.71-dev1**, the first of v0.0.71 (title to come): a body's search shows everything
+the person carried in play, not only what the game data gave it, the combat readout shows what each of your blows takes
+from its target's fatigue and health, and in third person your hands meet the wrists again and your body walks, runs,
+sneaks and jumps with a weapon drawn instead of gliding ([its notes](docs/releases/notes/RELEASE-v0.0.71-dev1.md);
+[the roadmap](docs/ROADMAP.md)). The emulator presets are `AmiWind-v0.0.71-dev1-FS-UAE.fs-uae` and
+`AmiWind-v0.0.71-dev1-WinUAE.uae`, both with 32 MB of Fast RAM.
 
 ## What already works
 

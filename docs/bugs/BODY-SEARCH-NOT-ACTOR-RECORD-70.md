@@ -9,7 +9,7 @@
 | Where | Every dead person or creature whose things a script, a conversation, a trade or Companion Share changed while it lived |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.70-dev5 (last seen) |
+| Persists in | v0.0.70-dev5, v0.0.70-dev7 (last seen) |
 | Severity | medium: Items given to a person are lost when it dies, and items taken from it by a script can be taken again from its body |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Playtest version | v0.0.70-dev5 |
@@ -34,6 +34,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-29: reported in v0.0.70-dev5
 - 2026-11-30: fixed in source: a gated commit, v0.0.71-dev1 (bb0ac326b, gate 14670); tests/aga_body_search_test.c through tests/test_body_search.py, and tests/test_actorstate.py for old saves (gate 14670). The body's search (aw_corpse.c, aw_body_open) opens the container strip on the actor record through the Companion Share hooks (aw_cstrip.c); aw_mwhost.c moves an old save's body changes onto it once (aw_actorstate.c AW_ActorBodyMerge). The rule as OpenMW 0.51 keeps it: mwclass/npc.cpp 846-855 and creature.cpp 462 getContainerStore, mwscript/containerextensions.cpp 158 and 271-283, mwgui/container.cpp 163-175; the gold pool apart, npc.cpp 376.: A body's search lists what the person or creature carried at its death: what a script, a conversation, a trade or Companion Share gave it is there, what a script took from it is gone, its game-data items and levelled picks stay; a take or ...
+- 2026-11-30 12:24 +0200: seen again in v0.0.70-dev7: Seen on the v0.0.70-dev7 image: a killed Dark Brotherhood attacker left an empty body, where the original game leaves his worn armour and weapon on it.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -392,5 +393,9 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [WEREWOLF-TRANSFORM-RULES-PARTIAL-68](WEREWOLF-TRANSFORM-RULES-PARTIAL-68.md): Turning into a werewolf changes only the stats and takes the gear off: health, the readied spell, temporary effects, the closed windows and the witnesses of the change are not carried
 - [WORLD-BUTTONS-62](WORLD-BUTTONS-62.md): Buttons and levers that should act do nothing, for example the Ghostgate gate buttons on both sides
 - [WORLD-OBJECT-STATE-NOT-SAVED-59](WORLD-OBJECT-STATE-NOT-SAVED-59.md): World objects taken or moved are not remembered: they come back when the cell or room reloads, and saves do not keep them
+
+Related bugs in other categories:
+
+- [CORPSE-SINKS-INTO-GROUND-70](CORPSE-SINKS-INTO-GROUND-70.md): A Dark Brotherhood assassin killed outdoors lies mostly under the ground
 
 <!-- END GENERATED CATEGORY -->

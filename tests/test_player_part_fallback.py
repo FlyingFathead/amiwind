@@ -33,7 +33,7 @@ class PartCapFallbackTests(unittest.TestCase):
         fake_ppv = types.SimpleNamespace(_sources=lambda d: (None, None, None))
         with patch.dict(sys.modules, {'skeletal_actor': fake_sa, 'prepare_player_view': fake_ppv}), \
                 patch.object(pp, '_skeleton_of', lambda assets: (lambda name: rig)), \
-                patch.object(pp, 'open_edges_grew', lambda shapes, cap: grows), \
+                patch.object(pp, 'open_edges_grew', lambda shapes, cap, quotas=None: grows), \
                 patch.object(npc_geometry, 'assemble', lambda *a: ([{'faces': [0] * 100}], [], [])):
             part = {'id': 'c_m_robe_extrav_1t', 'slot': 3, 'mesh': 'c\\C_M_Robe_Extrav_1t.NIF'}
             try:

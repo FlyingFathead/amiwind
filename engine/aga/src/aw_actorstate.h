@@ -384,6 +384,14 @@ int AW_ActorShareItems(const aw_actor_t *a,uint32_t reference,aw_share_item_t *o
 int AW_ActorShareCount(const aw_actor_t *a,uint32_t reference,const char *id);
 int AW_ActorShareTake(aw_actor_t *a,uint32_t reference,const char *id,int count);
 int AW_ActorShareGive(aw_actor_t *a,uint32_t reference,const char *id,int count);
+/* BODY-SEARCH-NOT-ACTOR-RECORD-70 (v0.0.71): a body's things are its record's, read and changed through the calls above
+ * (aw_cstrip.h). Up to v0.0.70 a body's search kept what was taken from it or put into it apart, on the world change
+ * list under its REFERENCE, beside the rolls of its levelled entries; a save of then still holds them. Merge moves them
+ * onto A once (the caller drops them there then): when ROLLED (the old search had rolled its levelled entries) the
+ * record's own picks of those entries (its base list's levelled rows) leave it, then each of the N CHANGES (ID, COUNT: > 0
+ * put in or rolled, < 0 taken) is given or taken as Companion Share does it. The record then holds what the body showed
+ * and every change of its own (a script's AddItem, the share). How many changes were made. */
+int AW_ActorBodyMerge(aw_actor_t *a,uint32_t reference,const aw_share_item_t *changes,int n,int rolled);
 
 /* Saved games: the changed records and the dead counts (a byte block, AWAS1). Export returns the bytes written
  * (0 nothing to save, -1 too small); Import returns 1, or 0 for a bad block (the pool is left empty). */

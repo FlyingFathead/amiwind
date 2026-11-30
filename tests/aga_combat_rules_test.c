@@ -273,6 +273,53 @@ int main(void) {
     m.dead=1;m.fatigue=0;assert(!AW_CombatRecover(&s,&m,1) && m.fatigue==0);
     m=mevil();
 
+    /* HAND-TO-HAND-NO-HIT-64, the maintainer's fight of 2026-11-30 (v0.0.70-dev7, Ulummusa, fists after dbg stat max):
+     * Terenu Uveran as Morrowind.esm has her (level 6, Agility 64, Endurance 33, Luck 40, Unarmored 20, clothes only,
+     * health 61, fatigue 180) against Hand-to-hand 100, Agility and Luck 100. Every number of his console is the
+     * original's rule as OpenMW 0.51 plays it (read, not copied): combat.cpp getHandToHandDamage 478-514 (skill x (0.1
+     * + 0.4 x swing), fatigue unless the victim is down, then x fHandtoHandHealthPer 0.1), npc.cpp hit 659-660 (x
+     * fCombatKODamageMult 1.5 on a victim down), data-mw combat/local.lua applyArmor 20-25 with common.lua
+     * adjustDamageForArmor 167-171 (x max(d / (d + armour), 0.25), at least 1), actors.cpp calculateRestoration
+     * 939-962 (2.5 + 0.02 x Endurance a second) and character.cpp refreshHitRecoilAnims 387-434 (out while fatigue is
+     * below 0). A guard: a change that moves any of these numbers fails here. */
+    {
+        static const unsigned char ta[8]={49,46,34,64,60,33,60,40};
+        static const unsigned char tk[27]={20,6,6,6,6,10,6,6,10,6,16,6,20,20,10,6,6,20,13,42,42,48,52,18,15,42,13};
+        aw_fighter_t t,p=player();int seconds;
+        memset(&t,0,sizeof(t));strcpy(t.id,"terenu uveran");strcpy(t.name,"Terenu Uveran");t.level=6;
+        memcpy(t.attributes,ta,8);memcpy(t.skills,tk,27);
+        t.health=t.health_max=61;t.fatigue=t.fatigue_max=180;t.weapon_skill=AW_SK_H2H;t.aware=1;
+        t.armor=AW_CombatUnarmoredRating(&s,&t);
+        assert(near(t.armor,2.6f));                                        /* (0.1 x 20) x (0.065 x 20) */
+        for(i=0;i<8;i++)p.attributes[i]=100;
+        p.skills[AW_SK_H2H]=100;p.fatigue=p.fatigue_max=400;
+        t.fatigue=90;assert(AW_CombatHitChance(&s,&p,&t)==146);t.fatigue=180;   /* 130 x 1.25 - 16.8 x 1.0, she stands */
+        /* standing: a tap (swing 7.25 %) takes 100 x (0.1 + 0.4 x 0.0725) = 12.9 fatigue and no health */
+        r=seeded_for(1);AW_CombatSwing(&s,&p,&t,AW_ATTACK_CHOP,.0725f,180,1,&r,&out);
+        assert(out.outcome==AW_HIT_FATIGUE && near(out.damage,12.9f) && near(t.fatigue,180-12.9f) && t.health==61);
+        /* a full swing at about 0 fatigue: 50 fatigue, she is out (fatigue below 0), still no health */
+        t.fatigue=5;r=seeded_for(1);AW_CombatSwing(&s,&p,&t,AW_ATTACK_CHOP,1,180,1,&r,&out);
+        assert(out.outcome==AW_HIT_FATIGUE && near(out.damage,50) && near(t.fatigue,-45) && t.knocked==2 && t.health==61);
+        p.fatigue=p.fatigue_max;assert(AW_CombatHitChance(&s,&p,&t)==163);   /* out: no defence (his 162: fatigue not full) */
+        /* out, a tap (11 %): 100 x 0.144 x 0.1 x 1.5 = 2.16, armour 2.6: x 0.454 = 0.98, the 1-point minimum */
+        r=seeded_for(1);AW_CombatSwing(&s,&p,&t,AW_ATTACK_CHOP,.11f,180,1,&r,&out);
+        assert(out.outcome==AW_HIT_HEALTH && near(out.damage,1) && near(t.health,60) && !out.knockdown);
+        /* out, a full swing: 50 x 0.1 x 1.5 = 7.5, armour: 7.5 x 7.5 / 10.1 = 5.569 (his console: 5.5, cut, not rounded) */
+        r=seeded_for(1);AW_CombatSwing(&s,&p,&t,AW_ATTACK_CHOP,1,180,1,&r,&out);
+        assert(out.outcome==AW_HIT_HEALTH && near(out.damage,5.569f) && near(t.health,60-5.569f));
+        assert(!out.knockdown && t.knocked==2);              /* Agility 64 x 0.5 = 32 over 7.5: no knockdown of its own */
+        /* swing 77 %: 100 x 0.408 x 0.15 = 6.12, armour: 6.12 x 6.12 / 8.72 = 4.295 (his console: 4.2) */
+        r=seeded_for(1);AW_CombatSwing(&s,&p,&t,AW_ATTACK_CHOP,.77f,180,1,&r,&out);
+        assert(out.outcome==AW_HIT_HEALTH && near(out.damage,4.295f));
+        /* her fatigue returns 2.5 + 0.02 x 33 = 3.16 a second: from -45 she is out for 14.2 s, up in the 15th second */
+        for(seconds=0;seconds<60 && t.knocked==2;seconds++){
+            float was=t.fatigue;int up=AW_CombatRecover(&s,&t,1);
+            assert(near(t.fatigue-was,3.16f) && up==(t.fatigue>=0));
+        }
+        assert(seconds==15 && !t.knocked && t.fatigue>=0 && t.fatigue<3.16f);
+    }
+    m=mevil();y=player();
+
     /* the attack pick weighs average damage: slash 8, chop 8, thrust 1 */
     AW_CombatSeed(&r,99);
     for(i=0;i<1700;i++)counts[AW_CombatBestAttack(&m,&r)]++;

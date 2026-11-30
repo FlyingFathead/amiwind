@@ -37,7 +37,9 @@ def body(text, head):
 class Fists(unittest.TestCase):
     def test_the_bare_hands_rising_striking_and_lowering_take_the_hand_to_hand_stance(self):
         stance = body(code('aw_view.c'), 'static int body_stance_frame(')
-        self.assertIn('if(in.weapon==AW_PW_NONE && (hand==1 || hand==3 || hand==4))in.weapon=AW_PW_HANDTOHAND;', stance)
+        # PLAYER-READY-MOVEMENT-39: the ready fists (HAND 2, goal up) too: walk back, strafe, sneak, turn and jump hh
+        self.assertIn('if(in.weapon==AW_PW_NONE && (hand==1 || hand==3 || hand==4 || (hand==2 && goal==1)))'
+                      'in.weapon=AW_PW_HANDTOHAND;', stance)
         # before the pick, after the weapon in the right hand (a drawn weapon keeps its own group)
         self.assertLess(stance.index('AW_InventoryEquippedWeaponType()'), stance.index('in.weapon=AW_PW_HANDTOHAND'))
         self.assertLess(stance.index('in.weapon=AW_PW_HANDTOHAND'), stance.index('AW_PickPlayerBody(&in,&s)'))

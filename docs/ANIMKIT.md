@@ -1,6 +1,6 @@
 # Animation kit
 
-_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
+_Last updated with AmiWind v0.0.71-dev1 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -228,6 +228,17 @@ about 4.6 times too slowly at a sneak's pace, so the crouched body seemed to gli
 ("Stance rate") and the sneak state. The body's speed is the player's own velocity: before v0.0.69 it was the copy the
 server sends to the screen side in steps of 16 units, which made every gait a tenth to a fifth too slow (a sneak at
 40.7 units a second read as 32).
+
+Since v0.0.71-dev1 every state of the assembled player body goes through the same choice (PLAYER-READY-MOVEMENT-39): with
+nothing drawn, with the fists up, with every weapon and the spell stance, walking, running, sneaking, turning, standing,
+jumping and swimming, each in its own direction (`walkback`, `runlefthh`, `swimwalkright` ...; before, nothing drawn,
+the ready fists and swimming played the forward group for every direction). A moving group plays its lead-in once and
+then goes round its `loop start` .. `loop stop` keys on a clock of its own, which a hit, a swing or a draw played over
+it does not set back (the group choice's `AW_PickLoopStep`); a hit's recovery plays once. The spell stance and the
+crossbow move on the plain or one-handed group with their standing group on the upper body (the original's lower-body
+fallback), and a draw, swing or put-away over a gait, a jump or a sneak plays on the upper body only. The table per
+stance and weapon: [THIRD_PERSON.md](THIRD_PERSON.md#every-stance-one-mapping-v0071). The non-player actors are
+unchanged, but for a turn on the spot, which now also plays its lead-in once and then its loop keys.
 
 ## Walk or run: the rules and their sources
 

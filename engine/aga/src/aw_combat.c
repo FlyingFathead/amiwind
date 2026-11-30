@@ -721,7 +721,12 @@ static slot_t *slot_of(edict_t *e) {int i;for(i=0;i<FIGHTS;i++)if(slots[i].e==e)
 /* OWN: the attacker strikes with a creature's own attacks: its record's attack 1, 2 or 3 (OpenMW mwclass/creature.cpp
  * hit takes them as the chop, slash and thrust types; CREATURE-NIXHOUND-HUMAN-MOVES-67: the readout said "chop", a
  * weapon's word, for a nix-hound's bite) */
-static void print_swing(const char *who,const char *whom,int attack,int own,const aw_swing_t *s) {
+/* HAND-TO-HAND-NO-HIT-64: LEFT (NULL: none) is the victim's sheet after the blow; a blow that landed then ends with what
+ * the victim has left, fatigue and health of their maxima, and whether it is down or out. The fists take fatigue from a
+ * standing victim and health only from one that is down (OpenMW 0.51 combat.cpp getHandToHandDamage 478-514), and the
+ * health bar shows no fatigue: the player's own lines say where the victim's fatigue stands. */
+static void print_swing_at(const char *who,const char *whom,int attack,int own,const aw_swing_t *s,
+                           const aw_fighter_t *left) {
     static const char *outcome[]={"miss","BLOCKED","fatigue","HIT"},*weapon[]={"chop","slash","thrust"},
                       *beast[]={"attack 1","attack 2","attack 3"};
     const char *const *type=own?beast:weapon;
@@ -735,8 +740,15 @@ static void print_swing(const char *who,const char *whom,int attack,int own,cons
     if(s->shield_broke)Con_Printf(" SHIELD BROKE");
     if(s->blocked_roll>=0)Con_Printf(" (block %ld/%ld)",(long)s->blocked_roll,(long)s->block_chance);
     if(s->outcome>=AW_HIT_FATIGUE)Con_Printf(" %ld.%ld %s",(long)s->damage,(long)(s->damage*10)%10,s->outcome==AW_HIT_HEALTH?"health":"fatigue");
-    Con_Printf("%s (%s, swing %ld%%)\n",s->outcome>=AW_HIT_FATIGUE && s->knockdown?" KNOCKDOWN":"",
+    Con_Printf("%s (%s, swing %ld%%)",s->outcome>=AW_HIT_FATIGUE && s->knockdown?" KNOCKDOWN":"",
         type[attack>=0 && attack<3?attack:0],(long)(s->strength*100));
+    if(left && s->outcome>=AW_HIT_FATIGUE)
+        Con_Printf(" [fatigue %ld of %ld, health %ld of %ld%s]",(long)left->fatigue,(long)left->fatigue_max,
+                   (long)left->health,(long)left->health_max,left->dead?", dead":left->knocked==2?", out":left->knocked?", down":"");
+    Con_Printf("\n");
+}
+static void print_swing(const char *who,const char *whom,int attack,int own,const aw_swing_t *s) {
+    print_swing_at(who,whom,attack,own,s,NULL);
 }
 /* DAMAGE-RED-HUE-67: the red hue of a hurt player is view.c's (V_HitHue: every drop of his health, from any source, in
  * the original's hit colour and strength, faded over half a second, as OpenMW WindowManager::activateHitOverlay); the
@@ -1835,6 +1847,15 @@ static void player_strike(edict_t *p) {
         if(!((int)p->v.flags&FL_GODMODE))you.fatigue-=aw_combat_settings.fFatigueAttackBase;   /* god mode: attacks are free */
         totals.player_misses++;you_store(p);swing_sounds(NULL,NULL,1);
         if(s && !s->f.dead){enemy=t;enemy_until=(float)sv.time+aw_combat_settings.fNPCHealthBarTime;}
+        /* HAND-TO-HAND-NO-HIT-64: a swing that meets no one in reach is no hit and no miss (OpenMW 0.51 npc.cpp hit
+         * 584-593: no victim, or one out of melee reach, ends the blow before its outcome), but it leaves its line too,
+         * while a fight is on or a fighter was aimed at: a swing in the air was not told from no swing at all */
+        if(readout.value){
+            long swing=(long)(player_strength()*100);
+            if(s && !s->f.dead)Con_Printf("Combat: You -> %s: out of reach (gap %ld, reach %ld; swing %ld%%)\n",s->f.name,
+                                          (long)gap_to(p,t,&dz),(long)reach,swing);
+            else if(AW_CombatHostiles())Con_Printf("Combat: You swing at no one in reach (swing %ld%%)\n",swing);
+        }
         return;
     }
     enemy=t;enemy_until=(float)sv.time+aw_combat_settings.fNPCHealthBarTime;   /* HUD::setEnemy: on every attempt in reach */
@@ -1882,7 +1903,7 @@ static void player_strike(edict_t *p) {
         AW_LevelupUse(you.weapon?you.weapon_skill:AW_SK_H2H,0,1);
         if(!mapped)sound(out.critical?SND_CRITICAL:out.outcome==AW_HIT_HEALTH?SND_HEALTH:SND_PUNCH);
     }
-    print_swing("You",s->f.name,attack,0,&out);
+    print_swing_at("You",s->f.name,attack,0,&out,&s->f);   /* HAND-TO-HAND-NO-HIT-64: with what the victim has left */
     you_store(p);
     if(s->f.dead){
         set_state(s,S_DEAD,G_DEATH);s->e->v.solid=SOLID_NOT;SV_LinkEdict(s->e,false);sound(SND_FALL);

@@ -19,11 +19,23 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-10-27: reported in v0.0.53
+- 2026-11-30 12:56 +0200: seen again in v0.0.70: The v0.0.70 release run shows it again: the first of six test shards needed 802 seconds while the other five needed between 177 and 336; every job passed.
+
+<!-- END GENERATED TIMELINE -->
+
 _Last updated with AmiWind v0.0.54 (27 October 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [Timeline](#timeline)
 - [Status: 27 October 2026](#status-27-october-2026)
 - [Symptom](#symptom)
 - [Where](#where)

@@ -1,12 +1,17 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* CORPSE-LOOT-60: the body of a dead NPC or creature in reach under the crosshair (the same aim as talking,
- * AW_NPCTarget) reads "E: Search" and E opens the container strip (aw_cstrip.c) with its inventory: the actor record's
- * NPCO list and its levelled entries from the area tables (tools/prepare_focus.py contents list, flag 8; rolled on the
- * first open as a container's, CONTAINER-LEVELLED-CONTENTS-60), the changes kept on the world change list under the
- * actor's reference, so they stay across maps and saves; a respawn drops them (aw_actors.c Respawned). Taking from a
- * body is never theft (OpenMW 0.51 mwmechanics/mechanicsmanagerimp.cpp isAllowedToUse: a dead actor's items are free).
- * Also binds the CHIM actor table's list code for the levelled rolls (aw_inventory.c). Nothing resident: one aim
- * test per frame while the prompt is drawn (the talk aim's own, cached per frame in aw_scene.c), nothing allocated. */
+ * AW_NPCTarget) reads "E: Search" and E opens the container strip (aw_cstrip.c) on the body (aw_body_open).
+ * BODY-SEARCH-NOT-ACTOR-RECORD-70 (v0.0.71): what the strip lists is what the actor carried at its death, its actor
+ * record (aw_actorstate.c: the record's list from the game data, its levelled entries picked, and every change since:
+ * a script's or a conversation's AddItem and RemoveItem, a trade, Companion Share), the one store the scripts and the
+ * share use too; a take or a put changes the record, kept across maps and saves with it; a respawn makes the record
+ * again from the game data (aw_actors.c Respawned). The original's rule as OpenMW 0.51 keeps it: a dead actor's
+ * container is its inventory store (mwclass/npc.cpp 846-855, creature.cpp 462; mwgui/container.cpp 163-175). Before,
+ * the body showed the area tables' copy of its list with the world change list's deltas, which never saw the record's
+ * changes. Taking from a body is never theft (OpenMW 0.51 mwmechanics/mechanicsmanagerimp.cpp isAllowedToUse: a dead
+ * actor's items are free). Also binds the CHIM actor table's list code for the containers' levelled rolls
+ * (aw_inventory.c). Nothing resident: one aim test per frame while the prompt is drawn (the talk aim's own, cached per
+ * frame in aw_scene.c), nothing allocated. */
 #include "quakedef.h"
 #include "aw_inventory.h"
 #include "aw_actors.h"
@@ -38,20 +43,20 @@ static int corpse_prompt(char *line,int size,const char **name){
 }
 static int corpse_use(void){
     unsigned reference;edict_t *e=corpse_target(&reference);
-    if(!e || !aw_container_open)return 0;
+    if(!e || !aw_body_open)return 0;
     /* CONTAINER-SCRIPT-ACTIVATE-67: a body whose script reads OnActivate gives its use to the script (the original's
      * rule for every object: aw_mwhost.c object_intercept; OpenMW 0.51 mwworld/refdata.cpp activate). It is searched
      * by the script's Activate (AW_CorpseActivate below): the Spriggans of Solstheim, whose bodies can be searched
      * only after their last death */
     if(aw_scene_intercept && aw_scene_intercept(reference))return 1;
-    return aw_container_open(reference,e->v.netname?pr_strings+e->v.netname:"",0);
+    return aw_body_open(reference,e->v.netname?pr_strings+e->v.netname:"");
 }
 /* A script's Activate on the actor E with REFERENCE (aw_mwhost.c object_activate): a dead actor's own use is the
  * search of its body, as E without a script (OpenMW 0.51 mwclass/npc.cpp and creature.cpp activate: a dead actor
  * opens its inventory). 1 when E is dead (searched, or no strip to open); 0 alive: the caller's talk. */
 int AW_CorpseActivate(edict_t *e,unsigned reference){
     if(!e || e->free || AW_CombatSlotState(e,NULL)!=2)return 0;
-    if(aw_container_open && reference)aw_container_open(reference,e->v.netname?pr_strings+e->v.netname:"",0);
+    if(aw_body_open && reference)aw_body_open(reference,e->v.netname?pr_strings+e->v.netname:"");
     return 1;
 }
 static void look_at(edict_t *p,const vec3_t mid){

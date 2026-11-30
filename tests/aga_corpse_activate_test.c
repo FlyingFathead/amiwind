@@ -16,6 +16,7 @@ char *pr_strings;
 static char strings[32]="\0Spriggan";
 aw_character_t aw_character;
 int (*aw_container_open)(unsigned reference,const char *name,int owned);
+int (*aw_body_open)(unsigned reference,const char *name);   /* BODY-SEARCH-NOT-ACTOR-RECORD-70: the body's own open */
 int (*aw_scene_intercept)(unsigned reference);
 int (*aw_corpse_prompt)(char *line,int size,const char **name);
 int (*aw_corpse_use)(void);
@@ -41,9 +42,11 @@ void *Cache_Check(cache_user_t *c){(void)c;return NULL;}
 double Sys_FloatTime(void){return 0;}
 int Cmd_Argc(void){return 0;}
 char *Cmd_Argv(int arg){(void)arg;return "";}
-static int open_stand_in(unsigned reference,const char *name,int owned){
-    assert(!owned);opened_ref=reference;strncpy(opened_name,name,sizeof(opened_name)-1);opens++;return 1;
+static int open_stand_in(unsigned reference,const char *name){
+    opened_ref=reference;strncpy(opened_name,name,sizeof(opened_name)-1);opens++;return 1;
 }
+/* a body is never opened as a container (BODY-SEARCH-NOT-ACTOR-RECORD-70: its things are its record's) */
+static int container_stand_in(unsigned reference,const char *name,int owned){(void)reference;(void)name;(void)owned;assert(0);return 0;}
 static int hold_stand_in(unsigned reference){holds++;hold_ref=reference;return hold_answer;}
 int main(void){
     char line[48];const char *name=NULL;
@@ -52,7 +55,7 @@ int main(void){
     AW_CorpseInit();assert(aw_corpse_use && aw_corpse_prompt);
     /* no strip: nothing to open */
     assert(!aw_corpse_use());
-    aw_container_open=open_stand_in;
+    aw_body_open=open_stand_in;aw_container_open=container_stand_in;
     /* no script holds the use: E searches the body, as before */
     assert(aw_corpse_prompt(line,sizeof(line),&name) && !strcmp(line,"E: Search") && !strcmp(name,"Spriggan"));
     assert(aw_corpse_use() && opens==1 && opened_ref==BODY && !strcmp(opened_name,"Spriggan"));
@@ -71,6 +74,6 @@ int main(void){
     state=2;entities[2].free=true;assert(!AW_CorpseActivate(&entities[2],BODY) && !AW_CorpseActivate(NULL,BODY) && opens==3);
     entities[2].free=false;
     /* dead without a strip: used up, nothing opened */
-    aw_container_open=NULL;assert(AW_CorpseActivate(&entities[2],BODY) && opens==3);
+    aw_body_open=NULL;assert(AW_CorpseActivate(&entities[2],BODY) && opens==3);
     return 0;
 }

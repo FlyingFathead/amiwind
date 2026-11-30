@@ -125,7 +125,7 @@ int main(void) {
     s=st(AW_PW_NONE,AW_PE_HIT,0);assert(AW_AnimPick(&s,creature_has,NULL,&o) && !strcmp(o.group,"hit1"));
     s=st(AW_PW_NONE,AW_PE_DEATH,0);s.roll=3;assert(AW_AnimPick(&s,creature_has,NULL,&o) && !strcmp(o.group,"death1"));
     /* WEAPONS-57: the player's body with a weapon (hand 1 drawing, 2 drawn, 3 swinging, 4 putting away) */
-    assert(!AW_PickPlayerState(-1,2,1,AW_PM_NONE,0,0,0,0,&s));                       /* bare hands: the body's own layout */
+    assert(!AW_PickPlayerState(-1,2,1,AW_PM_NONE,0,0,0,0,&s));                       /* bare hands: AW_PickPlayerBody's (below) */
     assert(!AW_PickPlayerState(1,0,0,AW_PM_NONE,0,0,0,0,&s));                        /* carried, not drawn */
     assert(!AW_PickPlayerState(1,2,1,AW_PM_FORWARD,0,0,0,1,&s));                     /* swimming */
     assert(!AW_PickPlayerState(1,2,0,AW_PM_NONE,0,0,0,0,&s));                        /* goal: put away, state not yet 4 */
@@ -169,7 +169,9 @@ int main(void) {
          * action and the group it selects (OpenMW character.cpp refreshMovementAnims / refreshHitRecoilAnims) */
         aw_pick_player_t in;int k;
         memset(&in,0,sizeof(in));in.weapon=AW_PW_NONE;
-        assert(!AW_PickPlayerBody(&in,&s));                                          /* nothing: the body's own layout */
+        /* PLAYER-READY-MOVEMENT-39: nothing drawn goes through the same mapping (before: 0, the body's own layout, whose
+         * groups face forward only) */
+        assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"idle") && !o.upper[0]);
         in.sneak=1;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"idlesneak") && o.loop);   /* sneak idle */
         in.move=AW_PM_FORWARD;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"sneakforward"));
         in.move=AW_PM_BACK;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"sneakback"));
@@ -186,9 +188,23 @@ int main(void) {
         assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"idlesneak"));       /* no turning while sneaking */
         in.sneak=0;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"turnleft"));    /* turn on the spot */
         in.turn=AW_PM_TURNRIGHT;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"turnright"));
-        in.move=AW_PM_FORWARD;assert(!AW_PickPlayerBody(&in,&s));                   /* walking: no turn (the body's walk) */
-        in.move=AW_PM_NONE;in.swim=1;assert(!AW_PickPlayerBody(&in,&s));in.swim=0;   /* in water: the body's own swim */
-        in.hand=3;in.goal=1;assert(!AW_PickPlayerBody(&in,&s));in.hand=0;in.goal=0;  /* the punch layer stays */
+        /* PLAYER-READY-MOVEMENT-39: walking, nothing drawn: the walk of its direction, no turn (before: 0, the layout's
+         * walk forward for every direction); in water the swim set (before: 0, the layout's swim forward) */
+        in.move=AW_PM_FORWARD;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"walkforward") &&
+                                     !strcmp(o.loop_start,"loop start") && !strcmp(o.loop_stop,"loop stop"));
+        in.move=AW_PM_BACK;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"walkback"));
+        in.move=AW_PM_LEFT;in.run=1;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"runleft"));in.run=0;
+        in.move=AW_PM_NONE;in.swim=1;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"swimturnright"));
+        in.turn=0;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"idleswim"));
+        in.move=AW_PM_BACK;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"swimwalkback"));
+        in.weapon=8;in.hand=2;in.goal=1;in.move=AW_PM_LEFT;                        /* a drawn axe in water: no stance */
+        assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"swimwalkleft"));
+        in.weapon=AW_PW_NONE;in.move=AW_PM_NONE;in.swim=0;in.turn=AW_PM_TURNRIGHT;
+        /* the fists up with nothing in the hand: the hand-to-hand stance, a punch its handtohand swing (before: 0) */
+        in.hand=3;in.goal=1;assert(AW_PickPlayerBody(&in,&s) && s.event==AW_PE_ATTACK && !strcmp(pick(s,&o),"handtohand"));
+        in.hand=2;in.move=AW_PM_BACK;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"walkbackhh"));
+        in.move=AW_PM_NONE;in.turn=0;in.air=1;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"jumphh"));
+        in.air=0;in.hand=0;in.goal=0;in.turn=AW_PM_TURNRIGHT;
         /* the drawn stance: its own turn and the sneak gaits */
         in.weapon=1;in.hand=2;in.goal=1;in.turn=AW_PM_TURNLEFT;
         assert(AW_PickPlayerBody(&in,&s) && !strncmp(pick(s,&o),"turnleft",8));
@@ -208,6 +224,114 @@ int main(void) {
         in.react=AW_PE_KNOCKOUT;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"knockout") && !strcmp(o.loop_start,"loop start"));
         in.weapon=7;in.hand=3;in.goal=1;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"knockout"));   /* over a swing */
         in.react=AW_PE_KNOCKDOWN;in.swim=1;assert(AW_PickPlayerBody(&in,&s) && s.swim && !strcmp(pick(s,&o),"swimknockdown"));
+    }
+    {   /* PLAYER-READY-MOVEMENT-39: the whole matrix of the player body (every weapon group and stance, drawn or not,
+         * walking, running, sneaking, turning, standing, jumping, swimming): one mapping, a group of the table in every
+         * cell, of the move's own kind and direction; the stances with no gait of their own (the spell stance, the
+         * crossbow) move on the plain or one-handed group with their standing group on the upper body (OpenMW 0.51
+         * character.cpp fallbackShortWeaponGroup, BlendMask_LowerBody) */
+        static const int weapons[]={AW_PW_NONE,AW_PW_HANDTOHAND,AW_PW_SPELL,0,1,2,3,4,5,6,7,8,9,10,11};
+        static const char *const fwd[]={"walkforward","walkforwardhh","walkforward","walkforward1h","walkforward1h",
+            "walkforward2c","walkforward1h","walkforward2c","walkforward2w","walkforward2w","walkforward1h","walkforward2c",
+            "walkforward1h","walkforward1h","walkforward1h"};
+        static const char *const idle[]={"idle","idlehh","idlespell","idle1h","idle1h","idle2c","idle1h","idle2c",
+            "idle2w","idle2w","idle1h","idle2c","idle1h","idlecrossbow","idle1h"};
+        static const char *const dir[]={"","forward","back","left","right"};
+        aw_pick_player_t in;int wi,mv,rn,sn,sw,ar,tn,cells=0,upper=0;
+        for(wi=0;wi<(int)(sizeof(weapons)/sizeof(weapons[0]));wi++)
+        for(mv=AW_PM_NONE;mv<=AW_PM_RIGHT;mv++)for(rn=0;rn<2;rn++)for(sn=0;sn<2;sn++)for(sw=0;sw<2;sw++)
+        for(ar=0;ar<2;ar++)for(tn=0;tn<3;tn++){
+            char want[32];
+            if((sw && ar) || (tn && mv))continue;                                   /* no jump in water; a turn stands */
+            memset(&in,0,sizeof(in));in.weapon=weapons[wi];in.move=mv;in.run=rn;in.sneak=sn;in.swim=sw;in.air=ar;
+            in.turn=tn==0?0:tn==1?AW_PM_TURNLEFT:AW_PM_TURNRIGHT;
+            if(weapons[wi]!=AW_PW_NONE){in.hand=2;in.goal=1;}
+            assert(AW_PickPlayerBody(&in,&s));
+            assert(AW_AnimPick(&s,has,NULL,&o) && has(NULL,o.group));             /* never no group: never a glide */
+            cells++;
+            if(o.upper[0]){upper++;assert(has(NULL,o.upper));}
+            if(sw){                                                                 /* water: the swim set, no stance */
+                assert(!strncmp(o.group,mv?"swim":tn?"swimturn":"idleswim",mv?4:tn?8:8) && !o.upper[0]);
+                if(mv){snprintf(want,sizeof(want),"swim%s%s",rn?"run":"walk",dir[mv]);assert(!strcmp(o.group,want));}
+                continue;
+            }
+            if(ar){assert(!strncmp(o.group,"jump",4));continue;}                    /* in the air: the stance's jump */
+            if(mv){                                                                 /* a gait of the move's direction */
+                assert(strstr(o.group,dir[mv]));
+                assert(!strncmp(o.group,sn?"sneak":rn?"run":"walk",sn?5:rn?3:4));
+                if(!sn && !rn && mv==AW_PM_FORWARD)assert(!strcmp(o.group,fwd[wi]));
+                assert(!strcmp(o.loop_start,"loop start") && !strcmp(o.loop_stop,"loop stop"));
+            }else if(tn && !sn)assert(strstr(o.group,"turn"));                     /* turning on the spot */
+            else assert(!strcmp(o.group,sn?"idlesneak":idle[wi]));                 /* standing */
+            /* the legs-only gaits keep the stance's standing group on the upper body */
+            if(mv && (weapons[wi]==AW_PW_SPELL || weapons[wi]==10))
+                assert(!strcmp(o.upper,sn?"idlesneak":weapons[wi]==10?"idlecrossbow":"idlespell"));
+            if(mv && weapons[wi]!=AW_PW_SPELL && weapons[wi]!=10)assert(!o.upper[0]);
+        }
+        /* the spell stance's and the crossbow's jump: the plain or one-handed jump on the legs, the stance above */
+        memset(&in,0,sizeof(in));in.weapon=AW_PW_SPELL;in.hand=2;in.goal=1;in.air=1;in.sneak=1;
+        assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"jump") && !strcmp(o.upper,"idlespell"));
+        in.weapon=10;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"jump1h") && !strcmp(o.upper,"idlecrossbow"));
+        printf("player body matrix: %d cells, each with a group of the table; %d move on the legs only\n",cells,upper);
+
+        /* a draw, swing or put-away over the legs' own group (Priority_WeaponLowerBody under the gait, the jump, the
+         * sneak); standing, the whole body */
+        {aw_pick_state_t legs;
+        memset(&in,0,sizeof(in));in.weapon=8;in.hand=3;in.goal=1;in.attack=AW_PA_CHOP;
+        assert(AW_PickPlayerBody(&in,&s) && s.event==AW_PE_ATTACK && !AW_PickPlayerLegs(&in,&s,&legs));   /* standing */
+        in.move=AW_PM_FORWARD;assert(AW_PickPlayerBody(&in,&s) && AW_PickPlayerLegs(&in,&s,&legs) &&
+                                     !strcmp(pick(legs,&o),"walkforward2c"));
+        in.run=1;in.move=AW_PM_LEFT;assert(AW_PickPlayerBody(&in,&s) && AW_PickPlayerLegs(&in,&s,&legs) &&
+                                           !strcmp(pick(legs,&o),"runleft2c"));
+        in.run=0;in.move=AW_PM_NONE;in.sneak=1;assert(AW_PickPlayerBody(&in,&s) && AW_PickPlayerLegs(&in,&s,&legs) &&
+                                                       !strcmp(pick(legs,&o),"idlesneak"));
+        in.sneak=0;in.air=1;assert(AW_PickPlayerBody(&in,&s) && AW_PickPlayerLegs(&in,&s,&legs) &&
+                                   !strcmp(pick(legs,&o),"jump2c"));
+        in.air=0;in.hand=1;in.move=AW_PM_BACK;                                     /* drawing while walking back */
+        assert(AW_PickPlayerBody(&in,&s) && s.event==AW_PE_EQUIP && AW_PickPlayerLegs(&in,&s,&legs) &&
+               !strcmp(pick(legs,&o),"walkback2c"));
+        in.hand=2;assert(AW_PickPlayerBody(&in,&s) && !AW_PickPlayerLegs(&in,&s,&legs));   /* no event: no layer */
+        in.hand=3;in.swim=1;assert(AW_PickPlayerBody(&in,&s) && !AW_PickPlayerLegs(&in,&s,&legs));}   /* water */
+
+        /* the clock of a group played round (AW_PickLoopStep): the lead-in once, then the loop keys; kept per group
+         * across the picks of other groups. The maintainer's case on v0.0.70-dev7: after a blow taken, the expired hit was
+         * picked every frame before the stance, and the stance's clock started again at every change of the picked
+         * group, so the two-handed walk (walkforward2c: frames 1760..1770, loop 1762..1770 in the release table, 8 a
+         * second) showed its first frame only. The old clock, kept here as the model of the cause, against the new. */
+        {aw_pick_clock_t c;float t_old=0;int f,i,old_seen[16]={0},new_seen[16]={0},old_n=0,new_n=0;
+        char last_old[AW_PICK_NAME]="";
+        memset(&c,0,sizeof(c));
+        for(i=0;i<40;i++){                       /* 2 s at 20 frames a second, a walk at 1.4 times its own speed */
+            /* old: the hit picked first (group hit1), then the walk: each change of the picked group set t to 0 */
+            if(strcmp(last_old,"hit1"))t_old=0;strcpy(last_old,"hit1");
+            if(strcmp(last_old,"walkforward2c"))t_old=0;strcpy(last_old,"walkforward2c");
+            f=1760+(int)((t_old+=.05f*1.4f)*8);if(f>1770)f=1770;
+            if(!old_seen[f-1760]++)old_n++;
+            /* new: the hit is not picked again once played; the walk's clock is its own */
+            f=AW_PickLoopStep(&c,"walkforward2c",1760,1762,1770,1770,8,.05f*1.4f);
+            assert(f>=1760 && f<1770);
+            if(i>=8)assert(f>=1762);             /* past the lead-in (2 frames, 0.18 s): the loop only */
+            if(!new_seen[f-1760]++)new_n++;
+            if(i==20){                           /* a hit played over it: another group's clock, this one goes on */
+                aw_pick_clock_t h;memset(&h,0,sizeof(h));
+                (void)AW_PickLoopStep(&h,"hit1",689,-1,-1,697,8,.05f);
+            }
+        }
+        printf("two-handed walk, 2 s after a blow taken: old clock %d frame(s) of 11, new clock %d\n",old_n,new_n);
+        assert(old_n==1 && new_n>=8);
+        /* a different group starts from its start; the same group goes on where it was */
+        f=AW_PickLoopStep(&c,"runforward2c",1804,1806,1813,1814,8,0);assert(f==1804);
+        f=AW_PickLoopStep(&c,"runforward2c",1804,1806,1813,1814,8,.3f);assert(f==1806);
+        /* no loop keys: round from start to the frame before stop (its pose again), as the layout's idle 0..20 */
+        memset(&c,0,sizeof(c));
+        for(i=0;i<44;i++){f=AW_PickLoopStep(&c,"idle",0,-1,-1,21,8,.125f);assert(f>=0 && f<=20);}
+        assert(AW_PickLoopStep(&c,"one",5,-1,-1,5,8,1)==5);}
+
+        /* the jump: the takeoff from "start" to "loop start" (held in the air), the landing from "loop stop" to "stop"
+         * (jump2c: 1974, 1976, 1976, 1979); before, the stance held its loop start only */
+        assert(AW_PickJumpFrame(1974,1976,1976,1979,0,0)==1974 && AW_PickJumpFrame(1974,1976,1976,1979,0,.5f)==1975);
+        assert(AW_PickJumpFrame(1974,1976,1976,1979,0,1)==1976 && AW_PickJumpFrame(1974,1976,1976,1979,1,0)==1976);
+        assert(AW_PickJumpFrame(1974,1976,1976,1979,1,1)==1979 && AW_PickJumpFrame(1974,-1,-1,1979,1,1)==1979);
     }
     {   /* aiwander.cpp getRandomIdle: the dancers' chances; one roll per idle, the highest under its chance wins */
         static const unsigned char dancer[8]={20,20,20,10,0,0,0,80},r1[8]={50,50,50,50,50,50,50,60},r2[8]={15,90,90,90,90,90,90,90};

@@ -1,6 +1,6 @@
 # Third person, vanity camera and the death scene
 
-_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
+_Last updated with AmiWind v0.0.71-dev1 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -12,6 +12,7 @@ _Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
 - [The player's body](#the-players-body)
 - [The assembled body](#the-assembled-body)
   - [The drawn weapon's stance (v0.0.61)](#the-drawn-weapons-stance-v0061)
+  - [Every stance, one mapping (v0.0.71)](#every-stance-one-mapping-v0071)
   - [The inventory picture](#the-inventory-picture)
 - [First-person arms](#first-person-arms)
   - [The first-person view](#the-first-person-view)
@@ -173,6 +174,16 @@ How it is built (`tools/prepare_player_parts.py`, in the image step beside the b
   the actor.
 - Each part has a triangle cap by its slot (head 96, chest 72, an upper leg 32, a wrist 12 and so on), so the body in
   the starting clothes stays near the baked body's cost; its skin is cut to the rows it uses.
+- A hand keeps its wrist end. Every race's hand is three shapes of its skin mesh (the fingers, the thumb and the palm:
+  180, 38 and 72 triangles, the beast races 212, 46 and 72). Shared by their triangles, the palm kept 7 of the hand's
+  32 and its wrist end folded to a point, so up to v0.0.70 a gap showed between the wrist and the hand, most plainly
+  against fog. In a race's own hand the shape nearest the hand bone's joint (the palm) now takes 20 of the 32 and the
+  fingers and thumb share the rest, at the same cap; gloves and gauntlets keep the previous split for now (measured
+  against a bare wrist, the new split brought 56 of their 70 parts closer and took 14 further). The build measures
+  every race's and sex's wrists against its hands as the game poses them and stops when one stands more than 2 units
+  off (`player-view.json` "parts" "wrist_seams"; the body is about 124 units tall). Measured on the game's data: the
+  unreduced hands 0.25 to 1.15, the previous split 0.14 to 3.99 (26 of the 40 hands over 2), now 0.55 to 1.56.
+  `tools/prepare_player_parts.py` `HAND_QUOTAS` ('wrist'; 'faces' = the previous split).
 - `view/parts.txt` (the recipe table) lists per race and sex its scale and skin parts, the heads and hairs it may
   choose, and per clothing or armour piece its parts per slot (male and female, human and beast).
 - About 2,200 part models, about 42 MB on the disk; each is a unit of the image unit cache (`player-parts`), so a
@@ -223,6 +234,49 @@ lower for the fists: a punch was heard and struck while the body stood still, an
 the draw had run its time. A held light in the left hand rides the stance on its arm (see "A light and a one-handed
 weapon together" below). Register: PLAYER-PUNCH-THIRDPERSON-39, TP-DRAW-WEAPON-LAGS-67 ([BUGS.md](BUGS.md)). Tests:
 `tests/test_tp_fists.py`, `tests/aga_animpick_test.c`.
+
+### Every stance, one mapping (v0.0.71)
+
+Since v0.0.71-dev1 every state of the assembled body takes its group from that one mapping, for every race and sex
+(PLAYER-READY-MOVEMENT-39). From v0.0.66 to v0.0.70, once the player had taken a blow, the body picked the ended hit
+group again every frame whenever the player's fight state was live (in a fight, after a swing, while fatigue was
+below full), and then the stance, and the stance's clock went back to its start at each change: every gait with a
+weapon drawn showed its first frame, so the body glided instead of walking, and crouched it slid along on one pose.
+Without a weapon the body's own layout walked, which is why only a drawn weapon showed it.
+What the body plays now, by the original's rules (OpenMW 0.51 `character.cpp` `refreshMovementAnims`,
+`refreshIdleAnims`, `refreshJumpAnims`, `fallbackShortWeaponGroup`; `animation.cpp` `Animation::play`):
+
+| | Nothing drawn | The fists | One-handed, short blade, blunt, axe, bow, thrown | Two-handed long blade, blunt, axe | Staff, warhammer, spear | Crossbow | Spell stance |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Standing | `idle` | `idlehh` | `idle1h` | `idle2c` | `idle2w` | `idlecrossbow` | `idlespell` |
+| Walk, run (forward, back, left, right) | `walkback`, `runleft` ... | `walkbackhh` ... | `walkback1h` ... | `walkback2c` ... | `walkback2w` ... | `walkback1h` on the legs, `idlecrossbow` on the upper body | `walkback` on the legs, `idlespell` on the upper body |
+| Sneak (four ways) | `sneakleft` ... | `sneaklefthh` ... | `sneakleft1h` ... | `sneakleft2c` ... | `sneakleft2w` ... | `sneakleft1h` on the legs, `idlesneak` above | `sneakleft` on the legs, `idlesneak` above |
+| Sneaking, standing | `idlesneak` | `idlesneak` | `idlesneak` | `idlesneak` | `idlesneak` | `idlesneak` | `idlesneak` |
+| Turning on the spot | `turnleft` | `turnlefthh` | `turnleft1h` | `turnleft2c` | `turnleft2w` | `turnleft1h` on the legs, `idlecrossbow` above | `spellturnleft` |
+| Jump (takeoff, held in the air, landing) | `jump` | `jumphh` | `jump1h` | `jump2c` | `jump2w` | `jump1h` on the legs, `idlecrossbow` above | `jump` on the legs, `idlespell` above |
+| In water | `idleswim`, `swimwalkforward`, `swimwalkback`, `swimwalkleft`, `swimwalkright`, `swimturnleft` (no stance in water, as the original) | | | | | | |
+
+- Each group the body plays round has its own clock: the gait plays its lead-in once from its `start` and then goes
+  round between its `loop start` and `loop stop` keys, and it goes on where it was after a hit, a swing or a draw that
+  played over it. A hit's recovery plays once.
+- Walk or run follows the run key, as in the original; before, the speed decided, so a fast walker showed the run.
+  The play rate is the speed over the gait's own speed (capped at 10 times, as the original), a sneak at the sneak
+  animation's own speed.
+- A draw, a swing or a put-away while walking, running, turning, sneaking or jumping plays on the upper body only and
+  the legs go on with their own group (the original's weapon groups sit under the movement on the lower body); before,
+  the swing posed the whole body and the legs stopped. Standing, it poses the whole body, as before.
+- A stance with no gait of its own (the spell stance, the crossbow, whose one-handed set serves its legs only) moves
+  on the plain or one-handed group from the hips down and keeps its standing group on the upper body. The upper body
+  is the torso from Bip01 Spine2 (the shared table keeps Spine2, which carries the original's Spine1 lean).
+- A woman's own groups (her walk) are played first, as the original layers `base_anim_female.nif` over
+  `base_anim.nif`; a beast player's cast finds its keys in the beast file's second `spellcast` place, as every actor's
+  does.
+
+`dbg camera` shows it: "Stance clock" names the group played round, whether it is in its first round or its loop,
+the upper body's group or frame when it plays apart, the legs' group under a swing, and whether the last hit has
+played. Not yet: the swim run groups (the layout keeps no own speed for them, so the swim walk plays in water), and
+each direction and stance of a gait plays at its forward group's own speed. Tests: `tests/test_tp_stances.py`,
+`tests/aga_animpick_test.c` (the whole matrix, the clocks, the jump).
 
 Nothing new is loaded for it: the groups are in the table the body already uses, and a group is looked up by name
 only when what the player does changes. `aw_player_stances 0` (saved, or `dbg camera stances off`) gives the previous

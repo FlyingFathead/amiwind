@@ -1082,19 +1082,28 @@ int AW_ActorStateImportRecords(const unsigned char *data,int bytes){
 }
 /* The items A holds now (its base list and the changes, gold not counted: it is the record's gold), with counts and
  * whether equipped; up to MAX; the count of distinct items. For a merchant's stock (the dialogue's Barter). */
-int AW_ActorItems(const aw_actor_t *a,int *items,int *counts,int *equipped,int max){
-    aw_actor_base_t b;int i,j,n=0,seen;unsigned char e[AINV_BYTES];
-    if(!st || !a)return 0;
-    if(a->base!=AW_ACTOR_NONE && AW_ActorBase(a->base,&b))
-        for(i=0;i<b.inv_count && n<max;i++){
-            int item;
-            if(!fetch(st->ainv.offset+(uint32_t)(b.inv_first+i)*AINV_BYTES,e,AINV_BYTES))break;
-            item=(int)U16(e);seen=0;
-            if(item==GOLD_ITEM)continue;
-            for(j=0;j<n;j++)if(items[j]==item)seen=1;
-            if(seen || AW_ActorItemCount(a,item)<=0)continue;
-            items[n]=item;counts[n]=AW_ActorItemCount(a,item);base_count(a,item,&equipped[n]);n++;
-        }
+/* ITEM's count in A from its base list's run E (ENTRIES rows, read once) and its changes, as AW_ActorItemCount gives it
+ * (gold is not asked here); *EQUIPPED 1 when a worn or held row of the run names it */
+static int run_count(const aw_actor_t *a,const unsigned char *e,int entries,int item,int *equipped){
+    int i,n=0;
+    *equipped=0;
+    for(i=0;i<entries;i++,e+=AINV_BYTES)
+        if((int)U16(e)==item){n+=(int16_t)U16(e+2);if(e[4]&AWI_INV_EQUIPPED)*equipped=1;}
+    for(i=0;i<a->nitems;i++)if(a->items[i].item==item)n+=a->items[i].change;
+    return n<0?0:n;
+}
+/* the same, a read per row and per count (no room for the run) */
+static int items_by_row(const aw_actor_t *a,const aw_actor_base_t *b,int *items,int *counts,int *equipped,int max){
+    int i,j,n=0,seen;unsigned char e[AINV_BYTES];
+    for(i=0;i<b->inv_count && n<max;i++){
+        int item;
+        if(!fetch(st->ainv.offset+(uint32_t)(b->inv_first+i)*AINV_BYTES,e,AINV_BYTES))break;
+        item=(int)U16(e);seen=0;
+        if(item==GOLD_ITEM)continue;
+        for(j=0;j<n;j++)if(items[j]==item)seen=1;
+        if(seen || AW_ActorItemCount(a,item)<=0)continue;
+        items[n]=item;counts[n]=AW_ActorItemCount(a,item);base_count(a,item,&equipped[n]);n++;
+    }
     for(i=0;i<a->nitems && n<max;i++){
         int item=a->items[i].item;seen=0;
         if(item==GOLD_ITEM)continue;
@@ -1102,6 +1111,34 @@ int AW_ActorItems(const aw_actor_t *a,int *items,int *counts,int *equipped,int m
         if(seen || AW_ActorItemCount(a,item)<=0)continue;
         items[n]=item;counts[n]=AW_ActorItemCount(a,item);equipped[n]=0;n++;
     }
+    return n;
+}
+int AW_ActorItems(const aw_actor_t *a,int *items,int *counts,int *equipped,int max){
+    aw_actor_base_t b;int i,j,n=0,seen,entries=0,count,worn;unsigned char *run=NULL;
+    if(!st || !a)return 0;
+    /* BODY-SEARCH-NOT-ACTOR-RECORD-70: the base list read in one piece (a body's search and a share list it on every
+     * fill; one read of each row per item and count before: about 3 x the rows squared reads, 5,000 for a merchant
+     * with 40 rows) */
+    if(a->base!=AW_ACTOR_NONE && AW_ActorBase(a->base,&b) && b.inv_count>0){
+        if(!(run=(unsigned char *)AW_TryMalloc((unsigned long)b.inv_count*AINV_BYTES)))
+            return items_by_row(a,&b,items,counts,equipped,max);
+        if(fetch(st->ainv.offset+(uint32_t)b.inv_first*AINV_BYTES,run,(uint32_t)b.inv_count*AINV_BYTES))entries=b.inv_count;
+    }
+    for(i=0;i<entries && n<max;i++){
+        int item=(int)U16(run+i*AINV_BYTES);seen=0;
+        if(item==GOLD_ITEM)continue;
+        for(j=0;j<n;j++)if(items[j]==item)seen=1;
+        if(seen || (count=run_count(a,run,entries,item,&worn))<=0)continue;
+        items[n]=item;counts[n]=count;equipped[n]=worn;n++;
+    }
+    for(i=0;i<a->nitems && n<max;i++){
+        int item=a->items[i].item;seen=0;
+        if(item==GOLD_ITEM)continue;
+        for(j=0;j<n;j++)if(items[j]==item)seen=1;
+        if(seen || (count=run_count(a,run,entries,item,&worn))<=0)continue;
+        items[n]=item;counts[n]=count;equipped[n]=0;n++;
+    }
+    free(run);
     return n;
 }
 /* The id of item ITEM (AITM), folded; 0 when there is none */
@@ -1266,6 +1303,21 @@ int AW_ActorShareGive(aw_actor_t *a,uint32_t reference,const char *id,int count)
     row=AW_ActorItemId(GOLD_ITEM,gold,(int)sizeof(gold)) && ci_equal(gold,id)?GOLD_ITEM:share_own_row(a,id);
     if(row>=0 && AW_ActorAddItem(a,row,count))return count;
     return AW_SoldAdd(reference,id,count)?count:0;   /* no row of its record names it (or its change list is full) */
+}
+/* BODY-SEARCH-NOT-ACTOR-RECORD-70 (aw_actorstate.h): an old save's body changes onto the record */
+int AW_ActorBodyMerge(aw_actor_t *a,uint32_t reference,const aw_share_item_t *changes,int n,int rolled){
+    aw_actor_base_t b;unsigned char e[AINV_BYTES];int i,count,made=0;
+    if(!st || !a)return 0;
+    /* the rolls the body kept stand for the picks of the same levelled entries the record was made with */
+    if(rolled && a->base!=AW_ACTOR_NONE && AW_ActorBase(a->base,&b))for(i=0;i<b.inv_count;i++){
+        if(!fetch(st->ainv.offset+(uint32_t)(b.inv_first+i)*AINV_BYTES,e,AINV_BYTES))break;
+        if((e[4]&AWI_INV_LEVELLED) && (count=(int16_t)U16(e+2))>0)AW_ActorRemoveItem(a,(int)U16(e),count);
+    }
+    /* what went in first, then what was taken (a take never stops at a count a put would have raised) */
+    for(i=0;changes && i<n;i++)if(changes[i].count>0 && AW_ActorShareGive(a,reference,changes[i].id,changes[i].count))made++;
+    for(i=0;changes && i<n;i++)if(changes[i].count<0 && AW_ActorShareTake(a,reference,changes[i].id,-changes[i].count))made++;
+    if(rolled || made)AW_ActorMarkChanged(a);
+    return made;
 }
 /* --- magic effects and spell effects (Spellmaking, Enchanting): read only while a window or a cast needs them --- */
 int AW_ActorMagicEffect(int index,aw_mgef_t *out){

@@ -1,5 +1,15 @@
 # PLAYER-READY-MOVEMENT-39: Third-person player cannot move with fists drawn
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 3 times; something has to be done
+
+- Reported with v0.0.39-rc2 at 2026-10-14 (time not recorded): Maintainer clarifies inability to move with fists drawn, separate from gait-frame loss. One Nord ready-state A/S/D control moves; maintainer reproduction and repair remain pending.
+- Reported with v0.0.70-dev7 at 2026-11-30 12:19 +0200: Seen again on the v0.0.70-dev7 image: with a two-handed weapon (an adamantium axe) drawn, the player's third-person body glides instead of walking.
+- Reported with v0.0.70-dev7 at 2026-11-30 12:25 +0200: Seen on the same v0.0.70-dev7 image: in third person, a crouch with a weapon drawn shows no crouch; the body floats in the standing pose instead.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -9,7 +19,7 @@
 | Where | Third-person player locomotion on land with fists drawn |
 | Reproduction | unknown |
 | Duplicate of | no |
-| Persists in | v0.0.39-rc2 (last seen) |
+| Persists in | v0.0.39-rc2, v0.0.70-dev7 (last seen) |
 | Severity | high: A normal combat-ready state prevents the maintainer from moving. |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Playtest version | v0.0.39-rc2 |
@@ -24,6 +34,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.71-dev1 (c75892af4) | 2026-11-30 | gate 14790; tests/aga_animpick_test.c and tests/test_tp_stances.py | after a blow taken the third-person body no longer shows one frame of its gait with a weapon drawn: each looping group keeps its own clock and a played hit is not picked again; every stance and weapon group, drawn or not, picks the original's group for every race and sex |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-14: reported in v0.0.39-rc2
@@ -33,6 +49,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-14: UI-INVENTORY-INTEGRATION-40: scoped native equipment (part 2 of 2): PLAYER-READY-MOVEMENT-39: race shortcut preserves stats/identity/equipment; 14priorfunctional checks pass, revised routing/target/native pending.
 - 2026-10-14: Renewed RC2 gameplay reports: PLAYER-READY-MOVEMENT-39: fists-ready immobility is separate from gait loss.
 - 2026-10-14: Development audit: PLAYER-READY-MOVEMENT-39: native physical characterchange opens pier, changes Nordmale→Orcfemale/head/hair, confirms gameplay body and reopens;2checks, post-exit engine readback and observed DOS exit pass.
+- 2026-11-30: fixed in source: a gated commit, v0.0.71-dev1 (c75892af4); gate 14790; tests/aga_animpick_test.c and tests/test_tp_stances.py: after a blow taken the third-person body no longer shows one frame of its gait with a weapon drawn: each looping group keeps its own clock and a played hit is not picked again; every stance and weapon group, drawn or not, picks the ...
+- 2026-11-30 12:19 +0200: seen again in v0.0.70-dev7: Seen again on the v0.0.70-dev7 image: with a two-handed weapon (an adamantium axe) drawn, the player's third-person body glides instead of walking.
+- 2026-11-30 12:25 +0200: seen again in v0.0.70-dev7: Seen on the same v0.0.70-dev7 image: in third person, a crouch with a weapon drawn shows no crouch; the body floats in the standing pose instead.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -41,6 +60,7 @@ _Last updated with AmiWind v0.0.45 (19 October 2026)._
 <!-- contents start -->
 ## Contents
 
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Symptom](#symptom)
 - [Where](#where)

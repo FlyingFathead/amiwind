@@ -61,6 +61,13 @@ typedef struct {
      * release"), between start and stop; "" for every other pick (a creature's own attackN included) */
     char hit[AW_PICK_KEY];
     const char *rule;          /* the OpenMW rule it follows (the coverage report's "hooked by") */
+    /* PLAYER-READY-MOVEMENT-39: the group the upper body holds while GROUP plays on the legs only, "" when GROUP is the
+     * whole body. A stance with no moving or jump group of its own (the spell stance; the crossbow, whose one-handed
+     * set serves its legs only; a weapon whose table lacks even the long blade's) moves on the plain or one-handed group
+     * from the hips down and keeps its standing group (idlespell, idlecrossbow, idlesneak ...) on the torso and arms
+     * (OpenMW 0.51 character.cpp fallbackShortWeaponGroup: BlendMask_LowerBody, under refreshIdleAnims; read, not
+     * copied) */
+    char upper[AW_PICK_NAME];
 } aw_pick_t;
 
 /* HAS: 1 when the actor's table has the group NAME (OpenMW Animation::hasAnimation). */
@@ -117,7 +124,37 @@ int AW_PickPlayerState(int weapon,int hand,int goal,int move,int run,int attack,
  * With nothing drawn and none of these, 0: the body keeps its own layout; with fists drawing, swinging or putting away
  * too (the hand layer). */
 typedef struct {int weapon,hand,goal,move,run,attack,air,swim,sneak,turn,react,roll;} aw_pick_player_t;
+/* PLAYER-READY-MOVEMENT-39 (v0.0.71): every state of the assembled body goes through the one mapping, not only a drawn
+ * weapon's: nothing drawn (the plain set: idle, walk/run/sneak x forward/back/left/right, turn, jump), the fists up with
+ * nothing in the hand (WEAPON AW_PW_HANDTOHAND at HAND 2 too: idlehh, walkbackhh, runlefthh, sneakrighthh, turnlefthh,
+ * jumphh) and swimming (swimwalk x the four directions, swimturn, idleswim; no stance in water, as the original). Before,
+ * those states kept the body's own layout, which has the forward groups only: walking back or to the side played the
+ * walk forward. Always 1 now (death is the caller's); a draw, swing or put-away in water shows the swim set. */
 int AW_PickPlayerBody(const aw_pick_player_t *in,aw_pick_state_t *out);
+/* PLAYER-READY-MOVEMENT-39: a draw, a put-away or a swing (S's event AW_PE_EQUIP, AW_PE_UNEQUIP, AW_PE_ATTACK) while the
+ * legs have a group of their own (IN: moving, turning, sneaking or in the air) plays on the upper body only, the legs
+ * going on with that group (OpenMW 0.51 character.cpp: the weapon groups at Priority_WeaponLowerBody under
+ * Priority_Movement, Priority_Jump and Priority_SneakIdleLowerBody; read, not copied). 1 and *LEGS the legs' state
+ * (the same stance, its move, turn, sneak or jump); 0 when the event poses the whole body (standing) or S is no such
+ * event. Before, the swing posed the whole body: the legs stopped while the body went on. */
+int AW_PickPlayerLegs(const aw_pick_player_t *in,const aw_pick_state_t *s,aw_pick_state_t *legs);
+/* PLAYER-READY-MOVEMENT-39: the clock of a group a body plays round (a gait, a turn, a standing group), one per group
+ * NAME: asked with the group it shows now, it goes on where that group was; another group starts from its "start". The
+ * first round plays FROM to LTO ("start" to "loop stop"), then LFROM to LTO ("loop start" .. "loop stop", whose pose is
+ * the loop start's again), as the original plays a looping group (OpenMW 0.51 mwrender/animation.cpp Animation::play and
+ * handleTextKey: the loop keys met on the way; character.cpp refreshMovementAnims: "start it from the point it ended";
+ * read, not copied); a group without loop keys (LFROM or LTO < 0) goes round from FROM to the frame before TO (its
+ * "stop" is its "start"'s pose again, as the layout's loops: tools/npc_anim.py table_groups). FPS: the table's frames a
+ * second; DT: seconds of the group's own time (the real time times its play rate). Returns the frame.
+ * Before, the clock was the body's one pick clock and every change of the picked group set it back: an ended hit picked
+ * again every frame (above) and its stance after it set it back twice a frame, so every gait showed its first frame. */
+typedef struct {char group[AW_PICK_NAME];float t;unsigned char inner;} aw_pick_clock_t;
+int AW_PickLoopStep(aw_pick_clock_t *c,const char *group,int from,int lfrom,int lto,int to,float fps,float dt);
+/* PLAYER-READY-MOVEMENT-39: the frame of a jump group (FROM "start", LFROM "loop start", LSTOP "loop stop", TO "stop")
+ * at PROGRESS (0..1) through the takeoff ("start" to "loop start", held there in the air) or, LANDING, the landing
+ * ("loop stop" to "stop"), as the original plays it (OpenMW 0.51 character.cpp refreshJumpAnims). The stance's jump held
+ * its loop start only: no takeoff, no landing. */
+int AW_PickJumpFrame(int from,int lfrom,int lstop,int to,int landing,float progress);
 /* PLAYER-SNEAK-NOT-HELD-69: a sneak gait's play rate (1 = the group's own time): the actor's SPEED (AmiWind units/s)
  * over the sneak animation's own speed, as OpenMW 0.53 character.cpp refreshMovementAnims plays a movement group at
  * the speed over that group's velocity (getVelocity of the current movement group); the original's third-person sneak

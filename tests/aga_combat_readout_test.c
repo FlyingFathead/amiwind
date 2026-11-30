@@ -48,6 +48,26 @@ int main(void){
     assert(strstr(output,"(attack 3, swing") && !strstr(output,"thrust") && !strstr(output,"chop"));
     swing.outcome=AW_HIT_BLOCKED;swing.blocked_roll=27;swing.block_chance=50;swing.damage=0;
     clear_output();print_swing("You","Living",0,0,&swing);assert(strstr(output,"BLOCKED") && strstr(output,"block 27/50"));
+    /* HAND-TO-HAND-NO-HIT-64: the player's own line ends with what the victim has left, so a fist's fatigue blow on a
+     * standing victim no longer reads as no damage (the maintainer's v0.0.70-dev7 console in Ulummusa, Terenu Uveran:
+     * fatigue 180, health 61); a miss and the lines without the victim's sheet keep their form */
+    memset(&v,0,sizeof(v));v.fatigue=42.5f;v.fatigue_max=180;v.health=v.health_max=61;
+    memset(&swing,0,sizeof(swing));swing.blocked_roll=-1;swing.roll=8;swing.chance=149;swing.outcome=AW_HIT_FATIGUE;
+    swing.damage=12.75f;swing.strength=.075f;
+    clear_output();print_swing_at("You","Terenu Uveran",0,0,&swing,&v);
+    assert(strstr(output,"chance 149 roll 8 fatigue 12.7 fatigue (chop, swing 7%) [fatigue 42 of 180, health 61 of 61]\n"));
+    v.fatigue=-45;v.knocked=2;v.health=60;swing.outcome=AW_HIT_HEALTH;swing.chance=162;swing.damage=1;swing.strength=.115f;
+    clear_output();print_swing_at("You","Terenu Uveran",0,0,&swing,&v);
+    assert(strstr(output,"HIT 1.0 health (chop, swing 11%) [fatigue -45 of 180, health 60 of 61, out]\n"));
+    v.knocked=1;clear_output();print_swing_at("You","Terenu Uveran",0,0,&swing,&v);assert(strstr(output,"60 of 61, down]\n"));
+    v.knocked=0;v.dead=1;v.health=0;clear_output();print_swing_at("You","Terenu Uveran",0,0,&swing,&v);
+    assert(strstr(output,"health 0 of 61, dead]\n"));
+    swing.outcome=AW_HIT_MISS;clear_output();print_swing_at("You","Terenu Uveran",0,0,&swing,&v);
+    assert(strstr(output,"miss") && !strstr(output,"[fatigue") && strstr(output,"swing 11%)\n"));
+    swing.outcome=AW_HIT_HEALTH;clear_output();print_swing("Terenu Uveran","you",0,0,&swing);
+    assert(!strstr(output,"[fatigue") && strstr(output,"(chop, swing 11%)\n"));
+    readout.value=0;clear_output();print_swing_at("You","Terenu Uveran",0,0,&swing,&v);assert(!output[0]);
     readout.value=0;clear_output();print_swing("You","Living",0,0,&swing);assert(!output[0]);
-    puts("real no-dice readout, dead, normal outcome and disabled controls pass");return 0;
+    puts("real no-dice readout, dead, normal outcome, the victim's fatigue and health left and disabled controls pass");
+    return 0;
 }

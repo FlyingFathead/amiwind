@@ -1,6 +1,6 @@
 # CHIM Engine tracker
 
-_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.70._
+_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.71-dev1._
 
 <!-- Generated whole by tools/bug_register.py render from docs/bugs/bugs.json; do not edit by hand. -->
 
@@ -79,6 +79,7 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 - [CHIM-REBUILD-NOT-IDENTICAL-68](CHIM-REBUILD-NOT-IDENTICAL-68.md): The CHIM world rebuilt from unchanged inputs wrote files that differ from the cached build, so the stages after it ran again (reported 2 times, open)
 - [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): Roads and paths on the ground look blocky: each texture square is drawn with hard edges instead of blending into its neighbours (reported 2 times, open)
 - [CHIM-ZONE-BUDGET-33](CHIM-ZONE-BUDGET-33.md): The engine's default CHIM zone does not hold the active ring of Seyda Neen or of Balmora's south-west corner (reported 2 times, fixed)
+- [HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47](HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47.md): Some mushrooms in the Seyda Neen region cannot be picked: a tree sprite blocks the pick (reported 2 times, open)
 - [IMAGE-BOOT-PAYLOAD-OVER-2GIB-48](IMAGE-BOOT-PAYLOAD-OVER-2GIB-48.md): The v0.0.48-dev2 image stopped in its payload preflight: the boot payload (2.75 GB with the batch room residents and the CHIM interior store) is over one partition and the layout could not split it (reported 2 times, open)
 - [IMAGE-ONE-HDF-TARGET-36](IMAGE-ONE-HDF-TARGET-36.md): The game ships on two drive images and three world partitions; the project target is the whole game on one HDF (reported 2 times, fixed)
 - [IMAGE-ROOM-HEAP-ONE-CORE-66](IMAGE-ROOM-HEAP-ONE-CORE-66.md): The image step's room heap check measures every room on one core (reported 2 times, open)
@@ -87,6 +88,7 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 Newest first: the last 10 dated events of CHIM bugs, from their entries (reports, history, closure steps).
 
+- 2026-11-30 [HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47](HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47.md): seen again in v0.0.70-dev7: Seen again on the v0.0.70-dev7 image: luminous russulas growing right beside a sprite tree often cannot be picked, because the tree's flat picture takes the aim before the mushroom.
 - 2026-11-30 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): deferred by the maintainer: deferred by the maintainer to v0.0.71 (the v0.0.70 release triage)
 - 2026-11-29 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): seen again in v0.0.70-dev4: Seen again in a development build: the image stage's room actor bake runs on one core for minutes
 - 2026-11-29 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): seen again in v0.0.70-dev3: Seen again in the v0.0.70-dev3 build: the image step ran on about one core for several minutes.
@@ -96,7 +98,6 @@ Newest first: the last 10 dated events of CHIM bugs, from their entries (reports
 - 2026-11-28 [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): seen again in v0.0.69-dev8: Seen again on v0.0.69-dev8: the room actor bake took about two minutes on one core.
 - 2026-11-28 [CHIMPORT-DOOR-MARKER-AUDIT-36](CHIMPORT-DOOR-MARKER-AUDIT-36.md): confirmed by a test: the release gate, v0.0.69 (d70955cf9, gate 13882); tests/test_chimport.py test_door_audit_leaves_out_marker_doors and test_door_audit_leaves_out_editor_marker_doors passed with the whole suite in gate 13882 (914 modules, 9596 tests, 0 failures), as in every gate since the fix: a cell whose marker door is deferred under either marker text passes its door audit; a tooling-only fix, no play check applies
 - 2026-11-28 [CHIM-EXTERIOR-ACTORS-MISSING-46](CHIM-EXTERIOR-ACTORS-MISSING-46.md): confirmed in play: the maintainer's playtest and the opening journeys, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); in the v0.0.67 release playtest of 2026-11-20 the maintainer fought mudcrabs on the Ascadian Isles shore (cell 0,-6) and was chased by a slaughterfish in the sea; journey step 5 of all 15 delivered builds from v0.0.68-dev8 to v0.0.69 counts 53 creatures alive at Seyda Neen; the v0.0.69 release build's actor spec check places every outdoor reference: region cells 329 creatures, 4974 levelled points and 534 NPCs, town cells 4, 112 and 35, water 131 and 1236: the outdoor NPCs and creatures of the original are placed and met in play
-- 2026-11-28 [CHIM-EXTERIOR-ACTORS-MISSING-46](CHIM-EXTERIOR-ACTORS-MISSING-46.md): confirmed by a build: the v0.0.69 release build, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); the image step's actor spec check counts what the game can spawn and passed: region cells 329 of 329 placed creatures, 4974 of 4974 levelled points and 534 of 534 NPCs, town cells 4, 112 and 35, water 131 and 1236, the actor table and the creatures on in the shipped settings: every outdoor actor reference of the original is placed in the shipped image; the town join of v0.0.66-dev2 is the entry's own fix
 
 ## Engine streaming and memory
 

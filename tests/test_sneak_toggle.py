@@ -82,12 +82,16 @@ class SneakKey(unittest.TestCase):
 class SneakingBody(unittest.TestCase):
     def test_a_sneak_gait_plays_at_the_sneak_animations_own_rate(self):
         view = code('aw_view.c')
-        stance = body(view, 'static int body_stance_frame(')
-        self.assertIn('if(s.sneak && s.move!=AW_PM_NONE)rate=AW_PickSneakRate(speed)*aw_anim_kit_speed;', stance)
+        # PLAYER-READY-MOVEMENT-39: the play rate of every moving group is stance_rate's, a sneak gait's the sneak
+        # animation's own (no rate for a group that stands or turns)
+        rate = body(view, 'static float stance_rate(const aw_pick_state_t *s,float speed){')
+        self.assertIn('if(s->sneak)return AW_PickSneakRate(speed)*aw_anim_kit_speed;', rate)
+        self.assertLess(rate.index('s->move==AW_PM_NONE'), rate.index('AW_PickSneakRate(speed)'))
         # the rate is set before the frame advances by it
-        self.assertLess(stance.index('AW_PickSneakRate(speed)'), stance.index('dt*stance.rate'))
+        round_ = body(view, 'static int stance_round(')
+        self.assertLess(round_.index('stance_rate(s,speed)'), round_.index('dt*rate'))
         # the body's own ground speed reaches it
-        self.assertIn('body_stance_frame(p,group,air>=0,dt,rate,speed)', body(view, 'entity_t *AW_ViewBody(entity_t *ent)'))
+        self.assertIn('body_stance_frame(p,group,dt,speed,&stance.torso)', body(view, 'entity_t *AW_ViewBody(entity_t *ent)'))
 
     def test_the_body_reads_the_players_own_velocity(self):
         # PLAYER-GAIT-RATE-VELOCITY-STEPS-69: cl.velocity is the server's copy in steps of 16 units (sv_main.c

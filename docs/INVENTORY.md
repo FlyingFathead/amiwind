@@ -1,6 +1,6 @@
 # Inventory
 
-_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
+_Last updated with AmiWind v0.0.71-dev1 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -545,7 +545,17 @@ units from the container's point (the centre of its box) on a side with a clear 
 to it, looks at it, and asks the use test with that view: it says `Aimed at` only
 when the use takes that container, else which row it takes instead
 (DBG-CONTAINER-AIM-OUT-OF-REACH-67). Bodies of dead people
-and creatures open in the same strip ("E: Search"; v0.0.60). With hundreds of kinds
+and creatures open in the same strip ("E: Search"; v0.0.60; `aw_placed body` in the
+console opens the nearest). Since v0.0.71-dev1 a body's strip lists the dead actor's own
+record: what its game data gave it and every change made while it lived (a script's
+or a conversation's AddItem and RemoveItem, a sale, Companion Share), and a take or a
+put changes that record instead of the world change list, so a script's GetItemCount
+on the dead actor reads the same. Taking from a body is never theft, and the record's
+barter gold is not on the body, as in the original. Before, the strip showed the
+body's game-data list with its own takes and puts kept apart, so a hired mercenary's
+contract gold was missing
+([BODY-SEARCH-NOT-ACTOR-RECORD-70](bugs/BODY-SEARCH-NOT-ACTOR-RECORD-70.md); the rule
+and old saves: [the actor record](ACTOR_STATE.md#a-bodys-things)). With hundreds of kinds
 carried the strip still opens fast: its rows are named in one pass over the item table
 instead of one file search per kind, so with 415 kinds carried a body's strip opens in
 82 ms (it took 10.3 s before) and in 65 ms again after Take All

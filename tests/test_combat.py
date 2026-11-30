@@ -52,6 +52,23 @@ class LiveSheetTests(unittest.TestCase):
                       rules)
         self.assertIn('health=v->knocked!=0 || v->paralyzed;', rules)   # paralysed too since v0.0.66 (row 4)
 
+    def test_every_swing_of_the_player_leaves_its_line(self):
+        # HAND-TO-HAND-NO-HIT-64 (2026-11-30, v0.0.70-dev7): a swing that met no one in reach printed nothing, and the
+        # hit line did not say what the victim had left, so the fists' fatigue blows on a standing victim read as no
+        # damage at all (the rule itself is the original's: aga_combat_rules_test.c, the Ulummusa case)
+        combat = code('aw_combat.c')
+        strike = combat[combat.index('static void player_strike(edict_t *p) {'):]
+        strike = strike[:strike.index('\n}\n')]
+        whiff = strike[strike.index('if(!s || s->f.dead || gap_to(p,t,&dz)>reach){'):]
+        whiff = whiff[:whiff.index('return;')]
+        self.assertIn('"Combat: You -> %s: out of reach (gap %ld, reach %ld; swing %ld%%)\\n"', whiff)
+        self.assertIn('else if(AW_CombatHostiles())Con_Printf("Combat: You swing at no one in reach (swing %ld%%)\\n"', whiff)
+        self.assertIn('print_swing_at("You",s->f.name,attack,0,&out,&s->f);', strike)
+        printer = combat[combat.index('static void print_swing_at('):]
+        printer = printer[:printer.index('\n}\n')]
+        self.assertIn('if(left && s->outcome>=AW_HIT_FATIGUE)', printer)
+        self.assertIn('" [fatigue %ld of %ld, health %ld of %ld%s]"', printer)
+
 
 @unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
 @unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')

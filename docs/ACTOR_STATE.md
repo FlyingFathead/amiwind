@@ -1,6 +1,6 @@
 # The actor record
 
-_Last updated with AmiWind v0.0.69-dev6 (27 November 2026)._
+_Last updated with AmiWind v0.0.71-dev1 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -10,6 +10,7 @@ _Last updated with AmiWind v0.0.69-dev6 (27 November 2026)._
 - [In memory](#in-memory)
 - [The calls](#the-calls)
 - [The scripts' actor functions](#the-scripts-actor-functions)
+- [A body's things](#a-bodys-things)
 - [Saved games](#saved-games)
 - [Next](#next)
 - [Credits](#credits)
@@ -204,6 +205,27 @@ tables, so the engine reads no names while scripts run. The engine side (`aw_mwh
   does.
 - `aw_mwscript_status` prints the record's counters (calls, records made, changed, dropped, disk reads, fights
   started and stopped, wanders).
+
+## A body's things
+
+A dead person's or creature's things are its record's: the list the game data gives it (its levelled entries picked
+as the builder picks them), and every change since, whatever made it: a script's or a conversation's AddItem and
+RemoveItem, a sale to a merchant, Companion Share. The body's search (E on a body, or `aw_placed body` in the console)
+lists exactly that, and a take or a put changes the record, so a script's GetItemCount on the dead actor reads the
+same. The record's barter gold is not on the body, as it is not in the original's inventory. This is the original's
+rule as OpenMW keeps it: a dead actor's container is its one inventory store (apps/openmw/mwclass/npc.cpp and
+creature.cpp getContainerStore, the store apps/openmw/mwscript/containerextensions.cpp changes, shown for a dead actor
+by apps/openmw/mwgui/container.cpp). Taking from a body is never theft, and a respawn makes the record again from its
+game data.
+
+Up to v0.0.70 the search read the body's game-data list from the area tables, kept what was taken from it or put into
+it apart on the world change list, and rolled its levelled entries again at the first search. What a script or
+Companion Share gave the person was missing from the body (a hired companion's contract gold), and what a script had
+taken from it could be taken again ([BODY-SEARCH-NOT-ACTOR-RECORD-70](bugs/BODY-SEARCH-NOT-ACTOR-RECORD-70.md)). A save
+of then still holds those body changes: at the body's first search they move onto its record once (the rolls in place
+of the record's own picks), and the world change list keeps no copy. A dead actor the actor table has no record for
+shows its game-data list as before. Kept by tests/aga_body_search_test.c and tests/test_actorstate.py; not yet seen in
+a running game.
 
 ## Saved games
 

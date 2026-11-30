@@ -549,6 +549,26 @@ int main(int argc,char **argv){
      m=x?AW_ActorShareItems(x,6000,s,16):-1;P(" | bad %d back %d share %d",bad,g4,m);
      for(k=0;k<m;k++)P(" %s:%d%s",s[k].id,s[k].count,s[k].row==AW_SHARE_KEPT?"k":"");
      P("\n");AW_SoldReset();}
+    /* BODY-SEARCH-NOT-ACTOR-RECORD-70 (v0.0.71): a body's things are its record's; a save of v0.0.70 or before kept
+     * its body's changes apart (taken, put in, its levelled entry rolled), and they move onto the record once. The fixed
+     * NPC (sword 2, cuirass, the levelled ring, 5 gold beyond the pool of 30) was given a ring by a script; its old body
+     * had the levelled entry rolled into a vase, the cuirass and 3 gold taken and a sword put in: after the merge the
+     * record holds 3 swords, the script's ring only (its own pick gave way to the roll), 2 gold, the vase kept for it.
+     * Without a roll its pick stays and a take of it holds; nothing for no record. */
+    {aw_actor_t *x,*y;aw_share_item_t s[16],c[4];int m,k,made,made2,bad;
+     AW_ActorStateImport(NULL,0);AW_SoldReset();
+     x=AW_ActorGet(7000,row,1);AW_ActorAddItem(x,ring,1);
+     strcpy(c[0].id,"misc_vase");c[0].count=1;strcpy(c[1].id,"test_cuirass");c[1].count=-1;
+     strcpy(c[2].id,"gold_001");c[2].count=-3;strcpy(c[3].id,"test_sword");c[3].count=1;
+     made=AW_ActorBodyMerge(x,7000,c,4,1);AW_ActorKill(x);
+     m=AW_ActorShareItems(x,7000,s,16);P("bodymerge %d share %d",made,m);
+     for(k=0;k<m;k++)P(" %s:%d%s",s[k].id,s[k].count,s[k].row==AW_SHARE_KEPT?"k":"");
+     y=AW_ActorGet(7001,row,1);strcpy(c[0].id,"test_ring");c[0].count=-1;
+     made2=AW_ActorBodyMerge(y,7001,c,1,0);
+     bad=AW_ActorBodyMerge(NULL,7002,c,1,1)+AW_ActorBodyMerge(y,7001,NULL,0,0);
+     P(" | unrolled %d ring %d sword %d changed %d bad %d\n",made2,AW_ActorItemCount(y,ring),AW_ActorItemCount(y,sword),
+       (y->flags&AWL_CHANGED)!=0,bad);
+     AW_SoldReset();}
     AW_ActorStateClose();free(file);return 0;
 }
 '''
@@ -609,6 +629,15 @@ class EngineTests(unittest.TestCase):
                                '| gave 22 1 7 share 5 test_sword:3 test_cuirass:1 test_ring:3 gold_001:7 misc_vase:2k '
                                'sword record 3 ring record 3 | took 1 3 vase 1 sword 0 none 0 '
                                '| bad 0 back 2 share 4 test_cuirass:1 test_ring:3 gold_001:7 misc_vase:1k')
+
+    def test_an_old_saves_body_changes_move_onto_the_record(self):
+        # BODY-SEARCH-NOT-ACTOR-RECORD-70 (v0.0.71; tests/test_body_search.py): a body's search reads and changes the
+        # record (OpenMW 0.51 npc.cpp 846-855: a dead actor's container is its inventory store); what a save of v0.0.70
+        # or before kept of a body apart is made on the record once: the levelled entry's roll in place of the record's
+        # own pick, the takes and the puts, the record's own changes (the script's ring) kept. This call did not exist.
+        line = next(l for l in self.out if l.startswith('bodymerge '))
+        self.assertEqual(line, 'bodymerge 4 share 4 test_sword:3 test_ring:1 gold_001:2 misc_vase:1k '
+                               '| unrolled 1 ring 0 sword 2 changed 1 bad 0')
 
     def test_lookup_and_base(self):
         self.assertEqual(self.out[0], 'open 1 count 4')

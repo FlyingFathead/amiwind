@@ -167,10 +167,12 @@ class Tool(unittest.TestCase):
         # (the groups per action: aga_animpick_test.c)
         src = ROOT / 'engine/aga/src'
         view = (src / 'aw_view.c').read_text(encoding='utf-8')
-        self.assertIn('if(!AW_PickPlayerBody(&in,&s)){stance.picked=0;return -1;}', view)
+        self.assertIn('if(!AW_PickPlayerBody(&in,&s)){sp->picked=0;return -1;}', view)
         self.assertIn('in.sneak=AW_MoveSneaking() || aw_move_force_sneak;in.turn=body_turn(move,dt);', view)
         self.assertIn('react=AW_CombatPlayerReaction(&age,&roll);', view)
-        self.assertIn('if(s.event==AW_PE_HIT && f>(float)stance.to){in.react=0;goto again;}', view)
+        # PLAYER-READY-MOVEMENT-39: a hit's group plays once; the played hit is not picked again (tests/test_tp_stances.py)
+        self.assertIn('if(s.event==AW_PE_HIT && f>(float)sp->to){stance.hit_over=hit_at;stance.hit_seen=1;in.react=0;'
+                      'goto again;}', view)
         combat = (src / 'aw_combat.c').read_text(encoding='utf-8')
         self.assertIn('you_hit_at=(float)sv.time;', combat)
         self.assertIn('you_hit_at=-1;you_down_seen=0;', combat)   # cleared with the fight (New Game, a load)

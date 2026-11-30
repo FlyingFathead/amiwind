@@ -811,7 +811,12 @@ static int torso_of_number(int n,float *layer_frame,int *root) {
     }
     return 0;
 }
+/* PLAYER-READY-MOVEMENT-39: the player's assembled body and its parts, drawn from entities of their own (aw_view.c
+ * player_torso_layer; NULL: none): their upper body on its own frame while a draw, swing or put-away plays over the legs'
+ * gait, or a stance's standing group over a legs-only gait */
+int (*aw_animkit_player_torso)(const entity_t *e,float *layer_frame,int *root);
 static int torso_render(const entity_t *ce,float *layer_frame,int *root) {
+    if(aw_animkit_player_torso && aw_animkit_player_torso(ce,layer_frame,root))return 1;
     if(!ce || ce<cl_entities || ce>=cl_entities+MAX_EDICTS)return 0;
     return torso_of_number((int)(ce-cl_entities),layer_frame,root);
 }

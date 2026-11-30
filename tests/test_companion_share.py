@@ -80,6 +80,8 @@ class ScriptHostSide(unittest.TestCase):
         self.assertIn('if(!AW_ItemAdd(&aw_state,item.id,count)){*why="capacity";return 0;}', move)
         self.assertIn('AW_InventoryUnequip(&aw_state,item.id);', move)
         self.assertIn('share_local_set(reference,SHARE_PROFIT,AW_CStripProfitAfter(profit,item.value,moved,put));', move)
+        # only while the companion lives (a body's search moves through the same hook, BODY-SEARCH-NOT-ACTOR-RECORD-70)
+        self.assertIn('if(share_here(reference) && share_local(reference,SHARE_PROFIT,&profit))', move)
         # no theft: nothing of the crime layer in a share's move
         self.assertNotIn('theft', move)
         self.assertNotIn('Stolen', move)
@@ -94,7 +96,8 @@ class ShareWindow(unittest.TestCase):
     def test_the_strip_as_a_share(self):
         strip = code('aw_cstrip.c')
         fill = body(strip, 'static void strip_fill(void){')
-        self.assertIn('if(strip->share)n=share_contents(items,AW_CONTAINER_ITEMS);', fill)
+        # a share's and a body's side both come from the actor record (BODY-SEARCH-NOT-ACTOR-RECORD-70)
+        self.assertIn('if(strip->share || strip->body)n=share_contents(items,AW_CONTAINER_ITEMS);', fill)
         self.assertIn('if(strip->share)share_state();', fill)
         draw = body(strip, 'void AW_CStripDraw(void){')
         self.assertIn('if(!strip->share)AW_UIButton(right-2*STRIP_BUTTON_W-4,o.title_y,STRIP_BUTTON_W,STRIP_TITLE,"Take All"', draw)
@@ -115,8 +118,10 @@ class ShareWindow(unittest.TestCase):
                       body(strip, 'static int strip_gone(void){'))
 
     def test_a_share_holds_no_container_data(self):
-        opened = body(code('aw_cstrip.c'), 'static int strip_open_as(unsigned reference,const char *name,int owned,int share){')
-        self.assertIn('if(!share)AW_ContainerHold(reference);', opened)
+        opened = body(code('aw_cstrip.c'), 'static int strip_open_as(unsigned reference,const char *name,int owned,int side){')
+        self.assertIn('if(side==STRIP_CONTAINER)AW_ContainerHold(reference);', opened)
+        self.assertIn('if(!strip_open_as(reference,name?name:"",0,STRIP_SHARE))return 0;',
+                      body(code('aw_cstrip.c'), 'int AW_CStripShareOpen(unsigned reference,const char *name){'))
 
 
 if __name__ == '__main__':

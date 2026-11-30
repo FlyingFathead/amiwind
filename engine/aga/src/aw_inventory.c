@@ -3090,6 +3090,7 @@ static focus_row_t *container_row(void){
  * lock level stands). */
 int (*aw_container_open)(unsigned reference,const char *name,int owned);
 int (*aw_container_lock)(unsigned reference,int original);
+int (*aw_body_open)(unsigned reference,const char *name);   /* BODY-SEARCH-NOT-ACTOR-RECORD-70 (aw_inventory.h) */
 /* TRAPS-WHEN-OPENED-63 (aw_hinged_door.c AW_TrapSpring sets it; NULL in the tools' tests: no traps): a trapped
  * container's use springs its trap instead of opening it; 1 when it sprang */
 int (*aw_trap_spring)(unsigned reference);

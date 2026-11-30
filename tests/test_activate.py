@@ -150,7 +150,7 @@ class ActivateSourceTests(unittest.TestCase):
         # and the script's Activate on a dead actor searches the body instead of opening a talk
         corpse = body('aw_corpse.c', 'static int corpse_use(void){')
         self.assertLess(corpse.index('if(aw_scene_intercept && aw_scene_intercept(reference))return 1;'),
-                        corpse.index('return aw_container_open('))
+                        corpse.index('return aw_body_open('))
         self.assertIn('&& !AW_CorpseActivate(e,reference))', host)
         self.assertLess(host.index('!AW_CorpseActivate(e,reference))'), host.index('AW_DialWindowTalkTo(e)'))
         self.assertIn('aw_scene_intercept=aw_hinged_intercept=object_intercept;', code('aw_mwhost.c'))

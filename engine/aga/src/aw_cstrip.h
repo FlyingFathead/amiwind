@@ -74,7 +74,15 @@ int AW_CStripShareAsks(int has_profit,int profit);
  * the profit kept as ProfitAfter says, what moved (0 refused, *WHY a word: "capacity", "carry", "none", "item",
  * "kept"); PROFIT: 1 with *VALUE while its script has minimumprofit; LOAD: its encumbrance with the capacity in
  * *CAPACITY; HERE: 1 while it is loaded and alive (OpenMW closes the window when its reference goes,
- * companionwindow.cpp 218-221). */
+ * companionwindow.cpp 218-221).
+ * BODY-SEARCH-NOT-ACTOR-RECORD-70 (v0.0.71): a dead actor's body is searched through ITEMS and MOVE too (aw_inventory.h
+ * aw_body_open, from aw_corpse.c): its things are what its actor record holds at its death, the store its scripts'
+ * AddItem and RemoveItem, the barter and the share change (OpenMW 0.51 mwclass/npc.cpp 846-855 getContainerStore, the
+ * store mwscript/containerextensions.cpp 158 and 271 change and mwgui/container.cpp 163-175 shows a dead actor's from),
+ * never a copy of its game-data list. A body's move is never theft and keeps no profit (the script host's MOVE changes
+ * the profit only while HERE); the first ITEMS of a dead actor also moves onto its record what a save of v0.0.70 or
+ * before kept of its body on the world change list (aw_actorstate.h AW_ActorBodyMerge). A dead actor ITEMS has no
+ * record for (-1) shows its data's list as a container does. */
 typedef struct {
     int (*items)(unsigned reference,aw_cstrip_entry_t *out,int max);
     int (*move)(unsigned reference,const char *id,int count,int put,const char **why);

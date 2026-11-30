@@ -1,5 +1,14 @@
 # HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47: some mushrooms in the Seyda Neen region cannot be picked because a tree sprite blocks the pick
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.66 at 2026-11-17 (time not recorded): Seen again on the v0.0.66 release (Bitter Coast, Seyda Neen region): with the reduced tree model (the mesh flora_bc_tree_08 variants, drawn as a solid low trunk) the bracket fungi that grow from the side of the tree are not seen where the original places them: in cell -2,-9 (local 1 90 64) none shows at the trunk, and in cell -2,-8 (local -603 2489 151, a Hypha Facia aimed at, placement 74598) the fungus stands apart from the trunk. A tree drawn as sprites gives no trunk surface to hold a fungus or to pick it, and the radius of the tree blocks the pick of a fungus behind it. Two ways, both to leave the fungus pickable: (a) the fungi are drawn as sprites together with the tree, or (b) the trunk is drawn as polygons so the fungus sits on it (the flora support list, config/flora-support.json, holds the measured shifts).
+- Reported with v0.0.70-dev7 at 2026-11-30 12:00 +0200: Seen again on the v0.0.70-dev7 image: luminous russulas growing right beside a sprite tree often cannot be picked, because the tree's flat picture takes the aim before the mushroom.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -28,6 +37,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-10-21: reported in v0.0.47-dev1
 - 2026-11-17: seen again in v0.0.66: Seen again on the v0.0.66 release (Bitter Coast, Seyda Neen region): with the reduced tree model (the mesh flora_bc_tree_08 variants, drawn as a solid low trunk) the bracket fungi that grow from the side of the tree are not seen where the ...
+- 2026-11-30 12:00 +0200: seen again in v0.0.70-dev7: Seen again on the v0.0.70-dev7 image: luminous russulas growing right beside a sprite tree often cannot be picked, because the tree's flat picture takes the aim before the mushroom.
 
 <!-- END GENERATED TIMELINE -->
 
