@@ -20,6 +20,29 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.71-dev3 (17a33250, after v0.0.71-dev2) | 2026-11-30 | gate 14795 | A wild stop of the boot smoke counts its creatures first; where a fight holds its autosave it calms the fight (notarget on, then the calm), waits for the autosave again and puts notarget off after it; any other hold fails as before, with the hold named. |
+| fixed in source | a gated commit | v0.0.71-dev2 (17a33250f) | 2026-12-01 | gate 14795; the commit was published as the v0.0.71-dev2 head before the snapshot was delivered | The fix ships in v0.0.71-dev2, not in a later snapshot: the earlier step named the next snapshot because the first v0.0.71-dev2 head did not hold the commit yet. |
+| confirmed by a build | the v0.0.71-dev2 delivery | v0.0.71-dev2 (17a33250f, run 2026_11_30_v0.0.71-dev2_full-v0.0.71-dev2_17a3325) | 2026-12-01 | the delivery's 32 MB boot smoke (deliver-smoke.log) | The open-country stops calm the fight, the autosave follows and the smoke passes. |
+| shipped | the v0.0.71-dev2 snapshot | v0.0.71-dev2 (17a33250f; GitHub main 193d35c0b) | 2026-12-01 | the dev2 delivery and the kit v0.0.71-dev2-prepush-002, pushed as GitHub main 193d35c0b (tree = 17a33250f) | The fix is in the published v0.0.71-dev2 snapshot. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-30: reported in v0.0.71-dev2
+- 2026-11-30: fixed in source: a gated commit, v0.0.71-dev3 (17a33250, after v0.0.71-dev2); gate 14795: A wild stop of the boot smoke counts its creatures first; where a fight holds its autosave it calms the fight (notarget on, then the calm), waits for the autosave again and puts notarget off after it; any other hold fails as before, with ...
+- 2026-12-01: fixed in source: a gated commit, v0.0.71-dev2 (17a33250f); gate 14795; the commit was published as the v0.0.71-dev2 head before the snapshot was delivered: The fix ships in v0.0.71-dev2, not in a later snapshot: the earlier step named the next snapshot because the first v0.0.71-dev2 head did not hold the commit yet.
+- 2026-12-01: confirmed by a build: the v0.0.71-dev2 delivery, v0.0.71-dev2 (17a33250f, run 2026_11_30_v0.0.71-dev2_full-v0.0.71-dev2_17a3325); the delivery's 32 MB boot smoke (deliver-smoke.log): The open-country stops calm the fight, the autosave follows and the smoke passes.
+- 2026-12-01: shipped: the v0.0.71-dev2 snapshot, v0.0.71-dev2 (17a33250f; GitHub main 193d35c0b); the dev2 delivery and the kit v0.0.71-dev2-prepush-002, pushed as GitHub main 193d35c0b (tree = 17a33250f): The fix is in the published v0.0.71-dev2 snapshot.
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category

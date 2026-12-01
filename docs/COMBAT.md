@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
+_Last updated with AmiWind v0.0.71-dev3 (1 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -656,6 +656,13 @@ body at the wall, a face too steep to lie on or the water's edge ends the move w
 water is left to the water. Every kind of actor rests so: people and creatures on an animation table by the table's
 root bone, a model with baked frames by the middle of its drawn frame.
 
+The move carries the actor's standing box, but the body's height comes from the ground under its root itself. In
+v0.0.71-dev2 it came from the box, and a box on a slope stands on its uphill corner and on anything higher under its
+14.6 by 14.2 units: on a slope rising about 8 units over the 28 a death fell back, the body lay 5 to 7.5 units over
+the ground (CORPSE-SINKS-INTO-GROUND-70, seen again). Where the ground under the root lies deeper than a box on
+walkable ground can stand over it (a gap narrower than the box, the edge of a ledge), or is too steep to lie on, the
+body keeps the box's height and lies across it.
+
 The rule as OpenMW plays it, read and not copied: the death's root travel moves the actor (`character.cpp`
 setAccumulation and isMovementAnimationControlled), a dead actor stays in the physics with its collision with the world
 (`actors.cpp` setActorCollisionMode, `physicssystem.cpp` the inert actor), and the movement solver's ground test sets
@@ -667,7 +674,8 @@ kill and on afterwards to see the same body both ways; a body already rested is 
 where its root is drawn, the ground under both and the drawn pose's lowest point against that ground.
 
 Cost: resident, one 3 KB pose buffer; for each body only while its death plays, at its drawn frame's changes, one pose
-of its table's bones and, for a person's death (a travel of up to 32 units), at most 14 box traces (3 x 4 + 2).
+of its table's bones and, for a person's death (a travel of up to 32 units), at most 14 box traces (3 x 4 + 2) and one
+point trace under the root.
 
 ## Two-handed weapons
 

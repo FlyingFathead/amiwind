@@ -179,17 +179,20 @@ class RallyTree(unittest.TestCase):
 
 class PlacedSeeThrough(unittest.TestCase):
     """FENCE-PLACED-ORIGIN-68: the see-through pass clips and projects a placed model's face from the world origin
-    unless aw_seethrough_placed is 1; the panes need 1, the default stays 0 until the maintainer has seen it."""
+    outdoors unless aw_seethrough_placed is 1; the panes need 1, the outdoor default stays as before until the
+    maintainer has seen it. In a CHIM room the default (2) draws from the placement's own origin
+    (HAMMOCK-CANVAS-NOT-DRAWN-70; tests/test_chim_fence.py PlacedOriginNative runs the pass itself)."""
 
     def test_the_entity_origin_goes_into_modelorg_before_the_rotation(self):
         src = (ROOT / 'engine/aga/src/d_fence.c').read_text(encoding='utf-8')
-        self.assertIn('cvar_t\taw_seethrough_placed = {"aw_seethrough_placed", "0"};', src)
+        self.assertIn('cvar_t\taw_seethrough_placed = {"aw_seethrough_placed", "2"};', src)
         self.assertIn('Cvar_RegisterVariable (&aw_seethrough_placed);', src)
+        self.assertIn('return mode == 1 || (mode == 2 && ChimRoom_Active ());', src)
         branch = src[src.index('if (f->ent != &cl_entities[0])'):]
         branch = branch[:branch.index('FenceDrawFace (f);')]
         self.assertLess(branch.index('VectorSubtract (r_origin, f->ent->origin, local);'),
                         branch.index('VectorCopy (local, modelorg);'))
-        self.assertLess(branch.index('if (aw_seethrough_placed.value)'), branch.index('VectorCopy (local, modelorg);'))
+        self.assertLess(branch.index('if (own_origin)'), branch.index('VectorCopy (local, modelorg);'))
         self.assertLess(branch.index('VectorCopy (local, modelorg);'), branch.index('R_RotateBmodel ();'))
 
     def test_the_setting_is_in_the_console_catalogue(self):

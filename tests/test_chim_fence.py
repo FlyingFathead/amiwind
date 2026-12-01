@@ -4,7 +4,9 @@
 A texture whose alpha channel leaves texels under half alpha is quantized without palette index 255, its transparent
 texels become 255 and its engine name starts with '{'; every other texture keeps its unit kind, key and bytes. The
 engine keeps such faces off the edge list and draws them after the opaque world (engine/aga/src/d_fence.c)."""
+import os
 import re
+import shutil
 import sys
 import unittest
 from pathlib import Path
@@ -189,6 +191,48 @@ class EngineSourceTests(unittest.TestCase):
         main = (SRC / 'r_main.c').read_text(encoding='utf-8')
         self.assertLess(main.index('r_fence_draw ();'), main.index('R_DrawEntitiesOnList (); AW_EndMark(1);'))
         self.assertIn('\td_fence.c \\\n', (ROOT / 'engine/aga/Makefile').read_text(encoding='utf-8'))
+
+
+class PlacedOriginTests(unittest.TestCase):
+    """HAMMOCK-CANVAS-NOT-DRAWN-70, FENCE-PLACED-ORIGIN-68: a see-through face of a placed model is drawn from the
+    placement's own origin while a CHIM room is loaded (every room placement is its own entity: the hammocks' cloth,
+    the tapestries' and lanterns' see-through parts, the cobwebs); outdoors as before until the maintainer decides."""
+
+    def test_the_default_draws_room_placements_from_their_own_origin(self):
+        draw = (SRC / 'd_fence.c').read_text(encoding='utf-8')
+        self.assertIn('cvar_t\taw_seethrough_placed = {"aw_seethrough_placed", "2"};', draw)
+        rule = draw[draw.index('static int FencePlacedOwnOrigin (void)'):]
+        rule = rule[:rule.index('\n}\n')]
+        self.assertIn('return mode == 1 || (mode == 2 && ChimRoom_Active ());', rule)
+        # once per pass, and the eye goes into modelorg before the rotation (the clip planes and the projection)
+        passes = draw[draw.index('void D_DrawFences (void)'):]
+        self.assertLess(passes.index('own_origin = FencePlacedOwnOrigin ();'), passes.index('for (i=0 ; i<fence_count'))
+        self.assertLess(passes.index('if (own_origin)\n\t\t\t\tVectorCopy (local, modelorg);'),
+                        passes.index('R_RotateBmodel ();'))
+        # every room placement is its own drawn entity (so the room needs the placement's origin)
+        room = (SRC / 'chim/chim_room.c').read_text(encoding='utf-8')
+        self.assertIn('r_addent = &p->ent;', room)
+        self.assertIn('int ChimRoom_Active (void)\n{\n\treturn room.on;\n}', room)
+
+    def test_the_console_catalogue_names_the_three_values(self):
+        lines = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8').splitlines()
+        row = [line for line in lines if line.startswith('VIDEO|seethroughplaced|aw_seethrough_placed|')]
+        self.assertEqual(len(row), 1)
+        self.assertIn('[0 / 1 / 2;', row[0])
+        self.assertIn('default 2', row[0])
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run in Docker')
+@unittest.skipUnless(shutil.which('cc'), 'requires a C compiler')
+class PlacedOriginNative(unittest.TestCase):
+    """The real pass (R_FenceAdd, D_DrawFences, FenceDrawFace, the span drawer) on a room placement's see-through face
+    500 units from the world origin, 20 units ahead of the eye (tests/aga_fence_placed_test.c): drawn where it stands
+    with the default in a room and with 1; not drawn with 0 (the method before) nor with the default outdoors."""
+
+    def test_a_room_placements_see_through_face_is_drawn_where_it_stands(self):
+        import test_aga_native_source as native
+        native.NativeSourceTests.compile_run(self, 'aga_fence_placed_test.c', [SRC / 'd_fence.c', SRC / 'mathlib.c'],
+                                             cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all'])
 
 
 if __name__ == '__main__':

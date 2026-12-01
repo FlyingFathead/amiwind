@@ -42,10 +42,36 @@ static int ground_under(const aw_rest_world_t *w, const float pos[3], const floa
     return 1;
 }
 
+/* The ground under the drawn root itself, at POS where the box rests: a point traced down from a quarter unit over the
+ * box's floor (inside the box, which is clear) as deep as a box on walkable ground can stand over the ground under its
+ * middle, half its diagonal x AW_REST_SLOPE_RISE and AW_REST_REACH_SLACK more. 1 and *FLOOR, the height the box's floor
+ * takes there, when that ground is walkable; 0 when the point starts in solid, meets nothing that deep (a gap narrower
+ * than the box, a ledge's edge) or meets a face too steep to lie on: the box's own height stays. */
+/* REGRESSION CORPSE-SINKS-INTO-GROUND-70: broke in v0.0.71-dev2 by 28f47fa8c; fixed in v0.0.71-dev3 (c8f15ac81); guarded by tests/test_corpse_rest.py; a change here must keep that test passing */
+static int root_ground(const aw_rest_world_t *w, const float pos[3], const float mins[3], const float maxs[3],
+                       float *floor_z)
+{
+    static const float point[3] = {0, 0, 0};
+    float start[3], end[3], at[3], normal[3], f, hx, hy, reach;
+    hx = (maxs[0] - mins[0]) * .5f;
+    hy = (maxs[1] - mins[1]) * .5f;
+    reach = AW_REST_SLOPE_RISE * (float)sqrt(hx * hx + hy * hy) + AW_REST_REACH_SLACK;
+    set3(start, pos);
+    start[2] += mins[2] + AW_REST_CLEARANCE;
+    set3(end, start);
+    end[2] -= AW_REST_CLEARANCE + reach;
+    normal[0] = normal[1] = normal[2] = 0;
+    if (w->sweep(w->ctx, start, point, point, end, &f, at, normal) || f >= 1 || normal[2] < AW_REST_WALKABLE)
+        return 0;
+    *floor_z = at[2];
+    return 1;
+}
+/* REGRESSION CORPSE-SINKS-INTO-GROUND-70 end */
+
 int AW_CorpseRestWalk(const aw_rest_world_t *w, const float base[3], const float mins[3], const float maxs[3],
                       const float travel[2], float out[3], float *walked)
 {
-    float pos[3], top[3], end[3], across[3], below[3], normal[3], f, len, sx, sy, up, feet[3], d;
+    float pos[3], top[3], end[3], across[3], below[3], normal[3], f, len, sx, sy, up, feet[3], d, floor_z;
     int strides, i, landed = 0, wall, steep = 0, kind = AW_REST_RESTED;
     set3(out, base);
     if (walked)
@@ -132,6 +158,11 @@ int AW_CorpseRestWalk(const aw_rest_world_t *w, const float base[3], const float
     out[0] = pos[0] - travel[0];
     out[1] = pos[1] - travel[1];
     out[2] = pos[2] + AW_REST_CLEARANCE;
+    /* REGRESSION CORPSE-SINKS-INTO-GROUND-70: broke in v0.0.71-dev2 by 28f47fa8c; fixed in v0.0.71-dev3 (c8f15ac81); guarded by tests/test_corpse_rest.py; a change here must keep that test passing */
+    /* the height from the ground under the drawn root, not from the box's highest contact (aw_corpse_rest.h) */
+    if (root_ground(w, pos, mins, maxs, &floor_z))
+        out[2] = floor_z - mins[2] + AW_REST_CLEARANCE;
+    /* REGRESSION CORPSE-SINKS-INTO-GROUND-70 end */
     return kind;
 }
 

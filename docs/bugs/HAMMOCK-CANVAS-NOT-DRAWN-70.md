@@ -20,6 +20,23 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.71-dev3 (7661b2bde, after v0.0.71-dev2) | 2026-12-01 | gate 14814 | a room placement's see-through faces (the hammocks' cloth, tapestries, lantern panes, cobwebs) are drawn from the placement's own origin while a room is loaded: aw_seethrough_placed 2 by default |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-30: reported in v0.0.70-dev7
+- 2026-12-01: fixed in source: a gated commit, v0.0.71-dev3 (7661b2bde, after v0.0.71-dev2); gate 14814: a room placement's see-through faces (the hammocks' cloth, tapestries, lantern panes, cobwebs) are drawn from the placement's own origin while a room is loaded: aw_seethrough_placed 2 by default
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category

@@ -1,6 +1,6 @@
 # Interiors on CHIM: CHIM rooms on a shared store
 
-_Last updated with AmiWind v0.0.70-dev7 (30 November 2026)._
+_Last updated with AmiWind v0.0.71-dev3 (1 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -273,6 +273,13 @@ pairs whose end pose differs from the model as placed, 50 placements in 16 rooms
    sound and shows the loading art with one box: "Sorry, but this interior cannot be run with 16MB of Fast RAM."
    and "Press ENTER to return." ENTER returns to the game where the player stood. With 32 MB or more the door loads
    the room as usual. A room that fits neither fails the build.
+6. See-through faces of a room's placements (HAMMOCK-CANVAS-NOT-DRAWN-70): every placement is its own entity, so the
+   see-through pass (`d_fence.c`) clips and projects its faces from the placement's own origin, as the brush model
+   pass does. Up to v0.0.71-dev2 it used the world's origin, which put them off screen: the hammocks' cloth, the
+   see-through parts of tapestries and lanterns, and the cobwebs were drawn nowhere, in 953 of the 1,326 rooms of the
+   v0.0.71-dev2 build (10,445 placements of 610 store models). `aw_seethrough_placed 2`, the default, draws them from
+   the placement's origin while a room is loaded; outdoors stays as before until the outdoor pictures are seen (`1`
+   draws them so everywhere, `0` is the method before; FENCE-PLACED-ORIGIN-68).
 
 ## Builder changes
 

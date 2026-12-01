@@ -10,6 +10,11 @@ engine drew that travel while it kept the origin at the height where the actor f
 keeps it on the ground (OpenMW: character.cpp setAccumulation, isMovementAnimationControlled; actors.cpp
 setActorCollisionMode; physicssystem.cpp inert; movementsolver.cpp the ground test).
 
+Seen again on the v0.0.71-dev2 image: the first rule (28f47fa8c) set the body's height from the actor's standing box
+where the walk ended, and the box stands on its uphill corner and on anything higher under its footprint: on the
+maintainer's slope the body floated 5 to 7.5 units over the ground under its root. The height now comes from the ground
+under the drawn root itself (a point traced down from the box's floor), the box still carrying the walk.
+
 The rules (aw_corpse_rest_rules.c) run natively on tables the builder's own writer makes and in a small world of boxes,
 slopes and water (tests/aga_corpse_rest_test.c); the fight's side (aw_combat.c: the rest asked while the death plays,
 dbg combat bodyrest) runs in the combat harness (tests/aga_combat_test.c, tests/test_combat.py); the engine's glue is
@@ -78,7 +83,14 @@ def table(parents, moving):
 
 
 def rested_on_slope(travel, g):
-    """The origin height on a ground rising g per unit toward the travel: the box's highest corner under it."""
+    """The origin height on a ground rising g per unit toward the travel: the ground under the drawn root, a quarter
+    unit over it (and the test world's stop short of a surface)."""
+    return g * math.hypot(*travel) + EPS + 0.25
+
+
+def box_corner_on_slope(travel, g):
+    """Where the box's own floor stands on that ground: on its uphill corner, the height 28f47fa8c gave the origin
+    (CORPSE-SINKS-INTO-GROUND-70 seen again in v0.0.71-dev2: the body floated over the slope)."""
     t = math.hypot(*travel)
     ux, uy = travel[0] / t, travel[1] / t
     return g * (t + BOX[0] * abs(ux) + BOX[1] * abs(uy)) + EPS + 0.25
@@ -146,16 +158,45 @@ class CorpseRestNativeTests(unittest.TestCase):
         self.assertAlmostEqual(out[2], rested_on_slope(travel, g), places=2)
         self.assertGreater(out[2] - before, 0)    # the root over the ground under it now
         np.testing.assert_allclose(out[:2], (0, 0), atol=0.01)
-        self.assertLessEqual(sweeps, 3 * 3 + 1)   # 3 strides of 3 sweeps, the first lift out of the slope one more
+        # 3 strides of 3 sweeps, the first lift out of the slope one more, the point under the root one more
+        self.assertLessEqual(sweeps, 3 * 3 + 2)
+
+    def test_on_a_slope_the_root_lies_on_the_ground_not_the_box_corner(self):
+        # CORPSE-SINKS-INTO-GROUND-70 seen again in v0.0.71-dev2: 28f47fa8c set the origin from the box's floor, which
+        # stands on its uphill corner, 2.7 units over the ground under the root on this slope (10.43, not 7.70); the
+        # lying body's lowest point (about 1.1 under the origin) floated over the slope. Now the ground under the root.
+        travel = self.numbers('travel')
+        g = 7.4 / 22.0
+        for name, sign in (('uphill', 1), ('downhill', -1)):
+            out = self.walks[name][1]
+            ground_under_root = sign * g * math.hypot(*travel)
+            self.assertGreaterEqual(out[2] - ground_under_root, 0.25)
+            self.assertLess(out[2] - ground_under_root, 0.5, name)
+        self.assertGreater(box_corner_on_slope(travel, g) - rested_on_slope(travel, g), 2.5)
+
+    def test_the_maintainers_slope_as_the_engine_measured_it(self):
+        # the v0.0.71-dev2 session (cell -2 -6): the ground under the drawn root 8.12 over where the assassin fell; the
+        # box's floor stood 7.28 over that ground (something under its uphill corner: here a stone), so 28f47fa8c set
+        # the origin 7.53 over it, the engine's own number. Now 0.28: the root on the ground under it.
+        ground = self.numbers('stone-ground')[0]
+        kind, out, _, _ = self.walks['stone']
+        self.assertEqual(kind, 1)
+        np.testing.assert_allclose(out[:2], (0, 0), atol=0.01)
+        self.assertAlmostEqual(out[2] - ground, EPS + 0.25, places=2)
+
+    def test_a_gap_narrower_than_the_box_keeps_the_box_height(self):
+        # the ground under the root 20 below, deeper than a box on walkable ground stands over its middle: the body
+        # bridges the gap
+        kind, out, _, _ = self.walks['gap']
+        self.assertEqual(kind, 1)
+        np.testing.assert_allclose(out, (0, 0, EPS + 0.25), atol=0.01)
 
     def test_downhill_the_body_lies_lower(self):
         travel = self.numbers('travel')
         kind, out, _, _ = self.walks['downhill']
         self.assertEqual(kind, 1)
-        t = math.hypot(*travel)
         g = 7.4 / 22.0
-        expect = -g * (t - BOX[0] * abs(travel[0]) / t - BOX[1] * abs(travel[1]) / t) + EPS + 0.25
-        self.assertAlmostEqual(out[2], expect, places=2)
+        self.assertAlmostEqual(out[2], -g * math.hypot(*travel) + EPS + 0.25, places=2)
 
     def test_a_wall_stops_the_body_and_the_origin_moves_back(self):
         travel = self.numbers('travel')

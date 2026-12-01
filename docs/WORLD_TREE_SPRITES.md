@@ -1,6 +1,6 @@
 # World tree sprites and the Balmora comparison zone
 
-_Last updated with AmiWind v0.0.68-dev7 (22 November 2026)._
+_Last updated with AmiWind v0.0.71-dev3 (1 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -178,7 +178,8 @@ path that already carries the trees. Sprites would be entities (512 static entit
 against 321 trees in the frame) and CHIM placements have no sprite path. That pass drew the see-through faces of
 placed models from the world's origin, so outdoors they were not drawn at all and every face past its list was
 drawn solid (the spruce needle cards show as solid sheets): `aw_seethrough_placed 1` draws them from each placement's
-own origin ([FENCE-PLACED-ORIGIN-68](BUGS.md)). The panes need it; the default stays 0 until the pictures are seen.
+own origin ([FENCE-PLACED-ORIGIN-68](BUGS.md)). The panes need it. The default, 2, does so in the rooms only (the
+hammocks' cloth, HAMMOCK-CANVAS-NOT-DRAWN-70); outdoors stays as before until the pictures are seen.
 
 Settings in `config/tree-copies.json` under `rally`: planes, the picture kind, the trunk, texels per map unit,
 supersampling, the coverage a texel needs to be solid, the outline's corners. A test image built with

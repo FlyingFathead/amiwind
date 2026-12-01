@@ -1,6 +1,6 @@
 {
  "schema": "complete-game 1",
- "updated": "2026-11-30",
+ "updated": "2026-12-01",
  "reconciled": "2026-11-28",
  "intro": "Each line is one feature: its state, the way it follows, what is missing and the open work that moves it. The states are those of the trackers each area names, so the road cannot drift from them; the next versions below are drawn from it.",
  "areas": [
@@ -79,7 +79,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/terrain"
    },
-   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev1 (f3c9d44d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev2 (17a33250) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -106,7 +106,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/rooms"
    },
-   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.71-dev1 (f3c9d44d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.71-dev2 (17a33250) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -133,7 +133,7 @@
     "tracker": "progress",
     "ref": "mournhold/terrain"
    },
-   "evidence": "11 of 11 districts in the game on CHIM in v0.0.71-dev1 (f3c9d44d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "11 of 11 districts in the game on CHIM in v0.0.71-dev2 (17a33250) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -160,7 +160,7 @@
     "tracker": "progress",
     "ref": "mournhold/rooms"
    },
-   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.71-dev1 (f3c9d44d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.71-dev2 (17a33250) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -187,7 +187,7 @@
     "tracker": "progress",
     "ref": "solstheim/terrain"
    },
-   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev1 (f3c9d44d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev2 (17a33250) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -214,7 +214,7 @@
     "tracker": "progress",
     "ref": "solstheim/rooms"
    },
-   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.71-dev1 (f3c9d44d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.71-dev2 (17a33250) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -265,10 +265,11 @@
     "tracker": "game-features",
     "ref": "interiors"
    },
-   "evidence": "tests/test_chim_rooms.py, tests/aga_chim_room_record_test.c, tests/test_world_ledger.py; release notes of v0.0.50 (every entrance linked both ways) and v0.0.63-dev2 (the room census).",
-   "missing": "Every room is in the game (the progress tracker), but 110 items of 82 rooms are not drawn; the aim at containers in rooms is not yet seen in play; the items, containers and creatures of rooms are not yet loaded from per-area tables.",
+   "evidence": "tests/test_chim_rooms.py, tests/aga_chim_room_record_test.c, tests/test_world_ledger.py; release notes of v0.0.50 (every entrance linked both ways) and v0.0.63-dev2 (the room census). tests/aga_fence_placed_test.c, tests/test_chim_fence.py (PlacedOriginNative): a room placement's see-through face is drawn where it stands (v0.0.71-dev3).",
+   "missing": "Every room is in the game (the progress tracker), but 110 items of 82 rooms are not drawn; the aim at containers in rooms is not yet seen in play; the items, containers and creatures of rooms are not yet loaded from per-area tables. Since v0.0.71-dev3 the see-through faces of a room's placements (the hammocks' cloth, the see-through parts of tapestries and lantern panes, the cobwebs) are drawn from each placement's own origin, where they were drawn nowhere in 953 of the 1,326 rooms of the v0.0.71-dev2 build; checked by a native test of the pass and not yet seen in play.",
    "bugs": [
-    "ROOM-OBJECTS-MISSING-62"
+    "ROOM-OBJECTS-MISSING-62",
+    "HAMMOCK-CANVAS-NOT-DRAWN-70"
    ],
    "measured": {},
    "todo": {
@@ -701,7 +702,7 @@
     "P0": 6,
     "P1": 0,
     "P2": 4,
-    "P3": 2
+    "P3": 3
    }
   },
   {
@@ -868,8 +869,8 @@
     "tracker": "game-features",
     "ref": "death-corpses"
    },
-   "evidence": "tests/aga_player_dead_test.c, tests/aga_levelled_contents_test.c; CORPSE-LOOT-60 gated in v0.0.60-dev3. tests/aga_body_search_test.c, tests/test_body_search.py: a body's search reads and changes its actor record (v0.0.71-dev1). tests/aga_corpse_rest_test.c, tests/test_corpse_rest.py: a dead body rests on the ground where its death pose is drawn (v0.0.71-dev2).",
-   "missing": "A body's search shows the person's actor record since v0.0.71-dev1, and since v0.0.71-dev2 a dead body rests on the ground where its death pose is drawn, for every kind of actor, both checked by tests and not yet seen in play; a knocked-out person is still drawn lying away from where it stands.",
+   "evidence": "tests/aga_player_dead_test.c, tests/aga_levelled_contents_test.c; CORPSE-LOOT-60 gated in v0.0.60-dev3. tests/aga_body_search_test.c, tests/test_body_search.py: a body's search reads and changes its actor record (v0.0.71-dev1). tests/aga_corpse_rest_test.c, tests/test_corpse_rest.py: a dead body rests on the ground where its death pose is drawn (v0.0.71-dev2) and, since v0.0.71-dev3, at the height of the ground under its drawn root, not of its standing box's uphill corner.",
+   "missing": "A body's search shows the person's actor record since v0.0.71-dev1, and since v0.0.71-dev2 a dead body rests on the ground where its death pose is drawn, for every kind of actor, at the height of the ground under its drawn root since v0.0.71-dev3, all checked by tests and not yet seen in play; a knocked-out person is still drawn lying away from where it stands.",
    "bugs": [
     "BODY-SEARCH-NOT-ACTOR-RECORD-70",
     "CORPSE-SINKS-INTO-GROUND-70",
@@ -3119,8 +3120,8 @@
    },
    "todo": {
     "P0": 0,
-    "P1": 1,
-    "P2": 1,
+    "P1": 2,
+    "P2": 0,
     "P3": 0
    }
   },
@@ -3152,9 +3153,9 @@
   }
  ],
  "todo_measured": {
-  "date": "2026-11-30",
-  "live": 905,
-  "placed": 462,
+  "date": "2026-12-01",
+  "live": 907,
+  "placed": 463,
   "outside": {
    "builder": {
     "P0": 30,
@@ -3165,7 +3166,7 @@
    "tooling": {
     "P0": 22,
     "P1": 58,
-    "P2": 57,
+    "P2": 58,
     "P3": 19
    },
    "docs": {
@@ -3208,8 +3209,8 @@
   },
   {
    "version": "v0.0.71",
-   "title": "title to come, in development, second snapshot v0.0.71-dev2 on 30 November 2026",
-   "text": "Opened on 30 November 2026, after the v0.0.70 release. The first snapshot, [v0.0.71-dev1](releases/notes/RELEASE-v0.0.71-dev1.md), took four faults found in play on v0.0.70's last snapshot: a body's search shows what the person carried in play, the combat readout shows the target's fatigue and health after every blow, and in third person the hands meet the wrists and the body walks with a weapon drawn. The second, [v0.0.71-dev2](releases/notes/RELEASE-v0.0.71-dev2.md), lets a dead body rest on the ground where its death is drawn, lets a levelled creature point that rolled nothing roll again at its cell's next load, and makes the boot smoke count creatures near the player in the open country and check the third-person stance after a blow. None of it has been seen in play yet. Next: the knocked-out person drawn away from where it stands, the hammocks' cloth, the outdoor creatures the maintainer did not meet, the Bitter Coast trees and their fungi, then the weapon use that is left, the held lockpick and probe, and the rest of the open entries, the game rules first. No dates are promised."
+   "title": "title to come, in development, third snapshot v0.0.71-dev3 on 1 December 2026",
+   "text": "Opened on 30 November 2026, after the v0.0.70 release. The first snapshot, [v0.0.71-dev1](releases/notes/RELEASE-v0.0.71-dev1.md), took four faults found in play on v0.0.70's last snapshot: a body's search, the combat readout and the third-person hands and stances. The second, [v0.0.71-dev2](releases/notes/RELEASE-v0.0.71-dev2.md), lets a dead body rest on the ground where its death is drawn, lets an empty levelled creature point roll again and makes the boot smoke look for creatures in the open country. The third, [v0.0.71-dev3](releases/notes/RELEASE-v0.0.71-dev3.md), draws the hammocks' cloth, the see-through parts of tapestries and lanterns and the cobwebs in the rooms, where they were drawn nowhere, and sets a body that died on a slope on the ground under where its death is drawn instead of over it. None of it has been seen in play yet. Next: the knocked-out person drawn away from where it stands, the outdoor creatures the maintainer did not meet, the Bitter Coast trees and their fungi, then the weapon use that is left, the held lockpick and probe, and the rest of the open entries, the game rules first. No dates are promised."
   }
  ],
  "reconcile": [

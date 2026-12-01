@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
+_Last updated with AmiWind v0.0.71-dev3 (1 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.71-dev3: third snapshot of v0.0.71, 1 December 2026](#v0071-dev3-third-snapshot-of-v0071-1-december-2026)
 - [v0.0.71-dev2: second snapshot of v0.0.71, 30 November 2026](#v0071-dev2-second-snapshot-of-v0071-30-november-2026)
 - [v0.0.71-dev1: first snapshot of v0.0.71, 30 November 2026](#v0071-dev1-first-snapshot-of-v0071-30-november-2026)
 - [v0.0.70: Weather The Storm, 30 November 2026](#v0070-weather-the-storm-30-november-2026)
@@ -240,6 +241,39 @@ _Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.71-dev3: third snapshot of v0.0.71, 1 December 2026
+
+The third development snapshot of v0.0.71, title to come ([release notes](releases/notes/RELEASE-v0.0.71-dev3.md)). It
+takes the hammocks of the mines drawn as their frame only, and the bodies of the previous snapshot that lay over the
+ground on a slope. Emulator presets: `AmiWind-v0.0.71-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.71-dev3-WinUAE.uae`, both with
+32 MB of Fast RAM. Each change is fixed in the source, covered by tests and the gate of its commit; none has been seen in
+play yet.
+
+**Fixed**
+
+- The see-through faces of a room's placements are drawn from the placement's own origin while a room is loaded: the
+  hammocks' cloth, the see-through parts of tapestries and lantern panes, the cobwebs, tents and plants of rooms, which
+  since v0.0.64-dev4 were drawn nowhere (953 of the 1,326 rooms of the v0.0.71-dev2 build). `dbg seethroughplaced` has
+  three values: 2, the default, is so in rooms and as before outdoors; 1 is so everywhere; 0 is the method before
+  (HAMMOCK-CANVAS-NOT-DRAWN-70).
+- A rested body takes its height from the ground under the point where its death is drawn, not from its standing box's
+  uphill corner, so on a slope it no longer lies over the ground. `dbg combat bodyrest off` keeps a body at the height where
+  the actor fell, for a comparison (CORPSE-SINKS-INTO-GROUND-70).
+
+**Added**
+
+- Both fixes carry a regression marker naming the register entry, the commits that broke the code and fixed it and the
+  test that fails on the old behaviour.
+
+**Known**
+
+- A knocked-out person is drawn lying about 18 units from where it stands (ACTOR-KNOCKOUT-DRAWN-AWAY-71); outdoor
+  see-through faces are drawn as before until their pictures are seen (FENCE-PLACED-ORIGIN-68); no outdoor creatures
+  were met on v0.0.70-dev7, which scripted sessions did not reproduce, and the entry stays open
+  (OUTDOOR-CREATURES-REGRESSION-66); the werewolf form draws neither fight nor flight from townsfolk and guards
+  (WEREWOLF-FORM-NO-REACTION-71). The other open items of
+  [v0.0.71-dev2](releases/notes/RELEASE-v0.0.71-dev2.md#known-in-this-build) stand.
 
 ## v0.0.71-dev2: second snapshot of v0.0.71, 30 November 2026
 

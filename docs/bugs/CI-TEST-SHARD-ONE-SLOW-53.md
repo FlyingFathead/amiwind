@@ -1,5 +1,14 @@
 # CI-TEST-SHARD-ONE-SLOW-53: The first test shard of the v0.0.53 GitHub run took six times as long as the others
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.70 at 2026-11-30 12:56 +0200: The v0.0.70 release run shows it again: the first of six test shards needed 802 seconds while the other five needed between 177 and 336; every job passed.
+- Reported with v0.0.71-dev2 at 2026-12-01 02:45 +0200: In the v0.0.71-dev2 run the first test shard took 853 s while the other five took 205 to 302 s; it holds up the dry run that follows.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -27,6 +36,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-10-27: reported in v0.0.53
 - 2026-11-30 12:56 +0200: seen again in v0.0.70: The v0.0.70 release run shows it again: the first of six test shards needed 802 seconds while the other five needed between 177 and 336; every job passed.
+- 2026-12-01 02:45 +0200: seen again in v0.0.71-dev2: In the v0.0.71-dev2 run the first test shard took 853 s while the other five took 205 to 302 s; it holds up the dry run that follows.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -35,6 +45,7 @@ _Last updated with AmiWind v0.0.54 (27 October 2026)._
 <!-- contents start -->
 ## Contents
 
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 27 October 2026](#status-27-october-2026)
 - [Symptom](#symptom)

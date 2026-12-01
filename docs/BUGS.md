@@ -1,6 +1,6 @@
 # Bug tracker
 
-_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.71-dev2._
+_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.71-dev3._
 
 The one bug tracker of AmiWind: every bug, its current status, its dated events
 and how it was closed. How tracking works, the report template, the closure
@@ -20,7 +20,7 @@ a duplicate or superseded (the status says which).
 
 <!-- BEGIN GENERATED BUG REGISTER: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
-2459 bugs: 1489 open, 842 fixed, 128 closed.
+2461 bugs: 1491 open, 842 fixed, 128 closed.
 
 ### Persisting, not resolved
 
@@ -196,8 +196,10 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 - [CHIM-REBUILD-NOT-IDENTICAL-68](bugs/CHIM-REBUILD-NOT-IDENTICAL-68.md): The CHIM world rebuilt from unchanged inputs wrote files that differ from the cached build, so the stages after it ran again (reported 2 times, open)
 - [CHIM-TERRAIN-TEXTURE-BLOCKY-43](bugs/CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): Roads and paths on the ground look blocky: each texture square is drawn with hard edges instead of blending into its neighbours (reported 2 times, open)
 - [CHIM-ZONE-BUDGET-33](bugs/CHIM-ZONE-BUDGET-33.md): The engine's default CHIM zone does not hold the active ring of Seyda Neen or of Balmora's south-west corner (reported 2 times, fixed)
+- [CI-TEST-SHARD-ONE-SLOW-53](bugs/CI-TEST-SHARD-ONE-SLOW-53.md): The first test shard of the v0.0.53 GitHub run took six times as long as the others (reported 2 times, open)
 - [COMBAT-BLOCKING-36](bugs/COMBAT-BLOCKING-36.md): Requested: blocking in combat - NPCs block by their Block skill with a block animation, the player blocks with the right mouse button (reported 2 times, open)
 - [COMBAT-DAEDROTH-NO-HIT-51](bugs/COMBAT-DAEDROTH-NO-HIT-51.md): A daedroth outside the Azura s Coast stronghold cannot be punched: the blows pass through it; its runtime health reads 0.0 (reported 2 times, open)
+- [CORPSE-SINKS-INTO-GROUND-70](bugs/CORPSE-SINKS-INTO-GROUND-70.md): A Dark Brotherhood assassin killed outdoors lies mostly under the ground (reported 2 times, open)
 - [CREATURE-COMBAT-WEAPON-54](bugs/CREATURE-COMBAT-WEAPON-54.md): A creature's carried weapon is not drawn in combat (reported 2 times, open)
 - [CREATURE-NIXHOUND-HUMAN-MOVES-67](bugs/CREATURE-NIXHOUND-HUMAN-MOVES-67.md): A nix-hound moves like a person and attacks with a weapon swing, and its model looks wrong (reported 2 times, open)
 - [DBG-MWSCRIPT-SILENT-56](bugs/DBG-MWSCRIPT-SILENT-56.md): dbg mwscript on prints nothing: the switch gives no answer, so it looks as if it did nothing (reported 2 times, open)
@@ -274,13 +276,15 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 Three tables: the open bugs, the fixed ones and the closed ones. Each row links the bug's report page.
 
-#### Open (1489)
+#### Open (1491)
 
 Open bugs, most recently noticed first.
 
 | ID | Issue | Severity | Found in | State | Fixed in | Maintainer accepted | Waiting on | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71](bugs/SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71.md) | The boot smoke failed at its first open-country stop because a fight that creatures started on arrival held the map change's autosave | medium | v0.0.71-dev2 | open | - | - | - | Reported in v0.0.71-dev2; cause unknown. |
+| [WEREWOLF-FORM-NO-REACTION-71](bugs/WEREWOLF-FORM-NO-REACTION-71.md) | The werewolf form draws neither fight nor flight from townsfolk and guards; a guard starts talking to it, and its bounty never reaches the crime level | medium | v0.0.71-dev2 | open | - | - | - | Reported in v0.0.71-dev2; cause unknown. |
+| [PLAYER-3P-GLOVE-PART-OVER-CAP-71](bugs/PLAYER-3P-GLOVE-PART-OVER-CAP-71.md) | Two gloves draw their third-person hands with 45 to 60 triangles, over the 32 the builder allows a hand | low | v0.0.71-dev2 | open | - | - | - | Reported in v0.0.71-dev2; cause unknown. |
+| [SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71](bugs/SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71.md) | The boot smoke failed at its first open-country stop because a fight that creatures started on arrival held the map change's autosave | medium | v0.0.71-dev2 | open (shipped) | - | - | - | Reported in v0.0.71-dev2; cause unknown. |
 | [VERSION-BUMP-TOOLKIT-VERSION-SEPARATE-71](bugs/VERSION-BUMP-TOOLKIT-VERSION-SEPARATE-71.md) | A version change updates the Toolkit's version file without moving the Toolkit's own version, so the dev chain stops at its first check | low | v0.0.71-dev1 | open | - | - | - | Reported in v0.0.71-dev1; cause unknown. |
 | [BUILD-PLAYER-PARTS-HALF-CORES-71](bugs/BUILD-PLAYER-PARTS-HALF-CORES-71.md) | A full rebake of the third-person body parts ran on about half of the build's cores | low | v0.0.71-dev1 | open | - | - | - | Reported in v0.0.71-dev1; cause unknown. |
 | [ACTOR-KNOCKOUT-DRAWN-AWAY-71](bugs/ACTOR-KNOCKOUT-DRAWN-AWAY-71.md) | A knocked-out person is drawn lying about 18 units from where it stands and jumps back when it gets up; on a slope its body lies in or over the ground | low | v0.0.71-dev1 (2026_11_30_v0.0.71-dev1_full-v0.0.71-dev1_f3c9d44) | open | - | - | - | Reported in v0.0.71-dev1; cause unknown. |
@@ -293,8 +297,8 @@ Open bugs, most recently noticed first.
 | [PLAYER-3P-HAND-SEAMS-DETACHED-70](bugs/PLAYER-3P-HAND-SEAMS-DETACHED-70.md) | In third person the player's hands are drawn apart from the arms: a gap shows at both wrists | high | v0.0.70-dev7 | open (fixed in source) | - | - | - | Cause found: the builder shared a hand's 32-triangle cap by its shapes' own counts, so the palm, the shape that meets the wrist, kept 7 and its wrist end folded to a point, since the first assembled body (v0.0.59-dev5). Fixed in source in v0.0.71-dev1 (979bf77d6): the palm takes 20 of the 32, and the build stops on a wrist more than 2 units off its hand. Gloves and gauntlets keep the previous split for now. Open until it is seen in the game. |
 | [LOOKBOOK-COUNT-READS-REGISTER-TREE-70](bugs/LOOKBOOK-COUNT-READS-REGISTER-TREE-70.md) | The confirmed-pages reminder counts the look book pages of an older worktree, not of the line being made | low | v0.0.70-dev7 | open | - | - | - | Reported in v0.0.70-dev7; cause unknown. |
 | [LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71](bugs/LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71.md) | A levelled creature point that rolled nothing never rolls again, and with the fixed roll numbers the same points stay empty in every game: about half of the wild's levelled creatures are never met | high | v0.0.70-dev7 | open (fixed in source) | - | - | - | Reported in v0.0.70-dev7; cause unknown. |
-| [HAMMOCK-CANVAS-NOT-DRAWN-70](bugs/HAMMOCK-CANVAS-NOT-DRAWN-70.md) | In the Ulummusa mine the hammocks are drawn as their frame only: the cloth between is missing | medium | v0.0.70-dev7 | open | - | - | - | Reported in v0.0.70-dev7; cause unknown. |
-| [CORPSE-SINKS-INTO-GROUND-70](bugs/CORPSE-SINKS-INTO-GROUND-70.md) | A Dark Brotherhood assassin killed outdoors lies mostly under the ground | medium | v0.0.70-dev7 | open (fixed in source) | - | - | - | Fixed in the source in v0.0.71-dev2 (28f47fa8c): a dead body rests on the ground where its death pose is drawn. Open until it is seen in the game. |
+| [HAMMOCK-CANVAS-NOT-DRAWN-70](bugs/HAMMOCK-CANVAS-NOT-DRAWN-70.md) | In the Ulummusa mine the hammocks are drawn as their frame only: the cloth between is missing | medium | v0.0.70-dev7 | open (fixed in source) | - | - | - | Fixed in the source in v0.0.71-dev3 (7661b2bde): a room placement's see-through faces are drawn from its own origin while a room is loaded. Open until it is seen in the game. |
+| [CORPSE-SINKS-INTO-GROUND-70](bugs/CORPSE-SINKS-INTO-GROUND-70.md) | A Dark Brotherhood assassin killed outdoors lies mostly under the ground | medium | v0.0.70-dev7 | open (fixed in source) | - | - | - | Fixed in the source in v0.0.71-dev2 (28f47fa8c) and again in v0.0.71-dev3 (c8f15ac81), after the first fix left a body on a slope over the ground: a dead body rests on the ground under its drawn root. Open until it is seen in the game. |
 | [REGISTER-COPY-DROPS-MERGED-README-70](bugs/REGISTER-COPY-DROPS-MERGED-README-70.md) | Copying the register's pages into a release line replaced the bug tracking page whole and dropped a rule paragraph that a merged branch had added to it | low | v0.0.70-dev7 | open | - | - | - | Reported in v0.0.70-dev7; cause unknown. |
 | [WAKE-INBOX-TORN-LINE-BLINDS-READERS-70](bugs/WAKE-INBOX-TORN-LINE-BLINDS-READERS-70.md) | A record cut off at the end of a line-per-record list file swallowed the next record, and one such line left the list empty for every reader | medium | v0.0.70-dev6 (the project tooling, no game build) | open | - | - | - | Fixed in the private tooling on 29 November 2026: appends start on a new line after a cut-off one and readers skip only the line that does not read. |
 | [TRACK-TODO-WRITE-NOT-FLUSHED-70](bugs/TRACK-TODO-WRITE-NOT-FLUSHED-70.md) | Plan file writes were not flushed to the disk before the replace, and every write stored another full backup even when nothing changed | low | v0.0.70-dev6 (the project tooling, no game build) | open | - | - | - | Fixed in the private tooling on 29 November 2026: the write is flushed before the replace and a backup is stored once per content. |
@@ -2759,6 +2763,17 @@ Closed without a fix: not a bug, a duplicate or superseded; the status says whic
 Every dated event of every bug, newest first, from the entries' own data (reports, history lines, closure steps, returns, fixes, deferrals; the first notice is the Found in column above). Nothing here is written by hand: an event goes onto its entry (`tools/bug_register.py report`, `note`, `step`, `set`) and the render lists it. The hand-written bug journal ended with v0.0.62-dev1 (7 November 2026): its entries were merged into their bugs' entries on 16 November 2026 and appear here.
 
 
+##### 1 December 2026
+
+- [CI-TEST-SHARD-ONE-SLOW-53](bugs/CI-TEST-SHARD-ONE-SLOW-53.md): seen again in v0.0.71-dev2: In the v0.0.71-dev2 run the first test shard took 853 s while the other five took 205 to 302 s; it holds up the dry run that follows.
+- [FENCE-PLACED-ORIGIN-68](bugs/FENCE-PLACED-ORIGIN-68.md): seen again in v0.0.71-dev2: Also in the rooms: every see-through face of a room's placed models is drawn from the world origin and so not drawn at all (953 of 1,326 rooms in the v0.0.71-dev2 build); seen as hammocks without their cloth.
+- [CORPSE-SINKS-INTO-GROUND-70](bugs/CORPSE-SINKS-INTO-GROUND-70.md): seen again in v0.0.71-dev2: On the v0.0.71-dev2 build a body killed on a slope that rises about 7 units over the 22 its death falls back now lies 6 to 12 units over the ground instead of 8 under it: the rest lifts it too far.
+- [SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71](bugs/SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71.md): fixed in source: a gated commit, v0.0.71-dev2 (17a33250f); gate 14795; the commit was published as the v0.0.71-dev2 head before the snapshot was delivered: The fix ships in v0.0.71-dev2, not in a later snapshot: the earlier step named the next snapshot because the first v0.0.71-dev2 head did not hold the commit yet.
+- [SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71](bugs/SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71.md): confirmed by a build: the v0.0.71-dev2 delivery, v0.0.71-dev2 (17a33250f, run 2026_11_30_v0.0.71-dev2_full-v0.0.71-dev2_17a3325); the delivery's 32 MB boot smoke (deliver-smoke.log): The open-country stops calm the fight, the autosave follows and the smoke passes.
+- [SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71](bugs/SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71.md): shipped: the v0.0.71-dev2 snapshot, v0.0.71-dev2 (17a33250f; GitHub main 193d35c0b); the dev2 delivery and the kit v0.0.71-dev2-prepush-002, pushed as GitHub main 193d35c0b (tree = 17a33250f): The fix is in the published v0.0.71-dev2 snapshot.
+- [HAMMOCK-CANVAS-NOT-DRAWN-70](bugs/HAMMOCK-CANVAS-NOT-DRAWN-70.md): fixed in source: a gated commit, v0.0.71-dev3 (7661b2bde, after v0.0.71-dev2); gate 14814: a room placement's see-through faces (the hammocks' cloth, tapestries, lantern panes, cobwebs) are drawn from the placement's own origin while a room is loaded: aw_seethrough_placed 2 by default
+- [CORPSE-SINKS-INTO-GROUND-70](bugs/CORPSE-SINKS-INTO-GROUND-70.md): fixed in source: a gated commit, v0.0.71-dev3 (c8f15ac81, after v0.0.71-dev2); gate 14796: A rested body takes its height from the ground under its drawn root, not from its box's uphill corner (aw_corpse_rest_rules.c, a regression marker, tests/test_corpse_rest.py); not yet seen in play
+
 ##### 30 November 2026
 
 - [SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70](bugs/SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70.md): seen again in v0.0.71-dev2: Seen again in the v0.0.71-dev2 build: the alert called a reused stage of 17 seconds slow against a recorded 5 seconds.
@@ -2782,6 +2797,7 @@ Every dated event of every bug, newest first, from the entries' own data (report
 - [HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70](bugs/HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70.md): seen again in v0.0.70-dev6: A second session in the project folder was still told by the request ledger hook to file the maintainer's requests; that hook now nudges only the coordinating session, and every session still collects the requests.
 - [TUTORIAL-BOX-SHOWN-TWICE-65](bugs/TUTORIAL-BOX-SHOWN-TWICE-65.md): confirmed in play: the opening journey, v0.0.70-dev7 (3be4af7f, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7); the delivered v0.0.70-dev7 image's opening journey (part A, step 4, FS-UAE at 32 MB Fast; 50 of 50 checks passed): after the ring is taken from the barrel the console shows the magic menu box once with its own key, the hint box after it is not shown, and the third box names the ready-magic key; the stats and inventory hints are not shown a second time either: the tutorial boxes after the papers are shown once each, as in the original
 - [SMOKE-WILD-STOP-IN-TOWN-71](bugs/SMOKE-WILD-STOP-IN-TOWN-71.md): fixed in source: a gated commit, v0.0.71-dev2 (0ae27fafc, after v0.0.71-dev1); gate 14793: The smoke stops at two spots in the wild (the Bitter Coast and the Ascadian Isles) and after a walk of 2048 units north; at each it counts the creatures alive near the player, sent to the client and drawn, and fails on none, or when a stop ...
+- [SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71](bugs/SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71.md): fixed in source: a gated commit, v0.0.71-dev3 (17a33250, after v0.0.71-dev2); gate 14795: A wild stop of the boot smoke counts its creatures first; where a fight holds its autosave it calms the fight (notarget on, then the calm), waits for the autosave again and puts notarget off after it; any other hold fails as before, with ...
 - [SMOKE-NETSTAT-READING-NEVER-READ-71](bugs/SMOKE-NETSTAT-READING-NEVER-READ-71.md): fixed in source: a gated commit, v0.0.71-dev2 (0ae27fafc, after v0.0.71-dev1); gate 14793: The smoke reads the engine's network status lines again (the frames since the last reading, the fullest frame, the frame messages not sent, the receive buffer) at Seyda Neen, Balmora and each wild stop, and judges them.
 - [SESSION-STALL-AFTER-LONG-FRAME-62](bugs/SESSION-STALL-AFTER-LONG-FRAME-62.md): deferred by the maintainer: deferred by the maintainer to v0.0.71 (the v0.0.70 release triage)
 - [PLAYER-READY-MOVEMENT-39](bugs/PLAYER-READY-MOVEMENT-39.md): fixed in source: a gated commit, v0.0.71-dev1 (c75892af4); gate 14790; tests/aga_animpick_test.c and tests/test_tp_stances.py: after a blow taken the third-person body no longer shows one frame of its gait with a weapon drawn: each looping group keeps its own clock and a played hit is not picked again; every stance and weapon group, drawn or not, picks the ...
@@ -8098,6 +8114,7 @@ Every bug from v0.0.30 on belongs to one family (bugs with a shared cause or are
 - [OUTDOOR-CREATURES-HOME-CELL-67](bugs/OUTDOOR-CREATURES-HOME-CELL-67.md): The cell the player arrives in has none of its levelled creatures: the window's home frame never joins the actor table (open, high)
 - [OUTDOOR-CREATURES-REGRESSION-66](bugs/OUTDOOR-CREATURES-REGRESSION-66.md): Regression: no outdoor creatures spawn, no mudcrabs or slaughterfish, though earlier versions had them (open, critical)
 - [OUTDOOR-DEAD-BODY-GONE-66](bugs/OUTDOOR-DEAD-BODY-GONE-66.md): An outdoor body is gone at once on a later visit: it cannot be looted after leaving (open, medium)
+- [PLAYER-3P-GLOVE-PART-OVER-CAP-71](bugs/PLAYER-3P-GLOVE-PART-OVER-CAP-71.md): Two gloves draw their third-person hands with 45 to 60 triangles, over the 32 the builder allows a hand (open, low)
 - [PLAYER-3P-HAND-SEAMS-DETACHED-70](bugs/PLAYER-3P-HAND-SEAMS-DETACHED-70.md): In third person the player's hands are drawn apart from the arms: a gap shows at both wrists (open, high)
 - [PLAYER-ROBE-WAIST-SEAM-67](bugs/PLAYER-ROBE-WAIST-SEAM-67.md): With a robe on, the third-person player body shows a cut at the waist: the robe's skirt and the upper body do not join (open, medium)
 - [PLAYER-SPELL-CAP-58](bugs/PLAYER-SPELL-CAP-58.md): The player can hold only 8 spell changes, so a ninth bought spell is refused (open, medium)
@@ -8124,6 +8141,7 @@ Every bug from v0.0.30 on belongs to one family (bugs with a shared cause or are
 - [TOMB-NO-CREATURES-60](bugs/TOMB-NO-CREATURES-60.md): Samarys Ancestral Tomb has no ghosts, skeletons or other creatures (open, high)
 - [TOWN-EXTERIOR-RESIDENTS-REDUCED-BAKE-69](bugs/TOWN-EXTERIOR-RESIDENTS-REDUCED-BAKE-69.md): The street residents of Balmora and Vivec are built by a shorter copy of the resident routine: no handling of people placed dead, ground rules by record only, no part tables (open, low)
 - [WEREWOLF-FIGHT-RULES-LEFT-68](bugs/WEREWOLF-FIGHT-RULES-LEFT-68.md): In a fight with a werewolf, silver weapons do no extra damage, the werewolf's own sounds are missing and nobody is readier to attack it (open, low)
+- [WEREWOLF-FORM-NO-REACTION-71](bugs/WEREWOLF-FORM-NO-REACTION-71.md): The werewolf form draws neither fight nor flight from townsfolk and guards; a guard starts talking to it, and its bounty never reaches the crime level (open, medium)
 - [WEREWOLF-RACE-SCALE-68](bugs/WEREWOLF-RACE-SCALE-68.md): A werewolf is drawn at one size whatever the race of the player or the character turned (open, low)
 - ACTOR-AMBIENT-STALE-EDICT-57: Teleporting from Seyda Neen to the Ascadian Isles crashes the game: NUM_FOR_EDICT: bad pointer (ambient slots of the old map) (fixed, critical)
 - ACTOR-AMBIENT-WALK-COST-59: Walking residents can cost 170 to 300 ms each per think in Seyda Neen (fixed, medium)

@@ -36,13 +36,32 @@ cvar_t	aw_seethrough_material = {"aw_seethrough_material", "1"};
  * Since v0.0.64-dev4 aw_seethrough_material 2 selects the same route; this name is kept as a quiet alias. */
 cvar_t	aw_fence_twosided = {"aw_fence_twosided", "0"};
 extern int	r_fence_twosided;	/* r_bsp.c */
-/* aw_seethrough_placed (FENCE-PLACED-ORIGIN-68): a see-through face of a placed model (any entity but the world: the
- * CHIM world's trees, vines and moss) is clipped and projected from that entity's own origin: 1 = so; 0 = as before,
- * from the world's origin, which puts the face where the placement would stand at the world origin: off screen for
- * nearly every placement, so the listed faces were not drawn at all (and every face past the list drawn solid).
- * Default 0 until the maintainer has seen the pictures (it changes the look of every outdoor see-through face);
- * the rally-game trees' panes (tools/chim_tree_rally.py, SOLSTHEIM-TREES-THREE-LOD-68) need 1. */
-cvar_t	aw_seethrough_placed = {"aw_seethrough_placed", "0"};
+/* aw_seethrough_placed (FENCE-PLACED-ORIGIN-68, HAMMOCK-CANVAS-NOT-DRAWN-70): where a see-through face of a placed
+ * model (any entity but the world: every placement of a CHIM room, the CHIM world's trees, vines and moss) is clipped
+ * and projected from. Its own origin is the eye R_DrawBEntitiesOnList gives the same entity; the world's origin puts
+ * the face where the placement would stand at the world origin: off screen for nearly every placement, so the listed
+ * faces were not drawn at all (and every face past the list drawn solid).
+ *   2 (the default) = from the placement's own origin while a CHIM room is loaded (chim_room.c ChimRoom_Active; a
+ *     room links every placement as its own entity), outdoors from the world's origin as before. Up to v0.0.71-dev2
+ *     the rooms were drawn as 0: the hammocks' cloth, the tapestries' and lanterns' see-through parts and the
+ *     cobwebs of 953 of the 1,326 rooms were drawn nowhere (v0.0.71-dev2 build);
+ *   1 = from the placement's own origin everywhere (the rally-game trees' panes, tools/chim_tree_rally.py,
+ *     SOLSTHEIM-TREES-THREE-LOD-68, need it outdoors);
+ *   0 = from the world's origin everywhere (the method before).
+ * Outdoors stays as before until the maintainer has seen the pictures (it changes the look of every outdoor
+ * see-through face). */
+/* REGRESSION HAMMOCK-CANVAS-NOT-DRAWN-70: broke in v0.0.64-dev4 by b6558e73e; fixed in v0.0.71-dev3 (7661b2bde); guarded by tests/test_chim_fence.py::PlacedOriginNative.test_a_room_placements_see_through_face_is_drawn_where_it_stands; a change here must keep that test passing */
+cvar_t	aw_seethrough_placed = {"aw_seethrough_placed", "2"};
+int	ChimRoom_Active (void);		/* chim/chim_room.c: 1 while a CHIM room is loaded */
+
+/* 1 = this frame's listed faces of placed models are drawn from each one's own origin, 0 = from the world's */
+static int FencePlacedOwnOrigin (void)
+{
+	int	mode = (int)aw_seethrough_placed.value;
+
+	return mode == 1 || (mode == 2 && ChimRoom_Active ());
+}
+/* REGRESSION HAMMOCK-CANVAS-NOT-DRAWN-70 end */
 
 extern int	r_fence_cache_on;	/* r_surf.c: the fence block drawer for SURF_DRAWFENCE tiles */
 extern vec3_t	transformed_modelorg;	/* d_edge.c */
@@ -477,13 +496,14 @@ static void FenceDrawFace (fenceface_t *f)
  * entities: every listed face, then the world drawing state back. */
 void D_DrawFences (void)
 {
-	int	i;
+	int	i, own_origin;
 	vec3_t	local;
 	double	t0;
 
 	if (!fence_count)
 		return;
 	AW_RT_BEGIN(t0);
+	own_origin = FencePlacedOwnOrigin ();
 	/* start from the world's drawing state, whatever the last brush model left */
 	VectorCopy (base_vpn, vpn);
 	VectorCopy (base_vup, vup);
@@ -501,7 +521,7 @@ void D_DrawFences (void)
 			TransformVector (local, transformed_modelorg);
 			/* the eye in the entity's own frame, as R_DrawBEntitiesOnList sets it before R_RotateBmodel turns it
 			 * (the clip planes, the near plane and the projection below all read modelorg) */
-			if (aw_seethrough_placed.value)
+			if (own_origin)
 				VectorCopy (local, modelorg);
 			R_RotateBmodel ();
 		}

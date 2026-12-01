@@ -22,6 +22,14 @@
  * where it is: the origin then moves back by the travel the body could not make, so the drawn root stays at the wall.
  * A body that died in water is left to the water's rule.
  *
+ * The walk carries the actor's standing box; where it ends, the height is the ground under the drawn root itself, a
+ * point traced down from the box's floor. The box does not lie on the ground under its middle: on a slope it stands on
+ * its uphill corner, and anything higher anywhere under its 14.6 by 14.2 units holds it up too. With the box's own
+ * height a body rested 5 to 7.3 units over the ground of the maintainer's slope in v0.0.71-dev2 (the LAND there alone
+ * lifts the box 3.1 to 3.6 units at its uphill corner). A ground under the root deeper than a box on walkable ground can
+ * stand over it (half its diagonal x AW_REST_SLOPE_RISE, AW_REST_REACH_SLACK more: a gap narrower than the box, a
+ * ledge's edge) or too steep to lie on keeps the box's height: the body bridges it.
+ *
  * The rules here are pure: the world is asked through the caller's sweep (host-tested: tests/aga_corpse_rest_test.c
  * through tests/test_corpse_rest.py). aw_corpse_rest.c applies them in the engine; aw_combat.c calls it for every dead
  * fighter while its death plays, `dbg combat bodyrest on/off` (not saved) switches it (off: the method before
@@ -39,6 +47,8 @@
 #define AW_REST_CLEARANCE    0.25f   /* over the ground (sGroundOffset 1), as the spawn's floor snap */
 #define AW_REST_WALKABLE     0.69f   /* the steepest ground a body lies on (quakedef.h AW_WALKABLE_Z; sMaxSlope 46) */
 #define AW_REST_STILL_UNDER  0.5f    /* a travel shorter than this leaves the origin as it is */
+#define AW_REST_SLOPE_RISE   1.049f  /* the rise per unit across of the steepest ground a body lies on: sqrt(1 - 0.69^2) / 0.69 */
+#define AW_REST_REACH_SLACK  1.0f    /* a unit more for the hulls' rounding */
 
 /* What a walk did (AW_CorpseRestWalk's return, the counters of `dbg combat`). */
 enum {

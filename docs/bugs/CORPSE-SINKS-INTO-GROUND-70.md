@@ -1,5 +1,14 @@
 # CORPSE-SINKS-INTO-GROUND-70: A Dark Brotherhood assassin killed outdoors lies mostly under the ground
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.70-dev7 at 2026-11-30 13:18 +0200: Seen a second time the same day, indoors this time: a body in the Ulummusa mine also lay partly under the floor, so it is not only outdoor terrain.
+- Reported with v0.0.71-dev2 at 2026-12-01 02:40 +0200: On the v0.0.71-dev2 build a body killed on a slope that rises about 7 units over the 22 its death falls back now lies 6 to 12 units over the ground instead of 8 under it: the rest lifts it too far. Bodies on a cave floor and on flat ground outdoors rest on them (within a unit).
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -29,14 +38,26 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.71-dev2 (28f47fa8c, gate 14813) | 2026-11-30 | tests/test_corpse_rest.py with tests/aga_corpse_rest_test.c, and tests/aga_combat_test.c through tests/test_combat.py (gate 14813). The death root's place is walked over the world from where the actor fell and the body set on the ground there (aw_corpse_rest_rules.c, aw_corpse_rest.c, aw_combat.c body_rest, aw_animkit.c AW_AnimKitDeathPose); dbg combat bodyrest off is the earlier method. The rule as OpenMW plays it: mwmechanics/character.cpp 918-920 and 2753-2756, mwmechanics/actors.cpp 1731-1732, mwphysics/physicssystem.cpp 672-676, mwphysics/movementsolver.cpp 379-409 and 430-443. | A dead body lies on the ground where its death's fall takes it: on a slope rising 7.4 units over the 22 the humanoid death falls back the body rests 10.4 over where the actor fell, where before its drawn root lay 7.4 under the ground; a wall stops it, a ledge drops it, water ends its move. Not yet seen in play. |
+| fixed in source | a gated commit | v0.0.71-dev3 (c8f15ac81, after v0.0.71-dev2) | 2026-12-01 | gate 14796 | A rested body takes its height from the ground under its drawn root, not from its box's uphill corner (aw_corpse_rest_rules.c, a regression marker, tests/test_corpse_rest.py); not yet seen in play |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-30: reported in v0.0.70-dev7
 - 2026-11-30: fixed in source: a gated commit, v0.0.71-dev2 (28f47fa8c, gate 14813); tests/test_corpse_rest.py with tests/aga_corpse_rest_test.c, and tests/aga_combat_test.c through tests/test_combat.py (gate 14813). The death root's place is walked over the world from where the actor fell and the body set on the ground there (aw_corpse_rest_rules.c, aw_corpse_rest.c, aw_combat.c body_rest, aw_animkit.c AW_AnimKitDeathPose); dbg combat bodyrest off is the earlier method. The rule as OpenMW plays it: mwmechanics/character.cpp 918-920 and 2753-2756, mwmechanics/actors.cpp 1731-1732, mwphysics/physicssystem.cpp 672-676, mwphysics/movementsolver.cpp 379-409 and 430-443.: A dead body lies on the ground where its death's fall takes it: on a slope rising 7.4 units over the 22 the humanoid death falls back the body rests 10.4 over where the actor fell, where before its drawn root lay 7.4 under the ground; a ...
 - 2026-11-30 13:18 +0200: seen again in v0.0.70-dev7: Seen a second time the same day, indoors this time: a body in the Ulummusa mine also lay partly under the floor, so it is not only outdoor terrain.
+- 2026-12-01: fixed in source: a gated commit, v0.0.71-dev3 (c8f15ac81, after v0.0.71-dev2); gate 14796: A rested body takes its height from the ground under its drawn root, not from its box's uphill corner (aw_corpse_rest_rules.c, a regression marker, tests/test_corpse_rest.py); not yet seen in play
+- 2026-12-01 02:40 +0200: seen again in v0.0.71-dev2: On the v0.0.71-dev2 build a body killed on a slope that rises about 7 units over the 22 its death falls back now lies 6 to 12 units over the ground instead of 8 under it: the rest lifts it too far.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -237,6 +258,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [OUTDOOR-DEAD-BODY-GONE-66](OUTDOOR-DEAD-BODY-GONE-66.md): An outdoor body is gone at once on a later visit: it cannot be looted after leaving
 - PICKUP-E-OWNED-NO-TAKE-58 (no report page): On the v0.0.58-dev5 image the activate key on an aimed owned item (the Census Office Quill Pen, red name, red E: Steal) takes nothing; it is not in the inventory after a save and reload
 - [PIER-GUARD-WALKS-INTO-DOOR-65](PIER-GUARD-WALKS-INTO-DOOR-65.md): After the race choice the dock guard walks against the office door for about half a minute before stepping aside
+- [PLAYER-3P-GLOVE-PART-OVER-CAP-71](PLAYER-3P-GLOVE-PART-OVER-CAP-71.md): Two gloves draw their third-person hands with 45 to 60 triangles, over the 32 the builder allows a hand
 - [PLAYER-3P-HAND-SEAMS-DETACHED-70](PLAYER-3P-HAND-SEAMS-DETACHED-70.md): In third person the player's hands are drawn apart from the arms: a gap shows at both wrists
 - PLAYER-BODY-THIRD-PERSON-GEAR-59 (no report page): Third-person view: the assembled player body shows no worn clothes or armour, and the shield is not drawn
 - [PLAYER-GAIT-RATE-VELOCITY-STEPS-69](PLAYER-GAIT-RATE-VELOCITY-STEPS-69.md): The third-person body's walk, run and sneak play a little too slowly: the body reads the player's speed in steps of 16 units
@@ -274,6 +296,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [TOWN-EXTERIOR-RESIDENTS-REDUCED-BAKE-69](TOWN-EXTERIOR-RESIDENTS-REDUCED-BAKE-69.md): The street residents of Balmora and Vivec are built by a shorter copy of the resident routine: no handling of people placed dead, ground rules by record only, no part tables
 - [WANDER-DOOR-RULE-66](WANDER-DOOR-RULE-66.md): A wandering resident can stop at a destination right by a door and stand there; the original sends an idle wanderer near a door walking
 - [WEREWOLF-FIGHT-RULES-LEFT-68](WEREWOLF-FIGHT-RULES-LEFT-68.md): In a fight with a werewolf, silver weapons do no extra damage, the werewolf's own sounds are missing and nobody is readier to attack it
+- [WEREWOLF-FORM-NO-REACTION-71](WEREWOLF-FORM-NO-REACTION-71.md): The werewolf form draws neither fight nor flight from townsfolk and guards; a guard starts talking to it, and its bounty never reaches the crime level
 - [WEREWOLF-RACE-SCALE-68](WEREWOLF-RACE-SCALE-68.md): A werewolf is drawn at one size whatever the race of the player or the character turned
 
 Related bugs in other categories:

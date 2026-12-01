@@ -259,6 +259,32 @@ int main(int argc, char **argv)
     clear_world(); ground(g * travel[0] / (float)sqrt(travel[0] * travel[0] + travel[1] * travel[1]),
                           g * travel[1] / (float)sqrt(travel[0] * travel[0] + travel[1] * travel[1]), 0);
     walk("creature-uphill", base, travel);
+    /* K the v0.0.71-dev2 session on the maintainer's slope (cell -2 -6): the assassin's drawn root 24.1 14.1 behind
+     * where it fell, the ground under it 8.12 higher (the engine's point trace), and under the box's uphill corner
+     * something higher still (the LAND there lifts the box 3.6; the engine's box floor stood 7.28 over the ground under
+     * the root): a stone under that corner, not under the root, its top 7.25 over the ground under the root */
+    {
+        float t2[2] = {-24.1f, -14.1f}, l, ux, uy, gs, rx, ry, gr;
+        l = (float)sqrt(t2[0] * t2[0] + t2[1] * t2[1]);
+        ux = t2[0] / l; uy = t2[1] / l;
+        gs = 8.12f / l;
+        rx = t2[0]; ry = t2[1];
+        gr = gs * l;
+        clear_world(); ground(gs * ux, gs * uy, 0);
+        solid(rx + mins[0] - 3, ry + mins[1] - 3, -100, rx - 4.5f, ry - 4.5f, gr + 7.25f);
+        printf("stone-ground %.3f\n", (double)gr);
+        walk("stone", base, t2);
+    }
+    /* L a gap narrower than the box across the humanoid's fall, under its root (6 wide, 20 deep): the box bridges it,
+     * the body keeps the box's height */
+    AW_CorpseRestRootAt(&human, 16, at);
+    model[0] = at[0] * 0.25f; model[1] = at[1] * 0.25f;
+    turn(0, model, travel);
+    clear_world();
+    solid(-100, -100, -100, 100, travel[1] - 3, 0);
+    solid(-100, travel[1] + 3, -100, 100, 100, 0);
+    solid(-100, -100, -100, 100, 100, -20);
+    walk("gap", base, travel);
     free(h);
     free(c);
     printf("rest ok\n");
