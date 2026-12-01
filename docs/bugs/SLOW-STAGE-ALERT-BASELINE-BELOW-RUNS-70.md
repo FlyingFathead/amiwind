@@ -2,10 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.71-dev1 at 2026-11-30 15:42 +0200: Seen again in the v0.0.71-dev1 build: the alert called a reused stage of 31 seconds slow against a recorded 5 seconds.
 - Reported with v0.0.71-dev2 at 2026-11-30 22:48 +0200: Seen again in the v0.0.71-dev2 build: the alert called a reused stage of 17 seconds slow against a recorded 5 seconds.
+- Reported with v0.0.71-dev3 at 2026-12-01 05:02 +0200: In the v0.0.71-dev3 build the alert flagged a reused stage at 21 s against a recorded 5 s.
+- Reported with v0.0.71-dev4 at 2026-12-01 10:05 +0200: In the v0.0.71-dev4 build the alert flagged the same reused stage at 17 s against a recorded 5 s.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -38,13 +40,15 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-30: reported in v0.0.70
 - 2026-11-30 15:42 +0200: seen again in v0.0.71-dev1: Seen again in the v0.0.71-dev1 build: the alert called a reused stage of 31 seconds slow against a recorded 5 seconds.
 - 2026-11-30 22:48 +0200: seen again in v0.0.71-dev2: Seen again in the v0.0.71-dev2 build: the alert called a reused stage of 17 seconds slow against a recorded 5 seconds.
+- 2026-12-01 05:02 +0200: seen again in v0.0.71-dev3: In the v0.0.71-dev3 build the alert flagged a reused stage at 21 s against a recorded 5 s.
+- 2026-12-01 10:05 +0200: seen again in v0.0.71-dev4: In the v0.0.71-dev4 build the alert flagged the same reused stage at 17 s against a recorded 5 s.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 

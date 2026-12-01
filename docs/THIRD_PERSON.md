@@ -1,6 +1,6 @@
 # Third person, vanity camera and the death scene
 
-_Last updated with AmiWind v0.0.71-dev1 (30 November 2026)._
+_Last updated with AmiWind v0.0.71-dev4 (1 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -178,12 +178,33 @@ How it is built (`tools/prepare_player_parts.py`, in the image step beside the b
   180, 38 and 72 triangles, the beast races 212, 46 and 72). Shared by their triangles, the palm kept 7 of the hand's
   32 and its wrist end folded to a point, so up to v0.0.70 a gap showed between the wrist and the hand, most plainly
   against fog. In a race's own hand the shape nearest the hand bone's joint (the palm) now takes 20 of the 32 and the
-  fingers and thumb share the rest, at the same cap; gloves and gauntlets keep the previous split for now (measured
-  against a bare wrist, the new split brought 56 of their 70 parts closer and took 14 further). The build measures
-  every race's and sex's wrists against its hands as the game poses them and stops when one stands more than 2 units
-  off (`player-view.json` "parts" "wrist_seams"; the body is about 124 units tall). Measured on the game's data: the
-  unreduced hands 0.25 to 1.15, the previous split 0.14 to 3.99 (26 of the 40 hands over 2), now 0.55 to 1.56.
-  `tools/prepare_player_parts.py` `HAND_QUOTAS` ('wrist'; 'faces' = the previous split).
+  fingers and thumb share the rest, at the same cap. The build measures every race's and sex's wrists against its
+  hands as the game poses them and stops when one stands more than 2 units off (`player-view.json` "parts"
+  "wrist_seams"; the body is about 124 units tall). Measured on the game's data: the unreduced hands 0.25 to 1.15, the
+  previous split 0.14 to 3.99 (26 of the 40 hands over 2), now 0.55 to 1.56. `tools/prepare_player_parts.py`
+  `HAND_QUOTAS` ('wrist'; 'faces' = the previous split).
+- A glove or gauntlet keeps its wrist end too (v0.0.71). Its hand part is one to ten shapes (fingers, thumb,
+  a palm, a cuff, a plate along the forearm, studs), and what meets it differs: the item's own wrist part, the race's
+  forearm where the item covers the wrist with nothing, else the race's bare wrist. No one rule holds them all, so each
+  glove's and gauntlet's hand part tries a ladder of splits at its 32-triangle cap (the split by triangles, then the
+  shape nearest the joint, each shape reaching the joint from the arm's side alone and those shapes together, each at a
+  quarter to fifteen sixteenths of the cap), measures every rung against every arm part that meets it on every race
+  and sex as the game poses them, and keeps the one nearest the split by triangles whose arm ends stand at most 1.75
+  units off, every split held to the triangle count of the split by triangles or the cap of 32, whichever is more, so no
+  hand model draws more than it did before. The gap counted is the arm
+  part's own end, within 3 units of it: a gauntlet's plate reaching back along the forearm is no gap. The build then
+  measures every glove and gauntlet worn on every race and sex and stops when one stands more than 2 units off
+  (`player-view.json` "parts" "item_wrist_seams"), except the parts listed with their register entry and measured gap
+  in `config/player-hand-seams-known.json`, which may not stand off further. Measured on the game's data with its
+  three masters, as the build reads it (118 hand parts, 1,123 hand and arm pairs): the previous split 264 pairs over 2
+  (worst 4.44, the Bear gauntlets on an Orc man; the Netch Leather gauntlet on an Orc man 4.19, now 1.65); now 37
+  over, all in the 9 listed hand parts, whose meshes no split at the cap can hold (PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71):
+  one shape holds the whole gauntlet in the Fist of Randagulf (2.21 and 2.00 on an Orc man), Dark Brotherhood (up to
+  3.51 on an Orc man), Ice Armor (up to 2.74) and Nordic Mail left (2.02) gauntlets, and the left Daedric gauntlet's
+  hand is also the Wraithguard's (2.15 on a Breton man's bare wrist). These figures are the stage's own check
+  (`item_wrist_seams`) on the builder's models; they are read back from the dev4 build's `player-view.json`. Some
+  gloves already drew 45 to 60 triangles for a hand before (PLAYER-3P-GLOVE-PART-OVER-CAP-71). `tools/prepare_player_parts.py` `ITEM_HAND_QUOTAS` ('ladder'; 'faces' = the previous
+  split).
 - `view/parts.txt` (the recipe table) lists per race and sex its scale and skin parts, the heads and hairs it may
   choose, and per clothing or armour piece its parts per slot (male and female, human and beast).
 - About 2,200 part models, about 42 MB on the disk; each is a unit of the image unit cache (`player-parts`), so a

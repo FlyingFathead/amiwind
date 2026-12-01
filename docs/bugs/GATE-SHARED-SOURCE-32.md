@@ -184,6 +184,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [GATE-PRE-PHASE-ONE-CORE-SLOW-70](GATE-PRE-PHASE-ONE-CORE-SLOW-70.md): A gate's pre-check phase took 11 minutes on about one core for a commit with about 600 changed register pages (4 minutes for the previous gate), repeating the pre-check that had just passed on the same tree, and no watch flagged it
 - GATE-PRIVACY-NAMES-SWEARING-57 (no report page): The gate checked assistant names only in changed lines, never in file or folder names or the whole tree, and swearing in public text not at all
 - [GATE-PRIVACY-SCAN-33](GATE-PRIVACY-SCAN-33.md): The source preflight does not scan file contents for tool or model names and private path prefixes
+- [GATE-PRIVATE-ID-IN-CODE-71](GATE-PRIVATE-ID-IN-CODE-71.md): A work-list id that is no register entry passed the gate in a test, a builder comment and a stage message
 - GATE-SMOKE-IMAGE-REMOVED-54 (no report page): Every gate failed its smoke part: the image it boots lived in an old build run that the automatic Docker cleanup retired
 - [GATE-SMOKE-NO-REMOTE-CONTROL-60](GATE-SMOKE-NO-REMOTE-CONTROL-60.md): Gate boot smokes sometimes fail with no remote control after boot
 - [GATE-SOURCE-RACE-33](GATE-SOURCE-RACE-33.md): The local gate copies the working tree after its clean check, so edits during the copy reach the tested source

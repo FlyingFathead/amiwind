@@ -36,6 +36,9 @@ void (*aw_harvest_theft)(const char *owner,const char *id,int count);
 void (*aw_inventory_theft)(const char *owner,int faction,const char *id,int count,int value);
 void (*aw_placed_crime)(void);int (*aw_rest_bed_crime)(unsigned long reference,const char *owner,int faction);
 int (*aw_door_is_marker)(unsigned long ref);
+int aw_move_werewolf;   /* the player's werewolf form (aw_move.c; WEREWOLF-FORM-NO-REACTION-71) */
+int (*aw_combat_werewolf)(struct edict_s *e);   /* aw_combat.c: a character a script turned (the host's list) */
+static edict_t *turned;static int test_turned(struct edict_s *e){return e==turned;}
 static client_t client;
 #define EDICTS 48
 static edict_t ents[EDICTS];
@@ -150,6 +153,8 @@ int main(void){
     for(i=0;i<AW_CRIME_SETTING_COUNT;i++)
         o+=sprintf(settings_text+o,"crime %s %s\n",AW_CrimeSettingName(i),values[i]);
     o+=sprintf(settings_text+o,"text sCrimeMessage Your crime has been reported.\n");
+    /* the werewolf's lines as tools/prepare_combat.py writes them from Bloodmoon.esm (WEREWOLF-FORM-NO-REACTION-71) */
+    o+=sprintf(settings_text+o,"werewolf iWereWolfBounty 1000\ntext sWerewolfAlarmMessage You have been detected as a known werewolf.\n");
     aw_crime_witness=witness;aw_crime_attack=attack;aw_crime_pursue=pursue;aw_crime_greet=greet;aw_crime_guard=guard_of;
     aw_crime_calm=calm;
     aw_combat_ai.fFightDispMult=.2f;aw_combat_ai.iFightDistanceBase=20;aw_combat_ai.fFightDistanceMultiplier=.005f;
@@ -231,7 +236,44 @@ int main(void){
      npcs[NUM_FOR_EDICT(g)].engaged=1;dies(g);AW_CrimeKilled(g,-1);
      if(AW_StandingCrime()!=1060){printf("(d) full rows: bounty %d, expected 1060\n",AW_StandingCrime());assert(0);}}
 
+    /* (e) WEREWOLF-FORM-NO-REACTION-71: the player changes into a werewolf in front of a guard (Alarm 100) and a
+     * commoner: the change is seen and reported, the bounty rises by iWereWolfBounty (Bloodmoon's 1000, the image's
+     * "werewolf" line) and the alarm line is shown. While the form holds, no guard sets out to arrest him and a guard
+     * already pursuing him does not talk (OpenMW 0.53 actors.cpp updateCrimePursuit 1164-1167): the people attack a
+     * werewolf instead (aw_combat_were.h), so the bounty stays. Back in his own form, the guard in sight pursues and
+     * talks (the arrest). Fails on the code before: the guard on sight pursued the werewolf and opened the arrest talk,
+     * whose prisoner-state greeting paid the fine (the v0.0.71-dev2 check: crime level 0 after the reported change). */
+    {edict_t *g;int pursue_before;
+     street();g=npc("Guard",101,100,1,100);npc("Commoner",102,0,0,120);
+     aw_move_werewolf=1;
+     assert(AW_CrimeWerewolfSeen()==2 && AW_StandingCrime()==1000 && boxes==1);
+     for(i=0;i<5;i++){realtime+=1.1;AW_CrimeTick(.1f);}
+     if(pursuing[NUM_FOR_EDICT(g)] || greets){printf("(e) werewolf: pursuing %d, greets %d (expected none)\n",
+                                                     pursuing[NUM_FOR_EDICT(g)],greets);assert(0);}
+     assert(AW_StandingCrime()==1000);
+     /* a guard pursuing from before the change (a theft seen) reaches the werewolf: no arrest talk */
+     aw_move_werewolf=0;
+     street();g=npc("Guard",101,100,1,10);player->v.origin[2]=0;g->v.mins[2]=-24;
+     assert(AW_CrimeTheft("guard",0,30)>0 && pursuing[NUM_FOR_EDICT(g)]);
+     aw_move_werewolf=1;pursue_before=pursuing[NUM_FOR_EDICT(g)];
+     for(i=0;i<5;i++){realtime+=1;AW_CrimeTick(.1f);}
+     assert(pursue_before && greets==0 && AW_StandingCrime()==30);
+     /* back in his own form: the arrest talk comes */
+     aw_move_werewolf=0;
+     for(i=0;i<5 && !greets;i++){realtime+=1;AW_CrimeTick(.1f);}
+     assert(greets==1);}
+    /* (f) a character a script turned into a werewolf is no crime's victim (canCommitCrimeAgainst 1566): the player's
+     * blow in front of a guard is no assault, its death no murder. Fails on the code before: an assault, 40. */
+    {edict_t *w;
+     street();npc("Guard",101,100,1,100);w=npc("Skaal",102,0,0,60);
+     aw_combat_werewolf=test_turned;turned=w;
+     assert(!AW_CrimeCanCommit(w) && !AW_CrimeAssault(w) && AW_StandingCrime()==0);
+     dies(w);assert(!AW_CrimeKilled(w,-1) && AW_StandingCrime()==0);
+     turned=NULL;aw_combat_werewolf=NULL;}
+
     puts("Crime glue: theft, trespass, owned bed, assault, murder; the guard's kill in a street (1040), alone (40, the "
-         "original's rule), after the arrest talk (1080), a refless victim and full rows (1040).");
+         "original's rule), after the arrest talk (1080), a refless victim and full rows (1040); a werewolf seen and "
+         "reported (1000) is neither pursued nor talked to, and talked to again in his own form; a turned character is "
+         "no crime's victim.");
     return 0;
 }

@@ -1,6 +1,6 @@
 # Build cache: resuming and reusing work safely
 
-_Last updated with AmiWind v0.0.68 (24 November 2026)._
+_Last updated with AmiWind v0.0.71-dev5 (1 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -41,6 +41,7 @@ _Last updated with AmiWind v0.0.68 (24 November 2026)._
 - [Garbage collector: one retention policy](#garbage-collector-one-retention-policy)
   - [Unit cache ageing](#unit-cache-ageing)
   - [What the plan also reports](#what-the-plan-also-reports)
+- [Pruning the cache to the kept runs](#pruning-the-cache-to-the-kept-runs)
 - [Free disk space](#free-disk-space)
 - [Work pool: leased workspaces](#work-pool-leased-workspaces)
 
@@ -1131,6 +1132,51 @@ python tools/build_gc.py plan ... --delete --item PATH [--item PATH ...]
 python tools/build_gc.py pin WORKSPACE build/RUN --kind rc --reason "release candidate reference"
 ```
 
+## Pruning the cache to the kept runs
+
+The caches only grow: a build adds entries and nothing takes the old ones
+away, so removing old run folders frees only part of the space they held.
+`tools/cache_prune.py` keeps exactly the cache entries the run folders still on
+disk use and lists everything else. It uses the collector's use-log ageing
+(above) with every run folder kept and a short grace period, writes the list to
+a file, removes only a fresh list on request, and proves that nothing a kept run
+uses is on it. Run folders are never touched, so every stage a kept run can hand
+to a later build stays as it is.
+
+- **Kept runs** are every run folder under `WORKSPACE/build` (`--keep-runs`
+  names fewer). **Named runs** are the kept runs and, for every stage a kept run
+  carries, the run where that stage last really ran.
+- An entry of the CHIM unit cache, of an expansion module's unit cache, of the
+  image pass cache or of the world terrain cache is **kept** when a named run
+  used it (its line in the use log) or wrote it (its provenance), or when it was
+  used or written within `--grace-days` (default 2). An entry written while a
+  named run ran, whose writer is not recorded, cannot be attributed: it is kept
+  and counted.
+- **Listed**: every other entry of those caches with its sidecar files; a shared
+  file of a unit cache that no kept entry names; the pool's reuse keys of
+  `sound`, `video`, `mwscript` and `npc-resident-v2` that no named run used or
+  wrote; pool objects that no remaining reuse key names and that only the pool
+  links; pool temporaries older than a day.
+- **Kept whole**, counted with their bytes: caches without a use log (the NPC
+  gallery), the frame heap results, the stair walk records, the partition cache,
+  the reuse keys read without a use line, and the files at the top of the cache
+  folder.
+
+| Run | What it does |
+| --- | --- |
+| dry run (the default) | Prints, per cache, the entries kept and listed and the bytes the list frees (a hard-linked file counts only when every one of its links goes). Writes the list (`--list FILE.list.gz`: one header line, then one path per line, relative to the cache folder) and `FILE.summary.json`, then verifies the list. Removes nothing. |
+| `--apply LIST` | Removes exactly the listed paths, or moves them under `--move-to DIR`. Refuses a list older than `--max-age-minutes` (default 240), run folders that differ from the dry run's, and a use log that was rewritten. Skips and counts an entry used or written since the dry run, a shared file such an entry names, and a pool object that a reuse key names or another link holds by then. Writes a journal beside the list, then verifies again. |
+| `--verify LIST` | Reads the use logs again and checks that no entry a named run used is on the list, nor a shared file or pool object such an entry names, nor (in a sample) an entry a named run wrote; that every one of them resolves on disk; and that none that resolved at the dry run is missing now. It reports the same for the newest kept run and the runs its stages came from: the units its stages would read again if they ran. Exit 1 on any conflict. |
+
+```
+python tools/cache_prune.py out --list prune.list.gz       # dry run and verify; nothing removed
+python tools/cache_prune.py out --apply prune.list.gz      # remove exactly that list, then verify
+python tools/cache_prune.py --verify prune.list.gz
+```
+
+Run the apply as the user the builds write the cache as, with the workspace at
+the same path as in the dry run.
+
 ## Free disk space
 
 A workspace grows with every build: each run keeps its folder, and the caches
@@ -1152,6 +1198,9 @@ who builds every release fills the disk over a few weeks (BUILD-CACHE-NO-RETENTI
   for a long one, one path per line). Pinned, running and unregistered items are
   never deleted. A run's files are mostly links into the shared pool: deleting old
   runs frees little until the next plan expires the pool objects only they used.
+* **The cache alone.** `python tools/cache_prune.py WORKSPACE` keeps exactly the
+  entries the run folders still on disk use and lists the rest (see
+  [Pruning the cache to the kept runs](#pruning-the-cache-to-the-kept-runs)).
 
 ```
 python tools/build_gc.py plan out                         # what would go, nothing deleted

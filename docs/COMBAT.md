@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.71-dev3 (1 December 2026)._
+_Last updated with AmiWind v0.0.71-dev5 (1 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -15,6 +15,7 @@ _Last updated with AmiWind v0.0.71-dev3 (1 December 2026)._
 - [Weapons, stances and the debug menus (v0.0.61)](#weapons-stances-and-the-debug-menus-v0061)
 - [Spells, enchanted weapons and theft in a fight (v0.0.61)](#spells-enchanted-weapons-and-theft-in-a-fight-v0061)
 - [The werewolf's claws (v0.0.68)](#the-werewolfs-claws-v0068)
+- [A werewolf among people (v0.0.71)](#a-werewolf-among-people-v0071)
 - [Where a body comes to rest (v0.0.71)](#where-a-body-comes-to-rest-v0071)
 - [Two-handed weapons](#two-handed-weapons)
 - [Cost on a 68040](#cost-on-a-68040)
@@ -640,6 +641,37 @@ prepareNextAction, vanillaRateFlee and getMaxAttackDistance, `combat.cpp` getHan
 getEncumbrance, the player controls' ToggleSpell. Cost: about 48 bytes more per fight slot (what a turned character
 held, given back at UndoWerewolf), one bit test per think for a character not turned, one name lookup of the global at
 the change of form; no read in a fight's frame.
+
+## A werewolf among people (v0.0.71)
+
+Until v0.0.71 a werewolf drew no reaction at all: nobody attacked it on sight and so nobody fled, a guard came to
+arrest it and talked to it, and that arrest could clear the bounty its change of form had raised
+(WEREWOLF-FORM-NO-REACTION-71 in the [bug register](BUGS.md)). Now, as in the original, everywhere in the game (towns
+and their rooms, the wilderness, Mournhold and Solstheim alike):
+
+- **People attack a werewolf on sight.** A person's Fight rating toward the player in werewolf form gains
+  iWerewolfFightMod (100 in the masters), so anyone who sees him attacks, whatever its own Fight. The same holds in his
+  own form once he is known as a werewolf (the global PCKnownWerewolf: a witness of a change of form, or the game's own
+  scripts, set it). Creatures gain nothing. The rating counts in the attack on sight, in the crime rules' test of
+  whether a person is hostile, and in the dialogue's ShouldAttack condition.
+- **The weaker ones flee.** In that fight a person below iWereWolfLevelToAttack (20) rates fleeing by iWereWolfFleeMod
+  and runs (the rule above, "Against a werewolf").
+- **No arrest.** No guard sets out to arrest a werewolf and a guard already on its way does not talk to it, whatever
+  the bounty; the bounty stays, and the arrest comes back once the player is in his own form. A guard also joins a fight
+  against a character a script turned into a werewolf, as it joins one against a creature, and such a character is no
+  crime's victim: a blow on it is no assault and its death no murder.
+- **The change seen.** A witness of the change shows the game's own line for it, and one with an Alarm above 0 reports
+  it: the bounty rises by iWereWolfBounty. The image now carries the werewolf's settings and lines from the expansion's
+  master (iWerewolfFightMod, fCombatDistanceWerewolfMod, fWereWolfHealth, iWereWolfBounty, the alarm line and the
+  refusal line); the engine had used the masters' values as fallbacks.
+- `dbg combat` prints the Fight the werewolf adds now, whether the player is in the form or known, the fights it started
+  and the flee settings; the ambient status (`chim actors ambient`) prints the actors without a package watched for it;
+  `aw_placed crime` prints the arrests held back.
+
+Rules from OpenMW 0.53, read and not copied: `combat.cpp` isAggressive, `aicombataction.cpp` vanillaRateFlee,
+`actors.cpp` updateCrimePursuit and engageCombat, `mechanicsmanagerimp.cpp` setWerewolf. Cost: one flag and, for the
+known mark, one read of a kept global per aggression check; the actors without a package are tried again for the check
+after the werewolf's Fight comes into force, three a second (each reads its sheet once); 2.4 KB for their marks.
 
 ## Where a body comes to rest (v0.0.71)
 

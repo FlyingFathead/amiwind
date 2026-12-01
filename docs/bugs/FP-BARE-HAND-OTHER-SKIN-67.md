@@ -30,6 +30,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev2 (c1a11300) | 2026-11-18 | tests/test_fp_bare_hand_skin.py and the image step's check of every race and sex | the drawn bare hand matches its forearm within 16 per channel for every race and sex |
 | fixed in source | a gated commit | v0.0.67-dev2 (f1a962c2) | 2026-11-18 | gate 11741; tests/test_fp_hands_per_race.py Seams | commit 8308ba5a on branch v0.0.67-fpfist: along each arm the wrist is tinted to the forearm at their seam, then the hand to the wrist, aiming within 8 (match_seams); a seam left over 16 stops the image (check_seams), and so does a hand mesh or texture of another race or sex (check_own_hands) |
+| confirmed by the maintainer | the maintainer | v0.0.67-dev2 (f1a962c2; c1a11300) and every build since | 2026-12-01 | his play since v0.0.67 and the image step's per-race check (check_own_hands, check_seams) that passes on every image, the v0.0.71-dev3 image included | Each race and sex draws its own first-person hand, matching its forearm; the maintainer confirms it was fixed long ago. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -39,6 +40,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18 20:59 +0200: v0.0.67-dev2: Read from the game files (Morrowind.esm; Tribunal and Bloodmoon do not change these records): the first-person hand records of the Nord man (b_n_nord_m_hands.1st), the Imperial woman (b_n_imperial_f_hands.1st), the Dark Elf man (b_n_dark ...
 - 2026-11-18 20:59 +0200: v0.0.67-dev2: The image step's check compared the hand's whole mean colour with the forearm's whole mean (worst 15.6 under the limit 16 with c1a11300), but in first person the hand meets the wrist part (slots 8 and 9), not the forearm.
 - 2026-11-18 20:59 +0200: v0.0.67-dev2: Commit c1a11300 is in the builder only: no image carries it yet.
+- 2026-12-01: confirmed by the maintainer: the maintainer, v0.0.67-dev2 (f1a962c2; c1a11300) and every build since; his play since v0.0.67 and the image step's per-race check (check_own_hands, check_seams) that passes on every image, the v0.0.71-dev3 image included: Each race and sex draws its own first-person hand, matching its forearm; the maintainer confirms it was fixed long ago.
 
 <!-- END GENERATED TIMELINE -->
 

@@ -493,6 +493,17 @@ int main(void) {
         assert(near(AW_CombatFleeRatingVs(&a,&m,400,100),118) && near(AW_CombatFleeRatingVs(&a,&m,400,-1),9+18));
         assert(AW_CombatFleeDecisionVs(&a,&m,400,100,AW_CombatAntiFleeRating(&a,&m)));
         assert(!AW_CombatFleeDecisionVs(&a,&m,400,-1,AW_CombatAntiFleeRating(&a,&m)));
+        /* WEREWOLF-FORM-NO-REACTION-71 (combat.cpp isAggressive 632-646): a townsperson (Fight 30), who never attacks on
+         * sight (50 at distance 0), attacks a werewolf: + iWerewolfFightMod 100 = 150; 140 at 2,000 units; even one who
+         * likes the player (disposition 100) at the edge of the actors' range (7,168) rates 105. A creature gains
+         * nothing; the player known as a werewolf (PCKnownWerewolf) counts in his own form too. Fails on the code before:
+         * no rating ever added the setting, so nobody attacked a werewolf on sight and nobody was there to flee. */
+        assert(AW_CombatWerewolfFightMod(1,1,0,100)==100 && AW_CombatWerewolfFightMod(1,0,1,100)==100);
+        assert(AW_CombatWerewolfFightMod(0,1,1,100)==0 && AW_CombatWerewolfFightMod(1,0,0,100)==0);
+        assert(AW_CombatFightRating(&a,30,50,0)+AW_CombatWerewolfFightMod(1,1,0,100)==150);
+        assert(AW_CombatFightRating(&a,30,50,2000)+AW_CombatWerewolfFightMod(1,1,0,(int)AW_WERE_FIGHT_MOD_DEFAULT)==140);
+        assert(AW_CombatFightRating(&a,30,100,7168)+AW_CombatWerewolfFightMod(1,0,1,100)==105);
+        assert(AW_CombatFightRating(&a,30,100,7168)+AW_CombatWerewolfFightMod(0,1,1,100)<100);   /* a creature: no */
         /* a spell as the best action (prepareNextAction, vanillaRateSpell): chance 60 x 5 with a Target effect, 0 against
          * a swimmer, x 3 without one; the decision uses it in place of the weapon's */
         assert(near(AW_CombatSpellAntiFlee(60,1<<2,3,5,0),300) && near(AW_CombatSpellAntiFlee(60,(1<<2)|1,3,5,1),0) &&

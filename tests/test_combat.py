@@ -514,7 +514,10 @@ class CombatBuilderTests(unittest.TestCase):
         # on since v0.0.66, sounds on since v0.0.58 (COMBAT-SOUNDS-RULE-OFF-58, test_combat_sounds_on_and_flee_on)
         self.assertIn('static int rules[AW_RULE_COUNT]={1,1,1,1};', code('aw_combat.c'))   # + spells on (v0.0.66)   # + hit contact on (v0.0.63)
         # the werewolf flee settings come from the expansions' masters, as their own optional lines
-        self.assertEqual(prepare_combat.WEREWOLF_SETTINGS, ('iWereWolfLevelToAttack', 'iWereWolfFleeMod'))
+        # (and since v0.0.71 the rest the engine reads: the attack on sight, the reach, the change's health and bounty,
+        # WEREWOLF-FORM-NO-REACTION-71)
+        self.assertEqual(prepare_combat.WEREWOLF_SETTINGS, ('iWereWolfLevelToAttack', 'iWereWolfFleeMod', 'iWerewolfFightMod',
+                                                            'fCombatDistanceWerewolfMod', 'fWereWolfHealth', 'iWereWolfBounty'))
         self.assertNotIn('aw_combat_flee', code('aw_combat.c'))
 
     def test_sound_generators_follow_openmw(self):

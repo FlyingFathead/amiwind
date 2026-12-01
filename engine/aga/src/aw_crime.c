@@ -358,13 +358,19 @@ int AW_CrimeTheft(const char *owner,int faction,int value){return crime(AW_CRIME
 int AW_CrimeTrespass(const char *owner,int faction,int bed){
     return crime(bed?AW_CRIME_BED:AW_CRIME_TRESPASS,NULL,owner,faction,0,0,0)>0;
 }
+/* aw_combat.c (the script host sets it): a character a script turned into a werewolf; declared here, not in
+ * aw_combat.h (the CHIM world stage keys it) */
+extern int (*aw_combat_werewolf)(struct edict_s *e);
 int AW_CrimeCanCommit(edict_t *victim){
     aw_crime_witness_t w;aw_crime_actor_t *row;
     if(!victim || !is_npc(victim) || !aw_crime_witness)return 0;
     memset(&w,0,sizeof(w));
     if(!aw_crime_witness(victim,&w))return 0;           /* not an NPC (a creature: no crime) */
     row=row_of(victim,0);
-    return AW_CrimeCanCommitAgainst(1,w.aggressive,w.engaged,row && row->pursue,0,0);
+    /* WEREWOLF-FORM-NO-REACTION-71 (canCommitCrimeAgainst 1566): a character in werewolf form is no crime's victim;
+     * before, the werewolf argument was always 0, so a blow on a turned Skaal or a wild werewolf was an assault */
+    return AW_CrimeCanCommitAgainst(1,w.aggressive,w.engaged,row && row->pursue,
+                                    aw_combat_werewolf && aw_combat_werewolf(victim),0);
 }
 int AW_CrimeAssault(edict_t *victim){
     if(!AW_CrimeCanCommit(victim) || !full())return 0;
@@ -589,6 +595,9 @@ void AW_CrimeDialogueGlobals(int (*set_global)(const char *name,int value),int g
 /* --- the guards (actors.cpp, aipursue.cpp) --- */
 static double pursue_at,sight_at;
 static unsigned long pursue_walks,sight_walks,pursue_far,pursue_height,pursue_unseen,pursue_busy,greet_refused,pursue_absent;
+/* WEREWOLF-FORM-NO-REACTION-71: the arrest's talks held back and the sight checks skipped while the player is a
+ * werewolf (OpenMW 0.53 actors.cpp updateCrimePursuit 1164-1167: no crime pursuit at all for a werewolf player) */
+static unsigned long pursue_werewolf,sight_werewolf;
 static int pursue_last,pursue_last_dz;   /* the last pursuer's distance and height to the player (map units) */
 /* an alarmed guard runs to the player; near and in sight it talks (the arrest); a bounty paid ends the pursuit */
 static void pursuers(void){
@@ -617,6 +626,10 @@ static void pursuers(void){
         if(fabs(d[2])>25){pursue_height++;continue;}
         if(!sees(p,e)){pursue_unseen++;continue;}
         if(AW_DialWindowActive() || key_dest!=key_game){pursue_busy++;continue;}
+        /* WEREWOLF-FORM-NO-REACTION-71: no arrest talk with a werewolf (updateCrimePursuit 1166; the original refuses
+         * every talk to one): the guard that sees it attacks by the werewolf's Fight (aw_combat_were.h) instead; the
+         * pursuit stays for the change back, when the bounty is still there */
+        if(aw_move_werewolf){pursue_werewolf++;continue;}
         if(aw_crime_greet && aw_crime_greet(e)){
             r->pursue=0;if(aw_crime_pursue)aw_crime_pursue(e,0);arrests++;
         }else greet_refused++;
@@ -627,7 +640,11 @@ static void pursuers(void){
 static void guards_on_sight(void){
     int i,act=AW_CrimeGuardSight(&settings,AW_StandingCrime());edict_t *p=player();aw_crime_thief_t thief;
     if(!act || realtime-sight_at<1)return;
-    sight_at=realtime;sight_walks++;
+    sight_at=realtime;
+    /* WEREWOLF-FORM-NO-REACTION-71 (updateCrimePursuit 1164-1167): no guard sets out to arrest a werewolf, whatever the
+     * bounty; the people who see one attack it (aw_combat_were.h AW_CombatWerewolfFightAdd) */
+    if(aw_move_werewolf){sight_werewolf++;return;}
+    sight_walks++;
     memset(&thief,0,sizeof(thief));thief.fatigue_term=1;
     if(aw_crime_thief)aw_crime_thief(&thief);
     for(i=1;i<sv.num_edicts;i++){
@@ -755,6 +772,9 @@ static void status(void){
     Con_Printf("  guards: %lu pursuit checks (absent %lu, far %lu, height %lu, unseen %lu, busy %lu, talk refused %lu;",
                pursue_walks,pursue_absent,pursue_far,pursue_height,pursue_unseen,pursue_busy,greet_refused);
     Con_Printf(" last %d away, %+d high), %lu sight checks\n",pursue_last,pursue_last_dz,sight_walks);
+    /* WEREWOLF-FORM-NO-REACTION-71 */
+    Con_Printf("  a werewolf is not arrested: %lu arrest talks held back, %lu sight checks skipped (the people attack it)\n",
+               pursue_werewolf,sight_werewolf);
     if(!last.owner[0])return;
     Con_Printf("  cost of that event: %d edicts walked, %d NPCs tested, %d world traces, %.1f ms\n",last.edicts,
                last.neighbors,last.traces,last.ms);

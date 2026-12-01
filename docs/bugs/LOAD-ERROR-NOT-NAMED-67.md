@@ -65,5 +65,6 @@ Family: Scene changes, arrivals and handoffs (`transitions-arrivals`). Cell, reg
 Related bugs in other categories:
 
 - [DBG-TP-DURING-LOAD-66](DBG-TP-DURING-LOAD-66.md): A dbg tp typed while a load is still running is lost: a town name does nothing, a place says no map holds the point, a room prints its name and stays
+- [DBG-TP-WHILE-DEAD-NO-MAP-71](DBG-TP-WHILE-DEAD-NO-MAP-71.md): A debug teleport typed while the player is dead is refused with a message that no map holds the place, for places the image holds
 
 <!-- END GENERATED CATEGORY -->

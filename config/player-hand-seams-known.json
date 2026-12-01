@@ -1,0 +1,23 @@
+{
+ "about": "Glove and gauntlet hand parts whose arm ends stand off them by more than the player parts stage's limit (tools/prepare_player_parts.py HAND_SEAM_LIMIT, 2 model units) at every split the hand's triangle cap allows (hand_ladder). The stage stops on every other one, and on these when they stand off further than the gap given here (item_wrist_seams, measured at the table's frame 0). skeleton: h human, k beast; slot: 6 right hand, 7 left hand; mesh as the part names it. Each row names its register entry, why, and the measured gap.",
+ "parts": [
+  {"skeleton": "h", "slot": 6, "mesh": "a\\A_art_fists_gauntlets.NIF", "gap": 2.21, "register": "PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71",
+   "reason": "The Fist of Randagulf right gauntlet: one shape holds the fingers, the palm and the cuff (383 of its 404 source triangles), so no split moves triangles to its wrist end; on an Orc man's forearm 2.21 (unreduced 1.15), every other race and sex under 2."},
+  {"skeleton": "h", "slot": 7, "mesh": "a\\A_art_fists_gauntlets.NIF", "gap": 2.01, "register": "PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71",
+   "reason": "The Fist of Randagulf left gauntlet, the same one-shape mesh: on an Orc man's forearm 2.00, every other race and sex under 2."},
+  {"skeleton": "h", "slot": 7, "mesh": "a\\A_Daedric_Skins.nif", "gap": 2.15, "register": "PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71",
+   "reason": "The Daedric left gauntlet's hand is also the Wraithguard's, which leaves the wrist bare: one model meets the races' forearms and their wrists; on a Breton man's bare wrist 2.15 (unreduced 0.79), every other pair under 2."},
+  {"skeleton": "h", "slot": 6, "mesh": "a\\A_DarkBrotherhood_skin.NIF", "gap": 3.08, "register": "PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71",
+   "reason": "The Dark Brotherhood right gauntlet (Tribunal): one shape of 646 source triangles holds the whole gauntlet, so no split moves triangles to its wrist end; on the forearms of a Nord man 3.07, an Orc man 2.86, an Imperial and a Breton man 2.45, every human woman 2.31, the other men 2.00."},
+  {"skeleton": "h", "slot": 7, "mesh": "a\\A_DarkBrotherhood_skin.NIF", "gap": 3.52, "register": "PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71",
+   "reason": "The Dark Brotherhood left gauntlet (Tribunal), the same one-shape mesh: on the forearms of an Orc man 3.51, a Dark Elf man 2.99, a High Elf, a Redguard and a Wood Elf man 2.79."},
+  {"skeleton": "k", "slot": 7, "mesh": "a\\A_DarkBrotherhood_skin.NIF", "gap": 3.09, "register": "PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71",
+   "reason": "The Dark Brotherhood left gauntlet (Tribunal) on the beast skeleton, the same one-shape mesh: 3.08 on the Argonian and Khajiit forearms."},
+  {"skeleton": "h", "slot": 6, "mesh": "a\\A_Ice_M_SKIN.NIF", "gap": 2.36, "register": "PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71",
+   "reason": "The Ice Armor right gauntlet (Bloodmoon): one shape of 486 source triangles; on the forearms of an Orc man 2.35, a Nord, an Imperial and a Breton man 2.09, the other men 2.05."},
+  {"skeleton": "h", "slot": 7, "mesh": "a\\A_Ice_M_SKIN.NIF", "gap": 2.74, "register": "PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71",
+   "reason": "The Ice Armor left gauntlet (Bloodmoon), the same one-shape mesh: on an Orc man's forearm 2.74, every other race and sex under 2."},
+  {"skeleton": "h", "slot": 7, "mesh": "a\\A_NordicMail_M_SKIN.NIF", "gap": 2.02, "register": "PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71",
+   "reason": "The Nordic Mail left gauntlet (Bloodmoon): one shape of 448 source triangles; on an Orc man's forearm 2.02, every other race and sex under 2."}
+ ]
+}

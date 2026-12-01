@@ -3548,20 +3548,40 @@ extern int (*aw_items_light_out)(struct edict_s *actor,int item);
  * declared here, not in aw_combat.h (the CHIM world stage keys it); set in the init below */
 extern int (*aw_combat_werewolf)(struct edict_s *e);
 extern float (*aw_combat_claw_mult)(void);
+extern int (*aw_combat_known_werewolf)(void);   /* the global PCKnownWerewolf (WEREWOLF-FORM-NO-REACTION-71) */
 extern int (*aw_view_were_race)(int entity,char *race,int capacity,int *female);
 /* The global WerewolfClawMult now (OpenMW 0.51 combat.cpp getHandToHandDamage 503-508 reads the global, not a setting,
  * at each blow: Bloodmoon's Dream of Hircine sets it from 25 to 35). Its index found by name once (the names' one read,
  * at a change of form or a load: never in a fight's frame) and kept while the scripts' globals are the same; the
  * original's own default global (25) when the game's scripts have none. */
-static int claw_global=-1,claw_count=-2;
+static int claw_global=-1,claw_count=-2,known_global=-1;
 static void claw_global_find(void){
     int g;
     if(!AW_MwvmLoaded())return;
     global_names_load();
     if(claw_count==global_count)return;
-    claw_global=-1;claw_count=global_count;
-    for(g=0;global_names && global_offsets && g<global_count;g++)
-        if(global_offsets[g]>=0 && same_id(global_names+global_offsets[g],"werewolfclawmult")){claw_global=g;break;}
+    claw_global=known_global=-1;claw_count=global_count;
+    for(g=0;global_names && global_offsets && g<global_count;g++){
+        if(global_offsets[g]<0)continue;
+        if(same_id(global_names+global_offsets[g],"werewolfclawmult"))claw_global=g;
+        else if(same_id(global_names+global_offsets[g],"pcknownwerewolf"))known_global=g;   /* WEREWOLF-FORM-NO-REACTION-71 */
+    }
+}
+/* WEREWOLF-FORM-NO-REACTION-71 (aw_combat.c aw_combat_known_werewolf): the global PCKnownWerewolf now (Bloodmoon's: set
+ * by a witness of a change of form, aw_crime.c AW_CrimeWerewolfSeen, and by its scripts WereChangeScript,
+ * RitualTransform and Lycanthropycure). Asked by every person's aggro check about once a second: its index is found
+ * with the claws' global by a walk of the names already in memory (the CharGenState sync reads them at the file's first
+ * tick), never a file read here; then one read of the global by its index. 0 while the names are not read yet. */
+static int pc_known_werewolf(void){
+    int type=0;
+    if(!AW_MwvmLoaded())return 0;
+    if(claw_count!=global_count || global_count!=AW_MwvmGlobalCount()){
+        if(!global_names || global_count!=AW_MwvmGlobalCount())return 0;
+        claw_global_find();
+    }
+    if(known_global<0)return 0;
+    AW_MwvmGlobalName(known_global,&type);
+    return type==2?AW_MwvmGlobalFloat(known_global)!=0:AW_MwvmGlobalInt(known_global)!=0;
 }
 static float were_claw_mult(void){
     int type=0;
@@ -5227,7 +5247,9 @@ static int speaker_pair(const aw_glut_cond_t *c,unsigned fn,long *out){
         r=field_ref(e);
         if(r && (a=AW_ActorGet((uint32_t)r->_float,row,0))!=NULL)fight=(int)AW_ActorStat(a,AWA_FIGHT);
         VectorSubtract(e->v.origin,player->v.origin,d);
-        p.fight_rating=AW_CombatFightRating(&aw_combat_ai,fight,c->disposition,(float)Length(d)/AW_MOVE_UNIT_SCALE);
+        /* ShouldAttack is isAggressive: the werewolf's Fight in it (WEREWOLF-FORM-NO-REACTION-71) */
+        p.fight_rating=AW_CombatFightRating(&aw_combat_ai,fight,c->disposition,(float)Length(d)/AW_MOVE_UNIT_SCALE)+
+                       AW_CombatWerewolfFightAdd(1);
     }
     return AW_DialPairFunction(&p,fn,out);
 }
@@ -5873,8 +5895,10 @@ static void join_fights(float dt){
             if(leader==sv_player && t==sv_player){x=f;why=1;break;}
             /* an ally fights T: aggressive to T */
             if(f==leader || fights[j].leader==e){x=t;why=1;break;}
-            /* a guard: a creature in a fight within fAlarmRadius, unless it follows or escorts someone */
-            if(ff->creature && alarm>0 && !fights[j].leader){
+            /* a guard: a creature in a fight within fAlarmRadius, unless it follows or escorts someone; and a character
+             * in werewolf form in a fight, a follower or not (actors.cpp 765-790: targetIsAggressiveCreature is isWerewolf
+             * for a person, the followers' exception is the creatures'; WEREWOLF-FORM-NO-REACTION-71) */
+            if(((ff->creature && !fights[j].leader) || (!ff->creature && AW_MwscriptWerewolfNpc(f))) && alarm>0){
                 vec3_t g;
                 if(guard<0)guard=crime_guard(e);
                 VectorSubtract(f->v.origin,e->v.origin,g);
@@ -7781,6 +7805,7 @@ void AW_MwscriptInit(void){
     aw_talk_werewolf=AW_MwscriptWerewolfNpc;    /* and is not talked to by the use key (NPC-WEREWOLF-TALK-OFFERED-68) */
     aw_talk_player_werewolf=player_is_werewolf; /* nor does a werewolf player use any actor */
     aw_combat_claw_mult=were_claw_mult;         /* the claws' multiplier now: the global WerewolfClawMult */
+    aw_combat_known_werewolf=pc_known_werewolf; /* people attack a known werewolf on sight (WEREWOLF-FORM-NO-REACTION-71) */
     aw_view_were_race=actor_race;               /* drawn at its race's size (WEREWOLF-RACE-SCALE-68) */
     aw_item_removed=item_removed;   /* a carried item's script stops with the last one (MWSCRIPT-UNPLACED-ATTACH-62) */
     aw_actors_levelled_spawned=levelled_spawned;   /* a levelled pick runs its record's script (the same item) */
@@ -7881,11 +7906,12 @@ static int crime_witness(edict_t *e,aw_crime_witness_t *w){
         w->guard=guard_class(b.clas);
         if(want && b.faction!=AW_ACTOR_NONE && !read_string(b.faction,w->faction,sizeof(w->faction)))w->faction[0]=0;
     }
-    /* isAggressive: its Fight with the disposition and distance biases at 100, or fighting already */
+    /* isAggressive: its Fight with the disposition and distance biases at 100, or fighting already; against a werewolf
+     * player or one known as a werewolf it adds iWerewolfFightMod (combat.cpp 632-646, WEREWOLF-FORM-NO-REACTION-71) */
     if(sv_player && AW_CombatAiLoaded()){
         VectorSubtract(e->v.origin,sv_player->v.origin,d);
         w->aggressive=w->engaged || AW_CombatFightRating(&aw_combat_ai,w->fight,w->disposition+AW_CrimeDispositionOf(a->reference),
-                                                         (float)Length(d)/AW_MOVE_UNIT_SCALE)>=100;
+                                                         (float)Length(d)/AW_MOVE_UNIT_SCALE)+AW_CombatWerewolfFightAdd(1)>=100;
     }
     w->observer.sneak=AW_ActorStat(a,AWA_SKILL+19);w->observer.agility=AW_ActorStat(a,AWA_ATTRIBUTE+3);
     w->observer.luck=AW_ActorStat(a,AWA_ATTRIBUTE+7);

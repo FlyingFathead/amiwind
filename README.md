@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.71-dev3 (1 December 2026)._
+_Last updated with AmiWind v0.0.71-dev5 (1 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -63,17 +63,22 @@ brought Bloodmoon's island into the game ([its notes](docs/releases/notes/RELEAS
 Introduced** brought Tribunal and Mournhold ([its notes](docs/releases/notes/RELEASE-v0.0.67.md)). The emulator presets of
 this version are `AmiWind-v0.0.70-FS-UAE.fs-uae` and `AmiWind-v0.0.70-WinUAE.uae`, both with 32 MB of Fast RAM.
 
-The snapshot in development is **v0.0.71-dev3**, the third of v0.0.71 (title to come). The first, v0.0.71-dev1, made a
+The snapshot in development is **v0.0.71-dev5**, the fifth of v0.0.71 (title to come). The first, v0.0.71-dev1, made a
 body's search show everything the person carried in play, the combat readout show what each of your blows takes from its
 target's fatigue and health, and your hands meet the wrists and your body walk with a weapon drawn in third person
 ([its notes](docs/releases/notes/RELEASE-v0.0.71-dev1.md)). The second let a dead body rest on the ground where its
 death is drawn, let a levelled creature point that rolled nothing roll again at its cell's next load as in the original,
 and made the boot smoke look for creatures near the player in the open country and for the third-person stance after a
-blow ([its notes](docs/releases/notes/RELEASE-v0.0.71-dev2.md)). This one draws the hammocks' cloth, the see-through
+blow ([its notes](docs/releases/notes/RELEASE-v0.0.71-dev2.md)). The third draws the hammocks' cloth, the see-through
 parts of tapestries and lanterns and the cobwebs in the rooms, where they were drawn nowhere, and sets a body that died
 on a slope on the ground under where its death is drawn, not over it
-([its notes](docs/releases/notes/RELEASE-v0.0.71-dev3.md); [the roadmap](docs/ROADMAP.md)). None of it has been seen in
-play yet. The emulator presets are `AmiWind-v0.0.71-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.71-dev3-WinUAE.uae`, both
+([its notes](docs/releases/notes/RELEASE-v0.0.71-dev3.md)). The fourth joins the gloves and gauntlets to the wrists and
+forearms they are worn on in third person, all but nine gauntlet hand parts that stand 2 to 3.5 units off
+([its notes](docs/releases/notes/RELEASE-v0.0.71-dev4.md)). This one makes people react to a werewolf everywhere in the
+game: they attack the player in werewolf form on sight, the weaker ones flee, and no guard arrests or talks to it
+([its notes](docs/releases/notes/RELEASE-v0.0.71-dev5.md); [the roadmap](docs/ROADMAP.md)). The hammocks' cloth, a body
+resting on a slope and the gloves and gauntlets at the wrists have been seen in play, and the people's reactions to a
+werewolf in scripted game sessions in seven places; the rest is still to be seen in play. The emulator presets are `AmiWind-v0.0.71-dev5-FS-UAE.fs-uae` and `AmiWind-v0.0.71-dev5-WinUAE.uae`, both
 with 32 MB of Fast RAM.
 
 ## What already works

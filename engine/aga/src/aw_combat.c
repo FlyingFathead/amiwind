@@ -135,6 +135,13 @@ static float were_distance_mod=AW_WERE_DISTANCE_MOD_DEFAULT;
 int (*aw_combat_werewolf)(struct edict_s *e);
 float (*aw_combat_claw_mult)(void);
 static unsigned long were_turns,were_backs,were_spells_left,were_claw_blows;   /* dbg combat */
+/* WEREWOLF-FORM-NO-REACTION-71 (aw_combat_were.h AW_CombatWerewolfFightAdd): iWerewolfFightMod (a "werewolf" line; the
+ * masters' 100 when the image has none), the script host's hook for the global PCKnownWerewolf now (aw_mwhost.c; NULL:
+ * nobody is known, the host tests), and the fights the werewolf's Fight alone started on sight (dbg combat). Declared
+ * here, not in aw_combat.h (the CHIM world stage keys it). */
+static float were_fight_mod=AW_WERE_FIGHT_MOD_DEFAULT;
+int (*aw_combat_known_werewolf)(void);
+static unsigned long were_aggro_starts;
 static int settings_ok,ai_ok,settings_tried;   /* settings_tried: read this load already (COMBAT-SETTINGS-REREAD-63) */
 static char sound_path[AW_SND_COUNT][32];
 static const char *const sound_key[AW_SND_COUNT]={"health","miss","punch","light","medium","heavy","swish","critical","fall","punch2"};
@@ -335,7 +342,7 @@ int AW_CombatSettingsLoad(void) {
     settings_tried=1;
     memset(&aw_combat_settings,0,sizeof(aw_combat_settings));memset(sound_path,0,sizeof(sound_path));
     memset(&aw_combat_ai,0,sizeof(aw_combat_ai));ai_ok=0;were_level=were_flee_mod=0;
-    were_distance_mod=AW_WERE_DISTANCE_MOD_DEFAULT;
+    were_distance_mod=AW_WERE_DISTANCE_MOD_DEFAULT;were_fight_mod=AW_WERE_FIGHT_MOD_DEFAULT;
     if(COM_FOpenFile("combat/settings.txt",&f)<0 || !f)return 0;
     if(!read_line(f,line,sizeof(line)) || strcmp(line,"AWCS1")){fclose(f);return 0;}
     while(read_line(f,line,sizeof(line))){
@@ -346,6 +353,7 @@ int AW_CombatSettingsLoad(void) {
             if(!Q_strcasecmp(name,"iWereWolfLevelToAttack"))were_level=value;
             else if(!Q_strcasecmp(name,"iWereWolfFleeMod"))were_flee_mod=value;
             else if(!Q_strcasecmp(name,"fCombatDistanceWerewolfMod"))were_distance_mod=value;   /* NPC-WEREWOLF-FIGHTS-ARMED-68 */
+            else if(!Q_strcasecmp(name,"iWerewolfFightMod"))were_fight_mod=value;   /* WEREWOLF-FORM-NO-REACTION-71 */
             continue;
         }
         {float a=0,b=0;
@@ -3195,16 +3203,24 @@ int AW_CombatEnemyBar(float *fraction,float *alpha) {
     return 1;
 }
 int AW_CombatAiLoaded(void) {return AW_CombatSettingsLoad() && ai_ok;}
+/* WEREWOLF-FORM-NO-REACTION-71 (aw_combat_were.h): the Fight a person adds against the player in werewolf form or known as
+ * a werewolf (isAggressive 632-646); one flag and, for the known mark, the host's kept global: no file read */
+int AW_CombatWerewolfFightAdd(int npc) {
+    int known=npc && !aw_move_werewolf && aw_combat_known_werewolf && aw_combat_known_werewolf();
+    return AW_CombatWerewolfFightMod(npc,aw_move_werewolf!=0,known,(int)were_fight_mod);
+}
 /* Aggro on sight (aw_combat.h): OpenMW Actors::engageCombat's check against the player, run by the caller on the
- * engage timer (actor.hpp mEngageCombat: every 1 s, deviating by 0.25 s). */
+ * engage timer (actor.hpp mEngageCombat: every 1 s, deviating by 0.25 s). A person's rating adds the werewolf's
+ * (AW_CombatWerewolfFightAdd, WEREWOLF-FORM-NO-REACTION-71); a creature's never. */
 int AW_CombatAggro(edict_t *e,const aw_fighter_t *sheet,const char *layout,int disposition,int *rating,float *distance) {
-    edict_t *p=player();float d;int r;vec3_t from,to;trace_t tr;aw_fighter_t f;
+    edict_t *p=player();float d;int r,were;vec3_t from,to;trace_t tr;aw_fighter_t f;
     if(rating)*rating=0;
     if(distance)*distance=0;
     if(!e || e->free || !sheet || !p)return -1;
     if(slot_of(e))return 1;
     if(!combat_on.value || !AW_CombatAiLoaded() || p->v.health<=0)return -1;
-    d=original_distance(e,p);r=AW_CombatFightRating(&aw_combat_ai,sheet->fight,disposition,d);
+    d=original_distance(e,p);were=sheet->creature?0:AW_CombatWerewolfFightAdd(1);
+    r=AW_CombatFightRating(&aw_combat_ai,sheet->fight,disposition,d)+were;
     if(rating)*rating=r;
     if(distance)*distance=d;
     if(r<100 || sheet->dead)return 0;
@@ -3216,7 +3232,9 @@ int AW_CombatAggro(edict_t *e,const aw_fighter_t *sheet,const char *layout,int d
     if(tr.fraction<1 || tr.startsolid || tr.allsolid)return 0;
     f=*sheet;f.aware=1;
     if(!AW_CombatEngage(e,&f,layout))return -1;
-    if(readout.value)Con_Printf("Combat: %s attacks on sight (Fight %ld, rating %ld at %ld)\n",f.name,(long)f.fight,(long)r,(long)d);
+    if(were && r-were<100)were_aggro_starts++;   /* the werewolf's Fight alone made it attack */
+    if(readout.value)Con_Printf("Combat: %s attacks on sight (Fight %ld, rating %ld at %ld%s)\n",f.name,(long)f.fight,(long)r,
+                                (long)d,were?", a werewolf's +Fight in it":"");
     return 1;
 }
 int AW_CombatActorFleeing(edict_t *e) {slot_t *s=e?slot_of(e):NULL;return s && s->state==S_FLEE && !s->f.dead;}
@@ -3295,6 +3313,13 @@ static void report(void) {
         "blows %lu; claws x%.0f (the global WerewolfClawMult%s), attack distance x%.2f (fCombatDistanceWerewolfMod)\n",n,
         aw_move_werewolf?", and you":"",were_turns,were_backs,were_spells_left,were_claw_blows,(double)claw_mult(),
         aw_combat_claw_mult?"":", the default",(double)(1+were_distance_mod));}
+    /* WEREWOLF-FORM-NO-REACTION-71: the people's attack on sight and flight from a werewolf (two prints: one print of many
+     * numbers came out garbled on the Amiga) */
+    Con_Printf("Werewolf on sight: people's Fight +%d against you now (iWerewolfFightMod %.0f; you %s, %s); fights it "
+        "started %lu;",AW_CombatWerewolfFightAdd(1),(double)were_fight_mod,aw_move_werewolf?"in the form":"not in the form",
+        aw_combat_known_werewolf && aw_combat_known_werewolf()?"known as a werewolf":"not known",were_aggro_starts);
+    Con_Printf(" below level %.0f they flee (iWereWolfFleeMod %.0f%s)\n",(double)were_level,(double)were_flee_mod,
+        were_level>0?"":": not in this image, nobody flees a werewolf");
     /* MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68 */
     {int used=0;for(i=0;i<FIGHTS;i++)used+=slots[i].e!=NULL;
      Con_Printf("Fight slots: %d in use of %d (aw_combat_slots %d, built for %d); refused for no slot %lu; held items "

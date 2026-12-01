@@ -62,10 +62,18 @@ MOVE_SETTINGS = ('fMinWalkSpeed', 'fMaxWalkSpeed', 'fEncumberedMoveEffect', 'fBa
                  'fMinWalkSpeedCreature', 'fMaxWalkSpeedCreature')
 # Settings only an add-on master defines: name -> the master (prepare_combat.addon_settings)
 ADDON_SETTINGS = {'fWerewolfRunMult': 'Bloodmoon.esm', 'iWereWolfLevelToAttack': 'Bloodmoon.esm',
-                  'iWereWolfFleeMod': 'Bloodmoon.esm'}
+                  'iWereWolfFleeMod': 'Bloodmoon.esm', 'iWerewolfFightMod': 'Bloodmoon.esm',
+                  'fCombatDistanceWerewolfMod': 'Bloodmoon.esm', 'fWereWolfHealth': 'Bloodmoon.esm',
+                  'iWereWolfBounty': 'Bloodmoon.esm'}
 # ACTOR-MECHANICS-USE-STATS-66 row 16 (OpenMW 0.51 aicombataction.cpp vanillaRateFlee): an NPC below the level flees a
-# werewolf by the mod; in the expansions' masters only, written as optional "werewolf NAME VALUE" lines (aw_combat.c)
-WEREWOLF_SETTINGS = ('iWereWolfLevelToAttack', 'iWereWolfFleeMod')
+# werewolf by the mod; in the expansions' masters only, written as optional "werewolf NAME VALUE" lines (aw_combat.c).
+# WEREWOLF-FORM-NO-REACTION-71: the rest of the form's settings the engine reads from those lines: iWerewolfFightMod
+# (combat.cpp isAggressive: a person attacks a werewolf on sight; aw_combat.c), fCombatDistanceWerewolfMod (the
+# werewolf's reach, aw_combat.c), fWereWolfHealth and iWereWolfBounty (the change of form and its witnesses, aw_crime.c);
+# the engine read them since v0.0.68 and v0.0.69 but the image never carried them (its fallbacks were the masters' values).
+# The last master wins in the game: Bloodmoon's (iWereWolfBounty 1000 there, 10000 in Tribunal's).
+WEREWOLF_SETTINGS = ('iWereWolfLevelToAttack', 'iWereWolfFleeMod', 'iWerewolfFightMod', 'fCombatDistanceWerewolfMod',
+                     'fWereWolfHealth', 'iWereWolfBounty')
 # The aggro and flee ratings (engine/aga/src/aw_combat.h aw_combat_ai_t, the same order; docs/COMBAT.md "Combat
 # playground"): written as "ai NAME VALUE" lines, which the melee settings' loader skips.
 AI_SETTINGS = ('iFightDistanceBase', 'fFightDistanceMultiplier', 'fFightDispMult',
@@ -156,23 +164,43 @@ def load(master):
     return kinds
 
 
-def addon_settings(data, kinds):
+def addon_master(data, master, loaded):
+    """The add-on MASTER's records, read once per prepare (LOADED keeps them by name); {} when it is not there."""
+    if master not in loaded:             # each add-on master read once, whatever number of its settings
+        try:
+            loaded[master] = load(child_ci(data, master))
+        except (OSError, FileNotFoundError, KeyError, ValueError):
+            loaded[master] = {}
+    return loaded[master]
+
+
+def addon_settings(data, kinds, loaded=None):
     """The settings an add-on master defines (ADDON_SETTINGS: the name and its master): Morrowind.esm's value when it
     has one, else the add-on's, read only for these names; a setting neither has is left out (the engine keeps the
     original's value, aw_move_rules.c)."""
-    out, loaded = {}, {}
+    out, loaded = {}, {} if loaded is None else loaded
     for name, master in ADDON_SETTINGS.items():
         if kinds['GMST'].get(name.casefold()) is not None:
             out[name] = gmst(kinds, name)
             continue
-        if master not in loaded:         # each add-on master read once, whatever number of its settings
-            try:
-                loaded[master] = load(child_ci(data, master))
-            except (OSError, FileNotFoundError, KeyError, ValueError):
-                loaded[master] = {}
-        extra = loaded[master]
+        extra = addon_master(data, master, loaded)
         if extra.get('GMST', {}).get(name.casefold()) is not None:
             out[name] = gmst(extra, name)
+    return out
+
+
+def addon_texts(data, kinds, loaded=None):
+    """The text settings an add-on master defines (ADDON_TEXTS), as addon_settings reads the numbers: Morrowind.esm's
+    when it has one, else the add-on's; one plain line each (gmst_text), a text neither has is left out (the engine then
+    says it on the console only). WEREWOLF-FORM-NO-REACTION-71."""
+    out, loaded = {}, {} if loaded is None else loaded
+    for name, master in ADDON_TEXTS.items():
+        text = gmst_text(kinds, name)
+        if not text:
+            extra = addon_master(data, master, loaded)
+            text = gmst_text(extra, name) if extra.get('GMST') else ''
+        if text:
+            out[name] = text
     return out
 
 
@@ -205,6 +233,10 @@ def gmst_text(kinds, name):
 # more, a skill that fell there)
 TEXT_SETTINGS = ('sMagicTargetResistsWeapons', 'sCrimeMessage', 'sNotifyMessage42', 'sNotifyMessage43',
                  'sNotifyMessage44', 'sExpelledMessage')   # FACTION-EXPEL-MESSAGE-64: the expulsion's message box
+# The texts only an add-on master defines (WEREWOLF-FORM-NO-REACTION-71): the werewolf's alarm when a witness saw the
+# change of form (mechanicsmanagerimp.cpp setWerewolf 1968, aw_crime.c), and its refusal of every use (class.cpp
+# getWerewolfRefusalAction; carried for the refusal box, which the use key does not show yet)
+ADDON_TEXTS = {'sWerewolfAlarmMessage': 'Bloodmoon.esm', 'sWerewolfRefusal': 'Bloodmoon.esm'}
 
 
 def movement_lines(kinds, settings):
@@ -881,7 +913,9 @@ def prepare(data_files, id1, jobs=None, fighters=None):
     kinds = load(master_path(data))
     settings = {name: gmst(kinds, name) for name in SETTINGS + BUILD_SETTINGS + MOVE_SETTINGS + AI_SETTINGS +
                 CRIME_SETTINGS + BREATH_SETTINGS if name not in ADDON_SETTINGS}
-    settings.update(addon_settings(data, kinds))
+    addons = {}                          # the add-on masters, each read once for the numbers and the texts
+    settings.update(addon_settings(data, kinds, addons))
+    texts = addon_texts(data, kinds, addons)
     (id1 / 'combat').mkdir(parents=True, exist_ok=True)
     (id1 / 'sound/combat').mkdir(parents=True, exist_ok=True)
     from npc_geometry import Assets
@@ -945,6 +979,7 @@ def prepare(data_files, id1, jobs=None, fighters=None):
         setting = gmst_text(kinds, name)
         if setting:
             lines.append('text %s %s' % (name, setting))
+    lines += ['text %s %s' % (name, texts[name]) for name in ADDON_TEXTS if name in texts]
     (id1 / 'combat/settings.txt').write_text('\n'.join(lines) + '\n', encoding='ascii', newline='\n')
     count, size, skipped = write_actors(kinds, settings, id1 / 'combat/actors.txt')
     report = {'settings': {k: settings[k] for k in SETTINGS + AI_SETTINGS + CRIME_SETTINGS}, 'sounds': sounds, 'clips': clips,

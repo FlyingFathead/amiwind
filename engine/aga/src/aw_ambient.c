@@ -331,6 +331,7 @@ int AW_AmbientSameSpot(float before,float after,float step) {return !(before-aft
 #include "aw_tryalloc.h"
 #include "aw_mwvm.h"
 #include "aw_combat.h"
+#include "aw_combat_were.h"   /* the werewolf's Fight on sight (WEREWOLF-FORM-NO-REACTION-71): not in aw_combat.h */
 #include "aw_dial.h"
 #include "aw_spike.h"
 #include "aw_crime.h"
@@ -434,6 +435,10 @@ static aw_follow_t *follower_of(slot_t *s) {
 }
 static short slot_of[MAX_EDICTS];   /* slot + 1 per edict */
 static float none_ref[MAX_EDICTS];
+/* WEREWOLF-FORM-NO-REACTION-71: the reference an actor without a package had when its standing slot was tried with the
+ * werewolf's Fight in force (scan below; 2,400 bytes), and the werewolf's Fight the scan saw last (a change tries them
+ * all again) */
+static float were_ref[MAX_EDICTS];static int were_seen;
 /* WANDER-DOOR-AFTER-LOAD-67: where each actor's placement put it, per edict with its reference (aw_actors.c tells,
  * AW_AmbientPlacedAt; 16 bytes an edict, 9,600 in all), until the next server spawn; 0 reference: not told */
 static float placed_at[MAX_EDICTS][3],placed_ref[MAX_EDICTS];
@@ -443,7 +448,7 @@ static unsigned long rng=1;
 static float scan_at;
 static struct {unsigned long thinks,steps,traces,walks,idles,bad_idles,registered,unknown,no_walk,blob_bytes,manual,stuck,
                levelled,aggro_checks,aggro_engaged,aggro_full,flights,dry,travels,travels_done,follows,follows_done,
-               unsticks,unstick_tests,settles,settled,escorts,crossed,standing,
+               unsticks,unstick_tests,settles,settled,escorts,crossed,standing,were_standing,were_tries,
                door_checks,door_tests,door_found,door_idles,door_stuck,door_dropped,
                placed,away,current,disabled,
                route_steps,ground_waits,rejoined,rejoin_missed,
@@ -687,7 +692,8 @@ static void release(slot_t *s,int give_back) {
 static void reset_all(void) {
     int i;
     for(i=0;i<SLOTS;i++)if(slots[i].e)release(&slots[i],0);
-    memset(slot_of,0,sizeof(slot_of));memset(none_ref,0,sizeof(none_ref));slots_world=sv.worldmodel;rng=1;scan_at=0;
+    memset(slot_of,0,sizeof(slot_of));memset(none_ref,0,sizeof(none_ref));memset(were_ref,0,sizeof(were_ref));
+    slots_world=sv.worldmodel;rng=1;scan_at=0;
     world_at=(float)sv.time;amb_synced=0;
 }
 /* SV_SpawnServer: every slot's edict is stale, also on a reload of the same map, which the world check cannot see
@@ -833,9 +839,16 @@ static slot_t *slot_for(edict_t *e) {
     if(s->e!=e || s->ref!=field(e,"aw_ref",0)){release(s,0);slot_of[n]=0;return NULL;}
     return s;
 }
+/* WEREWOLF-FORM-NO-REACTION-71: standing slots tried for the werewolf per scan (each reads the actor's sheet and its
+ * disposition facts from disk: a few a second after a change of form, never a town's worth in one frame) */
+#define WERE_STANDING_PER_SCAN 3
+static int can_reach(const slot_t *s);   /* aggro on sight, below */
 /* Once a second: actors near the player that have a row get a package (lazy: an actor never near never costs). */
 static void scan(edict_t *p) {
-    int i;edict_t *e;vec3_t d;
+    int i,were=AW_CombatWerewolfFightAdd(1),budget=WERE_STANDING_PER_SCAN;edict_t *e;vec3_t d;
+    /* the werewolf's Fight changed (the player changed form, or is now known as a werewolf): an actor without a package
+     * whose Fight could not reach 100 before is tried again (OpenMW runs the engage check for every actor in range) */
+    if(were!=were_seen){were_seen=were;memset(were_ref,0,sizeof(were_ref));}
     for(i=1;i<sv.num_edicts;i++){
         aw_ambient_row_t r;float ref;
         e=EDICT_NUM(i);
@@ -844,16 +857,29 @@ static void scan(edict_t *p) {
         if(fabs(d[0])>REGISTER_RANGE || fabs(d[1])>REGISTER_RANGE || fabs(d[2])>REGISTER_RANGE)continue;
         ref=field(e,"aw_ref",0);
         if(ref<=0 || field(e,"aw_intro_role",0)){slot_of[i]=0;continue;}
-        if(none_ref[i]==ref)continue;               /* looked up before: not in the table (no disk read again) */
+        if(none_ref[i]==ref){                       /* looked up before: not in the table (no disk read again) */
+            /* WEREWOLF-FORM-NO-REACTION-71: with the werewolf's Fight in force, its standing slot is tried once more (a
+             * person of Fight 0 can reach 100 now); a few a scan */
+            if(were>0 && aggro_on && were_ref[i]!=ref && budget>0){
+                slot_t *s;
+                were_ref[i]=ref;budget--;st.were_tries++;
+                if((s=start(e,NULL))!=NULL){
+                    if(can_reach(s)){s->state=S_OFF;s->standing=1;st.standing++;st.were_standing++;}
+                    else{release(s,0);st.registered--;}
+                }
+            }
+            continue;
+        }
         if(!find_actor(e,&r)){
             /* ROOM-CREATURES-NO-AGGRO-62: OpenMW 0.51 runs the engage check (Actors::engageCombat) for every actor in
              * its processing range, whatever its packages; an actor without a Wander row (a room's placed or levelled
              * creature the place's table does not answer, an actor whose first package is not Wander or who has none)
-             * gets a standing slot for that check alone, kept only when its Fight can reach 100 */
+             * gets a standing slot for that check alone, kept only when its Fight can reach 100 (with the werewolf's
+             * Fight when it is in force, WEREWOLF-FORM-NO-REACTION-71) */
             slot_t *s=aggro_on?start(e,NULL):NULL;
-            if(s && s->fight>0){s->state=S_OFF;s->standing=1;st.standing++;continue;}
+            if(s && can_reach(s)){s->state=S_OFF;s->standing=1;st.standing++;if(were>0)st.were_standing++;continue;}
             if(s){release(s,0);st.registered--;}
-            none_ref[i]=ref;st.unknown++;continue;
+            none_ref[i]=ref;if(were>0)were_ref[i]=ref;st.unknown++;continue;
         }
         if(!start(e,&r))break;
     }
@@ -938,21 +964,28 @@ static int aggro_on=1;          /* "chim actors ambient aggro on|off" (default o
  * engage tick (a disk read in a fight stutters): the record's Fight, and an NPC's own disposition facts. A Fight that
  * cannot reach 100 even at distance 0 and disposition 0 never checks. */
 int (*aw_ambient_fight_now)(edict_t *e);
-/* the Fight kept for the aggro: -1 when even at distance 0 and disposition 0 it cannot reach 100 */
-static short fight_kept(const slot_t *s,int fight) {
-    int npc=!(s->flags&AW_AMBIENT_CREATURE);
-    if(fight+aw_combat_ai.iFightDistanceBase+(npc?50.0f*aw_combat_ai.fFightDispMult:0)<100)return -1;
+/* the Fight kept for the aggro: the record's (or the live record's), at least 1 (0 means not read yet); -1 no sheet.
+ * WEREWOLF-FORM-NO-REACTION-71: whether it can reach 100 is asked at each check (can_reach), with the werewolf's Fight
+ * when it is in force; before, an actor that could not reach 100 without it was cut here for good (-1). */
+static short fight_kept(int fight) {
     return (short)(fight>0?fight:1);
+}
+/* even at distance 0 and disposition 0 its rating can reach 100: its kept Fight, the distance base, a person's whole
+ * disposition bias and the werewolf's Fight a person adds now (AW_CombatWerewolfFightAdd, isAggressive 632-646) */
+static int can_reach(const slot_t *s) {
+    int npc=!(s->flags&AW_AMBIENT_CREATURE);
+    return s->fight>0 && s->fight+aw_combat_ai.iFightDistanceBase+(npc?50.0f*aw_combat_ai.fFightDispMult:0)+
+           (npc?AW_CombatWerewolfFightAdd(1):0)>=100;
 }
 static void aggro_facts(slot_t *s) {
     aw_fighter_t sheet;int npc=!(s->flags&AW_AMBIENT_CREATURE),now;
     if(!AW_CombatAiLoaded() || !AW_CombatActorLoad(source_id(s->e),&sheet)){s->fight=-1;return;}
     now=aw_ambient_fight_now?aw_ambient_fight_now(s->e):-1;
-    if((s->fight=fight_kept(s,now>=0?now:sheet.fight))<0)return;
-    if(npc)AW_DialNpcPrepare(s->e,&s->disp);
+    s->fight=fight_kept(now>=0?now:sheet.fight);
+    if(npc && can_reach(s))AW_DialNpcPrepare(s->e,&s->disp);
 }
 static void aggro(slot_t *s) {
-    aw_fighter_t sheet;int got,disposition=50,npc=!(s->flags&AW_AMBIENT_CREATURE),now=-1;
+    aw_fighter_t sheet;int got,disposition=50,npc=!(s->flags&AW_AMBIENT_CREATURE),now=-1,were;
     if(!aggro_on || sv.time<s->engage_at || !s->fight)return;   /* 0: not read yet (aggro_facts) */
     s->engage_at=(float)sv.time+0.75f+0.5f*(float)(roll16()&1023)/1023.0f;
     /* v0.0.63 (COMBAT-ACTOR-VS-ACTOR-62; OpenMW actors.cpp engageCombat): the player's own followers and escorts
@@ -964,16 +997,20 @@ static void aggro(slot_t *s) {
      * OpenMW's actors update reads the actor's current Fight; read once a check (about 1 s), from the live record (no
      * file). One made hostile this way after its slot was made has no disposition facts read (that read is the slot's,
      * DIALOGUE-FIGHT-DISPOSITION-57): its disposition reads 50 until the slot is made again */
-    if(aw_ambient_fight_now && (now=aw_ambient_fight_now(s->e))>=0)s->fight=fight_kept(s,now);
-    if(s->fight<0)return;
+    if(s->fight>0 && aw_ambient_fight_now && (now=aw_ambient_fight_now(s->e))>=0)s->fight=fight_kept(now);
+    if(!can_reach(s))return;
     st.aggro_checks++;
+    /* WEREWOLF-FORM-NO-REACTION-71: a person's rating adds the werewolf's Fight (isAggressive 632-646). A slot made
+     * before it was in force read no disposition facts (the engage tick reads nothing): its disposition reads 50, as
+     * for DIALOGUE-AGGRO-62; with iWerewolfFightMod 100 the bias (at most 10) decides nothing within the actors' range */
+    were=npc?AW_CombatWerewolfFightAdd(1):0;
     {
         /* the rating from the kept Fight first (no file read while it stays under 100); distance in original units */
         edict_t *p=player();vec3_t d;
         if(!p)return;
         if(npc)disposition=AW_DialNpcDisposition(s->e,&s->disp);
         VectorSubtract(s->e->v.origin,p->v.origin,d);
-        if(AW_CombatFightRating(&aw_combat_ai,s->fight,disposition,(float)Length(d)/AW_MOVE_UNIT_SCALE)<100)return;
+        if(AW_CombatFightRating(&aw_combat_ai,s->fight,disposition,(float)Length(d)/AW_MOVE_UNIT_SCALE)+were<100)return;
     }
     if(AW_CombatSlotsFree()<=0){st.aggro_full++;return;}
     if(!AW_CombatActorLoad(source_id(s->e),&sheet)){s->fight=-1;return;}
@@ -1777,6 +1814,9 @@ static void status(void) {
     Con_Printf("  %lu levelled creatures on their reference's routes; aggro %s: %lu checks, %lu fights started, %lu waited (4 fighting); "
                "%lu actors without a package watched for it; %lu thinks skipped for a disabled actor\n",
                st.levelled,aggro_on?"on":"off",st.aggro_checks,st.aggro_engaged,st.aggro_full,st.standing,st.disabled);
+    /* WEREWOLF-FORM-NO-REACTION-71 */
+    Con_Printf("  werewolf: people's Fight +%d now; %lu actors without a package watched for it (%lu tried again, %d a scan)\n",
+               AW_CombatWerewolfFightAdd(1),st.were_standing,st.were_tries,WERE_STANDING_PER_SCAN);
     {long held=0;int k;for(k=0;k<amb_count;k++)held+=amb[k].bytes;
      Con_Printf("  per area (aw_ambient_areas %d): %s; %d areas in memory (%ld bytes, levelled packages %ld rows); %lu loads, "
                 "%lu bytes, %d ms in all, last %d areas %ld bytes %d ms; %lu rows found in memory, %lu actors in none; "

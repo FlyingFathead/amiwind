@@ -409,6 +409,16 @@ def _use_line(line):
         return None
 
 
+def drop_cached(stream, start, end):
+    """Tell the kernel the bytes START..END of an open file are read and not needed again (a use log is read once per
+    plan: 19 GB of it filled the build machine's page cache, and the container reads beside it failed with "Cannot
+    allocate memory", CONTAINER-READ-ENOMEM-66). Advisory only: nothing read changes."""
+    try:
+        os.posix_fadvise(stream.fileno(), start, max(0, end - start), os.POSIX_FADV_DONTNEED)
+    except (AttributeError, OSError, ValueError):
+        pass
+
+
 def _scan_log(path, start, end, cutoff, named):
     """One byte range of a use log: (keys used since CUTOFF, keys a named run used, lines, bytes, expiring lines,
     expiring bytes). A line belongs to the range its first byte is in."""
@@ -444,6 +454,7 @@ def _scan_log(path, start, end, cutoff, named):
             elif before:
                 old_lines += 1
                 old_bytes += len(line)
+        drop_cached(stream, start, position)
     return recent, by_named, lines, total, old_lines, old_bytes
 
 

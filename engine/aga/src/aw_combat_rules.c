@@ -379,6 +379,11 @@ void AW_CombatWerewolfClaws(const aw_combat_settings_t *s,aw_fighter_t *f) {
 float AW_CombatWerewolfAttackDistance(const aw_combat_settings_t *s,int werewolf,float mod) {
     return s->fCombatDistance*(werewolf?mod+1.0f:1.0f);
 }
+/* isAggressive 632-646 (WEREWOLF-FORM-NO-REACTION-71): an NPC against an NPC target in werewolf form, or against the
+ * player known as one, rates iWerewolfFightMod more */
+int AW_CombatWerewolfFightMod(int attacker_npc,int target_werewolf,int target_known,int mod) {
+    return attacker_npc && (target_werewolf || target_known)?mod:0;
+}
 /* ---- the aggro and flee ratings (aw_combat.h) ---- */
 static const char *const ai_names[AW_COMBAT_AI_COUNT]={
     "iFightDistanceBase","fFightDistanceMultiplier","fFightDispMult",

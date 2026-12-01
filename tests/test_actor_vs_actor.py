@@ -89,7 +89,8 @@ class JoinFights(unittest.TestCase):
         self.assertIn('join_clock+=dt;if(join_clock<1)return;', j)
         self.assertIn('if(!nf)return;', j)                                       # nothing while nobody fights
         self.assertIn('if(f==leader || fights[j].leader==e){x=t;why=1;break;}', j)   # allies, both ways
-        self.assertIn('ff->creature && alarm>0 && !fights[j].leader', j)         # guards: a creature not following
+        # guards: a creature not following, and a character in werewolf form (WEREWOLF-FORM-NO-REACTION-71)
+        self.assertIn('((ff->creature && !fights[j].leader) || (!ff->creature && AW_MwscriptWerewolfNpc(f))) && alarm>0', j)
         self.assertIn('if(guard<0)guard=crime_guard(e);', j)
         self.assertIn('if(!AW_CrimeSight(e,x) || !detected(e,x))continue;', j)   # getLOS and the awareness check
         self.assertIn('join_fights(dt);', body(host, 'void AW_MwscriptTick(float dt){'))

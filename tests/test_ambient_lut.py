@@ -390,7 +390,8 @@ class AmbientSourceContractTests(unittest.TestCase):
         c = self.code('aw_ambient.c')
         scan = c[c.index('static void scan(edict_t *p)'):c.index('static const aw_skel_table_t *table_of(')]
         self.assertIn('slot_t *s=aggro_on?start(e,NULL):NULL;', scan)
-        self.assertIn('if(s && s->fight>0){s->state=S_OFF;s->standing=1;', scan)
+        # its Fight's reach with the werewolf's Fight when in force (WEREWOLF-FORM-NO-REACTION-71: can_reach)
+        self.assertIn('if(s && can_reach(s)){s->state=S_OFF;s->standing=1;', scan)
         self.assertIn('if(s){release(s,0);st.registered--;}', scan)
         think = c[c.index('static void think(slot_t *s,float dt)'):c.index('void AW_AmbientPhysics(void)')]
         self.assertLess(think.index('aggro(s)'), think.index('s->standing)return;'))   # the check before the stop

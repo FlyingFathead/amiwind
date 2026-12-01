@@ -454,12 +454,15 @@ def winding(points, triangles):
     return np.abs(2 * np.arctan2(num, den).sum(1) / (4 * np.pi))
 
 
-def wrist_gap(hand, hand_faces, wrist, wrist_faces):
+def wrist_gap(hand, hand_faces, wrist, wrist_faces, band=None):
     """How far the arm's end stands off the hand, in model units: the vertices of the WRIST part (or the forearm
     where a race has no wrist part) that reach into the hand's span along the arm (from the wrist part's centre to the
     hand's), each one's distance to the hand's surface (0 inside the hand: winding over a half), the largest; when none
     reaches, the nearest distance between the two surfaces. 0 when the hand's wrist end holds the arm's end; a hand
-    whose wrist end folded to a point leaves the arm's end ring off it (PLAYER-3P-HAND-SEAMS-DETACHED-70)."""
+    whose wrist end folded to a point leaves the arm's end ring off it (PLAYER-3P-HAND-SEAMS-DETACHED-70).
+    BAND (model units; arm_end_gap): only the arm vertices within BAND of the arm part's own end toward the hand count
+    (PLAYER-3P-HAND-SEAMS-DETACHED-70: a gauntlet's plate reaching back along one side of the forearm makes the hand's
+    span long, and the forearm's drawn surface beside the plate is no gap); None: every vertex in the hand's span."""
     import numpy as np
     from scipy.spatial import cKDTree
     hand = np.asarray(hand, float)
@@ -467,7 +470,11 @@ def wrist_gap(hand, hand_faces, wrist, wrist_faces):
     surface = cKDTree(surface_points(hand, hand_faces))
     axis = hand.mean(0) - wrist.mean(0)
     axis /= max(float(np.linalg.norm(axis)), 1e-9)
-    reach = wrist[(wrist - wrist.mean(0)) @ axis >= float(((hand - wrist.mean(0)) @ axis).min())]
+    along = (wrist - wrist.mean(0)) @ axis
+    keep = along >= float(((hand - wrist.mean(0)) @ axis).min())
+    if band is not None:
+        keep &= along >= float(along.max()) - band
+    reach = wrist[keep]
     if len(reach):
         d = surface.query(reach)[0]
         d[winding(reach, hand[np.asarray(hand_faces, int)]) > .5] = 0.
@@ -520,6 +527,323 @@ def part_quotas(slot, shapes, cap, joint=None):
     return quotas_for(shapes, cap)
 
 
+# ---------------------------------------------------------------- the gloves' and gauntlets' wrist end (PLAYER-3P-HAND-SEAMS-DETACHED-70)
+
+# A glove's or gauntlet's hand part is 1 to 10 shapes of its mesh: fingers and thumb (most share the races' 180 and 38
+# source triangles), a palm, a cuff, a plate along one side of the forearm, studs. Which shape meets the arm differs
+# per item, and the arm that meets it differs per race: the item's own wrist part, the race's forearm where the item
+# covers the wrist with nothing, else the race's wrist (arm_part). Measured on the game's data (2026-12-01: 58 hand
+# parts, every glove and gauntlet worn on every race and sex of both skeletons, 617 hand and arm pairs; arm_end_gap at
+# the table's frame 0): unreduced 0 over HAND_SEAM_LIMIT (worst 1.40); the split by source triangles (v0.0.70) 98 over
+# (worst 4.19, the netch leather gauntlet on the Orc man); the races' rule (the shape nearest the joint takes 0.625)
+# 145; the shapes reaching the joint's plane taking 0.5 to 0.75: 78 to 94. No one rule holds them all.
+# ITEM_HAND_QUOTAS 'ladder' (the default): each glove's and gauntlet's hand part tries the splits of hand_ladder against
+# every arm part that meets it worn (the part's 'meets', each baked and posed as the stage poses it), and takes the
+# split nearest the one by source triangles whose arm ends stand off it by at most HAND_LADDER_TARGET as the stage
+# measures it, else the split they stand off least; never more drawn triangles than the split by source triangles
+# draws, or the cap where that is more. 'faces': every shape by its source triangles, the method up to v0.0.71-dev2.
+ITEM_HAND_QUOTAS = 'ladder'
+ITEM_HAND_QUOTA_METHODS = ('ladder', 'faces')
+HAND_LADDER_SHARES = tuple(k / 16 for k in range(4, 16))      # 0.25 to 0.9375 of the cap, in sixteenths
+# model units: the most a kept split's arm ends stand off it, baked and posed as the stage measures (HAND_SEAM_LIMIT
+# less a margin). The rungs are first measured at the reduction (reduced_part, the rest pose unrounded: within -1.0 to
+# +0.6 of the baked and posed gap on the game's data, median +0.07), then baked and posed in that order until one holds,
+# at most HAND_LADDER_BAKES of them (on the game's data 1 for most parts, every rung for the few none holds)
+HAND_LADDER_TARGET = 1.75
+HAND_LADDER_BAKES = 40
+ARM_END_BAND = 3.0           # model units: the race hands' wrist parts reach 1.1 to 1.6 into their hands
+ARM_SLOTS = {6: (8, 11), 7: (9, 12)}     # hand slot: its wrist and forearm slots
+
+
+def arm_end_gap(hand, hand_faces, arm, arm_faces):
+    """How far the end of the arm part that meets a glove's or gauntlet's hand stands off it, in model units:
+    wrist_gap over the arm's own end (ARM_END_BAND)."""
+    return wrist_gap(hand, hand_faces, arm, arm_faces, band=ARM_END_BAND)
+
+
+def arm_part(item, slot, female, skin):
+    """(slot, body) of the arm part that meets ITEM's hand at hand SLOT, worn by a race and sex (FEMALE) of skin parts
+    SKIN, or None: the item's own wrist part; where the item covers the wrist with nothing, its own forearm part, else
+    the race's forearm; where the item names no wrist, the race's wrist (its forearm where it has none). A woman wears
+    the male part where the item names no female one (recipe_text)."""
+    for s in ARM_SLOTS[slot]:
+        if s in item['slots']:
+            pair = item['slots'][s]
+            body = (pair[1] or pair[0]) if female else pair[0]
+            if body:
+                return s, body
+            continue
+        if skin.get(s):
+            return s, skin[s]
+    return None
+
+
+def item_hand_uses(races, items):
+    """[(item id, hand slot, female, skeleton, hand body, race, arm slot, arm body)]: every glove's and gauntlet's hand
+    worn by every playable race and sex (on the skeletons needed_parts bakes it for), with the arm part that meets it."""
+    out = []
+    for item in items:
+        if item.get('worn_on'):
+            continue
+        for slot in sorted(HAND_BONES):
+            pair = item['slots'].get(slot)
+            if not pair:
+                continue
+            for r in races:
+                if r['skeleton'] == 'meshes/base_animkna.nif' and not item.get('beast', True):
+                    continue
+                female = bool(r['female'])
+                body = (pair[1] or pair[0]) if female else pair[0]
+                arm = arm_part(item, slot, female, r['skin']) if body else None
+                if arm:
+                    out.append((item['id'], slot, female, r['skeleton'], body, r['race'], arm[0], arm[1]))
+    return out
+
+
+def item_hand_meets(kinds, assets, uses):
+    """{(skeleton, hand slot, hand mesh as part_path keys it): [[arm slot, arm mesh], ...]}: the arm parts that meet
+    each glove's and gauntlet's hand mesh worn (USES: item_hand_uses; every mesh the drawn one, own_skin_mesh), sorted:
+    a hand unit's 'meets', part of its unit key."""
+    from mwad.npc import text
+    meshes, out = {}, {}
+
+    def drawn(body):
+        if body not in meshes:
+            record = kinds['BODY'].get(body)
+            mesh = text(record, 'MODL') if record is not None else None
+            meshes[body] = own_skin_mesh(kinds, body, mesh, assets) if mesh else None
+        return meshes[body]
+    for _, slot, _, skeleton, hand, _, arm_slot, arm in uses:
+        hand_mesh, arm_mesh = drawn(hand), drawn(arm)
+        if hand_mesh and arm_mesh:
+            out.setdefault((skeleton, slot, hand_mesh.casefold().replace('\\', '/')), set()).add((arm_slot, arm_mesh))
+    return {k: [[s, m] for s, m in sorted(v)] for k, v in out.items()}
+
+
+def hand_axis(rig, times, slot):
+    """(the hand bone's joint, its parent's joint: the forearm's) of a hand slot's part in the part's model units at
+    the bake's rest pose (hand_joint's); None for another slot or a skeleton without the bones."""
+    import numpy as np
+    bone = HAND_BONES.get(slot)
+    parent = getattr(rig, 'parents', {}).get(bone) if bone else None
+    if not parent:
+        return None
+    try:
+        pose = rig.pose(float(times[0]))
+        return np.asarray(pose(bone), float)[3, :3] * .25, np.asarray(pose(parent), float)[3, :3] * .25
+    except KeyError:
+        return None
+
+
+def wrist_side_shapes(shapes, joint, parent):
+    """The shapes of a hand part that reach the hand bone's joint plane from the arm's side: some vertex at or behind
+    the joint along the arm (PARENT's joint to JOINT)."""
+    import numpy as np
+    joint = np.asarray(joint, float)
+    axis = joint - np.asarray(parent, float)
+    axis /= max(float(np.linalg.norm(axis)), 1e-9)
+    return [i for i, s in enumerate(shapes) if float(((np.asarray(s['positions'][0], float) - joint) @ axis).min()) <= 0]
+
+
+def shares_quotas(shapes, cap, chosen, share):
+    """Per-shape quotas: the CHOSEN shapes share SHARE of CAP by their source triangles (never fewer than their split by
+    source triangles gives them, never more than they have), the other shapes the rest by theirs (quotas_for)."""
+    import numpy as np
+    q = quotas_for(shapes, cap)
+    n = np.array([len(s['faces']) for s in shapes], int)
+    others = [i for i in range(len(shapes)) if i not in chosen]
+    if not chosen or not others or int(n.sum()) <= cap:
+        return q
+    have = int(q[chosen].sum())
+    take = min(int(n[chosen].sum()), max(have, int(cap * share)), cap - len(others))
+    if take <= have:
+        return q
+    out = np.array(q)
+    out[chosen] = quotas_for([shapes[i] for i in chosen], take)
+    out[others] = quotas_for([shapes[i] for i in others], cap - int(out[chosen].sum()))
+    return out
+
+
+def reduced_part(shapes, quotas):
+    """A part's shapes reduced at QUOTAS as npc_geometry._bake reduces a part's shape (welded to 5 decimals,
+    simplify_shape, no shell kept), at the rest frame, in model units (the bake's actor scale, .25, undone): (points,
+    faces)."""
+    import numpy as np
+    from npc_geometry import simplify_shape
+    points, faces = [], []
+    for s, quota in zip(shapes, quotas):
+        p, ix = np.unique(np.round(s['positions'][0], 5), axis=0, return_inverse=True)
+        f = np.asarray(ix).reshape(-1)[np.asarray(s['faces'])]
+        if len(f) > quota:
+            p, f = simplify_shape(p, f.astype(np.int32), int(quota), False)
+        faces.append(np.asarray(f, int) + sum(len(x) for x in points))
+        points.append(np.asarray(p, float))
+    return np.concatenate(points) / .25, np.concatenate(faces)
+
+
+def fitted_quotas(shapes, quotas, keep, limit):
+    """QUOTAS fitted to LIMIT drawn triangles: the reducer keeps more than a tiny quota asks (a 36-triangle thumb at 3
+    comes back at 6, a cuff panel at 5 at 30), so the excess is taken off the shapes outside KEEP, the largest quota
+    first, never below 1. Returns (quotas, points, faces) of the last reduction (reduced_part)."""
+    q = [int(x) for x in quotas]
+    for _ in range(4 * len(q)):
+        points, faces = reduced_part(shapes, q)
+        excess = len(faces) - limit
+        donors = sorted((i for i in range(len(q)) if i not in keep and q[i] > 1), key=lambda i: (-q[i], i))
+        if excess <= 0 or not donors:
+            return q, points, faces
+        q[donors[0]] -= min(excess, q[donors[0]] - 1)
+    points, faces = reduced_part(shapes, q)
+    return q, points, faces
+
+
+def hand_ladder(shapes, cap, joint, parent, arms, posed=None):
+    """The measured split of a glove's or gauntlet's hand part: (quotas, facts). The rungs: the split by source
+    triangles (quotas_for), then at each of HAND_LADDER_SHARES the shape nearest the hand bone's JOINT, each shape that
+    reaches the joint's plane from the arm's side (wrist_side_shapes; PARENT: the forearm bone's joint) alone, and those
+    shapes together (shares_quotas), each fitted to the triangles the split by source triangles draws, or the cap where
+    that is more (fitted_quotas). ARMS: [(points, faces)] of every arm part that meets the hand, in model units, as the
+    stage poses them. Each rung reduced as the bake reduces it (reduced_part) and measured against them (arm_end_gap,
+    the largest); then in the order fewest triangles moved off the split by source triangles among the rungs within
+    HAND_LADDER_TARGET, the rest by that gap, POSED(quotas) -> (points, faces) bakes and poses up to HAND_LADDER_BAKES
+    of them as the stage does, and the first within HAND_LADDER_TARGET is kept, else the one of the smallest posed gap
+    (POSED None: the rungs as measured at the reduction). A part of one shape, within its cap or met by no arm keeps
+    the split by source triangles."""
+    import numpy as np
+    base = quotas_for(shapes, cap)
+    n = np.array([len(s['faces']) for s in shapes], int)
+    if not arms or len(shapes) < 2 or int(n.sum()) <= cap:
+        return base, {'rung': 'faces', 'gap': None, 'tried': 0, 'baked': 0}
+    near = [int(np.argmin([float(np.linalg.norm(np.asarray(s['positions'][0], float) - np.asarray(joint, float),
+                                                 axis=1).min()) for s in shapes]))]
+    side = wrist_side_shapes(shapes, joint, parent)
+    rungs = [('faces', base, [])]
+    for share in HAND_LADDER_SHARES:
+        for name, chosen in [('near', near)] + [('shape %d' % k, [k]) for k in side] + [('wrist side', side)]:
+            rungs.append(('%s at %s' % (name, share), shares_quotas(shapes, cap, chosen, share), chosen))
+    seen, rows, limit = set(), [], None
+    for order, (name, q, chosen) in enumerate(rungs):
+        if tuple(int(x) for x in q) in seen:
+            continue
+        seen.add(tuple(int(x) for x in q))
+        if limit is None:
+            points, faces = reduced_part(shapes, q)
+            limit = max(cap, len(faces))     # never more drawn triangles than the split by source triangles, or the cap
+            key = tuple(int(x) for x in q)
+        else:
+            key, points, faces = fitted_quotas(shapes, q, chosen, limit)
+            key = tuple(key)
+        gap = max(arm_end_gap(points, faces, a, af) for a, af in arms)
+        rows.append((round(gap, 4), len(faces), int(np.maximum(0, np.asarray(key) - base).sum()), order, name, key))
+    allowed = [r for r in rows if r[1] <= limit]
+    ranked = sorted(allowed, key=lambda r: (r[0] > HAND_LADDER_TARGET, r[2] if r[0] <= HAND_LADDER_TARGET else r[0],
+                                            r[0], r[3]))
+    tried = []
+    for r in ranked[:HAND_LADDER_BAKES] if posed is not None else ranked[:1]:
+        if posed is None:
+            tried.append((r[0], r))
+            break
+        try:
+            points, faces = posed(np.array(r[5], int))
+            gap = round(max(arm_end_gap(points, faces, a, af) for a, af in arms), 4)
+        except ValueError:          # npc_geometry.AliasOverflow: this rung does not fit the alias format
+            continue
+        tried.append((gap, r))
+        if gap <= HAND_LADDER_TARGET:
+            break
+    if not tried:
+        return base, {'rung': 'faces', 'gap': None, 'tried': len(rows), 'baked': 0}
+    gap, best = tried[-1] if tried[-1][0] <= HAND_LADDER_TARGET else min(tried, key=lambda t: (t[0], t[1][2], t[1][3]))
+    return np.array(best[5], int), {'rung': best[4], 'gap': gap, 'reduced_gap': best[0], 'faces': best[1],
+                                    'moved': best[2], 'held': gap <= HAND_LADDER_TARGET, 'tried': len(rows),
+                                    'baked': len(tried) if posed is not None else 0, 'source_split_gap': rows[0][0]}
+
+
+_ARMS = {}      # per process: (data, skeleton, slot, mesh) -> the arm part as the stage poses it, or None
+
+
+def item_arms(data, palette, skeleton, meets, table):
+    """[(points, faces)] of the arm parts MEETS ([(slot, mesh)]) baked as their own units bake them (bake_part) and
+    posed at the table's frame 0 (posed_part; TABLE: read_table's), as the stage's item_wrist_seams poses them; an arm
+    part that cannot be baked meets nothing. Kept per process: the hands of a skeleton share their arms."""
+    out = []
+    for slot, mesh in meets:
+        key = (str(data), skeleton, int(slot), mesh)
+        if key not in _ARMS:
+            try:
+                _, raw, _ = bake_part((data, palette, skeleton, part_dict(int(slot), 'arm', mesh), SLOT_CAP.get(slot, 32)))
+                _ARMS[key] = posed_part(raw, table, 0)
+            except Exception:  # noqa: BLE001  (an arm part the bake refuses is named by its own unit)
+                _ARMS[key] = None
+        if _ARMS[key] is not None:
+            out.append(_ARMS[key])
+    return out
+
+
+def item_hand_split(data, palette, rig, times, skeleton, part, shapes, cap, table, posed):
+    """hand_ladder for a glove's or gauntlet's hand part (a hand slot's part carrying 'meets', [(arm slot, arm mesh)],
+    the arm parts that meet it worn: prepare's item_hand_meets) against those arms as the stage poses them (item_arms;
+    TABLE: read_table's), POSED(quotas) -> (points, faces) the hand baked at CAP and posed at the table's frame 0; None
+    for every other part, with ITEM_HAND_QUOTAS 'faces', or when no arm can be baked."""
+    if ITEM_HAND_QUOTAS not in ITEM_HAND_QUOTA_METHODS:
+        raise ValueError('ITEM_HAND_QUOTAS must be one of %s: %r' % (ITEM_HAND_QUOTA_METHODS, ITEM_HAND_QUOTAS))
+    if ITEM_HAND_QUOTAS != 'ladder' or part['slot'] not in HAND_BONES or not part.get('meets'):
+        return None
+    axis = hand_axis(rig, times, part['slot'])
+    arms = item_arms(data, palette, skeleton, part['meets'], table) if axis is not None else []
+    if not arms:
+        return None
+    return hand_ladder(shapes, cap, axis[0], axis[1], arms, posed)
+
+
+KNOWN_ITEM_SEAMS = 'config/player-hand-seams-known.json'
+
+
+def seam_key(row):
+    """(skeleton letter, hand slot, the part's mesh as part_path keys it) of an item_wrist_seams row or a
+    KNOWN_ITEM_SEAMS row."""
+    return row['skeleton'], int(row['slot']), str(row['mesh']).casefold().replace('\\', '/')
+
+
+def known_item_seams():
+    """{seam_key: the largest gap (model units) its register entry records}: the glove and gauntlet hand parts no split
+    at the hand's cap holds within HAND_SEAM_LIMIT (KNOWN_ITEM_SEAMS); every row needs register, reason and gap."""
+    path = Path(__file__).resolve().parents[1] / KNOWN_ITEM_SEAMS
+    if not path.is_file():
+        return {}
+    out = {}
+    for row in json.loads(path.read_text(encoding='utf-8'))['parts']:
+        if not row.get('register') or not row.get('reason') or not isinstance(row.get('gap'), (int, float)):
+            raise ValueError('%s: every row needs register, reason and gap' % KNOWN_ITEM_SEAMS)
+        out[seam_key(row)] = float(row['gap'])
+    return out
+
+
+def item_wrist_seams(uses, models, results, tables, frame=0):
+    """[{'skeleton', 'slot', 'hand', 'arm', 'mesh', 'gap', 'items', 'races'}] of every glove's and gauntlet's hand model
+    against every arm model that meets it worn (USES: item_hand_uses), both posed at the table frame FRAME (arm_end_gap).
+    MODELS: {(skeleton, slot, body): model path}; RESULTS: {model path: (bytes, report)}; TABLES: {skeleton: table}."""
+    pairs = {}
+    for item_id, slot, female, skeleton, hand, race, arm_slot, arm in uses:
+        hp, ap = models.get((skeleton, slot, hand)), models.get((skeleton, arm_slot, arm))
+        if hp not in results or ap not in results or skeleton not in tables:
+            continue
+        row = pairs.setdefault((skeleton, hp, ap), {'skeleton': SKELETONS[skeleton], 'slot': slot, 'hand': hp, 'arm': ap,
+                                                    'mesh': results[hp][1].get('mesh'), 'items': set(), 'races': set()})
+        row['items'].add(item_id)
+        row['races'].add(race + (' f' if female else ' m'))
+    posed, out = {}, []
+    for (skeleton, hp, ap), row in sorted(pairs.items()):
+        for path in (hp, ap):
+            if (skeleton, path) not in posed:
+                posed[(skeleton, path)] = posed_part(results[path][0], tables[skeleton], frame)
+        h, hf = posed[(skeleton, hp)]
+        a, af = posed[(skeleton, ap)]
+        out.append(dict(row, gap=round(arm_end_gap(h, hf, a, af), 3), items=sorted(row['items']),
+                        races=sorted(row['races'])))
+    return out
+
+
 def bake_part(task):
     """Worker: one part model. task = (data, palette, skeleton, part, cap). Returns (path, mdl bytes, report)."""
     data, palette, skeleton, part, cap = task
@@ -535,7 +859,7 @@ def bake_part(task):
     rig = of(skeleton)
     appearance = {'id': 'part ' + part['id'], 'skeleton': skeleton, 'female': False, 'weight': 1.0, 'height': 1.0,
                   'parts': [part]}
-    table, report, _, path, _, _ = sa.game_table(str(data), appearance, of)
+    table, report, table_read, path, _, _ = sa.game_table(str(data), appearance, of)
     times, _ = rig.idle_times(8)
     shapes, materials, textures = assemble(assets, appearance, rig, times)
     if not shapes:
@@ -545,7 +869,20 @@ def bake_part(task):
     # (part_quotas); a glove's or gauntlet's keep the split by triangles (skin_hand)
     joint = hand_joint(rig, times, part['slot']) if skin_hand(kinds, part) else None
 
+    def posed_at_cap(split):
+        # a ladder rung baked at the cap as below and posed as the stage poses it (PLAYER-3P-HAND-SEAMS-DETACHED-70)
+        made, _ = sa.skeletal_from_shapes(shapes, materials, textures, palette, sources, rig.pose(float(times[0])),
+                                          [.25, .25, .25], table, report['bone_names'], table_path=path,
+                                          budgets=(cap,), quotas=split, head_detail='budget', body_skin_rows=480,
+                                          parents=getattr(rig, 'parents', None))
+        return posed_part(made, table_read, 0)
+    # PLAYER-3P-HAND-SEAMS-DETACHED-70: a glove's or gauntlet's hand at its cap takes the split its ladder measured
+    # against the arms that meet it worn (item_hand_split); None for every other part
+    ladder = item_hand_split(data, palette, rig, times, skeleton, part, shapes, cap, table_read, posed_at_cap)
+
     def quotas(use):
+        if ladder is not None and use == cap:
+            return ladder[0]
         return part_quotas(part['slot'], shapes, use, joint)
     from npc_geometry import AliasOverflow
     # ROBE-PART-NOT-BAKED-62: a part whose mesh splits into more vertices than the alias format holds at its slot's
@@ -587,9 +924,12 @@ def bake_part(task):
             raise ValueError('Part %s (%s) does not fit the alias vertex budget at caps %s, with or without whole '
                              'panels (without them only where no open edge is added)' % (part['id'], part['mesh'], tried))
     out = part_path(skeleton, part)
-    return out, raw, {'id': part['id'], 'slot': part['slot'], 'mesh': part['mesh'], 'skeleton': skeleton,
-                      'model': out, 'bytes': len(raw), 'faces': facts['faces'], 'vertices': facts['vertices'],
-                      'sha256': hashlib.sha256(raw).hexdigest(), 'cap': cap, 'cap_used': use}
+    made = {'id': part['id'], 'slot': part['slot'], 'mesh': part['mesh'], 'skeleton': skeleton,
+            'model': out, 'bytes': len(raw), 'faces': facts['faces'], 'vertices': facts['vertices'],
+            'sha256': hashlib.sha256(raw).hexdigest(), 'cap': cap, 'cap_used': use}
+    if ladder is not None:
+        made['hand_split'] = dict(ladder[1], quotas=[int(x) for x in ladder[0]], used=use == cap)
+    return out, raw, made
 
 
 def player_profile():
@@ -706,6 +1046,11 @@ def prepare(data, id1, palette, jobs=None, log=print):
     ww = WW.werewolf_set(kinds)
     WW.robe_row(items, ww)
     need = needed_parts(kinds, races, items)
+    from mwad.npc import text
+    # PLAYER-3P-HAND-SEAMS-DETACHED-70: every glove's and gauntlet's hand worn by every race and sex, and the arm parts
+    # that meet each hand mesh (its unit's 'meets': the ladder measures its split against them; part of its unit key)
+    uses = item_hand_uses(races, items)
+    meets = item_hand_meets(kinds, assets, uses)
     tasks = []
     if ww:
         # first: the slowest unit (the shared-vertex search of the least passing count)
@@ -714,7 +1059,6 @@ def prepare(data, id1, palette, jobs=None, log=print):
         record = kinds['BODY'].get(body)
         if record is None:
             continue
-        from mwad.npc import text
         mesh = text(record, 'MODL')
         if not mesh:
             continue
@@ -722,12 +1066,21 @@ def prepare(data, id1, palette, jobs=None, log=print):
         if own != mesh:
             log('player parts: %s slot %d: the record names %s, the race\'s own %s is drawn (FP-HANDS-PER-RACE-67)'
                 % (body, slot, mesh, own))
-        tasks.append((str(data), palette, skeleton, part_dict(slot, body, own), SLOT_CAP.get(slot, 32)))
+        part = part_dict(slot, body, own)
+        arms = meets.get((skeleton, slot, own.casefold().replace('\\', '/')))
+        if arms and not skin_hand(kinds, part):
+            part['meets'] = arms
+        tasks.append((str(data), palette, skeleton, part, SLOT_CAP.get(slot, 32)))
     from player_own_skin import OWN_HAND_MESHES
     foreign = foreign_skin_parts(kinds, sorted({(t[3]['id'], t[3]['mesh']) for t in tasks if t[2] != WW.SKELETON}))
     if OWN_HAND_MESHES and foreign:
         raise ValueError('FP-HANDS-PER-RACE-67: a player body part is another race\'s or sex\'s: %s' % '; '.join(
             '%s %s' % f for f in foreign))
+    # a model shared with a race's own hand keeps the races' split (PLAYER-3P-HAND-SEAMS-DETACHED-70), never the ladder
+    skin_models = {part_path(t[2], t[3]) for t in tasks if t[2] != WW.SKELETON and skin_hand(kinds, t[3])}
+    for t in tasks:
+        if 'meets' in t[3] and part_path(t[2], t[3]) in skin_models:
+            del t[3]['meets']
     # one model per (skeleton, slot, mesh): parts that name the same mesh in the same slot share it
     unique = {}
     for t in tasks:
@@ -826,7 +1179,8 @@ def prepare(data, id1, palette, jobs=None, log=print):
                          'with its register ID in %s' % (len(unexplained), unexplained[:5], KNOWN_MISSING))
     # PLAYER-3P-HAND-SEAMS-DETACHED-70: every race's and sex's wrists against its hands, posed as the engine draws them
     import skeletal_actor as sa
-    seams = wrist_seams(races, models, results, {k: sa.read_table(v) for k, v in table_of.items()})
+    seam_tables = {k: sa.read_table(v) for k, v in table_of.items()}
+    seams = wrist_seams(races, models, results, seam_tables)
     over = [r for r in seams if r['gap'] > HAND_SEAM_LIMIT]
     worst = max(seams, key=lambda r: r['gap'], default=None)
     log('player parts: the wrist seams of %d hands (HAND_QUOTAS %s): worst %s, %d over %.1f units '
@@ -836,6 +1190,25 @@ def prepare(data, id1, palette, jobs=None, log=print):
     if over and HAND_QUOTAS == 'wrist':
         raise ValueError('PLAYER-3P-HAND-SEAMS-DETACHED-70: %d hands stand off their wrists by more than %.1f units '
                          '(first: %s)' % (len(over), HAND_SEAM_LIMIT, over[:3]))
+    # PLAYER-3P-HAND-SEAMS-DETACHED-70: every glove's and gauntlet's hands worn by every race and sex against the arm part
+    # that meets them, posed as the engine draws them; a part listed in KNOWN_ITEM_SEAMS (with its register ID) may stand
+    # off as far as it was measured, never further
+    item_seams = item_wrist_seams(uses, models, results, seam_tables)
+    listed = known_item_seams()
+    item_over = [r for r in item_seams if r['gap'] > HAND_SEAM_LIMIT]
+    item_stop = [r for r in item_over if r['gap'] > listed.get(seam_key(r), -1.)]
+    item_worst = max(item_seams, key=lambda r: r['gap'], default=None)
+    log('player parts: the wrist seams of %d glove and gauntlet hands on the arms that meet them (ITEM_HAND_QUOTAS '
+        '%s): worst %s, %d over %.1f units, %d of them listed in %s (PLAYER-3P-HAND-SEAMS-DETACHED-70)' % (
+            len(item_seams), ITEM_HAND_QUOTAS, '%.2f (%s on %s)' % (item_worst['gap'], item_worst['mesh'],
+                                                                   item_worst['arm']) if item_worst else '-',
+            len(item_over), HAND_SEAM_LIMIT, len(item_over) - len(item_stop), KNOWN_ITEM_SEAMS), flush=True)
+    if item_stop and ITEM_HAND_QUOTAS == 'ladder':
+        raise ValueError('PLAYER-3P-HAND-SEAMS-DETACHED-70: %d glove and gauntlet hands stand off the arms that meet them '
+                         'by more than %.1f units (first: %s); fix the split, or list the part with its register ID '
+                         'and measured gap in %s' % (len(item_stop), HAND_SEAM_LIMIT, [
+                             {k: r[k] for k in ('skeleton', 'slot', 'mesh', 'arm', 'gap', 'items')} for r in item_stop[:3]],
+                             KNOWN_ITEM_SEAMS))
     log('=== PHASE 3/3: player parts: the recipe table ===', flush=True)
     text = recipe_text(races + were_rows, items, models, anms, tables, bones)
     (Path(id1) / RECIPE_PATH).parent.mkdir(parents=True, exist_ok=True)
@@ -847,7 +1220,12 @@ def prepare(data, id1, palette, jobs=None, log=print):
               'recipe_sha256': hashlib.sha256(text.encode('ascii')).hexdigest(), 'items': len(items),
               'races': len(races), 'seconds': round(time.monotonic() - started, 1), 'coverage': coverage,
               'wrist_seams': {'method': HAND_QUOTAS, 'limit': HAND_SEAM_LIMIT, 'over': len(over),
-                              'worst': worst['gap'] if worst else None, 'hands': seams}}
+                              'worst': worst['gap'] if worst else None, 'hands': seams},
+              'item_wrist_seams': {'method': ITEM_HAND_QUOTAS, 'limit': HAND_SEAM_LIMIT, 'pairs': len(item_seams),
+                                   'over': len(item_over), 'listed': len(item_over) - len(item_stop),
+                                   'worst': item_worst['gap'] if item_worst else None,
+                                   'over_rows': item_over,
+                                   'hands': [[r['skeleton'], r['slot'], r['hand'], r['arm'], r['gap']] for r in item_seams]}}
     if were:
         report['werewolf'] = were
     log('Player parts: %d models (%d reused, %d made, %d failed), %.1f MB, %d items, %.1f s' % (

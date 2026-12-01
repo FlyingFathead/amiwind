@@ -1,10 +1,12 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.71-dev3 (1 December 2026)._
+_Last updated with AmiWind v0.0.71-dev5 (1 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.71-dev5: fifth snapshot of v0.0.71, 1 December 2026](#v0071-dev5-fifth-snapshot-of-v0071-1-december-2026)
+- [v0.0.71-dev4: fourth snapshot of v0.0.71, 1 December 2026](#v0071-dev4-fourth-snapshot-of-v0071-1-december-2026)
 - [v0.0.71-dev3: third snapshot of v0.0.71, 1 December 2026](#v0071-dev3-third-snapshot-of-v0071-1-december-2026)
 - [v0.0.71-dev2: second snapshot of v0.0.71, 30 November 2026](#v0071-dev2-second-snapshot-of-v0071-30-november-2026)
 - [v0.0.71-dev1: first snapshot of v0.0.71, 30 November 2026](#v0071-dev1-first-snapshot-of-v0071-30-november-2026)
@@ -241,6 +243,69 @@ _Last updated with AmiWind v0.0.71-dev3 (1 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.71-dev5: fifth snapshot of v0.0.71, 1 December 2026
+
+The fifth development snapshot of v0.0.71, title to come ([release notes](releases/notes/RELEASE-v0.0.71-dev5.md)). It
+takes the werewolf form, which drew no reaction from the people around it. Emulator presets:
+`AmiWind-v0.0.71-dev5-FS-UAE.fs-uae` and `AmiWind-v0.0.71-dev5-WinUAE.uae`, both with 32 MB of Fast RAM. The change is
+fixed in the source, covered by tests and the gate of its commit, and its console figures were checked in scripted game
+sessions in seven places on the previous snapshot's image with the fixed engine; the alarm box needs this snapshot's image.
+
+**Fixed**
+
+- People react to a werewolf everywhere in the game: a person's Fight rating toward the player in werewolf form, or known
+  as a werewolf, gains iWerewolfFightMod (100 in Tribunal and Bloodmoon), so people attack on sight and the ones below
+  iWereWolfLevelToAttack flee; creatures are unchanged. No guard sets out to arrest a werewolf and no arrest talk opens
+  in the form, so the bounty of the change stays for the change back, where it was cleared before. A guard joins a fight
+  against a character a script turned into a werewolf, and such a character is no crime's victim
+  (WEREWOLF-FORM-NO-REACTION-71).
+- The builder writes the werewolf's settings and the lines of the alarm and the refusal from Bloodmoon, so the box "You
+  have been detected as a known werewolf." shows when a person sees a change (WEREWOLF-FORM-NO-REACTION-71).
+
+**Added**
+
+- `tools/cache_prune.py` lists the build cache's entries that no kept build run uses (a dry run that writes the list and
+  proves nothing a kept run uses is on it), removes a fresh list on request and verifies afterwards; run folders are
+  never touched.
+
+**Known**
+
+- Night Eye and the Detect effects do nothing (NIGHT-EYE-DETECT-NO-EFFECT-71); the werewolf form still allows taking
+  items, opening containers and reading books, and has no werewolf view or icon
+  (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69); a debug teleport typed while the player is dead names a wrong cause
+  (DBG-TP-WHILE-DEAD-NO-MAP-71). The other open items of
+  [v0.0.71-dev4](releases/notes/RELEASE-v0.0.71-dev4.md#known-in-this-build) stand.
+
+## v0.0.71-dev4: fourth snapshot of v0.0.71, 1 December 2026
+
+The fourth development snapshot of v0.0.71, title to come ([release notes](releases/notes/RELEASE-v0.0.71-dev4.md)). It
+takes the gloves and gauntlets that stand off the wrist or forearm they are worn on in third person. Emulator presets:
+`AmiWind-v0.0.71-dev4-FS-UAE.fs-uae` and `AmiWind-v0.0.71-dev4-WinUAE.uae`, both with 32 MB of Fast RAM. The change is fixed
+in the source, covered by tests and the gate of its commit; it has not been seen in play yet.
+
+**Fixed**
+
+- Every third-person glove and gauntlet meets the wrist or forearm it is worn on: each hand part takes the split of its
+  32 triangles from a ladder of splits measured against every arm part that meets it on every race and sex, where it
+  took the split by the mesh's own triangles before. Of 1,123 pairs of a worn hand and an arm (the base game and its two
+  expansions), 264 stood more than 2 units apart (the worst 4.44, the Bear gauntlets on an Orc man's forearm), and 37 do
+  now, all in 9 listed gauntlet hand parts. 49 of the 118 hand parts take another split, and no hand model draws more
+  than the cap of 32 triangles, or more than before where it already drew more (PLAYER-3P-HAND-SEAMS-DETACHED-70).
+
+**Added**
+
+- The player-view step measures every glove and gauntlet worn on every race and sex and stops when one stands more than 2
+  units off its arm, except the nine listed in `config/player-hand-seams-known.json`, which may not get worse
+  (PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71).
+
+**Known**
+
+- Nine gauntlet hand parts stand 2.0 to 3.5 units off some races' arms (the Dark Brotherhood, Ice Armor and Fist of
+  Randagulf gauntlets, the Nordic Mail left gauntlet, and the left Daedric gauntlet on a Breton man's bare wrist), whose
+  meshes no split at the cap can hold (PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71); two
+  gloves draw their hands with 45 to 60 triangles, over the 32 a hand is given (PLAYER-3P-GLOVE-PART-OVER-CAP-71). The
+  other open items of [v0.0.71-dev3](releases/notes/RELEASE-v0.0.71-dev3.md#known-in-this-build) stand.
 
 ## v0.0.71-dev3: third snapshot of v0.0.71, 1 December 2026
 

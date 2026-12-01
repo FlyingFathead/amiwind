@@ -29,12 +29,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev2 (f1a962c2) | 2026-11-18 | gate 11741 (8662 tests, smoke pass); tests/test_fp_hands_per_race.py | commit 8308ba5a on branch v0.0.67-fpfist: the four first-person hand records that name another race's or sex's mesh draw the race's own (b\b_n_nord_m_hands.1st.nif, b\b_n_imperial_f_hands.1st.nif, b\b_n_dark elf_m_hands.1st.nif, b\b_n_redguard_m_hands.1st.nif) and the High Elf man's upper legs his own (b\b_n_high elf_m_upper leg.nif), in every first-person path and in the third-person body; the image step stops on a part of another race or sex |
+| confirmed by the maintainer | the maintainer | v0.0.67-dev2 (f1a962c2; c1a11300) and every build since | 2026-12-01 | his play since v0.0.67 and the image step's per-race check (check_own_hands, check_seams) that passes on every image, the v0.0.71-dev3 image included | Each race and sex draws its own first-person hand, matching its forearm; the maintainer confirms it was fixed long ago. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18: fixed in source: a gated commit, v0.0.67-dev2 (f1a962c2); gate 11741 (8662 tests, smoke pass); tests/test_fp_hands_per_race.py: commit 8308ba5a on branch v0.0.67-fpfist: the four first-person hand records that name another race's or sex's mesh draw the race's own (b\b_n_nord_m_hands.1st.nif, b\b_n_imperial_f_hands.1st.nif, b\b_n_dark elf_m_hands.1st.nif ...
 - 2026-11-18 22:15 +0200: v0.0.67-dev2: In third person, read over the whole body of every race and sex (668 parts, heads and hairs): the High Elf man's upper legs, record b_n_high elf_m_upper leg, name the woman's mesh b\B_N_High Elf_F_Upper Leg.nif (TX_B_N_High Elf_F_UL); the ...
+- 2026-12-01: confirmed by the maintainer: the maintainer, v0.0.67-dev2 (f1a962c2; c1a11300) and every build since; his play since v0.0.67 and the image step's per-race check (check_own_hands, check_seams) that passes on every image, the v0.0.71-dev3 image included: Each race and sex draws its own first-person hand, matching its forearm; the maintainer confirms it was fixed long ago.
 
 <!-- END GENERATED TIMELINE -->
 

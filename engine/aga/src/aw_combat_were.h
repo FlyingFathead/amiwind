@@ -36,4 +36,20 @@ void AW_CombatSwingClaws(const aw_combat_settings_t *s,aw_fighter_t *attacker,aw
  * is a WEREWOLF character */
 float AW_CombatWerewolfAttackDistance(const aw_combat_settings_t *s,int werewolf,float mod);
 
+/* WEREWOLF-FORM-NO-REACTION-71 (v0.0.71): the attack on sight of a werewolf. OpenMW 0.53 (read, not copied)
+ * apps/openmw/mwmechanics/combat.cpp isAggressive 632-646: an NPC's Fight rating toward an NPC target gains the game
+ * setting iWerewolfFightMod when that target is in werewolf form, or is the player while the global PCKnownWerewolf is
+ * set (one witness of a change of form makes him known to everyone, in either form). A creature's rating gains nothing.
+ * With the masters' iWerewolfFightMod of 100 every person who sees a werewolf attacks it; the ones below
+ * iWereWolfLevelToAttack then flee (aicombataction.cpp vanillaRateFlee 473-481, AW_CombatWerewolfFleeMod in aw_combat.h).
+ * The Fight MOD adds for an ATTACKER_NPC against a TARGET_WEREWOLF or a TARGET_KNOWN player; 0 otherwise. Pure. */
+int AW_CombatWerewolfFightMod(int attacker_npc,int target_werewolf,int target_known,int mod);
+/* iWerewolfFightMod when the image has none: the masters' value (100 in Tribunal's and Bloodmoon's) */
+#define AW_WERE_FIGHT_MOD_DEFAULT 100.0f
+/* aw_combat.c: the Fight a person (NPC 1) or a creature (0) adds against the player now (his form, aw_move_werewolf, and
+ * the global PCKnownWerewolf through the script host's hook aw_combat_known_werewolf) with the image's iWerewolfFightMod.
+ * Every aggression rating against the player adds it: the attack on sight (AW_CombatAggro, aw_ambient.c aggro), the
+ * crime rules' isAggressive (aw_mwhost.c crime_witness) and the dialogue's ShouldAttack (aw_mwhost.c speaker_pair). */
+int AW_CombatWerewolfFightAdd(int npc);
+
 #endif

@@ -79,7 +79,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/terrain"
    },
-   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev2 (17a33250) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev4 (7a5903d5) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -106,7 +106,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/rooms"
    },
-   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.71-dev2 (17a33250) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.71-dev4 (7a5903d5) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -133,7 +133,7 @@
     "tracker": "progress",
     "ref": "mournhold/terrain"
    },
-   "evidence": "11 of 11 districts in the game on CHIM in v0.0.71-dev2 (17a33250) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "11 of 11 districts in the game on CHIM in v0.0.71-dev4 (7a5903d5) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -160,7 +160,7 @@
     "tracker": "progress",
     "ref": "mournhold/rooms"
    },
-   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.71-dev2 (17a33250) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.71-dev4 (7a5903d5) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -187,7 +187,7 @@
     "tracker": "progress",
     "ref": "solstheim/terrain"
    },
-   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev2 (17a33250) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev4 (7a5903d5) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -214,7 +214,7 @@
     "tracker": "progress",
     "ref": "solstheim/rooms"
    },
-   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.71-dev2 (17a33250) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.71-dev4 (7a5903d5) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -276,7 +276,7 @@
     "P0": 7,
     "P1": 6,
     "P2": 4,
-    "P3": 1
+    "P3": 2
    }
   },
   {
@@ -691,18 +691,19 @@
     "tracker": "game-features",
     "ref": "player-body"
    },
-   "evidence": "tests/test_player_parts.py, tests/aga_player_parts_test.c, tests/aga_saved_equipment_test.c.",
-   "missing": "Gauntlets on the first-person hands and a still of every worn piece are not yet seen in game; a held lantern hangs below the hand, and the held light is not in the inventory picture. Since v0.0.71-dev1 the third-person hands meet the wrists and the body walks, runs, sneaks and jumps with a weapon drawn, checked by tests, not yet seen in play; gloves and gauntlets keep the previous split of the hand.",
+   "evidence": "tests/test_player_parts.py, tests/aga_player_parts_test.c, tests/aga_saved_equipment_test.c, tests/test_player_glove_wrists.py (a worn glove's or gauntlet's hand meets the arm it is worn on, v0.0.71-dev4).",
+   "missing": "Gauntlets on the first-person hands and a still of every worn piece are not yet seen in game; a held lantern hangs below the hand, and the held light is not in the inventory picture. Since v0.0.71-dev1 the third-person hands meet the wrists and the body walks, runs, sneaks and jumps with a weapon drawn, checked by tests, not yet seen in play. Since v0.0.71-dev4 the third-person gloves and gauntlets meet the wrist or forearm they are worn on, all but nine gauntlet hand parts that stand 2 to 3.5 units off, checked by tests and the build's own measure, not yet seen in play.",
    "bugs": [
     "PLAYER-3P-HAND-SEAMS-DETACHED-70",
+    "PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71",
     "PLAYER-READY-MOVEMENT-39"
    ],
    "measured": {},
    "todo": {
     "P0": 6,
-    "P1": 0,
+    "P1": 1,
     "P2": 4,
-    "P3": 3
+    "P3": 4
    }
   },
   {
@@ -956,7 +957,7 @@
    "todo": {
     "P0": 3,
     "P1": 4,
-    "P2": 6,
+    "P2": 7,
     "P3": 0
    }
   },
@@ -3119,8 +3120,8 @@
     "stages": 327
    },
    "todo": {
-    "P0": 0,
-    "P1": 2,
+    "P0": 1,
+    "P1": 1,
     "P2": 0,
     "P3": 0
    }
@@ -3154,20 +3155,20 @@
  ],
  "todo_measured": {
   "date": "2026-12-01",
-  "live": 907,
-  "placed": 463,
+  "live": 915,
+  "placed": 467,
   "outside": {
    "builder": {
     "P0": 30,
-    "P1": 39,
+    "P1": 40,
     "P2": 47,
     "P3": 20
    },
    "tooling": {
     "P0": 22,
     "P1": 58,
-    "P2": 58,
-    "P3": 19
+    "P2": 59,
+    "P3": 21
    },
    "docs": {
     "P0": 1,
@@ -3209,8 +3210,8 @@
   },
   {
    "version": "v0.0.71",
-   "title": "title to come, in development, third snapshot v0.0.71-dev3 on 1 December 2026",
-   "text": "Opened on 30 November 2026, after the v0.0.70 release. The first snapshot, [v0.0.71-dev1](releases/notes/RELEASE-v0.0.71-dev1.md), took four faults found in play on v0.0.70's last snapshot: a body's search, the combat readout and the third-person hands and stances. The second, [v0.0.71-dev2](releases/notes/RELEASE-v0.0.71-dev2.md), lets a dead body rest on the ground where its death is drawn, lets an empty levelled creature point roll again and makes the boot smoke look for creatures in the open country. The third, [v0.0.71-dev3](releases/notes/RELEASE-v0.0.71-dev3.md), draws the hammocks' cloth, the see-through parts of tapestries and lanterns and the cobwebs in the rooms, where they were drawn nowhere, and sets a body that died on a slope on the ground under where its death is drawn instead of over it. None of it has been seen in play yet. Next: the knocked-out person drawn away from where it stands, the outdoor creatures the maintainer did not meet, the Bitter Coast trees and their fungi, then the weapon use that is left, the held lockpick and probe, and the rest of the open entries, the game rules first. No dates are promised."
+   "title": "title to come, in development, fifth snapshot v0.0.71-dev5 on 1 December 2026",
+   "text": "Opened on 30 November 2026, after the v0.0.70 release. The first snapshot, [v0.0.71-dev1](releases/notes/RELEASE-v0.0.71-dev1.md), took four faults found in play: a body's search, the combat readout and the third-person hands and stances. The second, [v0.0.71-dev2](releases/notes/RELEASE-v0.0.71-dev2.md), lets a dead body rest on the ground and an empty levelled creature point roll again. The third, [v0.0.71-dev3](releases/notes/RELEASE-v0.0.71-dev3.md), draws the see-through parts in the rooms and sets a body that died on a slope on the ground. The fourth, [v0.0.71-dev4](releases/notes/RELEASE-v0.0.71-dev4.md), joins the gloves and gauntlets to the wrists. The fifth, [v0.0.71-dev5](releases/notes/RELEASE-v0.0.71-dev5.md), makes people react to a werewolf everywhere: they attack it on sight, the weaker ones flee, no guard arrests it. Seen in play: the hammocks, a body on a slope, the gloves; the werewolf in scripted sessions. Next: the knocked-out person's place, the outdoor creatures, Night Eye and the Detect effects, the werewolf form's refusals and view, the Bitter Coast trees, the weapon use that is left, the held lockpick and probe, and the other open entries. No dates."
   }
  ],
  "reconcile": [

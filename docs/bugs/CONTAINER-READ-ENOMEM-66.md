@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 41 times; something has to be done
+## PERSISTING: reported 44 times; something has to be done
 
 - Reported with v0.0.54 at 2026-10-27 18:21 +0200: Seen first in v0.0.54 (not registered then): the tests of gates 4250 and 4252 failed with "Cannot allocate memory" in the gate's compiler wrapper while several gates, builds and an emulator session ran.
 - Reported with v0.0.66-dev10 at 2026-11-16 (time not recorded): Seen again under load: a pregate run failed every check with "Cannot allocate memory" while a long build check ran.
@@ -45,6 +45,9 @@
 - Reported with v0.0.70-dev5 at 2026-11-29 20:14 +0200: Seen again in v0.0.70-dev5: a gate's test suite stopped on three native compile tests whose compiler wrapper could not read its folder (out of memory error); the change under test was a builder change to the image step.
 - Reported with v0.0.70-dev6 at 2026-11-29 23:17 +0200: Copying a large disk image onto the shared drive failed with an out-of-memory error again; the container machine's memory is held by file cache from builds' large reads and is fragmented, not used by programs.
 - Reported with v0.0.70 at 2026-11-30 09:29 +0200: Seen again once during a release build: a read failed for lack of memory and the retry passed.
+- Reported with v0.0.71-dev3 at 2026-12-01 05:02 +0200: A documentation layout check in the development container failed on a file read with a memory error; the other checks of the same run passed and the check was run again.
+- Reported with v0.0.71-dev4 at 2026-12-01 12:55 +0200: Seen again while a read-only walk of the whole build cache ran beside the checks: plain file reads in the development container failed with an out-of-memory error although most memory was page cache.
+- Reported with v0.0.71-dev4 at 2026-12-01 13:26 +0200: In the v0.0.71-dev4 kit's validation a container read failed with out of memory, and two kit checks failed with it.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -117,6 +120,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-29 20:14 +0200: seen again in v0.0.70-dev5: Seen again in v0.0.70-dev5: a gate's test suite stopped on three native compile tests whose compiler wrapper could not read its folder (out of memory error); the change under test was a builder change to the image step.
 - 2026-11-29 23:17 +0200: seen again in v0.0.70-dev6: Copying a large disk image onto the shared drive failed with an out-of-memory error again; the container machine's memory is held by file cache from builds' large reads and is fragmented, not used by programs.
 - 2026-11-30 09:29 +0200: seen again in v0.0.70: Seen again once during a release build: a read failed for lack of memory and the retry passed.
+- 2026-12-01 05:02 +0200: seen again in v0.0.71-dev3: A documentation layout check in the development container failed on a file read with a memory error; the other checks of the same run passed and the check was run again.
+- 2026-12-01 12:55 +0200: seen again in v0.0.71-dev4: Seen again while a read-only walk of the whole build cache ran beside the checks: plain file reads in the development container failed with an out-of-memory error although most memory was page cache.
+- 2026-12-01 13:26 +0200: seen again in v0.0.71-dev4: In the v0.0.71-dev4 kit's validation a container read failed with out of memory, and two kit checks failed with it.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -125,7 +131,7 @@ _Last updated with AmiWind v0.0.66-dev11 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 41 times; something has to be done](#persisting-reported-41-times-something-has-to-be-done)
+- [PERSISTING: reported 44 times; something has to be done](#persisting-reported-44-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)
@@ -261,6 +267,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [GATE-PRE-PHASE-ONE-CORE-SLOW-70](GATE-PRE-PHASE-ONE-CORE-SLOW-70.md): A gate's pre-check phase took 11 minutes on about one core for a commit with about 600 changed register pages (4 minutes for the previous gate), repeating the pre-check that had just passed on the same tree, and no watch flagged it
 - GATE-PRIVACY-NAMES-SWEARING-57 (no report page): The gate checked assistant names only in changed lines, never in file or folder names or the whole tree, and swearing in public text not at all
 - [GATE-PRIVACY-SCAN-33](GATE-PRIVACY-SCAN-33.md): The source preflight does not scan file contents for tool or model names and private path prefixes
+- [GATE-PRIVATE-ID-IN-CODE-71](GATE-PRIVATE-ID-IN-CODE-71.md): A work-list id that is no register entry passed the gate in a test, a builder comment and a stage message
 - [GATE-SHARED-SOURCE-32](GATE-SHARED-SOURCE-32.md): The local gate always tested the main checkout, in one shared folder
 - GATE-SMOKE-IMAGE-REMOVED-54 (no report page): Every gate failed its smoke part: the image it boots lived in an old build run that the automatic Docker cleanup retired
 - [GATE-SMOKE-NO-REMOTE-CONTROL-60](GATE-SMOKE-NO-REMOTE-CONTROL-60.md): Gate boot smokes sometimes fail with no remote control after boot

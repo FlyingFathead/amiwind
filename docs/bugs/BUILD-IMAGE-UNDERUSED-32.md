@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 31 times; something has to be done
+## PERSISTING: reported 32 times; something has to be done
 
 - Reported with v0.0.32-dev at 2026-10-08 (time not recorded): BUILD-IMAGE-UNDERUSED-32: parts of the image step still serial
 - Reported with v0.0.36-dev3 at 2026-10-11 00:43 +0300: audio payload and CHIM maps serial, stats on one core
@@ -35,6 +35,7 @@
 - Reported with v0.0.70-dev1 at 2026-11-28 21:50 +0200: Seen again in the v0.0.70-dev1 build: the image stage ran on one core for about five minutes before its parallel work started.
 - Reported with v0.0.70-dev2 at 2026-11-29 02:24 +0200: Seen again in the v0.0.70-dev2 build: the image stage ran on about a third of its cores for six minutes.
 - Reported with v0.0.71-dev1 at 2026-11-30 15:51 +0200: Seen again in the v0.0.71-dev1 build: the image step ran on about half its cores for five minutes.
+- Reported with v0.0.71-dev3 at 2026-12-01 05:06 +0200: In the v0.0.71-dev3 build the image stage ran on under two of its 24 cores for six minutes.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -98,6 +99,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-29 02:24 +0200: seen again in v0.0.70-dev2: Seen again in the v0.0.70-dev2 build: the image stage ran on about a third of its cores for six minutes.
 - 2026-11-30: deferred by the maintainer: deferred by the maintainer to v0.0.71 (the v0.0.70 release triage)
 - 2026-11-30 15:51 +0200: seen again in v0.0.71-dev1: Seen again in the v0.0.71-dev1 build: the image step ran on about half its cores for five minutes.
+- 2026-12-01 05:06 +0200: seen again in v0.0.71-dev3: In the v0.0.71-dev3 build the image stage ran on under two of its 24 cores for six minutes.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -106,7 +108,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 31 times; something has to be done](#persisting-reported-31-times-something-has-to-be-done)
+- [PERSISTING: reported 32 times; something has to be done](#persisting-reported-32-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Seen again: 7 November 2026 (v0.0.62-dev1)](#seen-again-7-november-2026-v0062-dev1)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)
