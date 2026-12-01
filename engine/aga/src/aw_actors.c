@@ -772,6 +772,45 @@ static struct
 } table;
 static unsigned		roll_seed;			/* chim actors seed N */
 
+/* LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71 (OUTDOOR-CREATURES-MISSING-66, v0.0.71): a levelled creature point's pick when its
+ * cell loads (an outdoor cell's join, a room's levelled entity). A creature the point gave is kept (its row's pick, 2 +
+ * the base) until it has been dead long enough (Respawned). A point never rolled rolls with its reference's own numbers
+ * and the session seed (ChimActors_RollSeed: the builder's prediction, tools/chim/actors.py levelled_pick). A point that
+ * rolled NOTHING rolls again at every later load of its cell, as the original's: OpenMW 0.51
+ * apps/openmw/mwworld/cellstore.cpp CellStore::respawn runs at each load of a cell and calls respawn() for every levelled
+ * creature reference (outside the iMonthsToRespawn check, which only containers have), and
+ * apps/openmw/mwclass/creaturelevlist.cpp CreatureLevList::respawn sets mSpawn when no creature was spawned, so
+ * insertObjectRendering rolls getLevelledItem again with the world's random numbers. Before, the nothing stayed in the
+ * change list for good, and with the fixed seed the same points stayed empty in every game: 17 of the 29 levelled points
+ * around the Ascadian Isles spot of the maintainer's v0.0.70-dev7 game, 47 of Seyda Neen's 97. Such a roll takes numbers
+ * of its own (its reference's mixed with a count of these rolls and the game's minute), so a later load can give a
+ * creature; what it gives is kept as any pick (the save carries it), a nothing again rolls at the next load.
+ * "chim actors reroll 0|1" (default 1; not saved): 0 = the method before (a nothing kept for good), for a comparison.
+ * The native test tests/test_aw_actors_native.py test_a_point_that_rolled_nothing_rolls_again_at_its_next_load fails on
+ * the method before. */
+static int				reroll_on = 1;
+static unsigned long	rerolled, rerolled_some;
+static unsigned LevelledPoint (change_t *c, unsigned key, unsigned list)
+{
+	unsigned state, salt = 0;
+	int level, got;
+	if (c && c->pick > 1)
+		return c->pick;				/* a creature, kept (the caller counts it) */
+	if (c && c->pick == 1)
+	{
+		if (!reroll_on)
+			return 1;				/* the method before: a nothing for good */
+		rerolled++;
+		salt = (unsigned)rerolled * 2654435761u ^ (unsigned)(GameHours () * 60.0f) * 40503u;
+	}
+	state = ChimActors_RollSeed (key ^ salt, roll_seed);
+	level = aw_character.valid && aw_character.level > 0 ? aw_character.level : 1;
+	got = ChimActors_LevelledPick (table.lists, list, level, &state);
+	if (salt && got >= 0)
+		rerolled_some++;
+	return got < 0 ? 1 : (unsigned)got + 2;
+}
+
 static FILE *TableOpen (long *at, int *bytes)
 {
 	FILE *f = NULL;
@@ -901,6 +940,7 @@ static void TownJoin (void)
  * joining cell's do (rolled at the player's level, the picks kept in the change list, spawned at the per-tick budget).
  * A town map has no window (its cells: TownJoin). */
 static unsigned long	home_joins;
+/* REGRESSION OUTDOOR-CREATURES-REGRESSION-66: broke in v0.0.47-dev3 by b0bd00e74; fixed in v0.0.67-dev2 (635f6a10c); guarded by tests/test_aw_actors_native.py::ActorsNativeTests.test_home_cell_joins_its_levelled_points; a change here must keep that test passing */
 static void HomeJoin (void)
 {
 	static const float none[3] = {0, 0, 0};		/* the session's origin is the home cell's centre */
@@ -910,6 +950,7 @@ static void HomeJoin (void)
 	TableJoinKinds (hx, hy, none, JOIN_LEVELLED);
 	home_joins++;
 }
+/* REGRESSION OUTDOOR-CREATURES-REGRESSION-66 end */
 
 static void TableJoinKinds (int cx, int cy, const float *offset, int which)
 {
@@ -947,22 +988,20 @@ static void TableJoinKinds (int cx, int cy, const float *offset, int which)
 			continue;			/* the home frame map's own people, creatures and dead came with it */
 		if (b.kind == CHIM_ACTOR_KIND_LEVELLED && table.lists)
 		{
-			/* a levelled reference: its kept pick, or one roll at the player's level (kept in the change list) */
+			/* a levelled reference: its kept creature, or a roll at the player's level (kept in the change list); a
+			 * point that rolled nothing rolls again at this load (LevelledPoint, LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71) */
 			change_t *c = Change ((float)r.key, 0);
 			unsigned pick;
 			table.levelled++;
 			Respawned (c);		/* slice 7: its creature dead long enough: the list rolls again */
-			if (c && c->pick)
+			if (c && (c->pick > 1 || (c->pick == 1 && !reroll_on)))
 			{
 				pick = c->pick;
 				table.levelled_kept++;
 			}
 			else
 			{
-				unsigned state = ChimActors_RollSeed (r.key, roll_seed);
-				int level = aw_character.valid && aw_character.level > 0 ? aw_character.level : 1;
-				int got = ChimActors_LevelledPick (table.lists, b.at, level, &state);
-				pick = got < 0 ? 1 : (unsigned)got + 2;
+				pick = LevelledPoint (c, r.key, b.at);
 				if ((c = Change ((float)r.key, 1)) != NULL)
 					c->pick = (unsigned short)pick;
 			}
@@ -1047,17 +1086,15 @@ static void LevelledEntity (edict_t *ent)
 	table.levelled++;
 	c = Change (ref, 0);
 	Respawned (c);			/* slice 7: as TableJoin */
-	if (c && c->pick)
+	if (c && (c->pick > 1 || (c->pick == 1 && !reroll_on)))
 	{
 		pick = c->pick;
 		table.levelled_kept++;
 	}
 	else
 	{
-		unsigned state = ChimActors_RollSeed ((unsigned)ref, roll_seed);
-		int level = aw_character.valid && aw_character.level > 0 ? aw_character.level : 1;
-		int got = ChimActors_LevelledPick (table.lists, list, level, &state);
-		pick = got < 0 ? 1 : (unsigned)got + 2;
+		/* the room's load: a point that rolled nothing rolls again (LevelledPoint, LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71) */
+		pick = LevelledPoint (c, (unsigned)ref, list);
 		if ((c = Change (ref, 1)) != NULL)
 			c->pick = (unsigned short)pick;
 	}
@@ -1542,6 +1579,70 @@ static void Tick (void)
 static edict_t *tried[MAX_EDICTS];
 static int ntried;
 
+/* OUTDOOR-CREATURES-MISSING-66 (v0.0.71; the smoke stack's wild stops read this line): the creatures within RANGE units
+ * of the player (horizontal; default 2048, one cell), alive, and of those how many the client got in the last frame
+ * message and holds in its draw list. One process (the loopback connection): a server edict's number is the client's
+ * entity number, and the client drops an entity the last message left out (cl_main.c CL_RelinkEntities: msgtime
+ * against cl.mtime[0]), so "sent" is what reached the client in that message. Also the dead bodies there, the alive
+ * ones farther away, and the nearest alive one (its distance, its height against the player's feet, its name).
+ * Read only: nothing is spawned, moved or sent. The client side is asked through aw_actors_client_shown (aw_sweep.c
+ * sets it: the client's tables are not linked into the native tests of this file): 0 the entity was not in the last
+ * frame message, 1 it was, 2 it is in the draw list too; NULL: not known, said so. */
+int (*aw_actors_client_shown)(int num);
+static void CreaturesNear (float range)
+{
+	edict_t *p = Player (), *e, *best = NULL;
+	int i, shown, alive = 0, sent = 0, drawn = 0, dead = 0, farther = 0;
+	float bd = 1e30f, dd;
+	vec3_t d;
+	if (!sv.active || !p)
+	{
+		Con_Printf ("Creatures near: no map is running\n");
+		return;
+	}
+	if (!aw_actors_client_shown)
+	{
+		Con_Printf ("Creatures near: the client's side is not known in this build\n");
+		return;
+	}
+	if (!(range > 0))
+		range = 2048.0f;
+	for (i=1 ; i<sv.num_edicts ; i++)
+	{
+		e = EDICT_NUM(i);
+		if (!IsCreature (e))
+			continue;
+		VectorSubtract (e->v.origin, p->v.origin, d);
+		d[2] = 0;
+		dd = DotProduct (d, d);
+		if (AW_CombatSlotState (e, NULL) == 2)
+		{
+			dead += dd <= range * range;
+			continue;
+		}
+		if (dd > range * range)
+		{
+			farther++;
+			continue;
+		}
+		alive++;
+		if (dd < bd)
+		{
+			bd = dd;
+			best = e;
+		}
+		shown = aw_actors_client_shown (i);
+		sent += shown >= 1;
+		drawn += shown >= 2;
+	}
+	Con_Printf ("Creatures near: %d alive within %.0f units of the player (%d sent to the client in the last frame, %d in "
+		"its draw list); %d dead there, %d alive farther away", alive, range, sent, drawn, dead, farther);
+	if (best)
+		Con_Printf ("; the nearest %s at %.0f units, %.0f units above the player's feet", best->v.netname ?
+			pr_strings + best->v.netname : "?", sqrt (bd), best->v.origin[2] - (p->v.origin[2] + p->v.mins[2]));
+	Con_Printf ("\n");
+}
+
 static edict_t *Nearest (void)
 {
 	edict_t *p = Player (), *e, *best = NULL;
@@ -1725,12 +1826,22 @@ static void Command (void)
 			table_on = atoi (Cmd_Argv (3)) != 0;
 		Con_Printf ("chim actors table %d (%s): joins %lu, records %lu, queued %lu, without a model %lu, "
 			"not an actor %lu, queue full %lu; levelled %lu (kept picks %lu, nothing %lu, no model %lu; player level %ld, "
-			"seed %lu); town cells joined %lu, home cells joined %lu\n", table_on, table_on ?
+			"seed %lu); town cells joined %lu, home cells joined %lu; empty points rolled again %lu (%lu gave a creature; "
+			"reroll %d)\n", table_on, table_on ?
 			"actors join from the actor table" : "actors join from the frame maps", table.joins, table.records,
 			table.spawnable, table.no_model, table.not_actor, table.full, table.levelled, table.levelled_kept,
 			table.levelled_none, table.levelled_no_model,
 			(long)(aw_character.valid && aw_character.level > 0 ? aw_character.level : 1), (unsigned long)roll_seed,
-			town_joins, home_joins);
+			town_joins, home_joins, rerolled, rerolled_some, reroll_on);
+		return;
+	}
+	/* LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71: "chim actors reroll 0|1" (LevelledPoint) */
+	if (Cmd_Argc () == 4 && !strcmp (a, "reroll"))
+	{
+		reroll_on = atoi (Cmd_Argv (3)) != 0;
+		Con_Printf ("chim actors: reroll %d (%s)\n", reroll_on, reroll_on ?
+			"a levelled point that rolled nothing rolls again when its cell loads again, as the original" :
+			"a levelled point that rolled nothing stays empty for good, the method before v0.0.71");
 		return;
 	}
 	if (Cmd_Argc () == 4 && !strcmp (a, "seed"))
@@ -1742,6 +1853,13 @@ static void Command (void)
 	if (Cmd_Argc () == 4 && !strcmp (a, "trace"))
 	{
 		aw_actors_trace = atoi (Cmd_Argv (3));
+		return;
+	}
+	/* OUTDOOR-CREATURES-MISSING-66 (v0.0.71): "chim actors creatures near [RANGE]" (dbg creatures near): the creatures as
+	 * the player meets them, where the count below is the whole map's (every creature edict anywhere, bodies too) */
+	if (Cmd_Argc () >= 4 && !strcmp (a, "creatures") && !Q_strcasecmp (Cmd_Argv (3), "near"))
+	{
+		CreaturesNear (Cmd_Argc () > 4 ? (float)Q_atof (Cmd_Argv (4)) : 2048.0f);
 		return;
 	}
 	if (Cmd_Argc () >= 3 && !strcmp (a, "creatures"))

@@ -422,6 +422,7 @@ int (*aw_hand_parts_bone_tag)(int hand,float tag[6]);
 int (*aw_hand_parts_left_light)(int frame);
 /* aw_view.c (aw_hand_models.h, WEREWOLF-BODY-63): the arms are the werewolf's; NULL in fixtures */
 int (*aw_hand_werewolf)(void);
+/* REGRESSION FP-TORCH-OUT-OF-HAND-67: broke in v0.0.61 by cd67bdcf2; fixed in v0.0.67-dev3 (6e7111d35); guarded by tests/test_fp_held_item.py::OnePlacement.test_the_light_is_placed_on_the_left_hand_bone_and_nothing_else; a change here must keep that test passing */
 /* FP-TORCH-HAND-REGRESSION-67: what a hand holds, placed on that hand's own bone of the arms from parts drawn this frame
  * (AW_HandItemPlace): 1 with ORIGIN and ANGLES */
 static int hand_item_on_bone(int hand,const float carried[6],float origin[3],float angles[3]) {
@@ -478,6 +479,7 @@ int AW_HandLightItemApply(void) {
     cl.viewent.model=m;cl.viewent.frame=0;
     memcpy(cl.viewent.origin,light_pose,3*sizeof(float));memcpy(cl.viewent.angles,light_pose+3,3*sizeof(float));return 1;
 }
+/* REGRESSION FP-TORCH-OUT-OF-HAND-67 end */
 /* aw_torch.h aw_hand_held_light: the place the light was drawn at this frame (its flames follow it) */
 static int hand_held_light(float origin[3],float angles[3]) {
     extern int r_framecount;

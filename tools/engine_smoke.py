@@ -205,10 +205,19 @@ engerrs(){ grep -c -E "$ENGERR_RE" $R/awctl/console.log 2>/dev/null; }
 # it at each of its stops, a script with "cmd aw_netstat") whose fullest frame since the map started wanted more bytes
 # than the game's own connection carries (the ceiling its line names), or that counts a frame update not sent; empty
 # when every reading is clean or none was taken. Judged with the engine error lines (ENGERR=allow only logs it).
+# SMOKE-NETSTAT-READING-NEVER-READ-71 (v0.0.71): the engine's reading since v0.0.67-dev3 is "Method ... receive buffer
+# N ...", "Last frame on MAP: ..." and "Since then: ... the fullest frame N bytes ...; N frame messages not sent"
+# (sv_main.c SV_NetStat_f); judged the same way: a frame message not sent, or the fullest frame over the receive
+# buffer. The first engine's lines ("Frame update on", "Since the map started") are still read.
 netover(){ awk '/^Frame update on /{c=""; m=$4; sub(/:$/,"",m); if (match($0,/own connection up to [0-9]+/)) c=substr($0,RSTART+21,RLENGTH-21)}
   /^Since the map started: /{w=""; d=""; if (match($0,/the fullest wanted [0-9]+/)) w=substr($0,RSTART+19,RLENGTH-19)
     if (match($0,/; [0-9]+ frame updates not sent/)) {d=substr($0,RSTART+2,RLENGTH-2); sub(/ .*/,"",d)}
-    if (d+0>0 || (c!="" && w+0>c+0)) {printf "%s: the fullest frame wanted %s bytes against the ceiling %s, %s frame updates not sent\n", m, w, c, d; exit}}' \
+    if (d+0>0 || (c!="" && w+0>c+0)) {printf "%s: the fullest frame wanted %s bytes against the ceiling %s, %s frame updates not sent\n", m, w, c, d; exit}}
+  /^Method /{b=""; if (match($0,/receive buffer [0-9]+/)) b=substr($0,RSTART+15,RLENGTH-15)}
+  /^Last frame on /{m=$4; sub(/:$/,"",m)}
+  /^Since then: /{w=""; d=""; if (match($0,/the fullest frame [0-9]+/)) w=substr($0,RSTART+18,RLENGTH-18)
+    if (match($0,/; [0-9]+ frame messages not sent/)) {d=substr($0,RSTART+2,RLENGTH-2); sub(/ .*/,"",d)}
+    if (d+0>0 || (b!="" && w+0>b+0)) {printf "%s: the fullest frame %s bytes against the receive buffer %s, %s frame messages not sent\n", m, w, b, d; exit}}' \
   $R/awctl/console.log 2>/dev/null; }
 # finish RESULT: the first result stands; a finish reached inside $( ) (rc in status/advance) ends only that subshell,
 # so the outer script's own finish afterwards must not write a second result over it
@@ -537,6 +546,86 @@ until_journal(){ q=$1; want=$2; s=0; v=
   done
   finish "FAIL until journal $q $want: read '${v:-no answer}' after ${3:-30} s (map $(st map), screen $(st screen))"; }
 # WALKER-STEPS-END
+# STANCE-STEPS-BEGIN (PLAYER-READY-MOVEMENT-39): the third-person stance after a blow. From
+# v0.0.66-dev4 to v0.0.71-dev1 a damaging blow on the player left every looping stance of a drawn weapon on its first
+# frame for as long as the player's fight sheet lived: the body glided as it walked, and crouched it did not crouch.
+# Nothing in the smoke covered it. STANCE=check (the default; --stance, AW_SMOKE_STANCE), on the plain route from Seyda
+# Neen after the Hors preset: third person, an axe drawn, a blow (dbg combat hit: the state a damaging blow leaves,
+# without a fight), then a walk forward and a crouched walk forward, each read three times about a second apart from
+# dbg camera. Each must show: the weapon stance playing (aw_player_stances 1) a walk (or run) group, a sneak group
+# crouched; the body's frame taking two or more values inside that group's frames (its clock runs); the stance not
+# picked again every frame (at most 6 picks over the readings); the blow's recovery played. A miss fails the smoke, and
+# so do an engine without the stance clock readout (before the fix) and one without dbg combat hit. A walk that meets a
+# wall is tried again in the next of four directions. report: logged, never failing; off: skipped. An image before the
+# parts-assembled body (v0.0.59) is not checked: the gate's smoke image (v0.0.54) skips it, the delivery's runs it.
+# stance_judge MARK GAIT: one line, "OK ...", "NOGAIT ..." (the group is no GAIT group: a wall) or "BAD ..."
+stance_judge(){ since "$1" | awk -v gait="$2" '
+  /^Weapon stance: / { n++; ws[n] = $0 }
+  /^Body animation: frame / { b++; split($4, f, "/"); fr[b] = f[1] + 0 }
+  /^Stance clock: / { c++; sc = $0 }
+  END {
+    if (c == 0) { print "BAD no Stance clock line from dbg camera: an engine without the stance clock of the fix"; exit }
+    if (n < 3 || b < 3) { print "BAD " n " weapon stance readings and " b " body frames, not 3 of each"; exit }
+    for (i = n - 2; i <= n; i++) if (ws[i] !~ /^Weapon stance: playing \(aw_player_stances 1\)/) {
+      print "BAD the weapon stance is not playing: " substr(ws[i], 16, 140); exit }
+    last = ws[n]; g = ""
+    if (match(last, /, group [^ ]+ /)) g = substr(last, RSTART + 8, RLENGTH - 9)
+    if (index(g, gait) != 1 && !(gait == "walk" && index(g, "run") == 1)) { print "NOGAIT the group is " g ", not a " gait " group"; exit }
+    lo = -1; hi = -1
+    if (match(last, /frames -?[0-9]+\.\.-?[0-9]+/)) { split(substr(last, RSTART + 7, RLENGTH - 7), r, "\\.\\."); lo = r[1] + 0; hi = r[2] + 0 }
+    p1 = -1; p3 = -1
+    if (match(ws[n - 2], /[0-9]+ picks$/)) p1 = substr(ws[n - 2], RSTART, RLENGTH - 6) + 0
+    if (match(last, /[0-9]+ picks$/)) p3 = substr(last, RSTART, RLENGTH - 6) + 0
+    d = 0; out = ""; bad = 0
+    for (i = b - 2; i <= b; i++) { out = out (out == "" ? "" : " ") fr[i]; if (fr[i] < lo || fr[i] > hi) bad = 1
+      if (!(fr[i] in seen)) { seen[fr[i]] = 1; d++ } }
+    if (bad) { print "BAD the body frames " out " are not in the frames " lo ".." hi " of " g; exit }
+    if (d < 2) { print "BAD the body showed one frame of " g " (" out ", frames " lo ".." hi ") in three readings about a second apart: its clock did not run"; exit }
+    if (p1 < 0 || p3 < 0 || p3 - p1 > 6) { print "BAD the stance was picked " (p3 - p1) " times over the readings: picked again every frame"; exit }
+    if (sc !~ /hit played yes/) { print "BAD the recovery of the blow has not played: " substr(sc, 1, 160); exit }
+    print "OK " g " frames " out " of " lo ".." hi ", picks +" (p3 - p1) ", hit played yes"
+  }'; }
+# stance_gait GAIT [KEYS]: the gait held (+forward), three dbg camera readings, judged; up to four directions; the
+# verdict in SKV (never in a $( ): rc and log write to stdout)
+stance_gait(){ skg=$1; skd=0; set -- $(st angles); sky0=${2:-0}; SKV=
+  while [ $skd -lt 4 ]; do
+    skm=$(clines); rc "+forward"; sleep $((1*K)); ski=0
+    while [ $ski -lt 3 ]; do rc "aw_camera"; sleep $((1*K)); ski=$((ski+1)); done
+    rc "-forward"; sleep $((1*K)); SKV=$(stance_judge "$skm" "$skg")
+    case "$SKV" in NOGAIT*) ;; *) return 0;; esac
+    skd=$((skd+1)); sky=$(echo "$sky0 $skd" | awk '{y = $1 + 90 * $2; while (y >= 360) y -= 360; printf "%.1f", y}')
+    log "stance: $skg: ${SKV#NOGAIT } (a wall ahead?): turning to yaw $sky"; rc "aw_aim $sky 0"; sleep $((1*K))
+  done; }
+stance_fail(){ if [ "${STANCE:-check}" = report ]; then log "stance (report only, not failing): $1"; else finish "FAIL $1"; fi; }
+stance_end(){ rc "impulse 202"; rc "aw_combat_cmd calm"; rc "aw_setpov off"; rc "aw_camera first"; sleep $((2*K)); }
+stance_check(){ [ "${STANCE:-check}" = off ] && { log "stance: off (--stance off)"; return 0; }
+  skv=$(python3 -c 'import json, re, sys
+v = str(json.load(open(sys.argv[1], encoding="utf-8")).get("version", ""))
+m = re.match(r"(\d+)\.(\d+)\.(\d+)", v)
+print(("old " if m and tuple(map(int, m.groups())) < (0, 0, 59) else "new ") + v)' "${IMGJSON:-/img/build.json}" 2>/dev/null)
+  case "$skv" in "old "*) log "stance: not checked: the image is v${skv#old }, before the parts-assembled body (v0.0.59)"; return 0;; esac
+  skv=${skv#new }
+  # the body is assembled at its first draws in third person: asked up to 6 times, a second apart
+  skm=$(clines); rc "aw_setpov 3"; ski=0; skb=
+  while [ $ski -lt 6 ]; do sleep $((1*K)); rc "aw_camera"; sleep $((1*K)); skb=$(since "$skm" | grep '^Assembled body:' | tail -n 1)
+    case "$skb" in "Assembled body: "[0-9]*|*"unavailable in this image"*) break;; esac; ski=$((ski+1)); done
+  case "$skb" in "Assembled body: "[0-9]*) ;; *) stance_end
+    stance_fail "stance: the third-person body is not assembled: ${skb:-no answer to dbg camera} (image v${skv:-?})"; return 0;; esac
+  rc "dbg give adamantium_axe"; sleep $((1*K)); rc "aw_inventory equip adamantium_axe"; sleep $((2*K)); rc "impulse 202"; sleep $((3*K))
+  skm=$(clines); rc "aw_combat_cmd hit"; sleep $((3*K))
+  since "$skm" | grep -q '^Combat: you take a blow' || { stance_end
+    stance_fail "stance: dbg combat hit took no blow (an engine before it; its answer: $(since "$skm" | grep -i -m 1 'combat' | cut -c1-120))"; return 0; }
+  stance_gait walk; skw=$SKV
+  case "$skw" in OK*) log "stance: the walk with an axe drawn after a blow: ${skw#OK }";; *) stance_end
+    stance_fail "stance: the walk with an axe drawn after a blow (PLAYER-READY-MOVEMENT-39): ${skw#* }"; return 0;; esac
+  rc "+aw_sneak"; rc "-aw_sneak"; sleep $((1*K))
+  stance_gait sneak; sks=$SKV
+  rc "+aw_sneak"; rc "-aw_sneak"; stance_end
+  case "$sks" in OK*) log "stance: the crouched walk with an axe drawn after a blow: ${sks#OK }";;
+    *) stance_fail "stance: the crouched walk with an axe drawn after a blow (PLAYER-READY-MOVEMENT-39): ${sks#* }"; return 0;; esac
+  log "stance: PASS, third person after a blow, the axe drawn: walk ${skw#OK }; crouched ${sks#OK }"
+  SKP=", the third-person stance after a blow walks and crouches"; }
+# STANCE-STEPS-END
 # SCRIPT: a scripted session instead of the music and second-load steps (evidence shots, replays). One step per line:
 # "cmd TEXT" console command, "key NAME" key press, "xdo ARGS" raw xdotool steps (mouse, held keys), "wait S" S seconds of game time (the game must keep running),
 # "shot NAME" screenshot shots/NAME.png, "rec NAME" starts the clip shots/NAME.mp4, "recstop" ends it,
@@ -579,17 +668,43 @@ fi
 # from Seyda Neen (a full image, the gate's smoke): a character for the run first (the Hors preset in play, as
 # dbg aw hors 0 makes it: released, so a map change may save), then every map change of the route must write its
 # autosave within AUTOSAVE_WAIT s (30) of the map being in play, and at the end the save status must hold nothing back.
-# The outdoor creatures are counted at Seyda Neen and at one wild stop (WILD, the Bitter Coast spot of the maintainer's
-# game of 17 November 2026): none alive fails (CREATURES=known-gap only logs the count). Each stop takes a dbg netstat
-# reading, which finish judges with the engine error lines (netover). SAVES=off skips all of it.
+# The outdoor creatures are counted at Seyda Neen (the town map's, creatures) and at the wild stops (WILDS, region frame
+# maps, and a walk from the first: the creatures near the player, sent and drawn, near_creatures; v0.0.71): none fails
+# (CREATURES=known-gap only logs the count). Each stop takes a dbg netstat reading, which finish judges with the engine
+# error lines (netover). SAVES=off skips all of it.
 SAVES=${SAVES:-check}
 { [ "$MAP1" = seyda ] && [ "${START:-map}" = map ]; } || SAVES=off
 case "$TP" in same\ *|view\ *|map:*) SAVES=off;; esac
+# autosaved SINCE WHERE [fight-ok]: with fight-ok (the wild stops) a fight that holds the autosave is calmed and the
+# autosave waited for again (fight_calm below); any other hold, and any hold without fight-ok, fails as before
 autosaved(){ [ "$SAVES" = check ] || return 0; s=0
   while [ $s -lt $((${AUTOSAVE_WAIT:-30}*K)) ]; do alive || finish "FAIL emulator exited waiting for the autosave after $2"
     since "$1" | grep -q '^Saved Autosave' && { log "autosave after $2: $(since "$1" | grep '^Saved Autosave' | tail -n 1)"; return 0; }
     sleep 1; s=$((s+1)); done
-  finish "FAIL no autosave within ${AUTOSAVE_WAIT:-30} s after $2 (ENGINE-REGRESSION-GUARDS-67); the last save line: $(since "$1" | grep -E '^Save|^Saved|^Saves:' | tail -n 1)"; }
+  h=; if [ "$3" = fight-ok ]; then held "$2"
+    if [ "$h" = "a fight is on" ]; then fight_calm "the autosave after $2"; s=0
+      while [ $s -lt $((${AUTOSAVE_WAIT:-30}*K)) ]; do alive || finish "FAIL emulator exited waiting for the autosave after $2"
+        since "$1" | grep -q '^Saved Autosave' && { log "autosave after $2 once the fight was calmed: $(since "$1" | grep '^Saved Autosave' | tail -n 1)"; fight_back "$2"; return 0; }
+        sleep 1; s=$((s+1)); done
+      held "$2"; fi; fi
+  finish "FAIL no autosave within ${AUTOSAVE_WAIT:-30} s after $2 (ENGINE-REGRESSION-GUARDS-67)${h:+; the save status: held by $h}; the last save line: $(since "$1" | grep -E '^Save|^Saved|^Saves:' | tail -n 1)"; }
+# SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71 (v0.0.71): at a wild stop of a full image creatures may attack on sight (the
+# v0.0.71-dev2 delivery: three slaughterfish at the Bitter Coast stop), and the engine holds the autosave while a fight
+# is on (aw_save.c autosave_hold), as it should; the gate's smoke image has no hostiles there, so only a delivery met it.
+# held WHERE: what holds the autosave now, the save status's "Held by:" line (dbg save status), into h.
+# fight_calm WHAT: notarget on (the aggro on sight, every second, skips a notarget player: aw_combat.c AW_CombatAggro, so
+# the calm holds through the save's 3 s settle), then aw_combat_cmd calm as the stance case does; logged. fight_back
+# WHERE: notarget off again once the save is written (only when fight_calm put it on), so the walk and the next stop
+# meet their creatures as before. The creatures near the player are counted before (near_creatures): the fight is
+# evidence of them.
+held(){ hm=$(clines); rc "aw_save_status"; hs=0; h=
+  while [ $hs -lt $((15*K)) ]; do alive || finish "FAIL emulator exited reading the save status at $1"; sleep 1; hs=$((hs+1))
+    h=$(since "$hm" | sed -n 's/^Held by: //p' | tail -n 1); [ -n "$h" ] && break; done; }
+fight_calm(){ fm=$(clines); rc "notarget"; rc "aw_combat_cmd calm"; sleep $((2*K))
+  nt=$(since "$fm" | sed -n 's/^notarget //p' | tail -n 1)
+  log "$1 is held: a fight is on (creatures attacked on sight); calmed: notarget ${nt:-no answer}, $(since "$fm" | grep '^Combat: everyone calms down' | tail -n 1 | sed 's/^Combat: //'); the autosave waited for again (SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71)"; }
+fight_back(){ [ "$nt" = ON ] || return 0; fm=$(clines); rc "notarget"; sleep $((1*K)); nt=
+  log "notarget again after $1: $(since "$fm" | grep '^notarget ' | tail -n 1)"; }
 # The actors of an arrival join from a queue, a few a tick, nearest first (aw_actors.c SpawnQueued): gate 11306 counted
 # 0 alive one second after the arrival in Seyda Neen with 53 actors still queued. So the count is asked again every
 # 5 s until one is alive or CREATURES_WAIT s (60) have passed.
@@ -610,10 +725,42 @@ creatures(){ [ "$SAVES" = check ] || return 0; m=$(clines); rc "chim actors tabl
   [ "${CREATURES:-check}" = known-gap ] && return 0
   [ -n "$n" ] || finish "FAIL no answer to chim actors creatures at $1"
   [ "$n" -gt 0 ] || finish "FAIL no outdoor creature alive at $1 within ${CREATURES_WAIT:-60} s (ENGINE-REGRESSION-GUARDS-67, OUTDOOR-CREATURES-MISSING-66); the actor table: ${t:-no answer}"; }
-# netstat_at WHERE: a dbg netstat reading at a stop (its fullest frame and its frame updates not sent are judged by
-# finish, netover); logged with the stop's name
+# near_creatures WHERE (OUTDOOR-CREATURES-MISSING-66, SMOKE-WILD-STOP-IN-TOWN-71; v0.0.71): a wild stop is a region
+# frame map (vf*: a town map's cells are not the wild), and there at least one creature is alive within NEAR local units
+# of the player (2048, one cell), was sent to the client in the last frame message and is in its draw list: the engine's
+# "chim actors creatures near" (aw_actors.c CreaturesNear), asked every 5 s until one is drawn or CREATURES_WAIT s (60)
+# have passed (the queue spawns a few a tick, the nearest first). CREATURES=known-gap only logs the count.
+near_creatures(){ [ "$SAVES" = check ] || return 0
+  case "$(st server)" in vf[0-9]*) ;; *) finish "FAIL $1 is not in the wild: the map $(st server) is not a region frame map (SMOKE-WILD-STOP-IN-TOWN-71)";; esac
+  m=$(clines); s=0; nl=; na=; ns=; nd=; cw=${CREATURES_WAIT:-60}
+  while [ $s -lt $((cw*K)) ]; do alive || finish "FAIL emulator exited counting the creatures near the player at $1"
+    [ $((s % (5*K))) = 0 ] && rc "chim actors creatures near ${NEAR:-2048}"; sleep 1; s=$((s+1))
+    nl=$(since "$m" | grep '^Creatures near: ' | tail -n 1)
+    na=$(echo "$nl" | sed -n 's/^Creatures near: \([0-9][0-9]*\) alive within .*/\1/p')
+    ns=$(echo "$nl" | sed -n 's/.* units of the player (\([0-9][0-9]*\) sent to the client in the last frame, .*/\1/p')
+    nd=$(echo "$nl" | sed -n 's/.* in the last frame, \([0-9][0-9]*\) in its draw list).*/\1/p')
+    [ -n "$nd" ] && [ "$nd" -gt 0 ] 2>/dev/null && break; done
+  log "creatures near the player at $1 after $s s: ${nl:-no answer}"
+  [ "${CREATURES:-check}" = known-gap ] && return 0
+  [ -n "$na" ] && [ -n "$ns" ] && [ -n "$nd" ] || finish "FAIL no answer to chim actors creatures near at $1 (OUTDOOR-CREATURES-MISSING-66)"
+  [ "$na" -gt 0 ] || finish "FAIL no creature alive within ${NEAR:-2048} units of the player at $1 within $cw s (OUTDOOR-CREATURES-MISSING-66): ${nl#Creatures near: }"
+  [ "$ns" -gt 0 ] || finish "FAIL $na creatures alive near the player at $1, none sent to the client (OUTDOOR-CREATURES-MISSING-66): ${nl#Creatures near: }"
+  [ "$nd" -gt 0 ] || finish "FAIL $ns creatures near the player at $1 sent to the client, none in its draw list (OUTDOOR-CREATURES-MISSING-66): ${nl#Creatures near: }"; }
+# walk_north UNITS WHERE: the player walks UNITS map-local units north from where it stands (noclip on, so no slope or
+# wall stops it; the engine's own walk, aw_view walk), as a player who leaves the arrival: the CHIM window joins the cells
+# ahead as it moves. North, because east of the Bitter Coast stop lies the Seyda Neen town map (gate 14791 walked into
+# it). Up to 90 s (gate 14791: 46 s for 2048 units); where it got to is logged (the count after it is the check)
+walk_north(){ set -- "$1" "$2" $(st local); m=$(clines); rc "noclip"; sleep 1
+  rc "aw_view walk ${3%.*} $(( ${4%.*} + $1 ))"; s=0
+  while [ $s -lt $((90*K)) ]; do alive || finish "FAIL emulator exited walking from $2"; sleep 1; s=$((s+1))
+    since "$m" | grep -q 'Walk to: reached' && break; done
+  rc "aw_view walk off"; rc "noclip"; log "walk from $2: $1 units north from local $3 $4 in $s s, now local $(st local) ($(st server))"; }
+# netstat_at WHERE: a dbg netstat reading at a stop (its fullest frame and its frame messages not sent are judged by
+# finish, netover); logged with the stop's name. SMOKE-NETSTAT-READING-NEVER-READ-71 (v0.0.71): the engine prints
+# "Since then: ..." (sv_main.c SV_NetStat_f, since v0.0.67-dev3); the smoke looked for "Since the map started", a line
+# no engine since prints, so every reading logged empty and netover judged nothing
 netstat_at(){ [ "$SAVES" = check ] || return 0; m=$(clines); rc "aw_netstat"; sleep $((2*K))
-  log "netstat at $1: $(since "$m" | grep '^Since the map started' | tail -n 1 | cut -c1-220)"; }
+  log "netstat at $1: $(since "$m" | grep '^Since then: ' | tail -n 1 | cut -c1-220)"; }
 # tp_to X Y WHAT: dbg tp to a wild point, until the server runs another map than now (150 s)
 tp_to(){ was=$(st server); rc "dbg tp $1 $2"; s=0; while [ $s -lt $((150*K)) ]; do alive || finish "FAIL emulator exited after dbg tp $1 $2"
     [ "$(st server)" != "$was" ] && [ -n "$(st server)" ] && [ "$(st server)" != none ] && break; sleep 1; s=$((s+1)); done
@@ -630,6 +777,8 @@ if [ "$SAVES" = check ]; then
   inplay "Seyda Neen as Hors"; autosaved "$M" "the Hors preset's arrival in Seyda Neen"
   creatures "Seyda Neen after the preset's reload"
   netstat_at "Seyda Neen"
+  # PLAYER-READY-MOVEMENT-39: the third-person stance after a blow (STANCE-STEPS above), outside the census office
+  stance_check
 fi
 # GUARDS-END
 a=$(status); [ -n "$a" ] || stall "no answer to aw_music_status in $MAP1"
@@ -673,17 +822,30 @@ c=$(status); [ -n "$c" ] || stall "no answer to aw_music_status after the second
 rc "aw_music_status on"; sleep $((3*K)); d=$(advance "$c")
 [ -n "$d" ] && [ "$d" -gt "${c:-0}" ] || finish "FAIL music did not read again after dbg music on (reads $c -> $d over ${MUSIC_WAIT:-45} s)"
 play 5 "music on again"
-# ENGINE-REGRESSION-GUARDS-67: the one wild stop (the Bitter Coast, an outdoor region map), after the music's checks
-# in the second map: its autosave, its creatures and its dbg netstat reading
-if [ "$SAVES" = check ]; then set -- ${WILD:--13677 -61720}; M=$(clines); tp_to "$1" "$2" "the wild stop"
-  autosaved "$M" "the wild stop ($(st server))"; creatures "the wild stop ($(st server))"; netstat_at "the wild stop"; fi
-# ENGINE-REGRESSION-GUARDS-67: at the end nothing may hold the autosave back (dbg save status, SAVE-AUTOSAVE-REGRESSED-67)
-if [ "$SAVES" = check ]; then m=$(clines); rc "aw_save_status"; s=0; h=
-  while [ $s -lt $((15*K)) ]; do alive || finish "FAIL emulator exited reading the save status"; sleep 1; s=$((s+1))
-    h=$(since "$m" | sed -n 's/^Held by: //p' | tail -n 1); [ -n "$h" ] && break; done
+# ENGINE-REGRESSION-GUARDS-67, OUTDOOR-CREATURES-MISSING-66 (v0.0.71): the wild stops, after the music's checks in the
+# second map. The one stop before (-13677 -61720, cell -2 -8) lay inside the Seyda Neen town map and its count was every
+# creature edict of that map, so a build with no creature near the player in the wild passed (SMOKE-WILD-STOP-IN-TOWN-71;
+# the maintainer met none on v0.0.70-dev7 while every smoke said "creatures alive outdoors"). Now each stop of WILDS
+# (global x y pairs; default the Bitter Coast, cell -4 -9, and the Ascadian Isles spot of the maintainer's v0.0.70-dev7
+# game, cell -2 -6, on dry land: gate 14792's second stop by Pelagiad landed in the water, where no autosave is written)
+# must load a region frame map, and
+# there, and again after a walk of WALK local units north from the first stop (2048, one cell; 0: none), creatures must be
+# alive near the player, sent to the client and in its draw list (near_creatures); then the stop's autosave and its
+# dbg netstat reading. The creatures are counted before the autosave is waited for: creatures that attack on sight hold
+# the autosave while the fight is on, and the stop calms that fight for the save (SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71).
+if [ "$SAVES" = check ]; then set -- ${WILDS:--27852 -70431 -9817 -48542}; ws=1
+  while [ $# -ge 2 ]; do M=$(clines); tp_to "$1" "$2" "wild stop $ws"; shift 2
+    near_creatures "wild stop $ws ($(st server))"; autosaved "$M" "wild stop $ws ($(st server))" fight-ok
+    if [ $ws = 1 ] && [ "${WALK:-2048}" != 0 ]; then walk_north "${WALK:-2048}" "wild stop 1"
+      near_creatures "wild stop 1 after a walk of ${WALK:-2048} units north ($(st server))"; fi
+    netstat_at "wild stop $ws"; ws=$((ws+1)); done; fi
+# ENGINE-REGRESSION-GUARDS-67: at the end nothing may hold the autosave back (dbg save status, SAVE-AUTOSAVE-REGRESSED-67);
+# a fight the last wild stop's creatures started is calmed first, as at the stops (SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71)
+if [ "$SAVES" = check ]; then m=$(clines); held "the end"
+  if [ "$h" = "a fight is on" ]; then fight_calm "the save status at the end"; m=$(clines); held "the end"; fight_back "the end"; fi
   log "save status at the end: held by ${h:-no answer}; $(since "$m" | grep -E '^autosaves -> |^Last save:' | tr '\n' ' ')"
   [ "$h" = nothing ] || finish "FAIL the save status at the end: held by ${h:-no answer} (ENGINE-REGRESSION-GUARDS-67)"; fi
-finish "PASS boot, $MAP1 and ${M2:-$(st server)} loaded, music reads $a -> $b, off (reads stayed $c), on again ($c -> $d)$([ "$SAVES" = check ] && echo ", the wild stop $(st server), an autosave on every map change, creatures alive outdoors"), $(( $(date +%s) - t0 )) s"
+finish "PASS boot, $MAP1 and ${M2:-$(st server)} loaded, music reads $a -> $b, off (reads stayed $c), on again ($c -> $d)$([ "$SAVES" = check ] && echo ", $((ws-1)) wild stops and a walk with creatures alive near the player and drawn (the last in $(st server)), an autosave on every map change")${SKP:-}, $(( $(date +%s) - t0 )) s"
 '''
 
 
@@ -1456,6 +1618,11 @@ def main(argv=None):
     ap.add_argument('--sweep', choices=('report', 'fail', 'off'), default='report',
                     help='dbg sweep on the first map (ENTITY-SWEEP-AB): report (default) logs its SWEEP RESULT line, fail '
                          'fails the smoke on a FAIL result, off skips it')
+    # PLAYER-READY-MOVEMENT-39: the third-person stance after a blow (PROBE STANCE-STEPS)
+    ap.add_argument('--stance', choices=('check', 'report', 'off'), default=os.environ.get('AW_SMOKE_STANCE', 'check'),
+                    help='the third-person stance after a blow on the route from Seyda Neen: check (default; also '
+                         'AW_SMOKE_STANCE) fails the smoke when the body does not walk and crouch with an axe drawn after a '
+                         'blow, report only logs it, off skips it')
     # CHIM-SEYDA-BALMORA-LOAD-HANG-43, experiments E2 and E3 (remote console off; extra emulator lines)
     ap.add_argument('--remote', default=os.environ.get('AW_SMOKE_REMOTE', 'on'),
                     help='on (default): the remote-console folder drives and reads the game; off (also AW_SMOKE_REMOTE=off): '
@@ -1586,7 +1753,7 @@ echo "readback=$(sha256sum /tmp/back | cut -d' ' -f1)"'''
             return 2
         docker(*base, '--cpus', args.cpus, '--memory', '3g', '--name', args.name + '-run', '--entrypoint', 'sh',
                '-e', f'PROF={args.prof}', '-e', f'WORLD={world.group(1) if world else ""}', '-e', f'MAP1={args.map}',
-               '-e', f'TP={args.tp}', '-e', f'PLAY={args.play}', '-e', f'REPEAT={max(1, args.repeat)}', '-e', f'START={args.start}', '-e', f'AFTER={args.after_load}', '-e', f'ILLEGAL={int(args.log_illegal)}', '-e', f'IDETRACE={int(args.ide_trace)}', '-e', f'LOADTRACE={int(args.load_trace)}', '-e', 'REMOTE=%d' % (args.remote == 'on'), '-e', f'ROUTESECS={args.route_seconds}', '-e', f'SHOTEVERY={args.shot_every}', '-e', f'FROZEN={args.frozen}','-e', f'KICK={args.kickstart}', '-e', f'FASTMB={args.fast_mb}', '-e', f'SWEEP={args.sweep}', '-e', 'ZONEFULL=%s' % ('allow' if args.allow_zone_full else 'fail'), '-e', 'ENGERR=%s' % ('allow' if args.allow_engine_errors else 'fail'),
+               '-e', f'TP={args.tp}', '-e', f'PLAY={args.play}', '-e', f'REPEAT={max(1, args.repeat)}', '-e', f'START={args.start}', '-e', f'AFTER={args.after_load}', '-e', f'ILLEGAL={int(args.log_illegal)}', '-e', f'IDETRACE={int(args.ide_trace)}', '-e', f'LOADTRACE={int(args.load_trace)}', '-e', 'REMOTE=%d' % (args.remote == 'on'), '-e', f'ROUTESECS={args.route_seconds}', '-e', f'SHOTEVERY={args.shot_every}', '-e', f'FROZEN={args.frozen}','-e', f'KICK={args.kickstart}', '-e', f'FASTMB={args.fast_mb}', '-e', f'SWEEP={args.sweep}', '-e', f'STANCE={args.stance}', '-e', 'ZONEFULL=%s' % ('allow' if args.allow_zone_full else 'fail'), '-e', 'ENGERR=%s' % ('allow' if args.allow_engine_errors else 'fail'),
                '--mount', f'type=volume,src={args.volume},dst=/w,volume-subpath={scratch}',
                '--mount', f'type=volume,src={args.volume},dst=/img,volume-subpath={args.image_dir},readonly',
                '-v', f'{args.roms.resolve()}:/roms:ro', '-v', f'{out}:/out', args.fsuae_image, '/out/probe.sh',

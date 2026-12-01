@@ -1,6 +1,6 @@
 # The confirmed look book
 
-_Last updated with AmiWind v0.0.68-dev7 (22 November 2026)._
+_Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
 
 ## State at v0.0.67
 
@@ -86,6 +86,36 @@ confirmations. `tests/lookbook/guards.json` keeps the SHA-256 of each marked blo
 fails when a marked block changes, and names the page to run. Once the page has passed on an engine built with the
 change, `tools/lookbook.py record PAGE REPORT` records the new block with that run, and the change can be merged. A
 marker is never taken out without the page's own tracker item.
+
+## Regression markers
+
+A page guards what the maintainer confirmed. Code that broke once and was fixed is guarded too, whether or not a page
+covers it: every regression fix marks the code it fixed with the register entry, the version and the commits that broke
+it, the version and the commit that fixed it, and the test that fails on the old behaviour. The marker is one line in
+the file's own comment form, in any source of `engine/`, `tools/` or `src/`:
+
+```c
+/* REGRESSION PLAYER-READY-MOVEMENT-39: broke in v0.0.66-dev4 by ec909e212, 26075634f; fixed in v0.0.71-dev1 (dfcf8aa99, 30de50c93); guarded by tests/test_tp_stances.py; a change here must keep that test passing */
+... the fixed lines ...
+/* REGRESSION PLAYER-READY-MOVEMENT-39 end */
+```
+
+The test is a module of the suite (`tests/test_<name>.py`), optionally with one test of it
+(`tests/test_anim_coverage.py::Coverage.test_every_table_group_is_catalogued_and_reached_by_the_rules`). The gate
+(`tests/test_lookbook.py`) and the pregate check every marker: it has its end line, its entry is in the register, and its
+test exists, is on the release list the gate stages from and holds the named test. `tools/lookbook.py regressions
+--report` lists the markers and, for information only, every fixed regression of the register that no marker with a
+running test names yet. An edit of a marked block is met with a warning that names the entry, how often it broke, the
+commits that broke it, the fix, the test and the tracker items; from two regressions on, the edit must name the open
+tracker item that asks for it.
+
+The first marked regression is the third-person stance after a blow (PLAYER-READY-MOVEMENT-39): from v0.0.66-dev4 a
+damaging blow left every looping stance of a drawn weapon on its first frame until the fight ended, and nothing
+noticed for five versions. Besides its tests, the delivery's boot smoke now checks it on every image with the
+parts-assembled body: third person, an axe drawn, a test blow (`dbg combat hit`), then a walk and a crouched walk, each
+read three times about a second apart from `dbg camera`. The body's frame must take more than one value inside the
+gait's frames, the stance must not be picked again every frame, and the blow's recovery must have played. An engine
+without the stance clock readout, or with `aw_player_stances 0` (the body's own layout), fails it.
 
 ## Pictures
 

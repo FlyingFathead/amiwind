@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 30 times; something has to be done
+## PERSISTING: reported 31 times; something has to be done
 
 - Reported with v0.0.32-dev at 2026-10-08 (time not recorded): BUILD-IMAGE-UNDERUSED-32: parts of the image step still serial
 - Reported with v0.0.36-dev3 at 2026-10-11 00:43 +0300: audio payload and CHIM maps serial, stats on one core
@@ -34,6 +34,7 @@
 - Reported with v0.0.69 at 2026-11-28 19:13 +0200: Seen again in the v0.0.69 release build: the image step took 14 min 33 s at 5.8 of 24 cores; its finalize section ran 11 min 5 s at 4.4 cores, the layout plan and the partitions 55 s and 48 s at 1.3 cores, the room actor bake 1 min 50 s at 1.3 cores, and the build flagged the step under half its cores with units queued 5 times; the v0.0.69 snapshot builds before it were the same.
 - Reported with v0.0.70-dev1 at 2026-11-28 21:50 +0200: Seen again in the v0.0.70-dev1 build: the image stage ran on one core for about five minutes before its parallel work started.
 - Reported with v0.0.70-dev2 at 2026-11-29 02:24 +0200: Seen again in the v0.0.70-dev2 build: the image stage ran on about a third of its cores for six minutes.
+- Reported with v0.0.71-dev1 at 2026-11-30 15:51 +0200: Seen again in the v0.0.71-dev1 build: the image step ran on about half its cores for five minutes.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -96,6 +97,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-28 21:50 +0200: seen again in v0.0.70-dev1: Seen again in the v0.0.70-dev1 build: the image stage ran on one core for about five minutes before its parallel work started.
 - 2026-11-29 02:24 +0200: seen again in v0.0.70-dev2: Seen again in the v0.0.70-dev2 build: the image stage ran on about a third of its cores for six minutes.
 - 2026-11-30: deferred by the maintainer: deferred by the maintainer to v0.0.71 (the v0.0.70 release triage)
+- 2026-11-30 15:51 +0200: seen again in v0.0.71-dev1: Seen again in the v0.0.71-dev1 build: the image step ran on about half its cores for five minutes.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -104,7 +106,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 30 times; something has to be done](#persisting-reported-30-times-something-has-to-be-done)
+- [PERSISTING: reported 31 times; something has to be done](#persisting-reported-31-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Seen again: 7 November 2026 (v0.0.62-dev1)](#seen-again-7-november-2026-v0062-dev1)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)
@@ -358,6 +360,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - BUILD-PLAN-HISTORY-ROW-CORRUPT-54 (no report page): The resource plan refuses every 16 GiB build: the mwscript stage is priced at 32,412 MiB from one corrupt history row, while its largest process measured 277 MiB
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
+- [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)
 - [BUILD-PLAYER-VIEW-UNITS-REKEYED-66](BUILD-PLAYER-VIEW-UNITS-REKEYED-66.md): The layer-view unit keys re-keyed every player view unit: the first dev2 build baked all 80 again
 - BUILD-POOL-MEMORY-PEAK-48 (no report page): The CHIM and room stages ran side by side at 42 of 44 GiB and were both throttled to one worker for over ten minutes

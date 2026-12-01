@@ -130,7 +130,8 @@ class ActorStateWiringTests(unittest.TestCase):
         # the table join's body (TableJoin, a town map's cells, OUTDOOR-CREATURES-MISSING-66, and a region map's home
         # cell, OUTDOOR-CREATURES-HOME-CELL-67, call it)
         join = body(actors, 'static void TableJoinKinds (int cx, int cy, const float *offset, int which)\n{')
-        self.assertLess(join.index('Respawned (c);'), join.index('if (c && c->pick)'))
+        # v0.0.71 (LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71): a kept pick is one that gave a creature; an empty one rolls again
+        self.assertLess(join.index('Respawned (c);'), join.index('if (c && (c->pick > 1 || (c->pick == 1 && !reroll_on)))'))
         self.assertIn('Respawned (c);', body(actors, 'static void LevelledEntity (edict_t *ent)'))
         self.assertIn('if (Respawned (c))', body(actors, 'static void ApplyLoaded (void)\n{'))
         # ACTORS-TOWN-ROOM-RETURN-59: the town map entered again from a room applies the list to its own residents

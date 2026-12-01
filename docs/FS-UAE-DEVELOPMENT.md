@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.68-dev1 (20 November 2026)._
+_Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -62,18 +62,32 @@ over for it). Then:
 
 - every map change of the route must write the game's autosave (a `Saved Autosave` line) within 30 s of the map
   being in play;
-- the creatures must be alive at one wild stop on the Bitter Coast too, and in Seyda Neen again after the preset's
-  reload of it: since v0.0.67-dev2 the engine joins a map spawned again under its own name, so that count fails the
-  smoke as the others do ([ACTOR-TABLE-SAME-MAP-RELOAD-67](BUGS.md), before the fix counted as a known gap);
+- the creatures must be alive in Seyda Neen again after the preset's reload of it: since v0.0.67-dev2 the engine joins
+  a map spawned again under its own name, so that count fails the smoke as the others do
+  ([ACTOR-TABLE-SAME-MAP-RELOAD-67](BUGS.md), before the fix counted as a known gap);
+- the wild stops (since v0.0.71): `dbg tp` to the Bitter Coast (cell -4,-9) and to the Ascadian Isles (cell -2,-6),
+  each of which must load an open-world region map, not a town's. At each, and again after a walk of one cell north
+  from the first, at least one creature must be alive within one cell of the player, have reached the client in the
+  last frame message and be in its draw list (`dbg creatures near`, which prints those counts and the nearest
+  creature). The single stop before lay inside the Seyda Neen town map and counted every creature of that whole map,
+  so a build with no creature near the player in the wild passed ([SMOKE-WILD-STOP-IN-TOWN-71](BUGS.md));
+- a wild stop counts its creatures first and then waits for its autosave. Creatures there may attack on sight, and
+  the game holds the autosave while a fight is on. So where no autosave comes, the smoke reads `dbg save status`. A
+  fight is calmed (`notarget` on, so the creatures do not start it again at once, then `aw_combat_cmd calm`) and the
+  autosave is waited for again, with `notarget` off once it is written. Any other hold fails the smoke as before
+  ([SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71](BUGS.md));
 - each stop takes a `dbg netstat` reading;
-- at the end `dbg save status` must say that nothing holds the autosave back.
+- at the end `dbg save status` must say that nothing holds the autosave back (a fight the last stop's creatures
+  started is calmed first, as at the stops).
 
 A scripted session, a one-area image or another route leaves these steps out.
 
 Anywhere in a run's console, the engine's known failure lines fail a run that would pass: an entity update that
 overflowed the message (`packet overflow`, `Message overflow`, `SZ_GetSpace`), a frame update dropped or unreadable (`Frame update
 dropped`, `Illegible server message`) and any `Host_Error`. So does a `dbg netstat` reading whose fullest frame since
-the map started wanted more than the game's own connection carries, or that counts a frame update not sent.
+the map started was larger than the game's receive buffer, or that counts a frame message not sent (read from the
+engine's own lines since v0.0.71; before, the smoke looked for lines the engine had stopped printing in v0.0.67-dev3,
+[SMOKE-NETSTAT-READING-NEVER-READ-71](BUGS.md)).
 `--allow-engine-errors` only counts them, for a run that shows one on purpose.
 
 `--script FILE` replaces the music and second-load steps with a scripted session after the first map, for evidence

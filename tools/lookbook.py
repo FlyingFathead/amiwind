@@ -27,6 +27,17 @@ tests/lookbook/guards.json keeps each marked block's SHA-256 as the page last pa
 fails the gate (tests/test_lookbook.py) until the page has passed on an engine built with the change and the run is
 recorded ("record" below), so the record names the page, the run and the image.
 
+Code that broke once and was fixed carries a REGRESSION marker (docs/LOOKBOOK.md "Regression markers"), one line, in
+any source of engine/, tools/ or src/:
+  /* REGRESSION <ENTRY>: broke in <version> by <commits>; fixed in <version> (<commits>); guarded by <test>; a change
+     here must keep that test passing */
+  ... the fixed lines ...
+  /* REGRESSION <ENTRY> end */
+<ENTRY> is the register entry, <commits> abbreviated commits joined by ", ", <test> the suite's module that fails on the
+old behaviour (tests/test_<name>.py, optionally ::Class.test_name). The gate and the pregate check that every marker's
+entry is in the register and its test is a module the suite runs; an edit of a marked block is warned about (and
+refused once the entry broke twice or more) by the edit-time guard of the confirmed code.
+
   lookbook.py check [--repo R]                  the book, its page files, the markers against guards.json
   lookbook.py compose OUTDIR [--pages A,B] [--from PAGE]
                                                 OUTDIR/lookbook-session.txt (the session script) and
@@ -41,6 +52,10 @@ recorded ("record" below), so the record names the page, the run and the image.
                                                 now become the confirmed ones in guards.json (the run named)
   lookbook.py reference PAGE STILL RUN          the still of RUN cropped to the page's regions as its reference pictures
   lookbook.py render [--check]                  docs/lookbook/<PAGE>.md, the reference page of every page
+  lookbook.py regressions [--report]            every REGRESSION marker with its entry, fix and test, a FAIL line for a
+                                                malformed one or one whose entry or test is missing (exit 1); --report
+                                                also lists the register's fixed regression entries that no marker names
+                                                (report only, never a failure)
 Standard library only.
 """
 import hashlib
@@ -49,7 +64,7 @@ import re
 import struct
 import sys
 import zlib
-from pathlib import Path
+from pathlib import Path, PurePath
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -824,6 +839,184 @@ def reference(book, page_id, still, run, root=ROOT):
     return files
 
 
+# ----------------------------------------------------------------------------------------------- regression markers
+# Regression markers (PLAYER-READY-MOVEMENT-39 is the first): the look book guards what the maintainer confirmed; these guard what broke before. A third-
+# person stance broke in v0.0.66-dev4 and went unseen for five versions: nothing marked the code it had broken, and no
+# test covered a looping stance after a blow. Every regression fix now marks the fixed code with its entry, the commits
+# that broke it, the fix and the test that fails on the old behaviour (docs/LOOKBOOK.md "Regression markers").
+COMMITS = r'[0-9a-f]{7,40}(?:, [0-9a-f]{7,40})*'
+REG_TEST = r'(tests/test[a-z0-9_]*\.py)(?:::([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?))?'
+REG_BEGIN = re.compile(r'REGRESSION (%s): broke in (%s) by (%s); fixed in (%s) \((%s)\); guarded by %s; a change here '
+                       r'must keep that test passing' % (REGISTER_ID.pattern, VERSION.pattern, COMMITS, VERSION.pattern,
+                                                         COMMITS, REG_TEST))
+REG_END = re.compile(r'REGRESSION (%s) end\b' % REGISTER_ID.pattern)
+REG_ANY = re.compile(r'\bREGRESSION %s(?::| end\b)' % REGISTER_ID.pattern)
+REG_DIRS = ('engine', 'tools', 'src')
+REG_SUFFIXES = MARKED_SUFFIXES + ('.inc',)
+RELEASE_LIST = 'tools/release-files.json'
+
+
+def regression_files(root=ROOT):
+    """The files a REGRESSION marker may be in: every source of engine/, tools/ and src/ (this file left out: its own
+    text names the form). Unlike a LOOKBOOK marker, no page's code list is needed: the marker names its own test."""
+    out, me = [], Path(__file__).resolve()
+    for d in REG_DIRS:
+        base = Path(root) / d
+        if base.is_dir():
+            out += [f for f in sorted(base.rglob('*')) if f.suffix in REG_SUFFIXES and f.is_file() and f.resolve() != me]
+    return out
+
+
+def scan_regression_file(path, rel):
+    """The REGRESSION blocks of one file: [{"entry", "file", "first", "last", "broke_in", "broke_by", "fixed_in", "fix",
+    "test", "test_name", "sha256"}] and the problems (a begin without its end, an end without a begin, a begin inside
+    another block, a marker that is not of the form)."""
+    blocks, bad, open_ = [], [], None
+    try:
+        text = Path(path).read_text(encoding='utf-8', errors='replace')
+    except OSError as e:
+        return [], ['%s: %s' % (rel, e)]
+    if 'REGRESSION ' not in text:
+        return [], []
+    lines = text.splitlines()
+    for n, line in enumerate(lines, 1):
+        if not REG_ANY.search(line):
+            continue
+        b, e = REG_BEGIN.search(line), REG_END.search(line)
+        if b:
+            if open_:
+                bad.append('%s:%d: REGRESSION %s begins inside the block of %s (line %d)' % (rel, n, b.group(1),
+                                                                                            open_['entry'], open_['first']))
+            open_ = {'entry': b.group(1), 'file': rel, 'first': n, 'broke_in': b.group(2),
+                     'broke_by': b.group(3).split(', '), 'fixed_in': b.group(4), 'fix': b.group(5).split(', '),
+                     'test': b.group(6), 'test_name': b.group(7) or ''}
+        elif e:
+            if not open_ or open_['entry'] != e.group(1):
+                bad.append('%s:%d: REGRESSION %s end without its begin' % (rel, n, e.group(1)))
+                continue
+            open_['last'] = n
+            open_['sha256'] = block_hash(lines[open_['first']:n - 1])
+            blocks.append(open_)
+            open_ = None
+        else:
+            bad.append('%s:%d: a REGRESSION marker not of the form "REGRESSION <ENTRY>: broke in <version> by <commits>; '
+                       'fixed in <version> (<commits>); guarded by tests/test_<name>.py[::Class.test]; a change here must '
+                       'keep that test passing" / "REGRESSION <ENTRY> end"' % (rel, n))
+    if open_:
+        bad.append('%s:%d: REGRESSION %s has no end line' % (rel, open_['first'], open_['entry']))
+    return blocks, bad
+
+
+def scan_regressions(root=ROOT, problems=None):
+    out = []
+    for f in regression_files(root):
+        blocks, bad = scan_regression_file(f, f.relative_to(Path(root)).as_posix())
+        out += blocks
+        if problems is not None:
+            problems += bad
+    return out
+
+
+def suite_runs(root, test, name=''):
+    """'' when TEST (tests/test_<name>.py) is a module the suite runs (discovery takes tests/test*.py, and the gate
+    stages only the files on the release list) with a test in it, and NAME (Class.test or test) in it when given; else
+    what is wrong."""
+    path = Path(root) / test
+    if not path.is_file():
+        return 'its test %s does not exist' % test
+    if PurePath(test).parent.as_posix() != 'tests' or not PurePath(test).name.startswith('test'):
+        return 'its test %s is not a module the suite discovers (tests/test*.py)' % test
+    try:
+        listed = set(json.loads((Path(root) / RELEASE_LIST).read_text(encoding='utf-8')))
+    except (OSError, ValueError):
+        listed = None
+    if listed is not None and test not in listed:
+        return 'its test %s is not on %s: the gate does not stage it, so the suite never runs it' % (test, RELEASE_LIST)
+    text = path.read_text(encoding='utf-8', errors='replace')
+    if not re.search(r'^\s*def test\w*\(', text, re.M):
+        return 'its test %s has no test in it' % test
+    if name:
+        cls, _, meth = name.rpartition('.')
+        if (cls and not re.search(r'^class %s\b' % re.escape(cls), text, re.M)) or \
+                not re.search(r'^\s*def %s\(' % re.escape(meth), text, re.M):
+            return 'its test %s::%s is not in that module' % (test, name)
+    return ''
+
+
+def check_regressions(root=ROOT):
+    """(the problems of the REGRESSION markers, as plain lines, and the blocks): each marker of the form, its entry in
+    the register (docs/bugs), its test a module the suite runs, with the named test in it."""
+    problems = []
+    blocks = scan_regressions(root, problems)
+    ids = register_ids(root)
+    for b in blocks:
+        where = '%s:%d: REGRESSION %s' % (b['file'], b['first'], b['entry'])
+        if b['entry'] not in ids:
+            problems.append('%s: the entry is not in the register (docs/bugs)' % where)
+        wrong = suite_runs(root, b['test'], b['test_name'])
+        if wrong:
+            problems.append('%s: %s' % (where, wrong))
+    return problems, blocks
+
+
+def version_key(v):
+    m = re.match(r'v(\d+)\.(\d+)\.(\d+)(?:-([a-z]+)(\d*))?$', str(v or ''))
+    if not m:
+        return (0, 0, 0, 0, 0)
+    # a devN or rcN comes before its release
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)), 0 if m.group(4) else 1, int(m.group(5) or 0))
+
+
+def regression_entries(root=ROOT):
+    """The register's regression entries with a fix step: a regressions record or a regression in its own title or
+    status, and a fix (fixed or closed, a fixed_in, a fix_commit, or a closure step of a fix)."""
+    out = []
+    for b in register_entries(root).values():
+        regressed = bool(b.get('regressions')) or bool(re.search(r'\bregress', '%s %s' % (b.get('title', ''),
+                                                                                       b.get('status', '')), re.I))
+        closure = [s for c in b.get('closure') or [] for s in (c if isinstance(c, list) else [c]) if isinstance(s, dict)]
+        fixed = b.get('state') in ('fixed', 'closed') or bool(b.get('fixed_in')) or bool(b.get('fix_commit')) or \
+            any('fixed' in str(s.get('stage', '')) for s in closure)
+        if regressed and fixed:
+            out.append(b)
+    return sorted(out, key=lambda b: (version_key(b.get('fixed_in')), b['id']), reverse=True)
+
+
+def regression_report(root=ROOT, blocks=None):
+    """Report only, never a failure: [(entry id, state, fixed in, what is missing)] for every regression entry with a fix
+    step that no REGRESSION marker names, or whose markers all fail their test check; newest fix first."""
+    if blocks is None:
+        blocks = scan_regressions(root)
+    good = {b['entry'] for b in blocks if not suite_runs(root, b['test'], b['test_name'])}
+    marked = {b['entry'] for b in blocks}
+    out = []
+    for b in regression_entries(root):
+        if b['id'] in good:
+            continue
+        out.append((b['id'], b.get('state', '?'), b.get('fixed_in') or '-',
+                    'its marker names no test the suite runs' if b['id'] in marked else 'no REGRESSION marker'))
+    return out
+
+
+def regression_lines(root=ROOT, report=False):
+    """(exit code, lines) of "lookbook.py regressions [--report]"."""
+    problems, blocks = check_regressions(root)
+    lines = []
+    for b in blocks:
+        lines.append('REGRESSION %s %s:%d-%d broke in %s by %s; fixed in %s (%s); guarded by %s%s' % (
+            b['entry'], b['file'], b['first'], b['last'], b['broke_in'], ', '.join(b['broke_by']), b['fixed_in'],
+            ', '.join(b['fix']), b['test'], '::' + b['test_name'] if b['test_name'] else ''))
+    lines += ['FAIL ' + p for p in problems]
+    rows = regression_report(root, blocks) if report else []
+    for rid, state, fixed_in, why in rows:
+        lines.append('REPORT %s (%s, fixed in %s): %s' % (rid, state, fixed_in, why))
+    lines.append('regressions %s: %d markers of %d entries, %d problems%s' % (
+        'ok' if not problems else 'FAIL', len(blocks), len({b['entry'] for b in blocks}), len(problems),
+        '; report only: %d fixed regression entries of the register without a marker that names a running test' % len(rows)
+        if report else ''))
+    return (1 if problems else 0), lines
+
+
 # -------------------------------------------------------------------------------------------------- reference pages
 def bug_link(rid, root=ROOT):
     """The register entry's page from docs/lookbook/ (its own report page, else the register)."""
@@ -974,13 +1167,22 @@ def main(argv):
             bad = check_book(book)
             problems, changed = check_guards(book)
             bad += problems + [changed_message(c) for c in changed] + render(book, check=True)
+            reg_problems, reg_blocks = check_regressions()
+            bad += reg_problems
             for line in bad:
                 print('FAIL ' + line)
             print('lookbook %s: %d pages (%d active), %d seeds, %d marked blocks, %d problems' % (
                 'ok' if not bad else 'FAIL', len(book['pages']),
                 sum(1 for p in book['pages'] if p.get('status') == 'active'), len(book.get('seeds') or []),
                 len(scan_markers()), len(bad)))
+            print('regression markers: %d blocks, %d problems (lookbook.py regressions --report)' % (
+                len(reg_blocks), len(reg_problems)))
             return 1 if bad else 0
+        if cmd == 'regressions':
+            code, lines = regression_lines(report='--report' in args)
+            for line in lines:
+                print(line)
+            return code
         if cmd == 'compose':
             pages = start = None
             rest = list(args[1:])

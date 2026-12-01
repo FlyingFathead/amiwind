@@ -215,6 +215,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - TRACKER-SEA-CELL-LAND-GREEN-57 (no report page): The world map paints in-game sea cells land-green in its build view: a lone tile at -15,-8 looks like leftover land
 - [TRACKER-SEA-CELL-SET-36](TRACKER-SEA-CELL-SET-36.md): The CHIM tracker's island view leaves out 37 land cells that hold only terrain and sea; one is labelled Solstheim
 - [TRACKER-STAMP-BLOCKS-WORKER-GATES-68](TRACKER-STAMP-BLOCKS-WORKER-GATES-68.md): After the main line takes a new development version, every other branch's pre-check is refused until that version is published
+- [VERSION-BUMP-TOOLKIT-VERSION-SEPARATE-71](VERSION-BUMP-TOOLKIT-VERSION-SEPARATE-71.md): A version change updates the Toolkit's version file without moving the Toolkit's own version, so the dev chain stops at its first check
 - [WAKE-INBOX-TORN-LINE-BLINDS-READERS-70](WAKE-INBOX-TORN-LINE-BLINDS-READERS-70.md): A record cut off at the end of a line-per-record list file swallowed the next record, and one such line left the list empty for every reader
 - [WIN-02](WIN-02.md): Cancelled Windows stage leaves child workers alive
 

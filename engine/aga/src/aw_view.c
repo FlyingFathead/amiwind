@@ -1185,6 +1185,7 @@ static int body_hand_layer(edict_t *p,int frame) {
  * state changes. aw_player_stances 0 (saved) = the previous way: the fixed layout (the bare-hand poses) with the weapon
  * on the hand bone. */
 static cvar_t stances_cvar={"aw_player_stances","1",true};
+/* REGRESSION PLAYER-READY-MOVEMENT-39: broke in v0.0.66-dev4 by ec909e212, 26075634f; fixed in v0.0.71-dev1 (dfcf8aa99, 30de50c93); guarded by tests/test_tp_stances.py; a change here must keep that test passing */
 /* PLAYER-READY-MOVEMENT-39 (v0.0.71): one pick of the body's table: the group, its keys' frames, the upper body's group
  * under a legs-only group (aw_pick_t upper) and the state it was picked for (picked again only when that changes) */
 typedef struct {
@@ -1248,6 +1249,7 @@ static int stance_pick(stance_pick_t *p,const aw_pick_state_t *s){
     p->ok=p->from>=0 && p->to<parts_table->frames;
     return p->ok;
 }
+/* REGRESSION PLAYER-READY-MOVEMENT-39 end */
 static float hand_fraction(edict_t *p,int clip){
     eval_t *v=GetEdictFieldValue(p,"aw_hand_started");float d=AW_HandDuration(clip,0),f;
     if(!v || !(d>0 && d<=60))return 1;
@@ -1267,6 +1269,7 @@ static int body_turn(int move,float dt){
     else if((turn.hold-=dt)<=0 || move!=AW_PM_NONE){turn.dir=0;turn.hold=0;}
     return turn.dir;
 }
+/* REGRESSION PLAYER-READY-MOVEMENT-39: broke in v0.0.66-dev4 by ec909e212, 26075634f; fixed in v0.0.71-dev1 (dfcf8aa99, 30de50c93); guarded by tests/test_tp_stances.py; a change here must keep that test passing */
 /* PLAYER-READY-MOVEMENT-39: a moving group's play rate: the speed over the layout's own speed of its gait (the walk or
  * the run as the run key says, the raised hands' when a stance is up, the swim in water: OpenMW 0.51 character.cpp,
  * speedMult = speed / the group's velocity, capped at 10), a sneak gait's at the sneak animation's own speed
@@ -1400,6 +1403,7 @@ again:
     default:return stance_round(sp,&s,dt,speed,torso);
     }
 }
+/* REGRESSION PLAYER-READY-MOVEMENT-39 end */
 /* ---- the body's animation state across camera and control changes (PLAYER-VANITY-WALK-STUCK-67) ----
  * The maintainer, 18 November 2026, on the v0.0.67-dev2 image: after the idle vanity orbit (also after view switches,
  * perhaps noclip) the player's walk and run no longer played in third person (the body glided, small jerks, as if the

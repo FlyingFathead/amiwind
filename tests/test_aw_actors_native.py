@@ -117,6 +117,20 @@ class ActorsNativeTests(unittest.TestCase):
         # until fCorpseClearDelay, then cleared for good; "chim actors corpses 0" keeps the older method (not spawned)
         self.assertIn('outdoor corpse passed', self.run_check('outdoorcorpse'))
 
+    def test_creatures_near_the_player_alive_sent_and_drawn(self):
+        # OUTDOOR-CREATURES-MISSING-66 (v0.0.71): "chim actors creatures near" (dbg creatures near; the smoke's wild stops
+        # read it) counts the creatures as the player meets them, where "chim actors creatures" counts every creature of
+        # the map: alive within the range, how many the client got in the last frame and draws, the dead there, the
+        # alive farther away and the nearest; a person is never counted; without the client's answer it says so
+        out = self.run_check('near')
+        self.assertIn("Creatures near: the client's side is not known in this build", out)
+        self.assertIn('Creatures near: 3 alive within 2048 units of the player (2 sent to the client in the last frame, 1 '
+                      'in its draw list); 1 dead there, 1 alive farther away; the nearest Mudcrab at 300 units, 0 units '
+                      "above the player's feet", out)
+        self.assertIn('Creatures near: 1 alive within 1000 units of the player (1 sent to the client in the last frame, 1 '
+                      'in its draw list); 1 dead there, 3 alive farther away; the nearest Mudcrab at 300 units', out)
+        self.assertIn('near passed', out)
+
     def test_summon_takes_an_optional_reference(self):
         # JOURNEY-STEP7-FIGHTER-NEAREST-66: "chim actors summon REF" copies the living resident of that reference, the
         # bare form still the nearest; an unknown or dead reference copies nobody and says so
@@ -276,6 +290,46 @@ class ActorsNativeTests(unittest.TestCase):
                     want[r['key']] = m.group(1)
             self.assertEqual(passes['first'], want, seed)
 
+    def test_a_point_that_rolled_nothing_rolls_again_at_its_next_load(self):
+        """LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71: a levelled creature point that rolled nothing kept that nothing in the
+        change list for good, and with the fixed seed the same points stayed empty in every game (17 of 29 around the
+        maintainer's v0.0.70-dev7 spot). The original rolls an empty levelled list again at every load of its cell
+        (OpenMW 0.51 apps/openmw/mwworld/cellstore.cpp CellStore::respawn, apps/openmw/mwclass/creaturelevlist.cpp
+        CreatureLevList::respawn). Cell 1 0 joins and leaves twelve times with a seed whose first roll of reference 21
+        (the list 'outer': 'maybe', chance none 25, at level 1) gives nothing: it gives a creature at a later load and
+        keeps it from then on; reference 22 ('late': nothing below level 4) rolls again at every load and stays empty.
+        With "chim actors reroll 0" (the method before) reference 21 stays empty in all twelve: this test fails there."""
+        import re
+        outer = next(b['list'] for b in self.bases if b.get('kind') == self.A.KINDS['LEVC'] and
+                     b['hash'] == self.A.fnv('outer'))
+        seed = next(s for s in range(500)
+                    if self.A.levelled_pick(self.lists, outer, 1, self.A.rng_seed(21, s))[0] == self.A.PICK_NONE)
+        out = self.run_check('reroll', seed)
+        self.assertIn('reroll 1 passed', out)
+        self.assertIn('reroll 0 passed', out)
+        rows = {}
+        for line in out.splitlines():
+            w = line.split()
+            if len(w) == 10 and w[0] == 'reroll' and w[2] == 'pass':      # reroll R pass N ref 21 M21 ref 22 M22
+                rows.setdefault(w[1], []).append((w[6], w[9]))
+        self.assertEqual(len(rows['1']), 12)
+        self.assertEqual(len(rows['0']), 12)
+        got21 = [a for a, _ in rows['1']]
+        self.assertEqual(got21[0], 'none')                                   # the seed's first roll: nothing
+        later = [i for i, m in enumerate(got21) if m != 'none']
+        self.assertTrue(later, got21)                                        # a later load gives a creature
+        self.assertIn(got21[later[0]], ('progs/c_rat.mdl', 'progs/c_crab.mdl'))
+        self.assertEqual(set(got21[later[0]:]), {got21[later[0]]})           # and keeps it from then on
+        self.assertEqual({b for _, b in rows['1']}, {'none'})                # 'late' has nothing at level 1
+        counts = [(int(a), int(b)) for a, b in
+                  re.findall(r'empty points rolled again (\d+) \((\d+) gave a creature; reroll 1\)', out)]
+        self.assertTrue(counts, out)
+        again, gave = max(counts)                                            # the table line after the twelve loads
+        self.assertGreaterEqual(again, 11 + later[0])                        # 22 every later load, 21 until its creature
+        self.assertEqual(gave, 1)
+        # the method before: a nothing kept for good
+        self.assertEqual(rows['0'], [('none', 'none')] * 12)
+
     def test_levelled_roll_is_deterministic_and_kept(self):
         def picks(seed):
             out = [l.split() for l in self.run_check('roll', seed).splitlines() if l.startswith('pick pass ')]
@@ -284,9 +338,11 @@ class ActorsNativeTests(unittest.TestCase):
         self.assertEqual(first, again)                                     # the same seed: the same picks
         self.assertTrue(first)
         for (p, ref), model in first.items():
-            if p == 0 and (1, ref) in first:
-                self.assertEqual(first[(1, ref)], model)                   # a later join keeps the pick
-        self.assertEqual({k for k in first if k[0] == 0}, {(0, r) for p, r in first if p == 1})
+            if p == 0:
+                self.assertEqual(first.get((1, ref)), model)               # a later join keeps the creature
+        # every creature of the first join is there again; a point that gave nothing may give one at the later join
+        # (it rolls again, as the original's: LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71)
+        self.assertLessEqual({r for p, r in first if p == 0}, {r for p, r in first if p == 1})
         self.assertTrue(other)
         # the engine's picks are the builder's roll (tools/chim/actors.py levelled_pick) for that key and seed, at the
         # player's level (1 here); a pick of nothing spawns nothing

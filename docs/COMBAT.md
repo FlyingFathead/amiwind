@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.71-dev1 (30 November 2026)._
+_Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -15,6 +15,7 @@ _Last updated with AmiWind v0.0.71-dev1 (30 November 2026)._
 - [Weapons, stances and the debug menus (v0.0.61)](#weapons-stances-and-the-debug-menus-v0061)
 - [Spells, enchanted weapons and theft in a fight (v0.0.61)](#spells-enchanted-weapons-and-theft-in-a-fight-v0061)
 - [The werewolf's claws (v0.0.68)](#the-werewolfs-claws-v0068)
+- [Where a body comes to rest (v0.0.71)](#where-a-body-comes-to-rest-v0071)
 - [Two-handed weapons](#two-handed-weapons)
 - [Cost on a 68040](#cost-on-a-68040)
 - [Known limits](#known-limits)
@@ -639,6 +640,34 @@ prepareNextAction, vanillaRateFlee and getMaxAttackDistance, `combat.cpp` getHan
 getEncumbrance, the player controls' ToggleSpell. Cost: about 48 bytes more per fight slot (what a turned character
 held, given back at UndoWerewolf), one bit test per think for a character not turned, one name lookup of the global at
 the change of form; no read in a fight's frame.
+
+## Where a body comes to rest (v0.0.71)
+
+A death animation carries the body away from where the actor stood: the humanoid deaths fall 21 to 32 units back or
+aside (84 to 128 in the original's units). Until v0.0.71 the body was drawn
+there at the height where the actor fell, so on a slope or an uneven cave floor it lay under the ground wherever the
+ground behind it rose (a body falling back on a slope that climbs 7 units over its 22 lay wholly under it) and in the
+air wherever it fell away (CORPSE-SINKS-INTO-GROUND-70 in the [bug register](BUGS.md)).
+
+Now a dead body rests on the ground where it lies, as in the original: while the death plays, the place of the body's
+root (its pelvis) is followed over the world from where the actor fell, a stride at a time, up a step or a walkable
+slope, down onto the ground or off a ledge, and the body is set a quarter unit over the ground there. A wall stops the
+body at the wall, a face too steep to lie on or the water's edge ends the move where it is, and a body that dies in
+water is left to the water. Every kind of actor rests so: people and creatures on an animation table by the table's
+root bone, a model with baked frames by the middle of its drawn frame.
+
+The rule as OpenMW plays it, read and not copied: the death's root travel moves the actor (`character.cpp`
+setAccumulation and isMovementAnimationControlled), a dead actor stays in the physics with its collision with the world
+(`actors.cpp` setActorCollisionMode, `physicssystem.cpp` the inert actor), and the movement solver's ground test sets
+it on the ground where it ends (`movementsolver.cpp`).
+
+`dbg combat bodyrest off` (not saved) keeps a body at the height where the actor fell, the earlier method, for a
+comparison. It applies to the deaths that play, or are waiting to be rested, from then on, so switch it off before the
+kill and on afterwards to see the same body both ways; a body already rested is not moved back. `dbg combat` counts the bodies rested and how; `aw_placed body` (the nearest body) prints the body's origin,
+where its root is drawn, the ground under both and the drawn pose's lowest point against that ground.
+
+Cost: resident, one 3 KB pose buffer; for each body only while its death plays, at its drawn frame's changes, one pose
+of its table's bones and, for a person's death (a travel of up to 32 units), at most 14 box traces (3 x 4 + 2).
 
 ## Two-handed weapons
 

@@ -1,6 +1,6 @@
 # Character animation
 
-_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
+_Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -126,7 +126,9 @@ summary prints the line. The same appearance always takes the same level.
   so frames are shared by construction ([modular NPCs](MODULAR_NPCS.md)).
 - Moving loops (walk, run, swim) are sampled in place: the root keeps its idle
   x and y. The removed motion is written as the group's own speed.
-- Death keeps its root motion (the body falls back) and ends on the final pose.
+- Death keeps its root motion (the body falls back) and ends on the final pose. Since v0.0.71 the body is set on
+  the ground under where that motion draws it, as the original moves a dying actor by its root
+  ([COMBAT.md](COMBAT.md#where-a-body-comes-to-rest-v0071)).
 - A group the skeleton lacks repeats the idle start (the original falls back too).
 - Frames are named by group (`walk03`); the face reduction is the idle model's
   (`reference_frames=8`), so the idle frames keep their topology.

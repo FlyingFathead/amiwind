@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 6 times; something has to be done
+## PERSISTING: reported 7 times; something has to be done
 
 - Reported with v0.0.60-dev3 at 2026-11-04 12:02 +0200: Gate 6870 smoke (v0.0.60-dev3 opener): no remote control after boot (15 s), on the gate smoke image; rerun passed.
 - Reported with v0.0.60-dev3 at 2026-11-04 13:16 +0200: v0.0.60-dev3 delivery, 16 MB Fast smoke: no remote control after boot (309 s). Below the 32 MB requirement: recorded, not blocking; the 32 MB smoke of the same image passed.
@@ -10,6 +10,7 @@
 - Reported with v0.0.64-dev3 at 2026-11-10 17:05 +0200: Seen again in the v0.0.64-dev3 delivery smoke of build 2026_11_10_v0.0.64-dev3_full-v0.0.64-dev3_bf2743f (commit bf2743fa). At 16 MB Fast RAM the smoke stopped with no remote control after boot, after 320 s. The same image at 32 MB Fast RAM passed: boot, Seyda Neen and Balmora loaded, music reads, and the six area hops passed. The game requires 32 MB Fast RAM, so this is a below-requirement run.
 - Reported with v0.0.67-dev2 at 2026-11-18 (time not recorded): Seen again at 32 MB Fast RAM: a journey session on the v0.0.67-dev2 image with the engine of gate 11561 (the dock guard's fixed route; no change to the boot, the data formats or the image) stopped after 320 s with no remote control after boot. The screen showed the hardware preflight passed; the stall examination found the system idle, the game's process waiting on DOS with the request held by the console, the remote-console drive idle on its port. The host was loaded (the emulator at 141 % of a core, other containers at 146 %, a build running). The same engine booted and loaded Seyda Neen and Balmora in gate 11561's own boot smoke. Not an engine change: to be run again on a quiet host.
 - Reported with v0.0.67-dev2 at 2026-11-19 01:04 +0200: Seen again in an emulator session (not a gate) on the v0.0.67-dev3 line test image, 32 MB Fast, JIT, started with map balmora while a 24-core build ran: no remote control after boot (22 s); the stall examination found the game running (state file realtime 12.76 -> 18.97, ticks 1754 -> 2643), no file request pending, the remote-console folder handler idle on its port.
+- Reported with v0.0.71-dev1 at 2026-11-30 16:17 +0200: Seen again in the v0.0.71-dev1 delivery: the smoke at 16 MB, below the game's 32 MB requirement, got no remote control after boot; the 32 MB smoke passed.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -51,6 +52,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: v0.0.67-dev2: Correction to the report of 2026-11-18 (a journey session at 32 MB Fast with the engine of gate 11561): that run was not this bug.
 - 2026-11-19 01:04 +0200: seen again in v0.0.67-dev2: Seen again in an emulator session (not a gate) on the v0.0.67-dev3 line test image, 32 MB Fast, JIT, started with map balmora while a 24-core build ran: no remote control after boot (22 s); the stall examination found the game running ...
 - 2026-11-30: deferred by the maintainer: deferred by the maintainer to v0.0.71 (the v0.0.70 release triage)
+- 2026-11-30 16:17 +0200: seen again in v0.0.71-dev1: Seen again in the v0.0.71-dev1 delivery: the smoke at 16 MB, below the game's 32 MB requirement, got no remote control after boot; the 32 MB smoke passed.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -59,7 +61,7 @@ _Last updated with AmiWind v0.0.60-dev3 (4 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 6 times; something has to be done](#persisting-reported-6-times-something-has-to-be-done)
+- [PERSISTING: reported 7 times; something has to be done](#persisting-reported-7-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 4 November 2026](#status-4-november-2026)
 - [Symptom](#symptom)
@@ -250,11 +252,14 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - SMOKE-KEY-DURING-LOGO-52 (no report page): The engine smoke can type its console command while the logo is still up: the m of map is the logo s not-now key for the extra Fast RAM, so the start runs without the CHIM cache and the 32 MB zone check fails falsely
 - SMOKE-M-KEY-SKIPS-CHIM-CACHE-57 (no report page): The gate's boot smoke sometimes fails with the CHIM zone full: an M typed while the startup memory notice shows turns the CHIM cache off for that start
 - [SMOKE-MUSIC-REREAD-FLAKY-57](SMOKE-MUSIC-REREAD-FLAKY-57.md): The boot smoke's music check fails now and then: music is not read again after dbg music on (reads 35 -> 35), a rerun passes
+- [SMOKE-NETSTAT-READING-NEVER-READ-71](SMOKE-NETSTAT-READING-NEVER-READ-71.md): The smoke check's frame-message reading is never read: it looks for lines the game no longer prints, so a frame message over its room would pass
 - [SMOKE-PASSES-WITHOUT-MAP-36](SMOKE-PASSES-WITHOUT-MAP-36.md): The engine boot smoke passed while its first map ran under the title menu: a loaded server was taken for a played map
 - [SMOKE-PROBE-ARRIVAL-LOAD-NOT-STARTED-64](SMOKE-PROBE-ARRIVAL-LOAD-NOT-STARTED-64.md): The session probe reports a MiniWind as never started while the preset's own arrival step is loading a room, and runs none of the session script
 - SMOKE-SEYDA-AGAIN-NOT-IN-PLAY-58 (no report page): The boot smoke failed once with 'seyda again (before load 3 of 3) is not in play'; the rerun on the same commit passed
 - [SMOKE-STALL-LABEL-INFERRED-60](SMOKE-STALL-LABEL-INFERRED-60.md): The boot smoke names a stop an emulator disk stall without checking the pending disk request
 - [SMOKE-TALK-BOX-BLOCKS-REMOTE-57](SMOKE-TALK-BOX-BLOCKS-REMOTE-57.md): The boot smoke failed with a talk box (Yes?) open in Seyda Neen right after the load: the remote commands went unanswered and the music check read nothing
+- [SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71](SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71.md): The boot smoke failed at its first open-country stop because a fight that creatures started on arrival held the map change's autosave
+- [SMOKE-WILD-STOP-IN-TOWN-71](SMOKE-WILD-STOP-IN-TOWN-71.md): The smoke check's wild stop lands in the Seyda Neen town map and counts every creature of that map, so it passes while the wild has no creatures near the player
 - [STALL-PROBE-NAME-BPTR-66](STALL-PROBE-NAME-BPTR-66.md): The stall examination showed no file name for a stuck open, lock or delete: it read the name at the raw BCPL pointer instead of the pointer times 4
 - [STALL-PROBE-PROMPT-LOG-LINE-66](STALL-PROBE-PROMPT-LOG-LINE-66.md): The stall examination missed the debugger's prompt when an emulator log line followed it on the same line, never resumed the emulator, and the paused session read as a stop of the game
 - [STALL-PROBE-RUNNING-GAME-66](STALL-PROBE-RUNNING-GAME-66.md): The stall examination read a running game as a missing task or as waiting on a file reply: it walked only the ready and waiting task lists and took the wait mask of a task that was not waiting

@@ -131,7 +131,8 @@ static void every_entry_translates(void){
        !strcmp(bar1+1,"spawn")?" actors spawn":!strcmp(bar1+1,"despawn")?" actors despawnpick":
        !strcmp(bar1+1,"weapon")?" box weapon":!strcmp(bar1+1,"gear")?" box gear":
        (!strcmp(bar1+1,"set race") || !strcmp(bar1+1,"set playerrace"))?" playerrace":
-       !strcmp(bar1+1,"pan cam")?" pan":"");
+       !strcmp(bar1+1,"pan cam")?" pan":
+       !strcmp(bar1+1,"combat hit")?" hit":"");   /* PLAYER-READY-MOVEMENT-39: the test blow, its own row */
   /* DBG-SUPERSPEED-62: the camera and cast words keep their own word; a bare switch with a state gets the other
    * value (every setting reads 0 here: "1" for a setting, "on" for a command); fog rule / cut groups flip a bit */
   {char *sub=strchr(bar1+1,' ');const char *state;

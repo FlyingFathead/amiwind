@@ -1,6 +1,6 @@
 # The confirmed look book
 
-_Generated from tests/lookbook/pages.json with AmiWind v0.0.68-dev7._
+_Generated from tests/lookbook/pages.json with AmiWind v0.0.71-dev1._
 
 Every look and behaviour the maintainer has confirmed in play, checked on every development build before it is delivered ([LOOKBOOK.md](../LOOKBOOK.md)). One reference page per page below.
 

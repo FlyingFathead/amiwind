@@ -109,6 +109,8 @@ ROUTE_ALIASES[('aw_cam', 'pan cam')] = 'cam pan'
 # dbg werewolf in the same group; dbg quests on its row
 OWN_ROUTES.add(('aw_mwscript_status', 'quest'))
 ROUTE_ALIASES[('aw_mwscript_status', 'quests')] = 'quest'
+# the test blow of the combat command (PLAYER-READY-MOVEMENT-39): aw_combat_cmd hit, a command of its own
+OWN_ROUTES.add(('aw_combat_cmd', 'combat hit'))
 
 
 def render(text, stamp=None):

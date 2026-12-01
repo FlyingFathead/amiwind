@@ -1,6 +1,6 @@
 # Look book page HELD-LIGHT-IN-HAND
 
-_Generated from tests/lookbook/pages.json with AmiWind v0.0.68-dev7._
+_Generated from tests/lookbook/pages.json with AmiWind v0.0.71-dev1._
 
 A carried light (the debug torch, the glass lantern, a candle) is held in the left hand in first and in third person.
 
@@ -62,7 +62,7 @@ In first person a held torch floats away from the left hand: a regression, the t
 - 2026-11-18 fixed in source: a gated commit, v0.0.67-dev2 (6e7111d3) (tests/test_fp_held_item.py and tests/aga_held_item_test.c, the grip numbers read from the v0.0.67-dev2 image)
 - 2026-11-19 confirmed by the maintainer: the maintainer, v0.0.67-dev3 (a375b13f) (the look book stills of the held lights)
 - 2026-11-19 confirmed in play: the look book, v0.0.67-dev3 (a375b13f) (page HELD-LIGHT-IN-HAND (tests/lookbook), the distance read by the debug camera)
-- 2026-11-19 fixed in source: a gated commit, v0.0.67-dev3 (a375b13f) (gate 11450 of the planning item FP-TORCH-OUT-OF-HAND-67)
+- 2026-11-19 fixed in source: a gated commit, v0.0.67-dev3 (a375b13f) (gate 11450)
 - 2026-11-19 shipped: a development build, v0.0.67-dev3 (a375b13f) (the build of a375b13f, gate 11450, delivered as v0.0.67-dev3)
 
 ### [HELD-LIGHT-ALWAYS-TORCH-61](../bugs/HELD-LIGHT-ALWAYS-TORCH-61.md)

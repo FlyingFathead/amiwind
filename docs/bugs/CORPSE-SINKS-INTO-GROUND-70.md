@@ -24,9 +24,16 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.71-dev2 (28f47fa8c, gate 14813) | 2026-11-30 | tests/test_corpse_rest.py with tests/aga_corpse_rest_test.c, and tests/aga_combat_test.c through tests/test_combat.py (gate 14813). The death root's place is walked over the world from where the actor fell and the body set on the ground there (aw_corpse_rest_rules.c, aw_corpse_rest.c, aw_combat.c body_rest, aw_animkit.c AW_AnimKitDeathPose); dbg combat bodyrest off is the earlier method. The rule as OpenMW plays it: mwmechanics/character.cpp 918-920 and 2753-2756, mwmechanics/actors.cpp 1731-1732, mwphysics/physicssystem.cpp 672-676, mwphysics/movementsolver.cpp 379-409 and 430-443. | A dead body lies on the ground where its death's fall takes it: on a slope rising 7.4 units over the 22 the humanoid death falls back the body rests 10.4 over where the actor fell, where before its drawn root lay 7.4 under the ground; a wall stops it, a ledge drops it, water ends its move. Not yet seen in play. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-30: reported in v0.0.70-dev7
+- 2026-11-30: fixed in source: a gated commit, v0.0.71-dev2 (28f47fa8c, gate 14813); tests/test_corpse_rest.py with tests/aga_corpse_rest_test.c, and tests/aga_combat_test.c through tests/test_combat.py (gate 14813). The death root's place is walked over the world from where the actor fell and the body set on the ground there (aw_corpse_rest_rules.c, aw_corpse_rest.c, aw_combat.c body_rest, aw_animkit.c AW_AnimKitDeathPose); dbg combat bodyrest off is the earlier method. The rule as OpenMW plays it: mwmechanics/character.cpp 918-920 and 2753-2756, mwmechanics/actors.cpp 1731-1732, mwphysics/physicssystem.cpp 672-676, mwphysics/movementsolver.cpp 379-409 and 430-443.: A dead body lies on the ground where its death's fall takes it: on a slope rising 7.4 units over the 22 the humanoid death falls back the body rests 10.4 over where the actor fell, where before its drawn root lay 7.4 under the ground; a ...
 - 2026-11-30 13:18 +0200: seen again in v0.0.70-dev7: Seen a second time the same day, indoors this time: a body in the Ulummusa mine also lay partly under the floor, so it is not only outdoor terrain.
 
 <!-- END GENERATED TIMELINE -->
@@ -56,6 +63,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [ACTOR-HELD-ITEM-NOT-RACE-SCALED-69](ACTOR-HELD-ITEM-NOT-RACE-SCALED-69.md): A held weapon or shield keeps one size whatever the race size of the actor holding it
 - [ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69](ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69.md): What an actor holds is fixed per model when the game is built, not taken from what the actor has equipped in play
 - [ACTOR-HIT-CANCELS-OWN-ATTACK-69](ACTOR-HIT-CANCELS-OWN-ATTACK-69.md): A blow taken in the middle of an actor's own swing or spell cast cancels it
+- [ACTOR-KNOCKOUT-DRAWN-AWAY-71](ACTOR-KNOCKOUT-DRAWN-AWAY-71.md): A knocked-out person is drawn lying about 18 units from where it stands and jumps back when it gets up; on a slope its body lies in or over the ground
 - [ACTOR-KNOCKOUT-NO-GET-UP-69](ACTOR-KNOCKOUT-NO-GET-UP-69.md): A knocked-out actor snaps back to standing: the end of the knockout clip is not played
 - [ACTOR-LEVELLED-INVENTORY-ONE-PICK-66](ACTOR-LEVELLED-INVENTORY-ONE-PICK-66.md): An actor's levelled inventory is chosen once when the game is built, not when the actor is made
 - [ACTOR-LEVELLED-NO-WANDER-56](ACTOR-LEVELLED-NO-WANDER-56.md): Levelled creatures (most wild creatures) never wander or aggro: the Wander table held placed actors only
@@ -178,6 +186,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [INTERIOR-CREATURES-MISSING-41](INTERIOR-CREATURES-MISSING-41.md): No creature is placed in any interior: the resident stage takes NPC records only, so the demigod Vivec is missing from his palace
 - [INTRO-DOCK-GUARD-BLOCKS-DOOR-62](INTRO-DOCK-GUARD-BLOCKS-DOOR-62.md): Opening: the dock guard turns on the spot on his way to the Census and Excise Office and stops in the doorway
 - INVENTORY-PREVIEW-BAKED-BODY-59 (no report page): Inventory preview draws the race's baked body with its own outfit, not what the player wears
+- [LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71](LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71.md): A levelled creature point that rolled nothing never rolls again, and with the fixed roll numbers the same points stay empty in every game: about half of the wild's levelled creatures are never met
 - [MERCHANT-ITEM-CAP-58](MERCHANT-ITEM-CAP-58.md): An actor keeps only 12 item changes, so a merchant refuses the thirteenth kind of item sold to it
 - [MOURNHOLD-RESIDENTS-NOT-WALKING-69](MOURNHOLD-RESIDENTS-NOT-WALKING-69.md): Mournhold's district residents with a wander package are not seen walking in the residents' census
 - [MWSCRIPT-INSTANCE-TABLE-FULL-CACHE-OFF-58](MWSCRIPT-INSTANCE-TABLE-FULL-CACHE-OFF-58.md): With the CHIM cache turned off for one start, the game reports its script instance table full and then freezes with a message box up

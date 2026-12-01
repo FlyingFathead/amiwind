@@ -118,6 +118,10 @@ typedef struct {
     unsigned char were;
     struct {unsigned char weapon,weapon_skill,shield,shield_class,damage[3][2];unsigned int hit_classes;
             float reach,speed,weight,armor,weapon_health,weapon_health_max,shield_health,shield_health_max;} worn;
+    /* CORPSE-SINKS-INTO-GROUND-70: where it fell (its origin at the death, set_state), the rest's state (0 none, 1 while
+     * its death plays, 2 rested), the kind of its last rest (aw_corpse_rest.h AW_REST_*, -1 none yet) and the frame it
+     * was last rested on (body_rest) */
+    vec3_t rest_base;unsigned char rest;signed char rest_kind;short rest_frame;
 } slot_t;
 
 aw_combat_settings_t aw_combat_settings;
@@ -868,8 +872,41 @@ static void animate(slot_t *s) {
  * ACTOR-KNOCKOUT-NO-GET-UP-69: so does a get-up (knockout_ends) */
 static void set_state(slot_t *s,int state,int group) {
     s->state=(unsigned char)state;s->group=(unsigned char)group;s->state_time=0;s->hit_under=0;s->rising=0;
+    /* CORPSE-SINKS-INTO-GROUND-70: every death starts its body's rest from where the actor fell (body_rest) */
+    if(state==S_DEAD && s->e){VectorCopy(s->e->v.origin,s->rest_base);s->rest=1;s->rest_kind=-1;s->rest_frame=-1;}
+    else s->rest=0;
 }
 static float duration(slot_t *s,int g) {return s->count[g]*s->step[g];}
+/* CORPSE-SINKS-INTO-GROUND-70 (aw_corpse_rest.h): a dead fighter's body rests on the ground where its death's fall
+ * takes it, as the original carries a dead actor by its death's root and keeps it on the ground. The hook (aw_corpse_rest.c
+ * sets it; NULL in the host tests) gives the origin for the death frame drawn now, from where the actor fell, and the
+ * AW_REST_* kind (-1: not now, its model is not in the cache). Asked only while the death plays, when its drawn frame
+ * changed, and once more when it has played; never for the stand-in that rolls the standing model over (rolled).
+ * body_rest_on: dbg combat bodyrest on/off (not saved; off: the body stays at the height it fell, the method before
+ * v0.0.71). Declared here, not in aw_combat.h (the CHIM world stage keys it). */
+int (*aw_combat_body_rest)(edict_t *e,const float base[3],int first,float out[3]);
+static int body_rest_on=1;
+#define BODY_REST_KINDS 6     /* aw_corpse_rest.h AW_REST_KINDS (that header is the rules', not linked here) */
+static unsigned long body_rests[BODY_REST_KINDS],body_rest_moves;   /* dbg combat */
+static void body_rest(slot_t *s) {
+    float out[3];int kind,frame=(int)s->e->v.frame,ended=s->state_time>=duration(s,G_DEATH);
+    if(!aw_combat_body_rest || !body_rest_on || s->rest!=1 || s->rolled || s->e->free)return;
+    if(frame==s->rest_frame && !ended)return;
+    if((kind=aw_combat_body_rest(s->e,s->rest_base,s->base[G_DEATH],out))<0)return;
+    s->rest_frame=(short)frame;s->rest_kind=(signed char)kind;
+    if(!VectorCompare(out,s->e->v.origin)){
+        VectorCopy(out,s->e->v.origin);SV_LinkEdict(s->e,false);body_rest_moves++;
+    }
+    if(ended){
+        s->rest=2;
+        if(kind<BODY_REST_KINDS)body_rests[kind]++;
+        if(readout.value)Con_Printf("Combat: %s's body rests at %.0f %.0f %.1f (rest kind %d)\n",s->f.name,
+                                    (double)out[0],(double)out[1],(double)out[2],kind);
+    }
+}
+/* aw_corpse_rest.c's report (`aw_placed body`): E's rest record. 1 when E is a dead fighter: where it fell, its death
+ * group's first frame on its layout, the kind of its last rest (-1 none yet) and whether the rest is on. */
+int AW_CombatBodyRestRecord(edict_t *e,float base[3],int *first,int *kind,int *on);
 /* ACTOR-ATTACK-ONE-CLOCK-69: the clock of the swing or shot of type s->attack that starts now, at SPEED (the weapon's;
  * 1 without one). Every swing ran on the layout's one attack group (a person's the hand-to-hand chop: about 1 s, the
  * blow at 0.714 of it) whatever group the actor was seen to play. Now a skeletal actor's swing takes the time of the
@@ -3097,6 +3134,7 @@ void AW_CombatPhysics(void) {
         }
         if(s->state==S_SWING)s->group=G_ATTACK;
         animate(s);
+        if(s->state==S_DEAD)body_rest(s);   /* CORPSE-SINKS-INTO-GROUND-70: the body on the ground where it lies */
         /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a set held out of the hand longer than any draw (the kit stopped driving
          * the actor mid-draw) goes into it */
         if(s->items_held && sv.time>=s->items_hold_until){items_drawn(s,1);s->items_held=0;}
@@ -3323,6 +3361,12 @@ static void report(void) {
       Con_Printf("Your shots leave at the weapon group's release key %lu times (bow %.2f, crossbow %.2f, thrown %.2f of the "
          "swing; -1 not known yet), at the punch's hit moment (%.2f) %lu times\n",shots_at_release,(double)r[0],
          (double)r[1],(double)r[2],(double)punch_hit.value,shots_at_hit);}}
+    /* CORPSE-SINKS-INTO-GROUND-70 */
+    Con_Printf("Bodies: %s; rested %lu (where the root lies %lu, stopped short %lu, no travel %lu, stuck %lu, no ground "
+               "%lu, in water %lu); origins moved %lu\n",!aw_combat_body_rest?"no rest in this engine":body_rest_on?
+               "on the ground where they lie (dbg combat bodyrest off: the earlier method)":"at the height they fell",
+               body_rests[1]+body_rests[2]+body_rests[0]+body_rests[3]+body_rests[4]+body_rests[5],body_rests[1],
+               body_rests[2],body_rests[0],body_rests[3],body_rests[4],body_rests[5],body_rest_moves);
     /* ARENA-RANGED-NO-AMMO-69: the ranged fighters' weighings when their rounds ran out or came back */
     Con_Printf("Out of rounds: weighed %lu times: a melee weapon %lu, the fists %lu, a ranged weapon %lu; drawn without "
                "a model of the weapon %lu\n",rerates,rerate_melee,rerate_fists,rerate_ranged,wield_unseen);
@@ -3421,6 +3465,10 @@ static void command(void) {
             Con_Printf("An actor's aim: %s.\n",on?"above its target by the shot's drop (the earlier method)":
                        "straight at its target's middle (the original's)");return;}
     }
+    /* dbg combat bodyrest on/off (CORPSE-SINKS-INTO-GROUND-70, not saved) */
+    if(Cmd_Argc()==3 && !Q_strcasecmp(a,"bodyrest") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){body_rest_on=on;
+        Con_Printf("A dead body: %s.\n",on?"rests on the ground where its death's fall takes it (the original's)":
+                   "stays at the height where the actor fell (the earlier method)");return;}
     /* dbg combat shotpass on/off (ACTOR-SHOT-HITS-NON-TARGETS-70, not saved) */
     if(Cmd_Argc()==3 && !Q_strcasecmp(a,"shotpass") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){shot_pass_on=on;
         Con_Printf("An actor's shots: %s.\n",on?"through every actor it does not fight (OpenMW: its combat targets only)":
@@ -3432,11 +3480,30 @@ static void command(void) {
         Con_Printf("Fight slots: at most %d fight at a time (1 to %d; 4 = the cap before v0.0.68); %d free now.\n",
                    slot_cap(),FIGHTS,AW_CombatSlotsFree());return;
     }
+    /* dbg combat hit [FATIGUE] (PLAYER-READY-MOVEMENT-39, for tests, not saved): the player as a fighter's damaging blow
+     * leaves it, without a fighter, a fight or the damage: the hit recovery from now on (the time and the hit group's roll
+     * a blow sets), the fight sheet taken up and FATIGUE points of its fatigue taken (default a quarter of the maximum), so
+     * it lives on as after a blow until the fatigue is full again. The smoke's third-person stance check
+     * (tools/engine_smoke.py, PLAYER-READY-MOVEMENT-39: from v0.0.66-dev4 a blow left every looping stance of a drawn
+     * weapon on its first frame) takes its blow this way in a second; a fight would take tens of them, by chance. */
+    if(!Q_strcasecmp(a,"hit") && Cmd_Argc()<=3){
+        edict_t *p=player();float take;
+        if(!p || p->v.health<=0 || !AW_CombatSettingsLoad()){Con_Printf("Combat: no player in play to take a blow.\n");return;}
+        if(!you_valid){AW_CombatPlayerSheet(&you);you_valid=1;}
+        if(you.dead || you.knocked){Con_Printf("Combat: you are down: no blow taken.\n");return;}
+        take=Cmd_Argc()==3?(float)Q_atof(Cmd_Argv(2)):you.fatigue_max*.25f;
+        if(take<1)take=1;
+        AW_CombatPlayerFatigueLoss(take);
+        you_hit_at=(float)sv.time;you_hit_roll=(int)((sound_state>>4)&0xFF);
+        Con_Printf("Combat: you take a blow (dbg combat hit, no damage): the hit recovery plays from now; fatigue %.0f of %.0f\n",
+                   (double)you.fatigue,(double)you.fatigue_max);
+        return;
+    }
     /* DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68: the calm also ends the fight orders kept on the actors' records (the
      * script host's, through aw_combat_calmed), so nobody stays marked hostile and no order starts the fight again */
     if(!Q_strcasecmp(a,"calm") && Cmd_Argc()==2){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();if(battle){battle=0;AW_MusicCombat(0);}Con_Printf("Combat: everyone calms down.\n");return;}
     if((on=AW_CompanionToggleWord(a))>=0 && Cmd_Argc()==2){Cvar_SetValue(combat_on.name,(float)on);if(!on){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();}return;}
-    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music on/off | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | spells on/off | shotpass on/off | shotaim straight/raised | loadout NAME/off | slots N | calm]\n");
+    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music on/off | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | spells on/off | shotpass on/off | bodyrest on/off | shotaim straight/raised | loadout NAME/off | slots N | calm | hit [FATIGUE]]\n");
 }
 void AW_CombatInit(void) {
     Cvar_RegisterVariable(&combat_on);Cvar_RegisterVariable(&readout);Cvar_RegisterVariable(&music);
@@ -3469,6 +3536,15 @@ int AW_CombatSlotState(edict_t *e,float *health) {
     if(!s)return 0;
     if(health)*health=s->f.health;
     return s->f.dead?2:1;
+}
+int AW_CombatBodyRestRecord(edict_t *e,float base[3],int *first,int *kind,int *on) {
+    slot_t *s=slot_of(e);
+    if(on)*on=body_rest_on;
+    if(!s || s->state!=S_DEAD)return 0;
+    if(base)VectorCopy(s->rest_base,base);
+    if(first)*first=s->base[G_DEATH];
+    if(kind)*kind=s->rest_kind;
+    return 1;
 }
 /* ACTOR-KNOCKED-OUT-IN-WATER-DROWNS-68: a resident's knock state from its fight sheet (0 standing or not fighting, 1
  * knocked down by a hit, 2 knocked out by its fatigue) */

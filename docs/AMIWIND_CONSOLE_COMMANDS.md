@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.71-dev1._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.71-dev2._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -45,11 +45,12 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg census type` | - | [amiwind / legacy / original (0 / 1 / 2); no argument prints it] census office registration (default amiwind, not saved; set before the office): amiwind = the scripts with AmiWind's own (the clerk talks as you walk up and holds you, lines boxed, nothing taken before his review); legacy = old hand-written; original = scripts alone |
 | `dbg characterchange` | `dbg quickchar` | [race class birthsign review / all] reopen the pier race, gender, head and hair menu over the current scene; confirm to apply (after registration) |
 | `dbg choosecompanion` | `dbg pickcompanion` | same as companion pick |
-| `dbg combat` | - | [on/off / seed N / readout / music / dice / style amiwind/original / block hold/auto / flee / sounds / bestattack / contact / spells on/off / shotpass / shotaim straight/raised / loadout NAME/off / resistnormal N/off / slots N / calm] melee combat: alone = status; bestattack = Options > Prefs; contact off = ray only (defaults: all on, block auto) |
+| `dbg combat` | - | [on/off / seed N / readout / music / dice / style amiwind/original / block hold/auto / flee / sounds / bestattack / contact / spells on/off / shotpass / bodyrest on/off / hit [FATIGUE] / shotaim straight/raised / loadout NAME/off / resistnormal N/off / slots N / calm] combat: alone = status; bestattack = Options > Prefs; contact off = ray only |
+| `dbg combat hit` | - | [FATIGUE] for tests: you take a blow without a fight or damage, as a damaging blow leaves you: the hit recovery plays and FATIGUE points of fatigue are taken (default a quarter of the maximum); the boot smoke's third-person stance check uses it |
 | `dbg combattest` | - | [opponent] same as arenapit; combattest gallery (or floor): the empty floor test, current hands, then idle/draw/lower/punch/center/help/exit |
 | `dbg companion` | - | [pick/choose/test/off/distance N/mimic speed on/off] NPC follower test (not saved): no argument = status and counters; pick = attack the NPC under the red crosshair; test = spawn one beside you; off = it goes home / is removed; distance 48..512 (default 96); mimic speed (default on) |
 | `dbg companiontest` | - | [on/off] same as companion test / companion off; no argument: status |
-| `dbg creatures` | `dbg despawn`, `dbg kill`, `dbg spawn` | [on/off, true/false or 1/0; no argument toggles] the outdoor creatures (default on; not saved): off removes the wild creatures alive (their state kept) and spawns none, to compare frame rate, memory and behaviour; on brings them back as their cells join again |
+| `dbg creatures` | `dbg despawn`, `dbg kill`, `dbg spawn` | [on/off, true/false or 1/0; no argument toggles / near [RANGE]] the outdoor creatures (default on; not saved): off removes the wild ones alive (state kept) and spawns none, to compare frame rate, memory and behaviour; on brings them back as their cells join; near counts those alive within RANGE units (2048), sent and drawn (read only) |
 | `dbg cycleitems` | - | [start [N] / from N / kind KIND / here / status / stop] the item tester in the light test corridor (docs/ITEM_CYCLING.md): every item the hands can hold in turn: hands empty, held, the 20 s walk, its attack; the grip checked every frame; a console line per item, CYCLEITEMS RESULT at the end; its line at the top left |
 | `dbg daycycle gallery` | - | [here/off] (eight-stage camera tour; here keeps this view; Esc returns) |
 | `dbg dbattack` | - | (Tribunal; where Rest is offered) an 8-hour rest on which Tribunal's dbAttackScript attacks for certain: its roll made sure for that rest, the real path runs (asleep, its PlaceAtPC puts the Dark Brotherhood assassin by you, WakeUpPC, the fight, DBAttack 1); each step and any failure on the console |

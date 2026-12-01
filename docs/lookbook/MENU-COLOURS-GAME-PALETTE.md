@@ -1,6 +1,6 @@
 # Look book page MENU-COLOURS-GAME-PALETTE
 
-_Generated from tests/lookbook/pages.json with AmiWind v0.0.68-dev7._
+_Generated from tests/lookbook/pages.json with AmiWind v0.0.71-dev1._
 
 The windows of a running game are drawn in the game's own colours, not in the title screen's palette.
 

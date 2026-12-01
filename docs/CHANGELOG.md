@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.71-dev1 (30 November 2026)._
+_Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.71-dev2: second snapshot of v0.0.71, 30 November 2026](#v0071-dev2-second-snapshot-of-v0071-30-november-2026)
 - [v0.0.71-dev1: first snapshot of v0.0.71, 30 November 2026](#v0071-dev1-first-snapshot-of-v0071-30-november-2026)
 - [v0.0.70: Weather The Storm, 30 November 2026](#v0070-weather-the-storm-30-november-2026)
 - [v0.0.70-dev7: seventh snapshot of v0.0.70, 30 November 2026](#v0070-dev7-seventh-snapshot-of-v0070-30-november-2026)
@@ -239,6 +240,44 @@ _Last updated with AmiWind v0.0.71-dev1 (30 November 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.71-dev2: second snapshot of v0.0.71, 30 November 2026
+
+The second development snapshot of v0.0.71, title to come ([release notes](releases/notes/RELEASE-v0.0.71-dev2.md)). It
+takes the bodies that sank into the ground, the levelled creature points that stayed empty, and gaps in the checks that
+let both through. Emulator presets: `AmiWind-v0.0.71-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.71-dev2-WinUAE.uae`, both with
+32 MB of Fast RAM. Each change is fixed in the source, covered by tests and the gate of its commit; none has been seen in
+play yet.
+
+**Fixed**
+
+- A dead body rests on the ground where its death is drawn, for every kind of actor: the place of the body's root is
+  followed over the world from where the actor fell, and the body is set a quarter unit over the ground there, so it no
+  longer lies under a slope or in the air. `dbg combat bodyrest off` keeps the earlier method for a comparison
+  (CORPSE-SINKS-INTO-GROUND-70).
+- A levelled creature point that rolled nothing rolls again each time its cell is loaded, as the original does; a point
+  that gave a creature keeps it. Around one spot of the Ascadian Isles 17 of 29 levelled points had rolled nothing for
+  good, the same ones in every game. `chim actors reroll 0` gives the method before
+  (LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71).
+- The boot smoke stops at two spots in the open country (the Bitter Coast and the Ascadian Isles) and after a walk, and
+  fails unless creatures are alive near the player, sent and drawn; its one stop before lay in a town map. It reads the
+  game's network status lines again, and it checks the third-person stance after a blow
+  (SMOKE-WILD-STOP-IN-TOWN-71, SMOKE-NETSTAT-READING-NEVER-READ-71, PLAYER-READY-MOVEMENT-39).
+
+**Added**
+
+- `dbg creatures near [RANGE]` counts the creatures alive near the player, sent to the client and drawn;
+  `dbg combat hit [FATIGUE]` leaves the state of a damaging blow for tests.
+- Code that broke once and was fixed carries a regression marker naming the register entry, the commits that broke it,
+  the fix and the test that fails on the old behaviour; the gate and the pregate check each marker and an edit of a marked
+  block meets a warning.
+
+**Known**
+
+- A knocked-out person is drawn lying about 18 units from where it stands (ACTOR-KNOCKOUT-DRAWN-AWAY-71); no outdoor
+  creatures were met on v0.0.70-dev7, which scripted sessions did not reproduce, and the entry stays open
+  (OUTDOOR-CREATURES-REGRESSION-66). The other open items of
+  [v0.0.71-dev1](releases/notes/RELEASE-v0.0.71-dev1.md#known-in-this-build) stand.
 
 ## v0.0.71-dev1: first snapshot of v0.0.71, 30 November 2026
 

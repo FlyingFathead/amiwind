@@ -1,6 +1,6 @@
 # Save/load milestone: compact state and a manageable save list
 
-_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
+_Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -497,6 +497,14 @@ v0.0.59.
   changed record go). Any other dead actor stays dead. The time of death is the first moment the list keeps the actor
   dead (when it leaves the window, at a save, or when its fight slot is reused). The clock is the game's own clock,
   which resting and waiting move.
+- **Empty levelled points roll again (v0.0.71).** A levelled creature point whose roll gave no creature (the list's
+  chance of nothing, or nothing at the player's level) rolls again each time its cell or room is loaded again, as the
+  original does (OpenMW 0.51 CellStore::respawn and CreatureLevList::respawn), so the wild fills in as the player
+  travels back and forth. A creature such a roll gives is kept like any pick and saved. Before v0.0.71 the empty roll
+  was kept for good, and as the first roll of a point is the same in every game, the same levelled points
+  stayed empty in every game (17 of 29 around one spot of the Ascadian Isles). `chim actors reroll 0` gives the
+  method before, for a comparison; the actor table's status line counts the points rolled again and how many gave a
+  creature.
 - **Bodies cleared away (v0.0.66).** A dead actor that does not come back (no Respawn flag, not a levelled list's)
   and whose record is not flagged Persistent loses its body when its cell is next loaded fCorpseClearDelay game hours
   (72 in Morrowind.esm) after its death: the body and what it carried go, and the actor stays dead for good (its row

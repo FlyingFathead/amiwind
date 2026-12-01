@@ -796,8 +796,8 @@ static void room_levelled (void)
 				(void)before;
 				if (!pass)
 					snprintf (first, sizeof(first), "%s", got);
-				else
-					assert (!strcmp (first, got));		/* loaded again: the kept pick */
+				else	/* loaded again: the kept creature; a point that gave nothing rolls again (LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71) */
+					assert (!strcmp (first, "none") || !strcmp (first, got));
 			}
 			printf ("room %d %d %d %s\n", list, level, 900 + list, first);
 		}
@@ -1284,6 +1284,94 @@ static void same_map (unsigned seed)
 	puts ("same map passed");
 }
 
+/* OUTDOOR-CREATURES-MISSING-66 (v0.0.71): "chim actors creatures near [RANGE]" counts the creatures as the player meets
+ * them: alive within RANGE (horizontal) of the player, of those the ones the client got in the last frame message and
+ * holds in its draw list (the client's answer is stubbed per entity number: aw_sweep.c gives it in the engine), the dead
+ * there and the alive farther away, and the nearest; a person is never counted. Without the client's answer (a build
+ * that does not set the hook) it says so instead of a count. */
+extern int (*aw_actors_client_shown)(int num);
+static int shown_of[EDICTS];
+static int client_shown (int num) {return num >= 0 && num < EDICTS ? shown_of[num] : 0;}
+static edict_t *creature_at (const char *model, const char *name, float x, float y, float ref)
+{
+	edict_t *e = ED_Alloc ();
+	e->v.classname = NewString ("aw_npc");
+	e->v.model = NewString (model);
+	e->v.netname = NewString (name);
+	e->v.origin[0] = x;
+	e->v.origin[1] = y;
+	GetEdictFieldValue (e, "aw_ref")->_float = ref;
+	return e;
+}
+static void near_command (const char *range)
+{
+	argv_[0] = "chim"; argv_[1] = "actors"; argv_[2] = "creatures"; argv_[3] = "near"; argv_[4] = (char *)range;
+	argc_ = range ? 5 : 4;
+	chim_actors_cmd ();
+}
+static void creatures_near (void)
+{
+	edict_t *e;
+	near_command (NULL);			/* no client answer in this build: said, no count */
+	aw_actors_client_shown = client_shown;
+	e = creature_at ("progs/c_mudcrab_k.mdl", "Mudcrab", 300, 0, 601);
+	shown_of[NUM_FOR_EDICT (e)] = 2;	/* sent and drawn */
+	e = creature_at ("progs/c_rat_k.mdl", "Rat", 0, 1500, 602);
+	shown_of[NUM_FOR_EDICT (e)] = 1;	/* sent, not in the draw list */
+	creature_at ("progs/c_scrib_k.mdl", "Scrib", 1800, 0, 603);	/* alive, never sent */
+	creature_at ("progs/c_guar_k.mdl", "Guar", 5000, 0, 604);		/* alive, farther than a cell */
+	creature_at ("progs/c_kagouti_k.mdl", "Kagouti", 200, 200, 605);	/* dead there */
+	dead_ref = 605;
+	creature_at ("progs/a_guard.mdl", "Guard", 100, 0, 606);		/* a person: never counted */
+	near_command (NULL);
+	near_command ("1000");
+	dead_ref = 0;
+	aw_actors_client_shown = NULL;
+	puts ("near passed");
+}
+
+/* LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71 (v0.0.71): cell 1 0 joins, its actors leave (the player far away), and it joins
+ * again, PASSES times, with seed SEED (the Python side picks one whose first roll of reference 21, the list "outer" with
+ * its 25 % chance of nothing, gives nothing; reference 22, "late", has nothing at level 1 whatever the numbers). Each
+ * pass prints what references 21 and 22 spawned ("none" for nothing), then the table's counters; REROLL 0 runs the same
+ * with "chim actors reroll 0", the method before. */
+static void reroll_passes (unsigned seed, const char *reroll)
+{
+	static const float east[2] = {1024, 0};
+	char s[16];
+	int i, pass;
+	eval_t *v;
+	reset_level ();
+	command ("clear", NULL);		/* a new game's change list: no pick kept yet */
+	command ("table", "1");
+	command ("reroll", reroll);
+	snprintf (s, sizeof(s), "%u", seed);
+	command ("seed", s);
+	for (pass=0 ; pass<12 ; pass++)
+	{
+		const char *got21 = "none", *got22 = "none";
+		chim_actors_join (1, 0, "frame", east);
+		for (i=0 ; i<16 ; i++)
+			chim_actors_tick ();
+		for (i=2 ; i<sv.num_edicts ; i++)
+			if (!ents[i].free && (v = GetEdictFieldValue (&ents[i], "aw_ref")) != NULL)
+			{
+				if (v->_float == 21)
+					got21 = pr_strings + ents[i].v.model;
+				if (v->_float == 22)
+					got22 = pr_strings + ents[i].v.model;
+			}
+		printf ("reroll %s pass %d ref 21 %s ref 22 %s\n", reroll, pass, got21, got22);
+		ents[1].v.origin[0] = 100000;		/* the player far away: nothing keeps them */
+		chim_actors_leave (0, 0);			/* the stub puts every actor in cell 0 0 */
+		ents[1].v.origin[0] = 0;
+		assert (actors_alive () == 0);
+	}
+	command ("table", NULL);
+	command ("reroll", "1");
+	printf ("reroll %s passed\n", reroll);
+}
+
 int main (int argc, char **argv)
 {
 	static client_t client;
@@ -1344,6 +1432,13 @@ int main (int argc, char **argv)
 		home_join ((unsigned)atoi (argv[4]));
 	else if (!strcmp (argv[1], "samemap"))
 		same_map ((unsigned)atoi (argv[4]));
+	else if (!strcmp (argv[1], "near"))
+		creatures_near ();
+	else if (!strcmp (argv[1], "reroll"))
+	{
+		reroll_passes ((unsigned)atoi (argv[4]), "1");
+		reroll_passes ((unsigned)atoi (argv[4]), "0");
+	}
 	else
 		return 2;
 	return 0;

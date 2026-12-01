@@ -171,4 +171,18 @@ static void sweep(void){
     Con_Printf("SWEEP RESULT %s failures=%ld ms=%ld map=%s\n",failures?"FAIL":"ok",(long)failures,
                (long)((Sys_FloatTime()-t0)*1000),sv.name);
 }
-void AW_SweepInit(void){Cmd_AddCommand("aw_sweep",sweep);}
+/* OUTDOOR-CREATURES-MISSING-66 (v0.0.71): what the client holds of the entity NUM, for the creatures' count near the
+ * player (aw_actors.c CreaturesNear, "chim actors creatures near"; the smoke's wild stops): 0 it was not in the last frame
+ * message (the client drops such an entity: cl_main.c CL_RelinkEntities, msgtime against cl.mtime[0]), 1 it was, 2 it is
+ * in the draw list as well (cl_visedicts of the last frame). One process (loopback): a server edict's number is the
+ * client's entity number. Here because the client's tables are linked into the engine, not into aw_actors.c's tests. */
+extern int (*aw_actors_client_shown)(int num);
+static int client_shown(int num){
+    int k;entity_t *e;
+    if(num<=0 || num>=MAX_EDICTS || num>=cl.num_entities)return 0;
+    e=&cl_entities[num];
+    if(!e->model || e->msgtime!=cl.mtime[0])return 0;
+    for(k=0;k<cl_numvisedicts;k++)if(cl_visedicts[k]==e)return 2;
+    return 1;
+}
+void AW_SweepInit(void){Cmd_AddCommand("aw_sweep",sweep);aw_actors_client_shown=client_shown;}

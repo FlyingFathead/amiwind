@@ -79,7 +79,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/terrain"
    },
-   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.70 (e4a5eb90) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev1 (f3c9d44d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -106,7 +106,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/rooms"
    },
-   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.70 (e4a5eb90) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.71-dev1 (f3c9d44d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -133,7 +133,7 @@
     "tracker": "progress",
     "ref": "mournhold/terrain"
    },
-   "evidence": "11 of 11 districts in the game on CHIM in v0.0.70 (e4a5eb90) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "11 of 11 districts in the game on CHIM in v0.0.71-dev1 (f3c9d44d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -160,7 +160,7 @@
     "tracker": "progress",
     "ref": "mournhold/rooms"
    },
-   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.70 (e4a5eb90) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.71-dev1 (f3c9d44d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -187,7 +187,7 @@
     "tracker": "progress",
     "ref": "solstheim/terrain"
    },
-   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.70 (e4a5eb90) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev1 (f3c9d44d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -214,7 +214,7 @@
     "tracker": "progress",
     "ref": "solstheim/rooms"
    },
-   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.70 (e4a5eb90) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.71-dev1 (f3c9d44d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -556,11 +556,12 @@
     "tracker": "game-features",
     "ref": "creatures"
    },
-   "evidence": "tests/test_creature_tables.py, tests/aga_chim_actor_table_test.c, tests/test_actor_anim_reach.py (every creature whose original has walk, run or attack groups reaches them).",
-   "missing": "Outdoor creatures walking and attacking (an ash slave, a corprus stalker), the cliff racer's drawn size, the fish and the pack behaviour are not yet seen in play; Dagoth Ur's fight and voice are not in.",
+   "evidence": "tests/test_creature_tables.py, tests/aga_chim_actor_table_test.c, tests/test_actor_anim_reach.py (every creature whose original has walk, run or attack groups reaches them). tests/test_aw_actors_native.py: a levelled creature point that rolled nothing rolls again at its cell's next load (v0.0.71-dev2).",
+   "missing": "Outdoor creatures walking and attacking (an ash slave, a corprus stalker), the cliff racer's drawn size, the fish and the pack behaviour are not yet seen in play; Dagoth Ur's fight and voice are not in. Since v0.0.71-dev2 an empty levelled creature point rolls again at its cell's next load, as the original does, and the boot smoke counts the creatures alive, sent and drawn near the player at two spots in the wild (checked by tests and the gates, not yet seen in play); the maintainer's report of no outdoor creatures on v0.0.70-dev7 was not reproduced in scripted sessions, and its entry stays open.",
    "bugs": [
     "CREATURE-FLOATING-62",
-    "CREATURE-BIPED-ANIMS-62"
+    "CREATURE-BIPED-ANIMS-62",
+    "OUTDOOR-CREATURES-REGRESSION-66"
    ],
    "measured": {},
    "todo": {
@@ -619,7 +620,7 @@
    "todo": {
     "P0": 2,
     "P1": 2,
-    "P2": 6,
+    "P2": 7,
     "P3": 0
    }
   },
@@ -867,11 +868,12 @@
     "tracker": "game-features",
     "ref": "death-corpses"
    },
-   "evidence": "tests/aga_player_dead_test.c, tests/aga_levelled_contents_test.c; CORPSE-LOOT-60 gated in v0.0.60-dev3. tests/aga_body_search_test.c, tests/test_body_search.py: a body's search reads and changes its actor record (v0.0.71-dev1).",
-   "missing": "A body's search shows the person's actor record since v0.0.71-dev1, checked by tests, not yet seen in play; a body can lie mostly under the ground or the floor.",
+   "evidence": "tests/aga_player_dead_test.c, tests/aga_levelled_contents_test.c; CORPSE-LOOT-60 gated in v0.0.60-dev3. tests/aga_body_search_test.c, tests/test_body_search.py: a body's search reads and changes its actor record (v0.0.71-dev1). tests/aga_corpse_rest_test.c, tests/test_corpse_rest.py: a dead body rests on the ground where its death pose is drawn (v0.0.71-dev2).",
+   "missing": "A body's search shows the person's actor record since v0.0.71-dev1, and since v0.0.71-dev2 a dead body rests on the ground where its death pose is drawn, for every kind of actor, both checked by tests and not yet seen in play; a knocked-out person is still drawn lying away from where it stands.",
    "bugs": [
     "BODY-SEARCH-NOT-ACTOR-RECORD-70",
-    "CORPSE-SINKS-INTO-GROUND-70"
+    "CORPSE-SINKS-INTO-GROUND-70",
+    "ACTOR-KNOCKOUT-DRAWN-AWAY-71"
    ],
    "measured": {},
    "todo": {
@@ -3118,7 +3120,7 @@
    "todo": {
     "P0": 0,
     "P1": 1,
-    "P2": 0,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -3151,19 +3153,19 @@
  ],
  "todo_measured": {
   "date": "2026-11-30",
-  "live": 899,
-  "placed": 460,
+  "live": 905,
+  "placed": 462,
   "outside": {
    "builder": {
     "P0": 30,
     "P1": 39,
-    "P2": 46,
+    "P2": 47,
     "P3": 20
    },
    "tooling": {
-    "P0": 21,
-    "P1": 57,
-    "P2": 56,
+    "P0": 22,
+    "P1": 58,
+    "P2": 57,
     "P3": 19
    },
    "docs": {
@@ -3206,8 +3208,8 @@
   },
   {
    "version": "v0.0.71",
-   "title": "title to come, in development, first snapshot v0.0.71-dev1 on 30 November 2026",
-   "text": "Opened on 30 November 2026, after the v0.0.70 release. The first snapshot, [v0.0.71-dev1](releases/notes/RELEASE-v0.0.71-dev1.md), takes four faults found in play on v0.0.70's last snapshot: a body's search shows what the person or creature carried in play, with what a script, a conversation, a trade or Companion Share gave or took, the combat readout shows the target's fatigue and health after every blow of the player's, and in third person the player's hands meet the wrists again and the body walks, runs, sneaks and jumps with a weapon drawn. Next: the bodies that sink into the ground, the hammocks' cloth, the outdoor creatures counted again, the Bitter Coast trees and their fungi, then the weapon use that is left (a fighter changing its weapon in a fight, what a person holds following what it carries), the held lockpick and probe, and the rest of the open entries, the game rules first. No dates are promised."
+   "title": "title to come, in development, second snapshot v0.0.71-dev2 on 30 November 2026",
+   "text": "Opened on 30 November 2026, after the v0.0.70 release. The first snapshot, [v0.0.71-dev1](releases/notes/RELEASE-v0.0.71-dev1.md), took four faults found in play on v0.0.70's last snapshot: a body's search shows what the person carried in play, the combat readout shows the target's fatigue and health after every blow, and in third person the hands meet the wrists and the body walks with a weapon drawn. The second, [v0.0.71-dev2](releases/notes/RELEASE-v0.0.71-dev2.md), lets a dead body rest on the ground where its death is drawn, lets a levelled creature point that rolled nothing roll again at its cell's next load, and makes the boot smoke count creatures near the player in the open country and check the third-person stance after a blow. None of it has been seen in play yet. Next: the knocked-out person drawn away from where it stands, the hammocks' cloth, the outdoor creatures the maintainer did not meet, the Bitter Coast trees and their fungi, then the weapon use that is left, the held lockpick and probe, and the rest of the open entries, the game rules first. No dates are promised."
   }
  ],
  "reconcile": [

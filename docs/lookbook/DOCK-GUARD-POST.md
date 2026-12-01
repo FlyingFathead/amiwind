@@ -1,6 +1,6 @@
 # Look book page DOCK-GUARD-POST
 
-_Generated from tests/lookbook/pages.json with AmiWind v0.0.68-dev7._
+_Generated from tests/lookbook/pages.json with AmiWind v0.0.71-dev1._
 
 In the opening the dock guard walks to his post by the census office door and is not caught in a pier post.
 
@@ -37,7 +37,7 @@ No code is marked yet: the marker goes on the code once the page passes.
 
 ### [PIER-GUARD-WALKS-INTO-DOOR-65](../bugs/PIER-GUARD-WALKS-INTO-DOOR-65.md)
 
-After the race choice the dock guard walks against the office door for about half a minute before stepping aside. State: open; found in v0.0.65-rc2.
+After the race choice the dock guard walks against the office door for about half a minute before stepping aside. State: fixed, fixed in v0.0.67-dev3; found in v0.0.65-rc2.
 
 - 2026-11-13 Before the regression: fixed in source, v0.0.66-dev2 (0e39169a) (a gated commit; gate 10540 passed on e48fbb60, the pier guard line that holds it: every scripted walk goes round an obstacle on its last leg)
 - 2026-11-13 regressed on v0.0.66-dev1 (was fixed in v0.0.65): Seen again on v0.0.66-dev1 in play: in the opening the dock guard is stuck between the pier posts and the wall on his way to the office door (Seyda Neen, local 374 -205, the guard placed from the original reference 172852). The opening walk of the dev1 image passed but took no picture of the guard on that stretch.
@@ -48,3 +48,5 @@ After the race choice the dock guard walks against the office door for about hal
 - 2026-11-18 fixed in source: a gated commit, v0.0.67-dev2 (916b21de, with 4386e297; gate 11561 passed on 1b67c7aa) (tests/aga_nav_test.c, tests/aga_opening_test.c, tests/test_pier_guard_route.py, tests/test_journey_smoke.py; gate 11561)
 - 2026-11-18 regressed on v0.0.67-dev2 (was fixed in v0.0.66-dev2): Came back on the v0.0.67-dev2 image (the maintainer's pictures, 2026-11-18): in the opening the dock guard stands inside a pier post on the Seyda Neen dock and stays there (cell -2,-9, local 445 -267 and 346 -187 at two moments of one session). It had worked in the builds since v0.0.66-dev2. Not measured yet; the first suspect is the change of where a walk starts after a load (WANDER-DOOR-AFTER-LOAD-67) in the same walking code.
 - 2026-11-18 seen again on v0.0.67-dev2: Seen on 2026-11-18 at 32 MB Fast in the opening journey on the v0.0.67-dev2 image with the engine of gate 11562 (the fixed route along the pier's centre line): he reached his post (1 unit from it, at 286 -213 31) and steps 2 to 9 passed, but the walk's body check read 1: one tick with his box inside a solid, the walk's first tick (point 0) at his placement 366 -210 17, where his placement, which fits his feet to the deck, leaves his body box 5.75 units under the pier deck (top 22.75). The first step's stuck search lifted him; no tick of the route itself touched a so
+- 2026-11-19 shipped: the v0.0.67-dev3 build, v0.0.67-dev3 (916b21de, merged in 0ea3f2e07) (the delivered build holds the commit)
+- 2026-11-28 confirmed in play: the opening journey, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) (journey step 1: dock_done 1, dock_in_solid 0, dock_from_post at most 3; the same in all 15 opening journeys of the delivered builds from v0.0.68-dev8 to v0.0.69, with no blocked-route line in any of them)

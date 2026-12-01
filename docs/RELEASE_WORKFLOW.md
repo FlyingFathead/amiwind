@@ -1,6 +1,6 @@
 # AmiWind release workflow
 
-_Last updated with AmiWind v0.0.66-dev12 (16 November 2026)._
+_Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -112,7 +112,10 @@ One commit carries everything that must agree before the build:
 5. **The boot smoke.** Nothing is delivered without an emulator run of that exact image that boots, loads a map and
    plays about ten seconds (the JIT preset, a fresh play copy, 32 MB of Fast RAM). Smaller sizes are recorded as below
    the requirement and never block. The smoke runs the map change three times, so an intermittent load stall has three
-   chances to show.
+   chances to show. On an image with the parts-assembled player body (v0.0.59 and later) it also checks the
+   third-person stance after a blow: an axe drawn, a test blow, a walk and a crouched walk, each read three times from
+   the engine's camera readout; the body must show more than one frame of the gait, the stance clock must run and the
+   stance must not be picked again every frame ([LOOKBOOK.md](LOOKBOOK.md#regression-markers)).
 6. **The teleport hops.** The release smoke hops through Seyda Neen, Balmora, Vivec, the Arena Pit, Ald'ruhn and Khuul;
    every hop must change the map and have its picture and frame time.
 7. **The readback and the package.** Every file of the image is read back from the disk image, then the playtest ZIP is

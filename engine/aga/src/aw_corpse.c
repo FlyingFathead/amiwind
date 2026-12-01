@@ -66,6 +66,9 @@ static void look_at(edict_t *p,const vec3_t mid){
     p->v.angles[0]=(float)(-atan2(delta[2],sqrt(delta[0]*delta[0]+delta[1]*delta[1]))*180/M_PI);
     p->v.angles[2]=0;VectorCopy(p->v.angles,p->v.v_angle);VectorCopy(p->v.angles,cl.viewangles);
 }
+/* CORPSE-SINKS-INTO-GROUND-70: where the body found is drawn against the ground (aw_corpse_rest.c sets it; NULL in the
+ * host tests): its origin, its drawn root, the ground under both, the drawn pose's lowest point, where it fell */
+void (*aw_corpse_rest_report)(edict_t *e);
 void AW_CorpseCommand(void){
     edict_t *p,*e,*best=NULL;float d,nearest=1e30f;vec3_t delta;int i;char line[48];const char *name=NULL;
     double t0;
@@ -129,6 +132,7 @@ void AW_CorpseCommand(void){
                 bm?bm->name:"no model",h?"resident":"not resident",h?((mdl_t *)((byte *)h+h->model))->numframes:0,
                 h && h->aw_skel?" (skeletal)":"",best->num_leafs,(int)best->v.effects,(int)best->v.angles[0],
                 (int)best->v.angles[1],(int)best->v.angles[2],bm?(int)bm->mins[2]:0,bm?(int)bm->maxs[2]:0);}
+    if(aw_corpse_rest_report)aw_corpse_rest_report(best);
     if(Cmd_Argc()>2 && !strcmp(Cmd_Argv(2),"look"))return;   /* aw_placed body look: stand and aim only (a still) */
     t0=Sys_FloatTime();
     if(corpse_use())Con_Printf("aw_placed body: opened in %d ms\n",(int)((Sys_FloatTime()-t0)*1000));

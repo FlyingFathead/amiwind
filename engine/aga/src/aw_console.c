@@ -169,9 +169,11 @@ static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capa
     strcpy(out,r->command);
     /* dbg camera fpview|hands|parts and dbg cast casting|now|ready|spell|start|strike (DBG-SUPERSPEED-62): the
      * command's own word goes with what follows; up to v0.0.62-dev2 the route dropped it ("aw_camera off") */
+    /* dbg combat hit (PLAYER-READY-MOVEMENT-39): the test blow, aw_combat_cmd hit, a row of its own */
     if((!strcmp(r->command,"aw_camera") && !strncmp(r->words,"camera ",7)) ||
        (!strcmp(r->command,"aw_magicfx") && !strncmp(r->words,"cast ",5)) ||
-       (!strcmp(r->command,"aw_cam") && !strncmp(r->words,"cam ",4))){
+       (!strcmp(r->command,"aw_cam") && !strncmp(r->words,"cam ",4)) ||
+       (!strcmp(r->command,"aw_combat_cmd") && !strcmp(r->words,"combat hit"))){
         const char *sub=strchr(r->words,' ');
         n=(int)strlen(sub);if(used+n+2>capacity)return 0;
         strcpy(out+used,sub);used+=n;
@@ -237,9 +239,10 @@ static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capa
         if(argc>j || used+12>capacity)return 0;
         strcpy(out+used,!strcmp(r->words,"weapon")?" box weapon\n":" box gear\n");return 1;
     }
-    /* dbg creatures [on/off]: "chim actors creatures", no resident command or cvar of its own (aw_actors.c) */
+    /* dbg creatures [on/off]: "chim actors creatures", no resident command or cvar of its own (aw_actors.c); dbg
+     * creatures near [RANGE] (OUTDOOR-CREATURES-MISSING-66, v0.0.71): the creatures near the player, sent and drawn */
     if(!strcmp(r->command,"chim") && !strcmp(r->words,"creatures")){
-        if(argc-j>1 || used+20>capacity)return 0;
+        if(argc-j>(argc>j && !Q_strcasecmp(argv[j],"near")?2:1) || used+20>capacity)return 0;
         strcpy(out+used," actors creatures");used+=17;
     }
     /* dbg kill [REF] (DBG-KILL-60): "chim actors killpick" (the red crosshair pick) or "chim actors kill REF"; no

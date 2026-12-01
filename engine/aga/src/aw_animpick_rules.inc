@@ -36,6 +36,7 @@ static void weapon_group(int w,aw_pick_has_t h,void *c,char *out) {
     put(out,AW_PICK_NAME,AW_PickLongGroup(w),NULL);
     if(real(w) && !has(h,c,out))put(out,AW_PICK_NAME,two_handed_melee(w)?"weapontwohand":"weapononehand",NULL);
 }
+/* REGRESSION PLAYER-READY-MOVEMENT-39: broke in v0.0.66-dev4 by ec909e212, 26075634f; fixed in v0.0.71-dev1 (dfcf8aa99); guarded by tests/test_anim_coverage.py::Coverage.test_every_table_group_is_catalogued_and_reached_by_the_rules; a change here must keep that test passing */
 /* fallbackShortWeaponGroup: a real weapon's missing stance group -> the long blade's (2c / 1h), else the base group.
  * PLAYER-READY-MOVEMENT-39: *LOWER (NULL: not asked, as refreshIdleAnims) 1 when the group serves the legs only
  * (BlendMask_LowerBody): the base group of a stance that is no weapon or tool (the spell stance, the bare hands), the
@@ -58,6 +59,7 @@ static void upper_of(const aw_pick_state_t *s,int jumping,aw_pick_has_t h,void *
     memset(&u,0,sizeof(u));
     if(standing(&t,h,c,&u))put(o->upper,AW_PICK_NAME,u.group,NULL);
 }
+/* REGRESSION PLAYER-READY-MOVEMENT-39 end */
 /* chooseRandomGroup: PREFIX1..PREFIXn (n consecutive groups present), one of them by the roll */
 static int random_group(const char *prefix,int roll,aw_pick_has_t h,void *c,char *out) {
     int n=0;char name[AW_PICK_NAME],digit[2]={0,0};
@@ -79,6 +81,7 @@ static int numbered(const char *prefix,int attack,aw_pick_has_t h,void *c,char *
     return 1;
 }
 
+/* REGRESSION PLAYER-READY-MOVEMENT-39: broke in v0.0.66-dev4 by ec909e212, 26075634f; fixed in v0.0.71-dev1 (dfcf8aa99); guarded by tests/test_anim_coverage.py::Coverage.test_every_table_group_is_catalogued_and_reached_by_the_rules; a change here must keep that test passing */
 static int movement(const aw_pick_state_t *s,aw_pick_has_t h,void *c,aw_pick_t *o) {
     static const char *const dirs[AW_PM_COUNT]={"","forward","back","left","right","left","right"};
     char name[AW_PICK_NAME],w[AW_PICK_NAME];const char *kind,*sg=AW_PickShortGroup(s->weapon);int swim=s->swim,turning,lower=0;char *p;
@@ -237,6 +240,7 @@ int AW_AnimPick(const aw_pick_state_t *s,aw_pick_has_t h,void *c,aw_pick_t *o) {
     if(!o->start[0])keys(o,"start","stop");
     return has(h,c,o->group);
 }
+/* REGRESSION PLAYER-READY-MOVEMENT-39 end */
 
 /* ACTOR-ATTACK-ONE-CLOCK-69 (aw_animpick.h): the span's own time at the table's rate over the weapon's speed, and the
  * hit key's share of it. Rule from OpenMW 0.53 mwmechanics/character.cpp (read, not copied): the weapon group's
@@ -306,6 +310,7 @@ int AW_PickPlayerState(int weapon,int hand,int goal,int move,int run,int attack,
     return 1;
 }
 
+/* REGRESSION PLAYER-READY-MOVEMENT-39: broke in v0.0.66-dev4 by ec909e212, 26075634f; fixed in v0.0.71-dev1 (dfcf8aa99); guarded by tests/test_anim_coverage.py::Coverage.test_every_table_group_is_catalogued_and_reached_by_the_rules; a change here must keep that test passing */
 int AW_PickPlayerBody(const aw_pick_player_t *in,aw_pick_state_t *out) {
     int drawn=in->goal==1 && (in->hand==2 || in->hand==3),turning=in->turn==AW_PM_TURNLEFT || in->turn==AW_PM_TURNRIGHT;
     /* PLAYER-READY-MOVEMENT-39: the hands up (rising, ready, striking, lowering) with nothing in them: the hand-to-hand
@@ -386,6 +391,7 @@ int AW_PickJumpFrame(int from,int lfrom,int lstop,int to,int landing,float progr
     if(landing)return lstop+(int)(progress*(float)(to-lstop)+.5f);
     return from+(int)(progress*(float)(lfrom-from)+.5f);
 }
+/* REGRESSION PLAYER-READY-MOVEMENT-39 end */
 
 /* PLAYER-SNEAK-NOT-HELD-69 (aw_animpick.h): the sneak gait at the speed over the sneak animation's own */
 float AW_PickSneakRate(float speed) {

@@ -1,0 +1,266 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * CORPSE-SINKS-INTO-GROUND-70: where a dead body rests (aw_corpse_rest_rules.c), on the tables the builder writes
+ * (tests/test_corpse_rest.py: a humanoid table whose root is its first bone and a creature table whose root sits under
+ * the file's own root node, each with a death that falls 88 original units back, as the humanoid death1 does) and in a
+ * small world of solid boxes, sloped half-spaces and water. Every result is printed; the Python side checks them.
+ *
+ * Usage: aga_corpse_rest_test HUMANOID.awsk CREATURE.awsk */
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "aw_corpse_rest.h"
+
+static unsigned char *read_file(const char *path, long *size)
+{
+    FILE *f = fopen(path, "rb");
+    unsigned char *data;
+    if (!f)
+        return NULL;
+    fseek(f, 0, SEEK_END);
+    *size = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    data = (unsigned char *)malloc((size_t)*size);
+    if (!data || fread(data, 1, (size_t)*size, f) != (size_t)*size)
+        exit(2);
+    fclose(f);
+    return data;
+}
+
+/* the world: solid boxes, solid half-spaces below a plane (n . p < d), liquid boxes */
+typedef struct {float lo[3], hi[3];} box_t;
+typedef struct {float n[3], d;} plane_t;
+static box_t solids[4], liquids[2];
+static plane_t planes[2];
+static int nsolids, nliquids, nplanes;
+static unsigned long sweeps;
+
+static void clear_world(void) {nsolids = nliquids = nplanes = 0;}
+static void solid(float x0, float y0, float z0, float x1, float y1, float z1)
+{
+    box_t *b = &solids[nsolids++];
+    b->lo[0] = x0; b->lo[1] = y0; b->lo[2] = z0; b->hi[0] = x1; b->hi[1] = y1; b->hi[2] = z1;
+}
+/* ground z = gx * x + gy * y + z0, solid below */
+static void ground(float gx, float gy, float z0)
+{
+    plane_t *p = &planes[nplanes++];
+    float l = (float)sqrt(gx * gx + gy * gy + 1);
+    p->n[0] = -gx / l; p->n[1] = -gy / l; p->n[2] = 1 / l; p->d = z0 / l;
+}
+
+#define EPS 0.03125f
+static int sweep(void *ctx, const float start[3], const float mins[3], const float maxs[3], const float end[3],
+                 float *fraction, float endpos[3], float normal[3])
+{
+    float best = 1, len, d[3], bn[3] = {0, 0, 0};
+    int i, k, solid_start = 0;
+    (void)ctx;
+    sweeps++;
+    for (k = 0; k < 3; k++)
+        d[k] = end[k] - start[k];
+    len = (float)sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    for (i = 0; i < nplanes; i++)
+    {
+        const plane_t *p = &planes[i];
+        float m = 0, a, b, t;
+        for (k = 0; k < 3; k++)
+            m += p->n[k] > 0 ? mins[k] * p->n[k] : maxs[k] * p->n[k];
+        a = p->n[0] * start[0] + p->n[1] * start[1] + p->n[2] * start[2] + m - p->d;
+        b = p->n[0] * end[0] + p->n[1] * end[1] + p->n[2] * end[2] + m - p->d;
+        if (a < -0.001f)
+            solid_start = 1;
+        else if (b < 0 && a - b > 0)
+        {
+            t = a / (a - b);
+            if (t < best)
+            {
+                best = t;
+                for (k = 0; k < 3; k++)
+                    bn[k] = p->n[k];
+            }
+        }
+    }
+    for (i = 0; i < nsolids; i++)
+    {
+        /* the solid grown by the moving box, against the segment (slabs) */
+        float lo[3], hi[3], t0 = -1e30f, t1 = 1e30f, en[3] = {0, 0, 0}, inside = 1;
+        for (k = 0; k < 3; k++)
+        {
+            lo[k] = solids[i].lo[k] - maxs[k];
+            hi[k] = solids[i].hi[k] - mins[k];
+            if (!(start[k] > lo[k] + 0.001f && start[k] < hi[k] - 0.001f))
+                inside = 0;
+        }
+        if (inside)
+        {
+            solid_start = 1;
+            continue;
+        }
+        for (k = 0; k < 3; k++)
+        {
+            if (fabs(d[k]) < 1e-9)
+            {
+                if (start[k] <= lo[k] || start[k] >= hi[k])
+                    t0 = 2;
+                continue;
+            }
+            {
+                float ta = (lo[k] - start[k]) / d[k], tb = (hi[k] - start[k]) / d[k], s = -1;
+                if (ta > tb)
+                {
+                    float x = ta; ta = tb; tb = x; s = 1;
+                }
+                if (ta > t0)
+                {
+                    t0 = ta;
+                    en[0] = en[1] = en[2] = 0;
+                    en[k] = s;
+                }
+                if (tb < t1)
+                    t1 = tb;
+            }
+        }
+        if (t0 <= t1 && t0 >= 0 && t0 < best)
+        {
+            best = t0;
+            for (k = 0; k < 3; k++)
+                bn[k] = en[k];
+        }
+    }
+    if (best < 1 && len > 0)
+        best = best - EPS / len > 0 ? best - EPS / len : 0;
+    *fraction = best;
+    for (k = 0; k < 3; k++)
+    {
+        endpos[k] = start[k] + d[k] * best;
+        normal[k] = bn[k];
+    }
+    return solid_start;
+}
+static int liquid(void *ctx, const float p[3])
+{
+    int i, k, in;
+    (void)ctx;
+    for (i = 0; i < nliquids; i++)
+    {
+        for (in = 1, k = 0; k < 3; k++)
+            if (!(p[k] >= liquids[i].lo[k] && p[k] <= liquids[i].hi[k]))
+                in = 0;
+        if (in)
+            return 1;
+    }
+    return 0;
+}
+
+static const float mins[3] = {-7.32f, -7.12f, 0}, maxs[3] = {7.32f, 7.12f, 33.25f};
+static aw_rest_world_t world = {sweep, liquid, NULL};
+
+/* the engine turns by its own Q_CosRad and Q_SinRad; the host's cos and sin here */
+static void turn(float yaw, const float model[2], float out[2])
+{
+    double a = yaw * (3.14159265358979323846 / 180.0);
+    AW_CorpseRestTurn((float)cos(a), (float)sin(a), model, out);
+}
+
+static void walk(const char *name, const float base[3], const float travel[2])
+{
+    float out[3], walked = -1;
+    int kind;
+    sweeps = 0;
+    kind = AW_CorpseRestWalk(&world, base, mins, maxs, travel, out, &walked);
+    printf("walk %s kind %d out %.3f %.3f %.3f walked %.3f sweeps %lu\n", name, kind, (double)out[0], (double)out[1],
+           (double)out[2], (double)walked, sweeps);
+}
+
+int main(int argc, char **argv)
+{
+    aw_skel_table_t human, creature;
+    unsigned char *h, *c;
+    long hs, cs;
+    float at[2], model[2], travel[2], base[3] = {0, 0, 0}, g;
+    int k;
+    if (argc < 3 || !(h = read_file(argv[1], &hs)) || !(c = read_file(argv[2], &cs)))
+    {
+        printf("no tables\n");
+        return 2;
+    }
+    if (!AW_SkelParse(h, hs, &human) || !AW_SkelParse(c, cs, &creature))
+    {
+        printf("parse failed\n");
+        return 1;
+    }
+    /* the accumulation root: the first bone that moves */
+    printf("root human %d creature %d\n", AW_CorpseRestRoot(&human), AW_CorpseRestRoot(&creature));
+    /* where the root is drawn: standing, and at the death's last frame (frames 3 .. 16, the death 3 .. 16) */
+    for (k = 0; k < 2; k++)
+    {
+        const aw_skel_table_t *t = k ? &creature : &human;
+        AW_CorpseRestRootAt(t, 0, at);
+        printf("%s idle %.3f %.3f", k ? "creature" : "human", (double)at[0], (double)at[1]);
+        AW_CorpseRestRootAt(t, 16, at);
+        printf(" death-end %.3f %.3f", (double)at[0], (double)at[1]);
+        AW_CorpseRestRootAt(t, 9.5f, at);
+        printf(" death-mid %.3f %.3f\n", (double)at[0], (double)at[1]);
+    }
+    /* turned by the yaw: 0 keeps it, 90 turns x into y */
+    model[0] = 3; model[1] = -22;
+    turn(0, model, travel);
+    printf("turn yaw0 %.3f %.3f", (double)travel[0], (double)travel[1]);
+    turn(90, model, travel);
+    printf(" yaw90 %.3f %.3f\n", (double)travel[0], (double)travel[1]);
+
+    /* the humanoid's death-end root in map units (the actor's scale 0.25), at yaw 0 */
+    AW_CorpseRestRootAt(&human, 16, at);
+    model[0] = at[0] * 0.25f; model[1] = at[1] * 0.25f;
+    turn(0, model, travel);
+    printf("travel %.3f %.3f\n", (double)travel[0], (double)travel[1]);
+
+    /* A flat ground: the body where it fell, a quarter unit over the ground */
+    clear_world(); ground(0, 0, 0);
+    walk("flat", base, travel);
+    /* B the maintainer's slope: the ground rises 7.4 units over the 22 the body falls (cell -2 -6, the assassin) */
+    g = 7.4f / 22.0f;
+    clear_world(); ground(g * travel[0] / (float)sqrt(travel[0] * travel[0] + travel[1] * travel[1]),
+                          g * travel[1] / (float)sqrt(travel[0] * travel[0] + travel[1] * travel[1]), 0);
+    walk("uphill", base, travel);
+    /* C the same slope falling away */
+    clear_world(); ground(-g * travel[0] / (float)sqrt(travel[0] * travel[0] + travel[1] * travel[1]),
+                          -g * travel[1] / (float)sqrt(travel[0] * travel[0] + travel[1] * travel[1]), 0);
+    walk("downhill", base, travel);
+    /* D a wall behind: its face 10 units back (y -10) */
+    clear_world(); ground(0, 0, 0); solid(-100, -100, -1, 100, -10, 100);
+    walk("wall", base, travel);
+    /* E a ledge 5 units back, the ground 20 below beyond it */
+    clear_world(); solid(-100, -5, -100, 100, 100, 0); solid(-100, -100, -100, 100, -5, -20);
+    walk("ledge", base, travel);
+    /* F water 12 units back: the walk ends at its edge; a body that died in it stays */
+    clear_world(); ground(0, 0, 0); liquids[0].lo[0] = -100; liquids[0].lo[1] = -100; liquids[0].lo[2] = -50;
+    liquids[0].hi[0] = 100; liquids[0].hi[1] = -12; liquids[0].hi[2] = 2; nliquids = 1;
+    walk("water-edge", base, travel);
+    {float in[3] = {0, -30, 0}; walk("in-water", in, travel);}
+    /* G a body 3 units into the ground (the spawn's floor snap stands an actor on a slope by its middle): taken up out of
+     * it and rested; a body inside solid all round: left as it is */
+    clear_world(); ground(0, 0, 0);
+    {float under[3] = {0, 0, -3}; walk("embedded", under, travel);}
+    clear_world(); solid(-50, -50, -50, 50, 50, 100);
+    walk("stuck", base, travel);
+    clear_world(); ground(0, 0, 0);
+    /* H no travel (the standing root): left as it is */
+    {float none[2] = {0.1f, 0.2f}; walk("still", base, none);}
+    /* I no world at all: no ground, left as it is */
+    clear_world();
+    walk("void", base, travel);
+    /* J the creature's death on the maintainer's slope, its root under the file's own root node */
+    AW_CorpseRestRootAt(&creature, 16, at);
+    model[0] = at[0] * 0.25f; model[1] = at[1] * 0.25f;
+    turn(90, model, travel);
+    printf("creature-travel %.3f %.3f\n", (double)travel[0], (double)travel[1]);
+    clear_world(); ground(g * travel[0] / (float)sqrt(travel[0] * travel[0] + travel[1] * travel[1]),
+                          g * travel[1] / (float)sqrt(travel[0] * travel[0] + travel[1] * travel[1]), 0);
+    walk("creature-uphill", base, travel);
+    free(h);
+    free(c);
+    printf("rest ok\n");
+    return 0;
+}

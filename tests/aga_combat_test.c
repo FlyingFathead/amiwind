@@ -21,6 +21,16 @@ unsigned long aw_sv_move_calls;aw_character_t aw_character;
 int (*aw_combat_enemy_bar)(float *,float *);void (*aw_combat_scene)(void);int (*aw_combat_input_locked)(void);
 int (*aw_combat_buttons)(int);int (*aw_combat_guard_marker)(void);   /* cl_input.c, aw_ui.c */
 void (*aw_defaults_migrate)(int level);                                /* aw_fog.c: the saved configuration's defaults level */
+/* CORPSE-SINKS-INTO-GROUND-70: the body's rest hook and record (aw_combat.c, not in aw_combat.h); the test's hook answers
+ * REST_ANSWER with the origin REST_LIFT over where the actor fell, and keeps what it was asked */
+extern int (*aw_combat_body_rest)(edict_t *e,const float base[3],int first,float out[3]);
+int AW_CombatBodyRestRecord(edict_t *e,float base[3],int *first,int *kind,int *on);
+static int rest_asks,rest_answer=1,rest_first=-1;static float rest_lift;static vec3_t rest_seen;
+static int test_body_rest(edict_t *e,const float base[3],int first,float out[3]){
+    (void)e;rest_asks++;rest_first=first;VectorCopy(base,rest_seen);
+    if(rest_answer<0)return -1;
+    VectorCopy(base,out);out[2]+=rest_lift;return rest_answer;
+}
 /* aw_items.c (carried weapon/shield entities; its own fixture aga_items_test.c): counted here. */
 #include "aw_items.h"
 static int items_shown,items_hidden;
@@ -755,6 +765,49 @@ int main(void){
      assert(AW_AnimParse(&a,"idle:30:8:0.1250 run:133:8:0.1289:75.75 attack:96:8:0.1250:0.400",400));
      assert(AW_CombatEngage(npc,&f,NULL) && AW_CombatGroupFrames(npc,"cast",&base,&count) && base==30 && count==8);
      AW_CombatClear();anim_layout=NULL;printf("skeletal fighter groups ok: run, attack and cast found\n");}
+    /* CORPSE-SINKS-INTO-GROUND-70: a dead fighter's body rests where its death's fall takes it. The rest hook (the
+     * engine's aw_corpse_rest.c walks the drawn root's place over the world) is asked from where the actor fell, once
+     * per drawn death frame and once more when the death has played, and its origin is taken: here the hook answers
+     * the ground 7.5 units over where it fell (the slope of the maintainer's assassin). Before, nothing moved a body: it
+     * lay at the height it fell, 7.5 units under that ground. dbg combat bodyrest off is that earlier method; an answer
+     * of -1 (its model not in the cache now) is asked again in the next frame; the stand-in that rolls a model without
+     * death frames over is never asked. */
+    {static aw_anim_t a;vec3_t fell;int asks,frames=model.numframes;
+     static const char assassin[]="idle:0:21:0.1270 run:1164:7:0.1333:55.71 hit:689:8:0.1250 knock:806:21:0.1270 "
+         "death:735:14:0.1282 attack:2340:8:0.1253:0.714";
+     assert(AW_AnimParse(&a,assassin,2932) && a.from_layout && a.g[AW_ANIM_DEATH].present);
+     anim_layout=&a;model.numframes=2932;AW_CombatClear();p->v.health=60;p->v.button0=0;
+     aw_combat_body_rest=test_body_rest;rest_asks=0;rest_answer=1;rest_lift=7.5f;
+     VectorCopy(resident->v.origin,fell);
+     assert(AW_CombatTestEngage(resident,1) && AW_CombatSlotState(resident,NULL)==2);
+     tick(2);assert(rest_asks>=1 && rest_first==735 && VectorCompare(rest_seen,fell));
+     tick(150);       /* 14 frames of 0.1282 s, and the end */
+     assert(rest_asks>=14 && rest_asks<=16);
+     assert(resident->v.origin[2]==fell[2]+7.5f && resident->v.origin[0]==fell[0] && resident->v.origin[1]==fell[1]);
+     asks=rest_asks;tick(50);assert(rest_asks==asks);                  /* rested: never asked again */
+     {float base[3];int first=-1,kind=-2,on=-1;
+      assert(AW_CombatBodyRestRecord(resident,base,&first,&kind,&on) && VectorCompare(base,fell) && first==735 &&
+             kind==1 && on==1);
+      assert(!AW_CombatBodyRestRecord(npc,base,&first,&kind,&on) && on==1);}   /* no fight, no record */
+     /* the earlier method: the body stays at the height it fell */
+     VectorCopy(fell,resident->v.origin);AW_CombatClear();run("aw_combat_cmd bodyrest off");
+     assert(AW_CombatTestEngage(resident,1));tick(150);
+     assert(rest_asks==asks && VectorCompare(resident->v.origin,fell));
+     run("aw_combat_cmd bodyrest on");
+     /* not now: asked again next frame, the origin untouched, then taken */
+     VectorCopy(fell,resident->v.origin);AW_CombatClear();rest_answer=-1;asks=rest_asks;
+     assert(AW_CombatTestEngage(resident,1));tick(5);
+     assert(rest_asks==asks+5 && VectorCompare(resident->v.origin,fell));
+     rest_answer=1;tick(150);assert(resident->v.origin[2]==fell[2]+7.5f);
+     /* the stand-in (a model without death frames rolled over): never asked */
+     VectorCopy(fell,resident->v.origin);AW_CombatClear();anim_layout=NULL;model.numframes=frames;asks=rest_asks;
+     assert(AW_CombatTestEngage(resident,1));tick(150);assert(rest_asks==asks);
+     /* no hook (the earlier engine): nothing moves */
+     VectorCopy(fell,resident->v.origin);resident->v.angles[2]=0;AW_CombatClear();aw_combat_body_rest=NULL;
+     anim_layout=&a;model.numframes=2932;
+     assert(AW_CombatTestEngage(resident,1));tick(150);assert(VectorCompare(resident->v.origin,fell));
+     AW_CombatClear();anim_layout=NULL;model.numframes=frames;VectorCopy(fell,resident->v.origin);
+     printf("body rest ok: asked %d times, rested %.1f over where it fell\n",rest_asks,(double)rest_lift);}
     /* ACTOR-ATTACK-ONE-CLOCK-69: a swing's clock is asked once at its start. Without an answer (a baked actor) the
      * layout's attack group times it as before (attack:10:8:0.1500:0.667, 1.2 s over the weapon's speed 1.25, the blow
      * at 0.667 of it); with the table's answer (here 1 s, the blow at 0.5: a one-handed thrust's own keys) the swing

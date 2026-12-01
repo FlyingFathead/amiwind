@@ -720,8 +720,239 @@ class EngineSmokeTests(unittest.TestCase):
         self.assertEqual(verdict(reading('vivec', 9420, 3), result='FAIL music not reading'),
                          'smoke RESULT FAIL music not reading')
         # each stop of the plain route takes its reading
-        for where in ('netstat_at "Seyda Neen"', 'netstat_at "$(st server)"', 'netstat_at "the wild stop"'):
+        for where in ('netstat_at "Seyda Neen"', 'netstat_at "$(st server)"', 'netstat_at "wild stop $ws"'):
             self.assertIn(where, text)
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_the_engines_own_netstat_lines_are_judged(self):
+        """SMOKE-NETSTAT-READING-NEVER-READ-71: the engine's dbg netstat prints "Method ... receive buffer N",
+        "Last frame on MAP: ..." and "Since then: ... the fullest frame N bytes ...; N frame messages not sent" (sv_main.c
+        SV_NetStat_f since v0.0.67-dev3), and the smoke looked only for the first engine's lines, so every reading went
+        unjudged. The lines here are made from the engine's own format strings, so a change there fails this test."""
+        sv = (ROOT / 'engine' / 'aga' / 'src' / 'sv_main.c').read_text(encoding='utf-8', errors='replace')
+        for part in ('"Method %s (aw_net_method %ld)%s%ld; room %ld bytes (aw_net_frame %ld, up to aw_net_max %ld), "',
+                     '"receive buffer %ld; grown %ld times',
+                     '"Last frame on %s: %ld entities in sight want %ld bytes, budget %ld; %ld sent in %ld bytes, %ld wait',
+                     '"Since then: %ld frames, %ld with updates waiting, %ld over %ld bytes; the fullest frame %ld bytes',
+                     '"average; %ld frame messages not sent'):
+            self.assertIn(part, sv)
+        text = engine_smoke.PROBE
+        start = text.index('zonefull(){')
+        body = text[start:text.index('exit 0; }', start) + len('exit 0; }')]
+
+        def reading(where, fullest, buffer, dropped):
+            return ('Method FULL (aw_net_method 1), budget the room 32768; room 32768 bytes (aw_net_frame 32768, up to '
+                    'aw_net_max 262144), receive buffer %d; grown 0 times (last 0 to 0 for a frame of 0 bytes)\n'
+                    'Last frame on %s: 67 entities in sight want 900 bytes, budget 32744; 67 sent in 900 bytes, 0 wait\n'
+                    'Since then: 85 frames, 0 with updates waiting, 0 over 1024 bytes; the fullest frame %d bytes (2%% of '
+                    'the room, 67 entities, 0 waited); longest wait 0 frames, 0 updates waited 0.0 frames on average; %d '
+                    'frame messages not sent\n  244 bytes: 16 x progs/c_f60026f23b07_k.mdl\n'
+                    % (buffer, where, fullest, dropped))
+
+        def verdict(console):
+            with tempfile.TemporaryDirectory() as tmp:
+                awctl = Path(tmp, 'awctl')
+                awctl.mkdir()
+                (awctl / 'console.log').write_text('Scene ready: seyda, 1089 ms\n' + console, encoding='utf-8',
+                                                   newline='\n')
+                stubs = ('st(){ case "$1" in efrags_bad) echo 0;; screen) echo game;; esac; }\n'
+                         'alive(){ return 1; }\nsleep(){ :; }\nlog(){ echo "$*"; }\nFP=999999\nXP=999999\n')
+                script = Path(tmp, 'finish.sh')
+                script.write_text('R=%s\nFASTMB=32\nENGERR=fail\n%s%s\nfinish "PASS boot"\n'
+                                  % (Path(tmp).as_posix(), stubs, body), encoding='utf-8', newline='\n')
+                done = subprocess.run(['sh', str(script)], capture_output=True, text=True, timeout=60)
+                return done.stdout.strip().splitlines()[-1]
+        self.assertEqual(verdict(reading('seyda', 938, 65536, 0) + reading('balmora', 300, 65536, 0)),
+                         'smoke RESULT PASS boot')
+        self.assertEqual(verdict(reading('seyda', 938, 65536, 0) + reading('vf0690', 70000, 65536, 0)),
+                         'smoke RESULT FAIL dbg netstat in vf0690: the fullest frame 70000 bytes against the receive '
+                         'buffer 65536, 0 frame messages not sent (ENGINE-REGRESSION-GUARDS-67)')
+        self.assertEqual(verdict(reading('vivec_city', 2400, 65536, 2)),
+                         'smoke RESULT FAIL dbg netstat in vivec_city: the fullest frame 2400 bytes against the receive '
+                         'buffer 65536, 2 frame messages not sent (ENGINE-REGRESSION-GUARDS-67)')
+        self.assertIn("grep '^Since then: '", text)
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_wild_stops_count_the_creatures_near_the_player_sent_and_drawn(self):
+        """OUTDOOR-CREATURES-MISSING-66, SMOKE-WILD-STOP-IN-TOWN-71: the one wild stop before lay in the Seyda Neen town
+        map (-13677 -61720) and counted every creature edict of the map, so v0.0.70-dev7 passed with no creature near the
+        player in the wild. A wild stop must be a region frame map, and there creatures must be alive near the player,
+        sent to the client and in its draw list (the engine's "chim actors creatures near", whose line format the test
+        takes from aw_actors.c); the old engine gives no answer and fails; each failure names itself."""
+        src = (ROOT / 'engine' / 'aga' / 'src' / 'aw_actors.c').read_text(encoding='utf-8', errors='replace')
+        fmt = ('"Creatures near: %d alive within %.0f units of the player (%d sent to the client in the last frame, %d in "\n'
+               '\t\t"its draw list); %d dead there, %d alive farther away"')
+        self.assertIn(fmt, src)
+        text = engine_smoke.PROBE
+        self.assertNotIn('${WILD:--13677 -61720}', text)       # the stop inside the Seyda Neen town map is gone
+        self.assertIn('set -- ${WILDS:--27852 -70431 -9817 -48542}', text)   # the second: his v0.0.70-dev7 spot
+        self.assertIn('near_creatures "wild stop $ws ($(st server))"', text)
+        self.assertIn('near_creatures "wild stop 1 after a walk of ${WALK:-2048} units north ($(st server))"', text)
+        # the default stops are outside the town maps' cells (Seyda Neen -3..0 x -11..-8, Balmora -4..-2 x -4..-1,
+        # Vivec 1..6 x -14..-9; tools/chim town frames)
+        towns = (((-3, 0), (-11, -8)), ((-4, -2), (-4, -1)), ((1, 6), (-14, -9)))
+        pts = [int(v) for v in '-27852 -70431 -9817 -48542'.split()]
+        for x, y in zip(pts[0::2], pts[1::2]):
+            cx, cy = x // 8192, y // 8192
+            self.assertFalse(any(a <= cx <= b and c <= cy <= d for (a, b), (c, d) in towns), (cx, cy))
+        helpers = ''.join(line + '\n' for line in text.splitlines() if line.startswith(('clines(){', 'since(){')))
+        start = text.index('# GUARDS-BEGIN')
+        guards = text[start:text.index('\nif [ "$SAVES" = check ]; then\n', start) + 1]
+
+        def line(alive, sent, drawn):
+            return ('Creatures near: %d alive within 2048 units of the player (%d sent to the client in the last frame, %d '
+                    'in its draw list); 0 dead there, 5 alive farther away; the nearest Mudcrab at 412 units, 3 units above '
+                    "the player's feet\n" % (alive, sent, drawn))
+
+        def run(call, answers, server='vf0690', extra=''):
+            with tempfile.TemporaryDirectory() as tmp:
+                awctl = Path(tmp, 'awctl')
+                awctl.mkdir()
+                (awctl / 'console.log').write_text('Scene ready: %s, 900 ms\n' % server, encoding='utf-8', newline='\n')
+                Path(tmp, 'answers.txt').write_text(answers, encoding='utf-8', newline='\n')
+                stubs = ('K=1\nMAP1=seyda\nalive(){ return 0; }\nsleep(){ :; }\nlog(){ echo "LOG $*"; }\n'
+                         'finish(){ echo "RESULT $1"; exit 0; }\n'
+                         'st(){ case "$1" in server) echo %s;; local) echo "-603 2442 166";; esac; }\n'
+                         'rc(){ echo "RC $1"; [ -s $R/answers.txt ] || return 0\n'
+                         '  head -n 1 $R/answers.txt >> $R/awctl/console.log\n'
+                         '  tail -n +2 $R/answers.txt > $R/answers.next; mv $R/answers.next $R/answers.txt; }\n' % server)
+                script = Path(tmp, 'wild.sh')
+                script.write_text('R=%s\n%s%s%s%s\n%s\necho RESULT returned\n'
+                                  % (Path(tmp).as_posix(), extra, stubs, helpers, guards, call),
+                                  encoding='utf-8', newline='\n')
+                done = subprocess.run(['sh', str(script)], capture_output=True, text=True, timeout=60)
+                return [l for l in done.stdout.splitlines() if l.startswith(('RESULT', 'LOG', 'RC '))]
+        out = run('near_creatures "wild stop 1 (vf0690)"', line(3, 3, 3))
+        self.assertEqual(out[-1], 'RESULT returned', out)
+        self.assertIn('LOG creatures near the player at wild stop 1 (vf0690) after 1 s: ' + line(3, 3, 3).strip(), out)
+        self.assertIn('RC chim actors creatures near 2048', out)
+        # the queue spawns a few a tick: asked again every 5 s until one is drawn
+        out = run('near_creatures "wild stop 1 (vf0690)"', line(0, 0, 0) + line(2, 2, 2))
+        self.assertEqual(out[-1], 'RESULT returned', out)
+        self.assertEqual(sum(1 for l in out if l == 'RC chim actors creatures near 2048'), 2, out)
+        # v0.0.70-dev7 in play: none near the player
+        out = run('near_creatures "wild stop 1 (vf0690)"', line(0, 0, 0), extra='CREATURES_WAIT=6\n')
+        self.assertTrue(out[-1].startswith('RESULT FAIL no creature alive within 2048 units of the player at wild stop 1 '
+                                           '(vf0690) within 6 s (OUTDOOR-CREATURES-MISSING-66): 0 alive within'), out)
+        out = run('near_creatures "wild stop 1 (vf0690)"', line(4, 0, 0), extra='CREATURES_WAIT=2\n')
+        self.assertTrue(out[-1].startswith('RESULT FAIL 4 creatures alive near the player at wild stop 1 (vf0690), none '
+                                           'sent to the client (OUTDOOR-CREATURES-MISSING-66)'), out)
+        out = run('near_creatures "wild stop 1 (vf0690)"', line(4, 4, 0), extra='CREATURES_WAIT=2\n')
+        self.assertTrue(out[-1].startswith('RESULT FAIL 4 creatures near the player at wild stop 1 (vf0690) sent to the '
+                                           'client, none in its draw list (OUTDOOR-CREATURES-MISSING-66)'), out)
+        # an engine without the count (v0.0.70-dev7, v0.0.71-dev1): no answer fails
+        out = run('near_creatures "wild stop 1 (vf0690)"', 'Unknown command "chim actors creatures near"\n',
+                  extra='CREATURES_WAIT=2\n')
+        self.assertEqual(out[-1], 'RESULT FAIL no answer to chim actors creatures near at wild stop 1 (vf0690) '
+                                  '(OUTDOOR-CREATURES-MISSING-66)', out)
+        # a stop that lands in a town map is not the wild (the old stop landed in seyda)
+        out = run('near_creatures "wild stop 1 (seyda)"', line(48, 48, 48), server='seyda')
+        self.assertEqual(out[-1], 'RESULT FAIL wild stop 1 (seyda) is not in the wild: the map seyda is not a region '
+                                  'frame map (SMOKE-WILD-STOP-IN-TOWN-71)', out)
+        out = run('near_creatures "wild stop 1 (vf0690)"', line(0, 0, 0), extra='CREATURES=known-gap\nCREATURES_WAIT=2\n')
+        self.assertEqual(out[-1], 'RESULT returned', out)
+        # the walk: noclip on, the engine's own walk 2048 units north of where the player stands, off again (north:
+        # east of the Bitter Coast stop lies the Seyda Neen town map, which gate 14791's walk reached)
+        out = run('walk_north 2048 "wild stop 1"', 'Walk to: -603 4490.\nWalk to: reached.\n')
+        self.assertEqual(out[-1], 'RESULT returned', out)
+        self.assertEqual([l for l in out if l.startswith('RC ')],
+                         ['RC noclip', 'RC aw_view walk -603 4490', 'RC aw_view walk off', 'RC noclip'], out)
+        self.assertIn('LOG walk from wild stop 1: 2048 units north from local -603 2442 in 1 s, now local -603 2442 166 '
+                      '(vf0690)', out)
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_a_fight_at_a_wild_stop_is_calmed_for_its_autosave(self):
+        """SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71: the v0.0.71-dev2 delivery smoke (a full image) met three slaughterfish
+        that attacked on sight at the Bitter Coast stop; the engine holds the autosave while a fight is on (aw_save.c
+        autosave_hold), and the smoke failed with no autosave within 30 s. Now a wild stop counts its creatures first,
+        and where no autosave comes reads the save status: a fight is calmed (notarget on, so the aggro on sight does
+        not start it again, and aw_combat_cmd calm) and the autosave waited for again, notarget off after it; any other
+        hold, and any hold at a stop that is not a wild one, fails as before. The fixture is that delivery's console."""
+        text = engine_smoke.PROBE
+        # the engine's lines the smoke reads: the hold's words, the save status's line, the calm's line, notarget's reply
+        save = (ROOT / 'engine' / 'aga' / 'src' / 'aw_save.c').read_text(encoding='utf-8', errors='replace')
+        self.assertIn('if(AW_PlayerInCombat())return "a fight is on";', save)
+        self.assertIn('Con_Printf("Held by: %s\\n",hold?hold:"nothing");', save)
+        combat = (ROOT / 'engine' / 'aga' / 'src' / 'aw_combat.c').read_text(encoding='utf-8', errors='replace')
+        self.assertIn('Con_Printf("Combat: everyone calms down.\\n");', combat)
+        self.assertIn('if((int)p->v.flags&FL_NOTARGET)return 0;', combat)          # the aggro on sight skips notarget
+        host = (ROOT / 'engine' / 'aga' / 'src' / 'host_cmd.c').read_text(encoding='utf-8', errors='replace')
+        self.assertIn('SV_ClientPrintf ("notarget ON\\n");', host)
+        # the stop counts its creatures first, then waits for the autosave with a fight allowed (the old order waited
+        # for the autosave first and failed before any count)
+        self.assertIn('near_creatures "wild stop $ws ($(st server))"; autosaved "$M" "wild stop $ws ($(st server))" '
+                      'fight-ok', text)
+        self.assertNotIn('autosaved "$M" "wild stop $ws ($(st server))"; near_creatures', text)
+        helpers = ''.join(line + '\n' for line in text.splitlines() if line.startswith(('clines(){', 'since(){')))
+        start = text.index('# GUARDS-BEGIN')
+        guards = text[start:text.index('\nif [ "$SAVES" = check ]; then\n', start) + 1]
+        end = text[text.index('# ENGINE-REGRESSION-GUARDS-67: at the end'):text.index('\nfinish "PASS boot') + 1]
+        fight = ('Scene ready: vf0690, 1365 ms, 9502112 hunk bytes, arrival checked\n'
+                 'Combat: slaughterfish_small (level 2) attacks; seed 12317641\n'
+                 'Combat: slaughterfish_small attacks on sight (Fight 100, rating 113 at 1323)\n'
+                 'Combat: slaughterfish (level 2) attacks; seed 12317641\n'
+                 'Combat: slaughterfish attacks on sight (Fight 100, rating 103 at 3211)\n')
+        saved = 'Saved Autosave 2 (12011 bytes, generation 7).'
+
+        def run(call, answers, extra=''):
+            # the fake game: each rc call appends the next line of answers.txt to the console, '|' as a line break
+            with tempfile.TemporaryDirectory() as tmp:
+                awctl = Path(tmp, 'awctl')
+                awctl.mkdir()
+                (awctl / 'console.log').write_text('Saved Autosave 1 (12953 bytes, generation 6).\n' + fight,
+                                                   encoding='utf-8', newline='\n')
+                Path(tmp, 'answers.txt').write_text(''.join(a + '\n' for a in answers), encoding='utf-8', newline='\n')
+                stubs = ('K=1\nMAP1=seyda\nSAVES=check\nalive(){ return 0; }\nsleep(){ :; }\nlog(){ echo "LOG $*"; }\n'
+                         'finish(){ echo "RESULT $1"; exit 0; }\nst(){ case "$1" in server) echo vf0690;; esac; }\n'
+                         'rc(){ echo "RC $1"; [ -s $R/answers.txt ] || return 0\n'
+                         "  head -n 1 $R/answers.txt | tr '|' '\\n' >> $R/awctl/console.log\n"
+                         '  tail -n +2 $R/answers.txt > $R/answers.next; mv $R/answers.next $R/answers.txt; }\n')
+                script = Path(tmp, 'fight.sh')
+                script.write_text('R=%s\n%s%s%s%s\n%s\necho RESULT returned\n'
+                                  % (Path(tmp).as_posix(), extra, stubs, helpers, guards, call),
+                                  encoding='utf-8', newline='\n')
+                done = subprocess.run(['sh', str(script)], capture_output=True, text=True, timeout=60)
+                return [l for l in done.stdout.splitlines() if l.startswith(('RESULT', 'LOG', 'RC '))]
+        stop = 'autosaved 2 "wild stop 1 (vf0690)" fight-ok'
+        # the delivery's case: held by the fight; calmed, the autosave comes, notarget off again
+        out = run(stop, ['Held by: a fight is on', 'notarget ON', 'Combat: everyone calms down.|' + saved, 'notarget OFF'],
+                  extra='AUTOSAVE_WAIT=2\n')
+        self.assertEqual(out[-1], 'RESULT returned', out)
+        self.assertEqual([l for l in out if l.startswith('RC ')],
+                         ['RC aw_save_status', 'RC notarget', 'RC aw_combat_cmd calm', 'RC notarget'], out)
+        self.assertIn('LOG the autosave after wild stop 1 (vf0690) is held: a fight is on (creatures attacked on sight); '
+                      'calmed: notarget ON, everyone calms down.; the autosave waited for again '
+                      '(SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71)', out)
+        self.assertIn('LOG autosave after wild stop 1 (vf0690) once the fight was calmed: ' + saved, out)
+        self.assertIn('LOG notarget again after wild stop 1 (vf0690): notarget OFF', out)
+        # the old smoke on the same console: no fight allowed, the failure the delivery had (no question asked)
+        out = run('autosaved 2 "wild stop 1 (vf0690)"', ['Held by: a fight is on'], extra='AUTOSAVE_WAIT=2\n')
+        self.assertEqual(out, ['RESULT FAIL no autosave within 2 s after wild stop 1 (vf0690) '
+                               '(ENGINE-REGRESSION-GUARDS-67); the last save line: '], out)
+        # any other hold fails as before, now with the hold named, and nothing is calmed
+        out = run(stop, ['Held by: the player is under water'], extra='AUTOSAVE_WAIT=2\n')
+        self.assertEqual(out, ['RC aw_save_status', 'RESULT FAIL no autosave within 2 s after wild stop 1 (vf0690) '
+                               '(ENGINE-REGRESSION-GUARDS-67); the save status: held by the player is under water; the '
+                               'last save line: '], out)
+        # calmed, and still no autosave: the failure names what holds it then
+        out = run(stop, ['Held by: a fight is on', 'notarget ON', 'Combat: everyone calms down.',
+                         'Held by: the player is not on the ground'], extra='AUTOSAVE_WAIT=2\n')
+        self.assertEqual(out[-1], 'RESULT FAIL no autosave within 2 s after wild stop 1 (vf0690) '
+                                  '(ENGINE-REGRESSION-GUARDS-67); the save status: held by the player is not on the '
+                                  'ground; the last save line: ', out)
+        # an autosave written while the creatures were counted: no question, no calm
+        out = run(stop, [], extra='AUTOSAVE_WAIT=2\nprintf "%s\\n" "' + saved + '" >> $R/awctl/console.log\n')
+        self.assertEqual(out, ['LOG autosave after wild stop 1 (vf0690): ' + saved, 'RESULT returned'], out)
+        # the end of the run: a fight the last stop's creatures started is calmed, then nothing may hold the save
+        out = run(end, ['Held by: a fight is on', 'notarget ON', 'Combat: everyone calms down.',
+                        'Held by: nothing|autosaves -> 3|Last save: Autosave 3 written', 'notarget OFF'])
+        self.assertEqual(out[-1], 'RESULT returned', out)
+        self.assertIn('LOG save status at the end: held by nothing; autosaves -> 3 Last save: Autosave 3 written ', out)
+        self.assertIn('LOG notarget again after the end: notarget OFF', out)
+        out = run(end, ['Held by: a fight is on', 'notarget ON', 'Combat: everyone calms down.',
+                        'Held by: a menu or the console is open', 'notarget OFF'])
+        self.assertEqual(out[-1], 'RESULT FAIL the save status at the end: held by a menu or the console is open '
+                                  '(ENGINE-REGRESSION-GUARDS-67)', out)
 
     @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
     def test_guards_an_autosave_on_every_map_change_and_creatures_outdoors(self):
@@ -738,7 +969,7 @@ class EngineSmokeTests(unittest.TestCase):
         self.assertIn('M=$(clines); rc "dbg tp $TP"', text)                     # every load of the route is marked
         self.assertIn('autosaved "$M" "the load of $(st server) ($r of $REPEAT)"', text)
         self.assertIn('autosaved "$M" "$MAP1 again (before load $r of $REPEAT)"', text)
-        self.assertIn('creatures "the wild stop ($(st server))"', text)
+        self.assertIn('near_creatures "wild stop $ws ($(st server))"', text)   # the wild stops (v0.0.71), below
         self.assertIn('[ "$h" = nothing ] || finish "FAIL the save status at the end', text)
 
         def run(console, call, answers='', extra=''):
@@ -825,14 +1056,17 @@ class EngineSmokeTests(unittest.TestCase):
                                            'reload within 60 s'), out)
         out = run(loads, 'creatures "the wild stop"', answers=none + table, extra='CREATURES=known-gap\n')
         self.assertEqual(out[-1], 'RESULT returned', out)
-        # a stop's dbg netstat reading is logged (finish judges it, netover)
-        out = run(loads, 'netstat_at "the wild stop"',
-                  answers='Since the map started: 90 frames, 0 with updates waiting, 0 over 1024 bytes; the fullest '
-                          'wanted 812 bytes for 30 entities (room 8000, 0 waited); 0 frame updates not sent\n')
+        # a stop's dbg netstat reading is logged (finish judges it, netover): the engine's own "Since then" line
+        # (SMOKE-NETSTAT-READING-NEVER-READ-71: the first engine's "Since the map started" is printed by none since)
+        out = run(loads, 'netstat_at "wild stop 1"',
+                  answers='Since then: 90 frames, 0 with updates waiting, 0 over 1024 bytes; the fullest frame 812 bytes '
+                          '(2% of the room, 30 entities, 0 waited); longest wait 0 frames, 0 updates waited 0.0 frames on '
+                          'average; 0 frame messages not sent\n')
         self.assertEqual(out[-1], 'RESULT returned', out)
-        self.assertIn('LOG netstat at the wild stop: Since the map started: 90 frames, 0 with updates waiting, 0 over '
-                      '1024 bytes; the fullest wanted 812 bytes for 30 entities (room 8000, 0 waited); 0 frame updates '
-                      'not sent', out)
+        self.assertTrue(any(l.startswith('LOG netstat at wild stop 1: Since then: 90 frames, 0 with updates waiting, 0 '
+                                         'over 1024 bytes; the fullest frame 812 bytes (2% of the room, 30 entities, 0 '
+                                         'waited); longest wait 0 frames, 0 updates waited 0.0 frames on average; 0 fr')
+                            for l in out), out)
         self.assertIn("'ENGERR=%s' % ('allow' if args.allow_engine_errors else 'fail')",
                       Path(engine_smoke.__file__).read_text(encoding='utf-8'))
 
@@ -1818,3 +2052,188 @@ class WalkerStepTests(unittest.TestCase):
         self.assertEqual(done.stdout.splitlines()[:7],
                          ['walk_to 1 2 3', 'wait_for screen 5 dialogue box', 'boxes', 'saw 4 a b after 7',
                           'topic my trade', 'face 1 2 3', 'aimed 42 7'], done.stderr)
+
+
+def camera(group='walkforward2c', frame=1761, picks=12, playing=True, clock=True, hit='yes', frames=(1760, 1770),
+           body='Assembled body: 9 parts (scale 1.000 x 1.000), table t, assembled 3 times, last 2.0 ms; slots 0 1 3'):
+    """One dbg camera answer of the lines the stance check reads (aw_view.c AW_ViewCamera's report)."""
+    lines = ['View: third person (primary first person), distance 60.0 (7.5..200.0), vanity off', body,
+             'Body animation: frame %d/3200, group 1, layers 0, kit 1, water 0, torch 0' % frame,
+             'Weapon stance: %s (aw_player_stances %d), group %s (moving or turning with the stance drawn: '
+             'refreshMovementAnims + weapon short group), frames %d..%d, %d picks'
+             % ('playing' if playing else 'not now', 1 if playing else 0, group, frames[0], frames[1], picks)]
+    if clock:
+        lines.append('Stance clock: %s at 0.40 s (loop), upper body - (frame -1), legs - (0 layered), hit played %s, '
+                     'restarts 0' % (group, hit))
+    return '\n'.join(lines) + '\n'
+
+
+BLOW = 'Combat: you take a blow (dbg combat hit, no damage): the hit recovery plays from now; fatigue 60 of 240\n'
+
+
+class StanceStepTests(unittest.TestCase):
+    """PLAYER-READY-MOVEMENT-39: the smoke's third-person stance after a blow. From
+    v0.0.66-dev4 to v0.0.71-dev1 a blow on the player left a drawn weapon's walk and crouched walk on their first frame
+    (the body glided); the smoke now draws an axe, takes a blow (dbg combat hit), walks and walks crouched in third
+    person and reads dbg camera three times each. Run here against a fake game whose dbg camera answers are fixtures:
+    the fixed engine's answers pass; the glide (one frame), the old way (aw_player_stances 0), a stance picked every
+    frame, an engine without the readout or the blow fail, each naming itself."""
+
+    def section(self):
+        text = engine_smoke.PROBE
+        helpers = ''.join(line + '\n' for line in text.splitlines() if line.startswith(('clines(){', 'since(){')))
+        return helpers + text[text.index('# STANCE-STEPS-BEGIN'):text.index('# STANCE-STEPS-END')]
+
+    def run_sh(self, cameras, blow=BLOW, env='', version=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, 'awctl').mkdir()
+            Path(tmp, 'awctl', 'console.log').write_text('Scene ready: seyda, 1089 ms\n', encoding='utf-8', newline='\n')
+            for n, answer in enumerate(cameras, 1):
+                Path(tmp, 'camera.%d' % n).write_text(answer, encoding='utf-8', newline='\n')
+            if blow:
+                Path(tmp, 'blow.txt').write_text(blow, encoding='utf-8', newline='\n')
+            if version:
+                Path(tmp, 'build.json').write_text('{"version": "%s", "chim_world": {"version": "9"}}' % version,
+                                                   encoding='utf-8')
+            stubs = ('K=1\nN=0\nCAM=0\nIMGJSON=$R/build.json\nlog(){ echo "log $*"; }\nalive(){ return 0; }\n'
+                     'finish(){ echo "finish $1"; exit 0; }\nsleep(){ N=$((N+1)); }\n'
+                     'st(){ case "$1" in angles) echo "0.0 90.0 0.0";; screen) echo game;; *) echo 1;; esac; }\n'
+                     # the fake game: the next dbg camera answer per reading, the blow's line
+                     'rc(){ echo "rc $1"; case "$1" in aw_camera) CAM=$((CAM+1)); '
+                     'cat $R/camera.$CAM >> $R/awctl/console.log 2>/dev/null;; '
+                     '"aw_combat_cmd hit") cat $R/blow.txt >> $R/awctl/console.log 2>/dev/null;; esac; }\n')
+            script = 'R=%s\n%s%s%s\nstance_check\necho "done${SKP:-}"\n' % (Path(tmp).as_posix(), env, stubs,
+                                                                          self.section())
+            done = subprocess.run(['sh', '-c', script], capture_output=True, text=True, timeout=60)
+        return done.stdout.splitlines() + done.stderr.splitlines()
+
+    def good(self):
+        walk = [camera(frame=f, picks=p) for f, p in ((1761, 12), (1764, 12), (1768, 13))]
+        sneak = [camera('sneakforward2c', f, p, frames=(1800, 1810)) for f, p in ((1801, 14), (1805, 14), (1802, 14))]
+        return [camera()] + walk + sneak
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_the_fixed_body_walks_and_crouches_after_a_blow(self):
+        lines = self.run_sh(self.good())
+        self.assertEqual(lines[-1], 'done, the third-person stance after a blow walks and crouches', lines)
+        self.assertFalse([l for l in lines if l.startswith('finish')], lines)
+        for want in ('rc aw_setpov 3', 'rc dbg give adamantium_axe', 'rc aw_inventory equip adamantium_axe',
+                     'rc impulse 202', 'rc aw_combat_cmd hit', 'rc +forward', 'rc -forward', 'rc +aw_sneak',
+                     'rc aw_combat_cmd calm', 'rc aw_setpov off', 'rc aw_camera first'):
+            self.assertIn(want, lines)
+        self.assertIn('log stance: the walk with an axe drawn after a blow: walkforward2c frames 1761 1764 1768 of '
+                      '1760..1770, picks +1, hit played yes', lines)
+        self.assertIn('log stance: the crouched walk with an axe drawn after a blow: sneakforward2c frames 1801 1805 1802 '
+                      'of 1800..1810, picks +0, hit played yes', lines)
+        # the blow before the walk, the walk before the crouch
+        self.assertLess(lines.index('rc aw_combat_cmd hit'), lines.index('rc +forward'))
+        self.assertLess(lines.index('rc +forward'), lines.index('rc +aw_sneak'))
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_the_glide_fails_the_smoke(self):
+        # v0.0.66-dev4 to v0.0.71-dev1: after the blow the stance's clock went back to its start every frame
+        cameras = self.good()
+        cameras[1:4] = [camera(frame=1760, picks=p) for p in (100, 130, 160)]
+        lines = self.run_sh(cameras)
+        self.assertEqual(lines[-1], 'finish FAIL stance: the walk with an axe drawn after a blow (PLAYER-READY-MOVEMENT-39): '
+                                    'the body showed one frame of walkforward2c (1760 1760 1760, frames 1760..1770) in '
+                                    'three readings about a second apart: its clock did not run', lines)
+        # the clock running but the stance picked again every frame fails too
+        cameras[1:4] = [camera(frame=f, picks=p) for f, p in ((1761, 100), (1764, 130), (1768, 160))]
+        lines = self.run_sh(cameras)
+        self.assertEqual(lines[-1], 'finish FAIL stance: the walk with an axe drawn after a blow (PLAYER-READY-MOVEMENT-39): '
+                                    'the stance was picked 60 times over the readings: picked again every frame', lines)
+        # the crouched walk on one frame fails it the same way
+        cameras = self.good()
+        cameras[4:7] = [camera('sneakforward2c', 1800, 14, frames=(1800, 1810))] * 3
+        lines = self.run_sh(cameras)
+        self.assertTrue(lines[-1].startswith('finish FAIL stance: the crouched walk with an axe drawn after a blow '
+                                             '(PLAYER-READY-MOVEMENT-39): the body showed one frame of sneakforward2c'),
+                        lines)
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_the_old_way_and_an_old_engine_fail(self):
+        # aw_player_stances 0, the body's own layout: no weapon stance plays
+        cameras = self.good()
+        cameras[1:4] = [camera(frame=f, playing=False) for f in (1761, 1764, 1768)]
+        lines = self.run_sh(cameras)
+        self.assertTrue(lines[-1].startswith('finish FAIL stance: the walk with an axe drawn after a blow '
+                                             '(PLAYER-READY-MOVEMENT-39): the weapon stance is not playing: not now '
+                                             '(aw_player_stances 0)'), lines)
+        # an engine before the fix: no stance clock in its readout
+        cameras = [camera()] + [camera(frame=f, clock=False) for f in (1761, 1764, 1768)] * 2
+        lines = self.run_sh(cameras)
+        self.assertEqual(lines[-1], 'finish FAIL stance: the walk with an axe drawn after a blow (PLAYER-READY-MOVEMENT-39): '
+                                    'no Stance clock line from dbg camera: an engine without the stance clock of the fix',
+                         lines)
+        # an engine without dbg combat hit: its usage line, no blow
+        lines = self.run_sh(self.good(), blow='Usage: dbg combat [on/off | seed N | calm]\n')
+        self.assertEqual(lines[-1], 'finish FAIL stance: dbg combat hit took no blow (an engine before it; its answer: '
+                                    'Usage: dbg combat [on/off | seed N | calm])', lines)
+        self.assertIn('rc aw_setpov off', lines)     # the view and the stance put back first
+        # the blow's recovery never played
+        cameras = self.good()
+        cameras[1:4] = [camera(frame=f, picks=12, hit='no') for f in (1761, 1764, 1768)]
+        lines = self.run_sh(cameras)
+        self.assertTrue(lines[-1].endswith('the recovery of the blow has not played: Stance clock: walkforward2c at 0.40 s '
+                                           '(loop), upper body - (frame -1), legs - (0 layered), hit played no, restarts 0'),
+                        lines)
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_a_wall_ahead_turns_to_the_next_direction(self):
+        cameras = self.good()
+        cameras[1:1] = [camera('idle2c', f, 12, frames=(1700, 1710)) for f in (1701, 1704, 1707)]
+        lines = self.run_sh(cameras)
+        self.assertEqual(lines[-1], 'done, the third-person stance after a blow walks and crouches', lines)
+        self.assertIn('rc aw_aim 180.0 0', lines)
+        self.assertIn('log stance: walk: the group is idle2c, not a walk group (a wall ahead?): turning to yaw 180.0',
+                      lines)
+        # four walls: it fails naming the group
+        lines = self.run_sh([camera()] + [camera('idle2c', f, 12, frames=(1700, 1710)) for f in (1701, 1704, 1707)] * 4)
+        self.assertEqual(lines[-1], 'finish FAIL stance: the walk with an axe drawn after a blow (PLAYER-READY-MOVEMENT-39): '
+                                    'the group is idle2c, not a walk group', lines)
+        self.assertEqual(len([l for l in lines if l.startswith('rc aw_aim ')]), 4)
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_images_before_the_assembled_body_and_the_switches(self):
+        # the gate's smoke image (v0.0.54) predates the parts-assembled body: logged, nothing sent
+        lines = self.run_sh(self.good(), version='0.0.54')
+        self.assertEqual(lines[-2:], ['log stance: not checked: the image is v0.0.54, before the parts-assembled body '
+                                      '(v0.0.59)', 'done'], lines)
+        self.assertFalse([l for l in lines if l.startswith('rc ')], lines)
+        # a newer image without the assembled body fails; with STANCE=report it is logged only
+        off = [camera(body='Assembled body: off (unavailable in this image)')]
+        lines = self.run_sh(off, version='0.0.71-dev1')
+        self.assertEqual(lines[-1], 'finish FAIL stance: the third-person body is not assembled: Assembled body: off '
+                                    '(unavailable in this image) (image v0.0.71-dev1)', lines)
+        lines = self.run_sh(off, version='0.0.71-dev1', env='STANCE=report\n')
+        self.assertIn('log stance (report only, not failing): stance: the third-person body is not assembled: Assembled '
+                      'body: off (unavailable in this image) (image v0.0.71-dev1)', lines)
+        self.assertEqual(lines[-1], 'done', lines)
+        lines = self.run_sh(self.good(), env='STANCE=off\n')
+        self.assertEqual(lines[-2:], ['log stance: off (--stance off)', 'done'], lines)
+        # the body assembled at its first draws in third person: a reading before that is asked again
+        lines = self.run_sh([camera(body='Assembled body: off (not drawn now)')] + self.good(), version='0.0.71-dev1')
+        self.assertEqual(lines[-1], 'done, the third-person stance after a blow walks and crouches', lines)
+
+    def test_the_route_runs_it_and_the_engine_has_the_blow(self):
+        text = engine_smoke.PROBE
+        guards = text[text.index('# GUARDS-BEGIN'):text.index('# GUARDS-END')]
+        # on the plain route from Seyda Neen, after the Hors preset and its stops' checks, inside the SAVES=check block
+        self.assertLess(guards.index('netstat_at "Seyda Neen"'), guards.index('  stance_check\nfi\n'))
+        self.assertIn('${SKP:-}', text)
+        source = (ROOT / 'tools' / 'engine_smoke.py').read_text(encoding='utf-8')
+        self.assertIn("'-e', f'STANCE={args.stance}'", source)
+        self.assertIn("default=os.environ.get('AW_SMOKE_STANCE', 'check')", source)
+        # dbg combat hit: the state a damaging blow leaves (the hit recovery from now, the fight sheet below full
+        # fatigue), its answer the line the smoke reads, and its own row of the debug commands (the route keeps "hit")
+        combat = (ROOT / 'engine' / 'aga' / 'src' / 'aw_combat.c').read_text(encoding='latin-1')
+        hit = combat[combat.index('if(!Q_strcasecmp(a,"hit")'):]
+        hit = hit[:hit.index('return;\n    }') + 7]
+        for want in ('you_hit_at=(float)sv.time;', 'AW_CombatPlayerFatigueLoss(', 'you_valid=1;',
+                     'Combat: you take a blow (dbg combat hit, no damage)'):
+            self.assertIn(want, hit)
+        self.assertIn('\nPLAYTESTING|combat hit|aw_combat_cmd|[FATIGUE] for tests: you take a blow',
+                      (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8'))
+        self.assertIn('(!strcmp(r->command,"aw_combat_cmd") && !strcmp(r->words,"combat hit"))',
+                      (ROOT / 'engine' / 'aga' / 'src' / 'aw_console.c').read_text(encoding='latin-1'))

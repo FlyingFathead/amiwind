@@ -1,0 +1,269 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""A dead body rests on the ground where its death's fall takes it (CORPSE-SINKS-INTO-GROUND-70).
+
+Seen on the v0.0.70-dev7 image: the Dark Brotherhood assassin killed on a slope of the Ascadian Isles lay mostly under
+the ground, and a body in the Ulummusa mine partly under its floor. Measured on the v0.0.71-dev1 build's own files: the
+death poses are not below their origin (the humanoid death1 lies from -0.8 to +5.4 map units over it), but every death
+group's root travels with the fall, 21 to 32 map units for the humanoid deaths and up to 51 for a creature's, and the
+engine drew that travel while it kept the origin at the height where the actor fell: on the assassin's slope the ground
+22 units back is 7.4 higher, all of a lying body's thickness. The original carries a dead actor by its death's root and
+keeps it on the ground (OpenMW: character.cpp setAccumulation, isMovementAnimationControlled; actors.cpp
+setActorCollisionMode; physicssystem.cpp inert; movementsolver.cpp the ground test).
+
+The rules (aw_corpse_rest_rules.c) run natively on tables the builder's own writer makes and in a small world of boxes,
+slopes and water (tests/aga_corpse_rest_test.c); the fight's side (aw_combat.c: the rest asked while the death plays,
+dbg combat bodyrest) runs in the combat harness (tests/aga_combat_test.c, tests/test_combat.py); the engine's glue is
+checked as source contracts."""
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / 'engine' / 'aga' / 'src'
+# src before tools (TEST-WORKER-SYSPATH-32): tools/mwad.py would otherwise shadow the src/mwad package for the modules
+# the discovery imports after this one
+sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'tools')]
+import skeletal_actor as S  # noqa: E402
+
+UBSAN = ['-fsanitize=undefined,address', '-fno-sanitize-recover=all']
+FRAMES = 17                     # idle 0..2, death1 3..16
+FALL_START = (2.6, -2.6, 73.7)  # the humanoid death1's root at its first and last frame (original units)
+FALL_END = (12.9, -87.3, 6.9)
+EPS = 0.03125                   # the test world's stop short of a surface (Quake's DIST_EPSILON)
+BOX = (7.32, 7.12)
+
+
+def code(name):
+    return re.sub(r'/\*.*?\*/', '', (SRC / name).read_text(encoding='utf-8'), flags=re.S)
+
+
+def body(name, start):
+    text = code(name)
+    at = text.index(start)
+    depth, i = 0, text.index('{', at)
+    for j in range(i, len(text)):
+        depth += {'{': 1, '}': -1}.get(text[j], 0)
+        if depth == 0:
+            return text[at:j + 1]
+    raise AssertionError('unbalanced ' + start)
+
+
+def root_track():
+    """The root's positions: standing (0, 1.8, 76) for the idle, then the fall from FALL_START to FALL_END."""
+    track = np.zeros((FRAMES, 3))
+    track[0:3] = (0.0, 1.8, 76.0)
+    for i in range(3, FRAMES):
+        u = (i - 3) / (FRAMES - 4)
+        track[i] = np.array(FALL_START) * (1 - u) + np.array(FALL_END) * u
+    return track
+
+
+def table(parents, moving):
+    """A table of identity rotations whose bone MOVING carries root_track(); the others stand at the origin."""
+    rot = np.zeros((FRAMES, len(parents), 4))
+    rot[..., 0] = 1
+    pos = np.zeros((FRAMES, len(parents), 3))
+    pos[:, moving] = root_track()
+    q, p, scale = S.quantise_table(rot, pos)
+    return S.write_table(parents, {'idle': (0, 2), 'death1': (3, FRAMES - 1)}, q, p, scale)
+
+
+def rested_on_slope(travel, g):
+    """The origin height on a ground rising g per unit toward the travel: the box's highest corner under it."""
+    t = math.hypot(*travel)
+    ux, uy = travel[0] / t, travel[1] / t
+    return g * (t + BOX[0] * abs(ux) + BOX[1] * abs(uy)) + EPS + 0.25
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
+@unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
+class CorpseRestNativeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix='aw-corpse-rest-'))
+        (cls.tmp / 'human.awsk').write_bytes(table([-1, 0], 0))           # the root is the first bone (bip01)
+        (cls.tmp / 'creature.awsk').write_bytes(table([-1, 0, 1], 1))     # under the file's own root node
+        built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Werror', '-Wshadow', *UBSAN, '-I' + str(SRC),
+                                str(ROOT / 'tests' / 'aga_corpse_rest_test.c'), str(SRC / 'aw_corpse_rest_rules.c'),
+                                str(SRC / 'aw_skel.c'), '-lm', '-o', str(cls.tmp / 'rest')],
+                               capture_output=True, text=True)
+        assert built.returncode == 0, built.stdout + built.stderr
+        run = subprocess.run([str(cls.tmp / 'rest'), str(cls.tmp / 'human.awsk'), str(cls.tmp / 'creature.awsk')],
+                             capture_output=True, text=True)
+        assert run.returncode == 0, run.stdout + run.stderr
+        cls.out = run.stdout.splitlines()
+        cls.walks = {}
+        for line in cls.out:
+            w = line.split()
+            if w[0] == 'walk':
+                cls.walks[w[1]] = (int(w[3]), np.array([float(v) for v in w[5:8]]), float(w[9]), int(w[11]))
+        cls.line = {line.split()[0]: line for line in cls.out}
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def numbers(self, key):
+        return [float(v) for v in self.line[key].split()[1:] if re.match(r'^-?\d', v)]
+
+    def test_the_root_is_the_first_bone_that_moves(self):
+        self.assertEqual(self.line['root'], 'root human 0 creature 1')
+
+    def test_the_root_is_drawn_where_the_table_puts_it(self):
+        for who in ('human', 'creature'):
+            idle_x, idle_y, end_x, end_y, mid_x, mid_y = self.numbers(who)
+            np.testing.assert_allclose((idle_x, idle_y), (0, 1.8), atol=0.01)
+            np.testing.assert_allclose((end_x, end_y), FALL_END[:2], atol=0.01)
+            np.testing.assert_allclose((mid_x, mid_y), (np.array(FALL_START[:2]) + FALL_END[:2]) / 2, atol=0.01)
+
+    def test_the_travel_turns_with_the_yaw(self):
+        np.testing.assert_allclose(self.numbers('turn'), (3, -22, 22, 3), atol=1e-4)
+
+    def test_on_flat_ground_the_body_stays_where_it_fell(self):
+        kind, out, walked, _ = self.walks['flat']
+        self.assertEqual(kind, 1)
+        np.testing.assert_allclose(out, (0, 0, EPS + 0.25), atol=0.01)
+        self.assertAlmostEqual(walked, math.hypot(*np.array(FALL_END[:2]) * 0.25), places=2)
+
+    def test_uphill_the_body_rests_on_the_ground_where_it_lies(self):
+        # the maintainer's slope (cell -2 -6): the ground under the drawn root 7.4 over where the assassin fell
+        travel = self.numbers('travel')
+        np.testing.assert_allclose(travel, np.array(FALL_END[:2]) * 0.25, atol=0.01)
+        g = 7.4 / 22.0
+        before = g * math.hypot(*travel)          # the earlier method: the origin stays at 0
+        self.assertGreater(before, 6.0)           # the drawn root that far under the ground, more than the body is thick
+        kind, out, _, sweeps = self.walks['uphill']
+        self.assertEqual(kind, 1)
+        self.assertAlmostEqual(out[2], rested_on_slope(travel, g), places=2)
+        self.assertGreater(out[2] - before, 0)    # the root over the ground under it now
+        np.testing.assert_allclose(out[:2], (0, 0), atol=0.01)
+        self.assertLessEqual(sweeps, 3 * 3 + 1)   # 3 strides of 3 sweeps, the first lift out of the slope one more
+
+    def test_downhill_the_body_lies_lower(self):
+        travel = self.numbers('travel')
+        kind, out, _, _ = self.walks['downhill']
+        self.assertEqual(kind, 1)
+        t = math.hypot(*travel)
+        g = 7.4 / 22.0
+        expect = -g * (t - BOX[0] * abs(travel[0]) / t - BOX[1] * abs(travel[1]) / t) + EPS + 0.25
+        self.assertAlmostEqual(out[2], expect, places=2)
+
+    def test_a_wall_stops_the_body_and_the_origin_moves_back(self):
+        travel = self.numbers('travel')
+        kind, out, walked, _ = self.walks['wall']
+        self.assertEqual(kind, 2)
+        # the box's back face meets the wall's face (y -10) at y -2.88: the drawn root there, the origin moved forward
+        root = out[:2] + travel
+        self.assertAlmostEqual(root[1], -10 + BOX[1], delta=0.05)
+        self.assertGreater(out[1], 15)
+        self.assertAlmostEqual(out[2], EPS + 0.25, places=2)
+        self.assertLess(walked, 3.5)
+
+    def test_off_a_ledge_the_body_falls_to_the_ground_below(self):
+        kind, out, _, _ = self.walks['ledge']
+        self.assertEqual(kind, 1)
+        np.testing.assert_allclose(out, (0, 0, -20 + EPS + 0.25), atol=0.01)
+
+    def test_water_ends_the_walk_and_a_body_in_water_stays(self):
+        travel = self.numbers('travel')
+        kind, out, _, _ = self.walks['water-edge']
+        self.assertEqual(kind, 2)
+        self.assertGreater((out[:2] + travel)[1], -12)       # the drawn root stays on the shore
+        kind, out, _, sweeps = self.walks['in-water']
+        self.assertEqual((kind, sweeps), (5, 0))
+        np.testing.assert_allclose(out, (0, -30, 0))
+
+    def test_a_body_in_the_ground_is_taken_out_of_it(self):
+        # an actor stood on a slope by its middle has the box's uphill edge in the slope: the walk lifts it whole
+        kind, out, _, _ = self.walks['embedded']
+        self.assertEqual(kind, 1)
+        np.testing.assert_allclose(out, (0, 0, EPS + 0.25), atol=0.01)
+
+    def test_inside_solid_no_travel_and_no_ground_leave_the_origin(self):
+        self.assertEqual(self.walks['stuck'][0], 3)
+        np.testing.assert_allclose(self.walks['stuck'][1], (0, 0, 0))
+        self.assertEqual(self.walks['still'][0], 0)
+        self.assertEqual(self.walks['still'][3], 0)
+        np.testing.assert_allclose(self.walks['still'][1], (0, 0, 0))
+        self.assertEqual(self.walks['void'][0], 4)
+        np.testing.assert_allclose(self.walks['void'][1], (0, 0, 0))
+
+    def test_a_creature_rests_the_same_way(self):
+        travel = self.numbers('creature-travel')
+        np.testing.assert_allclose(travel, (-FALL_END[1] * 0.25, FALL_END[0] * 0.25), atol=0.01)   # turned by 90
+        kind, out, _, _ = self.walks['creature-uphill']
+        self.assertEqual(kind, 1)
+        self.assertAlmostEqual(out[2], rested_on_slope(travel, 7.4 / 22.0), places=2)
+        self.assertEqual(self.out[-1], 'rest ok')
+
+
+class CorpseRestWiringTests(unittest.TestCase):
+    def test_every_death_starts_the_rest_from_where_the_actor_fell(self):
+        state = body('aw_combat.c', 'static void set_state(')
+        self.assertIn('if(state==S_DEAD && s->e){VectorCopy(s->e->v.origin,s->rest_base);s->rest=1;', state)
+        self.assertIn('else s->rest=0;', state)
+        physics = body('aw_combat.c', 'void AW_CombatPhysics(void) {')
+        self.assertLess(physics.index('animate(s);'), physics.index('if(s->state==S_DEAD)body_rest(s);'))
+        rest = body('aw_combat.c', 'static void body_rest(slot_t *s) {')
+        self.assertIn('!aw_combat_body_rest || !body_rest_on || s->rest!=1 || s->rolled', rest)
+        self.assertIn('if(frame==s->rest_frame && !ended)return;', rest)
+        self.assertIn('aw_combat_body_rest(s->e,s->rest_base,s->base[G_DEATH],out)', rest)
+        # the earlier method stays selectable, on by default
+        self.assertIn('static int body_rest_on=1;', code('aw_combat.c'))
+        self.assertIn('!Q_strcasecmp(a,"bodyrest")', body('aw_combat.c', 'static void command(void) {'))
+
+    def test_the_engine_rest_walks_the_drawn_root_through_the_world(self):
+        glue = code('aw_corpse_rest.c')
+        self.assertIn('MOVE_NOMONSTERS', body('aw_corpse_rest.c', 'static int sweep('))
+        root = body('aw_corpse_rest.c', 'static int death_root(')
+        # the pick's death first, else the fight's own frame on the model's table; never a model read from disk
+        self.assertIn('Cache_Check(&m->cache)', root)
+        self.assertLess(root.index('AW_AnimKitDeathPose(e, &picked, &f0, &f)'), root.index('picked = h->aw_skel_table;'))
+        self.assertIn('model[k] = at[k] * md->scale[k] / block.pose_step[k] * s;', root)
+        self.assertIn('h->frames[f].bboxmin.v', root)                     # a baked model by its frame's box
+        self.assertIn('turn(e, model, travel);', body('aw_corpse_rest.c', 'static int body_rest('))
+        # the engine's own sine and cosine: the C library's cos reaches instructions the 68040 does not have
+        self.assertIn('AW_CorpseRestTurn(Q_CosRad(yaw), Q_SinRad(yaw), model, travel);',
+                      body('aw_corpse_rest.c', 'static void turn('))
+        rules = code('aw_corpse_rest_rules.c')
+        self.assertIsNone(re.search(r'\b(cos|sin|tan|atan2|fmod|pow)\s*\(', rules))
+        init = body('aw_corpse_rest.c', 'void AW_CorpseRestInit(void)')
+        self.assertIn('aw_combat_body_rest = body_rest;', init)
+        self.assertIn('aw_corpse_rest_report = report;', init)
+        self.assertIn('AW_AnimKitInit();AW_CorpseRestInit();', code('aw_debug.c'))
+        self.assertIn('if(aw_corpse_rest_report)aw_corpse_rest_report(best);', code('aw_corpse.c'))
+        self.assertNotIn('Mod_Extradata', glue)
+
+    def test_the_pick_keeps_the_death_it_showed(self):
+        drive = body('aw_animkit.c', 'static void drive(')
+        self.assertIn('if(s.event==AW_PE_DEATH){p->death_first=p->from;p->death_frame=out;}else p->death_first=-1;',
+                      drive)
+        pose = body('aw_animkit.c', 'int AW_AnimKitDeathPose(edict_t *e,const void **table,int *first,int *frame) {')
+        self.assertIn('p->death_first<0', pose)
+
+    def test_the_files_are_built_and_shipped(self):
+        make = (ROOT / 'engine' / 'aga' / 'Makefile').read_text(encoding='utf-8')
+        self.assertIn('aw_corpse.c aw_corpse_rest_rules.c aw_corpse_rest.c', make)
+        files = set(json.loads((ROOT / 'tools' / 'release-files.json').read_text(encoding='utf-8')))
+        for name in ('engine/aga/src/aw_corpse_rest.c', 'engine/aga/src/aw_corpse_rest.h',
+                     'engine/aga/src/aw_corpse_rest_rules.c', 'tests/aga_corpse_rest_test.c',
+                     'tests/test_corpse_rest.py'):
+            self.assertIn(name, files)
+
+    def test_the_switch_is_listed(self):
+        rows = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
+        self.assertIn('bodyrest', [r for r in rows.splitlines() if r.startswith('PLAYTESTING|combat|')][0])
+        self.assertIn('bodyrest', (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8'))
+
+
+if __name__ == '__main__':
+    unittest.main()

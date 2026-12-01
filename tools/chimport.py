@@ -803,6 +803,7 @@ def audits_of(validate_report, stairs, heap, hulls, measured, records, receipt):
     put('sprite_shape', 'not_measured', 'flora converted as meshes; no sprites in a CHIMport cell')
     actors = sum(v['placed'] for t, v in records['by_type'].items() if t in ('NPC_', 'CREA', 'LEVC'))
     put('actor_grounding', 'not_measured', '%d actors deferred to the actor pipeline' % actors, actors=actors)
+    # REGRESSION CHIMPORT-DOOR-MARKER-AUDIT-36: broke in v0.0.43 by c52aa1d06; fixed in v0.0.67-dev2 (d767aadeb); guarded by tests/test_chimport.py::CellSettings.test_door_audit_leaves_out_editor_marker_doors; a change here must keep that test passing
     doors = records['by_type'].get('DOOR', {})
     if doors:
         # DOOR records with a marker model (PrisonMarker, DivineMarker, TempleMarker: Marker_*.nif) are destinations
@@ -825,6 +826,7 @@ def audits_of(validate_report, stairs, heap, hulls, measured, records, receipt):
             converted=doors['converted'], placed=doors['placed'], markers=markers)
     else:
         put('door_links', 'not_measured', 'no doors in the cell')
+    # REGRESSION CHIMPORT-DOOR-MARKER-AUDIT-36 end
     vis = (measured or {}).get('visibility') or {}
     if vis:
         put('vis', 'passed', 'visibility rows measured', **{k: v for k, v in vis.items() if isinstance(v, (int, float))})

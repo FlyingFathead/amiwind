@@ -432,5 +432,110 @@ class MarkerTests(unittest.TestCase):
         self.assertTrue(any('has no marked block' in p for p in problems), problems)
 
 
+# Regression markers (PLAYER-READY-MOVEMENT-39 is the first): code that broke before and was fixed (docs/LOOKBOOK.md "Regression markers")
+REG_MARKED = '''int other(void){return 0;}
+/* REGRESSION ONE-REG-61: broke in v0.0.66-dev4 by ec909e212, 26075634f; fixed in v0.0.71-dev1 (dfcf8aa99); guarded by tests/test_guarded.py; a change here must keep that test passing */
+int clock(void){return 4;}
+/* REGRESSION ONE-REG-61 end */
+'''
+GUARDED = '''import unittest
+
+
+class Guard(unittest.TestCase):
+    def test_the_clock(self):
+        pass
+'''
+
+
+class RegressionMarkerTests(unittest.TestCase):
+    def test_every_regression_marker_names_its_entry_and_a_test_the_suite_runs(self):
+        # the tree itself: every marker of the form, its entry in the register, its test a module the suite runs
+        problems, blocks = lb.check_regressions()
+        self.assertEqual(problems, [])
+        # the third-person stance that broke in v0.0.66-dev4 and went unseen for five versions is marked in the view and
+        # in the group choice, each with the test that fails on the old code
+        stance = [b for b in blocks if b['entry'] == 'PLAYER-READY-MOVEMENT-39']
+        self.assertEqual({b['file'] for b in stance}, {'engine/aga/src/aw_view.c', 'engine/aga/src/aw_animpick_rules.inc'})
+        self.assertTrue(all(b['broke_in'] == 'v0.0.66-dev4' and 'ec909e212' in b['broke_by'] for b in stance), stance)
+        self.assertIn('tests/test_tp_stances.py', {b['test'] for b in stance})
+
+    def tree(self, text=REG_MARKED, test=GUARDED, listed=True, file='engine/aga/src/aw_y.c'):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        d = Path(td.name)
+        (d / file).parent.mkdir(parents=True, exist_ok=True)
+        (d / file).write_text(text, encoding='utf-8')
+        (d / 'tests').mkdir(exist_ok=True)
+        if test is not None:
+            (d / 'tests/test_guarded.py').write_text(test, encoding='utf-8')
+        (d / 'tools').mkdir(exist_ok=True)
+        (d / 'tools/release-files.json').write_text(json.dumps(['tests/test_guarded.py'] if listed else []),
+                                                    encoding='utf-8')
+        (d / 'docs/bugs').mkdir(parents=True)
+        (d / 'docs/bugs/bugs.json').write_text(json.dumps([
+            {'id': 'ONE-REG-61', 'title': 'a stance glides', 'state': 'fixed', 'fixed_in': 'v0.0.71-dev1',
+             'regressions': [{'version': 'v0.0.66-dev4'}]},
+            {'id': 'TWO-REG-62', 'title': 'a regression of the robe', 'state': 'fixed', 'fixed_in': 'v0.0.62'},
+            {'id': 'OPEN-REG-63', 'title': 'a regression not fixed yet', 'state': 'open'},
+            {'id': 'PLAIN-64', 'title': 'a plain fault', 'state': 'fixed', 'fixed_in': 'v0.0.64'}]), encoding='utf-8')
+        return d
+
+    def test_a_good_marker(self):
+        d = self.tree()
+        problems, blocks = lb.check_regressions(d)
+        self.assertEqual(problems, [])
+        self.assertEqual(len(blocks), 1)
+        b = blocks[0]
+        self.assertEqual((b['entry'], b['first'], b['last'], b['broke_in'], b['broke_by'], b['fixed_in'], b['fix'],
+                          b['test']), ('ONE-REG-61', 2, 4, 'v0.0.66-dev4', ['ec909e212', '26075634f'], 'v0.0.71-dev1',
+                                       ['dfcf8aa99'], 'tests/test_guarded.py'))
+        # any source of engine/, tools/ or src/, a Python one too (its own comment form), no page's code list needed
+        d = self.tree(REG_MARKED.replace('/* ', '# ').replace(' */', ''), file='tools/some_tool.py')
+        self.assertEqual(len(lb.check_regressions(d)[1]), 1)
+
+    def test_the_named_test_must_exist_and_run(self):
+        cases = {
+            'does not exist': dict(test=None),
+            'not on tools/release-files.json': dict(listed=False),
+            'has no test in it': dict(test='import unittest\n'),
+            'not in that module': dict(text=REG_MARKED.replace('test_guarded.py;', 'test_guarded.py::Guard.test_gone;')),
+        }
+        for want, kw in cases.items():
+            problems, _ = lb.check_regressions(self.tree(**kw))
+            self.assertTrue(any(want in p for p in problems), (want, problems))
+        named = REG_MARKED.replace('test_guarded.py;', 'test_guarded.py::Guard.test_the_clock;')
+        problems, blocks = lb.check_regressions(self.tree(text=named))
+        self.assertEqual(problems, [])
+        self.assertEqual(blocks[0]['test_name'], 'Guard.test_the_clock')
+
+    def test_malformed_markers(self):
+        cases = {
+            REG_MARKED.replace('/* REGRESSION ONE-REG-61 end */\n', ''): 'has no end line',
+            REG_MARKED.replace('ONE-REG-61:', 'NO-SUCH-61:').replace('ONE-REG-61 end', 'NO-SUCH-61 end'):
+                'not in the register',
+            REG_MARKED.replace('; guarded by tests/test_guarded.py', ''): 'not of the form',
+            REG_MARKED.replace('by ec909e212, 26075634f', 'by someone'): 'not of the form',
+            REG_MARKED.replace('/* REGRESSION ONE-REG-61: broke', '/* broke'): 'end without its begin',
+        }
+        for text, want in cases.items():
+            problems, _ = lb.check_regressions(self.tree(text))
+            self.assertTrue(any(want in p for p in problems), (want, problems))
+
+    def test_the_report_lists_fixed_regressions_without_a_marker(self):
+        d = self.tree()
+        rows = lb.regression_report(d)
+        # the marked one is not listed; the fixed regression without a marker is; an open one and a plain fault are not
+        self.assertEqual([r[0] for r in rows], ['TWO-REG-62'])
+        self.assertEqual(rows[0][3], 'no REGRESSION marker')
+        # a marker whose test does not run does not count as guarded
+        rows = lb.regression_report(self.tree(test=None))
+        self.assertEqual({r[0]: r[3] for r in rows}['ONE-REG-61'], 'its marker names no test the suite runs')
+        code, lines = lb.regression_lines(d, report=True)
+        self.assertEqual(code, 0)
+        self.assertIn('REPORT TWO-REG-62 (fixed, fixed in v0.0.62): no REGRESSION marker', lines)
+        self.assertTrue(lines[-1].startswith('regressions ok: 1 markers of 1 entries, 0 problems; report only: 1 '), lines)
+        self.assertEqual(lb.regression_lines(self.tree(test=None))[0], 1)
+
+
 if __name__ == '__main__':
     unittest.main()

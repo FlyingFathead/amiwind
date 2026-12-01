@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.71-dev1 (30 November 2026)._
+_Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -63,12 +63,15 @@ brought Bloodmoon's island into the game ([its notes](docs/releases/notes/RELEAS
 Introduced** brought Tribunal and Mournhold ([its notes](docs/releases/notes/RELEASE-v0.0.67.md)). The emulator presets of
 this version are `AmiWind-v0.0.70-FS-UAE.fs-uae` and `AmiWind-v0.0.70-WinUAE.uae`, both with 32 MB of Fast RAM.
 
-The snapshot in development is **v0.0.71-dev1**, the first of v0.0.71 (title to come): a body's search shows everything
-the person carried in play, not only what the game data gave it, the combat readout shows what each of your blows takes
-from its target's fatigue and health, and in third person your hands meet the wrists again and your body walks, runs,
-sneaks and jumps with a weapon drawn instead of gliding ([its notes](docs/releases/notes/RELEASE-v0.0.71-dev1.md);
-[the roadmap](docs/ROADMAP.md)). The emulator presets are `AmiWind-v0.0.71-dev1-FS-UAE.fs-uae` and
-`AmiWind-v0.0.71-dev1-WinUAE.uae`, both with 32 MB of Fast RAM.
+The snapshot in development is **v0.0.71-dev2**, the second of v0.0.71 (title to come). The first, v0.0.71-dev1, made a
+body's search show everything the person carried in play, the combat readout show what each of your blows takes from its
+target's fatigue and health, and your hands meet the wrists and your body walk with a weapon drawn in third person
+([its notes](docs/releases/notes/RELEASE-v0.0.71-dev1.md)). This one lets a dead body rest on the ground where its death
+is drawn instead of sinking into a slope, lets a levelled creature point that rolled nothing roll again at its cell's
+next load as in the original, and makes the boot smoke look for creatures near the player in the open country and for the
+third-person stance after a blow ([its notes](docs/releases/notes/RELEASE-v0.0.71-dev2.md); [the
+roadmap](docs/ROADMAP.md)). None of it has been seen in play yet. The emulator presets are
+`AmiWind-v0.0.71-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.71-dev2-WinUAE.uae`, both with 32 MB of Fast RAM.
 
 ## What already works
 
