@@ -1,6 +1,6 @@
 # Animation kit
 
-_Last updated with AmiWind v0.0.71-dev1 (30 November 2026)._
+_Last updated with AmiWind v0.0.71-dev7 (2 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -188,6 +188,18 @@ the same pit could keep the first one's stance: a skeleton champion with an axe 
 with a warhammer, held its weapons in the warhammer's two-handed grip (the shield over its striking hands, the axe
 hidden behind it) and swung the two-handed chop. `dbg animkit pick` counts both kinds of fresh start.
 
+The engine keeps this state in a table of 96 actors (about 300 bytes each; 48 up to v0.0.71-dev6), and an actor
+driven in the last two sends keeps its place there. When the table is full, a newly seen resident is shown on the
+kit's own groups until a place frees, and a fighter (or a person turned into a werewolf) takes the place of the
+resident seen longest ago: the draw and the swing are part of the fight, a resident's pick is only its look. Before
+v0.0.71-dev7 a full table gave the place seen longest ago to each new actor, whatever its age; every actor of one send
+is seen at the same moment, so with more actors in a send than the table held, the last ones of every send started
+afresh in every send. From v0.0.71-dev2 Seyda Neen held more than 48 of them (its empty levelled creature points roll
+again), and the opening journey's summoned guard, the last one, started its weapon draw again in every send; a fight
+starts no swing under a draw, so it never struck. A draw that is no longer shown (the actor not driven in the last two
+sends) no longer holds the fight either. `dbg animkit pick` shows the table: how many places are in use, the actors
+driven and left past it in this send, the most in one send, and how often a fighter took a resident's place.
+
 Some groups wait for a caller from other work: the wander idles need the package chances from the ambient tables, a
 cast needs an NPC that casts (the spell effects work), sneaking needs MWScript's `ForceSneak`, NPCs do not jump yet,
 and `pickprobe` and the inventory poses are the player's. Their entry points are in the engine
@@ -195,7 +207,7 @@ and `pickprobe` and the inventory poses are the player's. Their entry points are
 
 | Command | What it does |
 | --- | --- |
-| `dbg animkit pick` | On or off, frames placed, the picks started afresh (new maps, spawns into an edict that had picks), and the group and rule of the NPC under the crosshair. |
+| `dbg animkit pick` | On or off, frames placed, the picks started afresh (new maps, spawns into an edict that had picks), the table of picks (in use, driven and left past it in this send, the most in one send, a resident's place given to a fighter), and the group and rule of the NPC under the crosshair. |
 | `dbg animkit pick on` / `off` | Every group by state, or the kit's groups only (not saved). |
 | `dbg animkit pick cast self` / `touch` / `target` | The NPC under the crosshair casts. |
 | `dbg animkit pick sneak on` / `off` | It sneaks (the sneak gaits and `idlesneak`). |

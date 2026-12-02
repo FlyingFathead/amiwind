@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 33 times; something has to be done
+## PERSISTING: reported 34 times; something has to be done
 
 - Reported with v0.0.32-dev at 2026-10-08 (time not recorded): BUILD-IMAGE-UNDERUSED-32: parts of the image step still serial
 - Reported with v0.0.36-dev3 at 2026-10-11 00:43 +0300: audio payload and CHIM maps serial, stats on one core
@@ -37,6 +37,7 @@
 - Reported with v0.0.71-dev1 at 2026-11-30 15:51 +0200: Seen again in the v0.0.71-dev1 build: the image step ran on about half its cores for five minutes.
 - Reported with v0.0.71-dev3 at 2026-12-01 05:06 +0200: In the v0.0.71-dev3 build the image stage ran on under two of its 24 cores for six minutes.
 - Reported with v0.0.71-dev5 at 2026-12-01 18:16 +0200: Seen again in the v0.0.71-dev5 build: the image step ran on about 7 of 24 cores for 6 minutes, its player-parts table on 1.4 cores.
+- Reported with v0.0.71-dev6 at 2026-12-02 01:23 +0200: Seen again in the v0.0.71-dev6 build: the image step ran on about 6 of 24 cores for 6 minutes.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -102,6 +103,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-30 15:51 +0200: seen again in v0.0.71-dev1: Seen again in the v0.0.71-dev1 build: the image step ran on about half its cores for five minutes.
 - 2026-12-01 05:06 +0200: seen again in v0.0.71-dev3: In the v0.0.71-dev3 build the image stage ran on under two of its 24 cores for six minutes.
 - 2026-12-01 18:16 +0200: seen again in v0.0.71-dev5: Seen again in the v0.0.71-dev5 build: the image step ran on about 7 of 24 cores for 6 minutes, its player-parts table on 1.4 cores.
+- 2026-12-02 01:23 +0200: seen again in v0.0.71-dev6: Seen again in the v0.0.71-dev6 build: the image step ran on about 6 of 24 cores for 6 minutes.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -110,7 +112,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 33 times; something has to be done](#persisting-reported-33-times-something-has-to-be-done)
+- [PERSISTING: reported 34 times; something has to be done](#persisting-reported-34-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Seen again: 7 November 2026 (v0.0.62-dev1)](#seen-again-7-november-2026-v0062-dev1)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)

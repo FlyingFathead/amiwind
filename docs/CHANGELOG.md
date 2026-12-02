@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.71-dev5 (1 December 2026)._
+_Last updated with AmiWind v0.0.71-dev7 (2 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.71-dev7: seventh snapshot of v0.0.71, 2 December 2026](#v0071-dev7-seventh-snapshot-of-v0071-2-december-2026)
 - [v0.0.71-dev6: sixth snapshot of v0.0.71, 2 December 2026](#v0071-dev6-sixth-snapshot-of-v0071-2-december-2026)
 - [v0.0.71-dev5: fifth snapshot of v0.0.71, 1 December 2026](#v0071-dev5-fifth-snapshot-of-v0071-1-december-2026)
 - [v0.0.71-dev4: fourth snapshot of v0.0.71, 1 December 2026](#v0071-dev4-fourth-snapshot-of-v0071-1-december-2026)
@@ -244,6 +245,26 @@ _Last updated with AmiWind v0.0.71-dev5 (1 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.71-dev7: seventh snapshot of v0.0.71, 2 December 2026
+
+The seventh development snapshot of v0.0.71, title to come ([release notes](releases/notes/RELEASE-v0.0.71-dev7.md)). It
+takes a fighter that never swung in a busy scene. Emulator presets: `AmiWind-v0.0.71-dev7-FS-UAE.fs-uae` and
+`AmiWind-v0.0.71-dev7-WinUAE.uae`, both with 32 MB of Fast RAM. The change is fixed in the source and covered by tests
+and the gate of its commits; the opening journey passed 50 of 50 steps with it on the previous snapshot's image.
+
+**Fixed**
+
+- A fighter in a scene of more than 48 animated actors keeps its animation state, so its weapon draw ends and it swings:
+  the opening journey's summoned guard took no health off the player in every snapshot since v0.0.71-dev2, when the
+  empty creature points of Seyda Neen began to roll again (53 to 66 creatures). The state is kept per actor, a state in
+  use is never taken, a fighter or a turned werewolf takes a resident's place when the table is full, and the table holds
+  96 places; `dbg animkit pick` shows it (JOURNEY-STEP7-FIGHT-NO-DAMAGE-71).
+
+**Known**
+
+- The open items of [v0.0.71-dev6](releases/notes/RELEASE-v0.0.71-dev6.md#known-in-this-build) stand. The fighters of
+  other busy places have not been looked at one by one in play.
 
 ## v0.0.71-dev6: sixth snapshot of v0.0.71, 2 December 2026
 

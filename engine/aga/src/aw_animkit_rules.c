@@ -143,6 +143,34 @@ int AW_AnimKitKnockoutFrame(int from,int to,int lfrom,int lto,float rate,float *
     return AW_AnimKitSpanFrame((unsigned)(*inner?lfrom:from),(unsigned)to,rate,t,dt,0,done);   /* let go: to "stop" */
 }
 
+/* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71 (aw_animkit.c picker_of; declared there and in the host test, not in aw_animkit.h):
+ * the picker a newly driven actor takes from a table of COUNT. USED[i]: an actor's (0: free, or its edict freed);
+ * LAST[i]: the send it was last driven or made in; FIGHTING[i]: its actor fights; SEND: this send's number; FIGHTER:
+ * the new actor fights (or is drawn by its picks alone, a turned person). The original keeps every actor's animation
+ * state while the actor is in the scene (OpenMW 0.53 apps/openmw/mwmechanics/character.cpp: one CharacterController per
+ * actor, made when the actor is added to the scene; read, not copied); a table of a fixed size keeps it for those it
+ * holds, and never takes it from one still in use: a free picker first; else one no actor was driven on in this send or
+ * the one before, the oldest (the lowest index on a tie); else, for a fighter, the oldest resident's (one that does not
+ * fight): the draw and the swing are the game's, a resident's pick is its look; else -1: none, the actor is sent on its
+ * own engine groups this send. Before, the least recently seen picker was taken whatever its age: every actor of a send
+ * is seen at the same moment, so past the table's size the last actors of every send took a picker made afresh, each
+ * send (a fighter's draw started again each time, and the fight starts no swing under a draw). */
+int AW_AnimKitPickerSlot(int count,const unsigned char *used,const unsigned long *last,const unsigned char *fighting,
+                         unsigned long send,int fighter);
+/* REGRESSION JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: broke in v0.0.71-dev2 by a35cdbc94, dd138dedd; fixed in v0.0.71-dev7 (7ecd96890, 598f3f4a5); guarded by tests/test_animkit.py::Console.test_parser_table_and_kit_switch; a change here must keep that test passing */
+int AW_AnimKitPickerSlot(int count,const unsigned char *used,const unsigned long *last,const unsigned char *fighting,
+                         unsigned long send,int fighter) {
+    int i,old=-1,resident=-1;
+    for(i=0;i<count;i++)if(!used[i])return i;
+    for(i=0;i<count;i++){
+        if(last[i]+1<send && (old<0 || last[i]<last[old]))old=i;
+        if(!fighting[i] && (resident<0 || last[i]<last[resident]))resident=i;
+    }
+    if(old>=0)return old;
+    return fighter?resident:-1;
+}
+/* REGRESSION JOURNEY-STEP7-FIGHT-NO-DAMAGE-71 end */
+
 /* Every humanoid animation group hooked up (aw_animpick.h, ANIM-GROUPS-NOT-HOOKED-54): the group choice by OpenMW's
  * rules, kept in this unit (no new engine source file: the Makefile is an input of the world's heap check key,
  * STAGE-CONTENT-KEYS). */

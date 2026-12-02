@@ -28,11 +28,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.71-dev6 (df7d66bc9) | 2026-12-02 | tests/test_corpse_rest.py and tests/test_combat.py, gate 14941 | a knocked actor's origin follows the ground under its drawn root while it lies, and it stands up where its body lay when the get-up ends; not yet seen in a session |
+| confirmed in play | a scripted play session | v0.0.71-dev6 (3c57851c5, build 2026_12_02_v0.0.71-dev6_full-v0.0.71-dev6_3c57851) | 2026-12-02 | a first-person session on the v0.0.71-dev6 image: Fargoth in a fight knocked out by fatigue below 0 in Seyda Neen, then the fatigue given back; earlier an alit on a slope with the fixed engine | The knocked-out person's place follows the fall of the knockout out to 18.5 units, he gets up there (1 get-up, 17.3 units from where he was knocked, stood up where he lay) and stands by the wall where he fell, with no jump back. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-30: reported in v0.0.71-dev1
 - 2026-12-02: fixed in source: a gated commit, v0.0.71-dev6 (df7d66bc9); tests/test_corpse_rest.py and tests/test_combat.py, gate 14941: a knocked actor's origin follows the ground under its drawn root while it lies, and it stands up where its body lay when the get-up ends; not yet seen in a session
+- 2026-12-02: confirmed in play: a scripted play session, v0.0.71-dev6 (3c57851c5, build 2026_12_02_v0.0.71-dev6_full-v0.0.71-dev6_3c57851); a first-person session on the v0.0.71-dev6 image: Fargoth in a fight knocked out by fatigue below 0 in Seyda Neen, then the fatigue given back; earlier an alit on a slope with the fixed engine: The knocked-out person's place follows the fall of the knockout out to 18.5 units, he gets up there (1 get-up, 17.3 units from where he was knocked, stood up where he lay) and stands by the wall where he fell, with no jump back.
 
 <!-- END GENERATED TIMELINE -->
 

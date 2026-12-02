@@ -333,7 +333,11 @@ static void command(void) {
  * no driver sees a changed frame. dbg animkit pick off: the previous method (the engine groups only). Cost: per drawn
  * skeletal actor a few compares a frame; a table lookup by name only when its state changes. */
 static int pick_on=1;         /* dbg animkit pick on/off (not saved) */
-#define PICKERS 48
+/* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71 (v0.0.71): one picker for each actor the send drives; 48 until v0.0.71-dev6, which a
+ * town's people and creatures passed once Seyda Neen's empty levelled points rolled again (more than 48 driven in a
+ * send there from v0.0.71-dev2). About 300 bytes each on the 68k (dbg animkit pick: the table's use, the most actors
+ * driven in one send, the actors past it). */
+#define PICKERS 96
 #define TURN_DEGREES 30.f              /* yaw per second that counts as turning on the spot (AmiWind threshold) */
 #define TURN_HOLD .5                   /* seconds a turn keeps playing after the yaw stops changing */
 #define IDLE_CHANCE_MULT 75            /* fIdleChanceMultiplier 0.75 (the original's GMST) x 100 */
@@ -373,6 +377,9 @@ typedef struct {
     /* ACTOR-KNOCKOUT-DRAWN-AWAY-71: the same for a knockdown or a knockout (knock_first -1: the last pick was neither),
      * for the knocked actor's rest and its get-up (AW_AnimKitKnockPose) */
     int knock_first,knock_frame;
+    /* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: the send it was last driven in, or made in (pick_sends): a picker driven in this
+     * send or the one before is in use and is never given to another actor (picker_of, AW_AnimKitPickerSlot) */
+    unsigned long send;
 } picker_t;
 /* NPC-WEREWOLF-NO-MODEL-66 (v0.0.68): an NPC a script turned into a werewolf is drawn with the player's werewolf set
  * (aw_view.c: one body model and one table for all of them and the player), so its frames are picked on the
@@ -399,20 +406,43 @@ extern int (*R_AliasTorsoLayer)(const entity_t *e,float *layer_frame,int *root);
 extern int (*aw_items_torso_layer)(edict_t *actor,float *layer_frame,int *root);    /* aw_items.c */
 extern void (*aw_items_spawned)(edict_t *actor);                                    /* aw_items.c AW_ItemsPrep */
 
+/* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: which picker a new actor takes (aw_animkit_rules.c; declared here and in the host
+ * test, not in aw_animkit.h): a free one, else one not driven in this send or the one before, else for a fighter a
+ * resident's; none: the actor is sent on its own engine groups this send. Before, the least recently seen picker was
+ * taken whatever its age; every actor of a send is seen at the same moment, so with more actors in a send than the
+ * table holds the last ones of every send took a picker made afresh, each send: a fighting actor among them started its
+ * weapon draw again each send, and the fight starts no swing under a draw (aw_combat.c think, AW_AnimKitDrawing). The
+ * opening journey's summoned guard, the scene's last edict, so never struck in Seyda Neen from v0.0.71-dev2. Counted for
+ * dbg animkit pick: the pickers a fighter took from a resident, the actors sent without one (all, this send), the most
+ * actors driven in one send (and in this one). */
+int AW_AnimKitPickerSlot(int count,const unsigned char *used,const unsigned long *last,const unsigned char *fighting,
+                         unsigned long send,int fighter);
+static unsigned long pick_taken,pick_past,pick_full_send;static int pick_past_now,pick_drove_now,pick_most;
+/* REGRESSION JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: broke in v0.0.71-dev2 by a35cdbc94, dd138dedd; fixed in v0.0.71-dev7 (7ecd96890, 598f3f4a5); guarded by tests/test_pick_spawn_reset.py::PickerTableTests.test_a_new_actor_takes_the_slot_the_rule_gives; a change here must keep that test passing */
 static picker_t *picker_of(edict_t *e,int create) {
-    int i,old=-1;
+    static unsigned char used[PICKERS],fighting[PICKERS];static unsigned long sent[PICKERS];
+    int i,old,fighter;const aw_fighter_t *f;
     for(i=0;i<PICKERS;i++)if(pickers[i].e==e)return &pickers[i];
     if(!create)return NULL;
+    f=AW_CombatFighter(e);fighter=create>1 || (f && !f->dead);   /* CREATE 2: asks as a fighter (a turned person) */
+    /* a resident finds the table as full as the one before it in this send did: nothing is freed during a send */
+    if(!fighter && pick_sends && pick_full_send==pick_sends)return NULL;
     for(i=0;i<PICKERS;i++){
-        if(!pickers[i].e || pickers[i].e->free){old=i;break;}
-        if(old<0 || pickers[i].seen<pickers[old].seen)old=i;
+        used[i]=(unsigned char)(pickers[i].e && !pickers[i].e->free);sent[i]=pickers[i].send;
+        fighting[i]=(unsigned char)(pickers[i].fighting!=0);
     }
+    if((old=AW_AnimKitPickerSlot(PICKERS,used,sent,fighting,pick_sends,fighter))<0){
+        if(!fighter)pick_full_send=pick_sends;
+        return NULL;
+    }
+    if(used[old] && sent[old]+1>=pick_sends)pick_taken++;   /* a resident's still in use, given to a fighter */
     memset(&pickers[old],0,sizeof(pickers[old]));
     pickers[old].e=e;pickers[old].over_from=-1;pickers[old].gi=-1;pickers[old].torso_root=-1;pickers[old].death_first=-1;
-    pickers[old].knock_first=-1;
+    pickers[old].knock_first=-1;pickers[old].send=pick_sends;
     VectorCopy(e->v.origin,pickers[old].last_origin);pickers[old].last_yaw=e->v.angles[1];
     return &pickers[old];
 }
+/* REGRESSION JOURNEY-STEP7-FIGHT-NO-DAMAGE-71 end */
 /* CREATURE-SHIELD-ON-STRIKING-HAND-69, CREATURE-ARMED-SWINGS-HANDTOHAND-69: a picker names an edict, and a new actor in
  * that edict is not the actor whose picks it kept (its stance, its draw, whether it fights). A new server (sv_main.c
  * SV_SpawnServer: a map change, or the same map spawned again, which keeps its world model, so pick_world alone never
@@ -426,7 +456,8 @@ static picker_t *picker_of(edict_t *e,int create) {
  * this state per actor (OpenMW apps/openmw/mwmechanics/character.cpp, one CharacterController per actor, made when
  * the actor is added to the scene; read, not copied). Counted for dbg animkit pick. */
 static unsigned long pick_resets,pick_spawn_drops;
-static void pick_drop(picker_t *p) {memset(p,0,sizeof(*p));p->over_from=-1;p->gi=-1;p->torso_root=-1;p->death_first=-1;}
+static void pick_drop(picker_t *p) {memset(p,0,sizeof(*p));p->over_from=-1;p->gi=-1;p->torso_root=-1;p->death_first=-1;
+                                    pick_full_send=0;}   /* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: a picker free again */
 void AW_AnimPickServerReset(void);    /* declared where it is called (sv_main.c), not in a header a build stage keys */
 void AW_AnimPickServerReset(void) {
     int i;
@@ -582,6 +613,7 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
         p->yaw_rate=yaw/dt;
     }
     VectorCopy(e->v.origin,p->last_origin);p->last_yaw=e->v.angles[1];p->last_time=realtime;p->seen=realtime;
+    p->send=pick_sends;   /* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: in use (picker_of) */
     memset(&s,0,sizeof(s));s.weapon=AW_PW_NONE;
     /* drawing and putting away (updateWeaponState: equip start .. equip stop, unequip ...) */
     if(fighting && !p->fighting){
@@ -781,8 +813,9 @@ void AW_AnimPickPreSend(void) {
     int i,storm=0,weres=0,picking;const aw_skel_table_t *wt=NULL;
     pick_sends++;torso_now=0;   /* ACTOR-DRAW-STOPS-LEGS-69: this send's torso layers start empty */
     storm_now=0;                /* ACTOR-STORM-POSE-51: and its storm poses */
+    pick_past_now=pick_drove_now=0;   /* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: this send's counts */
     if(pick_world!=sv.worldmodel){
-        memset(pickers,0,sizeof(pickers));pick_world=sv.worldmodel;
+        memset(pickers,0,sizeof(pickers));pick_world=sv.worldmodel;pick_full_send=0;
         for(i=0;i<PICKERS;i++){pickers[i].torso_root=-1;pickers[i].death_first=-1;pickers[i].knock_first=-1;}
     }
     /* NPC-WEREWOLF-NO-MODEL-66: the send's turned NPCs named for the renderer (0 begins, 1 on the map, 2 drawn as the
@@ -814,7 +847,10 @@ void AW_AnimPickPreSend(void) {
         a=AW_AnimOf(e);
         g=a->from_layout?engine_group_of(a,(int)e->v.frame):-1;
         if(g<0){if(!were)continue;g=AW_ANIM_IDLE;}   /* a scripted or own group plays; the werewolf stands */
-        if(!(p=picker_of(e,1)))continue;
+        /* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: past a full table the actor is sent on its own engine groups this send; a
+         * turned person asks as a fighter does (its werewolf body is drawn by its picks) */
+        if(!(p=picker_of(e,were?2:1))){pick_past++;pick_past_now++;continue;}
+        pick_drove_now++;
         if(p->table!=t){   /* into or out of the werewolf: the picks start again on the other table */
             if(p->over_from>=0)over_items(p,0,1);   /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a draw or put-away ends */
             p->table=t;p->picked=0;p->gi=-1;p->over_from=-1;p->over_loops=0;p->t=0;p->inner=0;p->fighting=0;
@@ -825,6 +861,7 @@ void AW_AnimPickPreSend(void) {
         storm_step(p,e,t,were);   /* ACTOR-STORM-POSE-51: on the frame the pick sends */
         if(were && p->applied)AW_ViewWereNpcSend(2,i);
     }
+    if(pick_drove_now+pick_past_now>pick_most)pick_most=pick_drove_now+pick_past_now;
     AW_ViewWereNpcSend(3,0);
 }
 /* ACTOR-DRAW-STOPS-LEGS-69: the torso layer of entity N at this send (the draw's frame, the root bone): asked by the
@@ -1030,9 +1067,12 @@ int AW_AnimKitHitTiming(edict_t *e,float *seconds) {
 /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69 (aw_animkit.h): 1 while E plays its draw; the fight starts no swing or shot under
  * it (OpenMW 0.53 character.cpp updateWeaponState: an attack starts only once the weapon is equipped, read, not
  * copied). A first swing used to start under the draw's pose, its blow landing while the draw was shown. */
+/* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: only a draw the send still plays (driven in this send or the one before): one it
+ * stopped playing (the actor's model out of the cache, its picker past the table) no longer holds the fight for good;
+ * the fight's own limit puts the set in the hand then (aw_combat.c items_hold_until) */
 int AW_AnimKitDrawing(edict_t *e) {
     picker_t *p=e?picker_of(e,0):NULL;
-    return p && p->over_from>=0 && p->over_event==AW_PE_EQUIP;
+    return p && p->over_from>=0 && p->over_event==AW_PE_EQUIP && p->send+1>=pick_sends;
 }
 /* ACTOR-KNOCKOUT-NO-GET-UP-69 (aw_animkit.h): the get-up's end as the send plays it. The original ends the knockout's hit
  * state when its group stops playing (OpenMW 0.53 character.cpp refreshHitRecoilAnims 407-419; read, not copied); the
@@ -1103,6 +1143,13 @@ static void pick_command(void) {
         /* CREATURE-SHIELD-ON-STRIKING-HAND-69: the picks dropped with the old server's edicts and at an actor's spawn */
         Con_Printf("Picks started afresh: %lu new servers, %lu spawns into an edict that had picks.\n",pick_resets,
                    pick_spawn_drops);
+        {   /* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: the picker table */
+            int i,used=0;
+            for(i=0;i<PICKERS;i++)used+=pickers[i].e && !pickers[i].e->free && pickers[i].send+1>=pick_sends;
+            Con_Printf("Picker table: %d of %d in use; this send %d actors driven, %d past the table; most in one send %d; "
+                       "past the table in all %lu (sent on their own engine groups); a resident's picker given to a "
+                       "fighter %lu times.\n",used,PICKERS,pick_drove_now,pick_past_now,pick_most,pick_past,pick_taken);
+        }
         /* ACTOR-SWING-STRENGTH-NOT-SHOWN-69 */
         Con_Printf("Swings by strength: %lu plans read (wind-up, release, follow-through), %lu groups without the keys "
                    "(one span).\n",plans_read,plans_refused);

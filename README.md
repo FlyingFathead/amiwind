@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.71-dev6 (2 December 2026)._
+_Last updated with AmiWind v0.0.71-dev7 (2 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -63,7 +63,7 @@ brought Bloodmoon's island into the game ([its notes](docs/releases/notes/RELEAS
 Introduced** brought Tribunal and Mournhold ([its notes](docs/releases/notes/RELEASE-v0.0.67.md)). The emulator presets of
 this version are `AmiWind-v0.0.70-FS-UAE.fs-uae` and `AmiWind-v0.0.70-WinUAE.uae`, both with 32 MB of Fast RAM.
 
-The snapshot in development is **v0.0.71-dev6**, the sixth of v0.0.71 (title to come). The first, v0.0.71-dev1, made a
+The snapshot in development is **v0.0.71-dev7**, the seventh of v0.0.71 (title to come). The first, v0.0.71-dev1, made a
 body's search show everything the person carried in play, the combat readout show what each of your blows takes from its
 target's fatigue and health, and your hands meet the wrists and your body walk with a weapon drawn in third person
 ([its notes](docs/releases/notes/RELEASE-v0.0.71-dev1.md)). The second let a dead body rest on the ground where its
@@ -76,14 +76,18 @@ on a slope on the ground under where its death is drawn, not over it
 forearms they are worn on in third person, all but nine gauntlet hand parts that stand 2 to 3.5 units off
 ([its notes](docs/releases/notes/RELEASE-v0.0.71-dev4.md)). The fifth makes people react to a werewolf everywhere in the
 game: they attack the player in werewolf form on sight, the weaker ones flee, and no guard arrests or talks to it
-([its notes](docs/releases/notes/RELEASE-v0.0.71-dev5.md)). This one makes the werewolf form refuse what the original
+([its notes](docs/releases/notes/RELEASE-v0.0.71-dev5.md)). The sixth makes the werewolf form refuse what the original
 refuses, with the game's line (taking, reading, opening, using, searching, talking, sleeping and readying magic; doors
 open), and lets a knocked-out person lie on the ground where its fall takes it and get up there
-([its notes](docs/releases/notes/RELEASE-v0.0.71-dev6.md); [the roadmap](docs/ROADMAP.md)). The hammocks' cloth, a body
+([its notes](docs/releases/notes/RELEASE-v0.0.71-dev6.md)). This one lets a fighter swing in a busy scene: the opening
+journey's summoned guard, and any fighter in a town of more than 48 animated actors, kept losing its animation state and
+never got past drawing its weapon
+([its notes](docs/releases/notes/RELEASE-v0.0.71-dev7.md); [the roadmap](docs/ROADMAP.md)). The hammocks' cloth, a body
 resting on a slope and the gloves and gauntlets at the wrists have been seen in play, the people's reactions to a
-werewolf in scripted game sessions in seven places, and three of the werewolf's refusals in a scripted session; the
-rest is still to be seen in play. The emulator presets are `AmiWind-v0.0.71-dev6-FS-UAE.fs-uae` and
-`AmiWind-v0.0.71-dev6-WinUAE.uae`, both with 32 MB of Fast RAM.
+werewolf in scripted game sessions in seven places, three of the werewolf's refusals in a scripted session, and the
+opening journey's fight step with the guard striking again (50 of 50 steps); the rest is still to be seen in play. The
+emulator presets are `AmiWind-v0.0.71-dev7-FS-UAE.fs-uae` and `AmiWind-v0.0.71-dev7-WinUAE.uae`, both with 32 MB of
+Fast RAM.
 
 ## What already works
 

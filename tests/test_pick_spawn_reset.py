@@ -106,5 +106,46 @@ class PickSpawnDropTests(unittest.TestCase):
         self.assertIn('Picks started afresh: %lu new servers, %lu spawns into an edict that had picks.', kit)
 
 
+class PickerTableTests(unittest.TestCase):
+    """JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: the opening journey's summoned guard took no health off the player from
+    v0.0.71-dev2 to dev6. It is the scene's last edict, and from v0.0.71-dev2 (a35cdbc94: Seyda Neen's empty levelled
+    points roll again) more actors were driven in a send there than the picker table held (48). The table took the least
+    recently seen picker whatever its age, and every actor of a send is seen at the same moment, so the last actors of
+    every send took a picker made afresh, each send: the fighting guard's weapon draw started again each send, and the
+    fight starts no swing under a draw (ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69). The rule itself is tested natively
+    (tests/aga_animkit_test.c through tests/test_animkit.py); here its wiring, by the source."""
+
+    def test_a_new_actor_takes_the_slot_the_rule_gives(self):
+        kit = code('aw_animkit.c')
+        create = body(kit, 'static picker_t *picker_of(edict_t *e,int create) {')
+        self.assertIn('old=AW_AnimKitPickerSlot(PICKERS,used,sent,fighting,pick_sends,fighter)', create)
+        self.assertIn('fighter=create>1 || (f && !f->dead);', create)
+        self.assertIn('pickers[old].send=pick_sends;', create)
+        self.assertNotIn('.seen<', create)                    # no longer the least recently seen, whatever its age
+        rules = code('aw_animkit_rules.c')
+        self.assertIn('int AW_AnimKitPickerSlot(int count,const unsigned char *used,const unsigned long *last,', rules)
+        # declared beside its caller, not in a header a build stage keys
+        self.assertNotIn('AW_AnimKitPickerSlot', (SRC / 'aw_animkit.h').read_text(encoding='latin-1'))
+
+    def test_every_drive_marks_its_picker_in_use(self):
+        kit = code('aw_animkit.c')
+        drive = body(kit, 'static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,')
+        self.assertIn('p->send=pick_sends;', drive)
+        presend = body(kit, 'void AW_AnimPickPreSend(void) {')
+        self.assertIn('if(!(p=picker_of(e,were?2:1))){pick_past++;pick_past_now++;continue;}', presend)
+        self.assertLess(presend.index('pick_sends++;'), presend.index('picker_of(e,were?2:1)'))
+
+    def test_the_table_holds_a_busy_scene(self):
+        self.assertRegex(code('aw_animkit.c'), r'#define PICKERS (9[6-9]|\d{3})\b')
+
+    def test_a_draw_the_send_no_longer_plays_holds_no_swing(self):
+        drawing = body(code('aw_animkit.c'), 'int AW_AnimKitDrawing(edict_t *e) {')
+        self.assertIn('p->send+1>=pick_sends', drawing)
+
+    def test_the_table_is_shown(self):
+        self.assertIn('Picker table: %d of %d in use; this send %d actors driven, %d past the table; most in one send %d; ',
+                      code('aw_animkit.c'))
+
+
 if __name__ == '__main__':
     unittest.main()

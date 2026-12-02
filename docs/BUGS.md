@@ -1,6 +1,6 @@
 # Bug tracker
 
-_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.71-dev6._
+_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.71-dev7._
 
 The one bug tracker of AmiWind: every bug, its current status, its dated events
 and how it was closed. How tracking works, the report template, the closure
@@ -20,7 +20,7 @@ a duplicate or superseded (the status says which).
 
 <!-- BEGIN GENERATED BUG REGISTER: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
-2468 bugs: 1498 open, 842 fixed, 128 closed.
+2469 bugs: 1499 open, 842 fixed, 128 closed.
 
 ### Persisting, not resolved
 
@@ -28,7 +28,7 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 - [CHIM-SEYDA-BALMORA-LOAD-HANG-43](bugs/CHIM-SEYDA-BALMORA-LOAD-HANG-43.md): Travelling from Seyda Neen to Balmora sometimes hangs on the Loading screen (boot smoke, 2 of about 5 runs) (reported 51 times, open)
 - [CONTAINER-READ-ENOMEM-66](bugs/CONTAINER-READ-ENOMEM-66.md): In the development container, reads of the repository files sometimes fail with "Cannot allocate memory"; a retry works, so a check that hits it can report an unrelated failure (reported 44 times, open)
-- [BUILD-IMAGE-UNDERUSED-32](bugs/BUILD-IMAGE-UNDERUSED-32.md): Parts of the image step still run serially or leave most CPUs idle (reported 33 times, open)
+- [BUILD-IMAGE-UNDERUSED-32](bugs/BUILD-IMAGE-UNDERUSED-32.md): Parts of the image step still run serially or leave most CPUs idle (reported 34 times, open)
 - [BUILD-CHIM-STAGE-SERIAL-TAIL-36](bugs/BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): After the parallel world build the chim stage ran its validation, heap gate and zone walk on one core (about 10 minutes of the 270-frame coast build) (reported 18 times, open)
 - [STALL-SLOW-STAGE-VS-REUSE-TIME-68](bugs/STALL-SLOW-STAGE-VS-REUSE-TIME-68.md): The builder's slow-stage warning compared a stage that had to run with the few seconds an earlier build took to reuse it, and so called a normal run eight times too slow (reported 13 times, open)
 - [BUILD-CHIM-CELLS-PRIVATE-LIST-47](bugs/BUILD-CHIM-CELLS-PRIVATE-LIST-47.md): The releases' CHIM cell list was not in the source tree; public builds had no CHIM exterior cells (reported 11 times, fixed)
@@ -52,6 +52,7 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 - [HUD-STATS-29](bugs/HUD-STATS-29.md): Health uses fixed 100; other bars hardcoded full (reported 6 times, open)
 - [REGISTER-CONCURRENT-WRITE-LOST-67](bugs/REGISTER-CONCURRENT-WRITE-LOST-67.md): Two register writes at the same time in one checkout lose an entry: the later writer saves the register from a copy read before the earlier writer's change (reported 6 times, open)
 - [REGISTER-WRITE-EINVAL-67](bugs/REGISTER-WRITE-EINVAL-67.md): The register tool stops now and then with "Invalid argument" while it writes docs/BUGS.md, after it has already saved the entry (reported 6 times, open)
+- [SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70](bugs/SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70.md): The slow-stage alert reports a normal reuse of a stage as a stall: it compares it with a recorded time lower than any recent reuse of that stage (reported 6 times, open)
 - [SMOKE-MUSIC-REREAD-FLAKY-57](bugs/SMOKE-MUSIC-REREAD-FLAKY-57.md): The boot smoke's music check fails now and then: music is not read again after dbg music on (reads 35 -> 35), a rerun passes (reported 6 times, open)
 - [WATER-GAMEPLAY-PARITY-38](bugs/WATER-GAMEPLAY-PARITY-38.md): Water gameplay lacks complete original behavior verification (reported 6 times, open)
 - [ANIMKIT-COVERAGE-35](bugs/ANIMKIT-COVERAGE-35.md): NPCs that move or fight have no walk, run or attack animation: Fargoth and other Seyda Neen villagers glitch toward the player (reported 5 times, fixed)
@@ -64,7 +65,6 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 - [COLLISION-NC-FLAGS-32](bugs/COLLISION-NC-FLAGS-32.md): Morrowind no-collision and editor-marker flags (NC, NCC, MRK, AvoidNode) are ignored by the mesh converters (reported 5 times, fixed)
 - [INTERIOR-PLACED-ITEMS-47](bugs/INTERIOR-PLACED-ITEMS-47.md): Takeable and movable items and containers in converted interiors are not live objects (placed items are left out) (reported 5 times, open)
 - [PLAYER-PUNCH-THIRDPERSON-39](bugs/PLAYER-PUNCH-THIRDPERSON-39.md): Third-person punches have no visible player-body attack animation (reported 5 times, fixed)
-- [SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70](bugs/SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70.md): The slow-stage alert reports a normal reuse of a stage as a stall: it compares it with a recorded time lower than any recent reuse of that stage (reported 5 times, open)
 - [TEST-PARALLEL-ORDER-LOAD-33](bugs/TEST-PARALLEL-ORDER-LOAD-33.md): The process-pool order test fails on a fully loaded machine (one worker process takes every item) (reported 5 times, open)
 - [AKULAKHAN-CHAMBER-32MB-STALL-53](bugs/AKULAKHAN-CHAMBER-32MB-STALL-53.md): Akulakhan's Chamber does not fit in 32 MB of Fast RAM: its room models need more memory than is free (reported 4 times, open)
 - [AW-20260928-10](bugs/AW-20260928-10.md): Interior door animation and sound missing (reported 4 times, open)
@@ -277,12 +277,13 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 Three tables: the open bugs, the fixed ones and the closed ones. Each row links the bug's report page.
 
-#### Open (1498)
+#### Open (1499)
 
 Open bugs, most recently noticed first.
 
 | ID | Issue | Severity | Found in | State | Fixed in | Maintainer accepted | Waiting on | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [JOURNEY-STEP7-FIGHT-NO-DAMAGE-71](bugs/JOURNEY-STEP7-FIGHT-NO-DAMAGE-71.md) | In the opening journey's fight step the summoned guard fights but takes no health off the player, since v0.0.71-dev2 | medium | v0.0.71-dev2 (v0.0.71-dev6) | open (confirmed in play) | - | - | - | Reported in v0.0.71-dev2; cause unknown. |
 | [SESSION-PLAYER-ATTACK-CONSOLE-71](bugs/SESSION-PLAYER-ATTACK-CONSOLE-71.md) | A scripted test session cannot make the player attack: the attack command typed into the console starts no swing | low | v0.0.71-dev5 | open | - | - | - | Reported in v0.0.71-dev5; cause unknown. |
 | [ACTOR-HIT-ROOT-TRAVEL-JUMP-71](bugs/ACTOR-HIT-ROOT-TRAVEL-JUMP-71.md) | Some creatures are drawn away from their place during a hit recovery and jump back when it ends: their hit animation ends up to 22 units from where it starts | low | v0.0.71-dev5 | open | - | - | - | Reported in v0.0.71-dev5; cause unknown. |
 | [NIGHT-EYE-DETECT-NO-EFFECT-71](bugs/NIGHT-EYE-DETECT-NO-EFFECT-71.md) | Night Eye and the Detect effects have no effect: the view does not brighten and the map shows nothing detected, also for the werewolf's own vision | medium | v0.0.71-dev4 (none) | open | - | - | - | Cause found by reading the source in v0.0.71-dev5: Night Eye is only a name in the effects table and nothing brightens the view from it, and the Detect effects have a magnitude unit but nothing that marks creatures, enchanted items or keys on the map. Open, not fixed and not yet tried in play. |
@@ -295,7 +296,7 @@ Open bugs, most recently noticed first.
 | [SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71](bugs/SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71.md) | The boot smoke failed at its first open-country stop because a fight that creatures started on arrival held the map change's autosave | medium | v0.0.71-dev2 | open (shipped) | - | - | - | Reported in v0.0.71-dev2; cause unknown. |
 | [VERSION-BUMP-TOOLKIT-VERSION-SEPARATE-71](bugs/VERSION-BUMP-TOOLKIT-VERSION-SEPARATE-71.md) | A version change updates the Toolkit's version file without moving the Toolkit's own version, so the dev chain stops at its first check | low | v0.0.71-dev1 | open | - | - | - | Reported in v0.0.71-dev1; cause unknown. |
 | [BUILD-PLAYER-PARTS-HALF-CORES-71](bugs/BUILD-PLAYER-PARTS-HALF-CORES-71.md) | A full rebake of the third-person body parts ran on about half of the build's cores | low | v0.0.71-dev1 | open | - | - | - | Reported in v0.0.71-dev1; cause unknown. |
-| [ACTOR-KNOCKOUT-DRAWN-AWAY-71](bugs/ACTOR-KNOCKOUT-DRAWN-AWAY-71.md) | A knocked-out person is drawn lying about 18 units from where it stands and jumps back when it gets up; on a slope its body lies in or over the ground | low | v0.0.71-dev1 (2026_11_30_v0.0.71-dev1_full-v0.0.71-dev1_f3c9d44) | open (fixed in source) | - | - | - | Reported in v0.0.71-dev1; cause unknown. |
+| [ACTOR-KNOCKOUT-DRAWN-AWAY-71](bugs/ACTOR-KNOCKOUT-DRAWN-AWAY-71.md) | A knocked-out person is drawn lying about 18 units from where it stands and jumps back when it gets up; on a slope its body lies in or over the ground | low | v0.0.71-dev1 (2026_11_30_v0.0.71-dev1_full-v0.0.71-dev1_f3c9d44) | open (confirmed in play) | - | - | - | Reported in v0.0.71-dev1; cause unknown. |
 | [SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70](bugs/SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70.md) | The slow-stage alert reports a normal reuse of a stage as a stall: it compares it with a recorded time lower than any recent reuse of that stage | low | v0.0.70 (v0.0.70-dev7) | open | - | - | - | Reported in v0.0.70; cause unknown. |
 | [RELEASE-ROUTE-REGISTER-COPY-STALE-70](bugs/RELEASE-ROUTE-REGISTER-COPY-STALE-70.md) | A finding filed while the release route runs makes the route's second check stop: the release tree's copy of the bug register is older than the work list | medium | v0.0.70 | open | - | - | - | Reported in v0.0.70; cause unknown. |
 | [CONNECT-WORKTREE-ADMIN-NAME-70](bugs/CONNECT-WORKTREE-ADMIN-NAME-70.md) | The release connect step attached its new worktree to an older worktree's git data when the folder name was already taken | medium | v0.0.70 | open | - | - | - | Reported in v0.0.70; cause unknown. |
@@ -2773,8 +2774,13 @@ Every dated event of every bug, newest first, from the entries' own data (report
 
 ##### 2 December 2026
 
+- [BUILD-IMAGE-UNDERUSED-32](bugs/BUILD-IMAGE-UNDERUSED-32.md): seen again in v0.0.71-dev6: Seen again in the v0.0.71-dev6 build: the image step ran on about 6 of 24 cores for 6 minutes.
+- [SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70](bugs/SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70.md): seen again in v0.0.71-dev6: Seen again in the v0.0.71-dev6 build: the reuse of the Solstheim sea stage reported as a stall against a recorded 5 s.
 - [USE-KEY-DEAD-IN-NOCLIP-68](bugs/USE-KEY-DEAD-IN-NOCLIP-68.md): seen again in v0.0.71-dev5: Seen again: by a sack and a bed in Arrille's Tradehouse the aim left the player in noclip, where the use key does nothing, and leaving noclip moved the player out of reach, so a scripted use of them could not be made.
+- [JOURNEY-STEP7-FIGHT-NO-DAMAGE-71](bugs/JOURNEY-STEP7-FIGHT-NO-DAMAGE-71.md): fixed in source: a gated commit, v0.0.71-dev7 (598f3f4a, after v0.0.71-dev6); gate 14970: the picker table keeps every actor's picks while in use and a fighter takes a resident's place past a full table, so the summoned guard's weapon draw ends and it strikes; not yet seen in play
+- [JOURNEY-STEP7-FIGHT-NO-DAMAGE-71](bugs/JOURNEY-STEP7-FIGHT-NO-DAMAGE-71.md): confirmed in play: the opening journey, v0.0.71-dev6 image (3c57851c5) with the engine of 598f3f4a5 (gate 14970); journey_run.py, tests/sessions/journey_opening.txt on the v0.0.71-dev6 image with --engine of gate 14970: The journey passes 50 of 50: in step 7 the summoned guard takes health off the player again (health_fought below health_healed), where every delivery since v0.0.71-dev2 failed that check.
 - [ACTOR-KNOCKOUT-DRAWN-AWAY-71](bugs/ACTOR-KNOCKOUT-DRAWN-AWAY-71.md): fixed in source: a gated commit, v0.0.71-dev6 (df7d66bc9); tests/test_corpse_rest.py and tests/test_combat.py, gate 14941: a knocked actor's origin follows the ground under its drawn root while it lies, and it stands up where its body lay when the get-up ends; not yet seen in a session
+- [ACTOR-KNOCKOUT-DRAWN-AWAY-71](bugs/ACTOR-KNOCKOUT-DRAWN-AWAY-71.md): confirmed in play: a scripted play session, v0.0.71-dev6 (3c57851c5, build 2026_12_02_v0.0.71-dev6_full-v0.0.71-dev6_3c57851); a first-person session on the v0.0.71-dev6 image: Fargoth in a fight knocked out by fatigue below 0 in Seyda Neen, then the fatigue given back; earlier an alit on a slope with the fixed engine: The knocked-out person's place follows the fall of the knockout out to 18.5 units, he gets up there (1 get-up, 17.3 units from where he was knocked, stood up where he lay) and stands by the wall where he fell, with no jump back.
 
 ##### 1 December 2026
 
@@ -8662,6 +8668,7 @@ Every bug from v0.0.30 on belongs to one family (bugs with a shared cause or are
 - [ITEM-NAMELESS-NO-NAME-SHOWN-69](bugs/ITEM-NAMELESS-NO-NAME-SHOWN-69.md): A takeable item whose record has no name shows an empty title when aimed at and gives no notice when taken, where OpenMW shows its record id (open, low)
 - [ITEM-NAMELESS-NOT-TAKEN-69](bugs/ITEM-NAMELESS-NOT-TAKEN-69.md): Takeable items whose record has no name (the burned-out torches of the Temple Sewers West in Old Mournhold) cannot be aimed at or taken (open, low)
 - [JOURNAL-LOWER-INDEX-ENTRY-64](bugs/JOURNAL-LOWER-INDEX-ENTRY-64.md): A Journal command at or below the quest index adds no entry, no finished or restart mark and no notice (open, medium)
+- [JOURNEY-STEP7-FIGHT-NO-DAMAGE-71](bugs/JOURNEY-STEP7-FIGHT-NO-DAMAGE-71.md): In the opening journey's fight step the summoned guard fights but takes no health off the player, since v0.0.71-dev2 (open, medium)
 - [LAVA-NO-DAMAGE-63](bugs/LAVA-NO-DAMAGE-63.md): Lava does no damage and is not drawn in the Red Mountain lava pool (open, high)
 - [LOADED-ITEMS-NOT-WEIGHED-61](bugs/LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load (open, medium)
 - [LOCKED-CONTAINERS-NEVER-OPEN-67](bugs/LOCKED-CONTAINERS-NEVER-OPEN-67.md): Locked containers never open: no key, lockpick or Open spell works on them (open, medium)

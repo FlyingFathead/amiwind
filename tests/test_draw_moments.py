@@ -56,7 +56,8 @@ class WeaponInTheHandTests(unittest.TestCase):
         self.assertIn('over_items(p,out,done && p->over_loops<=0);', drive)
         self.assertIn('if(p->over_from>=0)over_items(p,0,1);', drive)      # a hit or a fall cuts the draw: in the hand
         drawing = body(self.kit, 'int AW_AnimKitDrawing(edict_t *e) {')
-        self.assertIn('return p && p->over_from>=0 && p->over_event==AW_PE_EQUIP;', drawing)
+        # JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: a draw the send still plays (driven in this send or the one before)
+        self.assertIn('return p && p->over_from>=0 && p->over_event==AW_PE_EQUIP && p->send+1>=pick_sends;', drawing)
         sheathes = body(self.kit, 'int AW_AnimKitSheathes(edict_t *e) {')
         self.assertIn('strcmp(pr_strings+e->v.classname,"aw_npc")', sheathes)   # driven once its slot is let go
         self.assertIn('s.event=AW_PE_UNEQUIP;', sheathes)

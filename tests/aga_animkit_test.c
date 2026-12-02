@@ -9,10 +9,43 @@
 /* ACTOR-KNOCKOUT-NO-GET-UP-69: weak, so this file also builds on the rules before it and fails there by a check */
 int AW_AnimKitKnockoutFrame(int from,int to,int lfrom,int lto,float rate,float *t,int *inner,float dt,int out,int *done)
     __attribute__((weak));
+/* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71 (aw_animkit.c picker_of): weak as above; on the rules before it this file fails by a
+ * check */
+int AW_AnimKitPickerSlot(int count,const unsigned char *used,const unsigned long *last,const unsigned char *fighting,
+                         unsigned long send,int fighter) __attribute__((weak));
 
 static int parse(const char *a,const char *b,const char *c,aw_animkit_cmd_t *out) {
     const char *argv[3]={a,b,c};
     return AW_AnimKitParse(c?3:b?2:1,argv,out);
+}
+
+/* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: a picker table of N as aw_animkit.c AW_AnimPickPreSend drives it: one send over
+ * ACTORS actors in edict order, the last FIGHTERS of them fighting. An actor found again keeps its picker; a new one
+ * takes the slot RULE gives (-1: none, it is sent on its own engine groups). OLD: the rule before v0.0.71-dev7, the
+ * least recently seen picker whatever its age. Returns the pickers made afresh in the send; *LAST_FRESH counts the
+ * last actor's. */
+#define SIM_MAX 16
+typedef struct {int actor;unsigned long send;unsigned char fighting;} sim_slot_t;
+static int sim_old_rule(int n,const sim_slot_t *tab) {
+    int i,old=-1;
+    for(i=0;i<n;i++){if(!tab[i].actor){old=i;break;}if(old<0 || tab[i].send<tab[old].send)old=i;}
+    return old;
+}
+static int sim_send(sim_slot_t *tab,int n,int actors,int fighters,unsigned long send,int old_rule,int *last_fresh) {
+    unsigned char used[SIM_MAX],fighting[SIM_MAX];unsigned long last[SIM_MAX];int a,i,k,fresh=0;
+    for(a=0;a<actors;a++){
+        int fighter=a>=actors-fighters;
+        for(i=0;i<n && tab[i].actor!=a+1;i++){}
+        if(i==n){
+            for(k=0;k<n;k++){used[k]=(unsigned char)(tab[k].actor!=0);last[k]=tab[k].send;fighting[k]=tab[k].fighting;}
+            i=old_rule?sim_old_rule(n,tab):AW_AnimKitPickerSlot(n,used,last,fighting,send,fighter);
+            if(i<0)continue;
+            memset(&tab[i],0,sizeof(tab[i]));tab[i].actor=a+1;fresh++;
+            if(a==actors-1)(*last_fresh)++;
+        }
+        tab[i].send=send;tab[i].fighting=(unsigned char)fighter;
+    }
+    return fresh;
 }
 
 int main(void) {
@@ -75,6 +108,52 @@ int main(void) {
      f=AW_AnimKitKnockoutFrame(200,231,-1,-1,8,&t,&inner,0,0,&done);assert(f==231 && done);
      t=0;f=AW_AnimKitKnockoutFrame(200,231,220,210,8,&t,&inner,1,1,&done);assert(f==208 && !inner);
      printf("knockout frames ok: round its loop while out, on to its stop key once let go\n");}
+    /* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: the picker a new actor takes. A free one first; else the oldest not driven in
+     * this send or the one before (ties: the lowest index); else for a fighter the oldest resident's; else none. */
+    {unsigned char used[4]={1,0,1,1},fighting[4]={0,0,0,0};unsigned long last[4]={9,10,9,10};
+     if(!AW_AnimKitPickerSlot){printf("FAIL: no picker rule (AW_AnimKitPickerSlot)\n");return 1;}
+     assert(AW_AnimKitPickerSlot(4,used,last,fighting,10,0)==1);                 /* the free one */
+     used[1]=1;last[0]=9;last[1]=7;last[2]=8;last[3]=10;
+     assert(AW_AnimKitPickerSlot(4,used,last,fighting,10,0)==1);                 /* not driven since send 7 */
+     last[1]=8;assert(AW_AnimKitPickerSlot(4,used,last,fighting,10,0)==1);      /* a tie: the lowest index */
+     last[0]=9;last[1]=10;last[2]=9;last[3]=10;                                   /* every one in use */
+     assert(AW_AnimKitPickerSlot(4,used,last,fighting,10,0)==-1);                /* a resident: none */
+     fighting[0]=1;
+     assert(AW_AnimKitPickerSlot(4,used,last,fighting,10,1)==2);                 /* a fighter: the oldest resident's */
+     fighting[1]=fighting[2]=fighting[3]=1;
+     assert(AW_AnimKitPickerSlot(4,used,last,fighting,10,1)==-1);                /* never another fighter's */
+     assert(AW_AnimKitPickerSlot(4,used,last,fighting,0,0)==-1 && AW_AnimKitPickerSlot(4,used,last,fighting,1,1)==-1);
+    }
+    /* The journey's fight (v0.0.71-dev2 to dev6): the summoned guard is the scene's last edict, and Seyda Neen's empty
+     * levelled points rolling again (a35cdbc94) put more actors in a send than the table holds. A table of 8 here: up
+     * to 8 actors every one keeps its picker; past 8, by the rule before, the last actor took a picker made afresh in
+     * every send (its weapon draw again each send, no swing under it); now no actor driven in the send before loses its
+     * picker, the fighter keeps its own from its first send, and the actors past the table are the same each send. */
+    {sim_slot_t tab[SIM_MAX];int actors,k,fresh,last_fresh;
+     for(actors=2;actors<=SIM_MAX;actors++){
+         memset(tab,0,sizeof(tab));last_fresh=0;
+         for(k=1;k<=3;k++)(void)sim_send(tab,8,actors,1,(unsigned long)k,1,&last_fresh);
+         last_fresh=0;
+         for(;k<=12;k++)(void)sim_send(tab,8,actors,1,(unsigned long)k,1,&last_fresh);
+         assert(actors<=8?last_fresh==0:last_fresh==9);   /* the old rule: afresh in every send past the table */
+         memset(tab,0,sizeof(tab));last_fresh=0;
+         fresh=sim_send(tab,8,actors,1,1,0,&last_fresh);
+         /* the first send: a free picker each while they last; past them the fighter takes the oldest resident's */
+         assert(fresh==(actors<=8?actors:9) && last_fresh==1);
+         for(k=2,last_fresh=0;k<=12;k++){
+             fresh=sim_send(tab,8,actors,1,(unsigned long)k,0,&last_fresh);
+             assert(fresh==0);                              /* nobody's picker is made afresh again */
+         }
+         assert(last_fresh==0);
+         for(k=0;k<8 && tab[k].actor!=actors;k++){}
+         assert(k<8 && tab[k].fighting && tab[k].send==12);   /* the fighter holds one, driven in the last send */
+     }
+     /* two fighters past a full table of residents: each takes a resident's and keeps it */
+     memset(tab,0,sizeof(tab));last_fresh=0;
+     (void)sim_send(tab,8,12,2,1,0,&last_fresh);
+     for(k=2;k<=6;k++)assert(sim_send(tab,8,12,2,(unsigned long)k,0,&last_fresh)==0);
+     {int held=0;for(k=0;k<8;k++)held+=tab[k].actor==11 || tab[k].actor==12;assert(held==2);}
+     printf("picker table ok: no picker in use is taken; a fighter past a full table takes a resident's and keeps it\n");}
     assert(parse("aw_animkit","speed","0.5",&c) && c.kind==AW_ANIMKIT_SPEED && c.speed==.5f);
     assert(!parse("aw_animkit","speed","9",&c) && !parse("aw_animkit","speed","x",&c));
     assert(!parse("aw_animkit","dance",NULL,&c) && c.kind==AW_ANIMKIT_HELP);
