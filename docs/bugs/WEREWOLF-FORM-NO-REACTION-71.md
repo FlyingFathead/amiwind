@@ -29,11 +29,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.71-dev5 (686a9ff0, after v0.0.71-dev4) | 2026-12-01 | gate 14893 | people attack a werewolf on sight in every place, the weaker flee, no guard arrests or talks to one, guards join against a turned character who is no crime victim, and the image carries the form's settings and alarm line (in source; not yet seen in play) |
+| confirmed in play | a scripted play session | v0.0.71-dev5 (cc6dbfd69, build 2026_12_01_v0.0.71-dev5_full-v0.0.71-dev5_cc6dbfd) | 2026-12-01 | a first-person session on the v0.0.71-dev5 image: the change to werewolf form in view of people in Seyda Neen, then Balmora and the Skaal Village; earlier sessions with the fixed engine in Arrille's Tradehouse, Mournhold, Raven Rock and Ahemmusa Camp | The alarm box shows at the change, the bounty is 1000 and stays in the form, people attack on sight (guards, a Hlaalu guard, a Skaal Honor Guard), the people below level 20 flee, and no arrest talk opens. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-01: reported in v0.0.71-dev2
 - 2026-12-01: fixed in source: a gated commit, v0.0.71-dev5 (686a9ff0, after v0.0.71-dev4); gate 14893: people attack a werewolf on sight in every place, the weaker flee, no guard arrests or talks to one, guards join against a turned character who is no crime victim, and the image carries the form's settings and alarm line (in source; not ...
+- 2026-12-01: confirmed in play: a scripted play session, v0.0.71-dev5 (cc6dbfd69, build 2026_12_01_v0.0.71-dev5_full-v0.0.71-dev5_cc6dbfd); a first-person session on the v0.0.71-dev5 image: the change to werewolf form in view of people in Seyda Neen, then Balmora and the Skaal Village; earlier sessions with the fixed engine in Arrille's Tradehouse, Mournhold, Raven Rock and Ahemmusa Camp: The alarm box shows at the change, the bounty is 1000 and stays in the form, people attack on sight (guards, a Hlaalu guard, a Skaal Honor Guard), the people below level 20 flee, and no arrest talk opens.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -62,6 +64,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [ACTOR-HELD-ITEM-NOT-RACE-SCALED-69](ACTOR-HELD-ITEM-NOT-RACE-SCALED-69.md): A held weapon or shield keeps one size whatever the race size of the actor holding it
 - [ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69](ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69.md): What an actor holds is fixed per model when the game is built, not taken from what the actor has equipped in play
 - [ACTOR-HIT-CANCELS-OWN-ATTACK-69](ACTOR-HIT-CANCELS-OWN-ATTACK-69.md): A blow taken in the middle of an actor's own swing or spell cast cancels it
+- [ACTOR-HIT-ROOT-TRAVEL-JUMP-71](ACTOR-HIT-ROOT-TRAVEL-JUMP-71.md): Some creatures are drawn away from their place during a hit recovery and jump back when it ends: their hit animation ends up to 22 units from where it starts
 - [ACTOR-KNOCKOUT-DRAWN-AWAY-71](ACTOR-KNOCKOUT-DRAWN-AWAY-71.md): A knocked-out person is drawn lying about 18 units from where it stands and jumps back when it gets up; on a slope its body lies in or over the ground
 - [ACTOR-KNOCKOUT-NO-GET-UP-69](ACTOR-KNOCKOUT-NO-GET-UP-69.md): A knocked-out actor snaps back to standing: the end of the knockout clip is not played
 - [ACTOR-LEVELLED-INVENTORY-ONE-PICK-66](ACTOR-LEVELLED-INVENTORY-ONE-PICK-66.md): An actor's levelled inventory is chosen once when the game is built, not when the actor is made

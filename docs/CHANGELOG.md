@@ -5,6 +5,7 @@ _Last updated with AmiWind v0.0.71-dev5 (1 December 2026)._
 <!-- contents start -->
 ## Contents
 
+- [v0.0.71-dev6: sixth snapshot of v0.0.71, 2 December 2026](#v0071-dev6-sixth-snapshot-of-v0071-2-december-2026)
 - [v0.0.71-dev5: fifth snapshot of v0.0.71, 1 December 2026](#v0071-dev5-fifth-snapshot-of-v0071-1-december-2026)
 - [v0.0.71-dev4: fourth snapshot of v0.0.71, 1 December 2026](#v0071-dev4-fourth-snapshot-of-v0071-1-december-2026)
 - [v0.0.71-dev3: third snapshot of v0.0.71, 1 December 2026](#v0071-dev3-third-snapshot-of-v0071-1-december-2026)
@@ -243,6 +244,33 @@ _Last updated with AmiWind v0.0.71-dev5 (1 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.71-dev6: sixth snapshot of v0.0.71, 2 December 2026
+
+The sixth development snapshot of v0.0.71, title to come ([release notes](releases/notes/RELEASE-v0.0.71-dev6.md)). It
+takes the werewolf form's refusals and the place of a knocked-out person. Emulator presets:
+`AmiWind-v0.0.71-dev6-FS-UAE.fs-uae` and `AmiWind-v0.0.71-dev6-WinUAE.uae`, both with 32 MB of Fast RAM. Both changes
+are fixed in the source and covered by tests and the gates of their commits; three of the refusals were tried in a
+scripted game session on the previous snapshot's image with the fixed engine, and a knocked-out person and an alit
+were seen lying where their fall took them there; their get-up is still to be seen.
+
+**Fixed**
+
+- In werewolf form the player can no longer take items or plants, read books, open containers, use activators, search
+  bodies, talk or sleep in a bed: each is refused with the game's line "You cannot do this as a werewolf." at the point
+  where the original asks it, and readying magic shows the same line. Doors open, and a bed no longer lets a werewolf
+  sleep (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69).
+- A knocked-out person, and a creature with a knock group, lies on the ground where its fall takes it and gets up there,
+  where it was drawn about 18 units away and jumped back when it got up; a death while it is down rests where it was
+  knocked. `dbg combat knockrest off` switches back to the earlier method (ACTOR-KNOCKOUT-DRAWN-AWAY-71).
+
+**Known**
+
+- The werewolf form still plays no refusal sounds, does not refuse the quick keys and the cycling of weapons and spells,
+  and has no werewolf view, overlay, field of view or icon (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69); Night Eye and the
+  Detect effects do nothing (NIGHT-EYE-DETECT-NO-EFFECT-71); a hit recovery's own travel can move a creature in 13
+  animation tables (ACTOR-HIT-ROOT-TRAVEL-JUMP-71). The other open items of
+  [v0.0.71-dev5](releases/notes/RELEASE-v0.0.71-dev5.md#known-in-this-build) stand.
 
 ## v0.0.71-dev5: fifth snapshot of v0.0.71, 1 December 2026
 

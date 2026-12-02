@@ -1866,6 +1866,7 @@ void PF_Fixme (void)
 
 
 int AW_MwscriptUseInView(const float *eye,const float *forward);   /* aw_mwhost.c (MWSCRIPT-MORE-57) */
+int AW_CrimeWerewolfRefuse(const char *what);   /* aw_crime.c (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69) */
 /* The UI and QC manual greeting resolve the same visible actor. */
 static void PF_aw_npctarget(void)
 {
@@ -1878,6 +1879,10 @@ static void PF_aw_npctarget(void)
         eval_t *ref=GetEdictFieldValue(target,"aw_ref");
         if(ref && ref->_float>0 && aw_scene_intercept((unsigned)ref->_float))target=NULL;
     }
+    /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: the player in werewolf form uses no person and no creature (OpenMW 0.51
+     * mwclass/npc.cpp Npc::activate 804-807, creature.cpp 437-439: the refusal comes before the talk): the game's
+     * sWerewolfRefusal line, no talk (before v0.0.71 the talk rule refused it silently, aw_talk.c) */
+    if(target && AW_CrimeWerewolfRefuse("actor"))target=NULL;
     /* no actor under the crosshair: a scripted object in view that reads OnActivate takes the use (activators and the
      * other placements the CHIM world keeps without an edict; aw_mwhost.c) */
     if(!actor){

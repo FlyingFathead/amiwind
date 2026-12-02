@@ -456,6 +456,9 @@ int AW_RestWake(void){
     if(rest_running)rest_finish(1);else close_modal();
     return 1;
 }
+/* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (aw_crime.c): 1 = refused to the player in werewolf form, the game's line shown.
+ * Declared here and by its maker, not in a header a stage keys. */
+int AW_CrimeWerewolfRefuse(const char *what);
 /* T or a bed: the refusals, then the window in rest or wait mode. BED_REFERENCE: the bed used (0 for T). */
 int AW_RestOpen(unsigned long bed_reference)
 {
@@ -466,6 +469,10 @@ int AW_RestOpen(unsigned long bed_reference)
        p->v.health<=0)return 0;   /* rest not unlocked (a script's EnableRest unlocks it, v0.0.63) */
     if(!AW_ClockEnsure()){Con_Printf("Clock state unavailable.\n");return 0;}
     if(daynight_hold){AW_UISubtitle("","Time is held at 12:00 (dbg daynight on).",4);return 0;}
+    /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: a bed refuses a werewolf before anything else, and no window opens (OpenMW
+     * 0.51 mwscript/guiextensions.cpp OpShowRestMenu asks mechanicsmanagerimp.cpp sleepInBed 927-933 first: the game's
+     * sWerewolfRefusal). T alone still opens the window, which then only waits (sWerewolfRestMessage, below) */
+    if(bed_reference && AW_CrimeWerewolfRefuse("bed"))return 0;
     memset(&rest_read,0,sizeof(rest_read));
     rest_read.kind=AW_HudPlayerCell(&cx,&cy,id,sizeof(id),&region);rest_read.x=cx;rest_read.y=cy;rest_read.id=id;
     rest_read.region=rest_read.kind==1?region:NULL;rest_read.bed=bed_reference;
@@ -502,7 +509,8 @@ int AW_RestOpen(unsigned long bed_reference)
     }
     /* sleeping: a bed, or a cell without the no-sleep flag; the sleep list counts only outdoors and when sleeping.
      * WEREWOLF-TRANSFORM-RULES-PARTIAL-68 (OpenMW 0.51 worldimp.cpp canRest 2306: no sleep in werewolf form;
-     * waitdialog.cpp 110 and 297: a bed still lets him sleep, else the window waits with sWerewolfRestMessage) */
+     * waitdialog.cpp 110 and 297: the window waits with sWerewolfRestMessage). A bed never gets here in the form: its
+     * use is refused above (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69) */
     rest_sleeping=rest_bed || (!rest_read.nosleep && !aw_move_werewolf);
     if(!rest_sleeping || rest_read.kind!=1)rest_list[0]=0;
     rest_body(&b);

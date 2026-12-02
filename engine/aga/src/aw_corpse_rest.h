@@ -78,6 +78,21 @@ typedef struct {
 int AW_CorpseRestWalk(const aw_rest_world_t *w, const float base[3], const float mins[3], const float maxs[3],
                       const float travel[2], float out[3], float *walked);
 
+/* ACTOR-KNOCKOUT-DRAWN-AWAY-71: a knocked-down or knocked-out person or creature lies the same way. Its knockdown and
+ * knockout groups carry the fall's root travel too: the humanoid and beast tables' knockout ends 18.2 map units from
+ * where it began (its get-up included), 19.6 while it lies; their knockdown goes 12.3 away and comes back; a creature's
+ * own knockdown or knockout ends up to 51 away (31 to 34 of the 53 tables of v0.0.71-dev5 that have one end over a unit
+ * away). The original moves the actor by that travel while the hit state is set (character.cpp 2753-2756
+ * isMovementAnimationControlled, 2454-2509 the animation's movement queued to the physics, 918-920 setAccumulation:
+ * horizontal only), so it lies on the ground there and gets up where it lies. AmiWind drew the travel from an origin kept
+ * where the actor was knocked, at that height: on a slope the body lay in or over the ground, and when the get-up ended
+ * and the next group stood at the origin the body jumped back by the whole travel. Now the knocked actor's origin
+ * follows the ground under its drawn root while it is down, as a body's (OUT of this walk), and when it gets up it
+ * stands where its standing box rests at the drawn root's place (PLACE, may be NULL: its origin there AW_REST_CLEARANCE
+ * over the ground the box stands on; BASE for STILL, STUCK, NO_GROUND and IN_WATER). */
+int AW_CorpseRestWalkTo(const aw_rest_world_t *w, const float base[3], const float mins[3], const float maxs[3],
+                        const float travel[2], float out[3], float *walked, float place[3]);
+
 /* MODEL (x across, y along the model's own axes; Quake's alias frame: x forward at yaw 0, y to the left) turned by the
  * yaw whose cosine and sine are given into the world's x y. The caller's trigonometry: the engine's Q_CosRad and
  * Q_SinRad (the C library's cos reaches instructions the 68040 does not have: tools/check_fpu_unimplemented.py). */
@@ -92,7 +107,8 @@ int AW_CorpseRestRoot(const aw_skel_table_t *t);
  * has no moving bone. */
 int AW_CorpseRestRootAt(const aw_skel_table_t *t, float frame, float out[2]);
 
-/* aw_corpse_rest.c (the engine): sets aw_combat.c's rest hook and aw_corpse.c's report (aw_debug.c's init list) */
+/* aw_corpse_rest.c (the engine): sets aw_combat.c's rest hooks (the body's, and the knocked actor's:
+ * ACTOR-KNOCKOUT-DRAWN-AWAY-71) and aw_corpse.c's report (aw_debug.c's init list) */
 void AW_CorpseRestInit(void);
 
 #endif

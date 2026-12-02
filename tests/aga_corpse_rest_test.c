@@ -173,6 +173,17 @@ static void walk(const char *name, const float base[3], const float travel[2])
            (double)out[2], (double)walked, sweeps);
 }
 
+/* ACTOR-KNOCKOUT-DRAWN-AWAY-71: a knocked actor's walk, and where it stands up (PLACE) */
+static void knock(const char *name, const float base[3], const float travel[2])
+{
+    float out[3], place[3], walked = -1;
+    int kind;
+    sweeps = 0;
+    kind = AW_CorpseRestWalkTo(&world, base, mins, maxs, travel, out, &walked, place);
+    printf("knock %s kind %d out %.3f %.3f %.3f place %.3f %.3f %.3f sweeps %lu\n", name, kind, (double)out[0],
+           (double)out[1], (double)out[2], (double)place[0], (double)place[1], (double)place[2], sweeps);
+}
+
 int main(int argc, char **argv)
 {
     aw_skel_table_t human, creature;
@@ -285,6 +296,27 @@ int main(int argc, char **argv)
     solid(-100, travel[1] + 3, -100, 100, 100, 0);
     solid(-100, -100, -100, 100, 100, -20);
     walk("gap", base, travel);
+    /* ACTOR-KNOCKOUT-DRAWN-AWAY-71: the humanoid knockout's end (v0.0.71-dev5 humanoid.awsk, frames 828 to 854: the root
+     * 39.1 back and 61.5 aside of where the group starts, original units), at yaw 0 in map units */
+    {
+        float kt[2] = {-9.78f, 15.38f}, l = (float)sqrt(kt[0] * kt[0] + kt[1] * kt[1]), none[2] = {0.1f, 0.2f};
+        /* M flat ground: it lies where it was knocked and stands up at its drawn root's place */
+        clear_world(); ground(0, 0, 0);
+        knock("flat", base, kt);
+        /* N the maintainer's slope rising the way it falls: it lies on the ground under its root; it stands where its
+         * standing box rests there (on its uphill corner, as every standing actor) */
+        clear_world(); ground(g * kt[0] / l, g * kt[1] / l, 0);
+        knock("uphill", base, kt);
+        /* O a wall 10 units on the way it falls (y 10): it stands up at the wall, its body drawn there */
+        clear_world(); ground(0, 0, 0); solid(-100, 10, -1, 100, 100, 100);
+        knock("wall", base, kt);
+        /* P no travel: it stands up where it was knocked */
+        knock("still", base, none);
+        /* Q knocked in water: the water's rule, it stays */
+        clear_world(); ground(0, 0, -40); liquids[0].lo[0] = -100; liquids[0].lo[1] = -100; liquids[0].lo[2] = -50;
+        liquids[0].hi[0] = 100; liquids[0].hi[1] = 100; liquids[0].hi[2] = 2; nliquids = 1;
+        knock("water", base, kt);
+    }
     free(h);
     free(c);
     printf("rest ok\n");

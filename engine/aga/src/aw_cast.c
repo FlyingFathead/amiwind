@@ -786,6 +786,9 @@ void AW_CastFrame(void){
         held=1;p->v.button0=0;
     }else held=0;
 }
+/* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (aw_crime.c): 1 = refused to the player in werewolf form, the game's line shown.
+ * Declared here and by its maker, not in a header a stage keys. */
+int AW_CrimeWerewolfRefuse(const char *what);
 static void ready_command(void){
     eval_t *goal;int g;
     if(!cast_on)return;
@@ -797,9 +800,11 @@ static void ready_command(void){
         Con_DPrintf("Ready magic: switched off by a script.\n");return;}
     /* NPC-WEREWOLF-FIGHTS-ARMED-68: a werewolf casts nothing (OpenMW 0.51 playercontrols.lua ToggleSpell checkNotWerewolf:
      * the spell stance is refused in werewolf form, the game's sWerewolfRefusal said; the change of form put a readied
-     * spell away already, aw_mwhost.c were_player_change). The refusal's own words are not in this image's data yet:
-     * the console says it. */
-    if(!ready && aw_move_werewolf){Con_Printf("Ready magic: a werewolf casts nothing.\n");return;}
+     * spell away already, aw_mwhost.c were_player_change). WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (v0.0.71): the line is
+     * shown as the other refusals of the form show it (aw_crime.c AW_CrimeWerewolfRefuse); the console says it too. */
+    if(!ready && aw_move_werewolf){
+        (void)AW_CrimeWerewolfRefuse("magic");Con_Printf("Ready magic: a werewolf casts nothing.\n");return;
+    }
     /* READY-MAGIC-SHOWS-WEAPON-65: the spell stance: the empty hands come up (the weapon is put away), and go down
      * with the magic; from the weapon stance the hands stay up and only the weapon goes */
     goal=GetEdictFieldValue(sv_player,"aw_hand_goal");g=goal && goal->_float!=0;

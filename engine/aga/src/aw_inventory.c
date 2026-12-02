@@ -4217,14 +4217,21 @@ int AW_PlacedTake(unsigned reference){
 }
 /* the scripts' OnActivate on a placed item (aw_mwhost.c sets it: object_intercept; NULL without the scripts) */
 int (*aw_inventory_intercept)(unsigned reference);
+/* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (aw_crime.c): 1 = the player in werewolf form may not use this kind of thing (the
+ * game's refusal line shown); asked after a script that holds the use and after the Inventory window's flag, as the
+ * original's classes ask it. Declared here and by its maker, not in a header a stage keys. */
+int AW_CrimeWerewolfRefuse(const char *what);
 /* A script's Activate on the placed item REFERENCE (aw_mwhost.c object_activate; CENSUS-INTRO-SCRIPTS-62: the census
  * papers' CharGenStatsSheet takes the player's use and passes it on): the item's own use, as E without a script. */
 int AW_PlacedActivate(unsigned reference){
     focus_row_t *row=placed_row(reference);
     /* gone under the script's form (its Disable) or the row's (the player took it) */
     if(!row || AW_ObjectDisabled(reference) || AW_ObjectDisabled(row->reference))return 0;
+    /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: the class's own use refuses a werewolf here too, as for E */
+    if((row->action&3)==FOCUS_ACT_READ && aw_book_reader && AW_CrimeWerewolfRefuse("book"))return 1;
     if((row->action&3)==FOCUS_ACT_READ && aw_book_reader && aw_book_reader(row->reference))return 1;
     if(!inventory_allowed())return 1;     /* PRISON-SHIP-ITEMS-TAKEABLE-65: the class's NullAction, as for E */
+    if(AW_CrimeWerewolfRefuse("item"))return 1;
     return take_row(row);
 }
 /* CONTAINER-SCRIPT-ACTIVATE-67: a script's Activate on the container REFERENCE (aw_mwhost.c object_activate; the
@@ -4241,6 +4248,7 @@ int AW_ContainerActivate(unsigned reference){
     for(i=0;i<focus_count;i++){
         if(focus_rows[i].kind!='C' || focus_rows[i].reference!=stable)continue;
         if(AW_ObjectDisabled(reference) || AW_ObjectDisabled(focus_rows[i].reference))return 0;
+        if(inventory_allowed() && AW_CrimeWerewolfRefuse("container"))return 1;   /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 */
         if(inventory_allowed())container_open(&focus_rows[i]);
         return 1;
     }
@@ -4267,6 +4275,8 @@ static int placed_use(void){
          * original's rule, as for items, doors and actors: aw_mwhost.c object_intercept; OpenMW 0.51
          * mwworld/refdata.cpp activate): it stays shut until the script's Activate (AW_ContainerActivate above) */
         if(aw_inventory_intercept && aw_inventory_intercept(focus_rows[best].reference))return 1;
+        /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: a werewolf opens no container and picks no plant */
+        if(inventory_allowed() && AW_CrimeWerewolfRefuse("container"))return 1;
         return inventory_allowed()?container_open(&focus_rows[best]):1;   /* CONTAINER-WINDOW-59 */
     }
     /* ROOM-SCRIPTED-ACTIVATOR-NO-USE-68: a named activator under the crosshair whose script reads OnActivate gives it the
@@ -4275,16 +4285,22 @@ static int placed_use(void){
      * sign board or a banner does nothing (OpenMW 0.53 mwclass/activator.cpp Activator::activate: a NullAction), and
      * nothing behind it (a plant, a person) is used through it */
     if(best>=0 && focus_rows[best].kind=='N'){
-        if(aw_inventory_intercept)(void)aw_inventory_intercept(focus_rows[best].reference);
+        /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: one without such a script refuses a werewolf (Activator::activate) */
+        if(!aw_inventory_intercept || !aw_inventory_intercept(focus_rows[best].reference))
+            (void)AW_CrimeWerewolfRefuse("activator");
         return 1;
     }
     if(best<0 || (row=&focus_rows[best])->kind!='I')return 0;
     /* an item whose script reads OnActivate takes the use (the original's rule, as for doors and actors: aw_mwhost.c
      * object_intercept); the item does nothing until the script's Activate (AW_PlacedActivate above) */
     if(aw_inventory_intercept && aw_inventory_intercept(row->reference))return 1;
-    /* a readable book opens the reader (reading is free); Take or Steal is inside it */
+    /* a readable book opens the reader (reading is free); Take or Steal is inside it. WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69:
+     * a werewolf reads no book or scroll (Book::activate asks before the read) and takes no item (defaultItemActivate
+     * asks after the Inventory window's flag) */
+    if((row->action&3)==FOCUS_ACT_READ && aw_book_reader && AW_CrimeWerewolfRefuse("book"))return 1;
     if((row->action&3)==FOCUS_ACT_READ && aw_book_reader && aw_book_reader(row->reference))return 1;
     if(!inventory_allowed())return 1;
+    if(AW_CrimeWerewolfRefuse("item"))return 1;
     return take_row(row);
 }
 /* COLLECT-CAPACITY-REJECTED-60: a refused pickup says which limit refused it (AW_ItemRefusal); ID NULL when the
@@ -4319,6 +4335,7 @@ int AW_InventoryUse(void){
     if(aw_ledger_on){
         /* CELL-CHANGES-59: a drop of the world change list comes back and its row goes */
         if((i=ledger_target())<0)return placed_use();
+        if(AW_CrimeWerewolfRefuse("item"))return 1;   /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: a dropped item too */
         if(!AW_LedgerPickup(&aw_state,&aw_ledger,map_drops[i].key)){
             AW_InventoryRefused(map_drops[i].label,NULL,1);return 1;}
         AW_UIPickupTaken(map_drops[i].label,1,3);AW_CombatEquipmentChanged();    /* the notice keeps its own copy */
@@ -4326,6 +4343,7 @@ int AW_InventoryUse(void){
         return 1;
     }
     i=inv_target();if(i<0)return placed_use();
+    if(AW_CrimeWerewolfRefuse("item"))return 1;
     {int count=(int)aw_state.inventory.dropped[i].count;   /* read before the pick-up empties the row */
      if(!AW_InventoryPickup(&aw_state,i)){
          AW_InventoryRefused(drop_label[i],aw_state.inventory.dropped[i].id,aw_state.inventory.dropped[i].count);return 1;}

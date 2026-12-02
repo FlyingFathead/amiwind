@@ -1,6 +1,6 @@
 {
  "schema": "complete-game 1",
- "updated": "2026-12-01",
+ "updated": "2026-12-02",
  "reconciled": "2026-11-28",
  "intro": "Each line is one feature: its state, the way it follows, what is missing and the open work that moves it. The states are those of the trackers each area names, so the road cannot drift from them; the next versions below are drawn from it.",
  "areas": [
@@ -79,7 +79,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/terrain"
    },
-   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev4 (7a5903d5) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev5 (cc6dbfd6) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -106,7 +106,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/rooms"
    },
-   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.71-dev4 (7a5903d5) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.71-dev5 (cc6dbfd6) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -133,7 +133,7 @@
     "tracker": "progress",
     "ref": "mournhold/terrain"
    },
-   "evidence": "11 of 11 districts in the game on CHIM in v0.0.71-dev4 (7a5903d5) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "11 of 11 districts in the game on CHIM in v0.0.71-dev5 (cc6dbfd6) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -160,7 +160,7 @@
     "tracker": "progress",
     "ref": "mournhold/rooms"
    },
-   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.71-dev4 (7a5903d5) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.71-dev5 (cc6dbfd6) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -187,7 +187,7 @@
     "tracker": "progress",
     "ref": "solstheim/terrain"
    },
-   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev4 (7a5903d5) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev5 (cc6dbfd6) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -214,7 +214,7 @@
     "tracker": "progress",
     "ref": "solstheim/rooms"
    },
-   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.71-dev4 (7a5903d5) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.71-dev5 (cc6dbfd6) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -622,7 +622,7 @@
     "P0": 2,
     "P1": 2,
     "P2": 7,
-    "P3": 0
+    "P3": 1
    }
   },
   {
@@ -3154,9 +3154,9 @@
   }
  ],
  "todo_measured": {
-  "date": "2026-12-01",
-  "live": 915,
-  "placed": 467,
+  "date": "2026-12-02",
+  "live": 917,
+  "placed": 468,
   "outside": {
    "builder": {
     "P0": 30,
@@ -3168,7 +3168,7 @@
     "P0": 22,
     "P1": 58,
     "P2": 59,
-    "P3": 21
+    "P3": 22
    },
    "docs": {
     "P0": 1,
@@ -3210,8 +3210,8 @@
   },
   {
    "version": "v0.0.71",
-   "title": "title to come, in development, fifth snapshot v0.0.71-dev5 on 1 December 2026",
-   "text": "Opened on 30 November 2026, after the v0.0.70 release. The first snapshot, [v0.0.71-dev1](releases/notes/RELEASE-v0.0.71-dev1.md), took four faults found in play: a body's search, the combat readout and the third-person hands and stances. The second, [v0.0.71-dev2](releases/notes/RELEASE-v0.0.71-dev2.md), lets a dead body rest on the ground and an empty levelled creature point roll again. The third, [v0.0.71-dev3](releases/notes/RELEASE-v0.0.71-dev3.md), draws the see-through parts in the rooms and sets a body that died on a slope on the ground. The fourth, [v0.0.71-dev4](releases/notes/RELEASE-v0.0.71-dev4.md), joins the gloves and gauntlets to the wrists. The fifth, [v0.0.71-dev5](releases/notes/RELEASE-v0.0.71-dev5.md), makes people react to a werewolf everywhere: they attack it on sight, the weaker ones flee, no guard arrests it. Seen in play: the hammocks, a body on a slope, the gloves; the werewolf in scripted sessions. Next: the knocked-out person's place, the outdoor creatures, Night Eye and the Detect effects, the werewolf form's refusals and view, the Bitter Coast trees, the weapon use that is left, the held lockpick and probe, and the other open entries. No dates."
+   "title": "title to come, in development, sixth snapshot v0.0.71-dev6 on 2 December 2026",
+   "text": "Opened on 30 November 2026, after the v0.0.70 release. Snapshots: [dev1](releases/notes/RELEASE-v0.0.71-dev1.md), four faults found in play (a body's search, the combat readout, third-person hands and stances); [dev2](releases/notes/RELEASE-v0.0.71-dev2.md), a dead body rests on the ground; [dev3](releases/notes/RELEASE-v0.0.71-dev3.md), see-through parts in rooms drawn; [dev4](releases/notes/RELEASE-v0.0.71-dev4.md), gloves joined to the wrists; [dev5](releases/notes/RELEASE-v0.0.71-dev5.md), people react to a werewolf; [dev6](releases/notes/RELEASE-v0.0.71-dev6.md), the werewolf form refuses taking, reading, opening, using, talking, sleeping and readying magic with the game's line, and a knocked-out person lies on the ground where it falls. Seen in play: the hammocks, a body on a slope, the gloves; the werewolf in scripted sessions. Next: the outdoor creatures, Night Eye and Detect, the werewolf's view, the Bitter Coast trees, the weapon use that is left, the held lockpick and probe, and the other open entries. No dates."
   }
  ],
  "reconcile": [

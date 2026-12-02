@@ -37,6 +37,7 @@ void (*aw_inventory_theft)(const char *owner,int faction,const char *id,int coun
 void (*aw_placed_crime)(void);int (*aw_rest_bed_crime)(unsigned long reference,const char *owner,int faction);
 int (*aw_door_is_marker)(unsigned long ref);
 int aw_move_werewolf;   /* the player's werewolf form (aw_move.c; WEREWOLF-FORM-NO-REACTION-71) */
+int AW_CrimeWerewolfRefuse(const char *what);   /* aw_crime.c (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69) */
 int (*aw_combat_werewolf)(struct edict_s *e);   /* aw_combat.c: a character a script turned (the host's list) */
 static edict_t *turned;static int test_turned(struct edict_s *e){return e==turned;}
 static client_t client;
@@ -91,8 +92,10 @@ int AW_LevelupLoad(void){return 0;}
 int AW_LevelupSkillRaise(const aw_levelup_rules_t *r,const aw_class_t *k,aw_character_t *c,int skill,int source){(void)r;(void)k;(void)c;(void)skill;(void)source;return 0;}
 int AW_MapTeleportAt(const float *at,int n){(void)at;(void)n;return 0;}
 int AW_MsgBoxActive(void){return 0;}
-static int boxes;
-void AW_MsgBoxShow(const char *text,const char *const *buttons,int count){(void)text;(void)buttons;(void)count;boxes++;}
+static int boxes;static char box_text[128];
+void AW_MsgBoxShow(const char *text,const char *const *buttons,int count){
+    (void)buttons;(void)count;boxes++;snprintf(box_text,sizeof(box_text),"%s",text?text:"");
+}
 void AW_MwvmStateChanged(void){}
 int AW_PlacedTake(unsigned reference){(void)reference;return 0;}
 void AW_RestPass(int hours,int sleeping){(void)hours;(void)sleeping;}
@@ -155,6 +158,8 @@ int main(void){
     o+=sprintf(settings_text+o,"text sCrimeMessage Your crime has been reported.\n");
     /* the werewolf's lines as tools/prepare_combat.py writes them from Bloodmoon.esm (WEREWOLF-FORM-NO-REACTION-71) */
     o+=sprintf(settings_text+o,"werewolf iWereWolfBounty 1000\ntext sWerewolfAlarmMessage You have been detected as a known werewolf.\n");
+    /* and the refusal line, here in words of the test's own so the box shown is the image's line, not the fallback */
+    o+=sprintf(settings_text+o,"text sWerewolfRefusal Test: no use in this form.\n");
     aw_crime_witness=witness;aw_crime_attack=attack;aw_crime_pursue=pursue;aw_crime_greet=greet;aw_crime_guard=guard_of;
     aw_crime_calm=calm;
     aw_combat_ai.fFightDispMult=.2f;aw_combat_ai.iFightDistanceBase=20;aw_combat_ai.fFightDistanceMultiplier=.005f;
@@ -270,10 +275,25 @@ int main(void){
      assert(!AW_CrimeCanCommit(w) && !AW_CrimeAssault(w) && AW_StandingCrime()==0);
      dies(w);assert(!AW_CrimeKilled(w,-1) && AW_StandingCrime()==0);
      turned=NULL;aw_combat_werewolf=NULL;}
+    /* (g) WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (OpenMW 0.51 mwworld/class.cpp getWerewolfRefusalAction 362-379): the one
+     * refusal every use route asks. In his own form nothing is refused and no box shows; in werewolf form every kind is
+     * refused with the image's sWerewolfRefusal line as the game's message box, once per use. Fails on the code before:
+     * there was no refusal (the werewolf took, opened, read and used everything; the talk was refused without a word). */
+    {static const char *const kinds[]={"item","book","container","activator","actor","bed","magic"};int k;
+     street();aw_move_werewolf=0;
+     for(k=0;k<7;k++)assert(!AW_CrimeWerewolfRefuse(kinds[k]));
+     assert(boxes==0);
+     aw_move_werewolf=1;
+     for(k=0;k<7;k++){
+         box_text[0]=0;
+         if(!AW_CrimeWerewolfRefuse(kinds[k]) || boxes!=k+1 || strcmp(box_text,"Test: no use in this form.")){
+             printf("(g) %s: boxes %d, line \"%s\"\n",kinds[k],boxes,box_text);assert(0);}
+     }
+     aw_move_werewolf=0;assert(!AW_CrimeWerewolfRefuse("item") && boxes==7);}
 
     puts("Crime glue: theft, trespass, owned bed, assault, murder; the guard's kill in a street (1040), alone (40, the "
          "original's rule), after the arrest talk (1080), a refless victim and full rows (1040); a werewolf seen and "
          "reported (1000) is neither pursued nor talked to, and talked to again in his own form; a turned character is "
-         "no crime's victim.");
+         "no crime's victim; the werewolf form refuses every use with the image's refusal line.");
     return 0;
 }

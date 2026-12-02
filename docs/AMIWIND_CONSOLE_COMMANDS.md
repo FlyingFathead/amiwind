@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.71-dev5._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.71-dev6._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -45,7 +45,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg census type` | - | [amiwind / legacy / original (0 / 1 / 2); no argument prints it] census office registration (default amiwind, not saved; set before the office): amiwind = the scripts with AmiWind's own (the clerk talks as you walk up and holds you, lines boxed, nothing taken before his review); legacy = old hand-written; original = scripts alone |
 | `dbg characterchange` | `dbg quickchar` | [race class birthsign review / all] reopen the pier race, gender, head and hair menu over the current scene; confirm to apply (after registration) |
 | `dbg choosecompanion` | `dbg pickcompanion` | same as companion pick |
-| `dbg combat` | - | [on/off / seed N / readout / music / dice / style amiwind/original / block hold/auto / flee / sounds / bestattack / contact / spells on/off / shotpass / bodyrest on/off / hit [FATIGUE] / shotaim straight/raised / loadout NAME/off / resistnormal N/off / slots N / calm] combat: alone = status; bestattack = Options > Prefs; contact off = ray only |
+| `dbg combat` | - | [on/off / seed N / readout / music / dice / style amiwind/original / block hold/auto / flee / sounds / bestattack / contact / spells on/off / shotpass / bodyrest / knockrest / hit [FATIGUE] / shotaim straight/raised / loadout NAME/off / resistnormal N/off / slots N / calm] combat: alone = status; bestattack = Options>Prefs; contact off = ray only |
 | `dbg combat hit` | - | [FATIGUE] for tests: you take a blow without a fight or damage, as a damaging blow leaves you: the hit recovery plays and FATIGUE points of fatigue are taken (default a quarter of the maximum); the boot smoke's third-person stance check uses it |
 | `dbg combattest` | - | [opponent] same as arenapit; combattest gallery (or floor): the empty floor test, current hands, then idle/draw/lower/punch/center/help/exit |
 | `dbg companion` | - | [pick/choose/test/off/distance N/mimic speed on/off] NPC follower test (not saved): no argument = status and counters; pick = attack the NPC under the red crosshair; test = spawn one beside you; off = it goes home / is removed; distance 48..512 (default 96); mimic speed (default on) |

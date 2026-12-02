@@ -239,6 +239,13 @@ static int fake_reader(unsigned reference){reader_opened=(int)reference;return 1
 /* PRISON-SHIP-ITEMS-TAKEABLE-65: the Inventory window not allowed / allowed (aw_story.c AW_StoryInventoryAllowed) */
 static int not_allowed(void){return 0;}
 static int allowed(void){return 1;}
+/* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: a stand-in for the werewolf form's one refusal (aw_crime.c AW_CrimeWerewolfRefuse):
+ * refused while were_form is set, each refusal counted with its kind */
+static int were_form,were_asked;static char were_kind[16];
+int AW_CrimeWerewolfRefuse(const char *what){
+    if(!were_form)return 0;
+    were_asked++;snprintf(were_kind,sizeof(were_kind),"%s",what);return 1;
+}
 int main(void){
     const char *name;char weight[48],value[48];int owned;
     /* PLACED-PIT-AXE-NO-FOCUS-61: the ray against a placed model's box (mathlib.c AW_RayAliasBox): an axe 20 units long
@@ -677,7 +684,48 @@ int main(void){
     assert(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !taken);
     holder_blocks=0;inner_entity=0;
     stacked=0;ref_edicts=0;view_entity=0;
+    /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (OpenMW 0.51 mwworld/class.cpp getWerewolfRefusalAction, asked by each class's
+     * own use after the object's script and the Inventory window's flag): in werewolf form E takes no item, reads no
+     * book, opens no container and uses no named activator, each refused once with its kind; the script's Activate on
+     * an item or a container is refused the same way; a script that holds the use still gets it first (nothing
+     * refused), and while the Inventory window is not allowed the original's NullAction comes first (nothing refused).
+     * Out of the form everything works again. Fails on the code before: the werewolf took the quill, read the book and
+     * opened the container. */
+    tables();level(1);were_form=1;were_asked=0;
+    assert(AW_InventoryUse() && !taken && were_asked==1 && !strcmp(were_kind,"item") &&
+           AW_StateGet(&aw_state,AW_ITEM,"misc_quill")==0);
+    (void)AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned);
+    assert(AW_PlacedActivate(QUILL) && !taken && were_asked==2 && !strcmp(were_kind,"item"));
+    focus_file[8+12+2]=2;aw_book_reader=fake_reader;reader_opened=0;level(1);          /* a book */
+    assert(AW_InventoryUse() && !reader_opened && !taken && were_asked==3 && !strcmp(were_kind,"book"));
+    (void)AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned);
+    assert(AW_PlacedActivate(QUILL) && !reader_opened && !taken && were_asked==4);
+    aw_inventory_intercept=intercept_stand_in;intercept_answer=1;intercepts=0;level(1); /* its script holds the use */
+    assert(AW_InventoryUse() && intercepts==1 && were_asked==4 && !reader_opened && !taken);
+    aw_inventory_intercept=NULL;aw_book_reader=NULL;
+    focus_file[8+12]='C';focus_file[8+12+2]=1;aw_container_open=open_stand_in;opens=0;level(1);   /* a container */
+    assert(AW_InventoryUse() && opens==0 && were_asked==5 && !strcmp(were_kind,"container"));
+    (void)AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned);
+    assert(AW_ContainerActivate(QUILL) && opens==0 && were_asked==6);
+    aw_inventory_allowed=not_allowed;level(1);                     /* the window not allowed: NullAction first */
+    assert(AW_InventoryUse() && opens==0 && were_asked==6);
+    aw_inventory_allowed=NULL;
+    {byte *row=focus_file+8+12;float box[7]={4,38,16,1,0,0,0};unsigned long bits;int k;   /* a named activator */
+     tables();memset(row+20,0,96-20);row[0]='N';row[1]=0;row[2]=0;memcpy(row+28,"Pelagiad (back road)",20);
+     for(k=0;k<7;k++){memcpy(&bits,&box[k],4);put32(row+64+4*k,bits);}
+     level(1);
+     assert(AW_InventoryUse() && !taken && were_asked==7 && !strcmp(were_kind,"activator"));
+     aw_inventory_intercept=intercept_stand_in;intercept_answer=1;intercepts=0;   /* its script holds the use */
+     assert(AW_InventoryUse() && intercepts==1 && were_asked==7);
+     intercept_answer=0;assert(AW_InventoryUse() && intercepts==2 && were_asked==8);   /* it does not: refused */
+     aw_inventory_intercept=NULL;}
+    were_form=0;tables();level(1);                                          /* his own form: all works again */
+    assert(AW_InventoryUse() && taken==1 && were_asked==8 && AW_StateGet(&aw_state,AW_ITEM,"misc_quill")==1);
+    focus_file[8+12]='C';focus_file[8+12+2]=1;opens=0;level(1);
+    assert(AW_InventoryUse() && opens==1 && were_asked==8);
+    aw_container_open=NULL;tables();level(1);
     puts("Placed pickup through the use key's path: box, take, no second take, no box for an item the room leaves out; "
-         "the placed list draws the left-out item by reference and it is taken the same way.");
+         "the placed list draws the left-out item by reference and it is taken the same way; in werewolf form nothing "
+         "is taken, read, opened or used.");
     return 0;
 }

@@ -19,6 +19,23 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.71-dev6 (10d2f3c3, after v0.0.71-dev5) | 2026-12-01 | gate 14930 | the refusals in werewolf form: taking, reading, opening, using an activator, talking, searching a body, a bed and readying magic now show the game's refusal line and do nothing; doors still open. The first-person view, its overlay and field of view and the HUD icon stay open |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-27: reported in v0.0.69-dev7
+- 2026-12-01: fixed in source: a gated commit, v0.0.71-dev6 (10d2f3c3, after v0.0.71-dev5); gate 14930: the refusals in werewolf form: taking, reading, opening, using an activator, talking, searching a body, a bed and readying magic now show the game's refusal line and do nothing; doors still open.
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category

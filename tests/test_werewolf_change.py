@@ -250,6 +250,49 @@ class WerewolfWiring(unittest.TestCase):
         self.assertIn('if(who==AW_MWVM_PLAYER && command!=AW_MWCON_ADDITEM && (row=console_item_row(l->arg[0]))<0){', host)
         self.assertIn('if(AW_ItemAdd(&aw_state,it.id,-take))have-=take;', host)
 
+    def test_the_form_refuses_every_use_but_a_door(self):
+        # WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (v0.0.71; OpenMW 0.51 mwworld/class.cpp getWerewolfRefusalAction 362-379
+        # asked by each class's own use after the object's script): one refusal (aw_crime.c AW_CrimeWerewolfRefuse, the
+        # image's sWerewolfRefusal as the game's message box) asked by every route. The routes are played natively:
+        # items, books, containers and named activators (aga_focus_pickup_test.c), bodies (aga_corpse_activate_test.c),
+        # beds (aga_wait_test.c), the line itself (aga_crime_glue_test.c). Here what those cannot reach: the talk, the
+        # outdoor harvest, the spell stance, and that no door asks it. Fails on the code before: no route refused.
+        crime = code('aw_crime.c')
+        refuse = body(crime, 'int AW_CrimeWerewolfRefuse(const char *what){')
+        self.assertLess(refuse.index('if(!aw_move_werewolf)return 0;'), refuse.index('AW_MsgBoxShow('))
+        self.assertIn('AW_MsgBoxShow(were_refusal_text[0]?were_refusal_text:WERE_REFUSAL_DEFAULT,NULL,0);', refuse)
+        self.assertIn('if(!strncmp(line,"text sWerewolfRefusal ",22))', crime)
+        self.assertIn('#define WERE_REFUSAL_DEFAULT "You cannot do this as a werewolf."', crime)
+        # the talk: after a script that holds the actor's use, before the talk rule
+        npc = body(code('pr_cmds.c'), 'static void PF_aw_npctarget(void)\n{')
+        self.assertLess(npc.index('aw_scene_intercept((unsigned)ref->_float))target=NULL;'),
+                        npc.index('if(target && AW_CrimeWerewolfRefuse("actor"))target=NULL;'))
+        self.assertLess(npc.index('AW_CrimeWerewolfRefuse("actor")'), npc.index('if(target && aw_can_talk && !aw_can_talk'))
+        # the outdoor harvest's plant, before its pick; the doors are never asked
+        use = body(code('aw_scene.c'), 'int AW_SceneUse(void) {')
+        self.assertLess(use.index('AW_CrimeWerewolfRefuse("container"))return 1;'), use.index('AW_HarvestUse()'))
+        self.assertNotIn('AW_CrimeWerewolfRefuse', body(code('aw_scene.c'), 'static int use_link(int i) {'))
+        self.assertNotIn('AW_CrimeWerewolfRefuse', code('aw_hinged_door.c'))
+        # the spell stance says the line too
+        cast = code('aw_cast.c')
+        ready = cast[cast.index('static void ready_command(void){'):cast.index('/* the words after "spell"')]
+        self.assertIn('(void)AW_CrimeWerewolfRefuse("magic");', ready)
+        # the item, book, container and activator routes, each after the script's hold
+        inventory = code('aw_inventory.c')
+        placed = body(inventory, 'static int placed_use(void){')
+        self.assertLess(placed.index('aw_inventory_intercept(row->reference))return 1;'),
+                        placed.index('AW_CrimeWerewolfRefuse("book"))return 1;'))
+        self.assertLess(placed.index('if(!inventory_allowed())return 1;'), placed.index('AW_CrimeWerewolfRefuse("item")'))
+        self.assertIn('if(AW_CrimeWerewolfRefuse("item"))return 1;', body(inventory, 'int AW_InventoryUse(void){'))
+        self.assertIn('AW_CrimeWerewolfRefuse("container")', body(inventory, 'int AW_ContainerActivate(unsigned reference){'))
+        self.assertIn('AW_CrimeWerewolfRefuse("item")', body(inventory, 'int AW_PlacedActivate(unsigned reference){'))
+        self.assertIn('if(bed_reference && AW_CrimeWerewolfRefuse("bed"))return 0;', code('aw_wait.c'))
+        self.assertIn('WEAK int AW_CrimeWerewolfRefuse(const char *what){(void)what;return 0;}',
+                      (ROOT / 'tests/aga_hook_stubs.c').read_text(encoding='utf-8'))
+        # no header carries it (the stage keys read some engine headers): each caller declares it
+        for header in ('aw_inventory.h', 'aw_crime.h', 'aw_were_rules.h', 'aw_activate.h'):
+            self.assertNotIn('AW_CrimeWerewolfRefuse', code(header))
+
     def test_dbg_werewolf_is_listed(self):
         rows = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8').splitlines()
         row = [r for r in rows if r.startswith('PLAYTESTING|werewolf|aw_mwscript_status|')]

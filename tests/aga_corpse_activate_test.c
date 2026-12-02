@@ -48,6 +48,12 @@ static int open_stand_in(unsigned reference,const char *name){
 /* a body is never opened as a container (BODY-SEARCH-NOT-ACTOR-RECORD-70: its things are its record's) */
 static int container_stand_in(unsigned reference,const char *name,int owned){(void)reference;(void)name;(void)owned;assert(0);return 0;}
 static int hold_stand_in(unsigned reference){holds++;hold_ref=reference;return hold_answer;}
+/* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: a stand-in for the werewolf form's refusal (aw_crime.c AW_CrimeWerewolfRefuse) */
+static int were_form,were_asked;
+int AW_CrimeWerewolfRefuse(const char *what){
+    if(!were_form)return 0;
+    assert(!strcmp(what,"actor"));were_asked++;return 1;
+}
 int main(void){
     char line[48];const char *name=NULL;
     pr_strings=strings;sv.active=1;sv.num_edicts=3;svs.maxclients=1;svs.clients=&client;client.edict=&entities[1];
@@ -75,5 +81,16 @@ int main(void){
     entities[2].free=false;
     /* dead without a strip: used up, nothing opened */
     aw_body_open=NULL;assert(AW_CorpseActivate(&entities[2],BODY) && opens==3);
+    /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (OpenMW 0.51 npc.cpp 804-807, creature.cpp 437-439: a werewolf is refused
+     * before the dead actor's search): in werewolf form E searches no body and neither does the script's Activate, each
+     * refused once; a script that holds the body's use still gets E first; his own form searches again. Fails on the
+     * code before: the werewolf searched the body. */
+    aw_body_open=open_stand_in;aw_scene_intercept=NULL;were_form=1;were_asked=0;
+    assert(aw_corpse_use() && opens==3 && were_asked==1);
+    assert(AW_CorpseActivate(&entities[2],BODY) && opens==3 && were_asked==2);
+    aw_scene_intercept=hold_stand_in;hold_answer=1;holds=0;
+    assert(aw_corpse_use() && holds==1 && opens==3 && were_asked==2);
+    aw_scene_intercept=NULL;were_form=0;
+    assert(aw_corpse_use() && opens==4 && were_asked==2);
     return 0;
 }

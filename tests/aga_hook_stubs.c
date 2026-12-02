@@ -46,6 +46,9 @@ WEAK void (*chim_slot_joined)(void);
 /* The crime rules (aw_crime.c, CRIME-59): dbg kill crime (aw_companion.c) asks them; a fixture without them: no crime. */
 struct edict_s;
 WEAK int AW_CrimeCanCommit(struct edict_s *victim){(void)victim;return 0;}
+/* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: the werewolf form's refusal (aw_crime.c), asked by every use route (aw_inventory.c,
+ * aw_corpse.c, aw_scene.c, aw_wait.c, aw_cast.c, pr_cmds.c): a fixture without it has no werewolf, nothing refused */
+WEAK int AW_CrimeWerewolfRefuse(const char *what){(void)what;return 0;}
 WEAK int AW_CrimeKilled(struct edict_s *victim,int can_commit){(void)victim;(void)can_commit;return 0;}
 /* The game clock (aw_clock.c): the travel services move it by a ride's hours (aw_scene.c travel_ride). */
 WEAK int AW_ClockAdvance(int milliseconds){(void)milliseconds;return 0;}

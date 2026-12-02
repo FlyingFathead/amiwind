@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.71-dev5 (1 December 2026)._
+_Last updated with AmiWind v0.0.71-dev6 (2 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -16,7 +16,9 @@ _Last updated with AmiWind v0.0.71-dev5 (1 December 2026)._
 - [Spells, enchanted weapons and theft in a fight (v0.0.61)](#spells-enchanted-weapons-and-theft-in-a-fight-v0061)
 - [The werewolf's claws (v0.0.68)](#the-werewolfs-claws-v0068)
 - [A werewolf among people (v0.0.71)](#a-werewolf-among-people-v0071)
+- [What a werewolf cannot use (v0.0.71)](#what-a-werewolf-cannot-use-v0071)
 - [Where a body comes to rest (v0.0.71)](#where-a-body-comes-to-rest-v0071)
+  - [A knocked-down or knocked-out actor (v0.0.71)](#a-knocked-down-or-knocked-out-actor-v0071)
 - [Two-handed weapons](#two-handed-weapons)
 - [Cost on a 68040](#cost-on-a-68040)
 - [Known limits](#known-limits)
@@ -339,7 +341,8 @@ your own master file when the image is built.
   loop while it is out, and once its fatigue is back the clip plays on to its
   end, the get-up, with the fighter still down, as in the original (before
   v0.0.70-dev6 it stood up at once, a jump cut; `dbg combat` counts the
-  get-ups; reference: `character.cpp` refreshHitRecoilAnims). You too: the view drops to the
+  get-ups; reference: `character.cpp` refreshHitRecoilAnims). A knocked actor lies on the ground where its fall
+  carries it and gets up there ([below](#a-knocked-down-or-knocked-out-actor-v0071)). You too: the view drops to the
   floor and your movement and attacks are locked (the console still works);
   you get up over the end of the clip, or shortly after a knockout. Reference:
   `npc.cpp` Npc::onHit, `character.cpp` hit states, `actors.cpp`
@@ -621,8 +624,8 @@ Tombs of Skaalara, the wilderness werewolves).
   no load.
 - **No spells and no magic items.** A werewolf weighs no spell and casts none, and it never weighs fleeing by the Flee
   rating; it still runs from a place it cannot reach. A cast under way when the change comes is put away. The player in
-  werewolf form cannot ready magic (the console says "Ready magic: a werewolf casts nothing."); the game's own refusal
-  message is not in the image yet.
+  werewolf form cannot ready magic: the game's own refusal line shows (since v0.0.71; the console also says "Ready
+  magic: a werewolf casts nothing.").
 - **The claws' damage.** A claw blow is health damage, never fatigue: Hand-to-hand x (fMinHandToHandMult + the swing's
   strength x (fMaxHandToHandMult - fMinHandToHandMult)) x the global WerewolfClawMult x fHandtoHandHealthPer, then the
   victim's armour as any blow. WerewolfClawMult is a global of the game's scripts, read at every blow: 25 at the start,
@@ -673,6 +676,36 @@ Rules from OpenMW 0.53, read and not copied: `combat.cpp` isAggressive, `aicomba
 known mark, one read of a kept global per aggression check; the actors without a package are tried again for the check
 after the werewolf's Fight comes into force, three a second (each reads its sheet once); 2.4 KB for their marks.
 
+## What a werewolf cannot use (v0.0.71)
+
+Until v0.0.71 the player in werewolf form could still take items, open containers, read books and scrolls, use
+activators and search bodies, and a bed let him sleep; only the talk was refused, without a word
+(WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 in the [bug register](BUGS.md)). Now, as in the original, everywhere in the game:
+
+- **Refused, with the game's line.** In werewolf form the use key takes no item (placed or dropped) and picks no plant,
+  opens no container, reads no book or scroll, uses no activator without a script of its own (a sign, a banner), talks to nobody and
+  searches no body of a person or creature, and a bed refuses him. Each attempt shows the game's own refusal line,
+  "You cannot do this as a werewolf." (from the expansion's master; the image carries it since v0.0.71-dev5), and
+  nothing is used. Readying magic says the same line.
+- **Doors open.** A door, a load door into a room or out of it included, opens as in his own form.
+- **A script still answers first.** An object whose script takes the use (a lever, a scripted door, a bed's rest
+  script, a quest item) gets it as before; the refusal comes where the object's own use would, also when a script
+  passes the use on to an item, a container or a body. While the game's scripts keep the inventory closed (the
+  opening), an item or container stays as silent as before.
+- **The rest key.** Away from a bed the rest window still opens and only waits, with the game's werewolf line there.
+- `aw_placed crime` prints the refusals by kind and whether the image carries the line; each refusal also prints a
+  console line ("Werewolf: item refused (sWerewolfRefusal).").
+
+Not carried yet: the original also plays a random werewolf sound of the refused kind's set; the quick keys and
+cycling weapons or spells, which the original refuses with the same line, are not refused in this form yet; a script's
+Activate on a living person opens the talk as before.
+
+Rules from OpenMW 0.51, read and not copied: `mwworld/class.cpp` getWerewolfRefusalAction and defaultItemActivate,
+`mwclass/book.cpp`, `container.cpp`, `activator.cpp`, `npc.cpp` and `creature.cpp` activate, `mwworld/refdata.cpp`
+activate (the script first), `mechanicsmanagerimp.cpp` sleepInBed with `mwscript/guiextensions.cpp` ShowRestMenu, the
+player controls' ToggleSpell. Cost: one flag read per use of the key; the line comes with the crime settings' one read;
+128 bytes for it and eight counters; nothing per frame.
+
 ## Where a body comes to rest (v0.0.71)
 
 A death animation carries the body away from where the actor stood: the humanoid deaths fall 21 to 32 units back or
@@ -708,6 +741,43 @@ where its root is drawn, the ground under both and the drawn pose's lowest point
 Cost: resident, one 3 KB pose buffer; for each body only while its death plays, at its drawn frame's changes, one pose
 of its table's bones and, for a person's death (a travel of up to 32 units), at most 14 box traces (3 x 4 + 2) and one
 point trace under the root.
+
+### A knocked-down or knocked-out actor (v0.0.71)
+
+Knockdowns and knockouts carry the body too: in the humanoid and beast tables the knockout ends 18 units from where it
+began (73 in the original's units), get-up included, and lies about 19.6 away; the knockdown goes up to 12 units away
+and comes back. A creature's own knockdown or knockout ends up to 51 units away (31 to 34 of the 53 animation tables
+that have one end more than a unit away). Until v0.0.71 a knocked actor was drawn that far from a place that stayed
+where it was knocked, at that height: on a slope the body lay in or over the ground, and as the get-up ended and the
+next animation stood at that place the body jumped back by the whole distance (ACTOR-KNOCKOUT-DRAWN-AWAY-71 in the
+[bug register](BUGS.md)).
+
+Now a knocked actor lies as a body does: while its knockdown or knockout plays, the place of its root is followed over
+the world from where it was knocked and the actor is set so that the root lies on the ground there. When it gets up it
+stands where its body lay, its standing box resting on the ground at that place (on a slope on its uphill corner, as
+every standing actor), so the get-up runs on without a jump. Unlike a body, a knocked actor is still solid: its fall
+stops at the player and at other people, as it stops at a wall (a knockout falls forward, toward whoever struck it), so
+it never stands up inside them. A fight that ends while the actor is down stands it there too, and a death while it is down rests the body from where it was knocked, so the death goes on from the knock's fall.
+People and creatures alike: on an animation table by the root bone the death uses, from where the knock group starts;
+a model with baked frames by the middle of its drawn frame against the group's first frame.
+
+As OpenMW plays the original, read and not copied: while a hit state is set (a knockdown and a knockout among them) the
+animation's horizontal root travel moves the actor (`character.cpp` isMovementAnimationControlled, the animation's
+movement queued to the physics, setAccumulation), so it lies where its fall takes it and rises there.
+
+`dbg combat knockrest off` (not saved) draws a knocked actor from where it was knocked and stands it up there, the
+earlier method, for a comparison. With `dbg combat readout on` each step of the rest prints the actor's origin, where
+it will stand up and how far that is from where it was knocked; `dbg combat` counts the rests, the moves and the
+get-ups where the body lay, with the longest distance.
+
+Cost: nothing resident; for each knocked actor in a fight, while its knock group plays, one lookup a frame, and only
+when its drawn frame changes and its root has moved half a unit or more since the last step (about 11 steps for a
+person's knockout: the fall, then the get-up; none while it lies in its loop), two poses of the root and the walk of a
+body (at most 14 box traces and one point trace); one more at the get-up's end.
+
+While the actor lies, its box (what blows, shots and the use key meet) stays where it was knocked, as a body's box
+stays where the actor fell: only its height follows the ground under the drawn root, and when a wall or a person stopped
+the fall it moves back by the distance the fall could not go, so the drawn body stays at what stopped it.
 
 ## Two-handed weapons
 

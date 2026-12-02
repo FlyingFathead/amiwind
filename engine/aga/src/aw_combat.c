@@ -122,6 +122,10 @@ typedef struct {
      * its death plays, 2 rested), the kind of its last rest (aw_corpse_rest.h AW_REST_*, -1 none yet) and the frame it
      * was last rested on (body_rest) */
     vec3_t rest_base;unsigned char rest;signed char rest_kind;short rest_frame;
+    /* ACTOR-KNOCKOUT-DRAWN-AWAY-71: where it was knocked down or out (its origin then, set_state), the knock rest's state
+     * (0 none, 1 while its knock group plays, 2 once a walk gave knock_stand), the kind of its last walk, the drawn frame
+     * and travel last walked (knock_rest) and where it stands up (knock_stand) */
+    vec3_t knock_base,knock_stand;unsigned char knock_rest;signed char knock_kind;int knock_frame;float knock_seen[2];
 } slot_t;
 
 aw_combat_settings_t aw_combat_settings;
@@ -879,10 +883,19 @@ static void animate(slot_t *s) {
 /* ACTOR-HIT-CANCELS-OWN-ATTACK-69: a hit recovery that ran under the fighter's own attack ends with it (hit_recovery);
  * ACTOR-KNOCKOUT-NO-GET-UP-69: so does a get-up (knockout_ends) */
 static void set_state(slot_t *s,int state,int group) {
+    int was_knock=s->state==S_KNOCK && s->knock_rest;   /* ACTOR-KNOCKOUT-DRAWN-AWAY-71 */
     s->state=(unsigned char)state;s->group=(unsigned char)group;s->state_time=0;s->hit_under=0;s->rising=0;
     /* CORPSE-SINKS-INTO-GROUND-70: every death starts its body's rest from where the actor fell (body_rest) */
     if(state==S_DEAD && s->e){VectorCopy(s->e->v.origin,s->rest_base);s->rest=1;s->rest_kind=-1;s->rest_frame=-1;}
     else s->rest=0;
+    /* ACTOR-KNOCKOUT-DRAWN-AWAY-71: a knockdown or knockout starts its rest from where the actor stood (knock_rest); a
+     * death while it is down starts the body's from there too: its deathknockdown or deathknockout lies on from the knock
+     * group's travel, drawn from that same place */
+    if(state==S_DEAD && s->e && was_knock)VectorCopy(s->knock_base,s->rest_base);
+    if(state==S_KNOCK && s->e){
+        VectorCopy(s->e->v.origin,s->knock_base);s->knock_rest=1;s->knock_kind=-1;s->knock_frame=-1;
+        s->knock_seen[0]=s->knock_seen[1]=1e9f;
+    }else s->knock_rest=0;
 }
 static float duration(slot_t *s,int g) {return s->count[g]*s->step[g];}
 /* CORPSE-SINKS-INTO-GROUND-70 (aw_corpse_rest.h): a dead fighter's body rests on the ground where its death's fall
@@ -915,6 +928,57 @@ static void body_rest(slot_t *s) {
 /* aw_corpse_rest.c's report (`aw_placed body`): E's rest record. 1 when E is a dead fighter: where it fell, its death
  * group's first frame on its layout, the kind of its last rest (-1 none yet) and whether the rest is on. */
 int AW_CombatBodyRestRecord(edict_t *e,float base[3],int *first,int *kind,int *on);
+/* ACTOR-KNOCKOUT-DRAWN-AWAY-71 (aw_corpse_rest.h AW_CorpseRestWalkTo): a knocked-down or knocked-out fighter lies on the
+ * ground under its drawn root and gets up there, as the original moves an actor by its hit group's root travel
+ * (character.cpp isMovementAnimationControlled: any hit state) and the get-up ends where the body lies. The engine drew
+ * the knock group's travel (the humanoid knockout 18.2 map units at its end) from the origin kept where the actor was
+ * knocked: the body lay in or over a slope, and when the get-up ended and the next group stood at the origin, the body
+ * jumped back. The hook (aw_corpse_rest.c sets it; NULL in the host tests and the earlier engine) gives, for the knock
+ * pose drawn now, the origin OUT that lays the drawn root on the ground where the fall carries it from BASE (where the
+ * actor was knocked), and STAND, where its standing box rests at that place; an AW_REST_* kind, -1 not now (its model
+ * not in the cache), -2 nothing new (the drawn frame unchanged, or the travel by less than half a unit, since the last
+ * walk: FRAME_SEEN and SEEN, kept in the slot; FORCE walks anyway). Asked every fight frame while the knock group plays;
+ * the actor stands at STAND when its get-up ends (knock_stand) or when its fight slot is let go while it is down
+ * (release). knock_rest_on: dbg combat knockrest on/off (not saved; off: the origin stays where the actor was knocked,
+ * the method before v0.0.71-dev6). Declared here, not in aw_combat.h (the CHIM world stage keys it). */
+int (*aw_combat_knock_rest)(edict_t *e,const float base[3],int first,int force,int *frame_seen,float seen[2],float out[3],
+                            float stand[3]);
+static int knock_rest_on=1;
+static unsigned long knock_rests[BODY_REST_KINDS],knock_rest_moves,knock_stands;   /* dbg combat */
+static float knock_stood_most;                                                     /* dbg combat: the longest get-up move */
+static float knock_moved(const slot_t *s) {
+    float dx=s->knock_stand[0]-s->knock_base[0],dy=s->knock_stand[1]-s->knock_base[1];
+    return (float)sqrt(dx*dx+dy*dy);
+}
+static void knock_rest(slot_t *s,int force) {
+    float out[3],stand[3];int kind;
+    if(!aw_combat_knock_rest || !knock_rest_on || !s->knock_rest || !s->e || s->e->free)return;
+    kind=aw_combat_knock_rest(s->e,s->knock_base,s->base[G_KNOCK],force,&s->knock_frame,s->knock_seen,out,stand);
+    if(kind<0)return;
+    s->knock_kind=(signed char)kind;VectorCopy(stand,s->knock_stand);s->knock_rest=2;
+    if(kind<BODY_REST_KINDS)knock_rests[kind]++;
+    if(!VectorCompare(out,s->e->v.origin)){VectorCopy(out,s->e->v.origin);SV_LinkEdict(s->e,false);knock_rest_moves++;}
+    if(readout.value)Con_Printf("Combat: %s lies with its origin at %.1f %.1f %.2f; it gets up at %.1f %.1f %.2f, %.1f "
+                                "from where it was knocked (rest kind %d)\n",s->f.name,(double)out[0],(double)out[1],
+                                (double)out[2],(double)stand[0],(double)stand[1],(double)stand[2],(double)knock_moved(s),kind);
+}
+/* the get-up has ended (or the fight lets it go while it is down): it stands where its body lies, never back where it
+ * was knocked */
+static void knock_stand(slot_t *s) {
+    if(!s->knock_rest || !s->e || s->e->free){s->knock_rest=0;return;}
+    knock_rest(s,1);
+    if(s->knock_rest==2 && knock_rest_on){
+        float d=knock_moved(s);
+        if(!VectorCompare(s->knock_stand,s->e->v.origin)){VectorCopy(s->knock_stand,s->e->v.origin);SV_LinkEdict(s->e,false);}
+        knock_stands++;if(d>knock_stood_most)knock_stood_most=d;
+        if(readout.value)Con_Printf("Combat: %s stands up where it lay, %.1f from where it was knocked\n",s->f.name,(double)d);
+    }
+    s->knock_rest=0;
+}
+/* the test's and the report's view (aw_corpse_rest.c): E's knock record. 1 while E is a fighter knocked down or out:
+ * where it was knocked, where it would stand up (BASE until a walk), the kind of its last walk (-1 none yet) and whether
+ * the knock rest is on. */
+int AW_CombatKnockRestRecord(edict_t *e,float base[3],float stand[3],int *kind,int *on);
 /* ACTOR-ATTACK-ONE-CLOCK-69: the clock of the swing or shot of type s->attack that starts now, at SPEED (the weapon's;
  * 1 without one). Every swing ran on the layout's one attack group (a person's the hand-to-hand chop: about 1 s, the
  * blow at 0.714 of it) whatever group the actor was seen to play. Now a skeletal actor's swing takes the time of the
@@ -1080,6 +1144,11 @@ static void sheathes_update(int now) {
 }
 static void release(slot_t *s) {
     edict_t *alive=s->e && !s->e->free && s->state!=S_DEAD?s->e:NULL;
+    /* ACTOR-KNOCKOUT-DRAWN-AWAY-71: let go while down, it stands where its body lay (the last walk's place; nothing is
+     * traced here) */
+    if(alive && s->state==S_KNOCK && s->knock_rest==2 && knock_rest_on && !VectorCompare(s->knock_stand,alive->v.origin)){
+        VectorCopy(s->knock_stand,alive->v.origin);SV_LinkEdict(alive,false);knock_stands++;
+    }
     items_put_away(s,alive);
     if(s->cast_look)AW_MagicCastLookRelease(s->cast_look,-1);   /* a cast under way ends with the fight */
     if(alive)AW_AnimMover(alive,0);
@@ -2777,6 +2846,7 @@ static void think(slot_t *s,edict_t *p,float dt) {
                     if(readout.value)Con_Printf("Combat: %s gets up from its knockout (%s)\n",s->f.name,
                                                 k>0?"its knockout group played to its stop key":"the knock group's end");
                 }
+                knock_stand(s);   /* ACTOR-KNOCKOUT-DRAWN-AWAY-71: up where the body lies, no jump back */
                 s->f.knocked=0;set_state(s,S_CHASE,G_IDLE);
             }
         }
@@ -3143,6 +3213,7 @@ void AW_CombatPhysics(void) {
         if(s->state==S_SWING)s->group=G_ATTACK;
         animate(s);
         if(s->state==S_DEAD)body_rest(s);   /* CORPSE-SINKS-INTO-GROUND-70: the body on the ground where it lies */
+        if(s->state==S_KNOCK)knock_rest(s,0);   /* ACTOR-KNOCKOUT-DRAWN-AWAY-71: so is a knocked actor's */
         /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a set held out of the hand longer than any draw (the kit stopped driving
          * the actor mid-draw) goes into it */
         if(s->items_held && sv.time>=s->items_hold_until){items_drawn(s,1);s->items_held=0;}
@@ -3392,6 +3463,15 @@ static void report(void) {
                "on the ground where they lie (dbg combat bodyrest off: the earlier method)":"at the height they fell",
                body_rests[1]+body_rests[2]+body_rests[0]+body_rests[3]+body_rests[4]+body_rests[5],body_rests[1],
                body_rests[2],body_rests[0],body_rests[3],body_rests[4],body_rests[5],body_rest_moves);
+    /* ACTOR-KNOCKOUT-DRAWN-AWAY-71 */
+    Con_Printf("Knocked actors: %s; walks %lu (where the root lies %lu, stopped short %lu, no travel %lu, stuck %lu, no "
+               "ground %lu, in water %lu); origins moved %lu; stood up where they lay %lu (the longest %.1f units from "
+               "where they were knocked)\n",!aw_combat_knock_rest?"no rest in this engine":knock_rest_on?
+               "on the ground where they lie, up there (dbg combat knockrest off: the earlier method)":
+               "drawn from where they were knocked",
+               knock_rests[1]+knock_rests[2]+knock_rests[0]+knock_rests[3]+knock_rests[4]+knock_rests[5],knock_rests[1],
+               knock_rests[2],knock_rests[0],knock_rests[3],knock_rests[4],knock_rests[5],knock_rest_moves,knock_stands,
+               (double)knock_stood_most);
     /* ARENA-RANGED-NO-AMMO-69: the ranged fighters' weighings when their rounds ran out or came back */
     Con_Printf("Out of rounds: weighed %lu times: a melee weapon %lu, the fists %lu, a ranged weapon %lu; drawn without "
                "a model of the weapon %lu\n",rerates,rerate_melee,rerate_fists,rerate_ranged,wield_unseen);
@@ -3494,6 +3574,11 @@ static void command(void) {
     if(Cmd_Argc()==3 && !Q_strcasecmp(a,"bodyrest") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){body_rest_on=on;
         Con_Printf("A dead body: %s.\n",on?"rests on the ground where its death's fall takes it (the original's)":
                    "stays at the height where the actor fell (the earlier method)");return;}
+    /* dbg combat knockrest on/off (ACTOR-KNOCKOUT-DRAWN-AWAY-71, not saved) */
+    if(Cmd_Argc()==3 && !Q_strcasecmp(a,"knockrest") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){knock_rest_on=on;
+        Con_Printf("A knocked-down or knocked-out actor: %s.\n",on?"lies on the ground where its fall takes it and gets "
+                   "up there (the original's)":"is drawn from where it was knocked and jumps back as it gets up (the "
+                   "earlier method)");return;}
     /* dbg combat shotpass on/off (ACTOR-SHOT-HITS-NON-TARGETS-70, not saved) */
     if(Cmd_Argc()==3 && !Q_strcasecmp(a,"shotpass") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){shot_pass_on=on;
         Con_Printf("An actor's shots: %s.\n",on?"through every actor it does not fight (OpenMW: its combat targets only)":
@@ -3528,7 +3613,7 @@ static void command(void) {
      * script host's, through aw_combat_calmed), so nobody stays marked hostile and no order starts the fight again */
     if(!Q_strcasecmp(a,"calm") && Cmd_Argc()==2){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();if(battle){battle=0;AW_MusicCombat(0);}Con_Printf("Combat: everyone calms down.\n");return;}
     if((on=AW_CompanionToggleWord(a))>=0 && Cmd_Argc()==2){Cvar_SetValue(combat_on.name,(float)on);if(!on){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();}return;}
-    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music on/off | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | spells on/off | shotpass on/off | bodyrest on/off | shotaim straight/raised | loadout NAME/off | slots N | calm | hit [FATIGUE]]\n");
+    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music on/off | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | spells on/off | shotpass on/off | bodyrest on/off | knockrest on/off | shotaim straight/raised | loadout NAME/off | slots N | calm | hit [FATIGUE]]\n");
 }
 void AW_CombatInit(void) {
     Cvar_RegisterVariable(&combat_on);Cvar_RegisterVariable(&readout);Cvar_RegisterVariable(&music);
@@ -3569,6 +3654,15 @@ int AW_CombatBodyRestRecord(edict_t *e,float base[3],int *first,int *kind,int *o
     if(base)VectorCopy(s->rest_base,base);
     if(first)*first=s->base[G_DEATH];
     if(kind)*kind=s->rest_kind;
+    return 1;
+}
+int AW_CombatKnockRestRecord(edict_t *e,float base[3],float stand[3],int *kind,int *on) {
+    slot_t *s=slot_of(e);
+    if(on)*on=knock_rest_on;
+    if(!s || s->state!=S_KNOCK || !s->knock_rest)return 0;
+    if(base)VectorCopy(s->knock_base,base);
+    if(stand){if(s->knock_rest==2){VectorCopy(s->knock_stand,stand);}else{VectorCopy(s->knock_base,stand);}}
+    if(kind)*kind=s->knock_kind;
     return 1;
 }
 /* ACTOR-KNOCKED-OUT-IN-WATER-DROWNS-68: a resident's knock state from its fight sheet (0 standing or not fighting, 1

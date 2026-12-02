@@ -71,9 +71,17 @@ static int root_ground(const aw_rest_world_t *w, const float pos[3], const float
 int AW_CorpseRestWalk(const aw_rest_world_t *w, const float base[3], const float mins[3], const float maxs[3],
                       const float travel[2], float out[3], float *walked)
 {
+    return AW_CorpseRestWalkTo(w, base, mins, maxs, travel, out, walked, NULL);
+}
+
+int AW_CorpseRestWalkTo(const aw_rest_world_t *w, const float base[3], const float mins[3], const float maxs[3],
+                        const float travel[2], float out[3], float *walked, float place[3])
+{
     float pos[3], top[3], end[3], across[3], below[3], normal[3], f, len, sx, sy, up, feet[3], d, floor_z;
     int strides, i, landed = 0, wall, steep = 0, kind = AW_REST_RESTED;
     set3(out, base);
+    if (place)
+        set3(place, base);
     if (walked)
         *walked = 0;
     len = (float)sqrt(travel[0] * travel[0] + travel[1] * travel[1]);
@@ -158,6 +166,12 @@ int AW_CorpseRestWalk(const aw_rest_world_t *w, const float base[3], const float
     out[0] = pos[0] - travel[0];
     out[1] = pos[1] - travel[1];
     out[2] = pos[2] + AW_REST_CLEARANCE;
+    /* ACTOR-KNOCKOUT-DRAWN-AWAY-71: where the standing box rests at the drawn root's place, as an actor stands there */
+    if (place)
+    {
+        set3(place, pos);
+        place[2] += AW_REST_CLEARANCE;
+    }
     /* REGRESSION CORPSE-SINKS-INTO-GROUND-70: broke in v0.0.71-dev2 by 28f47fa8c; fixed in v0.0.71-dev3 (c8f15ac81); guarded by tests/test_corpse_rest.py; a change here must keep that test passing */
     /* the height from the ground under the drawn root, not from the box's highest contact (aw_corpse_rest.h) */
     if (root_ground(w, pos, mins, maxs, &floor_z))

@@ -31,6 +31,25 @@ static int test_body_rest(edict_t *e,const float base[3],int first,float out[3])
     if(rest_answer<0)return -1;
     VectorCopy(base,out);out[2]+=rest_lift;return rest_answer;
 }
+/* ACTOR-KNOCKOUT-DRAWN-AWAY-71: the knock rest's hook and record (aw_combat.c, not in aw_combat.h). The test's hook
+ * answers the origin KNOCK_LIFT over where the actor was knocked (the ground under its drawn root) and the place it
+ * stands up KNOCK_TRAVEL from there (the humanoid knockout's end, 18.2 map units); it says nothing new (-2) while the
+ * drawn frame is the one it last walked, unless forced, and keeps what it was asked */
+extern int (*aw_combat_knock_rest)(edict_t *e,const float base[3],int first,int force,int *frame_seen,float seen[2],
+                                   float out[3],float stand[3]);
+int AW_CombatKnockRestRecord(edict_t *e,float base[3],float stand[3],int *kind,int *on);
+static int knock_asks,knock_walks,knock_forced,knock_first_seen=-1;static vec3_t knock_base_seen;
+static const float knock_lift=3.5f,knock_travel[2]={-9.78f,15.38f};
+static int test_knock_rest(edict_t *e,const float base[3],int first,int force,int *frame_seen,float seen[2],
+                           float out[3],float stand[3]){
+    int key=(int)e->v.frame;
+    (void)seen;knock_asks++;knock_first_seen=first;VectorCopy(base,knock_base_seen);
+    if(!force && key==*frame_seen)return -2;
+    *frame_seen=key;knock_walks++;if(force)knock_forced++;
+    VectorCopy(base,out);out[2]+=knock_lift;
+    VectorCopy(base,stand);stand[0]+=knock_travel[0];stand[1]+=knock_travel[1];
+    return 1;
+}
 /* aw_items.c (carried weapon/shield entities; its own fixture aga_items_test.c): counted here. */
 #include "aw_items.h"
 static int items_shown,items_hidden;
@@ -1398,6 +1417,61 @@ int main(void){
          tick(2);assert((int)npc->v.frame<21);                                  /* standing: out of the knock group */
      }
      AW_CombatClear();kit_knock_done=-1;p->v.health=60;}
+    /* ACTOR-KNOCKOUT-DRAWN-AWAY-71: Mevil Molor knocked out lies where his knockout's fall carries him and gets up there.
+     * The knock rest hook (the engine's aw_corpse_rest.c walks the drawn root's place over the world) is asked from
+     * where he was knocked with his layout's knock group (21), walks once per drawn frame (21, 22, 23: nothing new while
+     * the middle frame is held), and its origin is taken: the ground under his drawn root, 3.5 over where he was knocked.
+     * When the get-up ends he stands where his body lay, 18.2 units on (a forced walk at the end), not back where he was
+     * knocked. The code before kept the origin where he was knocked and stood him up there: the body jumped back. With
+     * dbg combat knockrest off (that earlier method) the hook is never asked and nothing moves him; a fight let go while
+     * he is down stands him where he lay. */
+    {int k,asks,kind=-2,on=-1;aw_fighter_t *live;vec3_t b,st,b2;
+     static const char *layout="idle:0:4:0.6667 run:4:6:0.1556 attack:10:8:0.1500:0.667 hit:18:3:0.3333 "
+                               "knock:21:4:0.6667 death:25:6:0.3333";
+     aw_combat_knock_rest=test_knock_rest;knock_asks=knock_walks=knock_forced=0;
+     AW_CombatClear();aw_combat_scene();p->v.health=100000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+     npc->v.origin[0]=p->v.origin[0]-20;npc->v.origin[1]=p->v.origin[1];kit_knock_done=-1;
+     assert(AW_CombatActorLoad("mevil molor",&f) && AW_CombatEngage(npc,&f,layout));tick(2);
+     assert(!AW_CombatKnockRestRecord(npc,b,st,&kind,&on) && on==1);              /* standing: no knock record */
+     live=(aw_fighter_t *)AW_CombatFighter(npc);assert(live);live->fatigue=-30;
+     for(k=0;k<20 && live->knocked!=2;k++)tick(1);
+     assert(live->knocked==2 && AW_CombatKnockRestRecord(npc,b,st,&kind,&on) && on==1);
+     tick(2);
+     assert(knock_asks>=1 && knock_first_seen==21 && VectorCompare(knock_base_seen,b));
+     assert(npc->v.origin[0]==b[0] && npc->v.origin[1]==b[1] && npc->v.origin[2]==b[2]+knock_lift);
+     assert(AW_CombatKnockRestRecord(npc,NULL,st,&kind,NULL) && kind==1 &&
+            st[0]==b[0]+knock_travel[0] && st[1]==b[1]+knock_travel[1] && st[2]==b[2]);
+     tick(100);assert(live->knocked==2 && knock_walks==3 && !knock_forced);         /* 21, 22, 23; the hold: nothing new */
+     for(k=0;k<1000 && live->fatigue<0;k++)tick(1);
+     for(k=0;k<400 && live->knocked;k++)tick(1);
+     printf("knock rest: asked %d times, %d walks (%d forced), up at %.2f %.2f %.2f, knocked at %.2f %.2f %.2f\n",
+            knock_asks,knock_walks,knock_forced,(double)npc->v.origin[0],(double)npc->v.origin[1],(double)npc->v.origin[2],
+            (double)b[0],(double)b[1],(double)b[2]);
+     assert(!live->knocked && knock_forced==1 && knock_walks==5);                   /* 24, and the forced one at the end */
+     assert(npc->v.origin[0]==b[0]+knock_travel[0] && npc->v.origin[1]==b[1]+knock_travel[1] && npc->v.origin[2]==b[2]);
+     assert(!AW_CombatKnockRestRecord(npc,b2,st,&kind,&on));                       /* up: no knock record */
+     /* the earlier method: never asked, the origin stays where he was knocked */
+     AW_CombatClear();run("aw_combat_cmd knockrest off");asks=knock_asks;
+     npc->v.origin[0]=p->v.origin[0]-20;npc->v.origin[1]=p->v.origin[1];npc->v.origin[2]=b[2];
+     assert(AW_CombatEngage(npc,&f,layout));tick(2);
+     live=(aw_fighter_t *)AW_CombatFighter(npc);assert(live);live->fatigue=-30;
+     for(k=0;k<20 && live->knocked!=2;k++)tick(1);
+     assert(live->knocked==2 && AW_CombatKnockRestRecord(npc,b2,st,&kind,&on) && on==0);
+     tick(50);assert(knock_asks==asks && VectorCompare(npc->v.origin,b2));
+     run("aw_combat_cmd knockrest on");
+     /* let go while down: he stands where his body lay */
+     tick(2);assert(knock_asks>asks && npc->v.origin[2]==b2[2]+knock_lift);
+     assert(AW_CombatActorEnd(npc));
+     assert(npc->v.origin[0]==b2[0]+knock_travel[0] && npc->v.origin[1]==b2[1]+knock_travel[1] && npc->v.origin[2]==b2[2]);
+     /* no hook (the earlier engine): nothing moves him */
+     aw_combat_knock_rest=NULL;VectorCopy(b2,npc->v.origin);
+     assert(AW_CombatEngage(npc,&f,layout));tick(2);
+     live=(aw_fighter_t *)AW_CombatFighter(npc);assert(live);live->fatigue=-30;
+     for(k=0;k<20 && live->knocked!=2;k++)tick(1);
+     VectorCopy(npc->v.origin,b);tick(50);assert(VectorCompare(npc->v.origin,b));
+     AW_CombatClear();kit_knock_done=-1;p->v.health=60;
+     printf("knock rest ok: lies %.1f over where it was knocked, stands up %.1f on\n",(double)knock_lift,
+            (double)sqrt(knock_travel[0]*knock_travel[0]+knock_travel[1]*knock_travel[1]));}
     /* COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69: the player's punch on a resident in no fight ("a guard", a sure hit). Its
      * awareness check (aw_combat_noticed) says it notices the player (one who does not sneak): an ordinary blow; it does
      * not (a sneak attack): the critical strike, four times the fatigue the same punch takes (OpenMW 0.53 npc.cpp hit

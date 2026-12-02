@@ -60,9 +60,11 @@ class ScriptedActivatorUseTests(unittest.TestCase):
         # focus; a scripted one stays usable from inside its box (scripted_board)
         inv = self.code('aw_inventory.c')
         body = inv[inv.index('static int placed_use(void){'):inv.index('/* COLLECT-CAPACITY-REJECTED-60')]
-        self.assertIn("if(best>=0 && focus_rows[best].kind=='N'){\n"
-                      "        if(aw_inventory_intercept)(void)aw_inventory_intercept(focus_rows[best].reference);\n"
-                      "        return 1;\n    }", body)
+        # WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (v0.0.71): one whose script does not take the use refuses a werewolf
+        # (Activator::activate's getWerewolfRefusalAction); the use is spent on it either way
+        self.assertIn("if(best>=0 && focus_rows[best].kind=='N'){\n", body)
+        self.assertIn("        if(!aw_inventory_intercept || !aw_inventory_intercept(focus_rows[best].reference))\n"
+                      "            (void)AW_CrimeWerewolfRefuse(\"activator\");\n        return 1;\n    }", body)
         self.assertIn("return row->kind=='N' && aw_inventory_takes_use && aw_inventory_takes_use(row->reference);", inv)
         self.assertIn("(!(hit>0) && !scripted_board(row))", inv)
         self.assertIn("focus_rows[best].kind=='C' || focus_rows[best].kind=='N'))\n        placed_aim=nearest;", inv)

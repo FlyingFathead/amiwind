@@ -370,6 +370,9 @@ typedef struct {
     /* CORPSE-SINKS-INTO-GROUND-70: the death this send showed: its group's first frame and the frame (death_first -1:
      * the last pick was no death), for the body's rest (AW_AnimKitDeathPose) */
     int death_first,death_frame;
+    /* ACTOR-KNOCKOUT-DRAWN-AWAY-71: the same for a knockdown or a knockout (knock_first -1: the last pick was neither),
+     * for the knocked actor's rest and its get-up (AW_AnimKitKnockPose) */
+    int knock_first,knock_frame;
 } picker_t;
 /* NPC-WEREWOLF-NO-MODEL-66 (v0.0.68): an NPC a script turned into a werewolf is drawn with the player's werewolf set
  * (aw_view.c: one body model and one table for all of them and the player), so its frames are picked on the
@@ -406,6 +409,7 @@ static picker_t *picker_of(edict_t *e,int create) {
     }
     memset(&pickers[old],0,sizeof(pickers[old]));
     pickers[old].e=e;pickers[old].over_from=-1;pickers[old].gi=-1;pickers[old].torso_root=-1;pickers[old].death_first=-1;
+    pickers[old].knock_first=-1;
     VectorCopy(e->v.origin,pickers[old].last_origin);pickers[old].last_yaw=e->v.angles[1];
     return &pickers[old];
 }
@@ -746,6 +750,8 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
     }else if(planned)out=(int)(AW_PickSwingFrame(p->plan,progress)+.5f);   /* the swing's own three sections */
     else out=p->from+(int)(progress*(float)(p->to-p->from)+.5f);   /* the driver's progress through its group */
     if(s.event==AW_PE_DEATH){p->death_first=p->from;p->death_frame=out;}else p->death_first=-1;   /* CORPSE-SINKS-INTO-GROUND-70 */
+    /* ACTOR-KNOCKOUT-DRAWN-AWAY-71: the knockdown or knockout this send shows, from its group's start key */
+    if(s.event==AW_PE_KNOCKOUT || s.event==AW_PE_KNOCKDOWN){p->knock_first=p->from;p->knock_frame=out;}else p->knock_first=-1;
     p->saved=e->v.frame;e->v.frame=(float)out;p->applied=1;pick_driven++;
 }
 /* CORPSE-SINKS-INTO-GROUND-70 (aw_corpse_rest.c, which declares it): the death pose E was last sent in: its table, its
@@ -758,6 +764,16 @@ int AW_AnimKitDeathPose(edict_t *e,const void **table,int *first,int *frame) {
     *table=p->table;*first=p->death_first;*frame=p->death_frame;
     return 1;
 }
+/* ACTOR-KNOCKOUT-DRAWN-AWAY-71 (aw_corpse_rest.c, which declares it): the knockdown or knockout pose E was last sent in:
+ * its table, its group's start key frame and the frame shown. 0 when its last pick was neither or is older than half a
+ * second (no table, the kit or the picks off, not sent): the fight's own knock frame is used then. Cost: one lookup. */
+int AW_AnimKitKnockPose(edict_t *e,const void **table,int *first,int *frame);
+int AW_AnimKitKnockPose(edict_t *e,const void **table,int *first,int *frame) {
+    picker_t *p=e?picker_of(e,0):NULL;
+    if(!p || !p->table || p->knock_first<0 || p->gi<0 || !p->picked || realtime-p->seen>.5)return 0;
+    *table=p->table;*first=p->knock_first;*frame=p->knock_frame;
+    return 1;
+}
 void AW_AnimPickPreSend(void) {
     /* the storm pose is a layer over the pick (ACTOR-STORM-POSE-51: idlestorm on the torso and the right arm facing
      * into the storm, as OpenMW plays it over the upper body; storm_step after the pick), so the whole-body pick leaves
@@ -767,7 +783,7 @@ void AW_AnimPickPreSend(void) {
     storm_now=0;                /* ACTOR-STORM-POSE-51: and its storm poses */
     if(pick_world!=sv.worldmodel){
         memset(pickers,0,sizeof(pickers));pick_world=sv.worldmodel;
-        for(i=0;i<PICKERS;i++){pickers[i].torso_root=-1;pickers[i].death_first=-1;}
+        for(i=0;i<PICKERS;i++){pickers[i].torso_root=-1;pickers[i].death_first=-1;pickers[i].knock_first=-1;}
     }
     /* NPC-WEREWOLF-NO-MODEL-66: the send's turned NPCs named for the renderer (0 begins, 1 on the map, 2 drawn as the
      * werewolf, 3 ends: the werewolf set let go when none is on the map and the player does not draw it); their frames

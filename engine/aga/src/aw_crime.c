@@ -59,6 +59,14 @@ static char expel_text[128];        /* sExpelledMessage (FACTION-EXPEL-MESSAGE-6
 static float were_health=AW_WERE_HEALTH_MULT_DEFAULT;static int were_bounty=AW_WERE_BOUNTY_DEFAULT;
 static char were_alarm_text[128];
 static unsigned long were_changes_seen,were_detected,were_reported;
+/* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (AW_CrimeWerewolfRefuse below): the refusal line the image carries ("text
+ * sWerewolfRefusal TEXT", tools/prepare_combat.py from Bloodmoon.esm), the masters' words without it, and the refusals
+ * counted by kind for `aw_placed crime` */
+static char were_refusal_text[128];
+#define WERE_REFUSAL_DEFAULT "You cannot do this as a werewolf."
+static const char *const were_refusal_kinds[]={"item","book","container","activator","actor","bed","magic"};
+#define WERE_REFUSAL_KINDS ((int)(sizeof(were_refusal_kinds)/sizeof(were_refusal_kinds[0])))
+static unsigned long were_refusals[WERE_REFUSAL_KINDS+1];
 #define SCALE AW_MOVE_UNIT_SCALE    /* Quake units per original unit */
 #define WITNESSES 16                /* the NPCs of one crime kept for `aw_placed crime` */
 static struct {
@@ -98,7 +106,7 @@ static int load(void){
     FILE *f=NULL;char line[128],name[64];float value;int n=0;
     if(loaded)return loaded>0;
     loaded=-1;memset(&settings,0,sizeof(settings));
-    were_health=AW_WERE_HEALTH_MULT_DEFAULT;were_bounty=AW_WERE_BOUNTY_DEFAULT;were_alarm_text[0]=0;
+    were_health=AW_WERE_HEALTH_MULT_DEFAULT;were_bounty=AW_WERE_BOUNTY_DEFAULT;were_alarm_text[0]=were_refusal_text[0]=0;
     if(COM_FOpenFile("combat/settings.txt",&f)<0 || !f){Con_Printf("Crime: no combat/settings.txt in this image.\n");return 0;}
     while(fgets(line,sizeof(line),f)){
         line[strcspn(line,"\r\n")]=0;
@@ -112,6 +120,8 @@ static int load(void){
             continue;
         }
         if(!strncmp(line,"text sWerewolfAlarmMessage ",27)){Q_strcpy_bounded(were_alarm_text,line+27,sizeof(were_alarm_text));continue;}
+        /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 */
+        if(!strncmp(line,"text sWerewolfRefusal ",22)){Q_strcpy_bounded(were_refusal_text,line+22,sizeof(were_refusal_text));continue;}
     }
     fclose(f);
     /* the theft's settings first: an image built before v0.0.62 has those alone (then thefts alone are crimes) */
@@ -750,6 +760,32 @@ int AW_CrimeWerewolfSeen(void){
     return reported?2:1;
 }
 
+/* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (v0.0.71): the one refusal of the player in werewolf form, for every kind of thing
+ * he uses. Rules from OpenMW 0.51 (read, not copied): mwworld/class.cpp getWerewolfRefusalAction 362-379 (a FailedAction
+ * with the game's sWerewolfRefusal for a werewolf actor) asked first by the class's own use: an item's take
+ * (defaultItemActivate 347-360, after the Inventory window's flag), a book's or scroll's read (mwclass/book.cpp 55-62), a
+ * container's open (container.cpp 140-147, after the flag; a plant is a container), an activator's use (activator.cpp
+ * 116-123), a person's or creature's use, alive or dead (npc.cpp 798-807, creature.cpp 435-439); a bed (mechanicsmanagerimp
+ * .cpp sleepInBed 927-933, which a bed's script's ShowRestMenu asks) and the spell stance (the player controls' ToggleSpell
+ * checkNotWerewolf) say the same line. A door has no refusal: it opens (door.cpp gives none). Each route asks this after
+ * an object's script that reads OnActivate has taken the use (refdata.cpp activate: the script comes first), so a
+ * scripted door, lever or bed still answers. WHAT names the kind (were_refusal_kinds above). 1 = refused: the line shown
+ * as the game's message box, nothing used; 0 = not a werewolf, the use goes on. The original also plays a random sound of
+ * the kind's werewolf set (WolfItem, WolfContainer, WolfActivator, WolfNPC, WolfCreature): not carried, the image has no
+ * such sound table yet. Cost: one flag read per use; nothing per frame, 128 bytes of line, eight counters. */
+int AW_CrimeWerewolfRefuse(const char *what);
+int AW_CrimeWerewolfRefuse(const char *what){
+    int k;
+    if(!aw_move_werewolf)return 0;
+    load();     /* the line comes with the crime settings' one read of combat/settings.txt */
+    for(k=0;k<WERE_REFUSAL_KINDS && (!what || strcmp(what,were_refusal_kinds[k]));k++);
+    were_refusals[k]++;
+    AW_MsgBoxShow(were_refusal_text[0]?were_refusal_text:WERE_REFUSAL_DEFAULT,NULL,0);
+    Con_Printf("Werewolf: %s refused (%s).\n",what?what:"use",
+               were_refusal_text[0]?"sWerewolfRefusal":"the masters' words: no sWerewolfRefusal line in this image");
+    return 1;
+}
+
 /* aw_placed crime: the settings and the last crime (its witnesses: distance, line of sight, the awareness roll, Alarm,
  * Fight, the reaction) */
 static void status(void){
@@ -765,6 +801,10 @@ static void status(void){
     Con_Printf("  werewolf changes looked at %lu, seen %lu, reported %lu; fWereWolfHealth %g, iWereWolfBounty %d, the "
                "alarm line %s\n",were_changes_seen,were_detected,were_reported,(double)were_health,were_bounty,
                were_alarm_text[0]?"in this image":"not in this image");
+    /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 */
+    Con_Printf("  werewolf refusals: item %lu, book %lu, container %lu, activator %lu, actor %lu, bed %lu, magic %lu; the "
+               "refusal line %s\n",were_refusals[0],were_refusals[1],were_refusals[2],were_refusals[3],were_refusals[4],
+               were_refusals[5],were_refusals[6],were_refusal_text[0]?"in this image":"not in this image");
     if(actors_ready)for(i=0;i<actors_room;i++)if(actors[i].ref && !(actors[i].crime_id==-1 && !actors[i].alarmed &&
                                                      !actors[i].murdered && !actors[i].pursue))
         Con_Printf("  NPC ref %lu: crime %d, disposition %+d%s%s%s\n",actors[i].ref,actors[i].crime_id,actors[i].disposition,

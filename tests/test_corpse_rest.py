@@ -114,10 +114,15 @@ class CorpseRestNativeTests(unittest.TestCase):
         assert run.returncode == 0, run.stdout + run.stderr
         cls.out = run.stdout.splitlines()
         cls.walks = {}
+        cls.knocks = {}
         for line in cls.out:
             w = line.split()
             if w[0] == 'walk':
                 cls.walks[w[1]] = (int(w[3]), np.array([float(v) for v in w[5:8]]), float(w[9]), int(w[11]))
+            elif w[0] == 'knock':
+                # ACTOR-KNOCKOUT-DRAWN-AWAY-71: kind, the lying origin, where it stands up
+                cls.knocks[w[1]] = (int(w[3]), np.array([float(v) for v in w[5:8]]),
+                                    np.array([float(v) for v in w[9:12]]))
         cls.line = {line.split()[0]: line for line in cls.out}
 
     @classmethod
@@ -246,6 +251,44 @@ class CorpseRestNativeTests(unittest.TestCase):
         self.assertAlmostEqual(out[2], rested_on_slope(travel, 7.4 / 22.0), places=2)
         self.assertEqual(self.out[-1], 'rest ok')
 
+    # ACTOR-KNOCKOUT-DRAWN-AWAY-71: a knocked-down or knocked-out actor (the humanoid knockout's end, 18.2 map units from
+    # where the group starts) lies as a body does and stands up where its drawn root lies. Before, the engine kept its
+    # origin where it was knocked and stood it up there: the drawn body jumped back by the whole travel. The walk's
+    # standing place (AW_CorpseRestWalkTo) is new: the test fails to build on the code before.
+    KNOCK_TRAVEL = (-9.78, 15.38)
+
+    def test_a_knocked_actor_gets_up_where_its_body_lies(self):
+        kind, out, place = self.knocks['flat']
+        self.assertEqual(kind, 1)
+        np.testing.assert_allclose(out, (0, 0, EPS + 0.25), atol=0.01)            # lying: drawn from where it was knocked
+        np.testing.assert_allclose(place, (*self.KNOCK_TRAVEL, EPS + 0.25), atol=0.01)
+        self.assertGreater(math.hypot(*place[:2]), 18)                           # the jump the code before made
+
+    def test_on_a_slope_a_knocked_actor_lies_on_the_ground_and_stands_on_its_box(self):
+        g = 7.4 / 22.0
+        kind, out, place = self.knocks['uphill']
+        self.assertEqual(kind, 1)
+        np.testing.assert_allclose(out[:2], (0, 0), atol=0.01)
+        self.assertAlmostEqual(out[2], rested_on_slope(self.KNOCK_TRAVEL, g), places=2)   # the root on the ground there
+        np.testing.assert_allclose(place[:2], self.KNOCK_TRAVEL, atol=0.01)
+        # standing, its box rests on its uphill corner, as every standing actor's does
+        self.assertAlmostEqual(place[2], box_corner_on_slope(self.KNOCK_TRAVEL, g), places=2)
+
+    def test_a_wall_stops_a_knocked_actor_and_it_gets_up_there(self):
+        kind, out, place = self.knocks['wall']
+        self.assertEqual(kind, 2)
+        # the box's front face meets the wall (y 10) at y 2.88: it stands there, its drawn root kept there while it lay
+        self.assertAlmostEqual(place[1], 10 - BOX[1], delta=0.05)
+        np.testing.assert_allclose(place[:2] - out[:2], self.KNOCK_TRAVEL, atol=0.01)
+        self.assertLess(out[1], -12)
+
+    def test_no_travel_or_water_leaves_a_knocked_actor_where_it_was(self):
+        for name, kind in (('still', 0), ('water', 5)):
+            k, out, place = self.knocks[name]
+            self.assertEqual(k, kind, name)
+            np.testing.assert_allclose(out, (0, 0, 0))
+            np.testing.assert_allclose(place, (0, 0, 0))
+
 
 class CorpseRestWiringTests(unittest.TestCase):
     def test_every_death_starts_the_rest_from_where_the_actor_fell(self):
@@ -304,6 +347,61 @@ class CorpseRestWiringTests(unittest.TestCase):
         rows = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
         self.assertIn('bodyrest', [r for r in rows.splitlines() if r.startswith('PLAYTESTING|combat|')][0])
         self.assertIn('bodyrest', (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8'))
+
+
+class KnockRestWiringTests(unittest.TestCase):
+    """ACTOR-KNOCKOUT-DRAWN-AWAY-71: the knocked actor's rest in the engine (the fight's side runs in the combat harness,
+    tests/aga_combat_test.c; the walk natively above)."""
+
+    def test_a_knock_starts_its_rest_where_the_actor_stood_and_a_death_while_down_too(self):
+        state = body('aw_combat.c', 'static void set_state(')
+        self.assertIn('int was_knock=s->state==S_KNOCK && s->knock_rest;', state)
+        self.assertIn('if(state==S_DEAD && s->e && was_knock)VectorCopy(s->knock_base,s->rest_base);', state)
+        self.assertIn('VectorCopy(s->e->v.origin,s->knock_base);s->knock_rest=1;', state)
+        # the body's own rest line stays as it was (CORPSE-SINKS-INTO-GROUND-70), before the knock's
+        self.assertLess(state.index('VectorCopy(s->e->v.origin,s->rest_base);'),
+                        state.index('VectorCopy(s->knock_base,s->rest_base);'))
+
+    def test_the_rest_follows_the_knock_and_the_get_up_stands_where_it_lies(self):
+        physics = body('aw_combat.c', 'void AW_CombatPhysics(void) {')
+        self.assertLess(physics.index('animate(s);'), physics.index('if(s->state==S_KNOCK)knock_rest(s,0);'))
+        think = body('aw_combat.c', 'static void think(')
+        self.assertLess(think.index('knock_stand(s);'), think.index('s->f.knocked=0;set_state(s,S_CHASE,G_IDLE);'))
+        release = body('aw_combat.c', 'static void release(slot_t *s) {')
+        self.assertIn('VectorCopy(s->knock_stand,alive->v.origin);', release)
+        self.assertLess(release.index('knock_stand'), release.index('memset(s,0,sizeof(*s));'))
+        self.assertIn('static int knock_rest_on=1;', code('aw_combat.c'))
+        self.assertIn('!Q_strcasecmp(a,"knockrest")', body('aw_combat.c', 'static void command(void) {'))
+
+    def test_the_engine_walks_the_drawn_knock_root(self):
+        pose = body('aw_corpse_rest.c', 'static int knock_pose(')
+        self.assertIn('Cache_Check(&m->cache)', pose)
+        self.assertLess(pose.index('AW_AnimKitKnockPose(e, &picked, f0, f)'), pose.index('picked = h->aw_skel_table;'))
+        root = body('aw_corpse_rest.c', 'static int knock_root(')
+        # from where the group starts, not from the table's origin
+        self.assertIn('model[k] = (at[k] - at0[k]) * md->scale[k] / block.pose_step[k] * s;', root)
+        self.assertIn('h->frames[f0].bboxmin.v', root)
+        rest = body('aw_corpse_rest.c', 'static int knock_rest(')
+        self.assertIn('if (!force && key == *frame_seen)', rest)
+        self.assertLess(rest.index('return -2;'), rest.index('knock_root(e, h, t, f0, f, model)'))
+        self.assertIn('AW_CorpseRestWalkTo(&w, base, mins, maxs, travel, out, NULL, stand)', rest)
+        # alive and solid: its walk meets the other actors (a knockout falls toward its attacker), a body's does not
+        self.assertIn('w.sweep = sweep_actors;', rest)
+        self.assertIn('MOVE_NORMAL', body('aw_corpse_rest.c', 'static int sweep_actors('))
+        self.assertIn('aw_combat_knock_rest = knock_rest;', body('aw_corpse_rest.c', 'void AW_CorpseRestInit(void)'))
+
+    def test_the_pick_keeps_the_knock_it_showed(self):
+        drive = body('aw_animkit.c', 'static void drive(')
+        self.assertIn('if(s.event==AW_PE_KNOCKOUT || s.event==AW_PE_KNOCKDOWN){p->knock_first=p->from;'
+                      'p->knock_frame=out;}else p->knock_first=-1;', drive)
+        pose = body('aw_animkit.c', 'int AW_AnimKitKnockPose(edict_t *e,const void **table,int *first,int *frame) {')
+        self.assertIn('p->knock_first<0', pose)
+
+    def test_the_switch_is_listed(self):
+        rows = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
+        self.assertIn('knockrest', [r for r in rows.splitlines() if r.startswith('PLAYTESTING|combat|')][0])
+        self.assertIn('knockrest', (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8'))
+        self.assertIn('knockrest', (ROOT / 'docs' / 'COMBAT.md').read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':

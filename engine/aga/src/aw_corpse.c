@@ -41,6 +41,9 @@ static int corpse_prompt(char *line,int size,const char **name){
     if(name)*name=e->v.netname?pr_strings+e->v.netname:"";
     return 1;
 }
+/* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (aw_crime.c): 1 = refused to the player in werewolf form, the game's line shown.
+ * Declared here and by its maker, not in a header a stage keys. */
+int AW_CrimeWerewolfRefuse(const char *what);
 static int corpse_use(void){
     unsigned reference;edict_t *e=corpse_target(&reference);
     if(!e || !aw_body_open)return 0;
@@ -49,6 +52,9 @@ static int corpse_use(void){
      * by the script's Activate (AW_CorpseActivate below): the Spriggans of Solstheim, whose bodies can be searched
      * only after their last death */
     if(aw_scene_intercept && aw_scene_intercept(reference))return 1;
+    /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: a werewolf searches no body (OpenMW 0.51 npc.cpp 804-807 and creature.cpp
+     * 437-439 refuse before the dead actor's search) */
+    if(AW_CrimeWerewolfRefuse("actor"))return 1;
     return aw_body_open(reference,e->v.netname?pr_strings+e->v.netname:"");
 }
 /* A script's Activate on the actor E with REFERENCE (aw_mwhost.c object_activate): a dead actor's own use is the
@@ -56,6 +62,7 @@ static int corpse_use(void){
  * opens its inventory). 1 when E is dead (searched, or no strip to open); 0 alive: the caller's talk. */
 int AW_CorpseActivate(edict_t *e,unsigned reference){
     if(!e || e->free || AW_CombatSlotState(e,NULL)!=2)return 0;
+    if(AW_CrimeWerewolfRefuse("actor"))return 1;   /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: the class's own use refuses */
     if(aw_body_open && reference)aw_body_open(reference,e->v.netname?pr_strings+e->v.netname:"");
     return 1;
 }

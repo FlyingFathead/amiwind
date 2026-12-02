@@ -26,6 +26,11 @@ extern int (*aw_combat_body_rest)(edict_t *e, const float base[3], int first, fl
 int AW_CombatBodyRestRecord(edict_t *e, float base[3], int *first, int *kind, int *on);
 /* aw_corpse.c: `aw_placed body`'s line for the body it found */
 extern void (*aw_corpse_rest_report)(edict_t *e);
+/* ACTOR-KNOCKOUT-DRAWN-AWAY-71: aw_animkit.c, the knockdown or knockout pose this send's pick showed for E; aw_combat.c,
+ * the knock hook this module sets */
+int AW_AnimKitKnockPose(edict_t *e, const void **table, int *first, int *frame);
+extern int (*aw_combat_knock_rest)(edict_t *e, const float base[3], int first, int force, int *frame_seen, float seen[2],
+                                   float out[3], float stand[3]);
 
 static float instance_scale(edict_t *e)
 {
@@ -108,6 +113,19 @@ static int sweep(void *ctx, const float start[3], const float mins[3], const flo
     VectorCopy(t.plane.normal, normal);
     return t.startsolid || t.allsolid;
 }
+/* ACTOR-KNOCKOUT-DRAWN-AWAY-71: a knocked actor is alive and solid: its walk meets the other actors too (the player, the
+ * other fighters), as the original's movement solver stops a living actor's animation travel at them. A knockout falls
+ * forward, toward whoever struck it: without this it would stand up inside its attacker. */
+static int sweep_actors(void *ctx, const float start[3], const float mins[3], const float maxs[3], const float end[3],
+                        float *fraction, float endpos[3], float normal[3])
+{
+    trace_t t = SV_Move((float *)start, (float *)mins, (float *)maxs, (float *)end, MOVE_NORMAL, (edict_t *)ctx);
+    sweeps++;
+    *fraction = t.fraction;
+    VectorCopy(t.endpos, endpos);
+    VectorCopy(t.plane.normal, normal);
+    return t.startsolid || t.allsolid;
+}
 static int liquid(void *ctx, const float point[3])
 {
     int c = SV_PointContents((float *)point);
@@ -135,6 +153,97 @@ static int body_rest(edict_t *e, const float base[3], int first, float out[3])
     w.liquid = liquid;
     w.ctx = e;
     return AW_CorpseRestWalk(&w, base, mins, maxs, travel, out, NULL);
+}
+
+/* ACTOR-KNOCKOUT-DRAWN-AWAY-71: the knock pose E is drawn in: its model's header, its table (NULL: a baked model), the
+ * group's start frame F0 and the frame F shown (the pick's, else the fight's own knock frames from FIRST on its model);
+ * 0 when its model is not in the cache now or the frames are not its */
+static int knock_pose(edict_t *e, int first, aliashdr_t **hp, const aw_skel_table_t **tp, int *f0, int *f)
+{
+    int mi = (int)e->v.modelindex;
+    model_t *m;
+    aliashdr_t *h;
+    const void *picked = NULL;
+    *f0 = first;
+    *f = (int)e->v.frame;
+    *tp = NULL;
+    if (mi <= 0 || mi >= MAX_MODELS || !(m = sv.models[mi]) || m->type != mod_alias ||
+        !(h = (aliashdr_t *)Cache_Check(&m->cache)))
+        return 0;
+    *hp = h;
+    if (h->aw_skel)
+    {
+        if (!AW_AnimKitKnockPose(e, &picked, f0, f))
+            picked = h->aw_skel_table;      /* no pick this send: the fight's own knock frames, on its table */
+        *tp = (const aw_skel_table_t *)picked;
+        return *tp && *f >= 0 && *f < (*tp)->frames && *f0 >= 0 && *f0 < (*tp)->frames;
+    }
+    {
+        mdl_t *md = (mdl_t *)((byte *)h + h->model);
+        return *f >= 0 && *f < md->numframes && *f0 >= 0 && *f0 < md->numframes;
+    }
+}
+
+/* the drawn root of that pose, x y from where it was at the group's start (F0), in the model's own axes (map units): a
+ * skeletal model by its table's accumulation root, a baked one by the middle of its frame's box */
+static int knock_root(edict_t *e, aliashdr_t *h, const aw_skel_table_t *t, int f0, int f, float model[2])
+{
+    mdl_t *md = (mdl_t *)((byte *)h + h->model);
+    float s = instance_scale(e);
+    int k;
+    if (t)
+    {
+        aw_skel_block_t block;
+        float at[2], at0[2];
+        if (!AW_SkelBlockHead((byte *)h + h->aw_skel, AW_SKEL_BLOCK_HEAD + (long)md->numverts * AW_SKEL_VERT_BYTES,
+                              md->numverts, &block) || !(block.pose_step[0] > 0) || !(block.pose_step[1] > 0) ||
+            !AW_CorpseRestRootAt(t, (float)f, at) || !AW_CorpseRestRootAt(t, (float)f0, at0))
+            return 0;
+        for (k = 0; k < 2; k++)
+            model[k] = (at[k] - at0[k]) * md->scale[k] / block.pose_step[k] * s;
+        return 1;
+    }
+    {
+        const byte *lo = h->frames[f].bboxmin.v, *hi = h->frames[f].bboxmax.v;
+        const byte *lo0 = h->frames[f0].bboxmin.v, *hi0 = h->frames[f0].bboxmax.v;
+        for (k = 0; k < 2; k++)
+            model[k] = ((float)(lo[k] + hi[k]) - (float)(lo0[k] + hi0[k])) * .5f * md->scale[k] * s;
+    }
+    return 1;
+}
+
+/* aw_combat.c's knock hook: E's origin OUT for its drawn knock pose and where it stands up (STAND), from BASE where it
+ * was knocked; an AW_REST_* kind, -1 not now, -2 nothing new: the drawn frame is FRAME_SEEN, or its travel is within
+ * AW_REST_STILL_UNDER of SEEN (the knockout's lying loop moves it a quarter unit), unless FORCE. Cost while nothing is
+ * new: one picker lookup; else two poses of the root and at most 14 box sweeps and a point trace (aw_corpse_rest.h). */
+static int knock_rest(edict_t *e, const float base[3], int first, int force, int *frame_seen, float seen[2],
+                      float out[3], float stand[3])
+{
+    aliashdr_t *h = NULL;
+    const aw_skel_table_t *t;
+    float model[2], travel[2], mins[3], maxs[3], dx, dy;
+    int f0, f, key;
+    aw_rest_world_t w;
+    if (!e || e->free || !knock_pose(e, first, &h, &t, &f0, &f))
+        return -1;
+    key = f0 * 8192 + f;
+    if (!force && key == *frame_seen)
+        return -2;
+    if (!knock_root(e, h, t, f0, f, model))
+        return -1;
+    *frame_seen = key;
+    turn(e, model, travel);
+    dx = travel[0] - seen[0];
+    dy = travel[1] - seen[1];
+    if (!force && dx * dx + dy * dy < AW_REST_STILL_UNDER * AW_REST_STILL_UNDER)
+        return -2;
+    seen[0] = travel[0];
+    seen[1] = travel[1];
+    rest_box(e, mins, maxs);
+    w.sweep = sweep_actors;
+    w.liquid = liquid;
+    w.ctx = e;
+    return AW_CorpseRestWalkTo(&w, base, mins, maxs, travel, out, NULL, stand);
 }
 
 /* the ground a point traced down from ABOVE its height finds (map units), NULL-safe: 0 when none within 128 */
@@ -187,4 +296,5 @@ void AW_CorpseRestInit(void)
 {
     aw_combat_body_rest = body_rest;
     aw_corpse_rest_report = report;
+    aw_combat_knock_rest = knock_rest;   /* ACTOR-KNOCKOUT-DRAWN-AWAY-71 */
 }

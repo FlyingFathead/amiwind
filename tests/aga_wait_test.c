@@ -51,6 +51,12 @@ int AW_CombatHostiles(void){return hostiles;}
 float AW_CombatPlayerFatigue(float *maximum){if(maximum)*maximum=200;return fatigue;}
 void AW_MovePlayerInputs(aw_move_inputs_t *in){memset(in,0,sizeof(*in));in->strength=50;in->carried=0;}
 int aw_move_werewolf;   /* aw_move.c: the player's werewolf form (WEREWOLF-TRANSFORM-RULES-PARTIAL-68) */
+/* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: a stand-in for the werewolf form's refusal (aw_crime.c AW_CrimeWerewolfRefuse) */
+static int were_refused;
+int AW_CrimeWerewolfRefuse(const char *what){
+    if(!aw_move_werewolf)return 0;
+    assert(!strcmp(what,"bed"));were_refused++;return 1;
+}
 int AW_StandingRank(const char *faction){(void)faction;return player_rank;}
 int AW_LevelupRested(void){level_ups++;return 1;}
 void AW_MwscriptEffectsAdvance(float seconds){effect_seconds+=seconds;}
@@ -360,11 +366,16 @@ static void rest_and_wait(void){
     player.v.flags=0;assert(AW_RestOpen(999) && AW_RestCanSleep());AW_WaitKey(K_ESCAPE);
     player.v.waterlevel=1;assert(!AW_RestOpen(999));player.v.waterlevel=0;player.v.flags=FL_ONGROUND;
     /* WEREWOLF-TRANSFORM-RULES-PARTIAL-68 (OpenMW 0.51 worldimp.cpp canRest 2306, waitdialog.cpp 110): in werewolf form
-     * only Wait where a man may sleep; a bed still lets him sleep. Fails on the v0.0.68 window: it offered Rest */
+     * only Wait where a man may sleep. Fails on the v0.0.68 window: it offered Rest.
+     * WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (v0.0.71; OpenMW 0.51 guiextensions.cpp OpShowRestMenu, mechanicsmanagerimp.cpp
+     * sleepInBed 927-933): a bed refuses a werewolf with the game's refusal line and opens no window, even where an owned
+     * bed or water would refuse otherwise. Fails on the v0.0.69 to v0.0.71-dev5 rule: the bed let him sleep */
     cell_kind=1;cell_x=5;cell_y=5;open_wait();assert(key_dest==key_menu && AW_RestCanSleep());AW_WaitKey(K_ESCAPE);
     aw_move_werewolf=1;open_wait();assert(key_dest==key_menu && !AW_RestCanSleep());AW_WaitKey(K_ESCAPE);
-    assert(AW_RestOpen(999) && AW_RestCanSleep());AW_WaitKey(K_ESCAPE);
-    aw_move_werewolf=0;cell_kind=2;cell_x=-2;cell_y=-9;
+    assert(!AW_RestOpen(999) && key_dest==key_game && were_refused==1);
+    subtitle[0]=0;assert(!AW_RestOpen(100) && key_dest==key_game && were_refused==2 && !subtitle[0]);
+    aw_move_werewolf=0;assert(AW_RestOpen(999) && AW_RestCanSleep() && were_refused==2);AW_WaitKey(K_ESCAPE);
+    cell_kind=2;cell_x=-2;cell_y=-9;
     /* REST-CUT-NO-CREATURE-67 (OpenMW waitdialog.cpp startWaiting, onWaitingInterrupted): outdoors in a region with a
      * sleep list a 12-hour rest is cut one time in four (a roll of the hours below fSleepRandMod 0.25 x 12) after
      * 12 - int(0.3 x 12) = 9 hours, with the game's line and the region's sleep list handed to the creature's spawn

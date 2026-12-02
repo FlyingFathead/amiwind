@@ -1520,6 +1520,9 @@ int (*aw_scene_intercept)(unsigned reference);
 /* CORPSE-LOOT-60: aw_corpse.c sets them (aw_inventory.h) */
 int (*aw_corpse_prompt)(char *line,int size,const char **name);
 int (*aw_corpse_use)(void);
+/* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (aw_crime.c): 1 = refused to the player in werewolf form, the game's line shown.
+ * Declared here and by its maker, not in a header a stage keys. */
+int AW_CrimeWerewolfRefuse(const char *what);
 static int use_link(int i);
 int AW_SceneUse(void) {
     int i,kind;
@@ -1533,6 +1536,12 @@ int AW_SceneUse(void) {
     if(!travel_by_talk() && travel_use())return 1;
     /* PRISON-SHIP-ITEMS-TAKEABLE-65: a plant is a container too (OpenMW 0.53 Container::activate refuses its harvest
      * while the Inventory window is not allowed) */
+    /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: a plant of the outdoor harvest that E would pick (the nearer one, or the only
+     * thing aimed) is a container of the original: the player in werewolf form picks nothing, the game's refusal line
+     * shown (aw_crime.c AW_CrimeWerewolfRefuse; the items, the rooms' containers and plants refuse in aw_inventory.c) */
+    if(!npc_hint() && kind!=AW_FOCUS_DOOR && kind!=AW_FOCUS_HINGED && (!aw_inventory_allowed || aw_inventory_allowed()) &&
+       AW_HarvestAimDistance()>=0 && (focus_plant_first || AW_InventoryAimDistance()<0) &&
+       AW_CrimeWerewolfRefuse("container"))return 1;
     /* PLANT-BOX-AIM-69: a plant to pick nearer than the item or container (or inside its measured box) first */
     if(!npc_hint() && kind!=AW_FOCUS_DOOR && kind!=AW_FOCUS_HINGED &&
        (focus_plant_first?((!aw_inventory_allowed || aw_inventory_allowed()) && AW_HarvestUse()) || AW_InventoryUse():
