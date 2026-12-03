@@ -18,9 +18,12 @@
 | Where | the Mournhold test build of 104174ce (the first build with Mournhold's five outdoor districts): dbg tp greatbazaar and a walk there show a blue tint, the water surface from below and the breath bar running out (arrival local z -43 and -49 in the district's map mh0002). In Tribunal's data all five districts are flagged as having water but give no water height; the engine puts the surface at height 0, as OpenMW reads such a flag. The Great Bazaar's streets lie below 0 and the Plaza Brindisi Dorom's floor just above it (a water plane at its feet). The districts lie outside the regular map area of the game, so the normal water level should not apply there; the original has no water in these streets. |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.67-dev2 (last seen) |
+| Persists in | fixed in v0.0.67 |
 | Severity | critical: a whole district of the city is unplayable: the player drowns in the Great Bazaar; the maintainer set it as P0 |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
+| Fix commit | `cd16e141` |
+| Fixed on | 2026-12-03 |
+| Planning item | `MOURNHOLD-BAZAAR-UNDER-WATER-67` |
 | Playtest version | v0.0.67-dev2 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -38,6 +41,8 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67 (cd16e141) | 2026-11-19 | gate 11843 | A teleport whose first landing is far under its asked height searches at the asked point at once and takes a higher spot beside it only when no other exists: dbg tp greatbazaar lands on the street (the cause was the Plaza gate wall beside the point, not a late-loading street); fix 2b1bc8db; not yet seen in play. |
+| confirmed in play | the v0.0.67 release build | v0.0.67 (2b086671) | 2026-11-19 | a play session on the release image: the teleport to the Great Bazaar and the arrivals through the Plaza, Temple courtyard and Godsreach gates | the player is set down on the street and is steady after four seconds; no water surface above him (recorded on 2026-11-20 as a report, read now as the confirmation it is) |
+| shipped | the v0.0.67 release build | v0.0.67 (2b086671) | 2026-11-19 | the v0.0.67 release carried the arrival fix 2b1bc8db (gate 11843) | the fix of the low arrival beside the Plaza gate shipped in the v0.0.67 release |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -45,6 +50,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18 16:29 +0200: v0.0.67-dev2: Measured on the test image's own collision, in the original's units: in the Great Bazaar's western cell the surfaces a player can stand on lie between 25 and 297, none of them under 0; the street under the arrival point is at 297.
 - 2026-11-18 18:05 +0200: v0.0.67-dev2: The arrival read second by second on the same test image: one second after the teleport by the district's name the eye is at frame-local -53 (the street is at 74) and it stays there: the player is set down low at once, he does not fall.
 - 2026-11-19: fixed in source: a gated commit, v0.0.67 (cd16e141); gate 11843: A teleport whose first landing is far under its asked height searches at the asked point at once and takes a higher spot beside it only when no other exists: dbg tp greatbazaar lands on the street (the cause was the Plaza gate wall beside ...
+- 2026-11-19: confirmed in play: the v0.0.67 release build, v0.0.67 (2b086671); a play session on the release image: the teleport to the Great Bazaar and the arrivals through the Plaza, Temple courtyard and Godsreach gates: the player is set down on the street and is steady after four seconds; no water surface above him (recorded on 2026-11-20 as a report, read now as the confirmation it is)
+- 2026-11-19: shipped: the v0.0.67 release build, v0.0.67 (2b086671); the v0.0.67 release carried the arrival fix 2b1bc8db (gate 11843): the fix of the low arrival beside the Plaza gate shipped in the v0.0.67 release
 - 2026-11-19 12:03 +0200: seen again in v0.0.67-dev3: Seen again on the third development snapshot of v0.0.67, with the cause narrowed: the teleport's point and the Plaza door's arrival lie a few units inside the Bazaar's frame, right beside the gate to Plaza Brindisi Dorom; under that point ...
 - 2026-11-20 13:15 +0200: seen again in v0.0.67: Seen in play on the release image 2b086671 on 19 November 2026: the teleport to the Great Bazaar and the arrivals through the Plaza, Temple courtyard and Godsreach gates set the player down on the street, steady after four seconds.
 

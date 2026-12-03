@@ -26,7 +26,7 @@
 | Persists in | v0.0.64-dev3 (last seen) |
 | Severity | high: Regressed in v0.0.64-dev3 (was medium): Seen in gates 6858 and 6866 on the corpseaim branch; the reruns passed, so each hit costs a gate rerun |
 | Family | Gates, CI and tests (`tests-ci`) |
-| Deferred by the maintainer | 2026-11-30: deferred by the maintainer to v0.0.71 (the v0.0.70 release triage) |
+| Deferred by the maintainer | 2026-12-02: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage) |
 | Came back (regression) | in v0.0.64-dev3 (fixed in v0.0.61-dev1 before) |
 | Playtest version | unknown |
 | From commit | source unknown, engine unknown, CHIM world unknown |
@@ -51,8 +51,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: seen again in v0.0.67-dev2: Seen again at 32 MB Fast RAM: a journey session on the v0.0.67-dev2 image with the engine of gate 11561 (the dock guard's fixed route; no change to the boot, the data formats or the image) stopped after 320 s with no remote control after ...
 - 2026-11-18: v0.0.67-dev2: Correction to the report of 2026-11-18 (a journey session at 32 MB Fast with the engine of gate 11561): that run was not this bug.
 - 2026-11-19 01:04 +0200: seen again in v0.0.67-dev2: Seen again in an emulator session (not a gate) on the v0.0.67-dev3 line test image, 32 MB Fast, JIT, started with map balmora while a 24-core build ran: no remote control after boot (22 s); the stall examination found the game running ...
-- 2026-11-30: deferred by the maintainer: deferred by the maintainer to v0.0.71 (the v0.0.70 release triage)
 - 2026-11-30 16:17 +0200: seen again in v0.0.71-dev1: Seen again in the v0.0.71-dev1 delivery: the smoke at 16 MB, below the game's 32 MB requirement, got no remote control after boot; the 32 MB smoke passed.
+- 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
 
 <!-- END GENERATED TIMELINE -->
 

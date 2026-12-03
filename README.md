@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.71-dev7 (2 December 2026)._
+_Last updated with AmiWind v0.0.71 (2 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -33,61 +33,39 @@ Morrowind, Tribunal and Bloodmoon, AmiWind builds the three game files into one 
 Vvardenfell, take the road from Ebonheart into Tribunal's Mournhold, and cross the sea to Bloodmoon's Solstheim, with
 their people, creatures, doors and scripts around you. It runs on CHIM Engine v0.2.2 with 32 MB of Fast RAM.
 
-**The newest release is v0.0.70: Weather The Storm.** It gives the world its weather and its sounds and brings the
-fighting, the locks and the magic closer to the original's rules, with no new world of its own. The headlines:
+**The newest release is v0.0.71: The Wolf Is Loose.** It mends the faults found by playing v0.0.70 and finishes the
+werewolf's dealings with people, with no new world of its own. It is built from scratch, from an empty workspace with
+nothing reused from earlier builds, as the check that the whole builder still produces the game end to end. The
+headlines:
 
 *New*
 
-- Storms: ash storms, blight storms and blizzards slow the walk into the wind, carry storm sprites that fly along it and
-  make people shield their faces, and a thunderstorm's lightning lights the picture.
-- Sound: the weathers, the world's fires, torches and machines, the silt striders and the regions' winds and howls are
-  heard, and every footstep has its own channel.
-- You shoot a bow, crossbow or thrown weapon with arrows and bolts in an ammunition slot, archers shoot at whoever they
-  fight, fighters swing, block, side-step and fall as the original's do, and the game has the original's difficulty
-  setting.
-- Keys, lockpicks, probes and the Open spell work on locks and traps, and repair tools repair your gear.
-- Skill books raise their skill from the inventory, signposts, beds and shrines show their names, a cursed item or a
-  guarded chest summons its guardian, and Bloodmoon's scripted containers open.
+- People attack a werewolf on sight, the weaker ones flee, and no guard arrests it or talks to it.
+- In werewolf form you are refused what the original refuses (taking, reading, opening, searching, talking, sleeping
+  and readying magic), with the game's own line; doors open.
+- A dead body rests on the ground where its death is drawn, on a slope too, and a knocked-out person lies where it falls
+  and gets up there.
+- Your hands, gloves and gauntlets meet the wrists in third person, and your body walks, runs, sneaks and jumps with a
+  weapon drawn instead of gliding.
+- The hammocks' cloth, the see-through parts of tapestries and lanterns and the cobwebs are drawn in rooms.
 
 *Fixed*
 
-- The spells that scripts add and cast act, the vampire's Sun Damage and Corprus work, and your spells are kept in a saved
-  game.
-- A companion has a Companion Share window, the journal's Topics open on the original's letter index, and the tutorial
-  boxes no longer repeat themselves.
+- A fighter swings in a busy town, so the opening journey's summoned guard strikes you again in its fight.
+- A body's search shows what the person carried in play, the combat readout shows what each blow takes, and the wild's
+  creature points that rolled nothing roll again.
 
-The detail: the [v0.0.70 release notes](docs/releases/notes/RELEASE-v0.0.70.md), with its seven development snapshots in
-the [changelog](docs/CHANGELOG.md). The release before it, **v0.0.69: Fix The World After You Put It Together**, mended
+The detail: the [v0.0.71 release notes](docs/releases/notes/RELEASE-v0.0.71.md), with its seven development snapshots in
+the [changelog](docs/CHANGELOG.md). The release before it, **v0.0.70: Weather The Storm**, gave the world its weather
+and its sounds and brought the fighting, the locks and the magic closer to the original's rules
+([its notes](docs/releases/notes/RELEASE-v0.0.70.md)); **v0.0.69: Fix The World After You Put It Together** mended
 the world that v0.0.68 put together ([its notes](docs/releases/notes/RELEASE-v0.0.69.md)); **v0.0.68: Solstheim Is Here**
 brought Bloodmoon's island into the game ([its notes](docs/releases/notes/RELEASE-v0.0.68.md)), and **v0.0.67: Tribunal
 Introduced** brought Tribunal and Mournhold ([its notes](docs/releases/notes/RELEASE-v0.0.67.md)). The emulator presets of
-this version are `AmiWind-v0.0.70-FS-UAE.fs-uae` and `AmiWind-v0.0.70-WinUAE.uae`, both with 32 MB of Fast RAM.
-
-The snapshot in development is **v0.0.71-dev7**, the seventh of v0.0.71 (title to come). The first, v0.0.71-dev1, made a
-body's search show everything the person carried in play, the combat readout show what each of your blows takes from its
-target's fatigue and health, and your hands meet the wrists and your body walk with a weapon drawn in third person
-([its notes](docs/releases/notes/RELEASE-v0.0.71-dev1.md)). The second let a dead body rest on the ground where its
-death is drawn, let a levelled creature point that rolled nothing roll again at its cell's next load as in the original,
-and made the boot smoke look for creatures near the player in the open country and for the third-person stance after a
-blow ([its notes](docs/releases/notes/RELEASE-v0.0.71-dev2.md)). The third draws the hammocks' cloth, the see-through
-parts of tapestries and lanterns and the cobwebs in the rooms, where they were drawn nowhere, and sets a body that died
-on a slope on the ground under where its death is drawn, not over it
-([its notes](docs/releases/notes/RELEASE-v0.0.71-dev3.md)). The fourth joins the gloves and gauntlets to the wrists and
-forearms they are worn on in third person, all but nine gauntlet hand parts that stand 2 to 3.5 units off
-([its notes](docs/releases/notes/RELEASE-v0.0.71-dev4.md)). The fifth makes people react to a werewolf everywhere in the
-game: they attack the player in werewolf form on sight, the weaker ones flee, and no guard arrests or talks to it
-([its notes](docs/releases/notes/RELEASE-v0.0.71-dev5.md)). The sixth makes the werewolf form refuse what the original
-refuses, with the game's line (taking, reading, opening, using, searching, talking, sleeping and readying magic; doors
-open), and lets a knocked-out person lie on the ground where its fall takes it and get up there
-([its notes](docs/releases/notes/RELEASE-v0.0.71-dev6.md)). This one lets a fighter swing in a busy scene: the opening
-journey's summoned guard, and any fighter in a town of more than 48 animated actors, kept losing its animation state and
-never got past drawing its weapon
-([its notes](docs/releases/notes/RELEASE-v0.0.71-dev7.md); [the roadmap](docs/ROADMAP.md)). The hammocks' cloth, a body
-resting on a slope and the gloves and gauntlets at the wrists have been seen in play, the people's reactions to a
-werewolf in scripted game sessions in seven places, three of the werewolf's refusals in a scripted session, and the
-opening journey's fight step with the guard striking again (50 of 50 steps); the rest is still to be seen in play. The
-emulator presets are `AmiWind-v0.0.71-dev7-FS-UAE.fs-uae` and `AmiWind-v0.0.71-dev7-WinUAE.uae`, both with 32 MB of
-Fast RAM.
+this version are `AmiWind-v0.0.71-FS-UAE.fs-uae` and `AmiWind-v0.0.71-WinUAE.uae`, both with 32 MB of Fast RAM. The
+hammocks' cloth, a body resting on a slope and the gloves and gauntlets at the wrists have been seen in play, and so
+have the people's reactions to a werewolf in scripted game sessions and the opening journey's fight; the rest is still to
+be seen in play ([the roadmap](docs/ROADMAP.md)).
 
 ## What already works
 
@@ -113,7 +91,7 @@ Fast RAM.
   you change staying changed; combat and casting by the original's rules, with bows, crossbows and thrown weapons shot by
   you and by the people and a difficulty setting; keys, lockpicks, probes, traps and repair tools; skill books; talking,
   persuasion, the services and a companion's share; crime with witnesses, guards, fines and jail; alchemy; containers and
-  bodies to search; plants picked; torches and lanterns, also in the hands of the people who carry them; weather with its
+  bodies to search and to rest where they fall; people who react to a werewolf; plants picked; torches and lanterns, also in the hands of the people who carry them; weather with its
   storms and sounds, music and travel by silt strider, boat, gondola and guild guide; levelling and resting as in the
   original ([game features](docs/GAME_FEATURES.md)).
 - **Dialogue, the journal and the quests:** the clickable topic words in conversation; the journal with dated entries
@@ -132,8 +110,9 @@ Fast RAM.
 With the framework in place, the next work is playing it through:
 
 - **Weapons and the werewolf:** the last of every character's and creature's weapon use (a fighter changing its weapon
-  in a fight, what a person holds following what it carries, a shown hit outside a fight), the measured frame cost of the
-  carried lights, and the rest of the werewolf form (its refusals, view and icon).
+  in a fight, what a person holds following what it carries, a shown hit outside a fight, a creature's hit travel), the
+  measured frame cost of the carried lights, and the rest of the werewolf form (its refusal sounds, the quick keys, its
+  view and screen and its icon), with Night Eye and the Detect effects.
 - **Storms:** the storm sprites' cost measured on the Pi 4B, and the falling rain, snow and ash, which are off until
   measured.
 - **Quests:** playing Tribunal's and Bloodmoon's quests through from start to finish.
@@ -144,7 +123,7 @@ With the framework in place, the next work is playing it through:
   emulator.
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
-**The next version** carries the expansions on to their finished content, taking the open entries of v0.0.70's list first, the game rules first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
+**The next version, v0.0.72,** carries the expansions on to their finished content, taking the open entries of v0.0.71's list first, the game rules first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
 quests), with each feature's state, the way it follows and its open work, is the
 [road to a feature-complete game](docs/ROADMAP.md#the-road-to-a-feature-complete-game) at the top of the roadmap, which
 is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
@@ -183,8 +162,8 @@ finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
 The emulator presets of this version are
-[`AmiWind-v0.0.70-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.70-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.70-WinUAE.uae`](resources/emulators/AmiWind-v0.0.70-WinUAE.uae); both start with 32 MB of Fast
+[`AmiWind-v0.0.71-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.71-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.71-WinUAE.uae`](resources/emulators/AmiWind-v0.0.71-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).

@@ -21,6 +21,7 @@
 | Persists in | v0.0.70-dev7 (last seen) |
 | Severity | critical: the island has no wildlife: no creatures to fight, a core part of the game gone |
 | Family | Actors and NPCs (`actors-npc`) |
+| Deferred by the maintainer | 2026-12-02: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage) |
 | Came back (regression) | in v0.0.70-dev7 (fixed in v0.0.67-dev2 before) |
 | Playtest version | v0.0.65 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
@@ -45,6 +46,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: Before the regression: shipped, v0.0.67-dev2 (0d6f7ab7, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab) (the v0.0.67-dev2 build; the delivered build holds 635f6a10c (the arrival cell joins its levelled creatures, a new map drops ...
 - 2026-11-28: Before the regression: confirmed in play, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) (the maintainer's playtest and the opening journeys; in the v0.0.67 release playtest of 2026-11-20 the maintainer fought ...
 - 2026-11-30 12:07 +0200: came back in v0.0.70-dev7 (fixed in v0.0.67-dev2 before): Reported again on the v0.0.70-dev7 image: while roaming outdoors no wandering creatures were met; to be measured with a creature count near the places visited.
+- 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
 
 <!-- END GENERATED TIMELINE -->
 

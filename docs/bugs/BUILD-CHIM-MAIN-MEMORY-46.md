@@ -2,12 +2,13 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## PERSISTING: reported 5 times; something has to be done
 
 - Reported with v0.0.51-dev1 at 2026-10-25 (time not recorded): dev1 resource plan: the chim stage throttled to 2 of 24 workers beside a 19,913 MiB parent in a 45 GiB container (about 2 h 10 min planned)
 - Reported with v0.0.51 at 2026-10-28 (time not recorded): A tester's public v0.0.51 full build on a Linux machine: the chim stage ran 38 h 41 min at 0.4 cores on 1 to 2 of its 8 workers and then failed when a worker was killed (BUILD-GUARD-BLIND-NO-CGROUP-55, BUILD-CHIM-EARLY-CHECK-POOL-55).
 - Reported with v0.0.59-dev5 at 2026-11-02 (time not recorded): v0.0.59-dev5 full build at 2026-11-02 16:02 +0200 / 2026-11-02 14:02 UTC (f08583e0, lease 44 GiB): the chim stage plan is 14 of 24 workers beside a 20.4 GiB main process, wall about 25 min; a 54 GiB lease would run it at full width.
 - Reported with v0.0.66 at 2026-11-20 12:50 +0200: Measured again in the v0.0.66 full build from scratch: the CHIM stage main process held 24.1 GiB of a 25.1 GiB stage peak (20.4 GiB in v0.0.59-dev5); running at once with the room batches, memory use peaked at 43.7 GiB, more than a 32 GiB machine has.
+- Reported with v0.0.71 at 2026-12-03 06:25 +0200: On the v0.0.71 release build from scratch, the main world stage's step that builds areas side by side ran on one core for over half an hour while its memory stood at 37.6 of 44 GiB.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -42,6 +43,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-28: seen again in v0.0.51: A tester's public v0.0.51 full build on a Linux machine: the chim stage ran 38 h 41 min at 0.4 cores on 1 to 2 of its 8 workers and then failed when a worker was killed (BUILD-GUARD-BLIND-NO-CGROUP-55, BUILD-CHIM-EARLY-CHECK-POOL-55).
 - 2026-11-02: seen again in v0.0.59-dev5: v0.0.59-dev5 full build at 2026-11-02 16:02 +0200 / 2026-11-02 14:02 UTC (f08583e0, lease 44 GiB): the chim stage plan is 14 of 24 workers beside a 20.4 GiB main process, wall about 25 min; a 54 GiB lease would run it at full width.
 - 2026-11-20 12:50 +0200: seen again in v0.0.66: Measured again in the v0.0.66 full build from scratch: the CHIM stage main process held 24.1 GiB of a 25.1 GiB stage peak (20.4 GiB in v0.0.59-dev5); running at once with the room batches, memory use peaked at 43.7 GiB, more than a 32 GiB ...
+- 2026-12-03 06:25 +0200: seen again in v0.0.71: On the v0.0.71 release build from scratch, the main world stage's step that builds areas side by side ran on one core for over half an hour while its memory stood at 37.6 of 44 GiB.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -50,7 +52,7 @@ _Last updated with AmiWind v0.0.46-dev1 (20 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Symptom](#symptom)
 - [Where](#where)
@@ -169,6 +171,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHIM-WORLD-FRAMES-SERIAL-69](BUILD-CHIM-WORLD-FRAMES-SERIAL-69.md): The main world stage writes all of its frames one at a time on one core, even when every unit comes from the cache and only one town's frames changed
 - [BUILD-CHIM-WORLD-POOL-BROKEN-64](BUILD-CHIM-WORLD-POOL-BROKEN-64.md): The first full build with routed standing hulls stopped in the CHIM world step: a converter worker ended abruptly
 - [BUILD-CHIM-WORLD-SERIAL-TAIL-41](BUILD-CHIM-WORLD-SERIAL-TAIL-41.md): After the region frames the CHIM world conversion prepared the towns one after another and worked out 723 frames' visibility rows in turn: about 7 minutes on 1 to 5 of 24 cores
+- [BUILD-CLEAN-REFUSED-BY-OWN-EARLY-CHECKS-71](BUILD-CLEAN-REFUSED-BY-OWN-EARLY-CHECKS-71.md): A clean build in a new, empty workspace is refused before its first stage: the builder's own early checks fill the cache it requires to be empty
 - BUILD-DIRECT-START-CELL-LATE-57 (no report page): A MiniWind with --direct-to-game-map cell:X,Y outside its maps fails only in the image step, 12 minutes in
 - [BUILD-DOOR-CHECK-LATE-54](BUILD-DOOR-CHECK-LATE-54.md): The door engine check reads only the CHIM world's collision but runs in image finalize, hours into a full build
 - [BUILD-DOOR-REFERENCE-SERIAL-33](BUILD-DOOR-REFERENCE-SERIAL-33.md): The door step reads the whole master once per destination cell
@@ -347,6 +350,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [STALL-ZERO-CORES-WHILE-POOLS-BUSY-68](STALL-ZERO-CORES-WHILE-POOLS-BUSY-68.md): The build's stall check reported no cores in use while a stage's worker pools were running
 - [TOWN-STAGE-SERIAL-RESIDENT-BAKE-69](TOWN-STAGE-SERIAL-RESIDENT-BAKE-69.md): The town stages bake their residents one after another on a single core
 - [TRIBUNAL-STAGE-UNDERUSED-68](TRIBUNAL-STAGE-UNDERUSED-68.md): The builder's Tribunal stage uses fewer than half of the cores it is given
+- [UNDERUSED-ALARM-SHORT-REUSED-STEP-71](UNDERUSED-ALARM-SHORT-REUSED-STEP-71.md): The idle-cores warning fires for a step that was reused and finished in under two seconds on its one worker
 - [UNIT-CACHE-STORE-ERRORS-SILENT-63](UNIT-CACHE-STORE-ERRORS-SILENT-63.md): A unit that the unit cache failed to store was reported as stored: a cache folder the build user could not write lost every unit without a word
 - [UNIT-KEY-WHOLE-FILE-63](UNIT-KEY-WHOLE-FILE-63.md): The resident and room unit caches keyed every unit on the whole of their tool files, so an unrelated edit to tools/prepare_area.py re-keyed all 1,769 residents and every room, and the v0.0.63-dev1 build baked them all again
 - [UNIT-STORED-AT-MAP-END-62](UNIT-STORED-AT-MAP-END-62.md): The image step's player view stored its finished bodies only when its whole pool map ended: a step stopped midway kept none of them, so every resume baked every player body again

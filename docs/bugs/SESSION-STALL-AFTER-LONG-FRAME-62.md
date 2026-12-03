@@ -12,7 +12,7 @@
 | Persists in | v0.0.64-dev3 (last seen) |
 | Severity | high: Regressed in v0.0.64-dev3 (was medium): a frozen game in play, or a session that cannot finish its check |
 | Family | Loading and disk reads (`disk-loading`) |
-| Deferred by the maintainer | 2026-11-30: deferred by the maintainer to v0.0.71 (the v0.0.70 release triage) |
+| Deferred by the maintainer | 2026-12-02: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage) |
 | Came back (regression) | in v0.0.64-dev3 (fixed in v0.0.62-dev1 before) |
 | Playtest version | MiniWind v0.0.62-dev1 seyda-enabledraw2 7bb679e |
 | From commit | source 7bb679e, engine 7bb679e, CHIM world 7bb679e |
@@ -39,7 +39,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-16: v0.0.66-dev11: Seen once since the regression (a v0.0.64-dev3 session).
 - 2026-11-28: confirmed in play: twenty scripted play sessions, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); on the release image with its own engine at 32 MB Fast, twenty Seyda Neen sessions: ten with the edict listings, the actor list, the sweep and the script status, and ten more with the dialogue result scripts read from the files as well; all twenty ran to the end, the frame counter never stopped and the game clock kept moving after every listing: the check the entry names (ten sessions with the edict prints and the dialogue result scripts, none stopping) passes; its fix version after the regression is still to be named
 - 2026-11-28: shipped: the v0.0.69 release build, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); the release image, which carries every change since the stall came back in v0.0.64-dev3, ran the entry's own check twenty times at 32 MB Fast (the edict listings, the actor list, the sweep, the script status and the dialogue result scripts read from the files) and none stopped: v0.0.69 is the first build on which the entry's own check is recorded passing; the change that ended the stall after its return in v0.0.64-dev3 is not named, so the fix version is the build where the check first passed
-- 2026-11-30: deferred by the maintainer: deferred by the maintainer to v0.0.71 (the v0.0.70 release triage)
+- 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
 
 <!-- END GENERATED TIMELINE -->
 

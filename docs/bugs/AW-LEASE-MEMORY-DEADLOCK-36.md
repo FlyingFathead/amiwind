@@ -12,7 +12,7 @@
 | Persists in | v0.0.64-dev4 (last seen) |
 | Severity | critical: Regressed in v0.0.64-dev4 (was high): Builds waited up to an hour in the queue on the rc1 path while real memory use was a third of the lease |
 | Family | Build speed (`build-speed`) |
-| Deferred by the maintainer | 2026-11-30: deferred by the maintainer to v0.0.71 (the v0.0.70 release triage) |
+| Deferred by the maintainer | 2026-12-02: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage) |
 | Came back (regression) | in v0.0.64-dev4 (fixed in v0.0.36-dev5 before) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 5822e0a |
@@ -29,7 +29,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-11: reported in v0.0.36-dev5
 - 2026-10-11: WORLDMAP-LAVA-MISMATCH-36, AW-LEASE-MEMORY-DEADLOCK-36 and BUILD-END-USER-LAUNCHERS-36: WORLDMAP-LAVA-MISMATCH-36 (the maintainer, dev5 on FS-UAE): in Molag Amar the map shows a lava band under the player, but the game shows grass.
 - 2026-11-10 22:56 +0200: came back in v0.0.64-dev4 (fixed in v0.0.36-dev5 before): PERSISTING on the v0.0.64-dev4 line, 10 November 2026: the dev4 full build (48 GiB) queued with the notices 48 GiB fits only while no gate runs, it waits for a moment without gates, and no memory free: 48 GiB wanted, 32 GiB of 51 free (1 ...
-- 2026-11-30: deferred by the maintainer: deferred by the maintainer to v0.0.71 (the v0.0.70 release triage)
+- 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
 
 <!-- END GENERATED TIMELINE -->
 
@@ -136,6 +136,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHIM-WORLD-FRAMES-SERIAL-69](BUILD-CHIM-WORLD-FRAMES-SERIAL-69.md): The main world stage writes all of its frames one at a time on one core, even when every unit comes from the cache and only one town's frames changed
 - [BUILD-CHIM-WORLD-POOL-BROKEN-64](BUILD-CHIM-WORLD-POOL-BROKEN-64.md): The first full build with routed standing hulls stopped in the CHIM world step: a converter worker ended abruptly
 - [BUILD-CHIM-WORLD-SERIAL-TAIL-41](BUILD-CHIM-WORLD-SERIAL-TAIL-41.md): After the region frames the CHIM world conversion prepared the towns one after another and worked out 723 frames' visibility rows in turn: about 7 minutes on 1 to 5 of 24 cores
+- [BUILD-CLEAN-REFUSED-BY-OWN-EARLY-CHECKS-71](BUILD-CLEAN-REFUSED-BY-OWN-EARLY-CHECKS-71.md): A clean build in a new, empty workspace is refused before its first stage: the builder's own early checks fill the cache it requires to be empty
 - BUILD-DIRECT-START-CELL-LATE-57 (no report page): A MiniWind with --direct-to-game-map cell:X,Y outside its maps fails only in the image step, 12 minutes in
 - [BUILD-DOOR-CHECK-LATE-54](BUILD-DOOR-CHECK-LATE-54.md): The door engine check reads only the CHIM world's collision but runs in image finalize, hours into a full build
 - [BUILD-DOOR-REFERENCE-SERIAL-33](BUILD-DOOR-REFERENCE-SERIAL-33.md): The door step reads the whole master once per destination cell
@@ -314,6 +315,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [STALL-ZERO-CORES-WHILE-POOLS-BUSY-68](STALL-ZERO-CORES-WHILE-POOLS-BUSY-68.md): The build's stall check reported no cores in use while a stage's worker pools were running
 - [TOWN-STAGE-SERIAL-RESIDENT-BAKE-69](TOWN-STAGE-SERIAL-RESIDENT-BAKE-69.md): The town stages bake their residents one after another on a single core
 - [TRIBUNAL-STAGE-UNDERUSED-68](TRIBUNAL-STAGE-UNDERUSED-68.md): The builder's Tribunal stage uses fewer than half of the cores it is given
+- [UNDERUSED-ALARM-SHORT-REUSED-STEP-71](UNDERUSED-ALARM-SHORT-REUSED-STEP-71.md): The idle-cores warning fires for a step that was reused and finished in under two seconds on its one worker
 - [UNIT-CACHE-STORE-ERRORS-SILENT-63](UNIT-CACHE-STORE-ERRORS-SILENT-63.md): A unit that the unit cache failed to store was reported as stored: a cache folder the build user could not write lost every unit without a word
 - [UNIT-KEY-WHOLE-FILE-63](UNIT-KEY-WHOLE-FILE-63.md): The resident and room unit caches keyed every unit on the whole of their tool files, so an unrelated edit to tools/prepare_area.py re-keyed all 1,769 residents and every room, and the v0.0.63-dev1 build baked them all again
 - [UNIT-STORED-AT-MAP-END-62](UNIT-STORED-AT-MAP-END-62.md): The image step's player view stored its finished bodies only when its whole pool map ended: a step stopped midway kept none of them, so every resume baked every player body again

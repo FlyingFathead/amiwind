@@ -79,7 +79,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/terrain"
    },
-   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev6 (3c57851c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev7 (ff15d75e) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -106,7 +106,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/rooms"
    },
-   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.71-dev6 (3c57851c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.71-dev7 (ff15d75e) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -133,7 +133,7 @@
     "tracker": "progress",
     "ref": "mournhold/terrain"
    },
-   "evidence": "11 of 11 districts in the game on CHIM in v0.0.71-dev6 (3c57851c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "11 of 11 districts in the game on CHIM in v0.0.71-dev7 (ff15d75e) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -160,7 +160,7 @@
     "tracker": "progress",
     "ref": "mournhold/rooms"
    },
-   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.71-dev6 (3c57851c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.71-dev7 (ff15d75e) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -187,7 +187,7 @@
     "tracker": "progress",
     "ref": "solstheim/terrain"
    },
-   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev6 (3c57851c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.71-dev7 (ff15d75e) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -214,7 +214,7 @@
     "tracker": "progress",
     "ref": "solstheim/rooms"
    },
-   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.71-dev6 (3c57851c) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.71-dev7 (ff15d75e) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -2627,7 +2627,7 @@
    "todo": {
     "P0": 0,
     "P1": 0,
-    "P2": 0,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -3155,8 +3155,8 @@
  ],
  "todo_measured": {
   "date": "2026-12-02",
-  "live": 918,
-  "placed": 469,
+  "live": 922,
+  "placed": 470,
   "outside": {
    "builder": {
     "P0": 30,
@@ -3178,7 +3178,7 @@
    },
    "release": {
     "P0": 22,
-    "P1": 19,
+    "P1": 20,
     "P2": 18,
     "P3": 0
    },
@@ -3210,8 +3210,8 @@
   },
   {
    "version": "v0.0.71",
-   "title": "title to come, in development, seventh snapshot v0.0.71-dev7 on 2 December 2026",
-   "text": "Opened on 30 November 2026, after the v0.0.70 release. Snapshots: [dev1](releases/notes/RELEASE-v0.0.71-dev1.md), four faults found in play (a body's search, the combat readout, third-person hands and stances); [dev2](releases/notes/RELEASE-v0.0.71-dev2.md), a dead body rests on the ground; [dev3](releases/notes/RELEASE-v0.0.71-dev3.md), see-through parts in rooms drawn; [dev4](releases/notes/RELEASE-v0.0.71-dev4.md), gloves joined to the wrists; [dev5](releases/notes/RELEASE-v0.0.71-dev5.md), people react to a werewolf; [dev6](releases/notes/RELEASE-v0.0.71-dev6.md), the werewolf form refuses taking, reading, opening, using, talking, sleeping and readying magic, and a knocked-out person lies where it falls; [dev7](releases/notes/RELEASE-v0.0.71-dev7.md), a fighter swings in a busy scene. Seen in play: the hammocks, a body on a slope, the gloves; the werewolf in scripted sessions; the opening journey's fight. Next: the outdoor creatures, Night Eye and Detect, the werewolf's view, the Bitter Coast trees, the weapon use that is left, the held lockpick and probe, and the other open entries. No dates."
+   "title": "The Wolf Is Loose, released on 2 December 2026",
+   "text": "Released on 2 December 2026, made from the seventh snapshot and built from scratch, from an empty workspace with nothing reused ([release notes](releases/notes/RELEASE-v0.0.71.md); snapshots [dev1](releases/notes/RELEASE-v0.0.71-dev1.md) to [dev7](releases/notes/RELEASE-v0.0.71-dev7.md)). People attack a werewolf on sight and no guard arrests it, and in the form the player is refused what the original refuses. A dead body and a knocked-out person lie on the ground where they fall, the hands, gloves and gauntlets meet the wrists in third person, the body moves with a weapon drawn, the hammocks' cloth and the see-through parts of rooms are drawn, and a fighter swings in a busy town. Moved to v0.0.72: the werewolf's view and its screen, Night Eye and Detect, the refusal sounds, the quick keys, a body's hit travel, the expansion quests played through, and the rest of the open entries."
   }
  ],
  "reconcile": [

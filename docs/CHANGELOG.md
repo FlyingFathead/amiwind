@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.71-dev7 (2 December 2026)._
+_Last updated with AmiWind v0.0.71 (2 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.71: The Wolf Is Loose, 2 December 2026](#v0071-the-wolf-is-loose-2-december-2026)
 - [v0.0.71-dev7: seventh snapshot of v0.0.71, 2 December 2026](#v0071-dev7-seventh-snapshot-of-v0071-2-december-2026)
 - [v0.0.71-dev6: sixth snapshot of v0.0.71, 2 December 2026](#v0071-dev6-sixth-snapshot-of-v0071-2-december-2026)
 - [v0.0.71-dev5: fifth snapshot of v0.0.71, 1 December 2026](#v0071-dev5-fifth-snapshot-of-v0071-1-december-2026)
@@ -245,6 +246,73 @@ _Last updated with AmiWind v0.0.71-dev7 (2 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.71: The Wolf Is Loose, 2 December 2026
+
+v0.0.71 is made from the seventh development snapshot with the version and its documents on top ([release
+notes](releases/notes/RELEASE-v0.0.71.md)), and it is built from scratch: from an empty workspace, with nothing reused
+from any earlier build, as the check that the whole builder still produces the game end to end. The version is titled
+The Wolf Is Loose. It carries every snapshot of the line, each with its own notes:
+[dev1](releases/notes/RELEASE-v0.0.71-dev1.md), [dev2](releases/notes/RELEASE-v0.0.71-dev2.md),
+[dev3](releases/notes/RELEASE-v0.0.71-dev3.md), [dev4](releases/notes/RELEASE-v0.0.71-dev4.md),
+[dev5](releases/notes/RELEASE-v0.0.71-dev5.md), [dev6](releases/notes/RELEASE-v0.0.71-dev6.md) and
+[dev7](releases/notes/RELEASE-v0.0.71-dev7.md). It runs on CHIM Engine v0.2.2 and needs 32 MB of Fast RAM; emulator
+presets `AmiWind-v0.0.71-FS-UAE.fs-uae` and `AmiWind-v0.0.71-WinUAE.uae`. It mends the faults found by playing v0.0.70
+and finishes the werewolf's dealings with people. The version carries no new world: every room of the three game files
+stays in the game (1,134 of 1,134 of Morrowind, 96 of 96 of Tribunal, 98 of 98 of Bloodmoon). The hammocks' cloth, a body
+resting on a slope and the gloves and gauntlets at the wrists were seen in play; the people's reactions to a werewolf,
+three of the werewolf's refusals and the places where a knocked-out person and an alit lie were seen in scripted game
+sessions; the opening journey passed 50 of 50 steps with the guard striking. The rest is fixed in the source, covered by
+tests and the gates of its commits, and the [bug tracker](BUGS.md) keeps its entries open until they are seen in play.
+
+**New**
+
+- The werewolf: people attack a werewolf on sight, the weaker ones flee, and no guard arrests it or talks to it; the
+  bounty of the change stays for the change back (dev5; WEREWOLF-FORM-NO-REACTION-71). The image carries the form's
+  settings and the alarm and refusal lines from Bloodmoon, so the box "You have been detected as a known werewolf." shows
+  (dev5). In the form the player is refused taking items and plants, reading, opening containers, using activators,
+  searching bodies, talking, sleeping in a bed and readying magic, with "You cannot do this as a werewolf."; doors open
+  (dev6; WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69).
+- Bodies: a dead body rests on the ground under the point where its death is drawn, for every kind of actor, on a slope
+  too (dev2, dev3; CORPSE-SINKS-INTO-GROUND-70; `dbg combat bodyrest off` for the earlier method). A knocked-out person,
+  and a creature with a knock group, lies where its fall takes it and gets up there (dev6; ACTOR-KNOCKOUT-DRAWN-AWAY-71;
+  `dbg combat knockrest off`). A body's search lists the actor record: what the game data gave it and every change made
+  while it lived (dev1; BODY-SEARCH-NOT-ACTOR-RECORD-70).
+- Third person: the hands meet the wrists on every race and sex (dev1; PLAYER-3P-HAND-SEAMS-DETACHED-70), gloves and
+  gauntlets meet the wrist or forearm they are worn on, all but nine listed gauntlet hand parts (dev4;
+  PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71), and the body walks, runs, sneaks and jumps with a weapon drawn instead of gliding
+  on one pose (dev1; PLAYER-READY-MOVEMENT-39; `aw_player_stances 0` for the old way).
+- Fighting: a fighter in a scene of more than 48 animated actors keeps its animation state, so its weapon draw ends and
+  it swings; the opening journey's summoned guard strikes the player again (dev7; JOURNEY-STEP7-FIGHT-NO-DAMAGE-71;
+  `dbg animkit pick`). The combat readout ends every landed blow with the target's fatigue and health and says when a
+  swing reaches no one (dev1; HAND-TO-HAND-NO-HIT-64).
+- Rooms and creatures: the hammocks' cloth, the see-through parts of tapestries and lanterns and the cobwebs are drawn in
+  rooms (dev3; HAMMOCK-CANVAS-NOT-DRAWN-70; `dbg seethroughplaced`). A levelled creature point that rolled nothing rolls
+  again each time its cell is loaded, as the original does (dev2; LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71;
+  `chim actors reroll 0`).
+
+**Builder and tools**
+
+- The boot smoke stops in the open country (the Bitter Coast and the Ascadian Isles) and fails unless creatures are alive
+  near the player, sent and drawn; it reads the game's network status again and checks the third-person stance after a
+  blow (dev2; SMOKE-WILD-STOP-IN-TOWN-71, SMOKE-NETSTAT-READING-NEVER-READ-71); a wild stop calms a fight that holds the
+  autosave (dev3; SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71).
+- Code that broke once and was fixed carries a regression marker naming the register entry, the commits that broke it
+  and fixed it and the test that fails on the old behaviour; the gate and the pregate check each marker (dev2, dev3).
+- The player-view step measures every glove and gauntlet against its arm and stops past 2 units, except the nine listed
+  parts (dev4; PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71).
+- `tools/cache_prune.py` lists the build cache's entries that no kept build run uses, removes a fresh list on request
+  and verifies afterwards; run folders are never touched (dev5).
+- `dbg creatures near [RANGE]` counts the creatures alive near the player (dev2); `dbg combat hit [FATIGUE]` leaves a
+  blow's state for tests (dev2).
+
+**Known**
+
+- The open items of [v0.0.71-dev7](releases/notes/RELEASE-v0.0.71-dev7.md#known-in-this-build) stand, listed with their
+  entries in the [release notes](releases/notes/RELEASE-v0.0.71.md#known-in-this-build): the werewolf's refusal sounds,
+  quick keys, view and icon (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69), Night Eye and the Detect effects
+  (NIGHT-EYE-DETECT-NO-EFFECT-71), a hit recovery's travel (ACTOR-HIT-ROOT-TRAVEL-JUMP-71) and the other entries named
+  there.
 
 ## v0.0.71-dev7: seventh snapshot of v0.0.71, 2 December 2026
 
