@@ -643,11 +643,15 @@ def install_ini(data_files):
     return None
 
 
-def chargen_steps(args, tool, run):
+def chargen_steps(args, tool, run, tools=None):
     """The class questions stage and its image option (CHARGEN-CENSUS-57): a stage of its own beside the others,
-    depending on nothing, so no other stage's key changes; the ini is named on its command line and hashed."""
+    depending on nothing, so no other stage's key changes; the ini is named on its command line and hashed.
+    CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71: it reads the game data too (the class windows' texts from the master, each
+    question's voice line converted with the build's ffmpeg)."""
     ini = install_ini(args.data_files)
-    step = ('chargen', tool('prepare_chargen.py', *(['--ini', ini] if ini else []), '--out', run / 'chargen'))
+    ffmpeg = ['--ffmpeg', tools['ffmpeg']] if tools and tools.get('ffmpeg') else []
+    step = ('chargen', tool('prepare_chargen.py', *(['--ini', ini] if ini else []), '--data-files', args.data_files,
+                            *ffmpeg, '--out', run / 'chargen'))
     return step, ['--chargen', str(run / 'chargen')]
 
 
@@ -1530,7 +1534,7 @@ def commands(args, tools, run):
         steps.insert(image_index, items_index_steps(args, tool, run))
     # (not in a retained-run image recovery: that run's stage set is fixed, tools/recover_image.py)
     if args.stage == 'aga' and any(name == 'image' for name, _ in steps) and not getattr(args, 'recover_image_from', None):
-        step, options = chargen_steps(args, tool, run)
+        step, options = chargen_steps(args, tool, run, tools)
         image_index = next(i for i, (name, _) in enumerate(steps) if name == 'image')
         steps.insert(image_index, step)
         steps = [(name, command + options if name == 'image' else command) for name, command in steps]
@@ -2181,14 +2185,23 @@ def execute(steps, run, metadata):
     profile.close(receipt)
 
 
-def resource_plan_document(args, steps, running, got=None, units=None):
+def planned_sources(components):
+    """{stage: source digest} of this build's stages from their fingerprint components (tools/build_cache.py), for
+    the resource plan (BUILD-MEMPLAN-CHIM-5-OF-22-68); {} without them."""
+    import resource_plan
+    return {name: resource_plan.sources_digest((c or {}).get('sources')) for name, c in (components or {}).items()
+            if isinstance(c, dict)}
+
+
+def resource_plan_document(args, steps, running, got=None, units=None, sources=None):
     """The resource plan (tools/resource_plan.py) of STEPS of which RUNNING will run, against what the build gets.
-    UNITS: {stage: [(cache, usable, held)]}, the unit caches' key lookups of the reuse check (NEW-WORK-FIRST-66)."""
+    UNITS: {stage: [(cache, usable, held)]}, the unit caches' key lookups of the reuse check (NEW-WORK-FIRST-66).
+    SOURCES: {stage: source digest} of this build (planned_sources): measurements of another source are left out."""
     import resource_plan
     got = got or resource_plan.limits(getattr(args, 'resource_memory_gb', None), getattr(args, 'resource_threads', None))
     gathered = resource_plan.gather(args.reuse_from, args.workspace, getattr(args, 'resource_from', None) or (),
                                     'miniwind' if getattr(args, 'miniwind', False) else 'full',
-                                    stair_walk_scope(None, getattr(args, 'stair_walk', 'auto')))
+                                    stair_walk_scope(None, getattr(args, 'stair_walk', 'auto')), sources=sources)
     doc = resource_plan.plan(steps, running, resolve_jobs(args.jobs), got, gathered, args.reuse_from, units=units)
     line, record = resource_plan.state_line(resolve_jobs(args.jobs),
                                             max([r['peak_total_mib'] for r in doc['stages']] or [0]))
@@ -2348,7 +2361,11 @@ def resource_plan_main(args, steps):
         except (OSError, ValueError, KeyError) as exc:
             print('Resource plan: reuse plan unavailable (%s: %s); every stage counted as running'
                   % (type(exc).__name__, exc), flush=True)
-    doc, line = resource_plan_document(args, steps, running)
+    sources = None
+    if args.reuse_from:
+        import build_cache
+        sources = planned_sources(build_cache.PREDICTED_COMPONENTS.get(str(Path(args.reuse_from)))) or None
+    doc, line = resource_plan_document(args, steps, running, sources=sources)
     print(line, flush=True)
     for text in resource_plan.checklist(doc):
         print(text, flush=True)
@@ -2360,11 +2377,15 @@ def resource_plan_main(args, steps):
     return RESOURCE_PLAN_EXIT if doc['refusals'] else 0
 
 
-def resource_preflight(args, steps, metadata):
+def resource_preflight(args, steps, metadata, run=None):
     """The resource plan before the first stage of every build (input schema rule): printed, recorded as
     RESOURCE-PLAN.json in the run folder, the stage units handed to the scheduler's memory guard; a stage that
-    WILL NOT FIT refuses the build here (--resource-check fail), before any stage runs."""
+    WILL NOT FIT refuses the build here (--resource-check fail), before any stage runs. RUN: this build's run folder
+    (its stages' fingerprint components, so measurements of another source are left out)."""
     mode = getattr(args, 'resource_check', 'fail')
+    if getattr(args, 'memory_preflight', None):
+        # the first minute's memory check (tools/memory_need.py): build-state.json and build-summary.md keep its lines
+        metadata['memory_preflight'] = args.memory_preflight
     if mode == 'off' or args.dry_run:
         print('Resource plan: skipped (%s)' % ('--resource-check off' if mode == 'off' else '--dry-run'), flush=True)
         return None
@@ -2372,8 +2393,14 @@ def resource_preflight(args, steps, metadata):
     reused = set((metadata.get('stage_cache') or {}).get('reused') or {})
     running = {name for name, _ in steps if name not in reused}
     units = ((metadata.get('stage_cache') or {}).get('minute_one') or {}).get('units')
+    sources = None
+    if run is not None:
+        import build_cache
+        components = build_cache.DETAILS.get(str(run))
+        sources = (planned_sources(components) if components is not None
+                   else resource_plan.run_sources(run)) or None
     try:
-        doc, line = resource_plan_document(args, steps, running, units=units)
+        doc, line = resource_plan_document(args, steps, running, units=units, sources=sources)
         rendered = resource_plan.text(doc)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         # a plan that cannot be made is reported, never a reason to stop a build (the stages size themselves)
@@ -2480,6 +2507,18 @@ def container_count_step(args, run):
     return container_census.build_step(run, args.data_files, log=lambda line: print(line, flush=True))
 
 
+def npc_body_count_step(args, run):
+    """NPC-PARTS-RUNTIME-59 (v0.0.72): the bodies' methods measured after a passed image build (tools/npc_body_methods.py
+    build_step): every placed person's fused model against its body from the player's parts and the slot mask's hidden
+    layers, per place and island-wide, in the run folder (npc-body-methods.json). A measurement: it never fails the
+    build."""
+    if args.stage != 'aga' or args.dry_run or not getattr(args, 'data_files', None):
+        print('Body methods: skipped (%s)' % ('--dry-run' if args.dry_run else 'no image in this build'), flush=True)
+        return None
+    import npc_body_methods
+    return npc_body_methods.build_step(run, args.data_files, log=lambda line: print(line, flush=True))
+
+
 def flora_count_step(args, run):
     """OUTDOOR-PLANTS-NOT-DRAWN-69: the plant count after a passed image build (tools/flora_draw_census.py build_step):
     every outdoor plant placement of the game masters (flora_ models, organic containers) and the route that draws it
@@ -2511,6 +2550,24 @@ def world_item_count_step(args, run):
     import room_item_census
     return room_item_census.world_build_step(run, args.data_files, log=lambda line: print(line, flush=True),
                                              jobs=getattr(args, 'jobs', None))
+
+
+def world_parity_step(args, run):
+    """WORLD-OBJECT-PARITY-SWEEP-72: the world object parity report after a passed full image build
+    (tools/world_parity.py build_step): every placed reference of every kind of the game masters (statics, plants,
+    activators, doors, containers, lights, items, people, creatures, levelled lists) against what this build carries,
+    and the reason class of each one it leaves out, in the run folder (world-parity.json, world-parity.md); the build
+    summary shows its numbers (tools/build_digest.py). Runs after the world item and container counts, whose
+    per-reference findings it reads. A report: it never fails the build. A MiniWind holds a part of the world only:
+    skipped."""
+    if args.stage != 'aga' or args.dry_run or not getattr(args, 'data_files', None) or getattr(args, 'miniwind', False):
+        print('World parity: skipped (%s)' % ('--dry-run' if args.dry_run else 'a MiniWind'
+                                              if getattr(args, 'miniwind', False) else 'no image in this build'),
+              flush=True)
+        return None
+    import world_parity
+    return world_parity.build_step(run, args.data_files, jobs=getattr(args, 'jobs', None),
+                                   log=lambda line: print(line, flush=True))
 
 
 def model_census_step(args, run):
@@ -3202,6 +3259,16 @@ def export_option_environment(args, announce=True):
             print('NPC animation type: 1 (the baked kit)', flush=True)
     else:
         os.environ.pop('AMIWIND_NPC_ANIM_TYPE', None)
+    # The body's method (tools/npc_body_recipes.py reads AMIWIND_NPC_BODY_METHOD in the image step; NPC-PARTS-RUNTIME-59):
+    # default 1, removed; a method not built (3, 4) is refused here with its reason, before any stage
+    import npc_body_recipes
+    body_method = npc_body_recipes.method(getattr(args, 'npc_body_method', 1) or 1)
+    if body_method != 1:
+        os.environ[npc_body_recipes.METHOD_ENV] = str(body_method)
+        if announce:
+            print('NPC body method: %d (%s)' % (body_method, npc_body_recipes.METHODS[body_method]), flush=True)
+    else:
+        os.environ.pop(npc_body_recipes.METHOD_ENV, None)
     # Converter workers read these from the environment (off unless given).
     from scenery_reduce import apply_options as apply_scenery_reduce_options
     apply_scenery_reduce_options(args)
@@ -3606,6 +3673,9 @@ def _main(argv=None):
     build_report.note_workspace(getattr(args, 'workspace', None) or ROOT / 'out')
     # Free space first: an image build stops here when short (tools/disk_need.py, BUILD-DISK-NEED-UNKNOWN-52)
     __import__('disk_need').entry(args, p, storage_pool_dir)
+    # Memory next (tools/memory_need.py, BUILD-TESTER-32GB-OOM-67): the measured need against the memory and swap the
+    # build has, in its first minute; a first build that cannot fit a stage even with the swap stops here
+    args.memory_preflight = __import__('memory_need').entry(args, p)
     # Retired flags (tools/retired_flags.py, BUILD-LEGACY-CHAIN-DEFAULT-36): before any stage, refused in
     # developer mode unless named with --override NAME; elsewhere a loud warning. Recorded in every receipt.
     args.retired_flags_record, retired_errors, retired_warnings = retired_flags.check(args)
@@ -4243,7 +4313,7 @@ def _main(argv=None):
             if problems:
                 raise ValueError('Early checks failed before the first stage (%d problem%s):\n  %s' % (
                     len(problems), '' if len(problems) == 1 else 's', '\n  '.join(problems)))
-        resource_preflight(args, steps, metadata)
+        resource_preflight(args, steps, metadata, run)
         if not args.dry_run:
             # every unit and pass cache folder writable by this build's user, in the first minute: a store never
             # raises, and a folder made by another user (root) lost every unit stored into it without a word
@@ -4308,7 +4378,9 @@ def _main(argv=None):
         container_count_step(args, run)
         flora_count_step(args, run)
         world_item_count_step(args, run)
+        world_parity_step(args, run)
         model_census_step(args, run)
+        npc_body_count_step(args, run)
         resource_after_build(args, run)
         inclusion.join()
         summary.finish('passed', result, actor_acceptance=acceptance)

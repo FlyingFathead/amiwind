@@ -1,0 +1,41 @@
+{
+ "schema": "amiwind-build-memory-1",
+ "about": "A test fixture: config/build-memory.json as the v0.0.71 from-scratch build of the whole game measured it, before the outdoor world stage's main process memory was brought down (BUILD-CHIM-MAIN-MEMORY-46). The memory check and resource plan tests decide against these figures, so their verdicts do not move when the shipped figures do (tests/test_memory_need.py, tests/test_memory_plan_first_build.py).",
+ "measured_in": "the v0.0.71 from-scratch build of the whole game (3 December 2026, --jobs 22, 44 GiB given)",
+ "measured_in_short": "the v0.0.71 from-scratch build",
+ "version": "0.0.71",
+ "build": "2026_12_03_v0.0.71_full-v0.0.71-from-scratch-try2_0978884",
+ "build_wall_seconds": 42428.3,
+ "build_peak_bytes": 46299747451,
+ "build_peak_note": "the build's memory in use at its peak, the file cache not counted (build-progress.json), with chim running",
+ "build_peak_stages": [
+  "chim"
+ ],
+ "stages": {
+  "chim": {"peak_bytes": 40997990400, "largest_process_bytes": 27385864192, "workers": 22, "wall_seconds": 13718.5, "cpu_seconds": 255365.7, "start_seconds": 19649.9},
+  "actor-library": {"peak_bytes": 28667179008, "largest_process_bytes": 1493626880, "workers": 22, "wall_seconds": 5501.3, "cpu_seconds": 70952.4, "start_seconds": 34193.9},
+  "image": {"peak_bytes": 23442247680, "largest_process_bytes": 11946831872, "workers": 22, "wall_seconds": 2691.9, "cpu_seconds": 25420.1, "start_seconds": 39700.1},
+  "chim-room-batches": {"peak_bytes": 20773556224, "largest_process_bytes": 2073071616, "workers": 22, "wall_seconds": 19404.0, "cpu_seconds": 235084.0, "start_seconds": 368.1},
+  "bloodmoon-solstheim": {"peak_bytes": 12444360704, "largest_process_bytes": 3715059712, "workers": 8, "wall_seconds": 8722.7, "cpu_seconds": 48871.3, "start_seconds": 368.0},
+  "chim-town-vivec_city": {"peak_bytes": 10657386496, "largest_process_bytes": 1097490432, "workers": 22, "wall_seconds": 697.2, "cpu_seconds": 5396.2, "start_seconds": 33492.0},
+  "player-view": {"peak_bytes": 9487257600, "largest_process_bytes": 1052708864, "workers": 11, "wall_seconds": 12951.7, "cpu_seconds": 90713.4, "start_seconds": 368.0},
+  "chim-rooms-vivec_city": {"peak_bytes": 8292499456, "largest_process_bytes": 1548255232, "workers": 11, "wall_seconds": 3574.0, "cpu_seconds": 35195.7, "start_seconds": 34194.0},
+  "chim-town-seyda": {"peak_bytes": 8191320064, "largest_process_bytes": 6974992384, "workers": 7, "wall_seconds": 218.7, "cpu_seconds": 677.7, "start_seconds": 33489.7},
+  "chim-interiors": {"peak_bytes": 7728099328, "largest_process_bytes": 4117008384, "workers": 11, "wall_seconds": 467.8, "cpu_seconds": 4715.5, "start_seconds": 37779.9},
+  "balmora-interiors": {"peak_bytes": 5820456960, "largest_process_bytes": 1524350976, "workers": 7, "wall_seconds": 2135.1, "cpu_seconds": 9715.9, "start_seconds": 1550.5},
+  "chim-town-balmora": {"peak_bytes": 5787840512, "largest_process_bytes": 608751616, "workers": 11, "wall_seconds": 428.2, "cpu_seconds": 2279.7, "start_seconds": 33488.6},
+  "intro": {"peak_bytes": 4732964864, "largest_process_bytes": 506966016, "workers": 22, "wall_seconds": 94.7, "cpu_seconds": 527.0, "start_seconds": 261.1},
+  "tribunal-mournhold": {"peak_bytes": 4315467776, "largest_process_bytes": 1436966912, "workers": 6, "wall_seconds": 1624.1, "cpu_seconds": 4399.8, "start_seconds": 368.0},
+  "bloodmoon-solstheim-sea": {"peak_bytes": 4167282688, "largest_process_bytes": 2174803968, "workers": 5, "wall_seconds": 1034.3, "cpu_seconds": 3578.0, "start_seconds": 368.0},
+  "area": {"peak_bytes": 3875995648, "largest_process_bytes": 1520484352, "workers": 5, "wall_seconds": 1182.1, "cpu_seconds": 3373.1, "start_seconds": 368.1},
+  "talk": {"peak_bytes": 3468816384, "largest_process_bytes": 675770368, "workers": 5, "wall_seconds": 43.1, "cpu_seconds": 128.0, "start_seconds": 0.1},
+  "character": {"peak_bytes": 2807783424, "largest_process_bytes": 410353664, "workers": 5, "wall_seconds": 118.6, "cpu_seconds": 426.6, "start_seconds": 3703.4},
+  "census": {"peak_bytes": 2530910208, "largest_process_bytes": 418533376, "workers": 22, "wall_seconds": 12.0, "cpu_seconds": 108.6, "start_seconds": 355.9},
+  "hand-catalog": {"peak_bytes": 2384814080, "largest_process_bytes": 616587264, "workers": 3, "wall_seconds": 367.8, "cpu_seconds": 775.9, "start_seconds": 368.1},
+  "interior": {"peak_bytes": 2053849088, "largest_process_bytes": 462594048, "workers": 22, "wall_seconds": 31.5, "cpu_seconds": 105.1, "start_seconds": 229.5},
+  "cell-progress": {"peak_bytes": 1887690752, "largest_process_bytes": 1887690752, "workers": 1, "wall_seconds": 142.8, "cpu_seconds": 135.0, "start_seconds": 33484.8},
+  "seam-audit": {"peak_bytes": 1663070208, "largest_process_bytes": 366030848, "workers": 11, "wall_seconds": 90.2, "cpu_seconds": 331.2, "start_seconds": 0.2},
+  "media": {"peak_bytes": 1513730048, "largest_process_bytes": 542023680, "workers": 21, "wall_seconds": 96.9, "cpu_seconds": 530.7, "start_seconds": 0.2},
+  "world-survey": {"peak_bytes": 1143672832, "largest_process_bytes": 986750976, "workers": 5, "wall_seconds": 65.3, "cpu_seconds": 123.3, "start_seconds": 0.2}
+ }
+}

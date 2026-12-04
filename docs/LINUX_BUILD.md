@@ -1,6 +1,6 @@
 # Build AmiWind on Linux
 
-_Last updated with AmiWind v0.0.68-dev7 (22 November 2026)._
+_Last updated with AmiWind v0.0.71 (3 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -12,6 +12,7 @@ _Last updated with AmiWind v0.0.68-dev7 (22 November 2026)._
 - [3. Check, then build](#3-check-then-build)
   - [Early checks](#early-checks)
   - [When a build fails](#when-a-build-fails)
+  - [How much memory a build needs](#how-much-memory-a-build-needs)
   - [The build stopped or ran out of memory: what now?](#the-build-stopped-or-ran-out-of-memory-what-now)
 - [4. Boot your private image](#4-boot-your-private-image)
 - [Rebuilding only the first NPC slice](#rebuilding-only-the-first-npc-slice)
@@ -78,6 +79,17 @@ rebuilds nothing. Every passing build writes its own measured figure to
 `disk-footprint.json` in its run folder, and later checks in that workspace take
 the larger of it and the shipped one. `python3 tools/disk_need.py check
 --workspace DIR` prints the need without building.
+
+**How much memory a build needs (from v0.0.72).** A full build of the whole game
+needs about **34 GiB** of memory to run every stage at full width on 22 cores,
+and **at least about 15 GiB** of memory, or of memory and swap together: the
+image step holds 11.1 GiB in one process and the outdoor world stage (`chim`)
+6.7 GiB (25.5 GiB up to v0.0.71), which fewer workers (`-j`) do not reduce.
+Below 34 GiB the build runs slower; with less memory and swap than about 15 GiB,
+a first build stops in its first minute with the figures and what to change. Every build checks this right after
+the free space and prints what will happen; `python3 tools/memory_need.py check`
+prints it without building. The figures, and what happens at each size:
+[how much memory a build needs](#how-much-memory-a-build-needs).
 
 The guided builder converts a bounded Seyda Neen proof of concept and builds
 an experimental AGA HDF. It does not convert the complete game or promise stock
@@ -329,8 +341,10 @@ prints the exact stage commands without running them. `--resource-plan` prints
 the memory and threads each stage will need against what the build gets (one
 line per stage: OK, WILL THROTTLE or WILL NOT FIT, plus an advisory when more
 memory or threads would help); every build makes the same plan before its first
-stage and refuses at once when a single unit cannot fit
-([Resource plan](BUILD_PROFILE.md#resource-plan)). To keep a build's options in
+stage and refuses at once when a stage cannot fit even with the swap
+([Resource plan](BUILD_PROFILE.md#resource-plan)); in its first minute it has
+already checked the memory a whole build needs
+([how much memory a build needs](#how-much-memory-a-build-needs)). To keep a build's options in
 one file and repeat it later, write its recipe with `--save-recipe FILE` and build
 from it with `--recipe FILE` ([Build recipes](BUILD_RECIPES.md)). `--check` creates no retained
 build outputs; guided dependency installation is possible only after confirmation.
@@ -489,6 +503,62 @@ relative to it, paths in the source checkout start with `<source>` and your home
 failure page the Toolkit Monitor shows and names this report; a build that stopped before it made its run folder has
 only the report, and the line before the block of what to do now names it.
 
+### How much memory a build needs
+
+Measured in the v0.0.71 from-scratch build of the whole game (22 cores, 44 GiB given; `config/build-memory.json`):
+its memory in use peaked at 43.1 GiB, the file cache not counted, while the outdoor world stage (`chim`) ran alone.
+That stage then held the whole outdoor world in its main process, 25.5 GiB; fewer workers (`-j`) do not make one
+process smaller. From v0.0.72 it holds one frame at a time, in its world conversion and in its checks: a whole-world
+build of v0.0.72-dev1 (the stage from its cached parts) measured its main process at 6.7 GiB at most, in the
+conversion; 4.5 GiB at the end of its validation, 5.8 GiB at the end of its statistics. `config/build-memory.json`
+takes the stage's memory from that build (its time from the from-scratch build); each of its workers held about
+0.9 GiB there. The largest stages:
+
+| Stage | Peak | Largest process | Workers | Time |
+|---|---|---|---|---|
+| `actor-library` | 26.7 GiB | 1.4 GiB | 22 | 1 h 31 min |
+| `chim` (the outdoor world) | 26.2 GiB | 6.7 GiB | 22 | 3 h 48 min |
+| `image` | 21.8 GiB | 11.1 GiB | 22 | 44 min |
+| `chim-room-batches` | 19.3 GiB | 1.9 GiB | 22 | 5 h 23 min |
+| `bloodmoon-solstheim` | 11.6 GiB | 3.5 GiB | 8 | 2 h 25 min |
+
+The builder plans with 80 % of the memory it has (the rest is for the system and the file cache). So a full build
+needs about **34 GiB** to run every stage at 22 workers (the actor library's workers decide it), and **at least about
+15 GiB** of memory, or of memory and swap together, for the image step on one worker (its largest process holds
+11.1 GiB). What happens at each size, on a first build at 22 workers:
+
+| Memory | What the build does |
+|---|---|
+| 34 GiB or more | Every stage at full width. |
+| 32 GiB | `actor-library`, `chim` and `bloodmoon-solstheim` on 21 of 22 workers: `chim` about 3 h 57 min instead of 3 h 48 min. |
+| 28 GiB | `chim` on 17 workers: about 4 h 45 min; the other two on 18. |
+| 24 GiB | `chim` on 14 workers: about 5 h 38 min; `image` on 16. |
+| 20 GiB | `chim` on 10 workers: about 7 h 38 min; `image` on 10. |
+| 16 GiB | `chim` on 6 workers: about 12 h 20 min; `image` on 3. |
+| 12 GiB with 4 GiB of swap | `image` on one worker, and it swaps. |
+| Less, with too little swap | A first build stops in its first minute: it would stop for memory in `image`. |
+
+Every build checks this in its first minute, right after the free space, and prints one `Memory:` line with what it
+has and what it needs, and one `WARN memory:` line for each thing that changes: a stage on fewer workers (low-memory
+mode, with its expected time), a stage on swap, or a stage that does not fit. The lines are kept in
+`build-state.json` and listed in `build-summary.md`. A first build that cannot fit a stage even with the swap stops
+there, before any work, with the figures and what to change; in a build folder that holds a passing build the stage
+may be taken back whole, so the build goes on and the resource plan, after the reuse check, stops it if the stage must
+run. `--resource-check warn` builds anyway (it will very likely stop for memory in that stage), `--resource-check off`
+skips the check. To see it without building:
+
+```sh
+python3 tools/memory_need.py check --memory-gb 32 --swap-gb 8 --jobs 22
+```
+
+Without `--memory-gb` and `--swap-gb` it reads the memory and swap it sees itself (the container's limit, else the
+machine's). In a container or a virtual machine the build has the memory given to it, not the machine's: WSL 2 gives
+Linux half of the machine's memory by default, and Docker Desktop has a memory setting of its own
+([below](#the-build-stopped-or-ran-out-of-memory-what-now) says how to give it more). How the outdoor world stage
+holds its frames and its checks one at a time: [BUILD_PROFILE.md](BUILD_PROFILE.md), "Where the frames are held" and
+"Where the checks hold the world" ([BUILD-CHIM-MAIN-MEMORY-46](bugs/BUILD-CHIM-MAIN-MEMORY-46.md),
+[BUILD-TESTER-32GB-OOM-67](bugs/BUILD-TESTER-32GB-OOM-67.md)).
+
 ### The build stopped or ran out of memory: what now?
 
 **Do not start over, and do not delete the build folder.** A build that stops (out of memory, out of disk, a stage's
@@ -543,8 +613,8 @@ measured (else an earlier build of the same build folder, else the reference fig
 
 - **In its workers** (most stages: the room batches, the actor library, the image step): about half the workers,
   `-j N`; the block prints the command with N filled in. If it stops again, swap or more memory as below.
-- **In one process** (the CHIM world stage, `chim`, holds the whole world in its main process): fewer workers do not
-  help. Add swap or give the build more memory.
+- **In one process** (the CHIM world stage, `chim`, holds most of its memory in its main process): fewer workers do
+  not help. Add swap or give the build more memory.
 - **Swap** on Linux, for example a 16 GiB swap file (`swapon --show` and `free -h` show it; a line in `/etc/fstab`
   keeps it after a restart):
 
@@ -556,29 +626,21 @@ measured (else an earlier build of the same build folder, else the reference fig
   (with `--memory-swap` for swap; Docker Desktop: Settings, Resources), WSL 2 `memory=` and `swap=` in the
   `.wslconfig` file in your Windows user folder, then `wsl --shutdown`. The build report's Memory line names the
   container's limit when there is one.
-- **Before you start**, `./build.sh --resource-plan` with your build's options prints, without building anything, each
-  stage's measured need against the memory and threads the build gets (`OK`, `WILL THROTTLE`), and one
-  `WARN memory plan:` line for each thing it changes for the memory: stages run one after another, fewer workers, a
-  stage that needs more than the memory (it runs anyway, with the swap counted). A real build prints the same at its
-  start and lists the lines in `build-summary.md`; it is never refused for memory.
-
-What a whole build needs, measured in the v0.0.66 from-scratch build of the whole game (`config/build-memory.json`):
-its memory in use peaked at 43.7 GiB, the file cache not counted, while the CHIM world stage and the room batches ran
-side by side. The largest stages:
-
-| Stage | Peak | Largest process | Workers | Time |
-|---|---|---|---|---|
-| `actor-library` | 27.0 GiB | 1.5 GiB | 10 | 2 h 22 min |
-| `chim` (the CHIM world) | 25.1 GiB | 24.1 GiB | 10 | 6 h 31 min |
-| `image` | 18.7 GiB | 9.0 GiB | 20 | 50 min |
-| `chim-room-batches` | 17.4 GiB | 1.8 GiB | 20 | 9 h 20 min |
-| `chim-interiors` | 8.9 GiB | 3.8 GiB | 20 | 4 min |
+- **Before you start**, `python3 tools/memory_need.py check` prints what a whole build needs against the memory and
+  swap it sees ([how much memory a build needs](#how-much-memory-a-build-needs)), and `./build.sh --resource-plan`
+  with your build's options prints, without building anything, each stage's measured need against the memory and
+  threads the build gets (`OK`, `WILL THROTTLE`, `WILL NOT FIT`), and one `WARN memory plan:` line for each thing it
+  changes for the memory: stages run one after another, fewer workers, a stage that needs more than the memory (it
+  runs on one worker with the swap counted). A real build prints both at its start and lists the lines in
+  `build-summary.md`. From v0.0.72 a stage that does not fit even with the swap stops the build before any work, with
+  the figures; before, the build ran on and stopped for memory in that stage, hours or days in.
 
 From v0.0.68 the builder runs two stages one after another when their measured peaks do not fit the memory it has
-and one of them holds its memory in one process (the CHIM world stage beside the room batches with 32 GiB), and says
-so in a `WARN memory plan:` line at its start; a first build plans with these figures. Stages whose memory is in
-their workers still run side by side, each with fewer workers. The CHIM world stage alone still needs about 25 GiB:
-below that, add swap.
+and one of them holds its memory in one process (the outdoor world stage beside the room batches), and says so in a
+`WARN memory plan:` line at its start; a first build plans with the measured figures (`config/build-memory.json`, the
+newest from-scratch build of the whole game). Stages whose memory is in their workers still run side by side, each
+with fewer workers. The outdoor world stage alone needs about 7.6 GiB on one worker in the shipped figures (26 GiB
+up to v0.0.71), the image step about 11.6 GiB: below that, add swap.
 
 **Out of disk.** Free space on the disk of the build folder: `python3 tools/build_gc.py plan out` lists what can go
 and deletes nothing (`--delete` removes exactly what it lists as expired; see

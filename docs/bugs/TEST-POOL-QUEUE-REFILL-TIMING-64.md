@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 7 times; something has to be done
+## PERSISTING: reported 8 times; something has to be done
 
 - Reported with v0.0.66-dev1 at 2026-11-13 05:58 +0200: failed again in gate 10262 (worktree v0.0.66-prisonship, commit 6918c15d, which does not touch build_parallel) while the machine ran the dev1 build and three other gates: the second of the two first-started units was 3 instead of 10
 - Reported with v0.0.67-dev1 at 2026-11-17 16:52 +0200: Seen again in a gate run of 17 November 2026 while three gates shared the machine: the first two units to start were not the two most expensive (test_longest_first); the change under test touched no build tool, and the same commit is gated again.
@@ -11,6 +11,7 @@
 - Reported with v0.0.68-dev1 at 2026-11-21 00:05 +0200: The pool queue refill test failed again in a gate while other work loaded the machine, and passed in the next gate of the same branch.
 - Reported with v0.0.69-dev7 at 2026-11-27 21:57 +0200: Seen again on a v0.0.69 gate: the refill order test failed once while another gate and an emulator session ran beside it.
 - Reported with v0.0.70-dev5 at 2026-11-29 17:11 +0200: The pool queue refill test failed again in a gate while other gates shared the machine: the third most expensive unit started before the second; the change under test did not touch the pool.
+- Reported with v0.0.72-dev1 at 2026-12-03 21:57 +0200: The pool queue refill test failed again in a gate while three other gates ran beside it: the third most expensive unit started before the second.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -48,6 +49,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-21 00:05 +0200: seen again in v0.0.68-dev1: The pool queue refill test failed again in a gate while other work loaded the machine, and passed in the next gate of the same branch.
 - 2026-11-27 21:57 +0200: seen again in v0.0.69-dev7: Seen again on a v0.0.69 gate: the refill order test failed once while another gate and an emulator session ran beside it.
 - 2026-11-29 17:11 +0200: seen again in v0.0.70-dev5: The pool queue refill test failed again in a gate while other gates shared the machine: the third most expensive unit started before the second; the change under test did not touch the pool.
+- 2026-12-03 21:57 +0200: seen again in v0.0.72-dev1: The pool queue refill test failed again in a gate while three other gates ran beside it: the third most expensive unit started before the second.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -56,7 +58,7 @@ _Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 7 times; something has to be done](#persisting-reported-7-times-something-has-to-be-done)
+- [PERSISTING: reported 8 times; something has to be done](#persisting-reported-8-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 17 November 2026](#status-17-november-2026)
 - [Symptom](#symptom)

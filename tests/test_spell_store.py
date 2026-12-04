@@ -384,7 +384,8 @@ class SourceTests(unittest.TestCase):
         made = made[:made.index('\n}\n')]
         self.assertIn('aw_actor_made(a,s->spells,', made)
         self.assertIn('if(aw_actor_made && reference!=AW_ACTOR_PLAYER_REF)aw_actor_made(a,NULL,-1);', made)
-        self.assertIn('AWL_COMBAT|AWL_BASE_SPELLS));', state)
+        # the saved flags keep the mark (v0.0.72: and the died-armed flag after it, CORPSE-WEAPON-GONE-AFTER-FIGHT-69)
+        self.assertIn('AWL_COMBAT|AWL_BASE_SPELLS|AWL_DIED_ARMED));', state)
         # an ability's Sun Damage hurts the current health only
         self.assertIn('if((e->flags&FL_BASE) && e->effect!=AW_EFFECT_SUN_DAMAGE)act_base(',
                       (SRC / 'aw_effects.c').read_text(encoding='utf-8'))

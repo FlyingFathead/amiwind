@@ -565,6 +565,7 @@ static int change_room(void **list,unsigned char n,unsigned char *capacity){
     *list=grown;*capacity=(unsigned char)want;
     return 1;
 }
+void (*aw_actor_item_changed)(const aw_actor_t *a,int item);   /* aw_actorstate.h (v0.0.72) */
 static int item_change(aw_actor_t *a,int item,int change){
     int i;
     for(i=0;i<a->nitems;i++)if(a->items[i].item==item)break;
@@ -577,6 +578,7 @@ static int item_change(aw_actor_t *a,int item,int change){
     a->items[i].change=(int16_t)clampf((float)a->items[i].change+change,-32768,32767);
     if(!a->items[i].change)a->items[i]=a->items[--a->nitems];
     changed(a);
+    if(aw_actor_item_changed)aw_actor_item_changed(a,item);   /* a held item that left the record leaves the hand */
     return 1;
 }
 /* AddItem/RemoveItem: a negative count is read as the unsigned 16-bit number it is (OpenMW), 0 does nothing. */
@@ -665,21 +667,31 @@ static int held_path(int item,int kind,int type,char out[AW_ACTOR_HELD_PATH]){
     if(n<18 || strncmp(out,"progs/items/m",13) || strcmp(out+n-4,".mdl")){out[0]=0;return -1;}
     return 1;
 }
-int AW_ActorHeldModels(int row,char weapon[AW_ACTOR_HELD_PATH],char shield[AW_ACTOR_HELD_PATH]){
+/* the held models and (ROWS not NULL) their item rows: AW_ActorHeldModels's one scan */
+static int held_scan(int row,char weapon[AW_ACTOR_HELD_PATH],char shield[AW_ACTOR_HELD_PATH],int *rows){
     aw_actor_base_t b;unsigned char e[AINV_BYTES];int i,k,got=0;
     weapon[0]=shield[0]=0;
+    if(rows)rows[0]=rows[1]=-1;
     if(!st || aitm_size()<AITM_BYTES || !AW_ActorBase(row,&b))return -1;
     for(i=0;i<b.inv_count;i++){
         if(!fetch(st->ainv.offset+(uint32_t)(b.inv_first+i)*AINV_BYTES,e,AINV_BYTES))return -1;
         if(!(e[4]&AWI_INV_EQUIPPED))continue;
         if(i==b.weapon){
             if((k=held_path((int)U16(e),AITM_KIND_WEAPON,-1,weapon))<0)return -1;
-            if(k)got|=1;
+            if(k){got|=1;if(rows)rows[0]=(int)U16(e);}
         }else if(!(got&2)){
             if((k=held_path((int)U16(e),AITM_KIND_ARMOR,AITM_ARMOR_SHIELD,shield))<0)return -1;
-            if(k)got|=2;
+            if(k){got|=2;if(rows)rows[1]=(int)U16(e);}
         }
     }
+    return got;
+}
+int AW_ActorHeldModels(int row,char weapon[AW_ACTOR_HELD_PATH],char shield[AW_ACTOR_HELD_PATH]){
+    return held_scan(row,weapon,shield,NULL);
+}
+int AW_ActorHeldRows(int row,int rows[2]){
+    char weapon[AW_ACTOR_HELD_PATH],shield[AW_ACTOR_HELD_PATH];int got=held_scan(row,weapon,shield,rows);
+    if(got<0)rows[0]=rows[1]=-1;
     return got;
 }
 /* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69 (aw_actorstate.h): the carriable light of ROW's actor. The original takes the
@@ -921,7 +933,7 @@ static unsigned char *putf(unsigned char *p,float f){uint32_t u;memcpy(&u,&f,4);
 #define KEPT(a) (((a)->flags&(AWL_USED|AWL_CHANGED))==(AWL_USED|AWL_CHANGED))
 static unsigned char *put_record(unsigned char *p,const aw_actor_t *a,int version){
     int j;
-    p=put32(p,a->reference);p=put16(p,a->base);p=put16(p,a->flags&(AWL_CHANGED|AWL_DEAD|AWL_DIED|AWL_COMBAT|AWL_BASE_SPELLS));
+    p=put32(p,a->reference);p=put16(p,a->base);p=put16(p,a->flags&(AWL_CHANGED|AWL_DEAD|AWL_DIED|AWL_COMBAT|AWL_BASE_SPELLS|AWL_DIED_ARMED));
     p=put16(p,(unsigned)(uint16_t)a->level);
     for(j=0;j<8;j++){p=put16(p,(unsigned)(uint16_t)a->attr_base[j]);p=put16(p,(unsigned)(uint16_t)a->attr_mod[j]);}
     for(j=0;j<27;j++){p=put16(p,(unsigned)(uint16_t)a->skill_base[j]);p=put16(p,(unsigned)(uint16_t)a->skill_mod[j]);}
@@ -1146,6 +1158,26 @@ int AW_ActorItemId(int item,char *out,int capacity){
     aw_item_t it;
     if(capacity>0)out[0]=0;
     return AW_ActorItem(item,&it) && string_of((int)it.id,out,capacity);
+}
+/* NPC-PARTS-RUNTIME-59 (v0.0.72): two ids alike, any case, a space and the recipes' '|' the same */
+static int taken_char(int c){return c=='|'?' ':c>='A' && c<='Z'?c-'A'+'a':c;}
+static int taken_same(const char *a,const char *b){
+    for(;*a && *b;a++,b++)if(taken_char((unsigned char)*a)!=taken_char((unsigned char)*b))return 0;
+    return !*a && !*b;
+}
+int AW_ActorItemsTaken(const aw_actor_t *a,const char *const *ids,int n,unsigned long *gone){
+    int i,j,k=0;char id[64];
+    if(gone)*gone=0;
+    if(!st || !a)return 0;
+    if(n>32)n=32;
+    for(i=0;i<a->nitems;i++){
+        if(a->items[i].change>=0 || AW_ActorItemCount(a,a->items[i].item)>0)continue;
+        if(!ids)return 1;
+        if(!AW_ActorItemId(a->items[i].item,id,(int)sizeof(id)))continue;
+        for(j=0;j<n;j++)
+            if(ids[j] && taken_same(ids[j],id) && !(gone && (*gone>>j&1))){if(gone)*gone|=1ul<<j;k++;}
+    }
+    return k;
 }
 int AW_ActorString(int index,char *out,int capacity){
     if(capacity>0)out[0]=0;

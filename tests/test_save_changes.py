@@ -52,6 +52,10 @@ class ChangeListCodecTests(unittest.TestCase):
             self.assertIn(key, lines, text)
         self.assertIn('section ok', text)
         self.assertIn('packed rows 2720 (2700 greeted NPCs, 20 builder roles)', text)
+        # SAVE-CHANGE-ENTRIES-FIXED-TABLES-72: past the old 2,048-entry table (an old save's full list and the 600
+        # actors a map holds alive), the entries from the heap
+        self.assertIn('past the old table: 2648 entries, 95332 bytes in the save, 105920 bytes of entries held by a list',
+                      text)
         print('\n' + text)   # the measured sizes, for the record
 
 

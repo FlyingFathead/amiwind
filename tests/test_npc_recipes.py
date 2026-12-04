@@ -141,7 +141,9 @@ class AreaPack(unittest.TestCase):
         self.assertEqual(source.count('pack_index('), 4)                         # its def and three packs
         self.assertRaises(ValueError, prepare_area_tables.pack_index, [(2, b'x'), (1, b'y')], 0)
         self.assertIn('stage(boot/\'id1\',args.focus,out)', (ROOT / 'tools/build_aga.py').read_text(encoding='utf-8'))
-        self.assertIn('    stage_recipes(id1, out, data_files)\n', source)    # the image step's Wander tables' step
+        # the image step's Wander tables' step (the person recipes replace its pack later, once the image holds its
+        # frame maps: tools/npc_body_recipes.py image_step, tests/test_npc_body_recipes.py)
+        self.assertIn('    stage_recipes(id1, out, data_files)\n', source)
         # a room map not stamped yet takes the number cell_numbers will stamp (the image step stamps later)
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(prepare_area_tables.room_number(tmp, 'tradehouse', {'tradehouse': 762}), 762)
@@ -226,9 +228,11 @@ class EngineWiring(unittest.TestCase):
     def test_off_by_default_fused_model_kept_and_wired(self):
         source = (SRC / 'aw_npc_parts.c').read_text(encoding='latin-1')
         self.assertIn('static int npc_parts_on=0;', source)
-        # one console variable only, the A/B switch of the area pack (resident registry budget, 2026-11-04)
-        self.assertEqual(source.count('Cvar_RegisterVariable'), 1)
+        # two console variables: the A/B switch of the area pack (resident registry budget, 2026-11-04) and, since
+        # v0.0.72, the body's method (NPC-PARTS-RUNTIME-59, the build switch --npc-body-method; the budget's cvar cap)
+        self.assertEqual(source.count('Cvar_RegisterVariable'), 2)
         self.assertIn('{"aw_npc_tables_areas","1"}', source)
+        self.assertIn('{"aw_npc_body_method","1"}', source)
         self.assertIn('AW_NpcPartsInit();', (SRC / 'aw_debug.c').read_text(encoding='latin-1'))
         # the area method reads nothing in play: a miss waits for the next place change or arrival
         self.assertIn('pending_add(needs[i])', source)

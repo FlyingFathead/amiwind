@@ -9,7 +9,7 @@
 | Where | engine/aga/src/aw_save.c AW_SaveWrite (quicksave, the menu) against aw_mwhost.c's script step; only the autosave tick checks a settled state (autosave_safe) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.66-dev1 (last seen) |
+| Persists in | fixed in v0.0.66-dev3 |
 | Severity | medium: a save between the halves of one gameplay transaction (a container transfer, a reward, a purchase) can lose or double an item or a reward |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Playtest version | v0.0.66-dev1 |
@@ -20,11 +20,31 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| shipped | a numbered build | v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1 | 2026-11-15 | the delivered build: its commit c0ab8f1 holds the fix (git merge-base, checked 2026-12-03) | the first build that holds the fix |
+| confirmed by a test | the gate | v0.0.72-dev1 (6aeaa0891, gate 15100) | 2026-12-03 | tests/test_save_refusal_native.py (aga_save_refusal_test.c): a save asked for inside a script step is queued and written at the next settled frame | a save is taken at a settled point |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-14: reported in v0.0.66-dev1
+- 2026-11-15: shipped: a numbered build, v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1; the delivered build: its commit c0ab8f1 holds the fix (git merge-base, checked 2026-12-03): the first build that holds the fix
+- 2026-12-03: confirmed by a test: the gate, v0.0.72-dev1 (6aeaa0891, gate 15100); tests/test_save_refusal_native.py (aga_save_refusal_test.c): a save asked for inside a script step is queued and written at the next settled frame: a save is taken at a settled point
+
+<!-- END GENERATED TIMELINE -->
+
 _Last updated with AmiWind v0.0.66-dev2 (14 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [Timeline](#timeline)
 - [Status: 14 November 2026](#status-14-november-2026)
 - [Symptom](#symptom)
 - [Where](#where)
@@ -166,6 +186,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [CONSOLE-ADDITEM-PLACED-CONTAINER-69](CONSOLE-ADDITEM-PLACED-CONTAINER-69.md): The console's AddItem on a placed container named by its id adds nothing, so a container such as Fargoth's hiding place cannot be filled by hand for a check
 - [CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66](CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66.md): The console's player->getitemcount answers "no such item id" for an item the player carries when no script and no actor names it (the census iron dagger)
 - [CONTAINER-BRUSH-ROWS-67](CONTAINER-BRUSH-ROWS-67.md): The containers of the Imperial Prison Ship and the Census and Excise Office cannot be opened: drawn as brushes of their own, their use rows are skipped
+- [CONTAINER-ITEM-OWN-STATE-LOST-72](CONTAINER-ITEM-OWN-STATE-LOST-72.md): An item put into a container loses its own condition and charge: a container keeps only a count per kind of item, so a damaged weapon or a spent enchanted item comes back as new
 - [CONTAINER-LEVELLED-CONTENTS-EMPTY-59](CONTAINER-LEVELLED-CONTENTS-EMPTY-59.md): Containers whose contents are levelled lists open empty
 - [CONTAINER-SCRIPT-ACTIVATE-67](CONTAINER-SCRIPT-ACTIVATE-67.md): Containers whose script takes the activation open directly, without their script
 - [CONTAINER-STRIP-OPEN-MANY-KINDS-61](CONTAINER-STRIP-OPEN-MANY-KINDS-61.md): With hundreds of kinds of item carried, opening a body or a container holds the game for about 10 seconds

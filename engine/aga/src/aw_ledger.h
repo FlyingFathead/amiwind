@@ -234,6 +234,16 @@ typedef struct {int32_t where;uint8_t at,unused[3];float hours;} aw_ledger_stamp
 #define AW_LEDGER_FILE_NAME 31
 typedef struct {uint32_t key,record;} aw_ledger_ident_t;
 typedef struct {uint8_t index,unused[3];uint32_t references;uint8_t digest[8];char name[AW_LEDGER_FILE_NAME+1];} aw_ledger_file_t;
+/* WORLD-OBJECT-STATE-NOT-SAVED-59 (its part that was left; the rule of OpenMW 0.51
+ * components/esm3/objectstate.cpp and cellref.cpp: a changed reference keeps its position and rotation, and its
+ * scale): an object with its own entity that a script moved, turned or scaled keeps, beside its row's MOVED place,
+ * position and yaw, a POSE: its pitch and roll (degrees, the entity's own angles) and its scale (1 the game data's).
+ * One per reference, sorted by key, only beside the reference's MOVED row (a row that goes takes its pose along). The
+ * ninth saved form holds them, written only when one is kept. */
+#define AW_LEDGER_POSES_MAX 1024      /* a damaged-file guard: about 50 of the game's scripts move, turn or scale objects
+                                       * (EFFECTS audit of v0.0.68), each the same few objects again and again */
+#define AW_LEDGER_POSE_BYTES 16
+typedef struct {uint32_t key;float pitch,roll,scale;} aw_ledger_pose_t;
 /* What a migration dropped, by part (AW_LedgerMigrate); FILES the content files of the save this game lacks. */
 typedef struct {
     unsigned long objects,containers,ranks,dispositions,locals,actors,picks,drops,stolen,files;
@@ -273,6 +283,8 @@ typedef struct aw_ledger_s {
     int ident_count,ident_capacity;
     aw_ledger_file_t file[AW_LEDGER_FILES_MAX];   /* slice 7, the content files (by index) */
     int file_count;
+    aw_ledger_pose_t *pose;       /* WORLD-OBJECT-STATE-NOT-SAVED-59, the ninth form, sorted by key */
+    int pose_count,pose_capacity;
 } aw_ledger_t;
 
 /* the session's list (the game being played) */
@@ -377,6 +389,12 @@ void AW_LedgerFilesSet(aw_ledger_t *l,const aw_ledger_file_t *files,int count);
  * The idents of what stays are set to this game's hashes and FILES to NOW's. Returns the changes dropped in all. */
 unsigned long AW_LedgerMigrate(aw_ledger_t *l,const aw_ledger_file_t *now,int now_count,aw_ledger_lookup_t lookup,
                                void *context,int (*item_ok)(void *context,const char *id),aw_ledger_dropped_t *out);
+/* WORLD-OBJECT-STATE-NOT-SAVED-59: KEY's pose into *OUT (1 kept, 0 none); set (1 kept; 0 when KEY has no MOVED row, a value
+ * is out of range (pitch and roll -720..720, scale 0.001..1000), memory or AW_LEDGER_POSES_MAX: refused counted);
+ * dropped (nothing when none). */
+int AW_LedgerPose(const aw_ledger_t *l,uint32_t key,aw_ledger_pose_t *out);
+int AW_LedgerPoseSet(aw_ledger_t *l,uint32_t key,float pitch,float roll,float scale);
+void AW_LedgerPoseDrop(aw_ledger_t *l,uint32_t key);
 /* The row of KEY, or -1. */
 int AW_LedgerFind(const aw_ledger_t *l,uint32_t key);
 /* The row of KEY, made (no fields) when it is not there; NULL when the list cannot grow. The pointer holds until
@@ -441,7 +459,10 @@ unsigned long AW_LedgerResident(const aw_ledger_t *l);
  * strictly ascending by hash; then u32 names (the locals' count) and each: u32 the local's name key (0: none), in the
  * locals' order; then u32 item locals and each: u32 holder (0 or a reference key), u32 item (never 0), u32 serial,
  * u32 script name hash, u16 hint, u8 slot, i32 value (never 0), u32 name key, strictly ascending by (holder, item,
- * serial, slot). An "AWL8" with none of them is refused. */
+ * serial, slot). An "AWL8" with none of them is refused.
+ * The ninth form (WORLD-OBJECT-STATE-NOT-SAVED-59), written when a pose is kept: "AWL9", the eighth form's parts (any may be
+ * 0), then u32 poses and each: u32 key, f32 pitch, f32 roll (-720..720), f32 scale (0.001..1000), strictly ascending
+ * by key, each key's row read above with MOVED. An "AWL9" without a pose is refused. */
 /* Slice 7, the build's reference identity table: focus.awf's last section (tools/prepare_focus.py), little-endian:
  *   "AWI1" u8 files, each {u8 index, u8 length, the name, u32 references, 8 digest bytes (SHA-256's first)},
  *   u32 iMonthsToRespawn, f32 fCorpseRespawnDelay, f32 fCorpseClearDelay (the master's GMSTs),

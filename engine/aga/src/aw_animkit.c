@@ -1164,6 +1164,13 @@ static void pick_command(void) {
             unsigned long AW_ItemsHeldScaled(void);
             Con_Printf("Held items drawn at their actor's race size: %lu.\n",AW_ItemsHeldScaled());
         }
+        {   /* ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69 (v0.0.72): held items its record no longer has (aw_items.c) */
+            void AW_ItemsOwnCounts(unsigned long out[3]);
+            unsigned long c[3];
+            AW_ItemsOwnCounts(c);
+            Con_Printf("Held items taken from their actor: %lu out of a hand shown, %lu lights let go, %lu actors spawned "
+                       "without one.\n",c[0],c[1],c[2]);
+        }
         {   /* GUARD-WEAPON-INVISIBLE-65: the level's item tag tables, and the one of the NPC under the crosshair */
             int AW_ItemsTables(edict_t *actor,int counts[11],const char **model,int info[3]);
             int counts[11],info[3];const char *model="";

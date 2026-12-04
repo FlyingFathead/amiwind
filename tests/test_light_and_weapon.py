@@ -44,7 +44,8 @@ class FirstPerson(unittest.TestCase):
         apply = body(code('aw_hand_models.c'), 'int AW_HandModelsApply(void)')
         # the light's view follows the light held (lit or put out), not only the lit one
         self.assertIn('view=AW_HandView(spell_shown(),AW_TorchEquipped(),AW_HeldLightShown()!=NULL);', apply)
-        both = apply[apply.index('if(view==AW_HAND_VIEW_LIGHT && aw_hand_parts_apply && aw_hand_parts_left_light'):]
+        # (HELD-LIGHT-NOT-IN-HAND-65: only with something readied, !lowered; NothingReadied below)
+        both = apply[apply.index('if(view==AW_HAND_VIEW_LIGHT && !lowered && aw_hand_parts_apply && aw_hand_parts_left_light'):]
         both = both[:both.index('weapon_visible=0;')]
         # the weapon's own stance, a one-handed one, with the left arm on the light stance; the weapon and the light both
         # ride that model (AW_HandWeaponItemApply and AW_HandLightItemApply draw on weapon_base and light_base)
@@ -97,6 +98,47 @@ class ThirdPersonAndPicture(unittest.TestCase):
         items = body(code('aw_view.c'), 'static int parts_inventory_items(')
         self.assertIn('if(kind && (item.flags&AW_INV_LIGHT))light=AW_HeldLightCarried();', items)
         self.assertIn('AW_BlockCompose(tag,base,light->offset,origins[n],angles[n]);', items)
+
+
+class NothingReadied(unittest.TestCase):
+    """HELD-LIGHT-NOT-IN-HAND-65: an equipped light is held in the left hand, lit, with nothing readied, as the original
+    (OpenMW 0.51, read not copied: mwmechanics/character.cpp updateWeaponState, the torch group on the left arm while the
+    carried-left light is visible; with nothing drawn no two-handed flag hides it). Until v0.0.72-dev1 it was held only
+    with the hands up: with nothing readied both hands were empty in first and third person. The behaviour:
+    tests/aga_torch_qc_test.c (light_held_with_nothing_readied); here the wiring, each check failing on that code."""
+
+    def test_the_light_is_held_and_lit_with_the_hands_down(self):
+        torch = code('aw_torch.c')
+        held = body(torch, 'static int light_held(void)')
+        self.assertIn('if(!hand_state(p))return light_carried();', held)
+        lit = body(torch, 'static int light_lit(void)')
+        self.assertIn('if(!hands)return light_carried();', lit)
+        # the draw keeps it lit when it burned with the hands down (V's flag lit by item_torch at the raise)
+        self.assertIn('if(hands<2)return light_carried() && v && v->_float==1;', lit)
+        carried = body(torch, 'static int light_carried(void)')
+        self.assertIn('return !(aw_torch_put_away && aw_torch_put_away());', carried)   # a two-handed draw, magic: away
+        down = body(torch, 'int AW_HeldLightDown(void)')
+        self.assertIn('if(!v || v->_float!=0)return 0;', down)                          # not while still lowering
+        self.assertIn('int AW_HeldLightDown(void);', code('aw_torch.h'))
+
+    def test_the_arms_are_shown_for_it_and_draw_no_weapon(self):
+        hands = code('aw_hands.c')
+        down = body(hands, 'static void hands_down(edict_t *p)')
+        self.assertIn('int held=AW_HeldLightDown() && AW_HandTableReady();', down)
+        self.assertIn('p->v.weaponframe=(float)AW_HandClipFrame(&hand_table,AW_HAND_DRAW,0);', down)
+        tick = body(hands, 'void AW_HandsTick(void)')
+        self.assertIn('if(state==0){hands_down(p);return;}', tick)
+        self.assertIn('if(state==4){hand_begin(p,0);hands_down(p);return;}', tick)
+        self.assertNotIn('hand_show(p,0);return;', tick)
+        apply = body(code('aw_hand_models.c'), 'int AW_HandModelsApply(void)')
+        self.assertIn('lowered=aw_hand_light_down && aw_hand_light_down();', apply)
+        # the weapon and the light together only with the hands up; with nothing readied no weapon stance or model
+        self.assertIn('if(view==AW_HAND_VIEW_LIGHT && !lowered && aw_hand_parts_apply && aw_hand_parts_left_light', apply)
+        self.assertIn('int armed=!lowered && hand_weapon(index,0)', apply)
+        self.assertIn('if(!equipped && !lowered && hand_weapon(index,1)){', apply)
+        self.assertLess(apply.index('lowered=aw_hand_light_down'), apply.index('hand_weapon(index,0)'))
+        self.assertIn('aw_hand_light_down=AW_HeldLightDown;', code('aw_view.c'))
+        self.assertIn('extern int (*aw_hand_light_down)(void);', code('aw_hand_models.h'))
 
 
 class Keys(unittest.TestCase):

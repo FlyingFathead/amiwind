@@ -12,6 +12,9 @@
 | Persists in | fixed in v0.0.64-dev4 |
 | Severity | high: Regressed in v0.0.63 (was medium): gates and mechanisms that the world uses to let the player through do not respond |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
+| Fix commit | `8e301c3c` |
+| Fixed on | 2026-12-03 |
+| Planning item | `WORLD-BUTTONS-62` |
 | Came back (regression) | in v0.0.63 (fixed in v0.0.63 before) |
 | Playtest version | v0.0.62-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
@@ -32,6 +35,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.64-dev3 (9489e7d6) | 2026-11-10 | gate 9906 passed on 9489e7d6; tests/test_mwscript_console.py (the bound-name rows and their lookup) | the console finds a placed scripted object by its bound name and a scripted mover; Activate from it is the use |
 | shipped | a numbered build | v0.0.64-dev4 build 2026_11_10_v0.0.64-dev4_full-v0.0.64-dev4-try2_dbe3869 | 2026-11-10 | the delivered build (git merge-base --is-ancestor 9489e7d6 dbe3869b) | the build holds 9489e7d6 |
 | confirmed in play | a scripted play session | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | at the Ghostgate on the release image with its own engine at 32 MB Fast: the player stands by each gate switch, the aim shows its Switch name, the use key presses it, and the portcullis rises from its resting height of 1408 to 1617 on the south side and to 1617 on the north side | the Ghostgate gate buttons on both sides work by the player's own use key |
+| fixed in source | a gated commit | v0.0.64-dev1 (8e301c3c) | 2026-12-03 | gate 9905 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -43,6 +47,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-16: v0.0.66-dev11: No in-game check of the Ghostgate switches on a v0.0.64 or later build is recorded: the opening journeys and the end-of-quest sessions of the v0.0.66 dev builds do not reach the Ghostgate.
 - 2026-11-28: v0.0.69: On the v0.0.69 release image both Ghostgate gate switches run their scripts when activated: the south portcullis rises from height 1408 to 1613, the north one from 1408 to 1616.
 - 2026-11-28: confirmed in play: a scripted play session, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); at the Ghostgate on the release image with its own engine at 32 MB Fast: the player stands by each gate switch, the aim shows its Switch name, the use key presses it, and the portcullis rises from its resting height of 1408 to 1617 on the south side and to 1617 on the north side: the Ghostgate gate buttons on both sides work by the player's own use key
+- 2026-12-03: fixed in source: a gated commit, v0.0.64-dev1 (8e301c3c); gate 9905: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 
@@ -197,6 +202,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [CONSOLE-ADDITEM-PLACED-CONTAINER-69](CONSOLE-ADDITEM-PLACED-CONTAINER-69.md): The console's AddItem on a placed container named by its id adds nothing, so a container such as Fargoth's hiding place cannot be filled by hand for a check
 - [CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66](CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66.md): The console's player->getitemcount answers "no such item id" for an item the player carries when no script and no actor names it (the census iron dagger)
 - [CONTAINER-BRUSH-ROWS-67](CONTAINER-BRUSH-ROWS-67.md): The containers of the Imperial Prison Ship and the Census and Excise Office cannot be opened: drawn as brushes of their own, their use rows are skipped
+- [CONTAINER-ITEM-OWN-STATE-LOST-72](CONTAINER-ITEM-OWN-STATE-LOST-72.md): An item put into a container loses its own condition and charge: a container keeps only a count per kind of item, so a damaged weapon or a spent enchanted item comes back as new
 - [CONTAINER-LEVELLED-CONTENTS-EMPTY-59](CONTAINER-LEVELLED-CONTENTS-EMPTY-59.md): Containers whose contents are levelled lists open empty
 - [CONTAINER-SCRIPT-ACTIVATE-67](CONTAINER-SCRIPT-ACTIVATE-67.md): Containers whose script takes the activation open directly, without their script
 - [CONTAINER-STRIP-OPEN-MANY-KINDS-61](CONTAINER-STRIP-OPEN-MANY-KINDS-61.md): With hundreds of kinds of item carried, opening a body or a container holds the game for about 10 seconds

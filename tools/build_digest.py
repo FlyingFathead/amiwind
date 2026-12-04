@@ -10,7 +10,8 @@ Per stage: wall time, cores allowed and used (mean over the stage, from the sche
 tools/stage_watch.py), the longest stretch under half its share, whether it was reused, and its warnings. Warnings
 come from the run's own records: underuse occurrences (RUN/underused.jsonl), the perf guard (perf-guard.json), the
 size guard (size-ledger.json), waivers (perf guard rows with a waiver), retired flags (build-state.json) and the
-resource plan's memory decisions (RESOURCE-PLAN.json memory_warnings: its WARN lines, also listed under "Memory plan").
+memory decisions: the first minute's memory check (build-state.json memory_preflight, tools/memory_need.py) and the
+resource plan's (RESOURCE-PLAN.json memory_warnings), their WARN lines also listed under "Memory plan".
 
 'Needs attention' is a list of entries with a stable one-line key ('underused:chim', 'perf-guard:chim:CHIM world
 conversion', 'stage-failed:image', 'size-growth:chim-world', 'retired-flag:--seyda-recorded', 'slower:chim', ...):
@@ -166,12 +167,24 @@ def digest(run, receipt=None, watch=None, now_seconds=None, previous=None):
         need('collision-heavy', '%d model(s) carry more than %s times their drawing bytes as collision data, worst %s '
              '(collision-census.md)' % (len(collision['warned']), (collision.get('threshold') or {}).get('ratio_bytes'),
                                         collision['warned'][0]))
+    parity = world_parity(run)
+    if parity and parity['missing']:
+        need('world-parity:missing', '%d placed references of the game masters are not in the build, in %d reason '
+             'classes, the largest: %s (world-parity.md)' % (parity['missing'], len(parity['reasons']),
+                                                              parity['reasons'][0][1]))
     for flag in state.get('retired_flags_used') or []:
         label = flag.get('flag') if isinstance(flag, dict) else str(flag)
         need('retired-flag:%s' % label, 'retired flag used: %s' % label)
     # the resource plan's memory decisions (RESOURCE-PLAN.json memory_warnings, BUILD-TESTER-32GB-OOM-67): stages that
-    # run one after another, fewer workers, a stage larger than the memory; each one WARN line
+    # run one after another, fewer workers, a stage larger than the memory; each one WARN line. First the decisions of
+    # the memory check of the build's first minute (build-state.json memory_preflight, tools/memory_need.py): the
+    # low-memory mode, a stage on swap, a stage that does not fit
     memory_plan = []
+    for row in ((state.get('memory_preflight') or {}).get('warnings') or []
+                if isinstance(state.get('memory_preflight'), dict) else []):
+        if isinstance(row, dict) and row.get('key') and row.get('text'):
+            memory_plan.append(str(row['text']))
+            need('memory:%s' % row['key'], str(row['text']))
     for row in (_json(run / 'RESOURCE-PLAN.json') or {}).get('memory_warnings') or []:
         if isinstance(row, dict) and row.get('key') and row.get('text'):
             memory_plan.append(str(row['text']))
@@ -198,7 +211,26 @@ def digest(run, receipt=None, watch=None, now_seconds=None, previous=None):
             'updated_at': time.strftime('%Y-%m-%dT%H:%M:%S%z'), 'worker_budget': state.get('worker_budget'),
             'needs_attention': attention, 'stages': stages, 'memory_plan': memory_plan,
             'compared_with': Path(previous).name if previous is not None else None, 'stage_changes': comparison,
-            'collision_top': collision.get('top') or [], 'collision_total': collision.get('total')}
+            'collision_top': collision.get('top') or [], 'collision_total': collision.get('total'),
+            'world_parity': parity}
+
+
+PARITY = 'world-parity.json'      # tools/world_parity.py, written after a passed full image (WORLD-OBJECT-PARITY-SWEEP-72)
+MD_PARITY_REASONS = 6
+
+
+def world_parity(run):
+    """The world object parity numbers of RUN (RUN/world-parity.json, tools/world_parity.py): {'kinds': {kind:
+    {placed, in build, nothing to draw, missing, not usable}}, 'missing', 'reasons': [[count, reason]], 'seconds'}, or
+    None when the run has no such record. Reads the JSON only."""
+    doc = _json(Path(run) / PARITY)
+    if not isinstance(doc, dict) or not isinstance((doc.get('totals') or {}).get('all'), dict):
+        return None
+    kinds = {k: {c: int(v.get(c) or 0) for c in ('placed', 'in build', 'nothing to draw', 'missing', 'not usable')}
+             for k, v in doc['totals']['all'].items() if isinstance(v, dict) and v.get('placed')}
+    reasons = [[int(v.get('count') or 0), r] for r, v in (doc.get('reasons') or {}).items() if isinstance(v, dict)]
+    return {'kinds': kinds, 'missing': sum(v['missing'] for v in kinds.values()),
+            'reasons': sorted(reasons, key=lambda row: -row[0]), 'seconds': doc.get('seconds')}
 
 
 def _round(value):
@@ -246,6 +278,17 @@ def markdown(record):
         lines.extend('- %s %s -> %s (%+.0f %%)' % (row['stage'], _duration(row['previous_seconds']),
                                                     _duration(row['seconds']), row['change'] * 100)
                      for row in record['stage_changes'][:10])
+    parity = record.get('world_parity')
+    if parity:
+        lines.extend(['', '## World object parity (world-parity.md)', '',
+                      '| Kind | Placed | In build | Nothing to draw | Missing | Not usable |',
+                      '| --- | --- | --- | --- | --- | --- |'])
+        lines.extend('| %s | %d | %d | %d | %d | %d |' % (k, v['placed'], v['in build'], v['nothing to draw'],
+                                                         v['missing'], v['not usable'])
+                     for k, v in parity['kinds'].items())
+        if parity['reasons']:
+            lines.extend(['', 'Missing, the largest reason classes:', ''])
+            lines.extend('- %d: %s' % (count, reason) for count, reason in parity['reasons'][:MD_PARITY_REASONS])
     top = record.get('collision_top') or []
     if top:
         total = record.get('collision_total') or {}

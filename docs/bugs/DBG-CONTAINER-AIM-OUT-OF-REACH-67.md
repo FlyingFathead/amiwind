@@ -29,12 +29,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67 (01f39f4b) | 2026-11-18 | gate 11500; tests/aga_activate_rules_test.c, tests/test_activate.py | aw_placed container aim puts the eye 24 units from the container's point (aw_activate_rules.c AW_AimEye) on a side with a clear line to it, looks at the point, asks the use test with that view and says Aimed at only when it takes that container, else which row it takes instead. |
+| fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-04 | gate 15001 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18: v0.0.67-dev2: Measured from the v0.0.67-dev2 build's room records: from the helper's stand points the view ray meets the placement box of the Heavy Dwemer Chest in Bamz-Amschend, Hall of Wails at 36.3 and of the Basket in Mournhold Temple: Basement at ...
 - 2026-11-18: fixed in source: a gated commit, v0.0.67 (01f39f4b); gate 11500; tests/aga_activate_rules_test.c, tests/test_activate.py: aw_placed container aim puts the eye 24 units from the container's point (aw_activate_rules.c AW_AimEye) on a side with a clear line to it, looks at the point, asks the use test with that view and says Aimed at only when it takes that ...
+- 2026-12-04: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 

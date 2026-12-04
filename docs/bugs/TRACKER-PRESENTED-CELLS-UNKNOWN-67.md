@@ -28,11 +28,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a test module | v0.0.67-dev3 line (9db36b09, 5b1b5243) | 2026-11-18 | tests/test_cell_progress.py PresentedCellsTests; tests/test_expansion_views.js | the receipt's cells are island 3 with their district's name, in the reference and in the named set of the build; a result of such a cell is taken; without a receipt the data file is byte for byte as before |
+| fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-04 | gate 15001 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18: fixed in source: a test module, v0.0.67-dev3 line (9db36b09, 5b1b5243); tests/test_cell_progress.py PresentedCellsTests; tests/test_expansion_views.js: the receipt's cells are island 3 with their district's name, in the reference and in the named set of the build; a result of such a cell is taken; without a receipt the data file is byte for byte as before
+- 2026-12-04: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 
@@ -99,6 +101,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - IMAGE-HDF-COPY-SPARSE-JDRIVE-59 (no report page): Copying a padded HDF from the build volume onto a mounted folder fails with Permission denied
 - [INDEX-ROWS-STALE-TRACKER-VIEW-69](INDEX-ROWS-STALE-TRACKER-VIEW-69.md): The tracker view counted its flags against an older development line's register, because the line it reads from was not moved on at the later version changes
 - [KIT-BASE-LABEL-NAMES-RELEASE-TAG-69](KIT-BASE-LABEL-NAMES-RELEASE-TAG-69.md): A development pre-push kit labels its base commit with the newest release's version and tag, though the base is a later push
+- [KIT-READY-PING-MISSES-ANSWER-71](KIT-READY-PING-MISSES-ANSWER-71.md): The repeating release-ready alert keeps repeating after the maintainer has answered, because another reader takes the answer first
 - [LOOKBOOK-COUNT-READS-REGISTER-TREE-70](LOOKBOOK-COUNT-READS-REGISTER-TREE-70.md): The confirmed-pages reminder counts the look book pages of an older worktree, not of the line being made
 - [MESH-EXPORT-FULL-67](MESH-EXPORT-FULL-67.md): tools/mesh_export.py writes no texture names in its material file and no texture coordinates
 - MONITOR-WARNINGS-ROW-54 (no report page): Requested: the Toolkit build monitor gathers every warning of a build in one yellow row, Warnings: N with a view of the lines
@@ -184,6 +187,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TRACK-SEEN-AFTER-FIX-OLD-STEPS-70](TRACK-SEEN-AFTER-FIX-OLD-STEPS-70.md): A bug still open with the steps of its fix and seen again after that fix kept the old steps as its current fix
 - [TRACK-SELFTEST-TICKETS-REACH-RECEIPT-70](TRACK-SELFTEST-TICKETS-REACH-RECEIPT-70.md): The tracker intake's self-test printed its test filings as real ticket lines, and the receipt check took them for real ones
 - [TRACK-STEP-PRIVATE-PATH-NOT-REFUSED-69](TRACK-STEP-PRIVATE-PATH-NOT-REFUSED-69.md): A private folder path in a closure step's text reaches the public bug pages; only the release check stops it
+- [TRACK-STEP-REFUSED-BUT-WRITTEN-72](TRACK-STEP-REFUSED-BUT-WRITTEN-72.md): The tracker intake reports a closure step as not written when the register tool failed after writing it
 - [TRACK-TODO-WRITE-NOT-FLUSHED-70](TRACK-TODO-WRITE-NOT-FLUSHED-70.md): Plan file writes were not flushed to the disk before the replace, and every write stored another full backup even when nothing changed
 - [TRACK-TOOLS-CONTAINER-ROOT-RELATIVE-70](TRACK-TOOLS-CONTAINER-ROOT-RELATIVE-70.md): A tracker tool run inside the build tool container wrote its cache into a stray folder in the project root
 - [TRACK-UPDATE-MOVED-ITEM-FIRST-68](TRACK-UPDATE-MOVED-ITEM-FIRST-68.md): Updating a work item whose id also exists as a moved copy in an older version file wrote the note into the old moved copy instead of the live item

@@ -306,8 +306,19 @@ byte *AW_SharedShapeExpand(byte *stored,int *bytes) {
     fclose(f);memcpy(full+at+blocks,stored+at+AW_SHAPE_SHARED_REF,rest);free(stored);
     *bytes=at+blocks+rest;return full;
 }
+/* NPC-PARTS-RUNTIME-59 (v0.0.72, method 2 of the body): a body composed from the player's parts has a game path no file
+ * has ("*body/<key>.mdl", aw_npc_body.h); its file is made by the composer (aw_npc_parts.c sets this; NULL in the host
+ * builds of this file): a malloc block and *BYTES, or NULL. Loaded, kept and given back by the cache as any model, and
+ * made again when the cache let it go. */
+void *(*aw_alias_compose)(const char *name,int *bytes);
+static int AW_AliasComposed(const char *name){return !strncmp(name,"*body/",6);}
 static void *AW_AliasFile(char *name) {
     FILE *f=NULL;byte *data;int size;
+    if(AW_AliasComposed(name)){
+        aw_alias_file_bytes=0;data=aw_alias_compose?(byte *)aw_alias_compose(name,&size):NULL;
+        if(data)aw_alias_file_bytes=size;
+        return data;
+    }
     if(strlen(name)<4 || strcmp(name+strlen(name)-4,".mdl"))return NULL;
     aw_alias_file_bytes=0;size=COM_FOpenFile(name,&f);if(!f)return NULL;
     if(size<84 || size>512*1024){fclose(f);return NULL;}
@@ -319,6 +330,16 @@ static void *AW_AliasFile(char *name) {
     if(data && AW_SharedSkinPixels(data,size)>=0)data=AW_SharedSkinExpand(data,&size);
     if(data && AW_TiledSkinTiles(data,size)>=0)data=AW_TiledSkinExpand(data,&size);
     Draw_EndDisc();if(data)aw_alias_file_bytes=size;return data;
+}
+/* NPC-PARTS-RUNTIME-59: a model's whole file as the loader reads it (shared shapes, shared skins and skin tiles put
+ * back), a malloc block and *BYTES, or NULL: the composer's parts (aw_npc_parts.c) */
+void *AW_AliasFileImage(const char *name,int *bytes){
+    char path[MAX_QPATH];void *data;
+    if(!name || strlen(name)>=sizeof(path) || AW_AliasComposed(name))return NULL;
+    strcpy(path,name);
+    data=AW_AliasFile(path);
+    if(data && bytes)*bytes=aw_alias_file_bytes;
+    return data;
 }
 
 model_t *Mod_LoadModel (model_t *mod, qboolean crash);
@@ -760,7 +781,10 @@ model_t *Mod_LoadModel (model_t *mod, qboolean crash)
             if(crash)Host_Error("Model %s: its skin tile pool is missing or damaged",mod->name);
             return NULL;
         }
-        if(!AW_AliasExceptionAllows(mod->name,LittleLong(((mdl_t *)buf)->numverts),LittleLong(((mdl_t *)buf)->numtris),(byte *)buf,alias_file?aw_alias_file_bytes:com_filesize)){
+        /* a composed body (aw_alias_compose) has no file to bind a model-budgets.txt line to: its parts were each read
+         * through this check, and the body takes the budget's face cap */
+        if(AW_AliasComposed(mod->name)?!AW_AliasBudgetAllows(LittleLong(((mdl_t *)buf)->numverts),LittleLong(((mdl_t *)buf)->numtris)):
+           !AW_AliasExceptionAllows(mod->name,LittleLong(((mdl_t *)buf)->numverts),LittleLong(((mdl_t *)buf)->numtris),(byte *)buf,alias_file?aw_alias_file_bytes:com_filesize)){
             Con_Printf("Model %s needs a matching model-budgets.txt exception and an adequate active polygon cap.\n",mod->name);
             mod->needload=NL_NEEDS_LOADED;if(alias_file)free(alias_file);
             if(crash)Host_Error("Model exceeds the active polygon budget");

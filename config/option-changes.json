@@ -1304,6 +1304,15 @@
       "to": null,
       "source": "tools/build_parser.py, tools/build.py chim_sol_test_commands, tools/chim_tree_rally.py, tools/chim/alt_models.py merge_many, tools/chim/sol_test.py (SOLSTHEIM-TREES-THREE-LOD-68)",
       "note": "Test builds only, with --chim-sol-test: two more values. rally: the chim-sol stage draws the Solstheim trees as rally-game trees (the trunk in polygons, the crown as see-through picture planes rendered from the original model); rally-switch: the original trees in the store and every rally method of config/tree-copies.json (rally methods 2 to 5) as alternative models, one stage chim-sol-altN each, picked in game by aw_tree_crowns. Unset, off, star and switch build exactly as before; no base stage reads the rally tool"
+    },
+    {
+      "version": "0.0.72-dev1",
+      "option": "npc_body_method",
+      "flag": "--npc-body-method",
+      "change": "added",
+      "to": 1,
+      "source": "tools/build_parser.py, tools/build.py, tools/npc_body_recipes.py, tools/prepare_area_tables.py stage_ambient (NPC-PARTS-RUNTIME-59)",
+      "note": "How a person's body is drawn: 1 (the default) the fused model of each character, nothing written; 2 the line aw_npc_body_method 2 in default-game.cfg (the fused model until what it wears changes, then its body from the player's parts); 3 and 4 are refused with their reason before any stage. Every image carries every person's recipe and the NPCs' own heads whatever the method"
     }
   ],
   "current": {
@@ -1442,6 +1451,7 @@
       "no_unit_cache": false,
       "npc_anim": null,
       "npc_anim_type": 2,
+      "npc_body_method": 1,
       "npc_face_lod": null,
       "npc_face_lod_list": null,
       "npc_gallery_method": null,

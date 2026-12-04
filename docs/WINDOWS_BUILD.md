@@ -1,6 +1,6 @@
 # Windows build entry points and WSL notes
 
-_Last updated with AmiWind v0.0.67-dev3 (18 November 2026)._
+_Last updated with AmiWind v0.0.71 (3 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -368,6 +368,10 @@ Review [WSL Settings](https://learn.microsoft.com/en-us/windows/wsl/wsl-config)
 of host RAM and is configurable; the default processor allocation includes all
 Windows logical processors. This does not imply half the CPU or half the build
 speed. Choose resource settings from available capacity and measured usage.
+A full build of the whole game needs at least about 15 GiB of memory and swap
+together, and about 34 GiB to run at full speed on 22 cores: set `memory=` (and
+`swap=`) in `.wslconfig` to match, or the build says so in its first minute
+([how much memory a build needs](LINUX_BUILD.md#how-much-memory-a-build-needs)).
 Memory, CPU and swap settings affect all WSL2 distributions. If
 restarting with `wsl --shutdown`, finish all WSL work first: it stops every
 running distribution. Use `free -h`, `nproc` and `df -h` inside Ubuntu, and also

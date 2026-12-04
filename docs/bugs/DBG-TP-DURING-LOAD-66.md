@@ -30,12 +30,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.66-dev3 (c139d3f8) | 2026-11-14 | gate 10818 passed on c0ab8f11, which holds it | a dbg tp or dbg scene typed during a load is held and runs once the load has arrived |
 | shipped | a numbered build | v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1 | 2026-11-15 | the delivered build | the first build that holds c139d3f8 |
+| fixed in source | a gated commit | v0.0.67-dev3 (6d1f09df) | 2026-12-04 | gate 11325 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-14: fixed in source: a gated commit, v0.0.66-dev3 (c139d3f8); gate 10818 passed on c0ab8f11, which holds it: a dbg tp or dbg scene typed during a load is held and runs once the load has arrived
 - 2026-11-15: reported in v0.0.66-dev2
 - 2026-11-15: shipped: a numbered build, v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1; the delivered build: the first build that holds c139d3f8
+- 2026-12-04: fixed in source: a gated commit, v0.0.67-dev3 (6d1f09df); gate 11325: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 

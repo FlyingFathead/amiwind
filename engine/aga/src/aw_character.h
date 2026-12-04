@@ -60,6 +60,14 @@ int AW_CharacterOpenQuick(int kind,int confirm);
  * attribute NAME N, skill NAME N, level N (overrides). 1 when set; c unchanged otherwise. */
 int AW_CharacterSet(aw_character_t *c,const char *field,const char *value,const char *number);
 int AW_CharacterActive(void);
+/* CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71: the class step's window now open: 0 the class list, 1 a question, 2 the own
+ * class, 3 the choice of the three ways (what EnableClassMenu opens), 4 the class the questions gave; -1 when the class
+ * step is not open. The engine glue the step calls (NULL: none): the officer reads a question aloud and stops (aw_intro.c),
+ * the generated class's picture (aw_levelup.c; ID NULL frees it). */
+int AW_CharacterClassWindow(void);
+extern int (*aw_chargen_voice)(const char *stem);
+extern void (*aw_chargen_voice_stop)(void);
+extern int (*aw_chargen_class_art)(const char *id,int x,int y);
 /* Closes an open menu without accepting it (the quick character screen's cancel). */
 void AW_CharacterClose(void);
 int AW_CharacterDone(void);

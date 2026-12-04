@@ -655,6 +655,9 @@ def stage_ambient(id1, out, data_files, places):
     # NPC-RECIPES-PER-AREA-59: the residents' recipe tables on the same layout (here: this step has the data files the
     # room numbers come from, and build_aga.py sits at its release size limit, BUILD-AGA-AT-TEXT-LIMIT-60)
     stage_recipes(id1, out, data_files)
+    # NPC-PARTS-RUNTIME-59 (v0.0.72): the same pack again with every person the image places is written later, once the
+    # image holds its CHIM frame maps and its actor table (tools/npc_body_recipes.py image_step, from build_aga.py
+    # finalize_image; PERSON-RECIPES-BEFORE-FRAME-MAPS-72: here they were not in the image yet)
     return report
 
 

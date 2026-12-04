@@ -1,12 +1,13 @@
 # Next milestone: dock and Census Office character creation
 
-_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (3 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
 - [Census Office registration plan (v0.0.58)](#census-office-registration-plan-v0058)
   - [Class questions and the own class (step c)](#class-questions-and-the-own-class-step-c)
+  - [The class step as in the original (v0.0.72)](#the-class-step-as-in-the-original-v0072)
 - [Original source audit](#original-source-audit)
   - [Authored barriers](#authored-barriers)
   - [Persistent rule: opening access is conditional world state](#persistent-rule-opening-access-is-conditional-world-state)
@@ -48,7 +49,8 @@ class page, a birthsign page and a review page; this work completes them.
 | --- | --- | --- | --- |
 | (a) | Class list: the playable classes as a scrolled list, chosen by arrows or a click; beside it the class's specialization, two favored attributes, five major and five minor skills. Review sheet: name and level, race, class and sign, the eight attributes, health, magicka and fatigue, then the skills grouped major, minor and miscellaneous. | CLAS and SKIL records in `character/catalog.awc` (unchanged) | done |
 | (b) | Birthsign page: the signs as a scrolled, clickable list beside the sign's picture and its abilities, powers and spells by name and kind. The names are read once each time another sign is shown, never while drawing; a spell without a name shows its record ID. | BSGN records; spell names from `character/spells.aws` (unchanged) | done |
-| (c) | The class questions: Q or the Questions button on the class page asks the ten questions; each first answer counts toward combat, each second toward magic, each third toward stealth, and the original's rule turns the three counts into a class, which the list then shows chosen. The own class: M or the Make own button sets the specialization, two different favored attributes and five major and five minor skills, all different; OK makes "Custom class". | The questions come from the install's `Morrowind.ini` through a build stage of its own (`tools/prepare_chargen.py`, `character/questions.awq`); the rule is engine code | done |
+| (c) | The class questions: Q or the Questions button on the class page asks the ten questions; each first answer counts toward combat, each second toward magic, each third toward stealth, and the original's rule turns the three counts into a class, which the list then shows chosen. The own class: M or the Make own button sets the specialization, two different favored attributes and five major and five minor skills, all different; OK makes "Custom class". | The questions come from the install's `Morrowind.ini` through a build stage of its own (`tools/prepare_chargen.py`, `character/questions.awq`); the rule is engine code | done; replaced by (d) |
+| (d) | The class step as in the original (CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71, v0.0.72): the officer's script opens the choice of the three ways and Back; the questions one at a time, each read aloud by the officer; the class they give in its own window; the list and the own class each with Back to the choice. See [The class step as in the original](#the-class-step-as-in-the-original-v0072). | The window texts are the master's own game settings and each question's voice line is the original's, both through the question stage (`character/questions.awq` format AWQ2, `sound/intro/chargenqa<N>.wav`) | in source |
 
 ### Class questions and the own class (step c)
 
@@ -83,6 +85,55 @@ take memory only while they are being asked (at most 6 KB).
 
 Not yet compared: the class each set of answers gives has not yet been checked
 side by side against OpenMW 0.51 running the same answers.
+
+### The class step as in the original (v0.0.72)
+
+Until v0.0.71 the officer's EnableClassMenu opened the class list at once, with the
+questions and the own class as two buttons beside it, and the questions were a page
+of that window, silent. The original first offers a choice, and so does AmiWind now
+(CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71; the flow read from OpenMW 0.51
+`apps/openmw/mwgui/charactercreation.cpp` and `class.cpp`, the texts and voices
+from the game's own files). The look is AmiWind's: its boxes, fonts and colours.
+
+| Window | What it holds | Its buttons |
+| --- | --- | --- |
+| The choice | The three ways and Back, one under another, in a box of their own | The questions (greyed out when the build has no `Morrowind.ini`), the class list, the own class; Back opens the race window, whose OK comes back to the choice |
+| A question | The question over its three answers, one question at a time; the officer reads each one aloud as it opens, and the reading stops when it is answered | An answer is taken by a click, Enter or 1 to 3; Escape goes back to the choice without an answer |
+| The generated class | The class's picture (the level-up picture of that class), the game's line and the class's name | Back keeps the class chosen and goes back to the choice; OK takes it |
+| The class list | As before (step a) | Back to the choice (also Escape), OK |
+| The own class | As before (step c) | Back to the choice (also Escape), OK makes and takes the class |
+
+The review's class key opens the choice as well, and a class taken there goes back to
+the review. The texts of the choice and of the generated class window are the
+master's game settings (`sClassChoiceMenu1` to `3`, `sBack`, `sMessageQuestionAnswer1`
+to `3`), read at build time; an image without them shows AmiWind's own short words.
+
+The question stage (`tools/prepare_chargen.py`, its new part in `tools/chargen_voices.py`, so the stages that read
+its ini reader keep their cache keys) reads the game data too: the window
+texts from the master and each question's voice line (the ini's `Sound` line, the
+original's `CharGen QA1` to `QA10`), converted as the opening's lines are (11025 Hz,
+8-bit, mono, with the mouth envelope) with the question as its subtitle. A voice line
+the ini names but the game data lacks, or a missing window text, stops the stage. The
+questions file gains a format beside the old one (AWQ2: a voice stem for each
+question and the window texts); the engine reads both, and the stage writes the old
+one with `--format awq1`.
+
+A question's text uses the small font; its answers use the console font, because the
+longest of the original's questions with its three answers would not fit 200 rows in
+the small font. A question that still does not fit closes up its answers' lines, then
+writes the question in the console font too: no text is cut. (Before v0.0.72 the
+answers were cut after two lines.)
+
+Each change of window is written on the console (`Class step: the class choice`,
+`Class step: question 3/10`, the answer counts, `Class step: the generated class`), and
+each voice line as the opening's are (`Intro speech: chargenqa1 (11572 ms)`).
+
+Cost: the questions file is read once when the step opens and held only while the
+questions are asked (about 5 KB); the window texts stay (448 bytes); each question's
+voice line is loaded into the sound cache when the question opens (about 60 to 230 KB
+for 5 to 21 seconds of speech), as the officer's own lines are; the generated class's
+picture is read once when its window opens and freed when it closes (8 KB). The image
+gains the ten voice lines (about 1.6 MB of disk).
 
 Starting values follow the original's rules (checked against OpenMW 0.51):
 attributes are the race's for the chosen sex, plus 10 for each favored

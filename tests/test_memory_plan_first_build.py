@@ -10,9 +10,15 @@ batches (about 17 GiB): the v0.0.66 from-scratch build peaked at 43.7 GiB that w
   - stages whose measured peaks do not fit side by side in the build's memory run one after another (the alone and
     memory-heavy lists the scheduler honours), each decision a WARN line in the log and in build-summary.md;
   - every reduction of workers for memory is a WARN line too;
-  - swap counts when one stage's largest process is larger than the memory, and a full build below the need runs with
-    a WARN line and the stop advice, never refused as WILL NOT FIT.
-resource_plan is key-neutral (build_cache.INSTRUMENTATION_MODULES): nothing here moves a stage key."""
+  - swap counts when one stage's largest process is larger than the memory: it runs on one worker with a WARN line and
+    the stop advice;
+  - from v0.0.72 a full build whose stage does not fit even with the swap (its largest process and one worker) is
+    refused as WILL NOT FIT before any stage: the tester's builds after v0.0.66 ran on for about two days and stopped
+    for memory (tools/memory_need.py checks the same figures in the build's first minute).
+The figures are the v0.0.71 from-scratch build's, pinned in tests/build_memory_v0071_fixture.json (the shipped
+config/build-memory.json moves when a stage's memory changes, BUILD-CHIM-MAIN-MEMORY-46): the CHIM world's main process
+about 25.5 GiB and about 0.6 GiB a worker. resource_plan is key-neutral (build_cache.INSTRUMENTATION_MODULES): nothing
+here moves a stage key."""
 import contextlib
 import io
 import json
@@ -26,8 +32,25 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'tools')]
 import resource_plan as rp  # noqa: E402
+import build_failure  # noqa: E402
 
 GIB = 1 << 30
+FIXTURE = Path(__file__).resolve().parent / 'build_memory_v0071_fixture.json'
+_PINNED = []
+
+
+def setUpModule():
+    # the reference build is the pinned v0.0.71 one for every plan in this module (build_failure.reference_memory is
+    # the one reader of the figures; tools/resource_plan.py gather and tools/build.py reach it through there)
+    real = build_failure.reference_memory
+    patch = mock.patch.object(build_failure, 'reference_memory', lambda path=None: real(path or FIXTURE))
+    patch.start()
+    _PINNED.append(patch)
+
+
+def tearDownModule():
+    while _PINNED:
+        _PINNED.pop().stop()
 
 # the stages of a full build that matter here, in the order tools/build.py plans them (the v0.0.66 from-scratch
 # build: the room batches before the CHIM world, the actor library after the CHIM tracker data; a pool stage has --jobs)
@@ -81,7 +104,7 @@ class FirstBuildMemoryPlan(unittest.TestCase):
         self.assertTrue(gathered['stages']['chim-room-batches'][0]['reference'])
 
     def test_on_32_gib_chim_and_the_room_batches_do_not_run_side_by_side(self):
-        doc = first_build(32)
+        doc = first_build(32, swap_gb=8)       # without swap a 32 GiB first build is refused (test below)
         self.assertIn('chim', doc['alone'])
         self.assertIn('chim-room-batches', doc['memory_heavy'])
         held, _ = rp.alone_hold(['chim-room-batches'], ['chim'], doc['alone'], doc['memory_heavy'])
@@ -102,14 +125,17 @@ class FirstBuildMemoryPlan(unittest.TestCase):
         self.assertNotIn('chim-room-batches', rows['chim'].get('not_beside') or [])
         self.assertFalse([w for w in doc.get('memory_warnings') or []
                           if set(w['stages']) == {'chim', 'chim-room-batches'}])
-        # the actor library at 16 workers (about 2.6 GiB each, measured) beside the CHIM world is too much even here
+        # the actor library at 16 workers (about 1.2 GiB each in the v0.0.71 figures) fits beside it here too
+        self.assertNotIn('actor-library', rows['chim'].get('not_beside') or [])
+        # on 48 GiB it does not: the CHIM world's main process holds its memory, so the library waits for it
+        rows = {r['stage']: r for r in first_build(48)['stages']}
         self.assertIn('actor-library', rows['chim'].get('not_beside') or [])
 
     def test_two_stages_whose_memory_is_in_their_workers_share_it(self):
-        # the actor library (about 2.6 GiB a worker) and the room batches (about 0.8 GiB a worker): the running memory
-        # guard gives each fewer workers while both run, so they are not made to wait for each other (48 GiB, as the
-        # project's own full builds); the CHIM world's main process is the case it cannot help
-        doc = first_build(48)
+        # the actor library (about 1.2 GiB a worker) and the room batches (about 0.8 GiB a worker) at 16 workers do not
+        # fit side by side in 34 GiB: the running memory guard gives each fewer workers while both run, so they are not
+        # made to wait for each other; the CHIM world's main process is the case it cannot help
+        doc = first_build(34)
         rows = {r['stage']: r for r in doc['stages']}
         self.assertNotIn('chim-room-batches', rows['actor-library'].get('not_beside') or [])
         keys = {w['key'] for w in doc['memory_warnings']}
@@ -124,13 +150,13 @@ class FirstBuildMemoryPlan(unittest.TestCase):
                                lambda steps: {'census': [], 'chim': ['census'], 'chim-room-batches': ['chim'],
                                               'cell-progress': ['chim'], 'actor-library': ['chim-room-batches'],
                                               'music': []}):
-            doc = first_build(32)
+            doc = first_build(32, swap_gb=8)
         self.assertFalse([w for w in doc.get('memory_warnings') or [] if w['key'].startswith('side-by-side:')])
 
     def test_every_reduction_of_workers_for_memory_is_a_warn_line(self):
-        doc = first_build(32)
+        doc = first_build(24, swap_gb=16)
         rows = {r['stage']: r for r in doc['stages']}
-        library = rows['actor-library']                    # about 2.6 GiB a worker in the reference build
+        library = rows['actor-library']                    # about 1.2 GiB a worker in the reference build
         self.assertEqual(library['status'], 'WILL THROTTLE')
         self.assertLess(library['workers'], 16)
         keys = {w['key'] for w in doc['memory_warnings']}
@@ -138,8 +164,8 @@ class FirstBuildMemoryPlan(unittest.TestCase):
         text = next(w['text'] for w in doc['memory_warnings'] if w['key'] == 'workers:actor-library')
         self.assertIn('%d of 16 workers' % library['workers'], text)
 
-    def test_below_the_need_a_full_build_warns_and_runs_never_refused(self):
-        doc = first_build(16)                              # chim's main process alone is about 24 GiB
+    def test_below_the_need_with_the_swap_a_full_build_warns_and_runs(self):
+        doc = first_build(16, swap_gb=24)                  # chim's main process alone is about 25.5 GiB
         rows = {r['stage']: r for r in doc['stages']}
         self.assertEqual(rows['chim']['status'], 'WILL THROTTLE')
         self.assertEqual(rows['chim']['workers'], 1)
@@ -149,6 +175,20 @@ class FirstBuildMemoryPlan(unittest.TestCase):
         self.assertIn('runs anyway', text)
         self.assertIn('same command', text)                # the stop advice: the same command, the same folder
         self.assertFalse(any(line.lstrip().startswith('WILL NOT FIT') for line in rp.checklist(doc)))
+
+    def test_below_the_need_even_with_the_swap_a_full_build_is_refused(self):
+        # v0.0.72 (BUILD-TESTER-32GB-OOM-67): before, it ran "anyway" and stopped for memory in chim, hours in; the
+        # old plan passed this build (verdict throttled, no refusal)
+        for memory, swap in ((16, 0), (32, 0), (24, 4)):
+            doc = first_build(memory, swap_gb=swap)
+            rows = {r['stage']: r for r in doc['stages']}
+            self.assertEqual(rows['chim']['status'], 'WILL NOT FIT', (memory, swap))
+            self.assertEqual(doc['verdict'], 'refused')
+            self.assertTrue(doc['refusals'][0].startswith('chim: its largest process and one worker'), doc['refusals'])
+            self.assertIn('stops for memory in it', doc['refusals'][0])
+            self.assertEqual(rp.validate(doc), [])
+        # its largest process and one worker: 32 GiB of memory plans with 25.6 GiB, the main process alone fits it
+        self.assertLess(rows['chim']['parent_mib'], 32 * 1024 * rp.HEADROOM)
 
     def test_swap_counts_when_one_process_is_larger_than_the_memory(self):
         doc = first_build(24, swap_gb=16)                  # 19.2 GiB to plan with, 32 with the swap counted
@@ -180,7 +220,7 @@ class FirstBuildMemoryPlan(unittest.TestCase):
 
     def test_the_build_summary_shows_the_warn_lines(self):
         import build_digest
-        doc = first_build(32)
+        doc = first_build(32, swap_gb=8)
         with tempfile.TemporaryDirectory() as run:
             (Path(run) / rp.FILE).write_text(rp.text(doc))
             (Path(run) / 'build-state.json').write_text(json.dumps({'status': 'running', 'steps': []}))
@@ -195,7 +235,7 @@ class FirstBuildMemoryPlan(unittest.TestCase):
         import build
         with tempfile.TemporaryDirectory() as workspace:
             args = types.SimpleNamespace(resource_check='fail', dry_run=False, reuse_from=None, workspace=Path(workspace),
-                                         jobs=16, resource_memory_gb=32, resource_threads=16, miniwind=False,
+                                         jobs=16, resource_memory_gb=40, resource_threads=16, miniwind=False,
                                          stair_walk='auto')
             metadata = {'stage_cache': {'reused': {}}}
             with mock.patch.object(rp, 'state_line', lambda *a, **k: ('Machine at start: test', {})), \

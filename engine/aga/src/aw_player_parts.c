@@ -202,6 +202,23 @@ int AW_PartsAssemble (const char *text, long size, const char *race, int female,
                     copy_word (a, out->anm, sizeof(out->anm));
                 }
             }
+            else if (k.p[0] == 'J' || k.p[0] == 'L')
+            {
+                /* NPC-PARTS-RUNTIME-59 (v0.0.72): a head or hair of the game's NPCs that no choice offers (a vampire's
+                 * face, Barenziah's): taken only when it is the one asked for, never the race's default */
+                const char *want = k.p[0] == 'J' ? head : hair;
+                int *done = k.p[0] == 'J' ? &head_done : &hair_done;
+                if (!next_word (&at, line_end, &w) || !same_id (w, race) || !next_word (&at, line_end, &sex) ||
+                    sex.n != 1 || sex.p[0] != '0' + (female ? 1 : 0))
+                    goto next;
+                if (!next_word (&at, line_end, &a) || !next_word (&at, line_end, &b) || !hex12 (b))
+                    return 0;
+                if (*done == 2 || !(want && *want && same_id (a, want)))
+                    goto next;
+                copy_word (b, slot[k.p[0] == 'J' ? 0 : 1].model, 13);
+                slot[k.p[0] == 'J' ? 0 : 1].rank = 1;
+                *done = 2;
+            }
             else if (k.p[0] == 'S' || k.p[0] == 'H' || k.p[0] == 'K')
             {
                 int s;

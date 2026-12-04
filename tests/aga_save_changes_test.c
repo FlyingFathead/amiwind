@@ -3,8 +3,9 @@
  * Writes (to argv[1]) "base SHA" and "rows SHA" lines (a save without changes and one with actor rows: their bytes are pinned
  * against the dev line's codec by the Python test; built with -DPIN_ONLY for the dev line, which has no change list
  * API), then checks: no change list = the same bytes; a round trip keeps every entry (sorted, same hash); old actor
- * rows fold into "moved + health" entries with the intro roles under bit 31; a full list fits and one more does
- * not; duplicate keys, cut-piece bits, unknown flags and a corrupt entry are refused.
+ * rows fold into "moved + health" entries with the intro roles under bit 31; an old save's full list of 2,048 loads,
+ * a list past it round trips (SAVE-CHANGE-ENTRIES-FIXED-TABLES-72: the entries grow from the heap), the guard's count
+ * fits and one more does not; duplicate keys, cut-piece bits, unknown flags and a corrupt entry are refused.
  */
 #include <assert.h>
 #include <stdio.h>
@@ -93,6 +94,11 @@ static aw_change_t entry(unsigned int key,unsigned int flags,unsigned int pick,i
     aw_change_t e;memset(&e,0,sizeof(e));e.key=key;e.flags=flags;e.pick=pick;
     e.where=(int)(((unsigned int)(cx&0xffff)<<16)|(unsigned int)(cy&0xffff));
     e.position[0]=x;e.position[1]=-x;e.position[2]=8;e.yaw=45;e.health=health;e.hours=12.5f;return e;
+}
+/* SAVE-CHANGE-ENTRIES-FIXED-TABLES-72: a list's entries grow from the heap (was a fixed table of 2,048 in every list) */
+static void add(aw_changes_t *c,aw_change_t e)
+{
+    aw_change_t *p=AW_SaveChangeAdd(c,e.key);assert(p && c->count<=c->capacity);*p=e;
 }
 /* MAP-EXPLORED-SAVE-BLOCK-66 and SAVE-ACTOR-ROWS-256-66 (below): every allocation counted to the byte (linked with
  * --wrap for malloc, calloc, realloc and free) */
@@ -277,14 +283,18 @@ static void packed_rows(void)
 /* save, load, save, load: the bytes held stay the same to the byte (rows, the explored map, the load's buffers) */
 static void heap_cycles(void)
 {
-    static aw_save_t s,d;static unsigned char block[65536];long held=0;int c,n;
+    static aw_save_t s,d;static unsigned char block[65536];long held=0;int c,n,i;
     aw_save_rows_form=0;aw_save_explored_encode=AW_MapFogExport;
     explore();long_game(&s,2700,20);
+    AW_SaveChangesClear(&back);
     for(c=0;c<6;c++){
-        list.count=0;list.actors=block;list.actor_bytes=list.actor_capacity=40000;list.explored=1;
+        /* the change entries too (SAVE-CHANGE-ENTRIES-FIXED-TABLES-72): the writer's sorted copy and the reader's
+         * buffer given back each time */
+        AW_SaveChangesClear(&list);for(i=0;i<600;i++)add(&list,entry(5000-i,AW_CHANGE_MOVED,0,0,0,(float)i,40));
+        list.actors=block;list.actor_bytes=list.actor_capacity=40000;list.explored=1;
         n=AW_SaveEncodeChanges(big,sizeof(big),&s,&list);assert(n>0);
         memset(&back,0,sizeof(back));back.take=1;back.explored=1;
-        assert(AW_SaveDecodeChanges(big,n,&d,&back) && d.actor_count==2720 && back.actor_bytes==40000);
+        assert(AW_SaveDecodeChanges(big,n,&d,&back) && d.actor_count==2720 && back.actor_bytes==40000 && back.count==600);
         assert(AW_MapFogImport(back.explored_data,back.explored_bytes)==back.explored_bytes);
         AW_SaveChangesFree(&back);
         AW_SaveRelease(&s);s=d;memset(&d,0,sizeof(d));   /* the loaded save becomes the game's */
@@ -292,7 +302,7 @@ static void heap_cycles(void)
         else if(c>1)assert(live==held);
     }
     fprintf(o,"heap %ld bytes held after each of 5 save and load cycles\n",held);
-    AW_SaveRelease(&s);AW_MapFogReset();
+    AW_SaveRelease(&s);AW_MapFogReset();AW_SaveChangesClear(&list);
     list.actors=NULL;list.actor_bytes=list.actor_capacity=0;list.explored=0;aw_save_explored_encode=NULL;
 }
 #endif
@@ -318,52 +328,75 @@ int main(int argc,char **argv)
     assert(AW_SaveFoldActors(&decoded,&folded)==0);           /* a key already there is not added twice */
     assert(AW_SaveChangeKey(484475)==484475 && AW_SaveChangeKey(0x800000)==AW_CHANGE_BUILDER);
     /* a round trip: sorted by key, every field, the same hash */
-    list.count=0;
-    list.entry[list.count++]=entry(500,AW_CHANGE_DEAD|AW_CHANGE_MOVED,0,1,-7,4000,0);
-    list.entry[list.count++]=entry(77,AW_CHANGE_MOVED|AW_CHANGE_FIGHT,0,2,-6,4500.5f,67);
-    list.entry[list.count++]=entry(355130,AW_CHANGE_PICK,5,8,14,0,0);
-    list.entry[list.count++]=entry(AW_CHANGE_BUILDER|2,AW_CHANGE_MOVED|AW_CHANGE_SCENE,0,0,0,10,90);
+    AW_SaveChangesClear(&list);
+    add(&list,entry(500,AW_CHANGE_DEAD|AW_CHANGE_MOVED,0,1,-7,4000,0));
+    add(&list,entry(77,AW_CHANGE_MOVED|AW_CHANGE_FIGHT,0,2,-6,4500.5f,67));
+    add(&list,entry(355130,AW_CHANGE_PICK,5,8,14,0,0));
+    add(&list,entry(AW_CHANGE_BUILDER|2,AW_CHANGE_MOVED|AW_CHANGE_SCENE,0,0,0,10,90));
     list.entry[3].where=AW_MapLogicalId("seyda");
     n=AW_SaveEncodeChanges(other,sizeof(other),&save,&list);
     assert(n==n1+4+4*AW_CHANGE_ENTRY_BYTES);
-    assert(AW_SaveDecodeChanges(other,n,&decoded,&back) && back.count==4);
+    assert(list.entry[0].key==500);                           /* the writer sorts its own copy, never the caller's list */
+    assert(AW_SaveDecodeChanges(other,n,&decoded,&back) && back.count==4 && back.capacity==4);
     assert(back.entry[0].key==77 && back.entry[1].key==500 && back.entry[2].key==355130 &&
            back.entry[3].key==(AW_CHANGE_BUILDER|2));
-    {aw_changes_t sorted=list;aw_change_t t;
+    {aw_changes_t sorted;aw_change_t t;memset(&sorted,0,sizeof(sorted));
+     for(i=0;i<list.count;i++)add(&sorted,list.entry[i]);
      t=sorted.entry[0];sorted.entry[0]=sorted.entry[1];sorted.entry[1]=t;
-     assert(fnv(&sorted)==fnv(&back));}
+     assert(fnv(&sorted)==fnv(&back));AW_SaveChangesClear(&sorted);}
     assert(AW_SaveDecode(other,n,&decoded));               /* checked, not kept */
     fprintf(o,"roundtrip %08x %d\n",fnv(&back),n);
     /* object state (v0.0.51): a disabled placement and a door the scripts locked at 50 and another unlocked (0) */
     {aw_changes_t objects;aw_changes_t read;int k;
-     objects.count=0;
-     objects.entry[objects.count++]=entry(6001,AW_CHANGE_DISABLED,0,0,0,0,0);
-     objects.entry[objects.count++]=entry(6002,AW_CHANGE_LOCK|(50U<<AW_CHANGE_LOCK_SHIFT),0,0,0,0,0);
-     objects.entry[objects.count++]=entry(6003,AW_CHANGE_LOCK|AW_CHANGE_DISABLED,0,0,0,0,0);
+     memset(&objects,0,sizeof(objects));memset(&read,0,sizeof(read));
+     add(&objects,entry(6001,AW_CHANGE_DISABLED,0,0,0,0,0));
+     add(&objects,entry(6002,AW_CHANGE_LOCK|(50U<<AW_CHANGE_LOCK_SHIFT),0,0,0,0,0));
+     add(&objects,entry(6003,AW_CHANGE_LOCK|AW_CHANGE_DISABLED,0,0,0,0,0));
      k=AW_SaveEncodeChanges(other,sizeof(other),&save,&objects);assert(k>0);
      assert(AW_SaveDecodeChanges(other,k,&decoded,&read) && read.count==3);
      assert(read.entry[0].flags==AW_CHANGE_DISABLED);
      assert(read.entry[1].flags==(AW_CHANGE_LOCK|(50U<<AW_CHANGE_LOCK_SHIFT)));
-     assert(read.entry[2].flags==(AW_CHANGE_LOCK|AW_CHANGE_DISABLED));}
+     assert(read.entry[2].flags==(AW_CHANGE_LOCK|AW_CHANGE_DISABLED));
+     AW_SaveChangesClear(&objects);AW_SaveChangesClear(&read);}
     /* a room's actor (v0.0.57, SAVEGAME-COMPLETE-57): WHERE is the room's stable number, the position room-local;
      * a room entry with no room number, or with a scene too, is refused */
     {aw_changes_t rooms;aw_changes_t read;int k;
-     rooms.count=0;
-     rooms.entry[rooms.count]=entry(7001,AW_CHANGE_MOVED|AW_CHANGE_ROOM,0,0,0,112.5f,30);rooms.entry[rooms.count++].where=203;
+     memset(&rooms,0,sizeof(rooms));memset(&read,0,sizeof(read));
+     add(&rooms,entry(7001,AW_CHANGE_MOVED|AW_CHANGE_ROOM,0,0,0,112.5f,30));rooms.entry[0].where=203;
      k=AW_SaveEncodeChanges(other,sizeof(other),&save,&rooms);assert(k>0);
      assert(AW_SaveDecodeChanges(other,k,&decoded,&read) && read.count==1);
      assert(read.entry[0].flags==(AW_CHANGE_MOVED|AW_CHANGE_ROOM) && read.entry[0].where==203 &&
             read.entry[0].position[0]==112.5f && read.entry[0].health==30);
      rooms.entry[0].where=0;assert(!AW_SaveEncodeChanges(other,sizeof(other),&save,&rooms));
-     rooms.entry[0].where=203;rooms.entry[0].flags|=AW_CHANGE_SCENE;assert(!AW_SaveEncodeChanges(other,sizeof(other),&save,&rooms));}
-    /* a full list fits the cap; one more entry does not */
-    list.count=0;
-    for(i=0;i<AW_SAVE_CHANGES;i++)list.entry[list.count++]=entry(1000+i,AW_CHANGE_DEAD,0,0,0,0,0);
+     rooms.entry[0].where=203;rooms.entry[0].flags|=AW_CHANGE_SCENE;assert(!AW_SaveEncodeChanges(other,sizeof(other),&save,&rooms));
+     AW_SaveChangesClear(&rooms);AW_SaveChangesClear(&read);}
+    /* SAVE-CHANGE-ENTRIES-FIXED-TABLES-72: the list is no longer held to 2,048. An old save's full list (2,048, what
+     * a reader before v0.0.72 takes) loads; 2,648 (that list and the 600 actors a map can hold alive) round trip, which
+     * the fixed table refused; the guard's count fits and one more is refused by the list, the writer and the reader */
+    AW_SaveChangesClear(&list);
+    for(i=0;i<AW_SAVE_CHANGES;i++)add(&list,entry(1000+i,AW_CHANGE_DEAD,0,0,0,0,0));
     n=AW_SaveEncodeChanges(other,sizeof(other),&save,&list);assert(n>0 && n<AW_SAVE_BYTES);
     assert(AW_SaveDecodeChanges(other,n,&decoded,&back) && back.count==AW_SAVE_CHANGES);
     fprintf(o,"full %d\n",n);
-    list.count=AW_SAVE_CHANGES+1;list.entry[AW_SAVE_CHANGES-1].key=999999;
-    assert(!AW_SaveEncodeChanges(other,sizeof(other),&save,&list));
+    for(;i<AW_SAVE_CHANGES+600;i++)add(&list,entry(1000+i,AW_CHANGE_DEAD|AW_CHANGE_MOVED,0,1,2,(float)i,50));
+    n=AW_SaveEncodeChanges(big,sizeof(big),&save,&list);assert(n==n1+4+(AW_SAVE_CHANGES+600)*AW_CHANGE_ENTRY_BYTES);
+    assert(AW_SaveDecodeChanges(big,n,&decoded,&back) && back.count==AW_SAVE_CHANGES+600);
+    assert(back.entry[AW_SAVE_CHANGES+599].key==1000+AW_SAVE_CHANGES+599 && back.entry[AW_SAVE_CHANGES+599].health==50 &&
+           back.entry[AW_SAVE_CHANGES].position[0]==(float)AW_SAVE_CHANGES);
+    fprintf(o,"past the old table: %d entries, %d bytes in the save, %d bytes of entries held by a list\n",back.count,
+            n-n1,back.capacity*(int)sizeof(aw_change_t));
+    for(;i<AW_SAVE_CHANGES_MAX;i++)add(&list,entry(1000+i,AW_CHANGE_DEAD,0,0,0,0,0));
+    assert(list.count==AW_SAVE_CHANGES_MAX && !AW_SaveChangeAdd(&list,999999) && list.count==AW_SAVE_CHANGES_MAX);
+    n=AW_SaveEncodeChanges(big,sizeof(big),&save,&list);assert(n>0);
+    assert(AW_SaveDecodeChanges(big,n,&decoded,&back) && back.count==AW_SAVE_CHANGES_MAX);
+    {int at;   /* the count word of feature 8, followed by the first key (1000): made one past the guard */
+     for(at=12;at<n-4;at++)if(big[at]==(AW_SAVE_CHANGES_MAX&255) && big[at+1]==(AW_SAVE_CHANGES_MAX>>8) && !big[at+2] &&
+                           !big[at+3] && big[at+4]==(1000&255))break;
+     assert(at<n-4);put(big+at,AW_SAVE_CHANGES_MAX+1);put(big+8,crc32(big+12,n-12));
+     assert(!AW_SaveDecodeChanges(big,n,&decoded,&back));}
+    list.count=AW_SAVE_CHANGES_MAX+1;assert(!AW_SaveEncodeChanges(big,sizeof(big),&save,&list));
+    list.count=AW_SAVE_CHANGES_MAX;
+    AW_SaveChangesClear(&back);
     /* refused: a key twice, a cut-piece key, an unknown flag, no flag, a pick without its flag */
     list.count=2;list.entry[0]=entry(9,AW_CHANGE_DEAD,0,0,0,0,0);list.entry[1]=entry(9,AW_CHANGE_DEAD,0,0,0,0,0);
     assert(!AW_SaveEncodeChanges(other,sizeof(other),&save,&list));

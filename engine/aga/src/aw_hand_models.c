@@ -422,6 +422,9 @@ int (*aw_hand_parts_bone_tag)(int hand,float tag[6]);
 int (*aw_hand_parts_left_light)(int frame);
 /* aw_view.c (aw_hand_models.h, WEREWOLF-BODY-63): the arms are the werewolf's; NULL in fixtures */
 int (*aw_hand_werewolf)(void);
+/* aw_view.c (aw_hand_models.h, HELD-LIGHT-NOT-IN-HAND-65): nothing readied and a light held in the left hand (aw_torch.c
+ * AW_HeldLightDown); NULL in fixtures */
+int (*aw_hand_light_down)(void);
 /* REGRESSION FP-TORCH-OUT-OF-HAND-67: broke in v0.0.61 by cd67bdcf2; fixed in v0.0.67-dev3 (6e7111d35); guarded by tests/test_fp_held_item.py::OnePlacement.test_the_light_is_placed_on_the_left_hand_bone_and_nothing_else; a change here must keep that test passing */
 /* FP-TORCH-HAND-REGRESSION-67: what a hand holds, placed on that hand's own bone of the arms from parts drawn this frame
  * (AW_HandItemPlace): 1 with ORIGIN and ANGLES */
@@ -517,7 +520,7 @@ static int spell_arms(int index) {
 int AW_HandModelsApply(void)
 {
 #if !AMIWIND_SPRITE_HANDS
-    const char *race="nord",*path;int female=0,index=-1,i,equipped,frames,view;
+    const char *race="nord",*path;int female=0,index=-1,i,equipped,frames,view,lowered;
     model_t **wanted,*base=cl.viewent.model;
     aw_hand_held_light=hand_held_light;light_visible=0;
     weapon_visible=0;weapon_base=NULL;weapon_frame_base=0;weapon_parts=0;
@@ -562,7 +565,11 @@ int AW_HandModelsApply(void)
     view=AW_HandView(spell_shown(),AW_TorchEquipped(),AW_HeldLightShown()!=NULL);
     equipped=view==AW_HAND_VIEW_TORCH;frames=equipped?8:28;
     light_visible=0;
-    if(view==AW_HAND_VIEW_LIGHT && aw_hand_parts_apply && aw_hand_parts_left_light && hand_weapon(index,0) &&
+    /* HELD-LIGHT-NOT-IN-HAND-65: nothing readied with a light held in the left hand (the server shows the arms only for
+     * it, at the draw's first frame: aw_hands.c hands_down): the light stance alone, the left arm holding the light and
+     * the right arm down; an equipped weapon stays put away, never drawn (no weapon stance, no weapon model) */
+    lowered=aw_hand_light_down && aw_hand_light_down();
+    if(view==AW_HAND_VIEW_LIGHT && !lowered && aw_hand_parts_apply && aw_hand_parts_left_light && hand_weapon(index,0) &&
        AW_HandStanceOneHanded(weapon_stance)){
         /* LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67 (decided for the project 2026-11-20): a one-handed weapon and the light
          * held together, both drawn: the arms from parts at the weapon's stance, their left arm on the light stance
@@ -597,7 +604,7 @@ int AW_HandModelsApply(void)
      * (the weapon alone loads here: the parts pose the stance). Unavailable or aw_hand_parts 0: the baked arms below,
      * the previous method. The carried torch keeps its baked arms. */
     if(!equipped && aw_hand_parts_apply){
-        int armed=hand_weapon(index,0),stance=armed?weapon_stance+1:0,frame=cl.viewent.frame;
+        int armed=!lowered && hand_weapon(index,0),stance=armed?weapon_stance+1:0,frame=cl.viewent.frame;
         /* PLAYER-CASTING-59: magic ready: the spell stance of the selected spell's range (the open hands, the cast);
          * an older table without it: the bare hands */
         if(view==AW_HAND_VIEW_SPELL && aw_hand_parts_apply(race,female,AW_HAND_SPELL_STANCE+spell_range(),frame)){
@@ -617,7 +624,7 @@ int AW_HandModelsApply(void)
         release_owned(base,"progs/v_nord.mdl");AW_TorchReleaseLegacyCache();
         return 1;
     }
-    if(!equipped && hand_weapon(index,1)){
+    if(!equipped && !lowered && hand_weapon(index,1)){
         cl.viewent.model=stance_model;weapon_base=stance_model;AW_TorchUseHandAssets(1);
         release_owned(base,"progs/v_nord.mdl");AW_TorchReleaseLegacyCache();
         return 1;

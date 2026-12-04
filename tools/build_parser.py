@@ -189,6 +189,12 @@ def add_accept_entity_loss_group(p):
                    help="The animation kit (docs/ANIMKIT.md): on (default) = residents get the react+full kit, so companions and fighters walk and run by speed; off = the previous 8 idle frames (--npc-anim idle). --npc-anim picks a profile directly and wins over this switch")
     p.add_argument("--npc-anim-type", type=int, choices=(1, 2), default=2,
                    help="Actor motion (docs/ANIMKIT.md): 2 (default) = skeletal, one rest frame on its skeleton's shared table, no movers, no baked frames; 1 = the baked kit as before")
+    p.add_argument("--npc-body-method", type=int, choices=(1, 2, 3, 4), default=1,
+                   help="How a person's body is drawn (docs/MODULAR_NPCS.md, tools/npc_body_recipes.py): 1 (default) = "
+                        "the fused model of each character; 2 = the fused model until what it wears changes (a take "
+                        "from a body, a steal, a script), then its body from the player's parts; 3 (every resident "
+                        "from parts) and 4 (the slot mask) are not built and refused with their reason. The image's "
+                        "line aw_npc_body_method N in default-game.cfg (none for 1)")
     p.add_argument("--npc-anim", choices=("idle", "react", "move", "full", "react+full"), default=None,
                    help="NPC animation groups per resident model (config/npc-anim-kit.json, docs/ANIMATION.md); default from --anim-kit (on: react+full, off: idle): idle = the previous 8 idle frames; react adds hit and death; move adds walk and run; full adds swim, knockdown and a hand-to-hand attack; react+full (project decision for the next release) = react standing models plus a full model each actor wears only while it moves")
     p.add_argument("--npc-gallery-method", choices=("v2", "baked"), default=None,
@@ -684,5 +690,6 @@ def add_serial_stages_group(p):
                    help='Also measure stages from this earlier run (and the runs it reused from); repeatable. '
                         'Default: the --reuse-from run and the workspace history only')
     p.add_argument('--resource-check', choices=('fail', 'warn', 'off'), default='fail',
-                   help='fail (default): a stage whose single unit cannot fit the memory refuses the build before '
-                        'any stage; warn: print it and build anyway; off: no resource plan')
+                   help='fail (default): a stage that cannot fit the memory and swap even on one worker refuses the '
+                        'build (a first build in its first minute, tools/memory_need.py; else before any stage); '
+                        'warn: print it and build anyway; off: no memory check and no resource plan')

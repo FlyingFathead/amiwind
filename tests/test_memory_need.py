@@ -1,0 +1,402 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""The memory a build needs, checked in its first minute (BUILD-TESTER-32GB-OOM-67, tools/memory_need.py).
+
+A tester's 32 GB machine built every version after v0.0.66 for about two days and then stopped for memory; fewer
+workers no longer helped, because the CHIM world stage's main process alone holds about 25.5 GiB (the v0.0.71
+from-scratch build). Nothing said so at the start. These tests fail when the check leaves the build's first steps, when
+a first build that cannot fit a stage even with the swap is not refused at once with the figures, when the low-memory
+mode or the swap is not said in WARN lines with the stage, when the decisions do not reach build-state.json and
+build-summary.md, when the shipped figures are older than the previous release or not the newest from-scratch
+measurement, and when the figures key a stage. On the old code (v0.0.71) the module did not exist, the build went on
+past its first minute, and the shipped figures said about 0.1 GiB a CHIM worker."""
+import argparse
+import contextlib
+import io
+import json
+import os
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'tools')]
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/ (env_guard) when run as a file
+import env_guard  # noqa: E402
+import memory_need as mn  # noqa: E402
+import resource_plan as rp  # noqa: E402
+
+GIB = 1 << 30
+# the decisions are tested against the v0.0.71 from-scratch figures, pinned here, so they do not move when the shipped
+# figures (config/build-memory.json) do; FigureTests check the shipped file itself
+FIXTURE = Path(__file__).resolve().parent / 'build_memory_v0071_fixture.json'
+
+
+def got(memory_gb, swap_gb=0.0):
+    return {'memory_bytes': int(memory_gb * GIB), 'memory_source': 'test memory', 'swap_bytes': int(swap_gb * GIB),
+            'swap_source': 'test swap'}
+
+
+def decide(memory_gb, swap_gb=0.0, jobs=22, warm=False, workspace=None):
+    ref = mn.reference(FIXTURE)
+    return mn.assess(mn.stage_figures(ref, workspace), got(memory_gb, swap_gb), jobs, ref, warm)
+
+
+def build_args(**extra):
+    values = dict(stage='aga', workspace=None, jobs=22, resource_check='fail', resource_memory_gb=None,
+                  resource_threads=None, miniwind=False, chim_regions=None)
+    values.update(extra)
+    return argparse.Namespace(**values)
+
+
+@contextlib.contextmanager
+def machine(memory_gb, swap_gb):
+    """The memory and swap this build sees (tools/resource_plan.py limits), the check switched on, and the pinned
+    v0.0.71 figures in place of the shipped ones."""
+    import build_failure
+    real = build_failure.reference_memory
+    with mock.patch.object(rp, 'limits', lambda memory_gb_=None, threads=None, root=None: got(memory_gb, swap_gb)), \
+            mock.patch.object(build_failure, 'reference_memory', lambda path=None: real(path or FIXTURE)), \
+            mock.patch.dict(os.environ, {mn.SWITCH_ENV: ''}):
+        yield
+
+
+class FigureTests(unittest.TestCase):
+    """The shipped figures are the newest from-scratch measurement of the whole game."""
+
+    def test_the_figures_are_the_v0_0_71_from_scratch_measurement_or_newer(self):
+        for ref in (mn.reference(), mn.reference(FIXTURE)):
+            self.assertEqual(ref['schema'], mn.SCHEMA)
+            chim = ref['stages']['chim']
+            # the CHIM world's workers (about 0.5-0.6 GiB each, 22 of them): the old figures (the v0.0.66 build) said
+            # about 0.1 GiB a worker, so a plan let it run at full width on 32 GiB
+            self.assertGreater((chim['peak_bytes'] - chim['largest_process_bytes']) / chim['workers'], 0.4 * GIB)
+            self.assertGreater(ref['build_peak_bytes'], 42 * GIB)
+            for row in ref['stages'].values():
+                self.assertLessEqual(row['largest_process_bytes'], row['peak_bytes'])
+                self.assertGreaterEqual(row['peak_bytes'], mn.MIN_STAGE_BYTES)
+                for key in ('wall_seconds', 'cpu_seconds', 'start_seconds'):
+                    self.assertIsInstance(row[key], (int, float), key)
+        # the v0.0.71 from-scratch build: the CHIM world's main process held about 25.5 GiB
+        self.assertGreater(mn.reference(FIXTURE)['stages']['chim']['largest_process_bytes'], 25 * GIB)
+
+    def test_the_shipped_chim_figures_are_the_rerun_after_its_memory_change(self):
+        # BUILD-CHIM-MAIN-MEMORY-46, BUILD-TESTER-32GB-OOM-67: the outdoor world conversion and its checks hold one
+        # frame at a time in the main process; the whole-world build of v0.0.72-dev1 with both measured the stage's
+        # main process at 6.7 GiB (its conversion) and gave the same world by SHA-256. The v0.0.71 figures (25.5 GiB)
+        # would refuse a 32 GiB build without swap, and a 16 GiB one even with some.
+        ref = mn.reference()
+        chim = ref['stages']['chim']
+        self.assertLess(chim['largest_process_bytes'], 8 * GIB)
+        self.assertEqual(mn.assess(mn.stage_figures(ref), got(16), 22, ref)['verdict'], 'low-memory')
+        self.assertTrue(re.fullmatch(r'\d{4}_\d{2}_\d{2}_v0\.0\.7\d-dev\d+_full-.+_[0-9a-f]{7,}', chim['memory_from']))
+        self.assertTrue(re.fullmatch(r'the v0\.0\.7\d-dev\d+ rerun of chim', chim['memory_in_short']))
+        # its time figures stay the from-scratch build's
+        self.assertEqual(chim['wall_seconds'], mn.reference(FIXTURE)['stages']['chim']['wall_seconds'])
+        doc = mn.assess(mn.stage_figures(ref), got(32), 22, ref)
+        self.assertNotEqual(doc['verdict'], 'short')
+
+    def test_the_figures_are_not_older_than_the_previous_release(self):
+        import disk_need
+        ref = mn.reference()
+        measured, _ = disk_need.release_version(ref['version'])
+        pin = json.loads((ROOT / 'tools' / 'previous-release.json').read_text(encoding='utf-8'))
+        previous, _ = disk_need.release_version(pin['version'])
+        self.assertGreaterEqual(measured, previous, 'ship the newest from-scratch figures: tools/memory_need.py ship RUN')
+        self.assertIn('v%s from-scratch build' % ref['version'], ref['measured_in_short'])
+        self.assertTrue(re.fullmatch(r'\d{4}_\d{2}_\d{2}_v%s_.+_[0-9a-f]{7,}' % re.escape(ref['version']), ref['build']))
+
+    def test_the_figures_and_the_check_ship(self):
+        files = json.loads((ROOT / 'tools' / 'release-files.json').read_text(encoding='utf-8'))
+        for name in ('config/build-memory.json', 'tools/memory_need.py', 'tests/test_memory_need.py'):
+            self.assertIn(name, files)
+
+    def test_the_figures_key_no_stage(self):
+        import build_cache
+        text = (ROOT / 'tools' / 'build.py').read_text(encoding='utf-8')
+        scripts = sorted(set(re.findall(r"tool\(\s*'([A-Za-z0-9_]+\.py)'", text)))
+        index = build_cache.SourceIndex(ROOT, top_format=build_cache.STAGE_TOP_FORMAT)
+        self.assertTrue(scripts)
+        for script in scripts:
+            path = ROOT / 'tools' / script
+            if path.is_file():
+                selection = index.selection(path)[0]
+                self.assertNotIn('config/build-memory.json', selection, script)
+                self.assertNotIn('tools/memory_need.py', selection, script)
+
+    def test_ship_writes_a_passing_from_scratch_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / '2026_12_03_v0.0.71_full-v0.0.71-from-scratch-try2_0978884'
+            run.mkdir()
+            stages = [{'name': 'chim', 'peak_tree_rss_bytes': 41 * GIB, 'peak_process_rss_bytes': 25 * GIB,
+                       'jobs_max': 22, 'wall': 13718.45, 'cpu': 255365.74, 'start': 19649.86, 'status': 'passed'},
+                      {'name': 'music', 'peak_tree_rss_bytes': GIB // 4, 'peak_process_rss_bytes': GIB // 8,
+                       'jobs_max': 2, 'wall': 8.5, 'cpu': 9.0, 'start': 1.0, 'status': 'passed'}]
+            profile = {'status': 'passed', 'version': '0.0.71', 'budget': 22, 'wall_seconds': 42428.3,
+                       'started_at': '2026-12-02T22:21:13Z', 'stages': stages,
+                       'timeline': {'memory_limit_bytes': 44 * GIB}}
+            (run / 'build-profile.json').write_text(json.dumps(profile), encoding='utf-8')
+            (run / 'build-progress.json').write_text(json.dumps({'memory': {'peak_gib': 43.12, 'peak_stages': ['chim']}}),
+                                                     encoding='utf-8')
+            target = Path(tmp) / 'build-memory.json'
+            target.write_text(json.dumps({'schema': mn.SCHEMA, 'about': 'kept', 'stages': {}}), encoding='utf-8')
+            doc = mn.ship(run, target)
+            written = json.loads(target.read_text(encoding='utf-8'))
+            self.assertEqual(written, doc)
+            self.assertEqual(doc['about'], 'kept')
+            self.assertEqual(list(doc['stages']), ['chim'])              # under 1 GiB left out
+            self.assertEqual(doc['stages']['chim'], {'peak_bytes': 41 * GIB, 'largest_process_bytes': 25 * GIB,
+                                                     'workers': 22, 'wall_seconds': 13718.5, 'cpu_seconds': 255365.7,
+                                                     'start_seconds': 19649.9})
+            self.assertEqual(doc['build_peak_bytes'], int(round(43.12 * GIB)))
+            # the local date of the run's name, not the UTC start
+            self.assertEqual(doc['measured_in'], 'the v0.0.71 from-scratch build of the whole game (3 December 2026, '
+                                                 '--jobs 22, 44 GiB given)')
+            self.assertIn('\n  "chim": {"peak_bytes": ', target.read_text(encoding='utf-8'))   # one line per stage
+            self.assertEqual(mn.reference(target)['build'], run.name)
+            profile['stages'][0]['reused'] = True
+            (run / 'build-profile.json').write_text(json.dumps(profile), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'from-scratch'):
+                mn.ship(run, target)
+            profile['stages'][0].pop('reused')
+            profile['status'] = 'failed'
+            (run / 'build-profile.json').write_text(json.dumps(profile), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'did not pass'):
+                mn.ship(run, target)
+
+    def test_one_stage_s_memory_from_a_later_run(self):
+        # the outdoor world stage rerun from its cached units after a change to its memory (BUILD-CHIM-MAIN-MEMORY-46):
+        # its memory figures from that run, its time figures still the from-scratch build's
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / 'build-memory.json'
+            target.write_text(json.dumps({'schema': mn.SCHEMA, 'about': 'kept', 'build': 'b', 'stages': {
+                'chim': {'peak_bytes': 41 * GIB, 'largest_process_bytes': 25 * GIB, 'workers': 22, 'wall_seconds': 9.0,
+                         'cpu_seconds': 99.0, 'start_seconds': 5.0},
+                'image': {'peak_bytes': 20 * GIB, 'largest_process_bytes': 11 * GIB, 'workers': 22}}}), encoding='utf-8')
+            run = Path(tmp) / '2026_12_04_v0.0.72-dev1_full-chim-rerun_abc1234'
+            run.mkdir()
+            stage = {'name': 'chim', 'peak_tree_rss_bytes': 17 * GIB, 'peak_process_rss_bytes': 4 * GIB, 'jobs_max': 22}
+            (run / 'build-profile.json').write_text(json.dumps({'status': 'passed', 'stages': [stage]}),
+                                                    encoding='utf-8')
+            row = mn.ship_stage(run, 'chim', target)
+            doc = json.loads(target.read_text(encoding='utf-8'))
+            self.assertEqual(doc['stages']['chim'], row)
+            self.assertEqual((row['largest_process_bytes'], row['peak_bytes'], row['memory_from']),
+                             (4 * GIB, 17 * GIB, run.name))
+            self.assertEqual((row['wall_seconds'], row['cpu_seconds']), (9.0, 99.0))
+            self.assertEqual(list(doc['stages']), ['image', 'chim'])      # largest peak first
+            self.assertEqual(doc['about'], 'kept')
+            # the checks name the run the row's memory comes from, not the from-scratch build the others come from
+            doc['measured_in_short'] = 'the v0.0.71 from-scratch build'
+            figures = mn.stage_figures(doc)
+            self.assertEqual(figures['chim']['source'], 'measured in the v0.0.72-dev1 rerun of chim')
+            self.assertEqual(figures['image']['source'], 'measured in the v0.0.71 from-scratch build')
+            import resource_plan
+            rows = resource_plan.reference_rows(doc)
+            self.assertEqual((rows['chim']['measured_in'], rows['chim']['run']),
+                             ('the v0.0.72-dev1 rerun of chim', run.name))
+            self.assertEqual(rows['image']['measured_in'], 'the v0.0.71 from-scratch build')
+            stage['reused'] = True
+            (run / 'build-profile.json').write_text(json.dumps({'status': 'passed', 'stages': [stage]}),
+                                                    encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'did not run there'):
+                mn.ship_stage(run, 'chim', target)
+
+    def test_this_build_folder_s_own_builds_raise_the_figures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / 'cache').mkdir()
+            rows = [{'format': rp.HISTORY_FORMAT, 'stage': 'chim', 'run': '2026_12_01_v0.0.71_full_abc1234',
+                     'scope': 'full', 'measured': {'largest_mib': 30000.0, 'total_mib': 40000.0, 'worker_mib': 800.0,
+                                                   'jobs': 8, 'wall': 9000.0, 'cores': 6.0}},
+                    {'format': rp.HISTORY_FORMAT, 'stage': 'chim', 'run': '2026_12_01_v0.0.71_miniwind-x_abc1234',
+                     'scope': 'miniwind', 'measured': {'largest_mib': 90000.0, 'total_mib': 99000.0,
+                                                       'worker_mib': 900.0, 'jobs': 8, 'wall': 60.0, 'cores': 6.0}}]
+            (Path(tmp) / 'cache' / rp.HISTORY).write_text(''.join(json.dumps(r) + '\n' for r in rows), encoding='utf-8')
+            figures = mn.stage_figures(mn.reference(FIXTURE), tmp)
+        chim = figures['chim']
+        self.assertEqual(chim['largest'], 30000.0 * (1 << 20))            # the full build's own row, not the MiniWind's
+        self.assertEqual(chim['worker'], 800.0 * (1 << 20))
+        self.assertIn('this build folder', chim['source'])
+        self.assertEqual(figures['image']['source'], 'measured in ' + mn.reference(FIXTURE)['measured_in_short'])
+
+
+class DecisionTests(unittest.TestCase):
+    """The decision against the memory and the swap, with the v0.0.71 figures (chim: about 25.5 GiB and 0.6 GiB a
+    worker, so about 26.1 GiB on one worker and 32.6 GiB of memory to plan it with 80 %)."""
+
+    def test_enough_memory_is_ok(self):
+        doc = decide(64)
+        self.assertEqual(doc['verdict'], 'ok')
+        self.assertEqual(doc['warnings'], [])
+        self.assertTrue(doc['lines'][-1].startswith('Memory: OK'))
+
+    def test_the_need_is_stated_with_its_stage_and_source(self):
+        doc = decide(64)
+        text = '\n'.join(doc['lines'])
+        self.assertIn('Memory: a full build of the whole game needs about ', text)
+        self.assertIn('at least 32.6 GiB of memory, or of memory and swap together (chim on one worker', text)
+        self.assertIn('measured in the v0.0.71 from-scratch build', text)
+        self.assertIn('peaked at 43.1 GiB', text)
+        self.assertEqual(doc['stage'], 'chim')
+
+    def test_a_44_gib_build_is_low_memory_mode_with_the_stage_its_workers_and_its_time(self):
+        doc = decide(44)
+        self.assertEqual(doc['verdict'], 'low-memory')
+        rows = {r['stage']: r for r in doc['stages']}
+        self.assertEqual((rows['chim']['workers'], rows['chim']['planned']), (16, 22))
+        line = next(w['text'] for w in doc['warnings'] if w['key'] == 'low-memory:chim')
+        self.assertTrue(line.startswith('WARN memory: low-memory mode: chim runs on 16 of 22 workers'), line)
+        self.assertIn('on a first build about ', line)
+        self.assertIn(' instead of 3 h 4', line)                            # measured: 3 h 48 min on 22 workers
+        self.assertIn('low-memory', [w['key'] for w in doc['warnings']])
+
+    def test_32_gib_with_some_swap_runs_on_swap(self):
+        doc = decide(32, 8)
+        self.assertEqual(doc['verdict'], 'swap')
+        line = next(w['text'] for w in doc['warnings'] if w['key'] == 'swap:chim')
+        self.assertIn('chim needs at least 26.1 GiB on one worker', line)
+        self.assertIn('fewer workers (-j) do not help: one process holds its memory', line)
+        self.assertIn('swaps, much slower', line)
+
+    def test_32_gib_without_swap_is_short_and_says_what_to_give(self):
+        doc = decide(32)
+        self.assertEqual(doc['verdict'], 'short')
+        self.assertEqual(mn.advised(doc), (33, 4))
+        line = next(w['text'] for w in doc['warnings'] if w['key'] == 'short:chim')
+        self.assertIn('a build that runs chim stops for memory in it', line)
+        self.assertIn('at least 33 GiB of memory or add about 4 GiB of swap', line)
+        self.assertEqual(mn.advised(decide(16)), (33, 20))
+
+    def test_the_refusal_names_the_stage_the_figures_and_the_fix(self):
+        text = mn.refusal(decide(16))
+        self.assertTrue(text.startswith('Build stopped before any work: not enough memory for the stage chim '
+                                        '(BUILD-TESTER-32GB-OOM-67):'), text)
+        for part in ('at least 32.6 GiB', 'This build has 16.0 GiB (test memory) and 0.0 GiB of swap (test swap)',
+                     'Fewer workers (-j) do not help: one process holds its memory.',
+                     'it started 5 h 27 min into the build', 'give the build at least 33 GiB of memory',
+                     'add about 20 GiB of swap', '--resource-check warn builds anyway', mn.HELP):
+            self.assertIn(part, text)
+
+
+class EntryTests(unittest.TestCase):
+    """tools/build.py's first minute: refuse, warn, or say nothing more."""
+
+    def run_entry(self, memory_gb, swap_gb, **extra):
+        parser = argparse.ArgumentParser()
+        with tempfile.TemporaryDirectory() as tmp, machine(memory_gb, swap_gb), \
+                contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
+            args = build_args(workspace=Path(tmp), **extra)
+            try:
+                result = mn.entry(args, parser)
+                code = None
+            except SystemExit as stop:
+                result, code = None, stop.code
+        return result, code, out.getvalue(), err.getvalue()
+
+    def test_a_first_build_that_cannot_fit_stops_in_its_first_minute(self):
+        record, code, out, err = self.run_entry(24, 0)
+        self.assertEqual(code, 1)
+        self.assertIn('Build stopped before any work: not enough memory for the stage chim', err)
+        self.assertIn('WARN memory: chim needs at least 26.1 GiB on one worker', out)
+
+    def test_warn_builds_anyway_and_records_the_decision(self):
+        record, code, out, err = self.run_entry(24, 0, resource_check='warn')
+        self.assertIsNone(code)
+        self.assertIn('WARNING: memory: --resource-check warn: building anyway', out)
+        self.assertEqual(record['verdict'], 'short')
+        self.assertEqual(record['stage'], 'chim')
+        self.assertTrue(record['warnings'][0]['text'].startswith(mn.PREFIX))
+
+    def test_a_build_folder_with_a_passing_build_is_warned_not_refused(self):
+        parser = argparse.ArgumentParser()
+        with tempfile.TemporaryDirectory() as tmp, machine(24, 0), contextlib.redirect_stdout(io.StringIO()) as out:
+            run = Path(tmp) / 'build' / '2026_12_01_v0.0.71_full_abc1234'
+            run.mkdir(parents=True)
+            (run / 'build-state.json').write_text('{"status": "passed"}', encoding='utf-8')
+            record = mn.entry(build_args(workspace=Path(tmp)), parser)
+        self.assertEqual(record['verdict'], 'short')
+        self.assertTrue(record['warm'])
+        self.assertIn('the resource plan, after the reuse check, refuses the build if it must', out.getvalue())
+
+    def test_low_memory_and_swap_run_with_their_warn_lines(self):
+        record, code, out, _ = self.run_entry(44, 0)
+        self.assertIsNone(code)
+        self.assertEqual(record['verdict'], 'low-memory')
+        self.assertEqual(record['slower']['chim'], [16, 22])
+        self.assertIn('WARN memory: low-memory mode: chim runs on 16 of 22 workers', out)
+        record, code, out, _ = self.run_entry(32, 8)
+        self.assertIsNone(code)
+        self.assertEqual(record['verdict'], 'swap')
+
+    def test_previews_print_and_never_stop(self):
+        for mode in ('check', 'plan'):
+            record, code, out, _ = self.run_entry(16, 0, **{mode: True})
+            self.assertIsNone(code, mode)
+            self.assertIn('WARN memory: chim needs', out)
+
+    def test_what_it_does_not_check(self):
+        for extra, said in (({'miniwind': True}, 'a MiniWind is not the whole game'),
+                            ({'chim_regions': 'x'}, 'a partial world (--chim-regions) is not the whole game'),
+                            ({'resource_check': 'off'}, 'Memory: not checked (--resource-check off)')):
+            record, code, out, _ = self.run_entry(8, 0, **extra)
+            self.assertEqual((record, code), (None, None), extra)
+            self.assertIn(said, out)
+        for extra in ({'dry_run': True}, {'install_dependencies': True}, {'stage': 'terrain'}):
+            record, code, out, _ = self.run_entry(8, 0, **extra)
+            self.assertEqual((record, code, out), (None, None, ''), extra)
+        with mock.patch.dict(os.environ, {mn.SWITCH_ENV: 'off'}), contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertIsNone(mn.entry(build_args(), argparse.ArgumentParser()))
+        self.assertEqual(out.getvalue(), '')                    # the suite's builds print nothing more
+
+    def test_the_switch_keys_nothing_and_the_suite_turns_the_check_off(self):
+        # a suite runner has far less memory than a whole build needs: its in-process builds (tests that call
+        # build.main) must not be refused; this module's own tests turn the check on (machine())
+        import build_cache
+        self.assertIn(mn.SWITCH_ENV, build_cache.IGNORED_ENV)
+        self.assertEqual(env_guard.SUITE_ENV.get(mn.SWITCH_ENV), 'off')
+
+    def test_the_command_line_check(self):
+        with machine(16, 0), contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(mn.main(['check', '--jobs', '8']), 1)
+        self.assertIn('WARN memory: chim needs', out.getvalue())
+        with machine(16, 0), contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(mn.main(['check', '--jobs', '8', '--swap-gb', '24']), 0)
+        self.assertIn('swaps, much slower', out.getvalue())
+
+
+class FirstMinuteTests(unittest.TestCase):
+    """The check runs right after the free space check, before anything long; its decisions reach the run's files."""
+
+    def test_build_py_checks_right_after_the_free_space_check(self):
+        text = (ROOT / 'tools' / 'build.py').read_text(encoding='utf-8')
+        start = text.index('def _main(')
+        at = text.index("args.memory_preflight = __import__('memory_need').entry(args, p)", start)
+        self.assertLess(text.index("__import__('disk_need').entry(args, p, storage_pool_dir)", start), at)
+        for later in ('retired_flags.check(args)', 'clean_build.configure_clean(', 'build_report.start_lines(args, ROOT)',
+                      'Recording input, tool and source checksums', 'build_cache.prepare(steps, run, metadata'):
+            self.assertLess(at, text.index(later, start), later)
+
+    def test_the_decision_reaches_build_state_and_the_summary(self):
+        import build
+        import build_digest
+        record = mn.record(decide(32, 8))
+        with tempfile.TemporaryDirectory() as workspace:
+            args = argparse.Namespace(resource_check='off', dry_run=False, memory_preflight=record)
+            metadata = {}
+            with contextlib.redirect_stdout(io.StringIO()):
+                build.resource_preflight(args, [], metadata)
+            self.assertEqual(metadata['memory_preflight'], record)
+            run = Path(workspace)
+            (run / 'build-state.json').write_text(json.dumps(dict(metadata, status='running', steps=[])),
+                                                  encoding='utf-8')
+            digest = build_digest.digest(run)
+            page = build_digest.markdown(digest)
+        self.assertIn('memory:swap:chim', [row['key'] for row in digest['needs_attention']])
+        self.assertIn('## Memory plan', page)
+        self.assertIn('WARN memory: chim needs at least 26.1 GiB on one worker', page)
+
+
+if __name__ == '__main__':
+    unittest.main()

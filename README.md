@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.71 (2 December 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -67,6 +67,14 @@ hammocks' cloth, a body resting on a slope and the gloves and gauntlets at the w
 have the people's reactions to a werewolf in scripted game sessions and the opening journey's fight; the rest is still to
 be seen in play ([the roadmap](docs/ROADMAP.md)).
 
+The development line is **v0.0.72-dev1**, the first snapshot of v0.0.72 (title to come), opened after the release. It
+brings a build that needs far less memory (a 32 GB computer builds every stage), no stall on arriving in a town, saves
+that keep all state in longer games, the class choice of character creation as in the original, and people's bodies
+that follow what they carry ([its notes](docs/releases/notes/RELEASE-v0.0.72-dev1.md); [the
+roadmap](docs/ROADMAP.md)). None of it has been seen in a played game yet. The emulator
+presets are `AmiWind-v0.0.72-dev1-FS-UAE.fs-uae` and
+`AmiWind-v0.0.72-dev1-WinUAE.uae`, both with 32 MB of Fast RAM.
+
 ## What already works
 
 - **Vvardenfell.** All 1,409 exterior cells of the main island on CHIM (1,292 land and 117 sea), streamed as you walk;
@@ -123,7 +131,7 @@ With the framework in place, the next work is playing it through:
   emulator.
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
-**The next version, v0.0.72,** carries the expansions on to their finished content, taking the open entries of v0.0.71's list first, the game rules first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
+**The next version, v0.0.72 (in development as v0.0.72-dev1),** carries the expansions on to their finished content, taking the open entries of v0.0.71's list first, the game rules first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
 quests), with each feature's state, the way it follows and its open work, is the
 [road to a feature-complete game](docs/ROADMAP.md#the-road-to-a-feature-complete-game) at the top of the roadmap, which
 is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
@@ -154,6 +162,17 @@ alone). The recorded v0.0.31 Seyda Neen maps (`--seyda-recorded DIR`) are option
 ([which Seyda Neen is in my build](docs/LINUX_BUILD.md#which-seyda-neen-is-in-my-build)). For a quick test image of one
 spot: [MiniWind: the test ground](docs/MINIWIND.md) and the [build type reference](docs/MINIWIND_PLAYTESTER.md).
 
+**Memory: a full build of the whole game needs about 34 GiB to run at full speed on 22 cores, and at least about
+15 GiB of memory, or of memory and swap together.** From v0.0.72 the outdoor world stage no longer holds the whole
+world in one process: its main process peaked at 6.7 GiB in a whole-world build, against 25.5 GiB in the v0.0.71
+build from scratch. Fewer workers (`-j`) do not make one process smaller. A build given 32 GiB runs every stage
+without swap, three of them on 21 of 22 workers (about a quarter of an hour slower in all); with less, the large stages
+run on fewer workers and take longer (about 5 h 40 min instead of under 4 for the outdoor world at 24 GiB, about
+12 hours at 16 GiB). With less memory and swap than its largest process needs (the image step's, 11.1 GiB), a first
+build stops in its first minute with the figures and what to change, instead of running out of memory hours in.
+Every build prints this check at its start; `python3 tools/memory_need.py check` prints it without building
+([how much memory a build needs](docs/LINUX_BUILD.md#how-much-memory-a-build-needs)).
+
 **If a build fails, send the file `logs/BUILD-REPORT-<run>.txt`** from the build workspace (`out/` by default; the
 build prints where it is): one file with what failed and every setting, kept on your computer until you send it
 ([when a build fails](docs/LINUX_BUILD.md#when-a-build-fails)). **A build that stopped, out of memory included, is
@@ -162,9 +181,9 @@ finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
 The emulator presets of this version are
-[`AmiWind-v0.0.71-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.71-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.71-WinUAE.uae`](resources/emulators/AmiWind-v0.0.71-WinUAE.uae); both start with 32 MB of Fast
-RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
+[`AmiWind-v0.0.72-dev1-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.72-dev1-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.72-dev1-WinUAE.uae`](resources/emulators/AmiWind-v0.0.72-dev1-WinUAE.uae); both start with 32 MB of Fast
+RAM, the requirement (the newest release's are `AmiWind-v0.0.71-FS-UAE.fs-uae` and `AmiWind-v0.0.71-WinUAE.uae`). The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).
 

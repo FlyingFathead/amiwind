@@ -54,7 +54,14 @@ class SaveRefusalTests(unittest.TestCase):
             'denied 2': line % 'the player is dead', 'denied 3': line % 'noclip is on',
             'denied 4': line % 'fly mode is on', 'denied 5': line % 'a scene holds the player in place',
             'denied 6': line % 'a book or a scroll is open',
-            'denied 7': line % 'a saved game is still loading'})
+            'denied 7': line % 'a saved game is still loading',
+            # reopened in v0.0.71: during a load the load is the cause, never the fresh player edict's health (8: the
+            # quickload's spawn, said "the player is dead") nor the menu's facts (9: no server, no opening, no character)
+            'denied 8': line % 'a saved game is still loading',
+            'denied 9': line % 'a saved game is still loading'})
+        # the autosave's hold (and dbg save status, which prints it as "Held by:") names the load first too
+        for how in ('7', '8', '9'):
+            self.assertIn('hold %s: a saved game is still loading' % how, lines)
         self.assertIn('slot: Save refused: there is no save slot 21 (the slots are 0 to 20).', lines)
         self.assertIn('image line: Test: no saving now: noclip is on.', lines)
 

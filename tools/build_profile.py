@@ -406,6 +406,22 @@ def progress(text, stream=None):
         print(text, file=stream, flush=True)
 
 
+def process_memory():
+    """{'rss_bytes', 'rss_peak_bytes'} of this process now (VmRSS) and its peak so far (VmHWM), from
+    /proc/self/status; {} where that cannot be read. A phase records both at its end (BUILD-CHIM-MAIN-MEMORY-46)."""
+    found = {}
+    try:
+        with open('/proc/self/status', encoding='ascii', errors='replace') as handle:
+            for line in handle:
+                if line.startswith('VmRSS:'):
+                    found['rss_bytes'] = int(line.split()[1]) * 1024
+                elif line.startswith('VmHWM:'):
+                    found['rss_peak_bytes'] = int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        return {}
+    return found
+
+
 def _tree_cpu():
     """CPU seconds of this process and every process under it (live children included), else own + reaped."""
     if linux_proc():
@@ -508,6 +524,9 @@ class phase:
                   'start': round(self.start, 4), 'at': round(self.at, 3), 'end_at': round(time.time(), 3),
                   'wall': round(wall, 4), 'cpu_self': round(cpu, 3), 'cpu_children': 0.0,
                   'cores': round(cpu / wall, 2) if wall > 0 else None}
+        # this process's memory at the phase's end and its peak so far (BUILD-CHIM-MAIN-MEMORY-46: the world stage's
+        # main process by phase, measured in every build; Linux /proc/self/status, else not recorded)
+        record.update(process_memory())
         if self.total is not None:
             record.update(done=self.count, total=self.total)
         if kind is not None:
@@ -805,6 +824,10 @@ def read_sections(path):
             row['missing'] = True
         if record.get('error'):
             row['errors'] = row.get('errors', 0) + 1
+        if record.get('rss_bytes') is not None:
+            # the phase's process memory at its end (the last call) and the highest peak any call saw
+            row['rss_bytes'] = record['rss_bytes']
+            row['rss_peak_bytes'] = max(row.get('rss_peak_bytes', 0), record.get('rss_peak_bytes') or 0)
     result = []
     for row in rows.values():
         for key in ('wall', 'max_wall', 'cpu_self', 'cpu_children'):

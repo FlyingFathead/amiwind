@@ -69,6 +69,12 @@ enum {AWV_GET=0,AWV_SET=1,AWV_MOD=2,AWV_MODCURRENT=3,AWV_RATIO=4};
  * the record; a record saved before it (or made without the host's hook) has its base list's spells unapplied, and
  * nothing is undone for it. */
 #define AWL_BASE_SPELLS 32
+/* CORPSE-WEAPON-GONE-AFTER-FIGHT-69 (v0.0.72): the actor died in a fight with its held set (its weapon, its shield) in
+ * its hands. Its body keeps what it held there, after its fight slot goes and when its place is loaded again, until
+ * the items are taken (OpenMW 0.51 mwmechanics/weapontype.cpp getActiveWeapon: a weapon is shown only while the draw
+ * state is Weapon, and character.cpp 922-943 shows it again for an actor that is set up dead; read, not copied). Saved
+ * with the record; a record saved before it has the bit clear (its body holds nothing, as before). */
+#define AWL_DIED_ARMED 64
 /* Inventory entry flags (AINV). */
 #define AWI_INV_EQUIPPED 1
 #define AWI_INV_LEVELLED 2
@@ -258,6 +264,21 @@ int AW_ActorString(int index,char *out,int capacity);
  * path, bit 1 a shield path; -1 when the table cannot say (no such row, or a table without the items' held models). */
 #define AW_ACTOR_HELD_PATH 64
 int AW_ActorHeldModels(int row,char weapon[AW_ACTOR_HELD_PATH],char shield[AW_ACTOR_HELD_PATH]);
+/* ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69 (v0.0.72): the item rows (AITM) of the same two, ROWS[0] the weapon and
+ * ROWS[1] the shield, -1 none: the rows whose count in the live record says whether the actor still has them (a take
+ * from its body, a steal, a script's RemoveItem). The same return as AW_ActorHeldModels. */
+int AW_ActorHeldRows(int row,int rows[2]);
+/* Called after every change of a live record's count of an item (AW_ActorAddItem, AW_ActorRemoveItem and what calls
+ * them: a take from a body, a trade, a script, a shot spent), with the record and the item row; NULL (the default, the
+ * fixtures): nobody is told. The engine binds it so a held weapon, shield or light that leaves the record leaves the
+ * hand at once (aw_mwhost.c, aw_items.c). */
+extern void (*aw_actor_item_changed)(const aw_actor_t *a,int item);
+/* NPC-PARTS-RUNTIME-59 (v0.0.72, method 2 of the body): the items of IDS (N of them, up to 32: a character's worn items
+ * as its recipe names them, '|' for a space, any case) that A's own changes took: a negative change of the item and none
+ * of it left (a take from its body, a theft, a script's RemoveItem). An item its base never had is never taken, so a worn
+ * item the bake gave it and its record lacks stays drawn. Bit j of *GONE for IDS[j]; the count. IDS NULL: 1 when A's
+ * changes took any item so, else 0 (one look at its change list, no id read). */
+int AW_ActorItemsTaken(const aw_actor_t *a,const char *const *ids,int n,unsigned long *gone);
 /* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: the carriable light the actor of ROW carries, the one the original takes out (the
  * first of its inventory with a count above 0; A: its live record, NULL for the record alone): 1 with its held model
  * (its own mesh's item model) into MODEL, its record's radius, its flags (1 it flickers, 2 a fire), its item row and

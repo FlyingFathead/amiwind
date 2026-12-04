@@ -80,6 +80,7 @@ int AW_HandShowsWeapon(int goal,int magic) {return goal && !magic;}
 
 #ifndef AW_HANDS_HOST_TEST
 #include "quakedef.h"
+#include "aw_torch.h"
 
 /* ---- the hands' state machine ----
  * States: 0 down, 1 drawing, 2 ready (idle), 3 punching, 4 lowering. impulse 202 raises or lowers the hands; the
@@ -115,6 +116,17 @@ static void hand_show(edict_t *p,int on) {
     if(!on)return;
     for(i=1;i<MAX_MODELS && sv.model_precache[i];i++)
         if(!strcmp(sv.model_precache[i],"progs/v_nord.mdl")){p->v.weaponmodel=sv.model_precache[i]-pr_strings;return;}
+}
+/* HELD-LIGHT-NOT-IN-HAND-65: the hands all the way down: no arms, unless an equipped light is held in the left hand (the
+ * original holds a carried light whenever nothing two-handed is readied, nothing readied included: OpenMW 0.51, read not
+ * copied, mwmechanics/character.cpp updateWeaponState, the "torch" group on the left arm while the carried-left light is
+ * visible); then the arms at the draw's first frame (the hands down, where F starts from), on which the first-person
+ * view draws the light stance alone, the left arm holding the light (aw_hand_models.c). Before (v0.0.72-dev1) the arms
+ * were never shown with the hands down, so a light held with nothing readied could not be drawn in first person. */
+static void hands_down(edict_t *p) {
+    int held=AW_HeldLightDown() && AW_HandTableReady();
+    hand_show(p,held);
+    if(held)p->v.weaponframe=(float)AW_HandClipFrame(&hand_table,AW_HAND_DRAW,0);
 }
 /* PLAYER-CASTING-59: magic ready takes the attack button before the hands (aw_cast.c); a cast that goes plays the
  * attack clip here, the spell stance's cast (the arms show it at the spell stance, aw_hand_models.c) */
@@ -152,12 +164,12 @@ void AW_HandsTick(void) {
          * a torch lit); before, a lit torch took the place of the punch */
         if(state==2){hand_begin(p,3);state=3;}
     }
-    if(state==0){hand_show(p,0);return;}
+    if(state==0){hands_down(p);return;}
     hand_show(p,1);
     clip=state==1?AW_HAND_DRAW:state==3?AW_HAND_PUNCH:state==4?AW_HAND_LOWER:AW_HAND_IDLE;
     elapsed=(float)sv.time-hand_get(p,"aw_hand_started");
     if(elapsed>=hand_table.duration[clip]){
-        if(state==4){hand_begin(p,0);hand_show(p,0);return;}
+        if(state==4){hand_begin(p,0);hands_down(p);return;}
         hand_begin(p,2);clip=AW_HAND_IDLE;elapsed=0;
     }
     /* FP-WEAPON-SWAY-61: Morrowind stiff (aw_fp_sway 2) holds the hands on the idle's first frame; only drawing,

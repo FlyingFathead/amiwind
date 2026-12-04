@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 18 times; something has to be done
+## PERSISTING: reported 19 times; something has to be done
 
 - Reported with v0.0.36-dev3 at 2026-10-11 01:43 +0300: maintainer via the Monitor: chim 19.0-29.1 min on about 1 core in the 270-frame coast build; validation 8 min, heap gate and zone walk 1 min each (file times)
 - Reported with v0.0.36-dev4 at 2026-10-11 10:20 +0300: perf guard seed: CHIM heap gate 295 s on 0.94 of 12 cores in the dev4 whole-city Vivec MiniWind (e7a8e82); the chim-speed repair has not reached the line
@@ -22,6 +22,7 @@
 - Reported with v0.0.63-dev3 at 2026-11-09 15:12 +0200: Seen again in the v0.0.63-dev3 build (run 2026_11_09_v0.0.63-dev3_full-v0.0.63-dev3-try2_6e68096), the first full CHIM world rebuild since the waiver expired on 3 November: the perf guard stopped the build's perf check on "CHIM validation: 172 s on 3.75 of 24 usable cores with independent frames" (the build itself passed and was delivered). The same step took 7m16s on 14.5 cores in the v0.0.63-dev1 build, so the validation is faster but still mostly serial. Then the zone walk gate (about 70 s) and the room actor cache read run on few cores too.
 - Reported with v0.0.64-dev4 at 2026-11-11 01:51 +0200: v0.0.64-dev4 full build: the CHIM validation ran 269 s on about 3 cores while the units around it ran wide; the waiver for this entry ended on 2026-11-03, so the perf guard counted it.
 - Reported with v0.0.68-dev8 at 2026-11-23 06:54 +0200: Seen again: in a build that had to rebuild the CHIM world stage, its packing and validation ran slower and on fewer cores than in the build before.
+- Reported with v0.0.72-dev1 at 2026-12-03 23:10 +0200: The full world build still packs its frames on one core for about four minutes (terrain records about 107 s).
 
 <!-- END GENERATED PERSISTING -->
 
@@ -74,6 +75,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-09 15:12 +0200: seen again in v0.0.63-dev3: Seen again in the v0.0.63-dev3 build (run 2026_11_09_v0.0.63-dev3_full-v0.0.63-dev3-try2_6e68096), the first full CHIM world rebuild since the waiver expired on 3 November: the perf guard stopped the build's perf check on "CHIM validation ...
 - 2026-11-11 01:51 +0200: seen again in v0.0.64-dev4: v0.0.64-dev4 full build: the CHIM validation ran 269 s on about 3 cores while the units around it ran wide; the waiver for this entry ended on 2026-11-03, so the perf guard counted it.
 - 2026-11-23 06:54 +0200: seen again in v0.0.68-dev8: Seen again: in a build that had to rebuild the CHIM world stage, its packing and validation ran slower and on fewer cores than in the build before.
+- 2026-12-03 23:10 +0200: seen again in v0.0.72-dev1: The full world build still packs its frames on one core for about four minutes (terrain records about 107 s).
 
 <!-- END GENERATED TIMELINE -->
 
@@ -82,7 +84,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 18 times; something has to be done](#persisting-reported-18-times-something-has-to-be-done)
+- [PERSISTING: reported 19 times; something has to be done](#persisting-reported-19-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 3 November 2026 (v0.0.59)](#status-3-november-2026-v0059)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)

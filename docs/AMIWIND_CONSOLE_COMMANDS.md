@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.71._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.72-dev1._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -284,7 +284,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg pos` | - | - |
 | `dbg probe` | - | (slow floor audit) |
 | `dbg rcount` | - | [0/1/2/3/4] once a second: renderer counts per frame (brush models, faces, clip fragments, edges, spans, surface cache, alias models) and timing split; 2 = remote state file only; 3 = 2 + brush-slot profile (walk/emit split, distance x size table, leaves per placement); 4 = 3 printed |
-| `dbg save status` | - | the autosave as it stands (read only): on or off and how many are kept, how many autosaves this character has, when the next is due, what holds it back now (a fight, a menu, the air, ...), a save waiting for a script step, and the last save's outcome (written, or why not) |
+| `dbg save status` | - | the autosave as it stands (read only): on or off and how many are kept, how many autosaves this character has, when the next is due, what holds it back now (a fight, a menu, the air, ...), a save waiting for a script step, the last save's outcome (written, or why not), the saved actor rows and the last save's change entries |
 | `dbg savelogs` | - | write the in-memory diagnostic logs to the game folder now (also done at Exit game) |
 | `dbg sealevel` | - | on/off |
 | `dbg show fps` | - | [on/off] |

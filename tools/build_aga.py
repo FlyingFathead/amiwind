@@ -269,18 +269,33 @@ def install_mwscript(stage, id1):
 
 def install_chargen(stage, id1):
     """Put the class questions (prepare_chargen.py, CHARGEN-CENSUS-57) into the payload: id1/character/questions.awq,
-    checked against its stage receipt and its AWQ1 header; copied."""
+    checked against its stage receipt and its AWQ1 or AWQ2 header; copied. CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71: with
+    it, each question's voice line the receipt lists (id1/sound/intro/chargenqa<N>.wav and .lip, id1/intro/chargenqa<N>.txt),
+    every file checked against the receipt's SHA-256; copied."""
     stage = Path(stage)
     receipt = json.loads((stage/'chargen-receipt.json').read_text(encoding='utf-8'))
     source = stage/'id1'/'character'/'questions.awq'
     raw = source.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != receipt.get('sha256') or raw[:4] != b'AWQ1':
+    if hashlib.sha256(raw).hexdigest() != receipt.get('sha256') or raw[:4] not in (b'AWQ1', b'AWQ2'):
         raise ValueError(f'Class questions differ from their stage receipt: {source}')
     target = Path(id1)/'character'/'questions.awq'
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, target)
+    voices = []
+    for stem, voice in sorted((receipt.get('voices') or {}).items()):
+        for relative, digest in sorted(voice['files'].items()):
+            if not relative.startswith('id1/') or '..' in Path(relative).parts:
+                raise ValueError(f'Class question voice outside the payload: {relative}')
+            part = stage/relative
+            if hashlib.sha256(part.read_bytes()).hexdigest() != digest:
+                raise ValueError(f'Class question voice differs from its stage receipt: {part}')
+            out = Path(id1)/Path(relative).relative_to('id1')
+            out.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(part, out)
+        voices.append(stem)
     return {'file': 'id1/character/questions.awq', 'sha256': receipt['sha256'], 'bytes': len(raw),
-            'questions': receipt.get('questions'), 'ini': receipt.get('ini')}
+            'questions': receipt.get('questions'), 'ini': receipt.get('ini'), 'format': raw[:4].decode('ascii'),
+            'voices': voices}
 
 
 def install_item_models(stage, id1):
@@ -3764,6 +3779,12 @@ def finalize_image(args):
         optimization = rebind_chim_maps(boot/'id1/maps', optimization, optimization_path,
                                         [row['file'] for row in removed_legacy], jobs=jobs,
                                         replaced=[r['map'][5:] for r in chim_frames['region_maps'] if r['replaced']])
+    # Every placed person's recipe for the body drawn from parts (NPC-PARTS-RUNTIME-59, tools/npc_body_recipes.py), the
+    # body's method line and the per-character methods: after the CHIM frame maps and the actor table, which place the
+    # people of the towns, the regions and the stores (PERSON-RECIPES-BEFORE-FRAME-MAPS-72: from the Wander tables'
+    # step above, the person tables lacked them). Read by method 2 and dbg camera npcs only; never stops the image.
+    from npc_body_recipes import image_step as person_recipes_step
+    person_recipes_step(boot/'id1', out, args.data_files)
     # Guard torches after the CHIM frame maps are written: the towns and regions on CHIM hold the outdoor guards,
     # so a scan before them found only the indoor ones (GUARD-TORCH-CHIM-FRAMES-44); before the heap gates and the
     # content fingerprint, which read its companions.

@@ -1,6 +1,6 @@
 # Build profile and stage reuse
 
-_Last updated with AmiWind v0.0.68-dev7 (22 November 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (3 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -293,7 +293,7 @@ One line per stage that runs:
 |---|---|
 | `OK` | the stage gets its planned workers (`--jobs`; one for a stage without a pool) |
 | `WILL THROTTLE` | fewer workers: the number, and why (the memory holds N at the stage's size per worker, or the CPU quota) |
-| `WILL NOT FIT` | a MiniWind only: one unit alone (named, with its estimated MiB) is larger than the memory the build plans with (80 % of the limit) and the swap: the build is refused before any stage runs (`--resource-check warn` builds anyway, `off` skips the plan). A full build is never refused for memory: the stage runs on one worker with a WARN line (below) |
+| `WILL NOT FIT` | the stage cannot run even on one worker: one unit alone (named, with its estimated MiB; for a full build's pool stage its largest process and one worker beside it) is larger than the memory the build plans with (80 % of the limit) and the swap together: the build is refused before any stage runs (`--resource-check warn` builds anyway, `off` skips the plan). From v0.0.72 this holds for a full build too; before, a full build ran on and stopped for memory in that stage, hours or days in (BUILD-TESTER-32GB-OOM-67). With the swap it fits: the stage runs on one worker with a WARN line (below) |
 
 The plan counts units (BUILD-PLAN-PESSIMISTIC-48): with `--reuse-all-available`
 the reuse check looks up every unit cache's keys before any stage, and a
@@ -342,13 +342,25 @@ Where the numbers come from, said on every line in brackets:
   looked for or priced.
 - **measured in the reference build**: a full build's stage that neither its
   runs nor the workspace's history measured in a full build (a first build, as a
-  rule) takes the stage's measured peak in the reference build, the v0.0.66
-  from-scratch build of the whole game (`config/build-memory.json`: its largest
-  process, its peak and its workers; stages under 1 GiB are not in it). Its
+  rule) takes the stage's measured peak in the reference build, the newest
+  from-scratch build of the whole game (the v0.0.71 one since v0.0.72, a stage
+  measured again after a change to its memory with that run's memory figures;
+  `config/build-memory.json`, written by `tools/memory_need.py ship RUN`: its
+  largest process, its peak and its workers; stages under 1 GiB are not in it). Its
   memory only: its from-scratch time is not counted, so a build that reuses the
   stage's units is never planned at the reference build's hours. A MiniWind
   never takes it (like for like). The plan prints one line naming the stages it
   planned so.
+- **measured in the newest run (the stage's source changed since ...)** (from
+  v0.0.72, BUILD-MEMPLAN-CHIM-5-OF-22-68): a stage's measurements count only while
+  its source files are the ones they were measured with (the `sources` part of
+  its key in the run's `profile/fingerprints.json`; each history row keeps it).
+  When the source has changed since every measurement, the plan takes the newest
+  figure: the newest run's, or the reference build's memory when that is as new
+  (its time still the newest run's), and leaves the older ones out. Origin: the
+  v0.0.72-dev1 whole-world build planned the outdoor world stage with a
+  25,310 MiB main process, the largest of its last runs of an older version,
+  after the stage had been changed to hold 6.7 GiB.
 - **estimated, no data yet**: a stage never measured (512 MiB a worker beside a
   256 MiB parent).
 - **beside it**: the memory the other stages held at the stage's measured peak
@@ -404,11 +416,23 @@ WARN memory plan: chim-room-batches and actor-library together need about 14594 
 WARN memory plan: actor-library runs 9 of 16 workers: memory holds 9 workers at about 2619 MiB each beside a 1491 MiB parent (measured in the reference build (...))
 ```
 
-and with 16 GiB:
+and with 16 GiB and 24 GiB of swap (without the swap, from v0.0.72, the build is refused: `WILL NOT FIT`):
 
 ```text
-WARN memory plan: chim needs about 24669 MiB in its largest unit (...), more than the 13107 MiB the build plans with (80 % of 16.0 GiB of memory); no swap counted (...). It runs anyway, on one worker; if it stops for memory, run the same command again in the same build folder: every finished stage and unit is kept (...); more memory for the build or about 32 GiB of swap lets it finish
+WARN memory plan: chim needs about 26117 MiB in its largest unit (...), more than the 13107 MiB the build plans with (80 % of 16.0 GiB of memory); with 24.0 GiB of swap counted it fits with the swap, slower while it swaps. It runs anyway, on one worker; if it stops for memory, run the same command again in the same build folder: every finished stage and unit is kept (...); more memory for the build or about 32 GiB of swap lets it finish
 ```
+
+Before all this, in the build's first minute (right after the free space check),
+the memory check (`tools/memory_need.py`, BUILD-TESTER-32GB-OOM-67) compares
+the memory and swap the build has with what a whole build needs by the same
+figures, and prints one `Memory:` line with both and one `WARN memory:` line per
+decision: low-memory mode (a stage on fewer workers, with its expected time on a
+first build), a stage on swap, or a stage that does not fit (a first build stops
+there, before any work; in a build folder that holds a passing build the plan
+above decides after the reuse check). Its lines are kept in `build-state.json`
+(`memory_preflight`) and listed in `build-summary.md` with the plan's. The
+figures and what happens at each size: [how much memory a build
+needs](LINUX_BUILD.md#how-much-memory-a-build-needs).
 
 The keys are `side-by-side:A+B` (one after another), `shared:A+B` (side by side
 with fewer workers each), `alone:STAGE` (alone for the memory beside it),
@@ -1678,6 +1702,57 @@ time and build-machine threads used:
 | `CHIM world: pack` | the world files, frame by frame in pack order: one walk, because model, texture and terrain ids are handed out as the walk first meets them (serial by nature; the visibility rows come packed from the workers) | one |
 | `CHIM world: far terrain` | each frame's far terrain layer, one frame per task | the stage pool |
 | `CHIM world: source and receipt` | `chim-source.json` and `chim-receipt.json`, their long lists encoded on the workers (`tools/parallel_json.py`, the same bytes as `json.dumps`) | the stage pool |
+
+**Where the frames are held (from v0.0.72, BUILD-CHIM-MAIN-MEMORY-46).** Before, the stage's main process held every
+frame's input from the areas to the end: 25.5 GiB in the v0.0.71 build from scratch. Now (`AMIWIND_CHIM_FRAMES`, a
+machine setting that keys no stage; `tools/chim/frame_store.py`):
+
+- `disk` (the default): the worker that prepares an area writes its frame input to the stage's scratch folder and
+  hands back only its light fields; the worker that makes a frame's layout and visibility rows reads the frame there
+  and writes them beside it; the pack loads one frame at a time, writes its files as it packs it, keeps only the sizes
+  of the records it has written, and makes the brush images at most its window ahead of the walk;
+  `chim-source.json` and `chim-receipt.json` are written as they are encoded. The scratch folder is removed when the
+  world is written.
+- `intern`: every frame in the main process as before, each repeated lump or texture image held once (on 100 region
+  frames, 85 % of the model lumps and 69 % of the terrain lumps were the same bytes in several frames).
+- `memory`: the method before.
+
+Each phase records the process's memory at its end and its peak (`rss_bytes`, `rss_peak_bytes` in the stage's sections
+and its profile). Measured on 100 region frames (cells 0,0 to 9,9) built from the v0.0.71 build's unit cache, 6
+workers, every world file the same SHA-256 before and after (2,804 files): the main process at the end of the areas
+1.28 GiB before, 0.47 after; at the end of the pack 1.81 before, 0.53 after; its peak 1.96 before, 0.79 after (its
+start-up). Before, the pack's brush images were all made ahead of the walk and held until it reached them (about
+3.8 MiB a frame); now at most the pool's window ahead. On the whole world (1,893 frames, the stage rerun from its
+cached units on 22 workers, every world file the same SHA-256 as before): the conversion's main process peaked at
+6.7 GiB, against 25.5 GiB before; its largest phase is the pack (4.3 GiB at its end).
+
+**Where the checks hold the world (from v0.0.72, BUILD-TESTER-32GB-OOM-67).** With the conversion lighter, the stage's
+main process peaked in its validation: 14.8 GiB in that whole-world rerun (the source manifest held as objects,
+2.2 GiB; every frame's chunks with their images, 5.8 GiB; every frame's visibility after the cross-checks, 4.2 GiB),
+kept through the stats and the gates. Now (`AMIWIND_CHIM_VALIDATE_FRAMES`, a machine setting that keys no stage;
+`tools/chim/validate_stream.py`):
+
+- `disk` (the default): `chim-source.json` is indexed, not loaded: each frame section is read from the file when a
+  check needs it, and only the few facts the whole-world checks read are kept. The frame files are read on the
+  workers and each frame is written to the stage's scratch folder by the worker that read it; the main process keeps
+  each frame's path and header. The chunk checks, the frame set-up and the cross-checks run on the workers frame by
+  frame in pack order (a big frame's chunks in runs, as before: the same units and keys, so the stored results are
+  used); each frame's visibility is written beside it; the main process keeps the light per-chunk entries, the counts
+  and the checks that need the frames in order. The measurements, the stats and the gates read a frame's chunks or
+  visibility from the scratch folder when they use them. The folder is removed after the gates.
+- `memory`: the method before.
+
+Measured on the whole world's output (the checks after the conversion of that rerun, 8 workers): the main process
+peaked at 14.6 GiB before and 3.1 GiB now in the validation, 4.9 GiB now through the stats and the gates (the stats
+document is the largest part); the validation, stair, heap, zone walk and stats reports and the receipt the same
+SHA-256 both ways; the run 5 min 46 s against 5 min 57 s. The whole-world build of v0.0.72-dev1 with both changes
+(the stage from its cached units, 22 workers; every world file the same SHA-256 as the rerun's, the timing and
+statistics diagnostics apart): the main process 6.4 GiB at the end of the conversion and 6.7 GiB at its peak there,
+4.5 GiB at the end of the validation and of the heap gate, 5.2 GiB after the zone walk, 5.8 GiB after the statistics;
+the stage's main process peaked at 6.7 GiB, against 25.5 GiB in the v0.0.71 build from scratch. Two parts of the checks
+take longer because they read the frames back from the scratch folder in the main process: the measurements (37 s
+against 20 s, the visibility records one after another) and the heap gate (13.6 s against 7.1 s, two passes over
+the frames).
 
 Measured 19 October 2026 (BUILD-CHIM-SERIAL-SECTIONS-44) on 156 region frames around Balmora plus Balmora, the inputs of
 the v0.0.44-dev1 build, 16 CPUs and 16 GiB, the unit cache warm, a build and gate suites running beside it (after: three

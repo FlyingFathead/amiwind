@@ -332,6 +332,9 @@ OPTIONS = {
     'prerendered': 'tooling', 'prerendered_stages': 'tooling', 'storage_pool': 'tooling', 'anim_kit': 'shipped default', 'miniwind_boot': 'mode',
     # v0.0.52: skeletal actors by default (--npc-anim-type 2); 1 = the baked kit, compiled in on purpose.
     'npc_anim_type': 'shipped default',
+    # v0.0.72: how a person's body is drawn (NPC-PARTS-RUNTIME-59): 1 the fused model (default) until the A/B says
+    # otherwise; 2 its line in default-game.cfg; 3 and 4 refused (tools/npc_body_recipes.py)
+    'npc_body_method': 'shipped default',
     # v0.0.53: the Halloween scene's cast and the user's own soundtrack, MiniWind only (docs/HALLOWEEN.md)
     'halloween': 'mode', 'custom_ost': 'mode',
     # v0.0.54: the cast in every full-world image by default (aw bench halloween in release images); this leaves it out

@@ -651,8 +651,10 @@ def stage_memory(run, stage, workspace=None, reference=None):
         reference = reference_memory() if reference is None else reference
         row = (reference.get('stages') or {}).get(stage)
         if isinstance(row, dict) and (_int(row.get('peak_bytes')) or _int(row.get('largest_process_bytes'))):
+            # a row rerun after a memory change names its own run (tools/memory_need.py ship --stage)
             found = (_int(row.get('peak_bytes')), _int(row.get('largest_process_bytes')), _int(row.get('workers')),
-                     'measured in %s' % (reference.get('measured_in_short') or 'the reference build'))
+                     'measured in %s' % (row.get('memory_in_short') or reference.get('measured_in_short')
+                                         or 'the reference build'))
     if found is None:
         return None
     peak, largest, workers, source = found

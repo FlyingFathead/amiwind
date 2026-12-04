@@ -113,6 +113,28 @@ int main(void){
         printf("the helper: box, title, content and a centred button row %d rows above the bottom edge ok\n",
                aw_layout_metrics.bottom_margin);
     }
+    /* 1a. CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71: the stacked box (the class choice, a class question): the content under
+     * the frame and the padding, the buttons the inner width wide one under another, the content gap between them, the
+     * last the bottom margin above the frame's inner bottom edge; its height is the helper's; no content: buttons first */
+    {
+        aw_layout_t l;int bh[3]={22,30,25},bottom,in=aw_layout_metrics.edge+aw_layout_metrics.pad;
+        AW_LayoutStack(&l,2,10,316,40,3,bh);
+        assert(l.box[0]==2 && l.box[1]==10 && l.box[2]==316 && l.box[3]==AW_LayoutStackHeight(40,3,bh) && l.buttons==3);
+        assert(l.content[0]==2+in && l.content[1]==10+in && l.content[2]==316-2*in && l.content[3]==40);
+        assert(l.button[0][1]==l.content[1]+40+aw_layout_metrics.content_gap);
+        for(i=0;i<3;i++){
+            assert(l.button[i][0]==l.inner[0] && l.button[i][2]==l.inner[2] && l.button[i][3]==bh[i]);
+            if(i)assert(l.button[i][1]==l.button[i-1][1]+bh[i-1]+aw_layout_metrics.content_gap);
+        }
+        bottom=10+l.box[3]-aw_layout_metrics.edge;
+        assert(bottom-(l.button[2][1]+l.button[2][3])==aw_layout_metrics.bottom_margin);
+        assert(AW_LayoutButtonAt(&l,l.button[1][0]+1,l.button[1][1]+1)==1);
+        AW_LayoutStack(&l,0,0,200,0,4,NULL);
+        assert(l.button[0][1]==in && l.button[3][3]==aw_layout_metrics.button_h && !l.content[3]);
+        assert(l.box[3]-aw_layout_metrics.edge-(l.button[3][1]+l.button[3][3])==aw_layout_metrics.bottom_margin);
+        printf("the stacked box: content, buttons one under another, %d rows above the bottom edge ok\n",
+               aw_layout_metrics.bottom_margin);
+    }
     /* 1b. MAP-VERSION-2-DEFAULT-68: a window title in the 308-pixel title bar (the map's place name): 288 pixels of text
      * (the bar less two 3-pixel end blocks and the plaque's 14); the game's font when the name fits, else the console
      * glyphs (4 pixels each: 72 fit), else 72 of them (the caller ends the name in "...") */

@@ -29,11 +29,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev1 (ade41bda) | 2026-11-17 | gate 11030 passed on e75db7b8; tests/test_anim_coverage.py | the audit reads version 3 and 4 animation tables as the engine does and adds an appended table's base groups: about 160 records lack a kind on the v0.0.66 release build instead of up to 561 |
+| fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-04 | gate 15001 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-17: reported in v0.0.66
 - 2026-11-17: fixed in source: a gated commit, v0.0.67-dev1 (ade41bda); gate 11030 passed on e75db7b8; tests/test_anim_coverage.py: the audit reads version 3 and 4 animation tables as the engine does and adds an appended table's base groups: about 160 records lack a kind on the v0.0.66 release build instead of up to 561
+- 2026-12-04: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 

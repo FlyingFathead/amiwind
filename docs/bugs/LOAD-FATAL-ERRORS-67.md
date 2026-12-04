@@ -24,10 +24,17 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.67-dev3 (6d1f09df) | 2026-12-04 | gate 11325 | the item that carried the fix is finished |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-17: reported in v0.0.67-dev1
 - 2026-11-17: v0.0.67-dev1: Widened on 17 November 2026 (v0.0.67 line): no error in play ends the game.
+- 2026-12-04: fixed in source: a gated commit, v0.0.67-dev3 (6d1f09df); gate 11325: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 

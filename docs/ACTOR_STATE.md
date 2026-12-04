@@ -1,6 +1,6 @@
 # The actor record
 
-_Last updated with AmiWind v0.0.71-dev1 (30 November 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (3 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -235,6 +235,11 @@ feature 16 (at most the setting `aw_save_block_kb`, 64 KB by default, 32 to 256,
 a save over that is refused with a message and the earlier saves kept). A record
 not changed by play is not saved; the player's stats are saved with the character. A save without changed actors
 is the same bytes as before; an older engine refuses a save that has the block.
+
+Since v0.0.72 a record's flags also keep whether the actor died in a fight holding its weapon and shield (its body
+holds them again when its place is loaded, until they are taken: [COMBAT.md](COMBAT.md) "What a body holds"); a
+record saved before has the flag clear. Every change of a record's items is told to the engine at once, so a held
+item taken from an actor leaves its hands.
 
 ## Next
 

@@ -1,6 +1,6 @@
 # The saved game's budget: size, memory and time of a long game's save
 
-_Last updated with AmiWind v0.0.66-dev2 (14 November 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (3 December 2026)._
 
 A saved game is the game data plus every change made since the new game: taken, moved, dropped, disabled and locked
 objects, container contents, the actors' state and changed records, script locals and global scripts, every global,
@@ -48,3 +48,24 @@ reference identities (8 bytes each, for loading a save made with other game data
 
 The host times say nothing about the Amiga; the save and load of this file on the 68040 at 32 MB Fast RAM are the next
 measurement, on the emulator and on the Raspberry Pi 4B, and the numbers will be added here against this line.
+
+## The save's resident memory at 32 MB Fast (v0.0.72)
+
+| | |
+| --- | --- |
+| Source | the v0.0.72 saves line, against the v0.0.71 release |
+| Measured from | the link maps of two 68040 engines built with the gate's own command (`tools/build_aga.py engine`, 68040, 3D hands): the v0.0.72-dev1 base and the saves line; the change entries' heap from `tests/aga_save_changes_test.c` |
+| Previous line | the record above (the file and the change list), which this does not change |
+
+| Part | before (v0.0.72-dev1 base) | after (the saves line) |
+| --- | --- | --- |
+| The save's list of actor changes (four fixed tables of 2,048 entries of 40 bytes: the save's, a load's, the codec's sorted copy, the actors' carried entries) | 327,856 bytes held from boot, the whole game | 0 in play; 40 bytes an entry while a game is saved or a load waits for its scene (600 live actors: 24,000 bytes) |
+| `aw_save.o` static memory | 286,956 bytes | 123,148 bytes |
+| `aw_save_codec.o` static memory | 112,516 bytes | 30,564 bytes |
+| `aw_actors.o` static memory | 190,696 bytes | 108,784 bytes |
+| `aw_ledger.o` and `aw_mwhost.o` (the objects scripts moved: the poses' table and counters) | 70,128 bytes | 70,156 bytes |
+| **The whole engine's static memory (data and bss)** | **3,846,344 bytes** | **3,518,700 bytes (327,644 less)** |
+| The objects scripts moved | none kept | 16 bytes a pose on the heap while kept (none until a script moves one) |
+
+The loaded game's list of 2,648 entries (an older save's full 2,048 and 600 live actors, past the old tables) holds
+105,920 bytes while it waits; 5 save and load cycles with 600 entries hold the same heap after each one.

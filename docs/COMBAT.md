@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.71-dev6 (2 December 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (3 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -18,6 +18,7 @@ _Last updated with AmiWind v0.0.71-dev6 (2 December 2026)._
 - [A werewolf among people (v0.0.71)](#a-werewolf-among-people-v0071)
 - [What a werewolf cannot use (v0.0.71)](#what-a-werewolf-cannot-use-v0071)
 - [Where a body comes to rest (v0.0.71)](#where-a-body-comes-to-rest-v0071)
+  - [What a body holds (v0.0.72)](#what-a-body-holds-v0072)
   - [A knocked-down or knocked-out actor (v0.0.71)](#a-knocked-down-or-knocked-out-actor-v0071)
 - [Two-handed weapons](#two-handed-weapons)
 - [Cost on a 68040](#cost-on-a-68040)
@@ -741,6 +742,32 @@ where its root is drawn, the ground under both and the drawn pose's lowest point
 Cost: resident, one 3 KB pose buffer; for each body only while its death plays, at its drawn frame's changes, one pose
 of its table's bones and, for a person's death (a travel of up to 32 units), at most 14 box traces (3 x 4 + 2) and one
 point trace under the root.
+
+### What a body holds (v0.0.72)
+
+A weapon, a shield or a carried light taken from an actor leaves its hands at once, as in the original, where an actor
+is drawn from what its inventory holds every time that changes: a take or Take All from a body, a steal, a trade, or a
+script's RemoveItem. Before v0.0.72 an actor's held set was chosen when it appeared and kept until its fight ended, so a
+body went on holding the sword the player had just taken from it (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69 in the
+[bug register](BUGS.md)). An item put back into a body is held again the next time its set is shown.
+
+A fighter that dies with its weapon drawn keeps it in its hand, with its shield, until they are taken, and only then:
+an actor that died with nothing drawn shows nothing. Until v0.0.72 the set went with the fight's slot, so a body lay
+empty handed once another fighter took the slot, and when its place was loaded again (CORPSE-WEAPON-GONE-AFTER-FIGHT-69).
+Now the actor's record keeps whether it died holding its set (saved with the game); a body whose fight slot goes keeps
+the set in a list of its own, and a saved death laid down again holds what it died holding, less what was taken since.
+
+The original's rule, read in OpenMW 0.51 and not copied: a weapon is shown only while the draw state is Weapon
+(`mwmechanics/weapontype.cpp` getActiveWeapon), an actor set up dead shows it again (`character.cpp`), and the parts are
+made again from the inventory's slots when they change (`mwrender/npcanimation.cpp` updateParts).
+
+`dbg combat` counts the bodies holding what they died holding, those kept from their fight (and any left out with the
+list full) and the bodies laid again holding their set; `dbg animkit pick` counts the held items taken from their actor,
+the lights let go and the actors that appeared without one. Cost: per edict 6 bytes (the rows of its weapon and shield
+and which it still has), 128 bytes for a quick test of the rows held in the level, 16 body entries of 12 bytes; a
+change of an actor's items costs one bit test unless an actor of the level holds that item, then one look at the sets
+shown; a body's set takes the edicts a fighter's would, counted with them, so a new fighter's items are drawn only
+with edicts to spare.
 
 ### A knocked-down or knocked-out actor (v0.0.71)
 

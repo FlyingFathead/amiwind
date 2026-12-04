@@ -502,6 +502,13 @@ def _frame_rows_task(task):
     """Worker of frame_rows: one frame's placement layout (ids from BASE) and, with ROWS, its visibility rows.
     Returns ((by_chunk, placement rows, first id, owned count, next id), rows or None, unit counts, pool counts)."""
     inputs, settings, base, rows, cache = task
+    target = None
+    if isinstance(inputs, tuple) and inputs and inputs[0] == 'store':
+        # the disk method (chim.frame_store): this worker reads the frame input from the store and writes the
+        # layout and rows beside it; the main process gets the ids and counts only
+        from chim import frame_store
+        _, source, target = inputs
+        inputs = _layout_inputs(frame_store.read(source))
     layout, end = frame_layout(inputs, settings, base)
     world, by_chunk, rows_in, first, owned_total = layout
     refused = shift_refusals(inputs['terrain'])
@@ -510,6 +517,9 @@ def _frame_rows_task(task):
     result, stats, pool_stats = _frame_visibility_task((*_visibility_inputs(inputs, layout, settings), cache))
     pvs, pvl, vis_stats = result
     packed = packed_rows(world.order, first, owned_total, pvs, pvl)
+    if target is not None:
+        frame_store.write(target, {'by_chunk': by_chunk, 'rows_in': rows_in, 'rows': (packed, vis_stats)})
+        return (None, target, first, owned_total, end, refused), 'stored', stats, pool_stats
     return (by_chunk, rows_in, first, owned_total, end, refused), (packed, vis_stats), stats, pool_stats
 
 
@@ -526,8 +536,11 @@ def _add_unit_counts(cache, stats, pool_stats):
             cache.pool_stats[k] = cache.pool_stats.get(k, 0) + v
 
 
-def frame_rows(specs, bases, settings=None, jobs=1, cache=None):
+def frame_rows(specs, bases, settings=None, jobs=1, cache=None, store=None):
     """([layout], [rows], [shift refusals or None]) of every frame, in the order given (BUILD-CHIM-SERIAL-SECTIONS-44).
+    STORE (chim.frame_store.Store, the disk method, SPECS on disk): a frame of at most FRAME_VIS_CHUNKS chunks is read,
+    laid out and given its rows by its worker, which writes them to the store; the lists returned then read each
+    frame's layout and rows from there when asked (chim.frame_store.StoredFrames). The same layouts and rows.
     A frame's rows are (pvs, pvl, stats) (the earlier methods) or ({chunk: packed rows}, stats) (packed_rows); its
     shift refusals ({chunk: why}, shift_refusals) or None when the pack checks them itself.
 
@@ -538,15 +551,16 @@ def frame_rows(specs, bases, settings=None, jobs=1, cache=None):
     parent could not keep up and the workers starved (v0.0.44-dev1: 3 min 7 s at 4.9 of 24 cores, 523 frames
     queued and none running). Same layouts, same unit keys, same rows: the world files are byte-identical.
     AMIWIND_CHIM_VIS_ROWS=frames-parent or serial keep the earlier methods."""
+    from chim import frame_store
     mode = os.environ.get(VIS_ROWS_ENV, 'frames')
     if mode not in VIS_ROWS_MODES:
         raise ValueError('%s=%s: choose %s' % (VIS_ROWS_ENV, mode, ' or '.join(VIS_ROWS_MODES)))
     made = [None] * len(specs)
 
     def check(i, end):
-        if end != bases[i] + len(specs[i]['placements']):
+        if end != bases[i] + frame_store.placement_count(specs[i]):
             raise ValueError('Frame %s: placement ids %d-%d, expected %d' % (
-                specs[i]['frame'].get('cell'), bases[i], end, len(specs[i]['placements'])))
+                specs[i]['frame'].get('cell'), bases[i], end, frame_store.placement_count(specs[i])))
 
     def layout_of(i):
         if made[i] is None:
@@ -567,20 +581,30 @@ def frame_rows(specs, bases, settings=None, jobs=1, cache=None):
     results = [None] * len(specs)
     prepared = [None] * len(specs)      # per frame: the shift refusals of its referenced terrain
     # largest first by the frame's own size (its placements and chunks): the towns' layouts lead
-    order = sorted(range(len(specs)), key=lambda i: (-(len(specs[i]['placements']) + chunks[i]), i))
+    order = sorted(range(len(specs)), key=lambda i: (-(frame_store.placement_count(specs[i]) + chunks[i]), i))
 
     def tasks():
         for i in order:
-            yield (_layout_inputs(specs[i]), settings, bases[i], i in small, _unit_cache_copy(cache))
+            path = frame_store.stored(specs[i]) if store is not None and i in small else None
+            if path is not None:
+                inputs = ('store', path, store.parts_path('frame-%d' % i))
+            else:
+                inputs = _layout_inputs(specs[i])
+                frame_store.release(specs[i])
+            yield (inputs, settings, bases[i], i in small, _unit_cache_copy(cache))
     done = 0
     for i, (parts, result, stats, pool_stats) in zip(order, ordered_map(_frame_rows_task, tasks(),
                                                                         max(1, min(jobs, len(specs))))):
         by_chunk, rows_in, first, owned_total, end, refused = parts
         check(i, end)
-        made[i] = (worlds[i], by_chunk, rows_in, first, owned_total)
+        if by_chunk is None:
+            # on disk (the disk method): the parts file the worker wrote, read when the pack asks
+            made[i] = ('stored', rows_in, first, owned_total)
+        else:
+            made[i] = (worlds[i], by_chunk, rows_in, first, owned_total)
         prepared[i] = refused
         if result is not None:
-            results[i] = result
+            results[i] = made[i] if result == 'stored' else result
             _add_unit_counts(cache, stats, pool_stats)
         done += 1
         if done % 50 == 0 or done == len(specs):
@@ -601,6 +625,10 @@ def frame_rows(specs, bases, settings=None, jobs=1, cache=None):
                                                          for part in parts], max(1, min(jobs, len(parts)))):
                 packed.update(found)
             results[i] = (packed, vis_stats)
+            frame_store.release(specs[i])
+    if store is not None:
+        return (frame_store.StoredFrames(store, 'layout', made, worlds),
+                frame_store.StoredFrames(store, 'rows', results), prepared)
     return made, results, prepared
 
 
@@ -644,8 +672,11 @@ def frame_visibility(specs, layouts, settings=None, jobs=1, cache=None):
         small.sort(key=lambda i: (-(len(specs[i]['placements']) + chunks[i]), i))
 
         def tasks():
+            from chim import frame_store
             for i in small:
-                yield (*_visibility_inputs(specs[i], layout_of(i), settings), _unit_cache_copy(cache))
+                task = (*_visibility_inputs(specs[i], layout_of(i), settings), _unit_cache_copy(cache))
+                frame_store.release(specs[i])           # a frame on disk: read here once, then dropped
+                yield task
         done = 0
         for i, (result, stats, pool_stats) in zip(small, ordered_map(_frame_visibility_task, tasks(),
                                                                      max(1, min(jobs, len(small))))):
@@ -666,6 +697,8 @@ def frame_visibility(specs, layouts, settings=None, jobs=1, cache=None):
         world, by_chunk = layout_of(i)[0], layout_of(i)[1]
         results[i] = chunk_visibility(world, specs[i]['terrain'], by_chunk, specs[i]['variants'],
                                       specs[i].get('visibility'), jobs, cache)
+        from chim import frame_store
+        frame_store.release(specs[i])
     return results
 
 
@@ -720,19 +753,27 @@ def frame_layout(spec, settings, pid):
     return (world, by_chunk, rows_in, base, owned_total), pid
 
 
-def build_frames(out, frames, settings=None, terrain_light=12, jobs=1, cache=None, timer=None):
+def build_frames(out, frames, settings=None, terrain_light=12, jobs=1, cache=None, timer=None, store=None,
+                 interner=None):
     """Write chim/ under `out` for one or more frames; returns the receipt.
 
     frames: [dict(frame, placements, variants, textures, terrain, visibility)]
     (build_world's arguments per frame). Variant and texture keys are local to
     their frame; identical content is stored once across all frames. Frames
     are laid out in Hilbert order of their cells; placement ids run on across
-    frames; model and texture ids follow the pack walk over every frame."""
+    frames; model and texture ids follow the pack walk over every frame.
+
+    STORE (chim.frame_store.Store, the disk method; FRAMES are then chim.frame_store.LazySpec): the layouts and rows
+    are written beside the frames by their workers and every step loads one frame at a time. With STORE or INTERNER
+    (the intern method) the pack holds what it hands its workers once per content, writes each frame's files as it
+    packs it and keeps only the sizes of the records it has written (BUILD-CHIM-MAIN-MEMORY-46). The same files."""
     from contextlib import nullcontext
+    from chim import frame_store
     from chim.fence import engine_name as engine_texture_name     # '{' for see-through textures, else as before
     section = timer.section if timer else (lambda name: nullcontext())
     if not frames:
         raise ValueError('A world needs at least one frame')
+    stream = store is not None or interner is not None
     order = frame_order(frames)
     import progress_line
     root = Path(out) / 'chim'
@@ -741,12 +782,12 @@ def build_frames(out, frames, settings=None, terrain_light=12, jobs=1, cache=Non
     homed = {'textures': [], 'models': [], 'terrain': []}     # ids first met in the sector being assembled
     # Terrain references (format 0.7): a chunk terrain unit with an 'offset' is chunk-local; its image is stored
     # once per content (a TERR record homed in the sector that first meets it) and placed by every chunk with it.
-    refs = any('offset' in t for spec in frames for t in spec['terrain'].values())
+    refs = any(frame_store.terrain_refs(spec) for spec in frames)
     # Format0.7 readers already accept both CHK0 inline and CHK1 referenced terrain.
     # Keep earlier frames inline when new ocean frames use shared TERR records.
     version = REFS_FORMAT_VERSION if refs else FORMAT_VERSION
     # EXPERIMENTAL world format 0.8 (chim.placed): placement rows with three angles; 56-byte records in every chunk
-    placed = any('angles' in p for spec in frames for p in spec['placements'])
+    placed = any(frame_store.has_angles(spec) for spec in frames)
     if placed:
         from chim import placed as P
         version = P.FORMAT_VERSION
@@ -853,10 +894,11 @@ def build_frames(out, frames, settings=None, terrain_light=12, jobs=1, cache=Non
     bases = []
     for fi in order:
         bases.append(pid)
-        pid += len(frames[fi]['placements'])
+        pid += frame_store.placement_count(frames[fi])
     import build_profile      # timed phases: start/end lines with time and cores (never part of a key)
     with section('visibility rows'), build_profile.phase('CHIM world: visibility rows', '%d frames' % len(frames)):
-        layouts, visible, refusals = frame_rows([frames[fi] for fi in order], bases, settings, jobs, cache)
+        layouts, visible, refusals = frame_rows([frames[fi] for fi in order], bases, settings, jobs, cache,
+                                                store=store)
     # Placement light levels (chim.placement_light, hybrid lighting part 2): the light the original's light sources
     # give each placement, in the placed record's flags (world format 0.12). Off, or a world without placed records:
     # nothing below changes.
@@ -892,6 +934,8 @@ def build_frames(out, frames, settings=None, terrain_light=12, jobs=1, cache=Non
         images_mode = 'here' if len(frames) > 1 else 'serial'
     homed_textures = {}      # (frame index, sector) -> texture ids first met there (the ids walk)
     image_tasks = []
+    # the lumps the image tasks hold for every frame until the walk packs it: one copy per content (chim.frame_store)
+    lumps_of = interner.lumps if interner is not None else (lambda lumps: lumps)
     if images_mode != 'serial':
         with build_profile.phase('CHIM world: pack texture ids', '%d frames, one walk in pack order (serial: '
                                  'the ids follow the order the walk first meets them)' % len(frames)) as ids_timer:
@@ -903,7 +947,7 @@ def build_frames(out, frames, settings=None, terrain_light=12, jobs=1, cache=Non
                 for si in range(len(world.sectors)):
                     homed['textures'] = []
                     for c in world.order[si * S * S:(si + 1) * S * S]:
-                        tasks_t.append((c, terrain[c]['lumps'],
+                        tasks_t.append((c, lumps_of(terrain[c]['lumps']),
                                         [texture_id_of(fi, k) for k in terrain[c]['texture_keys']]))
                         for kind in ('owned', 'reach'):
                             for p in sorted(by_chunk[c][kind], key=lambda q: q['_pid']):
@@ -918,26 +962,38 @@ def build_frames(out, frames, settings=None, terrain_light=12, jobs=1, cache=Non
                                 for k in variants[key]['texture_keys']:
                                     texture_id_of(fi, k)
                     homed_textures[(fi, si)] = homed['textures']
-                image_tasks.append((tasks_t, [(k, variants[k]['lumps'],
+                image_tasks.append((tasks_t, [(k, lumps_of(variants[k]['lumps']),
                                                [texture_ids[(fi, t)] for t in variants[k]['texture_keys']])
                                               for k in met]))
+                del terrain, variants
+                frame_store.release(frames[fi])      # a frame on disk is loaded again by the pack
                 ids_timer.step()
             ids_timer.done('CHIM world: pack texture ids: %d textures, %d frames' % (len(texture_records),
                                                                                       len(frames)))
     if images_mode == 'workers':
         from build_parallel import ordered_map
         jobs_images = stage_ceiling(jobs)
+        # With a cost, ordered_map hands every frame out at once, largest first, and holds each frame's images until
+        # the walk reaches it: the whole world's brush images in this process by the end of the pack (about 3.8 MiB a
+        # frame measured; BUILD-CHIM-MAIN-MEMORY-46). The disk and intern methods hand them out in pack order, at most
+        # its window ahead of the walk. The same images either way.
         images_iter = ordered_map(_pack_images_task, image_tasks, max(1, min(jobs_images, len(image_tasks))),
-                                  cost=lambda t: len(t[0]) + len(t[1]))
+                                  cost=None if stream else (lambda t: len(t[0]) + len(t[1])))
     elif images_mode == 'here':
         images_iter = map(_pack_images_task, image_tasks)
     else:
         images_iter = iter([None] * len(frames))
     pack_timer = build_profile.phase('CHIM world: pack', '%d frames' % len(frames)).__enter__()
+    # the disk and intern methods write each frame's files as the walk packs it (threads: file I/O) and keep only the
+    # sizes of the records written (chim.frame_store); the memory method keeps every file until the end, as before
+    writer = (frame_store.FileWriter(root, min(16, stage_ceiling(jobs)), write_if_changed) if stream else None)
+    terrain_totals = frame_store.TerrainTotals() if stream else None
     if len(frames) > 1:
+        rows_packed = (visible.all_packed() if hasattr(visible, 'all_packed') else
+                       all(len(v) == 2 for v in visible))
         print('CHIM world: pack: one walk in pack order (ids are handed out as the walk first meets them: serial); '
               'visibility rows and terrain shift checks %s; brush images %s' % (
-                  'came packed from the workers' if all(len(v) == 2 for v in visible) else 'packed here',
+                  'came packed from the workers' if rows_packed else 'packed here',
                   {'workers': 'made on %d workers ahead of the walk' % stage_ceiling(jobs),
                    'here': 'made in this process ahead of the walk',
                    'serial': 'made where the walk meets them'}[images_mode]), flush=True)
@@ -1061,8 +1117,11 @@ def build_frames(out, frames, settings=None, terrain_light=12, jobs=1, cache=Non
                     records.append((b'CHNK', world.chunk_index[c], data))
                     chunk_meta.append((c, render, collision, len(rows['owned']), len(rows['reach']),
                                        int(math.floor(info['zmin'])), int(math.ceil(info['zmax']))))
-                    terrain_info['%d,%d/%d,%d' % (cell[0], cell[1], c[0], c[1])] = \
-                        {k: v for k, v in info.items() if k != 'tree'}
+                    if terrain_totals is not None:
+                        terrain_totals.add('%d,%d/%d,%d' % (cell[0], cell[1], c[0], c[1]), info)
+                    else:
+                        terrain_info['%d,%d/%d,%d' % (cell[0], cell[1], c[0], c[1])] = \
+                            {k: v for k, v in info.items() if k != 'tree'}
                     clock('chunk records', t0)
                 t0 = time.perf_counter()
                 # Terrain, models and textures first needed in this sector live here, after its chunks.
@@ -1101,6 +1160,17 @@ def build_frames(out, frames, settings=None, terrain_light=12, jobs=1, cache=Non
                     model_at[mid] = (file_row, offsets[(b'MODL', mid)])
                 for tid in homed['textures']:
                     texture_at[tid] = (file_row, offsets[(b'TEXR', tid)])
+                if stream:
+                    # these records are in the sector file now; only their sizes are read again (the index, the
+                    # terrain references, the receipt), so their bytes go (chim.frame_store.Size)
+                    for tid in homed['terrain']:
+                        terrain_records[tid] = (frame_store.Size(len(terrain_records[tid][0])), terrain_records[tid][1])
+                    for mid in homed['models']:
+                        name_, image_, render_ = model_records[mid]
+                        model_records[mid] = (name_, frame_store.Size(len(image_)), render_)
+                    for tid in homed['textures']:
+                        identity_, named_, w_, h_ = texture_records[tid]
+                        texture_records[tid] = (identity_, frame_store.Size(len(named_)), w_, h_)
                 sector_rows.append((sector[0], sector[1], len(blob), F.crc32(blob)))
                 sector_blobs.append(('%s/%s' % (fdir, sector_path(si, len(world.sectors))), blob, len(records)))
                 clock('sector files', t0)
@@ -1109,7 +1179,12 @@ def build_frames(out, frames, settings=None, terrain_light=12, jobs=1, cache=Non
                          'grain': world.settings['grain'], 'nx': world.nx, 'ny': world.ny, 'sector_chunks': S,
                          'owned_total': owned_total}
             frame_blob = F.frame_file(frame_rec, chunk_rows, sector_rows, version)
-            written += [(fdir + '/frame.ccf', frame_blob)] + [(path, blob) for path, blob, _ in sector_blobs]
+            if writer is not None:
+                writer.add(fdir + '/frame.ccf', frame_blob)
+                for path, blob, _ in sector_blobs:
+                    writer.add(path, blob)
+            else:
+                written += [(fdir + '/frame.ccf', frame_blob)] + [(path, blob) for path, blob, _ in sector_blobs]
             files.append({'kind': b'FRAM', 'sector': 0, 'cell': cell, 'bytes': len(frame_blob),
                           'crc': F.crc32(frame_blob), 'entries': len(chunk_rows), 'path': fdir + '/frame.ccf'})
             files += [{'kind': b'SECT', 'sector': si, 'cell': cell, 'bytes': len(blob), 'crc': F.crc32(blob),
@@ -1120,18 +1195,30 @@ def build_frames(out, frames, settings=None, terrain_light=12, jobs=1, cache=Non
             over_total += sum(1 for p in rows_in if p['_leaves'] > F.MAX_ENT_LEAFS)
             largest = max([largest] + [r[2] for r in sector_rows])
             clock('frame files', t0)
+        if stream:
+            # this frame is packed: its input, layout and rows go (a frame on disk is loaded again only by a later
+            # step that asks for it)
+            del sector_blobs, made_records, records
+            spec = variants = terrain = by_chunk = rows_in = layout = rows_of = packed = None
+            frame_store.release(frames[fi])
         if len(frames) > 1:
             # one line per frame: the visibility rows and the pack of a world of hundreds of frames are minutes
             # of work (fixlist B2: dev5 printed nothing here)
             progress_line.emit('CHIM world frames', fdir, '%d placements, %d chunks, %d sectors'
                                % (owned_total, len(chunk_rows), len(sector_rows)),
                                (len(frame_recs), len(frames), 'frames'))
+    if stream:
+        # every image is made and written: the tasks and their one copy of each lump go
+        image_tasks = images_iter = None
+        if interner is not None:
+            interner.pool.clear()
     # the walk's parts, slowest first ('waiting for images': the walk ahead of the workers; with the images made
     # here, 'model images' includes the texture ids it hands out)
     pack_timer.done('CHIM world: pack: %d frames; parts: %s' % (len(frames), ', '.join(
         '%s %.1fs' % (k, v) for k, v in sorted(took.items(), key=lambda kv: -kv[1])) or 'none'))
     pack_timer.__exit__(None, None, None)
-    write_timer = build_profile.phase('CHIM world: pack index and write', '%d files' % (len(written) + 1)).__enter__()
+    write_timer = build_profile.phase('CHIM world: pack index and write', '%d files' % (
+        (len(writer.names) if writer is not None else len(written)) + 1)).__enter__()
     with section('pack assembly'):
         if len(model_records) > 65535 or len(texture_records) > 65535:
             raise ValueError('Model or texture count beyond format 0.2 ids')
@@ -1148,14 +1235,20 @@ def build_frames(out, frames, settings=None, terrain_light=12, jobs=1, cache=Non
         # per frame its frame file and its sector files in pack order (docs/chim/WORLD_FORMAT.md).
         # Each file is compared with the one there and written on its own: threads (file I/O; the same files, the
         # list of rewritten ones in the same order)
-        allw = [('world.cwi', index)] + written
         t0 = time.perf_counter()
-        if len(allw) > 64 and stage_ceiling(jobs) > 1:
-            from concurrent.futures import ThreadPoolExecutor
-            with ThreadPoolExecutor(max(2, min(16, stage_ceiling(jobs)))) as ex:
-                flags = list(ex.map(lambda rb: write_if_changed(root / rb[0], rb[1]), allw))
+        if writer is not None:
+            # the frames' files were written as the walk packed them (chim.frame_store.FileWriter): the index here,
+            # then every written flag in the same order as before
+            allw = [('world.cwi', None)] + [(rel, None) for rel in writer.names]
+            flags = [write_if_changed(root / 'world.cwi', index)] + writer.finish()
         else:
-            flags = [write_if_changed(root / rel, blob) for rel, blob in allw]
+            allw = [('world.cwi', index)] + written
+            if len(allw) > 64 and stage_ceiling(jobs) > 1:
+                from concurrent.futures import ThreadPoolExecutor
+                with ThreadPoolExecutor(max(2, min(16, stage_ceiling(jobs)))) as ex:
+                    flags = list(ex.map(lambda rb: write_if_changed(root / rb[0], rb[1]), allw))
+            else:
+                flags = [write_if_changed(root / rel, blob) for rel, blob in allw]
         changed = [rel for (rel, _), f in zip(allw, flags) if f]
         t0 = clock('write', t0)
         removed = remove_stale(root, {rel for rel, _ in allw})
@@ -1195,7 +1288,8 @@ def build_frames(out, frames, settings=None, terrain_light=12, jobs=1, cache=Non
                                     'record_bytes': sum(len(i) for i, _ in terrain_records)}} if refs else {}),
                'visibility': vis_totals,
                'placements_over_16_leaves': over_total,
-               'terrain': {'tiles': sum(i['tiles'] for i in terrain_info.values()),
+               'terrain': terrain_totals.receipt() if terrain_totals is not None else {
+                           'tiles': sum(i['tiles'] for i in terrain_info.values()),
                            'faces': sum(i['faces'] for i in terrain_info.values()),
                            'water_faces': sum(i['water_faces'] for i in terrain_info.values()),
                            # compiled standing hulls that failed the exactness check and kept the routed hull
@@ -1213,8 +1307,13 @@ def build_frames(out, frames, settings=None, terrain_light=12, jobs=1, cache=Non
 
 def write_json(path, value, split=(), jobs=1):
     """VALUE as indented JSON (sorted keys) at PATH. SPLIT: paths of large lists encoded on the worker pool
-    (tools/parallel_json.py: the same bytes; BUILD-CHIM-SERIAL-SECTIONS-44)."""
+    (tools/parallel_json.py: the same bytes; BUILD-CHIM-SERIAL-SECTIONS-44). With SPLIT, the disk and intern methods
+    (chim.frame_store) write the text as it is encoded, never whole in memory (BUILD-CHIM-MAIN-MEMORY-46)."""
     if split:
+        from chim import frame_store
+        if frame_store.mode() != 'memory':
+            frame_store.write_json(path, value, split, jobs=jobs)
+            return
         import parallel_json
         text = parallel_json.dumps(value, split, jobs=jobs)
     else:

@@ -42,8 +42,11 @@ def _check(before):
 # first suite with VERSION 0.0.35 (a final version) stopped seven entry-point tests on 1.9 GiB free in /tmp.
 # The free space a build needs (tools/disk_need.py, BUILD-DISK-NEED-UNKNOWN-52) is the last known good build's figure,
 # far more than a test's temporary workspace has room for on a small runner: no checks and no figure in the suite
-# (AMIWIND_DISK_WATCH=off); tests/test_disk_need.py tests them with the setting removed.
-SUITE_ENV = {'AMIWIND_MIN_FREE_GIB': '0', 'AMIWIND_DISK_WATCH': 'off'}
+# (AMIWIND_DISK_WATCH=off); tests/test_disk_need.py tests them with the setting removed. The memory a whole build needs
+# (tools/memory_need.py, BUILD-TESTER-32GB-OOM-67) is checked against the machine's memory in a build's first minute,
+# and a suite runner has far less than a whole build needs: no memory check in the suite (AMIWIND_MEMORY_CHECK=off);
+# tests/test_memory_need.py tests it with the setting removed.
+SUITE_ENV = {'AMIWIND_MIN_FREE_GIB': '0', 'AMIWIND_DISK_WATCH': 'off', 'AMIWIND_MEMORY_CHECK': 'off'}
 
 
 def install():

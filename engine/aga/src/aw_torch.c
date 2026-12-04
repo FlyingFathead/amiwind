@@ -164,24 +164,43 @@ int (*aw_torch_put_away)(void);
 /* LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67: the notice box of V's change of the light in the left hand (aw_debug_torch.c:
  * LIT 1 lit again, 0 put out); NULL in fixtures */
 void (*aw_torch_notice)(int lit);
+/* HELD-LIGHT-NOT-IN-HAND-65: a light equipped from the inventory (the left hand's slot) and not put away (magic ready,
+ * a drawn two-handed weapon: aw_torch_put_away) */
+static int light_carried(void)
+{
+    if(!aw_torch_item_lit || !aw_torch_item_lit())return 0;
+    return !(aw_torch_put_away && aw_torch_put_away());
+}
 /* LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67: a carried light is in the left hand with the hands up (drawing, ready or
  * striking) and not put away: it is drawn there, lit or put out by V (as the original holds a carried light beside a
  * one-handed weapon or the fists: OpenMW 0.51, read not copied, mwclass/light.cpp canBeEquipped and
- * mwrender/actoranimation.cpp updateCarriedLeftVisible: only a two-handed draw hides the carried-left item) */
+ * mwrender/actoranimation.cpp updateCarriedLeftVisible: only a two-handed draw hides the carried-left item).
+ * HELD-LIGHT-NOT-IN-HAND-65: and with NOTHING readied (the hands down or going down) an equipped light is held in the
+ * left hand too, as the original (OpenMW 0.51, read not copied: mwmechanics/character.cpp updateWeaponState plays the
+ * "torch" group on the left arm while the carried-left light is visible, and with nothing drawn the weapon type has no
+ * two-handed flag, so updateCarriedLeftVisible shows it); before (v0.0.65 to v0.0.72-dev1) it was held only with the
+ * hands up, and with nothing readied both hands were empty in first and third person. */
 static int light_held(void)
 {
     edict_t *p=torch_player();
-    if(!p || !hand_state(p))return 0;
+    if(!p)return 0;
+    if(!hand_state(p))return light_carried();
     if(aw_torch_put_away && aw_torch_put_away())return 0;
     return !(aw_torch_item_lit && !aw_torch_item_lit() && !AW_TorchTestActive());
 }
-/* the carried light is lit (V or the equip) with the hands raised */
+/* the carried light is lit (V or the equip) with the hands raised; HELD-LIGHT-NOT-IN-HAND-65: an equipped light burns in
+ * the left hand with nothing readied (the original's carried light is lit while it is shown; V's flag, aw_torch, is the
+ * raised hands' own and stays out while they are down), and raising the hands (F) with it burning there keeps it lit
+ * through the draw (item_torch lights V's flag at the raise; V during the draw puts it out) */
 static int light_lit(void)
 {
-    edict_t *p=torch_player();eval_t *v;
-    if(!p || hand_state(p)<2)return 0;
-    if(aw_torch_put_away && aw_torch_put_away())return 0;
+    edict_t *p=torch_player();eval_t *v;int hands;
+    if(!p)return 0;
+    hands=hand_state(p);
+    if(!hands)return light_carried();
     v=GetEdictFieldValue(p,"aw_torch");
+    if(hands<2)return light_carried() && v && v->_float==1;
+    if(aw_torch_put_away && aw_torch_put_away())return 0;
     /* TORCH-INVENTORY-PICTURE-64: the torch follows the equip state at once: with no light in the left hand nothing is
      * lit (before, the inventory's picture re-rendered on an unequip while the lit flag still waited for the next update,
      * and the old baked torch showed in the hand); the torch test room sets the flag itself */
@@ -354,6 +373,18 @@ const aw_held_light_t *AW_HeldLightShown(void)
     if(!light_held() || !held_own())return NULL;
     held.radius=AW_HeldLightRadius(AW_TorchLightRadius(),held_radius,held_torch_radius);
     return &held;
+}
+/* HELD-LIGHT-NOT-IN-HAND-65 (aw_torch.h): 1 while nothing is readied, the hands all the way down (not still lowering:
+ * the lowering clip plays then, with its weapon), and an equipped light is held in the left hand: the server shows the
+ * arms for it (aw_hands.c) and the first-person view draws the light stance alone on them, never a weapon
+ * (aw_hand_models.c) */
+int AW_HeldLightDown(void)
+{
+    edict_t *p=torch_player();eval_t *v;
+    if(!p || hand_state(p))return 0;
+    v=GetEdictFieldValue(p,"aw_hand_state");
+    if(!v || v->_float!=0)return 0;
+    return light_carried();
 }
 /* the light in the left hand whatever the hands do (the inventory's picture) */
 const aw_held_light_t *AW_HeldLightCarried(void)

@@ -88,6 +88,25 @@ static void failure(const char *reason) {
 int AW_IntroSpeak(int role,const char *stem) {
     int result=say(role,stem);if(result<0)failure("Required speech asset unavailable");return result>0;
 }
+/* CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71: the officer (role 6, CharGenClassNPC's speaker) reads a class question aloud when
+ * it opens (OpenMW 0.51 showClassQuestionDialog: say the question's sound; the original's CharGen QA<N> lines, converted
+ * by tools/prepare_chargen.py), through his own speech path (the line, its subtitle, his mouth); a line the image lacks is
+ * no failure of the registration: the question shows without its voice. Answered, the reading stops at once
+ * (onClassQuestionChosen: stopSay). aw_character.c calls them through aw_chargen_voice / aw_chargen_voice_stop. */
+static int question_spoken;
+static int class_question_voice(const char *stem) {
+    int result=say(6,stem);
+    question_spoken=result>0;
+    if(result<0)Con_Printf("Class question voice unavailable: %s\n",stem);
+    return result>0;
+}
+static void class_question_voice_stop(void) {
+    edict_t *actor;
+    if(!question_spoken)return;
+    question_spoken=0;actor=AW_IntroRole(6);
+    if(actor)S_StopSound(NUM_FOR_EDICT(actor),2);
+    AW_UISubtitle("","",0);
+}
 edict_t *AW_IntroRole(int role){validate_roles();return role>0 && role<9?roles[role]:NULL;}
 static int travel(float x,float y,float z) {
     vec3_t goal;goal[0]=x*.25;goal[1]=y*.25;goal[2]=z*.25;
@@ -397,4 +416,5 @@ static void status(void){
         (long)AW_StateGet(&aw_state,AW_JOURNAL,"A1_1_FindSpymaster"),
         (long)AW_Papers(),(long)AW_Ring(),(long)AW_Package());
     AW_OpeningDockStatus();}
-void AW_IntroInit(void){AW_MovieInit();Cmd_AddCommand("aw_new_game",new_game);Cmd_AddCommand("aw_intro_status",status);Cmd_AddCommand("aw_tpscene",debug_scene_command);}
+void AW_IntroInit(void){AW_MovieInit();Cmd_AddCommand("aw_new_game",new_game);Cmd_AddCommand("aw_intro_status",status);Cmd_AddCommand("aw_tpscene",debug_scene_command);
+    aw_chargen_voice=class_question_voice;aw_chargen_voice_stop=class_question_voice_stop;}

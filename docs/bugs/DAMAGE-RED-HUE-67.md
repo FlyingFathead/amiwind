@@ -24,10 +24,19 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed in play | a play check on the v0.0.71 release image | v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884) | 2026-12-03 | a scripted session without warp at 32 MB Fast, god mode off and the health raised to 3000 first: in Akulakhan's Chamber Dagoth Ur's own blows and Wrath of Dagoth brought it down to 1960; the frames right after his blow of 47 health are tinted red and fade back within half a second (the view's red difference rises from 141.5 to 146.2 and returns), while the same view with god mode on stays at 143 to 145; three health losses by the console, the control, show the same short tint | a hit that hurts the player tints the screen red for a moment, as in the original |
+| fixed in source | a gated commit | v0.0.67-dev3 (08084037) | 2026-12-04 | gate 11583 | a hit that hurts the player tints the screen red for a moment; seen after a real blow in play on the v0.0.71 release image |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18: v0.0.67-dev2: The original's behaviour, read 2026-11-18: OpenMW mwgui/windowmanagerimp.cpp WindowManager::activateHitOverlay shows the original's hit overlay texture (textures\bm_player_hit_01 over the whole screen with Bloodmoon, else ...
+- 2026-12-03: confirmed in play: a play check on the v0.0.71 release image, v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884); a scripted session without warp at 32 MB Fast, god mode off and the health raised to 3000 first: in Akulakhan's Chamber Dagoth Ur's own blows and Wrath of Dagoth brought it down to 1960; the frames right after his blow of 47 health are tinted red and fade back within half a second (the view's red difference rises from 141.5 to 146.2 and returns), while the same view with god mode on stays at 143 to 145; three health losses by the console, the control, show the same short tint: a hit that hurts the player tints the screen red for a moment, as in the original
+- 2026-12-04: fixed in source: a gated commit, v0.0.67-dev3 (08084037); gate 11583: a hit that hurts the player tints the screen red for a moment; seen after a real blow in play on the v0.0.71 release image
 
 <!-- END GENERATED TIMELINE -->
 
@@ -105,6 +114,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [CONSOLE-ADDITEM-PLACED-CONTAINER-69](CONSOLE-ADDITEM-PLACED-CONTAINER-69.md): The console's AddItem on a placed container named by its id adds nothing, so a container such as Fargoth's hiding place cannot be filled by hand for a check
 - [CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66](CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66.md): The console's player->getitemcount answers "no such item id" for an item the player carries when no script and no actor names it (the census iron dagger)
 - [CONTAINER-BRUSH-ROWS-67](CONTAINER-BRUSH-ROWS-67.md): The containers of the Imperial Prison Ship and the Census and Excise Office cannot be opened: drawn as brushes of their own, their use rows are skipped
+- [CONTAINER-ITEM-OWN-STATE-LOST-72](CONTAINER-ITEM-OWN-STATE-LOST-72.md): An item put into a container loses its own condition and charge: a container keeps only a count per kind of item, so a damaged weapon or a spent enchanted item comes back as new
 - [CONTAINER-LEVELLED-CONTENTS-EMPTY-59](CONTAINER-LEVELLED-CONTENTS-EMPTY-59.md): Containers whose contents are levelled lists open empty
 - [CONTAINER-SCRIPT-ACTIVATE-67](CONTAINER-SCRIPT-ACTIVATE-67.md): Containers whose script takes the activation open directly, without their script
 - [CONTAINER-STRIP-OPEN-MANY-KINDS-61](CONTAINER-STRIP-OPEN-MANY-KINDS-61.md): With hundreds of kinds of item carried, opening a body or a container holds the game for about 10 seconds

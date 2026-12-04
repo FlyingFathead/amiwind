@@ -1,6 +1,6 @@
 {
  "format": "AmiWind key hint allowlist 1",
- "count": 42,
+ "count": 40,
  "files": {
   "aw_arena.c": [
    "Enter: rematch  S: same seed",
@@ -8,8 +8,6 @@
    "N/B: next/prev  P: pick  Esc: leave"
   ],
   "aw_character.c": [
-   "Make own (M)",
-   "Questions (Q)",
    "R: race  C: class  B: birthsign"
   ],
   "aw_corpse.c": [

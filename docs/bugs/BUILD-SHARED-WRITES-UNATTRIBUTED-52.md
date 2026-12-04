@@ -34,12 +34,21 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed by a build | the v0.0.71 release build | v0.0.71 (0978884) | 2026-12-03 | no stage wrote another's output in the builds since v0.0.63-dev3, two from scratch | the shared writes are attributed |
+| fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-03 | gate 15001 | the item that carried the fix is finished |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-26: reported in v0.0.52-dev1
 - 2026-11-09 10:21 +0200: seen again in v0.0.63-dev2: Seen again in the reuse plan of v0.0.63-dev2 against 2026_11_09_v0.0.63-dev1_full-v0.0.63-dev1_dc356e3: chim-town-seyda and chim-town-vivec_city both refused, because both changed intro-scene/id1/sound/env/lava_layer.wav and 10 more shared ...
 - 2026-11-09 11:28 +0200: seen again in v0.0.63-dev2: Cause found in the v0.0.63-dev1 records: the two towns did not write the 11 files.
 - 2026-11-09 11:43 +0200: seen again in v0.0.63-dev1: The reuse plan of the next build against the v0.0.63-dev1 run refuses the records of chim-town-seyda and chim-town-vivec_city: both changed intro-scene/id1/sound/env/lava_layer.wav and ten more files while running side by side, so both ...
+- 2026-12-03: confirmed by a build: the v0.0.71 release build, v0.0.71 (0978884); no stage wrote another's output in the builds since v0.0.63-dev3, two from scratch: the shared writes are attributed
+- 2026-12-03: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 

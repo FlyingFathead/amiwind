@@ -170,7 +170,12 @@ IGNORED_ENV = {'AMIWIND_BUILD_JOBS', 'AMIWIND_FINGERPRINT_JOBS','AMIWIND_INPUTS_
                'AMIWIND_RUN_KIND',
                # how much free space the machine must have and the disk watch (tools/disk_need.py,
                # BUILD-DISK-NEED-UNKNOWN-52): machine settings, never an output's input
-               'AMIWIND_MIN_FREE_GIB', 'AMIWIND_DISK_MARGIN_PERCENT', 'AMIWIND_DISK_WATCH'}
+               'AMIWIND_MIN_FREE_GIB', 'AMIWIND_DISK_MARGIN_PERCENT', 'AMIWIND_DISK_WATCH',
+               # the memory check of the first minute (tools/memory_need.py, BUILD-TESTER-32GB-OOM-67): a switch
+               'AMIWIND_MEMORY_CHECK',
+               # where the CHIM world stage holds its frames (tools/chim/frame_store.py, BUILD-CHIM-MAIN-MEMORY-46):
+               # disk, intern or memory write the same world files
+               'AMIWIND_CHIM_FRAMES', 'AMIWIND_CHIM_VALIDATE_FRAMES'}
 SEPARATORS = '/' + os.sep
 EXTERNAL_DIRECTORY_LIMIT = 512 * 1024 ** 2
 SKIP_DIRECTORIES = {'.git', '__pycache__', 'out', 'tests', 'node_modules'}
@@ -4819,6 +4824,8 @@ def predict_preflight(old_run, scope=DEFAULT_SCOPE, root=ROOT):
     steps, state = old_run_steps(old_run, root)
     index = SourceIndex(root, scope=scope, top_format=STAGE_TOP_FORMAT)
     reasons, components = predict(old_run, scope, root, index=index, details=True)
+    # the resource plan of a --resource-plan run reads which stages' sources changed (BUILD-MEMPLAN-CHIM-5-OF-22-68)
+    PREDICTED_COMPONENTS[str(old_run)] = components
     reasons = {name: reason for name, reason in reasons.items() if reason is not None}
     reused = [name for name, _ in steps if name not in reasons]
     result = run_preflight(steps, reasons, components, old_run, index, reused)
@@ -4829,6 +4836,7 @@ def predict_preflight(old_run, scope=DEFAULT_SCOPE, root=ROOT):
 
 
 _PREFLIGHT_DONE = {}
+PREDICTED_COMPONENTS = {}   # old run -> this checkout's fingerprint components of its stages (predict_preflight)
 PREFLIGHT_ONCE = False   # set by build.py for a --check or --plan run
 # The build's pre-flight (BUILD-PREFLIGHT-SERIAL-REPEATED-66), both set by tools/build.py before its first stage key:
 # PREFLIGHT_WORKERS, the processes for the stage source analysis (tools/fingerprint_prefetch.py; from --jobs, capped by

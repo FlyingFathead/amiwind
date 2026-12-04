@@ -32,7 +32,8 @@ static float rotation;
 #define OK_Y 166
 #define OK_W 60
 #define OK_H 22
-/* Cancel (CLASS-LIST-LAYOUT-62): beside OK on the questions and the own class windows; the same as Esc there */
+/* Back (CLASS-LIST-LAYOUT-62, CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71): beside OK on the class list and the own class
+ * windows; the same as Esc there (to the class choice) */
 #define CANCEL_X 180
 static int over_cancel(void) {
     return mouse_x>=CANCEL_X && mouse_x<CANCEL_X+OK_W &&
@@ -78,56 +79,80 @@ static int over_class_row(void) {
 }
 /* CHARGEN-CENSUS-57 (c): the class page's other two ways, as in the original's registration: the ten questions
  * (character/questions.awq from the install's Morrowind.ini, held only while they are asked) and the player's own
- * class. class_way: 0 the list, 1 the questions, 2 the own class. */
+ * class. CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71: as in the original (OpenMW 0.51 apps/openmw/mwgui/charactercreation.cpp
+ * and class.cpp, read for the rules), the class step opens on the choice of the three ways and Back
+ * (ClassChoiceDialog): the officer's questions one at a time, each read aloud (showClassQuestionDialog), then the class
+ * they give in its own window (GenerateClassResultDialog: Back chooses another class, OK takes it); the class list
+ * (PickClassDialog) and the own class (CreateClassDialog), each with Back to the choice; Back of the choice opens the
+ * race window, whose OK comes back to the choice (onClassChoice Class_Back, then handleDialogDone). class_way says
+ * which window of the class step is open. */
+#define WAY_LIST 0        /* the class list (the second way) */
+#define WAY_QUESTIONS 1   /* the ten questions (the first way) */
+#define WAY_OWN 2         /* the own class form (the third way) */
+#define WAY_CHOICE 3      /* the choice of the three ways and Back: what EnableClassMenu opens */
+#define WAY_RESULT 4      /* the class the questions gave */
 static int class_way;
 static int custom_valid(const aw_class_t *k);
 #define QUIZ_TEXT 400
-#define QUIZ_BYTES 6144
-static char *quiz;                 /* NUL-ended strings, 4 per question; NULL when not asking */
-static int quiz_at,quiz_answer,quiz_counts[3],quiz_offsets[10][4];
+#define QUIZ_BYTES 8192
+static char *quiz;                 /* NUL-ended strings, 5 per question; NULL when not asking */
+static int quiz_at,quiz_answer,quiz_counts[3],quiz_offsets[10][5];
 static int quiz_available=-1;      /* -1 not looked at yet; 0 the build has no questions; 1 it has */
 static void quiz_free(void){if(quiz)free(quiz);quiz=NULL;}
-/* Reads character/questions.awq ("AWQ1", u8 count, then u16 length + text per string); 1 when ten questions. */
+/* The windows' texts: the original's game settings, which the questions file carries (tools/prepare_chargen.py
+ * WINDOW_TEXTS, read from the master at build time): the three ways, Back, the generated class window's line, its OK
+ * and its Back. An image without them (an AWQ1 file, no file) shows AmiWind's own short words. */
+enum {TEXT_QUESTIONS,TEXT_LIST,TEXT_OWN,TEXT_BACK,TEXT_REFLECT,TEXT_ACCEPT,TEXT_ANOTHER,WAY_TEXTS};
+#define WAY_TEXT 64
+static char way_text[WAY_TEXTS][WAY_TEXT];
+static const char *const way_words[WAY_TEXTS]={"Questions","Class list","Own class","Back","Your class:","OK","Back"};
+static void way_texts_default(void){int i;for(i=0;i<WAY_TEXTS;i++){strncpy(way_text[i],way_words[i],WAY_TEXT-1);way_text[i][WAY_TEXT-1]=0;}}
+/* the choice window's focus (0-3: the three ways, Back), the result window's (0 Back, 1 OK), the class the questions gave,
+ * and 1 while the race window was opened by the choice's Back (its OK comes back to the choice) */
+static int way_row,result_row,generated=-1,class_back;
+/* Engine glue (NULL in fixtures): the officer reads a question aloud (aw_intro.c: its intro STEM through his speech
+ * path, 1 when it plays), stops reading when it is answered, and the generated class's picture (aw_levelup.c: the
+ * level-up picture levelup/<ID>.awi at X Y, 1 drawn; ID NULL frees it) */
+int (*aw_chargen_voice)(const char *stem)=NULL;
+void (*aw_chargen_voice_stop)(void)=NULL;
+int (*aw_chargen_class_art)(const char *id,int x,int y)=NULL;
+/* Reads character/questions.awq: "AWQ1" u8 count, then 4 strings a question (u16 length + text); or "AWQ2" u8 count, 5
+ * strings a question (the fifth the voice line's stem, may be empty), then u8 text count (0 or WAY_TEXTS) and the
+ * windows' texts. 1 when ten questions; the windows' texts are taken from a sound AWQ2 file whatever its count. */
 static int quiz_load(void)
 {
-    FILE *f=NULL;byte *raw=NULL;int size,ok=0,at=5,used=0,q,s,n;
-    quiz_free();
+    FILE *f=NULL;byte *raw=NULL;int size,ok=0,at=5,used=0,q,s,n,per=4,count=0,k;
+    quiz_free();way_texts_default();
     size=COM_FOpenFile("character/questions.awq",&f);
     if(!f)return quiz_available=0;
     if(size>=5 && size<=QUIZ_BYTES && (raw=AW_TryMalloc(size)) && fread(raw,1,size,f)==(size_t)size &&
-       !memcmp(raw,"AWQ1",4) && raw[4]==10 && (quiz=AW_TryMalloc(size+40))){
-        ok=1;
-        for(q=0;q<10 && ok;q++)for(s=0;s<4 && ok;s++){
-            if(at+2>size){ok=0;break;}
-            n=raw[at]|(raw[at+1]<<8);at+=2;
-            if(n<1 || n>QUIZ_TEXT || at+n>size || memchr(raw+at,0,n)){ok=0;break;}
-            memcpy(quiz+used,raw+at,n);quiz[used+n]=0;quiz_offsets[q][s]=used;used+=n+1;at+=n;
+       (!memcmp(raw,"AWQ1",4) || !memcmp(raw,"AWQ2",4)) && (raw[4]==10 || raw[4]==0) && (quiz=AW_TryMalloc(size+60))){
+        per=raw[3]=='2'?5:4;count=raw[4];ok=1;
+        for(q=0;q<count && ok;q++){
+            quiz_offsets[q][4]=-1;
+            for(s=0;s<per && ok;s++){
+                if(at+2>size){ok=0;break;}
+                n=raw[at]|(raw[at+1]<<8);at+=2;
+                if((n<1 && s<4) || n>QUIZ_TEXT || at+n>size || memchr(raw+at,0,n)){ok=0;break;}
+                memcpy(quiz+used,raw+at,n);quiz[used+n]=0;quiz_offsets[q][s]=used;used+=n+1;at+=n;
+            }
+        }
+        if(ok && per==5){
+            k=at<size?raw[at++]:-1;
+            if(k!=0 && k!=WAY_TEXTS)ok=0;
+            for(s=0;s<k && ok;s++){
+                if(at+2>size){ok=0;break;}
+                n=raw[at]|(raw[at+1]<<8);at+=2;
+                if(n<1 || n>=WAY_TEXT || at+n>size || memchr(raw+at,0,n)){ok=0;break;}
+                memcpy(way_text[s],raw+at,n);way_text[s][n]=0;at+=n;
+            }
         }
         if(at!=size)ok=0;
     }
     fclose(f);if(raw)free(raw);
-    if(!ok)quiz_free();
+    if(!ok)way_texts_default();
+    if(!ok || count!=10){quiz_free();ok=0;}
     return quiz_available=ok;
-}
-/* Draws text word-wrapped into lines of h pixels inside w (the small font: at most WRAP_CHAR pixels a letter);
- * at most lines lines. */
-#define WRAP_CHAR 5
-static void wrap(int x,int y,int w,int h,int lines,const char *text,int color)
-{
-    char line[128];int n,most=w/WRAP_CHAR;
-    if(most>(int)sizeof(line)-1)most=sizeof(line)-1;
-    while(*text && lines-->0){
-        int fit=0,last_space=-1;
-        while(*text==' ')text++;
-        for(n=0;text[n] && n<most;n++){
-            if(text[n]==' ')last_space=n;
-            fit=n+1;
-        }
-        if(text[fit] && last_space>0)fit=last_space;
-        if(fit<1)fit=1;
-        memcpy(line,text,fit);line[fit]=0;
-        AW_UITextBox(x,y,w,h,line,color);y+=h;text+=fit;
-    }
 }
 static aw_class_t custom;          /* the own class being made */
 static int custom_row;             /* 0 specialization, 1-2 favored, 3-7 major, 8-12 minor, 13 OK */
@@ -157,9 +182,8 @@ static void custom_start(void)
     /* starts from the class now chosen, so a change is one step away */
     custom=aw_classes[choice.clas];
     if(!custom_valid(&custom)){memset(&custom,0,sizeof(custom));custom.attributes[1]=1;for(i=0;i<10;i++)custom.skills[i]=i;}
-    custom_row=0;class_way=2;
+    custom_row=0;class_way=WAY_OWN;
 }
-/* the class page's two buttons beside the list: "Questions" and "Make your own" */
 /* The class page's skill block (CLASS-LIST-LAYOUT-62): rules at y 58, 71 and 128; five rows of 11 lines from y 72 */
 #define CLASS_RULE_TOP 58
 #define CLASS_RULE_HEAD 71
@@ -173,8 +197,6 @@ static void custom_start(void)
 static void list_arrow(int cx,int y,int up,int color) {
     AW_UIArrow(cx-(AW_UI_ARROW_SPAN/2),y,up?AW_UI_ARROW_UP:AW_UI_ARROW_DOWN,color);
 }
-#define QWAY_Y 132
-#define QWAY_H 18
 /* A button that cannot be used: every other pixel inside its frame black, the usual greyed-out look */
 static void greyed(int x,int y,int w,int h)
 {
@@ -477,6 +499,9 @@ int AW_CharacterRebuild(aw_character_t *c)
 void AW_CharacterReset(void)
 {
     memset(&aw_character,0,sizeof(aw_character));menu=accepted=review_return=confirming=skip_confirm=0;
+    /* the class step's windows (CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71): a New Game starts with none open */
+    quiz_free();class_way=WAY_LIST;class_back=0;generated=-1;way_row=result_row=0;
+    if(aw_chargen_class_art)aw_chargen_class_art(NULL,0,0);
     AW_HeadClear();
     if(!AW_CharacterLoad())return;
     aw_character.head=part_next(-1,0,0,0,1);aw_character.hair=part_next(-1,0,0,1,1);
@@ -575,6 +600,271 @@ int AW_CharacterSet(aw_character_t *c,const char *field,const char *value,const 
     *c=trial;return 1;
 }
 
+/* ---- CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71: the class step's windows (the choice, a question, the generated class) ---- */
+static const char *const way_names[]={"the class list","a class question","the own class","the class choice","the generated class"};
+/* every change of the class step's window is said on the console (the session log shows the step's path) */
+static void way_open(int way)
+{
+    class_way=way;
+    if(way==WAY_QUESTIONS)Con_Printf("Class step: question %ld/10\n",(long)quiz_at+1);
+    else Con_Printf("Class step: %s\n",way_names[way]);
+}
+/* a way of the choice that can be taken: the questions only when the build has them, the own class while its slot is free */
+static int way_usable(int way){return way==0?quiz_available>0:way==2?aw_class_count<32:way>=0 && way<4;}
+static int way_next(int from,int step)
+{
+    int i,at=from;
+    for(i=0;i<4;i++){at=(at+step+4)%4;if(way_usable(at))return at;}
+    return from;
+}
+/* the choice window (no text, the three ways and Back stacked, as ClassChoiceDialog): as wide as its widest label */
+static void choice_layout(aw_layout_t *l)
+{
+    int i,w=0,label,h;
+    AW_UISmallBegin();
+    for(i=0;i<4;i++){label=AW_UIWidth(way_text[i]);if(label>w)w=label;}
+    AW_UISmallEnd();
+    w+=2*(aw_layout_metrics.button_pad+aw_layout_metrics.edge+aw_layout_metrics.pad);
+    if(w<160)w=160;
+    if(w>316)w=316;
+    h=AW_LayoutStackHeight(0,4,NULL);
+    AW_LayoutStack(l,(320-w)/2,(200-h)/2,w,0,4,NULL);
+}
+/* A question (InfoBoxDialog: its text over its three answers): the question in the small font, centred by the box
+ * pipeline (AW_UICenteredLinesUpTo, at most QUESTION_LINES); each answer a button of its own, its text in the console
+ * font in as many lines as it needs (the longest of the original's need three; the small font would not fit them in
+ * 200 rows), centred. The box spans the screen's width and stands in its middle. A question that still does not fit
+ * (a longer text than the original's English) closes up its answers' lines, then writes the question in the console
+ * font too: nothing is cut. */
+#define QUESTION_X 2
+#define QUESTION_W 316
+#define QUESTION_LINES 6
+#define QUESTION_FITS 196     /* the box's tallest: the screen less two rows above and below */
+#define ANSWER_LINE 7        /* the console font's line: 5 rows of letters, 2 clear */
+#define ANSWER_LINES 6
+static int answer_start[3][ANSWER_LINES],answer_len[3][ANSWER_LINES],answer_count[3];
+static int answer_pitch=ANSWER_LINE,question_console,question_start[QUESTION_LINES*2],question_len[QUESTION_LINES*2],question_count;
+/* TEXT in lines of at most CHARS console letters, broken at spaces (a word longer than a line is cut); returns the count */
+static int small_lines(const char *text,int chars,int *start,int *len,int most)
+{
+    int n=0,at=0,i,fit,space;
+    if(chars<1)return 0;
+    while(text[at] && n<most){
+        while(text[at]==' ')at++;
+        if(!text[at])break;
+        for(i=0,space=-1;text[at+i] && i<chars;i++)if(text[at+i]==' ')space=i;
+        fit=i;
+        if(text[at+i] && text[at+i]!=' ' && space>0)fit=space;
+        start[n]=at;len[n]=fit;n++;at+=fit;
+    }
+    return n;
+}
+static void question_layout(aw_layout_t *l)
+{
+    int i,bh[3],e=aw_layout_metrics.button_edge,in=aw_layout_metrics.edge+aw_layout_metrics.pad,content=0,h=0,chars,fit;
+    const char *q=quiz?quiz+quiz_offsets[quiz_at][0]:"";
+    chars=(QUESTION_W-2*in-2*e)/4;
+    /* 0: as above; 1: the answers' lines 6 rows apart; 2: the question in the console font as well */
+    for(fit=0;fit<3;fit++){
+        question_console=fit==2;answer_pitch=fit?ANSWER_LINE-1:ANSWER_LINE;
+        if(question_console){
+            question_count=small_lines(q,(QUESTION_W-2*in)/4,question_start,question_len,QUESTION_LINES*2);
+            content=question_count*ANSWER_LINE+1;
+        }else{AW_UISmallBegin();content=AW_UICenteredLinesInk(QUESTION_W,q,QUESTION_LINES)+2;AW_UISmallEnd();}
+        for(i=0;i<3;i++){
+            answer_count[i]=quiz?small_lines(quiz+quiz_offsets[quiz_at][i+1],chars,answer_start[i],answer_len[i],ANSWER_LINES):0;
+            bh[i]=2*e+answer_count[i]*answer_pitch+1;
+            if(bh[i]<aw_layout_metrics.button_h)bh[i]=aw_layout_metrics.button_h;
+        }
+        h=AW_LayoutStackHeight(content,3,bh);
+        if(h<=QUESTION_FITS)break;
+    }
+    AW_LayoutStack(l,QUESTION_X,h<200?(200-h)/2:0,QUESTION_W,content,3,bh);
+}
+/* the generated class (GenerateClassResultDialog): its picture, the game's line over its name, Back and OK in a row */
+#define RESULT_PICTURE_W 128
+#define RESULT_PICTURE_H 64
+#define RESULT_W 200          /* the narrowest; wider as its texts need, at most the screen's 316 */
+static int sized_button(int label){int w=label+2*aw_layout_metrics.button_pad;return w<aw_layout_metrics.button_min?aw_layout_metrics.button_min:w;}
+static void result_layout(aw_layout_t *l)
+{
+    int w[2],h,need,in=aw_layout_metrics.edge+aw_layout_metrics.pad,box=RESULT_W,
+        content=RESULT_PICTURE_H+4+AW_UIHeight()+2;
+    if(generated>=0 && generated<AW_CharacterClassCount() && (need=AW_UIWidth(aw_classes[generated].name)+2*in+2)>box)box=need;
+    AW_UISmallBegin();
+    w[0]=AW_UIWidth(way_text[TEXT_ANOTHER]);w[1]=AW_UIWidth(way_text[TEXT_ACCEPT]);
+    content+=AW_UIHeight();
+    if((need=AW_UIWidth(way_text[TEXT_REFLECT])+2*in+2)>box)box=need;
+    AW_UISmallEnd();
+    if((need=sized_button(w[0])+sized_button(w[1])+aw_layout_metrics.button_gap+2*in)>box)box=need;
+    if(box>316)box=316;
+    h=AW_LayoutBoxHeight(content,0,2,0);
+    AW_LayoutBox(l,(320-box)/2,(200-h)/2,box,h,0,2,w,0);
+}
+static void question_voice(void)
+{
+    if(quiz && quiz_at<10 && quiz_offsets[quiz_at][4]>=0 && quiz[quiz_offsets[quiz_at][4]] && aw_chargen_voice)
+        aw_chargen_voice(quiz+quiz_offsets[quiz_at][4]);
+}
+static void question_voice_stop(void){if(aw_chargen_voice_stop)aw_chargen_voice_stop();}
+/* the windows' texts and whether the build has the questions: one read of the questions file when the step opens */
+static void class_texts(void){quiz_load();quiz_free();}
+/* the choice window; the focus on its first way that can be taken when the step opens, else (KEEP: back from one of
+ * its windows) on the way taken before */
+static void choice_open(int keep)
+{
+    quiz_free();if(aw_chargen_class_art)aw_chargen_class_art(NULL,0,0);
+    if(!keep || !way_usable(way_row))way_row=way_next(3,1);
+    mouse_visible=0;mouse_x=160;mouse_y=100;
+    way_open(WAY_CHOICE);
+}
+/* A class taken in the class step: back to the review when the review opened the step, else the step ends (after the
+ * "Really choose" box when CONFIRM, as the list and the own class ask it; the generated class's window is its own) */
+static int class_taken(int confirm)
+{
+    if(!AW_CharacterRebuild(&choice))return 1;
+    if(review_return){menu=4;review_return=0;page=0;class_way=WAY_LIST;return 1;}
+    if(skip_confirm || !confirm){
+        aw_character=choice;accepted=menu;menu=0;skip_confirm=0;class_way=WAY_LIST;
+        AW_HeadClear();IN_AWClearButtons();apply_eye();return 1;
+    }
+    confirming=1;confirm_yes=1;mouse_visible=0;mouse_x=220;mouse_y=154;return 1;
+}
+/* a way of the choice taken (0 the questions, 1 the list, 2 the own class, 3 Back: the race window, whose OK comes back
+ * here, or goes to the review when the review opened the step, as OpenMW's handleDialogDone) */
+static void way_take(int way)
+{
+    if(!way_usable(way))return;
+    if(way==0){
+        if(quiz_load()){quiz_at=quiz_answer=0;quiz_counts[0]=quiz_counts[1]=quiz_counts[2]=0;way_open(WAY_QUESTIONS);question_voice();}
+    }else if(way==1){row=0;mouse_x=100;mouse_y=176;way_open(WAY_LIST);}
+    else if(way==2){custom_start();way_open(WAY_OWN);}
+    else{
+        class_back=!review_return;class_way=WAY_LIST;menu=1;row=page=stats_open=0;
+        mouse_visible=0;mouse_x=100;mouse_y=48;
+        if(!AW_HeadLoad(choice.head,choice.hair))Con_Printf("Head preview missing or invalid.\n");
+        Con_Printf("Class step: back to the race window\n");
+    }
+}
+/* the keys of the choice, a question and the generated class (1 taken; 0 passes Escape on to the pause menu) */
+static int class_window_key(int key)
+{
+    aw_layout_t l;int at;
+    int up=key==K_UPARROW || key=='w' || key=='W',down=key==K_DOWNARROW || key=='s' || key=='S' || key==K_TAB;
+    int left=key==K_LEFTARROW || key=='a' || key=='A',right=key==K_RIGHTARROW || key=='d' || key=='D';
+    if(class_way==WAY_CHOICE){
+        if(key==K_ESCAPE)return 0;   /* the pause menu, as the registration's other windows */
+        if(key==K_MOUSE1){choice_layout(&l);at=AW_LayoutButtonAt(&l,mouse_x,mouse_y);if(at<0 || !way_usable(at))return 1;way_row=at;key=K_ENTER;}
+        if(up || left)way_row=way_next(way_row,-1);
+        if(down || right)way_row=way_next(way_row,1);
+        if(key==K_ENTER)way_take(way_row);
+        return 1;
+    }
+    if(class_way==WAY_QUESTIONS){
+        /* no answer: back to the choice (OpenMW onClassQuestionChosen with no answer) */
+        if(key==K_ESCAPE){question_voice_stop();choice_open(1);return 1;}
+        if(key==K_MOUSE1){question_layout(&l);at=AW_LayoutButtonAt(&l,mouse_x,mouse_y);if(at<0)return 1;quiz_answer=at;key=K_ENTER;}
+        if(key>='1' && key<='3'){quiz_answer=key-'1';key=K_ENTER;}
+        if(up || left)quiz_answer=(quiz_answer+2)%3;
+        if(down || right)quiz_answer=(quiz_answer+1)%3;
+        if(key==K_ENTER && quiz){
+            /* the first answer counts toward combat, the second magic, the third stealth; the reading stops (stopSay) */
+            question_voice_stop();
+            quiz_counts[quiz_answer]++;quiz_at++;quiz_answer=0;
+            if(quiz_at>=10){
+                generated=quiz_class(quiz_counts[0],quiz_counts[1],quiz_counts[2]);quiz_free();
+                Con_Printf("Class step: the answers count %ld combat, %ld magic, %ld stealth\n",
+                           (long)quiz_counts[0],(long)quiz_counts[1],(long)quiz_counts[2]);
+                if(generated>=0){
+                    choice.clas=generated;AW_CharacterRebuild(&choice);result_row=1;mouse_visible=0;way_open(WAY_RESULT);
+                    /* its picture read now, off the screen, not while drawing */
+                    if(aw_chargen_class_art)aw_chargen_class_art(aw_classes[generated].id,-RESULT_PICTURE_W,-RESULT_PICTURE_H);
+                }
+                else choice_open(1);
+            }else{way_open(WAY_QUESTIONS);question_voice();}
+        }
+        return 1;
+    }
+    /* the generated class: Back keeps it chosen and goes back to the choice (onGenerateClassBack), OK takes it */
+    if(key==K_MOUSE1){result_layout(&l);at=AW_LayoutButtonAt(&l,mouse_x,mouse_y);if(at<0)return 1;result_row=at;key=K_ENTER;}
+    if(up || down || left || right)result_row=!result_row;
+    if(key==K_ESCAPE){result_row=0;key=K_ENTER;}
+    if(key==K_ENTER){
+        if(aw_chargen_class_art)aw_chargen_class_art(NULL,0,0);
+        if(result_row==0){choice_open(1);return 1;}
+        class_way=WAY_LIST;
+        return class_taken(0);
+    }
+    return 1;
+}
+static void class_window_mouse(void)
+{
+    aw_layout_t l;int at;
+    if(class_way==WAY_CHOICE){choice_layout(&l);at=AW_LayoutButtonAt(&l,mouse_x,mouse_y);if(at>=0 && way_usable(at))way_row=at;}
+    else if(class_way==WAY_QUESTIONS){question_layout(&l);at=AW_LayoutButtonAt(&l,mouse_x,mouse_y);if(at>=0)quiz_answer=at;}
+    else if(class_way==WAY_RESULT){result_layout(&l);at=AW_LayoutButtonAt(&l,mouse_x,mouse_y);if(at>=0)result_row=at;}
+}
+static void class_window_draw(int gold,int muted)
+{
+    aw_layout_t l;int i,k;
+    if(class_way==WAY_CHOICE){
+        choice_layout(&l);
+        AW_UIBox(l.box[0],l.box[1],l.box[2],l.box[3]);
+        AW_UISmallBegin();
+        for(i=0;i<4;i++){
+            const int *b=l.button[i];int way=i;
+            AW_UIButtonFocus(b[0],b[1],b[2],b[3],way_text[i],way_usable(way) && way==way_row,way_usable(way)?gold:muted);
+            /* the muted colour alone recolours only a glyph's brightest shade, so an unusable way read as usable
+             * (CHARGEN-BIRTHSIGN-REVIEW-58: an image built without Morrowind.ini has no questions): grey it out */
+            if(way==0 && quiz_available<=0)greyed(b[0],b[1],b[2],b[3]);
+            if(way==2 && !way_usable(way))greyed(b[0],b[1],b[2],b[3]);
+        }
+        AW_UISmallEnd();
+    }else if(class_way==WAY_QUESTIONS && quiz){
+        int e=aw_layout_metrics.button_edge;
+        const char *question=quiz+quiz_offsets[quiz_at][0];
+        question_layout(&l);
+        AW_UIBox(l.box[0],l.box[1],l.box[2],l.box[3]);
+        if(question_console){
+            for(k=0;k<question_count;k++){
+                int n=question_len[k];
+                AW_SmallStringColor(l.content[0]+(l.content[2]-4*n)/2,l.content[1]+1+k*ANSWER_LINE,4*n,question+question_start[k],gold);
+            }
+        }else{
+            AW_UISmallBegin();
+            AW_UICenteredLinesUpTo(l.box[0],l.content[1],l.box[2],l.content[3],question,QUESTION_LINES);
+            AW_UISmallEnd();
+        }
+        for(i=0;i<3;i++){
+            const int *b=l.button[i];const char *answer=quiz+quiz_offsets[quiz_at][i+1];
+            int iw=b[2]-2*e,ih=b[3]-2*e,top=b[1]+e+(ih-(answer_count[i]*answer_pitch-answer_pitch+5))/2;
+            AW_UIButtonFocus(b[0],b[1],b[2],b[3],"",i==quiz_answer,gold);
+            for(k=0;k<answer_count[i];k++){
+                int n=answer_len[i][k];
+                AW_SmallStringColor(b[0]+e+(iw-4*n)/2,top+k*answer_pitch,4*n,answer+answer_start[i][k],gold);
+            }
+        }
+    }else if(class_way==WAY_RESULT && generated>=0 && generated<AW_CharacterClassCount()){
+        int y,line;
+        result_layout(&l);
+        AW_UIBox(l.box[0],l.box[1],l.box[2],l.box[3]);
+        y=l.content[1];
+        /* the class's picture: the level-up picture of its ID (OpenMW setClassImage), when the image has it */
+        if(aw_chargen_class_art)aw_chargen_class_art(aw_classes[generated].id,(320-RESULT_PICTURE_W)/2,y);
+        y+=RESULT_PICTURE_H+4;
+        AW_UISmallBegin();line=AW_UIHeight();
+        AW_UITextBox(l.content[0],y,l.content[2],line,way_text[TEXT_REFLECT],muted);
+        AW_UISmallEnd();
+        y+=line+2;
+        AW_UITextBox(l.content[0],y,l.content[2],AW_UIHeight(),aw_classes[generated].name,gold);
+        AW_UISmallBegin();
+        AW_UIButtonFocus(l.button[0][0],l.button[0][1],l.button[0][2],l.button[0][3],way_text[TEXT_ANOTHER],result_row==0,gold);
+        AW_UIButtonFocus(l.button[1][0],l.button[1][1],l.button[1][2],l.button[1][3],way_text[TEXT_ACCEPT],result_row==1,gold);
+        AW_UISmallEnd();
+    }
+}
+int AW_CharacterClassWindow(void){return menu==2?class_way:-1;}
+
 int AW_CharacterOpen(int kind){return AW_CharacterOpenQuick(kind,1);}
 int AW_CharacterOpenQuick(int kind,int confirm)
 {
@@ -587,13 +877,21 @@ int AW_CharacterOpenQuick(int kind,int confirm)
     if(kind==1 && !AW_HeadLoad(choice.head,choice.hair)){menu=0;return 0;}
     if(kind==3)sign_spells(choice.birth);
     if(aw_chargen_spells_forget)aw_chargen_spells_forget();   /* read again: a New Game or a load may change the tables */
-    class_way=0;quiz_free();
-    if(kind==2 && quiz_available<0){quiz_load();quiz_free();}  /* whether the build has the questions */
+    class_way=WAY_LIST;quiz_free();class_back=0;generated=-1;
     custom_slot();
+    /* CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71: the class step opens on the choice of the three ways (EnableClassMenu, the
+     * original's ClassChoiceDialog); the questions file says whether the build has the questions and holds the windows'
+     * texts (one read as the step opens) */
+    if(kind==2){class_texts();choice_open(0);}
     return 1;
 }
 int AW_CharacterActive(void){return menu!=0;}
-void AW_CharacterClose(void){quiz_free();class_way=0;menu=confirming=accepted=review_return=skip_confirm=stats_open=0;AW_HeadClear();IN_AWClearButtons();}
+void AW_CharacterClose(void){
+    if(menu==2 && class_way==WAY_QUESTIONS)question_voice_stop();
+    if(aw_chargen_class_art)aw_chargen_class_art(NULL,0,0);
+    quiz_free();class_way=WAY_LIST;class_back=0;menu=confirming=accepted=review_return=skip_confirm=stats_open=0;
+    AW_HeadClear();IN_AWClearButtons();
+}
 int AW_CharacterDone(void){int result=accepted;accepted=0;return result;}
 
 static void change(int direction)
@@ -620,11 +918,8 @@ void AW_CharacterMouse(int dx,int dy)
     if(mouse_y>199)mouse_y=199;
     if(confirming){if(mouse_y>=143 && mouse_y<166)confirm_yes=mouse_x>=160;return;}
     if(stats_open)return;
-    if(menu==2 && class_way==1){
-        if(mouse_x>=12 && mouse_x<308 && mouse_y>=92 && mouse_y<92+3*24)quiz_answer=(mouse_y-92)/24;
-        return;
-    }
-    if(menu==2 && class_way==2)return;
+    if(menu==2 && (class_way==WAY_CHOICE || class_way==WAY_QUESTIONS || class_way==WAY_RESULT)){class_window_mouse();return;}
+    if(menu==2 && class_way==WAY_OWN)return;
     if(menu==1 && mouse_x<198 && mouse_y>=38 && mouse_y<126)row=(mouse_y-38)/22;
     if(menu==1 && over_stats())row=STATS_ROW;
     if(AW_UIMode()==2?over_ok():mouse_y>=166)row=4;
@@ -653,30 +948,12 @@ int AW_CharacterKey(int key)
     if(menu==1 && (key=='v' || key=='V' || (key==K_MOUSE1 && over_stats()) || (key==K_ENTER && row==STATS_ROW))){
         stats_open=1;row=STATS_ROW;return 1;
     }
-    if(menu==2 && class_way){
+    if(menu==2 && (class_way==WAY_CHOICE || class_way==WAY_QUESTIONS || class_way==WAY_RESULT))return class_window_key(key);
+    if(menu==2 && class_way==WAY_OWN){
         int up=key==K_UPARROW || key=='w' || key=='W',down=key==K_DOWNARROW || key=='s' || key=='S' || key==K_TAB;
         int left=key==K_LEFTARROW || key=='a' || key=='A',right=key==K_RIGHTARROW || key=='d' || key=='D';
-        if(key==K_MOUSE1 && AW_UIMode()==2 && over_cancel())key=K_ESCAPE;   /* the Cancel button is Esc */
-        if(key==K_ESCAPE){quiz_free();class_way=0;return 1;}   /* back to the list, nothing changed */
-        if(class_way==1){
-            if(key==K_MOUSE1){
-                if(mouse_x<12 || mouse_x>=308 || mouse_y<92 || mouse_y>=92+3*24)return 1;
-                quiz_answer=(mouse_y-92)/24;key=K_ENTER;
-            }
-            if(key>='1' && key<='3'){quiz_answer=key-'1';key=K_ENTER;}
-            if(up)quiz_answer=(quiz_answer+2)%3;
-            if(down)quiz_answer=(quiz_answer+1)%3;
-            if(key==K_ENTER){
-                /* the first answer counts toward combat, the second magic, the third stealth */
-                quiz_counts[quiz_answer]++;quiz_at++;quiz_answer=0;
-                if(quiz_at>=10){
-                    int pick=quiz_class(quiz_counts[0],quiz_counts[1],quiz_counts[2]);
-                    if(pick>=0){choice.clas=pick;AW_CharacterRebuild(&choice);}
-                    quiz_free();class_way=0;
-                }
-            }
-            return 1;
-        }
+        if(key==K_MOUSE1 && AW_UIMode()==2 && over_cancel())key=K_ESCAPE;   /* the Back button is Esc */
+        if(key==K_ESCAPE){choice_open(1);return 1;}   /* back to the choice, nothing changed (CreateClassDialog's Back) */
         if(key==K_MOUSE1){
             if(AW_UIMode()==2 && over_ok()){custom_row=CUSTOM_ROWS-1;key=K_ENTER;}
             else if(mouse_y>=34 && mouse_y<34+(CUSTOM_ROWS-1)*9 && mouse_x>=12 && mouse_x<308){
@@ -691,19 +968,14 @@ int AW_CharacterKey(int key)
         if(left || right)custom_change(left?-1:1);
         if(key==K_ENTER){
             if(custom_row<CUSTOM_ROWS-1){custom_row++;return 1;}
+            /* OK makes the class and takes it (CreateClassDialog's OK), after the "Really choose" box as the list */
             {int made=AW_CharacterCustomDefine(&custom);
-            if(made>=0){choice.clas=made;AW_CharacterRebuild(&choice);class_way=0;}}
+            if(made>=0){choice.clas=made;return class_taken(1);}}
         }
         return 1;
     }
-    if(menu==2 && (key=='q' || key=='Q' || (key==K_MOUSE1 && mouse_y>=QWAY_Y && mouse_y<QWAY_Y+QWAY_H && mouse_x>=128 && mouse_x<216))){
-        if(quiz_load()){class_way=1;quiz_at=quiz_answer=0;quiz_counts[0]=quiz_counts[1]=quiz_counts[2]=0;}
-        return 1;
-    }
-    if(menu==2 && (key=='m' || key=='M' || (key==K_MOUSE1 && mouse_y>=QWAY_Y && mouse_y<QWAY_Y+QWAY_H && mouse_x>=220 && mouse_x<308))){
-        if(aw_class_count<32)custom_start();
-        return 1;
-    }
+    /* the class list: its Back button and Escape go back to the choice (PickClassDialog's Back) */
+    if(menu==2 && (key==K_ESCAPE || (key==K_MOUSE1 && AW_UIMode()==2 && over_cancel()))){choice_open(1);return 1;}
     if(key==K_ESCAPE)return 0; /* Pause menu, retaining the unfinished choice. */
     if(menu==3 && spell_panel_key(key))return 1;   /* the sign's spells scroll (CHARGEN-ABILITY-DESCRIPTIONS-65) */
     if(key=='a' || key=='A')key=K_LEFTARROW;
@@ -733,6 +1005,7 @@ int AW_CharacterKey(int key)
         review_return=1;menu=key=='r'?1:key=='c'?2:3;row=0;
         mouse_visible=0;mouse_x=100;mouse_y=menu==1?48:176;
         if(menu==1)AW_HeadLoad(choice.head,choice.hair);
+        if(menu==2){class_texts();choice_open(0);}   /* the class step from its choice, as the review's class (GM_Class) */
         if(menu==3)sign_spells(choice.birth);
         return 1;
     }
@@ -753,7 +1026,9 @@ int AW_CharacterKey(int key)
     if(key==K_ENTER){
         if(menu==1 && row<4){row++;return 1;}
         if(!AW_CharacterRebuild(&choice))return 1;
-        if(review_return){menu=4;review_return=0;page=0;return 1;}
+        if(review_return){menu=4;review_return=0;class_back=0;page=0;return 1;}
+        /* the race window the class choice's Back opened: its OK goes back to the class choice */
+        if(menu==1 && class_back){class_back=0;menu=2;AW_HeadClear();class_texts();choice_open(1);return 1;}
         if(skip_confirm){aw_character=choice;accepted=menu;menu=0;skip_confirm=0;AW_HeadClear();IN_AWClearButtons();apply_eye();return 1;}
         confirming=1;confirm_yes=1;mouse_visible=0;mouse_x=220;mouse_y=154;return 1;
     }
@@ -768,11 +1043,17 @@ void AW_CharacterDraw(void)
         AW_UIFill(0,0,vid.width,vid.height,AW_UIColor(0,0,0));
     scr_copyeverything=1;
     gold=AW_UIColor(223,199,144);muted=AW_UIColor(120,109,87);
+    /* CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71: the class choice, a question and the generated class are boxes of their own
+     * in the middle of the screen (the original's small windows), not the full-screen page */
+    if(menu==2 && (class_way==WAY_CHOICE || class_way==WAY_QUESTIONS || class_way==WAY_RESULT)){
+        class_window_draw(gold,muted);
+        if(mouse_visible && !AW_UICursor(mouse_x,mouse_y)){AW_UIFill(mouse_x,mouse_y,2,6,gold);AW_UIFill(mouse_x,mouse_y,6,2,gold);}
+        return;
+    }
     AW_UIBox(2,2,316,196);
     if(menu==4)sprintf(line,"Review your character (page %ld/5)",(long)page+1);
-    if(menu==2 && class_way==1)sprintf(line,"Class questions (%ld/10)",(long)quiz_at+1);
-    if(menu==2 && class_way==2)strcpy(line,"Make your own class");
-    AW_UITextBox(10,8,300,20,menu==1?"Choose your appearance":menu==2 && !class_way?"Choose your class":menu==3?"Choose your birthsign":line,gold);
+    if(menu==2 && class_way==WAY_OWN)strcpy(line,"Make your own class");
+    AW_UITextBox(10,8,300,20,menu==1?"Choose your appearance":menu==2 && class_way==WAY_LIST?"Choose your class":menu==3?"Choose your birthsign":line,gold);
     if(menu==1){
         const char *labels[]={"Race","Sex","Face","Hair"};
         for(i=0;i<4;i++){
@@ -801,18 +1082,7 @@ void AW_CharacterDraw(void)
         AW_UITextBox(STATS_X+STATS_W+4,STATS_Y,195-STATS_X-STATS_W-4,STATS_H,"Arrows: choose",muted);
         AW_UISmallEnd();
         rotation+=host_frametime*.35f;AW_HeadDraw(201,34,108,122,rotation);
-    }else if(menu==2 && class_way==1 && quiz){
-        /* CHARGEN-CENSUS-57 (c): one question, its three answers; Enter, 1-3 or a click answers */
-        AW_UISmallBegin();
-        wrap(12,34,296,11,5,quiz+quiz_offsets[quiz_at][0],gold);
-        for(i=0;i<3;i++){
-            y=92+i*24;
-            AW_UIBox(12,y,296,22);
-            if(i==quiz_answer)AW_UIFill(15,y+3,290,16,AW_UIColor(54,47,32));
-            wrap(16,y+1,288,10,2,quiz+quiz_offsets[quiz_at][i+1],gold);
-        }
-        AW_UISmallEnd();
-    }else if(menu==2 && class_way==2){
+    }else if(menu==2 && class_way==WAY_OWN){
         /* CHARGEN-CENSUS-57 (c): the own class: specialization, two favored attributes, five major and five minor
          * skills, all different; arrows change the marked row, Enter goes on, OK makes the class */
         /* UI-CHARGEN-CLASS-FONT-67: the rows in the console font (as the race's View Stats box lists the skill bonuses):
@@ -885,13 +1155,8 @@ void AW_CharacterDraw(void)
         }
         AW_UIFill(128,CLASS_RULE_END,180,1,muted);
         if(choice.clas>=aw_class_count)AW_UITextBox(CLASS_X,156,CLASS_W,9,"Custom class",gold);
-        /* the other two ways: the questions (when the build has them) and the own class */
-        AW_UIButton(128,QWAY_Y,88,QWAY_H,"Questions (Q)",0,quiz_available>0?gold:muted);
-        AW_UIButton(220,QWAY_Y,88,QWAY_H,"Make own (M)",0,aw_class_count<32?gold:muted);
-        /* the muted colour alone recolours only a glyph's brightest shade, so an unusable button read as usable
-         * (CHARGEN-BIRTHSIGN-REVIEW-58: an image built without Morrowind.ini has no questions): grey it out */
-        if(quiz_available<=0)greyed(128,QWAY_Y,88,QWAY_H);
-        if(aw_class_count>=32)greyed(220,QWAY_Y,88,QWAY_H);
+        /* the other two ways (the questions, the own class) are the class choice's (CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71):
+         * the list is the original's PickClassDialog, with Back to the choice in the footer */
         AW_UISmallEnd();
         }
     }else{
@@ -929,14 +1194,16 @@ void AW_CharacterDraw(void)
         AW_UISmallEnd();
     }
     if(AW_UIMode()==2){
-        int sub=menu==2 && class_way;   /* the questions and the own class: a Cancel button, as Esc */
+        /* the class list and the own class: a Back button, as Esc, to the class choice (CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71:
+         * the original's PickClassDialog and CreateClassDialog have Back; its word the game's own, sBack) */
+        int sub=menu==2;
         AW_UISmallBegin();
         /* ONE hint row, for the window that is open, in the lower left; the keys it names are the ones that work */
         AW_UITextBox(10,166,sub?CANCEL_X-14:230,22,menu==4?"Arrows: pages  Enter: OK":menu==1?"Enter: next/OK  LMB: rotate":
-            menu==2 && class_way==1?"Arrows/1-3  Enter: answer":menu==2 && class_way==2?"Arrows: change  Enter: next":"Arrows: choose  Enter: OK",gold);
+            menu==2 && class_way==WAY_OWN?"Arrows: change  Enter: next":"Arrows: choose  Enter: OK",gold);
         AW_UISmallEnd();
         /* the house button style (UI-THIN-BUTTON-62): a 1 pixel line, lit on hover or selection */
-        if(sub)AW_UIButton(CANCEL_X,OK_Y,OK_W,OK_H,"Cancel",mouse_visible && over_cancel(),gold);
+        if(sub)AW_UIButton(CANCEL_X,OK_Y,OK_W,OK_H,way_text[TEXT_BACK],mouse_visible && over_cancel(),gold);
         /* RACE-MENU-OK-HIGHLIGHT-65: OK with the focus (Enter or Tab reached it, or the pointer is over it) shows the rows'
          * highlight, in the race, class, birthsign and review windows alike */
         AW_UIButtonFocus(OK_X,OK_Y,OK_W,OK_H,"OK",row==4 || (mouse_visible && over_ok()),gold);

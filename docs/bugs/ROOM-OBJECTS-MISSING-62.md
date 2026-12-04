@@ -12,6 +12,9 @@
 | Persists in | fixed in v0.0.63 |
 | Severity | high: rooms are empty of everything but doors; it may hold for every room of the game |
 | Family | Content silently missing from a build (`build-content-missing`) |
+| Fix commit | `dc356e39` |
+| Fixed on | 2026-12-03 |
+| Planning item | `ROOM-OBJECTS-MISSING-62` |
 | Playtest version | v0.0.61 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format unknown |
@@ -20,11 +23,30 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.63-dev1 (dc356e39) | 2026-12-03 | gate 9928 | the item that carried the fix is finished |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-07: reported in v0.0.61
+- 2026-12-03: fixed in source: a gated commit, v0.0.63-dev1 (dc356e39); gate 9928: the item that carried the fix is finished
+- 2026-12-03: fixed in v0.0.63 (dc356e3)
+
+<!-- END GENERATED TIMELINE -->
+
 _Last updated with AmiWind v0.0.62-dev1 (7 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [Timeline](#timeline)
 - [Status: 7 November 2026](#status-7-november-2026)
 - [Symptom](#symptom)
 - [Where](#where)

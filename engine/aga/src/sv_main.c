@@ -1628,6 +1628,12 @@ void SV_SpawnServer (char *server)
     AW_HalloweenServerReset();   /* and drop every edict pointer kept from the old server (HORS-AFTER-HALLOWEEN-CRASH-58) */
     AW_CombatServerReset();      /* the fights' too: a kept slot became a fight of the new map's actor at its edict number
                                     (GAENOR-ATTACKS-AT-START-67) */
+    {   /* and the bodies drawn from parts (method 2 of the body, aw_npc_parts.c; NPC-PARTS-RUNTIME-59): they name the
+         * old server's edicts; a new game's records took nothing, a new map's bodies are found again by their records.
+         * Declared here, not in a header a CHIM stage keys */
+        void AW_NpcBodyServerReset(void);
+        AW_NpcBodyServerReset();
+    }
     AW_AmbientServerReset();
     AW_ActorsServerReset();   /* the same map spawned again joins its cells again (ACTOR-TABLE-SAME-MAP-RELOAD-67) */
     AW_MwscriptServerReset();   /* and attaches its scripts and object state again (PLAZA-FABRICANTS-LIVE-AT-START-67) */

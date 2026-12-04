@@ -1,5 +1,15 @@
 # BUILD-TESTER-32GB-OOM-67: A tester's build on a machine with 32 GB of memory ran out of memory after about 32 hours
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 3 times; something has to be done
+
+- Reported with v0.0.66 at 2026-11-23 22:32 +0200: Seen again: a rebuild on a 32 GB machine that reuses earlier converted outputs ran short of memory, and fewer parallel jobs did not help.
+- Reported with v0.0.71 at 2026-12-03 15:55 +0200: Seen again: a tester reports that builds of the versions after v0.0.66 run out of memory after about two days on the tester's machine, while v0.0.66 still built; the v0.0.71 from-scratch build here peaked at about 43 GB in its main world stage.
+- Reported with v0.0.71 at 2026-12-03 18:02 +0200: Seen again: a tester can no longer build any version after v0.0.66 on a 32 GB machine, and fewer build jobs no longer help: the build's peak now comes from one process of the main world stage (about 43 GB here), not from its workers.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -24,12 +34,34 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed by a build | a build | v0.0.72-dev1 (34e35571f) | 2026-12-03 | a whole-world rerun of the outdoor world stage from its cached units, 22 workers, 48 GiB, with the main process memory recorded per phase; every output file compared by SHA-256 with the earlier build | The outdoor world conversion now holds at most 6.7 GiB in its main process (25.5 GiB before). The output is the same: 53,544 of 53,546 files identical by SHA-256; the timing and statistics diagnostics differ only in times, the worker count and the reused unit counts. The main process now peaks at 14.8 GiB in the validation (load 9.2, cross-checks 14.8, held through the stats and the zone walk); the stage peaked at 26.0 GiB, the build at 33.4 GiB. Next: the validation, stats and gates without the whole world in the main process. |
+| fixed in source | a gated commit | v0.0.72-dev1 (719e0c2c4) | 2026-12-04 | gate 15044; tests/test_chim_validate_stream.py; the whole world's checks after the conversion run on the earlier whole-world rerun's own output with both methods, every output file compared by SHA-256 | The outdoor world stage's checks after the conversion hold one frame at a time in the main process: on the whole world it peaked at 4.9 GiB through the stats and the gates (3.1 GiB in the validation), against 14.6 GiB before, and the validation, stair, heap, zone walk and stats reports and the receipt are the same SHA-256 both ways. The source manifest is read a frame section at a time; each frame and its visibility wait in the stage's scratch folder. The method before stays available as a setting. Next: a whole-world build to measure the stage with both changes. |
+| confirmed by a build | a build | v0.0.72-dev1 (719e0c2c4) | 2026-12-04 | a whole-world build of the outdoor world stages from their cached units, 22 workers, 48 GiB, the main process recorded per phase; every world file compared by SHA-256 with the earlier rerun | With the conversion and the checks both holding one frame at a time, the outdoor world stage's main process peaked at 6.7 GiB on the whole world (25.5 GiB in the v0.0.71 build from scratch): 6.4 GiB at the end of the conversion, 4.5 GiB after the validation and the heap gate, 5.8 GiB after the statistics. Every world file of the four world stages is the same SHA-256 as before; only the timing and statistics diagnostics differ, in times. A build given 32 GiB now runs every stage without swap; 16 GiB runs too, slower. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-19: reported in v0.0.67-dev2
 - 2026-11-23 22:32 +0200: seen again in v0.0.66: Seen again: a rebuild on a 32 GB machine that reuses earlier converted outputs ran short of memory, and fewer parallel jobs did not help.
+- 2026-12-03: confirmed by a build: a build, v0.0.72-dev1 (34e35571f); a whole-world rerun of the outdoor world stage from its cached units, 22 workers, 48 GiB, with the main process memory recorded per phase; every output file compared by SHA-256 with the earlier build: The outdoor world conversion now holds at most 6.7 GiB in its main process (25.5 GiB before).
+- 2026-12-03 15:55 +0200: seen again in v0.0.71: Seen again: a tester reports that builds of the versions after v0.0.66 run out of memory after about two days on the tester's machine, while v0.0.66 still built; the v0.0.71 from-scratch build here peaked at about 43 GB in its main world ...
+- 2026-12-03 18:02 +0200: seen again in v0.0.71: Seen again: a tester can no longer build any version after v0.0.66 on a 32 GB machine, and fewer build jobs no longer help: the build's peak now comes from one process of the main world stage (about 43 GB here), not from its workers.
+- 2026-12-04: fixed in source: a gated commit, v0.0.72-dev1 (719e0c2c4); gate 15044; tests/test_chim_validate_stream.py; the whole world's checks after the conversion run on the earlier whole-world rerun's own output with both methods, every output file compared by SHA-256: The outdoor world stage's checks after the conversion hold one frame at a time in the main process: on the whole world it peaked at 4.9 GiB through the stats and the gates (3.1 GiB in the validation), against 14.6 GiB before, and the ...
+- 2026-12-04: confirmed by a build: a build, v0.0.72-dev1 (719e0c2c4); a whole-world build of the outdoor world stages from their cached units, 22 workers, 48 GiB, the main process recorded per phase; every world file compared by SHA-256 with the earlier rerun: With the conversion and the checks both holding one frame at a time, the outdoor world stage's main process peaked at 6.7 GiB on the whole world (25.5 GiB in the v0.0.71 build from scratch): 6.4 GiB at the end of the conversion, 4.5 GiB ...
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

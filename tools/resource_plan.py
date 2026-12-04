@@ -31,9 +31,11 @@ Memory decisions (BUILD-TESTER-32GB-OOM-67), each one WARN line ("WARN memory pl
 build-summary.md: two stages whose measured peaks at their planned workers do not fit side by side in the build's
 memory run one after another (the larger runs alone, both are memory-heavy); a stage run with fewer workers for
 memory; a stage whose largest unit is larger than the memory it plans with. The swap counts for that last one only
-(more than the memory in one process may still fit with the swap, slower); a full build below its need runs anyway
-with the stop advice (the same command in the same build folder keeps every finished stage and unit), never refused
-as WILL NOT FIT; a MiniWind still is.
+(more than the memory in one process may still fit with the swap, slower, with the stop advice: the same command in
+the same build folder keeps every finished stage and unit). A stage that does not fit even with the swap is WILL NOT
+FIT and refuses the build before any stage (a full build's pool stage by its largest process and one worker, the
+figure of the first minute's memory check, tools/memory_need.py; from v0.0.72: before, a full build below its need
+ran anyway and stopped for memory hours in).
 
 The plan is recorded as RESOURCE-PLAN.json in the run folder (schema resource-plan-1, SCHEMA_DOCUMENT below, validated
 like the other receipts); after a passed build the actual peaks of every stage are written next to the estimates, a
@@ -45,6 +47,8 @@ While a build runs, the worker pools follow the memory and the CPU quota the con
 frees up (for example a raised lease) and stops handing out new units when memory gets tight; a running unit is never
 stopped.
 """
+import datetime
+import hashlib
 import json
 import math
 import os
@@ -88,9 +92,17 @@ GIB = float(1 << 30)
 # tools/build_failure.py reference_memory); stages whose measured peaks do not fit side by side in the build's memory run
 # one after another (the alone and memory-heavy lists the scheduler honours); every such decision and every reduction
 # of workers for memory is a WARN line (WARN_PREFIX) in the log and in build-summary.md (tools/build_digest.py); the
-# swap counts when one stage's largest process is larger than the memory, and a full build below its need runs with
-# the stop advice, never refused as WILL NOT FIT.
+# swap counts when one stage's largest process is larger than the memory. A full build whose stage does not fit even
+# with the swap is refused as WILL NOT FIT (v0.0.72, the maintainer: refuse with the real figure, never a stop after
+# two days); the same figures are checked in the build's first minute (tools/memory_need.py).
 REFERENCE_LABEL = 'measured in the reference build'
+# THE NEWEST FIGURE AFTER A SOURCE CHANGE (BUILD-MEMPLAN-CHIM-5-OF-22-68): a stage's measurements count only while its
+# source files are the ones they were measured with (the 'sources' part of its key, build_cache's fingerprint
+# components). When the stage's source has changed since every measurement, the plan takes the newest figure, the
+# newest run's or the reference build's (config/build-memory.json, shipped with the source) when that is as new, and
+# leaves the older ones out: the v0.0.72-dev1 whole-world build planned the outdoor world stage with the 25.3 GB main
+# process of an older version (the largest of its last runs) after the stage had been changed to hold 6.7 GB.
+NEWEST_LABEL = 'measured in the newest run (the stage\'s source changed since the %d older measurement%s)'
 WARN_PREFIX = 'WARN memory plan: '
 # A stage whose largest process holds this share of its planned peak or more keeps its memory in one process: fewer
 # workers do not free it, so the running memory guard cannot make room beside it (as tools/build_failure.py says when
@@ -426,7 +438,10 @@ def read_history(workspace):
         if isinstance(item, dict) and isinstance(item.get('measured'), dict) and item.get('stage'):
             out.setdefault(item['stage'], []).append(dict(item['measured'], run=item.get('run'),
                                                           estimate_total_mib=item.get('estimate_total_mib'),
-                                                          **({'scope': item['scope']} if item.get('scope') else {})))
+                                                          **({'scope': item['scope']} if item.get('scope') else {}),
+                                                          **({'when': item['written']} if item.get('written') else {}),
+                                                          **({'sources_sha256': item['sources_sha256']}
+                                                             if item.get('sources_sha256') else {})))
     return out
 
 
@@ -450,18 +465,103 @@ def reference_rows(reference):
         total = max(total, largest)
         rows[str(stage)] = {'jobs': jobs, 'largest_mib': round(largest, 1), 'total_mib': round(total, 1),
                             'worker_mib': round((total - largest) / jobs, 1), 'wall': None, 'cores': None,
-                            'run': name, 'scope': 'full', 'reference': True, 'measured_in': short}
+                            'run': str(row.get('memory_from') or name), 'scope': 'full', 'reference': True,
+                            'measured_in': str(row.get('memory_in_short') or short)}
     return rows
 
 
-def gather(reuse_from=None, workspace=None, extra_runs=(), scope=None, stair_walk=None, reference=None):
+def sources_digest(sources):
+    """SHA-256 of a stage's source files as its key records them (the 'sources' part of tools/build_cache.py's
+    fingerprint components: each source file its code reaches, by SHA-256), or None without them."""
+    if not sources:
+        return None
+    return hashlib.sha256(json.dumps(sources, sort_keys=True).encode()).hexdigest()
+
+
+def run_sources(run):
+    """{stage: sources_digest} of the run folder RUN (its profile/fingerprints.json); {} without one."""
+    doc = _json(Path(run) / 'profile' / 'fingerprints.json') if run else None
+    if not isinstance(doc, dict):
+        return {}
+    return {name: sources_digest(row.get('sources')) for name, row in doc.items() if isinstance(row, dict)}
+
+
+def _moment(row):
+    """When ROW was measured (epoch seconds): its 'when' (a profile's started_at, a history row's written), else the
+    date of its run's name (YYYY_MM_DD_...), else 0."""
+    text = str(row.get('when') or '').strip()
+    if text:
+        text = text[:-1] + '+00:00' if text.endswith('Z') else text
+        text = re.sub(r'([+-]\d\d)(\d\d)$', r'\1:\2', text)
+        try:
+            moment = datetime.datetime.fromisoformat(text)
+        except ValueError:
+            moment = None
+        if moment is not None:
+            if moment.tzinfo is None:
+                moment = moment.replace(tzinfo=datetime.timezone.utc)
+            return moment.timestamp()
+    found = re.match(r'(\d{4})_(\d\d)_(\d\d)_', Path(str(row.get('run') or '')).name)
+    if found:
+        return datetime.datetime(*map(int, found.groups()), tzinfo=datetime.timezone.utc).timestamp()
+    return 0.0
+
+
+def _day(row):
+    return datetime.datetime.fromtimestamp(_moment(row), datetime.timezone.utc).date()
+
+
+def newest_figures(stages, sources, scope=None, references=None):
+    """BUILD-MEMPLAN-CHIM-5-OF-22-68: {stage: [measurement]} with, for each stage whose current source digest is in
+    SOURCES ({stage: sources_digest of the planned build}), only the measurements of that same source; when none was
+    measured with it (the stage's source changed since), only the newest one, its memory taken from the reference build
+    (REFERENCES: reference_rows) when that is as new (its run's date), its time from the newest run. Measurements of
+    another scope are left as they are (the model leaves them out). Returns (stages, {stage: what was left out})."""
+    known = {}
+
+    def measured_with(row, name):
+        if row.get('sources_sha256'):
+            return row['sources_sha256']
+        run = row.get('run')
+        if run not in known:
+            known[run] = run_sources(run)
+        return known[run].get(name)
+    out, notes = dict(stages), {}
+    for name, rows in stages.items():
+        now = (sources or {}).get(name)
+        mine = [r for r in rows if not r.get('reference') and (scope not in SCOPES or r.get('scope') in (None, scope))]
+        if not now or not mine:
+            continue
+        rest = [r for r in rows if all(r is not m for m in mine)]
+        same = [r for r in mine if measured_with(r, name) == now]
+        if same:
+            if len(same) < len(mine):
+                notes[name] = {'kept': len(same), 'left_out': len(mine) - len(same), 'rule': 'same source'}
+            out[name] = rest + same
+            continue
+        newest = max(mine, key=_moment)
+        pick = dict(newest, newest_of=len(mine))
+        ref = (references or {}).get(name)
+        if ref is not None and _day(ref) >= _day(newest):
+            pick.update(largest_mib=ref['largest_mib'], total_mib=ref['total_mib'], worker_mib=ref['worker_mib'],
+                        memory_from=ref.get('measured_in') or ref.get('run'))
+            pick.pop('capped', None)
+        notes[name] = {'kept': 1, 'left_out': len(mine) - 1, 'rule': 'source changed: the newest figure',
+                       'run': newest.get('run'), 'memory_from': pick.get('memory_from') or newest.get('run')}
+        out[name] = rest + [pick]
+    return out, notes
+
+
+def gather(reuse_from=None, workspace=None, extra_runs=(), scope=None, stair_walk=None, reference=None, sources=None):
     """Every measurement this plan can use: {'stages': {stage: [measurement + 'run' + 'scope']}, 'stair': (frame, MiB,
     source) or None, 'runs': [run, ...], 'scope': SCOPE (the planned build's, 'miniwind' or 'full'; None: every
     measurement counts, the earlier method), 'stair_walk': STAIR_WALK (the build's stair walk scope; 'off': no stair
     figure is looked for), 'reference': the reference measurements used, or None}. History rows: the newest
     HISTORY_ROWS per stage and scope. A full build's stage that none of them measured in a full build takes the
     reference build's row (REFERENCE: the document, default config/build-memory.json; False: none), never a MiniWind's
-    (like for like, BUILD-RESOURCE-PLAN-MINIWIND-FULL-PARENT-52)."""
+    (like for like, BUILD-RESOURCE-PLAN-MINIWIND-FULL-PARENT-52). SOURCES: {stage: sources_digest} of the planned
+    build (None: the method before): a stage's measurements of another source are left out (newest_figures,
+    BUILD-MEMPLAN-CHIM-5-OF-22-68); 'source_changed' says per stage what was left out."""
     stages, runs = {}, []
     order = []
     for start in [reuse_from, *extra_runs]:
@@ -479,7 +579,9 @@ def gather(reuse_from=None, workspace=None, extra_runs=(), scope=None, stair_wal
         for row in profile.get('stages') or []:
             found = measure(row, timeline)
             if found:
-                stages.setdefault(row['name'], []).append(dict(found, run=str(run), scope=scopes[str(run)]))
+                stages.setdefault(row['name'], []).append(dict(found, run=str(run), scope=scopes[str(run)],
+                                                               **({'when': profile['started_at']}
+                                                                  if profile.get('started_at') else {})))
         if stair is None and walks:
             logged = stair_from_logs(run)
             if logged:
@@ -501,20 +603,26 @@ def gather(reuse_from=None, workspace=None, extra_runs=(), scope=None, stair_wal
         for kept in newest.values():
             stages.setdefault(name, []).extend(kept[-HISTORY_ROWS:])
     used = None
+    if scope == 'full' and reference is not False and not isinstance(reference, dict):
+        from build_failure import reference_memory     # the one reader of config/build-memory.json
+        reference = reference_memory()
+    references = reference_rows(reference) if scope == 'full' and reference is not False else {}
+    changed = {}
+    if sources:
+        stages, changed = newest_figures(stages, sources, scope, references)
     if scope == 'full' and reference is not False:
-        if not isinstance(reference, dict):
-            from build_failure import reference_memory     # the one reader of config/build-memory.json
-            reference = reference_memory()
-        rows, added = reference_rows(reference), []
+        rows, added = references, []
         for name in sorted(rows):
             if not any(r.get('scope') in (None, 'full') for r in stages.get(name, ())):
                 stages.setdefault(name, []).append(rows[name])
                 added.append(name)
         if added:
-            used = {'build': str(reference.get('build') or ''), 'measured_in': rows[added[0]]['measured_in'],
+            # the reference build's own label: a row rerun later names its own run (memory_in_short) in its model
+            used = {'build': str(reference.get('build') or ''),
+                    'measured_in': str(reference.get('measured_in_short') or rows[added[0]]['measured_in']),
                     'stages': added}
     return {'stages': stages, 'stair': stair, 'runs': runs, 'scope': scope, 'stair_walk': stair_walk,
-            'reference': used}
+            'reference': used, 'source_changed': changed}
 
 
 # --------------------------------------------------------------------------
@@ -542,10 +650,20 @@ def stage_model(name, command, measurements, stair=None, scope=None, stair_walk=
         newest = timed[0] if timed else {'jobs': rows[0]['jobs'], 'wall': None, 'cores': None}
         reference = all(r.get('reference') for r in rows)
         where = rows[0].get('measured_in') or rows[0].get('run')
-        model = {'source': ('%s (%s; its memory only)' % (REFERENCE_LABEL, where) if reference else
-                            'measured (%d run%s%s)' % (len(rows), '' if len(rows) == 1 else 's',
-                                                       ', %d failed' % (len(rows) - len(timed)) if len(timed) < len(rows)
-                                                       else '')),
+        latest = next((r for r in rows if r.get('newest_of')), None)
+        if latest is not None:
+            # BUILD-MEMPLAN-CHIM-5-OF-22-68: the stage's source changed since its older measurements
+            older = latest['newest_of'] - 1
+            source = NEWEST_LABEL % (older, '' if older == 1 else 's')
+            if latest.get('memory_from'):
+                source += '; its memory as measured in %s' % latest['memory_from']
+        elif reference:
+            source = '%s (%s; its memory only)' % (REFERENCE_LABEL, where)
+        else:
+            source = 'measured (%d run%s%s)' % (len(rows), '' if len(rows) == 1 else 's',
+                                                ', %d failed' % (len(rows) - len(timed)) if len(timed) < len(rows)
+                                                else '')
+        model = {'source': source,
                  'reference': reference,
                  'parent_mib': parent, 'worker_mib': worker, 'unit_mib': max(parent, worker),
                  'largest_unit': 'the stage\'s largest process (measured %.0f MiB)' % parent,
@@ -696,22 +814,36 @@ def plan(steps, running, jobs, got, gathered, reuse_from=None, stair_walk=None, 
                                'memory-heavy stage beside it %d; the others wait until it is done'
                                % (beside, max(1, by_memory), '' if by_memory == 1 else 's', min(by_alone, planned)))
                 by_memory, beside = by_alone, 0.0
-        # one unit larger than the memory (BUILD-TESTER-32GB-OOM-67): with the swap counted it may still fit (slower);
-        # a full build runs it anyway with a WARN line and the stop advice, never refused; a MiniWind is refused as before
-        below = room is not None and model['unit_mib'] > room
-        on_swap = below and swap_mib > 0 and model['unit_mib'] <= (memory_mib + swap_mib) * HEADROOM
-        if below and not on_swap and scope != 'full':
+        # one unit larger than the memory (BUILD-TESTER-32GB-OOM-67): with the swap counted it may still fit (slower,
+        # a WARN line and the stop advice). A full build's pool stage needs its largest process and one worker beside
+        # it (the figure of the first minute's memory check, tools/memory_need.py); one that does not fit even with
+        # the swap is refused here, as a MiniWind's unit always was: a build that runs it stops for memory in it, hours
+        # in (the tester's builds after v0.0.66 stopped after about two days). --resource-check warn builds anyway.
+        least = model['unit_mib']
+        if scope == 'full' and planned > 1:
+            least = max(least, model['parent_mib'] + model['worker_mib'])
+        below = room is not None and least > room
+        on_swap = below and swap_mib > 0 and least <= (memory_mib + swap_mib) * HEADROOM
+        if below and not on_swap:
             status = 'WILL NOT FIT'
-            reasons.append('one unit (%s) needs about %.0f MiB, the build plans with %.0f MiB (%.0f %% of %.1f GiB)'
-                           % (model['largest_unit'], model['unit_mib'], room, HEADROOM * 100, memory_mib / 1024.))
+            if scope == 'full':
+                reasons.append('its largest process and one worker (%s) need about %.0f MiB, the build plans with '
+                               '%.0f MiB (%.0f %% of %.1f GiB)%s: a build that runs it stops for memory in it (%s)'
+                               % (model['largest_unit'], least, room, HEADROOM * 100, memory_mib / 1024.,
+                                  ' and %.1f GiB of swap' % (swap_mib / 1024.) if swap_mib else ', no swap counted',
+                                  model['source']))
+            else:
+                reasons.append('one unit (%s) needs about %.0f MiB, the build plans with %.0f MiB (%.0f %% of %.1f GiB)'
+                               % (model['largest_unit'], model['unit_mib'], room, HEADROOM * 100, memory_mib / 1024.))
             workers = 0
         else:
             workers = max(1, min(planned, by_threads, by_memory))
             if below:
                 status = 'WILL THROTTLE'
-                reasons.append('one unit (%s) needs about %.0f MiB, more than the %.0f MiB the build plans with (%.0f %% '
+                reasons.append('%s (%s) needs about %.0f MiB, more than the %.0f MiB the build plans with (%.0f %% '
                                'of %.1f GiB): %s' % (
-                                   model['largest_unit'], model['unit_mib'], room, HEADROOM * 100, memory_mib / 1024.,
+                                   'one unit' if least == model['unit_mib'] else 'its largest process and one worker',
+                                   model['largest_unit'], least, room, HEADROOM * 100, memory_mib / 1024.,
                                    'with %.1f GiB of swap counted it fits: it runs on one worker, slower while it swaps'
                                    % (swap_mib / 1024.) if on_swap else
                                    'below the need: it runs anyway, on one worker (WARN line below)'))
@@ -1603,6 +1735,9 @@ def after_build(run, workspace=None, log=print):
     rows = {r['name']: r for r in profile.get('stages') or []}
     timeline = profile.get('timeline')
     flagged, history = [], []
+    # each row keeps the source it was measured with, so a later plan knows when the stage's source has changed
+    # (BUILD-MEMPLAN-CHIM-5-OF-22-68)
+    measured_with = run_sources(run)
     for stage in doc['stages']:
         row = rows.get(stage['stage'])
         found = measure(row, timeline) if row else None
@@ -1620,7 +1755,9 @@ def after_build(run, workspace=None, log=print):
         history.append({'format': HISTORY_FORMAT, 'run': str(run), 'stage': stage['stage'], 'measured': found,
                         'estimate_total_mib': estimate, 'estimate_model': stage['model'],
                         'written': time.strftime('%Y-%m-%dT%H:%M:%S%z'),
-                        **({'scope': doc['scope']} if doc.get('scope') in SCOPES else {})})
+                        **({'scope': doc['scope']} if doc.get('scope') in SCOPES else {}),
+                        **({'sources_sha256': measured_with[stage['stage']]}
+                           if measured_with.get(stage['stage']) else {})})
     doc['flagged_over_estimate'] = flagged
     try:
         write(run, doc)

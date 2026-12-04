@@ -28,6 +28,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-12: reported in v0.0.65-rc3
 - 2026-11-18: v0.0.67-dev2: Guarded by the look book page HELD-LIGHT-IN-HAND (docs/lookbook/HELD-LIGHT-IN-HAND.md): A carried light (the debug torch, the glass lantern, a candle) is held in the left hand in first and in third person; a change to the code it lives in ...
+- 2026-12-04 01:30 +0200: seen again in v0.0.71: Seen again on the v0.0.71 release, in part: readying with F now shows the equipped candlestick in the left hand with its flames, but while nothing is readied it is not held, neither in first person nor in third person, where the original ...
 
 <!-- END GENERATED TIMELINE -->
 

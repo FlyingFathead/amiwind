@@ -28,11 +28,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a test module | v0.0.67-dev3 line (fd403c65) | 2026-11-18 | tests/test_chim_regions.py MournholdSet test_both_land_checks_admit_a_cell_without_land_by_design and test_the_project_gives_exactly_the_districts_recipe_cells_no_land | a cell whose settings carry no_land passes both checks, another cell without LAND is still refused, and exactly the districts' recipe cells carry the key |
+| fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-04 | gate 15001 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18: fixed in source: a test module, v0.0.67-dev3 line (fd403c65); tests/test_chim_regions.py MournholdSet test_both_land_checks_admit_a_cell_without_land_by_design and test_the_project_gives_exactly_the_districts_recipe_cells_no_land: a cell whose settings carry no_land passes both checks, another cell without LAND is still refused, and exactly the districts' recipe cells carry the key
+- 2026-12-04: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 

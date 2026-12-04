@@ -54,6 +54,7 @@ static int queued_slot=-1;
 static int busy(void){return aw_save_busy && aw_save_busy();}
 /* SAVE-AUTOSAVE-REGRESSED-67: the last save's outcome this session (written, or why not), for dbg save status */
 static char last_save[112];
+static int last_entries;   /* the change entries the last encoded save held (dbg save status) */
 int AW_SaveQueued(void){return queued_slot;}
 static const char *actor_fields[]={"aw_hello_count","aw_manual_count","aw_hello_done"};
 static int make_directory(const char *directory)
@@ -400,7 +401,7 @@ void AW_SaveReset(void){
     AW_SaveActorsFree(&world);AW_SaveActorsFree(&pending);AW_SaveChangesFree(&pending_changes);
     memset(&world,0,sizeof(world));loading=scheduled=0;last_auto=realtime;AW_LedgerClear(&aw_ledger);AW_JHistClear(&aw_jhist);
     /* SAVE-AUTOSAVE-REGRESSED-67: a save the last game queued is not written into this one; the status starts empty */
-    queued_slot=-1;last_save[0]=0;
+    queued_slot=-1;last_save[0]=0;last_entries=0;
     if(aw_save_markers_reset)aw_save_markers_reset();   /* MAP-MULTI-MARKERS-66: no marker in a new game */
     if(aw_save_new_game)aw_save_new_game();}
 /* SAVE-AUTOSAVE-REGRESSED-67: why no save may be taken now, NULL when one may (AW_SaveAllowed's conditions in its
@@ -408,10 +409,15 @@ void AW_SaveReset(void){
  * SAVE-REFUSED-MESSAGE-WRONG-REASON-70: the same words are the cause the player reads after the game's own line when a
  * save is refused (AW_SaveWrite, denied_say): each condition its own plain cause; before, every refusal printed the
  * opening's "complete registration and release first" and a save folder to check, whatever held it (noclip, a book,
- * a load under way). The player's move type says which hold it is: noclip, the fly mode, or a scene's own. */
+ * a load under way). The player's move type says which hold it is: noclip, the fly mode, or a scene's own.
+ * A LOAD UNDER WAY IS ASKED FIRST (SAVE-REFUSED-MESSAGE-WRONG-REASON-70, reopened in v0.0.71): from the load's queue
+ * (load_queue) to its spawn (AW_SaveSpawn) the map, the player's edict and the game's facts are the old game's or a
+ * fresh spawn's (a new edict's health is 0, the opening and the character may be the menu's), so every other condition
+ * would name a cause that is not the one: during a quickload dbg save status said the player is dead. */
 static const char *save_not_allowed(void)
 {
     edict_t *p;
+    if(loading)return "a saved game is still loading";
     if(!sv.active || svs.maxclients!=1)return "no single-player game is running";
     if(aw_story.stage!=AW_STAGE_RELEASED)return "finish the registration in the Census and Excise Office first";
     if(!aw_character.valid)return "no character has been made yet";
@@ -421,7 +427,6 @@ static const char *save_not_allowed(void)
     if(p->v.movetype!=MOVETYPE_WALK)return "a scene holds the player in place";
     if(AW_CharacterActive())return "the character window is open";
     if(AW_ReaderActive())return "a book or a scroll is open";
-    if(loading)return "a saved game is still loading";
     if(scene_id()<0)return "this place cannot be saved";
     return NULL;
 }
@@ -515,6 +520,7 @@ static void save_undo(int bumped)
     memset(&world.state.items,0,sizeof(world.state.items));   /* the game's table stays the game's (aw_state.h) */
     AW_LedgerRecordsSet(&aw_ledger,NULL,0);
     free(save_changes.actors);save_changes.actors=NULL;save_changes.actor_capacity=save_changes.actor_bytes=0;
+    AW_SaveChangesClear(&save_changes);   /* the change entries were for this write only (SAVE-CHANGE-ENTRIES-FIXED-TABLES-72) */
 }
 /* the line of a refused save: the part an export named, else PART */
 static byte *refused(int bumped,const char *part)
@@ -532,7 +538,7 @@ static byte *refused(int bumped,const char *part)
  * refuses the save with one line naming the part (refused); nothing of it is written. */
 static byte *encode_world(const char *label,int bump,int *size)
 {
-    byte *raw;int n,capacity,block,jneed=0;edict_t *p;uint32_t equipment;unsigned long ledger_refused=aw_ledger.refused;
+    byte *raw;int n,capacity,block,jneed=0,entries;edict_t *p;uint32_t equipment;unsigned long ledger_refused=aw_ledger.refused;
     refused_part=NULL;
     p=svs.clients[0].edict;
     if(!AW_SavedEquipmentCapture(&equipment,p,sv.time)){
@@ -625,11 +631,14 @@ static byte *encode_world(const char *label,int bump,int *size)
         Con_Printf("Save skipped: not enough free memory for its buffer; previous saves retained.\n");
         return NULL;
     }
+    entries=save_changes.count;
     n=AW_SaveEncodeChanges(raw,capacity,&world,&save_changes);
     /* world shared the game's item table for the write only (aw_state.h OWNERSHIP); the actor records' copy and the
      * block's buffer were for this write only (slice 6) */
     save_undo(0);
-    if(!n){free(raw);return refused(bump,"the game state (a value out of its range)");}
+    if(!n){free(raw);return refused(bump,AW_SaveEncodeShort()?"the change entries (not enough free memory to sort them)":
+                                    "the game state (a value out of its range)");}
+    last_entries=entries;
     *size=n;return raw;
 }
 int AW_SaveWrite(int slot)
@@ -991,6 +1000,11 @@ static void save_status(void)
     if(queued_slot>=0)Con_Printf("Save queued: slot %d, written when the running script step ends%s\n",queued_slot,
                                  busy()?" (one runs now)":"");
     Con_Printf("Last save: %s\n",last_save[0]?last_save:"none this session");
+    /* SAVE-STATE-FIXED-CAPS-66: what the save holds of the actors, for a check that a busy place's rows are all kept
+     * (the session tests/sessions/save_rows_busy_town.txt reads these lines) */
+    Con_Printf("Saved actor rows: %d (%d bytes in a save; places left and the last capture)\n",world.actor_count,
+               AW_SaveActorRowsBytes(&world));
+    Con_Printf("Change entries in the last save: %d (the actors alive then and an older save's own)\n",last_entries);
 }
 void AW_SaveInit(void)
 {

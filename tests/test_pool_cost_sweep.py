@@ -58,6 +58,13 @@ REASONS = {
     'tools/chim/heap.py:room_map_heap': GATE,   # the image's room heap gate: 1,321 rooms of about 50 ms each
     'tools/chim/ownership.py:binary_failures': SMALL,
     'tools/chim/seyda.py:retain_authored_collision': FEW,
+    # BUILD-TESTER-32GB-OOM-67: the CHIM checks with one frame at a time in the main process go through the frames in
+    # pack order, a window at a time: a cost would hand every unit out at once and hold the results until their turn,
+    # which is the memory the method takes out (the big frames come first in pack order: the towns)
+    'tools/chim/validate_stream.py:load_world': STREAM,
+    'tools/chim/validate_stream.py:binary_failures': STREAM,
+    'tools/chim/validate_stream.py:validate': STREAM,
+    'tools/chim/validate_stream.py:visibility_report': STREAM,
     # v0.0.63: the pool call of tools/chim/units.py run_units moved into the shared unit store (stored as each unit
     # comes back); its callers pass units already cut to about the same size (PVS_BLOCKS in chim/units.py)
     'tools/unit_store.py:completed_units': 'units its callers cut to about the same size (chim/units.py PVS_BLOCKS)',

@@ -117,8 +117,10 @@ int main(void)
     AW_CharacterKey(K_ENTER);AW_CharacterKey(K_ENTER);
     assert(!AW_CharacterActive() && AW_CharacterDone()==4 && !AW_CharacterDone());
     for(i=1;i<=3;i++){
+        /* the class step opens on the choice of the three ways (CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71): without the
+         * questions its focus is on the list, one Enter more */
         int presses;assert(AW_CharacterOpen(i));draw_covered();
-        for(presses=0;presses<(i==1?5:1);presses++)AW_CharacterKey(K_ENTER);
+        for(presses=0;presses<(i==1?5:i==2?2:1);presses++)AW_CharacterKey(K_ENTER);
         assert(AW_CharacterActive());draw_covered();AW_CharacterKey(K_ENTER);
         assert(!AW_CharacterActive() && AW_CharacterDone()==i);
     }
@@ -141,7 +143,9 @@ int main(void)
     /* V1 above retains its broad footer. V2 adds an exact visible hit box. */
     ui_mode=2;
     for(i=1;i<=4;i++){
-        assert(AW_CharacterOpen(i));ok_drawn=0;draw_covered();assert(ok_drawn);
+        assert(AW_CharacterOpen(i));
+        if(i==2){draw_covered();AW_CharacterKey(K_ENTER);}   /* the class choice, then its list */
+        ok_drawn=0;draw_covered();assert(ok_drawn);
         /* Footer hints are not an invisible accept button in V2. */
         AW_CharacterMouse(0,i==1?128:0);AW_CharacterKey(K_MOUSE1);
         assert(AW_CharacterActive() && !AW_CharacterDone());
@@ -155,7 +159,7 @@ int main(void)
     AW_CharacterKey(K_ENTER);AW_CharacterKey('n');assert(AW_CharacterActive());
     AW_CharacterKey(K_ENTER);AW_CharacterKey(K_ENTER);assert(AW_CharacterDone()==1);
     /* Mouse right/bottom borders are exclusive; only the visible OK accepts. */
-    assert(AW_CharacterOpen(2));AW_CharacterMouse(208,0);AW_CharacterKey(K_MOUSE1);
+    assert(AW_CharacterOpen(2));AW_CharacterKey(K_ENTER);AW_CharacterMouse(208,0);AW_CharacterKey(K_MOUSE1);
     AW_CharacterMouse(-1,12);AW_CharacterKey(K_MOUSE1);
     assert(AW_CharacterActive() && !AW_CharacterDone());
     AW_CharacterMouse(0,-1);AW_CharacterKey(K_MOUSE1);AW_CharacterKey(K_ENTER);

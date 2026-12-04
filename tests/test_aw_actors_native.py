@@ -330,6 +330,24 @@ class ActorsNativeTests(unittest.TestCase):
         # the method before: a nothing kept for good
         self.assertEqual(rows['0'], [('none', 'none')] * 12)
 
+    def test_an_arrival_reads_only_the_worldspawn_for_the_room_number(self):
+        """CHIM-CROSSING-SLUGGISH-43 (v0.0.72): the first frame after an arrival in a town map applies the change list to
+        the map's own residents, two room-number lookups for every moved row, and each lookup read the whole map text
+        (Seyda Neen's town map: 231,449 bytes without the key), so 15 to 17 rows made the long frame of every crossing
+        into the town (654 ms in the maintainer's v0.0.67 game, the music stopped 512 ms). Sixteen residents with moved
+        rows arrive on a town map whose text runs into a page the check may not read: every row is applied, 32 lookups
+        are counted, and none reads past the worldspawn; a room's number is still read (77, 763), a key outside the
+        worldspawn still counts for nothing, with either method. The method before reads into that page: this test fails
+        there (the check dies)."""
+        import re
+        out = self.run_check('arrivalroom')
+        self.assertIn('arrival room lookups passed', out)
+        m = re.search(r"actors: the save's changes applied to (\d+) of the scene's actors in [\d.]+ ms "
+                      r"\(room lookups (\d+), [\d.]+ ms; roomlookup 1\)", out)
+        self.assertTrue(m, out)
+        self.assertEqual((int(m.group(1)), int(m.group(2))), (16, 32))
+        self.assertIn('roomlookup 0 (the whole map text searched for the room number, the method before v0.0.72)', out)
+
     def test_levelled_roll_is_deterministic_and_kept(self):
         def picks(seed):
             out = [l.split() for l in self.run_check('roll', seed).splitlines() if l.startswith('pick pass ')]

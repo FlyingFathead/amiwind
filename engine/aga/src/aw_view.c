@@ -2806,6 +2806,7 @@ void AW_ViewInit(void) {
     aw_npc_were_scale=npc_were_scale;   /* WEREWOLF-RACE-SCALE-68: each at its own race's size */
     aw_torch_put_away=left_put_away;   /* READY-MAGIC-SHOWS-WEAPON-65: the carried light put away while magic is ready */
     aw_hand_parts_left_light=hand_parts_left_light;   /* LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67: weapon and light at once */
+    aw_hand_light_down=AW_HeldLightDown;   /* HELD-LIGHT-NOT-IN-HAND-65: the light held with nothing readied */
     aw_inventory_player_beast=player_beast;aw_race_swapped=race_swapped;
     Cvar_RegisterVariable(&fullview_cvar);Cvar_RegisterVariable(&aw_inventory_preview_reserve);Cvar_RegisterVariable(&aw_inventory_preview_live);
     AW_ViewRulesDefault(&rules);AW_ViewReset(&view,&rules);

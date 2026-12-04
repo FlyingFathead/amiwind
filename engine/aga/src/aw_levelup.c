@@ -459,5 +459,27 @@ static void levelup_command(void)
     }
     Con_Printf("Usage: dbg levelup [show / use SKILL [N [TYPE]] / raise SKILL [N] / book ID / read REF / check / rest [HOURS] / bed REF]\n");
 }
+/* CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71: the class the registration's questions gave is shown with its picture (OpenMW 0.51
+ * mwgui/class.cpp setClassImage: textures/levelup/<class id>.dds, the level-up box's own pictures): levelup/<id>.awi at X Y,
+ * read when the class changes (aw_character.c asks it off the screen first, so no frame reads the disk) and held only
+ * while that window shows it (8 KB); ID NULL frees it. 1 drawn. */
+static unsigned char *class_art;
+static int class_art_w,class_art_h;
+static char class_art_id[64];
+static int class_art_draw(const char *id,int x,int y)
+{
+    char path[96];int i;
+    if(!id){if(class_art)free(class_art);class_art=NULL;class_art_id[0]=0;class_art_w=class_art_h=0;return 0;}
+    if(!*id || strlen(id)>=sizeof(class_art_id))return 0;
+    if(!class_art || strcmp(class_art_id,id)){
+        if(!class_art && !(class_art=AW_TryMalloc(PIC_W*PIC_H)))return 0;
+        snprintf(path,sizeof(path),"levelup/%s.awi",id);
+        for(i=0;path[i];i++)if(path[i]>='A' && path[i]<='Z')path[i]+=32;
+        if(!awi_load(path,class_art,PIC_W,PIC_H,&class_art_w,&class_art_h))class_art_w=class_art_h=0;
+        strcpy(class_art_id,id);
+    }
+    if(!class_art_w || x<0 || y<0)return 0;
+    blit(class_art,class_art_w,class_art_h,x,y);return 1;
+}
 extern int (*aw_worldui_game_text)(const char *key,char *out,int size);   /* aw_worldui.c: the inventory's refusals */
-void AW_LevelupInit(void){Cmd_AddCommand("aw_levelup",levelup_command);aw_worldui_game_text=game_text;}
+void AW_LevelupInit(void){Cmd_AddCommand("aw_levelup",levelup_command);aw_worldui_game_text=game_text;aw_chargen_class_art=class_art_draw;}

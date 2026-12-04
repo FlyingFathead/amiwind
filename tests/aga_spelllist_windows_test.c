@@ -52,6 +52,29 @@ static void make_font(void){
     memset(font_file+2056,0xFF,21);
 }
 static const char *root(void){return getenv("AW_SPELLLIST_ROOT");}
+/* CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71: a questions file (AWQ2) whose texts have the lengths of the original's longest
+ * (question 4: a question of 266 letters, answers of 155, 152 and 191; made-up words, no game text), so the question box
+ * is measured at its fullest; and the windows' texts as long as the original's (the third way 45 letters) */
+static byte questions[8192];static int questions_size;
+static void filler(char *out,int length){
+    static const char *const words[]={"amber","stone","walk","river","lantern","quiet","road","marsh","old","shore"};
+    int n=0,k=0;
+    while(n<length){const char *w=words[k++%10];int l=(int)strlen(w);if(n){out[n++]=' ';}
+        if(n+l>length)l=length-n;memcpy(out+n,w,l);n+=l;}
+    out[length]=0;
+}
+static void put(const char *text){int l=(int)strlen(text);questions[questions_size]=l&255;questions[questions_size+1]=l>>8;
+    memcpy(questions+questions_size+2,text,l);questions_size+=2+l;}
+static void make_questions(void){
+    static const int lengths[4]={266,155,152,191};
+    static const char *const way[7]={"Answer every question (Pick the Class Now)","Give all the info (Pick from the Class List)",
+        "Fill out every form yourself (Make a Custom Class)","Back","Your answers and your past reflect a:","Accept this Class",
+        "Choose Another Class"};
+    char text[300];int q,s;
+    memcpy(questions,"AWQ2",4);questions[4]=10;questions_size=5;
+    for(q=0;q<10;q++){for(s=0;s<4;s++){filler(text,lengths[s]);put(text);}sprintf(text,"chargenqa%d",q+1);put(text);}
+    questions[questions_size++]=7;for(s=0;s<7;s++)put(way[s]);
+}
 int COM_FOpenFile(char *s,FILE **f){
     char path[600];long n;
     *f=NULL;
@@ -59,6 +82,10 @@ int COM_FOpenFile(char *s,FILE **f){
         snprintf(path,sizeof(path),"%s/%s",root(),s);
         if((*f=fopen(path,"rb"))!=NULL){fseek(*f,0,SEEK_END);n=ftell(*f);rewind(*f);return (int)n;}
         return -1;
+    }
+    if(!strcmp(s,"character/questions.awq")){
+        if(!questions_size)make_questions();
+        *f=fmemopen(questions,(size_t)questions_size,"rb");return *f?questions_size:-1;
     }
     if(strcmp(s,"gfx/book12.awf") && strcmp(s,"gfx/magic14.awf") && strcmp(s,"gfx/magicclear14.awf"))return -1;
     *f=fmemopen(font_file,sizeof(font_file),"rb");
@@ -158,14 +185,15 @@ static void draw(void){memset(frame,0,sizeof(frame));AW_CharacterDraw();}
 /* UI-NO-SHARED-LAYOUT-67: the shared layout check (aw_layout.c) over what the window draws: no text or button out of
  * its box, no button against its box's bottom edge, no two texts on top of one another; the faults printed */
 #include "aw_layout.h"
-static int layout_faults(const char *what){
+static int layout_faults_min(const char *what,int least){
     static aw_layout_record_t record;static char why[8192];int n;
     memset(&record,0,sizeof(record));AW_LayoutRecording=&record;draw();AW_LayoutRecording=NULL;
     n=AW_LayoutCheck(&record,why,sizeof(why));
-    printf("layout of %s: %d drawn, %d fault%s\n%s",what,record.count,n,n==1?"":"s",why);
-    assert(record.count>10);   /* the window was recorded: its boxes, buttons and lines */
+    printf("layout of %s: %d drawn, %d fault%s\n%s",what,record.count,n,n==1?"":"s",why);fflush(stdout);
+    assert(record.count>least);   /* the window was recorded: its boxes, buttons and lines */
     return n;
 }
+static int layout_faults(const char *what){return layout_faults_min(what,10);}
 /* what the panel adds: the window drawn without the panel's drawing, then with it; every changed pixel must lie in
  * X,Y W x H; returns how many changed (and how many right of the icons' column) */
 extern void (*aw_chargen_spells_draw)(int x,int y,int w,int h);
@@ -233,6 +261,33 @@ int main(void){
     AW_CharacterKey(K_DOWNARROW);assert(panel_only(124,32,86,130,&text)==0);
     AW_CharacterClose();
 
+    /* CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71: the class step's windows through the shared layout check: the choice of the
+     * three ways and Back, every question (the longest one's texts fit the screen, nothing cut), the generated class,
+     * then the list and the own class reached from the choice */
+    assert(AW_CharacterOpen(2) && AW_CharacterClassWindow()==3);
+    assert(layout_faults_min("the class choice window",8)==0);
+    picture("2026_12_03_v0.0.72_class_choice");
+    AW_CharacterKey(K_ENTER);assert(AW_CharacterClassWindow()==1);   /* the questions file is there: its way first */
+    for(i=0;i<10;i++){
+        char what[40];sprintf(what,"class question %d",i+1);
+        assert(layout_faults_min(what,8)==0);
+        if(i==0 || i==3){sprintf(what,"2026_12_03_v0.0.72_class_question_%d",i+1);picture(what);}
+        AW_CharacterKey('1');
+    }
+    assert(AW_CharacterClassWindow()==4);
+    assert(layout_faults_min("the generated class window",4)==0);
+    picture("2026_12_03_v0.0.72_class_generated");
+    AW_CharacterKey(K_LEFTARROW);AW_CharacterKey(K_ENTER);assert(AW_CharacterClassWindow()==3);
+    AW_CharacterKey(K_DOWNARROW);AW_CharacterKey(K_ENTER);assert(AW_CharacterClassWindow()==0);
+    /* UI-CHARGEN-CLASS-FONT-67: the class window and the own class window: the own class's rows in the console font no
+     * longer lie on top of one another (the game font's rows did, 9 rows apart) */
+    assert(layout_faults("the class window")==0);
+    picture("2026_12_03_v0.0.72_class_list");
+    AW_CharacterKey(K_ESCAPE);assert(AW_CharacterClassWindow()==3);
+    AW_CharacterKey(K_DOWNARROW);AW_CharacterKey(K_ENTER);assert(AW_CharacterClassWindow()==2);
+    picture("2026_11_17_v0.0.67_make_your_own_class");
+    assert(layout_faults("the own class window")==0);
+    AW_CharacterClose();
     /* the race window's View Stats box, the Breton: two abilities and a power, in the box's right column under the
      * skill bonuses, never past the box */
     assert(AW_CharacterOpen(1) && aw_character.race==1);   /* the preset's Breton */
@@ -247,14 +302,6 @@ int main(void){
     assert(panel_only(158,126,148,66,&text)>0 && memcmp(before,frame,sizeof(before)));
     picture("2026_11_13_v0.0.66_race_breton_stats_scrolled");
     AW_CharacterKey(K_ESCAPE);AW_CharacterClose();
-    /* UI-CHARGEN-CLASS-FONT-67: the class window and the own class window: the own class's rows in the console font no
-     * longer lie on top of one another (the game font's rows did, 9 rows apart) */
-    assert(AW_CharacterOpen(2));
-    assert(layout_faults("the class window")==0);
-    AW_CharacterKey('m');
-    picture("2026_11_17_v0.0.67_make_your_own_class");
-    assert(layout_faults("the own class window")==0);
-    AW_CharacterClose();
     assert(AW_CharacterOpen(3));
     assert(layout_faults("the birthsign window")==0);
     AW_CharacterClose();

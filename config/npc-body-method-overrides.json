@@ -1,0 +1,5 @@
+{
+  "schema": 1,
+  "about": "The body's method per character (NPC-PARTS-RUNTIME-59, docs/MODULAR_NPCS.md \"The body's methods\"): a record id or a fused model path (progs/a_*.mdl) to a built method, 1 (the fused model) or 2 (the fused model until what it wears changes, then its body from parts). It wins over the build's --npc-body-method for that character. Empty: every character takes the build's method. The image step writes id1/npc-body-methods.txt from it (tools/npc_body_recipes.py write_overrides).",
+  "overrides": {}
+}

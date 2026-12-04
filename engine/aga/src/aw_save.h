@@ -37,7 +37,16 @@ extern int aw_save_rows_form;          /* 0: packed (feature 8192, the default);
  * that has it. Key rule (template S0d): bits 0-23 the game's reference, bit 31 a builder-made object (the intro
  * roles: AW_CHANGE_BUILDER | role; old AWS4 actor rows say 0x800000 + role), bits 24-30 always 0 (the pieces of a
  * cut object share their source's state). */
+/* SAVE-CHANGE-ENTRIES-FIXED-TABLES-72: the entries live on the heap, taken while a save is written or a load waits for
+ * its spawn and given back after (aw_changes_t ENTRY). Before v0.0.72 every list was a fixed table of 2,048 entries:
+ * four of them (the save's, a load's, the codec's sorted copy and aw_actors.c's carried entries) held 320 KB of the
+ * 68040 build's resident memory for a list of the actors alive at the save (at most MAX_EDICTS, 600) and the entries
+ * an older save brought that no module places (the intro's roles; an old save's up to 2,048), and the 2,049th entry
+ * refused the save. AW_SAVE_CHANGES is the most an older reader takes (a save with more is refused there, never cut);
+ * AW_SAVE_CHANGES_MAX a damaged-file guard above an old save's full list and every live actor together (2,648). */
 #define AW_SAVE_CHANGES 2048
+#define AW_SAVE_CHANGES_MAX 4096
+#define AW_CHANGE_RAM_BYTES 40         /* one entry in memory (aw_change_t), for the resident registry */
 #define AW_CHANGE_BUILDER 0x80000000U
 #define AW_CHANGE_DEAD 1U        /* killed: not spawned again (no respawn yet) */
 #define AW_CHANGE_MOVED 2U       /* POSITION, YAW and HEALTH hold where and how it was left */
@@ -62,6 +71,7 @@ typedef struct {
     float position[3],yaw,health;/* island position (Quake units), or scene-local for AW_CHANGE_SCENE */
     float hours;                 /* game time when captured (hours since the game's start) */
 } aw_change_t;
+typedef char aw_change_bytes_check[sizeof(aw_change_t)==AW_CHANGE_RAM_BYTES?1:-1];
 /* AWS4 feature bit 16: the actor record's block (aw_actorstate.c AW_ActorStateExport, AWAS1, and the blocks after it,
  * aw_mwhost.c actors_export); an older reader refuses a save that has it.
  * MAP-EXPLORED-SAVE-BLOCK-66: its size is the setting aw_save_block_kb (AW_SaveBlockBytes: 64 KB by default, 32 to
@@ -76,8 +86,10 @@ typedef struct {
 /* the block's bytes for the setting KB: clamped to 32..256 KB (NaN: the default), whole KB */
 int AW_SaveBlockBytes(float kb);
 typedef struct {
-    int count;
-    aw_change_t entry[AW_SAVE_CHANGES];
+    /* the entries (SAVE-CHANGE-ENTRIES-FIXED-TABLES-72): COUNT used of CAPACITY on the heap, added through
+     * AW_SaveChangeAdd and given back by AW_SaveChangesClear (AW_SaveChangesFree too); a copy by value shares them */
+    int count,capacity;
+    aw_change_t *entry;
     /* the actor block: a caller's buffer of ACTOR_CAPACITY bytes, ACTOR_BYTES used (0: none); NULL: not wanted.
      * TAKE 1 (a load, MAP-EXPLORED-SAVE-BLOCK-66): the decoder takes a buffer of each kept section's own size, once
      * the whole save is good (ACTORS, EXPLORED_DATA; AW_TryMalloc), and AW_SaveChangesFree gives them back */
@@ -101,10 +113,17 @@ typedef struct {
     unsigned char *explored_data;
     int explored_bytes;
 } aw_changes_t;
-/* the sections a TAKE decode kept, given back (a caller's own ACTORS buffer is never freed) */
+/* the sections a TAKE decode kept and the entries, given back (a caller's own ACTORS buffer is never freed) */
 void AW_SaveChangesFree(aw_changes_t *changes);
+/* a new entry of KEY at the end (zeroed but for its key), the list grown from the heap; NULL when memory says no or
+ * the list holds AW_SAVE_CHANGES_MAX (the list as it was) */
+aw_change_t *AW_SaveChangeAdd(aw_changes_t *changes,uint32_t key);
+/* the entries given back: count and capacity 0 (the other fields as they are) */
+void AW_SaveChangesClear(aw_changes_t *changes);
 /* the bytes the last decode could not take for lack of memory (0: none; the load then says so) */
 int AW_SaveDecodeShort(void);
+/* the bytes the last encode could not take for lack of memory (0: none; the save then says so) */
+int AW_SaveEncodeShort(void);
 /* aw_mwhost.c binds these to the explored map (aw_mapfog.c; NULL: no section written, one read is left out):
  * ENCODE as AW_MapFogExport (OUT NULL: the bytes it needs, 0 nothing to keep), IMPORT a loaded save's section at its
  * spawn, after the actor block */

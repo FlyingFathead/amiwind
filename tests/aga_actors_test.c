@@ -5,10 +5,11 @@
  * scale on the entity) and the levelled roll (the same pick for the same seed, kept for a later join).
  *
  * usage: check MODE TABLE FRAME SEED FRAME2
- *   MODE queue | warm | lazy | table | roll | save | home | homejoin | samemap   (roll prints its picks; the Python
- *   side compares two runs; save: the change list through a save's export and a load's import; home: the home map's
- *   own actors; homejoin: a new map's home cell joins its levelled points, the old map's queue dropped; samemap: the
- *   same map spawned again, by a reload and by a save's load, joins again)
+ *   MODE queue | warm | lazy | table | roll | save | home | homejoin | samemap | arrivalroom   (roll prints its picks;
+ *   the Python side compares two runs; save: the change list through a save's export and a load's import; home: the
+ *   home map's own actors; homejoin: a new map's home cell joins its levelled points, the old map's queue dropped;
+ *   samemap: the same map spawned again, by a reload and by a save's load, joins again; arrivalroom: an arrival in a
+ *   town map applies its residents' moved rows and reads nothing of the map text past the worldspawn)
  * The engine pieces it stands in for: the edicts and their QuakeC fields (GetEdictFieldValue), ED_ParseEdict (the
  * "key" "value" pairs this module reads), the spawn function (PR_ExecuteProgram: precaches the model, the voice, a
  * footstep sound of the animation layout and, for models named "*_mover.mdl", a mover model by name only, as
@@ -17,6 +18,8 @@
  */
 #include "quakedef.h"
 #include <assert.h>
+#include <sys/mman.h>
+#include <unistd.h>
 #include "aw_actors.h"
 #include "aw_character.h"
 #include "aw_save.h"
@@ -62,6 +65,37 @@ int32_t AW_StateGet (const aw_state_t *state, int kind, const char *id)
 uint32_t AW_SaveChangeKey (uint32_t reference)
 {
 	return reference >= 0x800000U && reference <= 0xffffffU ? AW_CHANGE_BUILDER | (reference - 0x800000U) : reference;
+}
+/* the codec's list of change entries (aw_save_codec.c, SAVE-CHANGE-ENTRIES-FIXED-TABLES-72), the same rules: grown from
+ * the heap up to AW_SAVE_CHANGES_MAX */
+aw_change_t *AW_SaveChangeAdd (aw_changes_t *c, uint32_t key)
+{
+	aw_change_t *e;
+	if (!c || c->count >= AW_SAVE_CHANGES_MAX)
+		return NULL;
+	if (c->count >= c->capacity)
+	{
+		int grown = c->capacity > 0 ? c->capacity * 2 : 16;
+		aw_change_t *more;
+		if (grown > AW_SAVE_CHANGES_MAX)
+			grown = AW_SAVE_CHANGES_MAX;
+		if (!(more = (aw_change_t *)realloc (c->entry, sizeof(aw_change_t) * (size_t)grown)))
+			return NULL;
+		c->entry = more;
+		c->capacity = grown;
+	}
+	e = &c->entry[c->count++];
+	memset (e, 0, sizeof(*e));
+	e->key = key;
+	return e;
+}
+void AW_SaveChangesClear (aw_changes_t *c)
+{
+	if (!c)
+		return;
+	free (c->entry);
+	c->entry = NULL;
+	c->count = c->capacity = 0;
 }
 void Q_strncpy (char *dest, char *src, int count) {strncpy (dest, src, count); if (count > 0) dest[count-1] = 0;}
 
@@ -665,9 +699,8 @@ static void save_round_trip (void)
 			saved.count = 0;
 			for (i=0 ; i<aw_ledger.actor_count ; i++)
 			{
-				aw_change_t *e = &saved.entry[saved.count++];
-				memset (e, 0, sizeof(*e));
-				e->key = aw_ledger.actor[i].key;
+				aw_change_t *e = AW_SaveChangeAdd (&saved, aw_ledger.actor[i].key);
+				assert (e);
 				e->flags = AW_CHANGE_MOVED | (aw_ledger.actor[i].dead ? AW_CHANGE_DEAD : 0);
 				memcpy (e->position, aw_ledger.actor[i].origin, sizeof(e->position));
 				e->health = aw_ledger.actor[i].health;
@@ -1372,6 +1405,81 @@ static void reroll_passes (unsigned seed, const char *reroll)
 	printf ("reroll %s passed\n", reroll);
 }
 
+/* CHIM-CROSSING-SLUGGISH-43 (v0.0.72): the first frame after an arrival in a town map applies the change list to the
+ * map's own residents (ApplyLoaded), two room-number lookups for every moved row. Each lookup read the whole map text
+ * (Seyda Neen's town map: 231,449 bytes, no "_aw_cell_int" anywhere), so 15 to 17 rows made the long frame of every
+ * crossing into the town. Here the town map's text is 64 pages that end at a page the process may not read, with no
+ * NUL before it (as after a large map's worldspawn): sixteen residents with moved rows arrive, every row is applied
+ * where it says, and the room number is still read from the worldspawn (a room's 77; a key outside the worldspawn
+ * counts for nothing, either method). The method before reads past the worldspawn into that page and the check dies. */
+static char *guarded_text (const char *worldspawn, size_t pages)
+{
+	static const char filler[] = "{\n\"classname\" \"aw_static\"\n\"model\" \"progs/s_rock.mdl\"\n\"origin\" \"0 0 0\"\n}\n";
+	long page = sysconf (_SC_PAGESIZE);
+	size_t size = pages * (size_t)page, n = strlen (worldspawn), k;
+	char *base = mmap (NULL, size + (size_t)page, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+	assert (base != MAP_FAILED && n < size);
+	assert (mprotect (base + size, (size_t)page, PROT_NONE) == 0);
+	memcpy (base, worldspawn, n);
+	for (k=n ; k<size ; k++)
+		base[k] = filler[(k - n) % (sizeof(filler) - 1)];	/* entity text to the guard page, no NUL */
+	return base;
+}
+static void arrival_room (void)
+{
+	static model_t town, room, later, guarded_room;
+	static const char seyda[] = "{\n\"classname\" \"worldspawn\"\n\"message\" \"AmiWind / Seyda Neen\"\n\"_chim_frame\" \"-2 -9\"\n}\n";
+	edict_t *e[16];
+	char text[160];
+	float at[3];
+	int i, method;
+	command ("clear", NULL);
+	reset_level ();
+	strcpy (sv.name, "seyda");
+	town.entities = guarded_text (seyda, 64);
+	sv.worldmodel = &town;
+	for (i=0 ; i<16 ; i++)
+	{
+		snprintf (text, sizeof(text), "\"classname\" \"aw_npc\" \"model\" \"progs/a_near.mdl\" \"origin\" \"%d 0 0\" "
+			"\"aw_ref\" \"%d\" }", 100 * i, 801 + i);
+		e[i] = map_actor (text);
+		/* its row: moved outdoors to an island position (the session's origin cell 0 0 has its centre at 1024 1024) */
+		at[0] = 1024.0f + 100 * i;
+		at[1] = 1024.0f + 500;
+		at[2] = 0;
+		assert (AW_ActorsMoveTo (801 + i, 0, at, 90));
+	}
+	test_client->spawned = false;		/* the scene set-up's first tick: the change list waits for the spawn */
+	chim_actors_tick ();
+	test_client->spawned = true;
+	command ("roomlookup", NULL);
+	chim_actors_tick ();				/* the first frame in play: ApplyLoaded, 32 room lookups */
+	command ("roomlookup", NULL);
+	for (i=0 ; i<16 ; i++)
+		assert (!e[i]->free && e[i]->v.origin[0] == 100.0f * i && e[i]->v.origin[1] == 500.0f);
+	assert (AW_ActorsRoom () == 0);
+	/* the answer is the same with either method on a whole (NUL-ended) text */
+	room.entities = "{\n\"classname\" \"worldspawn\"\n\"_aw_cell_int\" \"77\"\n}\n";
+	later.entities = "{\n\"classname\" \"worldspawn\"\n}\n{\n\"classname\" \"info_player_start\"\n\"_aw_cell_int\" \"9\"\n}\n";
+	guarded_room.entities = guarded_text ("{\n\"classname\" \"worldspawn\"\n\"_aw_cell_int\" \"763\"\n}\n", 4);
+	for (method=1 ; method>=0 ; method--)
+	{
+		command ("roomlookup", method ? "1" : "0");
+		sv.worldmodel = &room;
+		assert (AW_ActorsRoom () == 77);
+		sv.worldmodel = &later;
+		assert (AW_ActorsRoom () == 0);
+		sv.worldmodel = &guarded_room;		/* the key inside the worldspawn: found before the text ends, either way */
+		assert (AW_ActorsRoom () == 763);
+	}
+	command ("roomlookup", "1");
+	sv.worldmodel = &town;
+	assert (AW_ActorsRoom () == 0);
+	sv.worldmodel = NULL;
+	sv.name[0] = 0;
+	puts ("arrival room lookups passed");
+}
+
 int main (int argc, char **argv)
 {
 	static client_t client;
@@ -1434,6 +1542,8 @@ int main (int argc, char **argv)
 		same_map ((unsigned)atoi (argv[4]));
 	else if (!strcmp (argv[1], "near"))
 		creatures_near ();
+	else if (!strcmp (argv[1], "arrivalroom"))
+		arrival_room ();
 	else if (!strcmp (argv[1], "reroll"))
 	{
 		reroll_passes ((unsigned)atoi (argv[4]), "1");

@@ -193,8 +193,11 @@ class GateOrder(unittest.TestCase):
                     calls.append(name)
                     return result
                 return run
-            with patch('chim.build.build_areas', side_effect=world),                     patch('chim.validate.report_world', side_effect=lambda *a, **k: (
-                        calls.append('validation') or {'ok': True, 'failure_count': 0, 'measured': {}}, None, None)),                     patch('chim.validate.report_text', return_value=''),                     patch('chim_build.write_stats', side_effect=step('stats', 0)),                     patch('chim.heap.require_heap', side_effect=step('heap', {'status': 'passed', 'frames': []})),                     patch('chim.zone_sim.require_zone_walk', side_effect=step('zone walk', {'status': 'passed',
+            # the validation of either method (AMIWIND_CHIM_VALIDATE_FRAMES: chim.validate_stream by default, chim.validate
+            # with memory) stands in as one step
+            validation = lambda *a, **k: (  # noqa: E731
+                calls.append('validation') or {'ok': True, 'failure_count': 0, 'measured': {}}, None, None)
+            with patch('chim.build.build_areas', side_effect=world),                     patch('chim.validate.report_world', side_effect=validation),                     patch('chim.validate_stream.report_world', side_effect=validation),                     patch('chim.validate.report_text', return_value=''),                     patch('chim_build.write_stats', side_effect=step('stats', 0)),                     patch('chim.heap.require_heap', side_effect=step('heap', {'status': 'passed', 'frames': []})),                     patch('chim.zone_sim.require_zone_walk', side_effect=step('zone walk', {'status': 'passed',
                                                                                              'walks': []})),                     patch('chim.collision.require_stairs', side_effect=step('stairs', {'status': 'passed'})), \
                     patch.dict(os.environ):   # chim_build.main exports its switches (placement light) for its workers
 

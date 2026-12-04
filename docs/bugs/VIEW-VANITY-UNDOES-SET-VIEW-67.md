@@ -29,12 +29,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67 (01f39f4b) | 2026-11-18 | gate 11500; tests/aga_view_test.c, tests/test_third_person.py | A turn the game makes while the idle orbit runs (the server's set-angle message, cl_parse.c) is the player's new heading: the orbit's hold (aw_view_rules.c AW_ViewOrbitHold) takes it as its anchor, the orbit ends there and the view keeps it; the mouse in an orbit still turns the camera only, with no orbit nothing changes, and the orbit starts again after the delay. |
+| fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-04 | gate 15001 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18: v0.0.67-dev2: Seen in a check session on the v0.0.67-dev2 image: it waited 45 seconds after each teleport, the rooms were ready after 5 to 14 seconds, so the idle orbit (after the game setting fVanityDelay, 30 seconds) was running when the check turned ...
 - 2026-11-18: fixed in source: a gated commit, v0.0.67 (01f39f4b); gate 11500; tests/aga_view_test.c, tests/test_third_person.py: A turn the game makes while the idle orbit runs (the server's set-angle message, cl_parse.c) is the player's new heading: the orbit's hold (aw_view_rules.c AW_ViewOrbitHold) takes it as its anchor, the orbit ends there and the view keeps ...
+- 2026-12-04: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 
@@ -112,6 +114,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [CONSOLE-ADDITEM-PLACED-CONTAINER-69](CONSOLE-ADDITEM-PLACED-CONTAINER-69.md): The console's AddItem on a placed container named by its id adds nothing, so a container such as Fargoth's hiding place cannot be filled by hand for a check
 - [CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66](CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66.md): The console's player->getitemcount answers "no such item id" for an item the player carries when no script and no actor names it (the census iron dagger)
 - [CONTAINER-BRUSH-ROWS-67](CONTAINER-BRUSH-ROWS-67.md): The containers of the Imperial Prison Ship and the Census and Excise Office cannot be opened: drawn as brushes of their own, their use rows are skipped
+- [CONTAINER-ITEM-OWN-STATE-LOST-72](CONTAINER-ITEM-OWN-STATE-LOST-72.md): An item put into a container loses its own condition and charge: a container keeps only a count per kind of item, so a damaged weapon or a spent enchanted item comes back as new
 - [CONTAINER-LEVELLED-CONTENTS-EMPTY-59](CONTAINER-LEVELLED-CONTENTS-EMPTY-59.md): Containers whose contents are levelled lists open empty
 - [CONTAINER-SCRIPT-ACTIVATE-67](CONTAINER-SCRIPT-ACTIVATE-67.md): Containers whose script takes the activation open directly, without their script
 - [CONTAINER-STRIP-OPEN-MANY-KINDS-61](CONTAINER-STRIP-OPEN-MANY-KINDS-61.md): With hundreds of kinds of item carried, opening a body or a container holds the game for about 10 seconds

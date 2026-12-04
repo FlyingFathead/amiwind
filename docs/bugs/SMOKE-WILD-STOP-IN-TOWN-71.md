@@ -29,11 +29,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.71-dev2 (0ae27fafc, after v0.0.71-dev1) | 2026-11-30 | gate 14793 | The smoke stops at two spots in the wild (the Bitter Coast and the Ascadian Isles) and after a walk of 2048 units north; at each it counts the creatures alive near the player, sent to the client and drawn, and fails on none, or when a stop lands in a town map. |
+| fixed in source | a gated commit | v0.0.71-dev2 (c21a2cbd) | 2026-12-04 | gate 14794 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-30: reported in v0.0.70-dev7
 - 2026-11-30: fixed in source: a gated commit, v0.0.71-dev2 (0ae27fafc, after v0.0.71-dev1); gate 14793: The smoke stops at two spots in the wild (the Bitter Coast and the Ascadian Isles) and after a walk of 2048 units north; at each it counts the creatures alive near the player, sent to the client and drawn, and fails on none, or when a stop ...
+- 2026-12-04: fixed in source: a gated commit, v0.0.71-dev2 (c21a2cbd); gate 14794: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 

@@ -12,6 +12,9 @@
 | Persists in | fixed in v0.0.63 |
 | Severity | high: a resume rebuilt about 80 minutes of finished work because a later step altered a finished stage's output |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
+| Fix commit | `5fadedf28` |
+| Fixed on | 2026-12-03 |
+| Planning item | `BUILD-STAGE-WRITES-OTHERS-OUTPUT-63` |
 | Playtest version | 2026_11_08_v0.0.62_full-v0.0.62_bce9b76 |
 | From commit | source bce9b76, engine bce9b76, CHIM world bce9b76 |
 | CHIM engine version | CHIM 0.2.2, engine bce9b76, world format unknown |
@@ -19,6 +22,24 @@
 | Platform or emulator | not in game (a build-process finding, not seen in game) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-03 | gate 15001 | the item that carried the fix is finished |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-08: reported in v0.0.62
+- 2026-12-03: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
+- 2026-12-03: fixed in v0.0.63 (5fadedf)
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

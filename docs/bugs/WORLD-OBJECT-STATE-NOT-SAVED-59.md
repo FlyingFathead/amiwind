@@ -24,10 +24,17 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72-dev1 (cfe45fcea, gate 15100 on 6aeaa0891) | 2026-12-03 | tests/test_script_moved_objects.py and tests/aga_ledger_poses_test.c: the moved row and the pose (pitch, roll, scale) kept at every SetPos, SetAngle, Move, MoveWorld, Rotate, RotateWorld, Position, PositionCell, SetScale, ModScale of an object with its own entity, the ninth saved form only when kept, put back at the map's first tick, given back by SetAtStart | the part that was left: an object a script moved, turned or scaled keeps it over map loads and saved games |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-02: reported in v0.0.59-dev2
 - 2026-11-22 11:56 +0200: seen again in v0.0.68-dev6: Still so in the source of v0.0.68-dev6 (read from the source, not yet proven in play).
+- 2026-12-03: fixed in source: a gated commit, v0.0.72-dev1 (cfe45fcea, gate 15100 on 6aeaa0891); tests/test_script_moved_objects.py and tests/aga_ledger_poses_test.c: the moved row and the pose (pitch, roll, scale) kept at every SetPos, SetAngle, Move, MoveWorld, Rotate, RotateWorld, Position, PositionCell, SetScale, ModScale of an object with its own entity, the ninth saved form only when kept, put back at the map's first tick, given back by SetAtStart: the part that was left: an object a script moved, turned or scaled keeps it over map loads and saved games
 
 <!-- END GENERATED TIMELINE -->
 
@@ -105,6 +112,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [CONSOLE-ADDITEM-PLACED-CONTAINER-69](CONSOLE-ADDITEM-PLACED-CONTAINER-69.md): The console's AddItem on a placed container named by its id adds nothing, so a container such as Fargoth's hiding place cannot be filled by hand for a check
 - [CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66](CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66.md): The console's player->getitemcount answers "no such item id" for an item the player carries when no script and no actor names it (the census iron dagger)
 - [CONTAINER-BRUSH-ROWS-67](CONTAINER-BRUSH-ROWS-67.md): The containers of the Imperial Prison Ship and the Census and Excise Office cannot be opened: drawn as brushes of their own, their use rows are skipped
+- [CONTAINER-ITEM-OWN-STATE-LOST-72](CONTAINER-ITEM-OWN-STATE-LOST-72.md): An item put into a container loses its own condition and charge: a container keeps only a count per kind of item, so a damaged weapon or a spent enchanted item comes back as new
 - [CONTAINER-LEVELLED-CONTENTS-EMPTY-59](CONTAINER-LEVELLED-CONTENTS-EMPTY-59.md): Containers whose contents are levelled lists open empty
 - [CONTAINER-SCRIPT-ACTIVATE-67](CONTAINER-SCRIPT-ACTIVATE-67.md): Containers whose script takes the activation open directly, without their script
 - [CONTAINER-STRIP-OPEN-MANY-KINDS-61](CONTAINER-STRIP-OPEN-MANY-KINDS-61.md): With hundreds of kinds of item carried, opening a body or a container holds the game for about 10 seconds

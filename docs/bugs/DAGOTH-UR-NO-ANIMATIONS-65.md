@@ -20,6 +20,25 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed in play | a play check on the v0.0.71 release image | v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884) | 2026-12-03 | a scripted session without warp at 32 MB Fast: a teleport to Akulakhan's Chamber with god mode on; Dagoth Ur attacked on sight by himself, cast Wrath of Dagoth and struck, as the combat readout lines show; the stills 1, 3 and 5 seconds after the arrival show him in a swing with both arms across, in the cast with one arm out, and in a crouched fighting stance | Dagoth Ur plays his own attack and cast animations in a fight instead of one standing idle pose |
+| fixed in source | a gated commit | v0.0.66-dev2 (0cfd4099) | 2026-12-04 | gate 10332 | Dagoth Ur fights with his own run, attack and cast animations; seen in play on the v0.0.71 release image |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-13: reported in v0.0.65
+- 2026-12-03: confirmed in play: a play check on the v0.0.71 release image, v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884); a scripted session without warp at 32 MB Fast: a teleport to Akulakhan's Chamber with god mode on; Dagoth Ur attacked on sight by himself, cast Wrath of Dagoth and struck, as the combat readout lines show; the stills 1, 3 and 5 seconds after the arrival show him in a swing with both arms across, in the cast with one arm out, and in a crouched fighting stance: Dagoth Ur plays his own attack and cast animations in a fight instead of one standing idle pose
+- 2026-12-04: fixed in source: a gated commit, v0.0.66-dev2 (0cfd4099); gate 10332: Dagoth Ur fights with his own run, attack and cast animations; seen in play on the v0.0.71 release image
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category
@@ -196,6 +215,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [NPC-NO-SPELLCASTING-65](NPC-NO-SPELLCASTING-65.md): Hostile characters never cast spells in a fight
 - [NPC-ORDINATOR-APPEARANCE-39](NPC-ORDINATOR-APPEARANCE-39.md): Vivec Hlaalu Ordinator has an unhelmeted Fargoth-like appearance
 - [NPC-RECIPE-FILES-ROOM-HELD-60](NPC-RECIPE-FILES-ROOM-HELD-60.md): With the earlier recipe files, a room's table stays held outdoors and the town's own cells are not read
+- [NPC-RECIPE-HELMET-AS-HEAD-72](NPC-RECIPE-HELMET-AS-HEAD-72.md): A resident's parts recipe names its helmet as its head, so a body without its helmet would be drawn with the race's first face and hair
 - [NPC-SPEAR-ATTACK-REGRESSION-39](NPC-SPEAR-ATTACK-REGRESSION-39.md): Seyda Neen guard spear attack animation is missing in first-person view
 - [NPC-STORY-DISABLED-AT-START-42](NPC-STORY-DISABLED-AT-START-42.md): Story NPCs the original disables at the start (the twelve town Dreamers, the Dreamer Prophet) stand in the world from the first minute
 - [NPC-TALK-MOUTH-STILL-69](NPC-TALK-MOUTH-STILL-69.md): Socucius Ergalla (chargen class) no longer moves his mouth while his voice lines play in the Census and Excise Office

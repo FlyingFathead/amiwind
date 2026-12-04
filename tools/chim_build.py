@@ -392,9 +392,17 @@ def _main(ap, a):
             except Exception as exc:            # noqa: BLE001
                 print('CHIM validation: unit cache key not worked out ahead (%s); worked out now' % exc, flush=True)
             digest_warm.shutdown(wait=True)
+        # AMIWIND_CHIM_VALIDATE_FRAMES (chim.validate_stream, BUILD-TESTER-32GB-OOM-67): disk (default) checks and
+        # measures the world with one frame at a time in this process, its frames and their visibility on the
+        # stage's scratch folder and the source manifest read a section at a time; memory is the method before
+        # v0.0.72 (the whole world here). The same reports either way.
+        from chim import validate_stream
+        streamed = validate_stream.mode() == 'disk'
+        if streamed:
+            report_world = validate_stream.report_world
         with build_profile.phase('CHIM validation', '%d frames' % len(areas)) as timer:
             src_path = a.out / 'chim-source.json'
-            source_doc = json.loads(src_path.read_text(encoding='utf-8')) if src_path.is_file() else None
+            source_doc = validate_stream.open_source(src_path) if src_path.is_file() else None
             report, world, _ = report_world(a.out, source_doc, a.palette.read_bytes(),
                                             jobs=resolve_jobs(a.jobs),
                                             cross_checks='serial' if a.pool == 'batch' else 'pool')
@@ -410,7 +418,8 @@ def _main(ap, a):
         # (chim.stats.source_cells); before v0.0.48 they parsed the whole manifest again, 16 to 18 s on one core
         # (BUILD-STATS-SERIAL-36; AMIWIND_STATS_POOL=off still does)
         from chim.stats import pool_on, source_cells
-        stats_source = source_cells(source_doc) if a.stats and pool_on() and source_doc is not None else None
+        stats_source = ((source_doc.cells_doc() if streamed else source_cells(source_doc))
+                        if a.stats and pool_on() and source_doc is not None else None)
         source_doc = None
         validated = (world, report['measured'])
         # the gates below read the world the validation read (--pool stage), instead of reading and decoding
@@ -544,6 +553,9 @@ def _main(ap, a):
         walk_timer.__exit__(None, None, None)
         if a.gate_order == 'stairs-last':
             stair_gate()
+        # the validation's frames and visibility on the scratch folder (disk method) are let go with the world
+        validate_stream.release(world)
+        world = shared = None
     if a.stats and not a.validate:
         if write_stats(a, build_profile, None) != 0:
             return 1

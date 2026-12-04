@@ -28,6 +28,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-17: reported in v0.0.66
 - 2026-11-17: v0.0.66: The warp limit measured (the same image and journey): warp_mode = 1 with uae_warp_limit = 100 and the deterministic option.
+- 2026-12-03 21:57 +0200: seen again in v0.0.71: Thirteen play checks on the v0.0.71 release image, with unlimited warp: once a new area was in play, each frame lasted 13 to 25 game seconds, the check runner never saw the area settle and stopped there; two checks without warp ran to the ...
 
 <!-- END GENERATED TIMELINE -->
 

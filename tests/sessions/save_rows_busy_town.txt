@@ -1,0 +1,107 @@
+# SAVE-STATE-FIXED-CAPS-66 (v0.0.72): what a long walk through busy places leaves in the save, through the game's own
+# quicksave, a new start of the game and the load. A full image, FS-UAE at 32 MB Fast (a journey, tools/journey_smoke.py:
+# part B is a fresh emulator session that loads the quicksave part A wrote). Part A: a character after the census, then
+# Balmora, Vivec, Mournhold and Raven Rock, a minute in each so the townspeople walk and greet and each place is left with
+# its rows; the game's own quicksave. The readouts are the game's own state: dbg save status (the saved actor rows, the
+# change entries of the last save) and aw_placed ledger (the world change list's rows, its actor rows and the objects
+# scripts moved with their own entity, whatever the walk met). Part B: the quicksave loaded from the pause menu; the
+# rows and the lists as saved; saved again, the same rows.
+part A
+wait 8
+cmd dbg all on
+cmd dbg headlamp off
+cmd dbg god on
+cmd dbg aw hors
+wait 60
+
+step 1 Balmora: a minute among its people
+cmd dbg tp balmora
+until loaded 90
+state map
+wait 60
+probe status_balmora aw_save_status
+pick rows_balmora status_balmora after Saved actor rows:
+shot a1-balmora
+
+step 2 Vivec, Mournhold and Raven Rock: each place left keeps its rows
+cmd dbg tp vivec
+until loaded 90
+wait 60
+cmd dbg tp mournhold
+until loaded 90
+wait 60
+probe map_mournhold state map
+cmd dbg tp ravenrock
+until loaded 90
+wait 60
+probe status_left aw_save_status
+pick rows_left status_left after Saved actor rows:
+expect rows_left >= rows_balmora
+shot a2-ravenrock
+
+step 3 the game's own quicksave: the rows, the change entries and the world change list written
+mark
+cmd aw_quicksave
+saw 30 bytes, generation
+wait 4
+probe status_saved aw_save_status
+pick rows_saved status_saved after Saved actor rows:
+pick entries_saved status_saved after Change entries in the last save:
+probe ledger_saved aw_placed ledger
+pick list_rows_saved ledger_saved after world change list on:
+pick actor_rows_saved ledger_saved after slice 6:
+pick poses_saved ledger_saved after objects moved by scripts:
+expect has status_saved Quicksave written
+expect rows_saved >= rows_left
+expect lacks status_saved refused
+shot a3-saved
+
+part B
+wait 8
+cmd dbg all on
+cmd dbg headlamp off
+# Load game: the pause menu (its Load game row is three up from Return to game, past Main menu and Options), then the
+# newest character's quicksave (the only one: the session carries part A's saves)
+key Escape
+waitfor screen 10 menu
+key Up
+key Up
+key Up
+key Return
+waitfor screen 10 save
+key Return
+wait 2
+key Return
+wait 20
+waitfor screen 60 game
+boxes
+
+step 4 loaded after a new start: every saved row and both lists as they were saved
+state map
+probe status_loaded aw_save_status
+pick rows_loaded status_loaded after Saved actor rows:
+probe ledger_loaded aw_placed ledger
+pick list_rows_loaded ledger_loaded after world change list on:
+pick actor_rows_loaded ledger_loaded after slice 6:
+pick poses_loaded ledger_loaded after objects moved by scripts:
+expect rows_loaded == rows_saved
+expect list_rows_loaded == list_rows_saved
+expect actor_rows_loaded == actor_rows_saved
+expect poses_loaded == poses_saved
+shot b1-loaded
+
+step 5 saved again at once: the same rows; the loaded change entries now rows of the world change list
+mark
+cmd aw_quicksave
+saw 30 bytes, generation
+wait 4
+probe status_again aw_save_status
+pick rows_again status_again after Saved actor rows:
+probe ledger_again aw_placed ledger
+pick actor_rows_again ledger_again after slice 6:
+expect rows_again == rows_saved
+expect actor_rows_again >= actor_rows_saved
+expect has status_again Quicksave written
+expect lacks status_again refused
+probe mem_end aw_memcensus
+shot b2-saved-again

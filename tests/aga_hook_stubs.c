@@ -15,6 +15,13 @@
 #include "aw_torch.h"
 #define WEAK __attribute__((weak))
 WEAK int AW_QuickCharActive(void){return 0;}
+/* CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71: the class step's engine glue (aw_character.c holds it; aw_intro.c and aw_levelup.c
+ * set it): a fixture with the setter and without aw_character.c gets these; the officer's stop of a question's line
+ * (snd_dma.c S_StopSound) is nothing without the sound system */
+WEAK int (*aw_chargen_voice)(const char *stem);
+WEAK void (*aw_chargen_voice_stop)(void);
+WEAK int (*aw_chargen_class_art)(const char *id,int x,int y);
+WEAK void S_StopSound(int entnum,int entchannel){(void)entnum;(void)entchannel;}
 /* UI-NO-SHARED-LAYOUT-67: the layout check's recorder (aw_layout.c): a fixture without it records nothing */
 #include "aw_layout.h"
 WEAK aw_layout_record_t *AW_LayoutRecording=0;
@@ -264,6 +271,12 @@ WEAK int AW_UIWidth(const char *text){return 6*(int)strlen(text);}
 /* aw_character.c's race box writes the skill bonuses in the console font beside the specials' panel
  * (CHARGEN-ABILITY-DESCRIPTIONS-65); fixtures without aw_console_glyphs.c draw nothing */
 WEAK void AW_SmallStringColor(int x,int y,int width,const char *text,int color){(void)x;(void)y;(void)width;(void)text;(void)color;}
+/* CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71: a class question's text through the box pipeline (aw_ui.c): fixtures without it
+ * measure 6 pixels a letter on 14-pixel lines and draw nothing */
+WEAK int AW_UIHeight(void){return 14;}
+WEAK int AW_UICenteredLinesInk(int w,const char *text,int most){
+    int n=w>16?((int)strlen(text)*6+w-17)/(w-16):0;if(n>most)n=most;return n?(n-1)*14+12:0;}
+WEAK void AW_UICenteredLinesUpTo(int x,int y,int w,int h,const char *text,int most){(void)x;(void)y;(void)w;(void)h;(void)text;(void)most;}
 WEAK int Q_strcasecmp(char *a,char *b){return strcasecmp(a,b);}
 
 /* Lighting/renderer fixtures which omit real hand runtime have no active block.
@@ -278,12 +291,14 @@ WEAK void AW_HeldLightDraw(void){}
 WEAK const aw_held_light_t *AW_HeldLight(void){return NULL;}
 WEAK const aw_held_light_t *AW_HeldLightShown(void){return NULL;}
 WEAK const aw_held_light_t *AW_HeldLightCarried(void){return NULL;}
+WEAK int AW_HeldLightDown(void){return 0;}   /* HELD-LIGHT-NOT-IN-HAND-65: no light held with nothing readied */
 /* aw_hand_models.c's composition, for fixtures that hold aw_view.c without it (the inventory picture's held light) */
 WEAK void AW_BlockCompose(const float base_origin[3],const float base_angles[3],const float tag[6],float origin[3],
                           float angles[3]){(void)base_origin;(void)base_angles;(void)tag;memset(origin,0,3*sizeof(float));
                           memset(angles,0,3*sizeof(float));}
 WEAK void (*aw_torch_notice)(int lit);
 WEAK int (*aw_hand_parts_left_light)(int frame);
+WEAK int (*aw_hand_light_down)(void);
 WEAK void AW_HeldFlameDraw(const vec3_t origin,const float shape[4],int view){(void)origin;(void)shape;(void)view;}
 WEAK const aw_held_light_t *(*aw_held_light_now)(void);
 WEAK int (*aw_view_held_flames)(vec3_t out[AW_HELD_FLAMES]);

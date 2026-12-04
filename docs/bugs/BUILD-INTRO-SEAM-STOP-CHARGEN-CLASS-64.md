@@ -29,6 +29,8 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.66-dev12 (84e52745) | 2026-11-16 | gate 10959 passed on ac37e80b, which holds it and its follow-ups 2d1f1e14 and ac37e80b; tests/test_build_shipped_bake_defaults.py | the builder defaults are the NPC bake settings every release build uses, so a build started without them bakes as the release build does |
 | shipped | the v0.0.66-dev12 snapshot build | v0.0.66-dev12 (ac37e80b, build 2026_11_16_v0.0.66-dev12_full-v0.0.66-dev12_ac37e80) | 2026-11-16 | the delivered build holds the commits (git merge-base --is-ancestor); the v0.0.66 release (8c6bbc2a) holds them too | a numbered build carries the shipped bake defaults; a tester's build is what confirms it |
+| confirmed by a tester | a tester | v0.0.66 (GitHub main bf52943d) | 2026-12-04 | the tester's build ran 32 hours past the intro step | the intro assembles |
+| fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-04 | gate 15001 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -38,6 +40,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-16: shipped: the v0.0.66-dev12 snapshot build, v0.0.66-dev12 (ac37e80b, build 2026_11_16_v0.0.66-dev12_full-v0.0.66-dev12_ac37e80); the delivered build holds the commits (git merge-base --is-ancestor); the v0.0.66 release (8c6bbc2a) holds them too: a numbered build carries the shipped bake defaults; a tester's build is what confirms it
 - 2026-11-16 17:26 +0200: seen again in v0.0.65: A tester's builds of v0.0.64 and v0.0.65 stopped in the intro stage, on two machines, with the GOG and the Steam copy of the game data, in Docker and without: seam stop (worse) on the character creation class NPC, 14 uncovered new openings ...
 - 2026-11-17: v0.0.66: After the v0.0.66 release (GitHub main bf52943d) the tester reports that the build gets further; builds are in progress on two machines.
+- 2026-12-04: confirmed by a tester: a tester, v0.0.66 (GitHub main bf52943d); the tester's build ran 32 hours past the intro step: the intro assembles
+- 2026-12-04: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 

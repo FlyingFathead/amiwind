@@ -1118,6 +1118,45 @@ int AW_CombatWieldType(edict_t *e) {
     if(!s || !s->wield || s->were)return -100;
     return s->f.weapon?s->f.weapon-1:-3;
 }
+/* ---- CORPSE-WEAPON-GONE-AFTER-FIGHT-69 (v0.0.72): a body keeps what it died holding ----
+ * The original shows a dead actor's weapon in its hand when it died with the weapon drawn, and keeps it there until it
+ * is taken from the body's inventory (OpenMW 0.51 mwmechanics/weapontype.cpp getActiveWeapon 17-47: the weapon is shown
+ * only in the Weapon draw state; character.cpp 922-943 sets an actor up dead with it shown again; npcanimation.cpp
+ * updateParts takes a taken one off; read, not copied). Here the set a fighter died holding went with its fight slot:
+ * when a new fighter took the slot and when the body's place was loaded again, the body lay empty handed. Now:
+ *  - a death in a fight tells the record whether the set was in the hands (aw_combat_died_armed: AWL_DIED_ARMED, saved);
+ *  - a dead fighter's slot that goes hands its set to BODIES, which keeps it on the body (posed again only when the
+ *    body's drawn frame or place changes: aw_items.c AW_ItemsPreSend) until the body goes, is fought over again, or
+ *    the items are taken (aw_items.c AW_ItemsRecordChanged empties it);
+ *  - a saved death laid down again (AW_CombatLayCorpse) shows the set when its record says it died holding it, less
+ *    what was taken since (aw_items.c AW_ItemsShow).
+ * A body's set takes edicts beyond the slots' kept ones: items_spare counts the bodies' sets with the slots', so a new
+ * fighter's items are drawn only with edicts to spare, as before. 16 entries of 12 bytes. */
+void (*aw_combat_died_armed)(edict_t *e,int armed);   /* aw_mwhost.c binds and declares them (aw_combat.h: the CHIM */
+int (*aw_combat_lay_armed)(edict_t *e);               /* world stage keys it) */
+static struct {edict_t *e,*item[AW_ITEMS_KINDS];} bodies[FIGHTS];
+static unsigned long bodies_kept,bodies_full,bodies_laid_armed;   /* dbg combat */
+static int body_holds(int i) {return bodies[i].e && (bodies[i].item[0] || bodies[i].item[1]);}
+/* edict E's body set goes (E is fought over again, or the fights are cleared: NULL every one) */
+static void bodies_drop(edict_t *e) {
+    int i;
+    for(i=0;i<FIGHTS;i++)if(bodies[i].e && (!e || bodies[i].e==e)){AW_ItemsHide(bodies[i].item);bodies[i].e=NULL;}
+}
+/* S's fighter dies now: its record is told whether its set is in its hands (not held out of them for the draw) */
+static void died_holding(slot_t *s) {
+    int k,armed=0;
+    for(k=0;k<AW_ITEMS_KINDS;k++)if(s->item[k] && !s->item[k]->free && s->item[k]->v.modelindex>0)armed=1;
+    if(aw_combat_died_armed && s->e && !s->e->free)aw_combat_died_armed(s->e,armed);
+}
+/* S's dead fighter lets its slot go: its set in the hands stays on the body (BODIES), or goes when the list is full */
+static void body_keep(slot_t *s) {
+    int i;
+    if(!s->e || s->e->free || s->items_held || (!s->item[0] && !s->item[1]))return;
+    for(i=0;i<FIGHTS && body_holds(i) && !bodies[i].e->free;i++){}
+    if(i==FIGHTS){bodies_full++;return;}
+    AW_ItemsHide(bodies[i].item);     /* a gone body's leftovers, if any */
+    AW_ItemsMoveSet(s->item,bodies[i].item);bodies[i].e=s->e;bodies_kept++;
+}
 /* the fight is over for S's living actor: its set stays on its hand for the put-away the send will play, or goes now */
 static void items_put_away(slot_t *s,edict_t *alive) {
     int i;
@@ -1149,6 +1188,7 @@ static void release(slot_t *s) {
     if(alive && s->state==S_KNOCK && s->knock_rest==2 && knock_rest_on && !VectorCompare(s->knock_stand,alive->v.origin)){
         VectorCopy(s->knock_stand,alive->v.origin);SV_LinkEdict(alive,false);knock_stands++;
     }
+    if(!alive && s->state==S_DEAD)body_keep(s);   /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: the body keeps its set */
     items_put_away(s,alive);
     if(s->cast_look)AW_MagicCastLookRelease(s->cast_look,-1);   /* a cast under way ends with the fight */
     if(alive)AW_AnimMover(alive,0);
@@ -1258,6 +1298,7 @@ int AW_CombatItemsRule(int drawn,int spare) {return drawn<SLOTS || spare>=ITEMS_
 static int items_spare(void) {
     int i,k,n=0,spare=MAX_EDICTS-sv.num_edicts;edict_t *e;
     for(i=0;i<FIGHTS;i++)if(slots[i].e)for(k=0;k<AW_ITEMS_KINDS;k++)if(slots[i].item[k]){n++;break;}
+    for(i=0;i<FIGHTS;i++)if(body_holds(i))n++;   /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: the bodies' sets take edicts too */
     if(n<SLOTS)return 1;                        /* the common case: no edict is looked at */
     for(i=svs.maxclients+1;i<sv.num_edicts;i++){
         e=EDICT_NUM(i);
@@ -1340,6 +1381,7 @@ int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {
     if(!engage_dead && !AW_CombatHostiles())begin_encounter();
     items_hide(s);              /* a re-engaged NPC: its items again from the start */
     AW_CombatSheathed(e);       /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a set still being put away goes (a new draw comes) */
+    bodies_drop(e);             /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: and the set its body kept (shown again below) */
     memset(s,0,sizeof(*s));s->e=e;s->f=*fighter;s->f.aware=1;
     s->ranged_item=s->wield_item=-1;   /* ARENA-RANGED-NO-AMMO-69: read with its rounds (ammo_read) */
     s->think=e->v.think;s->nextthink=e->v.nextthink;e->v.nextthink=0;    /* its QuakeC idle stops */
@@ -1379,6 +1421,7 @@ void AW_CombatClear(void) {
     int i;for(i=0;i<FIGHTS;i++)if(slots[i].e)release(&slots[i]);enemy=NULL;you_valid=0;retry.valid=0;
     you_hit_at=-1;you_down_seen=0;shots_clear();
     sheathes_update(0);         /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a clear puts every set away at once */
+    bodies_drop(NULL);          /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: and the bodies' (laid again with their place) */
 }
 int AW_CombatPlayerReaction(float *age,int *roll) {
     if(age)*age=0;
@@ -1628,6 +1671,7 @@ static int victim_outcome(slot_t *v,edict_t *attacker,const aw_swing_t *out) {
     if(v->f.dead){
         set_state(v,S_DEAD,G_DEATH);v->e->v.solid=SOLID_NOT;SV_LinkEdict(v->e,false);
         if(v->rolled){v->e->v.angles[2]=90;v->e->v.origin[2]+=2;}
+        died_holding(v);    /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: did it die holding its set */
         if(aw_combat_actor_died)aw_combat_actor_died(v->e);
         essential_death(v->e);
         if(readout.value)Con_Printf("Combat: %s is dead\n",v->f.name);
@@ -2022,6 +2066,7 @@ static void player_strike(edict_t *p) {
     if(s->f.dead){
         set_state(s,S_DEAD,G_DEATH);s->e->v.solid=SOLID_NOT;SV_LinkEdict(s->e,false);sound(SND_FALL);
         if(s->rolled){s->e->v.angles[2]=90;s->e->v.origin[2]+=2;}           /* stand-in: lie down */
+        died_holding(s);    /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: did it die holding its set */
         /* the death onto the change list at once (CORPSE-LOOT-60): a room captures its actors only every half
          * minute, so a body killed just before the player left came back alive and its search was lost */
         if(aw_combat_actor_died)aw_combat_actor_died(s->e);
@@ -3333,11 +3378,13 @@ void AW_CombatServerReset(void) {
     for(i=0;i<FIGHTS;i++)if(slots[i].e){stale_dropped++;memset(&slots[i],0,sizeof(slots[i]));}
     enemy=NULL;memset(&retry,0,sizeof(retry));shots_clear();server_resets++;
     memset(sheathes,0,sizeof(sheathes));   /* the old edicts are gone with the server (never freed again here) */
+    memset(bodies,0,sizeof(bodies));       /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: the bodies' sets too */
 }
 /* aw_scene.c: a new map; the old edicts are gone. */
 void AW_CombatSceneSpawn(void) {
     int i;for(i=0;i<FIGHTS;i++)memset(&slots[i],0,sizeof(slots[i]));
     memset(sheathes,0,sizeof(sheathes));   /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: the old map's sets are gone with it */
+    memset(bodies,0,sizeof(bodies));       /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: and the bodies' (laid again with it) */
     memset(&pv,0,sizeof(pv));block_shown_until=0;settings_tried=0;
     sounds_warmed=0;            /* the new area's first sheet looks at the fight's sounds again */
     memset(&start_now,0,sizeof(start_now));memset(&start_worst,0,sizeof(start_worst));think_from=0;
@@ -3399,6 +3446,10 @@ static void report(void) {
     {int n=0;for(i=0;i<FIGHTS;i++)n+=sheathes[i].e!=NULL;
      Con_Printf("Draw and put-away: held out of the hand until the draw's attach key %lu times; put away at the detach "
         "key %lu (%d now, %lu by the time limit)\n",items_held_count,sheathes_kept,n,sheathes_timed_out);}
+    /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69 (v0.0.72) */
+    {int n=0;for(i=0;i<FIGHTS;i++)n+=body_holds(i);
+     Con_Printf("Bodies holding what they died holding: %d now; kept from their fight %lu (%lu with the list full); laid "
+        "again holding it %lu\n",n,bodies_kept,bodies_full,bodies_laid_armed);}
     for(i=0;i<FIGHTS;i++)if(slots[i].e)Con_Printf(" %s: health %ld/%ld fatigue %ld/%ld %s\n",slots[i].f.name,
         (long)slots[i].f.health,(long)slots[i].f.health_max,(long)slots[i].f.fatigue,(long)slots[i].f.fatigue_max,
         slots[i].f.dead?"dead":slots[i].f.knocked?"down":"fighting");
@@ -3687,6 +3738,10 @@ int AW_CombatTestEngage(edict_t *t,int dead) {
         SV_LinkEdict(s->e,false);
         if(aw_combat_actor_died)aw_combat_actor_died(s->e);   /* on the change list at once, as a fight's death */
         if(!lay_saved)essential_death(s->e);   /* a saved death laid down again is not a new death */
+        /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69 (v0.0.72): a saved death that died holding its set holds it again, less what
+         * was taken since (aw_items.c); only with edicts to spare, as a fighter's */
+        else if(aw_combat_lay_armed && aw_combat_lay_armed(s->e) && items_spare() && AW_ItemsShow(s->e,s->item))
+            bodies_laid_armed++;
     }
     return 1;
 }
@@ -3719,6 +3774,7 @@ int AW_CombatSpellHit(edict_t *e,float health,int harmful) {
         s->f.dead=1;
         set_state(s,S_DEAD,G_DEATH);s->e->v.solid=SOLID_NOT;SV_LinkEdict(s->e,false);sound(SND_FALL);
         if(s->rolled){s->e->v.angles[2]=90;s->e->v.origin[2]+=2;}           /* stand-in: lie down */
+        died_holding(s);    /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: did it die holding its set */
         if(aw_combat_actor_died)aw_combat_actor_died(s->e);
         essential_death(s->e);
         if(readout.value)Con_Printf("Combat: %s is dead\n",s->f.name);

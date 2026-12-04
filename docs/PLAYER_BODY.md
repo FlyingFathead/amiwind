@@ -1,6 +1,6 @@
 # The player's body: parts per race and sex, first and third person
 
-_Last updated with AmiWind v0.0.71-dev4 (1 December 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (3 December 2026)._
 
 The player character is put together from the game's own body parts, the same way the modular NPCs are
 ([MODULAR_NPCS.md](MODULAR_NPCS.md)): for each of the twenty choices of race and sex, each body slot takes that race's
@@ -14,6 +14,10 @@ is let go, and the checks that keep it so.
 | --- | --- | --- | --- |
 | Third person (and the inventory picture) | 21 body parts: head, hair, neck, chest, groin, hands, wrists, forearms, upper arms, upper legs, knees, ankles, feet, and the tail of a beast race | `tools/prepare_player_parts.py` (`view/parts.txt`) | `engine/aga/src/aw_view.c` `parts_ready` |
 | First person | 8 slots: both hands, wrists, forearms and upper arms | `tools/prepare_player_fp_parts.py` (`view/parts_1st.txt`) | `aw_view.c` `hand_parts_ready` ([THIRD_PERSON.md](THIRD_PERSON.md#first-person-arms)) |
+
+The same library also holds the heads and hairs of the game's NPCs that no choice offers (the `J` and `L` lines of
+`view/parts.txt`, since v0.0.72), for a person drawn from parts; character creation never offers them
+([MODULAR_NPCS.md](MODULAR_NPCS.md), "Every person's recipe").
 
 Which record a slot takes follows the original's rule, as OpenMW reads it (`npcanimation.cpp`): only the race's own
 records (the record's race is the player's race, a skin part, not a vampire's); for a woman her own record, and the

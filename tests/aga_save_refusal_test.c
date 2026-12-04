@@ -162,7 +162,11 @@ int main(int argc,char **argv){
      * another cause; nothing written; the quick save key shows the same line on screen (quicksave) */
     {static const struct {int how;const char *cause;} cases[]={{1,"finish the registration in the Census and Excise Office first"},
         {2,"the player is dead"},{3,"noclip is on"},{4,"fly mode is on"},{5,"a scene holds the player in place"},
-        {6,"a book or a scroll is open"},{7,"a saved game is still loading"}};
+        {6,"a book or a scroll is open"},{7,"a saved game is still loading"},
+        /* reopened in v0.0.71: a load under way is the cause whatever else the game looks like until its spawn: the
+         * quickload's fresh player edict (health 0, said "the player is dead" before), and a load from the menu
+         * before any game (no server yet, the opening and the character not the loaded game's) */
+        {8,"a saved game is still loading"},{9,"a saved game is still loading"}};
      int i,n_before=file_bytes(0,before),m_before=file_bytes(1,now);uint32_t sequence=world.sequence;char want[256];
      for(i=0;i<(int)(sizeof(cases)/sizeof(cases[0]));i++){
          switch(cases[i].how){
@@ -173,7 +177,13 @@ int main(int argc,char **argv){
          case 5:player.v.movetype=MOVETYPE_NONE;break;
          case 6:reader_open=1;break;
          case 7:loading=1;break;
+         case 8:loading=1;player.v.health=0;break;
+         case 9:loading=1;sv.active=0;aw_story.stage=AW_STAGE_RELEASED-1;aw_character.valid=0;player.v.health=0;break;
          }
+         /* the autosave's hold and dbg save status read the same cause first (autosave_hold) */
+         if(cases[i].how>=7){const char *hold=autosave_hold();
+             if(!hold || strcmp(hold,cases[i].cause)){fprintf(stderr,"hold %d: %s\n",cases[i].how,hold?hold:"none");assert(0);}
+             printf("hold %d: %s\n",cases[i].how,hold);}
          line[0]=subtitle[0]=0;
          assert(!AW_SaveAllowed() && !AW_SaveWrite(1));
          snprintf(want,sizeof(want),"You cannot save your game right now: %s.",cases[i].cause);
@@ -185,6 +195,7 @@ int main(int argc,char **argv){
          line[0]=subtitle[0]=0;quicksave();
          if(strcmp(subtitle,want)){fprintf(stderr,"quick %d: %s\n",cases[i].how,subtitle);assert(0);}
          aw_story.stage=AW_STAGE_RELEASED;player.v.health=50;player.v.movetype=MOVETYPE_WALK;reader_open=0;loading=0;
+         sv.active=1;aw_character.valid=1;
      }
      assert(world.sequence==sequence && file_bytes(0,now)==n_before && file_bytes(1,now)==m_before);   /* nothing written */
      /* a slot out of range names itself; the game's line read from the image's view/settings.txt when it has one */

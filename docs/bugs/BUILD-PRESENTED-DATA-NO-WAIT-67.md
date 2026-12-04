@@ -28,11 +28,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a test module | v0.0.67-dev3 line (5b1b5243) | 2026-11-18 | tests/test_presented_data_stage.py test_the_tracker_stage_reads_the_receipt_and_both_readers_wait_for_the_folder | with the folder stage in the plan, chim and cell-progress list presented-data among their dependencies; without it, chim waits for the census alone as before |
+| fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-04 | gate 15001 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18: fixed in source: a test module, v0.0.67-dev3 line (5b1b5243); tests/test_presented_data_stage.py test_the_tracker_stage_reads_the_receipt_and_both_readers_wait_for_the_folder: with the folder stage in the plan, chim and cell-progress list presented-data among their dependencies; without it, chim waits for the census alone as before
+- 2026-12-04: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 

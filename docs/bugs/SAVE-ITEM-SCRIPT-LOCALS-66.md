@@ -9,7 +9,7 @@
 | Where | Saving and map changes: engine/aga/src/aw_mwhost.c locals_put and the worn items' script key, aw_mwvm.c parking |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.66-dev2 (last seen) |
+| Persists in | fixed in v0.0.66-dev3 |
 | Severity | high: an item's script state (a one-time message or effect, a counter) was lost at a load, and for a worn item at every door: game state lost with a valid save |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
@@ -29,6 +29,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.66-dev3 (e54a36df) | 2026-11-14 | gate 10770 passed on f79969c6, which holds it | an item's script values are saved with the item, and a worn item keeps them across map changes |
 | shipped | a numbered build | v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1 | 2026-11-15 | the delivered build | the first build that holds e54a36df |
+| confirmed by a test | the gate | v0.0.72-dev1 (6aeaa0891, gate 15100) | 2026-12-03 | tests/test_save_item_locals.py: the items' script values by holder, item and instance serial through the list and a save | a carried or worn item's script values are saved |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -36,6 +37,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-14: fixed in source: a gated commit, v0.0.66-dev3 (e54a36df); gate 10770 passed on f79969c6, which holds it: an item's script values are saved with the item, and a worn item keeps them across map changes
 - 2026-11-15: shipped: a numbered build, v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1; the delivered build: the first build that holds e54a36df
 - 2026-11-16: Marked fixed in v0.0.66-dev2 before the closure rule of 16 November 2026; open again with its fixed in source and shipped steps until a confirmation step is recorded
+- 2026-12-03: confirmed by a test: the gate, v0.0.72-dev1 (6aeaa0891, gate 15100); tests/test_save_item_locals.py: the items' script values by holder, item and instance serial through the list and a save: a carried or worn item's script values are saved
 
 <!-- END GENERATED TIMELINE -->
 
@@ -113,6 +115,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [CONSOLE-ADDITEM-PLACED-CONTAINER-69](CONSOLE-ADDITEM-PLACED-CONTAINER-69.md): The console's AddItem on a placed container named by its id adds nothing, so a container such as Fargoth's hiding place cannot be filled by hand for a check
 - [CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66](CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66.md): The console's player->getitemcount answers "no such item id" for an item the player carries when no script and no actor names it (the census iron dagger)
 - [CONTAINER-BRUSH-ROWS-67](CONTAINER-BRUSH-ROWS-67.md): The containers of the Imperial Prison Ship and the Census and Excise Office cannot be opened: drawn as brushes of their own, their use rows are skipped
+- [CONTAINER-ITEM-OWN-STATE-LOST-72](CONTAINER-ITEM-OWN-STATE-LOST-72.md): An item put into a container loses its own condition and charge: a container keeps only a count per kind of item, so a damaged weapon or a spent enchanted item comes back as new
 - [CONTAINER-LEVELLED-CONTENTS-EMPTY-59](CONTAINER-LEVELLED-CONTENTS-EMPTY-59.md): Containers whose contents are levelled lists open empty
 - [CONTAINER-SCRIPT-ACTIVATE-67](CONTAINER-SCRIPT-ACTIVATE-67.md): Containers whose script takes the activation open directly, without their script
 - [CONTAINER-STRIP-OPEN-MANY-KINDS-61](CONTAINER-STRIP-OPEN-MANY-KINDS-61.md): With hundreds of kinds of item carried, opening a body or a container holds the game for about 10 seconds

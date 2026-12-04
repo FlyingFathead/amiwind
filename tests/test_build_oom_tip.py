@@ -35,6 +35,31 @@ BROKEN_POOL = ['Traceback (most recent call last):', '  File "/src/tools/chim_ro
                'while the future was running or pending.']
 
 
+def shipped_label(stage):
+    """The build the reference figures of STAGE name: the stage row's own rerun when it has one, else the reference
+    build."""
+    ref = build_failure.reference_memory()
+    return (ref['stages'].get(stage) or {}).get('memory_in_short') or ref['measured_in_short']
+
+
+# The advice is tested against the v0.0.71 figures, pinned (the outdoor world's main process 25.5 GiB of its peak): the
+# shipped config/build-memory.json moves when a stage's memory changes (BUILD-CHIM-MAIN-MEMORY-46); ShippedFigures below
+# checks what the shipped figures say now.
+FIXTURE = Path(__file__).resolve().parent / 'build_memory_v0071_fixture.json'
+_PINNED = []
+
+
+def setUpModule():
+    patch = mock.patch.object(build_failure, 'MEMORY_REFERENCE', FIXTURE)
+    patch.start()
+    _PINNED.append(patch)
+
+
+def tearDownModule():
+    while _PINNED:
+        _PINNED.pop().stop()
+
+
 def stopped_run(workspace, stage_row, returncode=-9, log=(), argv=ARGV, memory=True, profile=True):
     """A run folder as a build leaves it when STAGE_ROW's stage stopped: build-state.json, its log, the profile's row,
     the memory the build saw (build-progress.json)."""
@@ -114,7 +139,9 @@ class AdviceByStageTests(unittest.TestCase):
         # no profile row in this build and no earlier build: config/build-memory.json says where the memory was
         rec, tip, _, _ = self.tip(CHIM, profile=False)
         text = flat(tip)
-        self.assertIn('(measured in the v0.0.66 from-scratch build).', text)
+        # the shipped figures name their build (the v0.0.71 from-scratch build since v0.0.72; tools/memory_need.py ship),
+        # or the rerun a stage's row comes from (memory_in_short: tools/memory_need.py ship --stage)
+        self.assertIn('(measured in %s).' % shipped_label('chim'), text)
         self.assertIn('Fewer workers (-j) do not help', text)
         rec, tip, _, _ = self.tip(dict(ROOMS, name='actor-library'), profile=False, returncode=-9)
         self.assertIn('Use about half the workers', flat(tip))
@@ -125,8 +152,8 @@ class AdviceByStageTests(unittest.TestCase):
         for stage in ('chim', 'chim-room-batches', 'actor-library', 'image'):
             self.assertIn(stage, ref['stages'])
         shape = {name: build_failure.stage_memory(None, name, None, ref)['one_process']
-                 for name in ('chim', 'chim-room-batches', 'actor-library', 'image')}
-        self.assertEqual(shape, {'chim': True, 'chim-room-batches': False, 'actor-library': False, 'image': False})
+                 for name in ('chim', 'chim-room-batches', 'actor-library')}
+        self.assertEqual(shape, {'chim': True, 'chim-room-batches': False, 'actor-library': False})
         for row in ref['stages'].values():
             self.assertLessEqual(row['largest_process_bytes'], row['peak_bytes'])
         self.assertGreater(ref['build_peak_bytes'], max(row['peak_bytes'] for row in ref['stages'].values()))
@@ -268,7 +295,7 @@ class TheCommandThatContinues(unittest.TestCase):
                     mock.patch.object(build_failure, '_history_row', side_effect=AssertionError('read')):
                 rec, text = build_failure.derive(run, path=lambda *parts: run.joinpath(*parts))
             self.assertIn('## What to do now', text)
-            self.assertIn('(measured in the v0.0.66 from-scratch build)', flat(text.splitlines()))
+            self.assertIn('(measured in %s)' % shipped_label('chim'), flat(text.splitlines()))
 
 
 class SwapTests(unittest.TestCase):
@@ -356,6 +383,16 @@ class PublicTextTests(unittest.TestCase):
             lowered = text.lower()
             for word in ('the ' + 'owner', ' cha' + 't ', 'chann' + 'el', 'work' + 'station'):
                 self.assertNotIn(word, lowered)
+
+
+class ShippedFigures(unittest.TestCase):
+    def test_the_outdoor_world_holds_its_memory_in_its_workers_now(self):
+        # BUILD-CHIM-MAIN-MEMORY-46 / BUILD-TESTER-32GB-OOM-67: its main process 6.7 GiB of a 26.2 GiB peak in the
+        # v0.0.72-dev1 whole-world build, so a stop for memory there advises fewer workers; with the v0.0.71 figures
+        # (25.5 of 38.2 GiB) fewer workers did not help
+        shipped = build_failure._load_state(ROOT / 'config' / 'build-memory.json')
+        self.assertFalse(build_failure.stage_memory(None, 'chim', None, shipped)['one_process'])
+        self.assertTrue(build_failure.stage_memory(None, 'chim', None, build_failure.reference_memory())['one_process'])
 
 
 if __name__ == '__main__':

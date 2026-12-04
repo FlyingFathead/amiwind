@@ -32,6 +32,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.66-dev3 (81141f1e) | 2026-11-13 | gate 10647 passed on 81141f1e | the master builder stops a stalled step by default, with what it waited on and the resume command |
 | shipped | a numbered build | v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1 | 2026-11-15 | the delivered build | the first build that holds 81141f1e |
 | fixed in source | a gated commit | v0.0.67-dev1 (1725098e) | 2026-11-17 | gate 11073 passed on 586fd07f, which holds 1725098e; tests/test_build_report.py StartupWatchTests and tests/test_build_stall.py | the build writes its live numbers (phase, cores now against planned, seconds since the last line, the stall block) from its first second, before the minute-long build preflight, and the monitor's runs list carries them for every build |
+| fixed in source | a gated commit | v0.0.67-dev1 (586fd07f) | 2026-12-04 | gate 11073 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -39,6 +40,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-13: fixed in source: a gated commit, v0.0.66-dev3 (81141f1e); gate 10647 passed on 81141f1e: the master builder stops a stalled step by default, with what it waited on and the resume command
 - 2026-11-15: shipped: a numbered build, v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1; the delivered build: the first build that holds 81141f1e
 - 2026-11-17: fixed in source: a gated commit, v0.0.67-dev1 (1725098e); gate 11073 passed on 586fd07f, which holds 1725098e; tests/test_build_report.py StartupWatchTests and tests/test_build_stall.py: the build writes its live numbers (phase, cores now against planned, seconds since the last line, the stall block) from its first second, before the minute-long build preflight, and the monitor's runs list carries them for every build
+- 2026-12-04: fixed in source: a gated commit, v0.0.67-dev1 (586fd07f); gate 11073: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 

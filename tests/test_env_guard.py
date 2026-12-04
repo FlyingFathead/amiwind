@@ -19,6 +19,7 @@ class EnvGuardTests(unittest.TestCase):
         # Builder entry-point tests on temporary workspaces: no free-space minimum (gate 1335).
         self.assertEqual(os.environ.get('AMIWIND_MIN_FREE_GIB'), '0')
         self.assertEqual(os.environ.get('AMIWIND_DISK_WATCH'), 'off')     # tools/disk_need.py
+        self.assertEqual(os.environ.get('AMIWIND_MEMORY_CHECK'), 'off')   # tools/memory_need.py
 
     def test_leaking_test_fails_and_environment_is_restored(self):
         key = 'AMIWIND_ENV_GUARD_PROBE'

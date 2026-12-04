@@ -73,8 +73,52 @@ static int slice8(const aw_ledger_t *l){
     for(i=0;i<l->local_count;i++)if(l->local[i].name)n++;
     return n;
 }
+/* WORLD-OBJECT-STATE-NOT-SAVED-59: what only the ninth form can hold (the poses of objects a script moved, turned or scaled) */
+typedef char ledger_pose_fits[(sizeof(aw_ledger_pose_t)<=AW_LEDGER_POSE_BYTES)?1:-1];
+AW_RESIDENT_GROWS("poses of objects scripts moved (WORLD-OBJECT-STATE-NOT-SAVED-59)",AW_LEDGER_POSES_MAX,AW_LEDGER_POSE_BYTES);
+#define POSE_STEP 16                    /* the poses grow by this many */
+static int slice9(const aw_ledger_t *l){return l->pose_count;}
 int AW_LedgerRows(const aw_ledger_t *l){return l->count+l->stolen_count+l->content_count+l->rank_count+slice4(l)+slice5(l)+slice6(l)+
                                                l->stamp_count+l->item_local_count;}
+/* the first pose not below KEY */
+static int pose_from(const aw_ledger_t *l,uint32_t key){
+    int lo=0,hi=l->pose_count;
+    while(lo<hi){int mid=(lo+hi)/2;if(l->pose[mid].key<key)lo=mid+1;else hi=mid;}
+    return lo;
+}
+static int pose_ok(float pitch,float roll,float scale){
+    return pitch>=-720 && pitch<=720 && roll>=-720 && roll<=720 && scale>=0.001f && scale<=1000;
+}
+int AW_LedgerPose(const aw_ledger_t *l,uint32_t key,aw_ledger_pose_t *out){
+    int i=pose_from(l,key);
+    if(i>=l->pose_count || l->pose[i].key!=key)return 0;
+    if(out)*out=l->pose[i];
+    return 1;
+}
+int AW_LedgerPoseSet(aw_ledger_t *l,uint32_t key,float pitch,float roll,float scale){
+    int i,r=AW_LedgerFind(l,key);aw_ledger_pose_t *p;
+    if(r<0 || !(l->row[r].fields&AW_LEDGER_MOVED) || !pose_ok(pitch,roll,scale)){l->refused++;return 0;}
+    i=pose_from(l,key);
+    if(i>=l->pose_count || l->pose[i].key!=key){
+        if(l->pose_count>=AW_LEDGER_POSES_MAX){l->refused++;return 0;}
+        if(l->pose_count==l->pose_capacity){
+            int want=l->pose_capacity+POSE_STEP;aw_ledger_pose_t *grown;
+            if(want>AW_LEDGER_POSES_MAX)want=AW_LEDGER_POSES_MAX;
+            if(!(grown=(aw_ledger_pose_t *)AW_TryRealloc(l->pose,(unsigned long)want*sizeof(aw_ledger_pose_t)))){l->refused++;return 0;}
+            l->pose=grown;l->pose_capacity=want;
+        }
+        memmove(&l->pose[i+1],&l->pose[i],(size_t)(l->pose_count-i)*sizeof(aw_ledger_pose_t));
+        l->pose_count++;
+    }
+    p=&l->pose[i];p->key=key;p->pitch=pitch;p->roll=roll;p->scale=scale;
+    return 1;
+}
+void AW_LedgerPoseDrop(aw_ledger_t *l,uint32_t key){
+    int i=pose_from(l,key);
+    if(i>=l->pose_count || l->pose[i].key!=key)return;
+    memmove(&l->pose[i],&l->pose[i+1],(size_t)(l->pose_count-i-1)*sizeof(aw_ledger_pose_t));
+    l->pose_count--;
+}
 
 int AW_LedgerFind(const aw_ledger_t *l,uint32_t key){
     int lo=0,hi=l->count-1,mid;
@@ -123,12 +167,13 @@ void AW_LedgerTidy(aw_ledger_t *l,uint32_t key){
     if(l->row[i].extra){free(l->row[i].extra);l->extras--;}
     memmove(&l->row[i],&l->row[i+1],(size_t)(l->count-i-1)*sizeof(aw_ledger_row_t));
     l->count--;l->placed=0;
+    AW_LedgerPoseDrop(l,key);   /* WORLD-OBJECT-STATE-NOT-SAVED-59: a pose goes with its row */
 }
 void AW_LedgerClear(aw_ledger_t *l){
     int i;
     for(i=0;i<l->count;i++)free(l->row[i].extra);
     free(l->row);free(l->place);free(l->stolen);free(l->content);free(l->rank);free(l->fact);free(l->local);free(l->script);
-    free(l->actor);free(l->records);free(l->stamp);free(l->ident);free(l->layout);free(l->item_local);
+    free(l->actor);free(l->records);free(l->stamp);free(l->ident);free(l->layout);free(l->item_local);free(l->pose);
     for(i=0;i<AW_LEDGER_TABLES;i++)free(l->value[i]);
     memset(l,0,sizeof(*l));
 }
@@ -183,7 +228,8 @@ unsigned long AW_LedgerResident(const aw_ledger_t *l){
         (unsigned long)l->actor_capacity*sizeof(aw_ledger_actor_t)+(unsigned long)l->records_bytes+
         (unsigned long)l->stamp_capacity*sizeof(aw_ledger_stamp_t)+(unsigned long)l->ident_capacity*sizeof(aw_ledger_ident_t)+
         (unsigned long)l->layout_capacity*sizeof(aw_ledger_layout_t)+
-        (unsigned long)l->item_local_capacity*sizeof(aw_ledger_item_local_t);
+        (unsigned long)l->item_local_capacity*sizeof(aw_ledger_item_local_t)+
+        (unsigned long)l->pose_capacity*sizeof(aw_ledger_pose_t);
 }
 
 /* --- the stolen pairs (aw_ledger.h) --- */
@@ -864,6 +910,13 @@ unsigned long AW_LedgerMigrate(aw_ledger_t *l,const aw_ledger_file_t *now,int no
         l->row[k++]=*r;
     }
     if(k!=l->count){l->count=k;l->placed=0;}
+    /* WORLD-OBJECT-STATE-NOT-SAVED-59: a pose goes with its row (counted with it) */
+    for(i=k=0;i<l->pose_count;i++){
+        int r=AW_LedgerFind(l,l->pose[i].key);
+        if(r<0 || !(l->row[r].fields&AW_LEDGER_MOVED))continue;
+        l->pose[k++]=l->pose[i];
+    }
+    l->pose_count=k;
     for(i=k=0;i<l->content_count;i++){
         if(!still_there(&m,l->content[i].key) || (item_ok && !item_ok(context,l->content[i].item))){d.containers++;continue;}
         l->content[k++]=l->content[i];
@@ -1121,6 +1174,12 @@ static void stamp_fields(aw_ledger_stamp_t *x,const aw_ledger_stamp_t *previous)
     if(bad)return;
     if(!stamp_ok(x->at,x->where,x->hours) || (previous && stamp_order(x->at,x->where,previous)<=0))bad=1;
 }
+/* WORLD-OBJECT-STATE-NOT-SAVED-59: one pose both ways (PREVIOUS as above) */
+static void pose_fields(aw_ledger_pose_t *x,const aw_ledger_pose_t *previous){
+    u32(&x->key);f32(&x->pitch,-720,720);f32(&x->roll,-720,720);f32(&x->scale,0.001f,1000);
+    if(bad)return;
+    if(!(x->key&AW_LEDGER_ID) || (x->key&0xFF000000U) || (previous && x->key<=previous->key))bad=1;
+}
 int AW_LedgerEncode(const aw_ledger_t *l,unsigned char *out,int capacity){
     uint32_t n=(uint32_t)l->count,previous=0,m=(uint32_t)l->stolen_count;int i;
     put_at=out;get_at=NULL;pos=0;limit=out?capacity:0x7FFFFFFF;bad=0;
@@ -1133,8 +1192,9 @@ int AW_LedgerEncode(const aw_ledger_t *l,unsigned char *out,int capacity){
     if(slice6(l))form=6;                               /* slice 6: the same rule */
     if(slice7(l))form=7;                               /* slice 7: the same rule */
     if(slice8(l))form=8;                               /* slice 8: the same rule */
-    raw((void *)(form==8?"AWL8":form==7?"AWL7":form==6?"AWL6":form==5?"AWL5":form==4?"AWL4":form==3?"AWL3":form==2?"AWL2":
-                 "AWL1"),4);u32(&n);
+    if(slice9(l))form=9;                               /* WORLD-OBJECT-STATE-NOT-SAVED-59: the same rule */
+    raw((void *)(form==9?"AWL9":form==8?"AWL8":form==7?"AWL7":form==6?"AWL6":form==5?"AWL5":form==4?"AWL4":form==3?"AWL3":
+                 form==2?"AWL2":"AWL1"),4);u32(&n);
     for(i=0;i<l->count && !bad;i++){
         aw_ledger_row_t r=l->row[i];aw_ledger_extra_t x;
         if(r.extra)x=*r.extra;else memset(&x,0,sizeof(x));
@@ -1242,6 +1302,15 @@ int AW_LedgerEncode(const aw_ledger_t *l,unsigned char *out,int capacity){
             item_local_fields(&x,i?&l->item_local[i-1]:NULL);
         }
     }
+    if(form>=9 && !bad){
+        uint32_t k=(uint32_t)l->pose_count;
+        u32(&k);
+        for(i=0;i<l->pose_count && !bad;i++){
+            aw_ledger_pose_t x=l->pose[i];int r=AW_LedgerFind(l,x.key);
+            if(r<0 || !(l->row[r].fields&AW_LEDGER_MOVED)){bad=1;break;}   /* a pose stands only beside its MOVED row */
+            pose_fields(&x,i?&l->pose[i-1]:NULL);
+        }
+    }
     put_at=NULL;
     return bad?0:pos;
 }
@@ -1251,7 +1320,8 @@ int AW_LedgerDecode(const unsigned char *data,int size,aw_ledger_t *into){
     put_at=NULL;get_at=data;pos=0;limit=size;bad=0;died_rows=0;
     raw(magic,4);u32(&n);
     form=bad?0:!memcmp(magic,"AWL1",4)?1:!memcmp(magic,"AWL2",4)?2:!memcmp(magic,"AWL3",4)?3:!memcmp(magic,"AWL4",4)?4:
-         !memcmp(magic,"AWL5",4)?5:!memcmp(magic,"AWL6",4)?6:!memcmp(magic,"AWL7",4)?7:!memcmp(magic,"AWL8",4)?8:0;
+         !memcmp(magic,"AWL5",4)?5:!memcmp(magic,"AWL6",4)?6:!memcmp(magic,"AWL7",4)?7:!memcmp(magic,"AWL8",4)?8:
+         !memcmp(magic,"AWL9",4)?9:0;
     if(!form || (form==1 && n<1) || n>AW_LEDGER_ROWS || (unsigned long)n*12>(unsigned long)size){get_at=NULL;return 0;}
     for(i=0;i<n && !bad;i++){
         aw_ledger_row_t r;aw_ledger_extra_t x,*keep;
@@ -1460,7 +1530,24 @@ int AW_LedgerDecode(const unsigned char *data,int size,aw_ledger_t *into){
             if(into && !AW_LedgerItemLocalSet(&made,x.holder,x.item,x.serial,x.script,x.hint,x.slot,x.name,x.value))bad=1;
         }
         /* an eighth form holds something only it can */
-        if(!bad && !(k+named+t))bad=1;
+        if(!bad && form==8 && !(k+named+t))bad=1;
+    }
+    if(form>=9 && !bad){
+        /* WORLD-OBJECT-STATE-NOT-SAVED-59: the poses, each beside its MOVED row read above; a ninth form holds one at least */
+        uint32_t k=0;aw_ledger_pose_t lp;
+        memset(&lp,0,sizeof(lp));
+        u32(&k);
+        if(!bad && (k<1 || k>AW_LEDGER_POSES_MAX || (unsigned long)k*16>(unsigned long)size))bad=1;
+        for(i=0;i<k && !bad;i++){
+            aw_ledger_pose_t x;int r;
+            memset(&x,0,sizeof(x));
+            pose_fields(&x,i?&lp:NULL);
+            if(bad)break;
+            lp=x;
+            if(!into)continue;
+            if((r=AW_LedgerFind(&made,x.key))<0 || !(made.row[r].fields&AW_LEDGER_MOVED) ||
+               !AW_LedgerPoseSet(&made,x.key,x.pitch,x.roll,x.scale))bad=1;
+        }
     }
     get_at=NULL;
     if(bad || pos!=size){AW_LedgerClear(&made);return 0;}

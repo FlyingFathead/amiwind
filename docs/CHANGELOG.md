@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.71 (2 December 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.72-dev1: first snapshot of v0.0.72, 4 December 2026](#v0072-dev1-first-snapshot-of-v0072-4-december-2026)
 - [v0.0.71: The Wolf Is Loose, 2 December 2026](#v0071-the-wolf-is-loose-2-december-2026)
 - [v0.0.71-dev7: seventh snapshot of v0.0.71, 2 December 2026](#v0071-dev7-seventh-snapshot-of-v0071-2-december-2026)
 - [v0.0.71-dev6: sixth snapshot of v0.0.71, 2 December 2026](#v0071-dev6-sixth-snapshot-of-v0071-2-december-2026)
@@ -246,6 +247,48 @@ _Last updated with AmiWind v0.0.71 (2 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.72-dev1: first snapshot of v0.0.72, 4 December 2026
+
+The first snapshot of v0.0.72, title to come, in development ([release notes](releases/notes/RELEASE-v0.0.72-dev1.md)).
+It opens after the v0.0.71 release. Emulator presets: `AmiWind-v0.0.72-dev1-FS-UAE.fs-uae` and
+`AmiWind-v0.0.72-dev1-WinUAE.uae`, both with 32 MB of Fast RAM. The changes are fixed in the source and covered by tests
+and the gates of their commits.
+
+**Fixed**
+
+- Building the game needs far less memory: the outdoor world stage keeps one frame at a time in its main process, while
+  converting the world and while checking it (6.7 GiB at most on the whole world, 25.5 GiB before), so a 32 GB computer
+  builds every stage without swap; every build checks its memory in its first minute and says what will happen or what
+  to change; and the build's memory plan uses a stage's newest figures after its code changes
+  (BUILD-TESTER-32GB-OOM-67, BUILD-CHIM-MAIN-MEMORY-46, BUILD-MEMPLAN-CHIM-5-OF-22-68).
+- Arriving in a town no longer stalls: the saved changes to its people apply in about 1 ms instead of about 200 ms, and
+  the quarter-second frame after the arrival is gone (CHIM-CROSSING-SLUGGISH-43).
+- An equipped light is held and lit in the left hand with nothing readied, in first and third person, as in the
+  original (HELD-LIGHT-NOT-IN-HAND-65).
+- A save refused while a saved game is still loading says so, instead of naming death
+  (SAVE-REFUSED-MESSAGE-WRONG-REASON-70).
+- Saves: the save's change entries no longer sit in fixed tables (327,644 bytes less static memory), a v0.0.71 save
+  loads and saves again to the same bytes, and objects a script moves, turns or scales keep their place
+  (SAVE-STATE-FIXED-CAPS-66, SAVE-CHANGE-ENTRIES-FIXED-TABLES-72, WORLD-OBJECT-STATE-NOT-SAVED-59).
+- Character creation's class step is as in the original: the officer's questions read aloud, the class list or a custom
+  class, a result window with the class picture, and Back on every window. The questions come from the Morrowind.ini of
+  the game install; a build without it greys them out (CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71).
+- People's bodies: a weapon, shield or light a person no longer carries leaves the hand and a body keeps what it died
+  holding (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69, CORPSE-WEAPON-GONE-AFTER-FIGHT-69); every placed person, women
+  included, has a body recipe with their own head and hair (NPC-RECIPE-HELMET-AS-HEAD-72).
+
+**Changed in the builder**
+
+- The option `--npc-body-method` (the setting `aw_npc_body_method`, default 1, as before) draws a looted body from its
+  remaining parts: an option to try (CORPSE-CLOTHES-NOT-UPDATED-62 stays open). The character creation stage takes
+  `--data-files` and `--ffmpeg`. The memory check and the memory figures are in the build guides.
+
+**Known**
+
+- New since v0.0.71: CHARGEN-LINES-TOUCH-IMAGE-FONT-72, COMBAT-NPC-GREETING-SUBTITLE-72 and
+  CONTAINER-ITEM-OWN-STATE-LOST-72. The Known list of
+  [v0.0.71](releases/notes/RELEASE-v0.0.71.md#known-in-this-build) otherwise stands.
 
 ## v0.0.71: The Wolf Is Loose, 2 December 2026
 

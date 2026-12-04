@@ -548,8 +548,32 @@ static void instance_fields(aw_state_t *s){
     }
 }
 /* AWS4 feature bit 8: the world-state change list (aw_save.h). Entries strictly ascending by key, each checked
- * field by field; 36 bytes each on disk. The sorted copy and the decoder's scratch live here, off the stack. */
-static aw_changes_t change_scratch;
+ * field by field; 36 bytes each on disk. SAVE-CHANGE-ENTRIES-FIXED-TABLES-72: the writer's sorted copy is taken for
+ * the write only, the reader's entries in a buffer of the save's own count (change_read), handed to the caller's list
+ * when the whole save is good (before, both were a fixed table of 2,048 here for the whole game). */
+AW_RESIDENT_GROWS("saved change entries of a list (SAVE-CHANGE-ENTRIES-FIXED-TABLES-72)",AW_SAVE_CHANGES_MAX,AW_CHANGE_RAM_BYTES);
+static aw_change_t *change_read;static int change_read_count;
+static int encode_short;   /* AW_SaveEncodeShort */
+aw_change_t *AW_SaveChangeAdd(aw_changes_t *c,uint32_t key)
+{
+    aw_change_t *e;
+    if(!c || c->count<0 || c->count>=AW_SAVE_CHANGES_MAX)return NULL;
+    if(c->count>=c->capacity){
+        int grown=c->capacity>0?c->capacity*2:16;aw_change_t *more;
+        if(grown>AW_SAVE_CHANGES_MAX)grown=AW_SAVE_CHANGES_MAX;
+        if(grown<=c->count || !(more=(aw_change_t *)AW_TryRealloc(c->entry,sizeof(aw_change_t)*(unsigned long)grown)))
+            return NULL;
+        c->entry=more;c->capacity=grown;
+    }
+    e=&c->entry[c->count++];memset(e,0,sizeof(*e));e->key=key;
+    return e;
+}
+void AW_SaveChangesClear(aw_changes_t *c)
+{
+    if(!c)return;
+    free(c->entry);c->entry=NULL;c->count=c->capacity=0;
+}
+int AW_SaveEncodeShort(void){return encode_short;}
 static int change_order(const void *a,const void *b)
 {
     uint32_t x=((const aw_change_t *)a)->key,y=((const aw_change_t *)b)->key;
@@ -559,12 +583,20 @@ uint32_t AW_SaveChangeKey(uint32_t reference)
 {
     return reference>=0x800000U && reference<=0xffffffU?AW_CHANGE_BUILDER|(reference-0x800000U):reference;
 }
-static void changes_fields(aw_changes_t *c)
+/* COUNT entries of *ENTRIES: written from them, or read into a buffer of the count's size the decoder takes (only for
+ * entries the save holds: a damaged count asks for nothing) */
+static void changes_fields(aw_change_t **entries,int *count)
 {
     int i;uint32_t packed,previous=0,where;
-    integer(&c->count,1,AW_SAVE_CHANGES);if(error)return;
-    for(i=0;i<c->count;i++){
-        aw_change_t *e=&c->entry[i];
+    integer(count,1,AW_SAVE_CHANGES_MAX);if(error)return;
+    if(!writing){
+        if(*count>(end-at)/AW_CHANGE_ENTRY_BYTES){error=1;return;}
+        if(!(*entries=(aw_change_t *)AW_TryMalloc(sizeof(aw_change_t)*(unsigned long)*count))){
+            short_bytes=(int)sizeof(aw_change_t)**count;error=1;return;}
+        memset(*entries,0,sizeof(aw_change_t)*(size_t)*count);
+    }
+    for(i=0;i<*count;i++){
+        aw_change_t *e=&(*entries)[i];
         word(&e->key);
         packed=writing?(e->flags&0xffffU)|((e->pick&0xffffU)<<16):0;word(&packed);
         if(!writing){e->flags=packed&0xffffU;e->pick=packed>>16;}
@@ -596,10 +628,13 @@ int AW_SaveFoldActors(const aw_save_t *state,aw_changes_t *changes)
         if(!(a->fields&AW_ROW_PLACE))continue;   /* a row of greetings only: no place to fold */
         key=AW_SaveChangeKey(a->reference);
         for(j=0;j<changes->count;j++)if(changes->entry[j].key==key)break;
-        if(j<changes->count || changes->count>=AW_SAVE_CHANGES)continue;
+        if(j<changes->count)continue;
         {
-            aw_change_t *e=&changes->entry[changes->count++];
-            memset(e,0,sizeof(*e));e->key=key;e->flags=AW_CHANGE_MOVED|AW_CHANGE_SCENE;e->where=a->scene;
+            /* an old save's rows: 256 at most (the fixed rows of saves before v0.0.66), so the guard is never met;
+             * memory refusing one leaves that actor at the game data's place (counted in the return) */
+            aw_change_t *e=AW_SaveChangeAdd(changes,key);
+            if(!e)continue;
+            e->flags=AW_CHANGE_MOVED|AW_CHANGE_SCENE;e->where=a->scene;
             memcpy(e->position,a->position,sizeof(e->position));e->yaw=a->angles[1];e->health=a->health;
             added++;
         }
@@ -620,6 +655,7 @@ int AW_SaveEncodeChanges(unsigned char *out,int capacity,const aw_save_t *state,
     int explored=changes && changes->explored && aw_save_explored_encode && aw_save_explored_encode(NULL,0)>0;
     int packed=!aw_save_rows_form && AW_SaveActorRowsBytes(state)>0;
     int instanced=instances_used(&state->state);
+    encode_short=0;
     if(capacity<12 || capacity>AW_SAVE_MAX_BYTES)return 0;
     writing=out;reading=NULL;at=12;end=capacity;error=0;
     memset(out,0,capacity);fields(&copy);if(!error)journal_fields(&copy.state);
@@ -645,11 +681,16 @@ int AW_SaveEncodeChanges(unsigned char *out,int capacity,const aw_save_t *state,
     if(!error && instanced)instance_fields(&copy.state);   /* feature 16384: the item instances */
     if(!error && packed)rows_encode(&copy);   /* feature 8192: the saved actor rows, packed (SAVE-ACTOR-ROWS-256-66) */
     if(!error && listed){
-        if(changes->count>AW_SAVE_CHANGES)return 0;
-        change_scratch.count=changes->count;
-        memcpy(change_scratch.entry,changes->entry,sizeof(aw_change_t)*changes->count);
-        qsort(change_scratch.entry,change_scratch.count,sizeof(aw_change_t),change_order);
-        changes_fields(&change_scratch);
+        /* the sorted copy for this write only (SAVE-CHANGE-ENTRIES-FIXED-TABLES-72); memory refusing it says so
+         * (AW_SaveEncodeShort), never a list cut */
+        int count=changes->count;aw_change_t *sorted;
+        if(count>AW_SAVE_CHANGES_MAX || !changes->entry)return 0;
+        if(!(sorted=(aw_change_t *)AW_TryMalloc(sizeof(aw_change_t)*(unsigned long)count))){
+            encode_short=(int)sizeof(aw_change_t)*count;return 0;}
+        memcpy(sorted,changes->entry,sizeof(aw_change_t)*(size_t)count);
+        qsort(sorted,(size_t)count,sizeof(aw_change_t),change_order);
+        changes_fields(&sorted,&count);
+        free(sorted);
     }
     if(!error && actors){
         uint32_t n=(uint32_t)changes->actor_bytes;
@@ -701,9 +742,10 @@ int AW_SaveDecodeChanges(const unsigned char *data,int size,aw_save_t *out,aw_ch
 {
     static aw_save_t candidate;int ok;
     memset(&candidate,0,sizeof(candidate));
-    short_bytes=0;
+    short_bytes=0;change_read=NULL;change_read_count=0;
     ok=decode(data,size,out,changes,&candidate);
     if(!ok){AW_ItemsFree(&candidate.state);AW_SaveActorsFree(&candidate);}
+    free(change_read);change_read=NULL;change_read_count=0;   /* the change entries no list took */
     memset(&candidate,0,sizeof(candidate));
     return ok;
 }
@@ -722,6 +764,7 @@ void AW_SaveChangesFree(aw_changes_t *c)
     if(!c)return;
     if(c->take){free(c->actors);c->actors=NULL;c->actor_capacity=c->actor_bytes=0;}
     free(c->explored_data);c->explored_data=NULL;c->explored_bytes=0;
+    AW_SaveChangesClear(c);
 }
 int AW_SaveDecodeShort(void){return short_bytes;}
 /* a kept section's copy in a buffer of its own size; NULL when memory says no (counted in short_bytes) */
@@ -765,8 +808,7 @@ static int decode(const unsigned char *data,int size,aw_save_t *out,aw_changes_t
     if(!error && data[3]=='4' && (features&8192)){
         if(candidate.actor_count)error=1;else rows_decode(&candidate);
     }
-    change_scratch.count=0;
-    if(!error && data[3]=='4' && (features&8))changes_fields(&change_scratch);
+    if(!error && data[3]=='4' && (features&8))changes_fields(&change_read,&change_read_count);
     actor_scratch_bytes=0;
     if(!error && data[3]=='4' && (features&16)){
         uint32_t n=0;word(&n);
@@ -828,8 +870,9 @@ static int decode(const unsigned char *data,int size,aw_save_t *out,aw_changes_t
     if(changes && changes->markers && aw_save_markers_decode && !aw_save_markers_decode(marks,(int)marks_n,1)){
         AW_SaveChangesFree(changes);return 0;}
     *out=candidate;
-    if(changes){changes->count=change_scratch.count;
-        memcpy(changes->entry,change_scratch.entry,sizeof(aw_change_t)*change_scratch.count);
+    if(changes){   /* the entries read become the list's (its earlier ones given back) */
+        AW_SaveChangesClear(changes);
+        changes->entry=change_read;changes->count=changes->capacity=change_read?change_read_count:0;change_read=NULL;
         changes->actor_bytes=actor_kept?actor_scratch_bytes:0;}
     memset(&candidate.state.items,0,sizeof(candidate.state.items));   /* OUT owns the table now */
     candidate.actors=NULL;candidate.actor_count=candidate.actor_capacity=0;   /* and the actor rows */

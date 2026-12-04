@@ -253,7 +253,8 @@ static void torch_hand_to_hand(edict_t *p)
     set_table(.4f,2,.3f,.5f);
     memset(&p->v,0,progs->entityfields*4);p->v.health=100;
     aw_torch_item_lit=item_lit_fixture;item_equipped=1;sv.time=50;
-    AW_TorchUpdate();assert(!*field(p,"aw_torch"));              /* equipped with the hands down: nothing lit */
+    /* equipped with the hands down: V's flag not set (the light itself is held and lit: HELD-LIGHT-NOT-IN-HAND-65) */
+    AW_TorchUpdate();assert(!*field(p,"aw_torch"));
     p->v.impulse=202;AW_HandsTick();AW_TorchUpdate();
     sv.time=50.5;AW_HandsTick();AW_TorchUpdate();
     assert(*field(p,"aw_hand_state")==2 && *field(p,"aw_hand_goal")==1);
@@ -324,7 +325,9 @@ static void light_lit_by_default(edict_t *p)
     set_table(.4f,2,.3f,.5f);
     memset(&p->v,0,progs->entityfields*4);p->v.health=100;
     aw_torch_item_lit=item_lit_fixture;item_equipped=1;aw_torch_notice=notice_fixture;notices[0]=notices[1]=0;sv.time=70;
-    AW_TorchUpdate();assert(!*field(p,"aw_torch") && !AW_TorchEquipped());     /* equipped, the hands down: out */
+    /* equipped, nothing readied: V's flag out, the light held and lit in the left hand (HELD-LIGHT-NOT-IN-HAND-65; out
+     * until v0.0.72-dev1) */
+    AW_TorchUpdate();assert(!*field(p,"aw_torch") && AW_TorchEquipped() && cl_dlights[0].radius>0);
     p->v.impulse=202;AW_HandsTick();AW_TorchUpdate();
     for(i=0;i<30;i++){sv.time=70.02+i*.02;AW_HandsTick();AW_TorchUpdate();}
     assert(*field(p,"aw_hand_state")==2 && *field(p,"aw_hand_goal")==1);
@@ -340,12 +343,58 @@ static void light_lit_by_default(edict_t *p)
     assert(*field(p,"aw_torch")==1 && AW_TorchEquipped() && notices[1]==1);            /* V: lit again, said so */
     p->v.impulse=202;AW_HandsTick();AW_TorchUpdate();
     for(i=0;i<30;i++){sv.time=72+i*.02;AW_HandsTick();AW_TorchUpdate();}
-    assert(!*field(p,"aw_hand_state") && !*field(p,"aw_hand_goal") && !*field(p,"aw_torch"));   /* F: down and out */
+    /* F: down, V's flag out; the light still held and lit with nothing readied (HELD-LIGHT-NOT-IN-HAND-65) */
+    assert(!*field(p,"aw_hand_state") && !*field(p,"aw_hand_goal") && !*field(p,"aw_torch") && AW_TorchEquipped());
     toggle_torch();assert(!*field(p,"aw_torch") && notices[0]==1 && notices[1]==1);    /* V with the hands down: nothing */
     p->v.impulse=202;AW_HandsTick();AW_TorchUpdate();
     for(i=0;i<30;i++){sv.time=73+i*.02;AW_HandsTick();AW_TorchUpdate();}
     assert(*field(p,"aw_hand_state")==2 && *field(p,"aw_torch")==1 && AW_TorchEquipped());   /* F again: lit again */
     aw_torch_item_lit=NULL;aw_torch_notice=NULL;
+}
+/* HELD-LIGHT-NOT-IN-HAND-65: an equipped light is held in the left hand, lit, with NOTHING readied, as the original
+ * (OpenMW 0.51, read not copied: mwmechanics/character.cpp updateWeaponState plays the "torch" group on the left arm
+ * while the carried-left light is visible; mwrender/npcanimation.cpp updateCarriedLeftVisible hides it only for a
+ * two-handed draw, and with nothing drawn the weapon type has no flags). The server shows the arms for it at the draw's
+ * first frame (aw_hands.c hands_down); F raises the fists beside it and the light stays lit through the draw and the
+ * lowering; put away (a two-handed weapon drawn, magic ready), unequipped or dead: nothing held, no arms. Until
+ * v0.0.72-dev1 the light was held and lit only with the hands up: this phase FAILS on that code (nothing readied:
+ * AW_TorchEquipped 0, no light, no arms). */
+static int put_away_now;
+static int put_away_fixture(void){return put_away_now;}
+static void light_held_with_nothing_readied(edict_t *p)
+{
+    int i;
+    set_table(.4f,2,.3f,.5f);
+    memset(&p->v,0,progs->entityfields*4);p->v.health=100;sv.time=80;
+    aw_torch_item_lit=item_lit_fixture;item_equipped=1;aw_torch_put_away=put_away_fixture;put_away_now=0;
+    AW_HandsTick();AW_TorchUpdate();
+    assert(!*field(p,"aw_hand_state") && !*field(p,"aw_hand_goal") && !*field(p,"aw_torch"));
+    assert(AW_HeldLightDown() && AW_TorchEquipped() && cl_dlights[0].radius>0);   /* nothing readied: held and lit */
+    hands_model(p);assert(p->v.weaponframe==8);                    /* the arms at the draw's first frame, for the light */
+    toggle_torch();AW_TorchUpdate();assert(!*field(p,"aw_torch") && AW_TorchEquipped());   /* V, hands down: nothing */
+    /* F: the fists come up beside it, the light lit all the way through the draw */
+    p->v.impulse=202;AW_HandsTick();AW_TorchUpdate();
+    assert(*field(p,"aw_hand_state")==1 && !AW_HeldLightDown() && AW_TorchEquipped() && cl_dlights[0].radius>0);
+    for(i=0;i<30;i++){sv.time=80.02+i*.02;AW_HandsTick();AW_TorchUpdate();assert(AW_TorchEquipped() && cl_dlights[0].radius>0);}
+    assert(*field(p,"aw_hand_state")==2 && *field(p,"aw_torch")==1);
+    /* F again: the fists go down, the light lit all the way through the lowering and after it */
+    p->v.impulse=202;AW_HandsTick();AW_TorchUpdate();assert(*field(p,"aw_hand_state")==4 && !AW_HeldLightDown());
+    for(i=0;i<30;i++){sv.time=81+i*.02;AW_HandsTick();AW_TorchUpdate();assert(AW_TorchEquipped() && cl_dlights[0].radius>0);}
+    assert(!*field(p,"aw_hand_state") && AW_HeldLightDown());hands_model(p);assert(p->v.weaponframe==8);
+    /* put away (a drawn two-handed weapon, readied magic: aw_view.c left_put_away): not held, no light, no arms */
+    put_away_now=1;AW_HandsTick();AW_TorchUpdate();
+    assert(!AW_HeldLightDown() && !AW_TorchEquipped() && !AW_HeldLight() && cl_dlights[0].radius==0 && !p->v.weaponmodel);
+    put_away_now=0;AW_HandsTick();AW_TorchUpdate();assert(AW_HeldLightDown() && AW_TorchEquipped());
+    /* unequipped: nothing held, no arms; equipped again: held */
+    item_equipped=0;AW_HandsTick();AW_TorchUpdate();
+    assert(!AW_HeldLightDown() && !AW_TorchEquipped() && cl_dlights[0].radius==0 && !p->v.weaponmodel);
+    item_equipped=1;AW_HandsTick();AW_TorchUpdate();assert(AW_HeldLightDown() && AW_TorchEquipped());
+    /* dead: nothing held, no arms */
+    p->v.health=0;AW_HandsTick();AW_TorchUpdate();
+    assert(!AW_HeldLightDown() && !AW_TorchEquipped() && cl_dlights[0].radius==0 && !p->v.weaponmodel);
+    p->v.health=100;aw_torch_item_lit=NULL;aw_torch_put_away=NULL;
+    /* no light equipped from the inventory (no hook): the hands down show nothing, as before */
+    AW_HandsTick();AW_TorchUpdate();assert(!AW_HeldLightDown() && !AW_TorchEquipped() && !p->v.weaponmodel);
 }
 int main(int argc,char **argv)
 {
@@ -416,6 +465,7 @@ int main(int argc,char **argv)
     torch_hand_to_hand(p);
     torch_magic_ready(p);
     light_lit_by_default(p);
-    puts("QC/torch lifecycle passed: missing metadata, raise, V toggle, viewmodel, light, lower, punch, death, zeroed-VM handoff, readied-magic and lit-by-default phases.");
+    light_held_with_nothing_readied(p);
+    puts("QC/torch lifecycle passed: missing metadata, raise, V toggle, viewmodel, light, lower, punch, death, zeroed-VM handoff, readied-magic, lit-by-default and held-with-nothing-readied phases.");
     free(sv.edicts);free(raw);return 0;
 }

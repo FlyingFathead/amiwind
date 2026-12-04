@@ -1,5 +1,14 @@
 # BUILD-MEMPLAN-CHIM-5-OF-22-68: The build's memory plan runs the outdoor world stage on 5 of 22 workers, taking about an hour instead of about half that, because it counts a 25 GB parent process
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.68-dev4 at 2026-11-21 16:52 +0200: Seen again in a full re-bake of v0.0.68-dev4: the memory plan runs the outdoor world stage on 5 of 22 workers.
+- Reported with v0.0.72-dev1 at 2026-12-04 00:27 +0200: The build's memory plan still counts the outdoor world stage's old 25 GB main process after that stage was changed to use far less, and runs it on fewer workers than it could.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -24,12 +33,29 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72-dev1 (38ca2ef7f) | 2026-12-04 | gate 15045; tests/test_memory_plan_source_change.py; the plan's model of the outdoor world stage on the build workspace's real history, before and after | The build's memory plan counted a stage's measurements of older source: after the outdoor world stage was changed to hold 6.7 GB, a whole-world build still planned it with the 25.3 GB main process of its older runs. A measurement now counts only while the stage's source files are the ones it was measured with; when the source changed since every measurement, the plan takes the newest figure, the newest run's or the shipped reference figure when that is as new. On the workspace's real history the stage's planned main process went from 24.9 GB to 6.9 GB. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-20: reported in v0.0.68-dev2
 - 2026-11-21 16:52 +0200: seen again in v0.0.68-dev4: Seen again in a full re-bake of v0.0.68-dev4: the memory plan runs the outdoor world stage on 5 of 22 workers.
+- 2026-12-04: fixed in source: a gated commit, v0.0.72-dev1 (38ca2ef7f); gate 15045; tests/test_memory_plan_source_change.py; the plan's model of the outdoor world stage on the build workspace's real history, before and after: The build's memory plan counted a stage's measurements of older source: after the outdoor world stage was changed to hold 6.7 GB, a whole-world build still planned it with the 25.3 GB main process of its older runs.
+- 2026-12-04 00:27 +0200: seen again in v0.0.72-dev1: The build's memory plan still counts the outdoor world stage's old 25 GB main process after that stage was changed to use far less, and runs it on fewer workers than it could.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

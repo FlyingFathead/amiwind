@@ -28,12 +28,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.71-dev1 (e64251b52) | 2026-11-30 | the native combat readout and rules tests (aga_combat_readout_test.c, aga_combat_rules_test.c) and the source contract in test_combat.py; gate 14710 on the branch head 3c8b90da6 | The fists follow the original rule: a standing victim loses fatigue only, Hand-to-hand x (0.1 + 0.4 x swing); a victim that is down or out loses a tenth of it to health, times 1.5, at least 1 after armour, and stays out until its fatigue is back at 0. The combat readout now ends each landed blow of the player with the victim's fatigue and health left, and a swing that meets no one in reach leaves its line; before, both were silent, so blows that only took fatigue read as no damage. |
+| fixed in source | a gated commit | v0.0.71-dev1 (3c8b90da) | 2026-12-03 | gate 14710 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-11: reported in v0.0.64
 - 2026-11-30: fixed in source: a gated commit, v0.0.71-dev1 (e64251b52); the native combat readout and rules tests (aga_combat_readout_test.c, aga_combat_rules_test.c) and the source contract in test_combat.py; gate 14710 on the branch head 3c8b90da6: The fists follow the original rule: a standing victim loses fatigue only, Hand-to-hand x (0.1 + 0.4 x swing); a victim that is down or out loses a tenth of it to health, times 1.5, at least 1 after armour, and stays out until its fatigue ...
 - 2026-11-30 12:11 +0200: seen again in v0.0.70-dev7: Reported on the v0.0.70-dev7 image in Ulummusa: a fistfight against Terenu Uveran never ends; to check whether the blows land and whether they take health once his fatigue is gone.
+- 2026-12-03: fixed in source: a gated commit, v0.0.71-dev1 (3c8b90da); gate 14710: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 
@@ -141,6 +143,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [CONSOLE-ADDITEM-PLACED-CONTAINER-69](CONSOLE-ADDITEM-PLACED-CONTAINER-69.md): The console's AddItem on a placed container named by its id adds nothing, so a container such as Fargoth's hiding place cannot be filled by hand for a check
 - [CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66](CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66.md): The console's player->getitemcount answers "no such item id" for an item the player carries when no script and no actor names it (the census iron dagger)
 - [CONTAINER-BRUSH-ROWS-67](CONTAINER-BRUSH-ROWS-67.md): The containers of the Imperial Prison Ship and the Census and Excise Office cannot be opened: drawn as brushes of their own, their use rows are skipped
+- [CONTAINER-ITEM-OWN-STATE-LOST-72](CONTAINER-ITEM-OWN-STATE-LOST-72.md): An item put into a container loses its own condition and charge: a container keeps only a count per kind of item, so a damaged weapon or a spent enchanted item comes back as new
 - [CONTAINER-LEVELLED-CONTENTS-EMPTY-59](CONTAINER-LEVELLED-CONTENTS-EMPTY-59.md): Containers whose contents are levelled lists open empty
 - [CONTAINER-SCRIPT-ACTIVATE-67](CONTAINER-SCRIPT-ACTIVATE-67.md): Containers whose script takes the activation open directly, without their script
 - [CONTAINER-STRIP-OPEN-MANY-KINDS-61](CONTAINER-STRIP-OPEN-MANY-KINDS-61.md): With hundreds of kinds of item carried, opening a body or a container holds the game for about 10 seconds

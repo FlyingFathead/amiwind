@@ -272,6 +272,44 @@ float AW_ItemsHeldScale(const float scale[3]) {
     return s;
 }
 
+/* ---- ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69 (v0.0.72): what an actor holds follows its record while it holds it ----
+ * The original draws what the inventory's two slots hold, every time they change (OpenMW 0.51 apps/openmw/mwrender/
+ * npcanimation.cpp updateParts: the parts are made again from the inventory store's slots; showWeapons and
+ * showCarriedLeft): a weapon or a shield taken from a body, stolen, or removed by a script leaves the hand at once.
+ * Here an actor's held set was chosen at its spawn from its record and stayed until its fight ended, so a body kept
+ * drawing the sword the player had just taken from it. Per edict: the item rows of the weapon and the shield its
+ * record has equipped (-1 none) and which of them it no longer has. Pure, native-tested (tests/aga_items_taken_test.c);
+ * declared here and in its fixture, not in aw_items.h (a build stage reads that header). */
+typedef struct {short row[AW_ITEMS_KINDS];unsigned char gone;} aw_items_own_t;
+/* at a spawn: ROWS the item rows (AITM) of the weapon and the shield (-1 none), LEFT how many of each the record has
+ * now (a record that cannot say: 1); an item it has none of is gone from the start (a body whose sword was taken before
+ * its place was loaded again) */
+void AW_ItemsOwnSet(aw_items_own_t *o,const int rows[AW_ITEMS_KINDS],const int left[AW_ITEMS_KINDS]);
+void AW_ItemsOwnSet(aw_items_own_t *o,const int rows[AW_ITEMS_KINDS],const int left[AW_ITEMS_KINDS]) {
+    int k;
+    o->gone=0;
+    for(k=0;k<AW_ITEMS_KINDS;k++){
+        o->row[k]=(short)(rows && rows[k]>=0 && rows[k]<0x7fff?rows[k]:-1);
+        if(o->row[k]>=0 && left && left[k]<=0)o->gone|=(unsigned char)(1<<k);
+    }
+}
+/* the record's count of ITEM is LEFT now: the kinds (bit k) that leave the hands now; a kind put back (LEFT above 0
+ * again) is the actor's to show again from its next show */
+int AW_ItemsOwnChanged(aw_items_own_t *o,int item,int left);
+int AW_ItemsOwnChanged(aw_items_own_t *o,int item,int left) {
+    int k,out=0;
+    if(item<0)return 0;
+    for(k=0;k<AW_ITEMS_KINDS;k++){
+        if(o->row[k]!=item)continue;
+        if(left>0)o->gone&=(unsigned char)~(1<<k);
+        else if(!(o->gone&(1<<k))){o->gone|=(unsigned char)(1<<k);out|=1<<k;}
+    }
+    return out;
+}
+/* 1 while kind K is the actor's to show: it still has the item, or nothing is known of it */
+int AW_ItemsOwnShows(const aw_items_own_t *o,int k);
+int AW_ItemsOwnShows(const aw_items_own_t *o,int k) {return k<0 || k>=AW_ITEMS_KINDS || !(o->gone&(1<<k));}
+
 #ifndef AW_ITEMS_HOST_TEST
 /* One tag table per actor model in use, reset per level (like aw_anim.c's layouts);
  * rows live on the hunk, which the level owns. */
@@ -309,6 +347,16 @@ static int named,names_full;
 int (*aw_items_held)(edict_t *actor,char weapon[AW_ITEMS_PATH],char shield[AW_ITEMS_PATH]);
 static short own_item[MAX_EDICTS][AW_ITEMS_KINDS];
 static unsigned char own_known[MAX_EDICTS];
+/* v0.0.72: the record's rows of those two and which it no longer has (AW_ItemsOwnSet above; 6 bytes an edict, 3,600 for
+ * 600), asked at the spawn with them (aw_items_held_rows: the actor table's rows and the live record's counts; NULL in
+ * the tools' tests: nothing is known, everything shows as before), changed by AW_ItemsRecordChanged. HELD_BITS: one
+ * bit per item row modulo 1,024 that some actor of the level holds, so the record's every other change (an arrow
+ * spent, a trade) is turned away by one bit test. */
+int (*aw_items_held_rows)(edict_t *actor,int rows[AW_ITEMS_KINDS],int left[AW_ITEMS_KINDS]);
+static aw_items_own_t own_state[MAX_EDICTS];
+#define HELD_BITS 1024
+static unsigned char held_bits[HELD_BITS/8];
+static unsigned long own_gone_shown,own_gone_lights,own_gone_at_spawn;   /* dbg animkit pick */
 static int own_actors,own_tag_actors;   /* spawns whose items came from their record; from their model's tag */
 static unsigned long stick_armed;       /* models without a tag given the stick figure's entry for their record's items */
 /* ARENA-RANGED-NO-AMMO-69: the weapons a fighter whose record holds a bow, crossbow or thrown weapon may take up when
@@ -401,6 +449,7 @@ void AW_ItemsSceneReset(void) {
     used=0;named=0;memset(table,0,sizeof(table));level_world=NULL;by_own_count=full_spawns=0;
     reclaims=slot_scans=0;slot_scan_time=-1;
     memset(own_known,0,sizeof(own_known));own_actors=own_tag_actors=names_full=0;stick_armed=0;
+    memset(held_bits,0,sizeof(held_bits));own_gone_shown=own_gone_lights=own_gone_at_spawn=0;   /* v0.0.72 */
     carrier_count=0;memset(carriers,0,sizeof(carriers));carrier_world=NULL;
     shown_count=0;memset(shown,0,sizeof(shown));presend_sets=presend_lights=0;presend_far=0;
     /* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69: the light models and their edicts go with the server, the class name too */
@@ -418,6 +467,7 @@ static void level_check(void) {
         level_world=sv.worldmodel;used=0;named=0;memset(table,0,sizeof(table));by_own_count=full_spawns=0;
         reclaims=slot_scans=0;slot_scan_time=-1;
         memset(own_known,0,sizeof(own_known));own_actors=own_tag_actors=names_full=0;stick_armed=0;
+        memset(held_bits,0,sizeof(held_bits));      /* the rows its actors held (v0.0.72) */
         shown_count=0;      /* the last world's sets went with its edicts */
         light_model_count=0;memset(light_models,0,sizeof(light_models));   /* and its light models' indices */
         spare_count=spares_full=0;
@@ -713,6 +763,8 @@ static void carrier_add(edict_t *actor,int t,int own,const int *light) {
     if(light){
         c->radius=light[0];c->torch_radius=light[1];c->flags=light[2];c->record_item=light[3];c->count=light[4];
         c->weapon=light[5];
+        /* v0.0.72: a take of its light from its body reaches it (AW_ItemsRecordChanged) */
+        if(c->record_item>=0)held_bits[(c->record_item%HELD_BITS)>>3]|=(unsigned char)(1<<(c->record_item&7));
     }else{c->record_item=-1;c->count=1;c->weapon=-2;}     /* -2: its weapon not known: the left hand is not hidden */
     if(own>=0)carried_own++;else carried_tag++;
 }
@@ -755,6 +807,18 @@ static void spares_prep(edict_t *actor,int n) {
  * function, a script's PlaceAtPC, the combat playground, a summoned copy): aw_animkit.c drops the edict's animation
  * picks, as the last actor's stance and draw are not this one's. NULL: nobody is told (the tools' fixtures). */
 void (*aw_items_spawned)(edict_t *actor);
+/* ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69 (v0.0.72): edict N's (ACTOR's) record rows of its weapon and shield and which it
+ * no longer has, one more read of its row at its spawn (the same row aw_items_held read); nothing known without the
+ * hook or when the record cannot say */
+static void own_rows(edict_t *actor,int n) {
+    int rows[AW_ITEMS_KINDS],left[AW_ITEMS_KINDS],k;
+    for(k=0;k<AW_ITEMS_KINDS;k++){rows[k]=-1;left[k]=1;}
+    if(aw_items_held_rows && aw_items_held_rows(actor,rows,left)<0)for(k=0;k<AW_ITEMS_KINDS;k++)rows[k]=-1;
+    AW_ItemsOwnSet(&own_state[n],rows,left);
+    for(k=0;k<AW_ITEMS_KINDS;k++)
+        if(own_state[n].row[k]>=0)held_bits[(own_state[n].row[k]%HELD_BITS)>>3]|=(unsigned char)(1<<(own_state[n].row[k]&7));
+    if(own_state[n].gone)own_gone_at_spawn++;
+}
 void AW_ItemsPrep(edict_t *actor) {
     model_t *m,*mover;const char *mover_name;int i,n,k,t,tm,held=-1,lazy=aw_items_held!=NULL;
     char own[AW_ITEMS_KINDS][AW_ITEMS_PATH];
@@ -791,6 +855,7 @@ void AW_ItemsPrep(edict_t *actor) {
             for(k=0;k<AW_ITEMS_KINDS;k++)
                 own_item[n][k]=(short)((held&(1<<k)) && AW_ItemsIsItemPath(own[k])?precache(own[k]):0);
             own_known[n]=1;own_actors++;
+            own_rows(actor,n);      /* v0.0.72: which of them its record still has */
             spares_prep(actor,n);   /* ARENA-RANGED-NO-AMMO-69: a ranged fighter's melee weapons */
         }else{tag_items(t);tag_items(tm);own_tag_actors++;}
     }
@@ -864,6 +929,7 @@ int AW_ItemsShow(edict_t *actor,edict_t *out[AW_ITEMS_KINDS]) {
         /* NPC-TORCH-NOT-PUT-AWAY-69: in a fight the shield comes first, the carried light is put away for it
          * (AW_ItemsLeftHand); before, the torch kept the shield hand all night, in a fight too */
         if(i<=0 || i>=MAX_MODELS || !sv.model_precache[i])continue;
+        if(own && !AW_ItemsOwnShows(&own_state[own],k))continue;   /* v0.0.72: its record no longer has it */
         /* HELD-WEAPON-WRONG-MODEL-62: the slot must still name the tag's own item model, and an item model at that;
          * anything else is drawn as nothing and said once per level. An actor's own item: an item model, on a bone
          * the table has */
@@ -1285,7 +1351,8 @@ int AW_ItemsWield(edict_t *actor,edict_t *items[AW_ITEMS_KINDS],int item) {
     name=item_classname();      /* one string a level, as every item edict (HELD-ITEM-NAME-HUNK-GROWS-68) */
     if(item!=-1 && actor && !actor->free && !turned(actor) && frames_match(model_of(actor),t=entry_of(model_of(actor)))){
         own=own_of(actor);
-        if(item==-2){i=own?own_item[own][0]:table[t].item[0];if(!own && i>0 && !held_item_ok(actor,t,0,i))i=0;}
+        if(item==-2){i=own?own_item[own][0]:table[t].item[0];if(!own && i>0 && !held_item_ok(actor,t,0,i))i=0;
+                     if(own && !AW_ItemsOwnShows(&own_state[own],0))i=0;}   /* v0.0.72: taken from it: an empty hand */
         else for(k=0;k<spare_count;k++)
             if(spares[k].edict==NUM_FOR_EDICT(actor) && spares[k].item==(unsigned short)item){i=spares[k].model;break;}
         if(i>0 && i<MAX_MODELS && sv.model_precache[i] && AW_ItemsIsItemPath(sv.model_precache[i]) &&
@@ -1314,6 +1381,43 @@ void AW_ItemsMoveSet(edict_t *from[AW_ITEMS_KINDS],edict_t *to[AW_ITEMS_KINDS]) 
     int k,i=shown_of(from);
     for(k=0;k<AW_ITEMS_KINDS;k++){to[k]=from[k];from[k]=NULL;}
     if(i>=0)shown[i].items=to;
+}
+/* ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69 (v0.0.72): ITEM (an AITM row) may be held by an actor of this level: the one
+ * bit test aw_mwhost.c makes for every change of a record's items before it looks for the actor's edict. Declared
+ * where it is called, not in aw_items.h (a build stage reads that header). */
+void AW_ItemsOwnCounts(unsigned long out[3]);   /* dbg animkit pick (aw_animkit.c), declared there */
+void AW_ItemsOwnCounts(unsigned long out[3]) {out[0]=own_gone_shown;out[1]=own_gone_lights;out[2]=own_gone_at_spawn;}
+int AW_ItemsHoldsRow(int item);
+int AW_ItemsHoldsRow(int item) {
+    return item>=0 && (held_bits[(item%HELD_BITS)>>3]&(1<<(item&7)));
+}
+/* ACTOR's record now has LEFT of ITEM (aw_mwhost.c, from aw_actorstate.c aw_actor_item_changed: a take from its body, a
+ * steal, a trade, a script's RemoveItem): the weapon or the shield it held of that item leaves every set showing it
+ * (its fight slot's, the put-away's, its body's) at once, and the light it carries goes out of its hand when none is
+ * left; an item put back shows from its next show. A dead carrier keeps holding a light it still has (OpenMW updates no
+ * dead actor's light) but lets go of one taken from it. Cost: one look per set shown (at most AW_ITEMS_SHOWN), for an
+ * item an actor holds; nothing for any other. Declared where it is called. */
+void AW_ItemsRecordChanged(edict_t *actor,int item,int left);
+void AW_ItemsRecordChanged(edict_t *actor,int item,int left) {
+    int n,gone,i,k;
+    if(!actor || actor->free || item<0)return;
+    level_check();
+    n=edict_number(actor);
+    if(n && own_known[n] && (gone=AW_ItemsOwnChanged(&own_state[n],item,left))!=0){
+        for(i=shown_count-1;i>=0;i--){       /* backwards: a set left empty leaves the list */
+            edict_t **items=shown[i].items;int any=0;
+            if(shown[i].actor!=actor)continue;
+            for(k=0;k<AW_ITEMS_KINDS;k++){
+                if((gone&(1<<k)) && items[k]){if(!items[k]->free)ED_Free(items[k]);items[k]=NULL;own_gone_shown++;}
+                if(items[k])any=1;
+            }
+            if(!any)shown_drop(items);
+        }
+    }
+    if((i=carrier_of(actor))>=0 && carriers[i].record_item==item){
+        carriers[i].count=left>0?left:0;
+        if(!carriers[i].count && carriers[i].light){light_free(i);own_gone_lights++;}
+    }
 }
 
 int AW_ItemsKinds(edict_t *actor) {

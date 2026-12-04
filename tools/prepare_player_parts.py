@@ -162,16 +162,56 @@ def item_rows(kinds):
     return out
 
 
+def npc_heads(kinds, races):
+    """NPC-PARTS-RUNTIME-59 (v0.0.72): per race row, the heads and hairs the game's NPC records of that race and sex
+    name (BNAM, KNAM) that the row does not offer the player (a vampire's head, Barenziah's, Helseth's: not playable,
+    or another flag race_rows leaves out), so a person drawn from parts keeps its own face and hair (the engine takes
+    them only when a recipe names them: the J and L lines of recipe_text). Sets r['npc_heads'] and r['npc_hairs']
+    (sorted body ids with a mesh); returns how many in all."""
+    from mwad.npc import first, text
+    import werewolf_parts
+    # the werewolf's own head and hair are its look's (werewolf_parts), never a person's: the hair draws nothing
+    werewolf = {werewolf_parts.HEAD_PART, werewolf_parts.HAIR_PART}
+    wanted = {}
+    for identifier, fields in kinds['NPC_'].items():
+        flag = first(fields, 'FLAG')
+        female = bool(len(flag) >= 4 and flag[0] & 1)
+        race = text(fields, 'RNAM').casefold()
+        for slot, tag in ((0, 'BNAM'), (1, 'KNAM')):
+            body = text(fields, tag).casefold()
+            if body:
+                wanted.setdefault((race, female, slot), set()).add(body)
+    total = 0
+    for r in races:
+        if r.get('letter'):
+            continue            # a race on a skeleton of its own (the werewolf): no NPC is drawn on it
+        for slot, key, offered in ((0, 'npc_heads', r['heads']), (1, 'npc_hairs', r['hairs'])):
+            have = {b.casefold() for b in offered}
+            extra = []
+            for body in sorted(wanted.get((r['race'].casefold(), bool(r['female']), slot), ())):
+                record = kinds['BODY'].get(body)
+                if body in have or body in werewolf or record is None or not text(record, 'MODL'):
+                    continue
+                bydt = first(record, 'BYDT')
+                if len(bydt) != 4 or bydt[0] != slot:
+                    continue        # a head id that is no head part (a helmet's) is never a face
+                extra.append(body)
+            r[key] = extra
+            total += len(extra)
+    return total
+
+
 def needed_parts(kinds, races, items):
-    """{(skeleton, slot, body id)}: every part a playable character can show."""
+    """{(skeleton, slot, body id)}: every part a playable character can show, and the heads and hairs of the game's
+    NPCs that no playable choice offers (npc_heads)."""
     need = set()
     skeletons = sorted({r['skeleton'] for r in races})
     for r in races:
         for slot, body in r['skin'].items():
             need.add((r['skeleton'], slot, body))
-        for body in r['heads']:
+        for body in r['heads'] + r.get('npc_heads', []):
             need.add((r['skeleton'], 0, body))
-        for body in r['hairs']:
+        for body in r['hairs'] + r.get('npc_hairs', []):
             need.add((r['skeleton'], 1, body))
     for item in items:
         if item.get('worn_on'):
@@ -196,6 +236,9 @@ def recipe_text(races, items, models, anms, tables, bones):
       S <race id> <0|1> <slot> <model>                    its skin part per slot
       H <race id> <0|1> <body id> <model>                 a head it may choose (the first is the default)
       K <race id> <0|1> <body id> <model>                 a hair it may choose (the first is the default)
+      J <race id> <0|1> <body id> <model>                 a head of an NPC of the game that no choice offers
+                                                          (npc_heads; taken only when a recipe names it, v0.0.72)
+      L <race id> <0|1> <body id> <model>                 such a hair
       I <item id> <rank> <slot>=<male>,<female> ...       an item's parts per slot; '-' none (covered), a model is
                                                           its 12 hex (progs/parts/<hex 1-2>/<hex 3-12>.mdl); human
                                                           and beast models as <h hex>/<k hex>, '-' for none
@@ -223,7 +266,8 @@ def recipe_text(races, items, models, anms, tables, bones):
         for slot, body in sorted(r['skin'].items()):
             if (r['skeleton'], slot, body) in models:
                 lines.append('S %s %d %d %s' % (race, f, slot, hexof(models[(r['skeleton'], slot, body)])))
-        for tag, slot, ids in (('H', 0, r['heads']), ('K', 1, r['hairs'])):
+        for tag, slot, ids in (('H', 0, r['heads']), ('K', 1, r['hairs']), ('J', 0, r.get('npc_heads', [])),
+                               ('L', 1, r.get('npc_hairs', []))):
             if len({word(b) for b in ids}) != len(ids):
                 raise ValueError('Two %s parts of %s read the same as recipe words' % (tag, r['race']))
             for body in ids:
@@ -1041,6 +1085,12 @@ def prepare(data, id1, palette, jobs=None, log=print):
     started = time.monotonic()
     kinds, assets, _ = ppv._sources(data)
     races = race_rows(kinds)
+    # NPC-PARTS-RUNTIME-59 (v0.0.72): the heads and hairs of the game's NPCs that no choice offers, for a person drawn
+    # from parts (a body whose helmet is taken shows its own face); never offered to the player
+    npc_extra = npc_heads(kinds, races)
+    npc_only = {(r['skeleton'], s, b) for r in races for s, key in ((0, 'npc_heads'), (1, 'npc_hairs'))
+                for b in r.get(key, [])}
+    log('player parts: %d heads and hairs of the game\'s NPCs that no choice offers (J and L lines)' % npc_extra)
     items = item_rows(kinds)
     # WEREWOLF-BODY-63: the werewolf's look, when the masters have it (Bloodmoon): its robe worn on its own skeleton
     ww = WW.werewolf_set(kinds)
@@ -1072,7 +1122,9 @@ def prepare(data, id1, palette, jobs=None, log=print):
             part['meets'] = arms
         tasks.append((str(data), palette, skeleton, part, SLOT_CAP.get(slot, 32)))
     from player_own_skin import OWN_HAND_MESHES
-    foreign = foreign_skin_parts(kinds, sorted({(t[3]['id'], t[3]['mesh']) for t in tasks if t[2] != WW.SKELETON}))
+    # the NPCs' own heads and hairs (npc_heads) are no player part: the rule is the player's skin (v0.0.72)
+    foreign = foreign_skin_parts(kinds, sorted({(t[3]['id'], t[3]['mesh']) for t in tasks if t[2] != WW.SKELETON and
+                                                (t[2], t[3]['slot'], t[3]['id']) not in npc_only}))
     if OWN_HAND_MESHES and foreign:
         raise ValueError('FP-HANDS-PER-RACE-67: a player body part is another race\'s or sex\'s: %s' % '; '.join(
             '%s %s' % f for f in foreign))

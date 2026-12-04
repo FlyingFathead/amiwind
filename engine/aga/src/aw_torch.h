@@ -82,8 +82,13 @@ float AW_HeldLightRadius(float torch_light,int item_radius,int torch_record);
 const aw_held_light_t *AW_HeldLight(void);
 /* LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67: the held light drawn in the left hand (the hands up, drawing, ready or
  * striking, and not put away), lit or put out by V; NULL otherwise. Its model and the left arm's pose follow this, its
- * flames and light AW_HeldLight. */
+ * flames and light AW_HeldLight. HELD-LIGHT-NOT-IN-HAND-65: with nothing readied (the hands down or going down) an
+ * equipped light that is not put away is held and lit too, as in the original. */
 const aw_held_light_t *AW_HeldLightShown(void);
+/* HELD-LIGHT-NOT-IN-HAND-65: 1 while nothing is readied (the hands all the way down) and an equipped light is held in
+ * the left hand: aw_hands.c shows the arms for it at the draw's first frame and aw_hand_models.c draws only the light
+ * stance on them (aw_hand_light_down), never a weapon. */
+int AW_HeldLightDown(void);
 /* The light in the left hand whatever the hands do (its model and carried place for the inventory's picture); NULL
  * when the left hand holds no light of its own. */
 const aw_held_light_t *AW_HeldLightCarried(void);

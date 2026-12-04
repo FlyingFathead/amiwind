@@ -293,7 +293,7 @@ DIAGNOSTICS|overlay|amiwind_show_debug|on/off true/false 1/0
 DIAGNOSTICS|pos|aw_pos|
 DIAGNOSTICS|probe|aw_probe|(slow floor audit)
 DIAGNOSTICS|rcount|aw_rcount|[0/1/2/3/4] once a second: renderer counts per frame (brush models, faces, clip fragments, edges, spans, surface cache, alias models) and timing split; 2 = remote state file only; 3 = 2 + brush-slot profile (walk/emit split, distance x size table, leaves per placement); 4 = 3 printed
-DIAGNOSTICS|save status|aw_save_status|the autosave as it stands (read only): on or off and how many are kept, how many autosaves this character has, when the next is due, what holds it back now (a fight, a menu, the air, ...), a save waiting for a script step, and the last save's outcome (written, or why not)
+DIAGNOSTICS|save status|aw_save_status|the autosave as it stands (read only): on or off and how many are kept, how many autosaves this character has, when the next is due, what holds it back now (a fight, a menu, the air, ...), a save waiting for a script step, the last save's outcome (written, or why not), the saved actor rows and the last save's change entries
 DIAGNOSTICS|savelogs|aw_savelogs|write the in-memory diagnostic logs to the game folder now (also done at Exit game)
 DIAGNOSTICS|sealevel|amiwind_debug_sealevel|on/off
 DIAGNOSTICS|show fps|amiwind_debug_showfps|[on/off]

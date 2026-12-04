@@ -43,7 +43,8 @@ SERIAL_BY_DESIGN = {'setup', 'terrain', 'npcs', 'hands', 'dialogue-lookup', 'doo
                     'focus',     # focus: one pass over the base master (FOCUS-BOX-58); seconds
                     'books',     # books: one pass over the base master (BOOK-READER-58); seconds
                     'items-index',  # items index: one pass over the base master (ITEMS-INDEX-57); seconds
-                    'chargen'}   # chargen: reads one ini file (CHARGEN-CENSUS-57); well under a second
+                    'chargen'}   # chargen: one ini file, the master's game settings and ten short voice lines
+                                 # (CHARGEN-CENSUS-57, CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71); about 2 s of work
 # Independent per-item loops not yet in the pool (tracked; remove when pooled).
 SERIAL_NOT_YET_POOLED = set()
 

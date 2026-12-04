@@ -2,12 +2,13 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## PERSISTING: reported 5 times; something has to be done
 
 - Reported with v0.0.63-dev3 at 2026-11-09 16:11 +0200: In game on v0.0.63-dev3: the breath meter falls (13.8, 5.7, 0.0 of 20 s) and drowning takes the health to 0, but an Argonian player shows Water Breathing 0 and loses breath under water; the race ability is not applied.
 - Reported with v0.0.63-dev5 at 2026-11-09 20:25 +0200: With the fix in the build: the player set to Argonian (the race change reported the race as already Argonian) under the sea south of Seyda Neen: dbg breath showed 9.7 of 20 s left, head under water, Water Breathing 0; the player then drowned. The race's Water Breathing is still not applied.
 - Reported with v0.0.63 at 2026-11-10 02:34 +0200: Seen again on the v0.0.63 release image: an Argonian character has Water Breathing 0 at the start, after a save and load and after a teleport, and drowns in the Seyda Neen bay; the v0.0.63 fix does not take effect there.
 - Reported with v0.0.64-dev1 at 2026-11-10 06:01 +0200: Seen again in the v0.0.64-dev1 in-game check: for an Argonian quick character player->getspell "argonian breathing" answers 0, although dbg cast spell lists 68 Water Breathing; under water in the Seyda Neen bay the breath runs out and the character drowns.
+- Reported with v0.0.71 at 2026-12-04 01:23 +0200: Seen again on the v0.0.71 release: an Argonian (the race set by the debug race command, the race's breathing ability held) has no Water Breathing under water at Seyda Neen; his breath ran out after 20 seconds and drowning damage followed.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -42,6 +43,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-09 20:25 +0200: seen again in v0.0.63-dev5: With the fix in the build: the player set to Argonian (the race change reported the race as already Argonian) under the sea south of Seyda Neen: dbg breath showed 9.7 of 20 s left, head under water, Water Breathing 0; the player then ...
 - 2026-11-10 02:34 +0200: seen again in v0.0.63: Seen again on the v0.0.63 release image: an Argonian character has Water Breathing 0 at the start, after a save and load and after a teleport, and drowns in the Seyda Neen bay; the v0.0.63 fix does not take effect there.
 - 2026-11-10 06:01 +0200: seen again in v0.0.64-dev1: Seen again in the v0.0.64-dev1 in-game check: for an Argonian quick character player->getspell "argonian breathing" answers 0, although dbg cast spell lists 68 Water Breathing; under water in the Seyda Neen bay the breath runs out and the ...
+- 2026-12-04 01:23 +0200: seen again in v0.0.71: Seen again on the v0.0.71 release: an Argonian (the race set by the debug race command, the race's breathing ability held) has no Water Breathing under water at Seyda Neen; his breath ran out after 20 seconds and drowning damage followed.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -50,7 +52,7 @@ _Last updated with AmiWind v0.0.63 (9 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 9 November 2026](#status-9-november-2026)
 - [Symptom](#symptom)
@@ -190,6 +192,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [CONSOLE-ADDITEM-PLACED-CONTAINER-69](CONSOLE-ADDITEM-PLACED-CONTAINER-69.md): The console's AddItem on a placed container named by its id adds nothing, so a container such as Fargoth's hiding place cannot be filled by hand for a check
 - [CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66](CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66.md): The console's player->getitemcount answers "no such item id" for an item the player carries when no script and no actor names it (the census iron dagger)
 - [CONTAINER-BRUSH-ROWS-67](CONTAINER-BRUSH-ROWS-67.md): The containers of the Imperial Prison Ship and the Census and Excise Office cannot be opened: drawn as brushes of their own, their use rows are skipped
+- [CONTAINER-ITEM-OWN-STATE-LOST-72](CONTAINER-ITEM-OWN-STATE-LOST-72.md): An item put into a container loses its own condition and charge: a container keeps only a count per kind of item, so a damaged weapon or a spent enchanted item comes back as new
 - [CONTAINER-LEVELLED-CONTENTS-EMPTY-59](CONTAINER-LEVELLED-CONTENTS-EMPTY-59.md): Containers whose contents are levelled lists open empty
 - [CONTAINER-SCRIPT-ACTIVATE-67](CONTAINER-SCRIPT-ACTIVATE-67.md): Containers whose script takes the activation open directly, without their script
 - [CONTAINER-STRIP-OPEN-MANY-KINDS-61](CONTAINER-STRIP-OPEN-MANY-KINDS-61.md): With hundreds of kinds of item carried, opening a body or a container holds the game for about 10 seconds

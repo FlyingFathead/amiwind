@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 35 times; something has to be done
+## PERSISTING: reported 36 times; something has to be done
 
 - Reported with v0.0.32-dev at 2026-10-08 (time not recorded): BUILD-IMAGE-UNDERUSED-32: parts of the image step still serial
 - Reported with v0.0.36-dev3 at 2026-10-11 00:43 +0300: audio payload and CHIM maps serial, stats on one core
@@ -39,6 +39,7 @@
 - Reported with v0.0.71-dev5 at 2026-12-01 18:16 +0200: Seen again in the v0.0.71-dev5 build: the image step ran on about 7 of 24 cores for 6 minutes, its player-parts table on 1.4 cores.
 - Reported with v0.0.71-dev6 at 2026-12-02 01:23 +0200: Seen again in the v0.0.71-dev6 build: the image step ran on about 6 of 24 cores for 6 minutes.
 - Reported with v0.0.71 at 2026-12-02 23:56 +0200: On the v0.0.71 release build that reuses the seventh snapshot, the image step ran on 5 of its 24 cores for six minutes.
+- Reported with v0.0.71 at 2026-12-03 11:47 +0200: On the v0.0.71 release build from scratch, the image step ran on 6 of its 24 cores for six minutes during its per-map memory check.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -106,6 +107,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
 - 2026-12-02 01:23 +0200: seen again in v0.0.71-dev6: Seen again in the v0.0.71-dev6 build: the image step ran on about 6 of 24 cores for 6 minutes.
 - 2026-12-02 23:56 +0200: seen again in v0.0.71: On the v0.0.71 release build that reuses the seventh snapshot, the image step ran on 5 of its 24 cores for six minutes.
+- 2026-12-03 11:47 +0200: seen again in v0.0.71: On the v0.0.71 release build from scratch, the image step ran on 6 of its 24 cores for six minutes during its per-map memory check.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -114,7 +116,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 35 times; something has to be done](#persisting-reported-35-times-something-has-to-be-done)
+- [PERSISTING: reported 36 times; something has to be done](#persisting-reported-36-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Seen again: 7 November 2026 (v0.0.62-dev1)](#seen-again-7-november-2026-v0062-dev1)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)

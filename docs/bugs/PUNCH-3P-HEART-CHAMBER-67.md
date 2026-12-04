@@ -24,10 +24,19 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed in play | a play check on the v0.0.71 release image | v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884) | 2026-12-03 | a scripted session without warp at 32 MB Fast: a teleport to Akulakhan's Chamber with god mode on, the fists readied with F, swings by the mouse button at Dagoth Ur 42 units away: two in first person and three in third person, each with its own combat line for the player (all missed by the roll, chance 2 to 4 percent); the third-person clip shows the player's arms rise in each swing and come down again | after a teleport to the chamber a punch shows and is resolved in third person as in first person |
+| fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-04 | gate 15001 | a punch shows and is resolved in third person after a teleport to the Heart Chamber; seen in play on the v0.0.71 release image (the cause was never named; the release holds the fix) |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18: v0.0.67-dev2: Registered as its own entry, not as PLAYER-READY-THIRDPERSON-38: that entry is the third-person body's missing fists-up and draw animation everywhere, while this one is tied to one place (third-person punches work again after a teleport ...
+- 2026-12-03: confirmed in play: a play check on the v0.0.71 release image, v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884); a scripted session without warp at 32 MB Fast: a teleport to Akulakhan's Chamber with god mode on, the fists readied with F, swings by the mouse button at Dagoth Ur 42 units away: two in first person and three in third person, each with its own combat line for the player (all missed by the roll, chance 2 to 4 percent); the third-person clip shows the player's arms rise in each swing and come down again: after a teleport to the chamber a punch shows and is resolved in third person as in first person
+- 2026-12-04: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: a punch shows and is resolved in third person after a teleport to the Heart Chamber; seen in play on the v0.0.71 release image (the cause was never named; the release holds the fix)
 
 <!-- END GENERATED TIMELINE -->
 

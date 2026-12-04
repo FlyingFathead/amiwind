@@ -746,6 +746,9 @@ static void ledger_import(const aw_changes_t *in){
 static int topic_rows_now(void);
 static void script_import(const aw_ledger_t *l);
 static unsigned long locals_kept,locals_dropped,locals_refused;
+/* WORLD-OBJECT-STATE-NOT-SAVED-59 (pose_keep below): the places scripts gave objects kept, the list's refusals, those put back
+ * at map loads */
+static unsigned long poses_kept,poses_refused,poses_applied;
 /* aw_placed ledger and aw_mwscript_status: the world change list's rows by field, its resident bytes */
 void AW_MwscriptLedgerStatus(void){
     int i,n[8]={0,0,0,0,0,0,0,0};
@@ -795,6 +798,9 @@ void AW_MwscriptLedgerStatus(void){
                     "missing %lu; actor records %lu)\n",v->migrated_all,v->migrated.objects,v->migrated.containers,
                     v->migrated.ranks,v->migrated.dispositions,v->migrated.locals,v->migrated.actors,v->migrated.picks,
                     v->migrated.drops,v->migrated.stolen,v->migrated.files,v->records);}
+    /* WORLD-OBJECT-STATE-NOT-SAVED-59 */
+    Con_Printf("  objects moved by scripts: %d kept with their turn and size; %lu places kept, %lu put back at map loads, "
+               "%lu not kept\n",aw_ledger.pose_count,poses_kept,poses_applied,poses_refused);
     for(i=0;i<aw_ledger.value_count[AW_LEDGER_DISPOSITIONS] && i<16;i++)
         Con_Printf("  ref %lu disposition %ld\n",(unsigned long)aw_ledger.value[AW_LEDGER_DISPOSITIONS][i].key,
                    (long)aw_ledger.value[AW_LEDGER_DISPOSITIONS][i].value);
@@ -1101,8 +1107,9 @@ int AW_ObjectLockLevel(unsigned int reference,int original){
     return o && o->lock_set?o->level:original;
 }
 /* Saved games: merged by key into the change list the actors exported. With the world change list on, the objects
- * are its rows (feature 32, aw_save.c) and nothing is added here: the 2,048-entry list holds the actors alone, so it
- * never fills over the objects and refuses the save (SAVE-CHANGES-FULL-REFUSES-SAVE-59). */
+ * are its rows (feature 32, aw_save.c) and nothing is added here: the list holds the actors alone, so it never fills
+ * over the objects and refuses the save (SAVE-CHANGES-FULL-REFUSES-SAVE-59); it grows from the heap
+ * (SAVE-CHANGE-ENTRIES-FIXED-TABLES-72), so the old path's objects never meet a 2,048-entry table either. */
 static int objects_export(aw_changes_t *out){
     int i,j;uint32_t flags,key;
     if(aw_ledger_on)return out->count;
@@ -1113,10 +1120,7 @@ static int objects_export(aw_changes_t *out){
         if(!flags || !o->ref || o->ref>0xFFFFFFu)continue;
         key=AW_SaveChangeKey(o->ref);
         for(j=0;j<out->count;j++)if(out->entry[j].key==key)break;
-        if(j==out->count){
-            if(out->count==AW_SAVE_CHANGES)return -1;
-            memset(&out->entry[j],0,sizeof(aw_change_t));out->entry[j].key=key;out->count++;
-        }
+        if(j==out->count && !AW_SaveChangeAdd(out,key))return -1;
         out->entry[j].flags=(out->entry[j].flags&~(AW_CHANGE_DISABLED|AW_CHANGE_LOCK|AW_CHANGE_LOCK_LEVEL))|flags;
     }
     return out->count;
@@ -2104,6 +2108,62 @@ static int items_light_out(struct edict_s *e,int item){
     AW_ActorRemoveItem(a,item,1);
     return AW_ActorItemCount(a,item);
 }
+/* ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69 (v0.0.72): the item rows of the weapon and the shield E's record has equipped
+ * and how many of each its live record has now, for aw_items.c (its hook aw_items_held_rows, set below; asked once at
+ * a spawn, beside items_held): no live record = its base list's, every one there. -1 when the record cannot say. */
+static int items_held_rows(struct edict_s *e,int rows[2],int left[2]){
+    int row,got,k;uint32_t ref;aw_actor_t *a;
+    if(!e || e==sv_player || !AW_MwscriptActors() || (row=row_of_edict(e))==AW_ACTOR_NONE)return -1;
+    if((got=AW_ActorHeldRows(row,rows))<0)return -1;
+    a=(ref=ref_of_edict(e))!=0?AW_ActorGet(ref,row,0):NULL;      /* no record is made for asking */
+    for(k=0;k<2;k++)left[k]=rows[k]<0 || !a?1:AW_ActorItemCount(a,rows[k]);
+    return got;
+}
+/* every change of a live record's items (aw_actorstate.c aw_actor_item_changed, set below): an item an actor of the
+ * level holds (one bit test for any other) reaches that actor's held set and light at once (aw_items.c
+ * AW_ItemsRecordChanged): a take from its body, a steal, a trade, a script's RemoveItem. The player's own record has its
+ * own body (aw_view.c). */
+void AW_ItemsRecordChanged(struct edict_s *actor,int item,int left);   /* aw_items.c, declared there */
+int AW_ItemsHoldsRow(int item);                                        /* aw_items.c, declared there */
+/* NPC-PARTS-RUNTIME-59 step S3 (v0.0.72): method 2 of the body (aw_npc_parts.c, declared there): a record's change of
+ * what it carries reaches its body, which is looked at again (its worn items taken: drawn from parts) */
+int AW_NpcBodyWatching(void);
+void AW_NpcBodyRecordChanged(struct edict_s *e);
+extern unsigned long (*aw_npc_body_ref)(struct edict_s *e);
+extern int (*aw_npc_body_taken)(struct edict_s *e,const char *const *ids,int n,unsigned long *gone);
+static void actor_item_changed(const aw_actor_t *a,int item){
+    int n,held;edict_t *e;
+    if(!a || a->reference==AW_ACTOR_PLAYER_REF || !sv.active)return;
+    held=AW_ItemsHoldsRow(item);
+    if(!held && !AW_NpcBodyWatching())return;   /* one bit test for any item no actor of the level holds, one flag */
+    if((n=edict_of_ref(a->reference))<=0 || !(e=edict_of(n)))return;
+    if(held)AW_ItemsRecordChanged(e,item,AW_ActorItemCount(a,item));
+    AW_NpcBodyRecordChanged(e);
+}
+/* method 2's two questions about an actor's record: its placed reference, and which of its worn items (IDS, its recipe's)
+ * its own changes took (no record is made for asking: none, nothing taken) */
+static unsigned long npc_body_ref(struct edict_s *e){return e && e!=sv_player?(unsigned long)ref_of_edict(e):0;}
+static int npc_body_taken(struct edict_s *e,const char *const *ids,int n,unsigned long *gone){
+    int row;uint32_t ref;
+    if(gone)*gone=0;
+    if(!e || e==sv_player || !AW_MwscriptActors() || !(ref=ref_of_edict(e)) || (row=row_of_edict(e))==AW_ACTOR_NONE)return 0;
+    return AW_ActorItemsTaken(AW_ActorGet(ref,row,0),ids,n,gone);
+}
+/* CORPSE-WEAPON-GONE-AFTER-FIGHT-69 (v0.0.72): E died in a fight with its held set in its hands (ARMED 1) or not (aw_combat.c,
+ * its hook aw_combat_died_armed, set below): kept on its record (AWL_DIED_ARMED, saved with it), so its body holds the
+ * set when its place is loaded again; and asked when a saved death is laid down (aw_combat_lay_armed) */
+static void died_armed(struct edict_s *e,int armed){
+    aw_actor_t *a=record_of_edict(e);
+    if(!a)return;
+    if(armed){a->flags|=AWL_DIED_ARMED;AW_ActorMarkChanged(a);}
+    else a->flags&=~AWL_DIED_ARMED;
+}
+static int lay_armed(struct edict_s *e){
+    int row;uint32_t ref;aw_actor_t *a;
+    if(!e || e==sv_player || !AW_MwscriptActors() || !(ref=ref_of_edict(e)) || (row=row_of_edict(e))==AW_ACTOR_NONE)return 0;
+    a=AW_ActorGet(ref,row,0);
+    return a && (a->flags&AWL_DIED_ARMED);
+}
 /* Once a frame while anyone fights: the fighters' health and deaths reach their records (the dead count, OnDeath),
  * and the scripts that read actors wake (AW_MwvmStateChanged). */
 static int compare_edicts(const void *a,const void *b){
@@ -2551,6 +2611,53 @@ static int is_actor(const edict_t *e){
     c=pr_strings+e->v.classname;
     return !strcmp(c,"aw_npc") || !strcmp(c,"aw_creature");
 }
+/* WORLD-OBJECT-STATE-NOT-SAVED-59 (its part that was left; OpenMW 0.51
+ * components/esm3/objectstate.cpp and cellref.cpp: a changed reference keeps its position, rotation and scale): an
+ * object with its own entity that a script moved, turned or scaled (SetPos, SetAngle, Move, MoveWorld, Rotate,
+ * RotateWorld, Position, PositionCell within its place, SetScale, ModScale) keeps where it stands, its turn and its size
+ * on the world change list: its MOVED row (the place and position as aw_inventory.c AW_PlacedWhere gives them, the yaw)
+ * and its pose (pitch, roll, scale; aw_ledger.h). Kept at each such call; its map's next load puts it there again
+ * (poses_attach) and a saved game holds it; SetAtStart gives the place and turn back to the game data. An actor keeps
+ * its place through the actor rows (aw_actors.c), the player his own. Cost: per call one search of the list and one
+ * place conversion; per map load one search per edict with a reference. */
+static int poses_map;
+static void pose_refused(uint32_t ref){
+    if(!poses_refused++)
+        Con_Printf("Objects moved by scripts: the world change list could not keep %lu's place (full or no memory); "
+                   "it goes back to the game data's at its map's next load. Later ones are counted (aw_placed ledger).\n",
+                   (unsigned long)ref);
+}
+static void pose_keep(edict_t *e){
+    eval_t *v,*s;uint32_t ref;aw_ledger_row_t *r;aw_ledger_extra_t *x;int at;int32_t where;float game[3];uint8_t was;
+    if(!aw_ledger_on || !e || e->free || e==sv_player || is_actor(e) || !(v=field_ref(e)) ||
+       !(v->_float>=1 && v->_float<=16777215.0f))return;
+    ref=(uint32_t)v->_float;
+    if(!AW_PlacedWhere(e->v.origin,&at,&where,game))return;     /* a map no place of the list names */
+    s=GetEdictFieldValue(e,"aw_scale");
+    if(!(r=AW_LedgerPut(&aw_ledger,ref)) || !(x=AW_LedgerExtra(&aw_ledger,r))){
+        if(r && !r->fields)AW_LedgerTidy(&aw_ledger,ref);
+        pose_refused(ref);return;
+    }
+    was=r->fields;r->fields|=AW_LEDGER_MOVED;
+    if(!AW_LedgerPoseSet(&aw_ledger,ref,anglemod(e->v.angles[0]),anglemod(e->v.angles[2]),s && s->_float>0?s->_float:1)){
+        r->fields=was;if(!was)AW_LedgerTidy(&aw_ledger,ref);   /* as it was: an earlier kept place stays */
+        pose_refused(ref);return;
+    }
+    AW_LedgerSetPlace(&aw_ledger,r,at,where);
+    VectorCopy(game,x->position);x->yaw=anglemod(e->v.angles[1]);
+    poses_kept++;
+}
+/* SetAtStart: the place and the turn back to the game data's; a scale a script gave stays (OpenMW OpSetAtStart puts
+ * the position and rotation back, not the scale) */
+static void pose_restart(edict_t *e){
+    eval_t *v,*s;aw_ledger_row_t *r;uint32_t ref;
+    if(!aw_ledger_on || !e || e->free || !(v=field_ref(e)) || !(v->_float>=1 && v->_float<=16777215.0f))return;
+    s=GetEdictFieldValue(e,"aw_scale");
+    if(s && s->_float>0 && s->_float!=1){pose_keep(e);return;}
+    ref=(uint32_t)v->_float;
+    AW_LedgerPoseDrop(&aw_ledger,ref);
+    if((r=ledger_row(ref))!=NULL && (r->fields&AW_LEDGER_MOVED)){r->fields&=~AW_LEDGER_MOVED;AW_LedgerTidy(&aw_ledger,ref);}
+}
 static int position_cell(int instance,int target,const aw_mwcell_t *numbers,int count){
     vec3_t at,local;int n,kind,i,here;long where;edict_t *e;uint32_t ref;float pos[3],yaw,island[3];
     if(count<6)return 0;                       /* not the compiler's carried form: stays "not yet" */
@@ -2568,7 +2675,7 @@ static int position_cell(int instance,int target,const aw_mwcell_t *numbers,int 
     if(e && !is_actor(e)){
         /* an object that is no actor: moved within this place as Position does; across places not yet */
         if(!here){poscells_refused++;return 1;}
-        VectorCopy(local,e->v.origin);e->v.angles[1]=yaw;SV_LinkEdict(e,false);poscells++;return 1;
+        VectorCopy(local,e->v.origin);e->v.angles[1]=yaw;SV_LinkEdict(e,false);pose_keep(e);poscells++;return 1;
     }
     if(here && e){
         VectorCopy(local,e->v.origin);e->v.angles[0]=e->v.angles[2]=0;e->v.angles[1]=yaw;
@@ -3411,13 +3518,35 @@ static void start_keep(edict_t *e){
     starts[i].ref=(uint32_t)v->_float;starts[i].entity=NUM_FOR_EDICT(e);starts[i].map=attached_map;
     VectorCopy(e->v.origin,starts[i].origin);VectorCopy(e->v.angles,starts[i].angles);
 }
+/* WORLD-OBJECT-STATE-NOT-SAVED-59: a map's first tick puts every object a script moved, turned or scaled where its kept place
+ * says (its MOVED row's place and position on this map, its yaw, its pose); its game data's place is noted first, so
+ * SetAtStart still finds it. Hidden objects (taken, disabled) and actors are left as they are. */
+static void poses_attach(void){
+    int i,k;edict_t *e;aw_ledger_row_t *r;vec3_t local;aw_ledger_pose_t p;eval_t *s;
+    if(!aw_ledger_on || !aw_ledger.count)return;
+    for(i=0;i<edict_ref_count;i++){
+        if((k=AW_LedgerFind(&aw_ledger,edict_refs[i].ref))<0)continue;
+        r=&aw_ledger.row[k];
+        if(!(r->fields&AW_LEDGER_MOVED) || !r->extra || (r->fields&(AW_LEDGER_TAKEN|AW_LEDGER_DISABLED)))continue;
+        e=edict_of(edict_refs[i].entity);
+        if(!e || e->free || e==sv_player || is_actor(e))continue;
+        if(!AW_PlacedLocal(r->at,r->where,r->extra->position,local))continue;   /* its kept place is on another map */
+        start_keep(e);
+        VectorCopy(local,e->v.origin);e->v.angles[1]=r->extra->yaw;
+        if(AW_LedgerPose(&aw_ledger,r->key,&p)){
+            e->v.angles[0]=p.pitch;e->v.angles[2]=p.roll;
+            if((s=GetEdictFieldValue(e,"aw_scale"))!=NULL)s->_float=p.scale;
+        }
+        SV_LinkEdict(e,false);poses_applied++;
+    }
+}
 /* the player standing on E goes with it (OpenMW moveStandingActors: elevators) */
 static void move_by(edict_t *e,const vec3_t diff){
     start_keep(e);
     if(sv_player && e!=sv_player && ((int)sv_player->v.flags&FL_ONGROUND) && PROG_TO_EDICT(sv_player->v.groundentity)==e){
         VectorAdd(sv_player->v.origin,diff,sv_player->v.origin);SV_LinkEdict(sv_player,false);
     }
-    VectorAdd(e->v.origin,diff,e->v.origin);SV_LinkEdict(e,false);transforms++;
+    VectorAdd(e->v.origin,diff,e->v.origin);SV_LinkEdict(e,false);transforms++;pose_keep(e);
 }
 static int actor_like(const edict_t *e){return e==sv_player || is_actor(e);}
 /* ForceSneak / ClearForceSneak / GetForceSneak (v0.0.62, MWSCRIPT-GAP-FUNCTIONS-62; OpenMW controlextensions.cpp
@@ -3543,6 +3672,12 @@ extern int (*aw_items_held)(struct edict_s *actor,char weapon[AW_ACTOR_HELD_PATH
  * above; NPC-CARRIED-LIGHTS-ONLY-GUARDS-69) */
 extern int (*aw_items_light)(struct edict_s *actor,char model[AW_ACTOR_HELD_PATH],int light[6]);
 extern int (*aw_items_light_out)(struct edict_s *actor,int item);
+/* v0.0.72 (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69, CORPSE-WEAPON-GONE-AFTER-FIGHT-69): the held rows and their counts
+ * (aw_items.c), a death in a fight with the held set in the hands and the laying of a saved death (aw_combat.c);
+ * declared here, not in aw_items.h or aw_combat.h (build stages read them); set below */
+extern int (*aw_items_held_rows)(struct edict_s *actor,int rows[2],int left[2]);
+extern void (*aw_combat_died_armed)(struct edict_s *e,int armed);
+extern int (*aw_combat_lay_armed)(struct edict_s *e);
 /* NPC-WEREWOLF-FIGHTS-ARMED-68 (v0.0.68): the hooks of the combat layer (aw_combat.c: a turned NPC fights with its claws,
  * the claws' multiplier now) and of the view (aw_view.c: a turned NPC drawn at its race's size, WEREWOLF-RACE-SCALE-68),
  * declared here, not in aw_combat.h (the CHIM world stage keys it); set in the init below */
@@ -3779,7 +3914,7 @@ static int small_call(int instance,int target,int function,const aw_mwcell_t *nu
         if((k=AW_MoveScriptAngleSet((unsigned char)axis[0],numbers[0].f,actor_like(e),&q))<0){transforms_missed++;return 1;}
         start_keep(e);
         if(e==sv_player){sv_player->v.v_angle[k]=q;VectorCopy(sv_player->v.v_angle,sv_player->v.angles);sv_player->v.fixangle=1;}
-        else{e->v.angles[k]=q;SV_LinkEdict(e,false);}
+        else{e->v.angles[k]=q;SV_LinkEdict(e,false);pose_keep(e);}
         transforms++;return 1;}
     case AWF_MOVE:case AWF_MOVEWORLD:{
         /* Move / MoveWorld AXIS UNITS-A-SECOND (OpenMW OpMove: along the object's own axes; OpMoveWorld: the world's;
@@ -3834,7 +3969,7 @@ static int small_call(int instance,int target,int function,const aw_mwcell_t *nu
         start_keep(e);
         to_game_units(e->v.origin,game);game[k]=numbers[0].f;map_point(game,local);
         VectorSubtract(local,e->v.origin,local);local[(k+1)%3]=local[(k+2)%3]=0;   /* only that axis moves */
-        VectorAdd(e->v.origin,local,e->v.origin);SV_LinkEdict(e,false);transforms++;
+        VectorAdd(e->v.origin,local,e->v.origin);SV_LinkEdict(e,false);transforms++;pose_keep(e);
         return 1;}
     case AWF_SETATSTART:{
         int i;
@@ -3847,6 +3982,7 @@ static int small_call(int instance,int target,int function,const aw_mwcell_t *nu
         }
         if((i=start_find(e))>=0){
             VectorCopy(starts[i].origin,e->v.origin);VectorCopy(starts[i].angles,e->v.angles);SV_LinkEdict(e,false);
+            pose_restart(e);   /* WORLD-OBJECT-STATE-NOT-SAVED-59: the kept place goes with it */
         }   /* never moved by a script on this map: it stands where it started */
         transforms++;return 1;}
     case AWF_FACE:{
@@ -3915,7 +4051,7 @@ static int small_call(int instance,int target,int function,const aw_mwcell_t *nu
         if(k!='z' && ((k!='x' && k!='y') || actor_like(e))){transforms_missed++;return 1;}
         start_keep(e);
         if(k=='z')e->v.angles[1]-=step;else if(k=='x')e->v.angles[0]+=step;else e->v.angles[2]+=step;
-        SV_LinkEdict(e,false);transforms++;return 1;}
+        SV_LinkEdict(e,false);transforms++;pose_keep(e);return 1;}
     case AWF_GETPCSNEAKING:
         /* GetPCSneaking (OpenMW controlextensions.cpp OpGetPcSneaking, isSneaking): the player sneaks (aw_move.c) */
         result->i=AW_MoveSneaking();return AW_MWVM_CALL_READ;
@@ -4970,7 +5106,7 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
         e=n>0?edict_of(n):NULL;
         if(!e || e->free || e==sv_player){positions_refused++;return 1;}
         if(!AW_SourceToWorld(sv.name,game,local))for(i=0;i<3;i++)local[i]=game[i]/4.0f+room_shift[i];
-        VectorCopy(local,e->v.origin);SV_LinkEdict(e,false);positions++;
+        VectorCopy(local,e->v.origin);SV_LinkEdict(e,false);pose_keep(e);positions++;
         return 1;}
     case AWF_POSITIONCELL:
         /* PositionCell of anything but the player (v0.0.62; see position_cell above) */
@@ -5030,7 +5166,7 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
         if(tolower((unsigned char)axis[0])=='z')e->v.angles[1]-=step;
         else if(tolower((unsigned char)axis[0])=='x')e->v.angles[0]+=step;
         else if(tolower((unsigned char)axis[0])=='y')e->v.angles[2]+=step;
-        rotations++;return 1;}
+        pose_keep(e);rotations++;return 1;}
     case AWF_GETEFFECT:{
         /* GetEffect (OpenMW 0.53 miscextensions.cpp OpGetEffect: the actor's magic effects, getMagicEffects, hold that
          * kind above 0): on any actor, its active effects (aw_effects.c) and, MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68,
@@ -5093,7 +5229,7 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
         now=function==AWF_SETSCALE?numbers[0].f:now+numbers[0].f;
         if(!(now>0))now=0.01f;
         if(v->_float!=now){v->_float=now;SV_LinkEdict(e,false);AW_MwvmStateChanged();}   /* GetScale wakes with it */
-        transforms++;return 1;}
+        pose_keep(e);transforms++;return 1;}
     case AWF_GETPCTRAVELING:
         /* OpenMW miscextensions.cpp OpGetPcTraveling, World::isPlayerTraveling: 1 only inside the travel's own
          * teleport step, which no script frame sees here (a travel is one step): 0 */
@@ -6219,6 +6355,7 @@ void AW_MwscriptTick(float dt){
         attached_map++;attach_objects();script_model=NULL;   /* the count first: what attach hides belongs to this map */
     }
     map_visit();
+    if(poses_map!=attached_map){poses_map=attached_map;poses_attach();}   /* WORLD-OBJECT-STATE-NOT-SAVED-59 */
     if(!mwscript.value){AW_MsgBoxClear();AW_MusicAmbience(0);return;}
     /* LIGHTTEST-MAP-67: the light test corridor pauses them too (aw_cycleitems.c; aw_lighttest_scripts 1 runs them) */
     if(aw_mwscript_paused && aw_mwscript_paused()){AW_MsgBoxClear();AW_MusicAmbience(0);return;}
@@ -7801,6 +7938,11 @@ void AW_MwscriptInit(void){
     aw_items_werewolf=AW_MwscriptWerewolfNpc;   /* a turned NPC holds nothing (NPC-WEREWOLF-NO-MODEL-66) */
     aw_items_held=items_held;   /* an actor holds what its own record has equipped (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69) */
     aw_items_light=items_light;aw_items_light_out=items_light_out;   /* and its own light (NPC-CARRIED-LIGHTS-ONLY-GUARDS-69) */
+    /* v0.0.72: while its record has them (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69), and a body keeps what it died
+     * holding (CORPSE-WEAPON-GONE-AFTER-FIGHT-69) */
+    aw_items_held_rows=items_held_rows;aw_actor_item_changed=actor_item_changed;
+    aw_combat_died_armed=died_armed;aw_combat_lay_armed=lay_armed;
+    aw_npc_body_ref=npc_body_ref;aw_npc_body_taken=npc_body_taken;   /* method 2 of the body (NPC-PARTS-RUNTIME-59) */
     aw_combat_werewolf=AW_MwscriptWerewolfNpc;  /* and fights with its claws only (NPC-WEREWOLF-FIGHTS-ARMED-68) */
     aw_talk_werewolf=AW_MwscriptWerewolfNpc;    /* and is not talked to by the use key (NPC-WEREWOLF-TALK-OFFERED-68) */
     aw_talk_player_werewolf=player_is_werewolf; /* nor does a werewolf player use any actor */

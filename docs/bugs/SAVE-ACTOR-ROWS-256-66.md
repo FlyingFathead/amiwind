@@ -9,7 +9,7 @@
 | Where | Engine save: aw_save.c AW_SaveCapture ("Save actor limit reached"), aw_save.h AW_SAVE_ACTORS 256, the save's fixed 48-byte rows |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.66-dev2 (last seen) |
+| Persists in | fixed in v0.0.66-dev3 |
 | Severity | high: after a few towns NPCs' greetings stop being saved, silently; the game has about 2,700 NPCs |
 | Family | Engine table limits (`engine-limits`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
@@ -30,6 +30,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.66-dev3 (8cb44e0f) | 2026-11-13 | gate 10770 passed on f79969c6, which holds it | the saved actor rows are an open list, packed, for NPCs and creatures |
 | shipped | a numbered build | v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1 | 2026-11-15 | the delivered build | the first build that holds 8cb44e0f |
+| confirmed by a test | the gate | v0.0.72-dev1 (6aeaa0891, gate 15100) | 2026-12-03 | tests/test_save_changes.py (2,720 packed actor rows through the save codec) and tests/test_save_rows_native.py (301 rows over two places through leaving, the save, New Game and the load) | the saved actor rows are an open list: the rows past the old 256 are written and read back, every place's |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -37,6 +38,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-14: reported in v0.0.66-dev2
 - 2026-11-15: shipped: a numbered build, v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1; the delivered build: the first build that holds 8cb44e0f
 - 2026-11-16: Marked fixed in v0.0.66-dev2 before the closure rule of 16 November 2026; open again with its fixed in source and shipped steps until a confirmation step is recorded
+- 2026-12-03: confirmed by a test: the gate, v0.0.72-dev1 (6aeaa0891, gate 15100); tests/test_save_changes.py (2,720 packed actor rows through the save codec) and tests/test_save_rows_native.py (301 rows over two places through leaving, the save, New Game and the load): the saved actor rows are an open list: the rows past the old 256 are written and read back, every place's
 
 <!-- END GENERATED TIMELINE -->
 
@@ -87,6 +89,7 @@ Family: Engine table limits (`engine-limits`). Fixed engine tables (models, enti
 - [NET-VIVEC-ENTITY-PACKET-OVERFLOW-66](NET-VIVEC-ENTITY-PACKET-OVERFLOW-66.md): In Vivec the server's entity update overflows the client datagram every frame: packet overflow printed 1,938 times during one 45-second stay
 - [RENDER-SURFACE-OVERFLOW-SILENT-36](RENDER-SURFACE-OVERFLOW-SILENT-36.md): Faces past r_maxsurfs (12,288) or edges past r_maxedges (24,576) are dropped without a warning: Vivec views send up to 37,112 placement faces
 - [RENDER-VISEDICTS-OVERFLOW-32](RENDER-VISEDICTS-OVERFLOW-32.md): Entities beyond MAX_VISEDICTS (1,112) are dropped silently
+- [SAVE-CHANGE-ENTRIES-FIXED-TABLES-72](SAVE-CHANGE-ENTRIES-FIXED-TABLES-72.md): The save's list of actor changes was four fixed tables of 2,048 entries held for the whole game (320 KB of memory), and the 2,049th entry refused every save
 - TOWN-FLORA-BUDGET-004 (no report page): World 4 MiB file budget wrongly applied to town flora maps
 - [VISEDICT-LIMIT-ULUMMUSA-DEATH-71](VISEDICT-LIMIT-ULUMMUSA-DEATH-71.md): After the player's death in the Ulummusa mine the list of visible objects filled up (1112 entries) and some objects were not drawn
 - [VIVEC-TEXINFO-31](VIVEC-TEXINFO-31.md): Dense Vivec canton regions exceed the 32,767 texture-mapping limit

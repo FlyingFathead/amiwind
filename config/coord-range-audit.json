@@ -69,6 +69,12 @@
    "note": "the most saved script values of items (SAVE-ITEM-SCRIPT-LOCALS-66): a count, not a position"
   },
   {
+   "file": "engine/aga/src/aw_save.h",
+   "contains": "#define AW_SAVE_CHANGES_MAX 4096",
+   "class": "unrelated",
+   "note": "the most change entries a saved game's list holds (SAVE-CHANGE-ENTRIES-FIXED-TABLES-72, a guard above an older save's 2,048 and 600 live actors): a count, not a position"
+  },
+  {
    "file": "engine/aga/src/aw_mapmarks.h",
    "contains": "#define AW_MAPMARKS_MAX 4096",
    "class": "unrelated",

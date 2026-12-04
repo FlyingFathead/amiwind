@@ -19,11 +19,23 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-17: reported in v0.0.66
+- 2026-12-03 12:02 +0200: seen again in v0.0.71: On the v0.0.71 release build from scratch, the image step baked the guards' torches one model after another on one core, about a quarter of an hour each.
+
+<!-- END GENERATED TIMELINE -->
+
 _Last updated with AmiWind v0.0.66 (17 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [Timeline](#timeline)
 - [Status: 17 November 2026](#status-17-november-2026)
 - [Symptom](#symptom)
 - [Where](#where)

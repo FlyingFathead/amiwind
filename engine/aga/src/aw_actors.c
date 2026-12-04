@@ -27,7 +27,8 @@
  * attacks the player), chim actors kill (the nearest resident dies), chim actors summon
  * (TEST: a copy of the nearest resident at the player's feet; chim actors summon REF copies the living resident of
  * that reference instead), chim actors hash LABEL,
- * chim actors clear (forget the change list), chim actors seed N (the levelled lists' session seed).
+ * chim actors clear (forget the change list), chim actors seed N (the levelled lists' session seed), chim actors
+ * roomlookup 0/1 (the room number from the worldspawn block, 1, or the whole map text, 0: RoomNumber).
  *
  * Levelled creature lists (actor table version 2, tools/chim/actors.py): a levelled reference of a joining cell is
  * rolled once with the player's level (ChimActors_LevelledPick: the game's rule, read from OpenMW 0.51) and the
@@ -216,14 +217,45 @@ static float GameHours (void)
 }
 
 /* The loaded room's stable number (worldspawn "_aw_cell_int", tools/cell_numbers.py; the same reading as aw_mwhost.c),
- * 0 outdoors or when the map has none (v0.0.57, SAVEGAME-COMPLETE-57: a change entry is keyed by its room). */
+ * 0 outdoors or when the map has none (v0.0.57, SAVEGAME-COMPLETE-57: a change entry is keyed by its room).
+ *
+ * CHIM-CROSSING-SLUGGISH-43 (v0.0.72): the key is looked for in the worldspawn only, the text's first block, up to its
+ * closing brace (about 300 bytes). The method before searched the whole map text first and kept the key only when it lay
+ * inside the worldspawn: on an outdoor map, which has no such key, every lookup read all of it (Seyda Neen's town map:
+ * 231,449 bytes, 1,041 entities), and the first frame after an arrival makes two lookups for every moved actor's row
+ * (ApplyLoaded): the long frame of every crossing into a town (the maintainer's v0.0.67 game: 654 ms, the CHIM tick 520
+ * of it, its first file at +510 ms, the music stopped 512 ms). The answer is the same either way. "chim actors roomlookup
+ * 0|1" (default 1; not saved): 0 = the whole text, the method before, for a comparison in one session. The lookups are
+ * counted and timed (the apply's console line, "chim actors"). */
+/* REGRESSION CHIM-CROSSING-SLUGGISH-43: broke in v0.0.57 by 9b5c100fd, 0a245fe24; fixed in v0.0.72-dev1 (dd28405f2); guarded by tests/test_aw_actors_native.py::ActorsNativeTests.test_an_arrival_reads_only_the_worldspawn_for_the_room_number; a change here must keep that test passing */
+static int			roomlookup_block = 1;
+static unsigned long	roomlookup_calls;
+static double		roomlookup_time;
+#define CELL_INT_KEY		"\"_aw_cell_int\""
+#define CELL_INT_KEY_LEN	14
 static long RoomNumber (void)
 {
-	const char *p = sv.worldmodel ? sv.worldmodel->entities : NULL, *key, *end;
+	const char *p = sv.worldmodel ? sv.worldmodel->entities : NULL, *key = NULL, *end = NULL, *s;
 	long n = 0;
-	if (!p || !(key = strstr (p, "\"_aw_cell_int\"")) || !(end = strchr (p, '}')) || key > end)
+	double t0 = Sys_FloatTime ();
+	roomlookup_calls++;
+	if (p && roomlookup_block)
+	{
+		/* the worldspawn block only: nothing after its closing brace is read */
+		if ((end = strchr (p, '}')) != NULL)
+			for (s = p ; s + CELL_INT_KEY_LEN <= end && !key ; s++)
+				if (*s == '"' && !strncmp (s, CELL_INT_KEY, CELL_INT_KEY_LEN))
+					key = s;
+	}
+	else if (p)
+	{
+		key = strstr (p, CELL_INT_KEY);		/* the method before v0.0.72: the whole map text */
+		end = strchr (p, '}');
+	}
+	roomlookup_time += Sys_FloatTime () - t0;
+	if (!p || !key || !end || key > end)
 		return 0;
-	key += 14;
+	key += CELL_INT_KEY_LEN;
 	while (*key == ' ' || *key == '\t')
 		key++;
 	if (*key != '"')
@@ -232,6 +264,7 @@ static long RoomNumber (void)
 		n = n * 10 + (*key - '0');
 	return *key == '"' ? n : 0;
 }
+/* REGRESSION CHIM-CROSSING-SLUGGISH-43 end */
 
 /* An actor's state into its change entry (when it leaves, and for a save): dead, where, health, fight, follow. */
 static void Capture (edict_t *e, change_t *c)
@@ -1844,6 +1877,17 @@ static void Command (void)
 			"a levelled point that rolled nothing stays empty for good, the method before v0.0.71");
 		return;
 	}
+	/* CHIM-CROSSING-SLUGGISH-43: "chim actors roomlookup [0|1]" (RoomNumber; bare: the counts) */
+	if (Cmd_Argc () >= 3 && !strcmp (a, "roomlookup"))
+	{
+		if (Cmd_Argc () == 4)
+			roomlookup_block = atoi (Cmd_Argv (3)) != 0;
+		Con_Printf ("chim actors: roomlookup %d (%s); %lu lookups, %.1f ms\n", roomlookup_block, roomlookup_block ?
+			"the room number read from the worldspawn block only" :
+			"the whole map text searched for the room number, the method before v0.0.72", roomlookup_calls,
+			roomlookup_time*1000);
+		return;
+	}
 	if (Cmd_Argc () == 4 && !strcmp (a, "seed"))
 	{
 		roll_seed = (unsigned)strtoul (Cmd_Argv (3), NULL, 10);
@@ -2041,12 +2085,14 @@ static void Command (void)
 	{
 		memset (&st, 0, sizeof(st));
 		memset (&wst, 0, sizeof(wst));
+		roomlookup_calls = 0;
+		roomlookup_time = 0;
 		return;
 	}
 	if (Cmd_Argc () == 3 && !strcmp (a, "clear"))
 	{
 		AW_LedgerActorsClear (&aw_ledger);
-		carried.count = 0;
+		AW_SaveChangesClear (&carried);
 		Con_Printf ("chim actors: change list cleared\n");
 		return;
 	}
@@ -2094,11 +2140,8 @@ static aw_change_t *Entry (aw_changes_t *out, uint32_t key)
 	for (i=0 ; i<out->count ; i++)
 		if (out->entry[i].key == key)
 			return &out->entry[i];
-	if (out->count == AW_SAVE_CHANGES)
-		return NULL;
-	memset (&out->entry[out->count], 0, sizeof(aw_change_t));
-	out->entry[out->count].key = key;
-	return &out->entry[out->count++];
+	/* SAVE-CHANGE-ENTRIES-FIXED-TABLES-72: the list grows from the heap (was a fixed table of 2,048) */
+	return AW_SaveChangeAdd (out, key);
 }
 
 static int ToEntry (const change_t *c, aw_changes_t *out)
@@ -2137,9 +2180,14 @@ static int SaveExport (aw_changes_t *out)
 	int i;
 	edict_t *e;
 	change_t live;
+	aw_change_t *to;
 	out->count = 0;
 	for (i=0 ; i<carried.count ; i++)
-		out->entry[out->count++] = carried.entry[i];
+	{
+		if (!(to = AW_SaveChangeAdd (out, carried.entry[i].key)))
+			return -1;
+		*to = carried.entry[i];
+	}
 	/* slice 6: the rows of the actors let go are in the world change list (feature 32, AWL6); here only the actors
 	 * alive in the session now (at most the edicts), whose capture replaces their row at a load */
 	if (sv.active)
@@ -2176,7 +2224,7 @@ static void SaveImport (const aw_changes_t *in)
 {
 	int i;
 	aw_ledger_t *into = in->ledger ? in->ledger : &aw_ledger;
-	carried.count = 0;
+	AW_SaveChangesClear (&carried);
 	for (i=0 ; i<in->count ; i++)
 	{
 		const aw_change_t *e = &in->entry[i];
@@ -2188,7 +2236,11 @@ static void SaveImport (const aw_changes_t *in)
 			continue;		/* an object's entry (aw_mwhost.c reads it): nothing of an actor */
 		if ((e->key & AW_CHANGE_BUILDER) || !(c = AW_LedgerActor (into, e->key, 1)))
 		{
-			carried.entry[carried.count++] = *e;	/* not this module's: kept for the next save */
+			aw_change_t *keep = AW_SaveChangeAdd (&carried, e->key);	/* not this module's: kept for the next save */
+			if (keep)
+				*keep = *e;
+			else
+				Con_Printf ("actors: a saved change of reference %lu not kept: no memory\n", (unsigned long)e->key);
 			continue;
 		}
 		memset (c, 0, sizeof(*c));
@@ -2216,6 +2268,9 @@ static void ApplyLoaded (void)
 {
 	float d[3];
 	int i, applied = 0;
+	/* CHIM-CROSSING-SLUGGISH-43: the apply's own time and its room lookups' share, on its console line */
+	double t0 = Sys_FloatTime (), room_t0 = roomlookup_time;
+	unsigned long room_n0 = roomlookup_calls;
 	apply_pending = 0;
 	MarkHome ();		/* a load spawned the map's actors again (the same map name: no new map seen) */
 	IslandOffset (d);
@@ -2274,7 +2329,9 @@ static void ApplyLoaded (void)
 			AW_CombatSetHealth (e, c->health);
 		applied++;
 	}
-	Con_Printf ("actors: the save's changes applied to %d of the scene's actors\n", applied);
+	Con_Printf ("actors: the save's changes applied to %d of the scene's actors in %.1f ms (room lookups %lu, %.1f ms; "
+		"roomlookup %d)\n", applied, (Sys_FloatTime () - t0)*1000, roomlookup_calls - room_n0,
+		(roomlookup_time - room_t0)*1000, roomlookup_block);
 }
 
 /* PositionCell of an actor (v0.0.62, MWSCRIPT-POSITIONCELL-ACTORS-62; the rules of OpenMW 0.51

@@ -1,6 +1,6 @@
 # Docker builder
 
-_Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
+_Last updated with AmiWind v0.0.71 (3 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -122,6 +122,15 @@ checks the build volume inside the image before it copies any game data, and
 the build itself checks again first and before each stage. The minimum and the
 margin are `min_free_gib` and `disk_margin_percent` in
 `config/build-defaults.json`; changing them rebuilds nothing.
+
+**Memory (from v0.0.72).** A full build of the whole game needs at least about
+15 GiB of memory, or of memory and swap together, and about 34 GiB to run at
+full speed on 22 cores: the image step holds 11.1 GiB in one process, the
+outdoor world stage 6.7 GiB. The container has the memory Docker gives it (Docker Desktop: its
+memory setting; WSL 2: `memory=` in `.wslconfig`), not the machine's. The build
+checks this in its first minute and says what will happen; a first build that
+cannot fit stops there with the figures
+([how much memory a build needs](LINUX_BUILD.md#how-much-memory-a-build-needs)).
 
 A staged copy can be reused through `--input-volume <name>` instead of
 `--data-files`; the helper refuses a missing or already-existing staging volume.

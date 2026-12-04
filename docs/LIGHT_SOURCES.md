@@ -1,6 +1,6 @@
 # Light sources: Morrowind lights mapped onto Quake's light machinery
 
-_Last updated with AmiWind v0.0.61-dev3 (2026-11-06)._
+_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 
 Status: the census and the mapping were done on 7 October 2026 and the converters were wired in v0.0.31, when the
 original street lamps, lanterns, wall torches and fires began to light Balmora and Seyda Neen at night. The section
@@ -119,6 +119,10 @@ Related: [LIGHT-FALLOFF-31](bugs/LIGHT-FALLOFF-31.md),
   the candle reaches half as far as the torch, the candlesticks and lanterns as far as the torch, as in the original.
   The torch is unchanged ([INVENTORY.md](INVENTORY.md), "World models";
   [HELD-LIGHT-ALWAYS-TORCH-61](bugs/HELD-LIGHT-ALWAYS-TORCH-61.md)).
+- **An equipped light is held with nothing readied (v0.0.72).** As in the original, an equipped light is held and lit
+  in the left hand whatever the hands do, unless a drawn two-handed weapon or readied magic puts it away: with nothing
+  readied the left arm holds it in first and third person; before, it was held only with the hands raised
+  ([HELD-LIGHT-NOT-IN-HAND-65](bugs/HELD-LIGHT-NOT-IN-HAND-65.md); [FIRST_PERSON_HANDS.md](FIRST_PERSON_HANDS.md)).
 - **Limits in v0.0.61-dev3.** A light that is dropped or put down again gets no flame and gives no light where it lies
   ([DROPPED-LIGHT-NO-EFFECTS-61](bugs/DROPPED-LIGHT-NO-EFFECTS-61.md)). The baked light of a room stays when a light in
   it is taken (`TAKEN-LIGHT-BAKED-LIGHT-61`). Seyda Neen's carriable lanterns are

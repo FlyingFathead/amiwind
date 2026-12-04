@@ -60,6 +60,30 @@ int AW_LayoutBoxHeight(int content_h,int title_h,int buttons,int button_h) {
     h+=buttons?M.content_gap+button_h+M.bottom_margin:M.pad;
     return h;
 }
+int AW_LayoutStackHeight(int content_h,int count,const int *button_h) {
+    int h=2*M.edge+M.pad+(content_h>0?content_h+M.content_gap:0),i;
+    if(count<0)count=0;
+    if(count>AW_LAYOUT_BUTTONS)count=AW_LAYOUT_BUTTONS;
+    for(i=0;i<count;i++)h+=(button_h && button_h[i]>0?button_h[i]:M.button_h)+(i?M.content_gap:0);
+    return h+(count?M.bottom_margin:M.pad);
+}
+void AW_LayoutStack(aw_layout_t *l,int x,int y,int w,int content_h,int count,const int *button_h) {
+    int in=M.edge+M.pad,i,top,bh;
+    memset(l,0,sizeof(*l));
+    if(count<0)count=0;
+    if(count>AW_LAYOUT_BUTTONS)count=AW_LAYOUT_BUTTONS;
+    if(content_h<0)content_h=0;
+    set(l->box,x,y,w,AW_LayoutStackHeight(content_h,count,button_h));
+    set(l->inner,x+in,y+in,w-2*in,l->box[3]-2*in);
+    top=l->inner[1];
+    set(l->content,l->inner[0],top,l->inner[2],content_h);
+    if(content_h>0)top+=content_h+M.content_gap;
+    l->buttons=count;
+    for(i=0;i<count;i++){
+        bh=button_h && button_h[i]>0?button_h[i]:M.button_h;
+        set(l->button[i],l->inner[0],top,l->inner[2],bh);top+=bh+M.content_gap;
+    }
+}
 int AW_LayoutButtonAt(const aw_layout_t *l,int px,int py) {
     int i;
     for(i=0;i<l->buttons;i++){

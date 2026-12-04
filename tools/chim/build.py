@@ -1322,6 +1322,13 @@ def build_world(areas, data_files, out, palette, qbsp=None, jobs=None, settings_
     source_memo.install()       # the areas prepared here reuse the model reads and master parse (B5)
     harvest_set = harvest_numbers(harvest, data) if harvest else set()
     specs, sections, parity, meshes = [], [], {}, 0
+    # Where the frames' inputs are held (chim.frame_store, BUILD-CHIM-MAIN-MEMORY-46): the disk method (default) keeps
+    # them in the stage's scratch folder, written by the worker that made each one, and this process loads one frame
+    # at a time; the intern method keeps them here with their repeated bytes held once; memory, the method before.
+    from chim import frame_store
+    frames_mode = frame_store.mode()
+    store = frame_store.Store(out) if frames_mode == 'disk' else None
+    interner = frame_store.Interner() if frames_mode != 'memory' else None
     # CHIM region frames (one cell each, registered generated areas) are prepared side by side, one area per
     # worker: each area's own steps (its source catalogue, terrain audits, ground samples) are serial, so one
     # area at a time kept most cores idle for the first 35 to 45 minutes of a 270-frame stage
@@ -1344,7 +1351,8 @@ def build_world(areas, data_files, out, palette, qbsp=None, jobs=None, settings_
                                  % (len(regional), len(towns))):
             prepared = prepare_areas_parallel(towns + regional, generated, data, out, pal_bytes, qbsp, jobs, cache,
                                               timer, settings_override, rebuild_meshes, mesh_occluders, harvest_set,
-                                              flora, legacy_run=legacy_run, frame_cells=frame_cells)
+                                              flora, legacy_run=legacy_run, frame_cells=frame_cells, store=store,
+                                              interner=interner if store is None else None)
     import build_profile
     turn = [t for t in areas if t not in prepared]
     turn_timer = build_profile.phase('CHIM world: areas in turn', '%d areas' % len(turn)).__enter__() if turn else None
@@ -1371,6 +1379,10 @@ def build_world(areas, data_files, out, palette, qbsp=None, jobs=None, settings_
             early = early_frame_failures(spec, section, town, jobs)
         if early:
             raise ValueError('CHIM frame checks failed (%d): %s' % (len(early), '; '.join(early[:5])))
+        if store is not None:
+            spec = frame_store.spill(store.folder, town, spec)
+        elif interner is not None:
+            interner.spec(spec)
         specs.append(spec)
         sections.append(section)
         meshes += count
@@ -1398,6 +1410,8 @@ def build_world(areas, data_files, out, palette, qbsp=None, jobs=None, settings_
             selected.append(ref)
         write_source_metadata(legacy_run, out / 'work/seyda', selected, harvest_set)
         section['reference_ownership'] = reference_ownership(selected, _config())
+    # the frames the aprons and the Seyda supplement loaded (and may have changed in place) go back to the store
+    frame_store.settle(specs)
     from chim.ownership import source_failures
     ownership_errors = source_failures(sections)
     if ownership_errors:
@@ -1405,10 +1419,15 @@ def build_world(areas, data_files, out, palette, qbsp=None, jobs=None, settings_
     effects = [load_effect(path) for path in texture_effects]
     applied = []
     for spec in specs:
-        spec['textures'], record = apply_effects(spec['textures'], effects, pal_bytes)
+        if effects or store is None:
+            spec['textures'], record = apply_effects(spec['textures'], effects, pal_bytes)
+            frame_store.settle([spec])
+        else:
+            record = []           # apply_effects with no effect: the textures as they are, no record
         applied.append(record)
     between.__exit__(None, None, None)
-    receipt = build_frames(out, specs, settings_override, TERRAIN_LIGHT, jobs=jobs, cache=cache, timer=timer)
+    receipt = build_frames(out, specs, settings_override, TERRAIN_LIGHT, jobs=jobs, cache=cache, timer=timer,
+                           store=store, interner=interner)
     receipt['apron_dispositions'] = apron_dispositions
     receipt['collision_union_fallbacks'] = sorted({m for s in specs for m in s['fallbacks']})
     receipt['collision_union_fallback_reasons'] = dict(sorted(
@@ -1492,6 +1511,10 @@ def build_world(areas, data_files, out, palette, qbsp=None, jobs=None, settings_
     if refused:
         _log('cache write refused: %d units built locally, not stored (BUILD-CACHE-OWNER-FAILS-STAGE-34)' % refused)
     _log('wrote %s (%.1f s wall, %.1f s CPU)' % (out / 'chim', time.time() - t0, timer.report()['cpu_seconds']))
+    if interner is not None and interner.seen:
+        _log('frames (%s method): %s' % (frames_mode, interner.summary()))
+    if store is not None:
+        store.close()             # the frame store is scratch: gone once the world is written
     return receipt
 
 
@@ -1893,7 +1916,10 @@ def _prepare_area_task(task):
     """Worker of prepare_areas_parallel: one area (a generated region frame, or a town) prepared with one job,
     its early frame checks and its timing and unit counts."""
     (town, settings, data, work, pal_bytes, qbsp, cache, settings_override, rebuild_meshes, mesh_occluders,
-     harvest_set, flora, legacy_run, frame_cells) = task
+     harvest_set, flora, legacy_run, frame_cells) = task[:14]
+    # the frame store's folder (chim.frame_store, the disk method): this worker writes the frame input there and
+    # hands back only its light fields, so the main process never holds the whole world (BUILD-CHIM-MAIN-MEMORY-46)
+    folder = task[14] if len(task) > 14 else None
     from town_config import register_generated
     from chim.validate import early_frame_failures
     from chim import source_memo
@@ -1912,6 +1938,9 @@ def _prepare_area_task(task):
                                                     flora, frame_cells)
     with timer.section('early frame checks'):
         early = early_frame_failures(spec, section, town, 1)
+    if folder is not None and not early:
+        from chim import frame_store
+        spec = frame_store.spill(folder, town, spec)
     return (spec, section, parity, count), early, timer.sections, cache.stats, getattr(cache, 'pool_stats', None)
 
 
@@ -1962,14 +1991,18 @@ def area_weights(towns, generated, data):
 
 
 def prepare_areas_parallel(towns, generated, data, out, pal_bytes, qbsp, jobs, cache, timer, settings_override,
-                           rebuild_meshes, mesh_occluders, harvest_set, flora, legacy_run=None, frame_cells=None):
+                           rebuild_meshes, mesh_occluders, harvest_set, flora, legacy_run=None, frame_cells=None,
+                           store=None, interner=None):
     """{town: prepare_area result} of generated areas (CHIM region frames) and towns, one area per worker
     (BUILD-CHIM-STAGE-IDLE-START-36). The first frame whose early checks fail stops the stage, named; unit
     counts and timings are merged into the caller's cache and timer. Towns (not generated) are listed first,
-    so they start first."""
+    so they start first. STORE (chim.frame_store.Store, the disk method): each worker writes its frame input there
+    and the result holds its chim.frame_store.LazySpec; INTERNER (the intern method): each frame input that arrives
+    has its repeated bytes held once (BUILD-CHIM-MAIN-MEMORY-46)."""
     from build_costs import costed_map
     tasks = [(t, generated.get(t), data, out / 'work' / t, pal_bytes, qbsp, _area_cache(cache), settings_override,
-              rebuild_meshes, mesh_occluders, harvest_set, flora, legacy_run, frame_cells) for t in towns]
+              rebuild_meshes, mesh_occluders, harvest_set, flora, legacy_run, frame_cells)
+             + ((str(store.folder),) if store is not None else ()) for t in towns]
     results = {}
     # Largest first (BUILD-CHIM-REGION-FRAMES-TAIL-43): each frame's seconds from the cost history of earlier
     # builds, else the references placed in its source cells; towns (no generated settings) are the heaviest and
@@ -1981,6 +2014,8 @@ def prepare_areas_parallel(towns, generated, data, out, pal_bytes, qbsp, jobs, c
                                   max(1, min(jobs, len(tasks))), fallback=weights.get)):
             if early:
                 raise ValueError('CHIM frame checks failed (%d): %s' % (len(early), '; '.join(early[:5])))
+            if interner is not None:
+                interner.spec(result[0])
             results[town] = result
             timer.sections.extend(dict(s, section='%s (%s)' % (s['section'], town)) for s in sections)
             for kind, counts in stats.items():

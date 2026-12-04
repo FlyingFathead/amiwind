@@ -47,6 +47,13 @@ void AW_LayoutBox(aw_layout_t *l,int x,int y,int w,int h,int title_h,int count,c
 int AW_LayoutBoxHeight(int content_h,int title_h,int buttons,int button_h);
 /* The button under the pointer PX PY, -1 none (the hit test uses the same rectangles as the drawing) */
 int AW_LayoutButtonAt(const aw_layout_t *l,int px,int py);
+/* CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71: a box whose COUNT buttons stand in one column under its content (the original's
+ * InfoBoxDialog: the class choice, a class question). The box W wide at X, its top at Y: the content CONTENT_H rows high
+ * under the frame and the padding (0: none, the first button there), then the buttons, each the inner width wide and
+ * BUTTON_H[i] rows high (NULL: the table's button height), the content gap between them, the last the bottom margin
+ * above the frame's inner bottom edge. The box's height is AW_LayoutStackHeight's (l->box[3]). */
+int AW_LayoutStackHeight(int content_h,int count,const int *button_h);
+void AW_LayoutStack(aw_layout_t *l,int x,int y,int w,int content_h,int count,const int *button_h);
 
 /* MAP-VERSION-2-DEFAULT-68: a window title in the title bar's plaque (the map's place name). BAR_W: the bar's width;
  * GAME_W: the name's width in the game's font; CHARS: its length in console glyphs. The game's font when the name fits

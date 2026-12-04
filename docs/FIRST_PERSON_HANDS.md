@@ -1,6 +1,6 @@
 # First-person geometry and sprite experiment
 
-_Last updated with AmiWind v0.0.70-dev7 (30 November 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -441,3 +441,10 @@ on|off`; details and the build in [THIRD_PERSON.md](THIRD_PERSON.md), "The first
 the view looking down the forearms show, and a worn shirt's or robe's sleeves cover them. A held candle, candlestick or
 lantern is drawn as itself in the left hand with the torch's first-person pose; a lantern hangs below the hand, so only
 its handle shows ([INVENTORY.md](INVENTORY.md), "World models").
+
+Since v0.0.72 an equipped light is also held, and lit, with nothing readied, as in the original: the left arm holds it
+in the torch's pose while the right arm stays down, and an equipped weapon is not drawn until it is readied. With the
+hands raised it stays in the left hand beside the fists or a one-handed weapon, lit through the raising and the
+lowering; a drawn two-handed weapon or readied magic still puts it away. Up to v0.0.72-dev1 a light was held only with
+the hands raised, so with nothing readied both hands were empty
+([HELD-LIGHT-NOT-IN-HAND-65](bugs/HELD-LIGHT-NOT-IN-HAND-65.md)).

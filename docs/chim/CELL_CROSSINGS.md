@@ -1,6 +1,6 @@
 # Cell crossings: how the engine moves from one CHIM frame to the next
 
-_Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (3 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -8,6 +8,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 - [The two methods](#the-two-methods)
 - [What a crossing costs today](#what-a-crossing-costs-today)
   - [The level change, part by part](#the-level-change-part-by-part)
+  - [The first frame after an arrival: the change list (v0.0.72)](#the-first-frame-after-an-arrival-the-change-list-v0072)
 - [What has to get better](#what-has-to-get-better)
 - [What the level change throws away](#what-the-level-change-throws-away)
 - [Quick wins that keep type 0](#quick-wins-that-keep-type-0)
@@ -117,6 +118,37 @@ What dominates:
   loaded around the player on the old side), the CHIM start (the world index, and with 16 MiB its decoding; the
   distant terrain overlaps), the client's model list in a town, clearing memory, the game scripts and the heap
   audit lines. The entity spawn is new work for the incoming frame; it can be done ahead, not avoided.
+
+### The first frame after an arrival: the change list (v0.0.72)
+
+[CHIM-CROSSING-SLUGGISH-43](../bugs/CHIM-CROSSING-SLUGGISH-43.md) came back in the v0.0.67 release with a cause of
+its own: not the disk, but one frame of processor work after a crossing into a town. The maintainer's console at
+Seyda Neen (32 MB Fast, his own game): a 654 ms frame, 520 ms of it in the CHIM tick inside the entities' physics,
+the frame's first file looked up only 510 ms in, and the music without a mixer update for 512 ms. In that same frame
+the game applied the change list to the town's residents (17 rows).
+
+What the tick spent it on (`engine/aga/src/aw_actors.c`): the first frame in play after a map starts applies each
+resident's row (`ApplyLoaded`: a killed one stays dead, a moved one stands where it was left). Every moved row asks
+twice for the room number of the map (`RoomNumber`), and each lookup searched the whole map text for the
+`_aw_cell_int` key before checking that it lay inside the worldspawn, the first block. An outdoor map has no such key,
+so every lookup read all of it: Seyda Neen's town map carries 231,449 bytes of entity text (1,041 entities). The
+lookup came with the change list's room keys in v0.0.57; the second lookup per row with PositionCell in v0.0.62.
+
+Our test sessions' own frame lines agree. Arrivals in Seyda Neen that applied 15 to 19 rows ran a CHIM tick of 257 ms
+in the median (63 to 626 ms, 76 frames on v0.0.66 to v0.0.71; 302 ms in 12 frames on v0.0.61 to v0.0.65); arrival
+frames that applied no row, 107 ms (74 frames). Only frames of 500 ms or more print a line, so shorter ones are not
+in these figures.
+
+The fix (v0.0.72): the key is looked for in the worldspawn block only, up to its closing brace (about 300 bytes on
+Seyda Neen's map); the answer is the same. `chim actors roomlookup 0` keeps the whole-text search, the method
+before, for a comparison in one session (`1`, the default; not saved). The apply's console line now says what it
+cost: `actors: the save's changes applied to N of the scene's actors in T ms (room lookups L, R ms; roomlookup 1)`.
+The same lookup also ran once a second outdoors (the check for actors a script placed) and every tick for each actor
+in a fight outdoors; those read the worldspawn only too. A native test runs sixteen residents' rows on a town map
+whose text ends at memory the test may not read: the method before reads into it and fails.
+
+Not measured yet: the arrival frame in the emulator with the fix (the same crossing with `roomlookup` 0 and 1 in one
+session) and on the Raspberry Pi 4B.
 
 ## What has to get better
 

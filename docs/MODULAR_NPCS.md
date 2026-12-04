@@ -1,6 +1,6 @@
 # Modular NPCs: every body part stored once, assembled per actor
 
-_Last updated with AmiWind v0.0.69-dev5 (26 November 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -28,6 +28,9 @@ _Last updated with AmiWind v0.0.69-dev5 (26 November 2026)._
 - [Stage: residents from parts (v0.0.59)](#stage-residents-from-parts-v0059)
   - [Residents from parts: when their data is loaded](#residents-from-parts-when-their-data-is-loaded)
   - [Residents from parts on the shared per-area pack (v0.0.60)](#residents-from-parts-on-the-shared-per-area-pack-v0060)
+  - [Every person's recipe (v0.0.72)](#every-persons-recipe-v0072)
+- [The body's methods (v0.0.72)](#the-bodys-methods-v0072)
+  - [Method 2 in the engine (v0.0.72)](#method-2-in-the-engine-v0072)
 - [Comparison](#comparison)
 - [Visibility and frame cost](#visibility-and-frame-cost)
 - [Recommendation and staged plan](#recommendation-and-staged-plan)
@@ -845,6 +848,93 @@ place change or arrival, never in the middle of play; `dbg camera npcs` counts t
 
 `aw_npc_tables_areas 1` (the default, set in the build's `default-game.cfg`) uses the pack; `aw_npc_tables_areas 0`
 uses the earlier files, which stay in the image for the comparison (NPC-RECIPES-PER-AREA-59).
+
+### Every person's recipe (v0.0.72)
+
+Since v0.0.72 the image step writes `id1/npc-parts.awa` again from every person the image places, standing or dead
+(the maps' actor rows, the CHIM frame maps' included, and the actor table's placements; `tools/npc_body_recipes.py`
+`image_step`, run once the image holds its frame maps and its actor table: the first v0.0.72-dev1 build ran it before
+them and its person tables lacked every person placed only there, PERSON-RECIPES-BEFORE-FRAME-MAPS-72): the women of the human races
+and the people of the towns' own maps and of the actor table too, which the resident stages' tables leave out. Each
+recipe names the record's own head and hair, which the worn items cover as before; the stages' line named a helmet's
+part as the head and nothing as the hair, so a body whose helmet was taken would have been drawn with the race's first
+face and hair (NPC-RECIPE-HELMET-AS-HEAD-72 in the [bug register](BUGS.md)). The items are the ones the fused bake puts
+on, by the same rule. Each person is in the table of its place: a room's number, or the exterior cell the masters put
+its reference in. Measured on the v0.0.71 image with its three masters: 3,579 placements of 2,875 records (1,120 of
+them women) in 1,111 areas, 603 KB (the stages' pack: 1,419 residents in 680 areas, 314 KB), every resident of the
+stages' tables among them (one that is missing is named in the step's report and keeps its fused model; the pack is
+read only by method 2 and `dbg camera npcs`, so the default method draws nothing from it). 49 people of Mournhold's districts, which are built as
+open land without a room's number, get no area yet and keep their fused model. The stages' tables stay in the image
+unchanged; `ROUTE` `'stages'` in the module writes the pack from them alone, the previous method.
+
+The part library (`tools/prepare_player_parts.py` `npc_heads`) also holds the heads and hairs that the game's NPC
+records name and that no choice of the player offers (a vampire's face, Barenziah's, Helseth's; among the people the
+v0.0.71 image places, 17 heads and 10 hairs worn by 47 of them). `view/parts.txt` lists them as `J` (head) and `L`
+(hair) lines, which the engine takes only
+when a recipe asks for that one (`aw_player_parts.c` `AW_PartsAssemble`), never as the race's default, and character
+creation never offers them.
+
+## The body's methods (v0.0.72)
+
+A body looted in the game must lose what was taken from it, as in the original. Four ways to draw a person were
+measured on the v0.0.71 image (the design note of 3 December 2026; `tools/npc_body_methods.py`, which every build now
+runs after its image: `npc-body-methods.json` in the run folder); each is a number of the build switch
+`--npc-body-method`, written as `aw_npc_body_method N` into `default-game.cfg` for any method but 1:
+
+| Method | What it is | Cost measured |
+| --- | --- | --- |
+| 1 (default) | the fused model of each character, baked whole | today's: 665 triangles a person (median), 2,301 models, 481 MB |
+| 2 | the fused model while nothing of what it wears changes; a body whose worn items change (a take, a steal, a script) is drawn from the player's parts, composed into one model | while nothing is taken, the same as 1; a changed body's composed model 223 KB (stripped) to 233 KB (dressed) at the median, 356 KB at most, against 247 KB for a fused model; about 0.75 MB more for a moment while it is made; a median of 31 triangles fewer (90th percentile 228 more); about 21 part reads once (286 KB); about 1 MB of image for the recipes and the NPCs' heads |
+| 3 | every resident from parts | +2.8 % triangles island-wide (+14.9 % in Vivec City, +7.8 % in Balmora, +1.7 % in the Arena of Rotheran) until the parts hold each person's count; memory with the parts shared 6.4 MB against 9.2 MB in Vivec City, 2.7 against 4.1 MB in the Arena; 481 MB less image; about 9 part files a person to read: not built |
+| 4 | the slot mask: the fused model with the layers under each worn piece, hidden until uncovered | +465 MB of image, +78 % memory per model, 1,508 of 2,782 people over the 1,024-face model limit: costed, not built |
+
+The builder refuses 3 and 4 with their reason. The recipes and the parts a body from parts needs are in every image,
+so one image runs 1 and 2 side by side (`aw_npc_body_method 2` in the console). What an actor holds follows its record
+under every method ([COMBAT.md](COMBAT.md), "What a body holds").
+
+### Method 2 in the engine (v0.0.72)
+
+A character draws its fused model until its record loses an item the fused model wears: a negative change of that
+item in the record's own changes and none of it left (a take from its body, a theft, a script's `RemoveItem`;
+`aw_actorstate.c` `AW_ActorItemsTaken`). An item the record's base never had is never taken, so a worn item the bake
+gave and the record lacks (a levelled pick that went another way) stays drawn. A take that shows no part (a ring, an
+amulet) leaves the fused model; an item put back is worn again. Then (`aw_npc_parts.c`):
+
+1. its recipe comes from its area's table of the area pack (the pack's directory names the one area: one seek and one
+   read, kept with the recently left tables);
+2. the worn items it still carries are assembled from the player's parts as the player is (`AW_PartsAssemble`: race,
+   sex, the record's own head and hair, the items' slots and ranks);
+3. the parts' model files are read a few a frame (at most 40 ms of reading a frame; the body draws fused meanwhile);
+4. the composer (`aw_npc_body.c` `AW_BodyCompose`) writes one model from them: the vertices and faces one after
+   another, every face's own 16 x 16 skin tile (the part library bakes each face into a tile of its own) moved into one
+   skin 512 pixels wide (a picture repeated in another face stored once), the positions in one quantisation enclosing
+   every part's, the skeletal block's vertices (bones, weights, positions in bone space) in one rest scale. It copies
+   and converts; a part it cannot take (another skin layout, a seam, another animation table) refuses the body, which
+   keeps its fused model;
+5. the composed model lives in the model cache under a path no file has (`*body/<key>.mdl`); the loader asks the
+   composer for it (`model.c` `aw_alias_compose`), so a model the cache let go is made again. It takes the model
+   budget's face cap; its parts each passed the loader's checks;
+6. it draws in place of the fused model at the same frame of the same animation table, at the race's own size; the
+   fused model stays the server's (collision, the animation, the held items, the head).
+
+Equal bodies (race, sex, head, hair and the items left) share one composed model; when no body draws one any more it
+goes. A new map or game lets every body go (`AW_NpcBodyServerReset`, from `SV_SpawnServer`); the record keeps what was
+taken, so a body is found again when its place is loaded. While nothing is taken nothing is read or held: one look at
+a record's changes when an actor first shows, and again when its record changes.
+
+The method can be set per character: `config/npc-body-method-overrides.json` maps a record id or a fused model path to
+method 1 or 2, which wins over the build's method; the image step writes it as `id1/npc-body-methods.txt` (only when
+there are any; the repository's own has none).
+
+Measured on the v0.0.71 image with the engine's own composer (`tools/npc_body_methods.py`, `method2` in its report),
+one body a record (2,496): stripped of every worn item, every body composed (601 faces, skin 512 x 304, 223 KB at the
+median; 757 faces and 265 KB at most); as dressed, 2,472 composed and 24 refused (more than 960 different skin tiles:
+they keep their fused model), 622 faces, skin 512 x 320 and 233 KB at the median, 987 faces and 356 KB at most. While
+a body is made its parts' files (286 KB at the median), the composed file and the loader's copy of it are held at once:
+0.75 MB at the median, 1.14 MB at most, given back as soon as the model is in the cache. Composing takes 0.27 ms at the
+median on the build machine; the game's own time on the 68040 is printed by `dbg camera npcs` ("compose ... ms") and is
+measured in the sessions of the next step. `dbg camera npcs` also counts the bodies looked after, drawn composed, waiting
+for their parts and refused, the part reads and the composed models in the cache.
 
 ## Comparison
 

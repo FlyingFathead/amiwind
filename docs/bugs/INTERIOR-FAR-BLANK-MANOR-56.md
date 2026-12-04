@@ -23,14 +23,39 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.64-dev5 (1915d007) | 2026-12-03 | gate 9684 | the item that carried the fix is finished |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-29: reported in v0.0.56-dev1
 - 2026-11-10: seen again in v0.0.64-dev4: Seen in Akulakhan's Chamber (room rifa4ef181ed, 3,000 x 2,934 local units; MiniWind at 32 MB Fast, room type 2, build 31c4c27e): flat cream-white areas behind the scaffold near the camera where the far cave wall should be.
+- 2026-12-03: fixed in source: a gated commit, v0.0.64-dev5 (1915d007); gate 9684: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.56 (30 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Status: 29 October 2026](#status-29-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Related](#related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 29 October 2026
 

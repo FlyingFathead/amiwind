@@ -1,7 +1,11 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* CHARGEN-CENSUS-57 (a): the class page is a clickable, scrolled list with the class's specialization,
  * favored attributes and major/minor skills; the review sheet shows level, race/class/sign, health, magicka
- * and fatigue, and the skills grouped major, minor and miscellaneous. */
+ * and fatigue, and the skills grouped major, minor and miscellaneous.
+ * CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71: the class step opens on the original's choice of the three ways and Back (not the
+ * list); the questions one at a time, each read aloud and its reading stopped when answered; the generated class in its
+ * own window (Back to the choice, OK takes it); the list and the own class with Back to the choice; the choice's Back
+ * opens the race window, whose OK comes back to the choice; the review's class opens the choice. */
 #include "quakedef.h"
 server_t sv;server_static_t svs;
 #include "aw_save.h"
@@ -18,7 +22,7 @@ int AW_UIColor(int r,int g,int b){return r*65536+g*256+b;}   /* distinct colours
 #define DIM_COLOUR (84*65536+76*256+61)
 /* the scroll triangles (CLASS-LIST-LAYOUT-62): 1-high fills of the list's width in the zones above and below it */
 static int up_lines,down_lines,up_colour,down_colour,up_widths[8],down_widths[8];
-static int grey_dots;   /* single black dots over the Questions button (128,132 88x18): the greyed-out look */
+static int grey_dots;   /* single black dots (a greyed-out button: the choice's questions without the questions file) */
 static int rules[8],rule_count,skill_x[16],skill_y[16],skill_n;   /* CLASS-LIST-LAYOUT-62 */
 void AW_UIText(int x,int y,const char *s,int color);
 int AW_UIWidth(const char *s){return (int)strlen(s)*6;}
@@ -29,9 +33,10 @@ void AW_UIFill(int x,int y,int w,int h,int color){
         if(y>=25 && y<32 && up_lines<8){up_widths[up_lines++]=w;up_colour=color;}
         if(y>=146 && y<156 && down_lines<8){down_widths[down_lines++]=w;down_colour=color;}
     }
-    if(w==1 && h==1 && x>=128 && x<216 && y>=132 && y<150)grey_dots++;
+    if(w==1 && h==1 && color==0)grey_dots++;
 }
-void AW_UIBox(int x,int y,int w,int h){assert(x>=0 && y>=0 && x+w<=320 && y+h<=200);}
+static int boxes,box_rect[4];   /* the boxes drawn, the last one's place */
+void AW_UIBox(int x,int y,int w,int h){assert(x>=0 && y>=0 && x+w<=320 && y+h<=200);boxes++;box_rect[0]=x;box_rect[1]=y;box_rect[2]=w;box_rect[3]=h;}
 int AW_UICursor(int x,int y){(void)x;(void)y;return 0;}   /* aw_ui.c (CURSOR-MW-58): AmiWind's own cursor here */
 static char seen[64][96];static int seen_count;
 void AW_UITextBox(int x,int y,int w,int h,const char *s,int color){
@@ -49,13 +54,29 @@ void AW_SmallStringColor(int x,int y,int width,const char *s,int color){
     (void)color;assert(x>=0 && y>=0 && x+width<=320 && y+5<=200 && strlen(s)<96);
     if(seen_count<64)strcpy(seen[seen_count++],s);
 }
-/* the house button (aw_ui.c AW_UIButton): the fixture records its text box like any other text */
-void AW_UIButton(int x,int y,int w,int h,const char *s,int lit,int colour){(void)lit;AW_UITextBox(x,y,w,h,s,colour);}
-void AW_UIButtonFocus(int x,int y,int w,int h,const char *s,int focused,int colour){(void)focused;AW_UITextBox(x,y,w,h,s,colour);}
+/* the house button (aw_ui.c AW_UIButton): the fixture records its text box like any other text; the focused one's label
+ * and the buttons' places (the choice window's four, a question's three answers) */
+static char focused[96];static int buttons,button_rect[8][4];
+static void button_seen(int x,int y,int w,int h){if(buttons<8){button_rect[buttons][0]=x;button_rect[buttons][1]=y;button_rect[buttons][2]=w;button_rect[buttons][3]=h;}buttons++;}
+void AW_UIButton(int x,int y,int w,int h,const char *s,int lit,int colour){(void)lit;button_seen(x,y,w,h);if(*s)AW_UITextBox(x,y,w,h,s,colour);}
+void AW_UIButtonFocus(int x,int y,int w,int h,const char *s,int on,int colour){
+    button_seen(x,y,w,h);if(on){strncpy(focused,s,95);focused[95]=0;}if(*s)AW_UITextBox(x,y,w,h,s,colour);}
+/* the box pipeline's centred lines (aw_ui.c): a class question's text, recorded whole */
+int AW_UIHeight(void){return 14;}
+int AW_UICenteredLinesInk(int w,const char *text,int most){int n=((int)strlen(text)*6+w-17)/(w-16);if(n>most)n=most;return n?(n-1)*14+12:0;}
+void AW_UICenteredLinesUpTo(int x,int y,int w,int h,const char *text,int most){
+    (void)most;assert(x>=0 && y>=0 && x+w<=320 && y+h<=200 && strlen(text)<96);if(seen_count<64)strcpy(seen[seen_count++],text);}
 static int shown(const char *s){int i;for(i=0;i<seen_count;i++)if(!strcmp(seen[i],s))return 1;return 0;}
+/* the officer's reading of a question (aw_intro.c through aw_chargen_voice): the stems asked, the stops */
+static int voices,voice_stops;static char voice_stem[32];
+static int voice(const char *stem){voices++;strncpy(voice_stem,stem,31);voice_stem[31]=0;return 1;}
+static void voice_stop(void){voice_stops++;}
+/* the generated class's picture (aw_levelup.c through aw_chargen_class_art): the id asked, freed */
+static int arts_drawn;static char art_id[64];
+static int class_art(const char *id,int x,int y){if(!id){art_id[0]=0;return 0;}strcpy(art_id,id);if(x>=0)arts_drawn++;return x>=0;}
 /* the hint rows drawn: texts that name keys ("Enter:") */
 static int hint_rows(void){int i,n=0;for(i=0;i<seen_count;i++)if(strstr(seen[i],"Enter:"))n++;return n;}
-static void draw(void){seen_count=rule_count=skill_n=up_lines=down_lines=0;AW_CharacterDraw();}
+static void draw(void){seen_count=rule_count=skill_n=up_lines=down_lines=buttons=boxes=0;focused[0]=0;AW_CharacterDraw();}
 /* both triangles drawn as a quarter-turned race arrow (7 lines, widths 1,3,..13 up; 13,11,..1 down); colours given */
 static void check_arrows(int up_colour_want,int down_colour_want){
     int j;
@@ -70,17 +91,24 @@ void Con_Printf(char *s,...){}
 int Q_strcasecmp(char *a,char *b){return strcasecmp(a,b);}
 /* character/spells.aws for step (b): two named spells (an ability and a power); "unnamed" is not in it */
 static int opens,have_questions;
-/* character/questions.awq for step (c): ten questions "Qn", answers "An-1".."An-3" */
+/* character/questions.awq for step (c): ten questions "Qn", answers "An-1".."An-3"; AWQ2 (have_questions 1) with each
+ * question's voice stem "chargenqaN" (question 5 without one) and the windows' texts, AWQ1 (have_questions 2) without */
+static const char *const texts[7]={"Way one: questions","Way two: the list","Way three: own","Go back","Reflect line",
+                                   "Accept it","Another one"};
+static void text_put(byte *raw,int *n,const char *text){int len=(int)strlen(text);raw[*n]=len;raw[*n+1]=0;memcpy(raw+*n+2,text,len);*n+=2+len;}
 static int questions_file(FILE **f)
 {
-    static byte raw[2048];int n=5,q,s;
-    memcpy(raw,"AWQ1",4);raw[4]=10;
-    for(q=0;q<10;q++)for(s=0;s<4;s++){
-        char text[128];int len;
+    static byte raw[4096];int n=5,q,s,v2=have_questions==1;
+    memcpy(raw,v2?"AWQ2":"AWQ1",4);raw[4]=10;
+    for(q=0;q<10;q++)for(s=0;s<(v2?5:4);s++){
+        char text[128];
         if(!s)sprintf(text,"Q%d is a question long enough to need more than one line of text in the box",q+1);
-        else sprintf(text,"A%d-%d",q+1,s);
-        len=(int)strlen(text);raw[n]=len;raw[n+1]=0;memcpy(raw+n+2,text,len);n+=2+len;
+        else if(s<4)sprintf(text,"A%d-%d",q+1,s);
+        else if(q==4)text[0]=0;
+        else sprintf(text,"chargenqa%d",q+1);
+        text_put(raw,&n,text);
     }
+    if(v2){raw[n++]=7;for(s=0;s<7;s++)text_put(raw,&n,texts[s]);}
     *f=fmemopen(raw,n,"rb");return n;
 }
 int COM_FOpenFile(char *s,FILE **f){
@@ -108,9 +136,19 @@ int main(void)
     }
     for(i=0;i<4;i++){sprintf(aw_parts[i].id,"part%d",i);aw_parts[i].race=0;aw_parts[i].female=i/2;aw_parts[i].kind=i%2;}
     assert(AW_CharacterPreset("nord","class0","charioteer",0,"Hors"));
-    /* class page: list rows, details of the chosen class */
+    /* CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71: the class step (EnableClassMenu) opens on the choice of the three ways and
+     * Back, in a box of its own: not the class list (the old page opened the list at once, "Choose your class") */
     assert(AW_CharacterOpen(2));draw();
+    assert(!shown("Choose your class") && !shown("Class 0") && !shown("Specialization: Combat"));
+    assert(AW_CharacterClassWindow()==3 && buttons==4 && boxes==1 && box_rect[2]<316);
+    /* without the questions file: AmiWind's own words, the questions greyed out and the focus on the list */
+    assert(shown("Questions") && shown("Class list") && shown("Own class") && shown("Back") && !strcmp(focused,"Class list"));
+    for(i=1;i<4;i++)assert(button_rect[i][1]>button_rect[i-1][1]+button_rect[i-1][3] && button_rect[i][0]==button_rect[0][0]);
+    /* class page: list rows, details of the chosen class */
+    AW_CharacterKey(K_ENTER);draw();
+    assert(AW_CharacterClassWindow()==0 && shown("Choose your class") && shown("Back") && shown("OK"));
     assert(shown("Class 0") && shown("Class 6") && !shown("Class 7"));
+    assert(!shown("Questions (Q)") && !shown("Make own (M)"));   /* the other ways are the choice's, not the list's */
     /* CLASS-LIST-LAYOUT-62: no "more" text; the race page's triangles turned up and down: at the top the one above is
      * dim and the one below is bright (more below) */
     assert(!shown("(more...)") && !shown("more below") && !shown("more above"));check_arrows(DIM_COLOUR,GOLD_COLOUR);
@@ -188,56 +226,107 @@ int main(void)
     }
     memcpy(aw_classes,saved,sizeof(saved));aw_class_count=saved_count;
     }
-    /* (c) without questions in the build: the button is muted and Q does nothing */
-    have_questions=0;assert(AW_CharacterOpen(2));grey_dots=0;draw();assert(shown("Questions (Q)") && shown("Make own (M)"));
+    /* (c) without questions in the build: the choice's first way is greyed out and cannot be taken, by keys or a click */
+    have_questions=0;assert(AW_CharacterOpen(2));grey_dots=0;draw();assert(shown("Questions") && shown("Own class"));
     assert(grey_dots>100);   /* CHARGEN-BIRTHSIGN-REVIEW-58: greyed out, not only a colour its glyphs barely show */
-    AW_CharacterKey('q');draw();assert(shown("Choose your class"));AW_CharacterClose();
+    for(i=0;i<8;i++){AW_CharacterKey(K_UPARROW);draw();assert(strcmp(focused,"Questions"));}
+    AW_CharacterMouse(-400,-400);AW_CharacterMouse(button_rect[0][0]+5,button_rect[0][1]+5);AW_CharacterKey(K_MOUSE1);
+    draw();assert(AW_CharacterClassWindow()==3 && !shown("A1-1"));
+    /* the old list keys of the other ways do nothing now */
+    AW_CharacterKey('q');AW_CharacterKey('m');assert(AW_CharacterClassWindow()==3);
+    AW_CharacterClose();
+    /* the questions file of the format before (AWQ1): the questions, no voices, AmiWind's own words */
+    have_questions=2;voices=0;aw_chargen_voice=voice;aw_chargen_voice_stop=voice_stop;
+    assert(AW_CharacterOpen(2));grey_dots=0;draw();assert(!strcmp(focused,"Questions") && !grey_dots);
+    AW_CharacterKey(K_ENTER);draw();assert(AW_CharacterClassWindow()==1 && shown("A1-2") && !voices);
+    AW_CharacterClose();
     /* the review sheet before any name: no bare ", level 1" */
     {char kept[32];strcpy(kept,aw_story.name);aw_story.name[0]=0;
      assert(AW_CharacterOpen(4));draw();assert(shown("Level 1") && !shown(", level 1"));AW_CharacterClose();
      strcpy(aw_story.name,kept);}
-    /* (c) the questions: ten answers, all the first (combat) -> Warrior's rule; here class ids are classN, so the
-     * rule finds no "warrior" and the class stays as it was; then Escape leaves the questions unchanged */
+    /* (c) the questions (AWQ2: the game's window texts, each question's voice line): one at a time in a box of their
+     * own, the question over its three answers, no footer; each read aloud as it opens and its reading stopped when it
+     * is answered or left; Escape goes back to the choice (no answer). Ten answers, all the first (combat): the Warrior
+     * rule; here only class 4 is "Warrior" */
     {
-    int before=aw_character.clas;
     strcpy(aw_classes[4].id,"Warrior");
-    have_questions=1;
-    AW_CharacterOpen(2);AW_CharacterKey('q');draw();
-    assert(shown("Class questions (1/10)") && shown("A1-1") && shown("A1-3"));
-    /* CLASS-LIST-LAYOUT-62: ONE hint row, for this window (not the list's "Arrows: choose  Enter: OK" under it), and a
-     * Cancel button that is Esc */
-    assert(hint_rows()==1 && shown("Arrows/1-3  Enter: answer") && shown("Cancel"));
-    AW_CharacterMouse(-400,-400);AW_CharacterMouse(190,176);AW_CharacterKey(K_MOUSE1);   /* a click on Cancel */
-    draw();assert(shown("Choose your class") && !shown("Class questions (1/10)") && !shown("Cancel") && hint_rows()==1);
-    AW_CharacterKey('q');draw();assert(shown("Class questions (1/10)"));
+    have_questions=1;voices=voice_stops=0;aw_chargen_class_art=class_art;
+    AW_CharacterOpen(2);draw();
+    assert(shown(texts[0]) && shown(texts[1]) && shown(texts[2]) && shown(texts[3]) && !strcmp(focused,texts[0]));
+    AW_CharacterKey(K_ENTER);draw();
+    assert(AW_CharacterClassWindow()==1 && shown("A1-1") && shown("A1-3") && boxes==1 && buttons==3 && hint_rows()==0);
     {int found=0;for(i=0;i<seen_count;i++)if(!strncmp(seen[i],"Q1 is a",7))found=1;assert(found);}
-    for(i=0;i<9;i++)AW_CharacterKey(K_ENTER);
-    draw();assert(shown("Class questions (10/10)"));
-    grey_dots=0;AW_CharacterKey(K_ENTER);draw();assert(shown("Choose your class") && shown("Class 4"));
-    assert(!grey_dots);   /* questions in the build: the button is live */
-    AW_CharacterKey(K_ENTER);AW_CharacterKey(K_ENTER);assert(AW_CharacterDone()==2 && aw_character.clas==4);
-    AW_CharacterOpen(2);AW_CharacterKey('q');AW_CharacterKey('3');AW_CharacterKey(K_ESCAPE);
-    assert(AW_CharacterActive());draw();assert(shown("Choose your class"));AW_CharacterClose();
-    (void)before;
+    assert(!shown("Choose your class") && !shown(texts[3]) && !shown("OK"));
+    assert(voices==1 && !strcmp(voice_stem,"chargenqa1") && !voice_stops);
+    /* the answers stacked under the question, inside the screen */
+    for(i=1;i<3;i++)assert(button_rect[i][1]>=button_rect[i-1][1]+button_rect[i-1][3] && button_rect[i][0]==button_rect[0][0]);
+    AW_CharacterKey(K_ESCAPE);draw();
+    assert(AW_CharacterClassWindow()==3 && voice_stops==1 && !shown("A1-1"));
+    AW_CharacterKey(K_ENTER);draw();assert(AW_CharacterClassWindow()==1 && shown("A1-1") && voices==2);
+    /* a click on the second answer answers it; the mouse picks the answer under it */
+    AW_CharacterMouse(-400,-400);AW_CharacterMouse(button_rect[1][0]+4,button_rect[1][1]+4);draw();assert(!strcmp(focused,""));
+    AW_CharacterKey(K_MOUSE1);draw();assert(shown("A2-1") && voices==3 && !strcmp(voice_stem,"chargenqa2") && voice_stops==2);
+    for(i=0;i<3;i++){AW_CharacterKey('1');}                          /* questions 2-4: the first answers */
+    draw();assert(shown("A5-1") && voices==5);                       /* question 5 has no voice line: none asked */
+    for(i=0;i<5;i++)AW_CharacterKey(K_ENTER);
+    draw();assert(shown("A10-1") && voices==10 && !strcmp(voice_stem,"chargenqa10"));
+    /* the tenth answer: nine combat and one magic is the Warrior: its own window, its picture, the game's line and its two
+     * buttons (Back: another class, OK: accept), the focus on OK */
+    AW_CharacterKey(K_ENTER);draw();
+    assert(AW_CharacterClassWindow()==4 && voice_stops==11 && shown("Class 4") && shown(texts[4]));
+    assert(shown(texts[5]) && shown(texts[6]) && !strcmp(focused,texts[5]) && buttons==2 && boxes==1);
+    assert(!strcmp(art_id,"Warrior") && arts_drawn==1);
+    /* Back keeps the class chosen and goes to the choice; the list shows it */
+    AW_CharacterKey(K_LEFTARROW);draw();assert(!strcmp(focused,texts[6]));
+    AW_CharacterKey(K_ENTER);draw();assert(AW_CharacterClassWindow()==3 && !art_id[0] && !AW_CharacterDone());
+    AW_CharacterKey(K_DOWNARROW);AW_CharacterKey(K_ENTER);draw();assert(AW_CharacterClassWindow()==0 && shown("Specialization: Magic"));
+    {int k;for(k=0;k<seen_count && strcmp(seen[k],"Class 4");k++);assert(k<seen_count);}
+    AW_CharacterClose();assert(!AW_CharacterDone());
+    /* answered again, OK takes the class at once (the window is its own confirmation) */
+    aw_character.clas=0;
+    AW_CharacterOpen(2);AW_CharacterKey(K_ENTER);for(i=0;i<10;i++)AW_CharacterKey(K_ENTER);
+    assert(AW_CharacterClassWindow()==4);AW_CharacterKey(K_ENTER);
+    assert(!AW_CharacterActive() && AW_CharacterDone()==2 && aw_character.clas==4 && !art_id[0]);
+    /* closed while a question is read: the reading stops */
+    voice_stops=0;AW_CharacterOpen(2);AW_CharacterKey(K_ENTER);AW_CharacterClose();assert(voice_stops==1);
+    /* the list: its Back button and Escape go back to the choice */
+    AW_CharacterOpen(2);AW_CharacterKey(K_DOWNARROW);AW_CharacterKey(K_ENTER);draw();assert(AW_CharacterClassWindow()==0 && shown(texts[3]));
+    AW_CharacterMouse(-400,-400);AW_CharacterMouse(190,176);AW_CharacterKey(K_MOUSE1);assert(AW_CharacterClassWindow()==3);
+    AW_CharacterKey(K_ENTER);assert(AW_CharacterClassWindow()==0);   /* the focus stays on the list's way */
+    AW_CharacterKey(K_ESCAPE);assert(AW_CharacterClassWindow()==3 && AW_CharacterActive());
+    /* the choice's Back: the race window, whose OK comes back to the choice (not the end of the class step) */
+    AW_CharacterKey(K_UPARROW);AW_CharacterKey(K_UPARROW);AW_CharacterKey(K_ENTER);draw();
+    assert(AW_CharacterClassWindow()==-1 && shown("Choose your appearance"));
+    for(i=0;i<5;i++)AW_CharacterKey(K_ENTER);
+    assert(AW_CharacterActive() && !AW_CharacterDone() && AW_CharacterClassWindow()==3);
+    /* Escape on the choice is the pause menu's (passed on) */
+    assert(!AW_CharacterKey(K_ESCAPE) && AW_CharacterClassWindow()==3);
+    AW_CharacterClose();
+    /* the review's class opens the choice; a class taken there goes back to the review */
+    assert(AW_CharacterOpen(4));AW_CharacterKey('c');assert(AW_CharacterClassWindow()==3);
+    AW_CharacterKey(K_DOWNARROW);AW_CharacterKey(K_ENTER);AW_CharacterKey(K_ENTER);draw();
+    assert(AW_CharacterActive() && shown("Hors, level 1") && !AW_CharacterDone());
+    AW_CharacterClose();
     }
     /* (c) the own class: Long blade cannot be taken twice; OK makes "Custom class", and it rebuilds and saves */
     {
     aw_save_t source,decoded;static byte raw[AW_SAVE_BYTES];int n,slot;
-    assert(AW_CharacterOpen(2));AW_CharacterKey('m');draw();assert(shown("Make your own class") && shown("Specialization"));
-    /* one hint row (the footer's, lower left; the in-page one is gone), the Cancel button, and Cancel is Esc */
-    assert(hint_rows()==1 && shown("Arrows: change  Enter: next") && shown("Cancel") && !shown("Arrows: choose  Enter: OK"));
+    assert(AW_CharacterOpen(2));AW_CharacterKey(K_DOWNARROW);AW_CharacterKey(K_DOWNARROW);AW_CharacterKey(K_ENTER);
+    draw();assert(AW_CharacterClassWindow()==2 && shown("Make your own class") && shown("Specialization"));
+    /* one hint row (the footer's, lower left; the in-page one is gone), the Back button (the game's word), and Back is Esc */
+    assert(hint_rows()==1 && shown("Arrows: change  Enter: next") && shown(texts[3]) && !shown("Arrows: choose  Enter: OK"));
     AW_CharacterMouse(-400,-400);AW_CharacterMouse(190,176);AW_CharacterKey(K_MOUSE1);
-    draw();assert(shown("Choose your class") && !shown("Make your own class") && !shown("Cancel"));
-    AW_CharacterKey('m');draw();assert(shown("Make your own class"));
-    AW_CharacterKey(K_ESCAPE);draw();assert(shown("Choose your class") && !shown("Make your own class"));
-    AW_CharacterKey('m');draw();assert(shown("Make your own class"));
+    draw();assert(AW_CharacterClassWindow()==3 && !shown("Make your own class"));
+    AW_CharacterKey(K_ENTER);draw();assert(shown("Make your own class"));   /* the focus stays on the own class */
+    AW_CharacterKey(K_ESCAPE);draw();assert(AW_CharacterClassWindow()==3 && !shown("Make your own class"));
+    AW_CharacterKey(K_ENTER);draw();assert(shown("Make your own class"));
     AW_CharacterKey(K_RIGHTARROW);                                  /* from Class 4's Magic to Stealth */
     AW_CharacterKey(K_DOWNARROW);AW_CharacterKey(K_RIGHTARROW);     /* first favored: next attribute */
     for(i=0;i<12;i++)AW_CharacterKey(K_ENTER);                      /* to OK */
-    AW_CharacterKey(K_ENTER);
-    draw();assert(shown("Choose your class") && shown("Custom class") && shown("Specialization: Stealth"));
+    /* OK makes the class and asks "Really choose" as the list does; Choose takes it */
+    AW_CharacterKey(K_ENTER);draw();assert(shown("Really choose this character?") && shown("Custom class"));
     slot=aw_class_count;
-    AW_CharacterKey(K_ENTER);AW_CharacterKey(K_ENTER);assert(AW_CharacterDone()==2 && aw_character.clas==slot);
+    AW_CharacterKey(K_ENTER);assert(AW_CharacterDone()==2 && aw_character.clas==slot);
     assert(AW_CharacterClassCount()==aw_class_count+1 && aw_classes[slot].id[0]=='~' && strlen(aw_classes[slot].id)==24);
     {aw_class_t k=aw_classes[slot];int a,b;for(a=0;a<10;a++)for(b=0;b<a;b++)assert(k.skills[a]!=k.skills[b]);
      assert(k.special==2 && k.attributes[0]==1 && k.attributes[1]==5);}

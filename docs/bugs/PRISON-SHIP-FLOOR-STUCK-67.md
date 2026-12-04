@@ -30,6 +30,8 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a commit on the dev line | v0.0.67-dev3 line (fac3d8f7) | 2026-11-18 | tests/test_room_map_shapes.py and the drawn-collision check on the v0.0.67-dev2 hold | the masts and the other shapes with collision drawn whole; no collision piece taller than a step without drawn faces is left; the collision is unchanged |
+| confirmed in play | a play check on the v0.0.71 release image | v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884) | 2026-12-03 | a scripted session without warp at 32 MB Fast: the player placed at map-local 4 142 in the prison ship's hold facing south and walked forward with the W key; the walk stopped at 4 133 right in front of a mast drawn from floor to ceiling, its foot drawn on the deck, and a walk past its east side from 20 135 went on to 20 53 | what stops the player in the hold is drawn, as in the original |
+| fixed in source | a gated commit | v0.0.67-dev3 (605d6cc5) | 2026-12-04 | gate 11540 | the mast that stops the player in the prison ship's hold is drawn; seen in play on the v0.0.71 release image |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -38,6 +40,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: seen again in v0.0.67-dev2: Seen again on the v0.0.67-dev2 image: something stands out of the upper deck floor near the local position 4 133 43 and stops the player; the pick names the hold shell (source ref 391417).
 - 2026-11-18: v0.0.67-dev3: Fix in source: the masts and the other shell shapes whose collision stays are drawn whole (exact names, the room map's own preparation); a check that every collision piece the original draws keeps drawn faces at its place runs in the ...
 - 2026-11-18: fixed in source: a commit on the dev line, v0.0.67-dev3 line (fac3d8f7); tests/test_room_map_shapes.py and the drawn-collision check on the v0.0.67-dev2 hold: the masts and the other shapes with collision drawn whole; no collision piece taller than a step without drawn faces is left; the collision is unchanged
+- 2026-12-03: confirmed in play: a play check on the v0.0.71 release image, v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884); a scripted session without warp at 32 MB Fast: the player placed at map-local 4 142 in the prison ship's hold facing south and walked forward with the W key; the walk stopped at 4 133 right in front of a mast drawn from floor to ceiling, its foot drawn on the deck, and a walk past its east side from 20 135 went on to 20 53: what stops the player in the hold is drawn, as in the original
+- 2026-12-04: fixed in source: a gated commit, v0.0.67-dev3 (605d6cc5); gate 11540: the mast that stops the player in the prison ship's hold is drawn; seen in play on the v0.0.71 release image
 
 <!-- END GENERATED TIMELINE -->
 

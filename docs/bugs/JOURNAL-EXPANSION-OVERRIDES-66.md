@@ -12,8 +12,8 @@
 | Persists in | fixed in v0.0.66-dev2 |
 | Severity | high: it stopped every build with the expansions selected (the default) in the world UI stage |
 | Family | Content silently missing from a build (`build-content-missing`) |
-| Fix commit | `a2585b7d` |
-| Fixed on | 2026-11-14 |
+| Fix commit | `5fadedf28` |
+| Fixed on | 2026-12-04 |
 | Planning item | `JOURNAL-EXPANSION-OVERRIDES-66` |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 5a5d16f |
@@ -32,6 +32,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.66-dev2 (a2585b7d) | 2026-11-14 | gate 10746 passed on a2585b7d | a later master's journal entry with the same id replaces the earlier one; at one stage an entry wins over a quest-name row |
 | shipped | a numbered build | v0.0.66-dev2 build 2026_11_14_v0.0.66-dev2_full-v0.0.66-dev2_3988c6e | 2026-11-14 | the delivered build | the build holds a2585b7d |
 | confirmed by a build | a numbered build | v0.0.66-dev2 build 2026_11_14_v0.0.66-dev2_full-v0.0.66-dev2_3988c6e | 2026-11-14 | the dev2 build log | the world UI stage passed with the expansions' journal entries, where the run of 5a5d16f6 had stopped on a stage both masters hold; a builder fix, no play check applies to the stop (the journal in play is the item's own check) |
+| fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-04 | gate 15001 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -39,6 +40,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-14: fixed in source: a gated commit, v0.0.66-dev2 (a2585b7d); gate 10746 passed on a2585b7d: a later master's journal entry with the same id replaces the earlier one; at one stage an entry wins over a quest-name row
 - 2026-11-14: shipped: a numbered build, v0.0.66-dev2 build 2026_11_14_v0.0.66-dev2_full-v0.0.66-dev2_3988c6e; the delivered build: the build holds a2585b7d
 - 2026-11-14: confirmed by a build: a numbered build, v0.0.66-dev2 build 2026_11_14_v0.0.66-dev2_full-v0.0.66-dev2_3988c6e; the dev2 build log: the world UI stage passed with the expansions' journal entries, where the run of 5a5d16f6 had stopped on a stage both masters hold; a builder fix, no play check applies to the stop (the journal in play is the item's own check)
+- 2026-12-04: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 

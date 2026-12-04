@@ -1,6 +1,6 @@
 # Save/load milestone: compact state and a manageable save list
 
-_Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -16,7 +16,7 @@ _Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
   - [8. Memory](#8-memory)
   - [9. The gameplay contract](#9-the-gameplay-contract)
   - [10. Acceptance tests](#10-acceptance-tests)
-  - [11. Where v0.0.66-dev2 stands](#11-where-v0066-dev2-stands)
+  - [11. Where v0.0.72 stands](#11-where-v0072-stands)
 - [First usable save](#first-usable-save)
 - [Avoid clutter in files and in the UI](#avoid-clutter-in-files-and-in-the-ui)
 - [Format and failure recovery](#format-and-failure-recovery)
@@ -28,6 +28,7 @@ _Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
 - [The actor block, the saved actor rows and the explored map (v0.0.66)](#the-actor-block-the-saved-actor-rows-and-the-explored-map-v0066)
 - [Bounds above the game (v0.0.66)](#bounds-above-the-game-v0066)
 - [Item instances: two copies of one kind kept apart (v0.0.66)](#item-instances-two-copies-of-one-kind-kept-apart-v0066)
+- [Bounds checked against the game, and old saves (v0.0.72)](#bounds-checked-against-the-game-and-old-saves-v0072)
 - [References inspected](#references-inspected)
 
 <!-- contents end -->
@@ -134,7 +135,10 @@ scene holds the player in place, the character window or a book is open, or a sa
 save key shows that line on screen as well as in the console. A save slot out of range, an image without its save
 content and a save folder that cannot be made are refused with a line of their own; only the last one asks to check
 that the saves folder can be written to. Up to v0.0.70-dev4 every one of these refusals printed the same line, which
-asked the player to finish the registration and to check the save folder whatever the cause was.
+asked the player to finish the registration and to check the save folder whatever the cause was. A load under way is
+asked first: until the loaded game is in place, the player and the game's state are still being set up (a new player is
+spawned with no health yet), so up to v0.0.72-dev1 a save asked for during a quick load, and the autosave status, named
+the player as dead. Since then they say that a saved game is still loading.
 
 ### 8. Memory
 
@@ -174,41 +178,42 @@ Authoritative values are saved together with what is needed to rebuild the deriv
 
 Every change to the save also has to answer one question: what happens when this part fills?
 
-### 11. Where v0.0.66-dev2 stands
+### 11. Where v0.0.72 stands
 
 What exists: the sparse world change list (the parts below), tagged and versioned sections that older saves still load
 through, checksums, two generations with a read-back check, and fingerprints of the content a save was made with. The
-engine already refuses a save when the script, change-list, object or actor-block export fails. The saves of the
-original game and of OpenMW store the same kinds of state; AmiWind keeps its own format with packed fields (short
-reference ids, a field mask, positions in steps) instead of their record layout. A full comparison of the reference
-engine's save records with ours follows in a later update.
+engine refuses a save when the script, change-list, object or actor-block export fails, and the refusal names the part.
+The saves of the original game and of OpenMW store the same kinds of state; AmiWind keeps its own format with packed
+fields (short reference ids, a field mask, positions in steps) instead of their record layout.
 
-Known gaps, in the order they are being worked on:
+Done since v0.0.66 (each with its test; the table of every count against the game is in
+[Bounds checked against the game, and old saves (v0.0.72)](#bounds-checked-against-the-game-and-old-saves-v0072)):
+export failures refuse the save; script variables are matched by name with a layout signature; carried items' script
+variables are kept; item instances keep two copies of a kind apart; the saved actor rows are an open list for NPCs and
+creatures (it stopped at 256); made spells, items and potions and filled soul gems are no longer held to 64; the
+explored map has its own section; the save's list of actor changes is no longer four fixed tables, and an object a
+script moves, turns or scales keeps it (both v0.0.72).
 
-1. An export failure must refuse the save: the engine does so, and tests that inject each failure are being written.
-2. Script variables are matched to their script by position inside the script; a layout signature is missing.
-3. The script variables of carried items are not kept.
-4. Item instances: one condition and one charge are kept per kind in the pack.
-5. The fixed limits (`SAVE-STATE-FIXED-CAPS-66` in the [bug register](BUGS.md)): the saved actor rows stop at 256 and
-   hold NPCs only, so beyond 256 actors, and for creatures such as companions, the state is not saved; the journal, the
-   map markers and the explored map of rooms keep 256 entries each; the explored map shares a 32 KB part with other lists
-   and can make the save be refused when it fills. The limits are being measured against the game's real counts. The
-   save must hold every change the game makes, with no fixed cap that can refuse a save or silently drop state.
+Known gaps, in the order they are being worked on (`SAVE-STATE-FIXED-CAPS-66` in the [bug register](BUGS.md)):
+
+1. An item put into a container keeps only its count: its own condition and charge are lost.
+2. The save and load times on the 68040 at 32 MB Fast are still to be measured in the emulator.
+3. An actor's size a script changed (the spriggans' SetScale) is not kept yet; its place and health are.
 
 Where each kind of state is kept, for the reference engine's records:
 
 | Reference engine record | Where AmiWind keeps it | State |
 | --- | --- | --- |
-| Journal and quest state | The change list, fourth part (every quest's stage by its id) | Done; journal entry limit being lifted |
+| Journal and quest state | The change list, fourth part, and the dated journal | Done |
 | Dialogue state | The change list: topics known, disposition | Done |
-| Cell state: placed objects | The change list, first part (taken, disabled, moved, dropped) | Done |
+| Cell state: placed objects | The change list, first part (taken, disabled, moved, dropped) and the ninth (poses) | Done |
 | Doors | The change list, second part (open, locked) | Done |
-| Containers | The change list, third part (difference against the contents) | Done |
-| NPC states | The change list, sixth part, and the saved actor rows | Partial (rows stop at 256) |
-| Creature states | The same rows | Partial (companions and scripted creatures may not be kept) |
-| Globals and script locals | The change list, fourth and fifth parts | Partial (carried items' variables missing) |
+| Containers | The change list, third part (difference against the contents) | Done; items' own state: gap 1 |
+| NPC states | The change list, sixth part, and the saved actor rows | Done |
+| Creature states | The same rows | Done |
+| Globals and script locals | The change list, fourth, fifth and eighth parts | Done |
 | Active spell effects | A block of its own (v0.0.61) | Done |
-| The map's fog and markers | The explored map and the markers | Partial (limits above) |
+| The map's fog and markers | The explored map and the markers | Done |
 | Stolen items | The change list, second part (by item and owner) | Done |
 | Weather, projectiles, random state | Not confirmed in this page | Planned |
 
@@ -701,6 +706,49 @@ one number and ordinary identical copies stay a stack; a copy whose state differ
   copy's instance serial (0 for a plain copy, and for an item a placed holder holds). After a load the values go back
   only while that copy is still the player's instance of that kind; a copy dropped, merged or given away since does not
   pass its values to another copy. An item's ownership (stolen) stays by kind and owner on the world change list.
+
+## Bounds checked against the game, and old saves (v0.0.72)
+
+Every count the save keeps was checked again against what the original game with both expansions can produce. A bound
+is a guard against a damaged file, above that count; reaching one in play is a bug. Each row has a test that fails at the
+old bound.
+
+| What the save keeps | The game's count | Before | Now | The test |
+| --- | --- | --- | --- | --- |
+| Saved actor rows (greetings, the builder's roles) | about 3,050 NPCs placed (2,673 in the base game) | 256, the rest of a place left out | open list, guard 16,384 | 2,720 rows through the codec; 301 rows through leaving, saving and loading two places |
+| Actor rows of the world change list | about 13,800 placed actor references (NPCs, creatures, levelled lists) | 8,192 | 32,768 | rows filled to the guard, one more refused and counted |
+| Script variables of placed objects | 7,388 in the base game, about 11,000 with both expansions | 8,192 | 65,536 | filled to the guard |
+| Made spells, enchanted items and potions; filled soul gems | the player's own: a long game brews hundreds of potions | 64 each, the 65th refused | 1,024 each, the first 255 in the blocks older builds read | 300 of each through a save |
+| The NPCs' crime marks | every witness of a long game | 32, the 33rd took a bystander's row | 1,024 | 300 through a save |
+| Places revealed on the map by scripts | the dialogue results alone call ShowMap 249 times | 128 | 1,024 | 300 through a save |
+| Explored land, explored rooms | under 1,600 land cells, about 1,750 rooms | 2,048 cells, 256 rooms | 8,192 cells, 2,048 rooms (the land never cut) | a well explored game, 1,752 cells and 300 rooms |
+| The save's list of actor changes (the actors alive at the save, an older save's entries) | at most 600 actors alive on a map, and an older save's 2,048 | four fixed tables of 2,048 for the whole game, the 2,049th refused the save | from the heap while a game is saved or loaded, guard 4,096 | 2,648 entries through a save; the guard |
+| Item kinds, item instances | the game's items | 32, then one row per kind | open, an instance per differing copy | the two-swords test |
+
+**Memory at 32 MB Fast.** The save's list of actor changes was four fixed tables of 2,048 entries of 40 bytes, held from
+boot to the end of the game: 327,856 bytes of the 68040 build's static memory (the save, a load, the codec's sorted
+copy and the actors' carried entries). They now take 40 bytes an entry only while a game is saved or a load waits for
+its scene (600 live actors: 24,000 bytes), and nothing in play: measured in the 68040 engine's link map, its static
+memory went from 3,846,344 to 3,518,700 bytes (327,644 less; [the save's budget](performance/SAVE-BUDGET.md)). The other
+parts above grow by doubling and cost memory only for what is kept.
+
+**Old saves keep loading.** A save written by the v0.0.71 release's own code (`tests/saves/v0.0.71-codec.json`, its bytes as text: the
+character, 41 kinds of item and an instance, 300 actor rows, 300 change entries, the actor block, a world change list
+with every part, the dated journal and the explored map) is read by every later build, each part as it was written,
+and saved again to the very same bytes (`tests/test_save_old_build.py`). A save with more than 2,048 change entries is
+refused by a build before v0.0.72 (its own bound), never cut.
+
+**Objects moved by scripts.** An object with its own entity that a script moves, turns or scales (SetPos, SetAngle,
+Move, MoveWorld, Rotate, RotateWorld, Position, PositionCell within its place, SetScale, ModScale) went back to the game
+data's place, turn and size when its map loaded again or a game was loaded. Now, as the original engine and OpenMW
+keep a changed reference's position, rotation and scale, it keeps them on the world change list: its row's place,
+position and yaw, and a pose with its pitch, roll and scale (16 bytes an object, up to a guard of 1,024; about 50 of
+the game's scripts move objects, each the same few). They are kept at each such call; the map's next load puts the
+object back where it was left, before its scripts run; a saved game holds them in the list's ninth form, written only
+when one is kept, so every other save is byte for byte as before. SetAtStart gives the place and turn back to the game
+data (a scale a script gave stays, as in the original). A change the list cannot keep is said on the console. An
+actor keeps its place through the actor rows as before (`tests/test_script_moved_objects.py`,
+`tests/aga_ledger_poses_test.c`).
 
 ## References inspected
 

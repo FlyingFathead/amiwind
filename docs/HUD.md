@@ -1,6 +1,6 @@
 # HUD: weapon and magic boxes
 
-_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (3 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -233,6 +233,10 @@ the frame's inner bottom edge, never against it.
 - **Hints over a window.** A short notice without buttons over an open window (the dialogue window's "Continue the
   conversation first.") is `AW_UIHintBox`: centred in the window, as wide as its text needs, its frame and padding
   from `AW_LayoutBox` and `AW_LayoutBoxHeight`, its lines centred by their ink.
+- **Buttons one under another.** A box whose buttons stand in a column under its content (the class step's choice of
+  the three ways and a class question with its three answers, v0.0.72) is `AW_LayoutStack`: each button the inner
+  width wide and as tall as its label needs, 4 rows between them, the last 6 rows above the frame's inner bottom edge;
+  `AW_LayoutStackHeight` gives the box's height.
 - **Letters of the console font.** Both console fonts have the printable ASCII characters only, while the game's
   texts use the Windows-1252 code page. A letter past them (an accented name, a curly quote) is drawn as its nearest
   ASCII character, an acute u as u and a right single quote as a straight one, through one 128-entry table
