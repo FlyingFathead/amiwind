@@ -379,9 +379,9 @@ int main(int argc,char **argv){
         aw_body_compose_t info;FILE *f;
         for(i=0;i<n;i++)if(!(parts[i]=load(argv[3+i],&bytes[i])))return 2;
         ok=AW_BodyCompose((const unsigned char *const *)parts,bytes,n,&out,&n_out,&info);
-        printf("composed %d refused %d part %d verts %d faces %d tiles %d shared %d rows %d bytes %ld %s\n",ok,
-               info.refused,info.part,info.verts,info.faces,info.tiles,info.tiles_shared,info.skin_rows,n_out,
-               AW_BodyRefusal(info.refused));
+        printf("composed %d refused %d part %d verts %d faces %d tiles %d shared %d width %d rows %d bytes %ld %s\n",ok,
+               info.refused,info.part,info.verts,info.faces,info.tiles,info.tiles_shared,info.skin_width,info.skin_rows,
+               n_out,AW_BodyRefusal(info.refused));
         if(ok){f=fopen(argv[2],"wb");fwrite(out,1,n_out,f);fclose(f);free(out);}
         for(i=0;i<n;i++)free(parts[i]);
         return 0;
@@ -402,16 +402,57 @@ int main(int argc,char **argv){
                                 origin[2]+out[4*i+2]*scale[2],out[4*i+3]);
         free(out);free(m);return 0;
     }
+    if(!strcmp(argv[1],"split")){
+        /* NPC-STRIP-ALL-72: the boundary of a body over the cap ARGV[2] (AW_BodySplit), of the part files after it */
+        unsigned char *parts[AW_BODY_PARTS+1];long bytes[AW_BODY_PARTS+1];int i,n=argc-3;
+        for(i=0;i<n;i++)if(!(parts[i]=load(argv[3+i],&bytes[i])))return 2;
+        printf("%d\n",AW_BodySplit((const unsigned char *const *)parts,bytes,n,atoi(argv[2])));
+        for(i=0;i<n;i++)free(parts[i]);
+        return 0;
+    }
+    if(!strcmp(argv[1],"width")){
+        /* the skin width for each tile count: "tiles=width/rows" */
+        int i,rows,w;
+        for(i=2;i<argc;i++){w=AW_BodySkinWidth(atoi(argv[i]),&rows);printf("%s=%d/%d ",argv[i],w,rows);}
+        printf("\n");
+        return 0;
+    }
+    if(!strcmp(argv[1],"tables")){
+        /* a table, its views as aw_skel_load.c AW_SkelTableFor makes them (a copy with a group prefix: "|f", "|d|f"),
+         * a paged table and its view, and other tables: the same frames or not */
+        static unsigned char groups[64],keys[64],base[64],frames[64],groups2[64],keys2[64],base2[64],frames2[64];
+        static aw_skel_table_t t,f,d,other,same_counts,paged,paged_f,paged2;
+        static int page_a,page_b;
+        memset(&t,0,sizeof(t));
+        t.bones=18;t.frames=1200;t.groups=40;t.keys_count=90;t.group_data=groups;t.key_data=keys;t.base=base;t.keys=frames;
+        f=t;strcpy(f.prefix,"f:");
+        d=t;strcpy(d.prefix,"d:f:");
+        /* another file of the very same counts: its own memory */
+        same_counts=t;same_counts.group_data=groups2;same_counts.key_data=keys2;same_counts.base=base2;
+        same_counts.keys=frames2;
+        other=t;other.frames=99;other.group_data=groups2;
+        paged=t;paged.keys=NULL;paged.pages=&page_a;
+        paged_f=paged;strcpy(paged_f.prefix,"f:");
+        paged2=paged;paged2.pages=&page_b;
+        printf("self %d view %d dancer %d back %d views %d counts %d other %d paged %d paged2 %d mixed %d null %d\n",
+               AW_BodyTablesShareFrames(&t,&t),AW_BodyTablesShareFrames(&f,&t),AW_BodyTablesShareFrames(&d,&t),
+               AW_BodyTablesShareFrames(&t,&f),AW_BodyTablesShareFrames(&f,&d),
+               AW_BodyTablesShareFrames(&same_counts,&t),AW_BodyTablesShareFrames(&other,&t),
+               AW_BodyTablesShareFrames(&paged_f,&paged),AW_BodyTablesShareFrames(&paged2,&paged),
+               AW_BodyTablesShareFrames(&paged,&t),AW_BodyTablesShareFrames(NULL,&t));
+        return 0;
+    }
     if(!strcmp(argv[1],"override")){
         printf("%d\n",AW_BodyOverride(argv[2],(long)strlen(argv[2]),argv[3][0]?argv[3]:NULL,argv[4][0]?argv[4]:NULL));
         return 0;
     }
     if(!strcmp(argv[1],"name")){
-        char name[AW_BODY_NAME];const char *items[2]={"Test Shirt","test_pants"},*swapped[2]={"test_pants","test|shirt"};
+        char name[AW_BODY_NAME],half[AW_BODY_NAME];const char *items[2]={"Test Shirt","test_pants"},
+            *swapped[2]={"test_pants","test|shirt"};
         unsigned long a=AW_BodyKey("dark elf",0,"b_h","b_k",items,2),b=AW_BodyKey("Dark|Elf",0,"B_H","b_k",swapped,2);
-        AW_BodyName(a,name,sizeof(name));
-        printf("%s %d %d %d %d\n",name,a==b,a!=AW_BodyKey("dark elf",1,"b_h","b_k",items,2),
-               AW_BodyIdSame("Test Shirt","test|shirt"),AW_BodyIdSame("test_shirt","test_shirt2"));
+        AW_BodyName(a,name,sizeof(name));AW_BodyHalfName(a,half,sizeof(half));
+        printf("%s %d %d %d %d %s\n",name,a==b,a!=AW_BodyKey("dark elf",1,"b_h","b_k",items,2),
+               AW_BodyIdSame("Test Shirt","test|shirt"),AW_BodyIdSame("test_shirt","test_shirt2"),half);
         return 0;
     }
     return 1;
@@ -513,24 +554,95 @@ class ComposeNativeTests(unittest.TestCase):
                  ('table', [good, part_model(10, 10, table=b'progs/humanoid_kna.awsk')], TABLES_DIFFER, 1),
                  ('frames', [good, part_model(10, 11, frames=99)], TABLES_DIFFER, 1),
                  ('scale', [good, part_model(10, 12, k=0.5)], SCALES_DIFFER, 1),
-                 ('big', [part_model(600, 13), part_model(600, 14)], TOO_BIG, -1),
-                 ('skin', [part_model(330, 15), part_model(330, 16), part_model(330, 17)], SKIN_FULL, -1)]
+                 ('big', [part_model(600, 13), part_model(600, 14)], TOO_BIG, -1)]
         for name, raws, why, part in cases:
             with self.subTest(name):
                 info, out, _ = self.compose(name, raws)
                 self.assertEqual((info['composed'], int(info['refused']), int(info['part'])), ('0', why, part), info)
                 self.assertFalse(out.exists())
-        # the same 990 faces whose pictures repeat fit: their tiles are stored once
+        # the same 990 faces whose pictures repeat: their tiles are stored once, in the narrowest skin
         same = lambda f: bytes([f % 7]) * 256  # noqa: E731
         info, _, _ = self.compose('skin-shared', [part_model(330, 15, same_tiles=same), part_model(330, 16, same_tiles=same),
                                                   part_model(330, 17, same_tiles=same)])
-        self.assertEqual((info['composed'], info['tiles'], info['rows']), ('1', '7', '16'))
+        self.assertEqual((info['composed'], info['tiles'], info['width'], info['rows']), ('1', '7', '512', '16'))
+
+    def test_a_body_of_more_tiles_takes_the_wider_skin(self):
+        """v0.0.72: a body of more than 960 distinct tiles (512 x 480 holds 960) composes into a skin 1024 wide; before,
+        it was refused (SKIN_FULL) and kept its fused model when looted."""
+        raws = [part_model(330, 15), part_model(330, 16), part_model(330, 17)]
+        info, out, paths = self.compose('skin-wide', raws)
+        self.assertEqual((info['composed'], info['tiles'], info['width'], info['rows']), ('1', '990', '1024', '256'), info)
+        c = parse(out.read_bytes())
+        self.assertEqual((c['sw'], c['sh'], c['nt']), (1024, 256, 990))
+        self.assertEqual(len(c['skin']), 1024 * 256)
+        base_v = base_f = 0
+        for raw in raws:
+            p = parse(raw)
+            for f in range(p['nt']):
+                # every face's picture in its own tile of the wide skin, its texture points at the same place in it
+                self.assertEqual(tile(c, base_f + f)[0], tile(p, f)[0])
+                (px, py), (cx, cy) = tile(p, f)[1], tile(c, base_f + f)[1]
+                self.assertLess(cx, 64)
+                for v in p['tri'][f][1:]:
+                    self.assertEqual((p['st'][v][1] - 16 * px, p['st'][v][2] - 16 * py),
+                                     (c['st'][base_v + v][1] - 16 * cx, c['st'][base_v + v][2] - 16 * cy))
+            base_v += p['nv']
+            base_f += p['nt']
+        # the tiles 960 and on: past the narrow skin's last row
+        self.assertEqual(tile(c, 960)[1], (960 % 64, 960 // 64))
+
+    def test_the_skin_width_for_a_tile_count(self):
+        got = dict(w.split('=') for w in self.run_exe('width', 1, 32, 33, 960, 961, 990, 1024, 1920, 1921).split())
+        self.assertEqual(got, {'1': '512/16', '32': '512/16', '33': '512/32', '960': '512/480', '961': '1024/256',
+                               '990': '1024/256', '1024': '1024/256', '1920': '1024/480', '1921': '0/0'})
+
+    def test_a_view_of_a_table_poses_the_same_frames(self):
+        """A woman of the human races draws on the table's "|f" view (aw_skel_load.c AW_SkelTableFor), her parts on the
+        table itself: the same frames. Compared as pointers before v0.0.72, every one of them kept her fused model."""
+        got = dict(zip(*[iter(self.run_exe('tables').split())] * 2))
+        self.assertEqual(got, {'self': '1', 'view': '1', 'dancer': '1', 'back': '1', 'views': '1', 'counts': '0',
+                               'other': '0', 'paged': '1', 'paged2': '0', 'mixed': '0', 'null': '0'})
 
     def test_the_key_name_and_ids(self):
-        name, same, sex, alike, other = self.run_exe('name').split()
+        name, same, sex, alike, other, half = self.run_exe('name').split()
         self.assertRegex(name, r'^\*body/[0-9a-f]{8}\.mdl$')
         self.assertEqual((same, sex, alike, other), ('1', '1', '1', '0'))
         self.assertTrue(name.startswith('*body/'))
+        # a split body's second model: the same key, its own path under the composer's prefix (model.c asks for it)
+        self.assertEqual(half, name[:-len('.mdl')] + '-2.mdl')
+        self.assertLess(len(half), 24)                            # AW_BODY_NAME
+
+    def test_a_body_over_the_face_cap_is_two_models(self):
+        """NPC-STRIP-ALL-72: a body of more than 1,024 faces (the renderer's 3,072 vertices: r_local.h MAXALIASVERTS, and
+        the model budget's cap) is composed as two models split at the part boundary that leaves the larger half the
+        smallest, each under the cap; before, it was refused (TOO_BIG) and kept its fused model when looted (59
+        placements of 12 records, 1,025 to 1,080 faces on their rarer strips)."""
+        def split(name, faces, cap=1024):
+            paths = []
+            for i, n in enumerate(faces):
+                p = self.tmp / ('%s-%d.mdl' % (name, i))
+                p.write_bytes(part_model(n, 300 + 10 * len(paths) + i))
+                paths.append(p)
+            return int(self.run_exe('split', cap, *paths)), paths
+        # the measured worst: 1,080 faces in 23 parts; here 600 + 600 (one boundary), and uneven ones
+        self.assertEqual(split('two', [600, 600])[0], 1)
+        self.assertEqual(split('even', [300, 300, 300, 300])[0], 2)
+        self.assertEqual(split('first', [400, 250, 400])[0], 1)            # 400 | 650 and 650 | 400: the first
+        self.assertEqual(split('lopsided', [900, 100, 30])[0], 1)
+        self.assertEqual(split('under', [600, 424])[0], 0)                 # 1,024: one model, as before
+        self.assertEqual(split('one', [700])[0], 0)
+        self.assertEqual(split('tight', [600, 600], cap=500)[0], -1)       # no boundary leaves both under the cap
+        k, paths = split('body', [200, 200, 150, 330, 200])                # 1,080 faces: 550 | 530 after part 3
+        self.assertEqual(k, 3)
+        whole, _, _ = self.compose('body-whole', [p.read_bytes() for p in paths])
+        self.assertEqual((whole['composed'], int(whole['refused'])), ('0', TOO_BIG))
+        first, out1, _ = self.compose('body-1', [p.read_bytes() for p in paths[:k]])
+        second, out2, _ = self.compose('body-2', [p.read_bytes() for p in paths[k:]])
+        self.assertEqual((first['composed'], first['faces'], second['composed'], second['faces']), ('1', '550', '1', '530'))
+        # every face of the body in one of the two, each half's skeletal block on the same table and frames
+        a, b = parse(out1.read_bytes()), parse(out2.read_bytes())
+        self.assertEqual(a['nt'] + b['nt'], 1080)
+        self.assertEqual((a['table'], a['frames']), (b['table'], b['frames']))
 
 
 @unittest.skipIf(os.name == 'nt', 'native fixtures run in the Linux Docker gate')
@@ -545,8 +657,8 @@ class ReportComposeTests(unittest.TestCase):
             handle = nbm.engine_assembly(tmp)
             a, b = part_model(20, 21), part_model(30, 22, po=(1, 2, 3))
             got = nbm.compose_facts(handle, [a, b])
-            self.assertEqual((got['composed'], got['faces'], got['verts'], got['tiles'], got['skin_rows']),
-                             (True, 50, 150, 50, 32))
+            self.assertEqual((got['composed'], got['faces'], got['verts'], got['tiles'], got['skin_width'],
+                              got['skin_rows']), (True, 50, 150, 50, 512, 32))
             self.assertEqual(got['parts_bytes'], len(a) + len(b))
             self.assertEqual(got['bytes'], 88 + 512 * 32 + 12 * 150 + 16 * 50 + 28 + 4 * 150 + 76 + 16 * 150)
             refused = nbm.compose_facts(handle, [a, part_model(5, 23, seam=True)])
@@ -561,6 +673,217 @@ class ReportComposeTests(unittest.TestCase):
             (tmp / 'p.mdl').write_bytes(stored)
             self.assertEqual(nbm.part_file(tmp, 'p.mdl', {}), a)
             self.assertIsNone(nbm.part_file(tmp, 'none.mdl', {}))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+# the strip check's synthetic image: the part recipe (a dark elf man and woman, their heads, hairs and skin, a robe
+# and three large pieces whose 990 faces need the wide skin) and the people placed
+STRIP_RECIPE = ('AWPP1\n'
+                'T h progs/humanoid.awsk 18 9\n'
+                'A h 0 view/parts_hm.txt\n'
+                'A h 1 view/parts_hf.txt\n'
+                'R dark|elf 0 h 1.0000 1.0000\n'
+                'R dark|elf 1 h 1.0000 1.0000\n'
+                'H dark|elf 0 b_h 111111111111\n'
+                'K dark|elf 0 b_k 222222222222\n'
+                'H dark|elf 1 b_hf 444444444444\n'
+                'K dark|elf 1 b_kf 555555555555\n'
+                'S dark|elf 0 3 333333333333\n'
+                'S dark|elf 1 3 666666666666\n'
+                'I test_robe 4 3=777777777777/-,777777777777/-\n'
+                'I test_big1 4 3=888888888888/-,-\n'
+                'I test_big2 3 4=999999999999/-,-\n'
+                'I test_big3 3 15=bbbbbbbbbbbb/-,-\n'
+                'I test_big4 3 5=cccccccccccc/-,-\n')
+STRIP_PARTS = {'111111111111': 10, '222222222222': 10, '444444444444': 10, '555555555555': 10, '333333333333': 12,
+               '666666666666': 12, '777777777777': 30, '888888888888': 330, '999999999999': 330, 'bbbbbbbbbbbb': 330,
+               'cccccccccccc': 40}
+# NPC-STRIP-ALL-72: dressed in all four large pieces, 1,050 faces: over the face cap, composed as two models
+STRIP_HUGE = ('test huge', 'aw_npc', 'progs/a_big.mdl', 'N test|huge dark|elf 0 b_h b_k test_big1 test_big2 test_big3 test_big4')
+# NPC-STRIP-ALL-72: a character-creation person alive (its own 21 baked frames, np_), and a model of 21 baked frames by
+# another name (no character-creation person: the engine never maps its frames)
+STRIP_NP = ('test census', 'aw_npc', 'progs/np_census.mdl', 'N test|census dark|elf 0 b_h b_k test_robe')
+STRIP_BAKED = ('test baked', 'aw_npc', 'progs/a_baked.mdl', 'N test|baked dark|elf 0 b_h b_k test_robe')
+STRIP_PEOPLE = (('test man', 'aw_npc', 'progs/a_man.mdl', 'N test|man dark|elf 0 b_h b_k test_robe'),
+                ('test woman', 'aw_npc', 'progs/a_woman.mdl', 'N test|woman dark|elf 1 b_hf b_kf test_robe'),
+                ('test big', 'aw_npc', 'progs/a_big.mdl', 'N test|big dark|elf 0 b_h b_k test_big1 test_big2 test_big3'),
+                ('test dead', 'aw_corpse', 'progs/a_dead.mdl', 'N test|dead dark|elf 0 b_h b_k test_robe'),
+                ('test kna', 'aw_npc', 'progs/a_kna.mdl', 'N test|kna dark|elf 0 b_h b_k test_robe'),
+                ('test nobody', 'aw_npc', 'progs/a_man.mdl', None))
+
+
+def strip_image(root, people):
+    """A finished image's id1 under ROOT with PEOPLE placed in one room map: the part recipe and the parts, the fused
+    models (a man's on the table, a woman's on its "|f" view, a body placed dead in one baked pose, one on another
+    table), the person pack of their recipes, and two creatures."""
+    import npc_recipes
+    from prepare_area_tables import build_recipes
+    id1 = Path(root) / 'id1'
+    (id1 / 'view').mkdir(parents=True)
+    (id1 / 'maps').mkdir()
+    (id1 / 'view' / 'parts.txt').write_text(STRIP_RECIPE, encoding='ascii', newline='\n')
+    for k, (hexname, faces) in enumerate(sorted(STRIP_PARTS.items())):
+        path = id1 / 'progs' / 'parts' / hexname[:2] / (hexname[2:] + '.mdl')
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(part_model(faces, 100 + k, po=(-20.0 + k, -10.0, -5.0)))
+    one_pose = part_model(20, 60)
+    # 21 baked frames, no skeletal block (the frame count in the header is what the check reads)
+    own = bytearray(one_pose[:len(one_pose) - (76 + 16 * 60)])
+    struct.pack_into('<i', own, 68, 21)
+    models = {'progs/a_man.mdl': part_model(20, 50), 'progs/a_woman.mdl': part_model(20, 51, table=b'progs/humanoid.awsk|f'),
+              'progs/np_census.mdl': bytes(own), 'progs/a_baked.mdl': bytes(own),
+              'progs/a_big.mdl': part_model(20, 52), 'progs/a_kna.mdl': part_model(20, 53, table=b'progs/humanoid_kna.awsk'),
+              # a body placed dead: its death pose baked, no skeletal block
+              'progs/a_dead.mdl': one_pose[:len(one_pose) - (76 + 16 * 60)],
+              'progs/c_crab.mdl': part_model(10, 54, table=b'progs/k_crab.awsk'),
+              'progs/c_archer.mdl': part_model(10, 55, table=b'progs/k_archer.awsk')}
+    for rel, raw in models.items():
+        (id1 / rel).write_bytes(raw)
+    rows = [{'classname': 'worldspawn'}]
+    for n, (ident, cls, model, _) in enumerate(people):
+        rows.append({'classname': cls, 'aw_source_id': ident, 'aw_ref': str(100 + n), 'model': model})
+    rows += [{'classname': 'aw_npc', 'aw_source_id': 'test crab', 'aw_ref': '200', 'model': 'progs/c_crab.mdl'},
+             {'classname': 'aw_npc', 'aw_source_id': 'test archer', 'aw_ref': '201', 'model': 'progs/c_archer.mdl'}]
+    text = ''.join('{\n%s}\n' % ''.join('"%s" "%s"\n' % kv for kv in e.items()) for e in rows).encode('ascii')
+    (id1 / 'maps' / 'room.bsp').write_bytes(struct.pack('<iii', 29, 12, len(text)) + text)
+    lines = [line for _, _, _, line in people if line]
+    pack, _ = build_recipes({7: npc_recipes.table_bytes('AWNP1\n' + ''.join(line + '\n' for line in lines))})
+    (id1 / 'npc-parts.awa').write_bytes(pack)
+    return id1
+
+
+def strip_kinds(people):
+    def npco(item):
+        return ('NPCO', struct.pack('<i', 1) + item.encode('ascii').ljust(32, b'\0'))
+    return {'NPC_': {ident: [] for ident, _, _, _ in people},
+            'CREA': {'test crab': [('FLAG', struct.pack('<I', 0x8)), npco('test_cuirass')],
+                     'test archer': [('FLAG', struct.pack('<I', 0x8 | 0x4)), npco('test_bow'), npco('test_shield')]},
+            'ARMO': {'test_cuirass': [('AODT', struct.pack('<i', 1))], 'test_shield': [('AODT', struct.pack('<i', 8))]},
+            'CLOT': {}, 'WEAP': {'test_bow': []}, 'LEVI': {}}
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run in the Linux Docker gate')
+@unittest.skipUnless(shutil.which('cc'), 'a Linux C compiler is required')
+class StripCheckTests(unittest.TestCase):
+    """NPC-STRIP-ALL-72: tools/npc_body_methods.py's strip check: every person placed down the engine's own path of
+    method 2 (its class, its recipe by the pack's directory, its assembly, the frames its composed body is drawn at,
+    the composer on every strip), with the engine's assembly and composer compiled and called."""
+
+    def check(self, people):
+        import npc_body_methods as nbm
+        tmp = Path(tempfile.mkdtemp(prefix='aw-body-strip-'))
+        try:
+            id1 = strip_image(tmp, people)
+            handle = nbm.engine_assembly(tmp)
+            recipe = (id1 / 'view' / 'parts.txt').read_bytes()
+            files = {}
+
+            def compose(parts):
+                raws = [files.setdefault(p, nbm.part_file(id1, p, {})) for _, p in parts]
+                return nbm.compose_body(handle, raws)
+            return nbm.strip_check(id1, strip_kinds(people), (id1 / 'npc-parts.awa').read_bytes(),
+                                   nbm.assembler(handle, recipe, with_table=True), compose, log=lambda line: None)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_every_person_down_the_engines_path(self):
+        import npc_body_methods as nbm
+        report = self.check(STRIP_PEOPLE)
+        placed = {row[2]: row[5] for row in report['persons']['placed']}
+        self.assertEqual(placed['test man'], 'composes')
+        # a woman on the "|f" view of the parts' table: the same frames (before v0.0.72: refused, fused when looted)
+        self.assertEqual(placed['test woman'], 'composes')
+        self.assertEqual(report['persons']['model_tables']['progs/a_woman.mdl'], 'progs/humanoid.awsk|f')
+        # 1,010 distinct tiles on every strip of all three: the wide skin (before v0.0.72: refused over 960)
+        self.assertEqual(placed['test big'], 'composes')
+        big = report['persons']['bodies']['test big']
+        self.assertEqual((big['sets'], big['max_faces'], big['max_tiles'], big['refused']), (8, 1010, 1010, {}))
+        self.assertIn('1024', report['persons']['skin_widths'])
+        # a body placed dead, its model one baked pose: composed at the parts' death pose (before v0.0.72: its class
+        # took no body, and it could not be searched)
+        self.assertEqual(placed['test dead'], 'composes')
+        self.assertEqual(report['persons']['model_tables']['progs/a_dead.mdl'], '')
+        self.assertEqual(placed['test kna'], "its model has no frames of the parts' table (progs/humanoid_kna.awsk)")
+        self.assertEqual(placed['test nobody'], 'no recipe in the person pack')
+        self.assertFalse(report['pass'])
+        self.assertTrue(report['line'].startswith('NOT %s: 2 of 6 persons placed do not (' % nbm.PASS_LINE),
+                        report['line'])
+        # the creatures: no worn piece drawn by any rule; the archer's held pieces by the flag, without an item tag here
+        creatures = report['creatures']
+        self.assertEqual((creatures['records'], creatures['placements']), (2, 2))
+        self.assertEqual(creatures['carry_worn_gear'], ['test crab'])
+        self.assertEqual(creatures['worn_gear_drawn'], [])
+        self.assertEqual(creatures['held_drawn_by_rule'], ['test archer'])
+        self.assertEqual(creatures['held_without_tag'], ['test archer'])
+        self.assertEqual(creatures['records_with_gear']['test archer']['held'], ['test_bow', 'test_shield'])
+
+    def test_the_pass_line(self):
+        import npc_body_methods as nbm
+        report = self.check(STRIP_PEOPLE[:4] + (STRIP_HUGE,))
+        self.assertTrue(report['pass'])
+        self.assertEqual(report['line'], nbm.PASS_LINE)
+        self.assertEqual(report['persons']['composes'], 5)
+
+    def test_a_character_creation_person_alive_composes_by_its_own_frames(self):
+        """NPC-STRIP-ALL-72: a character-creation person (the opening's own people, an np_ model of 21 baked frames)
+        alive is drawn composed at the parts' table frames its own stand for, its face from its own model; before, it
+        kept its fused model when an item was taken (its model has no frames of the parts' table). A model of 21 baked
+        frames by any other name is not one: still listed."""
+        import npc_body_methods as nbm
+        report = self.check((STRIP_PEOPLE[0], STRIP_NP, STRIP_BAKED))
+        placed = {row[2]: row[5] for row in report['persons']['placed']}
+        self.assertEqual(placed['test census'], 'composes')
+        self.assertEqual(report['persons']['own_frames'], 1)
+        self.assertEqual(placed['test baked'], "its model has no frames of the parts' table (baked frames)")
+        self.assertEqual(report['persons']['model_tables']['progs/np_census.mdl'], '')
+        self.assertIn('%d baked frames (%s*)' % (nbm.NP_FRAMES, nbm.NP_PREFIX), report['rule'])
+        report = self.check((STRIP_PEOPLE[0], STRIP_NP))
+        self.assertTrue(report['pass'])
+
+    def test_a_body_over_the_face_cap_composes_in_two_models(self):
+        """NPC-STRIP-ALL-72: its full dress is 1,050 faces (head, hair and four large pieces): two models at the engine's
+        boundary (AW_BodySplit), each composed; before, that strip was refused (too many faces) and the body kept its
+        fused model when looted."""
+        report = self.check((STRIP_PEOPLE[0], STRIP_HUGE))
+        placed = {row[2]: row[5] for row in report['persons']['placed']}
+        self.assertEqual(placed['test huge'], 'composes')
+        huge = report['persons']['bodies']['test huge']
+        self.assertEqual((huge['max_faces'], huge['split'], huge['refused']), (1050, 1, {}))
+        self.assertEqual(report['persons']['part_sets_split'], 1)
+        self.assertTrue(report['pass'])
+        # the engine's rule, called as the engine calls it: the two models' faces and the boundary
+        import npc_body_methods as nbm
+        tmp = Path(tempfile.mkdtemp(prefix='aw-body-split-'))
+        try:
+            handle = nbm.engine_assembly(tmp)
+            raws = [part_model(n, 400 + i) for i, n in enumerate((10, 10, 330, 330, 330, 40))]
+            got = nbm.compose_body(handle, raws)
+            self.assertEqual((got['composed'], got['models'], got['split_at'], got['faces']), (True, 2, 4, 1050))
+            self.assertEqual([h['faces'] for h in got['halves']], [680, 370])
+            self.assertTrue(all(h['faces'] <= nbm.BODY_FACES for h in got['halves']))
+            one = nbm.compose_body(handle, raws[:5])
+            self.assertEqual((one['composed'], one['models'], one['split_at'], one['faces']), (True, 1, 0, 1010))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_the_frame_a_composed_body_draws_at(self):
+        # aw_npc_body.c AW_BodyDrawFrame, compiled and called: the fused model's own frame on the parts' table (or a
+        # view of it), a dead body at the parts' death pose whatever its model poses, a living one on other frames none
+        import ctypes
+        import npc_body_methods as nbm
+        tmp = Path(tempfile.mkdtemp(prefix='aw-body-frame-'))
+        try:
+            draw = nbm.engine_assembly(tmp).AW_BodyDrawFrame
+            draw.argtypes = [ctypes.c_int] * 4
+            own = -2                                               # AW_BODY_OWN_FRAME
+            self.assertIn('#define AW_BODY_OWN_FRAME (-2)', (SRC / 'aw_npc_body.h').read_text(encoding='utf-8'))
+            self.assertEqual(draw(1, 0, 40, 100), own)            # a living person on the table
+            self.assertEqual(draw(1, 1, 40, 100), own)            # a fight's body on it: its own death frame
+            self.assertEqual(draw(0, 1, 40, 100), 40)             # placed dead, one baked pose: the parts' death pose
+            self.assertEqual(draw(0, 0, 40, 100), -1)             # alive on frames of its own: its fused model
+            self.assertEqual(draw(0, 1, -1, 100), -1)             # a table without the death pose
+            self.assertEqual(draw(0, 1, 100, 100), -1)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
@@ -623,7 +946,7 @@ class WiringTests(unittest.TestCase):
         self.assertIn('aw_alias_compose=body_file;', self.parts)
 
     def test_method_2_only_by_the_switch_the_setting_or_a_characters_own_line(self):
-        self.assertIn('static cvar_t body_method_cvar={"aw_npc_body_method","1"};', self.parts)
+        self.assertIn('static cvar_t body_method_cvar={"aw_npc_body_method","2"};', self.parts)   # default since dev2
         method = body(self.parts, 'static int method_of(edict_t *a,entity_t *ent)\n{')
         self.assertIn('AW_BodyOverride(ov_text,ov_size,', method)
         self.assertIn('return m==2?2:1;', method)
@@ -643,14 +966,25 @@ class WiringTests(unittest.TestCase):
         self.assertIn('AW_BodyWornLeft(items,npc.count,gone,left)', assemble)
         self.assertIn('AW_PartsAssemble((const char *)text,size,npc.race,npc.female,npc.head,npc.hair,left,n_left,&body)',
                       assemble)
-        self.assertIn('h->aw_skel_table!=(const void *)table', assemble)
+        # the fused model's table, or a view of it (a woman's "|f"): the same frames, never a pointer compare; a dead
+        # body on other frames at the parts' death pose (NPC-STRIP-ALL-72)
+        self.assertRegex(assemble, r'b->pose=!h\?-1:AW_BodyDrawFrame\(h->aw_skel && AW_BodyTablesShareFrames\(\(const '
+                                   r'aw_skel_table_t \*\)h->aw_skel_table,table\),\s+AW_CombatSlotState\(a,NULL\)==2,'
+                                   r'death_frame\(table\),table->frames\);')
+        self.assertLess(assemble.index('b->pose=!h?-1:'), assemble.index('if(b->pose==-1){'))
+        self.assertIn('if((f=AW_SkelKeyFrame(t,g,"stop"))>=0)return f;', body(self.parts, 'static int death_frame('))
+        self.assertNotRegex(self.parts, r'aw_skel_table\s*!=')
+        # body_assemble, models_ready, the update, and a character-creation person's other model (a fight's mover)
+        self.assertEqual(self.parts.count('AW_BodyTablesShareFrames('), 4)
+        self.assertIn('nb_last.skin_width,nb_last.skin_rows', self.parts)
         self.assertIn('b->fused=ent->model;', assemble)
         # a take that shows no part (a ring, an amulet) leaves the fused model
         self.assertLess(assemble.index('dressed.count==body.count'), assemble.index('nb_unseen++;body_model_drop(b);'))
         # the old composed model goes at once when no body draws it
         self.assertIn('if(old>=0 && old!=s && !AW_BodySetUsers(&bodies,old))slot_release(old);', assemble)
         frame = body(self.parts, 'static void bodies_update(void)\n{')
-        self.assertIn('p->model=c->model;', frame)
+        self.assertIn('frame=b->pose==AW_BODY_OWN_FRAME?ent->frame:b->pose;', frame)
+        self.assertIn('p->model=c->model;p->frame=frame;', frame)
         self.assertIn('p->aw_sprite_scale=s*c->weight;p->aw_alias_zscale=s*c->height;', frame)
         # per frame no look at the fused model's data: the entity's model against the one checked
         self.assertIn('(const void *)ent->model!=b->fused', frame)
@@ -660,13 +994,66 @@ class WiringTests(unittest.TestCase):
         job = body(self.parts, 'static void job_step(void)\n{')
         self.assertIn('(Sys_FloatTime()-t0)*1000<NB_BUDGET_MS', job)
 
+    def test_a_body_over_the_face_cap_draws_as_two_entities_at_one_frame(self):
+        # NPC-STRIP-ALL-72: the boundary once the parts are read, before the load; the loader asks for each model by its
+        # own path; both drawn at the one frame and placement; both let go with the slot
+        step = body(self.parts, 'static void job_step(void)\n{')
+        self.assertIn('k=AW_BodySplit((const unsigned char *const *)job.image,sizes,c->count,AW_BODY_FACES);', step)
+        self.assertLess(step.index('AW_BodySplit('), step.index('body_load(job.slot);'))
+        self.assertIn('AW_BodyHalfName(c->key,c->name2,AW_BODY_NAME);', step)
+        self.assertIn('m2=Mod_ForName(c->name2,false);', body(self.parts, 'static model_t *body_load(int s)\n{'))
+        self.assertIn('from=half?c->split:0;to=!half && c->split?c->split:c->count;',
+                      body(self.parts, 'static void *body_file(const char *name,int *bytes)\n{'))
+        frame = body(self.parts, 'static void bodies_update(void)\n{')
+        self.assertIn('*p=*ent;p->model=c->model;p->frame=frame;', frame)
+        self.assertIn('*q=*p;q->model=c->model2;', frame)
+        self.assertLess(frame.index('*p=*ent;p->model=c->model;'), frame.index('*q=*p;q->model=c->model2;'))
+        self.assertIn('cl_visedicts[cl_numvisedicts++]=q;', frame)
+        self.assertIn('Mod_ReleaseAlias(c->model2)', body(self.parts, 'static void slot_release(int s)\n{'))
+        self.assertIn('#define AW_BODY_FACES 1024', (SRC / 'aw_npc_body.h').read_text(encoding='utf-8'))
+
+    def test_a_body_drawn_from_parts_speaks_with_its_entitys_voice(self):
+        # NPC-TALK-MOUTH-STILL-69 under method 2: every copy drawn in an entity's place is known by that entity, and
+        # the talk pack asks for it (tests/aga_talkpack_test.c runs it)
+        self.assertIn('aw_talk_original=original_of;', self.parts)
+        self.assertEqual(self.parts.count('ent_original[p-ents]=ent;'), 2)
+        self.assertIn('ent_original[q-ents]=ent;', self.parts)
+        self.assertIn('aw_talk_original && (o=aw_talk_original(e))!=NULL', code('aw_talkpack.c'))
+
+    def test_a_character_creation_person_alive_draws_composed_by_its_own_frames(self):
+        # NPC-STRIP-ALL-72: the one living person drawn by frames of its own (an np_ model of 21 baked frames) is
+        # drawn composed too, at the parts' table frame its own frame stands for, with its own model's face; killed, at
+        # its parts' death pose; in a fight, at its mover's own frame when the mover's table poses the parts' frames
+        assemble = body(self.parts, 'static int body_assemble(edict_t *a,entity_t *ent,aw_body_t *b)\n{')
+        self.assertLess(assemble.index('b->pose=!h?-1:'), assemble.index('np_assemble(b,ent->model,h,table,npc.female)'))
+        self.assertLess(assemble.index('np_assemble('), assemble.index('if(b->pose==-1){'))
+        np = body(self.parts, 'static int np_assemble(')
+        self.assertIn('np_group(table,"idle",female,"start","stop",&np->idle0,&np->idle1);', np)
+        self.assertIn('np_group(table,"walkforward",female,"loop start","loop stop",&np->walk0,&np->walk1);', np)
+        self.assertIn('np->death=death_frame(table);', np)
+        self.assertIn('m->numframes==AW_FACE_NP_FRAMES && !strncmp(m->name,"progs/np_",9)', self.parts)
+        self.assertIn('if(female && strlen(name)+3<=sizeof(f)){sprintf(f,"f:%s",name);', self.parts)
+        frame = body(self.parts, 'static void bodies_update(void)\n{')
+        self.assertIn('if(b->pose==AW_BODY_NP_FRAMES)frame=np_frame(a,ent,b,c->table,&face,&lie);', frame)
+        self.assertIn('ent_face[p-ents].face=(unsigned char)face;', frame)
+        self.assertIn('ent_face[q-ents]=ent_face[p-ents];', frame)
+        self.assertNotIn('Mod_Extradata(', frame)
+        npf = body(self.parts, 'static int np_frame(')
+        self.assertIn('if(AW_CombatSlotState(a,NULL)==2){*lie=1;return np->death;}', npf)
+        self.assertIn('if((const void *)ent->model!=np->other){', npf)
+        # the copies' faces are cleared with the list each frame
+        self.assertIn('for(i=0;i<ent_count;i++)ent_face[i].face=0;', body(self.parts, 'static void restore_list(void)\n{'))
+        self.assertIn('#define AW_BODY_NP_FRAMES (-3)', (SRC / 'aw_npc_body.h').read_text(encoding='utf-8'))
+
     def test_a_records_change_reaches_its_body_and_a_new_game_lets_every_body_go(self):
         changed = body(self.host, 'static void actor_item_changed(const aw_actor_t *a,int item){')
         self.assertIn('if(!held && !AW_NpcBodyWatching())return;', changed)
         self.assertIn('AW_NpcBodyRecordChanged(e);', changed)
         self.assertIn('aw_npc_body_ref=npc_body_ref;aw_npc_body_taken=npc_body_taken;', self.host)
         taken = body(self.host, 'static int npc_body_taken(struct edict_s *e,const char *const *ids,int n,unsigned long *gone){')
-        self.assertIn('AW_ActorItemsTaken(AW_ActorGet(ref,row,0),ids,n,gone)', taken)   # no record made for asking
+        # found by its reference alone (no table row looked up for every actor that shows), no record made for asking
+        self.assertIn('AW_ActorItemsTaken(AW_ActorGet(ref,AW_ACTOR_NONE,0),ids,n,gone)', taken)
+        self.assertNotIn('row_of_edict', taken)
         server = code('sv_main.c')
         spawn = server[server.index('memset (&sv, 0, sizeof(sv));'):]
         self.assertIn('AW_NpcBodyServerReset();', spawn[:3000])
@@ -676,6 +1063,39 @@ class WiringTests(unittest.TestCase):
         self.assertIn('memset(seen_ref,0,sizeof(seen_ref));', reset)
         for header in ('quakedef.h', 'aw_items.h', 'aw_combat.h'):
             self.assertNotIn('AW_NpcBody', (SRC / header).read_text(encoding='latin-1'))
+
+    def test_the_strip_check_takes_the_engines_classes(self):
+        import npc_body_methods as nbm
+        resident = body(self.parts, 'static edict_t *resident_of(entity_t *ent)\n{')
+        self.assertIn('(strcmp(pr_strings+e->v.classname,"aw_npc") && strcmp(pr_strings+e->v.classname,"aw_corpse"))',
+                      resident)
+        self.assertEqual(nbm.BODY_CLASSES, ('aw_npc', 'aw_corpse'))
+        self.assertEqual(nbm.DEAD_CLASSES, ('aw_corpse',))
+
+    def test_a_body_placed_dead_is_a_dead_actor(self):
+        # NPC-STRIP-ALL-72: one rule for a fight's body and a body placed dead (aw_combat.c placed_dead, host tested in
+        # aga_combat_test.c): aimed at by the use key, searched, never talked to, struck or put in a fight
+        combat = code('aw_combat.c')
+        state = body(combat, 'int AW_CombatSlotState(edict_t *e,float *health) {')
+        self.assertIn('if(!s){if(placed_dead(e)){if(health)*health=0;return 2;}return 0;}', state)
+        self.assertIn('!strcmp(pr_strings+e->v.classname,"aw_corpse")', body(combat, 'static int placed_dead(edict_t *e) {'))
+        self.assertIn('if(!s && placed_dead(e))return 0;', body(combat, 'int AW_CombatEngage('))
+        self.assertIn('if(t && !(s=slot_of(t)) && !placed_dead(t)){', body(combat, 'static void player_strike(edict_t *p) {'))
+        self.assertIn('if(!s && placed_dead(e))return 1;', body(combat, 'int AW_CombatSpellHit('))
+        scene = code('aw_scene.c')
+        self.assertIn('return !strcmp(c,"aw_npc") || !strcmp(c,"aw_corpse");', body(scene, 'static int actor_edict('))
+        target = body(scene, 'edict_t *AW_NPCTargetReach(')
+        self.assertEqual(target.count('actor_edict(e)'), 3)
+        self.assertNotIn('"aw_npc"', target)
+        self.assertIn('if(!(e=AW_ActivateActor(p,p->v.v_angle)) || AW_CombatSlotState(e,NULL)!=2)return NULL;',
+                      code('aw_corpse.c'))
+        self.assertIn('if((a->flags&AWL_DEAD) || AW_CombatSlotState(target,NULL)==2)return 0;',
+                      body(self.host, 'int AW_MwscriptLand('))
+        # never talked to: the talk facts take aw_npc alone (aw_talk.c)
+        self.assertIn('f->actor=!strcmp(pr_strings+e->v.classname,"aw_npc")', code('aw_talk.c'))
+        # the report's composer and assembly are the engine's, compiled from its sources
+        source = (ROOT / 'tools' / 'npc_body_methods.py').read_text(encoding='utf-8')
+        self.assertIn("str(src / 'aw_player_parts.c'),\n                           str(src / 'aw_npc_body.c')", source)
 
     def test_the_builder_and_the_lists(self):
         source = (ROOT / 'tools' / 'npc_body_recipes.py').read_text(encoding='utf-8')

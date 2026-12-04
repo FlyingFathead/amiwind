@@ -862,9 +862,11 @@ face and hair (NPC-RECIPE-HELMET-AS-HEAD-72 in the [bug register](BUGS.md)). The
 on, by the same rule. Each person is in the table of its place: a room's number, or the exterior cell the masters put
 its reference in. Measured on the v0.0.71 image with its three masters: 3,579 placements of 2,875 records (1,120 of
 them women) in 1,111 areas, 603 KB (the stages' pack: 1,419 residents in 680 areas, 314 KB), every resident of the
-stages' tables among them (one that is missing is named in the step's report and keeps its fused model; the pack is
-read only by method 2 and `dbg camera npcs`, so the default method draws nothing from it). 49 people of Mournhold's districts, which are built as
-open land without a room's number, get no area yet and keep their fused model. The stages' tables stay in the image
+stages' tables among them (one that is missing is named in the step's report and keeps its fused model: the pack is
+read only by method 2 and `dbg camera npcs`, and a body without a recipe stays fused under both). The 49 people of
+Mournhold's districts stand in rooms the game presents as open land (`tools/presented_exterior.py`): since v0.0.72 they
+take the area of the exterior block their room is presented as (`npc_body_recipes.py` `presented_refs`, the same plan
+that moves them there); before, they had no area and kept their fused model. The stages' tables stay in the image
 unchanged; `ROUTE` `'stages'` in the module writes the pack from them alone, the previous method.
 
 The part library (`tools/prepare_player_parts.py` `npc_heads`) also holds the heads and hairs that the game's NPC
@@ -879,17 +881,21 @@ creation never offers them.
 A body looted in the game must lose what was taken from it, as in the original. Four ways to draw a person were
 measured on the v0.0.71 image (the design note of 3 December 2026; `tools/npc_body_methods.py`, which every build now
 runs after its image: `npc-body-methods.json` in the run folder); each is a number of the build switch
-`--npc-body-method`, written as `aw_npc_body_method N` into `default-game.cfg` for any method but 1:
+`--npc-body-method`, written as `aw_npc_body_method N` into `default-game.cfg` for any method but the default. The
+default is 2 since v0.0.72-dev2 (the maintainer's decision of 4 December 2026: an untouched body costs nothing, and a
+looted body loses what was taken, as he asked first); the builder's option and the engine's setting have the same
+default, so the default writes no line:
 
 | Method | What it is | Cost measured |
 | --- | --- | --- |
-| 1 (default) | the fused model of each character, baked whole | today's: 665 triangles a person (median), 2,301 models, 481 MB |
-| 2 | the fused model while nothing of what it wears changes; a body whose worn items change (a take, a steal, a script) is drawn from the player's parts, composed into one model | while nothing is taken, the same as 1; a changed body's composed model 223 KB (stripped) to 233 KB (dressed) at the median, 356 KB at most, against 247 KB for a fused model; about 0.75 MB more for a moment while it is made; a median of 31 triangles fewer (90th percentile 228 more); about 21 part reads once (286 KB); about 1 MB of image for the recipes and the NPCs' heads |
+| 1 | the fused model of each character, baked whole, whatever is taken from it (the default until v0.0.72-dev1) | today's: 665 triangles a person (median), 2,301 models, 481 MB |
+| 2 (default) | the fused model while nothing of what it wears changes; a body whose worn items change (a take, a steal, a script) is drawn from the player's parts, composed into one model; a body the composer refuses keeps its fused model | while nothing is taken, the same as 1; a changed body's composed model 223 KB (stripped) to 233 KB (dressed) at the median, 356 KB at most, against 247 KB for a fused model; about 0.75 MB more for a moment while it is made; a median of 31 triangles fewer (90th percentile 228 more); about 21 part reads once (286 KB); about 1 MB of image for the recipes and the NPCs' heads |
 | 3 | every resident from parts | +2.8 % triangles island-wide (+14.9 % in Vivec City, +7.8 % in Balmora, +1.7 % in the Arena of Rotheran) until the parts hold each person's count; memory with the parts shared 6.4 MB against 9.2 MB in Vivec City, 2.7 against 4.1 MB in the Arena; 481 MB less image; about 9 part files a person to read: not built |
 | 4 | the slot mask: the fused model with the layers under each worn piece, hidden until uncovered | +465 MB of image, +78 % memory per model, 1,508 of 2,782 people over the 1,024-face model limit: costed, not built |
 
 The builder refuses 3 and 4 with their reason. The recipes and the parts a body from parts needs are in every image,
-so one image runs 1 and 2 side by side (`aw_npc_body_method 2` in the console). What an actor holds follows its record
+so one image runs 1 and 2 side by side (`aw_npc_body_method 1` in the console for the fused model whatever is taken;
+`config/npc-body-method-overrides.json` per character). What an actor holds follows its record
 under every method ([COMBAT.md](COMBAT.md), "What a body holds").
 
 ### Method 2 in the engine (v0.0.72)
@@ -907,15 +913,62 @@ amulet) leaves the fused model; an item put back is worn again. Then (`aw_npc_pa
 3. the parts' model files are read a few a frame (at most 40 ms of reading a frame; the body draws fused meanwhile);
 4. the composer (`aw_npc_body.c` `AW_BodyCompose`) writes one model from them: the vertices and faces one after
    another, every face's own 16 x 16 skin tile (the part library bakes each face into a tile of its own) moved into one
-   skin 512 pixels wide (a picture repeated in another face stored once), the positions in one quantisation enclosing
+   skin 512 pixels wide, or 1,024 when a body has more than 960 different tiles (a picture repeated in another face
+   stored once; every body within the face cap fits), the positions in one quantisation enclosing
    every part's, the skeletal block's vertices (bones, weights, positions in bone space) in one rest scale. It copies
    and converts; a part it cannot take (another skin layout, a seam, another animation table) refuses the body, which
    keeps its fused model;
 5. the composed model lives in the model cache under a path no file has (`*body/<key>.mdl`); the loader asks the
    composer for it (`model.c` `aw_alias_compose`), so a model the cache let go is made again. It takes the model
    budget's face cap; its parts each passed the loader's checks;
-6. it draws in place of the fused model at the same frame of the same animation table, at the race's own size; the
-   fused model stays the server's (collision, the animation, the held items, the head).
+6. it draws in place of the fused model at the same frame of the same animation table (or of a view of it: a woman's
+   model plays the female view of the shared table, the same frames), at the race's own size; the fused model stays
+   the server's (collision, the animation, the held items, the head). A dead body whose model poses no frame of the
+   parts' table (a body placed dead at the start, baked in one pose) is drawn at the parts' final death pose, the
+   `death1` `stop` key the builder bakes it at (`aw_npc_body.c` `AW_BodyDrawFrame`);
+7. a body of more than 1,024 faces is composed as two models (`aw_npc_body.c` `AW_BodySplit`): the parts before a
+   part boundary and the parts from it, the boundary that leaves the larger half the smallest, both at most 1,024
+   faces. The two are drawn as two entities at the one frame and placement; the bones are posed once for both (the
+   alias renderer keeps the last pose's bones, as for the player's parts). The cap itself stays: it is the renderer's
+   (3,072 vertices a model, three a face: the expanded draw's stack arrays and the pose cache's slots of 12 KB) and the
+   model budget's. The second model's path is `*body/<key>-2.mdl`;
+8. a character-creation person (the opening's own people: a model of 21 frames of its own, `np_`: idle 0-7, talk 8-11,
+   blink 12, walk 13-20) alive is drawn composed too (`aw_npc_parts.c` `np_assemble`, `aw_npc_face.c`): each of its own
+   frames at the frame of the parts' table it was baked from (the idle group's start to stop in eighths, the walk's
+   loop in eighths, the face frames at the idle group's first; a woman's female groups first). Its face keeps what its
+   own model shows: the talk frames' and the blink frame's offsets against its shut frame are read from its own model,
+   lent to the composed body's vertices near them (inverse square distance weights within 0.75 units) and added where
+   the body is posed at that frame. The speech tracks put the person at frame 8 plus the voice's level and at 12 for a
+   blink, as before; the talk pack (`aw_talkpack.c`) keys the copy's pose by that level and poses its face. Killed, it
+   is drawn at the parts' death pose; in a fight, at its fighting model's own frame when that model's table poses the
+   parts' frames.
+
+The talk pack knows a speaker by its client entity's number. A body drawn from parts is a copy of that entity: before
+v0.0.72-dev2 the copy had no number, and every body drawn from parts talked with a still mouth; it is now known by the
+entity it is drawn for, so it speaks with that entity's voice.
+
+The rule is the same for every body (OpenMW 0.51 `npcanimation.cpp` `NpcAnimation::updateParts`, called on every change
+of what an actor wears). A body placed dead at the start is a dead actor from its load, as a fight's body is
+(`aw_combat.c` `placed_dead`): the use key aims at it and searches it, and nothing fights it. A creature draws no worn
+piece (OpenMW 0.51 `creatureanimation.cpp`): one whose record has the weapon-and-shield flag draws only what it carries
+in its hands, which follows its record as a person's does.
+
+Every build checks the rule on its image (`tools/npc_body_methods.py`, `strip` in `npc-body-methods.json`; its pass
+line is "every strippable body composes"): every placed person, standing or dead, down the engine's own path (its
+class, its recipe, its assembly, the frame it is drawn at, the composer on every strip of its worn set). On the
+v0.0.72-dev1 image, of 3,628 placed persons, 2,245 were redrawn after a take with the rules of v0.0.72-dev2 and 3,558
+with these: 1,076 women on the female view, 83 bodies of more than 960 tiles, 132 of the 138 bodies placed dead, and
+22 more of the 40 Mournhold district people that had no area (the other 18 are among the women and the large bodies).
+Left after those: 59 placements of 12 heavily dressed records, some strips of which pass the 1,024-face cap of one
+model (1,025 to 1,080 faces), and 11 character-creation people, whose models play frames of their own. With the two
+models and the character-creation people's own frames, all 3,628 compose (the person pack written again by this
+builder): 758 of the 250,729 part sets the strips leave are over the cap and composed as two models (the largest,
+1,080 faces, as 594 and 486; a redoran guard's 1,075 as 581 and 494, the boundary after the third part), and the 11
+character-creation people draw by their own frames. On the opening's eight character-creation people, 73 to 185
+vertices of the composed body take the face; the largest talk offset is 1.2 to 2.9 of the composed body's position
+steps, the blink 0.5 to 1.1 (the composed body's steps are coarser than the person's own model's: they hold every
+pose of the table), and the face's vertices lie 0.13 to 0.2 units (median) from the composed body's at the face
+frames' pose.
 
 Equal bodies (race, sex, head, hair and the items left) share one composed model; when no body draws one any more it
 goes. A new map or game lets every body go (`AW_NpcBodyServerReset`, from `SV_SpawnServer`); the record keeps what was

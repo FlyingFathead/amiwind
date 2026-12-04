@@ -5,7 +5,8 @@ the view by the same rule as every other CHIM-drawn plant.
 The v0.0.69-dev7 world drew 546 outdoor plant and muck pond placements by no route (tools/flora_draw_census.py on its
 run): 534 in Seyda Neen's own cells, which the frame's dressing rule (prepare_mesh_bsp.DRESSING_EXCLUDED: flora_,
 scum_) and its statics-only selection left out while the aim offered them (the Draggle-Tails north of the town), and 12
-stage pieces of Tel Uvirith's fixed stronghold state. These tests hold the frame's rules (tools/chim/seyda.py
+at Tel Uvirith: 11 stage pieces of its fixed stronghold state (carried since v0.0.72) and an ash tree. These tests
+hold the frame's rules (tools/chim/seyda.py
 restored_plants, plant_container_refs), its declared additions (tools/chim_town.py), the switch of
 config/outdoor-plants.json, the census and its known gaps, and the hide on pick of the plants the frame now places."""
 import json
@@ -236,30 +237,42 @@ class FloraDrawCensus(unittest.TestCase):
         return ([row('f\\flora_bc_podplant_01.nif', [], organic=True)] * 3 +
                 [row('f\\flora_bc_podplant_01.nif', ['chim_static'], organic=True)] * 5 +
                 [row('f\\flora_bc_grass_01.nif', ['flora_sprite'])] * 2 +
-                [row('x\\flora_t_podbud_01.nif', [])] * 2 +
+                [row('x\\flora_ashtree_07.nif', [])] +
                 [row('marker_divine.nif', [], marker=True)])
 
     def test_a_plant_drawn_by_no_route_fails_the_count(self):
         import flora_draw_census as C
         t = C.tally(self.rows())
-        self.assertEqual((t['not_drawn'], t['not_drawn_organic']), (5, 3))
+        self.assertEqual((t['not_drawn'], t['not_drawn_organic']), (4, 3))
         problems = C.verdict(t)
         self.assertEqual(len(problems), 1)
         self.assertIn('3 of 8 placements of f\\flora_bc_podplant_01.nif are drawn by no route', problems[0])
-        # the markers are counted, never judged; the stronghold stages are a known gap with their entry
+        # the markers are counted, never judged; the one ash tree of cell 10,1 is a known gap with its entry
         self.assertEqual(t['markers'], {'marker_divine.nif': {'none': 1}})
         self.assertEqual(C.verdict(C.tally(self.rows()[3:])), [])
 
+    def test_a_stronghold_stage_piece_drawn_by_no_route_is_named(self):
+        # UVIRITH-STRONGHOLD-PARTS-NOT-CARRIED-72: every stage part of the stronghold at Uvirith's Grave is carried
+        # since v0.0.72, so its pod buds and mushrooms are no known gap any more: a build that leaves one out is named
+        import flora_draw_census as C
+        rows = [dict(r, model='x\\flora_t_podbud_01.nif', id='flora_t_pc_hold_podbud_01') for r in self.rows()[-2:-1]]
+        problems = C.verdict(C.tally(rows * 2))
+        self.assertEqual(len(problems), 1)
+        self.assertIn('2 of 2 placements of x\\flora_t_podbud_01.nif are drawn by no route', problems[0])
+        for model in ('x\\flora_t_podbud_01.nif', 'x\\flora_t_podbud_02.nif', 'x\\flora_t_podbud_03.nif',
+                      'x\\flora_t_podbud_04.nif', 'x\\flora_t_mushroom_01.nif', 'x\\flora_t_mushroom_02.nif'):
+            self.assertNotIn(model, C.KNOWN_GAPS)
+
     def test_the_dev7_world_fails_the_count(self):
         # the v0.0.69-dev7 run's measurement (tools/flora_draw_census.py summary, by model): 546 placements drawn by
-        # no route; the known gaps of this tree allow only the 12 stronghold stage pieces
+        # no route; since v0.0.72 the stronghold's stage pieces are no known gap (UVIRITH-STRONGHOLD-PARTS-NOT-CARRIED-72)
         import flora_draw_census as C
         dev7 = {'models': [{'model': m, 'placed': p, 'not_drawn': n} for m, p, n in (
             ('f\\flora_bc_lilypad_01.nif', 1049, 170), ('f\\flora_bc_podplant_01.nif', 137, 22),
             ('f\\terrain_bc_scum_01.nif', 136, 16), ('x\\flora_t_podbud_01.nif', 269, 2))]}
         problems = C.verdict(dev7)
-        self.assertEqual(len(problems), 3)
-        self.assertFalse(any('flora_t_podbud_01' in p for p in problems))
+        self.assertEqual(len(problems), 4)
+        self.assertTrue(any('flora_t_podbud_01' in p for p in problems))
 
     def test_every_known_gap_names_its_register_entry(self):
         import flora_draw_census as C
@@ -267,7 +280,7 @@ class FloraDrawCensus(unittest.TestCase):
         for model, (entry, count) in C.KNOWN_GAPS.items():
             self.assertIn('"%s"' % entry, register, model)
             self.assertGreater(count, 0)
-        self.assertEqual(sum(c for _, c in C.KNOWN_GAPS.values()), 12)
+        self.assertEqual(sum(c for _, c in C.KNOWN_GAPS.values()), 1)
 
     def test_the_census_reads_the_subjects_by_the_dressing_rules_fragments(self):
         import flora_draw_census as C

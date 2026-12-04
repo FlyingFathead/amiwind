@@ -90,6 +90,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [MENU-TITLE-AFTER-CONSOLE-START-68](MENU-TITLE-AFTER-CONSOLE-START-68.md): After a game is started from the main menu by a console command (dbg aw hors, a typed map), Escape in play opens the title main menu over the running game, and Escape does not close it
 - [MINIWIND-CITY-COORD-TP-36](MINIWIND-CITY-COORD-TP-36.md): dbg tp X Y Z does not work inside the whole-city Vivec MiniWind: Coordinate teleport unavailable (no map on this disk holds that point)
 - [MWSCRIPT-MOVE-WAITS-FOR-CONSOLE-67](MWSCRIPT-MOVE-WAITS-FOR-CONSOLE-67.md): A script that moves the player to another place runs only after the console is closed
+- [NPC-GROUND-AUDIT-ALL-REVIEW-72](NPC-GROUND-AUDIT-ALL-REVIEW-72.md): The ground audit of the people in an area counts nearly all of them as needing review and keeps its rows where a test session cannot read them
 - [NPCGALLERY-TURN-FRAMING-70](NPCGALLERY-TURN-FRAMING-70.md): The model gallery's 360 turn does not keep the whole model in frame: a cliff racer's raised wing leaves the top of the picture
 - [NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70](NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70.md): The model gallery's turntable (T) stands still while the HUD is hidden or photo mode is on
 - [REMOTE-CONSOLE-APPEND-31](REMOTE-CONSOLE-APPEND-31.md): Remote console log keeps only the last message

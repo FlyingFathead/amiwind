@@ -1,10 +1,12 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
+_Last updated with AmiWind v0.0.72-dev3 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.72-dev3: third snapshot of v0.0.72, 4 December 2026](#v0072-dev3-third-snapshot-of-v0072-4-december-2026)
+- [v0.0.72-dev2: second snapshot of v0.0.72, 4 December 2026](#v0072-dev2-second-snapshot-of-v0072-4-december-2026)
 - [v0.0.72-dev1: first snapshot of v0.0.72, 4 December 2026](#v0072-dev1-first-snapshot-of-v0072-4-december-2026)
 - [v0.0.71: The Wolf Is Loose, 2 December 2026](#v0071-the-wolf-is-loose-2-december-2026)
 - [v0.0.71-dev7: seventh snapshot of v0.0.71, 2 December 2026](#v0071-dev7-seventh-snapshot-of-v0071-2-december-2026)
@@ -247,6 +249,103 @@ _Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.72-dev3: third snapshot of v0.0.72, 4 December 2026
+
+The third snapshot of v0.0.72, title to come ([release notes](releases/notes/RELEASE-v0.0.72-dev3.md)). The first-person
+arms stay through map changes, the opening's dock guard and speakers are fixed, the hot oil pools drift and ripple, and
+the builder can compare the actor reduction methods on real people. Emulator presets:
+`AmiWind-v0.0.72-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.72-dev3-WinUAE.uae`, both with 32 MB of Fast RAM. The changes are
+fixed in the source and covered by tests and the gates of their commits; none has been seen in play on this snapshot's
+image yet.
+
+**New**
+
+- The first-person arms and the carried weapon are kept through every map change: the arms claim their model slots
+  again by name after a map's flush and every frame that draws them checks each part first, so a later model no longer
+  takes an arm part's place after many map changes (VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72).
+- The dock guard's door line in the opening repeats again for a player at the door (DOCK-GUARD-DOOR-LINE-NOT-REPEATED-72),
+  and a speaker turns to face the player while speaking, at the original's turning speed (NPC-CONVERSATION-FACING-23).
+- Sotha Sil's hot oil pools are drawn as the original's drifting oil and crust layers, rippled through the engine's warp;
+  `aw_oil` is on by default and `dbg oil 0` draws the baked texture (OIL-POOL-SURFACE-LOOK-72).
+- The Imperial Prison Ship's hold carries its 79 small decorations (PRISON-SHIP-DRESSING-LEFT-OUT-69).
+- The NPC gallery shows an actor's model of each reduction method, with `dbg npcgallery method N` or the keys 1 to 9
+  (MESH-SEAM-METHOD-62).
+
+**Changed in the builder**
+
+- New options: `--actor-methods` and `--actor-methods-models` (a test-build stage that bakes the models of each
+  reduction method side by side), `--actor-hull-stop` (an outer hull check of every actor model after the stages that make
+  them: `ratchet`, `fail` or `warn`) and `--mesh-seam-stop`. None of them changes a stage's key.
+- The world object count reads the engine's smoke and glow tables (CENSUS-EFFECT-TABLES-MISSED-72).
+- The hot oil table is tried in a build's first minute.
+- The release listing test's own checkout ignores the repository variables of its caller (TEST-FIXTURE-GIT-ENV-LEAK-72).
+
+**Known**
+
+- The Known list of [v0.0.72-dev2](releases/notes/RELEASE-v0.0.72-dev2.md#known-in-this-build) stands, except the prison
+  ship's decorations, which are now carried.
+
+## v0.0.72-dev2: second snapshot of v0.0.72, 4 December 2026
+
+The second snapshot of v0.0.72, title to come ([release notes](releases/notes/RELEASE-v0.0.72-dev2.md)). It brings back
+what the build left out of the game's places, and every window now holds the world. Emulator presets:
+`AmiWind-v0.0.72-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.72-dev2-WinUAE.uae`, both with 32 MB of Fast RAM. The changes are
+fixed in the source and covered by tests and the gates of their commits; none has been seen in play on this snapshot's
+image yet, except lava and god mode, checked in play on the v0.0.72-dev1 image (LAVA-NO-DAMAGE-63, GODMODE-LAVA-DEATH-62).
+
+**New**
+
+- The rooms carry their small decorations again (bones, skulls, ribs, stakes, ropes, hooks, hanging baskets: 5,224 in
+  491 rooms), within each room's own memory budget: all fit, no room changes its Fast RAM class, 92 models (1.1 MB)
+  more in the room store. The Imperial Prison Ship keeps its decorations out for now (PRISON-SHIP-DRESSING-LEFT-OUT-69).
+- Uvirith's Grave carries every stage of the Telvanni stronghold, each part shown and hidden by its own script as the
+  stronghold grows; before, only the finished stage could appear (UVIRITH-STRONGHOLD-PARTS-NOT-CARRIED-72).
+- A looted body loses what was taken from it: the body method 2 is the default, method 1 stays selectable
+  (CORPSE-CLOTHES-NOT-UPDATED-62).
+- The officer's questions of character creation are in this snapshot's image, built with the owned game's Morrowind.ini
+  among the builder's inputs (CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71).
+- Every window holds the world as in the original: the container and body window, the inventory, dialogue, character
+  creation and the console stop people, scripts, the clock and animations, and a voice already playing keeps its
+  speaker's mouth moving; the prison ship's name entry and the guard's movement box hold it too
+  (LOOT-WINDOW-GAME-NOT-PAUSED-72, SHIP-PROMPTS-WORLD-NOT-HELD-72).
+- Every strippable body is put together by one path: women, bodies over the old skin limit and Mournhold's district
+  people compose from parts like everyone else, and a body placed dead at the start is a dead actor, searchable and
+  drawn in its death pose.
+- The world object count is corrected: the 349 outdoor lava pools and Sotha Sil's 20 hot oil pools are counted, the
+  container count opens what a key, a lockpick or the Open spell opens (39,052 of 39,053 open), and traps, locks, keys,
+  owners and scripts are checked; 347,065 of 357,692 placed objects are in the build, 6,708 missing
+  (CENSUS-LAVA-ROUTE-MISSED-72, CENSUS-LOCKED-STALE-REASON-72, CENSUS-DISTRICT-CONTAINERS-AS-ROOMS-67).
+
+**Fixed**
+
+- The movement page called the Argonians' water breathing an ability; it is the race's spell, cast for 120 seconds, as
+  in the original, and a test now holds the engine's rule (UNDERWATER-BREATH-62).
+
+**Changed in the builder**
+
+- A changed visual recipe row re-bakes only the areas that read it, as the recipes are keyed by row in the area source
+  units (BUILD-VISUAL-RECIPES-LAYER-ROWS-KEY-67).
+- The option `--room-fine-dressing` (`budget`, the default; `carried`; `deferred`, the rooms as before), and the
+  image's last checks measure every room's class with its decorations.
+- The option `--npc-body-method` and the setting `aw_npc_body_method` default to 2; `--npc-body-method 1` gives the
+  bodies as before.
+- After every full build the builder counts every placed object of the three game files against what the build carries
+  (new in v0.0.72-dev1), and now matches every placed light with the light bake that lights with it: 5,107 of the 5,127
+  light sources with no model are lit (LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72).
+- The plant count no longer allows the stronghold's pods and mushrooms as a known gap.
+- A version opening after a published release moves its four release pins together, and a test checks them against
+  each other and the Toolkit line against the version without git history (VERSION-BUMP-TOOLKIT-HEADER-67,
+  TOOLKIT-VERSION-CHECK-NO-GIT-64).
+
+**Known**
+
+- New since v0.0.72-dev1: DISTRICT-LIGHTS-NOT-IN-LIGHT-TABLE-72 (Mournhold's district lights) and
+  EFFECT-ACTIVATORS-NOT-DRAWN-72 (no effect objects drawn), LEVELUP-BOX-VALUES-AT-FRAME-EDGE-72,
+  LOOT-WINDOW-OPEN-AFTER-LOAD-72 and MWSCRIPT-GETPOS-STALE-AFTER-POSITION-72; not named in its list before:
+  SEYDA-CROSSROADS-PLAYER-STUCK-72 and SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72. The frames around Uvirith's Grave may need
+  the 32 MB minimum with the stronghold's parts, still to be measured. The Known list of
+  [v0.0.72-dev1](releases/notes/RELEASE-v0.0.72-dev1.md#known-in-this-build) otherwise stands.
 
 ## v0.0.72-dev1: first snapshot of v0.0.72, 4 December 2026
 

@@ -643,6 +643,63 @@ static void were_look_frame(void) {
     if(!aw_character.valid || aw_character.race<0 || aw_character.race>=aw_race_count)return;
     parts_race_check(look_race(aw_races[aw_character.race].id,female),female);
 }
+/* ---- VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72 (v0.0.72): the first-person arms kept through every map change ----
+ * The race's own arms and every worn piece they show (gloves, gauntlets, bracers, the sleeves of a shirt, robe or
+ * cuirass: the set hand_parts_ready assembles from view/parts_1st.txt) are the player's for as long as the race, the
+ * form and what is worn on the arms stay the same; a map change or a view switch never changes them. A new map's flush
+ * (host.c Host_ClearMemory -> model.c Mod_ClearAll) marks every model slot handed back, its name and data kept; once
+ * the session has loaded as many models as the table's static base (256), model.c Mod_FindName gives every new name
+ * the first handed-back slot and frees its data. Since the arms came from parts (3ee42e944, v0.0.59-dev5) they kept
+ * their slot pointers through the flush without claiming them again (AW_ViewSceneSpawn lets the body's parts go, not
+ * the arms'): after a map change and a full table, a later model (the body's own parts looked up again for the third
+ * person or the vanity orbit, an NPC's part) took an arm slot, first person drew that model at the arms' frame in the
+ * view (a block of a body at a fixed place on screen) and the weapon rode the arms' bone with no arms, until a race
+ * change assembled them again (AW_ViewPartsUnload). Now sv_main.c SV_SpawnServer claims them again right after the
+ * flush (AW_ViewPartsKeep: Mod_ForName on each part's own name finds its own slot, its data still in memory: no disk
+ * read; a part whose data went is read again there, inside the load), and every frame that draws them asks each held
+ * slot by name first (hparts_hold): a slot that no longer holds its part is let go of (never released or unpinned: it
+ * is another model's now) and the set is assembled again by name. */
+static unsigned long hparts_keeps,hparts_kept,hparts_lost;   /* map flushes kept through, parts claimed, parts lost */
+/* 1 while held part I is still that part in its slot: its own name, an alias model, not handed back */
+static int hpart_holds(int i) {
+    const model_t *m=hpart_models[i];
+    return m && m->type==mod_alias && m->needload!=VIEW_NL_UNREFERENCED && !strcmp(m->name,hparts.model[i]);
+}
+/* the held set before it is drawn: 1 = every part in its own slot; 0 = a part lost (let go of; assembled again) */
+static int hparts_hold(void) {
+    int i,lost=0;
+    for(i=0;i<hparts.count;i++){
+        if(hpart_holds(i))continue;
+        if(hpart_models[i])Con_Printf("First-person arms: part %s no longer in its model slot (%s): assembled again.\n",
+            hparts.model[i],hpart_models[i]->needload==VIEW_NL_UNREFERENCED?"handed back":hpart_models[i]->name);
+        hpart_models[i]=NULL;lost++;
+    }
+    if(lost){hparts_lost+=(unsigned long)lost;hparts_sig[0]=0;}
+    return !lost;
+}
+/* the held set is the one for SIG (race, sex and what is worn on the arms) and every part is in its own slot */
+static int hparts_current(const char *sig) {
+    return hparts.count && hparts_table && !strcmp(sig,hparts_sig) && hparts_hold();
+}
+/* sv_main.c SV_SpawnServer, right after Host_ClearMemory: the held arms claim their slots again before the new map
+ * loads a model (declared there, not in a header a world stage keys) */
+void AW_ViewPartsKeep(void);
+void AW_ViewPartsKeep(void) {
+    int i,kept=0,lost=0;
+    if(!hparts.count || !hparts_table)return;
+    for(i=0;i<hparts.count;i++){
+        model_t *m=hpart_models[i],*again;const aliashdr_t *h;
+        if(!m)continue;
+        if(m->type!=mod_alias || strcmp(m->name,hparts.model[i])){hpart_models[i]=NULL;lost++;continue;}  /* not ours */
+        again=Mod_ForName(hparts.model[i],false);   /* its own slot by its name: present again (no read while in memory) */
+        h=again && again->type==mod_alias?(const aliashdr_t *)Mod_Extradata(again):NULL;
+        if(!h || !h->aw_skel || (const void *)h->aw_skel_table!=(const void *)hparts_table){hpart_models[i]=NULL;lost++;continue;}
+        part_pin(again,1);   /* kept as before; a part read again here is pinned again */
+        hpart_models[i]=again;kept++;
+    }
+    hparts_keeps++;hparts_kept+=(unsigned long)kept;
+    if(lost){hparts_lost+=(unsigned long)lost;hparts_sig[0]=0;}   /* assembled again by name at the next drawn frame */
+}
 /* 0 = no arms from parts now (the baked arms draw); 1 = the parts are those of what is worn; 2 = assembled now */
 static int hand_parts_ready(const char *race,int female) {
     const char *items[AW_PARTS_ITEMS];char sig[sizeof(hparts_sig)];aw_parts_body_t next;int n=0,s,i,ok,mark,noslot=0,were;
@@ -656,7 +713,8 @@ static int hand_parts_ready(const char *race,int female) {
         if(aw_state.inventory.equipped[s][0])items[n++]=aw_state.inventory.equipped[s];
     snprintf(sig,sizeof(sig),"%s|%d",race,female);
     for(i=0;i<n;i++){size_t used=strlen(sig);snprintf(sig+used,sizeof(sig)-used,"|%s",items[i]);}
-    if(hparts.count && hparts_table && !strcmp(sig,hparts_sig))return 1;
+    /* VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72: the same set, every part still in its own slot (else assembled again) */
+    if(hparts_current(sig))return 1;
     if(hparts_noslot_sig[0] && !strcmp(sig,hparts_noslot_sig))return 0;
     t0=Sys_FloatTime();
     mark=Hunk_LowMark();text=COM_LoadHunkFile("view/parts_1st.txt");
@@ -664,7 +722,9 @@ static int hand_parts_ready(const char *race,int female) {
     Hunk_FreeToLowMark(mark);
     /* ARRIVAL-LONG-FRAME-DEV6-59: the arms' parts are kept (pinned) while worn; the old set back to the LRU (a part
      * the new set keeps is pinned again below, still in memory: no disk read) */
-    /* the set in use: unpinned; released below once the new set is loaded (those it keeps stay: no disk read) */
+    /* the set in use: unpinned; released below once the new set is loaded (those it keeps stay: no disk read); a slot
+     * another model has taken is let go of untouched (VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72) */
+    for(i=0;i<hparts.count;i++)if(hpart_models[i] && strcmp(hpart_models[i]->name,hparts.model[i]))hpart_models[i]=NULL;
     memcpy(hold_models,hpart_models,sizeof(hold_models));
     for(i=0;i<AW_PARTS_MAX;i++)if(hpart_models[i] && !parts_in_use(hpart_models[i]))part_pin(hpart_models[i],0);
     hparts.count=0;memset(hpart_models,0,sizeof(hpart_models));
@@ -2276,7 +2336,8 @@ void AW_ViewPartsUnload(void) {
     model_t *gone[3*AW_PARTS_MAX];int g=0;
     for(i=0;i<AW_PARTS_MAX;i++){
         if(part_models[i])gone[g++]=part_models[i];
-        if(hpart_models[i])gone[g++]=hpart_models[i];
+        /* VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72: an arm slot another model has taken is not ours to unpin or release */
+        if(hpart_models[i] && i<hparts.count && !strcmp(hpart_models[i]->name,hparts.model[i]))gone[g++]=hpart_models[i];
         if(i<pend_count && pend_models[i])gone[g++]=pend_models[i];
     }
     for(i=0;i<g;i++)part_pin(gone[i],0);
@@ -2655,6 +2716,15 @@ static void command(void) {
                 hparts.count,hparts.table,hparts_frame,hparts_built,hparts_ms);
             for(i=0;i<hparts.count;i++)Con_Printf(" %d",hparts.slot[i]);
             Con_Printf("\n");
+            /* VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72: each part in its own model slot, by name (a part's name with "!" is
+             * not: another model took its slot) */
+            {int held=0;for(i=0;i<hparts.count;i++)held+=hpart_holds(i);
+             Con_Printf("First-person arms' model slots: %d of %d held by name; kept through %lu map changes (%lu parts "
+                        "claimed again), %lu parts lost and assembled again; parts",held,hparts.count,hparts_keeps,
+                        hparts_kept,hparts_lost);
+             for(i=0;i<hparts.count;i++)Con_Printf(" %s%s",hpart_models[i]?hpart_models[i]->name:hparts.model[i],
+                                                    hpart_holds(i)?"":"!");
+             Con_Printf("\n");}
         }else Con_Printf("First-person arms: the baked arms (%s)\n",!hand_parts_cvar.value?"aw_hand_parts 0":
             hparts_failed?"parts unavailable in this image":hparts_noslot_sig[0]?"no model slot for this outfit":
             "parts not drawn yet");

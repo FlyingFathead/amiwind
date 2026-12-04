@@ -1,6 +1,6 @@
 # The opening, step by step
 
-_Last updated with AmiWind v0.0.68-dev6 (22 November 2026)._
+_Last updated with AmiWind v0.0.72-dev2 (4 December 2026)._
 
 What a New Game plays, from the prison ship to leaving the Census and Excise Office, with what the player sees and
 may do at each step. This is the reference the opening checks follow: the in-game walk of every dev build and the
@@ -11,6 +11,11 @@ before the papers, hints that name the player's own keys) are AmiWind's
 ([MWScript features](MWSCRIPT_FEATURES.md)).
 It describes the default, `census type amiwind`; `census type legacy` and `census type original` are kept for
 comparisons (`docs/AMIWIND_CONSOLE_COMMANDS.md`).
+
+Every person who speaks to the player in the opening turns toward the player for as long as the line plays, at the
+original's turning speed (900 degrees a second), and follows the player who moves during it; a person who is walking
+keeps the walk's facing, and the dock guard at his post keeps his slow turn. A script's spoken line elsewhere in the game
+gives a speaker who stands the same turn as a greeting for the line's length.
 
 The story state of every step is printed by `aw_intro_status` ("Opening N" is the stage: 1 ship, 2 dock, 3 race,
 4 office, 5 class, 6 birthsign, 7 review, 8 papers, 9 courtyard, 10 captain, 11 released; CharGenState stays 10
@@ -55,7 +60,10 @@ until the release, then -1).
   original's own walk ends on the same side of the door. `dbg opening dock direct` brings back the earlier walk (a
   straight line from where he met the player, which could leave him among the posts and pilings at the pier's end),
   `dbg opening dock fixed` the default.
-- Near him, his third line repeats ("Head on in.").
+- Near him, his third line repeats every 6 seconds ("Head on in."). The original says it within 150 units (37.5 in the
+  dock map's units) of its own post by the door (330 -200.25), which a player walking up to the door passes; his post
+  is further out, so while he stands there the reach counts from that point as well as from him, and the line is heard
+  at the door as in the original.
 
 ## 4. The Census and Excise Office (stages 4-8)
 

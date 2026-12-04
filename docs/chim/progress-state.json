@@ -28,6 +28,31 @@
   {
    "built_at": "2026-11-28T00:38:39+00:00",
    "cells": 2555,
+   "commit": "d47fca20",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.72-dev1 (d47fca20)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-11-28T00:38:39+00:00",
+   "cells": 2555,
    "commit": "ff15d75e",
    "islands": [
     {
@@ -3378,7 +3403,7 @@
  ],
  "eligible_release": "v0.0.72",
  "format": "aw-progress-state-1",
- "generated": "2026-12-03T11:24:24+00:00",
+ "generated": "2026-12-04T03:58:19+00:00",
  "groups": {
   "accounted_for": 2695,
   "cells": 2695,

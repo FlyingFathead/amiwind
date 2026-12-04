@@ -477,9 +477,6 @@
     },
     "10,1": {
       "visual_recipe": "tel-uvirith-v1",
-      "fixed_visibility_state": {
-        "stronghold": 6
-      },
       "clip_to_terrain": true
     },
     "12,13": {

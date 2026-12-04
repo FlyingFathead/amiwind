@@ -189,12 +189,13 @@ def add_accept_entity_loss_group(p):
                    help="The animation kit (docs/ANIMKIT.md): on (default) = residents get the react+full kit, so companions and fighters walk and run by speed; off = the previous 8 idle frames (--npc-anim idle). --npc-anim picks a profile directly and wins over this switch")
     p.add_argument("--npc-anim-type", type=int, choices=(1, 2), default=2,
                    help="Actor motion (docs/ANIMKIT.md): 2 (default) = skeletal, one rest frame on its skeleton's shared table, no movers, no baked frames; 1 = the baked kit as before")
-    p.add_argument("--npc-body-method", type=int, choices=(1, 2, 3, 4), default=1,
-                   help="How a person's body is drawn (docs/MODULAR_NPCS.md, tools/npc_body_recipes.py): 1 (default) = "
-                        "the fused model of each character; 2 = the fused model until what it wears changes (a take "
-                        "from a body, a steal, a script), then its body from the player's parts; 3 (every resident "
-                        "from parts) and 4 (the slot mask) are not built and refused with their reason. The image's "
-                        "line aw_npc_body_method N in default-game.cfg (none for 1)")
+    p.add_argument("--npc-body-method", type=int, choices=(1, 2, 3, 4), default=2,
+                   help="How a person's body is drawn (docs/MODULAR_NPCS.md, tools/npc_body_recipes.py): 2 (default "
+                        "since v0.0.72-dev2) = the fused model until what it wears changes (a take from a body, a "
+                        "steal, a script), then its body from the player's parts; 1 = the fused model of each "
+                        "character whatever is taken; 3 (every resident from parts) and 4 (the slot mask) are not "
+                        "built and refused with their reason. The image's line aw_npc_body_method N in "
+                        "default-game.cfg (none for 2); config/npc-body-method-overrides.json sets it per character")
     p.add_argument("--npc-anim", choices=("idle", "react", "move", "full", "react+full"), default=None,
                    help="NPC animation groups per resident model (config/npc-anim-kit.json, docs/ANIMATION.md); default from --anim-kit (on: react+full, off: idle): idle = the previous 8 idle frames; react adds hit and death; move adds walk and run; full adds swim, knockdown and a hand-to-hand attack; react+full (project decision for the next release) = react standing models plus a full model each actor wears only while it moves")
     p.add_argument("--npc-gallery-method", choices=("v2", "baked"), default=None,
@@ -370,6 +371,13 @@ def add_legacy_area_group(p):
                         'does not choose them (default: config/chim-rooms.json hollow_bevels, 2 = approximate, as '
                         'every solid model; 1 = exact on near-horizontal plates; 0 = exact on every plate, the method '
                         'up to v0.0.64-dev4; COLLISION-WORLDWIDE-REDUCTION-64)')
+    p.add_argument('--room-fine-dressing', choices=('deferred', 'carried', 'budget'), default=None,
+                   help='CHIM rooms and the prison ship\'s hold (every one there, one map heap budget): the small '
+                        'decorations the interior converter leaves out of every room (bones, '
+                        'skulls, ropes, hooks, hanging baskets): budget (default: config/room-fine-dressing.json) '
+                        'carries each room\'s cheapest first within its own headroom, so no room changes its Fast RAM '
+                        'class; carried all of them; deferred none, the method up to v0.0.72-dev1 '
+                        '(tools/chim/room_dressing.py, WORLD-OBJECT-PARITY-SWEEP-72)')
     p.add_argument('--chim-draw-tiles', choices=('off', 'on'), default=None,
                    help='CHIM builder: the Seyda Neen ship and the silt strider stored as draw tiles (the large-model '
                         'cut\'s tiles at a 128 grain, chim.build.DRAW_TILES_ON), so the parts behind the view are not '

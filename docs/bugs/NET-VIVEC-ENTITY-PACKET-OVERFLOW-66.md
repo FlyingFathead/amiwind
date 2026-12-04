@@ -28,6 +28,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-03 | gate 15001 | the item that carried the fix is finished |
+| shipped | a numbered build | v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557) | 2026-12-03 | the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -38,6 +39,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-17: v0.0.66: Seen outdoors on the v0.0.66 release, walking away from a tree in the Bitter Coast region (cell -2,-8, local about -603 2489 151) with no door or travel: the loading screen showed and stayed.
 - 2026-11-17: v0.0.67-dev1: Follow-up on the v0.0.67 line (17 November 2026): on the game's own connection the frame message's room is no longer fixed.
 - 2026-12-03: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
+- 2026-12-03: shipped: a numbered build, v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557); the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it: a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 
 <!-- END GENERATED TIMELINE -->
 
@@ -52,6 +54,7 @@ Family: Engine table limits (`engine-limits`). Fixed engine tables (models, enti
 - [AW-20260929-02](AW-20260929-02.md): NPCs missing from expanded town render
 - [AW-CLIP-NOT-A-FIELD-54](AW-CLIP-NOT-A-FIELD-54.md): Every CHIM room and frame map load prints 'aw_clip' is not a field once per clip wall
 - [BALMORA-CAPACITY-005](BALMORA-CAPACITY-005.md): Bounded Balmora maps exceed the 600-entity limit
+- [BMODEL-EDGES-OUT-SEYDA-72](BMODEL-EDGES-OUT-SEYDA-72.md): Near Seyda Neen the console fills with "Out of edges for bmodel" every frame: a brush model runs out of the renderer's clip edge table and loses faces
 - [BUILD-BUDGET-ENGINE-LIMITS-35](BUILD-BUDGET-ENGINE-LIMITS-35.md): Town entity and model budgets were not tied to the engine's per-map tables
 - [BUILD-LEGACY-ENGINE-PATHS-48](BUILD-LEGACY-ENGINE-PATHS-48.md): The engine's legacy town region streaming was not marked or fenced as legacy
 - [CHIM-ROOM-CLIPNODE-BUDGET-48](CHIM-ROOM-CLIPNODE-BUDGET-48.md): Akulakhan's Chamber cannot be made as a CHIM room: a model's collision exceeds the clipnode budget

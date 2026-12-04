@@ -7,13 +7,15 @@
  * parts are assembled once, when it is first drawn (several residents per body recipe read), and kept in a small table by its id; per
  * frame only its entity is copied once per part, every part at the resident's own table frame and placement.
  * The resident's fused model stays its server model (collision, items, animation, the head): only its drawing is
- * replaced, and only when the fused model is on the very table the parts name (a female resident's own female table
- * is not the parts' table yet: it keeps its fused model). aw_npc_parts 0 = every resident fused, the previous way. */
+ * replaced, and only when the fused model is on a table of the very frames the parts' table has (the table itself, or
+ * a view of it: a woman of the human races is drawn on "progs/humanoid.awsk|f", her parts on progs/humanoid.awsk;
+ * AW_BodyTablesShareFrames, v0.0.72). aw_npc_parts 0 = every resident fused, the previous way. */
 #include "quakedef.h"
 #include "r_local.h"
 #include "aw_skel.h"
 #include "aw_player_parts.h"
 #include "aw_npc_body.h"
+#include "aw_npc_face.h"
 #include "aw_tryalloc.h"
 #include <stdint.h>
 #include <stdio.h>
@@ -40,8 +42,19 @@ static int npc_parts_on=0;
 static np_entry_t cache[NP_CACHE];
 static unsigned clock_tick;
 static entity_t ents[NP_ENTS];
+static entity_t *ent_original[NP_ENTS];   /* the client entity each of ours draws in place of (or beside) */
+/* NPC-STRIP-ALL-72: a character-creation person's copy (AW_BODY_NP_FRAMES): its face (np_faces + 1, 0 none) and its
+ * composed model's slot (the race's scale) */
+static struct {unsigned char face,slot;} ent_face[NP_ENTS];
 static struct {entity_t *at;entity_t *original;} swapped[NP_ENTS];
 static int ent_count,swap_count,ent_list_start;
+/* aw_talkpack.c aw_talk_original (NPC-TALK-MOUTH-STILL-69 under method 2): the client entity a copy of ours is drawn
+ * for, so a body drawn from parts speaks with its entity's voice (the speech tracks know the client's numbers only);
+ * NULL for any other entity */
+static const entity_t *original_of(const entity_t *e)
+{
+    return e>=ents && e<ents+ent_count?ent_original[e-ents]:NULL;
+}
 static int last_actors,last_parts,last_fused,last_skipped,built,refused,no_file;
 static double last_ms,build_ms;
 
@@ -57,6 +70,7 @@ static void restore_list(void)
         if(e>=ents && e<ents+NP_ENTS)continue;
         cl_visedicts[n++]=e;
     }
+    for(i=0;i<ent_count;i++)ent_face[i].face=0;
     cl_numvisedicts=n;swap_count=ent_count=0;(void)ent_list_start;
 }
 
@@ -69,7 +83,10 @@ static edict_t *resident_of(entity_t *ent)
     if(offset%sizeof(entity_t) || offset/sizeof(entity_t)>=MAX_EDICTS)return NULL;
     index=(int)(offset/sizeof(entity_t));if(index<=0 || index>=sv.num_edicts)return NULL;
     e=EDICT_NUM(index);
-    if(e->free || !e->v.classname || strcmp(pr_strings+e->v.classname,"aw_npc"))return NULL;
+    /* a person or creature, or a body placed dead at the start (NPC-STRIP-ALL-72: one rule for every body; it draws
+     * at its parts' death pose, AW_BodyDrawFrame) */
+    if(e->free || !e->v.classname ||
+       (strcmp(pr_strings+e->v.classname,"aw_npc") && strcmp(pr_strings+e->v.classname,"aw_corpse")))return NULL;
     /* NPC-WEREWOLF-NO-MODEL-66: a resident a script turned is drawn as the werewolf (aw_view.c), not from its parts */
     if(aw_npc_were_model && aw_npc_were_model(index))return NULL;
     return e;
@@ -142,9 +159,10 @@ static double table_ms;
 static cvar_t tables_areas_cvar={"aw_npc_tables_areas","1"};
 /* NPC-PARTS-RUNTIME-59 (v0.0.72, the design note of 3 December 2026): the body's method, the build switch
  * --npc-body-method (tools/npc_body_recipes.py writes "aw_npc_body_method N" into default-game.cfg for any N but 1;
- * not saved): 1 the fused model of each character (the default), 2 the fused model until what it wears changes, then
- * its body from parts composed into one model (step S3, bodies_update below); 3 and 4 are not built (drawn as 1) */
-static cvar_t body_method_cvar={"aw_npc_body_method","1"};
+ * not saved): 2 (the default since v0.0.72-dev2) the fused model until what it wears changes, then its body from parts
+ * composed into one model (step S3, bodies_update below); 1 the fused model of each character whatever is taken; 3
+ * and 4 are not built (drawn as 1) */
+static cvar_t body_method_cvar={"aw_npc_body_method","2"};
 int AW_AreaPlaceKeys(unsigned long *keys,int max,unsigned long *generation);   /* aw_inventory.c */
 static int awr_state;              /* 0 not tried, 1 open, -1 none in this image */
 static FILE *awr_file;
@@ -518,7 +536,7 @@ static int models_ready(np_entry_t *e)
         if(m && !strcmp(m->name,e->paths[i]) && !m->needload && Cache_Check(&m->cache))continue;
         m=Mod_ForName(e->paths[i],false);
         h=m && m->type==mod_alias?(aliashdr_t *)Mod_Extradata(m):NULL;
-        if(!h || !h->aw_skel || (const void *)h->aw_skel_table!=(const void *)e->table){
+        if(!h || !h->aw_skel || !AW_BodyTablesShareFrames((const aw_skel_table_t *)h->aw_skel_table,e->table)){
             Con_Printf("Resident %s from parts: part %s not drawn (%s); the fused model draws.\n",e->id,e->paths[i],
                 !m?"not in this image":!h?"not a model":"not on the parts' table");
             e->state=-1;refused++;return 0;
@@ -547,19 +565,33 @@ void AW_NpcBodyServerReset(void);
 unsigned long (*aw_npc_body_ref)(edict_t *e);          /* aw_mwhost.c: the actor's placed reference, 0 none */
 int (*aw_npc_body_taken)(edict_t *e,const char *const *ids,int n,unsigned long *gone);  /* AW_ActorItemsTaken */
 extern void *(*aw_alias_compose)(const char *name,int *bytes);   /* model.c */
+extern const entity_t *(*aw_talk_original)(const entity_t *e);   /* aw_talkpack.c */
+extern const aw_face_source_t *(*aw_talk_face_of)(const entity_t *e,float actor[3]);   /* aw_talkpack.c */
 void *AW_AliasFileImage(const char *name,int *bytes);              /* model.c */
-#define NB_MODELS 16             /* composed bodies kept (each its model in the cache) */
+int AW_CombatSlotState(edict_t *e,float *health);   /* aw_combat.c: 0 not fighting, 1 fighting, 2 dead (a body placed dead too) */
+/* the parts' table's final death pose (AW_BodyDrawFrame): its "death1" "stop" key, else that group's last frame; -1 none */
+static int death_frame(const aw_skel_table_t *t)
+{
+    int g=t?AW_SkelGroup(t,"death1"):-1,f;aw_skel_group_t at;
+    if(g<0)return -1;
+    if((f=AW_SkelKeyFrame(t,g,"stop"))>=0)return f;
+    AW_SkelGroupAt(t,g,&at);
+    return (int)at.last;
+}
+#define NB_MODELS 16            /* composed bodies kept (each its model in the cache) */
 #define NB_BUDGET_MS 40.0        /* part reads a frame */
 #define NB_CHECKS 2              /* bodies assembled a frame */
 typedef struct {
     unsigned long key;           /* 0: a free slot */
-    char name[AW_BODY_NAME];
+    char name[AW_BODY_NAME];     /* its composed model, or the first of a split body's two */
+    char name2[AW_BODY_NAME];    /* NPC-STRIP-ALL-72: a body over the face cap, its second model (AW_BodySplit); "" none */
     int count,failed;
+    int split;                   /* the parts of the first model, 0 one model (known once the parts are read) */
     char paths[AW_PARTS_MAX][AW_PARTS_PATH];
     float weight,height;
     const aw_skel_table_t *table;
-    model_t *model;
-    long bytes;                  /* its composed file (the loader's copy in the cache is the same size within a header) */
+    model_t *model,*model2;
+    long bytes,bytes2;           /* its composed files (the loader's copy in the cache is the same size within a header) */
     unsigned used;
 } nb_model_t;
 static aw_body_set_t bodies;
@@ -567,11 +599,11 @@ static unsigned long seen_ref[MAX_EDICTS];   /* the reference each edict was las
 static nb_model_t composed[NB_MODELS];
 static struct {int slot,next;unsigned char *image[AW_PARTS_MAX];int bytes[AW_PARTS_MAX];} job={-1,0,{0},{0}};
 static unsigned long nb_checks,nb_taken,nb_made,nb_remade,nb_refused,nb_no_recipe,nb_released,nb_reads,nb_read_bytes,
-                     nb_resets,nb_full,nb_unseen;
+                     nb_resets,nb_full,nb_unseen,nb_split;
 static double nb_read_ms,nb_compose_ms,nb_compose_max,nb_load_ms;
 static aw_body_compose_t nb_last;
 static long nb_parts_bytes_last;
-static int nb_drawn_last,nb_fused_last,nb_waiting_last;
+static int nb_drawn_last,nb_fused_last,nb_waiting_last,nb_split_last;
 static const char *nb_refusal="none";
 static int ov_state;static char *ov_text;static long ov_size;
 
@@ -616,6 +648,7 @@ static void slot_release(int s)
     nb_model_t *c=&composed[s];
     if(job.slot==s)job_drop();
     if(c->model && !strcmp(c->model->name,c->name)){Mod_ReleaseAlias(c->model);nb_released++;}
+    if(c->model2 && c->name2[0] && !strcmp(c->model2->name,c->name2)){Mod_ReleaseAlias(c->model2);nb_released++;}
     memset(c,0,sizeof(*c));
 }
 static void body_model_drop(aw_body_t *b)
@@ -670,6 +703,96 @@ static int body_recipe(const char *id,aw_parts_npc_t *npc)
     return narrow_find(id,npc);
 }
 
+/* NPC-STRIP-ALL-72, A CHARACTER-CREATION PERSON ALIVE (AW_BODY_NP_FRAMES, aw_npc_face.h): the frames of the parts'
+ * table its own frames stand for (the bake's samples, tools/npc_faces.py actor_samples: the idle group from its start
+ * to its stop, the walk's loop; a woman's "f:" groups first, as her "|f" view looks them up), its parts' death pose
+ * (killed later), and its own model's face (NB_FACES kept by model, AW_TryMalloc when first needed; 9,632 bytes
+ * each). Another model a part puts on it (a fight's mover, n_<key>.mdl) is looked at once a model: its own frame when
+ * its table poses the parts' frames. */
+#define NB_FACES 4
+typedef struct {int idle0,idle1,walk0,walk1,death,face;const void *other;int other_shared;} nb_np_t;
+static nb_np_t np_of[AW_BODY_SET];
+static struct {char name[MAX_QPATH];aw_face_source_t *src;unsigned used;} np_faces[NB_FACES];
+static unsigned np_face_clock;
+static unsigned long np_face_ids,nb_np;
+static int nb_np_last;
+static int np_model(const model_t *m){return m && m->numframes==AW_FACE_NP_FRAMES && !strncmp(m->name,"progs/np_",9);}
+static void np_group(const aw_skel_table_t *t,const char *name,int female,const char *from,const char *to,int *first,
+                     int *last)
+{
+    char f[AW_SKEL_NAME+2];int g=-1,a,z;aw_skel_group_t at;
+    *first=*last=-1;
+    if(female && strlen(name)+3<=sizeof(f)){sprintf(f,"f:%s",name);g=AW_SkelGroup(t,f);}
+    if(g<0 && (g=AW_SkelGroup(t,name))<0)return;
+    AW_SkelGroupAt(t,g,&at);
+    a=AW_SkelKeyFrame(t,g,from);z=AW_SkelKeyFrame(t,g,to);
+    if(a<0 || z<=a){a=(int)at.first;z=(int)at.last;}
+    *first=a;*last=z;
+}
+/* model M's face (its frames 8..12, header H): its index in np_faces, -1 none */
+static int np_face(const model_t *m,aliashdr_t *h)
+{
+    const mdl_t *md=(const mdl_t *)((byte *)h+h->model);const unsigned char *frames[1+AW_FACE_LEVELS];int i,k,s=0;
+    for(i=0;i<NB_FACES;i++){
+        if(np_faces[i].src && !strcmp(np_faces[i].name,m->name)){
+            np_faces[i].used=++np_face_clock;return np_faces[i].src->n>0?i:-1;}
+        if(np_faces[i].used<np_faces[s].used)s=i;
+    }
+    for(k=0;k<=AW_FACE_LEVELS;k++){
+        if(h->frames[AW_FACE_SHUT+k].type!=ALIAS_SINGLE)return -1;
+        frames[k]=(const unsigned char *)h+h->frames[AW_FACE_SHUT+k].frame;
+    }
+    if(!np_faces[s].src && !(np_faces[s].src=(aw_face_source_t *)AW_TryMalloc(sizeof(aw_face_source_t))))return -1;
+    AW_FaceSource(frames,md->numverts,md->scale,md->scale_origin,np_faces[s].src);
+    np_faces[s].src->id=++np_face_ids;
+    Q_strncpy(np_faces[s].name,(char *)m->name,MAX_QPATH-1);np_faces[s].name[MAX_QPATH-1]=0;
+    np_faces[s].used=++np_face_clock;
+    return np_faces[s].src->n>0?s:-1;
+}
+/* body B, alive, its fused model M (header H) an np_ model: 1 and its frames, 0 when the parts' table has no idle */
+static int np_assemble(aw_body_t *b,const model_t *m,aliashdr_t *h,const aw_skel_table_t *table,int female)
+{
+    nb_np_t *np=&np_of[b-bodies.b];
+    if(!h || !np_model(m))return 0;
+    np_group(table,"idle",female,"start","stop",&np->idle0,&np->idle1);
+    if(np->idle0<0)return 0;
+    np_group(table,"walkforward",female,"loop start","loop stop",&np->walk0,&np->walk1);
+    np->death=death_frame(table);
+    np->face=np_face(m,h);
+    np->other=NULL;np->other_shared=0;
+    nb_np++;
+    return 1;
+}
+/* the frame of the parts' table body B (AW_BODY_NP_FRAMES) of A, drawn by ENT, is drawn at now (-1: its fused model
+ * draws); *FACE its face (np_faces + 1) while its own model draws it alive; *LIE when it lies at its death pose */
+static int np_frame(edict_t *a,entity_t *ent,aw_body_t *b,const aw_skel_table_t *table,int *face,int *lie)
+{
+    nb_np_t *np=&np_of[b-bodies.b];aliashdr_t *h;
+    *face=*lie=0;
+    if((const void *)ent->model==b->fused){
+        /* killed (its own model again once the fight's death has played): its parts' final death pose, lying as it is */
+        if(AW_CombatSlotState(a,NULL)==2){*lie=1;return np->death;}
+        *face=np->face+1;
+        return AW_FaceTableFrame(ent->frame,np->idle0,np->idle1,np->walk0,np->walk1);
+    }
+    if((const void *)ent->model!=np->other){
+        np->other=ent->model;
+        h=(aliashdr_t *)Mod_Extradata(ent->model);
+        np->other_shared=h && h->aw_skel && AW_BodyTablesShareFrames((const aw_skel_table_t *)h->aw_skel_table,table);
+    }
+    return np->other_shared?ent->frame:-1;
+}
+/* aw_talkpack.c aw_talk_face_of: the face of the person copy E is drawn for, and the copy's scale against its model */
+static const aw_face_source_t *face_of(const entity_t *e,float actor[3])
+{
+    int i=e>=ents && e<ents+ent_count?(int)(e-ents):-1,k;const entity_t *o;const nb_model_t *c;
+    if(i<0 || !(k=ent_face[i].face) || k>NB_FACES || !np_faces[k-1].src || !(o=ent_original[i]) || !o->model ||
+       strcmp(np_faces[k-1].name,o->model->name))return NULL;
+    c=&composed[ent_face[i].slot];
+    actor[0]=actor[1]=c->weight;actor[2]=c->height;
+    return np_faces[k-1].src;
+}
+
 /* body B of resident A (drawn by ENT): what its record took of what it wears, assembled and given its composed model's
  * slot; its new state */
 static int body_assemble(edict_t *a,entity_t *ent,aw_body_t *b)
@@ -699,10 +822,17 @@ static int body_assemble(edict_t *a,entity_t *ent,aw_body_t *b)
         }
     }
     Hunk_FreeToLowMark(mark);
-    /* the composed model draws at the fused model's own table frame: only on that same table (looked at once here: the
-     * frames after only compare the entity's model with this one, so the fused model is free to leave the cache) */
+    /* the frame the composed model draws at (AW_BodyDrawFrame, NPC-STRIP-ALL-72): the fused model's own table frame on a
+     * table of the same frames (the table, or a view of it: a woman's "|f", AW_BodyTablesShareFrames); a dead body
+     * whose fused model poses other frames (a body placed dead, baked in one pose; a character-creation person's own
+     * frames) at its parts' final death pose. Looked at once here: the frames after only compare the entity's model
+     * with this one, so the fused model is free to leave the cache */
     h=ok?(aliashdr_t *)Mod_Extradata(ent->model):NULL;
-    if(!h || !h->aw_skel || (const void *)h->aw_skel_table!=(const void *)table){
+    b->pose=!h?-1:AW_BodyDrawFrame(h->aw_skel && AW_BodyTablesShareFrames((const aw_skel_table_t *)h->aw_skel_table,table),
+                                   AW_CombatSlotState(a,NULL)==2,death_frame(table),table->frames);
+    /* a character-creation person alive: drawn composed by its own frames (np_assemble, aw_npc_face.h) */
+    if(b->pose==-1 && ok && np_assemble(b,ent->model,h,table,npc.female))b->pose=AW_BODY_NP_FRAMES;
+    if(b->pose==-1){
         nb_refused++;nb_refusal=!ok?"no assembly from the part recipe":"the fused model is on another table";
         body_model_drop(b);return AW_BODY_FUSED;}
     b->fused=ent->model;
@@ -714,13 +844,17 @@ static int body_assemble(edict_t *a,entity_t *ent,aw_body_t *b)
     return composed[s].failed?AW_BODY_FUSED:AW_BODY_DRAWN;
 }
 
-/* the composed model of slot S into the cache (the composer called by the loader): NULL when it was refused */
+/* the composed model of slot S into the cache (the composer called by the loader), and a split body's second one: NULL
+ * when either was refused */
+static int body_loaded(model_t *m){return m && m->type==mod_alias && Cache_Check(&m->cache)!=NULL;}
 static model_t *body_load(int s)
 {
-    nb_model_t *c=&composed[s];double t0=Sys_FloatTime(),before=nb_compose_ms;model_t *m;
+    nb_model_t *c=&composed[s];double t0=Sys_FloatTime(),before=nb_compose_ms;model_t *m,*m2=NULL;
     m=Mod_ForName(c->name,false);
-    if(!m || m->type!=mod_alias || !Cache_Check(&m->cache)){c->failed=1;c->model=NULL;return NULL;}
-    c->model=m;
+    if(body_loaded(m) && c->name2[0])m2=Mod_ForName(c->name2,false);
+    /* the first is looked at again after the second: its load may have let the first go */
+    if(!body_loaded(m) || (c->name2[0] && !body_loaded(m2))){c->failed=1;c->model=c->model2=NULL;return NULL;}
+    c->model=m;c->model2=m2;
     nb_load_ms+=(Sys_FloatTime()-t0)*1000-(nb_compose_ms-before);
     return m;
 }
@@ -746,33 +880,48 @@ static void job_step(void)
         nb_reads++;nb_read_bytes+=job.bytes[job.next];job.next++;
     }
     if(job.next<c->count)return;           /* the rest next frame */
+    {   /* NPC-STRIP-ALL-72: a body over the face cap is composed as two models (AW_BodySplit) */
+        long sizes[AW_PARTS_MAX];int i,k;
+        for(i=0;i<c->count;i++)sizes[i]=job.bytes[i];
+        k=AW_BodySplit((const unsigned char *const *)job.image,sizes,c->count,AW_BODY_FACES);
+        if(k<0){
+            Con_Printf("Body %s: a part alone is over the face cap; its fused model draws.\n",c->name);
+            c->failed=1;nb_refused++;nb_refusal="a part alone over the face cap";job_drop();return;}
+        c->split=k;
+        if(k){AW_BodyHalfName(c->key,c->name2,AW_BODY_NAME);nb_split++;}
+    }
     body_load(job.slot);
     job_drop();
 }
 
-/* model.c aw_alias_compose: the file of composed body NAME, from the parts the job read or, when the cache let the
- * model go, from the parts read now */
+/* model.c aw_alias_compose: the file of composed body NAME (a split body's first or second model: its parts before or
+ * from the boundary), from the parts the job read or, when the cache let the model go, from the parts read now */
 static void *body_file(const char *name,int *bytes)
 {
-    int s,i,got=0,own;nb_model_t *c=NULL;unsigned char *images[AW_PARTS_MAX],*out=NULL;long sizes[AW_PARTS_MAX],out_bytes=0,
-        parts_bytes=0;double t0,ms=0;
-    for(s=0;s<NB_MODELS;s++)if(composed[s].key && !strcmp(composed[s].name,name)){c=&composed[s];break;}
+    int s,i,got=0,own,half=0,from,to;nb_model_t *c=NULL;unsigned char *images[AW_PARTS_MAX],*out=NULL;
+    long sizes[AW_PARTS_MAX],out_bytes=0,parts_bytes=0;double t0,ms=0;
+    for(s=0;s<NB_MODELS;s++){
+        if(!composed[s].key)continue;
+        if(!strcmp(composed[s].name,name)){c=&composed[s];break;}
+        if(composed[s].name2[0] && !strcmp(composed[s].name2,name)){c=&composed[s];half=1;break;}
+    }
     if(!c)return NULL;
+    from=half?c->split:0;to=!half && c->split?c->split:c->count;
     own=job.slot==s && job.next==c->count;
-    for(i=0;i<c->count;i++,got++){
-        if(own){images[i]=job.image[i];sizes[i]=job.bytes[i];}
+    for(i=from;i<to;i++,got++){
+        if(own){images[got]=job.image[i];sizes[got]=job.bytes[i];}
         else{
             int b=0;double r0=Sys_FloatTime();
-            images[i]=(unsigned char *)AW_AliasFileImage(c->paths[i],&b);sizes[i]=b;
+            images[got]=(unsigned char *)AW_AliasFileImage(c->paths[i],&b);sizes[got]=b;
             nb_read_ms+=(Sys_FloatTime()-r0)*1000;
-            if(!images[i])break;
+            if(!images[got])break;
             nb_reads++;nb_read_bytes+=b;
         }
-        parts_bytes+=sizes[i];
+        parts_bytes+=sizes[got];
     }
-    if(got==c->count){
+    if(got==to-from){
         t0=Sys_FloatTime();
-        if(!AW_BodyCompose((const unsigned char *const *)images,sizes,c->count,&out,&out_bytes,&nb_last))
+        if(!AW_BodyCompose((const unsigned char *const *)images,sizes,got,&out,&out_bytes,&nb_last))
             nb_refusal=AW_BodyRefusal(nb_last.refused);
         ms=(Sys_FloatTime()-t0)*1000;nb_compose_ms+=ms;if(ms>nb_compose_max)nb_compose_max=ms;
     }else nb_refusal="a part not read";
@@ -782,9 +931,11 @@ static void *body_file(const char *name,int *bytes)
     if(!out){
         Con_Printf("Body %s: not composed (%s); its fused model draws.\n",name,nb_refusal);
         nb_refused++;return NULL;}
-    nb_made++;nb_parts_bytes_last=parts_bytes;c->bytes=out_bytes;
-    Con_Printf("Body %s composed from %d parts: %d faces, %d tiles (%d shared), skin %d x %d, %ld bytes (parts %ld), "
-        "%.1f ms.\n",name,c->count,nb_last.faces,nb_last.tiles,nb_last.tiles_shared,AW_BODY_SKIN_WIDTH,nb_last.skin_rows,
+    nb_made++;nb_parts_bytes_last=parts_bytes;
+    if(half)c->bytes2=out_bytes;else c->bytes=out_bytes;
+    Con_Printf("Body %s composed from %d parts%s: %d faces, %d tiles (%d shared), skin %d x %d, %ld bytes (parts %ld), "
+        "%.1f ms.\n",name,got,!c->split?"":half?" (the second of two: over the face cap)":" (the first of two: over "
+        "the face cap)",nb_last.faces,nb_last.tiles,nb_last.tiles_shared,nb_last.skin_width,nb_last.skin_rows,
         out_bytes,parts_bytes,ms);
     *bytes=(int)out_bytes;
     return out;
@@ -813,16 +964,16 @@ void AW_NpcBodyServerReset(void)
 /* every frame with method 2 in use: the bodies in view looked at, assembled, read and drawn composed */
 static void bodies_update(void)
 {
-    static int method_seen=1;
+    static int method_seen=2;
     int i,initial=cl_numvisedicts,watching=AW_NpcBodyWatching(),checks=0;aw_body_t dropped;
-    nb_drawn_last=nb_fused_last=nb_waiting_last=0;
+    nb_drawn_last=nb_fused_last=nb_waiting_last=nb_split_last=nb_np_last=0;
     if((int)body_method_cvar.value!=method_seen){
         /* the method changed in play (the A/B): every actor in view is looked at again under the new one */
         method_seen=(int)body_method_cvar.value;memset(seen_ref,0,sizeof(seen_ref));}
     if(!watching){nb_fused_last=bodies.count;return;}  /* method 1 now: every body draws its fused model */
     job_step();
     for(i=0;i<initial;i++){
-        entity_t *ent=cl_visedicts[i];edict_t *a;aw_body_t *b;unsigned long ref;int n;nb_model_t *c;float s;
+        entity_t *ent=cl_visedicts[i];edict_t *a;aw_body_t *b;unsigned long ref;int n,frame,face,lie;nb_model_t *c;float s;
         if(!ent || !ent->model || ent->model->type!=mod_alias || !(a=resident_of(ent)))continue;
         n=NUM_FOR_EDICT(a);
         if(n<=0 || n>=MAX_EDICTS || !aw_npc_body_ref || !(ref=aw_npc_body_ref(a)))continue;
@@ -848,20 +999,37 @@ static void bodies_update(void)
         if(b->state!=AW_BODY_DRAWN || b->model<0 || composed[b->model].failed){nb_fused_last++;continue;}
         c=&composed[b->model];
         if(!c->model){nb_waiting_last++;continue;}       /* its parts are being read */
-        if(strcmp(c->model->name,c->name) || c->model->needload || !Cache_Check(&c->model->cache)){
+        if(strcmp(c->model->name,c->name) || c->model->needload || !Cache_Check(&c->model->cache) ||
+           (c->name2[0] && (!c->model2 || strcmp(c->model2->name,c->name2) || c->model2->needload ||
+                            !Cache_Check(&c->model2->cache)))){
             /* the cache let it go (or its slot went to another model): made again now */
-            c->model=NULL;
+            c->model=c->model2=NULL;
             if(!body_load(b->model)){nb_fused_last++;continue;}
         }
-        /* the fused model its table was checked on (another model drawn now: a far model, a turn into a werewolf) */
-        if((const void *)ent->model!=b->fused || ent->frame<0 || ent->frame>=c->table->frames || ent_count>=NP_ENTS){
+        /* the fused model its table was checked on (another model drawn now: a far model, a turn into a werewolf), at its
+         * own frame or the body's pose (AW_BodyDrawFrame); a character-creation person at the frame its own stands for */
+        face=lie=0;
+        if(b->pose==AW_BODY_NP_FRAMES)frame=np_frame(a,ent,b,c->table,&face,&lie);
+        else frame=b->pose==AW_BODY_OWN_FRAME?ent->frame:b->pose;
+        if((b->pose!=AW_BODY_NP_FRAMES && (const void *)ent->model!=b->fused) || frame<0 || frame>=c->table->frames ||
+           ent_count+(c->model2?2:1)>NP_ENTS || (c->model2 && cl_numvisedicts>=MAX_VISEDICTS)){
             nb_fused_last++;continue;}
         {
             entity_t *p=&ents[ent_count++];
             s=ent->effects&AW_EF_ALIAS_SCALE?ent->aw_sprite_scale:1;
-            *p=*ent;p->model=c->model;
+            *p=*ent;p->model=c->model;p->frame=frame;
             p->effects|=AW_EF_ALIAS_SCALE;p->aw_sprite_scale=s*c->weight;p->aw_alias_zscale=s*c->height;
+            /* its death pose lies by itself: a stand-in's roll (aw_combat.c, a fighter without death frames) is not its */
+            if(lie)p->angles[ROLL]=0;
+            ent_original[p-ents]=ent;ent_face[p-ents].face=(unsigned char)face;ent_face[p-ents].slot=(unsigned char)b->model;
             swapped[swap_count].at=p;swapped[swap_count++].original=ent;cl_visedicts[i]=p;
+            if(c->model2){
+                /* NPC-STRIP-ALL-72: a split body's second model, one more entity at the same frame and placement */
+                entity_t *q=&ents[ent_count++];
+                *q=*p;q->model=c->model2;ent_original[q-ents]=ent;ent_face[q-ents]=ent_face[p-ents];
+                cl_visedicts[cl_numvisedicts++]=q;nb_split_last++;
+            }
+            if(b->pose==AW_BODY_NP_FRAMES)nb_np_last++;
         }
         b->used=++bodies.clock;c->used=bodies.clock;nb_drawn_last++;
     }
@@ -895,14 +1063,15 @@ void AW_NpcPartsUpdate(void)
         if(!source || !source->string || !(e=find(pr_strings+source->string)) || e->state!=1){last_fused++;continue;}
         e->used=clock_tick;
         h=(aliashdr_t *)Mod_Extradata(ent->model);
-        /* the fused model's frame is a frame of its table: only the same table may draw the parts at it */
-        if(!h || !h->aw_skel || (const void *)h->aw_skel_table!=(const void *)e->table ||
+        /* the fused model's frame is a frame of its table: only a table of the same frames (the table or a view of it,
+         * AW_BodyTablesShareFrames) may draw the parts at it */
+        if(!h || !h->aw_skel || !AW_BodyTablesShareFrames((const aw_skel_table_t *)h->aw_skel_table,e->table) ||
            ent->frame<0 || ent->frame>=e->table->frames){last_fused++;continue;}
         if(ent_count+e->count>NP_ENTS || cl_numvisedicts+e->count-1>MAX_VISEDICTS || !models_ready(e)){last_skipped++;continue;}
         s=ent->effects&AW_EF_ALIAS_SCALE?ent->aw_sprite_scale:1;
         for(k=0;k<e->count;k++){
             entity_t *p=&ents[ent_count++];
-            *p=*ent;p->model=e->models[k];
+            *p=*ent;p->model=e->models[k];ent_original[p-ents]=ent;
             p->effects|=AW_EF_ALIAS_SCALE;p->aw_sprite_scale=s*e->weight;p->aw_alias_zscale=s*e->height;
             if(!k){swapped[swap_count].at=p;swapped[swap_count++].original=ent;cl_visedicts[i]=p;}
             else cl_visedicts[cl_numvisedicts++]=p;
@@ -934,15 +1103,21 @@ void AW_NpcPartsStatus(void)
         awr_areas*12,awr_dir_n*8,area_now_n,area_loads,area_misses,n_pending,area_narrow,area_narrow_none);
     {   /* NPC-PARTS-RUNTIME-59 step S3: method 2's bodies */
         int s,held=0;long bytes=0;
-        for(s=0;s<NB_MODELS;s++)if(composed[s].model && !strcmp(composed[s].model->name,composed[s].name) &&
-                                   Cache_Check(&composed[s].model->cache)){held++;bytes+=composed[s].bytes;}
-        Con_Printf("Bodies whose worn items were taken (method 2%s): %d looked after; last frame %d drawn composed, %d "
-            "fused, %d waiting for their parts; checks %lu, taken %lu (no part of it shown %lu), no recipe %lu.\n",
-            ov_state>0?", and the per-character methods":"",bodies.count,nb_drawn_last,nb_fused_last,nb_waiting_last,
-            nb_checks,nb_taken,nb_unseen,nb_no_recipe);
-        Con_Printf("Composed models: %d in the cache (%ld bytes); composed %lu (%lu again after the cache let one go), "
-            "refused %lu (last: %s), slots full %lu, released %lu, server resets %lu.\n",held,bytes,nb_made,nb_remade,
-            nb_refused,nb_refusal,nb_full,nb_released,nb_resets);
+        for(s=0;s<NB_MODELS;s++){
+            if(composed[s].model && !strcmp(composed[s].model->name,composed[s].name) &&
+               Cache_Check(&composed[s].model->cache)){held++;bytes+=composed[s].bytes;}
+            if(composed[s].model2 && composed[s].name2[0] && !strcmp(composed[s].model2->name,composed[s].name2) &&
+               Cache_Check(&composed[s].model2->cache)){held++;bytes+=composed[s].bytes2;}
+        }
+        Con_Printf("Bodies whose worn items were taken (method 2%s): %d looked after; last frame %d drawn composed (%d of "
+            "them in two models: over the face cap; %d character-creation people by their own frames), %d fused, %d "
+            "waiting for their parts; checks %lu, taken %lu (no part of it shown %lu), no recipe %lu; character-creation "
+            "people assembled %lu, faces read %lu.\n",ov_state>0?", and the per-character methods":"",bodies.count,
+            nb_drawn_last,nb_split_last,nb_np_last,nb_fused_last,nb_waiting_last,nb_checks,nb_taken,nb_unseen,
+            nb_no_recipe,nb_np,np_face_ids);
+        Con_Printf("Composed models: %d in the cache (%ld bytes); composed %lu (%lu again after the cache let one go; "
+            "%lu bodies split in two), refused %lu (last: %s), slots full %lu, released %lu, server resets %lu.\n",held,
+            bytes,nb_made,nb_remade,nb_split,nb_refused,nb_refusal,nb_full,nb_released,nb_resets);
         Con_Printf("Part reads %lu (%lu bytes, %.1f ms); compose %.1f ms in all, longest %.1f ms; load %.1f ms; last body "
             "%d faces, %d vertices, %d tiles (%d shared), skin rows %d, file %ld bytes from %ld bytes of parts.\n",
             nb_reads,nb_read_bytes,nb_read_ms,nb_compose_ms,nb_compose_max,nb_load_ms,nb_last.faces,nb_last.verts,
@@ -956,6 +1131,8 @@ void AW_NpcPartsInit(void)
     Cvar_RegisterVariable(&tables_areas_cvar);      /* NPC-RECIPES-PER-AREA-59 */
     Cvar_RegisterVariable(&body_method_cvar);       /* NPC-PARTS-RUNTIME-59 (v0.0.72) */
     aw_alias_compose=body_file;                     /* method 2's composed bodies (model.c) */
+    aw_talk_original=original_of;                   /* their mouths: the talk pack (aw_talkpack.c) */
+    aw_talk_face_of=face_of;                        /* a character-creation person's face (aw_npc_face.h) */
 }
 
 /* a new map or dbg camera npcs: the assembled residents go (the recipe tables follow their places) */

@@ -1748,6 +1748,17 @@ int main(void){
      AW_CombatServerReset();                                                 /* nothing kept: nothing dropped */
      fields[2][4]._float=fields[3][4]._float=0;aw_combat_scene();
      printf("server spawn ok: no fight of the old map reaches the new map's actors\n");}
+    /* NPC-STRIP-ALL-72: a body placed dead at the start (aw_corpse) is dead as a fight's body is (OpenMW 0.51
+     * mwclass/npc.cpp 340-342, 589; mechanicsmanagerimp.cpp 1682): the slot state reads dead with health 0, no fight
+     * takes it, a harmful spell on it is no attack. Fails on the code before: state 0 (no fight), so its body was never
+     * searched, and a blow or a spell started a fight with it. */
+    {float h=5;int keep=resident->v.classname,before=AW_CombatHostiles();
+     resident->v.classname=add_string("aw_corpse");
+     assert(AW_CombatSlotState(resident,&h)==2 && h==0);
+     assert(AW_CombatActorLoad("mevil molor",&f) && !AW_CombatEngage(resident,&f,NULL) && AW_CombatHostiles()==before);
+     assert(AW_CombatSpellHit(resident,0,1)==1 && AW_CombatHostiles()==before && AW_CombatSlotState(resident,NULL)==2);
+     resident->v.classname=keep;assert(AW_CombatSlotState(resident,NULL)==0);
+     printf("placed dead ok: a body placed dead is dead, no fight takes it\n");}
     /* NPC-WEREWOLF-FIGHTS-ARMED-68 (v0.0.68): a character a script turned fights as the original's werewolf (OpenMW 0.51
      * mechanicsmanagerimp.cpp setWerewolf, aicombataction.cpp prepareNextAction 170-174, combat.cpp getHandToHandDamage
      * 489-514). Mevil Molor (a steel mace and a chitin shield on its sheet, two spells and the magicka for two casts on

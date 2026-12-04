@@ -9,7 +9,7 @@
 | Where | The opening: the prison ship hold floor, a tile near the local position 8 132 48 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.66, v0.0.67-dev1, v0.0.67-dev2 (last seen) |
+| Persists in | fixed in v0.0.67-dev3 |
 | Severity | high: the player can get stuck in the opening, before any save can be made |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
 | Playtest version | 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0 |
@@ -30,6 +30,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a commit on the dev line | v0.0.67-dev3 line (fac3d8f7) | 2026-11-18 | tests/test_room_map_shapes.py and the drawn-collision check on the v0.0.67-dev2 hold | the masts and the other shapes with collision drawn whole; no collision piece taller than a step without drawn faces is left; the collision is unchanged |
+| shipped | a numbered build | v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 | the delivered build's commit holds the fix commit 605d6cc5 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | confirmed in play | a play check on the v0.0.71 release image | v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884) | 2026-12-03 | a scripted session without warp at 32 MB Fast: the player placed at map-local 4 142 in the prison ship's hold facing south and walked forward with the W key; the walk stopped at 4 133 right in front of a mast drawn from floor to ceiling, its foot drawn on the deck, and a walk past its east side from 20 135 went on to 20 53 | what stops the player in the hold is drawn, as in the original |
 | fixed in source | a gated commit | v0.0.67-dev3 (605d6cc5) | 2026-12-04 | gate 11540 | the mast that stops the player in the prison ship's hold is drawn; seen in play on the v0.0.71 release image |
 
@@ -40,6 +41,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: seen again in v0.0.67-dev2: Seen again on the v0.0.67-dev2 image: something stands out of the upper deck floor near the local position 4 133 43 and stops the player; the pick names the hold shell (source ref 391417).
 - 2026-11-18: v0.0.67-dev3: Fix in source: the masts and the other shell shapes whose collision stays are drawn whole (exact names, the room map's own preparation); a check that every collision piece the original draws keeps drawn faces at its place runs in the ...
 - 2026-11-18: fixed in source: a commit on the dev line, v0.0.67-dev3 line (fac3d8f7); tests/test_room_map_shapes.py and the drawn-collision check on the v0.0.67-dev2 hold: the masts and the other shapes with collision drawn whole; no collision piece taller than a step without drawn faces is left; the collision is unchanged
+- 2026-11-19: shipped: a numbered build, v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13); the delivered build's commit holds the fix commit 605d6cc5 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-12-03: confirmed in play: a play check on the v0.0.71 release image, v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884); a scripted session without warp at 32 MB Fast: the player placed at map-local 4 142 in the prison ship's hold facing south and walked forward with the W key; the walk stopped at 4 133 right in front of a mast drawn from floor to ceiling, its foot drawn on the deck, and a walk past its east side from 20 135 went on to 20 53: what stops the player in the hold is drawn, as in the original
 - 2026-12-04: fixed in source: a gated commit, v0.0.67-dev3 (605d6cc5); gate 11540: the mast that stops the player in the prison ship's hold is drawn; seen in play on the v0.0.71 release image
 
@@ -69,6 +71,7 @@ Family: Object placement and in-game geometry (`placement-geometry`). Placed obj
 - [COURTYARD-ARRIVAL-STUCK-66](COURTYARD-ARRIVAL-STUCK-66.md): Arriving in the census courtyard from the back room, the player was once stuck in solid: twenty "player is stuck" lines and two moves out
 - [CREATURE-FLOATING-62](CREATURE-FLOATING-62.md): A scrib in the wilderness floats above the terrain
 - [DOOR-ARRIVAL-INSIDE-ACTOR-66](DOOR-ARRIVAL-INSIDE-ACTOR-66.md): Coming back out of the census office onto the Seyda Neen street after a kill, the player arrives inside the guard who has walked to the door and stays stuck
+- [OIL-POOL-SURFACE-STATIC-72](OIL-POOL-SURFACE-STATIC-72.md): Sotha Sil's hot oil pools are drawn as one still baked texture with a ripple, without the original's two drifting layers
 - [PIER-CENSUS-DOOR-PLAYER-STUCK-69](PIER-CENSUS-DOOR-PLAYER-STUCK-69.md): On the Seyda Neen pier the player can end up standing in a solid by the census office door: for a few seconds in some opening journeys, for good in one play session
 - [PORT-ROCK-ROTATION-23](PORT-ROCK-ROTATION-23.md): A rock by the Seyda Neen port was converted with the wrong rotation
 - [ROCK-FLORA-SURFACE-29](ROCK-FLORA-SURFACE-29.md): Angular rock-like surfaces newly appearing in Bitter Coast

@@ -18,10 +18,11 @@ from them alone, the previous method.
 
 The body's method (the design note of 3 December 2026; methods as switches): tools/build.py --npc-body-method N sets
 AMIWIND_NPC_BODY_METHOD for the image step, which writes "aw_npc_body_method N" into id1/default-game.cfg for any N
-but 1:
-  1  the fused model of each character, baked whole by the resident stages (the default until the A/B says otherwise)
-  2  the fused model while nothing of what it wears changes; a body whose worn items change (a take, a steal, a
-     script) is assembled from the player's parts and composed into one model (the engine: aw_npc_parts.c, step S3)
+but the default, 2:
+  1  the fused model of each character, baked whole by the resident stages, whatever is taken from it
+  2  (the default since v0.0.72-dev2) the fused model while nothing of what it wears changes; a body whose worn items
+     change (a take, a steal, a script) is assembled from the player's parts and composed into one model (the engine:
+     aw_npc_parts.c, step S3); a body the composer refuses keeps its fused model
   3  every resident from parts (measured after 2; not built)
   4  the slot mask: the fused model with the layers under each worn piece (costed in the note, not built)
 3 and 4 are refused by the builder with their reason. The recipes and the parts a body from parts needs are in every
@@ -42,13 +43,16 @@ METHODS_REFUSED = {3: 'not built: every resident from parts is measured after me
                    4: 'costed in the design note of 3 December 2026 and not built: +465 MB of image, +78 % memory per '
                       'resident model and 1,508 of 2,782 residents over the 1,024-face model limit'}
 CVAR = 'aw_npc_body_method'
+# the default since v0.0.72-dev2 (the maintainer's decision of 4 December 2026: untouched bodies cost nothing, and a
+# looted body loses what was taken); the engine's aw_npc_body_method has the same default (aw_npc_parts.c)
+DEFAULT_METHOD = 2
 REPORT = 'npc-body-recipes.json'
 
 
 def method(value=None):
-    """The body's method of this build: VALUE, else AMIWIND_NPC_BODY_METHOD, else 1. ValueError for an unknown one or
-    one not built (METHODS_REFUSED, with its reason)."""
-    raw = value if value is not None else os.environ.get(METHOD_ENV, '1')
+    """The body's method of this build: VALUE, else AMIWIND_NPC_BODY_METHOD, else DEFAULT_METHOD. ValueError for an
+    unknown one or one not built (METHODS_REFUSED, with its reason)."""
+    raw = value if value is not None else os.environ.get(METHOD_ENV, str(DEFAULT_METHOD))
     try:
         n = int(str(raw).strip())
     except ValueError:
@@ -62,8 +66,9 @@ def method(value=None):
 
 
 def config_line(n):
-    """The default-game.cfg line of method N, '' for the default (1: the file stays as it was)."""
-    return '' if n == 1 else '%s %d' % (CVAR, n)
+    """The default-game.cfg line of method N, '' for the default (DEFAULT_METHOD, the engine's own: the file stays as
+    it was)."""
+    return '' if n == DEFAULT_METHOD else '%s %d' % (CVAR, n)
 
 
 def word(identifier):
@@ -133,16 +138,44 @@ def exterior_refs(cells):
     return out
 
 
-def placements_of(id1, kinds, cells, room_key):
+def presented_refs(master):
+    """{reference number (str): (x, y)} of the references placed in the interior cells that behave like an exterior
+    (Tribunal's Mournhold districts): the exterior grid cell the presented world puts each in (tools/
+    presented_exterior.py: the cell's block by config/presented-exteriors.json and moved_position, the one move the
+    presented master and its readers take, so the frame maps that place these people and this area cannot differ);
+    {} for a master without such cells (the base game alone). MASTER: the merged master's bytes."""
+    import presented_exterior as pe
+    cells = pe.flagged_cells(master)
+    if not cells:
+        return {}
+    places = pe.plan(cells, pe.load_config())
+    out = {}
+    for key, cell in cells.items():
+        for group in cell['groups']:
+            number = next((d for t, d in group if t == 'FRMR'), None)
+            data = next((d for t, d in group if t == 'DATA' and len(d) == 24), None)
+            if number is None or len(number) != 4 or data is None:
+                continue
+            x, y, z = struct.unpack_from('<3f', data)
+            grid, _ = pe.moved_position(places[key]['offset'], x, y, z)
+            out.setdefault(str(struct.unpack('<I', number)[0]), grid)
+    return out
+
+
+def placements_of(id1, kinds, cells, room_key, presented=None):
     """([(area key, NPC id)], counts): every person the image places, by its place's area: a map's actor rows (a room
     map by its number, ROOM_KEY(map name) -> key or None; any other map by the exterior cell the masters put the row's
-    reference in) and the actor table's placements (their cells). Creatures are left out."""
+    reference in, the presented world's for a district that behaves like an exterior: PRESENTED, presented_refs) and
+    the actor table's placements (their cells). Creatures are left out. NPC-STRIP-ALL-72: before, the people of
+    Mournhold's districts (their references are in interior cells, which the exterior cells do not hold) had no area:
+    no recipe, so a body stripped there kept its fused model."""
     import actor_placed_census as census
     from map_files import map_files
     from prepare_focus import exterior_key
     refs = exterior_refs(cells)
-    out, counts = [], {'map_rows': 0, 'room_rows': 0, 'exterior_rows': 0, 'table_rows': 0, 'creatures': 0,
-                       'no_area': 0, 'no_area_ids': []}
+    presented = presented or {}
+    out, counts = [], {'map_rows': 0, 'room_rows': 0, 'exterior_rows': 0, 'presented_rows': 0, 'table_rows': 0,
+                       'creatures': 0, 'no_area': 0, 'no_area_ids': []}
     for path in map_files(Path(id1) / 'maps'):
         room = room_key(path.stem)
         for f in census.map_rows(path):
@@ -159,6 +192,9 @@ def placements_of(id1, kinds, cells, room_key):
             elif f.get('aw_ref', '') in refs:
                 out.append((exterior_key(*refs[f['aw_ref']]), identifier))
                 counts['exterior_rows'] += 1
+            elif f.get('aw_ref', '') in presented:
+                out.append((exterior_key(*presented[f['aw_ref']]), identifier))
+                counts['presented_rows'] += 1
             else:
                 counts['no_area'] += 1
                 if len(counts['no_area_ids']) < 40:
@@ -206,7 +242,9 @@ def build(id1, data_files, numbers=None, planned=None):
     from prepare_area_tables import build_recipes, room_number
     t0 = time.time()
     print('=== PHASE 1/3: person recipes: the masters ===', flush=True)
-    kinds, cells, _ = load_master(master_path(Path(data_files)))
+    merged = master_path(Path(data_files))
+    kinds, cells, _ = load_master(merged)
+    presented = presented_refs(merged.read_bytes())
     print('=== PHASE 2/3: person recipes: every person the image places (%.1f s) ===' % (time.time() - t0), flush=True)
     rooms = {}
 
@@ -215,7 +253,7 @@ def build(id1, data_files, numbers=None, planned=None):
             rooms[name] = room_number(id1, name, planned)
         return rooms[name]
 
-    placements, counts = placements_of(id1, kinds, cells, room_key)
+    placements, counts = placements_of(id1, kinds, cells, room_key, presented)
     lines, left = recipe_lines(kinds, {i for _, i in placements})
     print('=== PHASE 3/3: person recipes: %d placements of %d records, the tables (%.1f s) ===' % (
         len(placements), len(lines), time.time() - t0), flush=True)
@@ -232,8 +270,8 @@ def stage(id1, out, data_files, previous=None, planned=None):
     its actor table): id1/npc-parts.awa of every person, ROUTE 'census', in place of the stages' pack (stage_recipes);
     PREVIOUS the stages' pack report. A resident of the stages' pack the person tables lack is reported by name
     (stages_residents_without_recipe) and the build goes on: the pack is read only by method 2 of the body and
-    dbg camera npcs, so under the default method nothing drawn depends on it, and under method 2 such a body keeps
-    its fused model (PERSON-RECIPES-BEFORE-FRAME-MAPS-72: before, a ValueError stopped the image step). The report in
+    dbg camera npcs, and a body without a recipe keeps its fused model under both
+    (PERSON-RECIPES-BEFORE-FRAME-MAPS-72: before, a ValueError stopped the image step). The report in
     OUT/npc-body-recipes.json."""
     id1 = Path(id1)
     if ROUTE not in ROUTES:
@@ -324,9 +362,9 @@ def image_step(id1, out, data_files):
     CHIM frame maps and its actor table, the files that place the people of the towns, the regions and the stores
     (PERSON-RECIPES-BEFORE-FRAME-MAPS-72: run from the Wander tables' step before them, the person tables lacked every
     person placed only there: 2,739 placements in the first v0.0.72-dev1 build, 3,579 on the finished v0.0.71 image,
-    and the Seyda Neen residents of the stages' tables among those missing). It changes nothing the default method draws: the
-    pack is read by method 2 and dbg camera npcs only, and a cfg line or the overrides file only for what was chosen.
-    The person recipes' report, or None (no data files, ROUTE 'stages')."""
+    and the Seyda Neen residents of the stages' tables among those missing). It writes only the pack, and a cfg line or
+    the overrides file only for what was chosen beside the default method. The person recipes' report, or None (no
+    data files, ROUTE 'stages')."""
     report = stage(id1, out, data_files)
     write_config(id1, method())
     write_overrides(id1)

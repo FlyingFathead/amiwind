@@ -229,6 +229,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TRACK-TOOLS-CONTAINER-ROOT-RELATIVE-70](TRACK-TOOLS-CONTAINER-ROOT-RELATIVE-70.md): A tracker tool run inside the build tool container wrote its cache into a stray folder in the project root
 - [TRACK-UPDATE-MOVED-ITEM-FIRST-68](TRACK-UPDATE-MOVED-ITEM-FIRST-68.md): Updating a work item whose id also exists as a moved copy in an older version file wrote the note into the old moved copy instead of the live item
 - [TRACK-UPDATE-SET-LAST-ONLY-68](TRACK-UPDATE-SET-LAST-ONLY-68.md): The tracker intake's update command applied only the last of several field options and dropped the others without a message
+- [TRACKER-CHECK-LOG-LOST-ARCHIVED-72](TRACKER-CHECK-LOG-LOST-ARCHIVED-72.md): The tracker check reports filed entries as lost when they were archived or renamed
 - [TRACKER-CHIM-COUNT-STALE-44](TRACKER-CHIM-COUNT-STALE-44.md): The CHIM progress tracker still reports 1,193 of 1,436 cells after a build with every exterior cell: it counts audits over both islands, not what the build put on CHIM
 - [TRACKER-CHIM-LINK-MERGE-33](TRACKER-CHIM-LINK-MERGE-33.md): A merge dropped the CHIM Engine tracker link from the register; the integration head fails a tracker test
 - TRACKER-CHIM-PAGE-REPORT-LINKS-55 (no report page): The generated CHIM Engine tracker page links its report pages as bugs/bugs/<ID>.md: 45 links name no file

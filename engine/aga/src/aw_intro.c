@@ -65,6 +65,28 @@ static void validate_roles(void) {
 }
 static float distance(edict_t *a,edict_t *b){vec3_t d;VectorSubtract(a->v.origin,b->v.origin,d);return Length(d);}
 static void face(edict_t *actor){vec3_t d;VectorSubtract(player()->v.origin,actor->v.origin,d);actor->v.angles[1]=Q_atan2(d[1],d[0])*180/M_PI-90;}
+/* NPC-CONVERSATION-FACING-23 (the maintainer's rule, 4 December 2026: a speaker who talks to the player faces him while
+ * it talks): the opening's speaker turns toward the player for as long as its line plays, not only at its start (face()
+ * above, the only turn since v0.0.19: a player who moved during a line saw the ship's deck guard talk to the place he
+ * had left). The original's turn: OpenMW 0.51 apps/openmw/mwmechanics/actors.cpp turnActorToFacePlayer, aimed again at
+ * each greeting update while the greeting lasts, turns an actor that stands toward the player at its turning speed
+ * (steering.cpp zTurn; steering.hpp getAngularVelocity: at least 15 degrees a frame at 60 frames a second, 900 a
+ * second). A speaker that walks keeps the walk's facing (aw_nav.c sets aw_moving: the hold guard's and the dock guard's
+ * routes), and the dock guard after the race form keeps his own (his walk, then the slow turn at his post,
+ * PIER-GUARD-POST-STUCK-67, aw_opening.c). */
+#define AW_SPEAKER_TURN 900.0f
+static int speaker_role;static double speaker_left;
+static void speaker_face(double dt) {
+    edict_t *actor;eval_t *moving;
+    if(!speaker_role)return;
+    speaker_left-=dt;
+    actor=speaker_role>0 && speaker_role<9?roles[speaker_role]:NULL;
+    if(!actor || speaker_left<=0 || AW_SpeechRemaining()<=0){speaker_role=0;return;}
+    if(speaker_role==5 && aw_story.dock==-1)return;
+    moving=GetEdictFieldValue(actor,"aw_moving");
+    if(moving && moving->_float)return;
+    AW_ActorTurnToward(actor,player()->v.origin,AW_SPEAKER_TURN,dt);
+}
 static int say(int role,const char *stem) {
     FILE *f=NULL;char path[96],text[2048],expanded[2048];int n;sfx_t *sound;edict_t *actor;double duration;
     validate_roles();actor=role>0 && role<9?roles[role]:NULL;
@@ -75,6 +97,7 @@ static int say(int role,const char *stem) {
     sprintf(path,"intro/%s.wav",stem);sound=S_PrecacheSound(path);if(!sound)return -1;
     face(actor);S_StartSound(NUM_FOR_EDICT(actor),2,sound,actor->v.origin,.9,1);
     duration=AW_SpeechRemaining();if(duration<=0)return -1;
+    speaker_role=role;speaker_left=duration;   /* NPC-CONVERSATION-FACING-23: turned to the player while it plays */
     AW_ExpandPlayerName(expanded,sizeof(expanded),text);
     AW_UIVoiceSubtitle(pr_strings+actor->v.netname,expanded,duration);
     Con_Printf("Intro speech: %s (%ld ms)\n",stem,(long)(duration*1000));return 1;
@@ -233,6 +256,8 @@ void AW_IntroTick(void) {
     double dt;int result;
     if(!sv.active || sv.paused || key_dest!=key_game || AW_CharacterActive())return;
     validate_roles();
+    dt=host_frametime;if(dt>.1)dt=.1;
+    speaker_face(dt);   /* NPC-CONVERSATION-FACING-23: before every step below that may return */
     if(debug_scene){
         if(!debug_scene_ready || cls.state!=ca_connected || cls.signon!=SIGNONS)return;
         debug_scene=NULL;debug_scene_ready=0;
@@ -409,6 +434,24 @@ static void status(void){
     Con_Printf("Intro active %ld / Jiub %ld / guard %ld / prompt %ld / unlocked %ld / failed %ld\n",
     (long)active,(long)jiub_state,(long)guard_state,(long)prompt,(long)unlocked,(long)failed);
     Con_Printf("Deck guard state %ld / nearby timer %ld ms\n",(long)deck_state,(long)(deck_timer*1000));
+    /* NPC-CONVERSATION-FACING-23: the speaker's facing, for a session that checks it turns after the player: the
+     * degrees between its facing and the player, and while a line plays its role and the line's time left */
+    if(sv.active && svs.clients && player()){
+        static const int shown[2]={4,5};   /* the deck guard, the dock guard */
+        int i;
+        validate_roles();
+        for(i=0;i<2;i++){
+            int k=shown[i];edict_t *a=roles[k];float off;
+            if(!a)continue;
+            off=(float)(Q_atan2(player()->v.origin[1]-a->v.origin[1],player()->v.origin[0]-a->v.origin[0])*180/M_PI-90)-
+                a->v.angles[1];
+            while(off>180)off-=360;
+            while(off<-180)off+=360;
+            Con_Printf("Speaker role %ld at %ld %ld / facing %ld degrees off the player\n",(long)k,(long)a->v.origin[0],
+                       (long)a->v.origin[1],(long)(off<0?-off:off));
+        }
+        Con_Printf("Speaking: role %ld / %ld ms left\n",(long)speaker_role,(long)(speaker_role?speaker_left*1000:0));
+    }
     Con_Printf("Opening %ld / dock %ld / census %ld / hall %ld / captain %ld\n",
         (long)aw_story.stage,(long)aw_story.dock,(long)aw_story.census,(long)aw_story.hall,(long)aw_story.captain);
     Con_Printf("CharGenState %ld / FindSpymaster %ld / papers %ld / ring %ld / package %ld\n",

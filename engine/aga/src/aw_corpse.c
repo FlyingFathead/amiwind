@@ -82,7 +82,9 @@ void AW_CorpseCommand(void){
     if(!sv.active || !svs.clients || !(p=svs.clients[0].edict)){Con_Printf("aw_placed body: no game running.\n");return;}
     for(i=1;i<sv.num_edicts;i++){
         e=EDICT_NUM(i);
-        if(e->free || !e->v.classname || strcmp(pr_strings+e->v.classname,"aw_npc") || AW_CombatSlotState(e,NULL)!=2)continue;
+        /* a fight's body or a body placed dead (aw_corpse, dead too: NPC-STRIP-ALL-72) */
+        if(e->free || !e->v.classname || (strcmp(pr_strings+e->v.classname,"aw_npc") &&
+           strcmp(pr_strings+e->v.classname,"aw_corpse")) || AW_CombatSlotState(e,NULL)!=2)continue;
         VectorSubtract(e->v.origin,p->v.origin,delta);d=DotProduct(delta,delta);
         if(d<nearest){nearest=d;best=e;}
     }

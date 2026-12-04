@@ -121,10 +121,10 @@
    ],
    "checked": {
     "WEREWOLF-BODY-NOT-DRAWN-63": "confirmed in play: v0.0.69-dev5 (the delivered image, with the engine of a later gated commit)",
-    "WEREWOLF-RUN-SPEED-63": "fixed in source: v0.0.69-dev8 (6f9b6181)",
+    "WEREWOLF-RUN-SPEED-63": "shipped: v0.0.69-dev8 (2aa7b52, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52)",
     "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "fixed in source: v0.0.69-dev8 (6f9b6181)",
     "WEREWOLF-STATS-FORTIFY-ON-TOP-69": "fixed in source: v0.0.69-dev8 (6f9b6181)",
-    "NPC-WEREWOLF-NO-MODEL-66": "fixed in source: v0.0.68-dev9 (81755190)"
+    "NPC-WEREWOLF-NO-MODEL-66": "shipped: v0.0.68-dev10 (72439e7, build 2026_11_23_v0.0.68-dev10_full-v0.0.68-dev10_72439e7)"
    }
   },
   "cast": {
@@ -844,10 +844,16 @@
    "register": [
     "GETPCSLEEP-NOT-CARRIED-OUT-67"
    ],
-   "basis": "source",
-   "in_play": [],
+   "basis": "play",
+   "in_play": [
+    {
+     "what": "a rest carries out the sleep test and the assassin comes",
+     "version": "0.0.67",
+     "date": "2026-11-19"
+    }
+   ],
    "checked": {
-    "GETPCSLEEP-NOT-CARRIED-OUT-67": "fixed in source: v0.0.67 (008e09f1)"
+    "GETPCSLEEP-NOT-CARRIED-OUT-67": "shipped: v0.0.67 (2b08667, build 2026_11_19_v0.0.67_full-v0.0.67-release-try2_2b08667)"
    }
   },
   "getpcsneaking": {
@@ -2464,7 +2470,7 @@
    ],
    "checked": {
     "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "fixed in source: v0.0.69-dev8 (6f9b6181)",
-    "NPC-WEREWOLF-NO-MODEL-66": "fixed in source: v0.0.68-dev9 (81755190)"
+    "NPC-WEREWOLF-NO-MODEL-66": "shipped: v0.0.68-dev10 (72439e7, build 2026_11_23_v0.0.68-dev10_full-v0.0.68-dev10_72439e7)"
    }
   },
   "unlock": {

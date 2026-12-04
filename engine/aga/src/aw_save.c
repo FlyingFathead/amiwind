@@ -983,8 +983,12 @@ static void quickload(void){
  * the last save's outcome. Reads the slot files (a debug command; no state changes). */
 static void save_status(void)
 {
-    aw_save_t info;int slot,kept=0,newest=-1;uint32_t sequence=0;const char *hold;double due;
-    status_asked=1;hold=autosave_hold();status_asked=0;
+    aw_save_t info;int slot,kept=0,newest=-1;uint32_t sequence=0;const char *hold;double due;keydest_t typed_in=key_dest;
+    /* LOOT-WINDOW-GAME-NOT-PAUSED-72: the console now holds the world as every window does (aw_ui.c); the one it is
+     * typed in is read as closed for this answer, a window under it still counts */
+    status_asked=1;if(typed_in==key_console)key_dest=key_game;
+    hold=autosave_hold();
+    key_dest=typed_in;status_asked=0;
     Con_Printf("Autosave: %s, %d kept (aw_autosaves); character folder %s\n",AW_AutosaveCount()?"on":"off",
                AW_AutosaveCount(),world.profile?"made":"not made yet (the first save makes it)");
     if(world.profile && AW_CharacterLoad())for(slot=5;slot<=20;slot++)

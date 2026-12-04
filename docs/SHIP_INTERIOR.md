@@ -1,6 +1,6 @@
 # Prison-ship interior preview
 
-_Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
+_Last updated with AmiWind v0.0.72-dev3 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -8,6 +8,7 @@ _Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
 - [Entering and leaving](#entering-and-leaving)
 - [The weight of the hold](#the-weight-of-the-hold)
 - [Drawn where it collides](#drawn-where-it-collides)
+- [The hold's fine dressing](#the-holds-fine-dressing)
 
 <!-- contents end -->
 
@@ -182,3 +183,30 @@ standing lost piece stops the stage with its place and the shapes drawn there (w
 instead); the low ones are written to the stage's report (`drawn_collision`). Not changed: the hold's other posts without collision stay reduced to 4 faces each. Not
 measured yet: the frame time in the hold on the Raspberry Pi 4B, and the faces tested per view (the added faces sit in
 a few of the shell's draw tiles, at most 311 more in any view against the worst view's 21,356).
+
+## The hold's fine dressing
+
+Up to v0.0.72-dev1 the hold left out 79 small decorations of the original: 25 hooks, 24 hanging baskets, 19 ropes, 7
+bones and 4 skulls (the interior converter's rule "fine dressing deferred", which every room stage shares). The CHIM
+rooms carry theirs back by the rooms' method (`--room-fine-dressing`, default budget); the hold is a classic room map of
+the interior stage, which that method did not reach. Now the interior stage takes them back by the same method
+(`tools/room_map_dressing.py`): with `budget` or `carried` all 79 come back in the cell's order through the hold's own
+mesh converter, with `deferred` the hold is built as before, byte for byte. The rule itself is unchanged for every other
+room stage.
+
+The hold is one map with one heap budget, so its budget is the image's map heap audit, which refuses a map that does
+not fit. Measured on the v0.0.72-dev1 inputs, the map optimised as the image does before its audit:
+
+| Measure | Before | With the 79 pieces |
+| --- | ---: | ---: |
+| Placed models (instances) | 106 | 185 |
+| Drawn faces | 24,909 | 42,602 |
+| Map file in the image | 2,839,520 | about 4,173,000 |
+| Estimated map heap, 11 MB budget | 9,075,304 | about 10,943,000 |
+| Clearance | 2,459,032 | about 591,000 |
+| Entities / edicts at peak / models | 139 / 208 / 247 | 218 / 287 / 326 |
+
+The engine's per-map tables refuse nothing. Most of the cost is the hanging baskets: 24 of the 79 pieces carry 14,280
+of their 18,902 source triangles (595 each); the hooks, ropes, bones and skulls together 4,622. Not measured yet: the
+faces tested per view in game and the frame time in the hold on the Raspberry Pi 4B; if the baskets cost too much
+there, a reduction profile for the two basket models is the next step, not leaving them out.

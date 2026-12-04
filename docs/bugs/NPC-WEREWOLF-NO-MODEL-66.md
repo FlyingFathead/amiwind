@@ -40,6 +40,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev9 (81755190) | 2026-11-23 | gate 12784 | The characters a script turns into werewolves are drawn with the player's werewolf body and animation, hold nothing and keep the werewolf corpse (v0.0.68-wolflead); to be seen in play. |
+| shipped | a numbered build | v0.0.68-dev10 (72439e7, build 2026_11_23_v0.0.68-dev10_full-v0.0.68-dev10_72439e7) | 2026-11-23 | the delivered build's commit holds the fix commit 81755190 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -48,6 +49,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: seen again in v0.0.67-dev2: Seen again in the Mournhold test build of 58d58089 (2026-11-18): the NPC library left out `bm_werewolf_skaal1a3` ("NPC library [496/496] bm_werewolf_skaal1a3 FAILED", 495 appearances, 1 left out).
 - 2026-11-22 20:24 +0200: seen again in v0.0.68-dev8: Still in v0.0.68-dev8: one werewolf of the Skaal (BM_werewolf_skaal1A3) is left out of Solstheim because the actor library makes no model for werewolves.
 - 2026-11-23: fixed in source: a gated commit, v0.0.68-dev9 (81755190); gate 12784: The characters a script turns into werewolves are drawn with the player's werewolf body and animation, hold nothing and keep the werewolf corpse (v0.0.68-wolflead); to be seen in play.
+- 2026-11-23: shipped: a numbered build, v0.0.68-dev10 (72439e7, build 2026_11_23_v0.0.68-dev10_full-v0.0.68-dev10_72439e7); the delivered build's commit holds the fix commit 81755190 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-11-23 01:25 +0200: seen again in v0.0.68-dev8: In source on 23 November 2026 the actor library leaves out a part that has no geometry instead of refusing the whole character, so the Skaal Village werewolf gets a model: the body its record names.
 
 <!-- END GENERATED TIMELINE -->
@@ -316,6 +318,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [OUTDOOR-DEAD-BODY-GONE-66](OUTDOOR-DEAD-BODY-GONE-66.md): An outdoor body is gone at once on a later visit: it cannot be looted after leaving
 - PICKUP-E-OWNED-NO-TAKE-58 (no report page): On the v0.0.58-dev5 image the activate key on an aimed owned item (the Census Office Quill Pen, red name, red E: Steal) takes nothing; it is not in the inventory after a save and reload
 - [PIER-GUARD-WALKS-INTO-DOOR-65](PIER-GUARD-WALKS-INTO-DOOR-65.md): After the race choice the dock guard walks against the office door for about half a minute before stepping aside
+- [PLAGUE-WOLF-CROWD-SOLSTHEIM-72](PLAGUE-WOLF-CROWD-SOLSTHEIM-72.md): Seven "Plague Wolf" creatures attack together on the Isinfier Plains of Solstheim, more than the original places there
 - [PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71](PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71.md): In third person the Fist of Randagulf gauntlets stand about 2.2 units off an Orc man's forearm, and the left Wraithguard about 2.15 off a Breton man's wrist
 - [PLAYER-3P-GLOVE-PART-OVER-CAP-71](PLAYER-3P-GLOVE-PART-OVER-CAP-71.md): Two gloves draw their third-person hands with 45 to 60 triangles, over the 32 the builder allows a hand
 - [PLAYER-3P-HAND-SEAMS-DETACHED-70](PLAYER-3P-HAND-SEAMS-DETACHED-70.md): In third person the player's hands are drawn apart from the arms: a gap shows at both wrists
@@ -330,6 +333,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [RANDOM-SPAWN-IDLE-63](RANDOM-SPAWN-IDLE-63.md): Creatures from the Ghostgate random spawn stand idle next to the player instead of attacking
 - [RANGED-ROUNDS-READ-ONCE-69](RANGED-ROUNDS-READ-ONCE-69.md): A ranged fighter reads its rounds once a fight: rounds taken from it or given to it during the fight are not counted, and out of rounds it never takes its bow up again
 - [RESIDENT-ANIM-BYTE-BUDGET-48](RESIDENT-ANIM-BYTE-BUDGET-48.md): A room resident whose animation kit model is over the alias byte budget at every rung stopped the whole room stage (ienas nadus)
+- [ROOM-ACTORS-NO-ROW-72](ROOM-ACTORS-NO-ROW-72.md): Nine actors placed in rooms are in no room's actor table
 - [ROOM-LEVELLED-INTRO-ROOMS-62](ROOM-LEVELLED-INTRO-ROOMS-62.md): Addamasartus and Tharys Ancestral Tomb have no levelled creatures: the intro scene converts their rooms without the levelled creature points
 - [ROOM-NPC-DEFERRED-VIVEC-66](ROOM-NPC-DEFERRED-VIVEC-66.md): Two interior NPCs of Vivec are not placed: one in the Telvanni Mage room, one in The Lizard's Head
 - [ROOM-PLACED-CORPSES-NOT-SPAWNED-68](ROOM-PLACED-CORPSES-NOT-SPAWNED-68.md): Creatures the game places dead in rooms (skeletons, dead scamps, scribs, centurions, the Hall of Ministry's dead rat) are never spawned, so their bodies are missing

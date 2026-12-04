@@ -555,6 +555,12 @@
    "note": "a size, count, buffer or flag value, not a position"
   },
   {
+   "file": "tools/chim/seyda.py",
+   "contains": "[*CENTRE, 0], 4096, 64, {'s",
+   "class": "unrelated",
+   "note": "the scenery export's study radius (prepare_scenery.export_refs) for the placed lights and activators, not a position"
+  },
+  {
    "file": "tools/chim/seyda_plants.py",
    "contains": "[*CENTRE, 0], 4096, 32, {'s",
    "class": "unrelated",

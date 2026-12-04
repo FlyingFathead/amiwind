@@ -19,7 +19,7 @@
 | Where | the town stages (resident items folder) and the two room stages (door audio) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.52-dev1 (last seen) |
+| Persists in | fixed in v0.0.72-dev1 |
 | Severity | medium: Five stages, the three towns and both room stages, rebuild in every resumed build: tens of minutes each time |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
@@ -40,6 +40,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | confirmed by a build | the v0.0.71 release build | v0.0.71 (0978884) | 2026-12-03 | no stage wrote another's output in the builds since v0.0.63-dev3, two from scratch | the shared writes are attributed |
 | fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-03 | gate 15001 | the item that carried the fix is finished |
+| shipped | a numbered build | v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557) | 2026-12-03 | the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -49,6 +50,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-09 11:43 +0200: seen again in v0.0.63-dev1: The reuse plan of the next build against the v0.0.63-dev1 run refuses the records of chim-town-seyda and chim-town-vivec_city: both changed intro-scene/id1/sound/env/lava_layer.wav and ten more files while running side by side, so both ...
 - 2026-12-03: confirmed by a build: the v0.0.71 release build, v0.0.71 (0978884); no stage wrote another's output in the builds since v0.0.63-dev3, two from scratch: the shared writes are attributed
 - 2026-12-03: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
+- 2026-12-03: shipped: a numbered build, v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557); the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it: a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 
 <!-- END GENERATED TIMELINE -->
 
@@ -151,6 +153,7 @@ list grows.
 
 Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is rebuilt only when the content hash of all its inputs changes or its output is missing or damaged. Keys never under-declare (a missed input allows a wrong reuse) and should not over-declare (a file no output depends on forces rebuilds); outputs carry no wall-clock values; every changed file is credited to the stage that wrote it. See [families](README.md#families).
 
+- [ACTOR-UNITS-FRESH-BAKE-DIFFERS-72](ACTOR-UNITS-FRESH-BAKE-DIFFERS-72.md): An actor model baked fresh by the current code differs from the model the image carries from the unit cache
 - [BUILD-ACTOR-LIBRARY-MWAD-PATH-47](BUILD-ACTOR-LIBRARY-MWAD-PATH-47.md): The actor-library stage stopped at once: run as a script, tools/mwad.py hid the src/mwad package
 - [BUILD-CACHE-OWNER-FAILS-STAGE-34](BUILD-CACHE-OWNER-FAILS-STAGE-34.md): A cache entry owned by another user failed a release build four minutes in, instead of being rebuilt or caught before any stage
 - [BUILD-CACHE-PROVENANCE-41](BUILD-CACHE-PROVENANCE-41.md): Some cache entries record no time or no versions: pool keys from CHIMport have empty versions and commit, world-terrain units and stage records have no creation time or version

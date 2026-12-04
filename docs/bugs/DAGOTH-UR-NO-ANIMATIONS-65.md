@@ -9,7 +9,7 @@
 | Where | Red Mountain, Akulakhan's Chamber: Dagoth Ur |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.65 (last seen) |
+| Persists in | fixed in v0.0.66-dev2 |
 | Severity | high: the last fight of the main quest shows its enemy without motion |
 | Family | Actors and NPCs (`actors-npc`) |
 | Playtest version | v0.0.65 |
@@ -28,12 +28,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
+| shipped | a numbered build | v0.0.66-dev2 (375d628, build 2026_11_13_v0.0.66-dev2_full_375d628) | 2026-11-13 | the delivered build's commit holds the fix commit 0cfd4099 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | confirmed in play | a play check on the v0.0.71 release image | v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884) | 2026-12-03 | a scripted session without warp at 32 MB Fast: a teleport to Akulakhan's Chamber with god mode on; Dagoth Ur attacked on sight by himself, cast Wrath of Dagoth and struck, as the combat readout lines show; the stills 1, 3 and 5 seconds after the arrival show him in a swing with both arms across, in the cast with one arm out, and in a crouched fighting stance | Dagoth Ur plays his own attack and cast animations in a fight instead of one standing idle pose |
 | fixed in source | a gated commit | v0.0.66-dev2 (0cfd4099) | 2026-12-04 | gate 10332 | Dagoth Ur fights with his own run, attack and cast animations; seen in play on the v0.0.71 release image |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-13: reported in v0.0.65
+- 2026-11-13: shipped: a numbered build, v0.0.66-dev2 (375d628, build 2026_11_13_v0.0.66-dev2_full_375d628); the delivered build's commit holds the fix commit 0cfd4099 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-12-03: confirmed in play: a play check on the v0.0.71 release image, v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884); a scripted session without warp at 32 MB Fast: a teleport to Akulakhan's Chamber with god mode on; Dagoth Ur attacked on sight by himself, cast Wrath of Dagoth and struck, as the combat readout lines show; the stills 1, 3 and 5 seconds after the arrival show him in a swing with both arms across, in the cast with one arm out, and in a crouched fighting stance: Dagoth Ur plays his own attack and cast animations in a fight instead of one standing idle pose
 - 2026-12-04: fixed in source: a gated commit, v0.0.66-dev2 (0cfd4099); gate 10332: Dagoth Ur fights with his own run, attack and cast animations; seen in play on the v0.0.71 release image
 
@@ -240,6 +242,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [OUTDOOR-DEAD-BODY-GONE-66](OUTDOOR-DEAD-BODY-GONE-66.md): An outdoor body is gone at once on a later visit: it cannot be looted after leaving
 - PICKUP-E-OWNED-NO-TAKE-58 (no report page): On the v0.0.58-dev5 image the activate key on an aimed owned item (the Census Office Quill Pen, red name, red E: Steal) takes nothing; it is not in the inventory after a save and reload
 - [PIER-GUARD-WALKS-INTO-DOOR-65](PIER-GUARD-WALKS-INTO-DOOR-65.md): After the race choice the dock guard walks against the office door for about half a minute before stepping aside
+- [PLAGUE-WOLF-CROWD-SOLSTHEIM-72](PLAGUE-WOLF-CROWD-SOLSTHEIM-72.md): Seven "Plague Wolf" creatures attack together on the Isinfier Plains of Solstheim, more than the original places there
 - [PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71](PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71.md): In third person the Fist of Randagulf gauntlets stand about 2.2 units off an Orc man's forearm, and the left Wraithguard about 2.15 off a Breton man's wrist
 - [PLAYER-3P-GLOVE-PART-OVER-CAP-71](PLAYER-3P-GLOVE-PART-OVER-CAP-71.md): Two gloves draw their third-person hands with 45 to 60 triangles, over the 32 the builder allows a hand
 - [PLAYER-3P-HAND-SEAMS-DETACHED-70](PLAYER-3P-HAND-SEAMS-DETACHED-70.md): In third person the player's hands are drawn apart from the arms: a gap shows at both wrists
@@ -254,6 +257,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [RANDOM-SPAWN-IDLE-63](RANDOM-SPAWN-IDLE-63.md): Creatures from the Ghostgate random spawn stand idle next to the player instead of attacking
 - [RANGED-ROUNDS-READ-ONCE-69](RANGED-ROUNDS-READ-ONCE-69.md): A ranged fighter reads its rounds once a fight: rounds taken from it or given to it during the fight are not counted, and out of rounds it never takes its bow up again
 - [RESIDENT-ANIM-BYTE-BUDGET-48](RESIDENT-ANIM-BYTE-BUDGET-48.md): A room resident whose animation kit model is over the alias byte budget at every rung stopped the whole room stage (ienas nadus)
+- [ROOM-ACTORS-NO-ROW-72](ROOM-ACTORS-NO-ROW-72.md): Nine actors placed in rooms are in no room's actor table
 - [ROOM-LEVELLED-INTRO-ROOMS-62](ROOM-LEVELLED-INTRO-ROOMS-62.md): Addamasartus and Tharys Ancestral Tomb have no levelled creatures: the intro scene converts their rooms without the levelled creature points
 - [ROOM-NPC-DEFERRED-VIVEC-66](ROOM-NPC-DEFERRED-VIVEC-66.md): Two interior NPCs of Vivec are not placed: one in the Telvanni Mage room, one in The Lizard's Head
 - [ROOM-PLACED-CORPSES-NOT-SPAWNED-68](ROOM-PLACED-CORPSES-NOT-SPAWNED-68.md): Creatures the game places dead in rooms (skeletons, dead scamps, scribs, centurions, the Hall of Ministry's dead rat) are never spawned, so their bodies are missing

@@ -228,5 +228,6 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 Related bugs in other categories:
 
 - [GHOSTFENCE-NO-ANIMATION-46](GHOSTFENCE-NO-ANIMATION-46.md): The Ghostfence's shimmering curtain does not move: its texture scroll is dropped by the converter
+- [OIL-POOL-SURFACE-STATIC-72](OIL-POOL-SURFACE-STATIC-72.md): Sotha Sil's hot oil pools are drawn as one still baked texture with a ripple, without the original's two drifting layers
 
 <!-- END GENERATED CATEGORY -->

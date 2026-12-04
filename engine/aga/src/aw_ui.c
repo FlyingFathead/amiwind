@@ -97,20 +97,55 @@ int (*aw_msgbox_active)(void);
 static int message_box(void) {return aw_msgbox_active && aw_msgbox_active() && key_dest==key_game;}
 
 /* Inspect current ownership instead of setting sv.paused: nested menus and an
- * existing explicit pause survive close/cancel/load. Original name entry,
- * follow-guard prompts, subtitles and the sky gallery keep their world context. */
+ * existing explicit pause survive close/cancel/load. The screens that black out
+ * the view behind them; subtitles and the sky gallery keep their world context,
+ * and the windows drawn over the frozen view are added in window_open() below. */
 static int modal_world_active(void) {
     return key_dest==key_menu || AW_CharacterActive() || AW_QuickCharActive() || AW_ReaderActive() ||
         AW_GalleryModal() || death_prompt() || message_box();
 }
-static int modal_world_ready(void) {
+static int world_ready(void) {
     /* Sign-on and remote/demo traffic must keep progressing. */
-    return modal_world_active() && sv.active && svs.maxclients==1 &&
-        cls.state==ca_connected && cls.signon==SIGNONS &&
+    return sv.active && svs.maxclients==1 && cls.state==ca_connected && cls.signon==SIGNONS &&
         !cls.demoplayback && !AW_MovieActive();
 }
+static int modal_world_ready(void) {return modal_world_active() && world_ready();}
+/* LOOT-WINDOW-GAME-NOT-PAUSED-72: ONE rule for what holds the world. The original takes the game out of game mode for
+ * every window: OpenMW pauses each GUI mode (files/data/scripts/omw/ui.lua modePause), the console and a box waiting
+ * for a choice (mwworld/datetimemanager.cpp updateIsPaused), and a paused frame updates no actor, physics, world or game
+ * clock (engine.cpp); read, not copied. Here a window is open when the screens above are, and also the container window
+ * (aw_cstrip.c: a container, a body, a companion's share; it keeps key_dest on the game, so nothing held the world
+ * behind it: a bystander walked and greeted over a looted body) and the console (Quake's key_game rule stopped the
+ * actors and the clock only: the scripts' time, the scene and intro ticks and the client's effects ran on). The
+ * blackout stays with the screens above (modal_world_ready): the container window and the console keep the frozen
+ * view drawn behind them.
+ * SHIP-PROMPTS-WORLD-NOT-HELD-72: the ship's two windows (aw_intro.c) hold the world too, drawn over the frozen view
+ * like the container window. The name entry is CharGenNameNPC's EnableNameMenu, a window of its own in the original
+ * (OpenMW opens it as the GUI mode GM_Name, which pauses: ui.lua modePause); the guard's movement box is CharGenWalkNPC
+ * state 30, MessageBox "..." with its "Ok" button: a box that waits for a choice, which OpenMW pauses as its interactive
+ * box (datetimemanager.cpp updateIsPaused); both scripts return while MenuMode is 1 (read in the masters and OpenMW,
+ * not copied). Until v0.0.72 they were left out by a v0.0.29 design note, never a decision of the maintainer: the
+ * clarification of 5 October on MODAL-WORLD-29 asks that every window holds the world. */
+static int window_open(void) {
+    return modal_world_active() || key_dest==key_console || (aw_cstrip_open_now && aw_cstrip_open_now()) ||
+        AW_IntroPromptActive();
+}
 int AW_ModalWorldFrozen(void) {
-    return (AW_InventoryActive() || modal_freeze.value!=0 || death_prompt() || message_box()) && modal_world_ready();
+    return (AW_InventoryActive() || modal_freeze.value!=0 || death_prompt() || message_box()) && window_open() &&
+        world_ready();
+}
+/* LOOT-WINDOW-GAME-NOT-PAUSED-72: the world's own clock for what is timed by realtime outside the server's frame (the
+ * actors' animation picks at the send and their forced groups, aw_animkit.c): realtime less the time a window held
+ * the world, so it stands while one is open and an idle, a turn or a swing goes on where it stood once it closes
+ * (OpenMW updates no animation in a paused frame: engine.cpp, mwmechanics/actors.cpp; read, not copied). */
+static double world_held_total,world_held_from;
+static int world_held;
+double AW_WorldClock(void);   /* its prototype here: aw_animkit.c declares it too (quakedef.h keys builder stages) */
+double AW_WorldClock(void) {
+    int frozen=AW_ModalWorldFrozen();
+    if(frozen && !world_held){world_held=1;world_held_from=realtime;}
+    else if(!frozen && world_held){world_held=0;world_held_total+=realtime-world_held_from;}
+    return (world_held?world_held_from:realtime)-world_held_total;
 }
 /* Only the explicit legacy value selects V1; invalid values use V2. */
 int AW_UIMode(void) {return ui_mode.value==1?1:2;}
@@ -150,6 +185,7 @@ void AW_ModalFrame(void) {
     if(frozen || frozen!=was_frozen)IN_AWClearButtons();
     if(frozen!=was_frozen || hidden!=was_hidden)scr_fullupdate=0;
     was_frozen=frozen;was_hidden=hidden;
+    AW_WorldClock();   /* LOOT-WINDOW-GAME-NOT-PAUSED-72: the world's clock sees every frame's window state */
 }
 static cvar_t dialogue_method={"aw_dialogue_box_display_method","3",true};
 static cvar_t dialogue_layout={"aw_dialogue_box_layout","3",true};

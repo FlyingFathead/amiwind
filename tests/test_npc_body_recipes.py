@@ -104,14 +104,75 @@ class TablesTests(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+class PresentedDistrictTests(unittest.TestCase):
+    """NPC-STRIP-ALL-72: a person of Mournhold's districts (an interior cell that behaves like an exterior, presented
+    as an exterior block: tools/presented_exterior.py) has the area the presented world puts him in. Before, his
+    reference was in no exterior cell of the masters: no area, no recipe, and his body kept its fused model when
+    stripped (49 placements of the v0.0.72-dev1 image)."""
+
+    def master(self):
+        import presented_exterior as pe
+
+        def sub(tag, data):
+            return struct.pack('<4sI', tag.encode('ascii'), len(data)) + data
+
+        def rec(tag, payload):
+            return struct.pack('<4sIII', tag.encode('ascii'), len(payload), 0, 0) + payload
+        hedr = struct.pack('<fI', 1.3, 0) + bytes(32) + bytes(256) + struct.pack('<I', 1)
+        person = (sub('FRMR', struct.pack('<I', 4202005)) + sub('NAME', z('test lady')) +
+                  sub('DATA', struct.pack('<6f', 1000.0, -2000.0, 50.0, 0, 0, 0)))
+        other = (sub('FRMR', struct.pack('<I', 4202006)) + sub('NAME', z('test crate')) +
+                 sub('DATA', struct.pack('<6f', 9000.0, 3000.0, 50.0, 0, 0, 0)))
+        cell = rec('CELL', sub('NAME', z('Test District')) +
+                   sub('DATA', struct.pack('<Iii', pe.INTERIOR | pe.BEHAVES_EXTERIOR, 0, 0)) + person + other)
+        return rec('TES3', sub('HEDR', hedr)) + cell
+
+    def test_a_district_person_has_the_area_the_presented_world_puts_him_in(self):
+        import presented_exterior as pe
+        from mwad.esm import records, subrecords
+        master = self.master()
+        refs = nbr.presented_refs(master)
+        self.assertEqual(sorted(refs), ['4202005', '4202006'])
+        presented, _ = pe.present(master)
+        placed = {}
+        for tag, _flags, payload in records(presented):
+            if tag != 'CELL':
+                continue
+            subs = list(subrecords(payload))
+            _bits, x, y = struct.unpack('<Iii', next(bytes(d) for t, d in subs if t == 'DATA' and len(d) == 12))
+            for t, d in subs:
+                if t == 'FRMR':
+                    placed[str(struct.unpack('<I', bytes(d))[0])] = (x, y)
+        # the very cell the presented master (and the frame maps made from it) puts each reference in
+        self.assertEqual(refs, placed)
+        self.assertEqual(nbr.presented_refs(struct.pack('<4sIII', b'TES3', 0, 0, 0)), {})   # the base game alone
+        tmp = Path(tempfile.mkdtemp(prefix='aw-body-presented-'))
+        try:
+            (tmp / 'maps').mkdir()
+            text = b'{\n"classname" "worldspawn"\n}\n{\n"classname" "aw_npc"\n"aw_source_id" "Test Lady"\n' \
+                   b'"aw_ref" "4202005"\n"model" "progs/n_lady.mdl"\n}\n'
+            (tmp / 'maps' / 'mh0000.bsp').write_bytes(struct.pack('<iii', 29, 12, len(text)) + text)
+            kinds = {'NPC_': {'test lady': []}}
+            from prepare_focus import exterior_key
+            before, counts = nbr.placements_of(tmp, kinds, [], lambda name: None)
+            self.assertEqual((before, counts['no_area']), ([], 1))
+            after, counts = nbr.placements_of(tmp, kinds, [], lambda name: None, refs)
+            self.assertEqual(after, [(exterior_key(*refs['4202005']), 'test lady')])
+            self.assertEqual((counts['presented_rows'], counts['no_area']), (1, 0))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 class MethodTests(unittest.TestCase):
-    def test_the_switch_defaults_to_the_fused_model_and_refuses_what_is_not_built(self):
+    def test_the_switch_defaults_to_the_body_from_parts_and_refuses_what_is_not_built(self):
+        # since v0.0.72-dev2 the default is method 2 (the maintainer's decision, 4 December 2026); 1 stays selectable
         old = os.environ.pop(nbr.METHOD_ENV, None)
         try:
-            self.assertEqual(nbr.method(), 1)
-            self.assertEqual(nbr.method(2), 2)
-            os.environ[nbr.METHOD_ENV] = '2'
+            self.assertEqual(nbr.DEFAULT_METHOD, 2)
             self.assertEqual(nbr.method(), 2)
+            self.assertEqual(nbr.method(1), 1)
+            os.environ[nbr.METHOD_ENV] = '1'
+            self.assertEqual(nbr.method(), 1)
             for n, why in ((3, 'not built'), (4, '1,024-face')):
                 with self.assertRaises(ValueError) as caught:
                     nbr.method(n)
@@ -122,17 +183,17 @@ class MethodTests(unittest.TestCase):
             os.environ.pop(nbr.METHOD_ENV, None)
             if old is not None:
                 os.environ[nbr.METHOD_ENV] = old
-        self.assertEqual(nbr.config_line(1), '')
-        self.assertEqual(nbr.config_line(2), 'aw_npc_body_method 2')
+        self.assertEqual(nbr.config_line(2), '')
+        self.assertEqual(nbr.config_line(1), 'aw_npc_body_method 1')
 
-    def test_only_a_method_but_1_writes_its_line(self):
+    def test_only_a_method_but_the_default_writes_its_line(self):
         tmp = Path(tempfile.mkdtemp(prefix='aw-body-method-'))
         try:
             (tmp / 'default-game.cfg').write_bytes(b'aw_first 1')
-            self.assertEqual(nbr.write_config(tmp, 1), '')
+            self.assertEqual(nbr.write_config(tmp, 2), '')
             self.assertEqual((tmp / 'default-game.cfg').read_bytes(), b'aw_first 1')
-            self.assertEqual(nbr.write_config(tmp, 2), 'aw_npc_body_method 2')
-            self.assertEqual((tmp / 'default-game.cfg').read_bytes(), b'aw_first 1\naw_npc_body_method 2\n')
+            self.assertEqual(nbr.write_config(tmp, 1), 'aw_npc_body_method 1')
+            self.assertEqual((tmp / 'default-game.cfg').read_bytes(), b'aw_first 1\naw_npc_body_method 1\n')
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
@@ -312,7 +373,8 @@ class StagesResidentsAtFinalizeTests(unittest.TestCase):
                          ['erene llenim', 'fargoth'] if npc_recipes.id_hash('erene llenim') < npc_recipes.id_hash('fargoth')
                          else ['fargoth', 'erene llenim'])
         self.assertEqual((self.id1 / 'npc-parts.awa').read_bytes(), self.person)
-        # the default method: nothing it draws reads the pack; no settings line, no overrides file, nothing else written
+        # the default method: no settings line, no overrides file, nothing but the pack written (the fused models and
+        # the maps untouched: a body without a recipe stays fused)
         after = {p.name: p.read_bytes() for p in self.id1.iterdir() if p.is_file()}
         self.assertEqual(sorted(after), sorted(before))
         self.assertEqual({k for k in after if after[k] != before[k]}, {'npc-parts.awa'})
@@ -347,13 +409,16 @@ class WiringTests(unittest.TestCase):
 
     def test_the_builder_has_the_switch_and_the_report(self):
         build = (ROOT / 'tools' / 'build.py').read_text(encoding='utf-8')
-        self.assertIn('npc_body_recipes.method(getattr(args, \'npc_body_method\', 1) or 1)', build)
+        self.assertIn('body_method = npc_body_recipes.method(getattr(args, \'npc_body_method\', '
+                      'npc_body_recipes.DEFAULT_METHOD) or', build)
+        self.assertIn('if body_method != npc_body_recipes.DEFAULT_METHOD:', build)
         self.assertIn('npc_body_count_step(args, run)', build)
         self.assertLess(build.index('model_census_step(args, run)\n'), build.index('npc_body_count_step(args, run)\n'))
+        # the builder's default and the engine's are the same: method 2 since v0.0.72-dev2
         parser = (ROOT / 'tools' / 'build_parser.py').read_text(encoding='utf-8')
-        self.assertIn('"--npc-body-method", type=int, choices=(1, 2, 3, 4), default=1', parser)
+        self.assertIn('"--npc-body-method", type=int, choices=(1, 2, 3, 4), default=%d' % nbr.DEFAULT_METHOD, parser)
         engine = (SRC / 'aw_npc_parts.c').read_text(encoding='utf-8')
-        self.assertIn('static cvar_t body_method_cvar={"aw_npc_body_method","1"};', engine)
+        self.assertIn('static cvar_t body_method_cvar={"aw_npc_body_method","%d"};' % nbr.DEFAULT_METHOD, engine)
         self.assertIn('Cvar_RegisterVariable(&body_method_cvar);', engine)
 
 

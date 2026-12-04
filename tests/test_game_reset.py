@@ -196,6 +196,24 @@ class CensusTypeAmiwind(unittest.TestCase):
                       host)
         self.assertIn('#define SAY_ENTITY (LOOP_ENTITY+LOOPS)', host)
 
+    def test_say_turns_a_standing_speaker_to_the_player(self):
+        # NPC-CONVERSATION-FACING-23: a script's Say gives its speaker the greeting's turn for the line's time (world.qc
+        # aw_npc_idle turns an NPC to the player while aw_face_until lies ahead; aw_ambient.c holds its wandering for
+        # that time); a speaker that walks keeps its walk, the player is never turned, a later end is never shortened
+        host = code('aw_mwhost.c')
+        say = host[host.index('static void host_say('):host.index('static int host_say_done(')]
+        self.assertIn('if(entity>0)say_face(EDICT_NUM(entity),seconds);', say)
+        self.assertLess(say.index('if(!voiced && !line[0])return;'), say.index('say_face('))
+        face = host[host.index('static void say_face('):host.index('static void host_say(')]
+        self.assertIn('GetEdictFieldValue(e,"aw_face_until")', face)
+        self.assertIn('if(!until || e==sv_player || (moving && moving->_float))return;', face)
+        self.assertIn('if(until->_float<sv.time+seconds)until->_float=(float)(sv.time+seconds);', face)
+        world = (ROOT / 'engine' / 'aga' / 'qc' / 'world.qc').read_text(encoding='utf-8')
+        idle = world[world.index('void() aw_npc_idle'):]
+        self.assertIn('if (time < self.aw_face_until) {', idle)
+        self.assertIn('changeyaw();', idle[:idle.index('if (time < self.aw_next_poll) return;')])
+        self.assertIn('if(field(e,"aw_face_until",0)>sv.time){', code('aw_ambient.c'))
+
     def test_nothing_taken_before_the_papers_stage(self):
         inv = code('aw_inventory.c')
         use = inv[inv.index('static int placed_use(void){'):]

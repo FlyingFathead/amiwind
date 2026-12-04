@@ -125,6 +125,26 @@ class RaceWaterBreathingTests(unittest.TestCase):
         self.assertLess(spells.index('applied_epoch!=AW_ActorStateEpoch()'), spells.index('aw_character.race==applied_race'))
         self.assertIn('applied_epoch=AW_ActorStateEpoch();', spells)
 
+    def test_the_argonian_breathing_is_a_cast_spell_never_always_active(self):
+        """UNDERWATER-BREATH-62 (v0.0.72): the original's Argonian water breathing is the race's spell "argonian
+        breathing" (Morrowind.esm: the Argonian race's spell list; its record a spell, type 0, cost 5, always succeeds,
+        Water Breathing on self for 120 s), not an ability, and no race, birthsign or ability of the three masters gives
+        water breathing for good. OpenMW 0.51 (read not copied, mwmechanics/activespells.cpp) applies every spell of an
+        actor's list as always active except a spell and a power, which work only when cast; decided for the project on
+        10 November 2026. So a castable spell or a power of the list never counts as always active: an Argonian breathes
+        under water for the 120 s after casting it, and reads Water Breathing 0 before (as a play check of 3 December
+        2026 saw, without casting). An always-active water breathing for the race would leave the original."""
+        state = code('aw_actorstate.c')
+        for head in ('float AW_ActorPassiveMagnitude(const aw_actor_t *a,int effect){',
+                     'int AW_ActorPassiveSums(const aw_actor_t *a,aw_passive_sum_t *out,int max,int *more){'):
+            fn = state[state.index(head):]
+            fn = fn[:fn.index('\n}\n')]
+            self.assertIn('if(type<0 || type==0 || type==5)continue;', fn, head)
+        # the breath reads the active effects (a cast spell, a potion, a worn item) and the always-active list only
+        breath = code('aw_breath.c')
+        self.assertIn('return aw_combat_effect_magnitude(p,AW_EFFECT_WATER_BREATHING);', breath)
+        self.assertNotIn('argonian', breath.lower())
+
 
 class WaterBreathingScriptTests(unittest.TestCase):
     def test_get_set_and_mod_go_through_the_host(self):

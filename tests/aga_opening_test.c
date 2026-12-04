@@ -142,6 +142,22 @@ int main(void)
      assert(gap>0 && gap>2*7.32f);}
     assert(AW_StoryRestricted()); /* Race completion must not remove the enclosure. */
     for(i=0;i<70;i++)AW_OpeningTick();assert(!strcmp(line,"chargendock3"));
+    /* DOCK-GUARD-DOOR-LINE-NOT-REPEATED-72: at his post (286 -214, the fixed route done) a player at the door's front
+     * (330 -200, where the v0.0.72-dev1 opening journey walked into the office) is 46 units from him, outside the
+     * original's 150 (37.5), but inside that reach of the original's own post by the door (330 -200.25), where
+     * CharGenRaceNPC says CharGenDock3 every 6 s. Measured from him alone the line was never heard at the door once the
+     * fixed route brought him to his post (916b21de8, the post's place from aa8e4a047). */
+    guard.v.origin[0]=286;guard.v.origin[1]=-214;player.v.origin[0]=330;player.v.origin[1]=-200;
+    line[0]=0;speech=0;aw_story.dock_timer=0;
+    for(i=0;i<70;i++)AW_OpeningTick();assert(!strcmp(line,"chargendock3"));
+    /* ... again every 6 s while the player stays at the door (here its middle, 14 units out from its face; the line
+     * done in between) */
+    player.v.origin[0]=320.7f;player.v.origin[1]=-187.4f;
+    line[0]=0;speech=0;for(i=0;i<30;i++)AW_OpeningTick();assert(!line[0]);
+    for(i=0;i<40;i++)AW_OpeningTick();assert(!strcmp(line,"chargendock3"));
+    /* ... and not for a player out on the pier, out of both reaches */
+    line[0]=0;speech=0;aw_story.dock_timer=0;player.v.origin[0]=400;player.v.origin[1]=-250;
+    for(i=0;i<70;i++)AW_OpeningTick();assert(!line[0]);
     /* Prompt and E share aim/range/visibility and the same stateful target. */
     {
         const char *name,*action;

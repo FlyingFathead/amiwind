@@ -10,16 +10,24 @@ the original, five answers read from the run's own files, by the same rules the 
 
   1. in the build: the master that places it is one the build reads (focus.awf's identity table names the files);
   2. drawn: indoors the room map keeps its placement (a CHIM room's record) or draws it as a brush of its own (a
-     compiled room's func_wall carrying its aw_ref); outdoors a CHIM world region's scenery holds it (or a map draws it
-     as a brush of its own);
+     compiled room's func_wall carrying its aw_ref); outdoors a frame of a CHIM world store the run holds (the island,
+     Mournhold, Solstheim, its sea) owns and draws it (tools/flora_draw_census.py chim_static, the frames' own
+     placements: CENSUS-LOCKED-STALE-REASON-72; before, the scenery indexes of the island's store alone, so Solstheim's
+     containers and the frames' recorded scenery counted as not drawn), or a map draws it as a brush of its own. The
+     districts a build presents as exterior cells (Mournhold's, prepare_focus.cells_presented with the image step's
+     places) are counted outdoors, in their blocks, as the world and the use table have them (before, as rooms: "its
+     room is not in this build", CENSUS-DISTRICT-CONTAINERS-AS-ROOMS-67);
   3. aimable: it has a container row ('C', action 1) in the use table the engine reads (id1/areas.awa, the per-area
      copy of id1/focus.awf) and the engine can aim at it (aw_inventory.c placed_target): a room's container where the
      view ray meets its placement box (chim_room.c ChimRoom_RayRef), else where it meets the container's measured box
      (tools/prepare_focus.py CONTAINER_BOXES), within the place's row and box tables (FOCUS_ROWS, FOCUS_BOARDS); a row
      whose reference an edict carries is left to that edict (focus_load) unless the engine keeps container rows
      (CONTAINER_EDICT_ROWS_KEPT);
-  4. opens: E opens its strip (aw_cstrip.c): unlocked (a locked one says Locked: the engine has no key use, lockpick or
-     Open spell for containers yet, CONTAINER_KEY_OPENS); a trapped one springs its trap first;
+  4. opens: E opens its strip (aw_cstrip.c): unlocked, or locked and opened by its key (CONTAINER_KEY_OPENS), or by a
+     lockpick or the Open spell (CONTAINER_PICK_OPENS, LOCKPICK-OPEN-67, v0.0.70) when the data's best lockpick can
+     pick its level at all (pick_reach: the original's chance above 0 with agility, luck and Security at their natural
+     cap and full fatigue); a lock past every lockpick opens by its key only, a class of its own; a trapped one springs
+     its trap first;
   5. contents filled: the area record holds its contents list with every entry of the record (items, levelled lists).
 
 Writes the full table (every container, every cell) as JSON; --summary writes the public measurement (totals, the
@@ -48,11 +56,6 @@ FILE_NAME = 'container-census.json'
 FOCUS = 'image/boot/id1/focus.awf'
 AREAS = 'image/boot/id1/areas.awa'
 MAPS = 'image/boot/id1/maps'
-REGIONS = 'chim-world/work'
-# the scenery a frame exports and places as its own beside its scenery folder (tools/chim/seyda.py: the tutorial barrel,
-# the containers that open, SEYDA-CONTAINERS-NOT-DRAWN-67, and the organic containers, OUTDOOR-PLANTS-NOT-DRAWN-69:
-# the kollops among them are containers that open)
-OWN_EXPORTS = ('opening-barrel-source', 'open-containers-source', 'plant-containers-source')
 ROOM_SOURCE_MASK = 0xFFFFFF
 # The engine's tables (aw_inventory.c): rows of one place (a room, or the 3 x 3 exterior cells) and their boxes
 FOCUS_ROWS = 1536
@@ -65,13 +68,18 @@ CONTAINER_EDICT_ROWS_KEPT = True       # CONTAINER-BRUSH-ROWS-67 (v0.0.67)
 # CONTAINER_KEY_OPENS: a locked container opens for the player who carries its key (its area record names the key,
 # tools/prepare_area_tables.py); False: Locked, always (v0.0.66 and before).
 CONTAINER_KEY_OPENS = True             # LOCKED-CONTAINERS-NEVER-OPEN-67 (v0.0.67)
+# CONTAINER_PICK_OPENS: a locked container opens for a lockpick in the right hand (its chance rolled) or a Touch or Target
+# Open spell of its level (aw_security.c on the aimed container, AW_InventoryAimedContainer); False: only its key
+# (v0.0.69 and before). The census counts it to open when the original's chance can be above 0 at all (pick_reach).
+CONTAINER_PICK_OPENS = True            # LOCKPICK-OPEN-67 (v0.0.70), CENSUS-LOCKED-STALE-REASON-72
+NATURAL_CAP = 100                      # agility, luck and Security at the natural cap, for pick_reach
 # ROOM_STABLE_IDS: the engine reads a room record's placement number (the merged master's: master index * 2**22 + the
 # reference's own number, tools/chim/cut.py source_ref) as the stable reference id of the use table (master index *
 # 2**20 + number, tools/ref_identity.py); False: it compares the two as they are, so an expansion's room placement is
 # never matched (its containers fall back to their measured box, its items count as not drawn; v0.0.66 and before).
 ROOM_STABLE_IDS = True                 # REF-IDENTITY-MERGED-MASTER-66, the engine side (v0.0.67)
 # The rules of the v0.0.66 engine, for a count of a build made with it (--engine-rules v0.0.66)
-RULES_V066 = {'edict_rows_kept': False, 'key_opens': False, 'room_stable_ids': False}
+RULES_V066 = {'edict_rows_kept': False, 'key_opens': False, 'room_stable_ids': False, 'pick_opens': False}
 MERGED_SHIFT, STABLE_SHIFT = 22, 20
 
 
@@ -117,6 +125,43 @@ def script_takes_activation(raw):
     return out
 
 
+PICK_GMSTS = {'fpicklockmult': -1.0, 'ffatiguebase': 1.25}   # the engine's defaults (aw_security_rules.c)
+
+
+def pick_reach(raw):
+    """The highest lock level the data's best lockpick (LOCK records, LKDT quality) can pick at all: the original's
+    chance (OpenMW 0.53 security.cpp pickLock, aw_security_rules.c AW_SecurityPickChance: (0.2 agility + 0.1 luck +
+    Security) x quality x the fatigue term + fPickLockMult x level) above 0 with the three at NATURAL_CAP and full
+    fatigue (the term is fFatigueBase). None when the data has no lockpick (only a key opens a lock); a very large number
+    when fPickLockMult does not take away (every lock)."""
+    gmst, best = dict(PICK_GMSTS), None
+    for tag, flags, payload in records(raw):
+        if flags & 0x20 or tag not in ('LOCK', 'GMST'):
+            continue
+        fields = list(subrecords(payload))
+        if tag == 'LOCK':
+            data = first(fields, 'LKDT')
+            if data and len(data) >= 16:
+                quality = struct.unpack_from('<f', data, 8)[0]
+                if quality == quality and quality > 0:
+                    best = quality if best is None else max(best, quality)
+            continue
+        name = first(fields, 'NAME')
+        value = first(fields, 'FLTV')
+        if name and value and len(value) == 4:
+            key = string(name, 'NAME', errors='replace').casefold()
+            if key in gmst:
+                gmst[key] = struct.unpack('<f', value)[0]
+    if best is None:
+        return None
+    x = (0.2 * NATURAL_CAP + 0.1 * NATURAL_CAP + NATURAL_CAP) * best * gmst['ffatiguebase']
+    if gmst['fpicklockmult'] >= 0:
+        return 1 << 30
+    # the chance x + mult * level is above 0 below x / -mult
+    reach = x / -gmst['fpicklockmult']
+    return int(reach) - 1 if reach == int(reach) else int(reach)
+
+
 def cont_records(raw, levelled, items=None):
     """{folded id: record} of every live CONT record: name, model, organic, script, respawn, its NPCO entries as
     [(folded id, count, 'item' | 'levelled' | 'unknown')]."""
@@ -149,9 +194,10 @@ def cont_records(raw, levelled, items=None):
     return out
 
 
-def census(data_files, masters=None):
+def census(data_files, masters=None, places=None):
     """(masters, records, places) of every placed container of MASTERS (default: every game master present) in
-    DATA_FILES; each place a dict (see the module text)."""
+    DATA_FILES; each place a dict (see the module text). PLACES: the districts the build presents as exterior cells
+    (prepare_focus.presented_places; build_places): their containers are counted outdoors, in their blocks."""
     from cell_numbers import load_table, room_numbers
     from mwad.masters import master_bytes
     data = resolve_data_files(Path(data_files))
@@ -162,8 +208,10 @@ def census(data_files, masters=None):
     items = {k for k, v in pf.objects_of(raw, levelled).items() if v[0] == 'I'}
     conts = cont_records(raw, levelled, items)
     takes = script_takes_activation(raw)
-    places = []
-    for cell, interior, grid, _region, refs in pf.cells_of(raw):
+    reach = pick_reach(raw)
+    presented = {name.casefold() for name in (places or {})}
+    out = []
+    for cell, interior, grid, _region, refs in pf.cells_presented(raw, places):
         for ref in refs:
             if 'DELE' in ref or 'NAME' not in ref:
                 continue
@@ -177,11 +225,16 @@ def census(data_files, masters=None):
             elif all(abs(g) < pf.GRID_BIAS for g in grid):
                 key = pf.exterior_key(*grid)
             reference = stable_ref(pf.MASTER, ref['number'])
-            places.append({
+            fltv = ref.get('FLTV', b'')
+            level = max(0, struct.unpack_from('<i', fltv)[0]) if len(fltv) >= 4 else 0
+            out.append({
                 'closed_in_original': CLOSED_IN_ORIGINAL.get((cell or '').casefold()) if interior else None,
                 'after_the_papers': interior and (cell or '').casefold() in AFTER_THE_PAPERS,
                 'reference': reference, 'master': split(reference)[0], 'cell': cell or '',
                 'grid': None if interior else list(grid), 'interior': interior, 'key': key, 'id': ident,
+                'presented': not interior and (cell or '').casefold() in presented,
+                # a lockpick can pick it at all (pick_reach; the data's own level, before the use table's cap)
+                'pickable': reach is not None and level <= reach,
                 'name': rec['name'], 'model': rec['model'],
                 # FARGOTH-STASH-STUMP-69: only an organic container of a harvest kind is picked in the world; every
                 # other one opens its window (tools/prepare_focus.py harvest_picked) and is counted to open
@@ -192,7 +245,7 @@ def census(data_files, masters=None):
                 'unknown_entries': sum(1 for e in rec['entries'] if e[2] == 'unknown'),
                 'lock': pf.lock_level(ref), 'trapped': bool(ref.get('TNAM')), 'keyed': bool(ref.get('KNAM')),
                 'owned': bool(ref.get('ANAM') or ref.get('CNAM')), 'data_ok': len(ref.get('DATA', b'')) == 24})
-    return masters, conts, places
+    return masters, conts, out
 
 
 # ---------------------------------------------------------------------------------------------------- the run
@@ -329,27 +382,16 @@ def map_rooms(run):
     return rooms, edicts
 
 
-def exterior_scenery(run):
-    """{source references} the CHIM world regions draw (their scenery indexes, less the references a region lost)."""
-    drawn = set()
-    root = Path(run) / REGIONS
-    if not root.is_dir():
-        return drawn
-    for work in sorted(root.iterdir()):
-        indexes = [i for i in [work / 'scenery' / 'scenery-index.json'] +
-                   [work / name / 'scenery-index.json' for name in OWN_EXPORTS] if i.is_file()]
-        if not indexes:
-            continue
-        refs = [r for i in indexes for r in json.loads(i.read_text(encoding='utf-8')).get('references', [])]
-        lost = set()
-        coverage = work / 'coverage.json'
-        if coverage.is_file():
-            lost = {int(r) if not isinstance(r, dict) else int(r.get('number', 0))
-                    for r in json.loads(coverage.read_text(encoding='utf-8')).get('lost_references', [])}
-        for r in refs:
-            if r.get('type') == 'CONT' and r.get('number') not in lost:
-                drawn.add(stable_ref(pf.MASTER, r['number']))
-    return drawn
+def world_drawn(run, jobs=None, log=None):
+    """({stable reference: [(store, owner frame's centre cell)]}, frames read) of every placement a frame of a CHIM world
+    store of RUN owns and draws (tools/flora_draw_census.py chim_static: every RUN/<stage>/chim holding a world.cwi, the
+    island, Mournhold, Solstheim and its sea; a frame's own placements with a model that draws, read on JOBS workers).
+    CENSUS-LOCKED-STALE-REASON-72: the count read the scenery indexes of the island's store alone (its regions and a
+    frame's own exports), so Solstheim's containers, and the ones Seyda Neen's frame draws from its recorded scenery,
+    counted as not drawn."""
+    from build_jobs import resolve_jobs
+    import flora_draw_census
+    return flora_draw_census.chim_static(run, resolve_jobs(jobs), log or (lambda _line: None))
 
 
 def window_slots(table, key):
@@ -380,12 +422,43 @@ def window_slots(table, key):
     return out, rows, boxes
 
 
-def judge(places, run, edict_rows_kept=None, key_opens=None, room_stable_ids=None):
+def lock_verdict(p, key_slot, key_opens=None, pick_opens=None):
+    """(how it opens: 'unlocked' | 'key' | 'pick' | None, the gap or None) of the aimable container P by its lock, by
+    the engine rules (default: this tree's CONTAINER_KEY_OPENS, CONTAINER_PICK_OPENS). KEY_SLOT: its key in its area
+    record (0 none). A locked one opens by its key when the area record names it; else by a lockpick or the Open spell
+    when the data's best lockpick can pick its level (P's 'pickable', LOCKPICK-OPEN-67, CENSUS-LOCKED-STALE-REASON-72).
+    A key in the data that its area record does not name is a gap whether or not a pick opens it."""
+    key_opens = CONTAINER_KEY_OPENS if key_opens is None else key_opens
+    pick_opens = CONTAINER_PICK_OPENS if pick_opens is None else pick_opens
+    level = p['lock']
+    pickable = pick_opens and p.get('pickable', True)
+    if level <= 0:
+        return 'unlocked', None
+    if key_opens and key_slot:
+        return 'key', None
+    if key_opens and p['keyed']:
+        return ('pick' if pickable else None,
+                'locked (level %d), its key in the data: the area record does not name it' % level)
+    if pickable:
+        return 'pick', None
+    if pick_opens:
+        return None, 'locked (level %d), past every lockpick and no key: nothing opens it' % level
+    if not key_opens:
+        return None, ('locked (level %d): the engine has no key use, lockpick or Open spell for containers' % level
+                      if not p['keyed'] else
+                      'locked (level %d), its key in the data: the engine does not use a key on a container' % level)
+    return None, 'locked (level %d), no key: lockpicks and the Open spell are not in the game yet' % level
+
+
+def judge(places, run, edict_rows_kept=None, key_opens=None, room_stable_ids=None, pick_opens=None, jobs=None,
+          drawn=None):
     """Every place gets 'build' {in_build, drawn, aimable, opens, filled, aim, gaps} against RUN, by the engine rules
-    (default: this tree's CONTAINER_EDICT_ROWS_KEPT, CONTAINER_KEY_OPENS, ROOM_STABLE_IDS). Returns the run facts."""
+    (default: this tree's CONTAINER_EDICT_ROWS_KEPT, CONTAINER_KEY_OPENS, ROOM_STABLE_IDS, CONTAINER_PICK_OPENS). DRAWN:
+    world_drawn's result, given (else read from RUN on JOBS workers). Returns the run facts."""
     edict_rows_kept = CONTAINER_EDICT_ROWS_KEPT if edict_rows_kept is None else edict_rows_kept
     key_opens = CONTAINER_KEY_OPENS if key_opens is None else key_opens
     room_stable_ids = ROOM_STABLE_IDS if room_stable_ids is None else room_stable_ids
+    pick_opens = CONTAINER_PICK_OPENS if pick_opens is None else pick_opens
     run = Path(run)
     table, files = read_focus((run / FOCUS).read_bytes())
     areas = run / AREAS
@@ -395,7 +468,7 @@ def judge(places, run, edict_rows_kept=None, key_opens=None, room_stable_ids=Non
     else:
         area_conts = None
     rooms, edicts = map_rooms(run)
-    scenery = exterior_scenery(run)
+    scenery, frames = drawn if drawn is not None else world_drawn(run, jobs)
     rows_of, built = {}, set()
     for key, rows in table.items():
         for row in rows:
@@ -441,7 +514,7 @@ def judge(places, run, edict_rows_kept=None, key_opens=None, room_stable_ids=Non
         else:
             b['drawn'] = ref in scenery or edict
             if not b['drawn']:
-                gaps.append('not drawn: no CHIM world region holds it')
+                gaps.append('not drawn: no frame of a CHIM world store draws it')
         found = rows_of.get(ref)
         if found is None:
             gaps.append('no use-table row: %s' % ('the record has no name' if not p['name'] else
@@ -479,21 +552,13 @@ def judge(places, run, edict_rows_kept=None, key_opens=None, room_stable_ids=Non
         if b['aimable']:
             # the key travels in the container's area record (LOCKED-CONTAINERS-NEVER-OPEN-67)
             key_slot = area_conts.get(ref, (0, 0, 0, 0))[3] if area_conts is not None else 0
-            if p['lock'] <= 0:
+            how, gap = lock_verdict(p, key_slot, key_opens, pick_opens)
+            if how:
                 b['opens'] = True
-            elif key_opens and key_slot:
-                b['opens'] = True
-                b['with_key'] = True
-            elif not key_opens:
-                gaps.append('locked (level %d): the engine has no key use, lockpick or Open spell for containers'
-                            % p['lock'] if not p['keyed'] else
-                            'locked (level %d), its key in the data: the engine does not use a key on a container'
-                            % p['lock'])
-            elif p['keyed']:
-                gaps.append('locked (level %d), its key in the data: the area record does not name it' % p['lock'])
-            else:
-                gaps.append('locked (level %d), no key: lockpicks and the Open spell are not in the game yet'
-                            % p['lock'])
+                if how != 'unlocked':
+                    b['with_' + how] = True
+            if gap:
+                gaps.append(gap)
         expected = p['items'] + p['lists']
         if area_conts is not None:
             kept = area_conts.get(ref)
@@ -507,9 +572,9 @@ def judge(places, run, edict_rows_kept=None, key_opens=None, room_stable_ids=Non
             gaps.append('contents: %d entries name no item or levelled list in the data' % p['unknown_entries'])
     return {'files': files, 'masters_built': sorted(m for m in GAME_MASTERS if m.casefold() in built),
             'rooms': len(rooms), 'brushes': len(edicts), 'most_rows': most_rows, 'most_boxes': most_boxes,
-            'area_tables': area_conts is not None,
+            'area_tables': area_conts is not None, 'world_frames': frames, 'world_placements': len(scenery),
             'engine_rules': {'container_edict_rows_kept': edict_rows_kept, 'container_key_opens': key_opens,
-                             'room_stable_ids': room_stable_ids}}
+                             'room_stable_ids': room_stable_ids, 'container_pick_opens': pick_opens}}
 
 
 # ---------------------------------------------------------------------------------------------------- the tables
@@ -534,7 +599,7 @@ def tally(masters, places, run=None, facts=None):
     """The counts: totals by master and side, the gaps by reason, and one row per cell."""
     def empty():
         return dict({c: 0 for c in COLUMNS}, placed=0, organic=0, closed_in_original=0, after_the_papers=0,
-                    opens_with_key=0, **{k: 0 for k in KINDS})
+                    opens_with_key=0, opens_with_pick=0, past_every_pick=0, **{k: 0 for k in KINDS})
     totals, cells, reasons = {}, {}, {}
     for p in places:
         side = 'interior' if p['interior'] else 'exterior'
@@ -552,11 +617,14 @@ def tally(masters, places, run=None, facts=None):
             bucket['to_open'] += 1
             for k, v in kinds_of(p).items():
                 bucket[k] += bool(v)
+            # a lock no lockpick can pick: its key opens it, or nothing does (the key-only class)
+            bucket['past_every_pick'] += p['lock'] > 0 and not p.get('pickable', True)
             b = p.get('build')
             if b:
                 for c in COLUMNS[1:]:
                     bucket[c] += bool(b[c])
                 bucket['opens_with_key'] += bool(b.get('with_key'))
+                bucket['opens_with_pick'] += bool(b.get('with_pick'))
         b = p.get('build')
         if b and not p['organic'] and not p.get('closed_in_original'):
             for g in b['gaps']:
@@ -624,9 +692,10 @@ def lines(t):
     out = []
     for master, sides in t['totals'].items():
         for side, v in sides.items():
-            out.append('%-14s %-8s placed %6d, to open %6d: in build %6d, drawn %6d, aimable %6d, opens %6d, '
-                       'contents filled %6d' % (master, side, v['placed'], v['to_open'], v['in_build'], v['drawn'],
-                                                v['aimable'], v['opens'], v['filled']))
+            out.append('%-14s %-8s placed %6d, to open %6d: in build %6d, drawn %6d, aimable %6d, opens %6d '
+                       '(locked: %d by a key, %d by a pick or Open), contents filled %6d'
+                       % (master, side, v['placed'], v['to_open'], v['in_build'], v['drawn'], v['aimable'], v['opens'],
+                          v.get('opens_with_key', 0), v.get('opens_with_pick', 0), v['filled']))
     for reason, v in t['gaps'].items():
         out.append('  gap: %6d containers in %4d cells: %s' % (v['containers'], v['cells'], reason))
     return out
@@ -636,15 +705,12 @@ def lines(t):
 # holds its cause and the most containers it may count; tests/test_container_census.py fails on a gap reason not here
 # or past its count, so a container that stops opening fails the gate. Lowered as fixes land, never raised without
 # its entry (a ratchet).
+#   Lowered to none by CENSUS-LOCKED-STALE-REASON-72 (v0.0.72, the count itself corrected on the v0.0.72-dev1 build):
+#   'locked (level N), no key: lockpicks and the Open spell are not in the game yet' (1,142: both open them since
+#   v0.0.70); 'not drawn: no CHIM world region holds it' (467: Solstheim's 452 and 15 near Seyda Neen, drawn by frames
+#   the count did not read); 'not drawn: its room is not in this build' (171: Mournhold's districts, presented as
+#   exterior cells); 'locked (level N), its key in the data: the area record does not name it' (none since v0.0.67).
 KNOWN_GAPS = {
-    'locked (level N), no key: lockpicks and the Open spell are not in the game yet':
-        ('LOCKED-CONTAINERS-NEVER-OPEN-67', 1142),
-    # Solstheim's exterior (152, not in the CHIM world yet) and, until a build with its fix, Seyda Neen's 14
-    'not drawn: no CHIM world region holds it': ('BUILD-EXPANSIONS-31 SEYDA-CONTAINERS-NOT-DRAWN-67', 166),
-    # Mournhold's Great Bazaar (41) and Godsreach (5): rooms not in the build
-    'not drawn: its room is not in this build': ('BUILD-EXPANSIONS-31', 46),
-    # until a build whose area records name the keys (tools/prepare_area_tables.py, v0.0.67)
-    'locked (level N), its key in the data: the area record does not name it': ('LOCKED-CONTAINERS-NEVER-OPEN-67', 136),
     # the courtyard barrel stays the opening's own object (E takes Fargoth's ring)
     'the courtyard barrel: the opening takes its ring (aw_opening.c), no strip': ('CHIM-COURT-BARREL-USE-33', 1),
 }
@@ -663,18 +729,34 @@ def verdict(t, known=None):
     return out
 
 
-def build_step(run, data_files, log=print):
+def run_places(run):
+    """The districts RUN's image step presents as exterior cells (prepare_focus.presented_places from the step's own
+    arguments, as tools/world_parity.py reads them); {} for a run without them."""
+    import room_item_census
+    try:
+        args = room_item_census.image_step_args(run)
+    except (OSError, ValueError):
+        return {}
+    return pf.presented_places((args.get('--presented-receipt') or [None])[0],
+                               (args.get('--presented-cells') or [''])[0])
+
+
+def build_step(run, data_files, jobs=None, log=print):
     """The builder's container count after a passed image (tools/build.py): RUN/container-census.json (the summary)
-    and RUN/container-census-full.json, a line per master and side, the verdict against KNOWN_GAPS. Never raises:
-    a count that cannot be made is said and the build goes on. Returns the problems ([] holds), None when skipped."""
+    and RUN/container-census-full.json, a line per master and side, the verdict against KNOWN_GAPS. The CHIM worlds'
+    frames are read on JOBS workers. Never raises: a count that cannot be made is said and the build goes on. Returns
+    the problems ([] holds), None when skipped."""
     started = time.monotonic()
     try:
         if not (Path(run) / FOCUS).is_file():
             log('Container count: skipped (no use table in this run)')
             return None
-        log('Container count: started (1 worker: the masters, the use table, the room maps, the CHIM regions)')
-        masters, _conts, places = census(data_files)
-        facts = judge(places, run)
+        from build_jobs import resolve_jobs
+        jobs = resolve_jobs(jobs)
+        log('Container count: started (%d workers: the masters, the use table, the room maps, the CHIM worlds\' frames)'
+            % jobs)
+        masters, _conts, places = census(data_files, places=run_places(run))
+        facts = judge(places, run, jobs=jobs)
         t = tally(masters, places, run, facts)
         full = dict(t, containers=places)
         (Path(run) / FILE_NAME).write_text(json.dumps(summary(t), indent=1, sort_keys=True) + '\n',
@@ -705,19 +787,21 @@ def main(argv=None):
     p.add_argument('--summary', type=Path, help='the public measurement (JSON)')
     p.add_argument('--json', action='store_true', help='print the totals and gaps as JSON')
     p.add_argument('--boxes', action='store_true', help='also build this tree\'s focus table and count the boxes')
+    p.add_argument('--jobs', type=int, help='workers for the CHIM worlds\' frames (default: the build\'s)')
     a = p.parse_args(argv)
     started = time.monotonic()
     steps = 3 if a.run else 2
     print('=== PHASE 1/%d: reading the masters ===' % steps, flush=True)
-    masters, _conts, places = census(a.data_files, a.masters.split(',') if a.masters else None)
+    masters, _conts, places = census(a.data_files, a.masters.split(',') if a.masters else None,
+                                     run_places(a.run) if a.run else None)
     print('  %d placed containers in %s (%.1f s)' % (len(places), ', '.join(masters), time.monotonic() - started),
           flush=True)
     facts = None
     if a.run:
         print('=== PHASE 2/%d: judging every container against the run ===' % steps, flush=True)
-        facts = judge(places, a.run, **(RULES_V066 if a.engine_rules == 'v0.0.66' else {}))
-        print('  run read (%.1f s): %d room maps, %d brushes with a reference' %
-              (time.monotonic() - started, facts['rooms'], facts['brushes']), flush=True)
+        facts = judge(places, a.run, jobs=a.jobs, **(RULES_V066 if a.engine_rules == 'v0.0.66' else {}))
+        print('  run read (%.1f s): %d room maps, %d brushes with a reference, %d frames of the CHIM worlds' %
+              (time.monotonic() - started, facts['rooms'], facts['brushes'], facts['world_frames']), flush=True)
     print('=== PHASE %d/%d: tallying ===' % (steps, steps), flush=True)
     t = tally(masters, places, a.run, facts)
     if a.boxes:

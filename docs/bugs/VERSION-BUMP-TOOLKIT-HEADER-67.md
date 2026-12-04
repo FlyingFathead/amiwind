@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.68-dev1 at 2026-11-20 16:56 +0200: Seen again when v0.0.68 opened: the Toolkit header, the previous-release pin and the size baseline were left at v0.0.67's predecessor and were each caught late, one before the build and two at delivery.
 - Reported with v0.0.69-dev1 at 2026-11-25 12:43 +0200: Opening v0.0.69, the Toolkit header and the previous-release and size-baseline pins were again left on the old release; the checks caught it late, at the Toolkit check and the delivery smoke. The pins should move in the same step as the version, and the early checks should refuse an old pin.
+- Reported with v0.0.72-dev1 at 2026-12-04 04:07 +0200: Seen again at the v0.0.72 opening: the Toolkit header, the previous-release pin and the size baseline all stayed at the old release and each stopped the dev delivery in turn.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -33,22 +34,30 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72-dev2 (fdbd745a, after v0.0.72-dev1) | 2026-12-04 | gate 15183 | the version step moves the previous-release pin, the size baseline, the size test's pinned line and the Toolkit header and own version together; the checks before a gate refuse a tree whose pins are not connected to the newest published release below its version; tests/test_release_pins.py checks the pins from the files alone |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-17: reported in v0.0.67-dev1
 - 2026-11-20 16:56 +0200: seen again in v0.0.68-dev1: Seen again when v0.0.68 opened: the Toolkit header, the previous-release pin and the size baseline were left at v0.0.67's predecessor and were each caught late, one before the build and two at delivery.
 - 2026-11-25 12:43 +0200: seen again in v0.0.69-dev1: Opening v0.0.69, the Toolkit header and the previous-release and size-baseline pins were again left on the old release; the checks caught it late, at the Toolkit check and the delivery smoke.
+- 2026-12-04: fixed in source: a gated commit, v0.0.72-dev2 (fdbd745a, after v0.0.72-dev1); gate 15183: the version step moves the previous-release pin, the size baseline, the size test's pinned line and the Toolkit header and own version together; the checks before a gate refuse a tree whose pins are not connected to the newest published ...
+- 2026-12-04 04:07 +0200: seen again in v0.0.72-dev1: Seen again at the v0.0.72 opening: the Toolkit header, the previous-release pin and the size baseline all stayed at the old release and each stopped the dev delivery in turn.
 
 <!-- END GENERATED TIMELINE -->
 
-_Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
-- [Status: 17 November 2026](#status-17-november-2026)
+- [Status: 4 December 2026](#status-4-december-2026)
 - [Symptom](#symptom)
 - [Where](#where)
 - [How it happened](#how-it-happened)
@@ -57,14 +66,18 @@ _Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
 - [Repair](#repair)
 - [Verification](#verification)
 - [Prevention](#prevention)
+- [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
 <!-- contents end -->
 
-## Status: 17 November 2026
+## Status: 4 December 2026
 
-Open. The three steps were done by hand for v0.0.67-dev1 (the Toolkit header in 6458e885, gate 10993); the tool and the
-gate still miss them.
+Fixed in source on the v0.0.72-dev1 line: the version step moves every pin, and the checks before a gate refuse a tree
+whose pins are not connected to the newest published release below its version. Until then the steps were done by
+hand at every opening and caught late each time: v0.0.67-dev1 (the Toolkit header in 6458e885, gate 10993), v0.0.68,
+v0.0.69, v0.0.71 (the Toolkit's own version) and v0.0.72-dev1, whose delivery stopped after passed gates on the Toolkit
+header, the previous-release pin, the size baseline and the Toolkit's own version.
 
 ## Symptom
 
@@ -94,19 +107,39 @@ connect checks stop.
 
 ## Repair
 
-Planned: the version tool runs the Toolkit header bump and, after a release, moves the previous-release pin and the size
-baseline to that release; the gate runs the Toolkit check and checks the pin and the baseline against the newest
-published release; a test with a stale header.
+The version step, when the new version follows a published release (the newest release tag on the public main branch
+below the new version), now moves all four pins in the same step: the previous-release pin, the size baseline from that
+release's build (named, or found as the newest passed full build of exactly that version), the pinned payload line of
+`tests/test_size_ledger.py`, and `tools/toolkit_version.py bump` (the header line and the Toolkit's own version). It
+finds everything it needs before it writes anything, and ends with the same check the gate runs.
+
+The checks before a gate run the delivery's connect check on the tree's files: the previous-release pin, the size
+baseline and its test line, the Toolkit header and the Toolkit's own version, against the newest published release
+below the tree's version. The release's Toolkit is read from the published tag, so the check also holds on the gate's
+staged copy, which has no git history (TOOLKIT-VERSION-CHECK-NO-GIT-64).
+
+`tests/test_release_pins.py` checks from the files alone that the pins agree with each other and that the Toolkit line
+names the version's release (every version change stamps the Toolkit, so it always differs from the pinned release).
 
 ## Verification
 
-Pending: the next version opening passes the delivery's checks without a hand step.
+Tests of the version step and of the check on made-up release histories: the tree the v0.0.72 opening left is refused
+with one line per pin; the version step run on a v0.0.71 line moves all four pins and passes the check; a second run
+changes nothing; a missing release build is refused before any file is written. On the real history the check names
+five problems for the v0.0.72 opening commit 57412e6a3 and none for the connected line head d47fca208. Still to see:
+the next version opening passes the delivery's checks without a hand step.
 
 ## Prevention
 
-Pending with the repair: the gate checks above.
+The gate refuses an unconnected tree before staging; `tests/test_release_pins.py` runs in every gate and in hosted CI.
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Probable variant of the same fault: [RELEASE-CONNECT-STEP-SKIPPED-53](RELEASE-CONNECT-STEP-SKIPPED-53.md) (open): After v0.0.52 and v0.0.53 were published the release's connect-it-fully step was skipped: the pinned previous release and the size baseline stayed at v0.0.51. Why: the same step skipped after a release: the previous-release pin and the size baseline left at an older release; the version step now moves them and the checks before a gate refuse it
 
 ## Bugs in the same category
 
@@ -265,6 +298,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [TEST-COST-ORDER-LOAD-33](TEST-COST-ORDER-LOAD-33.md): The scheduler cost-order test fails on a fully loaded machine (start times compared within a fraction of a second)
 - [TEST-ENV-LEAK-HULL-33](TEST-ENV-LEAK-HULL-33.md): A sequential run of the suite fails the CHIM unit fingerprint test: an earlier in-process test leaves AMIWIND_MODEL_HULL set
 - TEST-FACT-ROWS-WAITING-51 (no report page): The register's page test did not know the optional Waiting on and Deferred fact rows: the first bug page with a waiting reason failed the gate
+- [TEST-FIXTURE-GIT-ENV-LEAK-72](TEST-FIXTURE-GIT-ENV-LEAK-72.md): A release test's scratch repository inherits the caller's git environment and can re-initialise the caller's repository
 - [TEST-GODMODE-UNLISTED-36](TEST-GODMODE-UNLISTED-36.md): The dbg godmode test was never run by the gate (missing from the public file list) and its escape check failed
 - [TEST-HEAP-WATCHER-UNDER-LOAD-66](TEST-HEAP-WATCHER-UNDER-LOAD-66.md): The heap watcher native test failed in a full gate run and passed when run alone
 - [TEST-MWAD-MODULE-SHADOW-48](TEST-MWAD-MODULE-SHADOW-48.md): test_room_late_passes fails to import when test_optimize_world_maps runs before it in the same process: tools/mwad.py hides the mwad package

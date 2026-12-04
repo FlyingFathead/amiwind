@@ -28,12 +28,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.69-dev4 (9e2ef18d) | 2026-11-25 | gate 13204 | The failed-load box names the place, read from the map itself, instead of the map file's label. |
 | fixed in source | a gated commit | v0.0.69-dev5 (6bbf5621) | 2026-11-26 | gate 13205 | The failed-load box names both the place and its map file, for example Vivec, map vivec_city; written once when there is no name or the name is the file's (v0.0.69-dev5). |
+| shipped | a numbered build | v0.0.69-dev5 (6bbf562, build 2026_11_26_v0.0.69-dev5_full-v0.0.69-dev5_6bbf562) | 2026-11-26 | the delivered build's commit holds the fix commit 6bbf5621 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-24: reported in v0.0.68-dev12
 - 2026-11-25: fixed in source: a gated commit, v0.0.69-dev4 (9e2ef18d); gate 13204: The failed-load box names the place, read from the map itself, instead of the map file's label.
 - 2026-11-26: fixed in source: a gated commit, v0.0.69-dev5 (6bbf5621); gate 13205: The failed-load box names both the place and its map file, for example Vivec, map vivec_city; written once when there is no name or the name is the file's (v0.0.69-dev5).
+- 2026-11-26: shipped: a numbered build, v0.0.69-dev5 (6bbf562, build 2026_11_26_v0.0.69-dev5_full-v0.0.69-dev5_6bbf562); the delivered build's commit holds the fix commit 6bbf5621 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 
 <!-- END GENERATED TIMELINE -->
 

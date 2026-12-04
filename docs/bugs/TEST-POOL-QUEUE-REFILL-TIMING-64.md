@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 8 times; something has to be done
+## PERSISTING: reported 9 times; something has to be done
 
 - Reported with v0.0.66-dev1 at 2026-11-13 05:58 +0200: failed again in gate 10262 (worktree v0.0.66-prisonship, commit 6918c15d, which does not touch build_parallel) while the machine ran the dev1 build and three other gates: the second of the two first-started units was 3 instead of 10
 - Reported with v0.0.67-dev1 at 2026-11-17 16:52 +0200: Seen again in a gate run of 17 November 2026 while three gates shared the machine: the first two units to start were not the two most expensive (test_longest_first); the change under test touched no build tool, and the same commit is gated again.
@@ -12,6 +12,7 @@
 - Reported with v0.0.69-dev7 at 2026-11-27 21:57 +0200: Seen again on a v0.0.69 gate: the refill order test failed once while another gate and an emulator session ran beside it.
 - Reported with v0.0.70-dev5 at 2026-11-29 17:11 +0200: The pool queue refill test failed again in a gate while other gates shared the machine: the third most expensive unit started before the second; the change under test did not touch the pool.
 - Reported with v0.0.72-dev1 at 2026-12-03 21:57 +0200: The pool queue refill test failed again in a gate while three other gates ran beside it: the third most expensive unit started before the second.
+- Reported with v0.0.72-dev2 at 2026-12-04 12:37 +0200: Seen again: the test stopped a gate on a busy machine (another 8-worker job ran beside it); the third most expensive unit started before the second.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -50,6 +51,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-27 21:57 +0200: seen again in v0.0.69-dev7: Seen again on a v0.0.69 gate: the refill order test failed once while another gate and an emulator session ran beside it.
 - 2026-11-29 17:11 +0200: seen again in v0.0.70-dev5: The pool queue refill test failed again in a gate while other gates shared the machine: the third most expensive unit started before the second; the change under test did not touch the pool.
 - 2026-12-03 21:57 +0200: seen again in v0.0.72-dev1: The pool queue refill test failed again in a gate while three other gates ran beside it: the third most expensive unit started before the second.
+- 2026-12-04 12:37 +0200: seen again in v0.0.72-dev2: Seen again: the test stopped a gate on a busy machine (another 8-worker job ran beside it); the third most expensive unit started before the second.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -58,7 +60,7 @@ _Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 8 times; something has to be done](#persisting-reported-8-times-something-has-to-be-done)
+- [PERSISTING: reported 9 times; something has to be done](#persisting-reported-9-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 17 November 2026](#status-17-november-2026)
 - [Symptom](#symptom)
@@ -271,6 +273,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [TEST-COST-ORDER-LOAD-33](TEST-COST-ORDER-LOAD-33.md): The scheduler cost-order test fails on a fully loaded machine (start times compared within a fraction of a second)
 - [TEST-ENV-LEAK-HULL-33](TEST-ENV-LEAK-HULL-33.md): A sequential run of the suite fails the CHIM unit fingerprint test: an earlier in-process test leaves AMIWIND_MODEL_HULL set
 - TEST-FACT-ROWS-WAITING-51 (no report page): The register's page test did not know the optional Waiting on and Deferred fact rows: the first bug page with a waiting reason failed the gate
+- [TEST-FIXTURE-GIT-ENV-LEAK-72](TEST-FIXTURE-GIT-ENV-LEAK-72.md): A release test's scratch repository inherits the caller's git environment and can re-initialise the caller's repository
 - [TEST-GODMODE-UNLISTED-36](TEST-GODMODE-UNLISTED-36.md): The dbg godmode test was never run by the gate (missing from the public file list) and its escape check failed
 - [TEST-HEAP-WATCHER-UNDER-LOAD-66](TEST-HEAP-WATCHER-UNDER-LOAD-66.md): The heap watcher native test failed in a full gate run and passed when run alone
 - [TEST-MWAD-MODULE-SHADOW-48](TEST-MWAD-MODULE-SHADOW-48.md): test_room_late_passes fails to import when test_optimize_world_maps runs before it in the same process: tools/mwad.py hides the mwad package

@@ -556,10 +556,15 @@ def resident_unit(task, opened=None, digests=None):
     import layer_view
     records, assets = resident_reads(data, appearance)
     game = layer_view.identity(data, records, assets, base=identity)
+    # a reduction method other than method 1 and its code: the bake's key counts the method-1 code only
+    # (seam_methods.unit_inputs, build_cache.INPUT_CARRIED_CODE)
+    import seam_methods
+    method = seam_methods.unit_inputs(appearance.get('id'), (__file__, 'build_resident'),
+                                      (__file__, 'publish_resident'))
     return cache, {'entry': {'name': appearance['id']}, 'format': RESIDENT_UNIT_FORMAT,
                    'appearance': digest(appearance), 'greeting': digest(greeting),
                    'palette': hashlib.sha256(palette).hexdigest(), 'lod': lod, 'ffmpeg': tool_digest(program),
-                   'game_data': game}
+                   'game_data': game, **method}
 
 
 def resident_files(task, folder):

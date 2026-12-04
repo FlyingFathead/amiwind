@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -25,6 +26,31 @@ def fixture(root):
     (root / "pyproject.toml").write_text('[project]\nversion = "0.1.0"\n')
     (root / "VERSION").write_text('0.1.0\n')
     (root / "tools/release-files.json").write_text(json.dumps(["README.md", "VERSION", "pyproject.toml", "tools/release-files.json"]))
+
+
+# Variables that point git at a repository other than the one in the working directory. Exported by a caller (a
+# shell that runs the tests from a linked worktree), they would send a test's git init and git add into that
+# repository and rewrite its configuration and index. A test's own throwaway repository is made with them removed.
+REPOSITORY_VARIABLES = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY")
+
+
+def own_git(*args):
+    """Runs git for a test's own throwaway repository, never for one the caller's environment names."""
+    env = {name: value for name, value in os.environ.items() if name not in REPOSITORY_VARIABLES}
+    return subprocess.run(["git", *args], check=True, env=env)
+
+
+def own_checkout(root, *tracked):
+    """Makes ROOT a git checkout of its own and tracks the paths TRACKED (relative to ROOT) in it."""
+    own_git("init", "-q", str(root))
+    if tracked:
+        own_git("-C", str(root), "add", "--", *tracked)
+
+
+def tree_bytes(top):
+    """Every path under TOP with its bytes (None for a folder): equal before and after = nothing was written."""
+    return {path.relative_to(top).as_posix(): None if path.is_dir() else path.read_bytes()
+            for path in sorted(top.rglob("*"))}
 
 
 def ledger(root, state="released", other=None):
@@ -360,9 +386,47 @@ class TestListing(unittest.TestCase):
             self.assertIn("--exclude-standard", git.call_args[0][0])
             if shutil.which("git"):  # the same with a real git checkout (the gate images may have no git)
                 shutil.rmtree(root / ".git")
-                subprocess.run(["git", "init", "-q", str(root)], check=True)
-                subprocess.run(["git", "-C", str(root), "add", "tests/test_tracked.py"], check=True)
+                own_checkout(root, "tests/test_tracked.py")
                 self.assertEqual(module.unlisted_test_files(root), ["tests/test_tracked.py", "tests/test_untracked.py"])
+
+    def test_own_checkout_leaves_the_callers_repository_alone(self):
+        """GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE exported by the caller (here a decoy repository) never reach the
+        git that makes a test's own checkout: every call runs without them, the decoy keeps every byte and the
+        checkout is made where the test asks. Without git in the image the calls are recorded, not run."""
+        have_git = bool(shutil.which("git"))
+        real_run, calls = subprocess.run, []
+
+        def record(command, **options):
+            calls.append((command, options.get("env")))
+            return real_run(command, **options) if have_git else subprocess.CompletedProcess(command, 0)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            decoy, root = Path(tmp) / "decoy", Path(tmp) / "repo"
+            decoy.mkdir()
+            (decoy / "kept.txt").write_text("decoy\n")
+            if have_git:
+                own_checkout(decoy, "kept.txt")
+            else:
+                (decoy / ".git").mkdir()
+                (decoy / ".git/config").write_text("[core]\n\trepositoryformatversion = 0\n")
+                (decoy / ".git/index").write_bytes(b"decoy index\n")
+            before = tree_bytes(decoy)
+            self.assertIn(".git/index", before)
+            fixture(root)
+            (root / "tests").mkdir()
+            (root / "tests/test_tracked.py").write_text("x = 1\n")
+            leaked = {"GIT_DIR": str(decoy / ".git"), "GIT_WORK_TREE": str(decoy),
+                      "GIT_INDEX_FILE": str(decoy / ".git/index")}
+            with mock.patch.dict(os.environ, leaked), mock.patch.object(subprocess, "run", side_effect=record):
+                own_checkout(root, "tests/test_tracked.py")
+            self.assertEqual(len(calls), 2)
+            for command, env in calls:
+                self.assertIsNotNone(env, command)
+                self.assertFalse(set(leaked) & set(env), command)
+                self.assertEqual(env.get("PATH"), os.environ.get("PATH"), command)
+            self.assertEqual(tree_bytes(decoy), before, "the caller's repository was written")
+            if have_git:
+                self.assertTrue((root / ".git/index").is_file(), "the test's own checkout was not made")
 
     def test_every_test_source_of_this_checkout_is_listed(self):
         import release as module

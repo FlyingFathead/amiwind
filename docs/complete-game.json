@@ -273,7 +273,7 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 2,
+    "P0": 1,
     "P1": 6,
     "P2": 4,
     "P3": 2
@@ -307,7 +307,7 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 5,
+    "P0": 4,
     "P1": 11,
     "P2": 5,
     "P3": 0
@@ -385,7 +385,7 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 2,
+    "P0": 1,
     "P1": 1,
     "P2": 2,
     "P3": 0
@@ -438,7 +438,7 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 2,
+    "P0": 1,
     "P1": 1,
     "P2": 2,
     "P3": 0
@@ -465,7 +465,7 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 8,
+    "P0": 7,
     "P1": 8,
     "P2": 10,
     "P3": 1
@@ -700,7 +700,7 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 6,
+    "P0": 2,
     "P1": 1,
     "P2": 4,
     "P3": 4
@@ -776,7 +776,7 @@
    "todo": {
     "P0": 1,
     "P1": 0,
-    "P2": 1,
+    "P2": 2,
     "P3": 0
    }
   },
@@ -824,7 +824,7 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 4,
+    "P0": 2,
     "P1": 0,
     "P2": 5,
     "P3": 0
@@ -852,7 +852,7 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 3,
+    "P0": 2,
     "P1": 6,
     "P2": 9,
     "P3": 4
@@ -1027,7 +1027,7 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 1,
+    "P0": 0,
     "P1": 0,
     "P2": 0,
     "P3": 0
@@ -1126,7 +1126,7 @@
    "measured": {},
    "todo": {
     "P0": 2,
-    "P1": 1,
+    "P1": 2,
     "P2": 0,
     "P3": 2
    }
@@ -1197,7 +1197,7 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 4,
+    "P0": 3,
     "P1": 5,
     "P2": 6,
     "P3": 0
@@ -1393,7 +1393,7 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 2,
+    "P0": 0,
     "P1": 3,
     "P2": 1,
     "P3": 0
@@ -1492,7 +1492,7 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 2,
+    "P0": 1,
     "P1": 8,
     "P2": 11,
     "P3": 2
@@ -1619,7 +1619,7 @@
     "tracker": "mwscript",
     "ref": "effects"
    },
-   "evidence": "166 of the 259 functions the scripts call have the original's whole effect, 87 a part of it, 6 none yet; 6 seen in play (docs/MWSCRIPT_FEATURES.md, Effect in play)",
+   "evidence": "166 of the 259 functions the scripts call have the original's whole effect, 87 a part of it, 6 none yet; 7 seen in play (docs/MWSCRIPT_FEATURES.md, Effect in play)",
    "missing": "87 functions with a part of their effect and 6 with none; most are read from the source, not yet seen in play.",
    "bugs": [],
    "measured": {
@@ -1627,7 +1627,7 @@
     "part": 87,
     "none": 6,
     "functions": 259,
-    "in_play": 6
+    "in_play": 7
    },
    "todo": {
     "P0": 2,
@@ -1687,7 +1687,7 @@
     "placed": 110
    },
    "todo": {
-    "P0": 1,
+    "P0": 0,
     "P1": 0,
     "P2": 0,
     "P3": 0
@@ -3155,17 +3155,17 @@
  ],
  "todo_measured": {
   "date": "2026-12-04",
-  "live": 874,
-  "placed": 412,
+  "live": 862,
+  "placed": 396,
   "outside": {
    "builder": {
-    "P0": 23,
+    "P0": 20,
     "P1": 41,
     "P2": 48,
     "P3": 20
    },
    "tooling": {
-    "P0": 17,
+    "P0": 10,
     "P1": 63,
     "P2": 59,
     "P3": 23
@@ -3177,7 +3177,7 @@
     "P3": 0
    },
    "release": {
-    "P0": 19,
+    "P0": 18,
     "P1": 19,
     "P2": 18,
     "P3": 0
@@ -3195,7 +3195,7 @@
     "P3": 0
    },
    "extras": {
-    "P0": 1,
+    "P0": 0,
     "P1": 1,
     "P2": 4,
     "P3": 1
@@ -3215,8 +3215,8 @@
   },
   {
    "version": "v0.0.72",
-   "title": "title to come, in development, first snapshot v0.0.72-dev1 on 4 December 2026",
-   "text": "Opened on 3 December 2026, after the v0.0.71 release. Snapshot [dev1](releases/notes/RELEASE-v0.0.72-dev1.md): building the game needs far less memory (a 32 GB computer builds every stage, and every build checks its memory in its first minute), arriving in a town no longer stalls, saves keep all state in longer games, character creation offers the original's class choice, and people's bodies follow what they carry. None of it has been seen in a played game yet. Next: the open entries of v0.0.71's list, the game rules first: the werewolf's view and its screen, Night Eye and Detect, the refusal sounds, the quick keys, a body's hit travel, the expansion quests played through, and the rest. No dates."
+   "title": "title to come, in development, third snapshot v0.0.72-dev3 on 4 December 2026",
+   "text": "Opened on 3 December 2026, after the v0.0.71 release. Snapshot [dev1](releases/notes/RELEASE-v0.0.72-dev1.md): a build that needs far less memory, no stall in towns, saves that keep all state, the original's class choice, bodies that follow what they carry. Snapshot [dev2](releases/notes/RELEASE-v0.0.72-dev2.md): the rooms' small decorations, every stage of the Telvanni stronghold, looted bodies that lose what was taken, windows that hold the world, every placed object counted. Snapshot [dev3](releases/notes/RELEASE-v0.0.72-dev3.md): the first-person arms through map changes, the dock guard's line, speakers who face the player, drifting hot oil, the prison ship's decorations, the reduction methods in the gallery. None of it has been seen in play on the snapshot's image yet; lava and god mode were checked in play on dev1. Next: the open entries of v0.0.71's list, the game rules first: the werewolf's view and its screen, Night Eye and Detect, the refusal sounds, the quick keys, a body's hit travel, the expansion quests played through, the lights of Mournhold's districts and the effect objects, and the rest. No dates."
   }
  ],
  "reconcile": [

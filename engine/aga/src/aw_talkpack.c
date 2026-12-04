@@ -21,10 +21,13 @@
  *
  * Memory at 32 MB Fast, bounded by the caps whatever the town (Balmora, Vivec): the pack's record and head tables
  * once the file is first used (8 bytes a record and a head; about 24 KB for the three masters, AW_TryMalloc), and
- * the static AW_TALK_HEADS heads' rows (16 KB) and AW_TALK_MODELS models' vertex lists (20 KB); dbg speech prints it.
+ * the static AW_TALK_HEADS heads' rows (16 KB) and AW_TALK_MODELS models' vertex lists (20 KB), and up to AW_TALK_FACES
+ * faces lent to the bodies of character-creation people drawn from parts (6,660 bytes each, AW_TryMalloc when first
+ * needed; aw_npc_face.h); dbg speech prints it.
  * aw_talk_skeletal 0 switches it off (the previous method: a skeletal actor's mouth stays shut), for an A/B. */
 #include "quakedef.h"
 #include "aw_skel.h"
+#include "aw_npc_face.h"
 #include "aw_tryalloc.h"
 
 #define AW_TALK_HEADER	20
@@ -216,26 +219,81 @@ int AW_TalkApply(int entity,const void *model,const void *hdr,const aw_skel_bloc
     poses++;
     return m->n;
 }
+/* aw_npc_parts.c sets it: the client entity a body drawn from parts is drawn for (a copy of the entity with the
+ * composed model, or the second model of a body over the face cap), NULL for any other entity; NULL in fixtures */
+const entity_t *(*aw_talk_original)(const entity_t *e);
 /* r_alias.c's hooks (R_AliasTalkLevel, R_AliasTalkApply; set in aw_debug.c): the client entity drawn, by its number
- * (the speech tracks' entity numbers are the client's: snd_dma.c S_StartSound) */
+ * (the speech tracks' entity numbers are the client's: snd_dma.c S_StartSound). A body drawn from parts in its place
+ * (method 2 after a take, residents from parts) is a copy outside the client's entities: its entity's number, so it
+ * speaks with its entity's voice (before, number 0: every such body talked with a still mouth). */
 static int number_of(const entity_t *e) {
+    const entity_t *o;
+    if(e && !(e>=cl_entities && e<cl_entities+MAX_EDICTS) && aw_talk_original && (o=aw_talk_original(e))!=NULL)e=o;
     return e && e>=cl_entities && e<cl_entities+MAX_EDICTS?(int)(e-cl_entities):0;
 }
+/* NPC-STRIP-ALL-72, A CHARACTER-CREATION PERSON DRAWN FROM PARTS ALIVE (aw_npc_face.h): aw_npc_parts.c sets it: for a
+ * copy drawn in such a person's place, its own model's face (that model's frames 8..12) and the copy's scale against
+ * that model (ACTOR: the race's weight, weight, height); NULL for any other entity, and NULL in fixtures. Its face
+ * shows what the person's own model shows now: the speech tracks put its entity at frame 8 + the voice's level
+ * (aw_speech.c AW_SpeechPose), and at 12 for a blink; that level keys the pose above the talk pack's three
+ * (AW_TALK_FACE_KEY + 1..4), and the face's offsets are lent to the copy's model once (kept, AW_TALK_FACES) and posed
+ * with it. Before, such a person kept its fused model when an item was taken from it. */
+const aw_face_source_t *(*aw_talk_face_of)(const entity_t *e,float actor[3]);
+#define AW_TALK_FACE_KEY 3
+#define AW_TALK_FACES 4         /* composed models' faces kept (an aw_face_t each, AW_TryMalloc when first needed) */
+typedef struct {const void *model,*hdr;const aw_face_source_t *src;unsigned long id;float actor[3];unsigned used;
+    aw_face_t *face;} talk_face_t;
+static talk_face_t faces[AW_TALK_FACES];
+static unsigned long face_transfers,face_poses;
+static int face_level(const entity_t *e,const aw_face_source_t **src,float actor[3]) {
+    const entity_t *o;
+    if(!aw_talk_face_of || !aw_talk_original || !(o=aw_talk_original(e)) || !(*src=aw_talk_face_of(e,actor)))return 0;
+    return AW_FaceLevel(o->frame);
+}
+static int face_apply(const entity_t *e,int level,const aw_face_source_t *src,const float actor[3],const void *hdr,
+                      const aw_skel_block_t *block,const float world[][3][4],unsigned char *out) {
+    const mdl_t *md=(const mdl_t *)((const byte *)hdr+((const aliashdr_t *)hdr)->model);
+    int i,slot=0;talk_face_t *f;
+    for(i=0;i<AW_TALK_FACES;i++){
+        f=&faces[i];
+        if(f->face && f->model==e->model && f->hdr==hdr && f->src==src && f->id==src->id && f->actor[0]==actor[0] &&
+           f->actor[1]==actor[1] && f->actor[2]==actor[2]){
+            f->used=++clock_;
+            face_poses++;
+            return AW_FaceApply(f->face,level,block->data,block->rest_scale,world,block->pose_origin,block->pose_step,out);
+        }
+        if(f->used<faces[slot].used)slot=i;
+    }
+    f=&faces[slot];
+    if(!f->face && !(f->face=(aw_face_t *)AW_TryMalloc(sizeof(aw_face_t))))return 0;
+    /* OUT holds the copy posed at the face frames' frame (the parts' idle group's first: AW_FaceTableFrame) */
+    AW_FaceTransfer(src,out,block->verts,md->scale,md->scale_origin,actor,f->face);
+    f->model=e->model;f->hdr=hdr;f->src=src;f->id=src->id;
+    for(i=0;i<3;i++)f->actor[i]=actor[i];
+    f->used=++clock_;face_transfers++;face_poses++;
+    return AW_FaceApply(f->face,level,block->data,block->rest_scale,world,block->pose_origin,block->pose_step,out);
+}
 int AW_TalkLevelOf(const entity_t *e) {
-    int n=number_of(e);
+    int n=number_of(e),f;const aw_face_source_t *src;float actor[3];
+    if((f=face_level(e,&src,actor))>0)return AW_TALK_FACE_KEY+f;
     return n>0?AW_TalkLevel(n):0;
 }
 int AW_TalkApplyOf(const entity_t *e,const void *hdr,const aw_skel_block_t *block,const float world[][3][4],
                    unsigned char *out) {
-    int n=number_of(e);
+    int n=number_of(e),f;const aw_face_source_t *src;float actor[3];
+    if((f=face_level(e,&src,actor))>0)return face_apply(e,f,src,actor,hdr,block,world,out);
     return n>0?AW_TalkApply(n,e->model,hdr,block,world,out):0;
 }
 /* dbg speech: the pack's state, its counts and the memory it holds */
 void AW_TalkStatus(void) {
+    int i,held=0;
+    for(i=0;i<AW_TALK_FACES;i++)if(faces[i].face)held++;
     Con_Printf("Talk pack: %s; %ld records, %ld heads, head bone %d; %lu heads read, %lu model lists made (the last took "
                "%.1f ms, the longest %.1f ms), %lu talking poses; aw_talk_skeletal %d; %ld bytes held\n",
                pack_state>0?"read":pack_state<0?"none":"not read yet",record_count,head_count,head_bone,head_reads,
                transfers,transfer_ms_last,transfer_ms_max,poses,(int)aw_talk_skeletal.value,
                (long)(pack_state>0?8*(record_count+head_count):0)+(long)sizeof(heads)+(long)sizeof(models)+
                (long)sizeof(region));
+    Con_Printf("Faces of character-creation people drawn from parts: %lu lent to a body, %lu poses; %d kept (%ld bytes)\n",
+               face_transfers,face_poses,held,(long)held*(long)sizeof(aw_face_t));
 }

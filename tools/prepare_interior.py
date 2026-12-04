@@ -28,6 +28,12 @@ def prepare(data_files,scene,out,qbsp,vis,light,jobs=None,vis_mode='fast'):
     doors=Background(door_sources,data_files,jobs=jobs)
     cell=read_interior(master_path(data_files),'Imperial Prison Ship')
     refs,omitted=select_geometry(cell)
+    # The hold's fine dressing (hooks, hanging baskets, ropes, bones, skulls) taken back by the rooms' method
+    # (room_map_dressing, PRISON-SHIP-DRESSING-LEFT-OUT-69; --room-fine-dressing deferred: the hold as before).
+    from room_dressing_env import room_fine_dressing
+    from room_map_dressing import carry
+    dressing_method=room_fine_dressing()
+    refs,omitted,fine_dressing=carry(cell,refs,omitted,dressing_method)
     shell=next(r for r in refs if r['id'].casefold()=='in_prison_ship')
     door=next(r for r in refs if r['type']=='DOOR' and r.get('destination'))
     entrance=next(r for r in cell['entrances'] if r['id'].casefold()=='chargen_ship_trapdoor')
@@ -99,6 +105,7 @@ def prepare(data_files,scene,out,qbsp,vis,light,jobs=None,vis_mode='fast'):
                          retain_dressing=interior_dressing(),prepared_models=prepared)
     report['shell_bevels']=shell_bevels;report['small_parts']=small_parts
     report['room_shapes']=room_shapes;report['drawn_collision']=drawn
+    report['fine_dressing']={'method':dressing_method,'carried':fine_dressing}
     from collision_index import index_model_collision
     report['collision_index'] = index_model_collision(out/'prison.bsp', shell['number'])
     # The shell's faces in draw tiles with their own boxes, so the engine's per-model frustum test leaves out the

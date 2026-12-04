@@ -734,6 +734,14 @@ static float original_distance(edict_t *a,edict_t *b) {
     return (float)Length(d)/SCALE;
 }
 static slot_t *slot_of(edict_t *e) {int i;for(i=0;i<FIGHTS;i++)if(slots[i].e==e)return &slots[i];return NULL;}
+/* NPC-STRIP-ALL-72: a body placed dead at the start (the class aw_corpse: its record's health is 0, world.qc) is a dead
+ * actor from its load, as OpenMW 0.51 makes it (mwclass/npc.cpp 340-342: an NPC whose stats start at health 0 is dead,
+ * its death not played): AW_CombatSlotState reads it dead (2) like a fight's body, every rule that asks it treats the
+ * two alike (searched by the use key, aw_corpse.c; never talked to, struck or put in a fight: npc.cpp 589 "Can't hit
+ * dead actors", mechanicsmanagerimp.cpp 1682 startCombat refuses a dead actor). It takes no fight slot. */
+static int placed_dead(edict_t *e) {
+    return e && !e->free && e->v.classname && !strcmp(pr_strings+e->v.classname,"aw_corpse");
+}
 /* OWN: the attacker strikes with a creature's own attacks: its record's attack 1, 2 or 3 (OpenMW mwclass/creature.cpp
  * hit takes them as the chop, slash and thrust types; CREATURE-NIXHOUND-HUMAN-MOVES-67: the readout said "chop", a
  * weapon's word, for a nix-hound's bite) */
@@ -1365,6 +1373,7 @@ int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {
      * an ally's join or a resumed fight of the change list alike (the Plaza's fabricants, which their own script
      * fab_attack_1 / fab_attack_2 disables until FabAttack is 1). A corpse's slot (engage_dead) is not a fight. */
     if(!engage_dead && disabled_actor(e)){disabled_refused++;return 0;}
+    if(!s && placed_dead(e))return 0;      /* NPC-STRIP-ALL-72: a body placed dead takes no fight (placed_dead) */
     if(!s){
         int cap=slot_cap(),used=0;
         for(i=0;i<FIGHTS;i++)used+=slots[i].e!=NULL;
@@ -1981,7 +1990,8 @@ static void player_strike(edict_t *p) {
     if(aw_combat_player_tool && aw_combat_player_tool())return;   /* a pick or probe: the lock's, never a blow */
     t=AW_NPCTargetReach(p,p->v.v_angle,reach+16);       /* from the eye: plus the player's own half width */
     if(!t && contact_on)t=contact_target(p,reach);      /* the original's hit cone over the fighters (AW_RULE_CONTACT) */
-    if(t && !(s=slot_of(t))){
+    /* a body placed dead is struck as a fight's body: no assault, no fight, the swing meets no one (NPC-STRIP-ALL-72) */
+    if(t && !(s=slot_of(t)) && !placed_dead(t)){
         /* Any resident: hitting it starts a fight (OpenMW actorAttacked). */
         eval_t *v=GetEdictFieldValue(t,"aw_source_id");
         if(!v || !v->string || !*(pr_strings+v->string)){t=NULL;}
@@ -3694,7 +3704,8 @@ void AW_CombatDefaultsMigrate(int level) {
  * nearest one for a test, and let a dead one's slot go before it is freed. */
 int AW_CombatSlotState(edict_t *e,float *health) {
     slot_t *s=slot_of(e);
-    if(!s)return 0;
+    /* NPC-STRIP-ALL-72: a body placed dead is dead as a fight's body is (placed_dead) */
+    if(!s){if(placed_dead(e)){if(health)*health=0;return 2;}return 0;}
     if(health)*health=s->f.health;
     return s->f.dead?2:1;
 }
@@ -3758,6 +3769,7 @@ int AW_CombatSpellHit(edict_t *e,float health,int harmful) {
     slot_t *s;int dead=AW_ACTOR_HEALTH_DEAD(health);
     if(!e || e->free)return 0;
     s=slot_of(e);
+    if(!s && placed_dead(e))return 1;      /* NPC-STRIP-ALL-72: dead, as a fight's body below */
     if(!s){
         eval_t *v=GetEdictFieldValue(e,"aw_source_id");aw_fighter_t sheet;
         if(!harmful || !v || !v->string || !*(pr_strings+v->string))return 0;

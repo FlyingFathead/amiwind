@@ -1,5 +1,14 @@
 # CONTAINER-WRITE-EINVAL-69: A generated docs page write fails once with an invalid-argument error from the container's view of the drive and succeeds on a second try
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.69-dev7 at 2026-11-27 12:57 +0200: Seen again while copying the bug register into the next snapshot: page writes failed with an invalid-argument error and succeeded on later tries; the copy now retries and the register check runs after it.
+- Reported with v0.0.72-dev2 at 2026-12-04 11:40 +0200: Seen again on the v0.0.72-dev2 line: the MWScript features page render failed once with the invalid-argument error when writing its JSON file and succeeded on the second try.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -27,6 +36,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-26: reported in v0.0.69-dev5
 - 2026-11-27 12:57 +0200: seen again in v0.0.69-dev7: Seen again while copying the bug register into the next snapshot: page writes failed with an invalid-argument error and succeeded on later tries; the copy now retries and the register check runs after it.
+- 2026-12-04 11:40 +0200: seen again in v0.0.72-dev2: Seen again on the v0.0.72-dev2 line: the MWScript features page render failed once with the invalid-argument error when writing its JSON file and succeeded on the second try.
 
 <!-- END GENERATED TIMELINE -->
 

@@ -1,5 +1,14 @@
 # REGISTER-COPY-DROPS-MERGED-README-70: Copying the register's pages into a release line replaced the bug tracking page whole and dropped a rule paragraph that a merged branch had added to it
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.71-dev1 at 2026-11-30 13:47 +0200: Seen again on the first snapshot of v0.0.71: a merged branch had written a fix step into its own copy of the register and not into the shared register, so copying the shared register into the snapshot would have dropped that step. A comparison before the copy caught it and the step was added to the shared register first.
+- Reported with v0.0.72-dev2 at 2026-12-04 07:42 +0200: Seen again before it happened, in a dry run for the v0.0.72-dev2 snapshot: one bug report page, edited on a merged branch, would have been overwritten by the older text kept with the register. It was kept out of the copy, and only its generated parts were rendered again.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -27,8 +36,18 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-29: reported in v0.0.70-dev7
 - 2026-11-30 13:47 +0200: seen again in v0.0.71-dev1: Seen again on the first snapshot of v0.0.71: a merged branch had written a fix step into its own copy of the register and not into the shared register, so copying the shared register into the snapshot would have dropped that step.
+- 2026-12-04 07:42 +0200: seen again in v0.0.72-dev2: Seen again before it happened, in a dry run for the v0.0.72-dev2 snapshot: one bug report page, edited on a merged branch, would have been overwritten by the older text kept with the register.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -184,6 +203,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TRACK-UPDATE-MOVED-ITEM-FIRST-68](TRACK-UPDATE-MOVED-ITEM-FIRST-68.md): Updating a work item whose id also exists as a moved copy in an older version file wrote the note into the old moved copy instead of the live item
 - [TRACK-UPDATE-SET-LAST-ONLY-68](TRACK-UPDATE-SET-LAST-ONLY-68.md): The tracker intake's update command applied only the last of several field options and dropped the others without a message
 - [TRACKER-AREA-CELLS-RUN-WIDE-42](TRACKER-AREA-CELLS-RUN-WIDE-42.md): The CHIM tracker gives every area of a build all of the build's cells: Balmora holds 811 cells, so an area or shipped-towns plan selector takes most of the island
+- [TRACKER-CHECK-LOG-LOST-ARCHIVED-72](TRACKER-CHECK-LOG-LOST-ARCHIVED-72.md): The tracker check reports filed entries as lost when they were archived or renamed
 - [TRACKER-CHIM-COUNT-STALE-44](TRACKER-CHIM-COUNT-STALE-44.md): The CHIM progress tracker still reports 1,193 of 1,436 cells after a build with every exterior cell: it counts audits over both islands, not what the build put on CHIM
 - [TRACKER-CHIM-LINK-MERGE-33](TRACKER-CHIM-LINK-MERGE-33.md): A merge dropped the CHIM Engine tracker link from the register; the integration head fails a tracker test
 - TRACKER-CHIM-PAGE-REPORT-LINKS-55 (no report page): The generated CHIM Engine tracker page links its report pages as bugs/bugs/<ID>.md: 45 links name no file

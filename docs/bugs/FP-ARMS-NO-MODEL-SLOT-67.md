@@ -29,11 +29,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev2 (f1a962c2) | 2026-11-18 | gate 11741; tests/test_fp_hands_per_race.py PartsReleasedAndRaceSwap | commits 8308ba5a and f1a962c2 on branch v0.0.67-fpfist: a part model that leaves its set is released at once unless a set still draws it (aw_view.c part_drop), a refused slot holds off only that outfit, a race or sex change by any path releases both old sets, and dbg camera prints the model table by number |
+| shipped | a numbered build | v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 | the delivered build's commit holds the fix commit f1a962c2 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18: fixed in source: a gated commit, v0.0.67-dev2 (f1a962c2); gate 11741; tests/test_fp_hands_per_race.py PartsReleasedAndRaceSwap: commits 8308ba5a and f1a962c2 on branch v0.0.67-fpfist: a part model that leaves its set is released at once unless a set still draws it (aw_view.c part_drop), a refused slot holds off only that outfit, a race or sex change by any path ...
+- 2026-11-19: shipped: a numbered build, v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13); the delivered build's commit holds the fix commit f1a962c2 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 
 <!-- END GENERATED TIMELINE -->
 

@@ -1,6 +1,6 @@
 # CHIM mesh methods
 
-_Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -597,3 +597,17 @@ The same selection applies to resumed frame references and to CHIM placements
 after flora merging, without modifying the shared model pool. Missing or mismatched
 state receipts fail conversion. Sprite entity integration and exact-frame/native
 validation remain necessary before enabling a release cell with this setting.
+
+No shipped cell uses this setting since v0.0.72. Uvirith's Grave (10,1) had
+`{"stronghold": 6}`, which left out the 33 stage parts that are hidden at the
+finished stage, so the stronghold could never show its earlier stages. Every
+stage part is now carried. The scripts of the parts show and hide them by the
+`Stronghold` global, as in the original, through the hide rows that every
+scripted outdoor placement has. A placement left out by a fixed state is a
+builder bug under the full parity rule. The setting stays available as a method
+for an explicit comparison only. The cost is one model block per part, because
+each part has its own scale and tilt. Carrying the 33 parts adds up to about
+1.7 MB of models to the peak ring of the frames around the stronghold (an estimate
+from the model blocks of the v0.0.72-dev1 whole-world build, before a build with
+the parts). Those frames then need the 32 MB Fast RAM minimum, and the heap gate
+marks such frames for it.

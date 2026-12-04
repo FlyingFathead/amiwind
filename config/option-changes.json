@@ -1313,6 +1313,70 @@
       "to": 1,
       "source": "tools/build_parser.py, tools/build.py, tools/npc_body_recipes.py, tools/prepare_area_tables.py stage_ambient (NPC-PARTS-RUNTIME-59)",
       "note": "How a person's body is drawn: 1 (the default) the fused model of each character, nothing written; 2 the line aw_npc_body_method 2 in default-game.cfg (the fused model until what it wears changes, then its body from the player's parts); 3 and 4 are refused with their reason before any stage. Every image carries every person's recipe and the NPCs' own heads whatever the method"
+    },
+    {
+      "version": "0.0.72-dev2",
+      "option": "room_fine_dressing",
+      "flag": "--room-fine-dressing",
+      "change": "added",
+      "to": null,
+      "source": "tools/build_parser.py, tools/build.py, tools/room_dressing_env.py, tools/chim/room_dressing.py, tools/chim/interior.py, config/room-fine-dressing.json (WORLD-OBJECT-PARITY-SWEEP-72)",
+      "note": "The small decorations the interior converter leaves out of every room (bones, skulls, ropes, hooks, hanging baskets), read by the CHIM rooms stage alone. null = config/room-fine-dressing.json method (budget: each room carries its cheapest first within its own headroom at its Fast RAM class, so no room changes its class); carried = every one (a room may then need the 32 MB minimum); deferred = none, the rooms and the interior store as before (the method up to v0.0.72-dev1)"
+    },
+    {
+      "version": "0.0.72-dev2",
+      "option": "npc_body_method",
+      "flag": "--npc-body-method",
+      "change": "default",
+      "from": 1,
+      "to": 2,
+      "source": "tools/build_parser.py, tools/build.py, tools/npc_body_recipes.py DEFAULT_METHOD, engine/aga/src/aw_npc_parts.c aw_npc_body_method (NPC-PARTS-RUNTIME-59)",
+      "note": "The maintainer's decision: a body whose worn items are taken is drawn from the player's parts without them by default; an untouched body keeps its fused model and costs nothing. The engine's setting defaults to 2 too, so the default writes nothing into default-game.cfg; --npc-body-method 1 writes aw_npc_body_method 1 (the fused model whatever is taken); config/npc-body-method-overrides.json still sets it per character"
+    },
+    {
+      "version": "0.0.72-dev3",
+      "option": "room_fine_dressing",
+      "flag": "--room-fine-dressing",
+      "change": "meaning",
+      "to": null,
+      "source": "tools/prepare_interior.py, tools/room_map_dressing.py, tools/room_dressing_env.py (PRISON-SHIP-DRESSING-LEFT-OUT-69, WORLD-OBJECT-PARITY-SWEEP-72)",
+      "note": "Read by the interior stage too: the prison ship's hold, a classic room map, carries its 79 small decorations (hooks, hanging baskets, ropes, bones, skulls) with budget and carried alike (one map, one heap budget: the image's map heap audit is its check); deferred builds the hold as before, byte for byte"
+    },
+    {
+      "version": "0.0.72-dev3",
+      "option": "actor_hull_stop",
+      "flag": "--actor-hull-stop",
+      "change": "added",
+      "to": null,
+      "source": "tools/actor_hull_check.py, tools/build_preflight.py EARLY_CHECKS actor-outer-hull, tools/build.py (SEAM-STOP-MODE-FLAG-62, ACTOR-BAKE-NO-SEAM-STOP-68)",
+      "note": "null = ratchet: right after each stage that makes actor models (the actor library, the room batches, the three towns) and on such a stage's stored output, every model whose file differs from its row in config/outer-hull-baseline.json is measured by the outer-hull check, and one that fails it and is worse than its row stops the build; fail = every model measured, every failing one stops (hours for a full build); warn = printed only. The check is in no stage's key; the variable AMIWIND_ACTOR_HULL_STOP is set only for fail or warn, so no stage re-keys"
+    },
+    {
+      "version": "0.0.72-dev3",
+      "option": "mesh_seam_stop",
+      "flag": "--mesh-seam-stop",
+      "change": "added",
+      "to": null,
+      "source": "tools/actor_hull_check.py add_options and export, tools/build.py export_option_environment (SEAM-STOP-MODE-FLAG-62)",
+      "note": "null = the shipped setting (AMIWIND_MESH_SEAM_STOP from the environment, else warn, as every release since v0.0.62 was built): the bake's own seam check of the named NPC bakes (npc_geometry.seam_stop, config/mesh-seam-baseline.json); ratchet, fail or warn set it for the build over the environment, so the public builder and every launcher set it the same way; a value other than the shipped one re-keys the NPC stages that read it"
+    },
+    {
+      "version": "0.0.72-dev3",
+      "option": "actor_methods",
+      "flag": "--actor-methods",
+      "change": "added",
+      "to": null,
+      "source": "tools/actor_methods.py, tools/build.py actor_methods_steps, tools/build_parallel.py stage_dependencies (MESH-SEAM-METHOD-62)",
+      "note": "TEST BUILDS ONLY. null = no such stage, nothing changes: no other stage's command or key. N[,N...] (reduction methods of config/actor-reduction-methods.json other than 1): the stage actor-methods after the actor library bakes the models named by --actor-methods-models again with each method into methods/N/<model>, the image installs that stage's output as the actor library, and the NPC gallery shows a model by method number (keys 1 to 9, dbg npcgallery method N)"
+    },
+    {
+      "version": "0.0.72-dev3",
+      "option": "actor_methods_models",
+      "flag": "--actor-methods-models",
+      "change": "added",
+      "to": "listed",
+      "source": "tools/actor_methods.py LISTED, tools/build.py actor_methods_steps (MESH-SEAM-METHOD-62)",
+      "note": "read only with --actor-methods: listed = the A/B models (the guar family, the Alit, the ash vampires' mesh, the cliff racer, Fargoth, Nedhelas, Jiub), all = every model of the actor library, or creature meshes and NPC record ids, comma-separated"
     }
   ],
   "current": {
@@ -1346,6 +1410,9 @@
     "options": {
       "accept_entity_loss": null,
       "accept_known_stair_findings": [],
+      "actor_hull_stop": null,
+      "actor_methods": null,
+      "actor_methods_models": "listed",
       "actor_search": "wide",
       "allow_data_differences": false,
       "allow_known_actor_ground_findings": null,
@@ -1432,6 +1499,7 @@
       "log_level": null,
       "map_budget_policy": "strict",
       "media_catalogue": "off",
+      "mesh_seam_stop": null,
       "miniwind": false,
       "miniwind_boot": null,
       "miniwind_debug": false,
@@ -1451,7 +1519,7 @@
       "no_unit_cache": false,
       "npc_anim": null,
       "npc_anim_type": 2,
-      "npc_body_method": 1,
+      "npc_body_method": 2,
       "npc_face_lod": null,
       "npc_face_lod_list": null,
       "npc_gallery_method": null,
@@ -1482,6 +1550,7 @@
       "reuse_declined": false,
       "room_batches": "all",
       "room_draw_tiles": null,
+      "room_fine_dressing": null,
       "room_levelled_creatures": "table",
       "room_placed_creatures": "table",
       "room_shapes": null,

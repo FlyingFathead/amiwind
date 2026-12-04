@@ -285,7 +285,8 @@ class NativeSourceTests(unittest.TestCase):
             cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all',
                     '-Wl,--wrap=malloc'])
 
-    def test_original_name_entry_and_follow_guard_prompt_keep_world_context(self):
+    def test_ship_name_entry_and_movement_box_hold_the_world(self):
+        # SHIP-PROMPTS-WORLD-NOT-HELD-72: held like every window, drawn over the frozen view
         self.compile_run('aga_modal_intro_test.c', [Path(SOURCE)/'src/aw_ui.c'],
             cflags=['-fsanitize=undefined', '-fno-sanitize-recover=all'])
 
@@ -295,6 +296,19 @@ class NativeSourceTests(unittest.TestCase):
                 self.compile_run('aga_modal_world_test.c', [Path(SOURCE)/'src'/n for n in
                     ('aw_ui.c', 'cl_main.c' if client else 'host.c', 'mathlib.c')],
                     defines=['MODAL_CLIENT'] if client else [],
+                    cflags=['-fsanitize=undefined', '-fno-sanitize-recover=all'])
+
+    def test_every_window_holds_the_world_and_a_speakers_mouth_moves(self):
+        # LOOT-WINDOW-GAME-NOT-PAUSED-72: the container window, the inventory, the dialogue window, the character
+        # windows and the console hold the world by one rule (the host frame: no actor, greeting, clock, scene or script
+        # time); the client clock and the entities stand under each, while a voice line already playing moves its
+        # speaker's mouth (NPC-TALK-MOUTH-STILL-69). Fails on the code before: the container window held nothing.
+        for client in (False, True):
+            with self.subTest(client=client):
+                self.compile_run('aga_menu_pause_test.c', [Path(SOURCE)/'src'/n for n in
+                    (('aw_ui.c', 'cl_main.c', 'aw_speech.c', 'mathlib.c') if client else
+                     ('aw_ui.c', 'host.c', 'mathlib.c'))],
+                    defines=['MENU_CLIENT'] if client else [],
                     cflags=['-fsanitize=undefined', '-fno-sanitize-recover=all'])
 
     def test_static_flame_offsets_match_golden_angle_formula(self):
@@ -824,6 +838,13 @@ class NativeSourceTests(unittest.TestCase):
             ("aw_opening.c", "aw_story.c", "aw_state.c", "mathlib.c")],
             cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all"])
 
+    def test_opening_speaker_faces_the_player_while_speaking(self):
+        # NPC-CONVERSATION-FACING-23: the speaker turns after the player for as long as its line plays; walks and the
+        # dock guard's own turn at his post keep theirs
+        self.compile_run("aga_speaker_face_test.c", [Path(SOURCE)/"src"/n for n in
+            ("aw_nav.c", "aw_story.c", "aw_state.c", "mathlib.c")],
+            cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all"])
+
     def test_two_dimensional_arrays_respect_row_bounds(self):
         for mode in ("texinfo", "particles"):
             with self.subTest(mode=mode):
@@ -886,8 +907,23 @@ class NativeSourceTests(unittest.TestCase):
     def test_skeletal_npc_mouth_from_the_talk_pack(self):
         # NPC-TALK-MOUTH-STILL-69, NPC-TALK-POSES-ONLY-OPENING-69: a skeletal NPC's head vertices follow the original
         # head's Talk morph from the talk pack (tools/talk_pack.py) while it speaks
-        self.compile_run("aga_talkpack_test.c", [ROOT/"engine/aga/src/aw_talkpack.c"],
+        self.compile_run("aga_talkpack_test.c", [ROOT/"engine/aga/src/aw_talkpack.c",
+                                                 ROOT/"engine/aga/src/aw_npc_face.c"],
                          cflags=['-fsanitize=undefined', '-fno-sanitize-recover=all'])
+
+    def test_character_creation_person_from_parts_keeps_its_face(self):
+        # NPC-STRIP-ALL-72, NPC-TALK-MOUTH-STILL-69: a character-creation person drawn from parts alive (an item taken
+        # from it) maps its own frames onto the parts' table and keeps its own model's face: the copy drawn in its place
+        # moves its mouth with the voice, level by level, and its lid with the blink
+        self.compile_run("aga_npc_face_test.c", [ROOT/"engine/aga/src/aw_npc_face.c", ROOT/"engine/aga/src/aw_speech.c",
+                                                 ROOT/"engine/aga/src/aw_talkpack.c", ROOT/"engine/aga/src/aw_skel.c"],
+                         cflags=['-fsanitize=undefined', '-fno-sanitize-recover=all'])
+        parts = (ROOT/'engine/aga/src/aw_npc_parts.c').read_text(encoding='utf-8')
+        self.assertIn('aw_talk_face_of=face_of;', parts)
+        self.assertIn('if(b->pose==-1 && ok && np_assemble(b,ent->model,h,table,npc.female))b->pose=AW_BODY_NP_FRAMES;',
+                      parts)
+        self.assertIn('return AW_FaceTableFrame(ent->frame,np->idle0,np->idle1,np->walk0,np->walk1);', parts)
+        self.assertIn('aw_npc_face.c', (ROOT/'engine/aga/Makefile').read_text(encoding='utf-8'))
 
     def test_talk_pack_wired_into_speech_renderer_and_debug(self):
         # the speech tracks ask the pack for a skeletal speaker's head; the alias renderer keys the pose by the talk

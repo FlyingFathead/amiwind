@@ -29,11 +29,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.71-dev1 (979bf77d6) | 2026-11-30 | gate 14690 on branch v0.0.71-handseams (fix 756e9941d); tests/test_player_hand_seams.py and the player-view stage's new wrist check over all 40 hands. Not a regression of a later commit: the hand split dates from the first assembled body (f39b1b0f0, v0.0.59-dev5) and the hand models are the same in every delivered run from v0.0.67 to v0.0.70 | A race's own hand now gives the palm, the shape that meets the wrist, 20 of its 32 triangles: every race's and sex's wrist stands at most 1.56 units off its hand (limit 2), where the previous split left 26 of the 40 hands over the limit (up to 3.99) |
+| shipped | a numbered build | v0.0.71-dev1 (f3c9d44, build 2026_11_30_v0.0.71-dev1_full-v0.0.71-dev1_f3c9d44) | 2026-11-30 | the delivered build's commit holds the fix commit 979bf77d6 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-30: reported in v0.0.70-dev7
 - 2026-11-30: fixed in source: a gated commit, v0.0.71-dev1 (979bf77d6); gate 14690 on branch v0.0.71-handseams (fix 756e9941d); tests/test_player_hand_seams.py and the player-view stage's new wrist check over all 40 hands. Not a regression of a later commit: the hand split dates from the first assembled body (f39b1b0f0, v0.0.59-dev5) and the hand models are the same in every delivered run from v0.0.67 to v0.0.70: A race's own hand now gives the palm, the shape that meets the wrist, 20 of its 32 triangles: every race's and sex's wrist stands at most 1.56 units off its hand (limit 2), where the previous split left 26 of the 40 hands over the limit ...
+- 2026-11-30: shipped: a numbered build, v0.0.71-dev1 (f3c9d44, build 2026_11_30_v0.0.71-dev1_full-v0.0.71-dev1_f3c9d44); the delivered build's commit holds the fix commit 979bf77d6 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 
 <!-- END GENERATED TIMELINE -->
 
@@ -239,6 +241,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [OUTDOOR-DEAD-BODY-GONE-66](OUTDOOR-DEAD-BODY-GONE-66.md): An outdoor body is gone at once on a later visit: it cannot be looted after leaving
 - PICKUP-E-OWNED-NO-TAKE-58 (no report page): On the v0.0.58-dev5 image the activate key on an aimed owned item (the Census Office Quill Pen, red name, red E: Steal) takes nothing; it is not in the inventory after a save and reload
 - [PIER-GUARD-WALKS-INTO-DOOR-65](PIER-GUARD-WALKS-INTO-DOOR-65.md): After the race choice the dock guard walks against the office door for about half a minute before stepping aside
+- [PLAGUE-WOLF-CROWD-SOLSTHEIM-72](PLAGUE-WOLF-CROWD-SOLSTHEIM-72.md): Seven "Plague Wolf" creatures attack together on the Isinfier Plains of Solstheim, more than the original places there
 - [PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71](PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71.md): In third person the Fist of Randagulf gauntlets stand about 2.2 units off an Orc man's forearm, and the left Wraithguard about 2.15 off a Breton man's wrist
 - [PLAYER-3P-GLOVE-PART-OVER-CAP-71](PLAYER-3P-GLOVE-PART-OVER-CAP-71.md): Two gloves draw their third-person hands with 45 to 60 triangles, over the 32 the builder allows a hand
 - PLAYER-BODY-THIRD-PERSON-GEAR-59 (no report page): Third-person view: the assembled player body shows no worn clothes or armour, and the shield is not drawn
@@ -252,6 +255,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [RANDOM-SPAWN-IDLE-63](RANDOM-SPAWN-IDLE-63.md): Creatures from the Ghostgate random spawn stand idle next to the player instead of attacking
 - [RANGED-ROUNDS-READ-ONCE-69](RANGED-ROUNDS-READ-ONCE-69.md): A ranged fighter reads its rounds once a fight: rounds taken from it or given to it during the fight are not counted, and out of rounds it never takes its bow up again
 - [RESIDENT-ANIM-BYTE-BUDGET-48](RESIDENT-ANIM-BYTE-BUDGET-48.md): A room resident whose animation kit model is over the alias byte budget at every rung stopped the whole room stage (ienas nadus)
+- [ROOM-ACTORS-NO-ROW-72](ROOM-ACTORS-NO-ROW-72.md): Nine actors placed in rooms are in no room's actor table
 - [ROOM-LEVELLED-INTRO-ROOMS-62](ROOM-LEVELLED-INTRO-ROOMS-62.md): Addamasartus and Tharys Ancestral Tomb have no levelled creatures: the intro scene converts their rooms without the levelled creature points
 - [ROOM-NPC-DEFERRED-VIVEC-66](ROOM-NPC-DEFERRED-VIVEC-66.md): Two interior NPCs of Vivec are not placed: one in the Telvanni Mage room, one in The Lizard's Head
 - [ROOM-PLACED-CORPSES-NOT-SPAWNED-68](ROOM-PLACED-CORPSES-NOT-SPAWNED-68.md): Creatures the game places dead in rooms (skeletons, dead scamps, scribs, centurions, the Hall of Ministry's dead rat) are never spawned, so their bodies are missing

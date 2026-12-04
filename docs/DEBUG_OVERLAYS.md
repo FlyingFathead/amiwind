@@ -1,6 +1,6 @@
 # Development overlays
 
-_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -670,7 +670,22 @@ aw_modal_black 0
 ```
 
 Head/race selection, subsequent character pages, journals and other blocking
-overlays use this policy. The original name-entry prompt keeps its prior behavior.
+overlays use this policy. Since v0.0.72 the ship's name entry uses it too.
+
+Since v0.0.72 one rule decides what holds the world, as in the original game:
+every window does. Besides the menus, the inventory, the dialogue window, the
+character windows, books and the boxes that wait for a choice, the container
+window (a container, a body, a companion's share) and the console hold it too:
+no actor moves, thinks or greets, no script timer or game hour advances and no
+animation steps until the window closes (LOOT-WINDOW-GAME-NOT-PAUSED-72; before,
+a bystander could walk up and greet the player over a body being searched). The
+container window and the console are drawn over the frozen view, never over
+black. A voice line already playing goes on, and its speaker's mouth moves with
+it (the census officer over the class questions, a dialogue window's speaker).
+The ship's name entry and the guard's movement box hold the world like every
+other window (the original's name window is a window of its own, and the
+movement box waits for its Ok button); the frozen ship stays drawn behind them.
+`aw_modal_freeze 0` applies to every window alike.
 UI/head animation and soundtrack servicing continue with either mode or mixed
 settings; modal freezing never issues a music stop. Closing a modal or changing
 black coverage requests a fresh world redraw. Existing explicit pause ownership

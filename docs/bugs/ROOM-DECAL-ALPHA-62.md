@@ -28,12 +28,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
+| shipped | a numbered build | v0.0.65-dev1 (ad080ce, build 2026_11_11_v0.0.65-dev1_full-v0.0.65-dev1-try2_ad080ce) | 2026-11-11 | the delivered build's commit holds the fix commit 05e60666 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | fixed in source | a gated commit | v0.0.64-dev4 (05e60666) | 2026-12-03 | gate 9762 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-07: reported in v0.0.61
 - 2026-11-07 17:50 +0200: seen again in v0.0.62-dev1: Seen again in v0.0.62-dev1: the cobweb in the Andrano Ancestral Tomb is still drawn as an opaque plane with no transparency.
+- 2026-11-11: shipped: a numbered build, v0.0.65-dev1 (ad080ce, build 2026_11_11_v0.0.65-dev1_full-v0.0.65-dev1-try2_ad080ce); the delivered build's commit holds the fix commit 05e60666 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-12-03: fixed in source: a gated commit, v0.0.64-dev4 (05e60666); gate 9762: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->

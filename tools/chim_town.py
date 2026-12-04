@@ -323,8 +323,12 @@ def seyda_activated(maps, models, names):
 # (chim.seyda.prepare_area; the apron owners' supplements by prepare_seyda) and counted as the town's by
 # seyda_static_check: the town flora the image adds, the original dressing the frame keeps (kelp, giant mushrooms), the
 # apron owners' supplements and the containers that open (SEYDA-CONTAINERS-NOT-DRAWN-67: exported and placed by the
-# frame as the tutorial barrel is; the town carrier holds the barrel itself, not them; BUILD-SEYDA-TOWN-CONTAINERS-67).
-FRAME_ADDITIONS = ('town_flora_added', 'source_dressing_added', 'apron_owner_added', 'open_containers')
+# frame as the tutorial barrel is; the town carrier holds the barrel itself, not them; BUILD-SEYDA-TOWN-CONTAINERS-67),
+# and the lantern hooks and dock ropes the exterior dressing rule leaves out of the town maps, and the lights and
+# activators of its owned cells (SEYDA-FRAME-DEFERRED-REFS-69, SEYDA-LANTERNS-MISSING-31: placed as the containers are;
+# the town's scene selection keeps no light and only grouped activators).
+FRAME_ADDITIONS = ('town_flora_added', 'source_dressing_added', 'apron_owner_added', 'open_containers',
+                   'town_dressing_added', 'town_objects')
 
 
 def seyda_static_check(maps, names, placed, parity):
@@ -377,16 +381,36 @@ def seyda_container_check(data_files, catalogue, declared, placed):
     Returns the sorted numbers; raises ValueError naming the first numbers that do not hold
     (BUILD-SEYDA-TOWN-CONTAINERS-67)."""
     from chim.seyda import open_container_refs
+    return _seyda_declared_check(data_files, catalogue, declared, placed, open_container_refs,
+                                 ('containers', 'containers that open', 'open_containers'))
+
+
+def seyda_object_check(data_files, catalogue, declared, placed):
+    """The lights and activators the frame declares as its own (the CHIM world's parity town_objects,
+    chim.seyda.prepare_area; SEYDA-FRAME-DEFERRED-REFS-69, SEYDA-LANTERNS-MISSING-31), bound as seyda_container_check
+    binds the containers: each a reference of the frame's source catalogue that the frame's own rule chooses when
+    re-applied to it (chim.seyda.town_object_refs: a light or activator with a model the town converter draws,
+    physically in the frame's owned cells), once, and a placement of the frame. Returns the sorted numbers."""
+    from chim.seyda import town_object_refs
+    return _seyda_declared_check(data_files, catalogue, declared, placed, town_object_refs,
+                                 ('lights and activators', 'lights and activators the town converter draws',
+                                  'town_objects'))
+
+
+def _seyda_declared_check(data_files, catalogue, declared, placed, rule, words):
+    """seyda_container_check and seyda_object_check: DECLARED bound to the frame's RULE(data, rows, have) re-applied to
+    their rows of the source CATALOGUE, and to PLACED. WORDS: (what, what the rule chooses, the parity key)."""
     from mwad.paths import resolve_data_files
+    what, chosen_words, key = words
     numbers = [int(n) for n in declared]
     if len(set(numbers)) != len(numbers):
-        raise ValueError('Seyda Neen\'s declared containers repeat a reference')
+        raise ValueError('Seyda Neen\'s declared %s repeat a reference' % what)
     if not Path(catalogue).is_file():
-        raise ValueError('Seyda Neen\'s declared containers need the frame\'s source catalogue %s' % catalogue)
+        raise ValueError('Seyda Neen\'s declared %s need the frame\'s source catalogue %s' % (what, catalogue))
     rows = {r['number']: r for r in json.loads(Path(catalogue).read_text(encoding='utf-8'))['references']}
     unknown = [n for n in numbers if n not in rows]
-    chosen = {r['number'] for r in open_container_refs(resolve_data_files(data_files), [rows[n] for n in numbers
-                                                                                        if n in rows], set())}
+    chosen = {r['number'] for r in rule(resolve_data_files(data_files), [rows[n] for n in numbers if n in rows],
+                                        set())}
     wrong = [n for n in numbers if n in rows and n not in chosen]
     placed = {int(r) for r in placed if str(r).isdigit()}
     unplaced = [n for n in numbers if n not in placed]
@@ -395,12 +419,12 @@ def seyda_container_check(data_files, catalogue, declared, placed):
         problems.append('%d are not references of the frame\'s source catalogue (%s)'
                         % (len(unknown), ', '.join(map(str, unknown[:8]))))
     if wrong:
-        problems.append('%d are not containers that open in the frame\'s owned cells (%s)'
-                        % (len(wrong), ', '.join(map(str, wrong[:8]))))
+        problems.append('%d are not %s in the frame\'s owned cells (%s)'
+                        % (len(wrong), chosen_words, ', '.join(map(str, wrong[:8]))))
     if unplaced:
         problems.append('%d are not placements of the frame (%s)' % (len(unplaced), ', '.join(map(str, unplaced[:8]))))
     if problems:
-        raise ValueError('Seyda Neen\'s declared containers (CHIM parity open_containers): ' + '; '.join(problems))
+        raise ValueError('Seyda Neen\'s declared %s (CHIM parity %s): %s' % (what, key, '; '.join(problems)))
     return sorted(numbers)
 
 
@@ -543,10 +567,21 @@ def prepare_seyda(data_files, scene, chim_world, out, flora=None, town_source_in
             raise ValueError('CHIM kelp additions require their original scenery index')
         check_dressing_additions(json.loads(Path(town_source_index).read_text(encoding='utf-8')),
                                  parity['source_dressing_added'])
+    if parity.get('town_dressing_added'):
+        # the lantern hooks and dock ropes the frame places as its own (SEYDA-LANTERNS-MISSING-31), bound to their rule
+        from chim.seyda import check_town_dressing
+        if town_source_index is None:
+            raise ValueError('CHIM town dressing additions require their original scenery index')
+        check_town_dressing(json.loads(Path(town_source_index).read_text(encoding='utf-8')),
+                            parity['town_dressing_added'])
     if parity.get('open_containers'):
         # the containers that open the frame places as its own (SEYDA-CONTAINERS-NOT-DRAWN-67), bound to their rule
         parity['open_containers'] = seyda_container_check(
             data_files, chim_world / 'work' / SEYDA / 'source-catalogue.json', parity['open_containers'], placed)
+    if parity.get('town_objects'):
+        # the lights and activators the frame places as its own (SEYDA-FRAME-DEFERRED-REFS-69), bound to their rule
+        parity['town_objects'] = seyda_object_check(
+            data_files, chim_world / 'work' / SEYDA / 'source-catalogue.json', parity['town_objects'], placed)
     # the plants the frame places as its own (OUTDOOR-PLANTS-NOT-DRAWN-69), bound to their rule
     from chim.seyda_plants import seyda_plant_check, seyda_plant_sprites
     parity.update(seyda_plant_check(chim_world / 'work' / SEYDA / 'source-catalogue.json', parity, placed))

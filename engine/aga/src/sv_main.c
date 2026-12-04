@@ -1614,6 +1614,13 @@ void SV_SpawnServer (char *server)
 //
     AW_HeapAuditPhase(sv.worldmodel?sv.worldmodel->name:sv.name,"outgoing");
     Host_ClearMemory ();
+    {   /* the player's first-person arms (the race's own and the worn arm pieces) claim their model slots again at once,
+         * before the new map loads a model: the flush handed every slot back, and past the table's base a new name takes
+         * the first one (aw_view.c; VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72). Declared here, not in a header a CHIM stage
+         * keys */
+        void AW_ViewPartsKeep(void);
+        AW_ViewPartsKeep();
+    }
     AW_HeapAuditBegin();
     AW_HeapAuditPhase(server,"after-unload");
 

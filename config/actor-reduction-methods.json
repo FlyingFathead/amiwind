@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "note": "How an actor model (a resident's body, a creature) is reduced to the triangles the engine draws (tools/seam_methods.py, docs/MODEL_REDUCTION.md section 10, MESH-SEAM-METHOD-62). default: the method of every model without an override entry. overrides: a resident's record id or a creature's mesh path -> {method, reason, measured}, written from the measured A/B table (the fewest faces that pass both the girth and the closed-join checks within the triangle cap), never by eye. The default stays 1 (today's reduction, byte for byte) until the maintainer picks from the A/B numbers and pictures. AMIWIND_ACTOR_METHOD (a method number) sets every model's method for one build (the A/B builds).",
+  "default": 1,
+  "methods": {
+    "1": "today",
+    "2": "border",
+    "3": "stitch",
+    "4": "seamline",
+    "5": "whole",
+    "6": "needed",
+    "7": "shared",
+    "8": "sealed",
+    "9": "dpstitch"
+  },
+  "method_notes": {
+    "1": "today's reduction: each part reduced on its own (the seam locks where they fit the model's total, else the free reducer)",
+    "2": "border-locked: every join's vertices locked on both sides, the inside of each part reduced to today's faces for it",
+    "3": "stitched: today's parts, each welded join's two rims moved onto one shared set of points, a rim edge split where it lacks one",
+    "4": "seam-line budget: today's parts, each welded join closed by a strip of the fewest faces between its two rims",
+    "5": "the whole model welded and reduced as one surface by relative error, the girth of every bone kept, at today's faces",
+    "6": "the reference: the fewest faces from today's up at which the model passes the outer-hull check, on shared vertices",
+    "7": "the whole-model reduction on shared vertices at today's faces",
+    "8": "method 5 with the joins' borders locked: the rim points of every part that rests on another part kept, at today's faces",
+    "9": "method 2 with fewer locks, then method 3: the points of each join's line that Douglas-Peucker keeps locked on both sides, the two rims then stitched onto one set of points"
+  },
+  "overrides": {}
+}

@@ -40,6 +40,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68 (5e77e121) | 2026-11-24 | gate 13060 | The open sea of the whole map's box is built (542 cells in the base world, 440 in a world of their own beside Solstheim's), the world map spans the same box, and the image step checks every frame, room and crossing of every store at 32 MB in its first seconds; the in-play proof follows. |
+| shipped | a numbered build | v0.0.68 (ac711cc, build 2026_11_24_v0.0.68_full-v0.0.68-from-scratch-try2_ac711cc) | 2026-11-24 | the delivered build's commit holds the fix commit 5e77e121 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -47,6 +48,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-11: seen again in v0.0.64-dev4: Counted on the original data: Bloodmoon.esm holds 173 exterior cells, 18 of them cells Morrowind.esm also has and 155 new; of the new ones 144 have land with heights, 6 a land record without heights (seabed) and 5 no land record (open ...
 - 2026-11-22 10:46 +0200: seen again in v0.0.68-dev6: Seen again in v0.0.68-dev6: besides the nine glacier cells, eleven Solstheim cells are in no frame of the build: six seabed cells with a land record, three sea cells holding six placed horkers, and two empty sea cells; the cell set the ...
 - 2026-11-24: fixed in source: a gated commit, v0.0.68 (5e77e121); gate 13060: The open sea of the whole map's box is built (542 cells in the base world, 440 in a world of their own beside Solstheim's), the world map spans the same box, and the image step checks every frame, room and crossing of every store at 32 MB ...
+- 2026-11-24: shipped: a numbered build, v0.0.68 (ac711cc, build 2026_11_24_v0.0.68_full-v0.0.68-from-scratch-try2_ac711cc); the delivered build's commit holds the fix commit 5e77e121 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-11-24 08:16 +0200: seen again in v0.0.68-dev12: Solstheim cannot be reached by swimming, walking on water or jumping from Vvardenfell: the open sea between the islands is not built, so the world ends at Vvardenfell's sea ring; only the boat from Khuul reaches the island.
 - 2026-11-24 08:49 +0200: seen again in v0.0.68-dev12: Measured in v0.0.68-dev12: inside the box of the original world map (cells x -29 to 23, y -19 to 28), 982 open-sea cells without any record are not built, 542 around Vvardenfell and 440 in the area Bloodmoon adds, so the edge of the world ...
 

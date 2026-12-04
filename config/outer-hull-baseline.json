@@ -1,0 +1,3569 @@
+{
+ "format": 1,
+ "measured_with": "607743bac9a4d5e5",
+ "models": {
+  "actor-library/creature/r/almelexia.nif": {
+   "row": {
+    "extent": [
+     0.99,
+     1.02,
+     0.985
+    ],
+    "hull": 0.9914,
+    "least_girth": 0.361,
+    "lost": 0,
+    "open": 55,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3812,
+    "triangles": 501
+   },
+   "sha256": "0537e580a53ebe26"
+  },
+  "actor-library/creature/r/almelexia_warrior.nif": {
+   "row": {
+    "extent": [
+     1.0,
+     0.978,
+     0.998
+    ],
+    "hull": 0.9904,
+    "least_girth": 0.289,
+    "lost": 0,
+    "open": 49,
+    "problems": 3,
+    "seam_gap": 0.37,
+    "seam_open": 0.165,
+    "source_triangles": 3860,
+    "triangles": 501
+   },
+   "sha256": "32520406dba33449"
+  },
+  "actor-library/creature/r/ancestorghost.nif": {
+   "row": {
+    "extent": [
+     0.984,
+     0.987,
+     1.004
+    ],
+    "hull": 0.9904,
+    "least_girth": 0.45,
+    "lost": 0,
+    "open": 32,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 1512,
+    "triangles": 472
+   },
+   "sha256": "ec43e7e572a933a7"
+  },
+  "actor-library/creature/r/ascendedsleeper.nif": {
+   "row": {
+    "extent": [
+     0.996,
+     0.956,
+     0.995
+    ],
+    "hull": 0.914,
+    "least_girth": 0.229,
+    "lost": 0,
+    "open": 133,
+    "problems": 4,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 1949,
+    "triangles": 469
+   },
+   "sha256": "f6d15f7c045a52b9"
+  },
+  "actor-library/creature/r/ashghoul.nif": {
+   "row": {
+    "extent": [
+     0.994,
+     0.97,
+     1.002
+    ],
+    "hull": 0.9956,
+    "least_girth": 0.219,
+    "lost": 0,
+    "open": 80,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 1850,
+    "triangles": 470
+   },
+   "sha256": "6c6c85887925d4ce"
+  },
+  "actor-library/creature/r/ashslave.nif": {
+   "row": {
+    "extent": [
+     1.003,
+     0.997,
+     0.995
+    ],
+    "hull": 0.9829,
+    "least_girth": 0.295,
+    "lost": 0,
+    "open": 100,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 1786,
+    "triangles": 466
+   },
+   "sha256": "1ce00d21da21c16c"
+  },
+  "actor-library/creature/r/ashvampire.nif": {
+   "row": {
+    "extent": [
+     0.982,
+     0.973,
+     0.983
+    ],
+    "hull": 0.9913,
+    "least_girth": 0.12,
+    "lost": 0,
+    "open": 8,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2123,
+    "triangles": 379
+   },
+   "sha256": "b3ca8fc5d0ccec83"
+  },
+  "actor-library/creature/r/ashzombie.nif": {
+   "row": {
+    "extent": [
+     0.994,
+     0.968,
+     0.997
+    ],
+    "hull": 0.9729,
+    "least_girth": 0.385,
+    "lost": 0,
+    "open": 71,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 1644,
+    "triangles": 471
+   },
+   "sha256": "8527f08607f4dd21"
+  },
+  "actor-library/creature/r/atronach_fire.nif": {
+   "row": {
+    "extent": [
+     0.989,
+     1.001,
+     0.963
+    ],
+    "hull": 0.9413,
+    "least_girth": 0.011,
+    "lost": 0,
+    "open": 67,
+    "problems": 5,
+    "seam_gap": 0.416,
+    "seam_open": 0.352,
+    "source_triangles": 2172,
+    "triangles": 461
+   },
+   "sha256": "fa4a2bee5f24a0cb"
+  },
+  "actor-library/creature/r/atronach_frost.nif": {
+   "row": {
+    "extent": [
+     0.992,
+     0.983,
+     1.0
+    ],
+    "hull": 0.9609,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 121,
+    "problems": 4,
+    "seam_gap": 1.095,
+    "seam_open": 0.512,
+    "source_triangles": 1401,
+    "triangles": 461
+   },
+   "sha256": "1b7d758018772fa7"
+  },
+  "actor-library/creature/r/atronach_storm.nif": {
+   "row": {
+    "extent": [
+     0.997,
+     0.994,
+     1.003
+    ],
+    "hull": 0.967,
+    "least_girth": 0.11,
+    "lost": 0,
+    "open": 109,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 1724,
+    "triangles": 463
+   },
+   "sha256": "99ef3074daac13f2"
+  },
+  "actor-library/creature/r/babelfish.nif": {
+   "row": {
+    "extent": [
+     0.994,
+     1.003,
+     0.922
+    ],
+    "hull": 0.9983,
+    "least_girth": 0.32,
+    "lost": 0,
+    "open": 0,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 1621,
+    "triangles": 479
+   },
+   "sha256": "f661a6c603d188c3"
+  },
+  "actor-library/creature/r/bear_black_larger.nif": {
+   "row": {
+    "extent": [
+     0.999,
+     1.003,
+     1.008
+    ],
+    "hull": 0.9939,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 1,
+    "problems": 3,
+    "seam_gap": 0.39,
+    "seam_open": 0.315,
+    "source_triangles": 4018,
+    "triangles": 442
+   },
+   "sha256": "fa61cf48440a5853"
+  },
+  "actor-library/creature/r/bear_blond_larger.nif": {
+   "row": {
+    "extent": [
+     0.999,
+     1.003,
+     1.008
+    ],
+    "hull": 0.9939,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 1,
+    "problems": 3,
+    "seam_gap": 0.39,
+    "seam_open": 0.315,
+    "source_triangles": 4018,
+    "triangles": 442
+   },
+   "sha256": "4b9f4b3c51a5509b"
+  },
+  "actor-library/creature/r/bear_brown_larger.nif": {
+   "row": {
+    "extent": [
+     0.999,
+     1.003,
+     1.008
+    ],
+    "hull": 0.9939,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 1,
+    "problems": 3,
+    "seam_gap": 0.39,
+    "seam_open": 0.315,
+    "source_triangles": 4018,
+    "triangles": 442
+   },
+   "sha256": "4f1661633a3b43c9"
+  },
+  "actor-library/creature/r/bonelord.nif": {
+   "row": {
+    "extent": [
+     0.996,
+     0.941,
+     0.99
+    ],
+    "hull": 0.9864,
+    "least_girth": 0.547,
+    "lost": 0,
+    "open": 12,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2268,
+    "triangles": 459
+   },
+   "sha256": "3581d1fb5ff039cb"
+  },
+  "actor-library/creature/r/bonewalker.nif": {
+   "row": {
+    "extent": [
+     0.978,
+     0.997,
+     0.99
+    ],
+    "hull": 0.9947,
+    "least_girth": 0.21,
+    "lost": 0,
+    "open": 55,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2315,
+    "triangles": 464
+   },
+   "sha256": "52ddb581477160a1"
+  },
+  "actor-library/creature/r/byagram.nif": {
+   "row": {
+    "extent": [
+     0.999,
+     1.0,
+     1.001
+    ],
+    "hull": 0.8362,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 172,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3946,
+    "triangles": 386
+   },
+   "sha256": "58e132b1ed91eca6"
+  },
+  "actor-library/creature/r/cavemudcrab.nif": {
+   "row": {
+    "extent": [
+     0.998,
+     0.976,
+     1.013
+    ],
+    "hull": 0.997,
+    "least_girth": 0.772,
+    "lost": 0,
+    "open": 25,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 1118,
+    "triangles": 475
+   },
+   "sha256": "f000159dde1a58b8"
+  },
+  "actor-library/creature/r/clannfear.nif": {
+   "row": {
+    "extent": [
+     0.986,
+     0.871,
+     0.955
+    ],
+    "hull": 0.9591,
+    "least_girth": 0.234,
+    "lost": 0,
+    "open": 115,
+    "problems": 5,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2182,
+    "triangles": 485
+   },
+   "sha256": "b858f0b57cff945c"
+  },
+  "actor-library/creature/r/clannfear_daddy.nif": {
+   "row": {
+    "extent": [
+     0.986,
+     0.951,
+     1.006
+    ],
+    "hull": 0.8314,
+    "least_girth": 0.026,
+    "lost": 0,
+    "open": 100,
+    "problems": 4,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2179,
+    "triangles": 470
+   },
+   "sha256": "e0f2bde6c1a254c4"
+  },
+  "actor-library/creature/r/cliffracer.nif": {
+   "row": {
+    "extent": [
+     0.997,
+     0.994,
+     0.998
+    ],
+    "hull": 1.0,
+    "least_girth": 0.895,
+    "lost": 0,
+    "open": 0,
+    "problems": 0,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 965,
+    "triangles": 965
+   },
+   "sha256": "76c7bf10d8908029"
+  },
+  "actor-library/creature/r/corprus_stalker.nif": {
+   "row": {
+    "extent": [
+     0.985,
+     0.993,
+     1.0
+    ],
+    "hull": 0.9924,
+    "least_girth": 0.199,
+    "lost": 0,
+    "open": 75,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 1269,
+    "triangles": 440
+   },
+   "sha256": "34be984dee16d74b"
+  },
+  "actor-library/creature/r/cr_draugr.nif": {
+   "row": {
+    "extent": [
+     0.975,
+     0.992,
+     0.999
+    ],
+    "hull": 0.9954,
+    "least_girth": 0.61,
+    "lost": 0,
+    "open": 7,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2086,
+    "triangles": 472
+   },
+   "sha256": "0a8345752e4ef626"
+  },
+  "actor-library/creature/r/daedroth.nif": {
+   "row": {
+    "extent": [
+     0.996,
+     0.976,
+     0.996
+    ],
+    "hull": 0.9912,
+    "least_girth": 0.41,
+    "lost": 0,
+    "open": 0,
+    "problems": 1,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2177,
+    "triangles": 477
+   },
+   "sha256": "72b370d096bb21b9"
+  },
+  "actor-library/creature/r/draugrlord.nif": {
+   "row": {
+    "extent": [
+     0.972,
+     0.995,
+     1.0
+    ],
+    "hull": 0.9947,
+    "least_girth": 0.533,
+    "lost": 0,
+    "open": 1,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2446,
+    "triangles": 479
+   },
+   "sha256": "76824c8b7fe39c8b"
+  },
+  "actor-library/creature/r/dremora.nif": {
+   "row": {
+    "extent": [
+     0.823,
+     0.872,
+     0.99
+    ],
+    "hull": 0.9767,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 14,
+    "problems": 5,
+    "seam_gap": 0.681,
+    "seam_open": 0.159,
+    "source_triangles": 4639,
+    "triangles": 590
+   },
+   "sha256": "bd3965ce1cd053c2"
+  },
+  "actor-library/creature/r/dreugh.nif": {
+   "row": {
+    "extent": [
+     0.997,
+     1.01,
+     1.005
+    ],
+    "hull": 0.9946,
+    "least_girth": 0.137,
+    "lost": 0,
+    "open": 58,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2604,
+    "triangles": 466
+   },
+   "sha256": "1e26204f5a6c5fd1"
+  },
+  "actor-library/creature/r/durzog.nif": {
+   "row": {
+    "extent": [
+     0.983,
+     0.976,
+     0.965
+    ],
+    "hull": 0.8665,
+    "least_girth": 0.015,
+    "lost": 0,
+    "open": 64,
+    "problems": 5,
+    "seam_gap": 0.8,
+    "seam_open": 0.423,
+    "source_triangles": 2435,
+    "triangles": 482
+   },
+   "sha256": "b9394b580573fdf6"
+  },
+  "actor-library/creature/r/durzog_collar.nif": {
+   "row": {
+    "extent": [
+     0.963,
+     0.94,
+     0.965
+    ],
+    "hull": 0.838,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 67,
+    "problems": 7,
+    "seam_gap": 0.854,
+    "seam_open": 0.385,
+    "source_triangles": 2579,
+    "triangles": 482
+   },
+   "sha256": "49ed58102b6eb301"
+  },
+  "actor-library/creature/r/duskyalit.nif": {
+   "row": {
+    "extent": [
+     1.008,
+     1.004,
+     0.96
+    ],
+    "hull": 0.9506,
+    "least_girth": 0.516,
+    "lost": 0,
+    "open": 161,
+    "problems": 4,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2886,
+    "triangles": 475
+   },
+   "sha256": "2d2d072c5e4642a3"
+  },
+  "actor-library/creature/r/dwarvenspecter.nif": {
+   "row": {
+    "extent": [
+     0.974,
+     0.992,
+     0.999
+    ],
+    "hull": 0.9981,
+    "least_girth": 0.277,
+    "lost": 0,
+    "open": 0,
+    "problems": 1,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 1877,
+    "triangles": 472
+   },
+   "sha256": "1bd300871db23f1d"
+  },
+  "actor-library/creature/r/fabricant.nif": {
+   "row": {
+    "extent": [
+     1.003,
+     0.99,
+     0.993
+    ],
+    "hull": 0.9686,
+    "least_girth": 0.0,
+    "lost": 1,
+    "open": 0,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2809,
+    "triangles": 468
+   },
+   "sha256": "f4b0998c3c0f2073"
+  },
+  "actor-library/creature/r/fabricant_hulking.nif": {
+   "row": {
+    "extent": [
+     1.002,
+     0.94,
+     0.944
+    ],
+    "hull": 0.9572,
+    "least_girth": 0.001,
+    "lost": 0,
+    "open": 0,
+    "problems": 5,
+    "seam_gap": 0.316,
+    "seam_open": 0.337,
+    "source_triangles": 2859,
+    "triangles": 463
+   },
+   "sha256": "3d504b00d81fd9a6"
+  },
+  "actor-library/creature/r/fabricant_imperfect.nif": {
+   "row": {
+    "extent": [
+     0.991,
+     0.997,
+     1.0
+    ],
+    "hull": 0.8174,
+    "least_girth": 0.126,
+    "lost": 0,
+    "open": 1,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2573,
+    "triangles": 459
+   },
+   "sha256": "36511b68e8ebbae2"
+  },
+  "actor-library/creature/r/frostgiant.nif": {
+   "row": {
+    "extent": [
+     0.923,
+     0.896,
+     0.973
+    ],
+    "hull": 0.6556,
+    "least_girth": 0.184,
+    "lost": 2,
+    "open": 6,
+    "problems": 6,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3970,
+    "triangles": 470
+   },
+   "sha256": "d26c7b3551b16c18"
+  },
+  "actor-library/creature/r/g_centurionspider.nif": {
+   "row": {
+    "extent": [
+     1.0,
+     0.993,
+     1.001
+    ],
+    "hull": 1.0,
+    "least_girth": 0.305,
+    "lost": 0,
+    "open": 111,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 1244,
+    "triangles": 475
+   },
+   "sha256": "f9b7ef938c77fec8"
+  },
+  "actor-library/creature/r/goblin01.nif": {
+   "row": {
+    "extent": [
+     0.979,
+     1.019,
+     1.003
+    ],
+    "hull": 0.9988,
+    "least_girth": 0.292,
+    "lost": 0,
+    "open": 31,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2628,
+    "triangles": 474
+   },
+   "sha256": "0f54ef0740bc38e8"
+  },
+  "actor-library/creature/r/goblin02.nif": {
+   "row": {
+    "extent": [
+     0.99,
+     0.989,
+     0.993
+    ],
+    "hull": 0.9904,
+    "least_girth": 0.362,
+    "lost": 0,
+    "open": 0,
+    "problems": 2,
+    "seam_gap": 0.436,
+    "seam_open": 0.915,
+    "source_triangles": 3125,
+    "triangles": 473
+   },
+   "sha256": "2293c456402ddde0"
+  },
+  "actor-library/creature/r/goblin03.nif": {
+   "row": {
+    "extent": [
+     0.972,
+     0.992,
+     0.979
+    ],
+    "hull": 0.9861,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 8,
+    "problems": 3,
+    "seam_gap": 0.458,
+    "seam_open": 0.179,
+    "source_triangles": 3597,
+    "triangles": 460
+   },
+   "sha256": "6bfc9a38c5f3119f"
+  },
+  "actor-library/creature/r/golden saint.nif": {
+   "row": {
+    "extent": [
+     0.949,
+     0.978,
+     0.998
+    ],
+    "hull": 0.9979,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 29,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2936,
+    "triangles": 465
+   },
+   "sha256": "c7a1a03e052ba694"
+  },
+  "actor-library/creature/r/greatbonewalker.nif": {
+   "row": {
+    "extent": [
+     0.97,
+     0.997,
+     1.002
+    ],
+    "hull": 0.9774,
+    "least_girth": 0.254,
+    "lost": 0,
+    "open": 47,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2010,
+    "triangles": 467
+   },
+   "sha256": "a0e48f96adc25b66"
+  },
+  "actor-library/creature/r/guar.nif": {
+   "row": {
+    "extent": [
+     0.996,
+     1.004,
+     0.993
+    ],
+    "hull": 0.9041,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 134,
+    "problems": 4,
+    "seam_gap": 0.369,
+    "seam_open": 0.367,
+    "source_triangles": 4026,
+    "triangles": 482
+   },
+   "sha256": "b1a6d4cfc563526c"
+  },
+  "actor-library/creature/r/guar_white.nif": {
+   "row": {
+    "extent": [
+     0.996,
+     1.004,
+     0.993
+    ],
+    "hull": 0.9042,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 137,
+    "problems": 4,
+    "seam_gap": 0.369,
+    "seam_open": 0.367,
+    "source_triangles": 4026,
+    "triangles": 483
+   },
+   "sha256": "5ad6233ca9ef79fc"
+  },
+  "actor-library/creature/r/guar_withpack.nif": {
+   "row": {
+    "extent": [
+     0.98,
+     1.001,
+     0.993
+    ],
+    "hull": 0.6964,
+    "least_girth": 0.0,
+    "lost": 2,
+    "open": 241,
+    "problems": 4,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 4746,
+    "triangles": 455
+   },
+   "sha256": "9174d281a422c055"
+  },
+  "actor-library/creature/r/hircine.nif": {
+   "row": {
+    "extent": [
+     0.915,
+     0.972,
+     0.995
+    ],
+    "hull": 0.9743,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 0,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3197,
+    "triangles": 473
+   },
+   "sha256": "11ff587cc47cf559"
+  },
+  "actor-library/creature/r/hircine_bear_larger.nif": {
+   "row": {
+    "extent": [
+     0.969,
+     0.922,
+     0.919
+    ],
+    "hull": 0.9676,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 2,
+    "problems": 7,
+    "seam_gap": 0.578,
+    "seam_open": 0.302,
+    "source_triangles": 4641,
+    "triangles": 449
+   },
+   "sha256": "d613701bc647010b"
+  },
+  "actor-library/creature/r/hircinewolf.nif": {
+   "row": {
+    "extent": [
+     0.997,
+     0.989,
+     0.999
+    ],
+    "hull": 0.989,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 62,
+    "problems": 3,
+    "seam_gap": 0.571,
+    "seam_open": 0.303,
+    "source_triangles": 3098,
+    "triangles": 477
+   },
+   "sha256": "ecae51c8fa492b99"
+  },
+  "actor-library/creature/r/horker.nif": {
+   "row": {
+    "extent": [
+     0.999,
+     0.981,
+     0.974
+    ],
+    "hull": 0.9989,
+    "least_girth": 0.031,
+    "lost": 0,
+    "open": 0,
+    "problems": 1,
+    "seam_gap": 0.315,
+    "seam_open": 0.036,
+    "source_triangles": 2423,
+    "triangles": 476
+   },
+   "sha256": "a7393b7eb61d056c"
+  },
+  "actor-library/creature/r/horker_larger.nif": {
+   "row": {
+    "extent": [
+     0.999,
+     0.981,
+     0.974
+    ],
+    "hull": 0.9989,
+    "least_girth": 0.031,
+    "lost": 0,
+    "open": 0,
+    "problems": 1,
+    "seam_gap": 0.315,
+    "seam_open": 0.036,
+    "source_triangles": 2423,
+    "triangles": 476
+   },
+   "sha256": "15efc774b14df13e"
+  },
+  "actor-library/creature/r/hunger.nif": {
+   "row": {
+    "extent": [
+     0.868,
+     0.989,
+     0.995
+    ],
+    "hull": 0.9484,
+    "least_girth": 0.669,
+    "lost": 0,
+    "open": 0,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2378,
+    "triangles": 476
+   },
+   "sha256": "08e062923c67c25f"
+  },
+  "actor-library/creature/r/ice troll.nif": {
+   "row": {
+    "extent": [
+     0.992,
+     0.929,
+     0.951
+    ],
+    "hull": 0.9592,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 54,
+    "problems": 6,
+    "seam_gap": 0.435,
+    "seam_open": 0.337,
+    "source_triangles": 3014,
+    "triangles": 473
+   },
+   "sha256": "b3c84bdcc6f6e3c9"
+  },
+  "actor-library/creature/r/iceminion.nif": {
+   "row": {
+    "extent": [
+     0.995,
+     1.006,
+     0.995
+    ],
+    "hull": 1.0,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 0,
+    "problems": 1,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2836,
+    "triangles": 468
+   },
+   "sha256": "31115d1ccb04eaa4"
+  },
+  "actor-library/creature/r/icemraider.nif": {
+   "row": {
+    "extent": [
+     0.888,
+     0.973,
+     0.994
+    ],
+    "hull": 0.9756,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 9,
+    "problems": 4,
+    "seam_gap": 0.276,
+    "seam_open": 0.078,
+    "source_triangles": 6510,
+    "triangles": 452
+   },
+   "sha256": "64b5b3e2cff91f32"
+  },
+  "actor-library/creature/r/kwama forager.nif": {
+   "row": {
+    "extent": [
+     1.007,
+     0.999,
+     1.001
+    ],
+    "hull": 1.0,
+    "least_girth": 0.984,
+    "lost": 0,
+    "open": 0,
+    "problems": 0,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 586,
+    "triangles": 480
+   },
+   "sha256": "529d025b8e6f72dd"
+  },
+  "actor-library/creature/r/kwama queen.nif": {
+   "row": {
+    "extent": [
+     0.997,
+     1.003,
+     1.023
+    ],
+    "hull": 0.6927,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 34,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3321,
+    "triangles": 370
+   },
+   "sha256": "30c3c4bc4ad3d019"
+  },
+  "actor-library/creature/r/kwama warior.nif": {
+   "row": {
+    "extent": [
+     0.982,
+     1.019,
+     0.974
+    ],
+    "hull": 0.9734,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 60,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3238,
+    "triangles": 460
+   },
+   "sha256": "a815d530392441c4"
+  },
+  "actor-library/creature/r/kwama worker.nif": {
+   "row": {
+    "extent": [
+     1.004,
+     1.0,
+     1.001
+    ],
+    "hull": 0.979,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 77,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2652,
+    "triangles": 469
+   },
+   "sha256": "eb5c7a9b54579a12"
+  },
+  "actor-library/creature/r/lame_corprus.nif": {
+   "row": {
+    "extent": [
+     0.987,
+     1.024,
+     0.995
+    ],
+    "hull": 0.9959,
+    "least_girth": 0.126,
+    "lost": 0,
+    "open": 100,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 1874,
+    "triangles": 470
+   },
+   "sha256": "ab8be1db66b74f8f"
+  },
+  "actor-library/creature/r/leastkagouti.nif": {
+   "row": {
+    "extent": [
+     0.99,
+     0.992,
+     0.986
+    ],
+    "hull": 0.9839,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 43,
+    "problems": 3,
+    "seam_gap": 0.306,
+    "seam_open": 0.295,
+    "source_triangles": 2788,
+    "triangles": 474
+   },
+   "sha256": "6011664fcaf8593e"
+  },
+  "actor-library/creature/r/minescrib.nif": {
+   "row": {
+    "extent": [
+     0.995,
+     1.008,
+     0.998
+    ],
+    "hull": 1.0,
+    "least_girth": 0.743,
+    "lost": 0,
+    "open": 65,
+    "problems": 3,
+    "seam_gap": 0.349,
+    "seam_open": 0.269,
+    "source_triangles": 1172,
+    "triangles": 445
+   },
+   "sha256": "b84160c781bc8843"
+  },
+  "actor-library/creature/r/mount.nif": {
+   "row": {
+    "extent": [
+     0.981,
+     0.992,
+     1.009
+    ],
+    "hull": 0.9971,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 3,
+    "problems": 3,
+    "seam_gap": 0.251,
+    "seam_open": 0.17,
+    "source_triangles": 2640,
+    "triangles": 474
+   },
+   "sha256": "763b50f6b5476856"
+  },
+  "actor-library/creature/r/netch_betty.nif": {
+   "row": {
+    "extent": [
+     1.013,
+     1.0,
+     1.0
+    ],
+    "hull": 0.9862,
+    "least_girth": 0.979,
+    "lost": 0,
+    "open": 136,
+    "problems": 1,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 913,
+    "triangles": 550
+   },
+   "sha256": "c74f6033e9656b67"
+  },
+  "actor-library/creature/r/netch_bull.nif": {
+   "row": {
+    "extent": [
+     1.0,
+     0.996,
+     0.863
+    ],
+    "hull": 0.6939,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 102,
+    "problems": 5,
+    "seam_gap": 3.216,
+    "seam_open": 0.828,
+    "source_triangles": 2196,
+    "triangles": 469
+   },
+   "sha256": "0a9c01b278ff8a3f"
+  },
+  "actor-library/creature/r/nixhound.nif": {
+   "row": {
+    "extent": [
+     0.997,
+     1.002,
+     0.994
+    ],
+    "hull": 0.996,
+    "least_girth": 0.224,
+    "lost": 0,
+    "open": 0,
+    "problems": 1,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 1457,
+    "triangles": 480
+   },
+   "sha256": "f71c395029dfa7b6"
+  },
+  "actor-library/creature/r/packrat.nif": {
+   "row": {
+    "extent": [
+     0.958,
+     0.995,
+     0.99
+    ],
+    "hull": 0.9973,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 145,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2626,
+    "triangles": 516
+   },
+   "sha256": "440868770d5bc275"
+  },
+  "actor-library/creature/r/raven.nif": {
+   "row": {
+    "extent": [
+     0.995,
+     1.01,
+     1.002
+    ],
+    "hull": 0.9979,
+    "least_girth": 0.624,
+    "lost": 0,
+    "open": 0,
+    "problems": 1,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 854,
+    "triangles": 476
+   },
+   "sha256": "b022d8fcea81e8e2"
+  },
+  "actor-library/creature/r/rust rat.nif": {
+   "row": {
+    "extent": [
+     0.989,
+     0.999,
+     0.991
+    ],
+    "hull": 0.9994,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 148,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2286,
+    "triangles": 512
+   },
+   "sha256": "c5b766372c2972cc"
+  },
+  "actor-library/creature/r/scamp_fetch.nif": {
+   "row": {
+    "extent": [
+     0.991,
+     0.988,
+     0.97
+    ],
+    "hull": 0.9978,
+    "least_girth": 0.178,
+    "lost": 0,
+    "open": 104,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 1914,
+    "triangles": 464
+   },
+   "sha256": "86e47d5e695cf285"
+  },
+  "actor-library/creature/r/shalk.nif": {
+   "row": {
+    "extent": [
+     0.991,
+     0.998,
+     0.955
+    ],
+    "hull": 0.9902,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 1,
+    "problems": 4,
+    "seam_gap": 0.275,
+    "seam_open": 0.357,
+    "source_triangles": 1172,
+    "triangles": 437
+   },
+   "sha256": "e4f584933c9452df"
+  },
+  "actor-library/creature/r/skeleton.nif": {
+   "row": {
+    "extent": [
+     1.0,
+     0.991,
+     0.992
+    ],
+    "hull": 0.9778,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 0,
+    "problems": 2,
+    "seam_gap": 0.705,
+    "seam_open": 0.29,
+    "source_triangles": 4770,
+    "triangles": 445
+   },
+   "sha256": "938430fdf70b4ab8"
+  },
+  "actor-library/creature/r/slaughterfish.nif": {
+   "row": {
+    "extent": [
+     0.907,
+     0.964,
+     1.011
+    ],
+    "hull": 0.9993,
+    "least_girth": 0.6,
+    "lost": 0,
+    "open": 0,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 1235,
+    "triangles": 479
+   },
+   "sha256": "c8151a4cd270d7d3"
+  },
+  "actor-library/creature/r/sphere_centurions.nif": {
+   "row": {
+    "extent": [
+     0.998,
+     1.012,
+     1.01
+    ],
+    "hull": 0.8259,
+    "least_girth": 0.041,
+    "lost": 0,
+    "open": 211,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 1936,
+    "triangles": 443
+   },
+   "sha256": "7e298fc83c1d191e"
+  },
+  "actor-library/creature/r/spherearcher.nif": {
+   "row": {
+    "extent": [
+     0.973,
+     0.953,
+     0.992
+    ],
+    "hull": 0.8968,
+    "least_girth": 0.868,
+    "lost": 0,
+    "open": 120,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 1956,
+    "triangles": 455
+   },
+   "sha256": "5ae18b905a431eeb"
+  },
+  "actor-library/creature/r/spriggan.nif": {
+   "row": {
+    "extent": [
+     0.751,
+     0.931,
+     0.933
+    ],
+    "hull": 0.909,
+    "least_girth": 0.139,
+    "lost": 0,
+    "open": 2,
+    "problems": 7,
+    "seam_gap": 0.373,
+    "seam_open": 1.0,
+    "source_triangles": 3712,
+    "triangles": 475
+   },
+   "sha256": "334984d7b01208ee"
+  },
+  "actor-library/creature/r/steam_centurions.nif": {
+   "row": {
+    "extent": [
+     0.963,
+     1.014,
+     0.991
+    ],
+    "hull": 0.8774,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 287,
+    "problems": 5,
+    "seam_gap": 0.849,
+    "seam_open": 0.68,
+    "source_triangles": 2242,
+    "triangles": 446
+   },
+   "sha256": "b7430ca9e38fbe23"
+  },
+  "actor-library/creature/r/swimmer.nif": {
+   "row": {
+    "extent": [
+     0.999,
+     0.981,
+     0.974
+    ],
+    "hull": 0.9989,
+    "least_girth": 0.031,
+    "lost": 0,
+    "open": 0,
+    "problems": 1,
+    "seam_gap": 0.315,
+    "seam_open": 0.036,
+    "source_triangles": 2423,
+    "triangles": 476
+   },
+   "sha256": "c7eaf6ffb3656dfe"
+  },
+  "actor-library/creature/r/udyrfrykte.nif": {
+   "row": {
+    "extent": [
+     1.017,
+     0.993,
+     0.992
+    ],
+    "hull": 0.9493,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 9,
+    "problems": 4,
+    "seam_gap": 0.299,
+    "seam_open": 0.238,
+    "source_triangles": 4106,
+    "triangles": 589
+   },
+   "sha256": "5a054c0b368274c2"
+  },
+  "actor-library/creature/r/undeadwolf_2.nif": {
+   "row": {
+    "extent": [
+     0.969,
+     0.987,
+     0.993
+    ],
+    "hull": 0.9338,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 48,
+    "problems": 5,
+    "seam_gap": 0.438,
+    "seam_open": 0.441,
+    "source_triangles": 4280,
+    "triangles": 473
+   },
+   "sha256": "8c168af24456b896"
+  },
+  "actor-library/creature/r/wingedtwilight.nif": {
+   "row": {
+    "extent": [
+     0.985,
+     0.978,
+     0.986
+    ],
+    "hull": 0.9236,
+    "least_girth": 0.005,
+    "lost": 0,
+    "open": 151,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2477,
+    "triangles": 458
+   },
+   "sha256": "a75f3e6992f7bb38"
+  },
+  "actor-library/creature/r/wolf_black.nif": {
+   "row": {
+    "extent": [
+     1.002,
+     0.995,
+     0.995
+    ],
+    "hull": 0.9995,
+    "least_girth": 0.025,
+    "lost": 0,
+    "open": 64,
+    "problems": 3,
+    "seam_gap": 0.338,
+    "seam_open": 0.45,
+    "source_triangles": 2534,
+    "triangles": 476
+   },
+   "sha256": "3dcf227282f991f6"
+  },
+  "actor-library/creature/r/wolf_red.nif": {
+   "row": {
+    "extent": [
+     1.002,
+     0.995,
+     0.995
+    ],
+    "hull": 0.9995,
+    "least_girth": 0.025,
+    "lost": 0,
+    "open": 64,
+    "problems": 3,
+    "seam_gap": 0.338,
+    "seam_open": 0.45,
+    "source_triangles": 2534,
+    "triangles": 476
+   },
+   "sha256": "fb28760b29f2a217"
+  },
+  "actor-library/creature/r/wolf_white.nif": {
+   "row": {
+    "extent": [
+     1.002,
+     0.995,
+     0.995
+    ],
+    "hull": 0.9995,
+    "least_girth": 0.025,
+    "lost": 0,
+    "open": 64,
+    "problems": 3,
+    "seam_gap": 0.338,
+    "seam_open": 0.45,
+    "source_triangles": 2534,
+    "triangles": 476
+   },
+   "sha256": "4f26c759f6442b9f"
+  },
+  "actor-library/npc/0e25be585b20dedd": {
+   "row": {
+    "extent": [
+     0.972,
+     0.874,
+     0.997
+    ],
+    "hull": 0.9839,
+    "least_girth": 0.137,
+    "lost": 0,
+    "open": 46,
+    "problems": 4,
+    "seam_gap": 0.322,
+    "seam_open": 0.197,
+    "source_triangles": 3548,
+    "triangles": 666
+   },
+   "sha256": "87b6ae949e31c0f2"
+  },
+  "actor-library/npc/2dcb934b74caa108": {
+   "row": {
+    "extent": [
+     0.944,
+     1.015,
+     1.005
+    ],
+    "hull": 0.9714,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 13,
+    "problems": 4,
+    "seam_gap": 0.625,
+    "seam_open": 0.441,
+    "source_triangles": 3582,
+    "triangles": 666
+   },
+   "sha256": "b155e420ef19058b"
+  },
+  "actor-library/npc/38c487e6c061356d": {
+   "row": {
+    "extent": [
+     0.961,
+     0.987,
+     0.999
+    ],
+    "hull": 0.9642,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 73,
+    "problems": 5,
+    "seam_gap": 0.343,
+    "seam_open": 0.17,
+    "source_triangles": 4716,
+    "triangles": 665
+   },
+   "sha256": "148ab605f6f2f6e3"
+  },
+  "actor-library/npc/5b117ce7d59c2402": {
+   "row": {
+    "extent": [
+     0.932,
+     0.995,
+     0.971
+    ],
+    "hull": 0.9761,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 49,
+    "problems": 4,
+    "seam_gap": 0.955,
+    "seam_open": 0.526,
+    "source_triangles": 5595,
+    "triangles": 595
+   },
+   "sha256": "c473986b67f6c0d5"
+  },
+  "actor-library/npc/5c2f338b5a67018b": {
+   "row": {
+    "extent": [
+     0.99,
+     0.96,
+     0.998
+    ],
+    "hull": 0.9782,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 155,
+    "problems": 4,
+    "seam_gap": 0.528,
+    "seam_open": 0.139,
+    "source_triangles": 4771,
+    "triangles": 664
+   },
+   "sha256": "2fa0ba90c8df86a6"
+  },
+  "actor-library/npc/64f2368c92bf1697": {
+   "row": {
+    "extent": [
+     0.986,
+     1.032,
+     0.989
+    ],
+    "hull": 0.9843,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 46,
+    "problems": 4,
+    "seam_gap": 0.56,
+    "seam_open": 0.061,
+    "source_triangles": 5388,
+    "triangles": 629
+   },
+   "sha256": "7d7ceabaafe8469f"
+  },
+  "actor-library/npc/697b5e43f14e5f56": {
+   "row": {
+    "extent": [
+     0.903,
+     0.962,
+     0.997
+    ],
+    "hull": 0.9909,
+    "least_girth": 0.001,
+    "lost": 0,
+    "open": 20,
+    "problems": 5,
+    "seam_gap": 0.37,
+    "seam_open": 0.075,
+    "source_triangles": 4371,
+    "triangles": 665
+   },
+   "sha256": "6970dfdc3bd064ab"
+  },
+  "actor-library/npc/72969273a06bdd48": {
+   "row": {
+    "extent": [
+     0.991,
+     0.997,
+     0.999
+    ],
+    "hull": 0.9958,
+    "least_girth": 0.545,
+    "lost": 0,
+    "open": 6,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2730,
+    "triangles": 666
+   },
+   "sha256": "9b9a5ad358f9dc13"
+  },
+  "actor-library/npc/795b72e8da35d80f": {
+   "row": {
+    "extent": [
+     0.961,
+     1.004,
+     1.009
+    ],
+    "hull": 1.0,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 7,
+    "problems": 4,
+    "seam_gap": 0.409,
+    "seam_open": 0.177,
+    "source_triangles": 3509,
+    "triangles": 608
+   },
+   "sha256": "210dbe732eed990e"
+  },
+  "actor-library/npc/82feca0167fa28e2": {
+   "row": {
+    "extent": [
+     0.885,
+     0.977,
+     0.982
+    ],
+    "hull": 0.982,
+    "least_girth": 0.202,
+    "lost": 0,
+    "open": 23,
+    "problems": 4,
+    "seam_gap": 0.62,
+    "seam_open": 0.47,
+    "source_triangles": 4672,
+    "triangles": 613
+   },
+   "sha256": "e8c183d8cc336fa4"
+  },
+  "actor-library/npc/8a0c436e2400d07d": {
+   "row": {
+    "extent": [
+     1.032,
+     1.026,
+     0.99
+    ],
+    "hull": 0.9731,
+    "least_girth": 0.053,
+    "lost": 0,
+    "open": 80,
+    "problems": 4,
+    "seam_gap": 0.746,
+    "seam_open": 0.672,
+    "source_triangles": 4957,
+    "triangles": 666
+   },
+   "sha256": "b76859a76d12fb1c"
+  },
+  "actor-library/npc/92fb334e753e0f82": {
+   "row": {
+    "extent": [
+     0.943,
+     0.957,
+     1.002
+    ],
+    "hull": 0.9667,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 14,
+    "problems": 6,
+    "seam_gap": 0.791,
+    "seam_open": 0.383,
+    "source_triangles": 3846,
+    "triangles": 661
+   },
+   "sha256": "7e04e8d519ac25fe"
+  },
+  "actor-library/npc/9c688a65b024f3b0": {
+   "row": {
+    "extent": [
+     2.271,
+     5.053,
+     0.153
+    ],
+    "hull": 0.0,
+    "least_girth": 0.0,
+    "lost": 23,
+    "open": 70,
+    "problems": 8,
+    "seam_gap": 30.859,
+    "seam_open": 1.0,
+    "source_triangles": 2935,
+    "triangles": 585
+   },
+   "sha256": "b4075a9520d123fc"
+  },
+  "actor-library/npc/9fe098b045577d29": {
+   "row": {
+    "extent": [
+     0.991,
+     1.036,
+     0.996
+    ],
+    "hull": 0.9859,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 20,
+    "problems": 4,
+    "seam_gap": 0.618,
+    "seam_open": 0.467,
+    "source_triangles": 3622,
+    "triangles": 673
+   },
+   "sha256": "39a93c57beea6621"
+  },
+  "actor-library/npc/a430ea07c1446cbe": {
+   "row": {
+    "extent": [
+     0.998,
+     0.963,
+     0.993
+    ],
+    "hull": 0.9979,
+    "least_girth": 0.47,
+    "lost": 0,
+    "open": 25,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3382,
+    "triangles": 634
+   },
+   "sha256": "d3e0ba053ef1edca"
+  },
+  "actor-library/npc/abfd45f16d6f0ddf": {
+   "row": {
+    "extent": [
+     0.995,
+     1.05,
+     1.005
+    ],
+    "hull": 0.9755,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 110,
+    "problems": 4,
+    "seam_gap": 0.512,
+    "seam_open": 0.232,
+    "source_triangles": 5376,
+    "triangles": 663
+   },
+   "sha256": "5a35935af28ec3db"
+  },
+  "actor-library/npc/b7e7bd47d64bef12": {
+   "row": {
+    "extent": [
+     1.014,
+     1.008,
+     0.987
+    ],
+    "hull": 0.9892,
+    "least_girth": 0.263,
+    "lost": 0,
+    "open": 0,
+    "problems": 2,
+    "seam_gap": 0.261,
+    "seam_open": 0.119,
+    "source_triangles": 3305,
+    "triangles": 533
+   },
+   "sha256": "70ab53b0d1a64931"
+  },
+  "actor-library/npc/c2e2081969790099": {
+   "row": {
+    "extent": [
+     1.002,
+     0.881,
+     0.982
+    ],
+    "hull": 0.9892,
+    "least_girth": 0.314,
+    "lost": 0,
+    "open": 42,
+    "problems": 4,
+    "seam_gap": 0.896,
+    "seam_open": 0.448,
+    "source_triangles": 5519,
+    "triangles": 592
+   },
+   "sha256": "848b10b31959703d"
+  },
+  "actor-library/npc/d44304f33166c305": {
+   "row": {
+    "extent": [
+     0.903,
+     0.992,
+     0.988
+    ],
+    "hull": 0.9441,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 2,
+    "problems": 5,
+    "seam_gap": 0.789,
+    "seam_open": 0.466,
+    "source_triangles": 3485,
+    "triangles": 568
+   },
+   "sha256": "b5579c32ef4185f3"
+  },
+  "actor-library/npc/db5fff519444bb66": {
+   "row": {
+    "extent": [
+     0.994,
+     0.987,
+     0.985
+    ],
+    "hull": 0.9921,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 19,
+    "problems": 3,
+    "seam_gap": 0.756,
+    "seam_open": 0.229,
+    "source_triangles": 4027,
+    "triangles": 664
+   },
+   "sha256": "e6cc4169a00fb329"
+  },
+  "actor-library/npc/de395b3f912ab1af": {
+   "row": {
+    "extent": [
+     0.916,
+     0.925,
+     0.998
+    ],
+    "hull": 0.9751,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 24,
+    "problems": 5,
+    "seam_gap": 0.64,
+    "seam_open": 0.662,
+    "source_triangles": 4482,
+    "triangles": 666
+   },
+   "sha256": "eaa6fad97c1946bc"
+  },
+  "actor-library/npc/e1a89dbc08055af1": {
+   "row": {
+    "extent": [
+     0.896,
+     0.998,
+     0.998
+    ],
+    "hull": 0.9784,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 64,
+    "problems": 4,
+    "seam_gap": 1.033,
+    "seam_open": 0.471,
+    "source_triangles": 5904,
+    "triangles": 666
+   },
+   "sha256": "7ca55c1d616b16e8"
+  },
+  "actor-library/npc/e2c94e11eda17074": {
+   "row": {
+    "extent": [
+     0.918,
+     0.909,
+     0.988
+    ],
+    "hull": 0.982,
+    "least_girth": 0.144,
+    "lost": 0,
+    "open": 15,
+    "problems": 5,
+    "seam_gap": 0.746,
+    "seam_open": 0.339,
+    "source_triangles": 4016,
+    "triangles": 662
+   },
+   "sha256": "3371cffe9c799a84"
+  },
+  "actor-library/npc/ef778a0799a8053d": {
+   "row": {
+    "extent": [
+     0.925,
+     0.956,
+     0.998
+    ],
+    "hull": 0.9571,
+    "least_girth": 0.451,
+    "lost": 0,
+    "open": 40,
+    "problems": 6,
+    "seam_gap": 0.342,
+    "seam_open": 0.148,
+    "source_triangles": 4275,
+    "triangles": 849
+   },
+   "sha256": "49ac24027656c055"
+  },
+  "actor-library/npc/f1c433ad494d8a18": {
+   "row": {
+    "extent": [
+     0.961,
+     0.99,
+     1.0
+    ],
+    "hull": 0.9432,
+    "least_girth": 0.068,
+    "lost": 0,
+    "open": 19,
+    "problems": 5,
+    "seam_gap": 0.957,
+    "seam_open": 0.356,
+    "source_triangles": 5157,
+    "triangles": 517
+   },
+   "sha256": "380a6f7f29fb0bba"
+  },
+  "chim-room-batches/resident/aleri aren": {
+   "row": {
+    "extent": [
+     0.911,
+     0.92,
+     1.0
+    ],
+    "hull": 0.9904,
+    "least_girth": 0.284,
+    "lost": 0,
+    "open": 25,
+    "problems": 5,
+    "seam_gap": 0.371,
+    "seam_open": 0.202,
+    "source_triangles": 5290,
+    "triangles": 446
+   },
+   "sha256": "6704e6921ebd3008"
+  },
+  "chim-room-batches/resident/andrelheim": {
+   "row": {
+    "extent": [
+     0.869,
+     0.971,
+     0.996
+    ],
+    "hull": 0.88,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 14,
+    "problems": 4,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3415,
+    "triangles": 503
+   },
+   "sha256": "57524329cc39e1e1"
+  },
+  "chim-room-batches/resident/bolvus ieneth": {
+   "row": {
+    "extent": [
+     0.954,
+     0.977,
+     0.992
+    ],
+    "hull": 0.9931,
+    "least_girth": 0.061,
+    "lost": 0,
+    "open": 3,
+    "problems": 4,
+    "seam_gap": 0.427,
+    "seam_open": 0.192,
+    "source_triangles": 4095,
+    "triangles": 663
+   },
+   "sha256": "80c8302874e79815"
+  },
+  "chim-room-batches/resident/breves omoril": {
+   "row": {
+    "extent": [
+     0.965,
+     0.988,
+     0.99
+    ],
+    "hull": 0.9917,
+    "least_girth": 0.519,
+    "lost": 0,
+    "open": 48,
+    "problems": 4,
+    "seam_gap": 0.658,
+    "seam_open": 0.399,
+    "source_triangles": 4302,
+    "triangles": 666
+   },
+   "sha256": "d02387401be761e1"
+  },
+  "chim-room-batches/resident/daglin selarar": {
+   "row": {
+    "extent": [
+     1.002,
+     1.002,
+     1.002
+    ],
+    "hull": 0.992,
+    "least_girth": 0.525,
+    "lost": 0,
+    "open": 20,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3224,
+    "triangles": 664
+   },
+   "sha256": "f986c9aada5d575e"
+  },
+  "chim-room-batches/resident/dreamer guard": {
+   "row": {
+    "extent": [
+     1.002,
+     0.979,
+     0.992
+    ],
+    "hull": 0.9729,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 22,
+    "problems": 2,
+    "seam_gap": 0.329,
+    "seam_open": 0.023,
+    "source_triangles": 3785,
+    "triangles": 665
+   },
+   "sha256": "f024e4b6c9eb8bdc"
+  },
+  "chim-room-batches/resident/faldan": {
+   "row": {
+    "extent": [
+     0.973,
+     0.928,
+     0.997
+    ],
+    "hull": 0.9982,
+    "least_girth": 0.535,
+    "lost": 0,
+    "open": 26,
+    "problems": 4,
+    "seam_gap": 0.524,
+    "seam_open": 0.151,
+    "source_triangles": 4796,
+    "triangles": 665
+   },
+   "sha256": "5b655b6b3ff7f454"
+  },
+  "chim-room-batches/resident/fryfnhild": {
+   "row": {
+    "extent": [
+     0.984,
+     1.019,
+     0.997
+    ],
+    "hull": 0.9975,
+    "least_girth": 0.136,
+    "lost": 0,
+    "open": 20,
+    "problems": 3,
+    "seam_gap": 0.528,
+    "seam_open": 0.401,
+    "source_triangles": 3298,
+    "triangles": 664
+   },
+   "sha256": "9da8657a566053f6"
+  },
+  "chim-room-batches/resident/garry": {
+   "row": {
+    "extent": [
+     0.996,
+     0.922,
+     0.998
+    ],
+    "hull": 0.9958,
+    "least_girth": 0.349,
+    "lost": 0,
+    "open": 15,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3062,
+    "triangles": 574
+   },
+   "sha256": "5d6193a814474329"
+  },
+  "chim-room-batches/resident/garvs ramarys": {
+   "row": {
+    "extent": [
+     0.928,
+     0.958,
+     1.0
+    ],
+    "hull": 0.9985,
+    "least_girth": 0.199,
+    "lost": 0,
+    "open": 30,
+    "problems": 5,
+    "seam_gap": 0.542,
+    "seam_open": 0.464,
+    "source_triangles": 3228,
+    "triangles": 667
+   },
+   "sha256": "0eb3cbfb6fbe29dd"
+  },
+  "chim-room-batches/resident/glallian maraennius": {
+   "row": {
+    "extent": [
+     0.965,
+     0.973,
+     0.993
+    ],
+    "hull": 0.9586,
+    "least_girth": 0.018,
+    "lost": 0,
+    "open": 41,
+    "problems": 5,
+    "seam_gap": 1.147,
+    "seam_open": 0.269,
+    "source_triangles": 3494,
+    "triangles": 665
+   },
+   "sha256": "0195952e6f9b464f"
+  },
+  "chim-room-batches/resident/hlireni indavel": {
+   "row": {
+    "extent": [
+     0.96,
+     0.999,
+     1.001
+    ],
+    "hull": 0.9865,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 64,
+    "problems": 4,
+    "seam_gap": 0.583,
+    "seam_open": 0.182,
+    "source_triangles": 5842,
+    "triangles": 672
+   },
+   "sha256": "aacfe9c8187ab6c5"
+  },
+  "chim-room-batches/resident/irbran kirbatha": {
+   "row": {
+    "extent": [
+     0.977,
+     0.989,
+     0.991
+    ],
+    "hull": 1.0,
+    "least_girth": 0.4,
+    "lost": 0,
+    "open": 16,
+    "problems": 3,
+    "seam_gap": 0.418,
+    "seam_open": 0.08,
+    "source_triangles": 3589,
+    "triangles": 661
+   },
+   "sha256": "897b7acde3e2460e"
+  },
+  "chim-room-batches/resident/meer": {
+   "row": {
+    "extent": [
+     0.908,
+     0.868,
+     0.992
+    ],
+    "hull": 0.952,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 0,
+    "problems": 4,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3365,
+    "triangles": 564
+   },
+   "sha256": "200d8dda3be28fed"
+  },
+  "chim-room-batches/resident/milara vedran": {
+   "row": {
+    "extent": [
+     0.979,
+     1.012,
+     0.98
+    ],
+    "hull": 0.9975,
+    "least_girth": 0.421,
+    "lost": 0,
+    "open": 21,
+    "problems": 3,
+    "seam_gap": 0.501,
+    "seam_open": 0.398,
+    "source_triangles": 3587,
+    "triangles": 664
+   },
+   "sha256": "6720a3b0d1c680a6"
+  },
+  "chim-room-batches/resident/moghakh gro-bagdub": {
+   "row": {
+    "extent": [
+     1.001,
+     1.026,
+     0.985
+    ],
+    "hull": 0.9829,
+    "least_girth": 0.159,
+    "lost": 0,
+    "open": 64,
+    "problems": 3,
+    "seam_gap": 0.712,
+    "seam_open": 0.249,
+    "source_triangles": 4144,
+    "triangles": 664
+   },
+   "sha256": "078e1d46796e54b9"
+  },
+  "chim-room-batches/resident/nitterius rato": {
+   "row": {
+    "extent": [
+     1.001,
+     1.015,
+     1.002
+    ],
+    "hull": 0.9984,
+    "least_girth": 0.035,
+    "lost": 0,
+    "open": 20,
+    "problems": 3,
+    "seam_gap": 0.359,
+    "seam_open": 0.057,
+    "source_triangles": 3192,
+    "triangles": 662
+   },
+   "sha256": "615a408fdd6990dc"
+  },
+  "chim-room-batches/resident/rernel arano": {
+   "row": {
+    "extent": [
+     0.996,
+     0.935,
+     0.999
+    ],
+    "hull": 0.995,
+    "least_girth": 0.172,
+    "lost": 0,
+    "open": 13,
+    "problems": 4,
+    "seam_gap": 0.362,
+    "seam_open": 0.086,
+    "source_triangles": 3486,
+    "triangles": 660
+   },
+   "sha256": "f656e3956024682a"
+  },
+  "chim-room-batches/resident/reynis ralvani": {
+   "row": {
+    "extent": [
+     0.987,
+     0.98,
+     0.997
+    ],
+    "hull": 0.9996,
+    "least_girth": 0.419,
+    "lost": 0,
+    "open": 8,
+    "problems": 3,
+    "seam_gap": 0.282,
+    "seam_open": 0.058,
+    "source_triangles": 3254,
+    "triangles": 662
+   },
+   "sha256": "aa8ed72745756dc3"
+  },
+  "chim-room-batches/resident/rilasi ralvayn": {
+   "row": {
+    "extent": [
+     0.995,
+     0.987,
+     0.999
+    ],
+    "hull": 0.996,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 71,
+    "problems": 3,
+    "seam_gap": 0.295,
+    "seam_open": 0.217,
+    "source_triangles": 4062,
+    "triangles": 581
+   },
+   "sha256": "363b3e6dd5286c81"
+  },
+  "chim-room-batches/resident/rithrannir": {
+   "row": {
+    "extent": [
+     0.957,
+     0.945,
+     0.998
+    ],
+    "hull": 0.9864,
+    "least_girth": 0.567,
+    "lost": 0,
+    "open": 57,
+    "problems": 5,
+    "seam_gap": 0.991,
+    "seam_open": 0.296,
+    "source_triangles": 4554,
+    "triangles": 663
+   },
+   "sha256": "de87e630da675aa9"
+  },
+  "chim-room-batches/resident/rogdul gro-bularz": {
+   "row": {
+    "extent": [
+     0.969,
+     0.96,
+     0.996
+    ],
+    "hull": 0.9798,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 0,
+    "problems": 4,
+    "seam_gap": 0.481,
+    "seam_open": 0.061,
+    "source_triangles": 3998,
+    "triangles": 661
+   },
+   "sha256": "4b5dfd8b69a403a0"
+  },
+  "chim-room-batches/resident/ruthrisu andoril": {
+   "row": {
+    "extent": [
+     0.999,
+     0.996,
+     1.0
+    ],
+    "hull": 0.9996,
+    "least_girth": 0.548,
+    "lost": 0,
+    "open": 39,
+    "problems": 3,
+    "seam_gap": 0.38,
+    "seam_open": 0.079,
+    "source_triangles": 3979,
+    "triangles": 665
+   },
+   "sha256": "492d8170f8eb6ae1"
+  },
+  "chim-room-batches/resident/salvas areleth": {
+   "row": {
+    "extent": [
+     1.032,
+     1.013,
+     0.988
+    ],
+    "hull": 0.9918,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 47,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3219,
+    "triangles": 548
+   },
+   "sha256": "07fd8da8745e6e92"
+  },
+  "chim-room-batches/resident/satyana": {
+   "row": {
+    "extent": [
+     1.011,
+     0.956,
+     1.01
+    ],
+    "hull": 0.9913,
+    "least_girth": 0.458,
+    "lost": 0,
+    "open": 53,
+    "problems": 4,
+    "seam_gap": 0.827,
+    "seam_open": 0.277,
+    "source_triangles": 4538,
+    "triangles": 666
+   },
+   "sha256": "d1795fdad7a65d38"
+  },
+  "chim-room-batches/resident/sonummu zabamat": {
+   "row": {
+    "extent": [
+     0.997,
+     0.989,
+     0.978
+    ],
+    "hull": 0.9931,
+    "least_girth": 0.515,
+    "lost": 0,
+    "open": 20,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3755,
+    "triangles": 663
+   },
+   "sha256": "4e1c485aabb33379"
+  },
+  "chim-room-batches/resident/talare arvel": {
+   "row": {
+    "extent": [
+     1.015,
+     1.002,
+     1.002
+    ],
+    "hull": 0.9873,
+    "least_girth": 0.253,
+    "lost": 0,
+    "open": 12,
+    "problems": 3,
+    "seam_gap": 0.538,
+    "seam_open": 0.476,
+    "source_triangles": 3730,
+    "triangles": 663
+   },
+   "sha256": "eba0c4539cf42747"
+  },
+  "chim-room-batches/resident/thaden ralas": {
+   "row": {
+    "extent": [
+     0.944,
+     0.994,
+     0.995
+    ],
+    "hull": 0.9962,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 20,
+    "problems": 4,
+    "seam_gap": 0.839,
+    "seam_open": 0.177,
+    "source_triangles": 4365,
+    "triangles": 665
+   },
+   "sha256": "3777486657492929"
+  },
+  "chim-room-batches/resident/urtisa romayn": {
+   "row": {
+    "extent": [
+     0.969,
+     0.917,
+     0.977
+    ],
+    "hull": 0.9867,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 23,
+    "problems": 5,
+    "seam_gap": 0.493,
+    "seam_open": 0.312,
+    "source_triangles": 3493,
+    "triangles": 666
+   },
+   "sha256": "82ac7a774ca77fda"
+  },
+  "chim-room-batches/resident/velsa orethi": {
+   "row": {
+    "extent": [
+     0.942,
+     0.957,
+     0.997
+    ],
+    "hull": 0.9622,
+    "least_girth": 0.024,
+    "lost": 0,
+    "open": 114,
+    "problems": 6,
+    "seam_gap": 0.525,
+    "seam_open": 0.124,
+    "source_triangles": 4684,
+    "triangles": 682
+   },
+   "sha256": "993065902fc2faf2"
+  },
+  "chim-room-batches/resident/wizard dead 01": {
+   "row": {
+    "extent": [
+     1.767,
+     4.874,
+     0.187
+    ],
+    "hull": 0.0,
+    "least_girth": 0.0,
+    "lost": 42,
+    "open": 81,
+    "problems": 8,
+    "seam_gap": 25.218,
+    "seam_open": 1.0,
+    "source_triangles": 4239,
+    "triangles": 631
+   },
+   "sha256": "6c74d64aa6b48b6d"
+  },
+  "chim-room-batches/resident/zebdusipal mantiti": {
+   "row": {
+    "extent": [
+     0.918,
+     0.947,
+     0.994
+    ],
+    "hull": 0.9731,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 8,
+    "problems": 5,
+    "seam_gap": 0.648,
+    "seam_open": 0.352,
+    "source_triangles": 3378,
+    "triangles": 665
+   },
+   "sha256": "bcf527c85722da83"
+  },
+  "chim-town-balmora/resident/balyn omavel": {
+   "row": {
+    "extent": [
+     0.919,
+     0.962,
+     0.998
+    ],
+    "hull": 0.9739,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 6,
+    "problems": 5,
+    "seam_gap": 0.663,
+    "seam_open": 0.406,
+    "source_triangles": 3398,
+    "triangles": 665
+   },
+   "sha256": "5ca0b68153245353"
+  },
+  "chim-town-balmora/resident/dralcea arethi": {
+   "row": {
+    "extent": [
+     0.908,
+     0.916,
+     1.001
+    ],
+    "hull": 1.0,
+    "least_girth": 0.227,
+    "lost": 0,
+    "open": 24,
+    "problems": 5,
+    "seam_gap": 0.527,
+    "seam_open": 0.148,
+    "source_triangles": 3395,
+    "triangles": 666
+   },
+   "sha256": "88955e864b8e40b9"
+  },
+  "chim-town-balmora/resident/dralosa athren": {
+   "row": {
+    "extent": [
+     0.99,
+     0.989,
+     1.005
+    ],
+    "hull": 1.0,
+    "least_girth": 0.56,
+    "lost": 0,
+    "open": 18,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3502,
+    "triangles": 624
+   },
+   "sha256": "f0d53c9846f4295c"
+  },
+  "chim-town-balmora/resident/dranas dradas": {
+   "row": {
+    "extent": [
+     0.993,
+     1.023,
+     0.999
+    ],
+    "hull": 0.9927,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 29,
+    "problems": 3,
+    "seam_gap": 0.669,
+    "seam_open": 0.659,
+    "source_triangles": 4568,
+    "triangles": 883
+   },
+   "sha256": "514f01e41c13130c"
+  },
+  "chim-town-balmora/resident/dreamer_talker01": {
+   "row": {
+    "extent": [
+     1.002,
+     0.922,
+     0.997
+    ],
+    "hull": 1.0,
+    "least_girth": 0.529,
+    "lost": 0,
+    "open": 9,
+    "problems": 3,
+    "seam_gap": 0.33,
+    "seam_open": 0.033,
+    "source_triangles": 3465,
+    "triangles": 662
+   },
+   "sha256": "515c9e66f1b9bd3a"
+  },
+  "chim-town-balmora/resident/ernil omoran": {
+   "row": {
+    "extent": [
+     0.935,
+     0.969,
+     1.004
+    ],
+    "hull": 0.9832,
+    "least_girth": 0.24,
+    "lost": 0,
+    "open": 18,
+    "problems": 5,
+    "seam_gap": 0.362,
+    "seam_open": 0.21,
+    "source_triangles": 3448,
+    "triangles": 639
+   },
+   "sha256": "a0276000f264330d"
+  },
+  "chim-town-balmora/resident/heddvild": {
+   "row": {
+    "extent": [
+     0.982,
+     0.914,
+     0.993
+    ],
+    "hull": 0.9682,
+    "least_girth": 0.038,
+    "lost": 0,
+    "open": 67,
+    "problems": 5,
+    "seam_gap": 0.374,
+    "seam_open": 0.236,
+    "source_triangles": 4228,
+    "triangles": 665
+   },
+   "sha256": "d5d9f800f92c22c2"
+  },
+  "chim-town-balmora/resident/hlaalu guard_outside": {
+   "row": {
+    "extent": [
+     0.932,
+     0.995,
+     1.002
+    ],
+    "hull": 0.977,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 47,
+    "problems": 4,
+    "seam_gap": 1.096,
+    "seam_open": 0.628,
+    "source_triangles": 5476,
+    "triangles": 568
+   },
+   "sha256": "2f13091c1ebab082"
+  },
+  "chim-town-balmora/resident/hul": {
+   "row": {
+    "extent": [
+     0.879,
+     0.839,
+     0.996
+    ],
+    "hull": 0.9894,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 0,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3346,
+    "triangles": 622
+   },
+   "sha256": "0a4f3e6061ac5a64"
+  },
+  "chim-town-balmora/resident/llandras belaal": {
+   "row": {
+    "extent": [
+     0.987,
+     1.076,
+     0.996
+    ],
+    "hull": 0.9991,
+    "least_girth": 0.303,
+    "lost": 0,
+    "open": 0,
+    "problems": 3,
+    "seam_gap": 0.346,
+    "seam_open": 0.082,
+    "source_triangles": 3504,
+    "triangles": 658
+   },
+   "sha256": "5dfd166b46626ce9"
+  },
+  "chim-town-balmora/resident/rararyn radarys": {
+   "row": {
+    "extent": [
+     0.942,
+     0.985,
+     1.002
+    ],
+    "hull": 0.9998,
+    "least_girth": 0.063,
+    "lost": 0,
+    "open": 67,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3081,
+    "triangles": 665
+   },
+   "sha256": "c7e202f03e935f42"
+  },
+  "chim-town-balmora/resident/selvil sareloth": {
+   "row": {
+    "extent": [
+     0.935,
+     0.981,
+     1.007
+    ],
+    "hull": 0.9836,
+    "least_girth": 0.083,
+    "lost": 0,
+    "open": 23,
+    "problems": 4,
+    "seam_gap": 0.6,
+    "seam_open": 0.39,
+    "source_triangles": 3550,
+    "triangles": 665
+   },
+   "sha256": "9b7bb3ebdc5883a2"
+  },
+  "chim-town-balmora/resident/shargam gro-shagdulg": {
+   "row": {
+    "extent": [
+     0.938,
+     0.991,
+     0.981
+    ],
+    "hull": 0.9898,
+    "least_girth": 0.518,
+    "lost": 0,
+    "open": 8,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3028,
+    "triangles": 613
+   },
+   "sha256": "7121e5c268de3be1"
+  },
+  "chim-town-balmora/resident/stargel": {
+   "row": {
+    "extent": [
+     0.97,
+     0.891,
+     0.998
+    ],
+    "hull": 0.9625,
+    "least_girth": 0.261,
+    "lost": 0,
+    "open": 4,
+    "problems": 4,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 2724,
+    "triangles": 488
+   },
+   "sha256": "7d898989090f3f02"
+  },
+  "chim-town-balmora/resident/tedryn brenur": {
+   "row": {
+    "extent": [
+     0.959,
+     1.009,
+     0.998
+    ],
+    "hull": 0.9967,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 15,
+    "problems": 4,
+    "seam_gap": 0.603,
+    "seam_open": 0.225,
+    "source_triangles": 4053,
+    "triangles": 663
+   },
+   "sha256": "df7313dd4635ce7b"
+  },
+  "chim-town-vivec_city/resident/adondasi sadalvel": {
+   "row": {
+    "extent": [
+     0.987,
+     1.05,
+     1.002
+    ],
+    "hull": 0.9996,
+    "least_girth": 0.397,
+    "lost": 0,
+    "open": 0,
+    "problems": 3,
+    "seam_gap": 0.265,
+    "seam_open": 0.241,
+    "source_triangles": 3382,
+    "triangles": 662
+   },
+   "sha256": "fed715d5ed0fc3d6"
+  },
+  "chim-town-vivec_city/resident/alvela saram": {
+   "row": {
+    "extent": [
+     0.999,
+     0.967,
+     0.977
+    ],
+    "hull": 0.982,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 41,
+    "problems": 4,
+    "seam_gap": 0.676,
+    "seam_open": 0.543,
+    "source_triangles": 5678,
+    "triangles": 665
+   },
+   "sha256": "27145c04b563679e"
+  },
+  "chim-town-vivec_city/resident/aren maren": {
+   "row": {
+    "extent": [
+     0.905,
+     0.705,
+     1.003
+    ],
+    "hull": 0.9638,
+    "least_girth": 0.315,
+    "lost": 0,
+    "open": 9,
+    "problems": 5,
+    "seam_gap": 0.284,
+    "seam_open": 0.034,
+    "source_triangles": 3464,
+    "triangles": 666
+   },
+   "sha256": "388147d20e4f85da"
+  },
+  "chim-town-vivec_city/resident/balur salvu": {
+   "row": {
+    "extent": [
+     1.002,
+     1.009,
+     1.002
+    ],
+    "hull": 0.9982,
+    "least_girth": 0.504,
+    "lost": 0,
+    "open": 3,
+    "problems": 2,
+    "seam_gap": 0.27,
+    "seam_open": 0.034,
+    "source_triangles": 3286,
+    "triangles": 664
+   },
+   "sha256": "428db26681232691"
+  },
+  "chim-town-vivec_city/resident/blatta hateria": {
+   "row": {
+    "extent": [
+     0.97,
+     0.962,
+     1.0
+    ],
+    "hull": 0.994,
+    "least_girth": 0.179,
+    "lost": 0,
+    "open": 36,
+    "problems": 4,
+    "seam_gap": 0.251,
+    "seam_open": 0.066,
+    "source_triangles": 3090,
+    "triangles": 634
+   },
+   "sha256": "5c9eb3d8082e46ae"
+  },
+  "chim-town-vivec_city/resident/dalse adren": {
+   "row": {
+    "extent": [
+     0.877,
+     0.733,
+     1.005
+    ],
+    "hull": 0.9674,
+    "least_girth": 0.415,
+    "lost": 0,
+    "open": 7,
+    "problems": 5,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3434,
+    "triangles": 665
+   },
+   "sha256": "688b4b5c9cf38ca3"
+  },
+  "chim-town-vivec_city/resident/danso indules": {
+   "row": {
+    "extent": [
+     1.058,
+     1.023,
+     0.995
+    ],
+    "hull": 0.9829,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 97,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3250,
+    "triangles": 666
+   },
+   "sha256": "308af102bcf37c29"
+  },
+  "chim-town-vivec_city/resident/daroso sethri": {
+   "row": {
+    "extent": [
+     0.901,
+     1.051,
+     1.003
+    ],
+    "hull": 0.9869,
+    "least_girth": 0.215,
+    "lost": 0,
+    "open": 35,
+    "problems": 5,
+    "seam_gap": 1.108,
+    "seam_open": 0.205,
+    "source_triangles": 5241,
+    "triangles": 665
+   },
+   "sha256": "b487ed4debc6f9a4"
+  },
+  "chim-town-vivec_city/resident/devas irano": {
+   "row": {
+    "extent": [
+     0.905,
+     0.705,
+     1.003
+    ],
+    "hull": 0.9638,
+    "least_girth": 0.315,
+    "lost": 0,
+    "open": 7,
+    "problems": 5,
+    "seam_gap": 0.284,
+    "seam_open": 0.031,
+    "source_triangles": 3448,
+    "triangles": 666
+   },
+   "sha256": "bffd44b13c9138c3"
+  },
+  "chim-town-vivec_city/resident/fainertil": {
+   "row": {
+    "extent": [
+     0.963,
+     0.949,
+     1.002
+    ],
+    "hull": 0.9963,
+    "least_girth": 0.381,
+    "lost": 0,
+    "open": 54,
+    "problems": 5,
+    "seam_gap": 0.547,
+    "seam_open": 0.534,
+    "source_triangles": 4758,
+    "triangles": 530
+   },
+   "sha256": "a8952ba489cd61c8"
+  },
+  "chim-town-vivec_city/resident/fevasa saryon": {
+   "row": {
+    "extent": [
+     0.995,
+     0.946,
+     0.995
+    ],
+    "hull": 0.9937,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 25,
+    "problems": 4,
+    "seam_gap": 0.625,
+    "seam_open": 0.088,
+    "source_triangles": 4674,
+    "triangles": 663
+   },
+   "sha256": "5d0c0919ecba0ce2"
+  },
+  "chim-town-vivec_city/resident/hlaalu guard": {
+   "row": {
+    "extent": [
+     0.932,
+     0.995,
+     1.002
+    ],
+    "hull": 0.977,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 47,
+    "problems": 4,
+    "seam_gap": 1.096,
+    "seam_open": 0.628,
+    "source_triangles": 5476,
+    "triangles": 568
+   },
+   "sha256": "2f13091c1ebab082"
+  },
+  "chim-town-vivec_city/resident/hlaalu sharpshooter": {
+   "row": {
+    "extent": [
+     0.932,
+     0.995,
+     1.002
+    ],
+    "hull": 0.977,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 47,
+    "problems": 4,
+    "seam_gap": 1.096,
+    "seam_open": 0.628,
+    "source_triangles": 5476,
+    "triangles": 568
+   },
+   "sha256": "2f13091c1ebab082"
+  },
+  "chim-town-vivec_city/resident/ian": {
+   "row": {
+    "extent": [
+     0.957,
+     0.908,
+     0.99
+    ],
+    "hull": 0.9673,
+    "least_girth": 0.379,
+    "lost": 0,
+    "open": 18,
+    "problems": 6,
+    "seam_gap": 0.555,
+    "seam_open": 0.236,
+    "source_triangles": 3760,
+    "triangles": 483
+   },
+   "sha256": "70da5df4e94d4672"
+  },
+  "chim-town-vivec_city/resident/imperial guard_ebonhear": {
+   "row": {
+    "extent": [
+     0.964,
+     1.002,
+     1.002
+    ],
+    "hull": 0.9979,
+    "least_girth": 0.399,
+    "lost": 0,
+    "open": 8,
+    "problems": 4,
+    "seam_gap": 0.348,
+    "seam_open": 0.168,
+    "source_triangles": 4153,
+    "triangles": 666
+   },
+   "sha256": "96df7ff0d5d4625e"
+  },
+  "chim-town-vivec_city/resident/irvama othrelas": {
+   "row": {
+    "extent": [
+     0.995,
+     1.022,
+     0.993
+    ],
+    "hull": 0.9956,
+    "least_girth": 0.304,
+    "lost": 0,
+    "open": 26,
+    "problems": 3,
+    "seam_gap": 0.599,
+    "seam_open": 0.05,
+    "source_triangles": 4673,
+    "triangles": 663
+   },
+   "sha256": "c53f011d79f2c2c3"
+  },
+  "chim-town-vivec_city/resident/maline masolaude": {
+   "row": {
+    "extent": [
+     0.957,
+     0.913,
+     1.002
+    ],
+    "hull": 0.9981,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 12,
+    "problems": 5,
+    "seam_gap": 0.515,
+    "seam_open": 0.177,
+    "source_triangles": 3296,
+    "triangles": 665
+   },
+   "sha256": "b8a7db1fe7d32a73"
+  },
+  "chim-town-vivec_city/resident/mivul urvon": {
+   "row": {
+    "extent": [
+     0.994,
+     1.067,
+     0.995
+    ],
+    "hull": 0.9938,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 81,
+    "problems": 4,
+    "seam_gap": 0.472,
+    "seam_open": 0.411,
+    "source_triangles": 5435,
+    "triangles": 681
+   },
+   "sha256": "1a18c267723afd9b"
+  },
+  "chim-town-vivec_city/resident/nalami veleth": {
+   "row": {
+    "extent": [
+     0.994,
+     0.98,
+     0.971
+    ],
+    "hull": 0.9943,
+    "least_girth": 0.168,
+    "lost": 0,
+    "open": 8,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3390,
+    "triangles": 665
+   },
+   "sha256": "78b51d264b2b896d"
+  },
+  "chim-town-vivec_city/resident/nalosi alari": {
+   "row": {
+    "extent": [
+     1.002,
+     0.881,
+     0.982
+    ],
+    "hull": 0.9892,
+    "least_girth": 0.314,
+    "lost": 0,
+    "open": 42,
+    "problems": 4,
+    "seam_gap": 0.896,
+    "seam_open": 0.487,
+    "source_triangles": 5519,
+    "triangles": 590
+   },
+   "sha256": "e147c495c8df58f8"
+  },
+  "chim-town-vivec_city/resident/nathala herendas": {
+   "row": {
+    "extent": [
+     0.99,
+     1.002,
+     1.001
+    ],
+    "hull": 0.9789,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 20,
+    "problems": 3,
+    "seam_gap": 0.563,
+    "seam_open": 0.282,
+    "source_triangles": 3262,
+    "triangles": 653
+   },
+   "sha256": "257503cfbbc50b4b"
+  },
+  "chim-town-vivec_city/resident/nevosi hlan": {
+   "row": {
+    "extent": [
+     0.972,
+     0.989,
+     1.002
+    ],
+    "hull": 0.998,
+    "least_girth": 0.226,
+    "lost": 0,
+    "open": 3,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3148,
+    "triangles": 660
+   },
+   "sha256": "471ba176428480bc"
+  },
+  "chim-town-vivec_city/resident/nilera ieneth": {
+   "row": {
+    "extent": [
+     0.982,
+     0.987,
+     0.975
+    ],
+    "hull": 0.9942,
+    "least_girth": 0.529,
+    "lost": 0,
+    "open": 8,
+    "problems": 3,
+    "seam_gap": 0.537,
+    "seam_open": 0.393,
+    "source_triangles": 3368,
+    "triangles": 660
+   },
+   "sha256": "51b0b27258fbb28d"
+  },
+  "chim-town-vivec_city/resident/olfin gro-logrob": {
+   "row": {
+    "extent": [
+     0.985,
+     0.91,
+     0.994
+    ],
+    "hull": 0.9854,
+    "least_girth": 0.336,
+    "lost": 0,
+    "open": 52,
+    "problems": 4,
+    "seam_gap": 0.632,
+    "seam_open": 0.735,
+    "source_triangles": 4758,
+    "triangles": 531
+   },
+   "sha256": "c687cae31829b03b"
+  },
+  "chim-town-vivec_city/resident/ordinator wander": {
+   "row": {
+    "extent": [
+     1.002,
+     0.881,
+     0.982
+    ],
+    "hull": 0.9892,
+    "least_girth": 0.314,
+    "lost": 0,
+    "open": 42,
+    "problems": 4,
+    "seam_gap": 0.896,
+    "seam_open": 0.448,
+    "source_triangles": 5519,
+    "triangles": 592
+   },
+   "sha256": "848b10b31959703d"
+  },
+  "chim-town-vivec_city/resident/ordinator_high fane": {
+   "row": {
+    "extent": [
+     1.002,
+     0.881,
+     0.982
+    ],
+    "hull": 0.9892,
+    "least_girth": 0.314,
+    "lost": 0,
+    "open": 42,
+    "problems": 4,
+    "seam_gap": 0.896,
+    "seam_open": 0.448,
+    "source_triangles": 5519,
+    "triangles": 592
+   },
+   "sha256": "848b10b31959703d"
+  },
+  "chim-town-vivec_city/resident/pilus amatius": {
+   "row": {
+    "extent": [
+     1.048,
+     1.045,
+     0.987
+    ],
+    "hull": 0.9738,
+    "least_girth": 0.298,
+    "lost": 0,
+    "open": 22,
+    "problems": 4,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3057,
+    "triangles": 666
+   },
+   "sha256": "1ec6f16bd2e66135"
+  },
+  "chim-town-vivec_city/resident/talsi uvayn": {
+   "row": {
+    "extent": [
+     0.877,
+     0.733,
+     1.005
+    ],
+    "hull": 0.9733,
+    "least_girth": 0.415,
+    "lost": 0,
+    "open": 8,
+    "problems": 4,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3390,
+    "triangles": 665
+   },
+   "sha256": "928f917bad230366"
+  },
+  "chim-town-vivec_city/resident/tinos drothan": {
+   "row": {
+    "extent": [
+     0.972,
+     0.946,
+     0.989
+    ],
+    "hull": 0.9971,
+    "least_girth": 0.226,
+    "lost": 0,
+    "open": 3,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3176,
+    "triangles": 661
+   },
+   "sha256": "4c59f9299dd19b3a"
+  },
+  "chim-town-vivec_city/resident/travellingnewwoman": {
+   "row": {
+    "extent": [
+     0.881,
+     0.839,
+     0.999
+    ],
+    "hull": 0.9947,
+    "least_girth": 0.0,
+    "lost": 0,
+    "open": 0,
+    "problems": 3,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3363,
+    "triangles": 659
+   },
+   "sha256": "3dd34488fd233ede"
+  },
+  "chim-town-vivec_city/resident/vedran balen": {
+   "row": {
+    "extent": [
+     0.977,
+     0.962,
+     0.99
+    ],
+    "hull": 0.9956,
+    "least_girth": 0.319,
+    "lost": 0,
+    "open": 15,
+    "problems": 4,
+    "seam_gap": 0.355,
+    "seam_open": 0.057,
+    "source_triangles": 4023,
+    "triangles": 666
+   },
+   "sha256": "ce8cc1997620e69f"
+  },
+  "chim-town-vivec_city/resident/vilamon": {
+   "row": {
+    "extent": [
+     0.996,
+     0.955,
+     0.997
+    ],
+    "hull": 0.9991,
+    "least_girth": 0.421,
+    "lost": 0,
+    "open": 0,
+    "problems": 2,
+    "seam_gap": 0.0,
+    "seam_open": 0.0,
+    "source_triangles": 3491,
+    "triangles": 531
+   },
+   "sha256": "179f8fcaaccd2237"
+  }
+ },
+ "release": "v0.0.72-dev1",
+ "rule": "tools/actor_hull_check.py: a model whose file is the baseline's passes; a measured model that fails the outer-hull check and is worse than its row here stops the build (ratchet)",
+ "run": "2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2",
+ "sample": 32,
+ "worse": {
+  "extent": 0.01,
+  "hull": 0.005,
+  "least_girth": 0.02,
+  "seam_open": 0.02
+ }
+}

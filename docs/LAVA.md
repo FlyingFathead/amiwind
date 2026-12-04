@@ -1,6 +1,6 @@
 # Lava
 
-_Last updated with AmiWind v0.0.70-dev2 (29 November 2026)._
+_Last updated with AmiWind v0.0.72-dev2 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -10,6 +10,7 @@ _Last updated with AmiWind v0.0.70-dev2 (29 November 2026)._
 - [The census](#the-census)
 - [The map layer and the tracker audit](#the-map-layer-and-the-tracker-audit)
 - [Conversion: one implementation for every builder](#conversion-one-implementation-for-every-builder)
+- [The hot oil's own drift](#the-hot-oils-own-drift)
 - [Engine settings](#engine-settings)
 - [Visibility and memory](#visibility-and-memory)
 - [On the world map](#on-the-world-map)
@@ -134,6 +135,39 @@ Where it is implemented, once for every builder:
   loop). Its activator leaves the room's statics, so the oil is drawn as its liquid only, with the oil's own textures
   as the warp texture. Every lava-named pool gives exactly what it gave before (LAVA-POOL-NOT-LAVA-NAMED-66).
 
+## The hot oil's own drift
+
+Sotha Sil's hot oil pools (`act_hot_oil_512`: 19 in the Dome of Udok, one in the Central Gearworks) are a stack of
+flat layers, each sliding its texture over a 48-second loop: the glowing oil (`Tx_hot_oil`, self-lit) drifts
+diagonally two texture widths a loop under it a second oil layer that it covers, and on top the dark crust plates
+(`Tx_oil_crust`, blended by their alpha and lit by the room) drift one texture height a loop. Until v0.0.72 the room
+batch baked the stack into its one warp texture, so the pools showed one still picture with Quake's ripple
+(OIL-POOL-SURFACE-STATIC-72).
+
+From v0.0.72 the image step writes `id1/world/oil.awo` (`tools/oil_surface.py`), after the rooms are installed:
+
+- the layers the original shows from above, read from the pool mesh: the highest opaque one (the glowing oil) and the
+  blended ones over it (the crust); the layer under the opaque one is covered and left out;
+- each as a 64 x 64 palette texture turned onto the room face's texture axes (the original's texture repeats every
+  256 units, which is 64 texels of the room face), lit as the original lights it in its room: the oil at its own
+  colour (emissive), the crust at the cell's ambient light and its sunlight from the interior sun direction (the Dome
+  of Udok and the Central Gearworks share one light: ambient 100, 20, 80 and sunlight 30, 20, 20), its alpha as a
+  4 x 4 ordered dither in its own texels;
+- each layer's offset in whole texels over the loop (128 steps: the oil moves a texel each step on both axes, the
+  crust a texel every second step on one);
+- the checksums of the oil rooms' warp textures as the room maps hold them.
+
+A build tries the first three in its first minute on the game data (the early check `hot-oil-layers`), so a pool
+mesh the engine cannot compose stops it before any stage instead of in the image step.
+
+With `aw_oil 1` (the default, written into `default-game.cfg`) the engine (`aw_oil.c`) draws a warp texture whose
+checksum is in the table straight from one block composed of those layers, recomposed when a layer moves by a texel
+(a few times a second: the bottom layer copied row by row, the crust laid over it where it shows), without Quake's
+ripple; `aw_oil 0` draws the baked texture with the ripple, as before. Resident: the table (8,728 bytes) and one
+64 x 64 block. The room batches and their keys are unchanged; only the engine and the image step change.
+
+The game palette has no maroon of the original oil's hue: the nearest entries are browns of the same brightness.
+
 ## Engine settings
 
 | Setting | Default | Meaning |
@@ -144,6 +178,7 @@ Where it is implemented, once for every builder:
 | `aw_lava_tint_min` | 110 | tint strength (0-255) on stepping in |
 | `aw_lava_tint_max` | 230 | tint strength after `aw_lava_tint_ramp` seconds in lava |
 | `aw_lava_tint_ramp` | 3 | seconds from the first to the full tint ("red, then more red") |
+| `aw_oil` | 1 | Sotha Sil's hot oil drawn from its drifting layers (`dbg oil`; 0: the baked texture with the ripple; not saved) |
 
 Since v0.0.62 the game's own lava script runs: its HurtStandingActor hurts the player standing on a lava object that
 has an entity, with the script's own number. While it does, the lava volume's damage holds back, so the player is

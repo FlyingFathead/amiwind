@@ -46,6 +46,12 @@ static struct {int on,index,played,combat;double started;} cycle;
 #define KIT_SECONDS 1.5f
 static double last;
 static model_t *forced_world;
+/* LOOT-WINDOW-GAME-NOT-PAUSED-72: the forced groups and the picks at the send are timed by the world's clock (aw_ui.c,
+ * declared here: realtime less the time a window held the world), so nothing an actor plays steps behind an open
+ * window, the container window and the console included, and it goes on where it stood once the window closes.
+ * pick_now: that clock at this send. */
+double AW_WorldClock(void);
+static double pick_now;
 
 static edict_t *player(void) {
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !svs.clients[0].edict)return NULL;
@@ -602,7 +608,7 @@ static void over_items(picker_t *p,int frame,int ending) {
 static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_t *a,int g,int storm,int were) {
     aw_pick_state_t s;aw_pick_t o;const aw_fighter_t *f=AW_CombatFighter(e);
     int frame=(int)e->v.frame,fighting=f && !f->dead,out=frame,planned=0,rising=0;
-    float dt=(float)(realtime-p->last_time),progress;
+    float dt=(float)(pick_now-p->last_time),progress;
     const aw_anim_group_t *src=&a->g[g];
     if(p->last_time<=0 || dt<0 || dt>3)dt=0;
     if(dt>0){
@@ -612,7 +618,7 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
         while(yaw<-180)yaw+=360;
         p->yaw_rate=yaw/dt;
     }
-    VectorCopy(e->v.origin,p->last_origin);p->last_yaw=e->v.angles[1];p->last_time=realtime;p->seen=realtime;
+    VectorCopy(e->v.origin,p->last_origin);p->last_yaw=e->v.angles[1];p->last_time=pick_now;p->seen=realtime;
     p->send=pick_sends;   /* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: in use (picker_of) */
     memset(&s,0,sizeof(s));s.weapon=AW_PW_NONE;
     /* drawing and putting away (updateWeaponState: equip start .. equip stop, unequip ...) */
@@ -652,14 +658,14 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
     case AW_ANIM_IDLE:case AW_ANIM_SWIMIDLE:
         /* turning on the spot (Quake's yaw grows to the left), held a moment past the last turning frame (OpenMW holds
          * it 0.05 s; an actor here snaps its yaw in one think, so the hold is longer: TURN_HOLD) */
-        if(p->yaw_rate>TURN_DEGREES || p->yaw_rate<-TURN_DEGREES){p->turn=p->yaw_rate>0?AW_PM_TURNLEFT:AW_PM_TURNRIGHT;p->turn_until=realtime+TURN_HOLD;}
-        if(p->turn && realtime<p->turn_until)s.move=(unsigned char)p->turn;
+        if(p->yaw_rate>TURN_DEGREES || p->yaw_rate<-TURN_DEGREES){p->turn=p->yaw_rate>0?AW_PM_TURNLEFT:AW_PM_TURNRIGHT;p->turn_until=pick_now+TURN_HOLD;}
+        if(p->turn && pick_now<p->turn_until)s.move=(unsigned char)p->turn;
         else if(!fighting && p->has_chances){
-            if(realtime>=p->idle_until){
+            if(pick_now>=p->idle_until){
                 unsigned char rolls[8];int i;
                 for(i=0;i<8;i++)rolls[i]=(unsigned char)AW_Roll(101);
                 p->idle=(unsigned char)AW_PickWanderIdle(p->chances,IDLE_CHANCE_MULT,AW_Roll(101),rolls);
-                p->idle_until=realtime+5+AW_Roll(5);    /* the wander package's next choice (AmiWind pacing) */
+                p->idle_until=pick_now+5+AW_Roll(5);    /* the wander package's next choice (AmiWind pacing) */
             }
             s.idle=p->idle;
         }
@@ -811,6 +817,7 @@ void AW_AnimPickPreSend(void) {
      * into the storm, as OpenMW plays it over the upper body; storm_step after the pick), so the whole-body pick leaves
      * it out here */
     int i,storm=0,weres=0,picking;const aw_skel_table_t *wt=NULL;
+    pick_now=AW_WorldClock();   /* LOOT-WINDOW-GAME-NOT-PAUSED-72: the world's clock, standing behind an open window */
     pick_sends++;torso_now=0;   /* ACTOR-DRAW-STOPS-LEGS-69: this send's torso layers start empty */
     storm_now=0;                /* ACTOR-STORM-POSE-51: and its storm poses */
     pick_past_now=pick_drove_now=0;   /* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: this send's counts */
@@ -919,8 +926,8 @@ static int storm_keys(const aw_skel_table_t *t,int k[4]) {
 }
 static void storm_step(picker_t *p,edict_t *e,const aw_skel_table_t *t,int were) {
     float dir[2],dt;int want,k[4],storm;
-    dt=p->storm_time>0 && realtime>p->storm_time?(float)(realtime-p->storm_time):0;
-    p->storm_time=realtime;p->storm_frame=-1;
+    dt=p->storm_time>0 && pick_now>p->storm_time?(float)(pick_now-p->storm_time):0;
+    p->storm_time=pick_now;p->storm_frame=-1;
     storm=AW_WeatherStorm(dir);
     if(!storm && !p->storm.on)return;   /* no storm and no pose to finish: nothing looked up (the usual send) */
     if(were || p->own_only || !t || !storm_keys(t,k)){p->storm.on=0;return;}
@@ -1312,7 +1319,7 @@ void AW_AnimKitTick(void) {
     AW_HandsTick();       /* the first-person hands (aw_hand_models.c; was world.qc aw_hands_update) */
     AW_CycleItemsFrame(); /* dbg cycleitems: one check while it runs, nothing otherwise */
     sync();
-    dt=(float)(realtime-last);last=realtime;
+    {double now=AW_WorldClock();dt=(float)(now-last);last=now;}   /* LOOT-WINDOW-GAME-NOT-PAUSED-72: stands behind a window */
     /* a load or a stall stands still; a slow machine's long frames still play (SKEL-RUNTIME-COST-52: on the
      * slow-CPU preset, about 1.6 s a frame, the old 0.5 s cut left every forced group on its first frame) */
     if(dt<0 || dt>3.0f)dt=0;

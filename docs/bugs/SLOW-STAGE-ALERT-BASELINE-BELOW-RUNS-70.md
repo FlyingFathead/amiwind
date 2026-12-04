@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 8 times; something has to be done
+## PERSISTING: reported 10 times; something has to be done
 
 - Reported with v0.0.71-dev1 at 2026-11-30 15:42 +0200: Seen again in the v0.0.71-dev1 build: the alert called a reused stage of 31 seconds slow against a recorded 5 seconds.
 - Reported with v0.0.71-dev2 at 2026-11-30 22:48 +0200: Seen again in the v0.0.71-dev2 build: the alert called a reused stage of 17 seconds slow against a recorded 5 seconds.
@@ -12,6 +12,8 @@
 - Reported with v0.0.71-dev6 at 2026-12-02 01:19 +0200: Seen again in the v0.0.71-dev6 build: the reuse of the Solstheim sea stage reported as a stall against a recorded 5 s.
 - Reported with v0.0.71-dev7 at 2026-12-02 11:54 +0200: Seen again in the v0.0.71-dev7 build: the reuse of the Solstheim sea stage reported as a stall against a recorded 5 s.
 - Reported with v0.0.71 at 2026-12-02 23:51 +0200: On the v0.0.71 release build that reuses the seventh snapshot, the slow-stage alert fired for the room batches at 31 seconds against a recorded 5 seconds, although the stage was reused: copying and checking its 25,697 files takes that long, so the recorded figure is again below what a reuse costs.
+- Reported with v0.0.72-dev2 at 2026-12-04 12:22 +0200: Seen again on the v0.0.72-dev2 build: a reused stage that took 21 seconds was reported as a stall against a recorded 5 seconds while the build ran normally.
+- Reported with v0.0.72-dev2 at 2026-12-04 12:58 +0200: Seen again on the same v0.0.72-dev2 build: a stage that was rebuilt in 22 seconds, well under its usual rebuild time, was reported as a stall against a recorded reuse time of 5 seconds.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -50,13 +52,15 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-02 01:19 +0200: seen again in v0.0.71-dev6: Seen again in the v0.0.71-dev6 build: the reuse of the Solstheim sea stage reported as a stall against a recorded 5 s.
 - 2026-12-02 11:54 +0200: seen again in v0.0.71-dev7: Seen again in the v0.0.71-dev7 build: the reuse of the Solstheim sea stage reported as a stall against a recorded 5 s.
 - 2026-12-02 23:51 +0200: seen again in v0.0.71: On the v0.0.71 release build that reuses the seventh snapshot, the slow-stage alert fired for the room batches at 31 seconds against a recorded 5 seconds, although the stage was reused: copying and checking its 25,697 files takes that ...
+- 2026-12-04 12:22 +0200: seen again in v0.0.72-dev2: Seen again on the v0.0.72-dev2 build: a reused stage that took 21 seconds was reported as a stall against a recorded 5 seconds while the build ran normally.
+- 2026-12-04 12:58 +0200: seen again in v0.0.72-dev2: Seen again on the same v0.0.72-dev2 build: a stage that was rebuilt in 22 seconds, well under its usual rebuild time, was reported as a stall against a recorded reuse time of 5 seconds.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 8 times; something has to be done](#persisting-reported-8-times-something-has-to-be-done)
+- [PERSISTING: reported 10 times; something has to be done](#persisting-reported-10-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -247,6 +251,8 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [CHIM-STAGE-QUEUED-IDLE-68](CHIM-STAGE-QUEUED-IDLE-68.md): The world stage runs on about 2 of 24 cores for over 5 minutes while many units wait in its queue
 - [CHIM-STAIR-GATE-WORLD-RELOAD-36](CHIM-STAIR-GATE-WORLD-RELOAD-36.md): The CHIM stair gate's workers read the whole CHIM world again every time they switch frames (about 14.5 s per read on the 273-frame world)
 - [CHIM-STAIRGATE-SLOW-33](CHIM-STAIRGATE-SLOW-33.md): The CHIM stair gate takes over 10 minutes on the Balmora and Vivec Arena world
+- [CHIM-TOWN-VIVEC-STAGE-SLOWER-72](CHIM-TOWN-VIVEC-STAGE-SLOWER-72.md): The Vivec town stage of a full build is slower than every earlier build and ends on one core
+- [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): The town CHIM stage runs a long tail on about one core
 - [DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69](DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69.md): The snapshot route learns that the build needs expected rebuilds named only after the gate and publish have run
 - [EXPANSION-READER-ONE-MASTER-64](EXPANSION-READER-ONE-MASTER-64.md): Most builder readers load only the base game file; the roadmap calls the readers master-list readers
 - [GATE-IMAGE-REMOVED-52](GATE-IMAGE-REMOVED-52.md): A cleanup removed the image the gate s Linux host-parity step runs: the in-use check looked at containers only

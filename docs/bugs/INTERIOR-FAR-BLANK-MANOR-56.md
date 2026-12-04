@@ -27,12 +27,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
+| shipped | a numbered build | v0.0.65-dev1 (ad080ce, build 2026_11_11_v0.0.65-dev1_full-v0.0.65-dev1-try2_ad080ce) | 2026-11-11 | the delivered build's commit holds the fix commit 1915d007 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | fixed in source | a gated commit | v0.0.64-dev5 (1915d007) | 2026-12-03 | gate 9684 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-29: reported in v0.0.56-dev1
 - 2026-11-10: seen again in v0.0.64-dev4: Seen in Akulakhan's Chamber (room rifa4ef181ed, 3,000 x 2,934 local units; MiniWind at 32 MB Fast, room type 2, build 31c4c27e): flat cream-white areas behind the scaffold near the camera where the far cave wall should be.
+- 2026-11-11: shipped: a numbered build, v0.0.65-dev1 (ad080ce, build 2026_11_11_v0.0.65-dev1_full-v0.0.65-dev1-try2_ad080ce); the delivered build's commit holds the fix commit 1915d007 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-12-03: fixed in source: a gated commit, v0.0.64-dev5 (1915d007); gate 9684: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->

@@ -96,8 +96,18 @@ int AW_CamOrbitEntity(int number,int photo,float rate){
 void AW_HudToggle(void){aw_hud_hidden=!aw_hud_hidden;hud_toggles++;}
 int NUM_FOR_EDICT(edict_t *e){assert(e==&actor);return 5;}
 char *ED_NewString(char *s){strcpy(stringstore+1,s);return stringstore+1;}
-model_t *Mod_ForName(char *s,qboolean crash){assert(!crash && !strcmp(s,"gallery/m0000000000000003.mdl"));model_loads++;return &actor_model;}
-int AW_AliasBudgetAllows(int vertices,int triangles){assert(vertices==3 && triangles==1);return budget_ok;}
+/* MESH-SEAM-METHOD-62: the method-5 copy of the mudcrab (methods/5/<its path>), 2 triangles on 6 vertices */
+static model_t method_model;static int method_loads,anim_preps,item_preps,model_named,method1_copy;
+void AW_AnimPrep(edict_t *e){assert(e==&actor);anim_preps++;}
+void AW_ItemsPrep(edict_t *e){assert(e==&actor);item_preps++;}
+model_t *Mod_ForName(char *s,qboolean crash){
+    assert(!crash);
+    if(!strcmp(s,"methods/5/progs/c_mudcrab.mdl") || (method1_copy && !strcmp(s,"methods/1/progs/c_mudcrab.mdl"))){
+        method_loads++;return &method_model;
+    }
+    assert(!strcmp(s,"gallery/m0000000000000003.mdl"));model_loads++;return &actor_model;
+}
+int AW_AliasBudgetAllows(int vertices,int triangles){assert((vertices==3 && triangles==1) || (vertices==6 && triangles==2));return budget_ok;}
 int AW_RegionSelect(const char *name,const float *point,int intro){region_selected++;assert(!strcmp(name,"balmora"));assert(point[0]==800);return 1;}
 void SV_LinkEdict(edict_t *e,qboolean touch){}
 int AW_ConsoleCharWidth(void){return 8;}
@@ -114,7 +124,11 @@ char *ED_ParseEdict(char *data,edict_t *ent){
     strcpy(stringstore+64,"aw_npc");ent->v.classname=64;return data+strlen(data);
 }
 dfunction_t *ED_FindFunction(char *name){assert(!strcmp(name,"aw_npc"));return &spawn_function;}
-void PR_ExecuteProgram(func_t f){assert(f==0);executed++;actor.v.modelindex=1;sv.models[1]=&actor_model;}
+void PR_ExecuteProgram(func_t f){
+    assert(f==0);executed++;actor.v.modelindex=1;sv.models[1]=&actor_model;
+    /* the spawn function's setmodel names the model (only where a test reads it: MODEL_NAMED) */
+    if(model_named){strcpy(stringstore+96,strstr(parsed,"c_mudcrab")?"progs/c_mudcrab.mdl":"progs/a_000000000001.mdl");actor.v.model=96;}
+}
 void ED_Free(edict_t *e){e->free=true;}
 int COM_FOpenFile(char *s,FILE **f){
     const char *catalog="AWG1 3\n7\tCREA\tm0000000000000001\tm0000000000000001\t100\t40\t150\tdagoth_ur_1\tDagoth Ur\n"
@@ -131,8 +145,10 @@ int COM_FOpenFile(char *s,FILE **f){
         rewind(*f);return 1;
     }
     if(!strcmp(s,"gallery/poses.txt")){*f=tmpfile();assert(*f);fputs("AWGP1\n",*f);rewind(*f);return 6;}
-    if(!strcmp(s,"gallery/m0000000000000003.mdl") || !strcmp(s,"progs/a_000000000001.mdl") || !strcmp(s,"progs/c_mudcrab.mdl")){
-        byte header[72];memset(header,0,sizeof(header));memcpy(header,"IDPO",4);header[60]=3;header[64]=1;
+    if(!strcmp(s,"gallery/m0000000000000003.mdl") || !strcmp(s,"progs/a_000000000001.mdl") || !strcmp(s,"progs/c_mudcrab.mdl") ||
+       !strcmp(s,"methods/5/progs/c_mudcrab.mdl") || (method1_copy && !strcmp(s,"methods/1/progs/c_mudcrab.mdl"))){
+        byte header[72];int method_copy=!strncmp(s,"methods/",8);
+        memset(header,0,sizeof(header));memcpy(header,"IDPO",4);header[60]=method_copy?6:3;header[64]=method_copy?2:1;
         *f=tmpfile();assert(*f);assert(fwrite(header,1,sizeof(header),*f)==sizeof(header));rewind(*f);return sizeof(header);
     }
     if(!strcmp(s,"gallery/catalog.txt") && missing_catalog){*f=NULL;return -1;}
@@ -358,6 +374,41 @@ int main(void){
     {char id[96],name[96],model[64];int total=0;
      assert(AW_GalleryFind("fargoth",0,id,name,model,&total) && total==2 && !strcmp(model,"progs/a_000000000001.mdl"));
      draw();assert(strstr(drawn,"Mudcrab"));}            /* the arena's lookup leaves the shown actor as it was */
+    /* MESH-SEAM-METHOD-62, the A/B gallery of the reduction methods: method 1 is the image's own model; N (a key 1 to 9
+     * or dbg npcgallery method N) loads the map again and the actor wears methods/N/<its model> when the image has it,
+     * with its layout and tags read again; the panel and the console name the method drawn and its counts. A method
+     * the image has no model of shows method 1 and says so; the method is kept from model to model until the gallery
+     * is left. */
+    draw();assert(strstr(drawn,"Method 1: 1 tris, 3 verts (1-9)"));
+    model_named=1;queued[0]=0;argc=3;args[1]="method";args[2]="5";command();
+    assert(!strcmp(queued,"map charplane\n") && strstr(printed,"Gallery method 5 chosen"));
+    sv.active=false;AW_GalleryEntities();sv.active=true;
+    assert(method_loads==1 && anim_preps==1 && item_preps==1 && sv.models[(int)actor.v.modelindex]==&method_model);
+    assert(!strcmp(pr_strings+actor.v.model,"methods/5/progs/c_mudcrab.mdl"));
+    assert(strstr(printed,"Gallery method 5: methods/5/progs/c_mudcrab.mdl, 2 triangles, 6 vertices"));
+    draw();assert(strstr(drawn,"Method 5: 2 tris, 6 verts (1-9)") && strstr(drawn,"Mudcrab"));
+    argc=2;printed[0]=0;command();assert(strstr(printed,"Gallery method 5 (shown: 5)"));
+    /* a method this image has no model of: the image's own model, said on the panel */
+    queued[0]=0;assert(AW_GalleryKey('6',1,0,0) && AW_GalleryKey('6',0,0,0) && !strcmp(queued,"map charplane\n"));
+    sv.active=false;AW_GalleryEntities();sv.active=true;
+    assert(method_loads==1 && anim_preps==1 && !strcmp(pr_strings+actor.v.model,"progs/c_mudcrab.mdl"));
+    assert(strstr(printed,"Gallery method 1: progs/c_mudcrab.mdl, 1 triangles, 3 vertices"));
+    draw();assert(strstr(drawn,"Method 6: not baked; method 1 shown.") && strstr(drawn,"Method 1: 1 tris"));
+    /* out of range or not a number: refused, the method kept */
+    argc=3;args[2]="12";queued[0]=0;command();assert(!queued[0] && strstr(printed,"1 to 9"));
+    args[2]="5x";command();assert(!queued[0] && strstr(printed,"1 to 9"));
+    argc=2;command();assert(strstr(printed,"Gallery method 6 (shown: 1)"));
+    /* Shift+digit and Ctrl+digit are not the method keys */
+    queued[0]=0;assert(!AW_GalleryKey('5',1,1,0) && !queued[0]);
+    argc=3;args[2]="1";command();sv.active=false;AW_GalleryEntities();sv.active=true;
+    assert(strstr(printed,"Gallery method 1: progs/c_mudcrab.mdl"));
+    draw();assert(!strstr(drawn,"not baked") && strstr(drawn,"Method 1: 1 tris"));
+    /* where the test build's own method-1 bake differs from the image's model, method 1 wears that copy */
+    method1_copy=1;printed[0]=0;command();sv.active=false;AW_GalleryEntities();sv.active=true;
+    assert(method_loads==2 && !strcmp(pr_strings+actor.v.model,"methods/1/progs/c_mudcrab.mdl"));
+    assert(strstr(printed,"Gallery method 1: methods/1/progs/c_mudcrab.mdl, 2 triangles, 6 vertices"));
+    draw();assert(!strstr(drawn,"not baked") && strstr(drawn,"Method 1: 2 tris, 6 verts (1-9)"));
+    method1_copy=0;model_named=0;argc=1;
     /* NPCGALLERY-ORBIT-HOTKEY-70: the 360 turn of the creature on show. R starts dbg cam orbit's camera round it (no
      * second orbit, no photo flag: H is the HUD's key) at the orbit's default speed; the console line names its game
      * name and its id. The panel and the F1 help name the keys. */

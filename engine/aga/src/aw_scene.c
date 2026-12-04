@@ -426,6 +426,13 @@ static int actor_use_box(edict_t *e,int frames,const float *mins,const float *ma
     scale=GetEdictFieldValue(e,"aw_scale");
     return AW_ActorUseBox(frames,AW_CombatSlotState(e,NULL)==2,1,scale?scale->_float:1,mins,maxs,out_mins,out_maxs);
 }
+/* NPC-STRIP-ALL-72: an actor's edict: a person or creature (aw_npc), or a body placed dead at the start (aw_corpse), aimed
+ * at in the same box as a fight's body (it is dead: aw_combat.c placed_dead; searched by the use key, aw_corpse.c, as
+ * OpenMW 0.51 mwclass/npc.cpp activate opens a dead actor's inventory) */
+static int actor_edict(edict_t *e) {
+    const char *c=e->v.classname?pr_strings+e->v.classname:"";
+    return !strcmp(c,"aw_npc") || !strcmp(c,"aw_corpse");
+}
 /* The same test with a longer reach (dbg pickcompanion: 384 units). */
 edict_t *AW_NPCTargetReach(edict_t *p,vec3_t angles,float reach) {
     edict_t *e,*best=NULL;model_t *m;int i,j,index;float limit,lo,hi,o;
@@ -442,10 +449,9 @@ edict_t *AW_NPCTargetReach(edict_t *p,vec3_t angles,float reach) {
      * (the cliff racer's, under its body), so the ray goes on to the world and the boxes below decide. */
     limit=reach;
     if(!tr.startsolid && !tr.allsolid && tr.fraction<1 &&
-       !(e && !e->free && !strcmp(pr_strings+e->v.classname,"aw_npc") && AW_CreatureOwnBox(e,NULL,NULL))){
+       !(e && !e->free && actor_edict(e) && AW_CreatureOwnBox(e,NULL,NULL))){
         limit=tr.fraction*reach;
-        if(e && !e->free && e->v.modelindex && e->v.netname &&
-           !strcmp(pr_strings+e->v.classname,"aw_npc")){best=e;npc_aim_near=npc_aim_far=limit;}
+        if(e && !e->free && e->v.modelindex && e->v.netname && actor_edict(e)){best=e;npc_aim_near=npc_aim_far=limit;}
     }else{
         tr=SV_Move(eye,vec3_origin,vec3_origin,end,MOVE_NOMONSTERS,p);
         if(tr.startsolid || tr.allsolid)return NULL;
@@ -453,8 +459,7 @@ edict_t *AW_NPCTargetReach(edict_t *p,vec3_t angles,float reach) {
     }
     for(i=1;i<sv.num_edicts;i++){
         e=EDICT_NUM(i);index=(int)e->v.modelindex;
-        if(e==p || e->free || !e->v.netname || index<=0 || index>=MAX_MODELS ||
-           strcmp(pr_strings+e->v.classname,"aw_npc"))continue;
+        if(e==p || e->free || !e->v.netname || index<=0 || index>=MAX_MODELS || !actor_edict(e))continue;
         m=sv.models[index];if(!m || m->type!=mod_alias)continue;
         VectorSubtract(eye,e->v.origin,delta);
         /* Distance precheck: the bounds lie within the sum of their largest

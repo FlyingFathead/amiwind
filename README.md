@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
+_Last updated with AmiWind v0.0.72-dev3 (4 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -67,13 +67,19 @@ hammocks' cloth, a body resting on a slope and the gloves and gauntlets at the w
 have the people's reactions to a werewolf in scripted game sessions and the opening journey's fight; the rest is still to
 be seen in play ([the roadmap](docs/ROADMAP.md)).
 
-The development line is **v0.0.72-dev1**, the first snapshot of v0.0.72 (title to come), opened after the release. It
-brings a build that needs far less memory (a 32 GB computer builds every stage), no stall on arriving in a town, saves
-that keep all state in longer games, the class choice of character creation as in the original, and people's bodies
-that follow what they carry ([its notes](docs/releases/notes/RELEASE-v0.0.72-dev1.md); [the
-roadmap](docs/ROADMAP.md)). None of it has been seen in a played game yet. The emulator
-presets are `AmiWind-v0.0.72-dev1-FS-UAE.fs-uae` and
-`AmiWind-v0.0.72-dev1-WinUAE.uae`, both with 32 MB of Fast RAM.
+The development line is **v0.0.72-dev3**, the third snapshot of v0.0.72 (title to come), opened after the release.
+It keeps the first-person arms and the carried weapon through every map change, repeats the dock guard's door line and
+turns speakers to face the player in the opening, draws Sotha Sil's hot oil pools as drifting, rippled layers, and lets
+the actor reduction methods be compared in the gallery on real people ([its notes](docs/releases/notes/RELEASE-v0.0.72-dev3.md)).
+The second snapshot, [v0.0.72-dev2](docs/releases/notes/RELEASE-v0.0.72-dev2.md), brought back what the build left out
+of the game's places (the rooms' small decorations and every stage of the Telvanni stronghold at Uvirith's Grave), a
+looted body that loses what was taken from it, and windows that hold the world behind them, as in the original. The first snapshot,
+[v0.0.72-dev1](docs/releases/notes/RELEASE-v0.0.72-dev1.md), brought a build that needs far less memory (a 32 GB
+computer builds every stage), no stall on arriving in a town, saves that keep all state in longer games, the class
+choice of character creation as in the original, and people's bodies that follow what they carry
+([the roadmap](docs/ROADMAP.md)). None of it has been seen in a played game on the snapshot's image yet, except lava and
+god mode, checked in play on dev1. The emulator presets are
+`AmiWind-v0.0.72-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.72-dev3-WinUAE.uae`, both with 32 MB of Fast RAM.
 
 ## What already works
 
@@ -131,7 +137,7 @@ With the framework in place, the next work is playing it through:
   emulator.
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
-**The next version, v0.0.72 (in development as v0.0.72-dev1),** carries the expansions on to their finished content, taking the open entries of v0.0.71's list first, the game rules first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
+**The next version, v0.0.72 (in development as v0.0.72-dev3),** carries the expansions on to their finished content, taking the open entries of v0.0.71's list first, the game rules first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
 quests), with each feature's state, the way it follows and its open work, is the
 [road to a feature-complete game](docs/ROADMAP.md#the-road-to-a-feature-complete-game) at the top of the roadmap, which
 is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
@@ -181,8 +187,8 @@ finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
 The emulator presets of this version are
-[`AmiWind-v0.0.72-dev1-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.72-dev1-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.72-dev1-WinUAE.uae`](resources/emulators/AmiWind-v0.0.72-dev1-WinUAE.uae); both start with 32 MB of Fast
+[`AmiWind-v0.0.72-dev3-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.72-dev3-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.72-dev3-WinUAE.uae`](resources/emulators/AmiWind-v0.0.72-dev3-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement (the newest release's are `AmiWind-v0.0.71-FS-UAE.fs-uae` and `AmiWind-v0.0.71-WinUAE.uae`). The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).

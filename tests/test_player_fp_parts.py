@@ -237,7 +237,11 @@ class Engine(unittest.TestCase):
         # read only on a change: the worn ids from the state, never a catalogue (disk) read per frame
         ready = view[view.index('static int hand_parts_ready('):view.index('static int hand_parts_apply(')]
         self.assertIn('aw_state.inventory.equipped[s]', ready)
-        self.assertIn('!strcmp(sig,hparts_sig))return 1;', ready)
+        # the same outfit keeps the held set while each part is still in its own model slot, by name
+        # (VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72, tests/test_fp_arms_map_change.py)
+        self.assertIn('if(hparts_current(sig))return 1;', ready)
+        current = view[view.index('static int hparts_current(const char *sig) {'):]
+        self.assertIn('!strcmp(sig,hparts_sig) && hparts_hold();', current[:current.index('\n}\n')])
         self.assertNotIn('AW_InventoryEquippedItem', ready)
         hands = (SRC / 'aw_hand_models.c').read_text(encoding='utf-8')
         apply = hands[hands.index('int AW_HandModelsApply(void)'):]

@@ -1,5 +1,14 @@
 # BUILD-VISUAL-RECIPES-LAYER-ROWS-KEY-67: An expansion's visual recipe or cell row re-keyed every base stage that reads the visual recipes: the file was keyed whole
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.72-dev1 at 2026-12-04 04:29 +0200: Still in v0.0.72-dev1 for the base game's rows: a change to one cell row of the visual recipes (cell 10,1) re-keys the three town stages, Mournhold, Solstheim, its sea and two room stages, which never read that row: every stage that reads the file keys its base rows whole.
+- Reported with v0.0.72-dev2 at 2026-12-04 08:29 +0200: Still in v0.0.72-dev2: the three lines removed from the visual recipes for Uvirith's Grave make every outdoor area of Vvardenfell, Mournhold and Solstheim bake again (2,496 units), though only the areas around the stronghold read those rows.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -19,12 +28,41 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72-dev2 (11c5f9905) | 2026-12-04 | tests/test_row_carried_tables.py; gate 15260 | The CHIM area source units no longer count the visual recipes whole in their code key: a changed cell row re-makes only the areas whose inputs hold it (cell 10,1: the nine frames of cells 9..11, 0..2), and the areas of v0.0.72-dev1 are found under their earlier key. Stage keys still count the file whole; narrowing them by rows is left. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-18: reported in v0.0.67-dev2
+- 2026-12-04: fixed in source: a gated commit, v0.0.72-dev2 (11c5f9905); tests/test_row_carried_tables.py; gate 15260: The CHIM area source units no longer count the visual recipes whole in their code key: a changed cell row re-makes only the areas whose inputs hold it (cell 10,1: the nine frames of cells 9..11, 0..2), and the areas of v0.0.72-dev1 are ...
+- 2026-12-04 04:29 +0200: seen again in v0.0.72-dev1: Still in v0.0.72-dev1 for the base game's rows: a change to one cell row of the visual recipes (cell 10,1) re-keys the three town stages, Mournhold, Solstheim, its sea and two room stages, which never read that row: every stage that reads ...
+- 2026-12-04 08:29 +0200: seen again in v0.0.72-dev2: Still in v0.0.72-dev2: the three lines removed from the visual recipes for Uvirith's Grave make every outdoor area of Vvardenfell, Mournhold and Solstheim bake again (2,496 units), though only the areas around the stronghold read those ...
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category
 
 Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is rebuilt only when the content hash of all its inputs changes or its output is missing or damaged. Keys never under-declare (a missed input allows a wrong reuse) and should not over-declare (a file no output depends on forces rebuilds); outputs carry no wall-clock values; every changed file is credited to the stage that wrote it. See [families](README.md#families).
 
+- [ACTOR-UNITS-FRESH-BAKE-DIFFERS-72](ACTOR-UNITS-FRESH-BAKE-DIFFERS-72.md): An actor model baked fresh by the current code differs from the model the image carries from the unit cache
 - [BUILD-ACTOR-LIBRARY-MWAD-PATH-47](BUILD-ACTOR-LIBRARY-MWAD-PATH-47.md): The actor-library stage stopped at once: run as a script, tools/mwad.py hid the src/mwad package
 - [BUILD-CACHE-OWNER-FAILS-STAGE-34](BUILD-CACHE-OWNER-FAILS-STAGE-34.md): A cache entry owned by another user failed a release build four minutes in, instead of being rebuilt or caught before any stage
 - [BUILD-CACHE-PROVENANCE-41](BUILD-CACHE-PROVENANCE-41.md): Some cache entries record no time or no versions: pool keys from CHIMport have empty versions and commit, world-terrain units and stage records have no creation time or version

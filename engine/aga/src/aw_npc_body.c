@@ -2,6 +2,7 @@
  * A body drawn from parts once what it wears changes: the composer, the worn set and the bodies' set (aw_npc_body.h).
  * Pure C: the engine (aw_npc_parts.c) and the native tests (tests/aga_npc_body_test.c) build this same file. */
 #include "aw_npc_body.h"
+#include "aw_skel.h"
 #include "aw_tryalloc.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -205,13 +206,47 @@ static int refuse(aw_body_compose_t *info, int why, int part)
     return 0;
 }
 
+int AW_BodySkinWidth(int n_tiles, int *rows)
+{
+    int width, r;
+    for (width = AW_BODY_SKIN_WIDTH; width <= AW_BODY_SKIN_WIDTH_MAX; width *= 2) {
+        r = (n_tiles + width / AW_BODY_TILE - 1) / (width / AW_BODY_TILE) * AW_BODY_TILE;
+        if (r <= AW_BODY_SKIN_ROWS) {
+            if (rows) *rows = r;
+            return width;
+        }
+    }
+    if (rows) *rows = 0;
+    return 0;
+}
+
+int AW_BodyTablesShareFrames(const struct aw_skel_table_s *a, const struct aw_skel_table_s *b)
+{
+    if (!a || !b)
+        return 0;
+    if (a == b)
+        return 1;
+    /* a view is a copy of its table with a group prefix (aw_skel_load.c): the same frames, groups and keys in the same
+     * memory; another table never shares them */
+    return a->frames == b->frames && a->bones == b->bones && a->groups == b->groups && a->group_data == b->group_data &&
+           a->key_data == b->key_data && a->base == b->base && a->keys == b->keys && a->pages == b->pages &&
+           a->more == b->more;
+}
+
+int AW_BodyDrawFrame(int shared, int dead, int death, int frames)
+{
+    if (shared)
+        return AW_BODY_OWN_FRAME;
+    return dead && death >= 0 && death < frames ? death : -1;
+}
+
 int AW_BodyCompose(const unsigned char *const *parts, const long *bytes, int n, unsigned char **out, long *out_bytes,
                    aw_body_compose_t *info)
 {
     static part_t p[AW_BODY_PARTS];
     aw_body_compose_t local;
     float k_ratio[3], origin_c[3], step_c[3], end[3], scale_c[3], origin_m[3], rest_c = 0, radius = 0, size = 0;
-    int i, k, f, nv = 0, nt = 0, n_tiles = 0, shared = 0, rows, why;
+    int i, k, f, nv = 0, nt = 0, n_tiles = 0, shared = 0, rows = 0, why, width, across;
     long total;
     unsigned char *o, *w;
     if (!info) info = &local;
@@ -280,10 +315,11 @@ int AW_BodyCompose(const unsigned char *const *parts, const long *bytes, int n, 
             face_tile_of[f] = (short)found;
         }
     }
-    rows = (n_tiles + AW_BODY_SKIN_WIDTH / AW_BODY_TILE - 1) / (AW_BODY_SKIN_WIDTH / AW_BODY_TILE) * AW_BODY_TILE;
-    if (rows > AW_BODY_SKIN_ROWS)
+    /* the narrowest skin that holds the tiles (AW_BodySkinWidth: 512, else 1024) */
+    if (!(width = AW_BodySkinWidth(n_tiles, &rows)))
         return refuse(info, AW_BODY_SKIN_FULL, -1);
-    total = HEAD + 4 + (long)AW_BODY_SKIN_WIDTH * rows + 12L * nv + 16L * nt + FRAME_HEAD + 4L * nv + BLOCK_HEAD +
+    across = width / AW_BODY_TILE;
+    total = HEAD + 4 + (long)width * rows + 12L * nv + 16L * nt + FRAME_HEAD + 4L * nv + BLOCK_HEAD +
             (long)VERT_BYTES * nv;
     if (!(o = (unsigned char *)AW_TryMalloc((unsigned long)total)))
         return refuse(info, AW_BODY_NO_MEMORY, -1);
@@ -295,7 +331,7 @@ int AW_BodyCompose(const unsigned char *const *parts, const long *bytes, int n, 
     for (k = 0; k < 3; k++) w = put_lef(w, origin_m[k]);
     w = put_lef(w, radius);
     for (k = 0; k < 3; k++) w = put_lef(w, p[0].eye[k]);
-    w = put_le32(w, 1); w = put_le32(w, AW_BODY_SKIN_WIDTH); w = put_le32(w, rows);
+    w = put_le32(w, 1); w = put_le32(w, width); w = put_le32(w, rows);
     w = put_le32(w, nv); w = put_le32(w, nt); w = put_le32(w, 1);
     w = put_le32(w, p[0].synctype); w = put_le32(w, p[0].flags); w = put_lef(w, size);
     /* the skin */
@@ -304,12 +340,11 @@ int AW_BodyCompose(const unsigned char *const *parts, const long *bytes, int n, 
         const part_t *q = &p[tiles[i].part];
         int r;
         const unsigned char *from = q->skin + (long)tiles[i].ty * AW_BODY_TILE * q->sw + tiles[i].tx * AW_BODY_TILE;
-        unsigned char *to = w + (long)(i / (AW_BODY_SKIN_WIDTH / AW_BODY_TILE)) * AW_BODY_TILE * AW_BODY_SKIN_WIDTH +
-                            (i % (AW_BODY_SKIN_WIDTH / AW_BODY_TILE)) * AW_BODY_TILE;
+        unsigned char *to = w + (long)(i / across) * AW_BODY_TILE * width + (i % across) * AW_BODY_TILE;
         for (r = 0; r < AW_BODY_TILE; r++)
-            memcpy(to + (long)r * AW_BODY_SKIN_WIDTH, from + (long)r * q->sw, AW_BODY_TILE);
+            memcpy(to + (long)r * width, from + (long)r * q->sw, AW_BODY_TILE);
     }
-    w += (long)AW_BODY_SKIN_WIDTH * rows;
+    w += (long)width * rows;
     {
         /* the texture points (each vertex is one face's: moved with its face's tile), the faces, the rest frame and the
          * skeletal block, part after part */
@@ -321,7 +356,7 @@ int AW_BodyCompose(const unsigned char *const *parts, const long *bytes, int n, 
             int t, v;
             for (t = 0; t < q->nt; t++, face++) {
                 int tx = 0, ty = 0, slot = face_tile_of[face];
-                int nx = slot % (AW_BODY_SKIN_WIDTH / AW_BODY_TILE), ny = slot / (AW_BODY_SKIN_WIDTH / AW_BODY_TILE);
+                int nx = slot % across, ny = slot / across;
                 unsigned char *tw = tri + 16L * face;
                 face_tile(q, t, &tx, &ty);
                 tw = put_le32(tw, le32(q->tri + 16 * t));
@@ -377,10 +412,35 @@ int AW_BodyCompose(const unsigned char *const *parts, const long *bytes, int n, 
         for (k = 0; k < 3; k++) w = put_bef(w, step_c[k]);
     }
     info->verts = nv; info->faces = nt; info->tiles = n_tiles; info->tiles_shared = shared; info->skin_rows = rows;
+    info->skin_width = width;
     info->bytes = total;
     *out = o;
     if (out_bytes) *out_bytes = total;
     return 1;
+}
+
+int AW_BodySplit(const unsigned char *const *parts, const long *bytes, int n, int cap)
+{
+    long faces[AW_BODY_PARTS], total = 0, run = 0, worst, best = -1;
+    int i, k, at = -1;
+    if (n < 1 || n > AW_BODY_PARTS || cap < 1)
+        return 0;
+    for (i = 0; i < n; i++) {
+        if (!parts[i] || bytes[i] < HEAD)
+            return 0;                     /* the composer refuses the part itself */
+        faces[i] = le32(parts[i] + 64);   /* mdl_t numtris */
+        if (faces[i] < 0)
+            return 0;
+        total += faces[i];
+    }
+    if (total <= cap)
+        return 0;
+    for (k = 1; k < n; k++) {
+        run += faces[k - 1];
+        worst = run > total - run ? run : total - run;
+        if (worst <= cap && (best < 0 || worst < best)) {best = worst; at = k;}
+    }
+    return at;
 }
 
 const char *AW_BodyRefusal(int refused)
@@ -445,6 +505,14 @@ void AW_BodyName(unsigned long key, char *out, int size)
         return;
     }
     sprintf(out, AW_BODY_NAME_PREFIX "%08lx.mdl", key & 0xFFFFFFFFUL);
+}
+void AW_BodyHalfName(unsigned long key, char *out, int size)
+{
+    if (size < (int)sizeof(AW_BODY_NAME_PREFIX) + 14) {
+        if (size > 0) out[0] = 0;
+        return;
+    }
+    sprintf(out, AW_BODY_NAME_PREFIX "%08lx-2.mdl", key & 0xFFFFFFFFUL);
 }
 
 int AW_BodyOverride(const char *text, long size, const char *id, const char *model)
@@ -514,7 +582,8 @@ aw_body_t *AW_BodySetAdd(aw_body_set_t *s, int edict, uint32_t reference, aw_bod
         s->count--;
     }
     memset(b, 0, sizeof(*b));
-    b->edict = edict; b->reference = reference; b->state = AW_BODY_CHECK; b->model = -1; b->used = ++s->clock;
+    b->edict = edict; b->reference = reference; b->state = AW_BODY_CHECK; b->model = -1; b->pose = AW_BODY_OWN_FRAME;
+    b->used = ++s->clock;
     s->count++;
     return b;
 }

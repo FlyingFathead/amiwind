@@ -338,16 +338,13 @@ def lines(t):
 # placements). A ratchet: verdict() names a model past its count or not listed; lowered as fixes land, never raised
 # without its entry. The v0.0.69-dev7 world left 522 out: 510 in Seyda Neen's frame (its dressing rule and its
 # selection of statics only), drawn since OUTDOOR-PLANTS-NOT-DRAWN-69 (tools/chim/seyda.py restored_plants,
-# plant_container_refs), and these 12 at Tel Uvirith (cell 10,1): the tower's construction stages, which the cell's
-# fixed stronghold state leaves out (config/visual-recipes.json fixed_visibility_state, import_town.fixed_state_references).
+# plant_container_refs), and 12 at Tel Uvirith (cell 10,1). Eleven of those were the tower's construction stages (the
+# pod buds and mushrooms of flora_t_pc_hold_*), which the cell's fixed stronghold state left out; v0.0.72 carries every
+# stage part (UVIRITH-STRONGHOLD-PARTS-NOT-CARRIED-72: config/visual-recipes.json no longer fixes the state), so they
+# are no gap any more and a build that leaves one out is named again. One remains: an ash tree at the cell's north-east
+# corner (reference 400673, a static with no script, so the fixed state never chose it): its cause is not found yet.
 STRONGHOLD_STAGES = 'SCRIPTED-TARGETS-NOT-IN-IMAGE-68'
 KNOWN_GAPS = {
-    'x\\flora_t_podbud_01.nif': (STRONGHOLD_STAGES, 2),
-    'x\\flora_t_podbud_02.nif': (STRONGHOLD_STAGES, 2),
-    'x\\flora_t_podbud_03.nif': (STRONGHOLD_STAGES, 1),
-    'x\\flora_t_podbud_04.nif': (STRONGHOLD_STAGES, 2),
-    'x\\flora_t_mushroom_01.nif': (STRONGHOLD_STAGES, 2),
-    'x\\flora_t_mushroom_02.nif': (STRONGHOLD_STAGES, 2),
     'x\\flora_ashtree_07.nif': (STRONGHOLD_STAGES, 1),
 }
 

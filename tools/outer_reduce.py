@@ -15,8 +15,9 @@ texture and frame work (npc_geometry._bake, with this geometry as its per-shape 
 
 Within today's triangles only (the coordinator's rule, 2026-11-20, the +2 % triangle cap): the bake makes today's model
 first and tries this reduction at today's face count; the new model replaces it only when it passes. A model that
-does not pass keeps today's output. AMIWIND_ACTOR_REDUCER: outer (the default: as above) or today (never tried, the
-model of v0.0.67 byte for byte). mold_shell and npc_geometry themselves are not changed: the weights apply for the
+does not pass keeps today's output. AMIWIND_ACTOR_REDUCER: outer (as above) or today (the default since v0.0.72: never
+tried, the model as before byte for byte; the numbered methods of tools/seam_methods.py decide, method 5 is this
+reduction kept whatever it measures). mold_shell and npc_geometry themselves are not changed: the weights apply for the
 length of one call (weighted) and the reduced geometry for the length of one bake (given), so the static meshes'
 units and the build stages that import the bake keep their keys (npc_geometry is in the key of 31 of the v0.0.67
 release's 50 stages, the chim stage among them; this file only in the actor stages').
@@ -47,11 +48,14 @@ MIN_RADIUS = 0.05       # Quake units: a bone's radius is never taken as smaller
 THIN_RIMS = True        # the original's open rims thin along themselves (mold_shell boundary_weight 1.0), not kept whole
 MARGIN = 0.08           # girth sought over outer_hull.GIRTH_KEEP: the pose box's byte grid costs a thin limb some
                         # (Weerhat's forearm: 0.81 reduced, 0.75 as drawn)
+LOCK_NEAR = 2e-3        # Quake units: a welded point this near a point to lock is that point (the weld rounds to WELD)
 
 
 def mode():
-    """AMIWIND_ACTOR_REDUCER: outer (default), today, shared or needed (the A/B modes). Read here only."""
-    value = os.environ.get('AMIWIND_ACTOR_REDUCER', '').strip() or 'outer'
+    """AMIWIND_ACTOR_REDUCER: today (the default: no reduction of this file is tried; the numbered methods of
+    config/actor-reduction-methods.json decide, tools/seam_methods.py), outer, shared or needed (the A/B modes). Read
+    here only."""
+    value = os.environ.get('AMIWIND_ACTOR_REDUCER', '').strip() or 'today'
     if value not in MODES:
         raise ValueError('AMIWIND_ACTOR_REDUCER must be outer, today, shared or needed')
     return value
@@ -161,11 +165,12 @@ def locked_points(pts, ff, thin_rims=False):
     return locked
 
 
-def reduce(shapes, target, groups, rounds=ROUNDS, thin_rims=False, keep_failing=False):
+def reduce(shapes, target, groups, rounds=ROUNDS, thin_rims=False, keep_failing=False, lock_points=None):
     """(points, faces, outer_hull row) of the welded whole reduced to TARGET faces or fewer, passing the outer-hull
     check; None when no round passes. SHAPES: the source (positions[0] the pose the check reads); GROUPS: {part:
     source face indices} (outer_hull.body_groups / creature_groups). KEEP_FAILING: the last round's result (its row's
-    problems listed) when none passes, and the welded whole itself when it has TARGET faces or fewer (mode shared)."""
+    problems listed) when none passes, and the welded whole itself when it has TARGET faces or fewer (mode shared).
+    LOCK_POINTS (k x 3, method 8 of tools/seam_methods.py): the welded points within LOCK_NEAR of these are kept too."""
     import outer_hull as H
     from mold_shell import quadric_simplify
     sp, sf = H.source_whole(shapes)
@@ -184,7 +189,12 @@ def reduce(shapes, target, groups, rounds=ROUNDS, thin_rims=False, keep_failing=
         source_group = group_of_faces(groups, len(sf))
     face_group = source_group[source_face]
     base = weights(sp, sf, source_group)[source_face]
-    locked = sorted(locked_points(pts, ff, thin_rims))
+    locked = locked_points(pts, ff, thin_rims)
+    if lock_points is not None and len(lock_points):
+        from scipy.spatial import cKDTree
+        d, k = cKDTree(pts).query(np.asarray(lock_points, float).reshape(-1, 3))
+        locked.update(int(i) for i, dd in zip(k, d) if dd <= LOCK_NEAR)
+    locked = sorted(locked)
     boost = np.ones(len(ff))
     last = None
     for _ in range(rounds):
@@ -217,10 +227,13 @@ def labelled(shapes, sources, parents=None, bone_names=None):
     return out if ok else None
 
 
-def outer_bake(shapes, materials, textures, palette, sources, target, parents=None, bone_names=None):
+def outer_bake(shapes, materials, textures, palette, sources, target, parents=None, bone_names=None,
+               keep_failing=False, lock_points=None):
     """The bake's model made by this reduction at TARGET faces (today's count): (frames, faces, uv, skin, row) as
     npc_geometry.bake returns them plus the outer-hull row, or None (today's model stands). SHAPES: the bake's input
-    (npc_geometry.assemble shapes, frame 0 the rest pose; the skeletal bake's extra shape-tag frame carried too)."""
+    (npc_geometry.assemble shapes, frame 0 the rest pose; the skeletal bake's extra shape-tag frame carried too).
+    KEEP_FAILING (methods 5 and 8 of tools/seam_methods.py): the reduction's last round whether or not it passes;
+    LOCK_POINTS (method 8): points the reduction keeps (reduce)."""
     import mesh_seam_check as M
     import npc_geometry as G
     import outer_hull as H
@@ -230,7 +243,7 @@ def outer_bake(shapes, materials, textures, palette, sources, target, parents=No
     groups = H.bone_faces(named) or H.shape_faces(named)
     # the open rims thinned along themselves rather than kept whole (measured 2026-11-20: Weerhat passes at today's
     # 664 with them thinned, needs 744 with them kept; no model passed with them kept that failed thinned)
-    found = reduce(named, target, groups, thin_rims=THIN_RIMS)
+    found = reduce(named, target, groups, thin_rims=THIN_RIMS, keep_failing=keep_failing, lock_points=lock_points)
     if found is None:
         return None
     v, f, row = found
@@ -239,8 +252,10 @@ def outer_bake(shapes, materials, textures, palette, sources, target, parents=No
     limit = next((lim for lim in G.ALIAS_FACE_LIMITS if lim >= len(f)), G.ALIAS_FACE_LIMITS[-1])
     try:
         with given(shapes, entries) as complete:
+            # the largest limit's skin is the mixed-tile skin: 512 rows of plain tiles are over the renderer's 480
+            # (a model of 778 to 960 faces was refused as 'Unsupported alias skin')
             frames, faces, uv, skin = G._bake(shapes, materials, textures, palette, limit, None, [0] * len(shapes),
-                                              None, frozenset(), len(f) > 960)
+                                              None, frozenset(), limit == G.ALIAS_FACE_LIMITS[-1])
             if not complete():
                 return None
     except OutOfOrder:

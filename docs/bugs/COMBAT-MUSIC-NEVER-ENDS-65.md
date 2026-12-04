@@ -1,5 +1,14 @@
 # COMBAT-MUSIC-NEVER-ENDS-65: The battle music keeps playing after the player has left the fight behind
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.67 at 2026-11-20 17:24 +0200: Seen again in v0.0.67 on the Ascadian Isles shore: the battle music stayed on after the fight because a slaughterfish in the sea stayed hostile without reaching the player; a far debug teleport did not end it, a door did. The original ends the battle music when no actor within the actor processing range is fighting the player.
+- Reported with v0.0.72-dev1 at 2026-12-04 15:49 +0200: Seen again in v0.0.72-dev1 on Solstheim: the battle music plays for minutes while two hostile wolves stand still at a distance, reporting that they cannot reach the player.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -28,6 +37,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-13: reported in v0.0.65
 - 2026-11-20 17:24 +0200: seen again in v0.0.67: Seen again in v0.0.67 on the Ascadian Isles shore: the battle music stayed on after the fight because a slaughterfish in the sea stayed hostile without reaching the player; a far debug teleport did not end it, a door did.
+- 2026-12-04 15:49 +0200: seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 on Solstheim: the battle music plays for minutes while two hostile wolves stand still at a distance, reporting that they cannot reach the player.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -66,6 +76,7 @@ Family: Music and sound (`audio`). The mixer must stay fed through loads and sce
 - [CREATURE-ANIM-SOUND-54](CREATURE-ANIM-SOUND-54.md): A creature's sound generators from its animations are not played
 - CREATURE-SOUNDS-CLIFFRACER-SILENT-58 (no report page): The combat playground stops after 30 s without input: the idle vanity camera's full view skips the playground, so the sounds mode goes silent
 - [CUSTOM-OST-SLOT-53](CUSTOM-OST-SLOT-53.md): Requested: a custom OST slot: the user's own track built into the image and a player routine for it, apart from the playlist
+- [DOCK-GUARD-DOOR-LINE-NOT-REPEATED-72](DOCK-GUARD-DOOR-LINE-NOT-REPEATED-72.md): The dock guard does not repeat his voiced line once he stands at his post by the office door
 - [DOOR-AUDIO-SECOND-COPY-48](DOOR-AUDIO-SECOND-COPY-48.md): The door audio stage converts its own copies of the 10 door sounds the media stage already converted (166,338 bytes stored twice)
 - [ENGINE-MUSIC-NO-OFF-SWITCH-36](ENGINE-MUSIC-NO-OFF-SWITCH-36.md): The soundtrack has no off switch: music can only be disabled by deleting music/playlist.txt from the image
 - [ENGINE-SOUND-NAME-SYSERROR-35](ENGINE-SOUND-NAME-SYSERROR-35.md): A sound name of 64 characters or more, or more than 512 sounds in a session, stopped the program

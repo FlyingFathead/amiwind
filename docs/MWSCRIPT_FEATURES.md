@@ -1,6 +1,6 @@
 # MWScript features
 
-_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
+_Last updated with AmiWind v0.0.72-dev3 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -184,8 +184,8 @@ The original game's console commands (docs/CONSOLE_COMMANDS_MORROWIND.md): 502 i
 | 0-10 | AITravel to the plank; the player within 108 | the route to the plank; the player within 27 map units (108 original) | same |
 | 20-30 | controls off, CharGenDock1; line done: EnableRaceMenu | the player held (and the controls switch off, v0.0.66), chargendock1; line done: the race window | same |
 | 40 | 1.5 s after the window: CharGenDock2 | 1.5 s after the race is accepted: chargendock2 | same |
-| 50 | line done: controls on, AITravel next to the door (-9944, -72481) | line done: the player free (the switch on, v0.0.66), the route to the script's own point next to the door, standing as the walk leaves him (v0.0.63). Measured in the dock map's units against the shipped door table: his box x 322.68..337.32, y -207.37..-193.13; the office door's box x 308.86..332.61, y -173.38..-149.62; no overlap, 19.75 units between them, wider than the player's box (14.64), so the player can pass between him and the door (INTRO-DOCK-GUARD-BLOCKS-DOOR-62 not brought back) | same |
-| -1 | every 6 s near: CharGenDock3 | every 6 s near: chargendock3 | same |
+| 50 | line done: controls on, AITravel next to the door (-9944, -72481) | line done: the player free (the switch on, v0.0.66), his walk along the pier's centre line to the front of the office door and a step aside to his post beside it (286 -214 in the dock map's units, left of the door, the doorway clear; v0.0.65 and v0.0.67), where he turns slowly toward a player nearby. The script's own point (-9944 -72481, the dock map's 330 -200.25) is 44 units nearer the door; at the post his box (x 278.68..293.32, y -221.12..-206.88) stays clear of the office door's box (x 308.86..332.61, y -173.38..-149.62), so the player passes him into the office (INTRO-DOCK-GUARD-BLOCKS-DOOR-62 not brought back) | same |
+| -1 | every 6 s near: CharGenDock3 | every 6 s near: chargendock3; at his post the script's reach (150, 37.5 map units) is measured from the script's own point by the door as well as from him, so a player at the door hears the line as in the original (v0.0.72; before, from the post alone, it never reached the door) | same |
 | the use key | the script reads OnActivate and does nothing with it: the player cannot talk to him | a person with a part in the opening is not offered for talk (aw_talk.c AW_TalkFacts) | same |
 
 ### CharGenWalkNPC
@@ -519,7 +519,7 @@ Every function the game's scripts call. Scripts: the script records that call it
 
 ### Effect in play
 
-Carried out says that a call is executed; Effect in play says whether what the engine then does is what the original game does. Of the 259 functions the game's scripts call, 166 have the original's effect in full, 87 in part and 6 have none yet (the call is accepted and nothing of its effect happens). How each class is known: 245 read from the source against the original's rules, 12 kept by a test, 2 checked in play. A class read from the source is not yet proven in play. Seen in play: what of a function's effect a play session has shown, with its build and date; 6 functions have such a note, and a note covers only what it says, not the whole function. The rows were last checked against the source and the register for AmiWind v0.0.70-dev4 (29 November 2026).
+Carried out says that a call is executed; Effect in play says whether what the engine then does is what the original game does. Of the 259 functions the game's scripts call, 166 have the original's effect in full, 87 in part and 6 have none yet (the call is accepted and nothing of its effect happens). How each class is known: 244 read from the source against the original's rules, 12 kept by a test, 3 checked in play. A class read from the source is not yet proven in play. Seen in play: what of a function's effect a play session has shown, with its build and date; 7 functions have such a note, and a note covers only what it says, not the whole function. The rows were last checked against the source and the register for AmiWind v0.0.70-dev4 (29 November 2026).
 
 | Function | Effect | Scripts | Dialogue | What is missing | Known from | Seen in play | Register |
 | --- | --- | ---: | ---: | --- | --- | --- | --- |
@@ -621,6 +621,7 @@ Functions with the original's effect in full and a note of what was seen in play
 
 | Function | Seen in play | Known from | Register |
 | --- | --- | --- | --- |
+| getpcsleep | a rest carries out the sleep test and the assassin comes (v0.0.67, 19 November 2026) | play | GETPCSLEEP-NOT-CARRIED-OUT-67 |
 | modwaterlevel | the water of the two Old Mournhold rooms rises and falls with their levers (v0.0.68-dev2, 20 November 2026) | play | MWSCRIPT-WATER-LEVEL-STATIC-67 |
 | setwaterlevel | the water of the two Old Mournhold rooms rises and falls with their levers (v0.0.68-dev2, 20 November 2026) | play | MWSCRIPT-WATER-LEVEL-STATIC-67 |
 | undowerewolf | the player's own body, arms and stats come back, the werewolf robe is taken off and away, the windows open again and the items he wore stay in the inventory, as in the original (v0.0.68-dev8, 23 November 2026); an NPC is drawn with its own body again and fights with its own weapon (v0.0.68-dev8, 23 November 2026) | test | WEREWOLF-TRANSFORM-RULES-PARTIAL-68, NPC-WEREWOLF-NO-MODEL-66 |

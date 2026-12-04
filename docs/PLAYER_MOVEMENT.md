@@ -1,6 +1,6 @@
 # Player scale, collision and camera motion
 
-_Last updated with AmiWind v0.0.70-dev2 (29 November 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -150,7 +150,7 @@ them in `mwmechanics/actors.cpp` updateDrowning and `mwgui/hud.cpp`, written ind
 | Under water | the head (the eyes) in a water volume; standing in shallow water or wading is not |
 | Breath | fHoldBreathTime (20) seconds, falling while under water; full again at once on the surface |
 | Drowning | once the breath is gone, fSuffocationDamage (3) health a second, continuously; the game's "drown" sound plays while it lasts |
-| Water Breathing | no breath used at all while any magnitude of it is on the player: a race's ability (the Argonians'), a potion, a spell, a worn Constant Effect item, a script's ModWaterBreathing |
+| Water Breathing | no breath used at all while any magnitude of it is on the player: a spell once cast (the Argonians' racial spell Argonian Breathing among them), a potion, a worn Constant Effect item, a script's ModWaterBreathing |
 | The bar | a red bar at the top of the view, in the middle, while the breath is under its full time; it flashes once the breath is gone |
 | God mode | no drowning damage (the one world-damage check, below) |
 
@@ -160,6 +160,13 @@ kept in saved games: a load, a new map or New Game gives a full breath, and it s
 and change Water Breathing with GetWaterBreathing, SetWaterBreathing and ModWaterBreathing. `dbg breath` prints
 the breath left, whether the head is under water, the Water Breathing magnitude, the drowning damage taken and
 what god mode held back. Measured in game: not yet.
+
+As in the original, an Argonian's water breathing is the race's spell Argonian Breathing (Water Breathing on self for
+120 seconds, cost 5, always succeeds), not an ability that is always on: the game data gives no race, birthsign or
+ability water breathing for good, and the original applies the spells of a character's list as always active except
+spells and powers, which work only when cast. So an Argonian who has not cast it holds his breath like anyone else, and
+after casting it breathes under water for 120 seconds; it is cast again before it runs out
+([UNDERWATER-BREATH-62](bugs/UNDERWATER-BREATH-62.md)).
 
 God mode (`dbg god`) holds back every kind of damage to the player: a blow in a fight, the lava volume and a lava
 script's HurtStandingActor, a fall, drowning (all through `AW_CombatHurtPlayer` in `engine/aga/src/aw_combat.c`),

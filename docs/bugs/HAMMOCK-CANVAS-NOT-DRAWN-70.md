@@ -30,12 +30,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.71-dev3 (7661b2bde, after v0.0.71-dev2) | 2026-12-01 | gate 14814 | a room placement's see-through faces (the hammocks' cloth, tapestries, lantern panes, cobwebs) are drawn from the placement's own origin while a room is loaded: aw_seethrough_placed 2 by default |
 | confirmed in play | a play session | v0.0.71-dev3 (7661b2bde; build 2026_12_01_v0.0.71-dev3_full-v0.0.71-dev3_823b45b) | 2026-12-01 | a scripted first-person session on the dev3 image, FS-UAE JIT 32 MB, aw_seethrough_placed 0 then 2 (2 is the default) at each place, dbg rcount 1 for the see-through pass | With 2 the hammocks of the Ulummusa mine show their cloth from both of the views where only the frame showed before (the see-through pass drew 86 faces in 0.86 ms per frame at the second view, 0 faces with the method before), and the hammock in Dagon Fel, Itar the Gentle's House, likewise. |
+| confirmed by the maintainer | the maintainer | v0.0.72-dev1 (d47fca2) | 2026-12-04 15:20 +0200 | a play session in a Khuul shack | The hammock's woven cloth is drawn between its frame and ropes, seen from above; not perfect, but good enough for the game. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-30: reported in v0.0.70-dev7
 - 2026-12-01: fixed in source: a gated commit, v0.0.71-dev3 (7661b2bde, after v0.0.71-dev2); gate 14814: a room placement's see-through faces (the hammocks' cloth, tapestries, lantern panes, cobwebs) are drawn from the placement's own origin while a room is loaded: aw_seethrough_placed 2 by default
 - 2026-12-01: confirmed in play: a play session, v0.0.71-dev3 (7661b2bde; build 2026_12_01_v0.0.71-dev3_full-v0.0.71-dev3_823b45b); a scripted first-person session on the dev3 image, FS-UAE JIT 32 MB, aw_seethrough_placed 0 then 2 (2 is the default) at each place, dbg rcount 1 for the see-through pass: With 2 the hammocks of the Ulummusa mine show their cloth from both of the views where only the frame showed before (the see-through pass drew 86 faces in 0.86 ms per frame at the second view, 0 faces with the method before), and the ...
+- 2026-12-04 15:20 +0200: confirmed by the maintainer: the maintainer, v0.0.72-dev1 (d47fca2); a play session in a Khuul shack: The hammock's woven cloth is drawn between its frame and ropes, seen from above; not perfect, but good enough for the game.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -46,6 +48,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 Family: Mesh converter geometry (`converter-geometry`). Converted faces must be planar, wound to their plane, non-degenerate and within engine ranges; checked by the face validator. See [families](README.md#families).
 
 - [ACTOR-BAKE-NO-SEAM-STOP-68](ACTOR-BAKE-NO-SEAM-STOP-68.md): The creature library's default bake route and the residents' bake run no seam check, so models with open seams and thinned limbs reach the image unjudged
+- [ACTOR-MODELS-WORSE-THAN-V067-72](ACTOR-MODELS-WORSE-THAN-V067-72.md): 60 reduced actor models measure worse in the outer-hull check than in v0.0.67: more open edges, more of their joins open, thinner limbs or a changed extent
 - [ASH-TREE-HOLES-62](ASH-TREE-HOLES-62.md): The reduced-polygon ash tree in the Ashlands shows holes in its surface
 - [ASTIUS-STAIRS-VERTICAL-PLANE-69](ASTIUS-STAIRS-VERTICAL-PLANE-69.md): Astius Hanotepelus' House, Balmora: a dark vertical plane stands across the staircase where the steps should be
 - [ATRONACH-FLAME-MESH-62](ATRONACH-FLAME-MESH-62.md): The flame atronach's reduced mesh is broken and it has no flames

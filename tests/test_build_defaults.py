@@ -207,6 +207,12 @@ OPTIONS = {
     'chim_terrain_resident_detail': 'shipped default',
     # the actor support search's wide ring (CHIM-VIVEC-FRAME-WIDE-41)
     'actor_search': 'shipped default',
+    # the seam checks' modes (SEAM-STOP-MODE-FLAG-62): unset = the outer-hull build check's ratchet and the bake's own
+    # seam check on its shipped warn, as the release is built
+    'actor_hull_stop': 'shipped default', 'mesh_seam_stop': 'shipped default',
+    # the reduction-method gallery of a test build (tools/actor_methods.py, MESH-SEAM-METHOD-62): no stage unless
+    # --actor-methods names methods; --actor-methods-models only picks the models of that stage
+    'actor_methods': 'opt-in, not shipped', 'actor_methods_models': 'input',
     # creatures in converted interiors: the listed ones (Vivec) by default; all = experimental, off = before v0.0.42
     'interior_creatures': 'shipped default',
     # the rooms' levelled creatures (TOMB-NO-CREATURES-60): table = an aw_levelled entity per levelled reference of a
@@ -229,6 +235,9 @@ OPTIONS = {
     # COLLISION-WORLDWIDE-REDUCTION-64: unset = config/chim-rooms.json hollow_bevels (2), what the release ships;
     # 0 and 1 are the earlier methods for an A/B
     'chim_hollow_bevels': 'opt-in, not shipped',
+    # WORLD-OBJECT-PARITY-SWEEP-72: unset = the rooms' fine dressing by each room's budget (the CHIM rooms stage's
+    # shipped method); carried and deferred (the method up to v0.0.72-dev1) for an A/B
+    'room_fine_dressing': 'opt-in, not shipped',
     # PRISON-SHIP-POLY-COLLISION-65: unset = the hold's shell in draw tiles of 512 faces and the hammocks' small
     # parts as boxes, what the release ships; 0 / off are the earlier methods for an A/B
     'room_draw_tiles': 'opt-in, not shipped',

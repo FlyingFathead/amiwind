@@ -20,6 +20,24 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72-dev3 (30bfe2049) | 2026-12-04 | tests/test_chim_seyda.py and tests/test_seyda_frame_town.py (fail on the code before); the builder's early check on the v0.0.72-dev1 inputs: 1,448 predicted placements equal the town's 1,448; gate 15243 | Seyda Neen's frame takes back the 65 objects of its owned cells it left out: the 8 lantern hooks and 8 dock ropes the exterior dressing rule dropped, and the 12 lights and 37 activators (road and inn signs, the lookout chime, floating wreck pieces, chimney smoke) its scene selection never kept; each declared in the frame's parity record and bound to its rule |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-26: reported in v0.0.69-dev5
+- 2026-12-04: fixed in source: a gated commit, v0.0.72-dev3 (30bfe2049); tests/test_chim_seyda.py and tests/test_seyda_frame_town.py (fail on the code before); the builder's early check on the v0.0.72-dev1 inputs: 1,448 predicted placements equal the town's 1,448; gate 15243: Seyda Neen's frame takes back the 65 objects of its owned cells it left out: the 8 lantern hooks and 8 dock ropes the exterior dressing rule dropped, and the 12 lights and 37 activators (road and inn signs, the lookout chime, floating ...
+- 2026-12-04 02:25 +0200: seen again in v0.0.72-dev1: A whole-world count of the build finds Seyda Neen and its roads still without 65 of the original's objects: 27 signs, 8 lantern hooks, 8 ropes, 3 chimney smokes, 6 floating wreck pieces, the lookout, 8 lanterns, 2 log piles, a fire and the ...
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Possibly related

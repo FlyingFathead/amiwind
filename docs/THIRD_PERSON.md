@@ -1,6 +1,6 @@
 # Third person, vanity camera and the death scene
 
-_Last updated with AmiWind v0.0.71-dev4 (1 December 2026)._
+_Last updated with AmiWind v0.0.72-dev2 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -392,6 +392,20 @@ at the swap. Before, they were only unpinned and kept their slots; after a few r
 first-person arm parts found no slot and the arms fell back to an old hand model without the held light
 (FP-ARMS-NO-MODEL-SLOT-67). `dbg camera` prints the model table by number ("Model table: N slots in use of M known, P of
 them player parts").
+
+**The arms stay the same through every map change (v0.0.72).** The arms, the worn pieces shown on them (a robe's or
+a shirt's sleeves, gloves, gauntlets, bracers) and the readied weapon on them look the same after a door, a travel or a
+load as before it. A new map hands every model slot back to the engine's model table, and since v0.0.59 the arms kept
+their slots without claiming them again: once a session had loaded more models than the table's fixed part (256), a
+later map's model could take an arm part's slot, and first person drew that model in the arms' place (pieces of a body
+fixed on the screen) with the weapon on it, until a race change put the arms together again. Now the arms' slots are
+claimed again right after the new map's flush, before its first model is loaded; every frame that draws the arms
+checks each part's slot by its name first, and a part found gone is put together again by name (the console says
+which); the arms are put together anew only when the race, the form (the werewolf) or what is worn changes, never by
+a map change or a change of view. `dbg camera` prints "First-person arms' model slots: N of M held by name; kept
+through K map changes", with a "!" after any part another model has taken. The readied weapon or fists through doors
+are the server's (HANDS-STATE-LOST-THROUGH-DOORS-67). Register: VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72. Tests:
+`tests/test_fp_arms_map_change.py`.
 
 ### The first-person view
 

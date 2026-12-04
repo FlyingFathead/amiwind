@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.66-dev3 at 2026-11-15 01:54 +0200: Seen again on the v0.0.66-dev3 line: one row of the table of earlier unit keys (interior-room-chim, 872924c1) re-keyed world-scenery, world-flora, actor-library, player-view, chim-rooms-vivec_city and chim-room-batches. World scenery and world flora are taken through PROVEN_EQUAL_SOURCES (BUILD-STAGE-KEY-EQUAL-EDITS-66); the others run again with their units from the unit caches.
 - Reported with v0.0.67-dev2 at 2026-11-18 06:31 +0200: the v0.0.67-dev3 line: one tools/unit_store.py LEGACY_SOURCES row for the room-actor cache (the room actor fits stored under the dev2 and dev3-line keys) moves the world-scenery and world-flora stage keys, which hold that table whole though neither stage opens that cache; build_cache.PROVEN_EQUAL_SOURCES pairs for both keep them while that row is their only change (a world-scenery rebuild is about 4 s, the median of its last 8 runs)
+- Reported with v0.0.72-dev2 at 2026-12-04 09:06 +0200: Seen again on the v0.0.72-dev2 line: one row of the table of earlier unit keys, for the CHIM area source cache, moves the keys of 16 stages that hold the table whole. Pairs of proven equal edits keep the nine whose only change it is (actor-contact, actor-library, area, balmora-interiors, chim-room-batches, mwscript, player-view, world-flora, world-scenery): none of them opens that cache. The other seven change anyway in this build.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -36,6 +37,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-09: reported in v0.0.63-dev4
 - 2026-11-15 01:54 +0200: seen again in v0.0.66-dev3: Seen again on the v0.0.66-dev3 line: one row of the table of earlier unit keys (interior-room-chim, 872924c1) re-keyed world-scenery, world-flora, actor-library, player-view, chim-rooms-vivec_city and chim-room-batches.
 - 2026-11-18 06:31 +0200: seen again in v0.0.67-dev2: the v0.0.67-dev3 line: one tools/unit_store.py LEGACY_SOURCES row for the room-actor cache (the room actor fits stored under the dev2 and dev3-line keys) moves the world-scenery and world-flora stage keys, which hold that table whole ...
+- 2026-12-04 09:06 +0200: seen again in v0.0.72-dev2: Seen again on the v0.0.72-dev2 line: one row of the table of earlier unit keys, for the CHIM area source cache, moves the keys of 16 stages that hold the table whole.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -44,7 +46,7 @@ _Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [What happens](#what-happens)
 - [Cause](#cause)
@@ -86,6 +88,7 @@ caches that stage opens.
 
 Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is rebuilt only when the content hash of all its inputs changes or its output is missing or damaged. Keys never under-declare (a missed input allows a wrong reuse) and should not over-declare (a file no output depends on forces rebuilds); outputs carry no wall-clock values; every changed file is credited to the stage that wrote it. See [families](README.md#families).
 
+- [ACTOR-UNITS-FRESH-BAKE-DIFFERS-72](ACTOR-UNITS-FRESH-BAKE-DIFFERS-72.md): An actor model baked fresh by the current code differs from the model the image carries from the unit cache
 - [BUILD-ACTOR-LIBRARY-MWAD-PATH-47](BUILD-ACTOR-LIBRARY-MWAD-PATH-47.md): The actor-library stage stopped at once: run as a script, tools/mwad.py hid the src/mwad package
 - [BUILD-CACHE-OWNER-FAILS-STAGE-34](BUILD-CACHE-OWNER-FAILS-STAGE-34.md): A cache entry owned by another user failed a release build four minutes in, instead of being rebuilt or caught before any stage
 - [BUILD-CACHE-PROVENANCE-41](BUILD-CACHE-PROVENANCE-41.md): Some cache entries record no time or no versions: pool keys from CHIMport have empty versions and commit, world-terrain units and stage records have no creation time or version

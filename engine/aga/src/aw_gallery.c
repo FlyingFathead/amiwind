@@ -43,6 +43,16 @@ static int turntable;static double turn_last;
 static edict_t *shown;
 static float turn_rate=AW_CAM_ORBIT_RATE;
 static int hud_hidden_here;
+/* MESH-SEAM-METHOD-62 (the A/B gallery of the reduction methods; docs/MODEL_REDUCTION.md section 10): the method
+ * number of the v2 actor on show. 1 (the default) is the image's own model; N (2 to 9) is the same actor's model baked
+ * with method N, which a test build's --actor-methods writes to methods/N/<the model's path> (tools/actor_methods.py)
+ * with its layout and tag files beside it. Keys 1 to 9 in the gallery and dbg npcgallery method N choose it; the
+ * inspection map loads again, so one set is loaded at a time. SHOWN_METHOD is the method of the model drawn (1 when
+ * the image has no model of method N for this actor), SHOWN_TRIS / SHOWN_VERTS its header's counts. */
+#define GALLERY_METHODS 9
+static int method=1,shown_method=1,shown_tris,shown_verts,header_tris,header_verts;
+static char method_path[MAX_QPATH];
+extern void AW_AnimPrep(edict_t *e);extern void AW_ItemsPrep(edict_t *actor);
 dfunction_t *ED_FindFunction(char *name);
 #define GALLERY_PAGE 8
 static int count,selected,body,editing,session,returning,help;
@@ -331,10 +341,18 @@ static void turn_speed(int faster) {
     else Con_Printf("Gallery turn speed: %ld degrees a second (R turns the model).\n",(long)turn_rate);
 }
 static void hud_toggle(void){AW_HudToggle();hud_hidden_here=aw_hud_hidden;}
+static void reload(void);
+/* MESH-SEAM-METHOD-62: keys 1 to 9 and dbg npcgallery method N; the model on show loads again with method N. */
+static void choose_method(int n) {
+    if(n<1 || n>GALLERY_METHODS){Con_Printf("Gallery method: 1 to %ld (1: the image's own models).\n",(long)GALLERY_METHODS);return;}
+    method=n;notice[0]=0;
+    Con_Printf("Gallery method %ld chosen.\n",(long)method);
+    if(AW_GalleryActive() && session && !returning && !arena && !combat && !torch_test && !light_test)reload();
+}
 /* Out of the gallery (the return, a new game, any other map): the speed back to the orbit's default, the HUD shown
  * again when the gallery's H hid it. */
 static void turn_reset(void) {
-    shown=NULL;turn_rate=AW_CAM_ORBIT_RATE;
+    shown=NULL;turn_rate=AW_CAM_ORBIT_RATE;method=shown_method=1;
     if(hud_hidden_here && aw_hud_hidden)AW_HudToggle();
     hud_hidden_here=0;
 }
@@ -390,6 +408,13 @@ static int capture_game(void) {
 static void command(void) {
     char search[96];int i,n=0;
     if(Cmd_Argc()==2 && !Q_strcasecmp(Cmd_Argv(1),"exit")){leave();return;}
+    /* dbg npcgallery method [N] (MESH-SEAM-METHOD-62): the reduction method of the models on show, kept until the
+     * gallery is left; without N the method in use */
+    if(Cmd_Argc()>=2 && Cmd_Argc()<=3 && !Q_strcasecmp(Cmd_Argv(1),"method")){
+        if(Cmd_Argc()==2)Con_Printf("Gallery method %ld (shown: %ld).\n",(long)method,(long)shown_method);
+        else{char *end;long v=strtol(Cmd_Argv(2),&end,10);choose_method(*end?0:(int)v);}
+        return;
+    }
     if(combat || torch_test || light_test || arena){
         Con_Printf("Exit combat/torch test, the light test or the arena before entering the NPC gallery.\n");return;
     }
@@ -587,7 +612,36 @@ static edict_t *spawn_subject(float x) {
     i=(int)e->v.modelindex;
     if(e->free || i<=0 || i>=MAX_MODELS || !(m=sv.models[i])){strcpy(notice,"Actor model unavailable.");return NULL;}
     for(i=0;i<3;i++)current.size[i]=m->maxs[i]-m->mins[i];
+    shown_method=1;shown_tris=header_tris;shown_verts=header_verts;
     return e;
+}
+/* MESH-SEAM-METHOD-62: the actor E (spawned with the image's own model) wears its method-N model when the image has
+ * one (methods/N/<its path>), with that model's layout and tags read again (as the spawn's aw_animprep reads them);
+ * the console line says which model is drawn, its method and its counts. Method 1 has a copy only where the test
+ * build's own method-1 bake differs from the image's model (tools/actor_methods.py): without one the image's own
+ * model is method 1. */
+static void method_swap(edict_t *e) {
+    FILE *f=NULL;int i,bytes,tris=shown_tris,verts=shown_verts;model_t *m;const char *own;
+    if(!e || e->free || !e->v.model)return;
+    own=pr_strings+e->v.model;
+    if(method>=1){
+        if(strlen(own)+12>=sizeof(method_path) || strstr(own,"..")){
+            sprintf(notice,"Method %ld: path too long to copy.",(long)method);goto done;
+        }
+        sprintf(method_path,"methods/%ld/",(long)method);strcat(method_path,own);
+        bytes=COM_FOpenFile(method_path,&f);if(f)fclose(f);
+        if(bytes<72){if(method>1)sprintf(notice,"Method %ld: not baked; method 1 shown.",(long)method);goto done;}
+        if(!gallery_budget(method_path)){if(!notice[0])sprintf(notice,"Method %ld: model invalid.",(long)method);goto done;}
+        for(i=1;i<MAX_MODELS && sv.model_precache[i];i++);
+        if(i==MAX_MODELS){strcpy(notice,"Gallery model table full.");goto done;}
+        if(!(m=Mod_ForName(method_path,false))){sprintf(notice,"Method %ld: model unavailable.",(long)method);goto done;}
+        sv.model_precache[i]=method_path;sv.models[i]=m;
+        e->v.model=ED_NewString(method_path)-pr_strings;e->v.modelindex=i;
+        AW_AnimPrep(e);AW_ItemsPrep(e);SV_LinkEdict(e,false);
+        shown_method=method;shown_tris=tris=header_tris;shown_verts=verts=header_verts;own=method_path;
+    }
+done:
+    Con_Printf("Gallery method %ld: %s, %ld triangles, %ld vertices\n",(long)shown_method,own,(long)tris,(long)verts);
 }
 static int gallery_budget(const char *path) {
     FILE *f=NULL;unsigned char head[72];int vertices,triangles;
@@ -596,6 +650,7 @@ static int gallery_budget(const char *path) {
     if(memcmp(head,"IDPO",4))return 0;
     vertices=head[60]+(head[61]<<8)+(head[62]<<16);triangles=head[64]+(head[65]<<8)+(head[66]<<16);
     if(head[63] || head[67])return 0;
+    header_tris=triangles;header_verts=vertices;
     if(!AW_AliasBudgetAllows(vertices,triangles)){
         sprintf(notice,"%ld triangles: needs aw_allow_poly_budget_over true and sufficient cap.",(long)triangles);return 0;
     }
@@ -630,7 +685,8 @@ void AW_GalleryEntities(void) {
     if(!strcmp(current.model[0],"v2")){
         /* v2: the game's own actor; in the dark torch room only when it fits there */
         if(!(subject=spawn_subject(torch_test?-40:0)) || !torch_test){
-            if(subject){shown=subject;Con_Printf("NPC Gallery v2.0 #%ld %s: %s (%s)\n",(long)current.number,current.id,current.name,current.mdl);}
+            if(subject){shown=subject;Con_Printf("NPC Gallery v2.0 #%ld %s: %s (%s)\n",(long)current.number,current.id,current.name,current.mdl);
+                        method_swap(subject);}
             return;
         }
         if(current.size[0]>96 || current.size[1]>96 || current.size[2]>104){
@@ -771,6 +827,8 @@ int AW_GalleryKey(int key,int down,int shift,int control) {
      * + and - too: keys.c Key_AmigaRaw), H the HUD and this text. While the turn runs, the wheel (closer or further),
      * 0 (hold) and Esc (end) are the orbit's own (aw_view.c orbit_key); Shift+N / Shift+P still change the model. */
     if(!control){
+        /* MESH-SEAM-METHOD-62: 1 to 9 choose the reduction method of the model on show (v2 actors) */
+        if(subject && !shift && key>='1' && key<='9'){if(down)choose_method(key-'0');return 1;}
         if(key=='r'){if(down)turn_toggle();return 1;}
         if(key=='h'){if(down)hud_toggle();return 1;}
         if(key=='-' || key=='_' || key=='=' || key=='+'){if(down)turn_speed(key=='=' || key=='+');return 1;}
@@ -832,7 +890,7 @@ void AW_GalleryDraw(void) {
     static const char *guide2[]={"NPC Gallery v2.0: the game's own actors","Tab / B: browse; keywords match name,",
         "  ID, race, class or cell; Enter: filter","Arrows / wheel / PgUp/PgDn: browse","Enter / click: show actor",
         "Shift+N / Shift+P: next / previous","Enter (in gallery): exact ID/name/#","WASD + mouse: inspect at true scale",
-        "E: talk, as in the game","G: play every animation group","T: turntable on/off",TURN_HELP,
+        "E: talk, as in the game","G: play every animation group","T: turntable on/off  1-9: method",TURN_HELP,
         "F10: dbg animkit groups / play <group>","Ctrl+X: return to the captured game","F1 / Esc: close this help"};
     int v2row=!strcmp(current.model[0],"v2");
     if(!AW_GalleryActive() || key_dest!=key_game)return;
@@ -883,7 +941,10 @@ void AW_GalleryDraw(void) {
         sprintf(text,"%ld x %ld x %ld units  %s",(long)current.size[0],(long)current.size[1],(long)current.size[2],current.mdl);line(4,text);
         line(5,"Shift+N/P next/prev  G groups  T turn  F1 help");
         line(6,TURN_LINE);
-        if(editing){sprintf(text,"> %s_",query);line(7,text);}if(notice[0])line(8,notice);
+        /* MESH-SEAM-METHOD-62: the reduction method of the model drawn and its counts (the A/B gallery) */
+        sprintf(text,"Method %ld: %ld tris, %ld verts (1-9)",(long)shown_method,(long)shown_tris,(long)shown_verts);
+        line(7,text);
+        if(editing){sprintf(text,"> %s_",query);line(8,text);}if(notice[0])line(9,notice);
     }else{
     sprintf(text,"%ld/%ld #%ld %s",(long)(selected+1),(long)count,(long)current.number,current.name);line(0,text);
     line(1,current.id);

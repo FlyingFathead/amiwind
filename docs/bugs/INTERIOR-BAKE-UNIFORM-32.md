@@ -1,5 +1,14 @@
 # INTERIOR-BAKE-UNIFORM-32: Some interior bakes are uniform (lights possibly missing)
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.72-dev1 at 2026-12-04 04:09 +0200: Still in v0.0.72-dev1: the room bake of the Addamasartus cave leaves out all 19 of its lights (5 light sources without a model and 14 torches, fires and lamps, 2 of them off), so the cave is lit by its ambient light only. The room builder gives this one room an empty light list.
+- Reported with v0.0.72-dev1 at 2026-12-04 04:18 +0200: Still in v0.0.72-dev1: the room bake of the Addamasartus cave leaves out all 19 of its lights (5 light sources without a model and 14 torches, fires and lamps, 2 of them off), so the cave is lit by its ambient light only. The room builder gives this one room an empty light list.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -23,6 +32,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-10-08: reported in v0.0.32-dev
 - 2026-10-08: Asset census findings: Interior hulls outweigh interior geometry; open-world maps spend a fifth of their bytes on visibility; terrain and some interior bakes are nearly uniform; a flat mesh breaks collision building; tilt drives model ...
+- 2026-12-04 04:09 +0200: seen again in v0.0.72-dev1: Still in v0.0.72-dev1: the room bake of the Addamasartus cave leaves out all 19 of its lights (5 light sources without a model and 14 torches, fires and lamps, 2 of them off), so the cave is lit by its ambient light only.
+- 2026-12-04 04:18 +0200: seen again in v0.0.72-dev1: Still in v0.0.72-dev1: the room bake of the Addamasartus cave leaves out all 19 of its lights (5 light sources without a model and 14 torches, fires and lamps, 2 of them off), so the cave is lit by its ambient light only.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -78,6 +89,7 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 - [CHIM-EXTERIOR-FLAMES-MISSING-48](CHIM-EXTERIOR-FLAMES-MISSING-48.md): CHIM exteriors draw no fire: campfires, braziers, fire pits and flame lamps outdoors have no flame animation
 - [CHIM-MESHLESS-LIGHTS-33](CHIM-MESHLESS-LIGHTS-33.md): Exterior lights without a mesh have no CHIM light path: 2,284 placed lights give no light in a CHIM frame
 - [CHIM-ROOM-LIGHT-FLAT-48](CHIM-ROOM-LIGHT-FLAT-48.md): CHIM rooms light each placement at one level: Temple arch trims and Rithleen walls look flat and brighter than the room maps baked light
+- [DISTRICT-LIGHTS-NOT-IN-LIGHT-TABLE-72](DISTRICT-LIGHTS-NOT-IN-LIGHT-TABLE-72.md): The 80 lights of Mournhold's five districts (77 street lamps and lanterns, 3 light sources without a model) give no light: no light table of the build carries them
 - [DLIGHT-MODEL-TRANSFORM-25](DLIGHT-MODEL-TRANSFORM-25.md): Dynamic lights on translated or rotated models (caves) were placed in world coordinates where the surfaces need model-local ones
 - [DLIGHT-WALLS-31](DLIGHT-WALLS-31.md): Torches barely light town walls at night
 - [EMISSIVE-UNSHIPPED-31](EMISSIVE-UNSHIPPED-31.md): Glowing lantern glass never reached the shipped maps (only the Temple has it)

@@ -138,11 +138,13 @@ int main(void){
     cl.mtime[0]=7;cl.mtime[1]=6.98;
     for(i=0;i<200;i++){black->value=i&1;realtime+=host_frametime;packets=1;CL_ReadFromServer();}
     assert(cl.time==7 && cl.oldtime==7 && parsed==200);
-    assert(!scenery && !harvest && !speech && !tempents && !magic);
+    /* LOOT-WINDOW-GAME-NOT-PAUSED-72, NPC-TALK-MOUTH-STILL-69: a voice already playing keeps its speaker's mouth moving
+     * under the window (the talk poses, every frame); nothing else of the world is relinked */
+    assert(!scenery && !harvest && speech==200 && !tempents && !magic);
     /* Resume uses one frame, never the four elapsed seconds spent in UI. */
     death_prompt=0;sv.time=7.02;packets=1;CL_ReadFromServer();
     assert(fabs(cl.time-7.02)<.00001 && cl.oldtime==7 && parsed==201);
-    assert(scenery==1 && harvest==1 && speech==1 && tempents==1 && magic==1);
+    assert(scenery==1 && harvest==1 && speech==201 && tempents==1 && magic==1);
     character=1;freeze->value=0;sv.time=7.04;packets=1;CL_ReadFromServer();
     assert(fabs(cl.time-7.04)<.00001 && scenery==2 && harvest==2);
 #else

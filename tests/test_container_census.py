@@ -65,6 +65,12 @@ class ContainerCensusTests(unittest.TestCase):
         self.assertIn('aw_lock_pass(row->reference,AW_AreaContainerKey(row->reference,key,sizeof(key))?key:NULL)',
                       inventory)
         self.assertTrue(cc.ROOM_STABLE_IDS)
+        # LOCKPICK-OPEN-67: a pick in the right hand, or a Touch Open, on the aimed container unlocks it for good
+        security = (ROOT / 'engine/aga/src/aw_security.c').read_text(encoding='utf-8')
+        self.assertTrue(cc.CONTAINER_PICK_OPENS)
+        self.assertIn('if(AW_InventoryAimedContainer(&t->reference,t->origin,t->name,sizeof(t->name),&t->level,'
+                      '&t->original,&t->owned))', security)
+        self.assertIn('if(r==AW_SEC_SUCCESS && aw_object_lock)aw_object_lock(t->reference,0,0);', security)
         # ChimRoom_Has, ChimRoom_RayRef, ChimRoom_Hide, ChimRoom_PoseModel (MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68) and
         # ChimRoom_Adopt (MWSCRIPT-ROTATE-NO-ENTITY-59: a placement a script names), every one by the same rule
         self.assertEqual(room.count('RoomRefIs (i, reference)'), 5)
@@ -123,18 +129,68 @@ class ContainerCensusTests(unittest.TestCase):
                 self.assertTrue(v['opens'] <= v['aimable'] <= v['drawn'] <= v['in_build'] <= v['to_open'],
                                 (master, side))
 
-    def test_a_frames_own_exports_count_as_drawn(self):
-        # SEYDA-CONTAINERS-NOT-DRAWN-67: Seyda Neen's frame places the containers it exports beside its scenery
-        import tempfile
+    def test_outdoors_drawn_is_what_every_stores_frames_draw(self):
+        # CENSUS-LOCKED-STALE-REASON-72: the count read the scenery indexes of the island's store alone (its regions and
+        # Seyda Neen's own exports, SEYDA-CONTAINERS-NOT-DRAWN-67), so Solstheim's 452 containers and 15 near Seyda
+        # Neen that the frames draw counted as not drawn. Outdoors drawn is now the frames' own placements of every CHIM
+        # world store of the run, the plant count's route (flora_draw_census.chim_static), read on the build's workers.
+        from unittest import mock
         import container_census as cc
-        with tempfile.TemporaryDirectory() as tmp:
-            work = Path(tmp) / cc.REGIONS / 'seyda'
-            for name, number in (('opening-barrel-source', 172851), ('open-containers-source', 297457)):
-                (work / name).mkdir(parents=True)
-                (work / name / 'scenery-index.json').write_text(json.dumps(
-                    {'references': [{'number': number, 'type': 'CONT'}, {'number': 5, 'type': 'STAT'}]}))
-            self.assertEqual(cc.exterior_scenery(tmp), {cc.stable_ref(cc.pf.MASTER, 172851),
-                                                       cc.stable_ref(cc.pf.MASTER, 297457)})
+        import flora_draw_census
+        seen = {}
+
+        def frames(run, jobs, log):
+            seen['args'] = (run, jobs)
+            return {cc.stable_ref('Bloodmoon.esm', 26190): [('bloodmoon-solstheim', (-20, 23))]}, 7
+        with mock.patch.object(flora_draw_census, 'chim_static', frames):
+            drawn, count = cc.world_drawn('/run', jobs=3)
+        self.assertEqual(seen['args'], ('/run', 3))
+        self.assertEqual((set(drawn), count), ({cc.stable_ref('Bloodmoon.esm', 26190)}, 7))
+
+    def test_a_lock_a_pick_can_open_opens(self):
+        # CENSUS-LOCKED-STALE-REASON-72: since v0.0.70 a lockpick or the Open spell opens a container's lock
+        # (LOCKPICK-OPEN-67); the count still said "lockpicks and the Open spell are not in the game yet" of 1,142. A
+        # lock opens by its key (named by its area record), else by a pick when the data's best one can pick its level;
+        # a lock past every pick with no key is a class of its own; a key the area record does not name stays a gap.
+        import container_census as cc
+
+        def box(lock, keyed=False, pickable=True):
+            return {'lock': lock, 'keyed': keyed, 'pickable': pickable}
+        self.assertEqual(cc.lock_verdict(box(0), 0), ('unlocked', None))
+        self.assertEqual(cc.lock_verdict(box(40, keyed=True), 3), ('key', None))
+        self.assertEqual(cc.lock_verdict(box(40), 0), ('pick', None))
+        self.assertEqual(cc.lock_verdict(box(100), 0), ('pick', None))
+        how, gap = cc.lock_verdict(box(40, pickable=False), 0)
+        self.assertIsNone(how)
+        self.assertIn('past every lockpick and no key', gap)
+        how, gap = cc.lock_verdict(box(40, keyed=True), 0)
+        self.assertEqual(how, 'pick')
+        self.assertIn('the area record does not name it', gap)
+        # the rules of before: the v0.0.69 engine (key only) and the v0.0.66 one (nothing opens a lock)
+        self.assertIn('not in the game yet', cc.lock_verdict(box(40), 0, key_opens=True, pick_opens=False)[1])
+        self.assertIn('the engine has no key use', cc.lock_verdict(box(40), 0, **{
+            k: v for k, v in cc.RULES_V066.items() if k in ('key_opens', 'pick_opens')})[1])
+
+    def test_the_pick_reach_is_the_originals_chance(self):
+        # the highest level a lockpick of the data can pick at all: (0.2 agility + 0.1 luck + Security) x quality x
+        # fFatigueBase + fPickLockMult x level above 0 at the natural cap (aw_security_rules.c AW_SecurityPickChance)
+        import container_census as cc
+
+        def record(tag, fields):
+            body = b''.join(k.encode() + struct.pack('<I', len(v)) + v for k, v in fields)
+            return tag.encode() + struct.pack('<III', len(body), 0, 0) + body
+
+        def lock(ident, quality):
+            return record('LOCK', [('NAME', ident.encode() + b'\0'), ('LKDT', struct.pack('<fifi', 1, 10, quality, 25))])
+
+        def gmst(name, value):
+            return record('GMST', [('NAME', name.encode() + b'\0'), ('FLTV', struct.pack('<f', value))])
+        self.assertIsNone(cc.pick_reach(gmst('fPickLockMult', -1)))
+        self.assertEqual(cc.pick_reach(lock('pick_apprentice_01', 1.0)), 162)          # 130 x 1.25 = 162.5
+        # the game data's best tool: the Skeleton Key, quality 5: every lock of the data (at most 100) can be picked
+        self.assertEqual(cc.pick_reach(lock('pick_apprentice_01', 1.0) + lock('skeleton_key', 5.0)), 812)
+        self.assertEqual(cc.pick_reach(lock('p', 1.0) + gmst('fPickLockMult', -2.0) + gmst('fFatigueBase', 1.0)), 64)
+        self.assertGreater(cc.pick_reach(lock('p', 1.0) + gmst('fPickLockMult', 0.0)), 100000)
 
     def test_a_room_record_is_read_from_the_interiors_stage_when_the_image_holds_none(self):
         # CONTAINER-COUNT-LOOSE-ROOM-PATH-68: an image whose room store sits on the world partition has no chimi/ in its

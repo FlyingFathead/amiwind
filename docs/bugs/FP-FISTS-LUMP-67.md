@@ -29,10 +29,17 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-17: reported in v0.0.66
 - 2026-11-17: v0.0.67-dev1: Not reproduced yet: in a clean New Game in the emulator on the v0.0.67-dev1 image, readying the fists after the release draws both fists at the bottom of the view, from the worn parts and from the baked arms, and the same after the debug ...
 - 2026-11-17: v0.0.67-dev1: Not reproduced in two more emulator sessions on the v0.0.67-dev1 image: the fists draw at the bottom of the view in Balmora, after the debug jump that skips the opening started in Balmora, in Vivec, and at the spot of the report north of ...
+- 2026-12-04 15:02 +0200: seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1: after a while of play, first person with the fists or a weapon readied shows a lump of a body model at a fixed place in the view and the weapon without arms; a race change brings the arms back.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Probable variant of the same fault: [VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72](VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72.md) (open): After switching to third person and back, the first-person view draws the player's own body around the camera and the weapon without arms. Why: The same fault: the first-person arms keep model slots that a map change has handed back, and a later model takes them over; the earlier entry saw it with the fists, this one with a weapon.
 
 ## Bugs in the same category
 

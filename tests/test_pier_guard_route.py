@@ -89,6 +89,27 @@ class PierGuardRoute(unittest.TestCase):
         self.assertLess(abs(c['POST_Y'] - c['FRONT_Y']), HALF, 'the post is not a step aside from the front point')
         self.assertLess(abs(c['POST_X'] - c['FRONT_X']), 4 * HALF, 'the post is not beside the door')
 
+    def test_door_line_reaches_the_door_from_the_originals_post(self):
+        """DOCK-GUARD-DOOR-LINE-NOT-REPEATED-72: CharGenRaceNPC says CharGenDock3 every 6 s while the player is within
+        150 (37.5 map units), standing at his second AITravel point by the door (-9944 -72481). AmiWind's post is out
+        of that reach of a player at the door, so at his post the reach is measured from the original's point too."""
+        c, text = constants()
+        self.assertAlmostEqual(c['SCRIPT_X'], (-9944 + 11264) * .25)
+        self.assertAlmostEqual(c['SCRIPT_Y'], (-72481 + 71680) * .25)
+        self.assertEqual(c['REACH'], 150 * .25)
+        middle = (DOOR_X[0] + DOOR_X[1]) / 2
+        at_door = (middle, DOOR_Y[0] - HALF)     # a player standing at the door's middle, his box against its face
+
+        def distance(a, b):
+            return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
+        self.assertGreater(distance(at_door, (c['POST_X'], c['POST_Y'])), c['REACH'], 'the post reaches the door')
+        self.assertLess(distance(at_door, (c['SCRIPT_X'], c['SCRIPT_Y'])), c['REACH'] / 2)
+        block = text[text.index('}else if(aw_story.dock==-1){'):]
+        block = block[:block.index('AW_IntroSpeak(5,"chargendock3")')]
+        self.assertIn('near_actor(5)<AW_PIER_GUARD_REACH', block)
+        self.assertIn('route_done &&\n                near_actor_point(5,AW_PIER_GUARD_SCRIPT_X,AW_PIER_GUARD_SCRIPT_Y)'
+                      '<AW_PIER_GUARD_REACH', block)
+
     def test_second_walk_takes_both_legs(self):
         _, text = constants()
         route = text[text.index('static int dock_route('):]

@@ -1,0 +1,5 @@
+{
+  "format": 1,
+  "about": "The rooms' fine dressing: the small decorations the interior converter leaves out of every room ('fine dressing deferred': bones, skulls, ribs, stakes, ropes, hooks, hanging baskets; 5,224 placements in 491 CHIM rooms of the three masters), carried back by the CHIM rooms stage alone (tools/chim/room_dressing.py, WORLD-OBJECT-PARITY-SWEEP-72). method: budget = per room, the cheapest placements first, within the room's own headroom at its Fast RAM class without them (the room heap gate's own figure on the store without any dressing, less 32 KiB for the room map), so no room changes its class (the default since v0.0.72-dev1, decided for the project on 4 December 2026); carried = every one, a room may then need the 32 MB minimum; deferred = none (the method up to v0.0.72-dev1). The builder option --room-fine-dressing overrides it. A file of its own, read by tools/room_dressing_env.py alone: config/chim-rooms.json is read by stages outside the rooms (the actor contact check and the outdoor world chain behind it), so a value there would rebuild them.",
+  "method": "budget"
+}

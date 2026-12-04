@@ -40,6 +40,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev1 (24d21003, after v0.0.71) | 2026-12-03 | gate 15080 | Walking or teleporting into a town no longer stalls on the arrival: the saved changes to its people apply in about 1 ms instead of about 200 ms, and the quarter-second frame after the arrival is gone. |
+| shipped | a numbered build | v0.0.72-dev1 (d47fca2, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2) | 2026-12-04 | the delivered build's commit holds the fix commit 24d21003 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -49,6 +50,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-20 13:58 +0300: seen again in v0.0.46-dev1: type 1 prototype (chim crossing 1): worst frame after a crossing 83 to 42 ms at 128 MB, 373 to 66 ms at 16 MB; approach at 16 MB 66 to 80 ms
 - 2026-11-20 16:35 +0200: seen again in v0.0.67: Seen again in the v0.0.67 release: crossing between outdoor maps pauses noticeably, and the music can loop during the pause.
 - 2026-12-03: fixed in source: a gated commit, v0.0.72-dev1 (24d21003, after v0.0.71); gate 15080: Walking or teleporting into a town no longer stalls on the arrival: the saved changes to its people apply in about 1 ms instead of about 200 ms, and the quarter-second frame after the arrival is gone.
+- 2026-12-04: shipped: a numbered build, v0.0.72-dev1 (d47fca2, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2); the delivered build's commit holds the fix commit 24d21003 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 
 <!-- END GENERATED TIMELINE -->
 

@@ -397,6 +397,17 @@ static unsigned long says_started,says_missed,says_placed;static int say_last_en
  * every edict and the loops' keys, so its voice has a channel of its own and SayDone a key to ask */
 #define SAY_ENTITY (LOOP_ENTITY+LOOPS)
 static int say_speaker(int instance,int entity){return entity>0?entity:SAY_ENTITY+instance;}
+/* NPC-CONVERSATION-FACING-23 (the maintainer's rule, 4 December 2026: a speaker who talks to the player faces him while
+ * it talks): a speaker that stands turns toward the player while its line plays, by the greeting's own turn (world.qc
+ * aw_npc_idle turns an NPC to the player while aw_face_until lies ahead, and aw_ambient.c holds a wandering package for
+ * that time, as OpenMW 0.51 actors.cpp turnActorToFacePlayer stops the actor while it turns): the line's time is its
+ * greeting time. A speaker that walks keeps its walk (aw_moving); the opening's own speakers (aw_intro_role, which
+ * aw_npc_idle leaves alone) turn in aw_intro.c. */
+static void say_face(edict_t *e,double seconds){
+    eval_t *until=GetEdictFieldValue(e,"aw_face_until"),*moving=GetEdictFieldValue(e,"aw_moving");
+    if(!until || e==sv_player || (moving && moving->_float))return;
+    if(until->_float<sv.time+seconds)until->_float=(float)(sv.time+seconds);
+}
 static void host_say(int instance,int target,int voice,int text){
     unsigned char hash[8];int centis=0,entity,i,slot=0,voiced,row,speaker;vec3_t at;sfx_t *s=NULL;char line[256];double seconds;
     entity=locate(instance,target,at);
@@ -424,6 +435,7 @@ static void host_say(int instance,int target,int voice,int text){
     else says_missed++;
     /* SayDone keeps the original's pacing without a sample too: the line's time is recorded either way */
     if(!voiced && !line[0])return;
+    if(entity>0)say_face(EDICT_NUM(entity),seconds);   /* NPC-CONVERSATION-FACING-23 */
     say_last_entity=speaker;say_last_seconds=(float)seconds;
     for(i=0;i<SAYS;i++){if(says[i].entity==speaker){slot=i;break;}if(says[i].until<says[slot].until)slot=i;}
     says[slot].entity=speaker;says[slot].until=(float)(realtime+seconds);
@@ -1457,7 +1469,8 @@ int AW_MwscriptLand(edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *
     a=on_player?player_record():record_of_edict(target);
     if(!a)return -1;
     if(!on_player){
-        if(a->flags&AWL_DEAD)return 0;
+        /* dead: its record's mark, or its edict's (a fight's body, a body placed dead: NPC-STRIP-ALL-72) */
+        if((a->flags&AWL_DEAD) || AW_CombatSlotState(target,NULL)==2)return 0;
         if(AW_CombatSlotState(target,&health)==1)a->dyn_cur[0]=health;   /* the fight's health is the live one */
     }
     health=a->dyn_cur[0];
@@ -2141,13 +2154,15 @@ static void actor_item_changed(const aw_actor_t *a,int item){
     AW_NpcBodyRecordChanged(e);
 }
 /* method 2's two questions about an actor's record: its placed reference, and which of its worn items (IDS, its recipe's)
- * its own changes took (no record is made for asking: none, nothing taken) */
+ * its own changes took. Asked once for every actor that shows (the default method since v0.0.72-dev2), so the live
+ * record is found by its reference alone, in the pool held in memory: no actor table row is looked up, and no record is
+ * made for asking (none: nothing taken) */
 static unsigned long npc_body_ref(struct edict_s *e){return e && e!=sv_player?(unsigned long)ref_of_edict(e):0;}
 static int npc_body_taken(struct edict_s *e,const char *const *ids,int n,unsigned long *gone){
-    int row;uint32_t ref;
+    uint32_t ref;
     if(gone)*gone=0;
-    if(!e || e==sv_player || !AW_MwscriptActors() || !(ref=ref_of_edict(e)) || (row=row_of_edict(e))==AW_ACTOR_NONE)return 0;
-    return AW_ActorItemsTaken(AW_ActorGet(ref,row,0),ids,n,gone);
+    if(!e || e==sv_player || !AW_MwscriptActors() || !(ref=ref_of_edict(e)))return 0;
+    return AW_ActorItemsTaken(AW_ActorGet(ref,AW_ACTOR_NONE,0),ids,n,gone);
 }
 /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69 (v0.0.72): E died in a fight with its held set in its hands (ARMED 1) or not (aw_combat.c,
  * its hook aw_combat_died_armed, set below): kept on its record (AWL_DIED_ARMED, saved with it), so its body holds the

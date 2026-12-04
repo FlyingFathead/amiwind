@@ -645,6 +645,7 @@ def model(N, assets, palette, rig, data, report, budgets=None, seam_total=None, 
     budget ladder when it does not fit."""
     import numpy as np
     import halloween_cast
+    import seam_methods
     from halloween_cast import RigSkeleton
     idle = rig.window('idle')
     if idle is None:
@@ -652,6 +653,12 @@ def model(N, assets, palette, rig, data, report, budgets=None, seam_total=None, 
     source, a, b = idle
     times = np.linspace(a, b, 8, endpoint=False)
     effects = effect_shapes(N, rig.raw)
+    # the reduction method by its number (config/actor-reduction-methods.json: default 1, today's; per mesh;
+    # tools/seam_methods.py, MESH-SEAM-METHOD-62); the seam-locked bake below keeps its own reduction
+    bake_args.setdefault('reducer', seam_methods.reducer_for(rig.mesh))
+    # judged by the source's own bones, as the outer-hull check of the creature library judges it (outer_hull
+    # check_creature; the build check, tools/actor_hull_check.py), not by the table's kept bones
+    bake_args.setdefault('hull_bones', 'source')
     if seam_total and not effects:
         found = seam_model(N, rig, RigSkeleton(rig, source).pose, times, assets, palette, data, report, seam_total)
         if found is not None:
@@ -893,7 +900,7 @@ def unit(task):
             out['model'] = raw
             rep.update(model=model_path(mesh), model_bytes=len(raw), model_sha256=hashlib.sha256(raw).hexdigest(),
                        vertices=facts.get('vertices'), faces=facts.get('faces'), budget=facts.get('budget'))
-            for k in ('open_edges_source', 'open_edges', 'new_openings', 'source_faces'):
+            for k in ('open_edges_source', 'open_edges', 'new_openings', 'source_faces', 'reducer'):
                 if k in facts:
                     rep[k] = facts[k]
             if facts.get('effects_left_out'):
@@ -974,7 +981,7 @@ def library_unit(task):
             out['model'] = raw
             rep.update(model=model_path(mesh), model_bytes=len(raw), model_sha256=hashlib.sha256(raw).hexdigest(),
                        vertices=facts.get('vertices'), faces=facts.get('faces'), budget=facts.get('budget'))
-            for k in ('open_edges_source', 'open_edges', 'new_openings', 'source_faces'):
+            for k in ('open_edges_source', 'open_edges', 'new_openings', 'source_faces', 'reducer'):
                 if k in facts:
                     rep[k] = facts[k]
             if facts.get('effects_left_out'):

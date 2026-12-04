@@ -1,6 +1,16 @@
 # Containers: what opens
 
-_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
+_Last updated with AmiWind v0.0.72-dev2 (4 December 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [The columns](#the-columns)
+- [Measurements](#measurements)
+- [How to count](#how-to-count)
+- [Outdoor plants: what draws them](#outdoor-plants-what-draws-them)
+
+<!-- contents end -->
 
 Every placed container of the game (baskets, crates, barrels, chests, urns, sacks, closets, desks) of Morrowind,
 Tribunal and Bloodmoon, counted against what a build makes openable. The builder counts it after every full build
@@ -19,9 +29,9 @@ papers.
 | Column | Means |
 | --- | --- |
 | In the build | The master that places it is one the build reads. |
-| Drawn | Indoors its room draws it (a CHIM room's placement, or a compiled room's own brush); outdoors a CHIM world region draws it. |
+| Drawn | Indoors its room draws it (a CHIM room's placement, or a compiled room's own brush); outdoors a frame of a CHIM world (the island, Mournhold, Solstheim, its sea) owns and draws it. Mournhold's districts count outdoors, as the build presents them. |
 | Aimable | It has a container row in the use table the engine reads, and the engine aims at it: where the view ray meets its placement box in a room, its own brush, or its measured box. |
-| Opens | The use key opens its strip: unlocked, or locked with its key named (the player then needs the key). |
+| Opens | The use key opens its strip: unlocked, or locked and opened by its key (named in its area record), or by a lockpick or the Open spell when the game's best lockpick can pick its level at all. A lock past every lockpick opens by its key only, and is counted apart. |
 | Contents filled | Its area record holds every entry of its contents: items and levelled lists (rolled on the first open). |
 
 Each container also counts its kind: fixed items, levelled lists, empty, scripted, a script that takes the activation,
@@ -79,6 +89,36 @@ Neen's containers drawn, a later build) show in the next counts.
 | Bloodmoon | interior | 883 | 883 | 883 | 728 |
 | Bloodmoon | exterior | 152 | 0 | 0 | 0 |
 | All | | 16,303 | 16,091 | 16,090 | 14,812 |
+
+### v0.0.72-dev1 whole-world build, the count corrected (4 December 2026)
+
+Build `2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2`. Since v0.0.69 only an organic container of a harvested kind
+is picked in the world; every other one, the Solstheim and Mournhold plants among them, opens its window and is counted
+to open. The build's own count found 1,781 containers that did not open; three of its rules were out of date, and
+counted again with them corrected (13 seconds on the build's workers) one is left:
+
+| Master | Side | Placed | Open in the original | Drawn | Aimable | Opens | Of them locked: by a key | by a pick or Open |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Morrowind | interior | 17,180 | 15,896 | 15,896 | 15,896 | 15,896 | 126 | 903 |
+| Morrowind | exterior | 22,225 | 20,567 | 20,567 | 20,566 | 20,566 | 2 | 10 |
+| Tribunal | interior | 1,100 | 1,051 | 1,051 | 1,051 | 1,051 | 4 | 78 |
+| Tribunal | Mournhold's districts | 171 | 171 | 171 | 171 | 171 | 0 | 6 |
+| Bloodmoon | interior | 916 | 916 | 916 | 916 | 916 | 4 | 151 |
+| Bloodmoon | exterior | 452 | 452 | 452 | 452 | 452 | 1 | 2 |
+| All | | 42,044 | 39,053 | 39,053 | 39,052 | 39,052 | 137 | 1,150 |
+
+Every container in the build has its contents. The three corrections (CENSUS-LOCKED-STALE-REASON-72 in
+[the register](../BUGS.md)):
+
+| Containers | The build's count said | Counted again |
+| ---: | --- | --- |
+| 1,142 | Locked, no key: lockpicks and the Open spell are not in the game yet | Both open containers since v0.0.70 (LOCKPICK-OPEN-67). Every lock of the game can be picked: the original's chance, at the natural cap of agility, luck and Security and full fatigue, stays above 0 up to level 162 with the apprentice's lockpick and 812 with the Skeleton Key; the game's locks go to 100. No lock is past every lockpick. |
+| 467 | Not drawn: no CHIM world region holds it | The count read the island world's scenery lists alone. Solstheim's 452 (the holly and belladonna plants, the crates and barrels of its villages) and 15 near Seyda Neen (Bitter Coast ferns and the hollow treestump) are drawn by the frames of their worlds. |
+| 171 | Not drawn: its room is not in this build | The count read Mournhold's four districts as rooms; the build presents them as exterior cells, and their worlds draw them. |
+
+The one left is the courtyard barrel, the opening's own object (E takes Fargoth's ring,
+[CHIM-COURT-BARREL-USE-33](../bugs/CHIM-COURT-BARREL-USE-33.md)). 285 containers indoors and 5 outdoors are trapped;
+whether the trap springs as in the original is counted on [the world object page](WORLD_PARITY.md).
 
 ## How to count
 

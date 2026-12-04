@@ -234,4 +234,9 @@ and boots to a test notice; it is not the playable demo.
 The presets of the newest release are
 `AmiWind-v0.0.69-FS-UAE.fs-uae` and `AmiWind-v0.0.69-WinUAE.uae`.
 
-**Model seam check, the first run.** The builder checks every reduced character and creature model against its original and stops on a model that opens a new gap or thins a limb, unless that model is in the known-failures list `config/mesh-seam-baseline.json` and no worse. That list is recorded once by a full build run with `AMIWIND_MESH_SEAM_STOP=warn`, then `tools/mesh_seam_baseline.py write --first` on that build's library records; after that every build runs the check as a ratchet. Details: [How AmiWind reduces a model](MODEL_REDUCTION.md).
+**Model seam checks.** Right after each stage that makes actor models (the actor library, the room batches, the towns), the builder checks them against their originals with the outer-hull check: a model whose file differs from its row in `config/outer-hull-baseline.json` is measured, and one that fails the check and is worse than its row (a new gap, a thinner limb, less of the original's surface) stops the build, every such model listed. `--actor-hull-stop` sets the mode: `ratchet` (the default), `fail` (every model measured, every failing one stops; hours for a full build) or `warn` (printed only). The bake's own seam check of the named NPC bakes follows `--mesh-seam-stop` (default `warn`, against `config/mesh-seam-baseline.json`). The build receipt records both. Details: [How AmiWind reduces a model](MODEL_REDUCTION.md), section 7.
+
+**Reduction methods side by side (test builds only).** `--actor-methods 5,6` bakes the actor library's listed models
+again with the named reduction methods (`--actor-methods-models` picks the models) and puts the copies into the image
+beside the usual ones; in the NPC gallery the keys 1 to 9 or `dbg npcgallery method N` switch the model on show to
+method N. Without the option nothing changes. Details: [How AmiWind reduces a model](MODEL_REDUCTION.md), section 10.

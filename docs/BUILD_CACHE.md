@@ -421,9 +421,35 @@ reaches. A new work folder takes the files back byte for byte; the receipt file 
 instead of being stored. Measured on the v0.0.66 from-scratch build's 1,351 areas: the catalogues hold 3.9 GiB in the
 unit cache, stored once by SHA-256 (the work folders held 5.6 GiB of them, 1.7 GiB of which were the receipts). The
 receipt hashes `tools/import_town.py` and `tools/lava.py` whole, as the source stage's own reuse always did, so an edit
-of either file makes every catalogue again; so does an edit of a data file `collect` reads (the visual recipes, for
-one). A cache that is off, a build without an input lock and `--rebuild-unit chim-area-source:AREA` run `collect` as
-before. The CHIM stages re-key once for this change. Tests: `tests/test_source_stage_units.py`.
+of either file makes every catalogue again; so does an edit of a data file `collect` reads whole. A cache that is off,
+a build without an input lock and `--rebuild-unit chim-area-source:AREA` run `collect` as before. The CHIM stages
+re-key once for this change. Tests: `tests/test_source_stage_units.py`.
+
+The visual recipes (`config/visual-recipes.json`) are read by `collect` only row by row: the fixed visibility state of
+the cells in the area's source radius (`import_town.fixed_visibility_cells`, written into the receipt) and the area's
+own cell row (in its settings). Counted whole in the code key, the three changed lines of one cell row (10,1, v0.0.72)
+made all 2,496 stored areas again. The code key now leaves such a row-carried table out
+(`build_cache.ROW_CARRIED_TABLES`), so a changed row re-makes only the areas whose inputs hold it: for cell 10,1 the
+nine frames of cells 9..11, 0..2. The rule holds only while it is true: when the reader module reaches more than the
+listed functions, or any other code in the reach imports the reader or names the file, the table counts whole again
+(BUILD-VISUAL-RECIPES-LAYER-ROWS-KEY-67). The areas stored under the whole-table key of v0.0.72-dev1 are found through
+`unit_store.LEGACY_SOURCES`. Tests: `tests/test_row_carried_tables.py`.
+
+The actor reduction methods (`tools/seam_methods.py`, `tools/outer_reduce.py` and `config/actor-reduction-methods.json`,
+MESH-SEAM-METHOD-62) run in an NPC appearance, a creature model or a room resident only when the model's method is not
+method 1, today's reduction and the default: the skeletal bake runs their code only in its branches for the other
+methods, and otherwise only asks which method a model takes. Counted in the code keys of the three unit caches
+(`npc-appearance`, `creature-model`, `resident-bake`), the merge of the numbered methods re-keyed all 530 appearances,
+95 of the 96 creature models and all 2,324 residents in the v0.0.72-dev3 build check, although the default bake writes the same bytes with the code
+before the methods and after (measured: three appearances, three creature models on both creature routes and two
+residents of two room stages, every file and record identical). Such input-carried code now leaves the unit keys of a
+method-1 model (`build_cache.INPUT_CARRIED_CODE`): the unit's inputs carry the choice whenever it is not method 1
+(`seam_methods.unit_inputs`: the method, the digest of the whole reach with the method code counted, and the settings
+that reach reads), so an edit of a method other than 1 or a method row re-makes only the models of that method, and an
+edit of the method-1 bake still re-makes them all. The rule holds only while it is true: any other unit of the reach
+that imports the method code or names the method file, a module that cannot be read or an uncertain reach keeps the
+whole reach in the key. Stage keys keep counting the method code. The units of v0.0.72-dev2, stored before the
+methods were merged, are found through `unit_store.LEGACY_SOURCES`. Tests: `tests/test_input_carried_code.py`.
 
 ### Room residents stored as they finish (v0.0.68 line)
 

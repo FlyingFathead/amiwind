@@ -167,6 +167,15 @@ WEAK int AW_PlacedAimHolds(float distance){(void)distance;return 0;}   /* PLANT-
 int AW_PlacedAimNamed(void);
 WEAK int AW_PlacedAimNamed(void){return 0;}   /* NAMED-ACTIVATOR-FOCUS-66: no named activator aimed at */
 WEAK int (*aw_inventory_allowed)(void);   /* PRISON-SHIP-ITEMS-TAKEABLE-65: NULL, allowed (aw_inventory.c defines it) */
+/* LOOT-WINDOW-GAME-NOT-PAUSED-72: the container window's open hook (aw_scene.c defines it, aw_cstrip.c sets it), which
+ * aw_ui.c's one rule asks: NULL, no container window, in fixtures without them */
+WEAK int (*aw_cstrip_open_now)(void);
+/* SHIP-PROMPTS-WORLD-NOT-HELD-72: the ship's name entry and movement box (aw_intro.c), which the same rule asks: no
+ * ship window in fixtures without the opening */
+WEAK int AW_IntroPromptActive(void){return 0;}
+/* NPC-CONVERSATION-FACING-23: the turn toward a point (aw_nav.c), which aw_intro.c's speaker asks: no turn in fixtures
+ * that link the intro adapter without the walks */
+WEAK int AW_ActorTurnToward(edict_t *actor,const vec3_t target,float rate,double dt){(void)actor;(void)target;(void)rate;(void)dt;return 0;}
 WEAK int AW_InventoryFocus(const char **name,char *weight_line,char *value_line,int line_size,int *owned){(void)name;(void)weight_line;(void)value_line;(void)line_size;(void)owned;return 0;}
 WEAK float AW_ActivateDistance(void){return 48;}
 WEAK int AW_ConsoleWidth(void){return 38;}   /* aw_console.c: dbg give weapons lines its table up to it */

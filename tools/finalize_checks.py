@@ -40,6 +40,10 @@ CHECKS = {
                                        'maps and the rooms need the image'},
     'require_frame_map_heap': {'early': None, 'why': BUILT_MAPS},
     'require_room_map_heap': {'early': None, 'why': BUILT_MAPS},
+    # the rooms' fine dressing under its budget against the room heap gate (chim.room_dressing.image_check)
+    'image_check': {'early': None,
+                    'why': BUILT_MAPS + ' (the room maps\' own bytes; the CHIM rooms stage checks the same class rule '
+                                        'on every room at its smallest map, chim.room_dressing.verify)'},
     'audit_world_map_heap_with_receipt': {'early': None, 'why': BUILT_MAPS},
     'apply_map_budget_policy': {'early': None, 'why': BUILT_MAPS},
     'verify_optimized_maps': {'early': None, 'why': BUILT_MAPS},
@@ -69,6 +73,11 @@ CHECKS = {
     'check_recorded': {'early': None, 'why': STAGE_OUTPUTS},
     'check_always_included': {'early': None, 'why': BUILT_MAPS},
     'require_complete_media_outputs': {'early': None, 'why': STAGE_OUTPUTS},
+    # Sotha Sil's hot oil pools' table (tools/oil_surface.py write): the mesh's layers, axes, light and motion are
+    # tried in the first minute on the game data; the "*lava" checksums need the room maps this image has installed
+    'write_oil': {'early': 'hot-oil-layers',
+                  'why': 'the first-minute check composes the pool mesh\'s layers from the game data; the room maps\' '
+                         'oil texture checksums need the rooms this image has just installed'},
 }
 
 WORK = frozenset('''

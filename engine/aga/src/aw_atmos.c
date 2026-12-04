@@ -31,6 +31,7 @@
 #include "aw_weather.h"
 #include "aw_magic.h"
 #include "aw_curtain.h"
+#include "aw_oil.h"
 #include "aw_stormfx.h"
 
 static cvar_t aw_atmos={"aw_atmos","2",true};
@@ -449,4 +450,5 @@ void AW_AtmosInit(void)
     Cvar_RegisterVariable(&aw_glow_draw);
     Cvar_RegisterVariable(&aw_glow_range);
     AW_CurtainInit();      /* the Ghostfence curtain's own scroll (aw_curtain.c) */
+    AW_OilInit();          /* Sotha Sil's hot oil pools' own drift (aw_oil.c) */
 }

@@ -106,6 +106,17 @@ def parser():
     start_disabled.add_option(p)
     import seyda_entities
     seyda_entities.add_option(p)
+    import actor_hull_check
+    actor_hull_check.add_options(p)  # --mesh-seam-stop, --actor-hull-stop (SEAM-STOP-MODE-FLAG-62)
+    p.add_argument("--actor-methods", default=None, metavar="N[,N...]",
+                   help="TEST BUILDS ONLY (the A/B gallery of the reduction methods, MESH-SEAM-METHOD-62): the stage "
+                        "actor-methods after the actor library bakes its models named by --actor-methods-models again "
+                        "with each method N (config/actor-reduction-methods.json, not 1) into methods/N/<model> "
+                        "(tools/actor_methods.py); the image installs them with the library and the NPC gallery shows "
+                        "them by method number (keys 1 to 9). Not given (the default): no such stage, nothing changes")
+    p.add_argument("--actor-methods-models", default="listed", metavar="listed|all|NAMES",
+                   help="With --actor-methods: listed (default: the A/B models, tools/actor_methods.py LISTED), all "
+                        "(every model of the actor library) or creature meshes and NPC record ids, comma-separated")
     p.add_argument("--actor-search", choices=("wide", "near"), default="wide", help="Actor support search: wide (default; a ground actor that no spot within 32 units fits is also tried up to 48 units away, CHIM-VIVEC-FRAME-WIDE-41; an actor the 32-unit search places never moves) or near (32 units only: the method before v0.0.41). Part of the actor stages' cache keys (AMIWIND_ACTOR_SEARCH)")
     from build_exclusions import add_options as add_exclusion_options
     add_exclusion_options(p)
@@ -663,6 +674,30 @@ def item_model_steps(args, tool, run, jobs=None):
                                 '--palette', run / 'intro-scene/id1/gfx/palette.lmp', '--out', run / 'item-models',
                                 '--jobs', resolve_jobs(args.jobs if jobs is None else jobs)))
     return step, ['--item-models', str(run / 'item-models')]
+
+
+def actor_methods_steps(args, tool, run, jobs, steps):
+    """STEPS with the actor-methods stage before the image (TEST BUILDS ONLY, --actor-methods; MESH-SEAM-METHOD-62):
+    the actor library's listed models baked again by each named reduction method (tools/actor_methods.py), and the
+    image installing that stage's output as the actor library (its own files plus methods/N/<model>), so the image
+    step needs no option of its own. The method numbers are checked here, before any stage runs."""
+    import actor_methods
+    methods = actor_methods.parse_methods(args.actor_methods)
+    image_index = next(i for i, (name, _) in enumerate(steps) if name == 'image')
+    steps = list(steps)
+    steps.insert(image_index, ('actor-methods', tool(
+        'actor_methods.py', '--data-files', args.data_files, '--palette', run / 'intro-scene/id1/gfx/palette.lmp',
+        '--library', run / 'actor-library', '--methods', ','.join(str(m) for m in methods),
+        '--models', getattr(args, 'actor_methods_models', None) or 'listed', '--out', run / 'actor-methods',
+        '--jobs', jobs)))
+    out = []
+    for name, command in steps:
+        if name == 'image':
+            command = list(command)
+            at = [str(part) for part in command].index('--actor-library')
+            command[at + 1] = str(run / 'actor-methods')
+        out.append((name, command))
+    return out
 
 
 def harvest_status(args):
@@ -1503,6 +1538,8 @@ def commands(args, tools, run):
             '--run', run, '--out', run / 'actor-library', '--jobs', jobs)))
         steps = [(name, command + ['--actor-library', str(run / 'actor-library')] if name == 'image' else command)
                  for name, command in steps]
+        if getattr(args, 'actor_methods', None):
+            steps = actor_methods_steps(args, tool, run, jobs, steps)
     if harvest_status(args)[0]:
         step, options = harvest_steps(args, tool, run, jobs)
         image_index = next(i for i, (name, _) in enumerate(steps) if name == 'image')
@@ -2504,7 +2541,8 @@ def container_count_step(args, run):
         print('Container count: skipped (%s)' % ('--dry-run' if args.dry_run else 'no image in this build'), flush=True)
         return None
     import container_census
-    return container_census.build_step(run, args.data_files, log=lambda line: print(line, flush=True))
+    return container_census.build_step(run, args.data_files, jobs=getattr(args, 'jobs', None),
+                                       log=lambda line: print(line, flush=True))
 
 
 def npc_body_count_step(args, run):
@@ -2702,6 +2740,8 @@ def provenance(args, tools):
         "room_levelled_creatures": getattr(args, "room_levelled_creatures", "table"),
         "room_placed_creatures": getattr(args, "room_placed_creatures", "table"),
         "start_disabled": getattr(args, "start_disabled", None) or "placed",
+        # The seam checks' modes and the outer-hull baseline (tools/actor_hull_check.py, SEAM-STOP-MODE-FLAG-62).
+        "seam_checks": __import__('actor_hull_check').record(args),
         "tool_sha256": {name: sha256(path) for name, path in tools.items()},
         "input_sha256": {} if args.dry_run else input_hashes(args),
         "known_inputs": known_inputs_record(args),
@@ -3201,6 +3241,10 @@ def export_option_environment(args, announce=True):
     # The shipped NPC bake settings, unless set (BUILD-INTRO-SEAM-STOP-CHARGEN-CLASS-64): here, so the build and the
     # reuse plan set them alike and the read-only commands (status, profile, --layout-selftest ...) leave them alone.
     apply_shipped_bake_defaults()
+    # --mesh-seam-stop and --actor-hull-stop, when given, over both (SEAM-STOP-MODE-FLAG-62: the options, not the
+    # launchers' environment, set the seam checks' modes; tools/actor_hull_check.py export).
+    import actor_hull_check
+    actor_hull_check.export(args)
     log_level = getattr(args, 'log_level_record', None) or resolve_log_level(args)
     os.environ['AMIWIND_LOG_LEVEL'] = log_level['level']
     # NPC root-node rule: stage code names AMIWIND_NPC_ROOT_RULE, so it is part of every NPC stage's key.
@@ -3260,10 +3304,12 @@ def export_option_environment(args, announce=True):
     else:
         os.environ.pop('AMIWIND_NPC_ANIM_TYPE', None)
     # The body's method (tools/npc_body_recipes.py reads AMIWIND_NPC_BODY_METHOD in the image step; NPC-PARTS-RUNTIME-59):
-    # default 1, removed; a method not built (3, 4) is refused here with its reason, before any stage
+    # the default (2 since v0.0.72-dev2) removed; a method not built (3, 4) is refused here with its reason, before any
+    # stage
     import npc_body_recipes
-    body_method = npc_body_recipes.method(getattr(args, 'npc_body_method', 1) or 1)
-    if body_method != 1:
+    body_method = npc_body_recipes.method(getattr(args, 'npc_body_method', npc_body_recipes.DEFAULT_METHOD) or
+                                          npc_body_recipes.DEFAULT_METHOD)
+    if body_method != npc_body_recipes.DEFAULT_METHOD:
         os.environ[npc_body_recipes.METHOD_ENV] = str(body_method)
         if announce:
             print('NPC body method: %d (%s)' % (body_method, npc_body_recipes.METHODS[body_method]), flush=True)
@@ -3366,6 +3412,11 @@ def export_converter_environment(args):
     # the standing bevels of hollow collision plates (COLLISION-WORLDWIDE-REDUCTION-64): the option, else the config
     from hollow_bevels_env import export_hollow_bevels
     export_hollow_bevels(getattr(args, "chim_hollow_bevels", None))
+    # the rooms' fine dressing (WORLD-OBJECT-PARITY-SWEEP-72): the option, else the method's own settings
+    # (room_dressing_env); read by the CHIM rooms stage (tools/chim/room_dressing.py) and the interior stage's hold
+    # (tools/room_map_dressing.py)
+    from room_dressing_env import export_room_fine_dressing
+    export_room_fine_dressing(getattr(args, "room_fine_dressing", None))
     # the draw tiles of a classic room map's shell (PRISON-SHIP-POLY-COLLISION-65): the option, else the default
     from room_map_env import export_room_draw_tiles, export_room_shapes, export_room_small_parts
     export_room_draw_tiles(getattr(args, "room_draw_tiles", None))

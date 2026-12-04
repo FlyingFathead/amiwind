@@ -241,6 +241,121 @@ def content_keyed_value(path, enabled=True):
     return CONTENT_KEYED_READERS.get(path) if enabled else None
 
 
+# Row-carried tables (BUILD-VISUAL-RECIPES-LAYER-ROWS-KEY-67): a data table that a cache's worker reads only through
+# named consumer functions whose results the unit's own inputs already hold. The table leaves that cache key's sources
+# (entry_digest), so a row the unit never reads re-keys nothing, and the rows it does read re-key it through its inputs.
+# {(entry module, worker function): {table: rule}}; a rule names the table's reader module ('module' as imported,
+# 'reader' as a repository path), the reader's units the reach may run ('reads') and the only reached units outside the
+# reader that may import it or name the table ('consumers'). The rule holds only while the reach is exactly that
+# (row_carried): any other reader unit or consumer in the reach, a broken module, or an uncertain reach counts the table
+# whole again, as before. Explicit list, tested (tests/test_row_carried_tables.py).
+# - The CHIM area source catalogue (tools/chim/source_units.py, unit cache chim-area-source) keys import_town.collect.
+#   Of config/visual-recipes.json, collect reads only the fixed visibility state of the cells in the area's source
+#   radius, through import_town.fixed_visibility_cells (visual_recipes.cell_settings). That function's result is the
+#   receipt's "fixed_visibility_cells" (import_town.source_receipt), and the area's own cell row is in its settings
+#   (chim.regions.frame_settings), both in the unit's inputs. Keyed whole, the three lines of cell 10,1 re-keyed all
+#   2,496 stored areas of the base world, Mournhold, Solstheim and its sea (v0.0.72-dev2 check); now only the areas
+#   whose radius holds the cell.
+ROW_CARRIED_TABLES = {
+    ('tools/import_town.py', 'collect'): {
+        'config/visual-recipes.json': {
+            'module': 'visual_recipes', 'reader': 'tools/visual_recipes.py',
+            'reads': frozenset({'<top>', 'load_recipes', 'cell_settings'}),
+            'consumers': frozenset({('tools/import_town.py', 'fixed_visibility_cells')}),
+        },
+    },
+}
+
+
+def _unit_reads_table(facts, module, table):
+    """True when a unit's FACTS import MODULE (any form) or name the file TABLE (a constant or a path)."""
+    for name, _, names in facts.get('imports') or ():
+        if name == module or name.endswith('.' + module) or module in (names or ()):
+            return True
+    if any(name == module or name.endswith('.' + module) for name in facts.get('dynamic_imports') or ()):
+        return True
+    return _unit_names_file(facts, table)
+
+
+def _unit_names_file(facts, path):
+    """True when a unit's FACTS name the file PATH by its base name (a constant or a path)."""
+    base = path.rsplit('/', 1)[-1]
+    return any(base in str(text) for text, _ in facts.get('constants') or ()) or \
+        any(base in str(text) for text, _ in facts.get('paths') or ())
+
+
+# Input-carried code (BUILD-UNIT-KEYS-REACH-64, its v0.0.72-dev3 sighting): code a unit's worker runs only for a choice
+# the unit's inputs carry. The actor reduction methods (tools/seam_methods.py with config/actor-reduction-methods.json,
+# MESH-SEAM-METHOD-62) and the outer-measures reducer (tools/outer_reduce.py) run in an NPC appearance, a creature model
+# or a room resident only when the model's method is not method 1 (today's reduction, the default):
+# skeletal_actor.skeletal_from_shapes runs their code only in its branches for the other methods, and
+# skeletal_actor.skeletal_resident and creature_tables.model only ask seam_methods.reducer_for which method a model
+# takes. The inputs of those unit caches carry the choice whenever it is not method 1 (seam_methods.unit_inputs: the
+# reducer, the digest of the whole reach with the method code counted, and the settings that reach reads), so a
+# method-1 unit's key leaves out the method code, the method file and the settings only they read, and a unit of
+# another method still holds all of it. Counted whole, the methods 5 and 6 (v0.0.72-dev3) re-keyed all 530 NPC
+# appearances, 95 creature models and 2,324 residents, whose default bake they do not change: 3 appearances, 3 creature
+# models (both creature routes) and 2 residents of two stages baked byte for byte the same with the code before the
+# methods and after. {rule: {'entries': the unit workers (repository path, function) whose reach it narrows,
+# 'modules': {repository path: module name} left out of that reach, 'tables': data files only those modules read,
+# 'consumers': the only reached units outside them that may import them or name a table}}. The rule holds only while
+# the reach is exactly that (input_carried): any other reached unit that imports a module of the rule or names one of
+# its tables, a broken module or an uncertain reach keeps the whole reach, as before. It narrows the unit keys, the
+# settings they count and the code a cache hit names in a stage's trace; a stage key still counts the method code
+# through the stage's own reach (its pool runs the workers). Explicit list, tested (tests/test_input_carried_code.py).
+INPUT_CARRIED_CODE = {
+    'actor reduction method': {
+        'entries': frozenset({('tools/npc_library.py', 'bake_standing'), ('tools/creature_library.py', '_unit'),
+                              ('tools/prepare_area.py', 'build_resident'),
+                              ('tools/prepare_area.py', 'publish_resident')}),
+        'modules': {'tools/seam_methods.py': 'seam_methods', 'tools/outer_reduce.py': 'outer_reduce'},
+        'tables': frozenset({'config/actor-reduction-methods.json'}),
+        'consumers': frozenset({('tools/skeletal_actor.py', 'skeletal_from_shapes'),
+                                ('tools/skeletal_actor.py', 'skeletal_resident'),
+                                ('tools/creature_tables.py', 'model')}),
+    },
+}
+
+
+def whole_reach(entries, root=None):
+    """(code digest, {AMIWIND_* setting: value or None}, trace lines) of the whole reach of ENTRIES [(path,
+    function)], the code their unit inputs may carry (INPUT_CARRIED_CODE) counted: what the inputs of a unit that runs
+    that code hold (seam_methods.unit_inputs). The digest is the unit key pass_cache.source_digest gave the same
+    entries before that code left it (its key form, the content-keyed readers, its neutral files), the settings as
+    actor_units.reach_environment reads them, the lines as pass_cache.covered_lines writes them into a stage's trace
+    (so a stage that took such a unit from the cache names the whole reach as used). Here, not in the cache modules:
+    this module counts in no key, so the unit inputs' code moves no stage key."""
+    import pass_cache
+    from build_scratch import ENV as SCRATCH_ENV
+    root = Path(root) if root else pass_cache.ROOT
+    exclude = pass_cache.PASS_KEY_NEUTRAL
+    index = SourceIndex(root, top_format=pass_cache.PASS_KEY_FORM)
+    stage = SourceIndex(root, top_format=STAGE_TOP_FORMAT)
+    stage._files = index.files            # the same checkout: its file hashes once
+    parts, keyed = [], []
+    for path, function in entries:
+        path = Path(path).resolve()
+        value, _, uncertain = index.entry_digest(path, function, exclude, carried=False)
+        parts.append([str(path.name), function, value, uncertain])
+        keyed.append((path.relative_to(root.resolve()).as_posix(), function))
+    python, data, uncertain, names, units = stage.keyed_coverage(keyed, carried=False)
+    if uncertain or ENV_ANY in names:
+        names = {key for key in os.environ if key.startswith(ENV_PREFIX)}
+    settings = {key: os.environ.get(key) for key in sorted(names) if key not in IGNORED_ENV and key != SCRATCH_ENV}
+    lines = []
+    for path in sorted(stage.files if uncertain else python | data):
+        if path in exclude:
+            continue
+        reached = None if uncertain else units.get(path)
+        if path.endswith('.py') and path not in data and reached:
+            lines += ['@%s\t%s' % (path, unit) for unit in sorted(reached) if not unit.startswith('<')]
+            lines.append('@%s\t<module>' % path)
+        else:
+            lines.append('=' + path)
+    code = hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
+    return code, settings, sorted(set(lines))
+
+
 # Stage key edits proven to change no output (BUILD-STAGE-KEY-EQUAL-EDITS-66), the stage-key twin of
 # tools/unit_store.py LEGACY_SOURCES: {stage: {repository path: ((recorded value, this checkout's value), ...)}}. A stage
 # whose recorded key differs from this checkout's only in its sources (its dependencies may differ too, as in narrowed
@@ -273,17 +388,55 @@ PROVEN_EQUAL_SOURCES = {
     # The same again on the v0.0.67-dev3 line (BUILD-ROOM-ACTOR-REKEY-67): one LEGACY_SOURCES row for the room-actor
     # cache, which neither stage opens; the second pair is the v0.0.67-dev2 run's recorded value (0d6f7ab7) and this
     # checkout's, measured in the container.
+    # And on the v0.0.72-dev2 line (BUILD-VISUAL-RECIPES-LAYER-ROWS-KEY-67): one LEGACY_SOURCES row for the CHIM area
+    # source cache (chim-area-source); the third pair is the v0.0.72-dev1 run's recorded value (d47fca2) and this
+    # checkout's, measured in the container. The same row is the only change of tools/unit_store.py in the stages
+    # below (the actor, area, room, script and player view stages), each of its pairs measured the same way: the
+    # table is looked up by cache name (unit_store.legacy_sources), only tools/chim/source_units.py opens that cache,
+    # and none of these stages reaches it, so no lookup of theirs returns anything else.
     'world-scenery': {
         'tools/unit_store.py': (('units4:ce06698122d4567894f4170f8e71dfadf60be760a621941fdeb62e16afa9f7b7',
                                  'units4:976fb8dc7acb1645f06122a56520758c639e284d2988547759678bcf323f3a7f'),
                                 ('units4:976fb8dc7acb1645f06122a56520758c639e284d2988547759678bcf323f3a7f',
-                                 'units4:92f2b9c805c125f511001c78122614297a5852a4b889034f1c71e3f57277ba52')),
+                                 'units4:92f2b9c805c125f511001c78122614297a5852a4b889034f1c71e3f57277ba52'),
+                                ('units4:92f2b9c805c125f511001c78122614297a5852a4b889034f1c71e3f57277ba52',
+                                 'units4:7b132d2a1e81acf9f39ec56f4b2a0f98a419c1d1682223f38b099093bb6d50f0')),
     },
     'world-flora': {
         'tools/unit_store.py': (('units4:ce06698122d4567894f4170f8e71dfadf60be760a621941fdeb62e16afa9f7b7',
                                  'units4:976fb8dc7acb1645f06122a56520758c639e284d2988547759678bcf323f3a7f'),
                                 ('units4:976fb8dc7acb1645f06122a56520758c639e284d2988547759678bcf323f3a7f',
-                                 'units4:92f2b9c805c125f511001c78122614297a5852a4b889034f1c71e3f57277ba52')),
+                                 'units4:92f2b9c805c125f511001c78122614297a5852a4b889034f1c71e3f57277ba52'),
+                                ('units4:92f2b9c805c125f511001c78122614297a5852a4b889034f1c71e3f57277ba52',
+                                 'units4:7b132d2a1e81acf9f39ec56f4b2a0f98a419c1d1682223f38b099093bb6d50f0')),
+    },
+    'actor-contact': {
+        'tools/unit_store.py': (('units4:0450947418e9dc62fb7e10aa68ed20e137812f8f807ae7f70834a53033287d13',
+                                 'units4:c3f5cd33b5c4546ac63ab7097290caa22491fadd9cd5c2ee0cd0717e72599e48'),),
+    },
+    'actor-library': {
+        'tools/unit_store.py': (('units4:b0b6e3e9e6b6bba22af78980cc338f5328bc3394a256f009096dc3e6c4072b44',
+                                 'units4:f04c4bc13dea99d2b98c785313fe160981e0e744df326b1423b65907fd571a82'),),
+    },
+    'mwscript': {
+        'tools/unit_store.py': (('units4:b0b6e3e9e6b6bba22af78980cc338f5328bc3394a256f009096dc3e6c4072b44',
+                                 'units4:f04c4bc13dea99d2b98c785313fe160981e0e744df326b1423b65907fd571a82'),),
+    },
+    'area': {
+        'tools/unit_store.py': (('units4:e88311684aae043bacff3a112b79b16ee7bf193d42522049144c270948f72af7',
+                                 'units4:ed3f3c68d48a92d19938bb2e63efcb25099d06ab0fe3e7f3cd0dc98a23b2aa44'),),
+    },
+    'balmora-interiors': {
+        'tools/unit_store.py': (('units4:e88311684aae043bacff3a112b79b16ee7bf193d42522049144c270948f72af7',
+                                 'units4:ed3f3c68d48a92d19938bb2e63efcb25099d06ab0fe3e7f3cd0dc98a23b2aa44'),),
+    },
+    'chim-room-batches': {
+        'tools/unit_store.py': (('units4:e88311684aae043bacff3a112b79b16ee7bf193d42522049144c270948f72af7',
+                                 'units4:ed3f3c68d48a92d19938bb2e63efcb25099d06ab0fe3e7f3cd0dc98a23b2aa44'),),
+    },
+    'player-view': {
+        'tools/unit_store.py': (('units4:504fccddceef4a18ccb70e05e5d95497912ac19dffcb595dfa5cbf0588e3f547',
+                                 'units4:6056b0a6333a805c0a73050259bec58bf074a1c89eaaedc01c8114ccb2f2f456'),),
     },
 }
 
@@ -803,6 +956,8 @@ class SourceIndex:
         self._data_maps = None
         self._reached = {}
         self._keyed = {}
+        # {(repository path, function): the stop of INPUT_CARRIED_CODE that holds for that entry} (input_carried)
+        self._input_carried = {}
         # {script: AMIWIND_* names of the stage's own closure}: environment_names without the code the stage hands to
         # cache keys (stage_reads_layers, BUILD-KEY-CHIM-READS-LAYERS-VIA-UNIT-KEY-68)
         self._own_names = {}
@@ -1043,12 +1198,13 @@ class SourceIndex:
             self._closures[key] = (python, data, uncertain, names if not uncertain else {ENV_ANY})
         return self._closures[key]
 
-    def keyed_coverage(self, keyed):
+    def keyed_coverage(self, keyed, carried=True):
         """(python files, data files, uncertain, AMIWIND_* names, {python file: units}) a stage key counts for the
         code handed to cache keys, KEYED: [(repository path, function or None for the whole script)]. Stage form
         with units (_analysis): each one by the units its reach runs (_keyed_units), and, transitively, the code that
         reach itself hands to a cache key. Data files: what the reaches name, each module no reach can name a unit of
-        (counted whole), and a CHIM label module (shows_chim_label reads it as shown).
+        (counted whole), and a CHIM label module (shows_chim_label reads it as shown). CARRIED: each function's reach
+        without the code its unit inputs carry (entry_units, INPUT_CARRIED_CODE); False: the whole reach.
 
         The same lines are what a cache that gave a stage a result writes into the stage's trace
         (pass_cache.covered_lines), so a hit names only code the stage key counts: written from the cache's own
@@ -1063,7 +1219,7 @@ class SourceIndex:
             if (target, function) in done:
                 continue
             done.add((target, function))
-            k_python, k_data, k_uncertain, k_names, k_units = self._keyed_units(target, function)
+            k_python, k_data, k_uncertain, k_names, k_units = self._keyed_units(target, function, carried)
             python |= k_python
             for path, reached in k_units.items():
                 units[path] = set(units.get(path, ())) | set(reached)
@@ -1071,20 +1227,21 @@ class SourceIndex:
             data |= (k_python - set(k_units)) | (k_python & CHIM_LABEL_SHOWN) | k_data
             uncertain = uncertain or k_uncertain
             names |= k_names
-            nested = self._keyed.get(self._keyed_key(target, function)) or ()
+            nested = self._keyed.get(self._keyed_key(target, function, carried)) or ()
             pending.extend(sorted((item for item in nested if item not in done),
                                   key=lambda item: (item[0], item[1] or '')))
         return python, data, uncertain, names, units
 
-    def _keyed_key(self, relative, function=None):
-        """The closure key _keyed_units reaches RELATIVE (or its FUNCTION) under."""
+    def _keyed_key(self, relative, function=None, carried=True):
+        """The closure key _keyed_units reaches RELATIVE (or its FUNCTION, CARRIED as entry_units) under."""
         script = Path(self.root / relative).resolve()
-        return '%s::keyed' % script if function is None else '%s::%s' % (script, function)
+        return '%s::keyed' % script if function is None else self.entry_key(script, function, carried)
 
-    def _keyed_units(self, relative, function=None):
+    def _keyed_units(self, relative, function=None, carried=True):
         """(python files, data files, uncertain, AMIWIND_* names, {python file: units}) of the code a cache key
         computed from RELATIVE (as a script, or its FUNCTION's reach) reads, in this index's form, with the units it
-        runs (stage keys, _analysis). The code it hands to a cache key in turn: keyed_coverage."""
+        runs (stage keys, _analysis). The code it hands to a cache key in turn: keyed_coverage. CARRIED: as
+        entry_units."""
         script = self.root / relative
         if function is None:
             key = '%s::keyed' % Path(script).resolve()
@@ -1095,8 +1252,8 @@ class SourceIndex:
             return set(python), set(data), uncertain, set(names), self._reached.get(key) or {}
         if function not in self._module_symbols(relative)['units']:
             return {relative}, set(), False, set(), {}
-        python, data, uncertain, units = self.entry_units(script, function)
-        names = self._closures['%s::%s' % (Path(script).resolve(), function)][3]
+        python, data, uncertain, units = self.entry_units(script, function, carried=carried)
+        names = self._closures[self.entry_key(script, function, carried)][3]
         return set(python), set(data), uncertain, set(names), units
 
     def _keyed_reach(self, relative, function=None):
@@ -1109,7 +1266,7 @@ class SourceIndex:
         if function not in self._module_symbols(relative)['units']:
             return {relative}, set(), False, set()
         python, data, uncertain, _ = self.entry_units(script, function)
-        names = self._closures['%s::%s' % (Path(script).resolve(), function)][3]
+        names = self._closures[self.entry_key(script, function)][3]
         return set(python), set(data), uncertain, set(names)
 
     def _closure_modules(self, start):
@@ -1212,6 +1369,7 @@ class SourceIndex:
         self._closures.clear()
         self._reached.clear()
         self._keyed.clear()
+        self._input_carried.clear()
         self._own_names.clear()
         self._json_values.clear()
         if self._selections is not None:
@@ -1719,13 +1877,16 @@ class SourceIndex:
         selected = {path: value for path, value in selected.items() if path not in exclude}
         return digest_json(selected), len(selected), uncertain
 
-    def entry_units(self, script, function, stop=()):
+    def entry_units(self, script, function, stop=(), carried=True):
         """(python files, data files, uncertain, {python file: reached units}) of the code FUNCTION of SCRIPT can
         reach (as entry_digest). STOP: {(repository path, unit)} the reach does not follow, for a caller that keys
         what such a unit returns by its content instead of by its code (chim.collision.stair_code_selection: the
-        frame loader, whose output every walk checks against its key)."""
+        frame loader, whose output every walk checks against its key). CARRIED (no STOP given): the reach without
+        the code its unit inputs carry (INPUT_CARRIED_CODE, input_carried); False: the whole reach."""
         script = Path(script).resolve()
         stop = frozenset(stop)
+        if carried and not stop:
+            stop = self.input_carried(script, function)
         key = '%s::%s' % (script, function) + (
             '::stop ' + ' '.join(sorted('%s:%s' % unit for unit in stop)) if stop else '')
         if key not in self._closures:
@@ -1737,22 +1898,100 @@ class SourceIndex:
         python, data, uncertain, _ = self._closures[key]
         return python, data, uncertain, self._reached.get(key) or {}
 
-    def entry_digest(self, script, function, exclude=()):
+    def entry_key(self, script, function, carried=True):
+        """The closure key entry_units keeps FUNCTION of SCRIPT's reach under (its AMIWIND_* names: _closures[key][3])."""
+        script = Path(script).resolve()
+        stop = self.input_carried(script, function) if carried else frozenset()
+        return '%s::%s' % (script, function) + (
+            '::stop ' + ' '.join(sorted('%s:%s' % unit for unit in stop)) if stop else '')
+
+    def input_carried(self, script, function):
+        """The stop {(module, '*')} of the INPUT_CARRIED_CODE rule for FUNCTION of SCRIPT when it holds for this
+        checkout, else empty: the reach with the rule's modules left out is certain, has no broken module, and no
+        reached unit outside those modules imports one of them or names one of the rule's tables but its consumers."""
+        try:
+            relative = Path(script).resolve().relative_to(self.root.resolve()).as_posix()
+        except ValueError:
+            return frozenset()
+        memo = self._input_carried
+        if (relative, function) in memo:
+            return memo[(relative, function)]
+        found = frozenset()
+        for rule in INPUT_CARRIED_CODE.values():
+            if (relative, function) not in rule['entries'] or not all(m in self.files for m in rule['modules']):
+                continue
+            stop = frozenset((module, '*') for module in rule['modules'])
+            python, data, uncertain, units = self.entry_units(script, function, stop=stop)
+            holds = not uncertain and not (set(rule['modules']) & set(python))
+            for path in sorted(python) if holds else ():
+                if not path.endswith('.py'):
+                    continue
+                symbols = self._module_symbols(path)
+                if symbols.get('broken'):
+                    holds = False
+                    break
+                for unit in sorted(units.get(path) or symbols['units']):
+                    facts = symbols['units'].get(unit)
+                    if facts is None or (path, unit) in rule['consumers']:
+                        continue
+                    if any(_unit_reads_table(facts, name, module) for module, name in rule['modules'].items()) or \
+                            any(_unit_names_file(facts, table) for table in rule['tables']):
+                        holds = False
+                        break
+                if not holds:
+                    break
+            if holds and not any(table in data for table in rule['tables']):
+                found = found | stop
+        memo[(relative, function)] = found
+        return found
+
+    def row_carried(self, script, function, python, data, units):
+        """The tables of ROW_CARRIED_TABLES that the reach of FUNCTION of SCRIPT (PYTHON files, DATA files, {python
+        file: reached UNITS}, as entry_units gives them) reads only by the rule's consumers: those leave its key. A
+        table the reach does not name, a reader unit outside the rule's 'reads', or any other reached unit that imports
+        the reader or names the table (a module with no unit list: every unit of it) keeps the table whole."""
+        try:
+            relative = Path(script).resolve().relative_to(self.root.resolve()).as_posix()
+        except ValueError:
+            return set()
+        carried = set()
+        for table, rule in (ROW_CARRIED_TABLES.get((relative, function)) or {}).items():
+            if table not in data or not set(units.get(rule['reader']) or ()) <= rule['reads']:
+                continue
+            found = set()
+            for path in sorted(python):
+                if path == rule['reader'] or not path.endswith('.py'):
+                    continue
+                symbols = self._module_symbols(path)
+                if symbols.get('broken'):
+                    found.add((path, '*'))
+                    continue
+                for unit in sorted(units.get(path) or symbols['units']):
+                    facts = symbols['units'].get(unit)
+                    if facts is not None and _unit_reads_table(facts, rule['module'], table):
+                        found.add((path, unit))
+            if found <= rule['consumers']:
+                carried.add(table)
+        return carried
+
+    def entry_digest(self, script, function, exclude=(), carried=True):
         """(digest, files, uncertain) of the code one function of SCRIPT can reach: the module's import-time code,
         the function, and everything they reach (scope 'units' or 'symbols'), not the script's main flow. A per-unit
         cache keyed by its worker function is not rekeyed by an edit elsewhere in the same tool. EXCLUDE: as in
-        digest()."""
+        digest(). CARRIED: without the code the unit's inputs carry (entry_units); False: the whole reach."""
         if self.scope == 'modules':
             return self.digest(script, exclude)
-        python, data, uncertain, units = self.entry_units(script, function)
+        python, data, uncertain, units = self.entry_units(script, function, carried=carried)
         files = self.files
         if uncertain:
             selected = {path: value for path, value in files.items() if path not in exclude}
             return digest_json(selected), len(selected), True
+        # a table the unit's inputs carry by rows (ROW_CARRIED_TABLES) leaves the key while the reach reads it only so
+        carried = self.row_carried(script, function, python, data, units) if self.scope == 'units' else set()
         units = units if self.scope == 'units' else None
         selected = {}
         for path in python | data:
-            if path not in files or path in exclude:
+            if path not in files or path in exclude or path in carried:
                 continue
             fixed = content_keyed_value(path, self.content_keyed)
             if fixed is not None:

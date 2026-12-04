@@ -2284,6 +2284,9 @@ def image(args):
     # The Ghostfence (GHOSTFENCE-PARTICLES-NOT-DRAWN-68): the pylons' glow and the blight cloud's plume, and the
     # curtain's scrolling layers, into id1/world after the world UI's own files (engine aw_atmos.c, aw_curtain.c)
     write_ghostfence(args,boot/'id1',out)
+    # Sotha Sil's hot oil pools (OIL-POOL-SURFACE-LOOK-72): their setting's line beside the Ghostfence's, before the
+    # boot configs are checked (the table itself once the CHIM rooms are installed: write_oil)
+    write_oil_setting(boot/'id1')
     # where every quest stage is set (DBG-QUEST-STAGES-69), made beside the world UI: its report
     write_quest_sources(quest_job,out)
     # The draw distance by region (REGIONAL-DRAW-DISTANCE-68): config/region-draw-distance.json in the image's region
@@ -2740,6 +2743,21 @@ def write_ghostfence(args, id1, out):
     OUT/ghostfence-effects.json (tools/ghostfence_effects.py; engine aw_atmos.c, aw_curtain.c). Returns the receipt."""
     import ghostfence_effects
     return ghostfence_effects.write(args, id1, out)
+
+
+def write_oil_setting(id1):
+    """OIL-POOL-SURFACE-LOOK-72: aw_oil 1 at the end of id1/default-game.cfg (tools/oil_surface.py write_setting; engine
+    aw_oil.c), with the image step's other settings, before the boot configs are checked. Returns the line."""
+    import oil_surface
+    return oil_surface.write_setting(id1)
+
+
+def write_oil(args, id1, out):
+    """OIL-POOL-SURFACE-LOOK-72: Sotha Sil's hot oil pools' drifting layers (id1/world/oil.awo, tools/oil_surface.py;
+    engine aw_oil.c), with the checksums of the oil rooms' "*lava" textures as the installed room maps hold them (after
+    the palette overlay), and OUT/oil-surface.json. Returns the receipt."""
+    import oil_surface
+    return oil_surface.write(args, id1, out)
 
 
 def write_opening_item_sweep(args, id1, out):
@@ -3488,6 +3506,9 @@ def finalize_image(args):
         print('CHIM rooms: %d rooms on the interior store (%d bytes; their room maps were %d bytes), %d kept as room maps'
               %(len(interiors['rooms']),interiors['store_bytes']+interiors['room_map_bytes'],
                 interiors['replaced_bsp_bytes'],len(interiors['kept_room_maps'])),flush=True)
+    # Sotha Sil's hot oil pools (OIL-POOL-SURFACE-LOOK-72): their drifting layers and the checksums of the oil rooms'
+    # "*lava" textures as the room maps just installed hold them (id1/world/oil.awo; engine aw_oil.c)
+    write_oil(args,boot/'id1',out)
     # The residents of every CHIM room map fitted on the room's store collision, the collision the actor ground check
     # below measures (ROOM-ACTORS-FLOATING-48, a regression of ACTOR-GROUND-BAKE-CHIM-ROOMS-48: the map bake skips CHIM room and shell maps, so a batch room's residents
     # kept their game-data height; AMIWIND_ROOM_ACTOR_BAKE=off is the method before)
@@ -3850,6 +3871,10 @@ def finalize_image(args):
         verify_optimized_maps(boot/'id1/maps', optimization, jobs=jobs)
         room_heap=require_room_map_heap(boot/'id1', args.sdk, heap_mb=engine_record.get('heap_mb'),
                                         report_path=out/'chim-room-heap.json',jobs=jobs)
+        # the rooms' fine dressing under its budget: every room that carries it keeps the class it had without it, by
+        # this gate of record (chim.room_dressing.image_check, WORLD-OBJECT-PARITY-SWEEP-72)
+        from chim.room_dressing import image_check
+        image_check(args.chim_interiors, room_heap)
         for name, r in sorted(room_heap.get('rooms', {}).items()):
             print('[chim] room heap %s: %d models, %d textures, %d of %d zone bytes%s' % (
                 name, r['models'], r['textures'], r['need_bytes'], r['zone_bytes'],

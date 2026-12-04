@@ -29,11 +29,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev2 (eb12ebaf) | 2026-11-19 | gate 11743; tests/test_fp_hands_per_race.py test_tribunals_own_hairs_are_neither_replaced_nor_called_foreign | hairs are outside the own-mesh rule and its check (player_own_skin.rule_covers) and a race is read with or without its space (race_key); with Tribunal and Bloodmoon selected the third-person stage selects its 2,834 units without a stop, and the only parts that draw another mesh than their record names are the High Elf man's upper legs and the four first-person hands |
+| shipped | a numbered build | v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557) | 2026-12-03 | the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
+| fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-04 | gate 15001 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-19: reported in v0.0.67-dev2
 - 2026-11-19: fixed in source: a gated commit, v0.0.67-dev2 (eb12ebaf); gate 11743; tests/test_fp_hands_per_race.py test_tribunals_own_hairs_are_neither_replaced_nor_called_foreign: hairs are outside the own-mesh rule and its check (player_own_skin.rule_covers) and a race is read with or without its space (race_key); with Tribunal and Bloodmoon selected the third-person stage selects its 2,834 units without a stop ...
+- 2026-12-03: shipped: a numbered build, v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557); the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it: a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
+- 2026-12-04: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 

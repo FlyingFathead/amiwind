@@ -696,7 +696,11 @@ int CL_ReadFromServer (void)
 		Con_Printf ("\n");
 
     /* Still consume messages above, but do not animate/rebuild hidden world
-     * entities. Audio mixing and speech servicing remain in the host frame. */
+     * entities. Audio mixing and speech servicing remain in the host frame.
+     * LOOT-WINDOW-GAME-NOT-PAUSED-72, NPC-TALK-MOUTH-STILL-69: a voice line already playing goes on under a window that
+     * holds the world, and its speaker's mouth with it (the talk poses follow the sound's own clock, aw_speech.c), as
+     * OpenMW keeps the say sound and its head animation in a paused frame: the census officer over the class questions,
+     * a dialogue window's speaker. Only the mouth: the entities are not relinked, nothing moves. */
     if(!AW_ModalWorldFrozen()) {
         CL_RelinkEntities ();
         AW_SceneryLink();
@@ -705,7 +709,7 @@ int CL_ReadFromServer (void)
         CL_UpdateTEnts ();
         AW_MagicUpdate ();   /* magic effects: sprites as temporary entities, after the beams (aw_magic.c) */
         AW_AtmosUpdate ();   /* falling weather and mesh smoke on the shared effect path (aw_atmos.c) */
-    }
+    } else AW_SpeechRelink();
 
 //
 // bring the links up to date

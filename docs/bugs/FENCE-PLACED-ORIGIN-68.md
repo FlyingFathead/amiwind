@@ -1,5 +1,14 @@
 # FENCE-PLACED-ORIGIN-68: See-through faces of outdoor placed models are not drawn see-through: the spruce needle cards show as solid sheets, and many such faces are not drawn at all
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.71-dev2 at 2026-12-01 02:43 +0200: Also in the rooms: every see-through face of a room's placed models is drawn from the world origin and so not drawn at all (953 of 1,326 rooms in the v0.0.71-dev2 build); seen as hammocks without their cloth.
+- Reported with v0.0.72-dev1 at 2026-12-04 16:01 +0200: Seen again in v0.0.72-dev1 on Solstheim: the holly bushes of the Hirstaang Forest show solid black sheets around their leaves where the leaf cards should be see-through.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -28,6 +37,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-22: reported in v0.0.68-dev6
 - 2026-12-01 02:43 +0200: seen again in v0.0.71-dev2: Also in the rooms: every see-through face of a room's placed models is drawn from the world origin and so not drawn at all (953 of 1,326 rooms in the v0.0.71-dev2 build); seen as hammocks without their cloth.
+- 2026-12-04 16:01 +0200: seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 on Solstheim: the holly bushes of the Hirstaang Forest show solid black sheets around their leaves where the leaf cards should be see-through.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -84,6 +94,7 @@ Family: Rendering cost and visibility (`render-performance`). Read the visibilit
 
 Related bugs in other categories:
 
+- [BARROW-ICE-CORPSE-NOT-DRAWN-72](BARROW-ICE-CORPSE-NOT-DRAWN-72.md): In the Solstheim barrows a body that the original encases in translucent ice lies in the open without its ice
 - [ROOM-DECAL-ALPHA-62](ROOM-DECAL-ALPHA-62.md): A cobweb compiled into a room is drawn as a solid dark sheet instead of see-through
 
 <!-- END GENERATED CATEGORY -->

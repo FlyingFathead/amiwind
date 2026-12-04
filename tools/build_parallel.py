@@ -1317,6 +1317,12 @@ def stage_dependencies(steps, skipped=()):
             deps = ('census', *(n for n in names if n.startswith('chim-town-')))
         if name == 'image' and 'actor-library' in names:
             deps = (*deps, 'actor-library')
+        # the method copies of the A/B gallery (--actor-methods, test builds only; tools/actor_methods.py): the actor
+        # library's output and its plan's inputs (the census palette, the CHIM towns' cast); the image installs it
+        if name == 'actor-methods':
+            deps = tuple(n for n in names if n in ('census', 'actor-library') or n.startswith('chim-town-'))
+        if name == 'image' and 'actor-methods' in names:
+            deps = (*deps, 'actor-methods')
         if name == 'image' and 'player-view' in names:
             deps = (*deps, 'player-view')
         # the talk pack (tools/talk_pack.py, NPC-TALK-MOUTH-STILL-69): the game data only; the image copies its file.

@@ -58,12 +58,13 @@ def body_and_limb():
 
 
 class SwitchTests(unittest.TestCase):
-    def test_default_is_outer_and_today_is_kept(self):
+    def test_default_is_today_and_outer_is_kept(self):
+        # the default is today's reduction (the numbered methods of tools/seam_methods.py decide per model)
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop('AMIWIND_ACTOR_REDUCER', None)
-            self.assertEqual(R.mode(), 'outer')
-        with mock.patch.dict(os.environ, {'AMIWIND_ACTOR_REDUCER': 'today'}):
             self.assertEqual(R.mode(), 'today')
+        with mock.patch.dict(os.environ, {'AMIWIND_ACTOR_REDUCER': 'outer'}):
+            self.assertEqual(R.mode(), 'outer')
         with mock.patch.dict(os.environ, {'AMIWIND_ACTOR_REDUCER': 'free'}):
             with self.assertRaises(ValueError):
                 R.mode()
@@ -113,6 +114,17 @@ class ReduceTests(unittest.TestCase):
         self.assertLessEqual(len(f), total // 2)
         self.assertEqual(row['problems'], [])
         self.assertGreaterEqual(row['girth']['bip01 r upperarm'], H.GIRTH_KEEP)
+
+    def test_the_points_to_lock_are_kept(self):
+        # method 8 of tools/seam_methods.py: the rim points of the joins kept by the whole's reduction
+        import outer_hull as H
+        shapes = body_and_limb()
+        lock = shapes[0]['positions'][0][[30, 61, 100, 151]]
+        total = sum(len(s['faces']) for s in shapes)
+        v, f, _ = R.reduce(shapes, total // 3, H.bone_faces(shapes), keep_failing=True, lock_points=lock)
+        used = v[np.unique(f)]
+        for p in lock:
+            self.assertLess(np.linalg.norm(used - p, axis=1).min(), R.LOCK_NEAR)
 
     def test_nothing_to_reduce_keeps_today(self):
         import outer_hull as H

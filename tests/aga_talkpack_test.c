@@ -18,9 +18,17 @@ int COM_FOpenFile(char *s,FILE **f){
 void Con_Printf(char *fmt,...){(void)fmt;}
 void Con_DPrintf(char *fmt,...){(void)fmt;}
 static int level_now=2,head_now=0;
-int AW_SpeechLevel(int entity,int *head){(void)entity;*head=head_now;return level_now;}
+/* entity 7 speaks; every other entity is silent */
+int AW_SpeechLevel(int entity,int *head){if(entity!=7)return -1;*head=head_now;return level_now;}
 extern cvar_t aw_talk_skeletal;
 extern const char *(*aw_talk_record)(int entity);
+extern const entity_t *(*aw_talk_original)(const entity_t *e);
+int AW_TalkLevelOf(const entity_t *e);
+int AW_TalkApplyOf(const entity_t *e,const void *hdr,const aw_skel_block_t *block,const float world[][3][4],
+                   unsigned char *out);
+/* aw_npc_parts.c's answer: COPY is drawn for client entity 7 (a body drawn from parts in its place) */
+static entity_t copy,stray;
+static const entity_t *original_of(const entity_t *e){return e==&copy?&cl_entities[7]:NULL;}
 unsigned long AW_TalkHash(const char *id);
 int AW_TalkHeadOfId(const char *id);
 int AW_TalkTalker(int entity,int *head);
@@ -87,5 +95,24 @@ int main(void){
     assert(out[0]==expect(-1.0f) && out[1]==expect(-1.5f) && out[2]==expect(2.0f));
     /* another head for the same model is its own list; an unknown head none */
     head_now=5;assert(!AW_TalkApply(7,(void *)1,(void *)2,&block,(const float (*)[3][4])world,out));
+    /* NPC-TALK-MOUTH-STILL-69 under method 2 (NPC-STRIP-ALL-72): a body drawn from parts in an entity's place (its
+     * composed model, or a body over the face cap's second model) is a copy outside the client's entities; its mouth
+     * moves with its entity's voice. Before, the copy had number 0 and its mouth stayed shut while the entity spoke. */
+    head_now=0;level_now=2;
+    for(i=0;i<AW_SKEL_MAX_BONES;i++){memset(world[i],0,sizeof(world[i]));for(k=0;k<3;k++)world[i][k][k]=1.0f;}
+    assert(AW_TalkLevelOf(&cl_entities[7])==2);                 /* the entity itself, as before */
+    copy=cl_entities[7];copy.model=(void *)3;stray=copy;
+    assert(!AW_TalkLevelOf(&copy));                             /* no answer from the parts module: number 0 */
+    aw_talk_original=original_of;
+    assert(AW_TalkLevelOf(&copy)==2 && !AW_TalkLevelOf(&stray));
+    memset(out,0x55,sizeof(out));
+    assert(AW_TalkApplyOf(&copy,(void *)2,&block,(const float (*)[3][4])world,out)==2);
+    assert(out[0]==expect(-1.0f) && out[4]==expect(-1.0f) && out[8]==0x55);
+    level_now=3;memset(out,0x55,sizeof(out));
+    assert(AW_TalkLevelOf(&copy)==3 && AW_TalkApplyOf(&copy,(void *)2,&block,(const float (*)[3][4])world,out)==2);
+    assert(out[0]==expect(-1.5f));
+    level_now=0;memset(out,0x55,sizeof(out));                   /* the voice's shut bins: the mouth shut */
+    assert(!AW_TalkLevelOf(&copy) && !AW_TalkApplyOf(&copy,(void *)2,&block,(const float (*)[3][4])world,out));
+    assert(out[0]==0x55 && !AW_TalkApplyOf(&stray,(void *)2,&block,(const float (*)[3][4])world,out));
     return 0;
 }

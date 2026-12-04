@@ -79,10 +79,15 @@ def palette_digest(palette):
 def npc_inputs(appearance, key, profile, palette_sha256):
     """What one appearance's standing model depends on besides the game data, the bake code and the settings it reads:
     the appearance as the bake reads it (its id names the face override and the body receipt rows), its library key
-    (which holds the head and root settings) and profile, and the palette by SHA-256."""
+    (which holds the head and root settings) and profile, and the palette by SHA-256; with a reduction method other
+    than method 1, the method and its code (seam_methods.unit_inputs: the bake's key counts the method-1 code only,
+    build_cache.INPUT_CARRIED_CODE)."""
+    import npc_library
+    import seam_methods
     return {'entry': {'name': str(appearance.get('id', ''))}, 'key': key, 'profile': profile,
             'appearance': json.loads(json.dumps(appearance, sort_keys=True, default=str)),
-            'palette_sha256': palette_sha256}
+            'palette_sha256': palette_sha256,
+            **seam_methods.unit_inputs(appearance.get('id'), (npc_library.__file__, 'bake_standing'))}
 
 
 def pack_npc(result, seconds):
@@ -176,11 +181,16 @@ def creature_name(task):
 
 def creature_inputs(task, palette_sha256):
     """What one model depends on besides the game data, the bake code and the settings it reads: the method, the
-    creature (id, mesh), two-legged or not, the scale and the palette by SHA-256."""
+    creature (id, mesh), two-legged or not, the scale and the palette by SHA-256; with a reduction method other than
+    method 1 for its mesh, that method and its code (seam_methods.unit_inputs, build_cache.INPUT_CARRIED_CODE; the
+    skeletal bake asks for the mesh's method, creature_tables.model)."""
+    import creature_library
+    import seam_methods
     method, _, _, app, bipedal, scale = task
     return {'entry': {'name': creature_name(task)}, 'method': method,
             'app': json.loads(json.dumps(app, sort_keys=True, default=str)), 'bipedal': bool(bipedal),
-            'scale': float(scale), 'palette_sha256': palette_sha256}
+            'scale': float(scale), 'palette_sha256': palette_sha256,
+            **seam_methods.unit_inputs(app.get('mesh'), (creature_library.__file__, '_unit'))}
 
 
 def pack_creature(out, seconds):

@@ -110,6 +110,34 @@ LEGACY_SOURCES = {
     ('room-actor', 'b2af5feaea268a6f5d130b6bee116ab83c6f59ba41e6bbbc36d03034b7018b80'):
         ('45e60497f2e8bc21ba39c84d15239ba879cfe12a5f373fceff724ed612c9c803',
          'd66c53fad4295a46ab4c286da92c55ad93903123b28dfa467f5b6139e966c738'),
+    # chim-area-source (import_town.collect) after BUILD-VISUAL-RECIPES-LAYER-ROWS-KEY-67: the key counted the visual
+    # recipe table whole, so one changed cell row re-keyed every area. collect reads the table's rows only through
+    # fixed_visibility_cells (the source-radius cells' fixed visibility state, written into the unit's receipt) and the
+    # area's own row (in its settings), so the table now counts row by row in the unit's inputs (build_cache
+    # ROW_CARRIED_TABLES). Compared file by file in the container, the reach is the same as at d47fca2 (v0.0.72-dev1,
+    # key b2bd96cd) in every file but that table: the 2,496 areas of the dev1 run are taken while their receipt and
+    # settings are unchanged, and an area whose rows changed is looked up under its new inputs and baked again.
+    ('chim-area-source', '81fad0dc1fe5b0aa32002bf76e93b76820a2c7ae9ec03cd827aba07319a0c352'):
+        ('b2bd96cdd639184920fdc345c508d50f128954490ca17864532e42a6abca5ac4',),
+    # npc-appearance (npc_library.bake_standing), creature-model (creature_library._unit) and resident-bake
+    # (prepare_area.build_resident + publish_resident) after the numbered actor reduction methods were merged
+    # (10d0d5cbf, MESH-SEAM-METHOD-62) and their code left the method-1 unit keys (build_cache INPUT_CARRIED_CODE,
+    # BUILD-ROOM-ACTOR-REKEY-67). Compared file by file in the container, the reach is the same as at 15f8132db
+    # (v0.0.72-dev2) but in tools/skeletal_actor.py (skeletal_resident and creature_tables.model ask the model's method,
+    # 'today' by default; skeletal_from_shapes takes the method and the hull bones from its bake arguments and runs
+    # their code only for another method; its model writing moved unchanged into _skeletal_finish) and, for the
+    # creatures, tools/creature_tables.py (the same question, and the method's facts copied into a unit's row only
+    # when a method wrote them). With the same inputs and settings, the default bake wrote every file and record byte
+    # for byte the same with both codes: the NPC appearances of fargoth, nedhelas and hlaalu guard_outside, the guar,
+    # the cliff racer and the first two-legged creature mesh (both creature routes), and the residents jobasha (the
+    # Vivec rooms) and caius cosades (the Balmora interiors). The 530 appearances, 96 creature models and 2,324
+    # residents of the dev2 run are taken while the method-1 bake code is exactly this.
+    ('npc-appearance', '32e5e542f191baef03fa068d8448983e554ed85f409925d3ac8fdb067f1c407a'):
+        ('80ebb0dbdacfbb1cc0bfca2da47eb8040e633fe54396db347f5ea5918d20fff3',),
+    ('creature-model', '22e857c53e9f41bdb54fc60c9a3486415f6568474c6ab87ec5e1f72c49e3a829'):
+        ('ee3d2f8cbfaf4a2dc0a7db6c92a72bab0755574067a78ecf60781dd8c6c6a68d',),
+    ('resident-bake', '941df4658e1efeeb2b8808616c598478dbf9f69c06ee161f25576dac615b02f7'):
+        ('b5063ea5ee3d7616bb968c4c5273b4c6204f3bd6fec007dd84352d85c4520728',),
 }
 
 # AMIWIND_* settings that say where a stage does its work, never what a unit is made of: left out of a unit key

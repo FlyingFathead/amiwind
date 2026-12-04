@@ -1,6 +1,6 @@
 # Interiors on CHIM: CHIM rooms on a shared store
 
-_Last updated with AmiWind v0.0.71-dev3 (1 December 2026)._
+_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -16,6 +16,7 @@ _Last updated with AmiWind v0.0.71-dev3 (1 December 2026)._
   - [The room record](#the-room-record)
   - [The room map's keys](#the-room-maps-keys)
   - [End poses of the scripts' animation groups (v0.0.68)](#end-poses-of-the-scripts-animation-groups-v0068)
+  - [The rooms' fine dressing (v0.0.72)](#the-rooms-fine-dressing-v0072)
 - [Engine changes](#engine-changes)
 - [Builder changes](#builder-changes)
 - [The A/B](#the-ab)
@@ -240,6 +241,59 @@ the group's end state instead:
 
 Measured on the rooms of the v0.0.68-dev8 line (see the receipt of a build): the census found 19 model and group
 pairs whose end pose differs from the model as placed, 50 placements in 16 rooms.
+
+### The rooms' fine dressing (v0.0.72)
+
+The interior converter leaves a room's small decorations out of its scenery: every placement whose model names
+`furn_bone`, `furn_de_rope`, `shack_hook` or `shack_basket` (bones, skulls, ribs, stakes, ropes, hooks, hanging
+baskets; `mwad.interior.omission_reason`, "fine dressing deferred"): 5,224 placements in 491 rooms of the three
+masters. The room stages keep that rule as it is and list each such reference in the room's conversion record; the
+`chim-interiors` stage alone carries them back (`tools/chim/room_dressing.py`), so a change of method rebuilds that
+stage and the image, never a room stage. The method is `method` in `config/room-fine-dressing.json` (a file of its
+own: `config/chim-rooms.json` is read by stages outside the rooms too), or the builder option `--room-fine-dressing`:
+
+| method | what the rooms carry |
+|---|---|
+| `budget` (the default) | each room its cheapest decorations first (a model placed several times before one placed once), as many as fit the room's own headroom at its Fast RAM class: a room that fits the 16 MB baseline keeps fitting it, a 32 MB room keeps fitting the 32 MB minimum with the same growth |
+| `carried` | every one: a room may then need the 32 MB minimum where it fitted the 16 MB baseline |
+| `deferred` | none: the store and every room record as before, byte for byte (the method up to v0.0.72-dev1) |
+
+How the stage does it:
+
+- One scenery export of every room's decorations (the room stages' own export: original units, 128-texel textures),
+  each reference read from the game data as the room stages read it and moved by its room's own recentring. Each
+  room's input takes its decorations with the export's models after its own (the town flora's way), so their meshes,
+  model variants and textures are units of the stage's unit cache like every room model's.
+- The store is written as without decorations (every room's own models and the end poses) and every room record
+  measured in it, by the room heap gate's own figures (`chim.heap.room_blocks` and `room_heap`, as the early room heap
+  check measures a room): the class each room has without decorations. The budget then
+  takes a room's decorations one model at a time, cheapest first, while the room keeps its class with 32 KiB free for
+  its room map (which the early check counts as nothing; over the 1,321 rooms of one whole-world build the image's
+  figure was the early one or one 16 KiB zone step under it), and only while every room without decorations keeps the
+  store index's growth and one zone step free (the store index, which every room loads, gains a row per model,
+  texture and pack the decorations add).
+- The chosen models are stored after everything else, in packs of their own, and each record lists its decorations'
+  placements after its own. The early room heap check then measures every room again: under
+  the budget a room whose class or 32 MB growth moved stops the stage, named. The image's room heap gate, the check of
+  record, checks every room again the same way.
+- `chim-interiors/fine-dressing.json`: the method, every record's class before and after, and per room its
+  candidates, what it carries and what it leaves out. The world parity census reads it: a decoration left out is
+  counted under "interior fine dressing: left out by its room's budget (a 16 MB room)" (or 32 MB), or "(method
+  deferred)", and the census page has a table of the rooms by class ([WORLD_PARITY.md](../performance/WORLD_PARITY.md)).
+
+Measured on the whole-world build of the v0.0.72-dev1 line, the `chim-interiors` stage run alone on every room with
+each method: the budget carries all 5,224 decorations of the 491 rooms, as `carried` does. They cost far less than a
+model each: a room stores one model per mesh and scale (the tilt is in the placement), so the 5,224 add 92 models
+(1.1 MB) and 4 textures to the store. A room gains 57 KB in the middle and 368 KB at the most; the store index grows by
+2,332 bytes in every room; no room changes its class with either method (1,289 rooms fit the 16 MB baseline, 37 need
+the 32 MB minimum, as with `deferred`), and the least headroom left at 16 MB is 134,688 bytes (Ashinabi). With its
+units cached the stage takes about 45 seconds more (every room measured once more). An estimate made before the
+stage existed, one model per placed tilt, had priced the decorations several times higher and two rooms out of their
+class.
+
+The Imperial Prison Ship is not one of these rooms: it is the opening's compiled room, made by the `interior` stage,
+which this method does not reach; its 79 decorations stay left out until that room gets its own step
+(PRISON-SHIP-DRESSING-LEFT-OUT-69).
 
 ## Engine changes
 

@@ -166,6 +166,35 @@ def check_dressing_additions(index, declared):
     return expected
 
 
+# SEYDA-FRAME-DEFERRED-REFS-69, SEYDA-LANTERNS-MISSING-31: the town dressing every other outdoor area draws (the town
+# converter keeps all dressing: tools/import_town.py; prepare_mesh_bsp's retain_dressing=True), which the bsp stage's
+# exterior rule (prepare_mesh_bsp.DRESSING_EXCLUDED) leaves out of the recorded Seyda Neen maps and of placements(): the
+# lantern hooks the travel lanterns hang on and the dock ropes. The frame alone takes them back (town_dressing_refs),
+# so placements() and every stage that reads it stay as they were.
+# (A literal table: only the code that names it keys it. Module-level text that is not a function or such a table is
+# import-time code of every stage that imports this module: keep it unchanged.)
+TOWN_DRESSING = ('lantern_hook', 'furn_de_rope')
+
+
+def town_dressing_refs(index, omitted):
+    """The references of the scenery INDEX that placements() left out (OMITTED: its record's 'omitted' rows) by the
+    exterior dressing rule for a TOWN_DRESSING term: copies, in the index's order, which the frame places as its own
+    (prepare_area) and declares (its parity record 'town_dressing_added')."""
+    reasons = {'dressing excluded by the mesh converter (%s)' % term for term in TOWN_DRESSING}   # placements()' reason
+    numbers = {row['reference'] for row in omitted if row.get('reason') in reasons}
+    return [dict(ref) for ref in index['references'] if ref['number'] in numbers]
+
+
+def check_town_dressing(index, declared):
+    """Bind the frame's declared town dressing (parity 'town_dressing_added') to the rule re-applied to the original
+    scenery selection: the sorted numbers, else ValueError."""
+    _, omitted, _ = placements(index)
+    expected = sorted(ref['number'] for ref in town_dressing_refs(index, omitted['omitted']))
+    if sorted(declared) != expected:
+        raise ValueError('CHIM town dressing additions (lantern hooks, ropes) differ from original scenery selection')
+    return expected
+
+
 def placements(index):
     """The bsp stage's placed meshes: (selected references, omitted record, profiles by mesh)."""
     from prepare_mesh_bsp import DRESSING_EXCLUDED
@@ -281,6 +310,55 @@ def open_containers(data, work, refs):
     index = json.loads((parts / 'scenery-index.json').read_text(encoding='utf-8'))
     if sorted(r['number'] for r in index['references']) != sorted(r['number'] for r in refs):
         raise ValueError('Seyda Neen container export differs from the containers that open (%s)' % parts)
+    return index, parts / 'scenery.mwpak'
+
+
+# The record types the frame's own selection never reaches: the scene stage's scenery selection
+# (scenery_selection.select_source_refs) keeps STAT and DOOR and only the activators of a named group
+# (config/scenery_groups.json: the arrival ship, the silt strider), so Seyda Neen's lights and activators
+# (SEYDA-FRAME-DEFERRED-REFS-69, SEYDA-LANTERNS-MISSING-31) were drawn by nothing.
+TOWN_OBJECT_TYPES = ('LIGH', 'ACTI')
+
+
+def town_object_refs(data, audit, have, settings=None):
+    """SEYDA-FRAME-DEFERRED-REFS-69, SEYDA-LANTERNS-MISSING-31: the lights and activators of the town AUDIT
+    (placements.json) the frame adds, as every other town draws them (the town converter's rule,
+    import_town.split_references: a model that is not an editor marker, a sound or collision marker or an effect
+    emitter): the travel lanterns, the fire and log piles, the road and inn signs, the lookout's chime, the floating
+    wreck pieces and the chimney smoke (drawn by its model, as in every other area). Only rows whose physical cell is
+    one of the frame's owned cells (the rule of town_grid.reference_ownership) and whose number is not in HAVE."""
+    settings = _config() if settings is None else settings
+    low, high = settings['owned_cells']
+    rows = []
+    for ref in audit:
+        if ref.get('type') not in TOWN_OBJECT_TYPES or not ref.get('model') or ref.get('deleted') \
+                or ref['number'] in have:
+            continue
+        cell = [math.floor(ref['position'][k] / 8192) for k in range(2)]
+        if all(low[k] <= cell[k] < high[k] for k in range(2)):
+            rows.append(ref)
+    if not rows:
+        return []
+    from import_town import split_references
+    drawn, _deferred = split_references(rows, data)
+    return drawn
+
+
+def town_objects(data, work, refs):
+    """The lights and activators of town_object_refs exported as the containers that open are (their own scenery
+    archive, the scene stage's texture size): (scenery index, archive path)."""
+    from prepare_quake import CENTRE
+    from prepare_scenery import export_refs
+    parts = Path(work) / 'town-objects-source'
+    group = 'town_objects'
+    if not (parts / 'scenery-index.json').is_file():
+        export_refs(data, parts, [dict(r, scene_groups=[group]) for r in refs],
+                    {group: {'references': [r['number'] for r in refs]}},
+                    [*CENTRE, 0], 4096, 64, {'scope': 'placed lights and activators'})
+    index = json.loads((parts / 'scenery-index.json').read_text(encoding='utf-8'))
+    if index.get('errors') or sorted(r['number'] for r in index['references']) != sorted(r['number'] for r in refs):
+        raise ValueError('Seyda Neen light and activator export differs from the lights and activators the frame '
+                         'adds (%s)' % parts)
     return index, parts / 'scenery.mwpak'
 
 
@@ -471,6 +549,14 @@ def prepare_area(legacy, data, work, pal_bytes, qbsp, jobs, cache, timer, settin
                 profiles[model['source']] = P.plant_profile(model['source'], model['triangles'])
                 restored.append(r)
             selected += [capture(r) for r in restored]
+    # SEYDA-FRAME-DEFERRED-REFS-69, SEYDA-LANTERNS-MISSING-31: the lantern hooks and dock ropes the exterior dressing
+    # rule left out, placed as every other town places them (the frame's own, declared as 'town_dressing_added')
+    town_dressing = town_dressing_refs(index, omitted['omitted'])
+    for r in town_dressing:
+        model = index['models'][r['model_index']]
+        from static_lod import rock_profile
+        profiles.setdefault(model['source'], rock_profile(model['source'], model['triangles']))
+    selected += [capture(r) for r in town_dressing]
     archive = legacy / 'scenery/scenery.mwpak'
     with timer.section('authored collision source'):
         index, archive = retain_authored_collision(data, index, archive, selected, work, jobs)
@@ -519,10 +605,11 @@ def prepare_area(legacy, data, work, pal_bytes, qbsp, jobs, cache, timer, settin
     mesh_fps = mesh_result_keys(items, prepared, used)
     mount_references(index, selected, prepared, CENTRE, SCALE)
     apply_visual_offsets(index, selected)
-    kept_plants = {r['number'] for r in restored + sprites}
+    kept_plants = {r['number'] for r in restored + sprites + town_dressing}
     parity = {'harvest_removed': [], 'town_flora_added': [],
               'omitted': [o for o in omitted['omitted'] if o.get('reference') not in kept_plants],
               'source_dressing_added': added_dressing_refs(index, selected),
+              'town_dressing_added': sorted(r['number'] for r in town_dressing),
               'plants_restored': sorted(r['number'] for r in restored),
               'plant_sprites': sorted(r['number'] for r in sprites)}
     # Town flora as the image installs it into the region maps (install_town_flora with the region
@@ -642,6 +729,26 @@ def prepare_area(legacy, data, work, pal_bytes, qbsp, jobs, cache, timer, settin
             if found:
                 parity['town_flora_added'] = add_town_flora(found, flora, models, textures, prepared, mesh_fps,
                                                             selected, jobs, cache)
+    with timer.section('town objects'):
+        # SEYDA-FRAME-DEFERRED-REFS-69, SEYDA-LANTERNS-MISSING-31: the lights and activators of the owned cells no
+        # other route draws, placed as the containers that open are, each mesh converted as the frame's own placements
+        # (static_lod.rock_profile, the CHIM collision rules, the mesh method)
+        objects = town_object_refs(data, audit, {r['number'] for r in selected})
+
+        def object_mesh_profile(model):
+            from chim.build import apply_mesh_method
+            from static_lod import rock_profile
+            profile = rock_profile(model['source'], model['triangles'])
+            if chim_rules:
+                profile = chim_collision_rules(profile, model['source'])
+            return apply_mesh_method(profile, model['source'], settings_override)
+        if objects:
+            place_exported(*town_objects(data, work, objects), 'objects', object_mesh_profile)
+            object_hidden = hidden & {r['number'] for r in objects}
+            for r in selected:
+                if r['number'] in object_hidden:
+                    r['_story_hidden'] = True
+        parity['town_objects'] = sorted(r['number'] for r in objects)
     if harvest_set:
         removed = harvest_set & {r['number'] for r in selected}
         selected = [r for r in selected if r['number'] not in removed]

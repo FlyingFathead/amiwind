@@ -381,5 +381,99 @@ class OpenContainerTests(unittest.TestCase):
         self.assertIn("place_exported(*opening_barrel(data, work, barrel), 'opening')", source)
 
 
+class TownDressingKept(unittest.TestCase):
+    """SEYDA-FRAME-DEFERRED-REFS-69, SEYDA-LANTERNS-MISSING-31: the lantern hooks the travel lanterns hang on and the dock
+    ropes, which the bsp stage's exterior rule leaves out, are taken back by the frame alone as placed models (every
+    other town keeps its dressing) and declared as its additions; placements() (the bsp stage's selection, the town
+    carrier's, read by many stages) stays as it was, and editor markers and the other flora dressing stay out."""
+
+    def index(self):
+        models = [{'source': name, 'triangles': 40} for name in
+                  ('meshes/f/furn_com_lantern_hook.nif', 'meshes/f/furn_com_lantern_hook_02.nif',
+                   'meshes/f/furn_de_rope_06.nif', 'meshes/x/marker_01.nif', 'meshes/f/flora_bc_lilypad_01.nif',
+                   'meshes/x/ex_common_house.nif')]
+        return {'models': models, 'references': [{'number': n + 1, 'model_index': n} for n in range(len(models))]}
+
+    def test_hooks_and_ropes_are_taken_back_and_declared(self):
+        from unittest.mock import patch
+        index = self.index()
+        refs = index['references']
+        with patch('scenery_selection.select_runtime_refs', return_value=(refs, {'selected_groups': [], 'omitted': []})), \
+                patch('surface_flatten.load_profiles', return_value={}):
+            selected, omitted, profiles = seyda.placements(index)
+            # the bsp stage's selection as before: the hooks and the rope left out by the exterior rule
+            self.assertEqual([r['number'] for r in selected], [6])
+            self.assertEqual([r['reference'] for r in omitted['omitted']], [1, 2, 3, 4, 5])
+            self.assertEqual(seyda.added_dressing_refs(index, selected), [])
+            back = seyda.town_dressing_refs(index, omitted['omitted'])
+            self.assertEqual([r['number'] for r in back], [1, 2, 3])
+            back[0]['number'] = 99                       # copies: the index stays as it is
+            self.assertEqual(index['references'][0]['number'], 1)
+            self.assertEqual(seyda.check_town_dressing(index, [3, 2, 1]), [1, 2, 3])
+            with self.assertRaisesRegex(ValueError, 'lantern hooks, ropes'):
+                seyda.check_town_dressing(index, [1, 2])
+        self.assertFalse(seyda.kept_dressing('meshes\\F\\Furn_Com_Lantern_Hook.NIF'))
+        self.assertEqual(seyda.town_dressing_refs(index, [{'reference': 4, 'reason': 'dressing excluded by the mesh '
+                                                                                    'converter (marker_)'}]), [])
+
+    def test_prepare_area_places_them_and_records_them(self):
+        import inspect
+        source = inspect.getsource(seyda.prepare_area)
+        self.assertIn("town_dressing = town_dressing_refs(index, omitted['omitted'])", source)
+        self.assertIn('selected += [capture(r) for r in town_dressing]', source)
+        self.assertIn("'town_dressing_added': sorted(r['number'] for r in town_dressing)", source)
+        # taken back before the meshes are made, and no longer listed as omitted
+        self.assertLess(source.index('selected += [capture(r) for r in town_dressing]'),
+                        source.index("with timer.section('meshes')"))
+        self.assertIn('restored + sprites + town_dressing', source)
+
+
+class TownObjectTests(unittest.TestCase):
+    """SEYDA-FRAME-DEFERRED-REFS-69, SEYDA-LANTERNS-MISSING-31: the frame adds the lights and activators of its owned
+    cells that the town converter draws (the scene stage's selection keeps no light and only grouped activators): the
+    travel lanterns, the fire, the road and inn signs; an editor marker, a light with no model, a static, one outside the
+    owned cells and one already placed stay out."""
+    SETTINGS = {'owned_cells': [[-3, -11], [1, -7]]}
+
+    def row(self, number, ident, x, y, kind, model):
+        return dict(number=number, id=ident, type=kind, model=model, cell=[math.floor(x / 8192), math.floor(y / 8192)],
+                    position=[x, y, 380.], rotation_radians=[0., 0., 0.], scale=1.)
+
+    def audit(self):
+        return [self.row(146615, 'light_com_lantern_02', -11739., -70195., 'LIGH', 'l\\Light_Com_Lantern_02.NIF'),
+                self.row(321267, 'Light_Fire', -12378., -74388., 'LIGH', 'l\\Light_Fire.NIF'),
+                self.row(363281, 'active_sign_seydaneen_01', -11541., -67104., 'ACTI', 'f\\Active_signpost_02.NIF'),
+                self.row(128968, 'furn_sign_inn_arrille', -12351., -70196., 'ACTI', 'x\\Furn_sign_inn_01.NIF'),
+                self.row(465714, 'Sound_Boat_Creak00', -10000., -72000., 'ACTI', 'EditorMarker.NIF'),  # a marker
+                self.row(7001, 'light_no_model', -11000., -70000., 'LIGH', ''),                      # no model
+                self.row(7002, 'furn_com_lantern_hook', -11748., -70198., 'STAT', 'f\\Hook.NIF'),    # a static
+                self.row(7003, 'light_far', 9000., -73174., 'LIGH', 'l\\Light_Com_Lantern_02.NIF'),  # cell (1, -9)
+                self.row(7004, 'a_siltstrider', -10000., -69000., 'ACTI', 'r\\SiltStrider.NIF')]     # placed already
+
+    @staticmethod
+    def split(rows, data):
+        """import_town.split_references without the game data: editor marker models are deferred."""
+        drawn = [r for r in rows if 'editormarker' not in r['model'].casefold()]
+        return drawn, [dict(r, status='editor marker') for r in rows if r not in drawn]
+
+    def test_the_lights_and_activators_of_the_owned_cells(self):
+        from unittest import mock
+        with mock.patch('import_town.split_references', side_effect=self.split) as split:
+            out = seyda.town_object_refs('data', self.audit(), {7004}, self.SETTINGS)
+        self.assertEqual([r['number'] for r in out], [146615, 321267, 363281, 128968])
+        self.assertEqual([r['number'] for r in split.call_args[0][0]], [146615, 321267, 363281, 128968, 465714])
+        with mock.patch('import_town.split_references', side_effect=self.split) as split:
+            self.assertEqual(seyda.town_object_refs('data', self.audit()[5:], {7004}, self.SETTINGS), [])
+        split.assert_not_called()      # nothing to split: no game data read
+
+    def test_prepare_area_places_them_and_records_them(self):
+        import inspect
+        source = inspect.getsource(seyda.prepare_area)
+        self.assertIn("objects = town_object_refs(data, audit, {r['number'] for r in selected})", source)
+        self.assertIn("place_exported(*town_objects(data, work, objects), 'objects', object_mesh_profile)", source)
+        self.assertIn("parity['town_objects']", source)
+        self.assertIn('chim_collision_rules(profile, model', inspect.getsource(seyda.prepare_area))
+
+
 if __name__ == '__main__':
     unittest.main()

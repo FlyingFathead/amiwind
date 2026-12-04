@@ -6,6 +6,7 @@ the narrower censuses' findings; the builder's report step after a passed full i
 numbers in the build summary (tools/build_digest.py)."""
 import json
 import re
+import struct
 import sys
 import tempfile
 import unittest
@@ -18,7 +19,11 @@ import build_digest  # noqa: E402
 import world_parity as wp  # noqa: E402
 from ref_identity import file_index  # noqa: E402
 
-ROOM, BSP_ROOM, GONE_ROOM, LAVA_ROOM = 7, 8, 9, 10
+ROOM, BSP_ROOM, GONE_ROOM, LAVA_ROOM, DARK_ROOM = 7, 8, 9, 10, 11
+
+
+def light(cls, radius=128):
+    return {'class': cls, 'radius': radius}
 
 
 def ref(reference, tag, ident, model='m\\x.nif', master='Morrowind.esm', cell='', grid=None, key=None, **more):
@@ -57,19 +62,45 @@ def fixture():
         ref(29, 'LIGH', 'light_lantern', 'l\\lantern.nif', grid=[0, 0]),
         ref(30, 'STAT', 'ex_rock_01', 'ter\\ex_rock_01.nif', grid=[0, 0]),
         ref(31, 'ACTI', 'active_bubbles00', 'a\\bubbles.nif', cell='Room A', key=ROOM),
-        ref(32, 'LIGH', 'blue coast ref 1024', '', grid=[0, 0]),
-        # a lava pool drawn as its room's liquid
+        ref(32, 'LIGH', 'blue coast ref 1024', '', grid=[0, 0], position=[9.0, 9.0, 9.0], light=light('pure_light')),
+        # light sources with no model (LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72): a room's light bake uses the first by
+        # reference and the second by its moved position; the lamp table outdoors the third; the darkener outdoors and
+        # the light of a room whose bake has no light at all are not lit; an off light gives none in the original
+        ref(33, 'LIGH', 'bc mushroom 128', '', cell='Room A', key=ROOM, light=light('glow_plant')),
+        ref(34, 'LIGH', 'blue water ref 256', '', cell='Room A', key=ROOM, position=[10.0, 20.0, 30.0],
+            light=light('pure_light')),
+        ref(35, 'LIGH', 'blue coast ref 1024', '', grid=[0, 0], position=[5.0, 6.0, 7.0], light=light('pure_light')),
+        ref(36, 'LIGH', 'dark_256', '', grid=[0, 0], light=light('negative', 256)),
+        ref(37, 'LIGH', 'bc mushroom 64', '', cell='Dark Cave', key=DARK_ROOM, light=light('glow_plant', 64)),
+        ref(38, 'LIGH', 'light_unlit', '', grid=[0, 0], light=light('off')),
+        # a lava pool drawn as its room's liquid; a molten pool not named lava (Sotha Sil's hot oil: its script hurts an
+        # actor standing on it, the builder's own rule) the same
         ref(43, 'ACTI', 'in_lava_1024', 'i\\in_lava_1024.nif', cell='Lava Cave', key=LAVA_ROOM),
+        ref(48, 'ACTI', 'act_hot_oil_512', 'i\\act_hot_oil_512.nif', cell='Lava Cave', key=LAVA_ROOM, molten=True),
+        # outdoors (CENSUS-LAVA-ROUTE-MISSED-72): a lava pool the frame carves into its ground as lava liquid, one no
+        # area's pool table names; an effect emitter its area keeps in its emitter table, a waterfall drawn by its model
+        ref(44, 'ACTI', 'in_lava_1024', 'i\\in_lava_1024.nif', grid=[0, 0]),
+        ref(45, 'ACTI', 'in_lava_256', 'i\\in_lava_256.nif', grid=[0, 0]),
+        ref(46, 'ACTI', 'volcano_steam', 'x\\ex_volcano_steam.nif', grid=[0, 0]),
+        ref(47, 'ACTI', 'ex_vivec_waterfall_01', 'x\\ex_vivec_waterfall_01.nif', grid=[0, 0]),
         # in the build, not usable: a load door without a door row, an item a census finds not takeable
         ref(40, 'DOOR', 'ex_door', 'd\\door.nif', grid=[0, 0], load_door=True),
         ref(41, 'MISC', 'misc_plate', 'm\\misc_plate.nif', cell='Room A', key=ROOM),
         ref(42, 'LIGH', 'light_lantern', 'l\\lantern.nif', cell='Room A', key=ROOM),
     ]
     run = {'routes': {1: {'CHIM piece'}, 2: {'room placement'}, 3: {'placed list'}, 4: {'actor table'},
-                      40: {'CHIM piece'}, 41: {'placed list'}, 42: {'room placement', 'map entity'}},
+                      40: {'CHIM piece'}, 41: {'placed list'}, 42: {'room placement', 'map entity'},
+                      44: {'terrain liquid'}, 47: {'CHIM piece'}},
+           'emitters': {46: 'effect emitter'},
            'unspawnable': {24}, 'masters_built': {file_index('Morrowind.esm'), file_index('Tribunal.esm')},
-           'rooms': {ROOM: 'chim', BSP_ROOM: 'bsp', LAVA_ROOM: 'chim'}, 'doors': set(),
+           'rooms': {ROOM: 'chim', BSP_ROOM: 'bsp', LAVA_ROOM: 'chim', DARK_ROOM: 'chim'}, 'doors': set(),
            'usable': {41: ['item census: its row does not take it (action N)']}, 'liquids': {LAVA_ROOM: (0, 5)},
+           # the light bakes (light_bakes): Room A's index moved its cell by +100 x; its lantern (42) and its mushroom
+           # (33) are named by reference, the meshless water light only by its moved position
+           'lights': {'room_refs': {33, 42}, 'rooms': {'room a': [([(110.0, 20.0, 30.0)], [(33, (101.0, 2.0, 3.0))])],
+                                                       'dark cave': [([], [])]},
+                      'room_lights': {'room a': 3, 'dark cave': 0}, 'lamps': {(0, 0): {(5.0, 6.0, 7.0)}},
+                      'room_indexes': 2},
            'facts': {'pieces': 2}}
     return refs, run
 
@@ -85,11 +116,66 @@ class JudgeTests(unittest.TestCase):
         return p['state'], p.get('reason')
 
     def test_every_route_puts_a_reference_in_the_build(self):
-        for n in (1, 2, 3, 4, 5, 40, 41, 42, 43):
+        for n in (1, 2, 3, 4, 5, 33, 34, 35, 40, 41, 42, 43, 44, 47, 48):
             self.assertEqual(self.by[n]['state'], 'in build', n)
         self.assertEqual(self.by[5]['routes'], ['room bake'])
         self.assertEqual(self.by[43]['routes'], ['room liquid'])
+        self.assertEqual(self.by[48]['routes'], ['room liquid'])
         self.assertEqual(self.by[42]['routes'], ['map entity', 'room placement'])
+
+    def test_the_outdoor_lava_pools_are_the_grounds_liquid(self):
+        # CENSUS-LAVA-ROUTE-MISSED-72: the frames carve the outdoor pools into their ground as lava liquid; a pool no
+        # area's pool table names is missing for that reason
+        self.assertEqual(self.by[44]['routes'], ['terrain liquid'])
+        self.assertEqual(self.state(45), ('missing', "exterior lava pool: no frame carves it into its ground as lava "
+                                                     "liquid (no area's pool table names it), and no table carries it "
+                                                     "as a model"))
+        t = wp.tally(['Morrowind.esm'], self.refs)
+        self.assertEqual(t['lava_outdoors'], {'0,0': [2, 1]})
+        page = wp.markdown(dict(t, run={'name': 'r1', 'terrain_liquid': {
+            'pools': 1, 'frame_pools': 2, 'receipt_pools': 2, 'checked': True, 'cells_differ': []}}))
+        self.assertIn('## Lava outdoors', page)
+        self.assertIn('| 0,0 | 2 | 1 |', page)
+
+    def test_the_effect_activators_and_their_emitter_table(self):
+        self.assertEqual(self.state(46), ('missing', "exterior effect activator (waterfall, mist, steam, smoke, bubbles, "
+                                                     "particles): an effect emitter (particles only, no drawn shape), "
+                                                     "kept in its area's emitter table, which nothing draws yet"))
+        self.assertEqual(self.by[47]['routes'], ['CHIM piece'])
+        effects = wp.tally(['Morrowind.esm'], self.refs)['effects']
+        self.assertEqual({side: {v: row['count'] for v, row in verdicts.items()} for side, verdicts in effects.items()},
+                         {'exterior': {"an effect emitter (particles only, no drawn shape), kept in its area's emitter "
+                                       "table, which nothing draws yet": 1, 'drawn by its model: CHIM piece': 1},
+                          'interior': {'the interior converter leaves it out': 1}})
+        self.assertEqual(effects['exterior']['drawn by its model: CHIM piece']['models'],
+                         {'x/ex_vivec_waterfall_01.nif': 1})
+        # a lava pool is the liquid routes', never an effect
+        self.assertFalse(wp.effect_activator(self.by[44]))
+
+    def test_the_engines_effect_tables_carry_their_emitters(self):
+        # CENSUS-EFFECT-TABLES-MISSED-72: an outdoor steam emitter the smoke table has a row of at its own place (the
+        # measured rows sit 0.1 from their placement) is drawn; a row elsewhere, in another cell or for a room's
+        # emitter is not; the glow table carries by reference, with the image's switch as a usable note
+        refs, run = fixture()
+        run['smoke'] = {(0, 0): [(1.1, 2.0, 3.0), (50.0, 2.0, 3.0)], (1, 0): [(1.0, 2.0, 3.0)]}
+        wp.judge(refs, run)
+        by = {p['reference']: p for p in refs}
+        self.assertEqual((by[46]['state'], by[46]['routes']), ('in build', [wp.SMOKE_TABLE]))
+        self.assertEqual(wp.effect_verdict(by[46]), 'drawn by an effect table: smoke table')
+        self.assertEqual(by[31]['state'], 'missing')            # the room's bubbles at the same numbers
+        self.assertEqual(by[47]['routes'], ['CHIM piece'])
+        far = dict(by[46], position=[10.0, 2.0, 3.0])
+        self.assertFalse(wp.smoke_row_at(far, run['smoke']))
+        self.assertFalse(wp.smoke_row_at(dict(by[46], position=[1.0, 2.0, 3.0]), {(1, 0): [(1.0, 2.0, 3.0)]}))
+        refs, run = fixture()
+        run['routes'][46] = {wp.GLOW_TABLE}
+        run['usable'][46] = [wp.GLOW_OFF]
+        wp.judge(refs, run)
+        by = {p['reference']: p for p in refs}
+        self.assertEqual((by[46]['state'], by[46]['usable']), ('in build', [wp.GLOW_OFF]))
+        self.assertEqual(wp.effect_verdict(by[46]), 'drawn by an effect table: glow table (%s)' % wp.GLOW_OFF)
+        effects = wp.tally(['Morrowind.esm'], refs)['effects']
+        self.assertEqual(effects['exterior']['drawn by an effect table: glow table (%s)' % wp.GLOW_OFF]['count'], 1)
 
     def test_what_the_original_does_not_draw_is_not_missing(self):
         self.assertEqual(self.state(10), ('nothing to draw', 'editor marker'))
@@ -110,10 +196,40 @@ class JudgeTests(unittest.TestCase):
             30: 'exterior static: carried by no table of the build',
             31: 'interior effect activator (waterfall, mist, steam, smoke, bubbles, particles): the interior converter '
                 'leaves it out',
-            32: 'exterior light with no model (a light source only): no table of the build carries it',
+            32: 'exterior light with no model (a light source only): the lamp table does not carry it',
+            36: "exterior light with no model (a light source only): the lamp table carries no darkener (the engine's "
+                "lights outdoors only add light)",
+            37: "interior light with no model (a light source only): its room's light bake has no light at all",
         }
         for n, reason in want.items():
             self.assertEqual(self.state(n), ('missing', reason), n)
+
+    def test_the_light_bakes_carry_the_light_sources(self):
+        # LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72: the per-light table, read from the bakes' own inputs
+        self.assertEqual(self.by[33]['routes'], ['room light bake'])        # by reference
+        self.assertEqual(self.by[34]['routes'], ['room light bake'])        # by its position, moved back by 100 x
+        self.assertEqual(self.by[35]['routes'], ['lamp table'])
+        self.assertEqual(self.state(38), ('nothing to draw',
+                                          'a light with no model that is off in the original (it gives no light)'))
+        # a light with a model keeps its own routes; the table names the bake that lights with it as well
+        self.assertEqual((self.by[42]['routes'], self.by[42]['bake']), (['map entity', 'room placement'],
+                                                                        'room light bake'))
+        self.assertIsNone(self.by[29]['bake'])
+        t = wp.tally(['Morrowind.esm'], self.refs)
+        self.assertEqual(t['lights']['counts'], {
+            'exterior with a model': {'not lit': 1},
+            'exterior with no model': {'lamp table': 1, 'not lit': 1, 'darkener, not lit': 1, 'off in the original': 1},
+            'interior with a model': {'room light bake': 1},
+            'interior with no model': {'room light bake': 2, 'not lit': 1}})
+        rows = {r[0]: dict(zip(t['lights']['columns'], r)) for r in t['lights']['rows']}
+        self.assertEqual(len(rows), 9)
+        self.assertEqual((rows[34]['bake'], rows[34]['mesh'], rows[34]['class'], rows[34]['state']),
+                         ('room light bake', 0, 'pure_light', 'in build'))
+        page = wp.markdown(t)
+        self.assertIn('## Light sources and the light bakes', page)
+        self.assertIn('| interior with no model | room light bake | 2 |', page)
+        self.assertTrue(any(line.startswith('  lights, interior with no model: room light bake 2')
+                            for line in wp.lines(t)))
 
     def test_a_light_whose_model_the_build_carries_elsewhere_is_carried_by_no_table(self):
         self.assertEqual(self.state(29), ('missing', 'exterior light: carried by no table of the build'))
@@ -128,10 +244,10 @@ class JudgeTests(unittest.TestCase):
         t = wp.tally(['Morrowind.esm'], self.refs, {'pieces': 2}, '/runs/r1', None, 0, 1.5)
         total = {c: sum(v[c] for v in t['totals']['all'].values()) for c in ('placed', 'in build', 'nothing to draw',
                                                                              'missing', 'not usable')}
-        self.assertEqual(total, {'placed': len(self.refs), 'in build': 9, 'nothing to draw': 3, 'missing': 13,
+        self.assertEqual(total, {'placed': len(self.refs), 'in build': 15, 'nothing to draw': 4, 'missing': 17,
                                  'not usable': 2})
-        self.assertEqual(sum(v['count'] for v in t['reasons'].values()), 13)
-        self.assertEqual(len(t['missing']), 13)
+        self.assertEqual(sum(v['count'] for v in t['reasons'].values()), 17)
+        self.assertEqual(len(t['missing']), 17)
         row = next(m for m in t['missing'] if m['reference'] == 23)
         self.assertEqual((row['cell'], row['id'], row['position'], row['side']), ('5,5', 'ex_rock_01',
                                                                                  [1.0, 2.0, 3.0], 'exterior'))
@@ -175,6 +291,86 @@ class RunReaderTests(unittest.TestCase):
             self.assertEqual(wp.usable_gaps(run), {7: ['item census: its row does not take it (action N)'],
                                                    8: ['container census: locked (level N), no key']})
 
+    def test_the_light_bakes_are_read_from_the_run(self):
+        # a room index (its "lighting" lights and its light references) and the image's lamp table
+        from light_sources import LAMP_ROW
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            index = run / 'chim-room-batches/scene/area-work/ri0001/source/scenery-index.json'
+            index.parent.mkdir(parents=True)
+            index.write_text(json.dumps({
+                'cell': 'Room A',
+                'lighting': {'ambient': [10, 10, 10], 'lights': [
+                    {'radius': 128, 'color': [255, 200, 100], 'flags': 0, 'position': [101.0, 2.0, 3.0]},
+                    {'radius': 256, 'color': [100, 100, 255], 'flags': 0, 'position': [110.0, 20.0, 30.0]}]},
+                'references': [{'number': 33, 'type': 'LIGH', 'position': [101.0, 2.0, 3.0]},
+                               {'number': 50, 'type': 'STAT', 'position': [110.0, 20.0, 30.0]}]}), encoding='utf-8')
+            lamps = run / 'image/boot/id1' / wp.LAMPS
+            lamps.parent.mkdir(parents=True)
+            lamps.write_bytes(b'AWL1' + struct.pack('<I', 2) + LAMP_ROW.pack(0, 0, 5.0, 6.0, 7.0, 1024, 6, 2) +
+                              LAMP_ROW.pack(-2, -9, -11739.0, -70195.25, 385.375, 256, 1, 1))
+            got = wp.light_bakes(run, jobs=1)
+        self.assertEqual(got['room_refs'], {33})
+        self.assertEqual(got['rooms'], {'room a': [([(110.0, 20.0, 30.0)], [(33, (101.0, 2.0, 3.0))])]})
+        self.assertEqual((got['room_lights'], got['room_indexes']), ({'room a': 2}, 1))
+        self.assertEqual(got['lamps'], {(0, 0): {(5.0, 6.0, 7.0)}, (-2, -9): {(-11739.0, -70195.2, 385.4)}})
+
+    def test_the_area_tables_of_the_chim_stores(self):
+        # CENSUS-LAVA-ROUTE-MISSED-72: the pools each area's source stage turned into lava liquid, by reference, for the
+        # areas the store receipt names, checked by source cell against the receipt's lava cells; the emitter tables
+        hull = [[100.0, 100.0], [300.0, 100.0], [300.0, 300.0], [100.0, 300.0]]
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            store = run / 'chim-world'
+            (store / 'chim').mkdir(parents=True)
+            (store / 'chim-receipt.json').write_text(json.dumps({
+                'areas': ['a1', 'a2', 'a3'], 'lava': {'mode': 'quake', 'pools': 2, 'cells': {'0,0': 2}}}),
+                encoding='utf-8')
+            for area in ('a1', 'a2'):           # two frames reach the same pool; a3 has no pool table in the run
+                (store / 'work' / area).mkdir(parents=True)
+                (store / 'work' / area / wp.AREA_POOLS).write_text(json.dumps({'mode': 'quake', 'pools': [
+                    {'reference': 2 << 22 | 44, 'id': 'in_lava_1024', 'hull': hull, 'top': 256.0}]}), encoding='utf-8')
+            (store / 'work/a1' / wp.AREA_EMITTERS).write_text(json.dumps({'emitters': [
+                {'reference': 46, 'kind': 'effect emitter'}, {'reference': 48, 'kind': 'sound emitter'}]}),
+                encoding='utf-8')
+            worlds = wp.chim_worlds(run, {})
+            self.assertEqual(worlds, [str(store)])
+            got = wp.area_tables(worlds)
+            self.assertEqual(got['pools'], {2 << 20 | 44: ['chim-world/a1', 'chim-world/a2']})
+            self.assertEqual(got['emitters'], {46: 'effect emitter', 48: 'sound emitter'})
+            liquid = got['liquid']
+            self.assertEqual((liquid['pools'], liquid['frame_pools'], liquid['receipt_pools'], liquid['checked'],
+                              liquid['areas'], liquid['areas_without_pool_table']), (1, 2, 2, True, 3, 1))
+            # a receipt that counts a pool no area table names is not checked, and says where
+            (store / 'chim-receipt.json').write_text(json.dumps({
+                'areas': ['a1', 'a2'], 'lava': {'mode': 'quake', 'pools': 3, 'cells': {'0,0': 2, '1,0': 1}}}),
+                encoding='utf-8')
+            liquid = wp.area_tables(worlds)['liquid']
+            self.assertFalse(liquid['checked'])
+            self.assertEqual(liquid['cells_differ'], ['chim-world 1,0: 1 in the receipt, 0 in the area tables'])
+
+    def test_the_effect_tables_of_the_image(self):
+        # CENSUS-EFFECT-TABLES-MISSED-72: the engine's smoke rows by cell and place, the glow rows by reference (the
+        # merged master's form), and the image's switch of the glow
+        with tempfile.TemporaryDirectory() as tmp:
+            id1 = Path(tmp)
+            self.assertEqual(wp.effect_tables(id1), {'smoke': {}, 'glow': set(), 'glow_on': True, 'smoke_rows': 0,
+                                                     'glow_rows': 0})
+            (id1 / 'world').mkdir()
+            (id1 / wp.SMOKE_PATH).write_bytes(b'AWS1' + struct.pack('<I', 2) + b''.join(
+                wp.SMOKE_ROW.pack(cx, cy, x, y, z, 64, 48, 20, 30, 200, 200, 200, 2)
+                for cx, cy, x, y, z in ((0, 0, 1.0, 2.0, 3.0), (-1, 2, -100.5, 16400.0, 50.0))))
+            (id1 / wp.GLOW_PATH).write_bytes(b'AWG1' + struct.pack('<I', 2) + b''.join(
+                wp.GLOW_ROW.pack(0, 0, 1.0, 2.0, 3.0, 64, 128, 0, 0, 8, 0, reference)
+                for reference in (49, 2 << 22 | 5)))
+            (id1 / wp.GAME_CFG).write_text('aw_atmos 2\naw_glow 0\n', encoding='latin-1')
+            got = wp.effect_tables(id1)
+            self.assertEqual(got['smoke'], {(0, 0): [(1.0, 2.0, 3.0)], (-1, 2): [(-100.5, 16400.0, 50.0)]})
+            self.assertEqual((got['glow'], got['glow_on'], got['smoke_rows'], got['glow_rows']),
+                             ({49, 2 << 20 | 5}, False, 2, 2))
+            (id1 / wp.GAME_CFG).write_text('aw_glow "1"\n', encoding='latin-1')
+            self.assertTrue(wp.effect_tables(id1)['glow_on'])
+
     def test_the_step_reports_and_never_raises(self):
         logged = []
         with tempfile.TemporaryDirectory() as tmp:
@@ -183,6 +379,182 @@ class RunReaderTests(unittest.TestCase):
             self.assertIsNone(wp.build_step(Path(tmp), '/no/data', log=logged.append))
         self.assertTrue(logged[0].startswith('World parity: skipped'))
         self.assertTrue(logged[-1].startswith('World parity: not made: '))
+
+
+HINGED_TEXT = '\n'.join([
+    'AWHD1', 'W sound/fx/door_open.wav 1.000000 1.500000', 'B 0 -1 ex_door',
+    'D 100 0 40 0', 'D 101 0 0 0',
+    'K 200 30 0 key_a', 'K 199 10 0 key_b',            # out of order: the engine's loader leaves it out
+    'T 100 trap_fire', 'T 300 trap_fire', 'T 301 trap_frost',
+    'O 100 1 fighters guild', 'O 200 0 manse andus', 'O 201 2 nobody']) + '\n'
+
+
+def mech_ref(reference, tag, mech, state='in build', **more):
+    p = ref(reference, tag, tag.lower(), grid=[0, 0], **more)
+    p.update(mech=mech, state=state, routes=['CHIM piece'] if state == 'in build' else [])
+    if state == 'missing':
+        p['reason'] = 'its room is not in the build'
+    if state == 'nothing to draw':
+        p['reason'] = 'editor marker'
+    return p
+
+
+class MechanicsTests(unittest.TestCase):
+    """WORLD-PARITY-TRAPS-SCRIPTS-72: the traps, locks, keys, owners, ranks, owners' globals and scripts of the placed
+    references against the image's tables that carry them to the engine, read as the engine reads them."""
+
+    def setUp(self):
+        from mwscript.codegen import SCRIPT_BROKEN, SCRIPT_HANDWRITTEN, SCRIPT_INERT, SCRIPT_NOTYET
+        self.tables = {
+            'doors': wp.hinged_table(HINGED_TEXT),
+            'areas': {'containers': {300: (8, 50, 1), 302: (0, 20, 0)},
+                      'owned': {300: ('fighters guild', 1), 400: ('aunius', 0), 402: ('someone else', 0)}},
+            'beds': wp.rest_beds('AWRS1\nbed 500 -2|-|rent_x|ralaal\nbed 501 -2|mages guild|-|-\n'),
+            'scripts': {'flags': {'bedscript': SCRIPT_HANDWRITTEN, 'plain_s': 0, 'notyet_s': SCRIPT_NOTYET,
+                                  'inert_s': SCRIPT_INERT, 'broken_s': SCRIPT_BROKEN},
+                        'bound': {600: 'plain_s', 601: 'notyet_s', 603: 'other_s', 703: 'plain_s'},
+                        'spells': {'trap_fire'}}}
+        self.refs = [
+            mech_ref(100, 'DOOR', {'lock': 40, 'trap': 'trap_fire', 'faction': 'fighters guild', 'rank': 2}),
+            mech_ref(101, 'DOOR', {'owner': 'someone'}),
+            mech_ref(199, 'DOOR', {'lock': 10, 'key': 'key_b'}, load_door=True),
+            mech_ref(200, 'DOOR', {'lock': 30, 'key': 'key_a', 'owner': 'manse andus', 'global': 'rent_x'},
+                     load_door=True),
+            mech_ref(201, 'DOOR', {'lock': 5, 'owner': 'nobody'}),
+            mech_ref(300, 'CONT', {'lock': 50, 'key': 'k', 'trap': 'trap_fire', 'faction': 'fighters guild', 'rank': 1}),
+            mech_ref(301, 'CONT', {'trap': 'trap_frost'}),
+            mech_ref(302, 'CONT', {'lock': 25}),
+            mech_ref(303, 'CONT', {'lock': 10, 'key': 'k'}),
+            mech_ref(400, 'MISC', {'owner': 'aunius', 'global': 'g'}),
+            mech_ref(401, 'MISC', {'owner': 'aunius'}),
+            mech_ref(402, 'MISC', {'owner': 'aunius'}),
+            mech_ref(500, 'ACTI', {'owner': 'ralaal', 'global': 'rent_x', 'script': 'bedscript'}),
+            mech_ref(501, 'ACTI', {'faction': 'mages guild', 'rank': 0, 'script': 'bedscript'}),
+            mech_ref(502, 'ACTI', {'owner': 'nobody', 'script': 'bedscript'}),
+            mech_ref(503, 'ACTI', {'owner': 'x', 'script': 'sound_s'}),
+            mech_ref(600, 'NPC_', {'script': 'plain_s'}),
+            mech_ref(601, 'NPC_', {'script': 'notyet_s'}),
+            mech_ref(602, 'NPC_', {'script': 'inert_s'}),
+            mech_ref(603, 'CREA', {'script': 'plain_s'}),
+            mech_ref(604, 'CREA', {'script': 'broken_s'}),
+            mech_ref(605, 'ACTI', {'script': 'plain_s'}),
+            mech_ref(700, 'CONT', {'lock': 10}, state='missing'),
+            mech_ref(701, 'MISC', {'global': 'g'}),
+            # a missing activator's script is judged all the same; an invisible sound activator is judged in full
+            mech_ref(702, 'ACTI', {'owner': 'x', 'script': 'plain_s'}, state='missing'),
+            mech_ref(703, 'ACTI', {'script': 'plain_s'}, state='nothing to draw'),
+        ]
+        wp.mechanics(self.refs, self.tables)
+        self.by = {p['reference']: p['mechanics'] for p in self.refs}
+
+    def test_the_door_table_is_read_as_the_engines_loader_keeps_it(self):
+        doors = self.tables['doors']
+        self.assertTrue(doors['read'])
+        self.assertEqual(doors['D'], {100: 40, 101: 0})
+        self.assertEqual(doors['K'], {200: (30, 'key_a')})
+        self.assertEqual(doors['T'], {100: 'trap_fire', 300: 'trap_fire', 301: 'trap_frost'})
+        self.assertEqual(doors['O'], {100: (1, 'fighters guild'), 200: (0, 'manse andus')})
+        self.assertEqual(doors['left_out'], {'K': {199}, 'O': {201}})
+        # merged reference numbers name the stable ids (a Tribunal reference: master 1 in bits 22 up)
+        self.assertEqual(wp.hinged_table('AWHD1\nT %d trap_fire\n' % (1 << 22 | 7))['T'], {1 << 20 | 7: 'trap_fire'})
+        # a bound of the engine's table: the rows past it are left out
+        from unittest import mock
+        with mock.patch.dict(wp.HD, {'T': 2}):
+            self.assertEqual(wp.hinged_table(HINGED_TEXT)['left_out']['T'], {301})
+        # a row of no known kind empties the whole table; a table that is not AWHD1 is not read
+        broken = wp.hinged_table(HINGED_TEXT + 'X 1\n')
+        self.assertEqual((broken['read'], broken['D'], broken['T']), (False, {}, {}))
+        self.assertFalse(wp.hinged_table('AWHD0\n')['read'])
+
+    def test_the_rest_tables_beds(self):
+        self.assertEqual(self.tables['beds'], {500: (-2, '', 'rent_x', 'ralaal'), 501: (-2, 'mages guild', '', '')})
+
+    def test_a_references_mechanics_from_its_subrecords(self):
+        raw = {'FLTV': struct.pack('<i', 40), 'KNAM': b'Key_A\0', 'TNAM': b'trap_fire\0', 'CNAM': b'Fighters Guild\0',
+               'INDX': struct.pack('<i', 2), 'BNAM': b'Rent_X\0'}
+        self.assertEqual(wp.ref_mechanics(raw, 'DOOR', 'bedscript'), {
+            'lock': 40, 'key': 'key_a', 'trap': 'trap_fire', 'faction': 'fighters guild', 'rank': 2,
+            'global': 'rent_x', 'script': 'bedscript'})
+        # a lock, key and trap only on a door or a container; a lock level of 0 is no lock
+        self.assertEqual(wp.ref_mechanics(raw, 'MISC'), {'faction': 'fighters guild', 'rank': 2, 'global': 'rent_x'})
+        self.assertEqual(wp.ref_mechanics({'FLTV': struct.pack('<i', 0), 'KNAM': b'k\0'}, 'CONT'), {'key': 'k'})
+        self.assertEqual(wp.ref_mechanics({}, 'STAT'), {})
+
+    def test_traps(self):
+        self.assertEqual(self.by[100]['trap'], 'carried: its trap row and its spell, sprung when it is opened')
+        self.assertEqual(self.by[300]['trap'], 'carried: its trap row and its spell, sprung when it is opened')
+        self.assertEqual(self.by[301]['trap'], "its trap spell is not in the actor table's spells: the engine cannot "
+                                               "cast it")
+
+    def test_locks_and_keys(self):
+        self.assertEqual((self.by[100]['lock'], self.by[200]['lock'], self.by[200]['key']),
+                         ('carried: the door table', 'carried: the door table', 'carried: its lock row'))
+        left = wp.LEFT_OUT % 'lock'
+        self.assertEqual((self.by[199]['lock'], self.by[199]['key']), (left, left))
+        self.assertEqual((self.by[300]['lock'], self.by[300]['key']),
+                         ("carried: its area record's lock", "carried: its area record's key"))
+        self.assertEqual(self.by[302]['lock'], 'not carried: its area record holds another lock level')
+        self.assertEqual((self.by[303]['lock'], self.by[303]['key']),
+                         ('not carried: its area record has no container row',
+                          'not carried: its area record names no key'))
+
+    def test_owners_ranks_and_globals(self):
+        self.assertEqual(self.by[100]['owner'], 'carried: its owner row')
+        self.assertEqual(self.by[100]['rank'], "not carried: the door table's owner rows hold no rank, so any member "
+                                               "of the faction may pick it")
+        self.assertTrue(self.by[101]['owner'].startswith(wp.NO_MATTER + ': a door neither locked nor trapped'))
+        self.assertEqual(self.by[200]['owner'], 'carried: its owner row')
+        self.assertTrue(self.by[200]['global'].startswith("not carried: the door table's owner rows hold no global"))
+        self.assertEqual(self.by[201]['owner'], wp.LEFT_OUT % 'owner')
+        self.assertEqual((self.by[300]['owner'], self.by[300]['rank']),
+                         ('carried: its area owned row', 'not carried: the area owned rows hold no rank, so any '
+                                                         'member of the faction takes it freely'))
+        self.assertEqual(self.by[400]['owner'], 'carried: its area owned row')
+        self.assertTrue(self.by[400]['global'].startswith('not carried: the area owned rows hold no global variable'))
+        self.assertEqual(self.by[401]['owner'], 'not carried: its area record has no owned row')
+        self.assertEqual(self.by[402]['owner'], 'not carried: its area owned row names another owner')
+        # the beds: owner, rank and global in the rest table's bed rows
+        self.assertEqual((self.by[500]['owner'], self.by[500]['global'], self.by[500]['script']),
+                         ('carried: its bed row', 'carried: its bed row', 'carried: by hand in the engine'))
+        self.assertEqual(self.by[501], {'owner': 'carried: its bed row', 'script': 'carried: by hand in the engine'})
+        self.assertEqual(self.by[502]['owner'], 'not carried: no bed row in the rest table')
+        self.assertTrue(self.by[503]['owner'].startswith(wp.NO_MATTER + ': a non-bed activator'))
+        self.assertEqual(self.by[701], {'global': wp.NO_MATTER + ': a global variable with no owner'})
+
+    def test_scripts(self):
+        self.assertEqual(self.by[503]['script'], 'not carried: its script is not compiled into the image')
+        self.assertEqual(self.by[600]['script'], 'carried: attached (its BIND row), every call carried')
+        self.assertEqual(self.by[601]['script'], 'attached, with calls the engine does not carry yet')
+        self.assertTrue(self.by[602]['script'].startswith(wp.INERT))
+        self.assertEqual(self.by[603]['script'], 'not carried: its BIND row attaches another script')
+        self.assertEqual(self.by[604]['script'], 'not carried: its script does not compile (an error in the original '
+                                                 'data)')
+        self.assertEqual(self.by[605]['script'], 'not carried: no BIND row attaches its script')
+
+    def test_a_reference_not_in_the_build_is_counted_with_the_missing(self):
+        self.assertEqual(self.by[700], {'lock': wp.NOT_BUILT})
+        self.assertEqual(self.by[702], {'owner': wp.NOT_BUILT, 'script': 'not carried: no BIND row attaches its script'})
+        self.assertEqual(self.by[703], {'script': 'carried: attached (its BIND row), every call carried'})
+
+    def test_the_table_its_lines_and_its_page(self):
+        t = wp.tally(['Morrowind.esm'], self.refs)
+        mech = t['mechanics']
+        self.assertEqual(list(mech), list(wp.MECH_FACETS))
+        self.assertEqual({f: (r['placed'], r['carried'], r['not a gap'], r['gaps']) for f, r in mech.items()}, {
+            'trap': (3, 2, 0, 1), 'lock': (8, 3, 1, 4), 'key': (4, 2, 0, 2), 'owner': (13, 6, 3, 4),
+            'rank': (2, 0, 0, 2), 'global': (4, 1, 1, 2), 'script': (12, 5, 1, 6)})
+        self.assertEqual(self.by[201]['lock'], 'not carried: no door row in the door table')
+        self.assertTrue(mech['trap']['verdicts']["its trap spell is not in the actor table's spells: the engine cannot "
+                                                 "cast it"]['gap'])
+        self.assertFalse(mech['lock']['verdicts'][wp.NOT_BUILT]['gap'])
+        page = wp.markdown(t)
+        self.assertIn('## Traps, locks, keys, owners and scripts', page)
+        self.assertIn('| trap | 3 | 2 | 0 | 1 |', page)
+        self.assertIn('### rank', page)
+        self.assertTrue(any(line.startswith('  trap: 3 placed, 2 carried, 0 not a gap, 1 gaps; 1 its trap spell')
+                            for line in wp.lines(t)))
+        # a census without any mechanics has no table
+        self.assertNotIn('mechanics', wp.tally(['Morrowind.esm'], [mech_ref(1, 'STAT', {})]))
 
 
 class BuilderTests(unittest.TestCase):

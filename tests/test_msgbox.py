@@ -38,8 +38,10 @@ class EngineWiringTests(unittest.TestCase):
         self.assertLess(screen.index('aw_view_draw ();'), screen.index('aw_msgbox_draw ();'))
         # a box with buttons stops the world (MenuMode reads it through AW_ModalWorldFrozen)
         ui = code('aw_ui.c')
-        self.assertIn('death_prompt() || message_box()) && modal_world_ready()', ui)
+        # (LOOT-WINDOW-GAME-NOT-PAUSED-72: through the one rule's open windows, window_open, which holds these screens)
+        self.assertIn('death_prompt() || message_box()) && window_open() &&', ui)
         self.assertIn('AW_GalleryModal() || death_prompt() || message_box();', ui)
+        self.assertIn('return modal_world_active() || key_dest==key_console', ui)
 
     def test_host_reads_the_strings_and_clears_the_box_without_a_game(self):
         host = code('aw_mwhost.c')

@@ -232,14 +232,17 @@ class EngineWiring(unittest.TestCase):
         # v0.0.72, the body's method (NPC-PARTS-RUNTIME-59, the build switch --npc-body-method; the budget's cvar cap)
         self.assertEqual(source.count('Cvar_RegisterVariable'), 2)
         self.assertIn('{"aw_npc_tables_areas","1"}', source)
-        self.assertIn('{"aw_npc_body_method","1"}', source)
+        self.assertIn('{"aw_npc_body_method","2"}', source)     # method 2 the default since v0.0.72-dev2
         self.assertIn('AW_NpcPartsInit();', (SRC / 'aw_debug.c').read_text(encoding='latin-1'))
         # the area method reads nothing in play: a miss waits for the next place change or arrival
         self.assertIn('pending_add(needs[i])', source)
         self.assertIn('method_check();areas_sync(0);', source)
         self.assertIn('AW_NpcPartsSet(on)', (SRC / 'aw_view.c').read_text(encoding='latin-1'))
         self.assertIn('AW_NpcTablesFind(&tables,', source)                    # only the tables held now
-        self.assertIn('h->aw_skel_table!=(const void *)e->table', source)       # only the parts' own table
+        # only a table of the parts' frames: the parts' own, or a view of it (a woman's "|f"; NPC-STRIP-ALL-72: compared
+        # by its frames, never as a pointer, which refused every woman)
+        self.assertIn('!AW_BodyTablesShareFrames((const aw_skel_table_t *)h->aw_skel_table,e->table)', source)
+        self.assertNotIn('h->aw_skel_table!=(const void *)e->table', source)
         torch = (SRC / 'aw_torch.c').read_text(encoding='latin-1')
         self.assertIn('AW_NpcPartsUpdate();', torch)
         self.assertIn('AW_NpcPartsReset();', torch)

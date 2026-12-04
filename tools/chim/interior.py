@@ -272,7 +272,8 @@ def room_selection(room, references, wanted, harvest=None):
     return every, selected, left_out
 
 
-def room_input(work, pal_bytes, qbsp, jobs, cache, timer, collision_cache, harvest=None, settings=None, poses=None):
+def room_input(work, pal_bytes, qbsp, jobs, cache, timer, collision_cache, harvest=None, settings=None, poses=None,
+               dressing=None):
     """One room's models, textures and placements (chim.build.frame_input with no ground), its light levels and
     bounds, from the room's own scenery export and compiled map (prepare_area.build_room's work folder).
 
@@ -284,7 +285,12 @@ def room_input(work, pal_bytes, qbsp, jobs, cache, timer, collision_cache, harve
     poses: the scripts' animation groups on objects (build: {'objects': chim.anim_poses.scripted_groups' objects,
     'data_files', 'work'}): the room's placements a script plays a group on get the group's end pose
     (chim.anim_poses.room_poses: 'poses' rows and the 'pose_spec' of the end-pose models; MWSCRIPT-PLAYGROUP-ACTORS-
-    ONLY-68). None: none (the room as before)."""
+    ONLY-68). None: none (the room as before).
+
+    dressing: the room's part of the fine dressing export (chim.room_dressing.room_parts; WORLD-OBJECT-PARITY-SWEEP-72):
+    its models join the room's after its own (chim.room_dressing.merge), its references are placed with the room's own
+    and listed in 'fine_dressing' (the stage stores them after measuring, chim.room_dressing.fit). None: none (the
+    room as before)."""
     import numpy as np
     from chim.build import frame_input, mesh_fingerprint, mesh_unit
     from interior_lighting import light_tint, point_colour, point_light
@@ -294,7 +300,12 @@ def room_input(work, pal_bytes, qbsp, jobs, cache, timer, collision_cache, harve
     work = Path(work)
     index = json.loads((work / 'source/scenery-index.json').read_text())
     archive = work / 'source/scenery.mwpak'
-    every, selected, left_out = room_selection(work.name, index['references'], kept_placements(work), harvest)
+    wanted, dressed = kept_placements(work), []
+    if dressing:
+        from chim.room_dressing import merge
+        index, dressed = merge(index, dressing)
+        wanted = set(wanted) | set(dressed)
+    every, selected, left_out = room_selection(work.name, index['references'], wanted, harvest)
     # profiles exactly as prepare_mesh_bsp._append_meshes chooses them for a room
     profiles = {name: profile for group in index.get('groups', {}).values()
                 for name, profile in group.get('visual_profiles', {}).items()}
@@ -329,8 +340,9 @@ def room_input(work, pal_bytes, qbsp, jobs, cache, timer, collision_cache, harve
         profile = profiles[model['source']]
         model['_profile'] = profile
         # a method-2 mesh (config/model-method-2.json) is a unit of its own kind; every other mesh as before
+        # a fine dressing model reads its own export's archive (chim.room_dressing.merge: '_archive')
         items.append((mesh_fingerprint(model, profile, index['textures'], unit_kind(profile)),
-                      (mi, model, profile, archive, index['textures'])))
+                      (mi, model, profile, model.get('_archive', archive), index['textures'])))
     with timer.section('meshes'):
         prepared = dict(zip(used, run_mesh_units(items, mesh_unit, jobs, cache)))
     from chim.build import mesh_result_keys
@@ -368,6 +380,9 @@ def room_input(work, pal_bytes, qbsp, jobs, cache, timer, collision_cache, harve
     out = {'room': work.name, 'spec': spec, 'levels': levels, 'tints': tints,
            'bounds': (tuple(float(v) for v in lo), tuple(float(v) for v in hi)),
            'cell': index.get('cell'), 'fallbacks': spec['fallbacks']}
+    if dressed:
+        # the fine dressing this room places (chim.room_dressing: the stage stores it after measuring the room)
+        out['fine_dressing'] = sorted(set(dressed) & {r['number'] for r in selected})
     if recipes_applied:
         # the receipt row's visual_recipes: {recipe: [mesh sources]} of the meshes a recipe changed in this room
         named = {}
@@ -949,12 +964,14 @@ def _room_task(task):
     kind = task[6] if len(task) > 6 else None
     # the scripts' animation groups on objects (build: MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68), None without the game data
     poses = task[7] if len(task) > 7 else None
+    # the room's part of the fine dressing export (chim.room_dressing), None: none
+    dressing = task[8] if len(task) > 8 else None
     cache, timer = UnitCache(Path(unit_cache)), Timer()
     try:
         room = empty_room_input(work)
         if room is None:
             room = room_input(work, Path(palette).read_bytes(), qbsp, 1, cache, timer, Path(collision_cache), harvest,
-                              settings=kind[1] if kind else None, poses=poses)
+                              settings=kind[1] if kind else None, poses=poses, dressing=dressing)
         if kind is not None:
             room['type'], room['type_default'] = kind[0], kind[2]
     except Exception as error:  # noqa: BLE001 (one room's failure costs that room only, named: CHIM-ROOM-FAIL-STAGE-48)
@@ -1035,6 +1052,29 @@ def build(room_works, palette, out, qbsp=None, jobs=1, unit_cache=None, harvest=
                          'tools/large_rooms.py AREA_WORK --write): %s' % (
                              len(missing), LARGE_ROOM_SIDE,
                              ', '.join('%s (%s, %d)' % row for row in missing[:12])))
+    # the rooms' fine dressing (chim.room_dressing, WORLD-OBJECT-PARITY-SWEEP-72): the method (--room-fine-dressing, else
+    # its own settings, room_dressing_env) and, for carried and budget, one export of every room's dressing
+    # references; each room's part joins its input. deferred: nothing read, the rooms and the store as before
+    from room_dressing_env import room_fine_dressing
+    dressing_method = room_fine_dressing()
+    dressing_parts, dressing_skipped = {}, {}
+    if dressing_method != 'deferred' and data_files:
+        import shutil
+        import time
+        from chim import room_dressing
+        started = time.time()
+        by_room, dressing_skipped = room_dressing.room_references(data_files, room_works)
+        if by_room:
+            folder = out / 'work' / room_dressing.EXPORT
+            if folder.exists():
+                shutil.rmtree(folder)        # this stage's own export of an earlier try
+            dressing_index = room_dressing.export(data_files, folder, by_room, jobs)
+            dressing_parts = room_dressing.room_parts(dressing_index, folder / 'source/scenery.mwpak')
+        _log('fine dressing (%s): %d references in %d rooms exported, %d models (%.1f s)%s' % (
+            dressing_method, sum(len(v) for v in by_room.values()), len(by_room),
+            len(dressing_index['models']) if by_room else 0, time.time() - started,
+            '; not carried: ' + '; '.join('%s: %s' % kv for kv in sorted(dressing_skipped.items())[:8])
+            if dressing_skipped else ''))
     store = Store()
     types_of = room_types()
     rows, kept_bsp, tasks, liquids = [], [], [], {}
@@ -1051,13 +1091,17 @@ def build(room_works, palette, out, qbsp=None, jobs=1, unit_cache=None, harvest=
             continue
         base = (str(work), str(palette), qbsp and str(qbsp), str(unit_cache), str(out / 'work' / 'collision-cache'),
                 numbers)
+        # the room's fine dressing part (task[8], after the type and the end poses), only for a room that has one
+        dress = dressing_parts.get(work.name)
         if work.name in types_of:
             spec = types_of[work.name]
             for n, settings in sorted(spec['types'].items()):
-                tasks.append(base + ((n, settings, n == spec['default']),) + ((pose_info,) if pose_info else ()))
+                tasks.append(base + ((n, settings, n == spec['default']),) +
+                             ((pose_info,) if pose_info or dress else ()) + ((dress,) if dress else ()))
         else:
-            tasks.append(base + ((None, pose_info) if pose_info else ()))
+            tasks.append(base + ((None, pose_info) if pose_info or dress else ()) + ((dress,) if dress else ()))
     units, timing, failed, typed = {}, {}, [], []
+    dress_records = {}    # record name: the dressing part chim.room_dressing.fit stores after measuring
     pending = []          # (record name, room input) of the rooms with end poses (chim.anim_poses.store_poses)
     for room in ordered_map(_room_task, tasks, max(1, int(jobs or 1)), cost=room_cost):
         if room.get('type') is not None and not room['type_default'] and room.get('failed'):
@@ -1070,6 +1114,10 @@ def build(room_works, palette, out, qbsp=None, jobs=1, unit_cache=None, harvest=
             name = '%s%s%d' % (room['room'], TYPE_SUFFIX, room['type'])
             room.pop('units', None)
             room.pop('timing', None)
+            if room.get('fine_dressing'):
+                # stored without its fine dressing; chim.room_dressing.fit adds what the record carries
+                from chim.room_dressing import split
+                room, dress_records[name] = split(room)
             data, row = store.add_room(dict(room, room=name))
             (out / STORE / 'rooms' / (name + '.crm')).write_bytes(data)
             typed.append(dict(row, type_of=room['room'], type=room['type'], record_sha256=hashlib.sha256(data).hexdigest()))
@@ -1088,6 +1136,10 @@ def build(room_works, palette, out, qbsp=None, jobs=1, unit_cache=None, harvest=
                 units.setdefault(kind, {}).setdefault(k, 0)
                 units[kind][k] += v if isinstance(v, (int, float)) else 0
         timing[room['room']] = room.pop('timing')
+        if room.get('fine_dressing'):
+            # stored without its fine dressing; chim.room_dressing.fit adds what the record carries
+            from chim.room_dressing import split
+            room, dress_records[room['room']] = split(room)
         data, row = store.add_room(room)
         (out / STORE / 'rooms' / (room['room'] + '.crm')).write_bytes(data)
         row['bounds'] = [list(room['bounds'][0]), list(room['bounds'][1])]
@@ -1142,6 +1194,21 @@ def build(room_works, palette, out, qbsp=None, jobs=1, unit_cache=None, harvest=
         _log('end poses: 32 MB fit %s; left as before: %s' % (
             fit['status'], '; '.join('%s: %s' % kv for kv in fit['left_out'].items()) or 'none'))
         receipt['poses'] = pose_receipt
+    # the rooms' fine dressing (chim.room_dressing.fit), last: every room measured in the store as written so far (its
+    # own models and its end poses: its class as without the dressing), each record's share stored after everything
+    # else and the store written again; the report OUT/fine-dressing.json in every method
+    from chim import room_dressing
+    if dressing_method == 'deferred':
+        fine = room_dressing.deferred_report(room_works)
+    else:
+        fine = room_dressing.fit(store, out, dressing_method, dress_records, {r['room']: r for r in rows + typed},
+                                 sdk=sdk, jobs=jobs, written=True)
+        fine['not_carried'] = dressing_skipped
+        if fine['carried']:
+            receipt['store'] = store.write(out)
+    room_dressing.write_report(out, fine)
+    receipt['fine_dressing'] = dict({k: fine.get(k) for k in ('method', 'candidates', 'carried', 'left_out',
+                                                              'models_added', 'status')}, report=room_dressing.REPORT)
     if typed:
         receipt['room_types'] = typed
     if harvest_receipt is not None:
@@ -1258,7 +1325,11 @@ def main(argv=None):
     receipt = build(works, args.palette, args.out, args.qbsp, args.jobs, args.unit_cache, args.harvest,
                     args.data_files, args.object_poses, args.sdk)
     print(json.dumps(receipt['store'], indent=1))
-    early_room_heap(args.out, args.sdk, args.jobs)
+    heap = early_room_heap(args.out, args.sdk, args.jobs)
+    # the rooms' fine dressing against the same check: each record's class after; under the budget a record whose
+    # class moved stops the stage here (chim.room_dressing.verify, WORLD-OBJECT-PARITY-SWEEP-72)
+    from chim.room_dressing import verify
+    verify(args.out, heap)
 
 
 EARLY_HEAP_REPORT = 'chim-room-heap-early.json'

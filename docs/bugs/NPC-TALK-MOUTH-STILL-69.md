@@ -9,9 +9,10 @@
 | Where | Census and Excise Office, Seyda Neen (the opening) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | fixed in v0.0.69-dev6 |
-| Severity | medium: A regression in the opening: the first character the player talks to at length speaks with a still face; other voiced characters may be affected too. |
+| Persists in | v0.0.72-dev2 (last seen) |
+| Severity | high: Regressed in v0.0.72-dev2 (was medium): A regression in the opening: the first character the player talks to at length speaks with a still face; other voiced... |
 | Family | Actors and NPCs (`actors-npc`) |
+| Came back (regression) | in v0.0.72-dev2 (fixed in v0.0.69-dev6 before) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -28,16 +29,18 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.69-dev6 (63d22fbe) | 2026-11-26 | gate 13282 | A voiced character now moves its mouth with every line it speaks, in dialogue and in the world: the opening characters by their talk poses, every other character by the talk shapes of its original head, built from the game data. |
-| shipped | the v0.0.69-dev6 build | v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c) | 2026-11-27 | the delivered build holds 63d22fbe6 (git merge-base --is-ancestor) | the fix that moves the mouth with every voice line reached a numbered build |
-| confirmed in play | a scripted play session | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | the opening in the census office on the release image with its own engine at 32 MB Fast: while Socucius Ergalla speaks his lines his talk pose follows the line's level (frames 9, 8, 10 and 9 of his talk frames 8 to 11), and the hall guard's greeting does the same (11, 11, 11, 9, 9, 8); a clip of both is kept | the clerk's mouth moves while his voice lines play, as it did before the regression |
+| fixed in source | a gated commit | v0.0.72-dev3 (3f64e16b0, the gated head of v0.0.72-npcsplit, not merged yet) | 2026-12-04 | tests/aga_talkpack_test.c and tests/aga_npc_face_test.c in gate 15280 | a body drawn from parts in place of a speaker is known by the entity it is drawn for and moves its mouth with that entity's voice; the test fails on 15eb91e11 |
+| fixed in source | a gated commit | v0.0.72-dev2 (86acc38e0, the merge of 3f64e16b0 into the dev2 line) | 2026-12-04 | gate 15280 on 3f64e16b0; tests/aga_talkpack_test.c (a composed copy of a speaker moves its mouth with the voice) fails on the code before | the fix is merged into the dev2 line, so it ships in v0.0.72-dev2, not dev3 as the earlier step said |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-26: reported in v0.0.69-dev5
-- 2026-11-26: fixed in source: a gated commit, v0.0.69-dev6 (63d22fbe); gate 13282: A voiced character now moves its mouth with every line it speaks, in dialogue and in the world: the opening characters by their talk poses, every other character by the talk shapes of its original head, built from the game data.
-- 2026-11-27: shipped: the v0.0.69-dev6 build, v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c); the delivered build holds 63d22fbe6 (git merge-base --is-ancestor): the fix that moves the mouth with every voice line reached a numbered build
-- 2026-11-28: confirmed in play: a scripted play session, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); the opening in the census office on the release image with its own engine at 32 MB Fast: while Socucius Ergalla speaks his lines his talk pose follows the line's level (frames 9, 8, 10 and 9 of his talk frames 8 to 11), and the hall guard's greeting does the same (11, 11, 11, 9, 9, 8); a clip of both is kept: the clerk's mouth moves while his voice lines play, as it did before the regression
+- 2026-11-26: Before the regression: fixed in source, v0.0.69-dev6 (63d22fbe) (a gated commit; gate 13282: A voiced character now moves its mouth with every line it speaks, in dialogue and in the world: the opening characters by their talk poses, every ...
+- 2026-11-27: Before the regression: shipped, v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c) (the v0.0.69-dev6 build; the delivered build holds 63d22fbe6 (git merge-base --is-ancestor): the fix that moves the mouth ...
+- 2026-11-28: Before the regression: confirmed in play, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) (a scripted play session; the opening in the census office on the release image with its own engine at 32 MB Fast: while ...
+- 2026-12-04: fixed in source: a gated commit, v0.0.72-dev3 (3f64e16b0, the gated head of v0.0.72-npcsplit, not merged yet); tests/aga_talkpack_test.c and tests/aga_npc_face_test.c in gate 15280: a body drawn from parts in place of a speaker is known by the entity it is drawn for and moves its mouth with that entity's voice; the test fails on 15eb91e11
+- 2026-12-04: fixed in source: a gated commit, v0.0.72-dev2 (86acc38e0, the merge of 3f64e16b0 into the dev2 line); gate 15280 on 3f64e16b0; tests/aga_talkpack_test.c (a composed copy of a speaker moves its mouth with the voice) fails on the code before: the fix is merged into the dev2 line, so it ships in v0.0.72-dev2, not dev3 as the earlier step said
+- 2026-12-04 09:19 +0200: came back in v0.0.72-dev2 (fixed in v0.0.69-dev6 before): Under the body method that redraws a character from its parts after an item is taken, the redrawn character's mouth no longer moved with its voice: the talk shapes were applied only to the character's own model, not to the body drawn in ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -242,6 +245,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [OUTDOOR-DEAD-BODY-GONE-66](OUTDOOR-DEAD-BODY-GONE-66.md): An outdoor body is gone at once on a later visit: it cannot be looted after leaving
 - PICKUP-E-OWNED-NO-TAKE-58 (no report page): On the v0.0.58-dev5 image the activate key on an aimed owned item (the Census Office Quill Pen, red name, red E: Steal) takes nothing; it is not in the inventory after a save and reload
 - [PIER-GUARD-WALKS-INTO-DOOR-65](PIER-GUARD-WALKS-INTO-DOOR-65.md): After the race choice the dock guard walks against the office door for about half a minute before stepping aside
+- [PLAGUE-WOLF-CROWD-SOLSTHEIM-72](PLAGUE-WOLF-CROWD-SOLSTHEIM-72.md): Seven "Plague Wolf" creatures attack together on the Isinfier Plains of Solstheim, more than the original places there
 - [PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71](PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71.md): In third person the Fist of Randagulf gauntlets stand about 2.2 units off an Orc man's forearm, and the left Wraithguard about 2.15 off a Breton man's wrist
 - [PLAYER-3P-GLOVE-PART-OVER-CAP-71](PLAYER-3P-GLOVE-PART-OVER-CAP-71.md): Two gloves draw their third-person hands with 45 to 60 triangles, over the 32 the builder allows a hand
 - [PLAYER-3P-HAND-SEAMS-DETACHED-70](PLAYER-3P-HAND-SEAMS-DETACHED-70.md): In third person the player's hands are drawn apart from the arms: a gap shows at both wrists
@@ -256,6 +260,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [RANDOM-SPAWN-IDLE-63](RANDOM-SPAWN-IDLE-63.md): Creatures from the Ghostgate random spawn stand idle next to the player instead of attacking
 - [RANGED-ROUNDS-READ-ONCE-69](RANGED-ROUNDS-READ-ONCE-69.md): A ranged fighter reads its rounds once a fight: rounds taken from it or given to it during the fight are not counted, and out of rounds it never takes its bow up again
 - [RESIDENT-ANIM-BYTE-BUDGET-48](RESIDENT-ANIM-BYTE-BUDGET-48.md): A room resident whose animation kit model is over the alias byte budget at every rung stopped the whole room stage (ienas nadus)
+- [ROOM-ACTORS-NO-ROW-72](ROOM-ACTORS-NO-ROW-72.md): Nine actors placed in rooms are in no room's actor table
 - [ROOM-LEVELLED-INTRO-ROOMS-62](ROOM-LEVELLED-INTRO-ROOMS-62.md): Addamasartus and Tharys Ancestral Tomb have no levelled creatures: the intro scene converts their rooms without the levelled creature points
 - [ROOM-NPC-DEFERRED-VIVEC-66](ROOM-NPC-DEFERRED-VIVEC-66.md): Two interior NPCs of Vivec are not placed: one in the Telvanni Mage room, one in The Lizard's Head
 - [ROOM-PLACED-CORPSES-NOT-SPAWNED-68](ROOM-PLACED-CORPSES-NOT-SPAWNED-68.md): Creatures the game places dead in rooms (skeletons, dead scamps, scribs, centurions, the Hall of Ministry's dead rat) are never spawned, so their bodies are missing

@@ -30,6 +30,10 @@ STATIC = 4242
 CONTAINERS = [3864, 297457, 297459, 297461, 297463, 297464, 297465, 297466, 299125, 309361, 317802, 317803, 317804,
               317805, 317806, 333272, 333273, 333274, 333275]
 DEV2_REFUSAL = '19 CHIM statics are not in the town (first: 3864, 297457, 297459, 297461, 297463)'
+# a travel lantern and a road sign the frame places as its own (SEYDA-FRAME-DEFERRED-REFS-69): its parity town_objects
+OBJECTS = [146615, 363281]
+# a lantern hook and a dock rope the frame takes back (SEYDA-LANTERNS-MISSING-31): its parity town_dressing_added
+HOOKS = [146614, 321252]
 
 
 def town_map():
@@ -62,13 +66,24 @@ def row(number, ident, x, y, kind='CONT', model='o/crate.nif'):
 
 def audit_rows():
     """The 19 containers in the frame's owned cells (cells (-1, -9) and (-2, -9)), a plant (organic: the harvest's),
-    a container outside the owned cells, the tutorial barrel and a static."""
+    a container outside the owned cells, the tutorial barrel and a static; a lantern and a road sign of the owned
+    cells (OBJECTS), a sound marker and a lantern outside the owned cells."""
     rows = [row(n, 'chargen_crate_01', -7862. - k, -73174.) for k, n in enumerate(CONTAINERS)]
     rows += [row(500001, 'kollop_03_pearl', -7000., -73000.),
              row(500002, 'crate_far', 9000., -73174.),
              row(BARREL, 'chargen barrel fatigue', -10781., -71863.),
-             row(STATIC, 'ex_common_house', -12000., -73000., kind='STAT', model='x/house.nif')]
+             row(STATIC, 'ex_common_house', -12000., -73000., kind='STAT', model='x/house.nif'),
+             row(OBJECTS[0], 'light_com_lantern_02', -11739., -70195., kind='LIGH', model='l/lantern.nif'),
+             row(OBJECTS[1], 'active_sign_seydaneen_01', -11541., -67104., kind='ACTI', model='f/signpost.nif'),
+             row(500003, 'Sound_Boat_Creak00', -10000., -72000., kind='ACTI', model='EditorMarker.NIF'),
+             row(500004, 'light_far', 9000., -73000., kind='LIGH', model='l/lantern.nif')]
     return rows
+
+
+def split(rows, data):
+    """import_town.split_references without the game data: an editor marker model is deferred."""
+    drawn = [r for r in rows if 'editormarker' not in r['model'].casefold()]
+    return drawn, [r for r in rows if r not in drawn]
 
 
 OPEN_IDS = frozenset({'chargen_crate_01', 'crate_far', 'chargen barrel fatigue'})
@@ -84,6 +99,30 @@ class StaticsComparison(unittest.TestCase):
         self.assertEqual((statics['chim_only'], statics['town_only'], statics['statics']), ([], [], 21))
         self.assertEqual(sorted(specials), ['intro_docks', 'sncourt'])
         self.assertIn('open_containers', chim_town.FRAME_ADDITIONS)
+
+    def test_the_lights_and_activators_are_the_towns_when_declared(self):
+        """SEYDA-FRAME-DEFERRED-REFS-69: the lanterns and signs the frame places as its own are counted as the town's,
+        and refused while undeclared."""
+        maps, names = town()
+        placed = {BARREL, STATIC, *CONTAINERS, *OBJECTS}
+        parity = {'open_containers': CONTAINERS, 'town_objects': OBJECTS}
+        refused, statics, _ = chim_town.seyda_statics_refusals(maps, names, placed, parity)
+        self.assertEqual((refused, statics['chim_only'], statics['statics']), ([], [], 23))
+        self.assertIn('town_objects', chim_town.FRAME_ADDITIONS)
+        refused, _, _ = chim_town.seyda_statics_refusals(maps, names, placed, {'open_containers': CONTAINERS})
+        self.assertEqual(refused, ['2 CHIM statics are not in the town (first: %d, %d)' % tuple(OBJECTS)])
+
+    def test_the_hooks_and_ropes_are_the_towns_when_declared(self):
+        """SEYDA-LANTERNS-MISSING-31: the lantern hooks and dock ropes the frame takes back (the town carrier keeps the
+        bsp stage's selection, without them) are counted as the town's, and refused while undeclared."""
+        maps, names = town()
+        placed = {BARREL, STATIC, *CONTAINERS, *HOOKS}
+        parity = {'open_containers': CONTAINERS, 'town_dressing_added': HOOKS}
+        refused, statics, _ = chim_town.seyda_statics_refusals(maps, names, placed, parity)
+        self.assertEqual((refused, statics['chim_only'], statics['statics']), ([], [], 23))
+        self.assertIn('town_dressing_added', chim_town.FRAME_ADDITIONS)
+        refused, _, _ = chim_town.seyda_statics_refusals(maps, names, placed, {'open_containers': CONTAINERS})
+        self.assertEqual(refused, ['2 CHIM statics are not in the town (first: %d, %d)' % tuple(HOOKS)])
 
     def test_undeclared_they_stop_the_town_stage_as_in_dev2(self):
         maps, names = town()
@@ -128,6 +167,10 @@ class StaticsComparison(unittest.TestCase):
         bind = source.index('seyda_container_check(')
         self.assertIn("chim_world / 'work' / SEYDA / 'source-catalogue.json'", source)
         self.assertLess(bind, source.index('seyda_statics_refusals(maps, region_names, placed, parity)'))
+        self.assertLess(source.index('seyda_object_check('),
+                        source.index('seyda_statics_refusals(maps, region_names, placed, parity)'))
+        self.assertLess(source.index('check_town_dressing('),
+                        source.index('seyda_statics_refusals(maps, region_names, placed, parity)'))
         self.assertNotIn('seyda_static_check(', source)      # the town and the specials through the one comparison
 
 
@@ -161,6 +204,37 @@ class ContainerBinding(unittest.TestCase):
                 chim_town.seyda_container_check('data', Path(tmp) / 'missing.json', CONTAINERS, CONTAINERS)
 
 
+class ObjectBinding(unittest.TestCase):
+    """SEYDA-FRAME-DEFERRED-REFS-69: the lights and activators the frame declares are bound to its rule
+    (chim.seyda.town_object_refs re-applied to the source catalogue) and to its placements, as the containers are."""
+
+    def check(self, declared, placed):
+        with tempfile.TemporaryDirectory() as tmp:
+            catalogue = Path(tmp) / 'source-catalogue.json'
+            catalogue.write_text(json.dumps({'references': audit_rows()}), encoding='utf-8')
+            with mock.patch('import_town.split_references', side_effect=split), \
+                    mock.patch('mwad.paths.resolve_data_files', side_effect=lambda p: p):
+                return chim_town.seyda_object_check('data', catalogue, declared, placed)
+
+    def test_the_lantern_and_the_sign_hold(self):
+        self.assertEqual(self.check(list(reversed(OBJECTS)), {str(n) for n in [BARREL, STATIC, *OBJECTS]}), OBJECTS)
+
+    def test_anything_else_declared_is_refused(self):
+        placed = {BARREL, STATIC, 500003, 500004, 600000, *OBJECTS, *CONTAINERS}
+        words = 'not lights and activators the town converter draws'
+        for declared, text in (([*OBJECTS, 500003], words),                      # a sound marker
+                               ([*OBJECTS, 500004], words),                      # outside the owned cells
+                               ([*OBJECTS, STATIC], words),                      # a static
+                               ([*OBJECTS, CONTAINERS[0]], words),               # a container
+                               ([*OBJECTS, 600000], 'not references of the frame'),
+                               ([*OBJECTS, OBJECTS[0]], 'repeat')):
+            with self.subTest(declared=declared[-1]):
+                with self.assertRaisesRegex(ValueError, text):
+                    self.check(declared, placed)
+        with self.assertRaisesRegex(ValueError, r'town_objects\): 1 are not placements of the frame \(%d\)' % OBJECTS[0]):
+            self.check(OBJECTS, {BARREL, STATIC, OBJECTS[1]})
+
+
 class EarlyCheck(unittest.TestCase):
     """tools/seyda_early_checks.py: the frame predicted from the world stage's inputs against the bsp stage's town."""
 
@@ -176,12 +250,21 @@ class EarlyCheck(unittest.TestCase):
         (tmp / 'placements.json').write_text(json.dumps(audit_rows()), encoding='utf-8')
         return tmp / 'placements.json', tmp / 'scenery-index.json', scene
 
+    @staticmethod
+    def placements(index):
+        """chim.seyda.placements without the scene selection: every reference but the HOOKS, which the exterior
+        dressing rule leaves out (as the bsp stage's selection does)."""
+        kept = [dict(r) for r in index['references'] if r['number'] not in HOOKS]
+        omitted = [{'reference': r['number'], 'reason': 'dressing excluded by the mesh converter (lantern_hook)'}
+                   for r in index['references'] if r['number'] in HOOKS]
+        return kept, {'omitted': omitted}, {}
+
     def patched(self):
-        refs = lambda index: ([dict(r) for r in index['references']], {'omitted': []}, {})   # noqa: E731
-        return [mock.patch('chim.seyda.placements', side_effect=refs),
+        return [mock.patch('chim.seyda.placements', side_effect=self.placements),
                 mock.patch('prepare_opening_refs.opening_references',
                            return_value=([], [{'id': 'chargen barrel fatigue', 'number': BARREL}], set())),
                 mock.patch('open_containers.data_open_container_ids', return_value=OPEN_IDS),
+                mock.patch('import_town.split_references', side_effect=split),
                 mock.patch('mwad.paths.resolve_data_files', side_effect=lambda p: p)]
 
     def run_check(self, selected=(STATIC,), extra=()):
@@ -211,13 +294,36 @@ class EarlyCheck(unittest.TestCase):
             finally:
                 for p in reversed(patches):
                     p.stop()
-        self.assertEqual(placed, {BARREL, STATIC, *CONTAINERS})
-        self.assertEqual(parity, {'source_dressing_added': [], 'open_containers': CONTAINERS})
+        self.assertEqual(placed, {BARREL, STATIC, *CONTAINERS, *OBJECTS})
+        self.assertEqual(parity, {'source_dressing_added': [], 'town_dressing_added': [], 'open_containers': CONTAINERS,
+                                  'town_objects': OBJECTS})
+
+    def test_the_predicted_frame_takes_back_the_hooks_and_ropes(self):
+        """SEYDA-LANTERNS-MISSING-31: the hooks the bsp stage's selection leaves out are the frame's, declared."""
+        import seyda_early_checks
+        with tempfile.TemporaryDirectory() as tmp:
+            audit, index, _ = self.inputs(tmp, selected=(STATIC, *HOOKS))
+            patches = self.patched()
+            for p in patches:
+                p.start()
+            try:
+                placed, parity = seyda_early_checks.predicted_frame(json.loads(index.read_text()),
+                                                                   json.loads(audit.read_text()), 'data')
+            finally:
+                for p in reversed(patches):
+                    p.stop()
+        self.assertEqual(placed, {BARREL, STATIC, *HOOKS, *CONTAINERS, *OBJECTS})
+        self.assertEqual(parity['town_dressing_added'], HOOKS)
 
     def test_frame_and_town_agree(self):
         problems, lines = self.run_check()
         self.assertEqual(problems, [])
-        self.assertIn('21 predicted placements (19 containers that open', lines[0])
+        self.assertIn('23 predicted placements (19 containers that open, 0 kept dressing, 2 lights and activators)',
+                      lines[0])
+        problems, lines = self.run_check(selected=(STATIC, *HOOKS))
+        self.assertEqual(problems, [])
+        self.assertIn('25 predicted placements (19 containers that open, 2 kept dressing, 2 lights and activators)',
+                      lines[0])
 
     def test_the_dev2_mismatch_is_caught_before_the_world(self):
         uncounted = tuple(k for k in chim_town.FRAME_ADDITIONS if k != 'open_containers')

@@ -2,12 +2,18 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## PERSISTING: reported 10 times; something has to be done
 
 - Reported with v0.0.67 at 2026-11-20 15:55 +0200: Seen again on the v0.0.67 release image: in the NPC gallery the first character has his head detached from his body, and a named tame guar has its surface torn open. Reduced actor models are again losing their seams; the commit that broke it is to be found and a test written that fails on the old behaviour.
 - Reported with v0.0.67 at 2026-11-20 16:00 +0200: More characters of the NPC gallery show gaps and openings between body parts, and thin arms and hands whose width does not match the original. The widths and openings of reduced models are to be measured against the original (circumference or volume of the limbs).
 - Reported with v0.0.67 at 2026-11-20 16:04 +0200: Thin arms and hands of reduced character models again show up in the gallery; the reduced parts are to keep the outer measures of the original (the width, circumference or volume of each limb).
 - Reported with v0.0.67 at 2026-11-20 16:09 +0200: Another creature of the gallery, a Dagoth ash vampire, is drawn with its parts torn apart and its surface scattered. The reduced parts are to be stitched so that the outer hull has no gap and the outer dimensions of the original stay.
+- Reported with v0.0.72-dev1 at 2026-12-04 11:00 +0200: Measured on a v0.0.72-dev1 build against the v0.0.67 rows: 12 creature and character models of the library and 19 room residents are worse (more open edges, a larger share of open joins, or thinner limbs). The drift came after v0.0.67; a build that stops on any model worse than its row would stop after the library and the room batches.
+- Reported with v0.0.72-dev1 at 2026-12-04 14:45 +0200: Seen again in v0.0.72-dev1 in Seyda Neen: the Imperial Guards' legs stand apart from the body, with open gaps at the knees and hips where the parts of the reduced body should meet.
+- Reported with v0.0.72-dev1 at 2026-12-04 15:06 +0200: Seen again in v0.0.72-dev1 in Khuul: a Redoran guard's reduced armoured body falls apart, with very thin hands, an open gap across the waist and shoulder plates detached from the body.
+- Reported with v0.0.72-dev1 at 2026-12-04 15:09 +0200: Seen again in v0.0.72-dev1 in a Khuul tradehouse: an ordinary townsperson's forearms and hands are reduced to thin sticks below the sleeves.
+- Reported with v0.0.72-dev1 at 2026-12-04 15:30 +0200: Seen again in v0.0.72-dev1 in a Khuul shack: the woman who lives there has open gaps between the pieces of her arm, and her legs are reduced to thin sticks.
+- Reported with v0.0.72-dev1 at 2026-12-04 15:52 +0200: Seen again in v0.0.72-dev1 on the player in third person: with a common robe worn, the hands and forearms show through the robe's sleeves.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -41,6 +47,12 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-20 16:00 +0200: seen again in v0.0.67: More characters of the NPC gallery show gaps and openings between body parts, and thin arms and hands whose width does not match the original.
 - 2026-11-20 16:04 +0200: seen again in v0.0.67: Thin arms and hands of reduced character models again show up in the gallery; the reduced parts are to keep the outer measures of the original (the width, circumference or volume of each limb).
 - 2026-11-20 16:09 +0200: seen again in v0.0.67: Another creature of the gallery, a Dagoth ash vampire, is drawn with its parts torn apart and its surface scattered.
+- 2026-12-04 11:00 +0200: seen again in v0.0.72-dev1: Measured on a v0.0.72-dev1 build against the v0.0.67 rows: 12 creature and character models of the library and 19 room residents are worse (more open edges, a larger share of open joins, or thinner limbs).
+- 2026-12-04 14:45 +0200: seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 in Seyda Neen: the Imperial Guards' legs stand apart from the body, with open gaps at the knees and hips where the parts of the reduced body should meet.
+- 2026-12-04 15:06 +0200: seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 in Khuul: a Redoran guard's reduced armoured body falls apart, with very thin hands, an open gap across the waist and shoulder plates detached from the body.
+- 2026-12-04 15:09 +0200: seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 in a Khuul tradehouse: an ordinary townsperson's forearms and hands are reduced to thin sticks below the sleeves.
+- 2026-12-04 15:30 +0200: seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 in a Khuul shack: the woman who lives there has open gaps between the pieces of her arm, and her legs are reduced to thin sticks.
+- 2026-12-04 15:52 +0200: seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 on the player in third person: with a common robe worn, the hands and forearms show through the robe's sleeves.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -51,6 +63,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 Family: Mesh converter geometry (`converter-geometry`). Converted faces must be planar, wound to their plane, non-degenerate and within engine ranges; checked by the face validator. See [families](README.md#families).
 
 - [ACTOR-BAKE-NO-SEAM-STOP-68](ACTOR-BAKE-NO-SEAM-STOP-68.md): The creature library's default bake route and the residents' bake run no seam check, so models with open seams and thinned limbs reach the image unjudged
+- [ACTOR-MODELS-WORSE-THAN-V067-72](ACTOR-MODELS-WORSE-THAN-V067-72.md): 60 reduced actor models measure worse in the outer-hull check than in v0.0.67: more open edges, more of their joins open, thinner limbs or a changed extent
 - [ASH-TREE-HOLES-62](ASH-TREE-HOLES-62.md): The reduced-polygon ash tree in the Ashlands shows holes in its surface
 - [ASTIUS-STAIRS-VERTICAL-PLANE-69](ASTIUS-STAIRS-VERTICAL-PLANE-69.md): Astius Hanotepelus' House, Balmora: a dark vertical plane stands across the staircase where the steps should be
 - [ATRONACH-FLAME-MESH-62](ATRONACH-FLAME-MESH-62.md): The flame atronach's reduced mesh is broken and it has no flames
@@ -114,6 +127,7 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 
 Related bugs in other categories:
 
+- [ACTOR-UNITS-FRESH-BAKE-DIFFERS-72](ACTOR-UNITS-FRESH-BAKE-DIFFERS-72.md): An actor model baked fresh by the current code differs from the model the image carries from the unit cache
 - [PLAYER-BODY-LEG-SHAPE-39](PLAYER-BODY-LEG-SHAPE-39.md): Nord player legs appear abnormally thin in RC1
 - [SKEL-POSE-GRID-THINS-LIMBS-68](SKEL-POSE-GRID-THINS-LIMBS-68.md): A skeletal model's rest frame is stored on a byte grid spanning every pose, which thins narrow limbs as drawn
 

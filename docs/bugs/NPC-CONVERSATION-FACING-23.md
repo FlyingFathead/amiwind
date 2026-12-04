@@ -1,5 +1,14 @@
 # NPC-CONVERSATION-FACING-23: NPCs do not turn to face the player in conversation
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.69-dev5 at 2026-11-26 17:53 +0200: Seen again in the opening of v0.0.69-dev5: the Redguard guard on the ship deck does not turn to face the player while he speaks, and the guard in the hold turns toward the player slowly.
+- Reported with v0.0.72-dev1 at 2026-12-04 14:32 +0200: Seen again in v0.0.72-dev1: the guard on the prison ship deck does not turn to face the player while he speaks, where earlier versions had him face the player. Any actor that speaks to the player from a script should face the player while it speaks.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -19,11 +28,19 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72-dev3 (61d8c31e, after v0.0.72-dev2) | 2026-12-04 | gate 15401 | An opening speaker turns toward the player while its line plays (900 degrees a second), not only at its start; a walker keeps the walk's facing, the dock guard at his post his slow turn; a script's spoken line gives a standing speaker the greeting turn. No breaking commit: the turn at the line's start dates from v0.0.19. The test fails without the turn; work commit 7a0f48862. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-09-29: reported in v0.0.23-dev2
 - 2026-09-29: dev3 feedback follow-up: The reported Vodunius-house visibility holes and the misrotated port rock are addressed; see terrain findings and workflow (docs/WHAT_ARE_ROCKS.md).
 - 2026-11-26 17:53 +0200: seen again in v0.0.69-dev5: Seen again in the opening of v0.0.69-dev5: the Redguard guard on the ship deck does not turn to face the player while he speaks, and the guard in the hold turns toward the player slowly.
+- 2026-12-04: fixed in source: a gated commit, v0.0.72-dev3 (61d8c31e, after v0.0.72-dev2); gate 15401: An opening speaker turns toward the player while its line plays (900 degrees a second), not only at its start; a walker keeps the walk's facing, the dock guard at his post his slow turn; a script's spoken line gives a standing speaker the ...
+- 2026-12-04 14:32 +0200: seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1: the guard on the prison ship deck does not turn to face the player while he speaks, where earlier versions had him face the player.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -32,6 +49,7 @@ _Last updated with AmiWind v0.0.66 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)
@@ -283,6 +301,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [OUTDOOR-DEAD-BODY-GONE-66](OUTDOOR-DEAD-BODY-GONE-66.md): An outdoor body is gone at once on a later visit: it cannot be looted after leaving
 - PICKUP-E-OWNED-NO-TAKE-58 (no report page): On the v0.0.58-dev5 image the activate key on an aimed owned item (the Census Office Quill Pen, red name, red E: Steal) takes nothing; it is not in the inventory after a save and reload
 - [PIER-GUARD-WALKS-INTO-DOOR-65](PIER-GUARD-WALKS-INTO-DOOR-65.md): After the race choice the dock guard walks against the office door for about half a minute before stepping aside
+- [PLAGUE-WOLF-CROWD-SOLSTHEIM-72](PLAGUE-WOLF-CROWD-SOLSTHEIM-72.md): Seven "Plague Wolf" creatures attack together on the Isinfier Plains of Solstheim, more than the original places there
 - [PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71](PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71.md): In third person the Fist of Randagulf gauntlets stand about 2.2 units off an Orc man's forearm, and the left Wraithguard about 2.15 off a Breton man's wrist
 - [PLAYER-3P-GLOVE-PART-OVER-CAP-71](PLAYER-3P-GLOVE-PART-OVER-CAP-71.md): Two gloves draw their third-person hands with 45 to 60 triangles, over the 32 the builder allows a hand
 - [PLAYER-3P-HAND-SEAMS-DETACHED-70](PLAYER-3P-HAND-SEAMS-DETACHED-70.md): In third person the player's hands are drawn apart from the arms: a gap shows at both wrists
@@ -297,6 +316,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [RANDOM-SPAWN-IDLE-63](RANDOM-SPAWN-IDLE-63.md): Creatures from the Ghostgate random spawn stand idle next to the player instead of attacking
 - [RANGED-ROUNDS-READ-ONCE-69](RANGED-ROUNDS-READ-ONCE-69.md): A ranged fighter reads its rounds once a fight: rounds taken from it or given to it during the fight are not counted, and out of rounds it never takes its bow up again
 - [RESIDENT-ANIM-BYTE-BUDGET-48](RESIDENT-ANIM-BYTE-BUDGET-48.md): A room resident whose animation kit model is over the alias byte budget at every rung stopped the whole room stage (ienas nadus)
+- [ROOM-ACTORS-NO-ROW-72](ROOM-ACTORS-NO-ROW-72.md): Nine actors placed in rooms are in no room's actor table
 - [ROOM-LEVELLED-INTRO-ROOMS-62](ROOM-LEVELLED-INTRO-ROOMS-62.md): Addamasartus and Tharys Ancestral Tomb have no levelled creatures: the intro scene converts their rooms without the levelled creature points
 - [ROOM-NPC-DEFERRED-VIVEC-66](ROOM-NPC-DEFERRED-VIVEC-66.md): Two interior NPCs of Vivec are not placed: one in the Telvanni Mage room, one in The Lizard's Head
 - [ROOM-PLACED-CORPSES-NOT-SPAWNED-68](ROOM-PLACED-CORPSES-NOT-SPAWNED-68.md): Creatures the game places dead in rooms (skeletons, dead scamps, scribs, centurions, the Hall of Ministry's dead rat) are never spawned, so their bodies are missing

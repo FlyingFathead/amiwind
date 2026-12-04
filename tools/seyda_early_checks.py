@@ -51,18 +51,23 @@ def _data_files(context, run=None):
 
 def predicted_frame(index, audit, data):
     """(placed reference numbers, parity) of Seyda Neen's frame as the world stage makes them (chim.seyda.prepare_area),
-    before it: its selection, the tutorial barrel (placed from its own export when the selection lacks it), the
-    containers that open, and the declared additions among them (the dressing it keeps, the containers). Without what
-    the world stage adds or removes later (the town flora, the apron supplements, the harvest's removals)."""
+    before it: its selection, the tutorial barrel (placed from its own export when the selection lacks it), the lantern
+    hooks and dock ropes it takes back, the containers that open, the lights and activators of its owned cells, and the
+    declared additions among them (the dressing it keeps, the hooks and ropes, the containers, the lights and
+    activators). Without what the world stage adds or removes later
+    (the town flora, the apron supplements, the harvest's removals)."""
     from chim import seyda
     from prepare_opening_refs import BARREL, opening_references
-    selected, _, _ = seyda.placements(index)
+    selected, omitted, _ = seyda.placements(index)
     _, wanted, _ = opening_references(data)
     barrel = next(r for r in wanted if r['id'].casefold() == BARREL)
-    have = {r['number'] for r in selected} | {barrel['number']}
+    dressing = sorted(r['number'] for r in seyda.town_dressing_refs(index, omitted['omitted']))
+    have = {r['number'] for r in selected} | {barrel['number']} | set(dressing)
     containers = sorted(r['number'] for r in seyda.open_container_refs(data, audit, have))
-    return have | set(containers), {'source_dressing_added': seyda.added_dressing_refs(index, selected),
-                                    'open_containers': containers}
+    objects = sorted(r['number'] for r in seyda.town_object_refs(data, audit, have | set(containers)))
+    return have | set(containers) | set(objects), {
+        'source_dressing_added': seyda.added_dressing_refs(index, selected), 'town_dressing_added': dressing,
+        'open_containers': containers, 'town_objects': objects}
 
 
 def town_maps(scene):
@@ -95,9 +100,11 @@ def check(audit, index, scene, data_files, log=print):
                 '%s, the town from %s): %s; fix: a reference the frame places as its own is declared in its parity '
                 'record (chim.seyda.prepare_area) and counted by the comparison (chim_town.FRAME_ADDITIONS), or the '
                 'town carrier holds it (as the tutorial barrel)' % (index, audit, scene, '; '.join(refused[:SHOWN]))]
-    log('  %s: the frame\'s %d predicted placements (%d containers that open, %d kept dressing) and the town\'s %d '
-        'statics agree' % (TOWN, len(placed), len(parity['open_containers']), len(parity['source_dressing_added']),
-                           statics['statics']))
+    log('  %s: the frame\'s %d predicted placements (%d containers that open, %d kept dressing, %d lights and '
+        'activators) and the town\'s %d statics agree' % (TOWN, len(placed), len(parity['open_containers']),
+                                                          len(parity['source_dressing_added'])
+                                                          + len(parity['town_dressing_added']),
+                                                          len(parity['town_objects']), statics['statics']))
     return []
 
 

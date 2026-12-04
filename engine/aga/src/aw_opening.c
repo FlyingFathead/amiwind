@@ -51,6 +51,17 @@ static int post_retries;static double post_retry;   /* the walk to his post trie
  * slowly, the maintainer's word on 17 November 2026), else back toward the dock */
 #define AW_PIER_GUARD_WATCH 128.0f
 #define AW_PIER_GUARD_TURN 90.0f
+/* DOCK-GUARD-DOOR-LINE-NOT-REPEATED-72: CharGenRaceNPC state -1 says CharGenDock3 every 6 s while GetDistance, Player
+ * < 150 (37.5 map units), standing where his second AITravel ends: -9944 -72481, the dock map's 330 -200.25, 21 units
+ * from the door's middle on the side away from the town gate. A player walking up to the door passes within that reach.
+ * AmiWind's post (286 -214, PIER-GUARD-WALKS-INTO-DOOR-65, kept: the doorway clear) is 44 units further out, so a player
+ * at the door is 45-48 units from him: since the fixed route brings him there every time (PIER-GUARD-POST-STUCK-67,
+ * 916b21de8, v0.0.67-dev3) the line was never heard at the door. While he stands at his post the reach is therefore
+ * measured from the original's own point as well as from him: the line plays where the original plays it, and next to
+ * him as before. */
+#define AW_PIER_GUARD_SCRIPT_X 330.0f
+#define AW_PIER_GUARD_SCRIPT_Y -200.25f
+#define AW_PIER_GUARD_REACH 37.5f
 static int post_leg;   /* the earlier walk: 0 to the point in front of the door, 1 aside to the post; the fixed route:
                         * 0 his walk to the plank, 1 his walk to the post (the second, after the race form) */
 /* the dock guard's walks: 1 the fixed route on the pier's centre line (PIER-GUARD-POST-STUCK-67, the default), 0 the
@@ -129,6 +140,16 @@ static float near_actor(int role)
      * too, but the player's origin is the middle of the standing hull. Keep
      * the source 3-D radius; comparing mismatched anchors shrinks the trigger. */
     delta[2]+=actor->v.mins[2]-player->v.mins[2];
+    return (float)sqrt(DotProduct(delta,delta));
+}
+/* DOCK-GUARD-DOOR-LINE-NOT-REPEATED-72: the same 3-D radius as near_actor, from the point X Y at the actor's own feet
+ * (the original's post for a line the original says there) */
+static float near_actor_point(int role,float x,float y)
+{
+    edict_t *actor=AW_IntroRole(role),*player=svs.clients[0].edict;vec3_t delta;
+    if(!actor)return 1e30f;
+    delta[0]=x-player->v.origin[0];delta[1]=y-player->v.origin[1];
+    delta[2]=actor->v.origin[2]-player->v.origin[2]+actor->v.mins[2]-player->v.mins[2];
     return (float)sqrt(DotProduct(delta,delta));
 }
 /* PIER-GUARD-POST-STUCK-67: the point of the pier's centre line at T (the distance along it from A toward B) */
@@ -379,7 +400,10 @@ int AW_OpeningTick(void)
                     route_started=0;post_leg=1;post_retries=0;Con_Printf("Dock guard: the front of the door is taken; to the post.\n");
                 }
                 else if(result<0){route_started=0;route_failed=1;Con_Printf("Dock guard post blocked.\n");}}
-            if(near_actor(5)<37.5 && AW_SpeechRemaining()<=0){
+            /* DOCK-GUARD-DOOR-LINE-NOT-REPEATED-72: at his post also the original's reach from its own post by the door */
+            if((near_actor(5)<AW_PIER_GUARD_REACH || (route_done &&
+                near_actor_point(5,AW_PIER_GUARD_SCRIPT_X,AW_PIER_GUARD_SCRIPT_Y)<AW_PIER_GUARD_REACH)) &&
+               AW_SpeechRemaining()<=0){
                 aw_story.dock_timer+=dt;
                 if(aw_story.dock_timer>6 && AW_IntroSpeak(5,"chargendock3"))aw_story.dock_timer=0;
             }

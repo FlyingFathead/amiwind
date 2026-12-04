@@ -43,6 +43,9 @@ vec3_t		transformed_modelorg;
 /* GHOSTFENCE-PARTICLES-NOT-DRAWN-68 (aw_curtain.c sets it; NULL in fixtures): the block a turbulent surface's texture
  * is drawn from straight instead (the Ghostfence curtain's composed layers with aw_curtain 1), or NULL as before */
 unsigned char *(*aw_curtain_block) (texture_t *tx);
+/* OIL-POOL-SURFACE-LOOK-72 (aw_oil.c sets it; NULL in fixtures): the same for Sotha Sil's hot oil pools (their drifting
+ * layers composed with aw_oil 1), or NULL as before */
+unsigned char *(*aw_oil_block) (texture_t *tx);
 
 /* Fog and distance culling are independent. Uncovered exterior spans must
  * sample the current sky, not the beige diagnostic clear colour. This does not
@@ -268,6 +271,7 @@ void D_DrawSurfaces (void)
 			else if (s->flags & SURF_DRAWTURB)
 			{
 				unsigned char *own;
+				int still;
 				pface = s->data;
 				miplevel = 0;
 				cacheblock = (pixel_t *)
@@ -275,6 +279,9 @@ void D_DrawSurfaces (void)
 						pface->texinfo->texture->offsets[0]);
 				cachewidth = 64;
 				own = aw_curtain_block ? aw_curtain_block (pface->texinfo->texture) : NULL;
+				still = own != NULL;
+				if (!own && aw_oil_block)
+					own = aw_oil_block (pface->texinfo->texture);
 				if (own)
 					cacheblock = (pixel_t *)own;
 
@@ -296,9 +303,11 @@ void D_DrawSurfaces (void)
 	#ifndef USE_FAST_RECIPROCAL
 			D_SetupFixedPointGradients();
 #endif
-				if (own)
+				if (still)
 				{
-					/* the curtain's composed layers move by themselves: drawn straight (the still table) */
+					/* the curtain's composed layers move by themselves: drawn straight (the still table); the hot
+					 * oil's drifting layers go through Quake's warp as well, as Quake II's flowing warp surfaces
+					 * slide and ripple at once (OIL-POOL-SURFACE-LOOK-72) */
 					int *turb = r_turb_sintable;
 					r_turb_sintable = stillturbtable;
 					Turbulent8 (s->spans);

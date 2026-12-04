@@ -395,11 +395,24 @@ EARLY_CHECKS = [
     # spec check counts the placed table at the end
     ('outdoor-creature-models', 'stored', 'actor_early_checks:exterior_creature_models'),
     ('outdoor-creature-models', AFTER + 'actor-library', 'actor_early_checks:exterior_creature_models_after'),
+    # every actor model the build makes against its baseline row, by the outer-hull check (a model worse than its row
+    # in config/outer-hull-baseline.json stops the build; mode --actor-hull-stop; SEAM-STOP-MODE-FLAG-62,
+    # tools/actor_hull_check.py): the creature library and NPC library, the room batches' and the towns' residents
+    ('actor-outer-hull', 'stored', 'actor_hull_check:stored'),
+    ('actor-outer-hull', AFTER + 'actor-library', 'actor_hull_check:after'),
+    ('actor-outer-hull', AFTER + 'chim-room-batches', 'actor_hull_check:after'),
+    ('actor-outer-hull', AFTER + 'chim-town-balmora', 'actor_hull_check:after'),
+    ('actor-outer-hull', AFTER + 'chim-town-seyda', 'actor_hull_check:after'),
+    ('actor-outer-hull', AFTER + 'chim-town-vivec_city', 'actor_hull_check:after'),
     # Seyda Neen's CHIM frame, predicted from the inputs the world stage reads, against its town's statics: the
     # chim-town-seyda stage's own comparison, before the world stage instead of an hour into the build
     # (BUILD-SEYDA-TOWN-CONTAINERS-67, tools/seyda_early_checks.py)
     ('seyda-frame-town', 'stored', 'seyda_early_checks:frame_town'),
     ('seyda-frame-town', AFTER + 'bsp', 'seyda_early_checks:frame_town_after'),
+    # Sotha Sil's hot oil pools: the pool mesh's layers, face axes, light and motion as the image step's last part
+    # turns them into id1/world/oil.awo, from the game data alone (tools/oil_surface.py, OIL-POOL-SURFACE-LOOK-72);
+    # the room maps' checksums need the installed rooms
+    ('hot-oil-layers', 'inputs', 'oil_surface:early_layers'),
     # every CHIM frame map the image step writes names the shared exterior sky, as open_world_worldspawn writes it
     # (tools/frame_sky_check.py): the frame maps exist only from the image step on
     ('frame-map-sky', AFTER + 'image', 'frame_sky_check:frame_map_sky_after'),

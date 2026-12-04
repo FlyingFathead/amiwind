@@ -1,5 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Include the actual intro adapter to select its two internal prompt states. */
+ * Include the actual intro adapter to select its two internal prompt states.
+ * SHIP-PROMPTS-WORLD-NOT-HELD-72: the ship's name entry (CharGenNameNPC's EnableNameMenu) and the guard's movement box
+ * (CharGenWalkNPC's MessageBox with its "Ok" button) hold the world like every window (aw_ui.c's one rule), drawn over
+ * the frozen view, never over black; their keys go on working; once closed the world runs again. */
 #include "aw_intro.c"
 #include <assert.h>
 
@@ -23,25 +26,44 @@ void Cvar_SetValue(char *s,float v){}
 void Cmd_AddCommand(char *s,void(*fn)(void)){}
 char *Cmd_Argv(int n){return "";}int Cmd_Argc(void){return 0;}
 
+/* the world is held exactly when the saved switch aw_modal_freeze is on (1, the default) */
+static void held(const char *window){
+    int f,b,i;
+    for(f=0;f<=1;f++)for(b=0;b<=1;b++){
+        freeze->value=f;black->value=b;
+        if(AW_ModalWorldFrozen()!=f){fprintf(stderr,"the ship's %s: held %d with aw_modal_freeze %d\n",window,
+            AW_ModalWorldFrozen(),f);assert(0);}
+        /* never blacked out: the frozen ship stays drawn behind the window, which covers only the strip under it */
+        assert(!AW_ModalWorldHidden());
+        memset(frame,0x5a,sizeof(frame));AW_IntroDraw();
+        for(i=0;i<320*152;i++)assert(frame[i]==0x5a);
+    }
+    freeze->value=1;black->value=1;
+}
+
 int main(void){
-    int i,f,b;
+    int i;
     for(i=0;i<256;i++)palette[i*3]=palette[i*3+1]=palette[i*3+2]=i;
     vid.width=320;vid.height=200;vid.rowbytes=320;vid.buffer=frame;
     r_refdef.vrect.height=152;AW_UIInit();
     sv.active=true;svs.maxclients=1;cls.state=ca_connected;cls.signon=SIGNONS;
-    active=1;prompt=1;assert(AW_IntroPromptActive());
-    for(f=0;f<=1;f++)for(b=0;b<=1;b++){
-        freeze->value=f;black->value=b;
-        assert(!AW_ModalWorldFrozen() && !AW_ModalWorldHidden());
-        memset(frame,0x5a,sizeof(frame));AW_IntroDraw();
-        for(i=0;i<320*152;i++)assert(frame[i]==0x5a);
-    }
-    /* Original name entry keeps its world background and ordinary input. */
-    AW_IntroKey('A');assert(!strcmp(aw_story.name,"A"));AW_IntroKey(K_ENTER);
+    active=1;assert(!AW_IntroPromptActive() && !AW_ModalWorldFrozen());
+    /* the name entry: held while it is open, its keys typed as before */
+    prompt=1;assert(AW_IntroPromptActive());
+    held("name entry");
+    AW_IntroKey('A');assert(!strcmp(aw_story.name,"A") && AW_ModalWorldFrozen());AW_IntroKey(K_ENTER);
     assert(!AW_IntroPromptActive() && !AW_ModalWorldFrozen() && jiub_state==20);
+    /* the script's own name window (EnableNameMenu) is the same window */
+    name_scripted=0;assert(AW_IntroNamePrompt() && AW_IntroNamePromptOpen() && AW_ModalWorldFrozen());
+    AW_IntroKey('B');AW_IntroKey(K_ENTER);assert(!AW_ModalWorldFrozen());
+    /* the guard's movement box: held until its Ok (Enter) */
     prompt=2;assert(AW_IntroPromptActive());
-    assert(!AW_ModalWorldFrozen());memset(frame,0x5a,sizeof(frame));AW_IntroDraw();
-    for(i=0;i<320*152;i++)assert(frame[i]==0x5a);
+    held("movement box");
+    AW_IntroKey('W');assert(prompt==2 && AW_ModalWorldFrozen());   /* only Ok closes the box */
+    AW_IntroKey(K_ENTER);assert(!AW_IntroPromptActive() && !AW_ModalWorldFrozen() && unlocked);
+    /* the title screen and a demo are never held */
+    prompt=1;sv.active=false;assert(!AW_ModalWorldFrozen());sv.active=true;
+    cls.demoplayback=true;assert(!AW_ModalWorldFrozen());cls.demoplayback=false;
     return 0;
 }
 int AW_PhotoModeActive(void){return 0;}

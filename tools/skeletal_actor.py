@@ -1003,10 +1003,13 @@ def skeletal_resident(data_key, assets, appearance, palette, profile, skeleton_o
     own = own_animation(appearance)
     own_idle = npc_anim.own_idle(table, report['times'], appearance,
                                  own + ':' if own and own + ':' in table_prefixes(path) else None)
-    # reduced from the baked kit's own poses (SKEL-GROUND-SOLES-52); its first sample is the idle start, the rest pose
+    # reduced from the baked kit's own poses (SKEL-GROUND-SOLES-52); its first sample is the idle start, the rest pose;
+    # the reduction method by its number (config/actor-reduction-methods.json: default 1, today's; per record id)
+    import seam_methods
     raw, facts = skeletal_model(assets, appearance, skeleton, palette, data, report['bone_names'],
                                 times=npc_anim.idle_compatible_times(groups), poser=poser,
-                                rest_time=poser.samples[0][1], table_path=path, head_detail=head_detail)
+                                rest_time=poser.samples[0][1], table_path=path, head_detail=head_detail,
+                                reducer=seam_methods.reducer_for(appearance.get('id')))
     paths, items = npc_items.carried_models(assets, palette, appearance, skeleton.N)
     light = None
     if torch is not None:
@@ -1367,6 +1370,14 @@ def skeletal_from_shapes(shapes, materials, textures, palette, sources, rest_wor
     however many triangles use it. Returns (MDL bytes, report)."""
     from npc_geometry import bake
     fit_skin = bake_args.pop('fit_skin', False)
+    # reducer='outer' (BAKE_ARGS; tools/outer_reduce.py, MESH-SEAM-METHOD-62): today's model is made first, then the
+    # outer-measures reduction at its face count replaces it when that passes the outer-hull check; 'today' (the
+    # default here: the player's parts and every other caller) is the model as before, byte for byte
+    reducer = bake_args.pop('reducer', 'today')
+    # the bones the outer-hull check groups a part by: 'table' (the table's kept bones, a resident's as outer_hull
+    # NpcSource reads it) or 'source' (the source's own bones, a creature's as outer_hull check_creature reads it)
+    hull_bones = bake_args.pop('hull_bones', 'table')
+    hull_parents, hull_names = (parents, bone_names) if hull_bones == 'table' else (None, None)
     if topology not in ('reduced', 'source'):
         raise ValueError('Unknown skeletal topology %r' % (topology,))
     if len(sources) != len(shapes):
@@ -1412,46 +1423,80 @@ def skeletal_from_shapes(shapes, materials, textures, palette, sources, rest_wor
         except ValueError as error:
             if str(error) != 'Alias vertex budget exceeded' or step == len(ladder) - 1:
                 raise
-    rest_model = frames[0]
-    if len(rest_model) > vertex_limit:
-        raise ValueError('A skeletal model takes at most %d vertices (the alias stream reader): %d'
-                         % (vertex_limit, len(rest_model)))
-    if fit_skin:
-        skin_image = fit_skin_rows(skin_image, uv)
-    tag = frames[-1] - rest_model
-    shape_of = np.rint(tag[:, 0] / SHAPE_TAG).astype(int) - 1
-    if np.any(np.abs(tag[:, 0] - (shape_of + 1) * SHAPE_TAG) > 1e-3) or np.any(np.abs(tag[:, 1:]) > 1e-3) or \
-            np.any(shape_of < 0) or np.any(shape_of >= len(shapes)):
-        raise ValueError('A baked vertex lost its shape tag')
-    index = {name: i for i, name in enumerate(bone_names)}
-    carried = []
-    for shape, src in zip(shapes, sources):
-        if parents is not None:
-            src = onto_kept(src, parents, set(bone_names), rest_world)     # the stick figure (STICK_BONES)
-        missing = [n for n in src['bones'] if n not in index]
-        if missing:
-            raise ValueError('Shape %s hangs on bones the table lacks: %s' % (src['name'], missing))
-        carried.append({**src, 'points': shape['positions'][0], 'index': [index[n] for n in src['bones']]})
-    bone, second, weight, rest, rest2, distance, nearest = carry_bones(carried, rest_model, shape_of, rest_world,
-                                                                       actor_scale)
-    table = read_table(table_bytes)
-    picked = box_frames(table, every)
-    lo = rest_model.min(axis=0)
-    hi = rest_model.max(axis=0)
-    for f in picked:
-        posed = skin_many(rest, bone, second, weight, rest2, table_world(table, f)) * actor_scale
-        lo = np.minimum(lo, posed.min(axis=0))
-        hi = np.maximum(hi, posed.max(axis=0))
-    lo, step = ground_grid(lo, hi, rest_model[:, 2].min())
-    blob, rest_scale = write_verts(bone, second, weight, rest, rest2)
-    block = write_block(table_path, blob, rest_scale, len(rest), table['frames'], lo / actor_scale,
-                        step / actor_scale)
-    model = skeletal_mdl(rest_model, faces, uv, skin_image, lo, step, block, vertex_limit)
-    return model, {'vertices': len(rest), 'faces': len(faces), 'bytes': len(model), 'block_bytes': len(block),
-                   'budget': budget, 'topology': topology, 'box_frames': len(picked), 'box_lo': lo.tolist(), 'box_step': step.tolist(),
-                   'kept_vertices': int(np.sum(distance < 1e-4)), 'moved_vertices': int(np.sum(distance >= 1e-4)),
-                   'largest_move': float(distance.max()), 'joint_vertices': int(np.sum(second >= 0)),
-                   'shape_of': shape_of, 'distance': distance, 'nearest': nearest, 'rest_model': rest_model}
+    model, facts, rest_model, lo, step = _skeletal_finish(
+        frames, faces, uv, skin_image, shapes, sources, rest_world, actor_scale, table_bytes, bone_names, table_path,
+        every, vertex_limit, parents, fit_skin, budget, topology)
+    if reducer == 'outer' and topology == 'reduced':
+        # the outer-measures model at today's face count, kept only when the rest frame as the engine reads it (the
+        # byte grid of the pose box) passes the outer-hull check (tools/outer_reduce.py, MESH-SEAM-METHOD-62)
+        from outer_reduce import accepts, outer_bake, summary
+        found = outer_bake(tagged, materials, textures, palette, sources, len(faces), parents=hull_parents,
+                           bone_names=hull_names)
+        row = None
+        if found is not None:
+            cand = _skeletal_finish(*found[:4], shapes, sources, rest_world, actor_scale, table_bytes, bone_names,
+                                    table_path, every, vertex_limit, parents, fit_skin, budget, topology)
+            drawn = np.clip(np.rint((cand[2] - cand[3]) / cand[4]), 0, 255) * cand[4] + cand[3]
+            row = accepts(tagged, sources, drawn, found[1], parents=hull_parents, bone_names=hull_names)
+            if row is not None:
+                model, facts = cand[0], cand[1]
+        facts = {'reducer': summary(row) if row is not None else {'reducer': 'today'}, **facts}
+    elif reducer in ('shared', 'needed') and topology == 'reduced':
+        # the shared-vertex A/B modes (tools/outer_reduce.py; not for a release build): the reduction on shared
+        # vertices at today's face count, kept whatever it measures (shared), or at the fewest faces from today's up
+        # at which it passes (needed: a model may pass 1,024 faces; the engine takes any count on 2,000 vertices)
+        from outer_reduce import drawn_row, needed_bake, shared_bake, summary
+        finished = {}
+
+        def finish(found):
+            # the model as the engine reads it (the pose box's byte grid) and its outer-hull row
+            cand = _skeletal_finish(*found[:4], shapes, sources, rest_world, actor_scale, table_bytes, bone_names,
+                                    table_path, every, vertex_limit, parents, fit_skin, budget, topology)
+            drawn = np.clip(np.rint((cand[2] - cand[3]) / cand[4]), 0, 255) * cand[4] + cand[3]
+            finished[id(found)] = (cand, drawn_row(tagged, sources, drawn, found[1], parents=hull_parents,
+                                                   bone_names=hull_names))
+            return finished[id(found)]
+        if reducer == 'shared':
+            found = shared_bake(tagged, materials, textures, palette, sources, [len(faces)], parents=hull_parents,
+                                bone_names=hull_names, keep_failing=True)
+        else:
+            found = needed_bake(tagged, materials, textures, palette, sources, len(faces), parents=hull_parents,
+                                bone_names=hull_names,
+                                accept=lambda candidate: (finish(candidate)[1] or {}).get('problems') == [])
+        record = {'reducer': reducer, 'kept': 'today'}
+        if found is not None:
+            cand, row = finished.get(id(found)) or finish(found)
+            model, facts = cand[0], cand[1]
+            record = summary(row, reducer, **found[5]) if row is not None else dict(found[5], reducer=reducer)
+        facts = {'reducer': record, **facts}
+    elif reducer in ('border', 'stitch', 'seamline', 'whole', 'sealed', 'dpstitch') and topology == 'reduced':
+        # the numbered methods 2 to 5, 8 and 9 (tools/seam_methods.py, config/actor-reduction-methods.json; the default
+        # stays 1, today's): the method's own model, kept whatever it measures, its outer-hull row as drawn in the
+        # record; a model the method cannot make (over the largest alias limit, the bake's order) keeps today's
+        from outer_reduce import drawn_row, outer_bake, summary
+        record = {'reducer': reducer, 'kept': 'today'}
+        try:
+            if reducer in ('whole', 'sealed'):
+                from seam_methods import resting_points
+                lock = resting_points(tagged) if reducer == 'sealed' else None
+                found = outer_bake(tagged, materials, textures, palette, sources, len(faces), parents=hull_parents,
+                                   bone_names=hull_names, keep_failing=True, lock_points=lock)
+                info = {} if lock is None else {'locked': int(len(lock))}
+            else:
+                from seam_methods import part_bake
+                found = part_bake(reducer, tagged, materials, textures, palette, frames[0], faces, facts['shape_of'])
+                info = {k: v for k, v in (found[4] if found is not None else {}).items() if k != 'per_shape'}
+            if found is not None:
+                cand = _skeletal_finish(*found[:4], shapes, sources, rest_world, actor_scale, table_bytes, bone_names,
+                                        table_path, every, vertex_limit, parents, fit_skin, budget, topology)
+                drawn = np.clip(np.rint((cand[2] - cand[3]) / cand[4]), 0, 255) * cand[4] + cand[3]
+                row = drawn_row(tagged, sources, drawn, found[1], parents=hull_parents, bone_names=hull_names)
+                model, facts = cand[0], cand[1]
+                record = summary(row, reducer, **info) if row is not None else dict(info, reducer=reducer)
+        except ValueError as error:
+            record = {'reducer': reducer, 'kept': 'today', 'refused': str(error)}
+        facts = {'reducer': record, **facts}
+    return model, facts
 
 
 def _skeletal_finish(frames, faces, uv, skin_image, shapes, sources, rest_world, actor_scale, table_bytes, bone_names,

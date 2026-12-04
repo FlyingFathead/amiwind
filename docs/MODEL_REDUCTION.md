@@ -1,6 +1,6 @@
 # How AmiWind reduces a model, and how to check it
 
-_Last updated with AmiWind v0.0.69-dev6 (27 November 2026)._
+_Last updated with AmiWind v0.0.72-dev2 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -13,6 +13,8 @@ _Last updated with AmiWind v0.0.69-dev6 (27 November 2026)._
 - [6. The Toolkit page](#6-the-toolkit-page)
 - [7. The outer-hull check: the original's outer measures](#7-the-outer-hull-check-the-originals-outer-measures)
 - [8. The werewolf: the shared-vertex reduction at its least passing count](#8-the-werewolf-the-shared-vertex-reduction-at-its-least-passing-count)
+- [9. The outer-measures reduction, within today's triangles](#9-the-outer-measures-reduction-within-todays-triangles)
+- [10. The numbered reduction methods](#10-the-numbered-reduction-methods)
 
 <!-- contents end -->
 
@@ -169,7 +171,7 @@ animation kit):
 | Measure | What it reads | Passes when |
 | --- | --- | --- |
 | extent | the box of the reduced surface against the original's, per axis | every axis within 3 % |
-| girth | per part (a creature's shapes; a character's arms, legs, neck and tail by the bone that moves them; each connected piece on its own), the cut across the part's long axis at 25, 50 and 75 % of its length: the reduced surface near the part's own original surface, against the original cut (a flat plate's thickness is not a girth; a piece under 4 % of the model's size is a detail) | every part keeps 80 % |
+| girth | per part: the faces each bone moves (a character's arms, legs, neck and tail; a creature's limbs and body segments; the largest piece of each bone; the bones of fingers, toes, eyes, jaws, ears and hair are details), the cut across the part's long axis at 25, 50 and 75 % of its length: the reduced surface near the part's own original surface, against the original cut (a flat plate's thickness is not a girth; a piece under 4 % of the model's size is a detail) | every part keeps 80 % |
 | lost | the original's pieces (a claw, an antenna, a hand) the reduced surface no longer reaches | none |
 | hull | the share of the original's surface within one unit of the reduced surface | 97 % or more |
 | open | open edges of the reduced model (all parts welded where their points meet) that the original does not have | none |
@@ -184,6 +186,26 @@ In the project's shell container, from a checkout:
 The first measures every creature model of the build's creature library and the named characters (from the room
 batches' resident records, or the NPC library), prints one line per model and exits 1 when one fails. The numbers
 are the verdict; a picture is for people to look at.
+
+**As a build check.** The builder runs the check on the actor models it makes (`tools/actor_hull_check.py`), right
+after each stage that makes them (the actor library's creatures and NPC library, the room batches' and the towns'
+residents), and on a stage's stored output when a build takes it from an earlier run. Each model is compared with
+its row in `config/outer-hull-baseline.json` (a release's models: every creature and 32 characters per stage, each
+with its model file's SHA-256 and its numbers):
+
+- a model whose file is the baseline's passes without a measurement;
+- a changed model the baseline measured is measured again; one that fails the check and is worse than its row (more
+  new open edges, less hull, a thinner least girth, a smaller or larger box, more lost pieces, more of its seams
+  open) stops the build, every such model listed with its numbers against the baseline;
+- a model the baseline has no row for is counted.
+
+`--actor-hull-stop` sets the mode: `ratchet` (the default, as above), `fail` (every model is measured and every
+failing one stops the build: hours for the characters of a full build) or `warn` (the verdicts are printed, nothing
+stops). The verdicts are written to `outer-hull/<stage>.json` in the build's run folder, and
+`python3 tools/actor_hull_check.py baseline --run <a build's run folder> --data-files <game data> --out
+config/outer-hull-baseline.json` writes a new baseline from a build. `--mesh-seam-stop` sets the mode of the bake's
+own seam check of section 4 (default: the shipped `warn`). The build receipt records both modes and the baseline's
+SHA-256 (`seam_checks`).
 
 Measured on the v0.0.67 release library, 20 November 2026 (the first run of the check): the cliff racer, baked whole
 since v0.0.67-dev3, passes; the guar family, the Dagoth ash vampires' mesh, the Alit and the sampled characters of
@@ -225,3 +247,140 @@ THIRD_PERSON.md):
 
 The shared form poses about a third of the vertices of today's form at the same count; it draws more triangles than
 a model of today's form could hold. What that costs the Pi 4B against today's form is to be measured in the game.
+
+## 9. The outer-measures reduction, within today's triangles
+
+`tools/outer_reduce.py` is one rule for the characters and the creatures:
+
+- **One surface.** The whole model is welded (the parts that share points at a seam become one surface) and
+  reduced as one closed surface by the manifold quadric reducer: no new rim can open, the six extreme points are kept
+  (the model's box stays the original's), and the original's own open rims (a skirt's hem) may thin along themselves
+  but not pull inward.
+- **Thin limbs count as much as the body.** Every face's error is weighed by the size of the bone that moves it,
+  so a millimetre lost on a forearm costs as much as a proportionally larger one on the chest. A bone whose girth
+  still falls short gets four times its weight and the reduction runs again, up to six times.
+- **Judged as drawn.** The model is kept only when its rest frame, as the engine reads it (the byte grid of its pose
+  box), passes the outer-hull check of section 7.
+- **Never more triangles.** The bake makes today's model first and tries this reduction at today's face count; the
+  new model replaces today's only when it passes. A model that does not pass keeps today's output. Adding drawn
+  triangles to a model is a separate decision, per model.
+
+`AMIWIND_ACTOR_REDUCER` selects it: `outer` or `today` (the default since v0.0.72: never tried, the model as before;
+which reduction a model takes is now the numbered method of section 10). It applies to the residents' bake and the
+creature library's skeletal bake; the player's own parts, the cliff racer's whole model and the seam-locked bake of
+the largest creatures keep their own routes. The model's record names the reducer used and, for `outer`, its
+outer-hull numbers.
+
+Measured on 20 November 2026 (the faces the reduction needs to pass, the reduced surface before the byte grid; today's
+model in brackets): Fargoth 602 (662), Ten-Tongues Weerhat 604 (664), An-Deesei 603 (664), Abassel Asserbassalit 750
+(670), Ah-Meesei 1,103 (663), the pack guar 654 (455), the werewolf's body (Bloodmoon's werewolf skin, no model of it
+yet) 942. As drawn, Fargoth passes at today's count; Ten-Tongues Weerhat's thin forearms lose a little more to the
+pose box's byte grid and keep today's model.
+
+**On shared vertices: the comparison on the Pi.** Today's models give every triangle its own texture tile and three
+vertices of its own, so a model stops at 1,024 triangles and every vertex is posed three times. Two more values of
+`AMIWIND_ACTOR_REDUCER` write the reduction on shared vertices instead: the model's original textures in one atlas
+(as the cliff racer's whole model), each vertex posed once, a vertex on a texture seam once per texture piece, a tint
+moved into a texture of its own. `shared` reduces to today's face count and keeps the result whether or not it passes
+(the same triangles as today, about a third of the vertices); `needed` takes the fewest faces, from today's count up,
+at which the model as drawn passes, found by halving in steps of 40 (a model may pass 1,024 faces: the engine draws
+any triangle count on at most 2,000 shared vertices). Both are for the comparison on the Pi, not for a release build,
+and the model's record names the mode, its faces, vertices and outer-hull numbers. A creature is judged by its
+source's own bones in every mode, as the build check judges it.
+
+Measured on 20 November 2026 (faces / vertices; today's per-face model in brackets):
+
+| Model | `shared` | `needed` (passes) |
+| --- | --- | --- |
+| Fargoth | 662 / 697, passes | 662 / 697 (662 / 1,986) |
+| Ten-Tongues Weerhat | 664 / 679, fails | 868 / 857 (664 / 1,992) |
+| Ah-Meesei | 795 / 565, fails (the reducer stops at 795 with the hem's rim) | 1,334 / 1,129 (663 / 1,989) |
+| the guar | 482 / 439, fails | 1,320 / 1,040 (482 / 1,446) |
+| the white guar | 482 / 435, fails | 1,320 / 1,045 (482 / 1,446) |
+| the pack guar | 454 / 490, fails | 1,098 / 1,159 (455 / 1,365) |
+| the Dagoth ash vampires' mesh | 469 / 435, fails | 998 / 837 (469 / 1,407) |
+
+Every model that passes on shared vertices has fewer vertices than today's per-face model has; it draws more
+triangles. Which costs the Pi more is what the comparison measures.
+
+## 10. The numbered reduction methods
+
+Which reduction an actor model takes is one recorded build switch, `config/actor-reduction-methods.json`
+(`tools/seam_methods.py`): a default method and a list of per-model overrides (a resident's record id or a creature's
+mesh path, each with its method number and the reason it was taken). The default is method 1, today's reduction, byte
+for byte; an override is written from the measured A/B table (the fewest triangles that pass both the girth and the
+closed-join checks), never by eye. `AMIWIND_ACTOR_METHOD=N` sets every model's method for one build (the A/B builds).
+The file and the variable are part of the actor stages' cache keys, so each method's models are cached apart. The
+methods apply to the residents' bake and the creature library's per-part bake; the player's own parts, the cliff
+racer's whole model and the seam-locked bake of the largest creatures keep their own routes.
+
+| Method | Name | What it does |
+| --- | --- | --- |
+| 1 | today | each body part reduced on its own, as every release since v0.0.62 (the seam locks where they fit the model's total, else the free reducer; a creature: the free reducer) |
+| 2 | border | border-locked: the points of every join of a part with its neighbour locked on both sides, the inside of each part reduced to today's triangles for that part; both parts end on the same points, so the join is closed by construction; the locks may keep triangles over today's |
+| 3 | stitch | today's parts, then each welded join's two reduced rims moved onto the join's own line and onto one shared set of points; a rim edge that lacks a point of the set is split there (one triangle each) |
+| 4 | seamline | today's parts, then each welded join closed by a strip between its two reduced rims: triangles only along the joins |
+| 5 | whole | the whole model welded and reduced as one surface by relative error, the girth of every bone kept (section 9), at today's triangle count, kept whatever it measures |
+| 6 | needed | the reference: the fewest triangles from today's up at which the model passes the outer-hull check, on shared vertices (section 9) |
+| 7 | shared | method 5 on shared vertices at today's count (section 9) |
+| 8 | sealed | method 5 with the rim points of every part that rests on another part locked |
+| 9 | dpstitch | method 2 with fewer locks (the points of each join's line that a Douglas-Peucker simplification keeps), then method 3 |
+
+The head and hair keep today's geometry in methods 2, 3, 4 and 9. Each baked model's record names its method and its
+outer-hull numbers as drawn.
+
+**Measured on 4 December 2026** (the game's data, each model baked by each method and measured as drawn, by the
+outer-hull check of section 7; triangles, the change against today's, and the verdict: "closed" is no new open edge
+and the joins within their limits, "passes" is every measure of section 7):
+
+| Model | 1 today | 2 border | 3 stitch | 4 seamline | 5 whole |
+| --- | --- | --- | --- | --- | --- |
+| guar | 482: 134 open edges, joins 37 % open | 908 (+88 %), closed | 511 (+6 %), 107 open | 539 (+12 %), 90 open | 482: no open edge, joins 14 % open; girth 0.16, hull 91.6 % |
+| white guar | 483: 137 open | 906 (+88 %), closed | 513 (+6 %), 106 open | 544 (+13 %), 91 open | 482: no open edge, joins 63 % open; girth 0.00 |
+| pack guar | 455: 241 open | not made (over the largest triangle limit) | 473 (+4 %), 218 open | 515 (+13 %), 186 open | 454, closed; girth 0.62, hull 84.6 %, 5 pieces lost |
+| Dagoth Ulen's mesh | 469: 133 open | 597 (+27 %), 5 open | 492 (+5 %), 109 open | 510 (+9 %), 101 open | 469: 8 open; girth 0.41, hull 98.3 % |
+| Alit | 475: 161 open | 802 (+69 %), closed | 495 (+4 %), 131 open | 580 (+22 %), 99 open | 474, closed; girth 0.55, hull 91.4 % |
+| cliff racer, per-part route | 474: 60 open | 481 (+1.5 %), closed; girth 0.13 | 504 (+6 %), 15 open | 502 (+6 %), 23 open | 474, closed; girth 0.77, hull 100 % |
+| Fargoth | 662: 8 open, girth 0.23 | 661, 8 open | 614, 18 open | 749 (+13 %), 10 open | 662, passes (girth 0.89, hull 100 %) |
+| Ten-Tongues Weerhat | 664: closed, girth 0.02 | 662: joins 9 % open | 623, 9 open | 736 (+11 %), 4 open | 664: 1 open, joins 18 % open; girth 0.73 |
+| An-Deesei | 664: 30 open, joins 15 % open | 853 (+28 %), 13 open | 666, 28 open | 699 (+5 %), 23 open | 664: no open edge, joins 8 % open; girth 0.74 |
+| Nedhelas (a resident's bake) | 612: 18 open, girth 0.22 | 611, 18 open | 580, 27 open | 699 (+14 %), 20 open | 612, passes (girth 0.89, hull 100 %) |
+| Abassel Asserbassalit | 670: 21 open, girth 0.00 | not made (today's kept) | 620, 17 open | 686 (+2.4 %), 17 open | 670: 10 open, joins 14 % open; girth 0.51 |
+| Ah-Meesei | 663: 5 open, joins 87 % open, girth 0.00 | not made (today's kept) | 663, nothing to stitch (today's) | 663, nothing added (today's) | 795 (+20 %): 3 open, joins 95 % open; girth 0.00, hull 86.1 % |
+
+The shipped cliff racer is baked whole (965 triangles) and passes; its row above is the per-part route for comparison.
+Methods 8 and 9, measured on the creatures, did worse: method 8 cannot reach today's count with the locks (the guar
+811, +68 %, the Alit 776, +63 %) and its joins stay open; method 9 leaves more open edges than today's (the guar 543,
+254 open).
+
+What the numbers say:
+
+- **Per part, the joins close only with their points locked, and the locks cost triangles.** The creatures are many
+  parts welded along long joins (the guar: 16 parts, 55 joins, 764 join points): method 2 closes them at 1.3 to 1.9
+  times today's triangles. Today's free reduction moves a part's rim up to 25 units off its join, so there is often
+  nothing left to stitch (methods 3 and 4 close 6 to 20 joins of 30 to 143 and leave most of the open edges).
+- **One surface closes the welded joins at today's count.** Method 5 has no new open edge on the pack guar, the Alit,
+  the cliff racer's per-part route and the characters that pass; it keeps today's triangle count or one fewer on every
+  model measured but Ah-Meesei, whose open rims (the skirt's hem) are kept whole and hold it at 795 triangles (+20 %).
+- **Within today's triangles, the creatures do not keep their girth.** Every creature measured fails the girth or the
+  hull check under every method at today's count; the counts at which they pass are those of method 6 (section 9: the
+  guar 1,320, the pack guar 1,098, Dagoth Ulen's mesh 998). Two characters pass with method 5 at today's count
+  (Fargoth, Nedhelas).
+
+**Seeing the methods side by side (test builds only).** `tools/build.py --actor-methods 5,6` adds the stage
+`actor-methods` after the actor library (`tools/actor_methods.py`): the models named by `--actor-methods-models`
+(`listed`, the default: the guar family, the Alit, the ash vampires' mesh, the cliff racer, Fargoth, Nedhelas and
+Jiub; `all`: every model of the actor library; or creature meshes and record ids) are baked again by each named method
+through the library's own bakes and written to `methods/N/<the model's path>`, with their layout and tag files beside
+them. Every method, method 1 included, is baked by the stage itself without the unit cache, so the methods are
+compared bake for bake: the actor library can carry models an earlier build stored, and a fresh bake of the same
+model has been seen to differ from them (ACTOR-UNITS-FRESH-BAKE-DIFFERS-72). Where the stage's method-1 bake differs
+from the library's file, method 1 gets a copy too (`methods/1/...`, listed under `image_differs`); a method-N copy is
+written where its model differs from the method-1 bake, and a model whose animation table differs from the library's
+is left out (the model names its table by path). The stage's `actor-methods.json` lists each copy's triangles,
+vertices, bytes and outer-hull row, and every model left out with the reason. The image installs the stage's output
+as the actor library. In the NPC gallery (`dbg npcgallery`), the keys 1 to 9 or `dbg npcgallery method N` load the
+gallery's map again with the model on show wearing its method-N copy; the panel shows the method drawn with its
+triangles and vertices, and says so when the image has no copy of that method for the model (then method 1 is
+drawn: its copy where there is one, else the image's own model). The method stays chosen from model to model until
+the gallery is left. Without the option the build has no such stage and nothing else changes.

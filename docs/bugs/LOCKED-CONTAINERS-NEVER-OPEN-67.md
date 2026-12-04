@@ -283,6 +283,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MWSCRIPT-FORCEGREETING-TALK-RULES-68](MWSCRIPT-FORCEGREETING-TALK-RULES-68.md): A script's ForceGreeting opens no conversation with a creature or with a person who is fighting, knocked down or has nothing to say
 - [MWSCRIPT-FORCERUN-ACTOR-NO-RUN-69](MWSCRIPT-FORCERUN-ACTOR-NO-RUN-69.md): ForceRun on a person or creature does not make it run: the flag is kept and read back, but it walks its packages at walking speed
 - [MWSCRIPT-GETPOS-OTHER-PLACE-ZERO-69](MWSCRIPT-GETPOS-OTHER-PLACE-ZERO-69.md): GetPos and GetAngle read 0 for an object that is in another place than the player's, where the original reads where it stands there
+- [MWSCRIPT-GETPOS-STALE-AFTER-POSITION-72](MWSCRIPT-GETPOS-STALE-AFTER-POSITION-72.md): GetPos on a person still reads the old place after Position has moved them
 - [MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69](MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69.md): The spikes, dicers and tenderizers of the Clockwork City do no harm: the script call that hurts whoever touches an object works only on objects with their own entity, and these are drawn as scenery
 - [MWSCRIPT-INERT-SEEN-62](MWSCRIPT-INERT-SEEN-62.md): Scripts whose only effect is a message box, a door or item use they take over, or a local the dialogue reads were left out of the build as doing nothing
 - [MWSCRIPT-INTERIOR-PLACEMENTS-48](MWSCRIPT-INTERIOR-PLACEMENTS-48.md): Scripted placements in rooms that have no edict are not attached: the engine has no room identity to match them (3,612 of 4,907 bindings are in rooms)
@@ -353,6 +354,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [PLAYER-DEATH-LIMBO-35](PLAYER-DEATH-LIMBO-35.md): After the player dies there is no way out: the game stays in a limbo with no reload or retry
 - [PLAYER-FORTIFY-END-AS-DAMAGE-61](PLAYER-FORTIFY-END-AS-DAMAGE-61.md): When a Fortify Attribute effect on the player ends, the character sheet keeps it as a raised modifier and records the drop as damage
 - [PLAYER-HEALTH-OVER-MAX-63](PLAYER-HEALTH-OVER-MAX-63.md): The player starts with health above its maximum (100 of 40) and restoring the stats keeps it there
+- [PLAYER-HITS-WEAK-AT-MAX-72](PLAYER-HITS-WEAK-AT-MAX-72.md): With the player's attributes at their maximum, a "Spriggan" and a wolf on Solstheim still take many hits to kill
 - [PLAYER-JUMP-ORIGINAL-RULES-48](PLAYER-JUMP-ORIGINAL-RULES-48.md): The jump height and in-air control are still Quake's, not the original's Acrobatics, load and fatigue rules
 - [PLAYER-JUMP-THIRDPERSON-38](PLAYER-JUMP-THIRDPERSON-38.md): Third-person player jump animation is missing
 - [PLAYER-MOVEMENT-STATS-PARITY-39](PLAYER-MOVEMENT-STATS-PARITY-39.md): Walking/running use fixed debug speeds and do not apply original stats or running fatigue
@@ -365,6 +367,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [PLAYER-SPELLS-NOT-SAVED-70](PLAYER-SPELLS-NOT-SAVED-70.md): The player's spells beyond those character creation gives (bought, given by a script, a disease caught) are lost when a saved game is loaded
 - [PLAYER-START-SPELLS-NOT-KNOWN-61](PLAYER-START-SPELLS-NOT-KNOWN-61.md): Character creation never puts the race, birthsign and class spells and abilities on the player record, so they cannot be cast or apply
 - [PLAYER-WALK-SPEED-SLOW-51](PLAYER-WALK-SPEED-SLOW-51.md): The starting walk speed feels very slow; check it against the original and OpenMW
+- [POSITIONCELL-PLAYER-POINT-IGNORED-72](POSITIONCELL-PLAYER-POINT-IGNORED-72.md): The player moved by PositionCell into a room arrives at the room's own arrival point, not at the point given
 - [POWER-COOLDOWN-NOT-SAVED-66](POWER-COOLDOWN-NOT-SAVED-66.md): Power cooldowns are not saved and not reset by a new game: a save and reload makes a used power ready again
 - [PRISON-SHIP-ITEMS-TAKEABLE-65](PRISON-SHIP-ITEMS-TAKEABLE-65.md): On the prison ship the spoons, plates and other dishes can be taken with the activate key
 - [QC-AW-FLAME-SPAWN-32](QC-AW-FLAME-SPAWN-32.md): Every aw_flame entity prints load errors: the game logic has no aw_flame spawn function or aw_flame_size/aw_flame_shape fields
@@ -432,10 +435,12 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [TOWN-OUTDOOR-SCRIPTS-NOT-ATTACHED-66](TOWN-OUTDOOR-SCRIPTS-NOT-ATTACHED-66.md): On a town map, scripted objects without an entity are never attached, so their scripts do not run (the falling mage's journal near Seyda Neen)
 - [TP-BEING-TRIBUNAL-FALLS-THROUGH-67](TP-BEING-TRIBUNAL-FALLS-THROUGH-67.md): Teleporting to a character in some Tribunal interiors drops the player through the floor (the pawnbroker Ten-Tongues Weerhat, the Assassin)
 - [TP-DRAW-WEAPON-LAGS-67](TP-DRAW-WEAPON-LAGS-67.md): In third person, drawing or sheathing the weapon or fists starts late, also when the player stands still
+- [TRAPPED-URN-NO-FOCUS-BOX-72](TRAPPED-URN-NO-FOCUS-BOX-72.md): A trapped urn under the aim shows no name box and no "Trapped" line in a debug session
 - TRAVEL-SERVICES-CHIM-51 (no report page): Silt strider rides between towns do not work: travel knows only the old Seyda Neen and Balmora town maps, not the CHIM world, and none of the other routes
 - [UI-HUD-TOGGLE-KEY-51](UI-HUD-TOGGLE-KEY-51.md): Requested: a key combination (for example Ctrl+Alt+H) that hides and shows the whole HUD in game, the crosshair with it
 - [UI-INVENTORY-INTEGRATION-40](UI-INVENTORY-INTEGRATION-40.md): Inventory integration and safe world placement remain incomplete
 - [UNDERWATER-BREATH-62](UNDERWATER-BREATH-62.md): Underwater there is no breath meter and no drowning, and Water Breathing is not applied
+- [VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72](VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72.md): After switching to third person and back, the first-person view draws the player's own body around the camera and the weapon without arms
 - [VIEW-VANITY-UNDOES-SET-VIEW-67](VIEW-VANITY-UNDOES-SET-VIEW-67.md): A turn of the view the game makes while the idle camera orbits is undone: the view goes back to where it faced when the orbit began
 - [WAIT-DURING-COMBAT-36](WAIT-DURING-COMBAT-36.md): Waiting is allowed in the middle of a fight
 - [WAIT-FEET-IN-WATER-36](WAIT-FEET-IN-WATER-36.md): Waiting is allowed with the feet in water (the original refuses it)
