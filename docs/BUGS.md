@@ -1,6 +1,6 @@
 # Bug tracker
 
-_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.72-dev3._
+_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.72-dev4._
 
 The one bug tracker of AmiWind: every bug, its current status, its dated events
 and how it was closed. How tracking works, the report template, the closure
@@ -20,7 +20,7 @@ a duplicate or superseded (the status says which).
 
 <!-- BEGIN GENERATED BUG REGISTER: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
-2516 bugs: 1516 open, 871 fixed, 129 closed.
+2528 bugs: 1528 open, 871 fixed, 129 closed.
 
 ### Persisting, not resolved
 
@@ -28,28 +28,28 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 - [CHIM-SEYDA-BALMORA-LOAD-HANG-43](bugs/CHIM-SEYDA-BALMORA-LOAD-HANG-43.md): Travelling from Seyda Neen to Balmora sometimes hangs on the Loading screen (boot smoke, 2 of about 5 runs) (reported 51 times, closed)
 - [CONTAINER-READ-ENOMEM-66](bugs/CONTAINER-READ-ENOMEM-66.md): In the development container, reads of the repository files sometimes fail with "Cannot allocate memory"; a retry works, so a check that hits it can report an unrelated failure (reported 45 times, open)
-- [BUILD-IMAGE-UNDERUSED-32](bugs/BUILD-IMAGE-UNDERUSED-32.md): Parts of the image step still run serially or leave most CPUs idle (reported 36 times, open)
-- [BUILD-CHIM-STAGE-SERIAL-TAIL-36](bugs/BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): After the parallel world build the chim stage ran its validation, heap gate and zone walk on one core (about 10 minutes of the 270-frame coast build) (reported 19 times, open)
+- [BUILD-IMAGE-UNDERUSED-32](bugs/BUILD-IMAGE-UNDERUSED-32.md): Parts of the image step still run serially or leave most CPUs idle (reported 37 times, open)
+- [BUILD-CHIM-STAGE-SERIAL-TAIL-36](bugs/BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): After the parallel world build the chim stage ran its validation, heap gate and zone walk on one core (about 10 minutes of the 270-frame coast build) (reported 20 times, open)
 - [STALL-SLOW-STAGE-VS-REUSE-TIME-68](bugs/STALL-SLOW-STAGE-VS-REUSE-TIME-68.md): The builder's slow-stage warning compared a stage that had to run with the few seconds an earlier build took to reuse it, and so called a normal run eight times too slow (reported 14 times, open)
+- [PERF-GUARD-RESIDENT-BUSY-HOST-57](bugs/PERF-GUARD-RESIDENT-BUSY-HOST-57.md): The dev5 full build's perf guard failed chim-town-balmora and chim-town-vivec_city build_resident as slower (129 s, was 52 s; 147 s, was 62 s) while two other builds ran beside it: contention, not code (reported 12 times, open)
 - [BUILD-CHIM-CELLS-PRIVATE-LIST-47](bugs/BUILD-CHIM-CELLS-PRIVATE-LIST-47.md): The releases' CHIM cell list was not in the source tree; public builds had no CHIM exterior cells (reported 11 times, fixed)
-- [PERF-GUARD-RESIDENT-BUSY-HOST-57](bugs/PERF-GUARD-RESIDENT-BUSY-HOST-57.md): The dev5 full build's perf guard failed chim-town-balmora and chim-town-vivec_city build_resident as slower (129 s, was 52 s; 147 s, was 62 s) while two other builds ran beside it: contention, not code (reported 11 times, open)
 - [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](bugs/BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): The image step scans maps on about one core and runs the actor ground check under half the pool (reported 10 times, open)
 - [MESH-LOD-TORN-MESHES-33](bugs/MESH-LOD-TORN-MESHES-33.md): Island-wide seam audit: 49 reduced meshes tear their seams (town flora, rocks, the arrival ship) (reported 10 times, open)
 - [MESH-REDUCTION-SEAMS-62](bugs/MESH-REDUCTION-SEAMS-62.md): Reduced actor models lose seams and thin their limbs, and nothing compared them with the original (reported 10 times, open)
 - [SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70](bugs/SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70.md): The slow-stage alert reports a normal reuse of a stage as a stall: it compares it with a recorded time lower than any recent reuse of that stage (reported 10 times, open)
+- [BUILD-ACTOR-LIBRARY-UNDERUSED-54](bugs/BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running (reported 9 times, open)
 - [PLAYER-TORCH-THIRDPERSON-38](bugs/PLAYER-TORCH-THIRDPERSON-38.md): Player torch and holding pose disappear in third person while light remains (reported 9 times, fixed)
 - [REUSE-VERIFY-SLOW-BESIDE-MODULE-STAGES-68](bugs/REUSE-VERIFY-SLOW-BESIDE-MODULE-STAGES-68.md): Reusing the room batches of an earlier build took about 37 seconds where earlier reuses took 5 (reported 9 times, open)
 - [TEST-POOL-QUEUE-REFILL-TIMING-64](bugs/TEST-POOL-QUEUE-REFILL-TIMING-64.md): The pool queue refill test (test_longest_first) failed once in a gate on a busy machine and passed on the rerun of the same commit (reported 9 times, open)
-- [BUILD-ACTOR-LIBRARY-UNDERUSED-54](bugs/BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running (reported 8 times, open)
+- [BUILD-CHIM-SERIAL-SECTIONS-44](bugs/BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers (reported 8 times, open)
 - [BUILD-REUSE-KEYS-TOO-BROAD-35](bugs/BUILD-REUSE-KEYS-TOO-BROAD-35.md): A whole build reused no stage, and the cost was not visible before the build started (reported 8 times, open)
-- [BUILD-CHIM-SERIAL-SECTIONS-44](bugs/BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers (reported 7 times, open)
+- [BUILD-UNIT-KEYS-REACH-64](bugs/BUILD-UNIT-KEYS-REACH-64.md): New collision settings re-keyed the NPC, creature, player-body and resident unit caches, which never read them (reported 7 times, open)
 - [CHIM-AZURA-FLOATING-FLORA-43](bugs/CHIM-AZURA-FLOATING-FLORA-43.md): Plant or tree pieces hang in the air at Azura's Coast (cell 16,7) (reported 7 times, open)
 - [GATE-SMOKE-NO-REMOTE-CONTROL-60](bugs/GATE-SMOKE-NO-REMOTE-CONTROL-60.md): Gate boot smokes sometimes fail with no remote control after boot (reported 7 times, open)
 - [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](bugs/IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): The image step's CHIM room actor bake takes about two minutes on one core when every room resident is already cached (reported 7 times, open)
 - [TRACKER-REGISTER-SIZE-33](bugs/TRACKER-REGISTER-SIZE-33.md): The bug register outgrew the release text-file size limit (reported 7 times, open)
 - [BUILD-ENGINE-SOURCE-KEY-BROAD-36](bugs/BUILD-ENGINE-SOURCE-KEY-BROAD-36.md): Any engine source edit changes the keys of the chim and world-flora stages (reported 6 times, fixed)
 - [BUILD-IMAGE-SERIAL-32](bugs/BUILD-IMAGE-SERIAL-32.md): The image step runs on one core for about 23 minutes per pass (reported 6 times, open)
-- [BUILD-UNIT-KEYS-REACH-64](bugs/BUILD-UNIT-KEYS-REACH-64.md): New collision settings re-keyed the NPC, creature, player-body and resident unit caches, which never read them (reported 6 times, open)
 - [ENGINE-CRASH-EXIT-KEYBOARD-36](bugs/ENGINE-CRASH-EXIT-KEYBOARD-36.md): After AmiWind crashes, the AmigaDOS shell mangles typing: shift/caps latched, M and N never appear (reported 6 times, open)
 - [HUD-STATS-29](bugs/HUD-STATS-29.md): Health uses fixed 100; other bars hardcoded full (reported 6 times, open)
 - [REGISTER-CONCURRENT-WRITE-LOST-67](bugs/REGISTER-CONCURRENT-WRITE-LOST-67.md): Two register writes at the same time in one checkout lose an entry: the later writer saves the register from a copy read before the earlier writer's change (reported 6 times, open)
@@ -86,6 +86,7 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 - [CHIM-ROOM-HEART-CHAMBER-LOAD-50](bugs/CHIM-ROOM-HEART-CHAMBER-LOAD-50.md): Entering Akulakhan's Chamber when it cannot load stops the game with an error at the console instead of refusing at the door (reported 4 times, open)
 - [CHIM-SEA-BETWEEN-ISLANDS-64](bugs/CHIM-SEA-BETWEEN-ISLANDS-64.md): The CHIM cell list holds no sea between Vvardenfell and Solstheim (reported 4 times, open)
 - [DBG-ENTITY-INSPECT-39](bugs/DBG-ENTITY-INSPECT-39.md): Requested click-to-pin raw entity and reference inspection (reported 4 times, open)
+- [ENDGAME-CHAMBER-COLLAPSE-63](bugs/ENDGAME-CHAMBER-COLLAPSE-63.md): The ending in the Heart Chamber cannot play: the heart cannot play its death animation and the chamber's collapse is not animated (reported 4 times, open)
 - [INTERIOR-MORAG-TONG-FPS-43](bugs/INTERIOR-MORAG-TONG-FPS-43.md): The Morag Tong Guild interior runs at a very low frame rate (reported 4 times, open)
 - [NPC-LIBRARY-NO-UNIT-CACHE-63](bugs/NPC-LIBRARY-NO-UNIT-CACHE-63.md): The NPC appearance bakes of the actor library stage had no unit cache, so every rebuild of the stage baked all 418 appearances again (about 45 minutes) (reported 4 times, open)
 - [NPC-WEREWOLF-NO-MODEL-66](bugs/NPC-WEREWOLF-NO-MODEL-66.md): The werewolf NPCs of Bloodmoon get no model: their hair part has no attached geometry (reported 4 times, open)
@@ -207,6 +208,7 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 - [COMBAT-DAEDROTH-NO-HIT-51](bugs/COMBAT-DAEDROTH-NO-HIT-51.md): A daedroth outside the Azura s Coast stronghold cannot be punched: the blows pass through it; its runtime health reads 0.0 (reported 2 times, open)
 - [COMBAT-MUSIC-NEVER-ENDS-65](bugs/COMBAT-MUSIC-NEVER-ENDS-65.md): The battle music keeps playing after the player has left the fight behind (reported 2 times, open)
 - [CONTAINER-WRITE-EINVAL-69](bugs/CONTAINER-WRITE-EINVAL-69.md): A generated docs page write fails once with an invalid-argument error from the container's view of the drive and succeeds on a second try (reported 2 times, open)
+- [CONVERT-HEAVIER-THAN-ORIGINAL-67](bugs/CONVERT-HEAVIER-THAN-ORIGINAL-67.md): Some models convert to many more faces than their source triangles: surfaces whose texture repeats hundreds of times are split again and again at the texture extent limit (reported 2 times, open)
 - [CORPSE-CLOTHES-NOT-UPDATED-62](bugs/CORPSE-CLOTHES-NOT-UPDATED-62.md): Clothing, armour and held items taken from a body or a living actor stay drawn on it (reported 2 times, open)
 - [CORPSE-DISPOSE-MISSING-65](bugs/CORPSE-DISPOSE-MISSING-65.md): A corpse's loot window has no way to dispose of the body, so bodies pile up (reported 2 times, open)
 - [CORPSE-SINKS-INTO-GROUND-70](bugs/CORPSE-SINKS-INTO-GROUND-70.md): A Dark Brotherhood assassin killed outdoors lies mostly under the ground (reported 2 times, open)
@@ -223,7 +225,6 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 - [DOOR-CHECK-DOORWAY-STAGES-68](bugs/DOOR-CHECK-DOORWAY-STAGES-68.md): The door check lets the first door of a doorway answer for every door the scripts switch between there: three entrances counted as not usable both ways (reported 2 times, open)
 - [DOOR-CHECK-NO-SWIM-CASE-68](bugs/DOOR-CHECK-NO-SWIM-CASE-68.md): The build's door check has no case for an entrance reached by swimming: the Stahlman's Gorge entrance under the Mortrag Glacier stops the image stage (reported 2 times, open)
 - [DOOR-USE-COLLISION-EXPANSIONS-68](bugs/DOOR-USE-COLLISION-EXPANSIONS-68.md): 13 exterior entrances of Solstheim and Mournhold cannot be reached in the converted collision: no standing spot at the threshold, or the door out of the use reach (reported 2 times, open)
-- [ENDGAME-CHAMBER-COLLAPSE-63](bugs/ENDGAME-CHAMBER-COLLAPSE-63.md): The ending in the Heart Chamber cannot play: the heart cannot play its death animation and the chamber's collapse is not animated (reported 2 times, open)
 - [ENGINE-STRICT-WARNINGS-36](bugs/ENGINE-STRICT-WARNINGS-36.md): The engine builds warning-free only under -Wall -Wno-unused; stricter flags show 482 warnings (reported 2 times, open)
 - [EXPANSION-BASE-ONLY-TABLES-66](bugs/EXPANSION-BASE-ONLY-TABLES-66.md): With the expansions selected the build stopped at the focus table: activators and containers of Tribunal and Bloodmoon had no measured box, and their rooms had no rows (reported 2 times, fixed)
 - [EXPANSION-TABLES-BASE-ONLY-66](bugs/EXPANSION-TABLES-BASE-ONLY-66.md): Some of the builder's tables read the base game only while Tribunal and Bloodmoon are selected (reported 2 times, open)
@@ -290,12 +291,14 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 Three tables: the open bugs, the fixed ones and the closed ones. Each row links the bug's report page.
 
-#### Open (1516)
+#### Open (1528)
 
 Open bugs, most recently noticed first.
 
 | ID | Issue | Severity | Found in | State | Fixed in | Maintainer accepted | Waiting on | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ROOM-BATCH-VIVEC-ONE-CORE-72](bugs/ROOM-BATCH-VIVEC-ONE-CORE-72.md) | The Vivec room batch runs on one core for about five minutes before its rooms run side by side | low | v0.0.72-dev3 | open | - | - | - | Reported in v0.0.72-dev3; cause unknown. |
+| [DEV-KIT-REGISTER-DOCS-STALE-72](bugs/DEV-KIT-REGISTER-DOCS-STALE-72.md) | A development snapshot's source hand-over was built with an older copy of the bug register and without a finished docs page | medium | v0.0.72-dev3 | open | - | - | - | Reported in v0.0.72-dev3; cause unknown. |
 | [CHIM-TOWNS-TAIL-UNDER-CORES-72](bugs/CHIM-TOWNS-TAIL-UNDER-CORES-72.md) | The town CHIM stage runs a long tail on about one core | low | v0.0.72-dev2 (2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132) | open | - | - | - | Reported in v0.0.72-dev2; cause unknown. |
 | [CHIM-TOWN-VIVEC-STAGE-SLOWER-72](bugs/CHIM-TOWN-VIVEC-STAGE-SLOWER-72.md) | The Vivec town stage of a full build is slower than every earlier build and ends on one core | low | v0.0.72-dev2 (2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132) | open | - | - | - | regression |
 | [VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72](bugs/VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72.md) | After switching to third person and back, the first-person view draws the player's own body around the camera and the weapon without arms | high | v0.0.72-dev1 | open (fixed in source) | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
@@ -305,6 +308,7 @@ Open bugs, most recently noticed first.
 | [TEST-FIXTURE-GIT-ENV-LEAK-72](bugs/TEST-FIXTURE-GIT-ENV-LEAK-72.md) | A release test's scratch repository inherits the caller's git environment and can re-initialise the caller's repository | high | v0.0.72-dev1 | open (fixed in source) | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [SHIP-PROMPTS-WORLD-NOT-HELD-72](bugs/SHIP-PROMPTS-WORLD-NOT-HELD-72.md) | The world keeps running behind the name window and the guard's movement box on the prison ship | medium | v0.0.72-dev1 | open (fixed in source) | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [ROOM-ACTORS-NO-ROW-72](bugs/ROOM-ACTORS-NO-ROW-72.md) | Nine actors placed in rooms are in no room's actor table | medium | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
+| [ROBE-RING-RIGHT-HAND-72](bugs/ROBE-RING-RIGHT-HAND-72.md) | With a common robe on, a sharp ring shows around the player's right hand where the sleeve ends | medium | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [POSITIONCELL-PLAYER-POINT-IGNORED-72](bugs/POSITIONCELL-PLAYER-POINT-IGNORED-72.md) | The player moved by PositionCell into a room arrives at the room's own arrival point, not at the point given | medium | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [PLAYER-STUCK-BESIDE-NPC-SHACK-72](bugs/PLAYER-STUCK-BESIDE-NPC-SHACK-72.md) | In a small Khuul shack the player stays stuck in one spot beside the person who lives there | medium | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [PLAYER-HITS-WEAK-AT-MAX-72](bugs/PLAYER-HITS-WEAK-AT-MAX-72.md) | With the player's attributes at their maximum, a "Spriggan" and a wolf on Solstheim still take many hits to kill | medium | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
@@ -315,15 +319,24 @@ Open bugs, most recently noticed first.
 | [LOOT-WINDOW-OPEN-AFTER-LOAD-72](bugs/LOOT-WINDOW-OPEN-AFTER-LOAD-72.md) | After a save and a load the loot window of a body stays open | low | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [LOOT-WINDOW-GAME-NOT-PAUSED-72](bugs/LOOT-WINDOW-GAME-NOT-PAUSED-72.md) | The world keeps running while a body's loot window is open: a bystander's greeting shows over it | medium | v0.0.72-dev1 | open (fixed in source) | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72](bugs/LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72.md) | Light sources without a model of their own (5,127: 2,812 in 536 rooms, 2,315 outdoors in 634 cells) are named by no table of the build, so whether they light their place is not known | medium | v0.0.72-dev1 | open (fixed in source) | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
+| [LIGHT-NOT-PUT-AWAY-BY-KEY-72](bugs/LIGHT-NOT-PUT-AWAY-BY-KEY-72.md) | A carried light that was put out stays in the hand; only the inventory puts it away | low | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
+| [ITEM-SPELL-CASTING-NO-DROP-72](bugs/ITEM-SPELL-CASTING-NO-DROP-72.md) | The item "FOR SPELL CASTING" cannot be dropped from the inventory | low | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
+| [INVENTORY-LOAD-RISES-ON-DROP-72](bugs/INVENTORY-LOAD-RISES-ON-DROP-72.md) | The carried load rises while items are dropped from the inventory (877 shown) | medium | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [HOLLY-BUSH-HARVEST-TWO-WAYS-72](bugs/HOLLY-BUSH-HARVEST-TWO-WAYS-72.md) | On Solstheim one holly bush is harvested at once while the one next to it opens a "Holly Bush" container window with "Take All" | low | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
+| [HEART-SWINGS-AFTER-DAGOTH-DEAD-72](bugs/HEART-SWINGS-AFTER-DAGOTH-DEAD-72.md) | After Dagoth Ur is killed, a weapon swing is heard by the Heart of Lorkhan and the player is pushed aside | medium | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
+| [HEART-DEATH-LIGHT-BURST-MISSING-72](bugs/HEART-DEATH-LIGHT-BURST-MISSING-72.md) | The Heart of Lorkhan shrinks and vanishes without its light burst when destroyed | low | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
+| [HEART-CHAMBER-COLOURS-TURN-BROWN-72](bugs/HEART-CHAMBER-COLOURS-TURN-BROWN-72.md) | Akulakhan's Chamber turns brown-grey instead of red during the end fight | low | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [EFFECT-ACTIVATORS-NOT-DRAWN-72](bugs/EFFECT-ACTIVATORS-NOT-DRAWN-72.md) | No waterfall, mist, steam, bubble, smoke, particle or lava vent effect is drawn: the room converter leaves out 845 of them in 101 rooms, and the 431 outdoors in 96 cells have no converted model | medium | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [DRAUGR-GHOSTS-AFTER-BARROW-72](bugs/DRAUGR-GHOSTS-AFTER-BARROW-72.md) | After leaving a Solstheim barrow, its draugr are drawn flickering on a creature outside | medium | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [DOCK-GUARD-DOOR-LINE-NOT-REPEATED-72](bugs/DOCK-GUARD-DOOR-LINE-NOT-REPEATED-72.md) | The dock guard does not repeat his voiced line once he stands at his post by the office door | low | v0.0.72-dev1 | open (fixed in source) | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [DISTRICT-LIGHTS-NOT-IN-LIGHT-TABLE-72](bugs/DISTRICT-LIGHTS-NOT-IN-LIGHT-TABLE-72.md) | The 80 lights of Mournhold's five districts (77 street lamps and lanterns, 3 light sources without a model) give no light: no light table of the build carries them | medium | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
+| [DAGOTH-UR-CAVERN-VANISHES-72](bugs/DAGOTH-UR-CAVERN-VANISHES-72.md) | Dagoth Ur moves past the player and disappears from the Facility Cavern after his greeting | high | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
+| [CRASH-BMODEL-NO-EDGES-CAVERN-72](bugs/CRASH-BMODEL-NO-EDGES-CAVERN-72.md) | The game stops with "no edges in bmodel" when Dagoth Ur is struck down in the Facility Cavern | critical | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [CHARGEN-OWN-CLASS-NAME-DESCRIPTION-72](bugs/CHARGEN-OWN-CLASS-NAME-DESCRIPTION-72.md) | The Make your own class window has no class name field and no Description button; the own class is always named Custom class | low | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [CENSUS-LOCKED-STALE-REASON-72](bugs/CENSUS-LOCKED-STALE-REASON-72.md) | The world census still counts 1,142 locked containers as unusable for a reason that no longer applies | low | v0.0.72-dev1 | open (fixed in source) | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [CENSUS-LAVA-ROUTE-MISSED-72](bugs/CENSUS-LAVA-ROUTE-MISSED-72.md) | The world census lists the 349 outdoor lava pools as missing although the ground carries them as lava | medium | v0.0.72-dev1 | open (fixed in source) | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [CENSUS-EFFECT-TABLES-MISSED-72](bugs/CENSUS-EFFECT-TABLES-MISSED-72.md) | The world census counts the outdoor steam, chimney smoke, Ghostfence pylon and blight cloud emitters as missing although the image's smoke and glow tables carry them | low | v0.0.72-dev1 | open (fixed in source) | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
+| [CARRY-CAPACITY-DROPS-GODMODE-72](bugs/CARRY-CAPACITY-DROPS-GODMODE-72.md) | With god mode on, the player's carry capacity keeps falling (125 to 95) near Dagoth Ur | medium | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [BMODEL-EDGES-OUT-SEYDA-72](bugs/BMODEL-EDGES-OUT-SEYDA-72.md) | Near Seyda Neen the console fills with "Out of edges for bmodel" every frame: a brush model runs out of the renderer's clip edge table and loses faces | medium | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [BARROW-ICE-CORPSE-NOT-DRAWN-72](bugs/BARROW-ICE-CORPSE-NOT-DRAWN-72.md) | In the Solstheim barrows a body that the original encases in translucent ice lies in the open without its ice | medium | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
 | [AIM-BOX-NO-WEIGHT-VALUE-72](bugs/AIM-BOX-NO-WEIGHT-VALUE-72.md) | Aiming at an item shows only its name and the Take or Steal hint, not its weight and value | low | v0.0.72-dev1 | open | - | - | - | Reported in v0.0.72-dev1; cause unknown. |
@@ -2834,6 +2847,23 @@ Every dated event of every bug, newest first, from the entries' own data (report
 
 ##### 4 December 2026
 
+- [PERF-GUARD-RESIDENT-BUSY-HOST-57](bugs/PERF-GUARD-RESIDENT-BUSY-HOST-57.md): seen again in v0.0.72-dev3: The perf guard again failed the Vivec City town residents step (39 residents at about 144 seconds of processor time each against a recorded 7 seconds); the build's outputs were valid and delivery continued.
+- [CONVERT-HEAVIER-THAN-ORIGINAL-67](bugs/CONVERT-HEAVIER-THAN-ORIGINAL-67.md): seen again in v0.0.72-dev3: The model census of this build again lists the same 324 model and space pairs as converted heavier than the original.
+- [BUILD-IMAGE-UNDERUSED-32](bugs/BUILD-IMAGE-UNDERUSED-32.md): seen again in v0.0.72-dev3: The early image steps ran one after another again (world UI alone took 22 seconds on one core), keeping the image step on about 7 of 24 cores for six minutes.
+- [BUILD-ACTOR-LIBRARY-UNDERUSED-54](bugs/BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72-dev3: Seen again in the v0.0.72-dev3 build: the actor methods stage, which builds the creature and NPC libraries again with other reduction methods, ran on about four of 24 cores for over three minutes with its units queued.
+- [INTERIOR-SUNLIGHT-COLOUR-51](bugs/INTERIOR-SUNLIGHT-COLOUR-51.md): seen again in v0.0.72-dev1: Seen again: Akulakhan's Chamber fades into grey instead of the cell's deep red fog and red light.
+- [MAGIC-SHELL-ORB-NOT-EGG-67](bugs/MAGIC-SHELL-ORB-NOT-EGG-67.md): seen again in v0.0.72-dev1: Seen again: a spell effect on the player shows a dotted orb, not the translucent egg-shaped shell with bright white six-pointed star sparks of the original.
+- [HEART-EFFECT-SHELLS-OPAQUE-64](bugs/HEART-EFFECT-SHELLS-OPAQUE-64.md): seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 play: the living Heart of Lorkhan lacks the original's large translucent glowing orb around it.
+- [BUILD-CHIM-SERIAL-SECTIONS-44](bugs/BUILD-CHIM-SERIAL-SECTIONS-44.md): seen again in v0.0.72-dev3: Seen again in the v0.0.72-dev3 build: the world validation's source ownership pass and its last section ran on one to two cores for about two minutes in all.
+- [BUILD-CHIM-STAGE-SERIAL-TAIL-36](bugs/BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): seen again in v0.0.72-dev3: Seen again in the v0.0.72-dev3 build: the pack step of the world stage spent about 100 s writing the terrain records on one core and about 55 s on the texture ids, so the stage ran well under its cores for about five minutes.
+- [DAGOTH-UR-CAVERN-VANISHES-72](bugs/DAGOTH-UR-CAVERN-VANISHES-72.md): seen again in v0.0.72-dev1: Seen again with the three artifacts carried: the prepared greeting plays and he disappears the same way.
+- [ENDGAME-CHAMBER-COLLAPSE-63](bugs/ENDGAME-CHAMBER-COLLAPSE-63.md): seen again in v0.0.72-dev1: After the end fight Dagoth Ur's body stays before the Heart and can be searched, and the collapse of the chamber does not play.
+- [HEART-SWINGS-AFTER-DAGOTH-DEAD-72](bugs/HEART-SWINGS-AFTER-DAGOTH-DEAD-72.md): seen again in v0.0.72-dev1: The Heart of Lorkhan loses health under ordinary blows and, at zero, disappears but can still be searched as an empty body; in the original its health is held by its script and it is removed by the ending ritual.
+- [UI-DEATH-DAMAGE-TINT-38](bugs/UI-DEATH-DAMAGE-TINT-38.md): seen again in v0.0.72-dev1: The red damage tint is also drawn over the open inventory window during a fight.
+- [CARRY-CAPACITY-DROPS-GODMODE-72](bugs/CARRY-CAPACITY-DROPS-GODMODE-72.md): seen again in v0.0.72-dev1: In the same fight, with god mode on, the player's attributes fall to 0 (Strength, Willpower, Agility, Endurance, Luck) and health falls, from a spell that damages health and attributes.
+- [ENDGAME-CHAMBER-COLLAPSE-63](bugs/ENDGAME-CHAMBER-COLLAPSE-63.md): seen again in v0.0.72-dev1: After the Heart of Lorkhan is destroyed and Dagoth Ur is killed, the chamber's collapse does not play: Dagoth Ur does not fall into the lava and the bridge to the Heart stays.
+- [BUILD-UNIT-KEYS-REACH-64](bugs/BUILD-UNIT-KEYS-REACH-64.md): seen again in v0.0.72-dev3: The seam method test code added for the third development snapshot of v0.0.72 changes the cache keys of every actor model and resident, so a build would bake all of them again although the default method is unchanged.
+- [DRAUGR-GHOSTS-AFTER-BARROW-72](bugs/DRAUGR-GHOSTS-AFTER-BARROW-72.md): seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 after a teleport to the Heart Chamber: Dagoth Ur is drawn as several draugr and a skeleton, flickering, the creatures of the barrow visited earlier; the same models follow the player from map to map.
 - [PLAYER-ROBE-WAIST-SEAM-67](bugs/PLAYER-ROBE-WAIST-SEAM-67.md): seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 on Solstheim: in third person a common robe shows a sharp ring around the right arm where the sleeve meets the robe, likely for every common robe.
 - [FONT-TTF-COVERAGE-32](bugs/FONT-TTF-COVERAGE-32.md): seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 in the book Fall of the Snow Prince: the subtitle at the top of the first page is framed by two ornament symbols where the text has ordinary characters.
 - [PLAGUE-WOLF-CROWD-SOLSTHEIM-72](bugs/PLAGUE-WOLF-CROWD-SOLSTHEIM-72.md): seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 on the Isinfier Plains: many creatures, a unique snow wolf and frost boars among them, are piled into one another on one spot.
@@ -7194,6 +7224,7 @@ Every bug from v0.0.30 on belongs to one family (bugs with a shared cause or are
 - [EXPANSION-TABLES-BASE-ONLY-66](bugs/EXPANSION-TABLES-BASE-ONLY-66.md): Some of the builder's tables read the base game only while Tribunal and Bloodmoon are selected (open, high)
 - [GODSREACH-CANAL-NO-WATER-67](bugs/GODSREACH-CANAL-NO-WATER-67.md): Godsreach's canal is dry: the district has no water below its streets (open, medium)
 - [GUARD-TORCH-REBAKE-MISMATCH-48](bugs/GUARD-TORCH-REBAKE-MISMATCH-48.md): Eight guards first staged in v0.0.48 get no torch: their base models do not rebake exactly (open, medium)
+- [HEART-DEATH-LIGHT-BURST-MISSING-72](bugs/HEART-DEATH-LIGHT-BURST-MISSING-72.md): The Heart of Lorkhan shrinks and vanishes without its light burst when destroyed (open, low)
 - [INTERIOR-ACTIVATORS-LEFT-OUT-52](bugs/INTERIOR-ACTIVATORS-LEFT-OUT-52.md): Interiors leave out every activator but the beds: the heart of Lorkhan is missing from Akulakhan s Chamber, and bar counters, shrines and Dwemer machinery from hundreds of rooms (open, high)
 - [INTERIOR-PLACED-ITEMS-47](bugs/INTERIOR-PLACED-ITEMS-47.md): Takeable and movable items and containers in converted interiors are not live objects (placed items are left out) (open, medium)
 - [INVISIBLE-WALLS-NOT-BUILT-68](bugs/INVISIBLE-WALLS-NOT-BUILT-68.md): Invisible walls of the game outside the opening are not built: five at Mournhold's city edges, which show "You may not leave the city this way." in the original, and one at exterior cell 15,5, so the player can walk where the original stops him (open, medium)
@@ -7482,6 +7513,7 @@ Every bug from v0.0.30 on belongs to one family (bugs with a shared cause or are
 - [REUSE-POOL-LINK-LIMIT-68](bugs/REUSE-POOL-LINK-LIMIT-68.md): A stage's reuse was refused because one shared file had reached the file system's hard link limit, so the whole CHIM world stage was rebuilt (open, medium)
 - [REUSE-VERIFY-SLOW-BESIDE-MODULE-STAGES-68](bugs/REUSE-VERIFY-SLOW-BESIDE-MODULE-STAGES-68.md): Reusing the room batches of an earlier build took about 37 seconds where earlier reuses took 5 (open, low)
 - [ROOM-BAKE-FOOTPRINT-SLOW-48](bugs/ROOM-BAKE-FOOTPRINT-SLOW-48.md): The room actor bake's footprint rule with the collision-box test is more than 100 times slower (open, low)
+- [ROOM-BATCH-VIVEC-ONE-CORE-72](bugs/ROOM-BATCH-VIVEC-ONE-CORE-72.md): The Vivec room batch runs on one core for about five minutes before its rooms run side by side (open, low)
 - [SHELL-ORPHAN-STARVES-GATE-66](bugs/SHELL-ORPHAN-STARVES-GATE-66.md): A leftover process in the shell container starved a gate; nothing in the master builder noticed the stall (open, high)
 - [SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70](bugs/SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70.md): The slow-stage alert reports a normal reuse of a stage as a stall: it compares it with a recorded time lower than any recent reuse of that stage (open, low)
 - [SOL-MODULE-CONVERSION-HALF-CORES-68](bugs/SOL-MODULE-CONVERSION-HALF-CORES-68.md): Solstheim's world stage converted on about half of its cores (open, low)
@@ -7799,6 +7831,7 @@ Every bug from v0.0.30 on belongs to one family (bugs with a shared cause or are
 - [GUARD-TORCH-BRIGHT-31](bugs/GUARD-TORCH-BRIGHT-31.md): Hlaalu guard torches over-bright at night (open, medium)
 - [GUARD-TORCH-CHIM-FRAMES-44](bugs/GUARD-TORCH-CHIM-FRAMES-44.md): Outdoor guards carry no torch at night: the torch step never read the CHIM frame maps (open, high)
 - [GUARD-TORCH-CYCLE-29](bugs/GUARD-TORCH-CYCLE-29.md): Guard torch intermittently absent during night-cycle observation (open, low)
+- [HEART-CHAMBER-COLOURS-TURN-BROWN-72](bugs/HEART-CHAMBER-COLOURS-TURN-BROWN-72.md): Akulakhan's Chamber turns brown-grey instead of red during the end fight (open, low)
 - [INTERIOR-BAKE-UNIFORM-32](bugs/INTERIOR-BAKE-UNIFORM-32.md): Some interior bakes are uniform (lights possibly missing) (open, medium)
 - [INTERIOR-LIGHT-29](bugs/INTERIOR-LIGHT-29.md): Interiors lack convincing local illumination (open, medium)
 - [INTERIOR-NPC-LIGHT-29](bugs/INTERIOR-NPC-LIGHT-29.md): Census Office characters appear too dark under room lighting (open, medium)
@@ -7851,6 +7884,7 @@ Every bug from v0.0.30 on belongs to one family (bugs with a shared cause or are
 - [FP-FISTS-LUMP-67](bugs/FP-FISTS-LUMP-67.md): Drawing the fists in first person shows a lump in the top left corner of the view instead of the fists (open, high)
 - [HAND-PUNCH-TRANSITION-29](bugs/HAND-PUNCH-TRANSITION-29.md): Hands briefly disappear when changing into the punch animation (open, low)
 - [HELD-LIGHT-NOT-IN-HAND-65](bugs/HELD-LIGHT-NOT-IN-HAND-65.md): An equipped candlestick is not held in the hand; readying shows only the fists (open, medium)
+- [LIGHT-NOT-PUT-AWAY-BY-KEY-72](bugs/LIGHT-NOT-PUT-AWAY-BY-KEY-72.md): A carried light that was put out stays in the hand; only the inventory puts it away (open, low)
 - [PICKPROBE-DRAWN-EMPTY-HAND-70](bugs/PICKPROBE-DRAWN-EMPTY-HAND-70.md): A lockpick or probe held in the hand is drawn as the empty hand and the hands play the punch (open, low)
 - [PLAYER-3P-HELD-ITEM-STALE-65](bugs/PLAYER-3P-HELD-ITEM-STALE-65.md): After a new weapon is given and readied, the third-person body still holds the light that was equipped before (open, medium)
 - [PLAYER-BODY-LEG-SHAPE-39](bugs/PLAYER-BODY-LEG-SHAPE-39.md): Nord player legs appear abnormally thin in RC1 (open, high)
@@ -8011,6 +8045,7 @@ Every bug from v0.0.30 on belongs to one family (bugs with a shared cause or are
 - [CONVERT-MERGE-NONPLANAR-32](bugs/CONVERT-MERGE-NONPLANAR-32.md): Merged polygons can be slightly non-planar (up to about 0.05 units) (open, low)
 - [CONVERT-QHULL-FLAT-32](bugs/CONVERT-QHULL-FLAT-32.md): Collision building fails on a flat mesh (chitin shortbow) (open, medium)
 - [CONVERT-TEXCOORD-RANGE-32](bugs/CONVERT-TEXCOORD-RANGE-32.md): Converter does not check the 16-bit texture-coordinate range (open, medium)
+- [CRASH-BMODEL-NO-EDGES-CAVERN-72](bugs/CRASH-BMODEL-NO-EDGES-CAVERN-72.md): The game stops with "no edges in bmodel" when Dagoth Ur is struck down in the Facility Cavern (open, critical)
 - [CREATURE-MESH-HOLES-62](bugs/CREATURE-MESH-HOLES-62.md): The Alit model has a hole in its upper torso, and the inspect line shows health 0.0 while it fights (open, medium)
 - [GHOSTFENCE-NO-ANIMATION-46](bugs/GHOSTFENCE-NO-ANIMATION-46.md): The Ghostfence's shimmering curtain does not move: its texture scroll is dropped by the converter (open, medium)
 - [HAMMOCK-CANVAS-NOT-DRAWN-70](bugs/HAMMOCK-CANVAS-NOT-DRAWN-70.md): In the Ulummusa mine the hammocks are drawn as their frame only: the cloth between is missing (open, medium)
@@ -8475,6 +8510,7 @@ Every bug from v0.0.30 on belongs to one family (bugs with a shared cause or are
 - [CREATURE-SHIELD-ON-STRIKING-HAND-69](bugs/CREATURE-SHIELD-ON-STRIKING-HAND-69.md): An armed creature with a shield swings its shield in the striking hand and its weapon is not seen (the skeleton champion) (open, high)
 - [CREATURE-SUMMONED-62](bugs/CREATURE-SUMMONED-62.md): The 16 creatures that summoning spells call up are not built: a summoning has no creature to show (open, medium)
 - [CREATURE-TABLE-ROOT-TRAVEL-67](bugs/CREATURE-TABLE-ROOT-TRAVEL-67.md): A creature whose root bone is not named Bip01 keeps its walk and run travel in its own animation table: its drawn poses are coarse and it is drawn away from its place (open, medium)
+- [DAGOTH-UR-CAVERN-VANISHES-72](bugs/DAGOTH-UR-CAVERN-VANISHES-72.md): Dagoth Ur moves past the player and disappears from the Facility Cavern after his greeting (open, high)
 - [DIALOGUE-FIGHT-DISPOSITION-57](bugs/DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight (open, medium)
 - [DIALOGUE-TEXT-LINKS-57](bugs/DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic (open, medium)
 - [DIALOGUE-WINDOW-LAYOUT-57](bugs/DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has (open, medium)
@@ -8487,6 +8523,7 @@ Every bug from v0.0.30 on belongs to one family (bugs with a shared cause or are
 - [HAIR-CHECK-ACTOR-GROUND-1999-54](bugs/HAIR-CHECK-ACTOR-GROUND-1999-54.md): The actor ground check still refused skeletal models past 1,999 vertices (open, medium)
 - [HALLOWEEN-SCENE-53](bugs/HALLOWEEN-SCENE-53.md): Requested: a Halloween scene by 31 October: the game's skeletons, Desele's dancers and Dagoth Ur dance on the animation stage to a beat (open, medium)
 - [HEART-EFFECT-SHELLS-OPAQUE-64](bugs/HEART-EFFECT-SHELLS-OPAQUE-64.md): The Heart of Lorkhan is baked with its fire shield and its hidden death glows as opaque skin, so the heart itself is covered and its own texture is not seen (open, high)
+- [HEART-SWINGS-AFTER-DAGOTH-DEAD-72](bugs/HEART-SWINGS-AFTER-DAGOTH-DEAD-72.md): After Dagoth Ur is killed, a weapon swing is heard by the Heart of Lorkhan and the player is pushed aside (open, medium)
 - [HELD-ITEM-TABLE-FULL-69](bugs/HELD-ITEM-TABLE-FULL-69.md): After a session has met 64 different armed actor models, the actors met after them draw no weapon, shield or carried torch (open, medium)
 - [HELD-MODEL-GAPS-54](bugs/HELD-MODEL-GAPS-54.md): 17 of 65 shields have no held model (open, low)
 - [HELD-WEAPON-WRONG-MODEL-62](bugs/HELD-WEAPON-WRONG-MODEL-62.md): An actor's held weapon is drawn with another actor's model after the opening is skipped (open, high)
@@ -8541,6 +8578,7 @@ Every bug from v0.0.30 on belongs to one family (bugs with a shared cause or are
 - [PLAZA-FABRICANTS-LIVE-AT-START-67](bugs/PLAZA-FABRICANTS-LIVE-AT-START-67.md): Plaza Brindisi Dorom holds the fabricants of a later quest from the start of a new game, one ready to attack on sight (open, high)
 - [RANDOM-SPAWN-IDLE-63](bugs/RANDOM-SPAWN-IDLE-63.md): Creatures from the Ghostgate random spawn stand idle next to the player instead of attacking (open, low)
 - [RANGED-ROUNDS-READ-ONCE-69](bugs/RANGED-ROUNDS-READ-ONCE-69.md): A ranged fighter reads its rounds once a fight: rounds taken from it or given to it during the fight are not counted, and out of rounds it never takes its bow up again (open, low)
+- [ROBE-RING-RIGHT-HAND-72](bugs/ROBE-RING-RIGHT-HAND-72.md): With a common robe on, a sharp ring shows around the player's right hand where the sleeve ends (open, medium)
 - [ROOM-ACTORS-NO-ROW-72](bugs/ROOM-ACTORS-NO-ROW-72.md): Nine actors placed in rooms are in no room's actor table (open, medium)
 - [ROOM-LEVELLED-INTRO-ROOMS-62](bugs/ROOM-LEVELLED-INTRO-ROOMS-62.md): Addamasartus and Tharys Ancestral Tomb have no levelled creatures: the intro scene converts their rooms without the levelled creature points (open, medium)
 - [ROOM-NPC-DEFERRED-VIVEC-66](bugs/ROOM-NPC-DEFERRED-VIVEC-66.md): Two interior NPCs of Vivec are not placed: one in the Telvanni Mage room, one in The Lizard's Head (open, medium)
@@ -8967,6 +9005,7 @@ Every bug from v0.0.30 on belongs to one family (bugs with a shared cause or are
 - [BODY-SEARCH-NOT-ACTOR-RECORD-70](bugs/BODY-SEARCH-NOT-ACTOR-RECORD-70.md): A body's search shows the person's things from the game data and earlier searches only: what a script, a conversation or Companion Share gave the person (a mercenary's contract gold) is missing from the body, and what a script took from it is still there (open, medium)
 - [BOOK-READ-IN-COMBAT-70](bugs/BOOK-READ-IN-COMBAT-70.md): A book or scroll in the inventory can be read during a fight; the original refuses it with its own line and opens nothing (open, low)
 - [BOOK-USE-SKIPS-SCRIPT-70](bugs/BOOK-USE-SKIPS-SCRIPT-70.md): A book or scroll read from the inventory opens at once without asking its script: the sealed papers show no seal, the council books start no topics (open, medium)
+- [CARRY-CAPACITY-DROPS-GODMODE-72](bugs/CARRY-CAPACITY-DROPS-GODMODE-72.md): With god mode on, the player's carry capacity keeps falling (125 to 95) near Dagoth Ur (open, medium)
 - [CAST-ANIM-THIRD-PERSON-62](bugs/CAST-ANIM-THIRD-PERSON-62.md): The player's third-person body plays no spellcasting animation when casting (open, medium)
 - [CAST-LOOK-AFTER-RELEASE-66](bugs/CAST-LOOK-AFTER-RELEASE-66.md): A spell's look and cast sound start only when the spell leaves, after the cast animation, and the look is off in a default game (open, medium)
 - [CENSUS-TABLE-TAKE-GRAB-HIM-62](bugs/CENSUS-TABLE-TAKE-GRAB-HIM-62.md): Census and Excise Office: taking an item from the table in front of Sellus Gravius makes a guard call out a theft line (open, medium)
@@ -9054,9 +9093,11 @@ Every bug from v0.0.30 on belongs to one family (bugs with a shared cause or are
 - [INVENTORY-CATALOG-LOOKUP-40](bugs/INVENTORY-CATALOG-LOOKUP-40.md): Inventory catalogue lookup and name sorting use an equality-only comparison (open, high)
 - [INVENTORY-CATALOGUE-PARTIAL-54](bugs/INVENTORY-CATALOGUE-PARTIAL-54.md): The item catalogue holds Morrowind items only: no lockpicks, probes, repair tools, apparatus or carried lights (open, medium)
 - [INVENTORY-EQUIP-KINDS-NOT-YET-67](bugs/INVENTORY-EQUIP-KINDS-NOT-YET-67.md): Arrows and bolts, lockpicks and probes cannot be equipped from the inventory, and repair tools cannot be used (open, medium)
+- [INVENTORY-LOAD-RISES-ON-DROP-72](bugs/INVENTORY-LOAD-RISES-ON-DROP-72.md): The carried load rises while items are dropped from the inventory (877 shown) (open, medium)
 - [ITEM-AIM-UNDER-OTHERS-69](bugs/ITEM-AIM-UNDER-OTHERS-69.md): The Iron Dagger on the Census and Excise Office table is hard to aim at: the items around and over it take the aim (open, medium)
 - [ITEM-NAMELESS-NO-NAME-SHOWN-69](bugs/ITEM-NAMELESS-NO-NAME-SHOWN-69.md): A takeable item whose record has no name shows an empty title when aimed at and gives no notice when taken, where OpenMW shows its record id (open, low)
 - [ITEM-NAMELESS-NOT-TAKEN-69](bugs/ITEM-NAMELESS-NOT-TAKEN-69.md): Takeable items whose record has no name (the burned-out torches of the Temple Sewers West in Old Mournhold) cannot be aimed at or taken (open, low)
+- [ITEM-SPELL-CASTING-NO-DROP-72](bugs/ITEM-SPELL-CASTING-NO-DROP-72.md): The item "FOR SPELL CASTING" cannot be dropped from the inventory (open, low)
 - [JOURNAL-LOWER-INDEX-ENTRY-64](bugs/JOURNAL-LOWER-INDEX-ENTRY-64.md): A Journal command at or below the quest index adds no entry, no finished or restart mark and no notice (open, medium)
 - [JOURNEY-STEP7-FIGHT-NO-DAMAGE-71](bugs/JOURNEY-STEP7-FIGHT-NO-DAMAGE-71.md): In the opening journey's fight step the summoned guard fights but takes no health off the player, since v0.0.71-dev2 (open, medium)
 - [LOADED-ITEMS-NOT-WEIGHED-61](bugs/LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load (open, medium)
@@ -9523,6 +9564,7 @@ Every bug from v0.0.30 on belongs to one family (bugs with a shared cause or are
 - [CHIMPORT-LAYER-CELL-EMPTY-67](bugs/CHIMPORT-LAYER-CELL-EMPTY-67.md): CHIM import counts a cell only an expansion holds as empty: it is built as flat ground with nothing placed (open, high)
 - [CONNECT-WORKTREE-ADMIN-NAME-70](bugs/CONNECT-WORKTREE-ADMIN-NAME-70.md): The release connect step attached its new worktree to an older worktree's git data when the folder name was already taken (open, medium)
 - [DELIVER-RESUME-OWN-OUTPUT-66](bugs/DELIVER-RESUME-OWN-OUTPUT-66.md): A resumed delivery stopped on the package outputs of its own failed try (open, medium)
+- [DEV-KIT-REGISTER-DOCS-STALE-72](bugs/DEV-KIT-REGISTER-DOCS-STALE-72.md): A development snapshot's source hand-over was built with an older copy of the bug register and without a finished docs page (open, medium)
 - [DOCS-BARILZAR-FILE-NAME-69](bugs/DOCS-BARILZAR-FILE-NAME-69.md): The dev7 release notes, the changelog, the roadmap, the actor records page and one register entry named the lich Barilzar after his model file instead of his game name (open, low)
 - [DOCS-BUGS-FOLDER-OVER-1000-64](bugs/DOCS-BUGS-FOLDER-OVER-1000-64.md): The bug report folder holds more than 1,000 files, so the GitHub folder view leaves some out (open, low)
 - [DOCS-CELL-COUNTS-44](bugs/DOCS-CELL-COUNTS-44.md): Cell counts in the docs and tracker are stated without saying what they count (open, medium)

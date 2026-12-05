@@ -1,5 +1,14 @@
 # CONVERT-HEAVIER-THAN-ORIGINAL-67: some models convert to many more faces than their source triangles
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.67-dev2 at 2026-11-18 04:24 +0200: Counted by the model census (tools/model_census.py) on the v0.0.67-dev2 line, through the profiles the CHIM frames and rooms start from and the method each uses: 311 models in 324 model and space pairs draw more triangles than their source (251 in rooms, 73 outdoors), 510,930 placed triangles more in all. The largest: gold_100 in rooms (494 to 1,068 triangles, 149 placements), in_sewer_bcorr3_00 (692 to 1,947, 58), flora_bc_vine_02 (148 to 180, 899), contain_de_closet_01 (536 to 672, 150). 15 models repeat a texture more than 64 times on one triangle: in_dagoth_scaffold00 and the three in_dagoth_plate pieces 999 times, in_akulacave00 691, ex_dwrv_wall30 and ex_dwrv_wall60 477, ex_de_ship 245. Every build now lists them in its model census.
+- Reported with v0.0.72-dev3 at 2026-12-04 19:37 +0200: The model census of this build again lists the same 324 model and space pairs as converted heavier than the original.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -28,6 +37,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-17: reported in v0.0.67-dev1
 - 2026-11-18 04:24 +0200: seen again in v0.0.67-dev2: Counted by the model census (tools/model_census.py) on the v0.0.67-dev2 line, through the profiles the CHIM frames and rooms start from and the method each uses: 311 models in 324 model and space pairs draw more triangles than their source ...
+- 2026-12-04 19:37 +0200: seen again in v0.0.72-dev3: The model census of this build again lists the same 324 model and space pairs as converted heavier than the original.
 
 <!-- END GENERATED TIMELINE -->
 

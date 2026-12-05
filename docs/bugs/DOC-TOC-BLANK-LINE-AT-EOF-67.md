@@ -80,6 +80,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [DEBUG-TP-ROOM-ENTRANCE-50](DEBUG-TP-ROOM-ENTRANCE-50.md): dbg tp <room map> finds a batch room s entrance only in Balmora s door list: rooms entered from Seyda Neen, Vivec or a region frame say No converted entrance
 - DELIVER-OUTPUT-NAMES-LATE-59 (no report page): deliver_dev.py checks that its output names are free only after the smoke and hops
 - [DELIVER-RESUME-OWN-OUTPUT-66](DELIVER-RESUME-OWN-OUTPUT-66.md): A resumed delivery stopped on the package outputs of its own failed try
+- [DEV-KIT-REGISTER-DOCS-STALE-72](DEV-KIT-REGISTER-DOCS-STALE-72.md): A development snapshot's source hand-over was built with an older copy of the bug register and without a finished docs page
 - DOC-STATE-01 (no report page): Published release documentation retained stale candidate/current-version claims
 - [DOCS-BARILZAR-FILE-NAME-69](DOCS-BARILZAR-FILE-NAME-69.md): The dev7 release notes, the changelog, the roadmap, the actor records page and one register entry named the lich Barilzar after his model file instead of his game name
 - [DOCS-BUGS-FOLDER-OVER-1000-64](DOCS-BUGS-FOLDER-OVER-1000-64.md): The bug report folder holds more than 1,000 files, so the GitHub folder view leaves some out

@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.72-dev3 (4 December 2026)._
+_Last updated with AmiWind v0.0.72-dev4 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.72-dev4: fourth snapshot of v0.0.72, 4 December 2026](#v0072-dev4-fourth-snapshot-of-v0072-4-december-2026)
 - [v0.0.72-dev3: third snapshot of v0.0.72, 4 December 2026](#v0072-dev3-third-snapshot-of-v0072-4-december-2026)
 - [v0.0.72-dev2: second snapshot of v0.0.72, 4 December 2026](#v0072-dev2-second-snapshot-of-v0072-4-december-2026)
 - [v0.0.72-dev1: first snapshot of v0.0.72, 4 December 2026](#v0072-dev1-first-snapshot-of-v0072-4-december-2026)
@@ -250,6 +251,30 @@ _Last updated with AmiWind v0.0.72-dev3 (4 December 2026)._
 
 <!-- contents end -->
 
+## v0.0.72-dev4: fourth snapshot of v0.0.72, 4 December 2026
+
+The fourth snapshot of v0.0.72, title to come ([release notes](releases/notes/RELEASE-v0.0.72-dev4.md)). The game and the
+builder are the same as in the third snapshot; no game code changed. The documentation is brought up to date, and the
+image is rebuilt because it shows the version. Emulator presets: `AmiWind-v0.0.72-dev4-FS-UAE.fs-uae` and
+`AmiWind-v0.0.72-dev4-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+**Changed**
+
+- The bug register carries the entries and sightings since the third snapshot's copy: the findings at the end of the main
+  quest (Dagoth Ur vanishing from the Facility Cavern and the game stopping when he is struck down, the Heart's swings
+  and missing light burst, the chamber's colours), the carry capacity and the inventory's load, a sharp ring at the
+  right hand under a common robe, a carried light that only the inventory puts away, and the build's single-core Vivec
+  room batch (for example CRASH-BMODEL-NO-EDGES-CAVERN-72, DAGOTH-UR-CAVERN-VANISHES-72, HEART-SWINGS-AFTER-DAGOTH-DEAD-72,
+  INVENTORY-LOAD-RISES-ON-DROP-72, ROOM-BATCH-VIVEC-ONE-CORE-72).
+- The scripted actors page describes the end of the main quest as the game data has it (Dagoth Ur's two forms, the Heart
+  of Lorkhan, the collapse and Azura).
+- The version, the emulator presets and the Toolkit's own version follow the version.
+
+**Known**
+
+- The Known lists of [v0.0.72-dev3](releases/notes/RELEASE-v0.0.72-dev3.md#known-in-this-build) and the lists it names
+  stand.
+
 ## v0.0.72-dev3: third snapshot of v0.0.72, 4 December 2026
 
 The third snapshot of v0.0.72, title to come ([release notes](releases/notes/RELEASE-v0.0.72-dev3.md)). The first-person
@@ -271,6 +296,8 @@ image yet.
 - The Imperial Prison Ship's hold carries its 79 small decorations (PRISON-SHIP-DRESSING-LEFT-OUT-69).
 - The NPC gallery shows an actor's model of each reduction method, with `dbg npcgallery method N` or the keys 1 to 9
   (MESH-SEAM-METHOD-62).
+- The scripted actors page describes the end of the main quest as the game data has it (Dagoth Ur's two forms, the
+  Heart of Lorkhan, the collapse and Azura), and the bug register carries the findings up to this snapshot.
 
 **Changed in the builder**
 
@@ -280,6 +307,9 @@ image yet.
 - The world object count reads the engine's smoke and glow tables (CENSUS-EFFECT-TABLES-MISSED-72).
 - The hot oil table is tried in a build's first minute.
 - The release listing test's own checkout ignores the repository variables of its caller (TEST-FIXTURE-GIT-ENV-LEAK-72).
+- The actor reduction methods count in an appearance's, a creature model's or a resident's unit key only for a model that
+  uses a method other than method 1, so the default bakes keep their keys and are reused (BUILD-UNIT-KEYS-REACH-64,
+  BUILD-ROOM-ACTOR-REKEY-67).
 
 **Known**
 

@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 8 times; something has to be done
+## PERSISTING: reported 9 times; something has to be done
 
 - Reported with v0.0.57-dev1 at 2026-10-30 11:17 +0200: v0.0.57-dev2 full build (2026_10_30_v0.0.57-dev1_full-dev2_2a4027c): actor-library again at 1.6 of 12 cores with 415 units queued and none running, the same start-up stall as the dev1 build
 - Reported with v0.0.57-dev4 at 2026-10-30 19:19 +0200: PERSISTING: dev4 full run 2026_10_30_v0.0.57-dev4_full-...-after-the-collision-fix_c53994d, actor-library at 11.78 of 24 cores with 37 units queued and 23 running (fail_watch UNDERUSED); the resource plan had already throttled it to 19 workers for memory (672 MiB each beside a 741 MiB parent), so part of this is the memory limit, part the slowest unit's tail
@@ -12,6 +12,7 @@
 - Reported with v0.0.67-dev3 at 2026-11-18 21:47 +0200: Seen again on the v0.0.67-dev3 line test build: the actor-library stage ran on 1.0 of 24 planned cores for about 310 s while the NPC library was at 507-512 of 530 and the creature library baked its one remaining unit (the storm atronach fell back to the kf bake); the stage then returned to about 23 cores. The last units of one library and the single unit of the other do not overlap, so the tail runs on one core.
 - Reported with v0.0.67-dev3 at 2026-11-19 03:14 +0200: Seen again on a test build of the v0.0.67-dev3 line: the actor-library stage ran on about 4 of its 12 allowed cores for about six minutes with 31 units queued and none running.
 - Reported with v0.0.68-dev8 at 2026-11-22 22:16 +0200: Again in v0.0.68-dev8: in the NPC model step less than half the allowed cores were busy while thirty-one units waited and no unit was in work.
+- Reported with v0.0.72-dev3 at 2026-12-04 19:18 +0200: Seen again in the v0.0.72-dev3 build: the actor methods stage, which builds the creature and NPC libraries again with other reduction methods, ran on about four of 24 cores for over three minutes with its units queued.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -56,6 +57,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18 21:47 +0200: seen again in v0.0.67-dev3: Seen again on the v0.0.67-dev3 line test build: the actor-library stage ran on 1.0 of 24 planned cores for about 310 s while the NPC library was at 507-512 of 530 and the creature library baked its one remaining unit (the storm atronach ...
 - 2026-11-19 03:14 +0200: seen again in v0.0.67-dev3: Seen again on a test build of the v0.0.67-dev3 line: the actor-library stage ran on about 4 of its 12 allowed cores for about six minutes with 31 units queued and none running.
 - 2026-11-22 22:16 +0200: seen again in v0.0.68-dev8: Again in v0.0.68-dev8: in the NPC model step less than half the allowed cores were busy while thirty-one units waited and no unit was in work.
+- 2026-12-04 19:18 +0200: seen again in v0.0.72-dev3: Seen again in the v0.0.72-dev3 build: the actor methods stage, which builds the creature and NPC libraries again with other reduction methods, ran on about four of 24 cores for over three minutes with its units queued.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -64,7 +66,7 @@ _Last updated with AmiWind v0.0.57-dev5 (30 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 8 times; something has to be done](#persisting-reported-8-times-something-has-to-be-done)
+- [PERSISTING: reported 9 times; something has to be done](#persisting-reported-9-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 30 October 2026](#status-30-october-2026)
 - [Symptom](#symptom)
@@ -336,6 +338,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [REUSE-VERIFY-SLOW-BESIDE-MODULE-STAGES-68](REUSE-VERIFY-SLOW-BESIDE-MODULE-STAGES-68.md): Reusing the room batches of an earlier build took about 37 seconds where earlier reuses took 5
 - [ROOM-BAKE-FOOTPRINT-SLOW-48](ROOM-BAKE-FOOTPRINT-SLOW-48.md): The room actor bake's footprint rule with the collision-box test is more than 100 times slower
 - [ROOM-BATCH-CORES-49](ROOM-BATCH-CORES-49.md): The room batches stage ran on about two of its eight cores for minutes before its first room, and kept few of its finished rooms when stopped
+- [ROOM-BATCH-VIVEC-ONE-CORE-72](ROOM-BATCH-VIVEC-ONE-CORE-72.md): The Vivec room batch runs on one core for about five minutes before its rooms run side by side
 - ROOM-RESIDENTS-KEY-SERIAL-49 (no report page): The room residents step opens its unit cache once per resident: 233 s on one core before any cached resident is restored
 - [SHELL-ORPHAN-STARVES-GATE-66](SHELL-ORPHAN-STARVES-GATE-66.md): A leftover process in the shell container starved a gate; nothing in the master builder noticed the stall
 - [SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70](SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70.md): The slow-stage alert reports a normal reuse of a stage as a stall: it compares it with a recorded time lower than any recent reuse of that stage

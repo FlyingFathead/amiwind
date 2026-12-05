@@ -1,6 +1,19 @@
 # Scripted actors: Dagoth Ur, the Heart of Lorkhan and Vivec
 
-_Last updated with AmiWind v0.0.66-dev11 (16 November 2026)._
+_Last updated with AmiWind v0.0.72-dev3 (4 December 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Who they are](#who-they-are)
+- [Dagoth Ur, the first meeting](#dagoth-ur-the-first-meeting)
+- [Dagoth Ur in the chamber](#dagoth-ur-in-the-chamber)
+- [The Heart of Lorkhan](#the-heart-of-lorkhan)
+- [The end of the quest](#the-end-of-the-quest)
+- [Vivec](#vivec)
+- [What AmiWind does today](#what-amiwind-does-today)
+
+<!-- contents end -->
 
 A handful of the base game's actors are not ordinary residents: they are creature records with their own scripts,
 and the end of the main quest depends on what those scripts do. This page says, in our own words, what the original
@@ -23,16 +36,36 @@ Three more scripts name them: each ash vampire's script, the dreamer workers' sc
 ## Dagoth Ur, the first meeting
 
 The first Dagoth Ur speaks once when the player comes within 800 units: one greeting if the player carries all
-three of Kagrenac's tools (Keening, Sunder, Wraithguard), another if not. He is a fighting creature; when he dies,
-a sparkle effect plays where he stood, the two Akulakhan doors grind open (each turns about 45 degrees with a stone
-door sound) and his body is removed.
+three of Kagrenac's tools (Keening, Sunder, Wraithguard), another if not. He is a fighting creature (health 300,
+magicka 300, fatigue 500, fight 40). He can also be talked to; the dialogue's last choice, to end it and prepare to
+fight, sets his fight value to 90 and the quest `C3_DestroyDagoth` to stage 5. Nothing requires that talk. Only three
+things in the three masters write that quest: that dialogue choice (5), `EndGame` (20) and `AzuraEnd` (50). Stage 10
+exists in the journal data, but nothing writes it.
+
+His death is unconditional: the branch tests no dialogue, journal stage, item or global, and the script moves the
+player nowhere. It is the same script text in all three masters (Morrowind, Tribunal and Bloodmoon). When he dies, in
+order: the object `dagoth ur death sparkles` is enabled; both spherical doors (the activators `akula door a` and
+`akula door b`, one spot, 0x42199 and 0x4219A) play the stone door sound; for 4.5 seconds `akula door b` turns minus 10
+and `akula door a` plus 10 degrees a second (45 degrees in all); his body is disabled after half a second. He is a
+fake death: no journal entry is written and the Heart is untouched. The way on is the two unlocked cell doors behind the
+spheres (`door_dwrv_double00` and `door_dwrv_double01`, 0x3F035 and 0x3F036), which the player enters by hand; nothing
+teleports the player. The Heart Ring (`heart ring`, 0x67E3A) is an ordinary placed ring on the floor there. The
+sparkles object is a particle effect with no animation group of its own, so the death script's `PlayGroup Death1` has
+nothing to play: the model (`i\active_dag_port10.NIF`) is two particle systems of camera-facing textured quads (125
+particles each, emitting for the first 1.67 seconds of a 3.33 second loop) beside one small plain mesh of 24 vertices.
+Like every reference of the base game's cells it is placed enabled; no cell reference of the base game is marked
+initially disabled, and each hidden object is hidden by a script.
 
 ## Dagoth Ur in the chamber
 
-He is the one the player fights. His script stops Recall and Intervention for as long as he exists, speaks his
+He is the one the player fights (health, magicka and fatigue 1,000, fight 100; placed near the exit crank at the top of
+the chamber, 0x3FF7E). His script stops Recall and Intervention for as long as he exists, speaks his
 welcome once, a second after the player arrives, and keeps him alive: whenever his health drops under 1,000 it is
 set back, and his magicka is refilled, so he cannot be killed while the Heart lives. His protective shield spells
-follow the Heart: a different shield for each Keening strike the Heart has taken, none after the fourth. Once the
+follow the Heart: a different shield for each Keening strike the Heart has taken (`dagoth_ur_shield_01` fire at none,
+`02` frost after one, `03` lightning after two, `04` the plain shield after three, each of magnitude 50), none after the
+fourth. The script has a slip at the third strike (it removes shield 01 where it meant 03), so the lightning shield
+stays beside the plain one until the next strike. Once the
 Heart is destroyed his health is capped low and his magicka emptied, and he can die.
 
 His "aggro from the start" is the Heart's script, not his: when the player first comes within 500 units of the
@@ -42,32 +75,66 @@ and magicka each); when the quest's last stage is reached, any ash vampire still
 
 ## The Heart of Lorkhan
 
-The Heart cannot be killed by damage: its script sets its health high every frame. It beats (a looping sound),
-and only after it has been struck with Sunder does it change its sound and start counting strikes with Keening.
-Each of the first four Keening strikes plays one of the Heart's own animation groups (Idle2 to Idle5) and a line
-from Dagoth Ur; the first one also turns him hostile. The fifth plays its death group (Death1), stops its sounds and
-sets the global HeartDestroyed. After that a rumble plays until the player leaves, and the Heart is gone when the
-cell changes.
+The Heart cannot be killed by damage: its script sets its health to 5,000 every frame until it is destroyed (nothing
+in the script tests an enchantment). It beats (the looping sound `heart`, `Fx\heart.wav`), and only a hit with Sunder
+(`HitOnMe`) changes it to the second loop (`heartsunder`, `Fx\heart2.wav`; the first loop is not stopped then) and
+makes Keening hits count. Keening hits before the Sunder hit count for nothing; the five do not have to follow one
+another closely. Each of the first four Keening strikes plays one of the Heart's own animation groups (Idle2 to
+Idle5) and a voice line spoken through the Heart's own script (`Hit Heart 1` to `4`); the first one also sets Dagoth
+Ur's fight value to 100 and starts his combat. The fifth plays the fifth voice file `Hit Heart 6` (there is a `Hit Heart
+5` file the script never plays), the death group (Death1), stops both loops and sets the global `HeartDestroyed`.
+After that the loop `endrumble` (`Fx\envrn\endrumble.wav`) plays until the player leaves, and the Heart is disabled
+when the cell changes. The model's animation groups carry their own sounds as text keys: `hearthit1` to `hearthit4`
+on Idle2 to Idle5 and `heartdead` on Death1.
+
+What the Heart looks like is the model's own work (`r\heart_Akulakhan.NIF`, with its keyframe file); no other object
+is enabled for it. A translucent orb surrounds the solid heart: four shells (nodes `fire`, `frost`, `shock`, `magica`,
+textures `vfx_firealpha01`, `vfx_frost_shield`, `vfx_lightning_shield` and `vfx_purplehaze`), each drawn additively
+(source alpha, destination one) with scrolling textures, shown one at a time by the Idle groups: the red-orange `fire`
+shell while it rests, then the others with the strikes. Death1 runs 4.27 seconds: the heart turns while it shrinks to
+7 percent of its size (2.3 seconds from the group's start), then is hidden; a burst of particles (0.33 seconds, size
+50) and six camera-facing flare nodes (`large rays`, `small rays` and four `Mesh` quads with textures
+`vfx_blulite02`, `vfx_restore_glow` and others, additive, fading in from about 2.3 seconds after the start and turning)
+play around it. In the chamber a light named `akul_glow_1024` (no model, radius 1,024, red, slowly pulsing) is placed
+twice near the Heart (0x7497C and 0x75F74); it lights the room and draws nothing.
 
 ## The end of the quest
 
 When the Heart is destroyed, the global `EndGame` script advances the main quest's journal, plays the collapse of
 Akulakhan and the bridge (their Death1 groups), removes the blight cloud over Red Mountain and clears its weather,
-kills Dagoth Ur and his remaining Ash Vampires, allows teleporting again and rewards the player's reputation. The
-dreamer workers in the chamber die too.
+kills Dagoth Ur and his remaining Ash Vampires, allows teleporting again, sets the global `DestroyBlight` to -1 and
+rewards the player's reputation (plus 10). The dreamer workers in the chamber die by their own script
+(`dreamerWorkerScript`: health 0 once `HeartDestroyed` is set, disabled once `DestroyBlight` is -1). The same script
+text of `EndGame` is in all three masters.
 
-`EndGame` does not start at the last strike. Two invisible markers in the chamber (`dagoth destroy detector`, script
-`DagothDoorDetector`), one by the entrance and one off the bridge, start it once the Heart is destroyed and the player
-comes within 1,200 units of either, so the collapse begins as the player leaves the Heart. Its journal stage is 20 of
-`C3_DestroyDagoth`. From the Heart's destruction on, Dagoth Ur's script holds his health at 200 at most, until
-`EndGame` sets it to 0.
+`EndGame` does not start at the last strike. Two markers in the chamber (the activator `dagoth destroy detector`, a
+Dwemer bucket model, script `DagothDoorDetector`), 0x3FF80 at (131.12, 1326.75, 1725.76) near the top exit and 0x3FF81
+at (-224.98, 245.97, -10.93) beyond the rope bridge, start it once `HeartDestroyed` is 1, `DestroyBlight` is 0 and the
+player comes within 1,200 units of either. The Heart is more than 3,200 units from both, so the collapse begins only
+as the player leaves it. The collapse is two separate animated objects, each with its own Death1 group: Akulakhan
+(`in_akulakhan00`) and the rope bridge (`in_dagoth_bridge00`, whose group carries a sound key). `DestroyBlight` is
+stored in the master as a tiny non-zero float, which the game reads as the short 0; a reader that keeps the float
+never starts the end script. The journal stage written is 20 of `C3_DestroyDagoth`; `GhostfenceScript` disables its
+object and stops its sound at 20 or more. From the Heart's destruction on, Dagoth Ur's script holds his health at 200
+at most, until `EndGame` sets it to 0.
 
-The quest itself ends in Dagoth Ur, Facility Cavern. Azura's spirit there (`azura spirit`, script `AzuraEnd`) is
-hidden by its own script on the player's first visit, below stage 20. At stage 20 it enables itself again, but only if
-it is hidden, so a player who first enters the cavern at stage 20 never sees it. Once enabled, it appears when the
-player comes within 800 units. Within 250 it takes the controls and plays the ending video. Then it sets
-`C3_DestroyDagoth` and `A1_SleepersAwake` to 50, enables the Ring of Azura beside it and gives the controls back. Nine
-seconds later it is gone. The ring hides itself whenever the player arrives, and spins until it is taken.
+The way out of the chamber is the exit crank (`in_dwrv_crank_akula00`, script `Akula_innerdoors`, at (-378.05,
+2009.06, 1830.00)). Its only condition is the activation: no journal stage, global or state of either Dagoth Ur. It
+plays a door sound, turns the crank 20 degrees a second for 9 seconds and turns the two exit doors (the statics
+`akula_door00` and `akula_door01`) in opposite directions at 10 degrees a second, 90 degrees in all; the stone door
+sound plays after 1 second. At 20 seconds the doors turn back for 9 seconds (with the stone sound again); at 29 seconds
+the doors are set to their start angles and the crank can be used again. A second activation while it runs is ignored.
+
+The quest itself ends in Dagoth Ur, Facility Cavern. Azura's spirit there (`azura spirit`, script `AzuraEnd`, 0x67E39
+at (4037.44, 5301.53, 14208.00)) is placed enabled and hidden by its own script on its first run below stage 20. At
+stage 20 it enables itself again, but only if it is hidden, so a player who first enters the cavern at stage 20 finds
+it enabled but idle for good: its script never moves on. Once enabled from hidden, it appears (Idle2) when the player
+comes within 800 units. Within 250 it takes the controls; after 3 seconds it plays the ending video. Then it sets
+`C3_DestroyDagoth` to 50, enables the Ring of Azura beside it and gives the controls back. Nine seconds later it is
+gone. Tribunal.esm replaces this script with one that also sets `A1_SleepersAwake` to 50 (Morrowind.esm alone has no
+such line, Bloodmoon.esm no copy of it), so with the full game that line is in force. The ring (`ring of azura`, a
+placed ring with the script `ringAzuraScript`) is placed enabled, hides itself whenever the player arrives, and spins
+until it is taken; taking it casts its own spell on the player.
 
 In the original the ending video stops the game until it ends, and the script goes on after it. No session has reached
 the ending video in AmiWind yet. Read from the engine's code only (not seen), the video would play over the scene while

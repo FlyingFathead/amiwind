@@ -30,6 +30,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-13: UI-DEATH-DAMAGE-TINT-38: UI-DEATH-DAMAGE-TINT-38: Maintainer reported lava damage tint also colours the death menu and selection.
 - 2026-10-13: UI-DEATH-DAMAGE-TINT-38, candidate: UI-DEATH-DAMAGE-TINT-38 (2026-10-13): RC1 source requests an untinted death-prompt palette and freezes world clocks after the death animation.
 - 2026-10-14: Renewed RC2 gameplay reports: SAVE-TELEPORT-CHECKPOINT-38, SAVE-LAVA-DEATH-LOOP-38 and UI-DEATH-DAMAGE-TINT-38: 13 October 2026: unknown image metadata no longer labels reports legacy-only.
+- 2026-12-04 17:23 +0200: seen again in v0.0.72-dev1: The red damage tint is also drawn over the open inventory window during a fight.
 
 <!-- END GENERATED TIMELINE -->
 

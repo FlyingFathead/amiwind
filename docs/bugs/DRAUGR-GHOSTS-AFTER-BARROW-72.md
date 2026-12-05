@@ -20,6 +20,17 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-04: reported in v0.0.72-dev1
+- 2026-12-04 16:37 +0200: seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 after a teleport to the Heart Chamber: Dagoth Ur is drawn as several draugr and a skeleton, flickering, the creatures of the barrow visited earlier; the same models follow the player from map to map.
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category

@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 36 times; something has to be done
+## PERSISTING: reported 37 times; something has to be done
 
 - Reported with v0.0.32-dev at 2026-10-08 (time not recorded): BUILD-IMAGE-UNDERUSED-32: parts of the image step still serial
 - Reported with v0.0.36-dev3 at 2026-10-11 00:43 +0300: audio payload and CHIM maps serial, stats on one core
@@ -40,6 +40,7 @@
 - Reported with v0.0.71-dev6 at 2026-12-02 01:23 +0200: Seen again in the v0.0.71-dev6 build: the image step ran on about 6 of 24 cores for 6 minutes.
 - Reported with v0.0.71 at 2026-12-02 23:56 +0200: On the v0.0.71 release build that reuses the seventh snapshot, the image step ran on 5 of its 24 cores for six minutes.
 - Reported with v0.0.71 at 2026-12-03 11:47 +0200: On the v0.0.71 release build from scratch, the image step ran on 6 of its 24 cores for six minutes during its per-map memory check.
+- Reported with v0.0.72-dev3 at 2026-12-04 19:25 +0200: The early image steps ran one after another again (world UI alone took 22 seconds on one core), keeping the image step on about 7 of 24 cores for six minutes.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -108,6 +109,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-02 01:23 +0200: seen again in v0.0.71-dev6: Seen again in the v0.0.71-dev6 build: the image step ran on about 6 of 24 cores for 6 minutes.
 - 2026-12-02 23:56 +0200: seen again in v0.0.71: On the v0.0.71 release build that reuses the seventh snapshot, the image step ran on 5 of its 24 cores for six minutes.
 - 2026-12-03 11:47 +0200: seen again in v0.0.71: On the v0.0.71 release build from scratch, the image step ran on 6 of its 24 cores for six minutes during its per-map memory check.
+- 2026-12-04 19:25 +0200: seen again in v0.0.72-dev3: The early image steps ran one after another again (world UI alone took 22 seconds on one core), keeping the image step on about 7 of 24 cores for six minutes.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -116,7 +118,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 36 times; something has to be done](#persisting-reported-36-times-something-has-to-be-done)
+- [PERSISTING: reported 37 times; something has to be done](#persisting-reported-37-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Seen again: 7 November 2026 (v0.0.62-dev1)](#seen-again-7-november-2026-v0062-dev1)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)
@@ -480,6 +482,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [REUSE-VERIFY-SLOW-BESIDE-MODULE-STAGES-68](REUSE-VERIFY-SLOW-BESIDE-MODULE-STAGES-68.md): Reusing the room batches of an earlier build took about 37 seconds where earlier reuses took 5
 - [ROOM-BAKE-FOOTPRINT-SLOW-48](ROOM-BAKE-FOOTPRINT-SLOW-48.md): The room actor bake's footprint rule with the collision-box test is more than 100 times slower
 - [ROOM-BATCH-CORES-49](ROOM-BATCH-CORES-49.md): The room batches stage ran on about two of its eight cores for minutes before its first room, and kept few of its finished rooms when stopped
+- [ROOM-BATCH-VIVEC-ONE-CORE-72](ROOM-BATCH-VIVEC-ONE-CORE-72.md): The Vivec room batch runs on one core for about five minutes before its rooms run side by side
 - ROOM-RESIDENTS-KEY-SERIAL-49 (no report page): The room residents step opens its unit cache once per resident: 233 s on one core before any cached resident is restored
 - [SHELL-ORPHAN-STARVES-GATE-66](SHELL-ORPHAN-STARVES-GATE-66.md): A leftover process in the shell container starved a gate; nothing in the master builder noticed the stall
 - [SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70](SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70.md): The slow-stage alert reports a normal reuse of a stage as a stall: it compares it with a recorded time lower than any recent reuse of that stage

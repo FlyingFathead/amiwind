@@ -100,6 +100,13 @@ has been seen in a played game on this snapshot's image yet, and the checklist l
   caller that had set them no longer has its own repository re-initialised by the test
   (TEST-FIXTURE-GIT-ENV-LEAK-72).
 - This version's emulator presets and the Toolkit's own version line follow the version.
+- The actor reduction methods count in the unit key of a person's appearance, a creature model or a room resident only
+  when that model uses a method other than method 1, the default. Before, adding the methods re-keyed 530 appearances,
+  95 of 96 creature models and 2,324 residents, although the default bake writes the same bytes; a build now reuses
+  them, and the earlier keys are found through the cache's legacy rows (BUILD-UNIT-KEYS-REACH-64,
+  BUILD-ROOM-ACTOR-REKEY-67; docs/BUILD_CACHE.md).
+- The bug register and the scripted actors page (the end of the main quest, checked against the game data) are brought
+  up to date in this snapshot's source hand-over.
 
 ## Needs 32 MB Fast RAM
 

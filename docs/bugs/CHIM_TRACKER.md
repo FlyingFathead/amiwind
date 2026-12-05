@@ -1,6 +1,6 @@
 # CHIM Engine tracker
 
-_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.72-dev3._
+_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.72-dev4._
 
 <!-- Generated whole by tools/bug_register.py render from docs/bugs/bugs.json; do not edit by hand. -->
 
@@ -22,11 +22,11 @@ CHIM version: 0.2.2. 418 CHIM bugs: 211 open, 186 fixed, 21 closed.
 Bugs reported two or more times. Most reports first. Each has its report lines on its page.
 
 - [CHIM-SEYDA-BALMORA-LOAD-HANG-43](CHIM-SEYDA-BALMORA-LOAD-HANG-43.md): Travelling from Seyda Neen to Balmora sometimes hangs on the Loading screen (boot smoke, 2 of about 5 runs) (reported 51 times, closed)
-- [BUILD-CHIM-STAGE-SERIAL-TAIL-36](BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): After the parallel world build the chim stage ran its validation, heap gate and zone walk on one core (about 10 minutes of the 270-frame coast build) (reported 19 times, open)
+- [BUILD-CHIM-STAGE-SERIAL-TAIL-36](BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): After the parallel world build the chim stage ran its validation, heap gate and zone walk on one core (about 10 minutes of the 270-frame coast build) (reported 20 times, open)
 - [BUILD-CHIM-CELLS-PRIVATE-LIST-47](BUILD-CHIM-CELLS-PRIVATE-LIST-47.md): The releases' CHIM cell list was not in the source tree; public builds had no CHIM exterior cells (reported 11 times, fixed)
 - [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): The image step scans maps on about one core and runs the actor ground check under half the pool (reported 10 times, open)
-- [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running (reported 8 times, open)
-- [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers (reported 7 times, open)
+- [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running (reported 9 times, open)
+- [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers (reported 8 times, open)
 - [CHIM-AZURA-FLOATING-FLORA-43](CHIM-AZURA-FLOATING-FLORA-43.md): Plant or tree pieces hang in the air at Azura's Coast (cell 16,7) (reported 7 times, open)
 - [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): The image step's CHIM room actor bake takes about two minutes on one core when every room resident is already cached (reported 7 times, open)
 - [BUILD-CHIM-MAIN-MEMORY-46](BUILD-CHIM-MAIN-MEMORY-46.md): The CHIM stage main process holds so much memory that the memory guard starves its own workers (reported 5 times, open)
@@ -79,6 +79,7 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 - [CHIM-REBUILD-NOT-IDENTICAL-68](CHIM-REBUILD-NOT-IDENTICAL-68.md): The CHIM world rebuilt from unchanged inputs wrote files that differ from the cached build, so the stages after it ran again (reported 2 times, open)
 - [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): Roads and paths on the ground look blocky: each texture square is drawn with hard edges instead of blending into its neighbours (reported 2 times, open)
 - [CHIM-ZONE-BUDGET-33](CHIM-ZONE-BUDGET-33.md): The engine's default CHIM zone does not hold the active ring of Seyda Neen or of Balmora's south-west corner (reported 2 times, fixed)
+- [CONVERT-HEAVIER-THAN-ORIGINAL-67](CONVERT-HEAVIER-THAN-ORIGINAL-67.md): Some models convert to many more faces than their source triangles: surfaces whose texture repeats hundreds of times are split again and again at the texture extent limit (reported 2 times, open)
 - [HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47](HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47.md): Some mushrooms in the Seyda Neen region cannot be picked: a tree sprite blocks the pick (reported 2 times, open)
 - [IMAGE-BOOT-PAYLOAD-OVER-2GIB-48](IMAGE-BOOT-PAYLOAD-OVER-2GIB-48.md): The v0.0.48-dev2 image stopped in its payload preflight: the boot payload (2.75 GB with the batch room residents and the CHIM interior store) is over one partition and the layout could not split it (reported 2 times, open)
 - [IMAGE-ONE-HDF-TARGET-36](IMAGE-ONE-HDF-TARGET-36.md): The game ships on two drive images and three world partitions; the project target is the whole game on one HDF (reported 2 times, fixed)
@@ -88,16 +89,16 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 Newest first: the last 10 dated events of CHIM bugs, from their entries (reports, history, closure steps).
 
+- 2026-12-04 [CONVERT-HEAVIER-THAN-ORIGINAL-67](CONVERT-HEAVIER-THAN-ORIGINAL-67.md): seen again in v0.0.72-dev3: The model census of this build again lists the same 324 model and space pairs as converted heavier than the original.
+- 2026-12-04 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72-dev3: Seen again in the v0.0.72-dev3 build: the actor methods stage, which builds the creature and NPC libraries again with other reduction methods, ran on about four of 24 cores for over three minutes with its units queued.
+- 2026-12-04 [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): seen again in v0.0.72-dev3: Seen again in the v0.0.72-dev3 build: the world validation's source ownership pass and its last section ran on one to two cores for about two minutes in all.
+- 2026-12-04 [BUILD-CHIM-STAGE-SERIAL-TAIL-36](BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): seen again in v0.0.72-dev3: Seen again in the v0.0.72-dev3 build: the pack step of the world stage spent about 100 s writing the terrain records on one core and about 55 s on the texture ids, so the stage ran well under its cores for about five minutes.
 - 2026-12-04 [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): seen again in v0.0.72-dev2: Seen again on the same v0.0.72-dev2 build: the Vivec town CHIM stage ran about 14 minutes using under a tenth of one core while the rest of the build waited on it.
 - 2026-12-04 [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): reported in v0.0.72-dev2
 - 2026-12-04 [CHIM-TOWN-VIVEC-STAGE-SLOWER-72](CHIM-TOWN-VIVEC-STAGE-SLOWER-72.md): reported in v0.0.72-dev2
 - 2026-12-04 [CHIM-CROSSING-SLUGGISH-43](CHIM-CROSSING-SLUGGISH-43.md): shipped: a numbered build, v0.0.72-dev1 (d47fca2, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2); the delivered build's commit holds the fix commit 24d21003 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-12-04 [BUILD-NO-STALL-ALERT-66](BUILD-NO-STALL-ALERT-66.md): fixed in source: a gated commit, v0.0.67-dev1 (586fd07f); gate 11073: the item that carried the fix is finished
 - 2026-12-03 [BUILD-CHIM-STAGE-SERIAL-TAIL-36](BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): seen again in v0.0.72-dev1: The full world build still packs its frames on one core for about four minutes (terrain records about 107 s).
-- 2026-12-03 [BUILD-CHIM-MAIN-MEMORY-46](BUILD-CHIM-MAIN-MEMORY-46.md): seen again in v0.0.71: On the v0.0.71 release build from scratch, the main world stage's step that builds areas side by side ran on one core for over half an hour while its memory stood at 37.6 of 44 GiB.
-- 2026-12-03 [BUILD-CHIM-VIS-ROWS-SERIAL-42](BUILD-CHIM-VIS-ROWS-SERIAL-42.md): seen again in v0.0.71: On the v0.0.71 release build from scratch, the Solstheim stage's visibility work ran on under 2 of its 8 cores for about 25 minutes, and Mournhold's on under 2 of 5 for about 9 minutes.
-- 2026-12-03 [CHIM-CROSSING-SLUGGISH-43](CHIM-CROSSING-SLUGGISH-43.md): fixed in source: a gated commit, v0.0.72-dev1 (24d21003, after v0.0.71); gate 15080: Walking or teleporting into a town no longer stalls on the arrival: the saved changes to its people apply in about 1 ms instead of about 200 ms, and the quarter-second frame after the arrival is gone.
-- 2026-12-03 [BUILD-SHARED-WRITES-UNATTRIBUTED-52](BUILD-SHARED-WRITES-UNATTRIBUTED-52.md): confirmed by a build: the v0.0.71 release build, v0.0.71 (0978884); no stage wrote another's output in the builds since v0.0.63-dev3, two from scratch: the shared writes are attributed
 
 ## Engine streaming and memory
 

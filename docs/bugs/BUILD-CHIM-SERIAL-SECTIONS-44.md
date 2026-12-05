@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 7 times; something has to be done
+## PERSISTING: reported 8 times; something has to be done
 
 - Reported with v0.0.44 at 2026-10-19 17:00 +0300: v0.0.44 release build (before this fix merged): CHIM validation 131 s on 2.8 of 23 cores, stair gate 1,066 s on 4.9 of 23; perf guard FIX-NOW
 - Reported with v0.0.46-dev1 at 2026-10-20 14:48 +0300: dev1 try 2: CHIM queues stalled with 1351 or 978 units queued, 0 running, 1.1-1.7 cores for 90-376 s; source and receipt 35 s at 2.3 cores; pack 3m51s on 1 core (serial)
@@ -11,6 +11,7 @@
 - Reported with v0.0.57-dev1 at 2026-10-30 04:05 +0200: The v0.0.57-dev1 resource plan (lease 24 threads, 44 GB) holds the chim stage at 1 of 24 workers for about 4h22m: the memory the stages beside it held in earlier runs leaves room for one; 3 GB more would run it about 84 percent faster
 - Reported with v0.0.57-dev1 at 2026-10-30 05:33 +0200: v0.0.57-dev1 full build: the chim stage ran under half its 24 cores in far terrain (3.7 cores, 266 s), source and receipt (1.6 cores, 311 s), visibility rows (9.8 cores, 90 s) and stats writing (5.0 cores, 75 s)
 - Reported with v0.0.67-dev3 at 2026-11-19 03:02 +0200: Seen again on the hands test build of eb12ebaf (2026_11_19_v0.0.67-dev2_full-hands-image4): in the CHIM world pack phase the stage ran on 1.4 of 24 cores for 60 s with 859 units queued and 23 running; the builder's underused check says the stage's own pools run fewer units than allowed.
+- Reported with v0.0.72-dev3 at 2026-12-04 18:53 +0200: Seen again in the v0.0.72-dev3 build: the world validation's source ownership pass and its last section ran on one to two cores for about two minutes in all. Builder speed only.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -51,6 +52,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-30 04:05 +0200: seen again in v0.0.57-dev1: The v0.0.57-dev1 resource plan (lease 24 threads, 44 GB) holds the chim stage at 1 of 24 workers for about 4h22m: the memory the stages beside it held in earlier runs leaves room for one; 3 GB more would run it about 84 percent faster
 - 2026-10-30 05:33 +0200: seen again in v0.0.57-dev1: v0.0.57-dev1 full build: the chim stage ran under half its 24 cores in far terrain (3.7 cores, 266 s), source and receipt (1.6 cores, 311 s), visibility rows (9.8 cores, 90 s) and stats writing (5.0 cores, 75 s)
 - 2026-11-19 03:02 +0200: seen again in v0.0.67-dev3: Seen again on the hands test build of eb12ebaf (2026_11_19_v0.0.67-dev2_full-hands-image4): in the CHIM world pack phase the stage ran on 1.4 of 24 cores for 60 s with 859 units queued and 23 running; the builder's underused check says the ...
+- 2026-12-04 18:53 +0200: seen again in v0.0.72-dev3: Seen again in the v0.0.72-dev3 build: the world validation's source ownership pass and its last section ran on one to two cores for about two minutes in all.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -59,7 +61,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 7 times; something has to be done](#persisting-reported-7-times-something-has-to-be-done)
+- [PERSISTING: reported 8 times; something has to be done](#persisting-reported-8-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 19 October 2026](#status-19-october-2026)
 - [Symptom](#symptom)
@@ -447,6 +449,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [REUSE-VERIFY-SLOW-BESIDE-MODULE-STAGES-68](REUSE-VERIFY-SLOW-BESIDE-MODULE-STAGES-68.md): Reusing the room batches of an earlier build took about 37 seconds where earlier reuses took 5
 - [ROOM-BAKE-FOOTPRINT-SLOW-48](ROOM-BAKE-FOOTPRINT-SLOW-48.md): The room actor bake's footprint rule with the collision-box test is more than 100 times slower
 - [ROOM-BATCH-CORES-49](ROOM-BATCH-CORES-49.md): The room batches stage ran on about two of its eight cores for minutes before its first room, and kept few of its finished rooms when stopped
+- [ROOM-BATCH-VIVEC-ONE-CORE-72](ROOM-BATCH-VIVEC-ONE-CORE-72.md): The Vivec room batch runs on one core for about five minutes before its rooms run side by side
 - ROOM-RESIDENTS-KEY-SERIAL-49 (no report page): The room residents step opens its unit cache once per resident: 233 s on one core before any cached resident is restored
 - [SHELL-ORPHAN-STARVES-GATE-66](SHELL-ORPHAN-STARVES-GATE-66.md): A leftover process in the shell container starved a gate; nothing in the master builder noticed the stall
 - [SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70](SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70.md): The slow-stage alert reports a normal reuse of a stage as a stall: it compares it with a recorded time lower than any recent reuse of that stage

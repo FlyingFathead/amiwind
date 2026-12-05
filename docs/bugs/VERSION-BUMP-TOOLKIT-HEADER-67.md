@@ -50,14 +50,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 <!-- END GENERATED TIMELINE -->
 
-_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
+_Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
 - [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
-- [Status: 4 December 2026](#status-4-december-2026)
+- [Status: 17 November 2026](#status-17-november-2026)
 - [Symptom](#symptom)
 - [Where](#where)
 - [How it happened](#how-it-happened)
@@ -71,13 +71,10 @@ _Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 
 <!-- contents end -->
 
-## Status: 4 December 2026
+## Status: 17 November 2026
 
-Fixed in source on the v0.0.72-dev1 line: the version step moves every pin, and the checks before a gate refuse a tree
-whose pins are not connected to the newest published release below its version. Until then the steps were done by
-hand at every opening and caught late each time: v0.0.67-dev1 (the Toolkit header in 6458e885, gate 10993), v0.0.68,
-v0.0.69, v0.0.71 (the Toolkit's own version) and v0.0.72-dev1, whose delivery stopped after passed gates on the Toolkit
-header, the previous-release pin, the size baseline and the Toolkit's own version.
+Open. The three steps were done by hand for v0.0.67-dev1 (the Toolkit header in 6458e885, gate 10993); the tool and the
+gate still miss them.
 
 ## Symptom
 
@@ -107,31 +104,17 @@ connect checks stop.
 
 ## Repair
 
-The version step, when the new version follows a published release (the newest release tag on the public main branch
-below the new version), now moves all four pins in the same step: the previous-release pin, the size baseline from that
-release's build (named, or found as the newest passed full build of exactly that version), the pinned payload line of
-`tests/test_size_ledger.py`, and `tools/toolkit_version.py bump` (the header line and the Toolkit's own version). It
-finds everything it needs before it writes anything, and ends with the same check the gate runs.
-
-The checks before a gate run the delivery's connect check on the tree's files: the previous-release pin, the size
-baseline and its test line, the Toolkit header and the Toolkit's own version, against the newest published release
-below the tree's version. The release's Toolkit is read from the published tag, so the check also holds on the gate's
-staged copy, which has no git history (TOOLKIT-VERSION-CHECK-NO-GIT-64).
-
-`tests/test_release_pins.py` checks from the files alone that the pins agree with each other and that the Toolkit line
-names the version's release (every version change stamps the Toolkit, so it always differs from the pinned release).
+Planned: the version tool runs the Toolkit header bump and, after a release, moves the previous-release pin and the size
+baseline to that release; the gate runs the Toolkit check and checks the pin and the baseline against the newest
+published release; a test with a stale header.
 
 ## Verification
 
-Tests of the version step and of the check on made-up release histories: the tree the v0.0.72 opening left is refused
-with one line per pin; the version step run on a v0.0.71 line moves all four pins and passes the check; a second run
-changes nothing; a missing release build is refused before any file is written. On the real history the check names
-five problems for the v0.0.72 opening commit 57412e6a3 and none for the connected line head d47fca208. Still to see:
-the next version opening passes the delivery's checks without a hand step.
+Pending: the next version opening passes the delivery's checks without a hand step.
 
 ## Prevention
 
-The gate refuses an unconnected tree before staging; `tests/test_release_pins.py` runs in every gate and in hosted CI.
+Pending with the repair: the gate checks above.
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 6 times; something has to be done
+## PERSISTING: reported 7 times; something has to be done
 
 - Reported with v0.0.64 at 2026-11-11 14:34 +0200: The release build: the Vivec room stage bakes its 269 room residents again after the world step (about 20 s a unit against 0.32 s reused, about 85 min at 24 cores), the same wide resident key as the room batches earlier in the same release.
 - Reported with v0.0.66-dev1 at 2026-11-13 01:41 +0200: the v0.0.66-dev1 build (base game only) baked all 1,769 room residents again (about 7 h) because the merging reader of the expansions is in every unit key, though its output for the base game alone is the base game file itself
@@ -10,6 +10,7 @@
 - Reported with v0.0.66-dev2 at 2026-11-13 16:20 +0200: the v0.0.66-dev2 build stopped at its reuse stop on 16 stages (resident-bake 0 of 2147, interior-room 0 of 198, interior-room-chim 0 of 1059, player-parts 0 of 2158 and more): module-level lines and signature defaults count as import-time code of every unit key that reaches the module, so a new constant (the skin row limit), a new default-off parameter (the skin fit) and a new constant in the room stage (a record field name) re-keyed units whose output did not change
 - Reported with v0.0.67-dev2 at 2026-11-18 06:12 +0200: the v0.0.67-dev3 line checked against the v0.0.67-dev2 build: all 2,342 room actor fits would have run again. A fit reads a room through three readers of the room conversion (tools/chim/interior.py), so its key held the whole import-time code of that module and config/chim-rooms.json, which a default value there names; the everywhere recipe in the rooms added one module line and one room setting, neither read by a fit. The fits of 40 rooms (247 placements) of the dev2 image are byte-identical with the dev2 tree, the dev3 line and the fixed tree; the readers moved unchanged into tools/chim/room_records.py and the fits stored before are found again
 - Reported with v0.0.68-dev8 at 2026-11-23 01:27 +0200: Seen on 23 November 2026 from the other side: the player parts, first-person parts and animation table caches key their tool files' import-time code only, so a change inside a bake function leaves the stored units in use, while a change to the known-missing parts list bakes every player part again.
+- Reported with v0.0.72-dev3 at 2026-12-04 17:08 +0200: The seam method test code added for the third development snapshot of v0.0.72 changes the cache keys of every actor model and resident, so a build would bake all of them again although the default method is unchanged.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -46,6 +47,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18 06:12 +0200: seen again in v0.0.67-dev2: the v0.0.67-dev3 line checked against the v0.0.67-dev2 build: all 2,342 room actor fits would have run again.
 - 2026-11-23 01:27 +0200: seen again in v0.0.68-dev8: Seen on 23 November 2026 from the other side: the player parts, first-person parts and animation table caches key their tool files' import-time code only, so a change inside a bake function leaves the stored units in use, while a change to ...
 - 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
+- 2026-12-04 17:08 +0200: seen again in v0.0.72-dev3: The seam method test code added for the third development snapshot of v0.0.72 changes the cache keys of every actor model and resident, so a build would bake all of them again although the default method is unchanged.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -54,7 +56,7 @@ _Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 6 times; something has to be done](#persisting-reported-6-times-something-has-to-be-done)
+- [PERSISTING: reported 7 times; something has to be done](#persisting-reported-7-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [What happens](#what-happens)
 - [Cause](#cause)
@@ -326,6 +328,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [REUSE-VERIFY-SLOW-BESIDE-MODULE-STAGES-68](REUSE-VERIFY-SLOW-BESIDE-MODULE-STAGES-68.md): Reusing the room batches of an earlier build took about 37 seconds where earlier reuses took 5
 - [ROOM-BAKE-FOOTPRINT-SLOW-48](ROOM-BAKE-FOOTPRINT-SLOW-48.md): The room actor bake's footprint rule with the collision-box test is more than 100 times slower
 - [ROOM-BATCH-CORES-49](ROOM-BATCH-CORES-49.md): The room batches stage ran on about two of its eight cores for minutes before its first room, and kept few of its finished rooms when stopped
+- [ROOM-BATCH-VIVEC-ONE-CORE-72](ROOM-BATCH-VIVEC-ONE-CORE-72.md): The Vivec room batch runs on one core for about five minutes before its rooms run side by side
 - ROOM-RESIDENTS-KEY-SERIAL-49 (no report page): The room residents step opens its unit cache once per resident: 233 s on one core before any cached resident is restored
 - [SHELL-ORPHAN-STARVES-GATE-66](SHELL-ORPHAN-STARVES-GATE-66.md): A leftover process in the shell container starved a gate; nothing in the master builder noticed the stall
 - [SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70](SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70.md): The slow-stage alert reports a normal reuse of a stage as a stall: it compares it with a recorded time lower than any recent reuse of that stage

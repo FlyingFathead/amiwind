@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 11 times; something has to be done
+## PERSISTING: reported 12 times; something has to be done
 
 - Reported with v0.0.57 at 2026-10-31 03:46 +0200: v0.0.57 release image run 2026_10_31_v0.0.57_full-v0.0.57-release_7ff625e: every stage passed, the perf guard failed the same two: chim-town-balmora build_resident 86 s, was 52 s (+65 %); chim-town-vivec_city 98 s, was 62 s (+57 %), same units. Worker gates shared the host. Perf only, delivered; the monitor lists the run as failed for this.
 - Reported with v0.0.58-dev1 at 2026-10-31 16:50 +0200: v0.0.58-dev1 build 2026_10_31_v0.0.58-dev1_full-v0.0.58-dev1_3d610fa: every stage passed, the perf guard failed the same two: chim-town-balmora build_resident 101 s, was 52 s (+93 %); chim-town-vivec_city 118 s, was 62 s (+89 %), same units; worker gates (5046, 5088 and more) shared the host. Third sighting: delivered (perf only).
@@ -15,6 +15,7 @@
 - Reported with v0.0.64-dev4 at 2026-11-11 01:51 +0200: v0.0.64-dev4 full build: chim-town-vivec_city build_resident took 146.1 s against 7.1 s before with the same 39 units, compared by CPU time per unit, so not a busy machine. The 39 resident unit keys changed in this build and the units were made again; what changed the keys is still being looked into.
 - Reported with v0.0.67-dev2 at 2026-11-18 (time not recorded): Seen again in the v0.0.67-dev2 build of 0d6f7ab7: the perf guard failed chim-town-balmora build_resident (15 units, 100.3 s of CPU per unit against 18.1 s, on 9.0 cores) and chim-town-vivec_city build_resident (39 units, 122.5 s against 7.1 s, on 11.0 cores). Both town stages were rebuilt in this build because their stage tool changed; their wall times matched the run before (171 s and 495 s against 198 s and 498 s). The stages passed and the build was delivered.
 - Reported with v0.0.67-dev3 at 2026-11-18 22:20 +0200: Seen again on the v0.0.67-dev3 line test build: the perf guard failed chim-town-balmora build_resident (15 units, 392 s wall against 52 s, 5.96 cores) and chim-town-vivec_city build_resident (39 units, 136.3 s CPU per unit against 7.1 s, 8.72 cores). Both stages had been planned for reuse and were refused it at run time (interior and intro wrote different files), so their residents were baked again; the build ran beside a gate and emulator sessions. The size of the gap (6 to 18 times) is more than a busy host explains: whether the baseline units came from the unit cache is not yet checked. The stages passed and their outputs are valid.
+- Reported with v0.0.72-dev3 at 2026-12-04 19:41 +0200: The perf guard again failed the Vivec City town residents step (39 residents at about 144 seconds of processor time each against a recorded 7 seconds); the build's outputs were valid and delivery continued.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -56,13 +57,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-11 01:51 +0200: seen again in v0.0.64-dev4: v0.0.64-dev4 full build: chim-town-vivec_city build_resident took 146.1 s against 7.1 s before with the same 39 units, compared by CPU time per unit, so not a busy machine.
 - 2026-11-18: seen again in v0.0.67-dev2: Seen again in the v0.0.67-dev2 build of 0d6f7ab7: the perf guard failed chim-town-balmora build_resident (15 units, 100.3 s of CPU per unit against 18.1 s, on 9.0 cores) and chim-town-vivec_city build_resident (39 units, 122.5 s against ...
 - 2026-11-18 22:20 +0200: seen again in v0.0.67-dev3: Seen again on the v0.0.67-dev3 line test build: the perf guard failed chim-town-balmora build_resident (15 units, 392 s wall against 52 s, 5.96 cores) and chim-town-vivec_city build_resident (39 units, 136.3 s CPU per unit against 7.1 s ...
+- 2026-12-04 19:41 +0200: seen again in v0.0.72-dev3: The perf guard again failed the Vivec City town residents step (39 residents at about 144 seconds of processor time each against a recorded 7 seconds); the build's outputs were valid and delivery continued.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 11 times; something has to be done](#persisting-reported-11-times-something-has-to-be-done)
+- [PERSISTING: reported 12 times; something has to be done](#persisting-reported-12-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Symptom](#symptom)
 - [Where](#where)
@@ -348,6 +350,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [REUSE-VERIFY-SLOW-BESIDE-MODULE-STAGES-68](REUSE-VERIFY-SLOW-BESIDE-MODULE-STAGES-68.md): Reusing the room batches of an earlier build took about 37 seconds where earlier reuses took 5
 - [ROOM-BAKE-FOOTPRINT-SLOW-48](ROOM-BAKE-FOOTPRINT-SLOW-48.md): The room actor bake's footprint rule with the collision-box test is more than 100 times slower
 - [ROOM-BATCH-CORES-49](ROOM-BATCH-CORES-49.md): The room batches stage ran on about two of its eight cores for minutes before its first room, and kept few of its finished rooms when stopped
+- [ROOM-BATCH-VIVEC-ONE-CORE-72](ROOM-BATCH-VIVEC-ONE-CORE-72.md): The Vivec room batch runs on one core for about five minutes before its rooms run side by side
 - ROOM-RESIDENTS-KEY-SERIAL-49 (no report page): The room residents step opens its unit cache once per resident: 233 s on one core before any cached resident is restored
 - [SHELL-ORPHAN-STARVES-GATE-66](SHELL-ORPHAN-STARVES-GATE-66.md): A leftover process in the shell container starved a gate; nothing in the master builder noticed the stall
 - [SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70](SLOW-STAGE-ALERT-BASELINE-BELOW-RUNS-70.md): The slow-stage alert reports a normal reuse of a stage as a stall: it compares it with a recorded time lower than any recent reuse of that stage

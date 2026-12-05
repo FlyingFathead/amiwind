@@ -22,6 +22,12 @@
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [DAGOTH-UR-CAVERN-VANISHES-72](DAGOTH-UR-CAVERN-VANISHES-72.md) (open): Dagoth Ur moves past the player and disappears from the Facility Cavern after his greeting. Why: The vanishing appears only after the debug new-game preset was used in a game where Dagoth Ur had been killed; a fresh new game does not show it.
+
 ## Bugs in the same category
 
 Family: Debug commands and remote control (`debug-commands`). dbg commands, teleports, debug map loads and the remote console. See [families](README.md#families).

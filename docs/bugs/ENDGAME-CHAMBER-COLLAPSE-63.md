@@ -2,10 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.66-dev10 at 2026-11-16 10:34 +0200: the endgame session ENDGAME-HEART-SESSION-66, run2 on the v0.0.66-dev10 image: the Heart's own part plays now: its five strikes played Idle2 to Idle5 and Death1 on its skeletal table (PlayGroup 5, none missing). The end script's two Death1 calls, on Akulakhan and the bridge, found no skeletal actor (2 missing): the collapse is still not animated.
 - Reported with v0.0.68-dev8 at 2026-11-23 09:11 +0200: The end-pose route for scripted animation groups on placed objects leaves Akulakhans Chamber as it was: Akulakhan is drawn as cut tiles in two of its room types, and the room does not fit the 32 MB minimum with the end-pose models of Akulakhan and the bridge.
+- Reported with v0.0.72-dev1 at 2026-12-04 17:14 +0200: After the Heart of Lorkhan is destroyed and Dagoth Ur is killed, the chamber's collapse does not play: Dagoth Ur does not fall into the lava and the bridge to the Heart stays.
+- Reported with v0.0.72-dev1 at 2026-12-04 17:31 +0200: After the end fight Dagoth Ur's body stays before the Heart and can be searched, and the collapse of the chamber does not play.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -36,19 +38,28 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-09: reported in v0.0.63
 - 2026-11-16 10:34 +0200: seen again in v0.0.66-dev10: the endgame session ENDGAME-HEART-SESSION-66, run2 on the v0.0.66-dev10 image: the Heart's own part plays now: its five strikes played Idle2 to Idle5 and Death1 on its skeletal table (PlayGroup 5, none missing).
 - 2026-11-23 09:11 +0200: seen again in v0.0.68-dev8: The end-pose route for scripted animation groups on placed objects leaves Akulakhans Chamber as it was: Akulakhan is drawn as cut tiles in two of its room types, and the room does not fit the 32 MB minimum with the end-pose models of ...
+- 2026-12-04 17:14 +0200: seen again in v0.0.72-dev1: After the Heart of Lorkhan is destroyed and Dagoth Ur is killed, the chamber's collapse does not play: Dagoth Ur does not fall into the lava and the bridge to the Heart stays.
+- 2026-12-04 17:31 +0200: seen again in v0.0.72-dev1: After the end fight Dagoth Ur's body stays before the Heart and can be searched, and the collapse of the chamber does not play.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
+- [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
 <!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [HEART-SWINGS-AFTER-DAGOTH-DEAD-72](HEART-SWINGS-AFTER-DAGOTH-DEAD-72.md) (open): After Dagoth Ur is killed, a weapon swing is heard by the Heart of Lorkhan and the player is pushed aside. Why: The Heart is run as a fighting creature, so its own scripted animations, including its destruction, may be overridden by combat, and the end of the main quest that follows the Heart's destruction does not play.
 
 ## Bugs in the same category
 
@@ -76,6 +87,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [BOOK-USE-SKIPS-SCRIPT-70](BOOK-USE-SKIPS-SCRIPT-70.md): A book or scroll read from the inventory opens at once without asking its script: the sealed papers show no seal, the council books start no topics
 - [CAPTAIN-EXIT-DOOR-DEAD-AFTER-REENTRY-66](CAPTAIN-EXIT-DOOR-DEAD-AFTER-REENTRY-66.md): The census office's two scripted doors of the captain's wing open only once: used a second time, E does nothing (the exit door to Seyda Neen, and the courtyard door into his room)
 - [CARRIED-RECORDS-SEARCH-PER-KIND-61](CARRIED-RECORDS-SEARCH-PER-KIND-61.md): With hundreds of kinds of item carried, a place load takes up to a minute: one catalogue search per kind
+- [CARRY-CAPACITY-DROPS-GODMODE-72](CARRY-CAPACITY-DROPS-GODMODE-72.md): With god mode on, the player's carry capacity keeps falling (125 to 95) near Dagoth Ur
 - [CAST-ANIM-THIRD-PERSON-62](CAST-ANIM-THIRD-PERSON-62.md): The player's third-person body plays no spellcasting animation when casting
 - [CAST-LOOK-AFTER-RELEASE-66](CAST-LOOK-AFTER-RELEASE-66.md): A spell's look and cast sound start only when the spell leaves, after the cast animation, and the look is off in a default game
 - [CENSUS-CRAB-PLATE-FOCUS-66](CENSUS-CRAB-PLATE-FOCUS-66.md): Census back room: looking at the crab meat on the table, the use key goes to the silver plate under it, so E steals the plate instead of taking the crab meat
@@ -201,10 +213,12 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [INVENTORY-CATALOGUE-PARTIAL-54](INVENTORY-CATALOGUE-PARTIAL-54.md): The item catalogue holds Morrowind items only: no lockpicks, probes, repair tools, apparatus or carried lights
 - [INVENTORY-EQUIP-KINDS-NOT-YET-67](INVENTORY-EQUIP-KINDS-NOT-YET-67.md): Arrows and bolts, lockpicks and probes cannot be equipped from the inventory, and repair tools cannot be used
 - INVENTORY-ITEM-MODEL-PATH-59 (no report page): The inventory catalogue refuses every item whose world model comes from the item model table (progs/items/)
+- [INVENTORY-LOAD-RISES-ON-DROP-72](INVENTORY-LOAD-RISES-ON-DROP-72.md): The carried load rises while items are dropped from the inventory (877 shown)
 - [INVENTORY-OPEN-COST-MANY-KINDS-61](INVENTORY-OPEN-COST-MANY-KINDS-61.md): With hundreds of kinds of item the inventory takes seconds to open, and every Tab reads the item file again
 - [ITEM-AIM-UNDER-OTHERS-69](ITEM-AIM-UNDER-OTHERS-69.md): The Iron Dagger on the Census and Excise Office table is hard to aim at: the items around and over it take the aim
 - [ITEM-NAMELESS-NO-NAME-SHOWN-69](ITEM-NAMELESS-NO-NAME-SHOWN-69.md): A takeable item whose record has no name shows an empty title when aimed at and gives no notice when taken, where OpenMW shows its record id
 - [ITEM-NAMELESS-NOT-TAKEN-69](ITEM-NAMELESS-NOT-TAKEN-69.md): Takeable items whose record has no name (the burned-out torches of the Temple Sewers West in Old Mournhold) cannot be aimed at or taken
+- [ITEM-SPELL-CASTING-NO-DROP-72](ITEM-SPELL-CASTING-NO-DROP-72.md): The item "FOR SPELL CASTING" cannot be dropped from the inventory
 - JOURNAL-BOOK-32-QUESTS-59 (no report page): The journal book lists only the quests of the old 32-slot table, although every quest's stage is now kept
 - [JOURNAL-LOWER-INDEX-ENTRY-64](JOURNAL-LOWER-INDEX-ENTRY-64.md): A Journal command at or below the quest index adds no entry, no finished or restart mark and no notice
 - [JOURNEY-STEP7-FIGHT-NO-DAMAGE-71](JOURNEY-STEP7-FIGHT-NO-DAMAGE-71.md): In the opening journey's fight step the summoned guard fights but takes no health off the player, since v0.0.71-dev2
@@ -411,5 +425,9 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [WEREWOLF-TRANSFORM-RULES-PARTIAL-68](WEREWOLF-TRANSFORM-RULES-PARTIAL-68.md): Turning into a werewolf changes only the stats and takes the gear off: health, the readied spell, temporary effects, the closed windows and the witnesses of the change are not carried
 - [WORLD-BUTTONS-62](WORLD-BUTTONS-62.md): Buttons and levers that should act do nothing, for example the Ghostgate gate buttons on both sides
 - [WORLD-OBJECT-STATE-NOT-SAVED-59](WORLD-OBJECT-STATE-NOT-SAVED-59.md): World objects taken or moved are not remembered: they come back when the cell or room reloads, and saves do not keep them
+
+Related bugs in other categories:
+
+- [HEART-DEATH-LIGHT-BURST-MISSING-72](HEART-DEATH-LIGHT-BURST-MISSING-72.md): The Heart of Lorkhan shrinks and vanishes without its light burst when destroyed
 
 <!-- END GENERATED CATEGORY -->
