@@ -37,8 +37,13 @@ MODES = ('outer', 'today', 'shared', 'needed')
 SHARED_MODES = ('shared', 'needed')
 SHARED_VERTEX_LIMIT = 2000  # engine/aga/src/model.c AW_AliasBudgetAllows: any triangle count on at most 2,000 vertices
 NEEDED_STEP = 40            # faces: the needed count's precision
-NEEDED_MAX = 1600           # faces: the needed search's ceiling (and the source's own count; the budget sheet's largest
-                            # need was the Alit's 1,314)
+NEEDED_MAX = 1600           # faces: the needed search's first ceiling (and the source's own count; the budget sheet's
+                            # largest need was the Alit's 1,314): a model that passes there is searched below it
+NEEDED_LIMIT = 2048         # faces: the second ceiling, tried when the first fails: the engine's triangle limit
+                            # (engine/aga/src/gl_model.h MAXALIASTRIS), lowered until the vertices fit
+                            # SHARED_VERTEX_LIMIT (SEAM-CASES-METHODS-OPEN-72: the Imperial Guard, the Redoran guard and
+                            # Ondi stopped at 1,600)
+LOWER_TRIES = 4             # a ceiling over the vertex limit is lowered at most this often (by the vertices' share)
 NEAREST = 12               # source triangles tried per point for its closest point
 WELD = 3                # decimals: points closer than this are one point of the welded surface
 ROUNDS = 6              # reductions per model at most (the adaptive girth weights; Weerhat passed in the fifth)
@@ -201,10 +206,19 @@ def reduce(shapes, target, groups, rounds=ROUNDS, thin_rims=False, keep_failing=
         with weighted(base * boost):
             v, f = quadric_simplify(pts, ff, [int(target)], max_turn=0.3, locked=locked, anchored=True,
                                     boundary_weight=1.0 if thin_rims else 0.0)[int(target)]
-        if len(f) > target and not keep_failing:
-            return None             # (KEEP_FAILING: the reducer's nearest count is kept, its faces recorded)
-        last = (v, f)
+        # (KEEP_FAILING: the reducer's nearest count is kept, its faces recorded)
+        over = len(f) > target and not keep_failing
         thin = {k.split(' #')[0] for k, g in H.girth(sp, sf, v, f, groups).items() if g < H.GIRTH_KEEP + MARGIN}
+        if over:
+            # a round the reducer could not bring to TARGET is not taken, but the rounds go on: its thin bones weigh
+            # more in the next one, which can reach it (SEAM-CASES-METHODS-OPEN-72: the Imperial Guard's first round
+            # stopped over 1,600 faces and a later one reached it); with no bone thin the next round would be this one
+            if not thin:
+                break
+            for name in thin:
+                boost[face_group == name] *= BOOST
+            continue
+        last = (v, f)
         if not thin:
             row = H.measure(shapes, v, f, groups)
             row['problems'] = H.problems(row)
@@ -237,6 +251,7 @@ def outer_bake(shapes, materials, textures, palette, sources, target, parents=No
     import mesh_seam_check as M
     import npc_geometry as G
     import outer_hull as H
+    H.mark_skin(shapes, materials)      # the clearance's body and worn parts, by texture (in place: drawn_row too)
     named = labelled(shapes, sources, parents, bone_names)
     if named is None:
         return None
@@ -250,17 +265,47 @@ def outer_bake(shapes, materials, textures, palette, sources, target, parents=No
     owner = M.assign_faces(named, v, f)
     entries = [(False, v, f[owner == i]) for i in range(len(shapes))]
     limit = next((lim for lim in G.ALIAS_FACE_LIMITS if lim >= len(f)), G.ALIAS_FACE_LIMITS[-1])
+    face_shapes = []
     try:
         with given(shapes, entries) as complete:
             # the largest limit's skin is the mixed-tile skin: 512 rows of plain tiles are over the renderer's 480
             # (a model of 778 to 960 faces was refused as 'Unsupported alias skin')
             frames, faces, uv, skin = G._bake(shapes, materials, textures, palette, limit, None, [0] * len(shapes),
-                                              None, frozenset(), limit == G.ALIAS_FACE_LIMITS[-1])
+                                              None, frozenset(), limit == G.ALIAS_FACE_LIMITS[-1],
+                                              face_shapes=face_shapes)
             if not complete():
                 return None
     except OutOfOrder:
         return None
-    return frames, faces, uv, skin, row
+    return exact_tag(shapes, frames, face_shapes), faces, uv, skin, row
+
+
+TAG_TOL = 1e-3          # Quake units: the skeletal finish's own tolerance on the shape tag (skeletal_actor)
+
+
+def exact_tag(shapes, frames, face_shapes):
+    """FRAMES (npc_geometry._bake's: frame, vertex, xyz; face fi on vertices 3fi to 3fi + 2) with their last frame,
+    the skeletal bake's shape tag (each vertex's rest point moved (k + 1) x skeletal_actor.SHAPE_TAG along x, k its
+    shape), written from the bake's own face-to-shape list FACE_SHAPES, when every shape of SHAPES carries that tag;
+    FRAMES as they are otherwise. The bake carries a vertex into each frame by the best-fit turn and scale of its
+    nearest source triangle (transfer_vertex), exact for a vertex on that triangle; a vertex the whole-model reduction
+    placed off its shape's surface, by a triangle with two corners on one point, came out up to 0.002 off the tag, over
+    the finish's 0.001 (the Imperial Guard's chest, method 5: 'A baked vertex lost its shape tag';
+    SEAM-CASES-METHODS-OPEN-72)."""
+    from skeletal_actor import SHAPE_TAG
+    shape_of = np.asarray(face_shapes, int)
+    if np.ndim(frames) != 3 or len(frames) < 2 or np.shape(frames)[1] != 3 * len(shape_of) or not len(shapes):
+        return frames
+    if len(shape_of) and (shape_of.min() < 0 or shape_of.max() >= len(shapes)):
+        return frames
+    for k, s in enumerate(shapes):
+        p = np.asarray(s['positions'], float)
+        if len(p) < 2 or not np.allclose(p[-1] - p[0], [(k + 1) * SHAPE_TAG, 0.0, 0.0], rtol=0.0, atol=TAG_TOL):
+            return frames
+    out = np.array(frames, copy=True)
+    out[-1] = out[0]
+    out[-1][:, 0] += (np.repeat(shape_of, 3) + 1) * SHAPE_TAG
+    return out
 
 
 def closest_bary(p, a, b, c):
@@ -372,14 +417,17 @@ def shared_shapes(shapes, points, faces, owner):
 
 
 def shared_bake(shapes, materials, textures, palette, sources, targets, parents=None, bone_names=None,
-                keep_failing=False):
+                keep_failing=False, report=None):
     """The bake's model made by this reduction on shared vertices (npc_geometry.shared_vertex_mdl) at the first of
     TARGETS (face counts) where it passes (or, KEEP_FAILING, at TARGETS[0] whatever it gives): (frames, faces, uv,
     skin, row, facts) with the frames the rest pose and the shape tag (skeletal_actor.SHAPE_TAG), or None. SHAPES: the
-    skeletal bake's tagged input (frame 0 the rest pose)."""
+    skeletal bake's tagged input (frame 0 the rest pose). REPORT (a dict, optional): 'vertices' of the last target
+    whose reduction passed but whose shared vertices are over SHARED_VERTEX_LIMIT (needed_bake lowers its ceiling)."""
     import mesh_seam_check as M
+    import outer_hull as H
     from npc_geometry import shared_vertex_mdl
     from skeletal_actor import SHAPE_TAG
+    H.mark_skin(shapes, materials)      # the clearance's body and worn parts, by texture (in place: drawn_row too)
     named = labelled(shapes, sources, parents, bone_names)
     if named is None:
         return None
@@ -392,6 +440,8 @@ def shared_bake(shapes, materials, textures, palette, sources, targets, parents=
         owner = M.assign_faces(named, v, f)
         parts, facts = shared_shapes(named, v, f, owner)
         if facts['vertices'] > SHARED_VERTEX_LIMIT:
+            if report is not None:
+                report['vertices'] = facts['vertices']
             continue
         tagged = [{**s, 'positions': np.concatenate((s['positions'][:1],
                                                      s['positions'][:1] + [(k + 1) * SHAPE_TAG, 0, 0]))}
@@ -434,23 +484,47 @@ def hull_groups(named):
 
 
 def needed_bake(shapes, materials, textures, palette, sources, today, parents=None, bone_names=None, accept=None):
-    """shared_bake at the fewest faces, from TODAY up to NEEDED_MAX (or the source's own count), at which the
+    """shared_bake at the fewest faces, from TODAY up to the ceilings (or the source's own count), at which the
     reduction passes and ACCEPT (found -> bool: the caller's check of the model as drawn) takes it, to NEEDED_STEP
-    faces: today's count first, then the ceiling, then halving. None when the ceiling fails."""
+    faces: today's count first, then the first ceiling NEEDED_MAX, and when that fails the second, NEEDED_LIMIT (the
+    engine's triangle limit), each lowered by the share of its vertices over SHARED_VERTEX_LIMIT until they fit (at
+    most LOWER_TRIES times); then halving between the last count that failed and the ceiling that passed. None when
+    every ceiling fails."""
     import outer_hull as H
+    H.mark_skin(shapes, materials)      # the clearance's body and worn parts, by texture (in place: drawn_row too)
     named = labelled(shapes, sources, parents, bone_names)
     if named is None:
         return None
+    report = {}
 
     def at(target):
-        found = shared_bake(shapes, materials, textures, palette, sources, [target], parents, bone_names)
+        report.pop('vertices', None)
+        found = shared_bake(shapes, materials, textures, palette, sources, [target], parents, bone_names,
+                            report=report)
         return found if found is not None and (accept is None or accept(found)) else None
     lo = int(today)
     best = at(lo)
     if best is not None:
         return best
-    hi = min(len(H.source_whole(named)[1]), NEEDED_MAX)
-    best = at(hi) if hi > lo else None
+    source = len(H.source_whole(named)[1])
+    hi = lo
+    for ceiling in (NEEDED_MAX, NEEDED_LIMIT):
+        hi = min(source, ceiling)
+        if hi <= lo:
+            break
+        best = at(hi)
+        for _ in range(LOWER_TRIES):
+            if best is not None or report.get('vertices', 0) <= SHARED_VERTEX_LIMIT:
+                break
+            # the reduction passed but its shared vertices are over the engine's limit: fewer faces, by that share
+            lower = min(hi - NEEDED_STEP, int(hi * SHARED_VERTEX_LIMIT / report['vertices']))
+            if lower <= lo:
+                break
+            hi = lower
+            best = at(hi)
+        if best is not None:
+            break
+        lo = max(lo, hi)        # this ceiling fails: the count that passes, if any, is above it
     if best is None:
         return None
     while hi - lo > NEEDED_STEP:
@@ -487,4 +561,5 @@ def summary(row, reducer='outer', **more):
     """The receipt's line of a model made by this reduction (MORE: a shared model's vertices, target, seam faces)."""
     return {'reducer': reducer, 'extent': row['extent'], 'least_girth': row['least_girth'], 'hull': row['hull'],
             'open': row['open'], 'seam_gap': row['seam_gap'], 'lost': len(row.get('lost', [])),
+            **({'clear_out': row['clear_out']} if row.get('clear_at') else {}),
             **({'passes': not row.get('problems')} if reducer != 'outer' else {}), **more}

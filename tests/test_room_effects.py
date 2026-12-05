@@ -1,0 +1,303 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""The rooms' effect activators (EFFECT-ACTIVATORS-DRAWN-72 step 3; tools/chim/room_effects.py, docs/chim/INTERIOR_STORE.md
+"The rooms' effects").
+
+The interior converter leaves every effect activator of a room out (the waterfall sheets, the mist, the steam, the
+bubbles, the lava vents). The CHIM rooms stage brings them back: a sheet (a model with a drawn shape) rides with the
+rooms' fine dressing, within each room's headroom; every particle emitter becomes an effect row of its room map (an
+aw_efx entity the engine reads with the map). Checked here on fixtures: the settings, the selection (the room stage's
+own list, the lava pools left to the rooms' liquid, the sheets by their model), the kind (the effect kinds' own rule),
+the rows (a plume one row a placement, puffs and bubbles one an emitter, turned and scaled, in the room's frame), the
+cap a room, the room map's entities and the census reading them back, and a room with a waterfall sheet keeping it
+(fails on the code before: the dressing's reader had no sheets)."""
+import json
+import math
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+for path in (ROOT / 'tools', ROOT / 'src', ROOT / 'tests'):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
+
+from chim import format as F  # noqa: E402
+from chim import interior as I  # noqa: E402
+from chim import room_dressing as D  # noqa: E402
+from chim import room_effects as R  # noqa: E402
+from chim.frame_map import add_clip_models, empty_world, entities, entity_text  # noqa: E402
+import effect_kinds as E  # noqa: E402
+from test_chim_room_harvest import placement  # noqa: E402
+from test_room_late_passes import BOUNDS, REF, SHELL, SLAB  # noqa: E402
+
+
+def ref(number, ident, model, x=0.0, y=0.0, z=0.0, rz=0.0, scale=1.0, **more):
+    return dict({'number': number, 'id': ident, 'type': 'ACTI', 'model': model, 'position': [x, y, z],
+                 'rotation_radians': [0.0, 0.0, rz], 'scale': scale}, **more)
+
+
+MIST = 'x\\ex_waterfall_mist_s_01.nif'
+SHEET = 'x\\ex_vivec_waterfall_01.nif'
+BUBBLES = 'f\\active_bubbles00.nif'
+RIVER = 'r\\steam_lavariver.nif'
+VENT = 'x\\terrain_lava_ventlg.nif'
+
+
+class SettingsTests(unittest.TestCase):
+    def test_the_shipped_settings_are_the_defaults(self):
+        self.assertEqual(json.loads(R.SETTINGS.read_text(encoding='utf-8'))['sheets'], 'dressing')
+        self.assertEqual(R.settings(), {'sheets': 'dressing', 'rows': 'on'})
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(R.settings(Path(tmp) / 'none.json'), {'sheets': 'dressing', 'rows': 'on'})
+            (Path(tmp) / 'old.json').write_text(json.dumps({'sheets': 'deferred', 'rows': 'off'}), encoding='utf-8')
+            self.assertEqual(R.settings(Path(tmp) / 'old.json'), {'sheets': 'deferred', 'rows': 'off'})
+            (Path(tmp) / 'bad.json').write_text(json.dumps({'sheets': 'all'}), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'sheets must be dressing or deferred'):
+                R.settings(Path(tmp) / 'bad.json')
+
+    def test_only_the_rooms_stage_reads_them(self):
+        # the settings key the CHIM rooms stage alone: no room batch re-keys when they change
+        interior = (ROOT / 'tools' / 'chim' / 'interior.py').read_text(encoding='utf-8')
+        self.assertIn('effect_settings = room_effects.settings()', interior)
+        for name in ('chim_room_batches.py', 'build_aga.py'):
+            self.assertNotIn('room-effects.json', (ROOT / 'tools' / name).read_text(encoding='utf-8'))
+
+
+class SelectionTests(unittest.TestCase):
+    def test_the_room_stages_own_list(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / 'ri_falls'
+            work.mkdir()
+            (work / 'conversion.json').write_text(json.dumps({'cell': 'Falls', 'omitted': [
+                {'reference': 30, 'id': 'ex_waterfall_mist_s_01', 'reason': R.EFFECT_RULE},
+                {'reference': 20, 'id': 'ex_vivec_waterfall_01', 'reason': R.EFFECT_RULE},
+                {'reference': 10, 'id': 'furn_bone_01', 'reason': D.RULE},
+                {'reference': 7, 'id': 'NorthMarker', 'reason': 'editor marker'}]}), encoding='utf-8')
+            self.assertEqual(R.effect_numbers(work), [20, 30])
+            self.assertEqual(R.effect_numbers(Path(tmp) / 'none'), [])
+        # the rule's words are the converter's own
+        from mwad.interior import omission_reason
+        self.assertEqual(omission_reason(ref(1, 'ex_waterfall_mist_01', MIST)), R.EFFECT_RULE)
+
+    def test_sheets_and_the_lava_pools(self):
+        for model in (SHEET, 'x\\ex_vivec_waterfall_05.nif', VENT, 'x\\terrain_lava_vent.nif', 'i\\in_om_waterfall.nif',
+                      'i\\in_om_waterfall_small.nif', 'f\\furn_dwrv_steam_00.nif'):
+            self.assertTrue(R.is_sheet(ref(1, 'x', model)), model)
+        # an untextured 12-triangle box beside the emitter is no sheet, the Solstheim pipe parts' box of its own name too
+        for model in (MIST, BUBBLES, RIVER, 'r\\steam_bluegreen.nif', 'i\\act_sotha_steam00.nif',
+                      'f\\act_bm_pipe_parts00.nif'):
+            self.assertFalse(R.is_sheet(ref(1, 'x', model)), model)
+            self.assertTrue(R.is_effect(ref(1, 'x', model)), model)
+        # a lava pool is the rooms' liquid, never an effect
+        self.assertFalse(R.is_effect(ref(1, 'in_lava_256', 'i\\in_lava_256.nif')))
+        self.assertFalse(R.is_sheet(ref(1, 'in_lava_1024', 'i\\in_lava_1024.nif')))
+        self.assertTrue(R.is_effect(ref(1, 'terrain_lava_ventlg', VENT)))
+
+    def test_the_kind_is_the_effect_kinds_rule(self):
+        cases = [('ex_waterfall_mist_01', []), ('active_bubbles00', []), ('act_bm_steam_01', ['tx_steam.dds']),
+                 ('terrain_lava_ventlg', ['tx_smokealpha00a.dds']), ('in_om_waterfall', ['tx_bubble.dds']),
+                 ('steam_lavariver', []), ('thing', ['tx_firealpha10.dds', 'tx_mist.dds']), ('thing', ['tx_fire.dds']),
+                 ('thing', []), ('ex_mh_pav_water_spray', ['tx_mist.dds']), ('chimney_smoke02', [])]
+        for ident, textures in cases:
+            self.assertEqual(R.kind_of(ident, textures), E.kind_of(ident, [{'texture': t} for t in textures]),
+                             (ident, textures))
+        self.assertEqual([R.kind_of(i, t) for i, t in cases],
+                         ['mist', 'bubbles', 'steam', 'smoke', 'bubbles', 'steam', 'mist', None, None, 'spray', 'smoke'])
+        self.assertEqual(R.KINDS, E.KINDS)
+
+
+class RowTests(unittest.TestCase):
+    def test_a_plume_is_one_row_at_its_placement(self):
+        # the mist: one row at the placement's origin, in the room's frame (less its recentring, a quarter), turned
+        mist = ref(30, 'ex_waterfall_mist_s_01', MIST, 1000.0, 2000.0, 300.0, rz=math.pi / 2, scale=1.5)
+        rows = R.rows_of(mist, [900.0, 1800.0, 100.0], [('mist', (0.0, 10.0, 50.0))], 'mist')
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0]['kind'], rows[0]['origin'], rows[0]['scale'], rows[0]['reference']),
+                         ('mist', [25.0, 50.0, 50.0], 1.5, 30))
+        self.assertAlmostEqual(rows[0]['turn'][0], 0.0)
+        self.assertAlmostEqual(rows[0]['turn'][1], -1.0)      # TES3 turns clockwise: +X to -Y at a quarter turn
+        self.assertEqual(R.rows_of(mist, [0.0, 0.0, 0.0], [], 'mist'), [])
+        self.assertEqual(R.rows_of(mist, [0.0, 0.0, 0.0], [('mist', (0.0, 0.0, 0.0))], None), [])
+
+    def test_puffs_are_a_row_an_emitter(self):
+        # a model of six steam emitters gives six rows, each at its emitter turned and scaled by the placement
+        river = ref(40, 'steam_lavariver', RIVER, 1000.0, 2000.0, 0.0, rz=math.pi / 2, scale=2.0)
+        points = [('steam', (float(k * 100), 0.0, 5.0)) for k in range(6)]
+        rows = R.rows_of(river, [900.0, 1800.0, 0.0], points, 'steam')
+        self.assertEqual(len(rows), 6)
+        for k, row in enumerate(rows):
+            # (100 k, 0, 5) turned a quarter clockwise is (0, -100 k, 5), twice that, then moved
+            want = [(1000.0 - 900.0) * 0.25, (2000.0 - 200.0 * k - 1800.0) * 0.25, 10.0 * 0.25]
+            for a, b in zip(row['origin'], want):
+                self.assertAlmostEqual(a, b, places=2)
+            self.assertEqual((row['kind'], row['reference'], row['scale']), ('steam', 40, 2.0))
+
+    def test_the_rows_of_the_rooms(self):
+        points = {MIST: [('mist', (0.0, 0.0, 50.0))], BUBBLES: [('bubble', (0.0, 0.0, 0.0))],
+                  RIVER: [('steam', (float(k * 100), 0.0, 0.0)) for k in range(6)], VENT: [('smoke', (0.0, 0.0, 120.0))],
+                  SHEET: []}
+        textures = {MIST: ['tx_mist.dds'], BUBBLES: ['tx_bubble.dds'], RIVER: ['tx_steam.dds'] * 6,
+                    VENT: ['tx_smokealpha00a.dds'], SHEET: []}
+        effects = {
+            'ri_a': {'offset': [900.0, 1800.0, 0.0], 'refs': [
+                ref(1, 'ex_waterfall_mist_s_01', MIST, 1000.0, 2000.0), ref(2, 'active_bubbles00', BUBBLES),
+                ref(3, 'steam_lavariver', RIVER, 1000.0, 2000.0), ref(4, 'terrain_lava_ventlg', VENT),
+                ref(5, 'ex_vivec_waterfall_01', SHEET)]},
+            # more rows than a room holds: the nearest its rows' middle kept, the rest named
+            'ri_b': {'offset': [0.0, 0.0, 0.0], 'refs': [ref(100 + k, 'active_bubbles00', BUBBLES, k * 10.0)
+                                                          for k in range(R.ROOM_ROWS_MAX + 2)]}}
+        with mock.patch.object(R, 'model_points', return_value=(points, textures)) as read:
+            rows, report = R.room_rows(Path('data'), effects)
+        read.assert_called_once()
+        self.assertEqual(sorted(read.call_args[0][1]), sorted({MIST, BUBBLES, RIVER, VENT, SHEET}))
+        self.assertEqual([r['kind'] for r in rows['ri_a']], ['mist', 'bubbles'] + ['steam'] * 6 + ['smoke'])
+        self.assertEqual(rows['ri_a'][0]['origin'], [25.0, 50.0, 0.0])
+        self.assertEqual([r['origin'][0] for r in rows['ri_a'][2:8]], [25.0 + 25.0 * k for k in range(6)])
+        self.assertEqual(rows['ri_a'][8]['origin'], [-225.0, -450.0, 30.0])
+        self.assertEqual(len(rows['ri_b']), R.ROOM_ROWS_MAX)
+        self.assertEqual({r['reference'] for r in rows['ri_b']},
+                         {100 + k for k in range(1, R.ROOM_ROWS_MAX + 1)})          # the two ends left out
+        self.assertEqual(report['rows'], 9 + R.ROOM_ROWS_MAX)
+        self.assertEqual(report['rooms'], 2)
+        self.assertEqual(report['rows_by_kind'], {'bubbles': 1 + R.ROOM_ROWS_MAX, 'mist': 1, 'smoke': 1, 'steam': 6})
+        self.assertEqual(report['placements_by_kind'], {'bubbles': 3 + R.ROOM_ROWS_MAX, 'mist': 1, 'smoke': 1,
+                                                        'steam': 1})
+        self.assertEqual(report['not_drawn'], [{'room': 'ri_a', 'reference': 5, 'id': 'ex_vivec_waterfall_01',
+                                                'model': SHEET, 'why': 'no effect kind'}])
+        self.assertEqual(report['rooms_over_cap'], {'ri_b': 2})
+        self.assertEqual(R.room_rows(Path('data'), {}), ({}, {'rows': 0, 'rooms': 0, 'rows_by_kind': {},
+                                                             'placements_by_kind': {}, 'not_drawn': [],
+                                                             'rooms_over_cap': {}}))
+
+    def test_the_cap_is_the_engines(self):
+        world = (ROOT / 'engine' / 'aga' / 'src' / 'aw_efx_world.c').read_text(encoding='utf-8')
+        self.assertIn('#define EFX_ROWS %d ' % R.ROOM_ROWS_MAX, world)
+        header = (ROOT / 'engine' / 'aga' / 'src' / 'aw_efx.h').read_text(encoding='utf-8')
+        for kind, value in R.KINDS.items():
+            self.assertRegex(header, r'#define AW_EFX_%s %d\b' % (kind.upper(), value))
+
+    def test_the_entities_of_the_rows(self):
+        rows = [{'kind': 'steam', 'origin': [25.0, -12.5, 3.25], 'turn': [0.7071, -0.7071], 'scale': 1.25,
+                 'reference': 2 << 22 | 9}]
+        self.assertEqual(R.entity_rows(rows), [{'classname': 'aw_efx', 'origin': '25.00 -12.50 3.25',
+                                                'aw_ref': '%d' % (2 << 22 | 9), '_aw_efx': '3 0.7071 -0.7071 1.2500'}])
+
+
+def room_bsp(tmp, number):
+    """A room map (its worldspawn numbered NUMBER, as the image stamps it) whose one func_wall is the slab bound to REF."""
+    lumps = empty_world(*SHELL)
+    lumps, numbers = add_clip_models(lumps, [SLAB])
+    lumps[0] = entity_text([{'classname': 'worldspawn', 'message': 'Fixture Room', '_aw_cell_int': str(number)},
+                            {'classname': 'func_wall', 'model': '*%d' % numbers[0], 'aw_ref': str(REF),
+                             'origin': '0 0 0'},
+                            {'classname': 'light', 'origin': '0 0 32', 'light': '200'}])
+    path = Path(tmp) / 'room.bsp'
+    path.write_bytes(F.brush_image(lumps)[0])
+    return path
+
+
+class RoomMapTests(unittest.TestCase):
+    def test_the_room_map_carries_the_rows_and_the_census_reads_them(self):
+        # the image step's room map writes each row as an aw_efx entity after the room's own; the census (the room
+        # maps' entities by aw_ref, room_item_census.scan_maps) reads them back by their class
+        from map_files import FRAME_EXT
+        from room_item_census import scan_maps
+        rows = [{'kind': 'mist', 'origin': [1.0, 2.0, 3.0], 'turn': [1.0, 0.0], 'scale': 1.0, 'reference': 30},
+                {'kind': 'steam', 'origin': [4.0, 5.0, 6.0], 'turn': [0.0, 1.0], 'scale': 2.0, 'reference': 1 << 22 | 40}]
+        with tempfile.TemporaryDirectory() as tmp:
+            bsp = room_bsp(tmp, 7)
+            record = I.room_record(BOUNDS, [0], [placement(REF)])
+            data, report = I.room_map(bsp, 'fixture', record, BOUNDS, effects=rows)
+            plain, plain_report = I.room_map(bsp, 'fixture', record, BOUNDS)
+            got = entities(data)
+            self.assertEqual(report['effects'], 2)
+            self.assertNotIn('effects', plain_report)
+            self.assertEqual(report['entities'], plain_report['entities'] + 2)
+            classes = [e.get('classname') for e in got]
+            self.assertEqual(classes[:4], ['worldspawn', 'light', 'aw_efx', 'aw_efx'])
+            self.assertEqual(got[2], {'classname': 'aw_efx', 'origin': '1.00 2.00 3.00', 'aw_ref': '30',
+                                      '_aw_efx': '1 1.0000 0.0000 1.0000'})
+            self.assertEqual(got[3]['_aw_efx'], '3 0.0000 1.0000 2.0000')
+            self.assertNotIn('aw_efx', [e.get('classname') for e in entities(plain)])
+            maps = Path(tmp) / 'maps'
+            maps.mkdir()
+            (maps / ('fixture' + FRAME_EXT)).write_bytes(data)
+            rooms, _outdoors = scan_maps(maps)
+        self.assertEqual(rooms[7]['entities'], {30: ['aw_efx'], 1 << 20 | 40: ['aw_efx']})
+
+    def test_the_stage_hands_the_rows_to_the_image(self):
+        # the CHIM rooms stage puts a room's rows on its receipt row; the image step's install passes them to room_map
+        interior = (ROOT / 'tools' / 'chim' / 'interior.py').read_text(encoding='utf-8')
+        self.assertIn("row['effects'] = effect_rows[room['room']]", interior)
+        self.assertIn("row.get('effects')))", interior)
+        self.assertIn("effects = task[7] if len(task) > 7 else None", interior)
+        self.assertIn('data_files, room_works, dressing=dressing_method != \'deferred\', sheets=sheets, '
+                      'effects=effects_found)', interior)
+
+
+class SheetTests(unittest.TestCase):
+    """A room with a waterfall sheet keeps it: the sheet joins the room's fine dressing references (fails on the code
+    before, whose reader took the dressing alone), the effects of the room are read in the same pass."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.work = Path(self.tmp.name) / 'ri_falls'
+        (self.work / 'source').mkdir(parents=True)
+        (self.work / 'conversion.json').write_text(json.dumps({'cell': 'Vivec, Falls', 'omitted': [
+            {'reference': 10, 'id': 'furn_bone_01', 'reason': D.RULE},
+            {'reference': 20, 'id': 'ex_vivec_waterfall_01', 'reason': R.EFFECT_RULE},
+            {'reference': 21, 'id': 'ex_waterfall_mist_s_01', 'reason': R.EFFECT_RULE},
+            {'reference': 22, 'id': 'in_lava_256', 'reason': R.EFFECT_RULE},
+            {'reference': 23, 'id': 'ex_waterfall_mist_s_01', 'reason': R.EFFECT_RULE}]}), encoding='utf-8')
+        (self.work / 'source' / 'scenery-index.json').write_text(json.dumps({'references': [
+            {'number': 1, 'position': [10.0, 20.0, 30.0]}]}), encoding='utf-8')
+        self.cell = {'name': 'Vivec, Falls', 'refs': [
+            ref(1, 'in_wall', 'i\\in_wall.nif', 1010.0, 2020.0, 30.0),
+            ref(10, 'furn_bone_01', 'f\\furn_bone_01.nif', 1100.0, 2100.0, 0.0),
+            ref(20, 'ex_vivec_waterfall_01', SHEET, 1500.0, 2500.0, 100.0),
+            ref(21, 'ex_waterfall_mist_s_01', MIST, 1500.0, 2500.0, 0.0),
+            ref(22, 'in_lava_256', 'i\\in_lava_256.nif', 0.0, 0.0, 0.0),
+            ref(23, 'ex_waterfall_mist_s_01', MIST, 0.0, 0.0, 0.0, deleted=True)]}
+
+    def references(self, **kw):
+        with mock.patch('mwad.paths.resolve_data_files', side_effect=lambda d: d), \
+                mock.patch('mwad.masters.master_path', return_value=Path('Morrowind.esm')), \
+                mock.patch('mwad.interior.read_interiors', return_value=[self.cell]):
+            return D.room_references(Path('data'), [self.work], **kw)
+
+    def test_a_room_with_a_waterfall_sheet_keeps_it(self):
+        found = {}
+        out, skipped = self.references(dressing=True, sheets=True, effects=found)
+        self.assertEqual(skipped, {})
+        self.assertEqual([r['number'] for r in out['ri_falls']], [10, 20])
+        sheet = out['ri_falls'][1]
+        self.assertEqual((sheet['position'], sheet['scene_groups']), ([500.0, 500.0, 100.0], ['ri_falls']))
+        # the room's effect activators for its rows: the sheet and the mist; the lava pool and a deleted one are not
+        self.assertEqual(found['ri_falls']['offset'], [1000.0, 2000.0, 0.0])
+        self.assertEqual([r['number'] for r in found['ri_falls']['refs']], [20, 21])
+
+    def test_the_methods(self):
+        # deferred sheets (the method up to dev5): the dressing alone, as before; the effects only
+        out, _ = self.references(dressing=True, sheets=False)
+        self.assertEqual([r['number'] for r in out['ri_falls']], [10])
+        out, _ = self.references(dressing=False, sheets=True)
+        self.assertEqual([r['number'] for r in out['ri_falls']], [20])
+        found = {}
+        out, _ = self.references(dressing=False, sheets=False, effects=found)
+        self.assertEqual(out, {})
+        self.assertEqual([r['number'] for r in found['ri_falls']['refs']], [20, 21])
+        # a room the effects leave nothing in reads nothing
+        self.assertEqual(self.references(dressing=False, sheets=False), ({}, {}))
+
+    def test_the_report_names_the_sheets(self):
+        report = {'records': {'ri_falls': {'candidates': [10, 20, 30], 'carried': [10, 20]},
+                              'ri_other': {'candidates': [40], 'carried': []}}}
+        D.sheet_summary(report, {20, 40, 99})
+        self.assertEqual(report['effect_sheets'], {'numbers': [20, 40], 'candidates': 2, 'carried': 1, 'left_out': 1})
+
+
+if __name__ == '__main__':
+    unittest.main()

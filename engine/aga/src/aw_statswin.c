@@ -365,7 +365,13 @@ void AW_MagicMenuOpen(void){
     AW_MagicList(magic);
     if(!AW_WorldUIOpenMenuPanel(magic_draw,magic_key,magic_closed,AW_MENU_MAGIC))magic_closed();   /* EnableMagicMenu */
 }
+/* INVENTORY-ITEM-INFO-67 (aw_iteminfo.h aw_worldui_player_skill): the player's skill as the character sheet holds it
+ * (the combat sheet reads the same, aw_combat.c you_refresh), for an armour piece's rating in the item information
+ * box; -1 without a character */
+static int player_skill(int which){return aw_character.valid && which>=0 && which<27?aw_character.skills[which]:-1;}
 void AW_StatsWindowInit(void){
+    extern int (*aw_worldui_player_skill)(int which);
     Cmd_AddCommand("aw_stats",AW_StatsOpen);
     Cmd_AddCommand("aw_magicmenu",AW_MagicMenuOpen);
+    aw_worldui_player_skill=player_skill;   /* INVENTORY-ITEM-INFO-67 */
 }

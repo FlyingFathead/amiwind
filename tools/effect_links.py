@@ -503,22 +503,25 @@ def read_areas(raw):
 
 def patch_areas(raw, rows):
     """areas.awa with each area of ROWS ({key: rows}) given its effect link section (an earlier one replaced); the
-    records stay in their order, the index follows the new offsets. KeyError naming keys the pack has no area of."""
+    records stay in their order in the file (CHIM-CROSSING-SLUGGISH-43: the exterior cells first, as
+    prepare_area_tables.stored_rank lays them; before, they were laid again in key order, the rooms first), the index
+    stays in its key order and follows the new offsets. KeyError naming keys the pack has no area of."""
     head, index, between, records = read_areas(raw)
     missing = sorted(set(rows) - set(records))
     if missing:
         raise KeyError('Effect links for areas the pack does not hold: ' + ', '.join('%#x' % k for k in missing))
     at = 24 + 12 * len(index) + len(between)
-    out_index, body = [], []
-    for key, _, _ in index:
+    placed, body = {}, []
+    for key, _, _ in sorted(index, key=lambda entry: entry[1]):
         record = records[key]
         if record[-4:] == MAGIC:
             record = record[:struct.unpack_from('<I', record, len(record) - 8)[0]]
         if rows.get(key):
             record += section(rows[key]) + struct.pack('<I', len(record)) + MAGIC
-        out_index.append(struct.pack('<III', key, at, len(record)))
+        placed[key] = (at, len(record))
         body.append(record)
         at += len(record)
+    out_index = [struct.pack('<III', key, *placed[key]) for key, _, _ in index]
     return head + b''.join(out_index) + between + b''.join(body)
 
 

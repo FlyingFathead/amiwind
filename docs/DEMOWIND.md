@@ -1,6 +1,6 @@
 # DemoWind: the effects test kit
 
-_Last updated with AmiWind v0.0.70-dev7 (30 November 2026)._
+_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 DemoWind is a test kit of cheap animated effects: no world and no game, only the effect, fullscreen on AGA, browsed
 one after another, each with its cost on screen (milliseconds a frame and bytes). Effects that win go into the game.
@@ -11,12 +11,14 @@ one after another, each with its cost on screen (milliseconds a frame and bytes)
 - The MiniWind preset `--miniwind-demowind` boots straight into it (`config/recipes/miniwind/demowind.json`), on the
   storm sprites since v0.0.70 (effect 5 in the blight storm, `dbg demowind storm 1`); Left goes back to effects 1 to 4.
 - Keys: Right / N next effect, Left / P previous, Up / Down the distance step (the storm in effects 5 to 9), Esc off.
-- Console: `dbg demowind next`, `prev`, `effect 1-9`, `dist 0-7`, `storm 0-2`, `status`, `off`. `dbg demowind storm`
-  goes straight to the storm sprites (effect 5, or the look shown) and `storm 0`, `1`, `2` picks the ash storm, the
-  blight storm or the blizzard.
+- Console: `dbg demowind next`, `prev`, `effect 1-14`, `dist 0-7`, `storm 0-2`, `efx 1-5`, `status`, `off`.
+  `dbg demowind storm` goes straight to the storm sprites (effect 5, or the look shown) and `storm 0`, `1`, `2` picks
+  the ash storm, the blight storm or the blizzard. `dbg demowind efx` goes straight to the effect kinds (effect 10, or
+  the kind shown) and `efx 1` to `5` picks the waterfall mist, the water spray, steam, smoke or bubbles.
 - Every effect logs one `DEMOWIND COST` line per distance step (per storm in effects 5 to 9) after 32 frames: the
   average milliseconds a frame, the bytes, the bake time and the screen size. Run it at 32 MB Fast RAM, the game's
-  requirement. `dbg demowind status` lists every look's milliseconds and pixels a frame in each storm shown so far.
+  requirement. `dbg demowind status` lists every look's milliseconds and pixels a frame in each storm shown so far,
+  and every effect kind's at each distance shown so far.
 
 ## Effects
 
@@ -50,12 +52,67 @@ one after another, each with its cost on screen (milliseconds a frame and bytes)
    together, the sprites flying and the pixels drawn a frame, and every look measured so far in that storm (DOT, STR,
    TRL, FLU, SPR). The bake is the storm's 1,024 see-through colours, built once a storm.
 
+10. **Effect kinds**, effects 10 to 14 (v0.0.72): the original's effect activators, the models that hold only a
+    particle system, one effect per kind, each drawn by the game's own code: 10 the waterfall mist, 11 the water spray,
+    12 steam, 13 smoke, 14 bubbles. The builder makes one design for each kind from that kind's own model and its
+    particle system (birth rate, life, speed, spread, wind, growth, colour and texture), and every place the original
+    puts that kind uses that design. There are three looks. The mist and the spray are a plume of particles thrown out
+    and pulled back down, baked into a few frames that cycle. Steam and smoke are puffs that rise, grow and thin out,
+    the same method as the chimney smoke. Bubbles are the system's live bubbles, rising and growing.
+    A row of the kind's emitters (six plumes, or four of the others: as many as the game draws at most) stands across
+    the view. Up / Down moves the row from arm's length (step 0, 24 units) to far off (step 7, 560 units).
+    It stands in front of a still backdrop of our own (not timed).
+    On the screen: the milliseconds a frame of the emitters and the drawing together, the sprites, the pixels visited
+    a frame against the budget (6,000), the sprites thinned or left out past it, and every kind measured so far at that
+    distance (MST, SPR, STM, SMK, BUB). The budget is the game's rule ([below](#effect-kinds-in-the-game)): each kind its
+    own share, spread over all its sprites, so a kind near the view is thinned as a whole and not cut to its nearest
+    sprite. Each sprite is hidden behind nearer surfaces pixel by pixel. The bytes include the designs as loaded.
+
 Effect 2 is in the game from v0.0.55: the sky turns red by the distance to Red Mountain
 ([the Red Mountain sky](DAY_NIGHT_AND_SKY.md#region-weather-20-october-2026)). Effects 3 and 4 need the image's curtain
-table (`id1/world/curtain.awc`, written by the builder); without it they say so.
+table (`id1/world/curtain.awc`, written by the builder); without it they say so. Effects 10 to 14 need the image's
+effect designs (`id1/world/efx.dat` and their frames `id1/world/efx.spr`, written by the builder from v0.0.72); without
+them they say so.
+
+## Effect kinds in the game
+
+From v0.0.72-dev5 the game draws the effect kinds wherever the original places them, on by default
+(EFFECT-ACTIVATORS-DRAWN-72):
+
+| Where | What | From |
+| --- | --- | --- |
+| Rooms | the waterfall mist, the bubbles, the steam of the steam activators and the Dwemer pipes, the smoke of the lava vents: one row a plume, or one an emitter of the model | the room map's effect rows ([the rooms' effects](chim/INTERIOR_STORE.md#the-rooms-effects-v0072)), read with the map: nothing is opened on room entry |
+| Outdoors | the waterfalls' mist, the Mournhold pavilion's spray (effects of particles only) | the image's effect placement table (`id1/world/efxplace.dat`), the cells around the view, read when the view enters a cell |
+| Outdoors | the volcanoes' steam, the chimneys' smoke | their own smoke table, as before: the same puff rule, the smoke's own frames |
+
+Each frame the 16 nearest rows in front of the view within the range emit, and a script that disables or removes an
+activator takes its effect with it. A room's waterfall sheets, lava vents and steam pipes (their models have a drawn
+shape) come back with the rooms' fine dressing, within each room's headroom.
+
+The budget, one rule per kind (the default, `aw_efx_rule 1`). DemoWind's sessions measured the first rule (the frame's
+budget to the nearest sprites first): steam at arm's length visited 5,880 pixels against its 3,000, the spray at 96 units
+drew 1 of its 6 plumes, and the mist and the spray at 24 units drew nothing. So each kind has a share of its own (pixels
+visited a frame: mist 6,000, spray 6,000, steam 3,000, smoke 3,000, bubbles 1,000; cut in proportion when together they
+pass the frame's budget, 6,000), and the share is spread over every sprite of the kind: the smallest first, each in the
+densest of seven patterns that fits an equal part of what is left of the share (all its pixels; every other pixel;
+every other row and every other pixel; every other row and every fourth pixel; every fourth row and every fourth pixel;
+every fourth row and every eighth pixel; every eighth row and every eighth pixel; the sparser ones staggered from row to
+row), the sparsest if none fits but the share still holds it, else left out. They are drawn far to near. A kind near the
+view is thinned as a whole, never cut to its nearest sprite. The first rule stays as `aw_efx_rule 0`.
+
+| Setting | Default | Means |
+| --- | --- | --- |
+| `aw_efx` | 1 | the effect kinds on (0 off) |
+| `aw_efx_rule` | 1 | each kind its own share (0 the frame's budget to the nearest first) |
+| `aw_efx_range` | 2048 | the range in the game's units (256 to 8192) |
+| `aw_efx_pixels` | 6000 | the frame's budget of pixels visited (1000 to 64000) |
+
+They are not saved; the image's default configuration states them. `dbg atmos status` prints two lines: the settings,
+the rows where the view is and the designs, then since the last status the frames, the time a frame, the rows emitting,
+the sprites drawn, thinned, left out and hidden, and the pixels visited and written a frame.
 
 The textures are drawn by the engine from seeded noise when DemoWind starts: our own, no picture from any game.
 A distance step bakes the new palette into the two layer tiles once, so the frame work of both effects is the same;
 the numbers on screen are measured, not estimated. DemoWind allocates about 96,000 bytes on start (the five sky tiles,
-the curtain's two, the storm sprites' 192 motes and three storms' colours; the start line in the console gives the
-exact number) and frees them on Esc.
+the curtain's two, the storm sprites' 192 motes and three storms' colours), plus the effect designs as loaded (about
+25,000 bytes for the five kinds); the start line in the console gives the exact number. It frees them on Esc.

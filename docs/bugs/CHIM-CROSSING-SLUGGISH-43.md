@@ -2,12 +2,13 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## PERSISTING: reported 5 times; something has to be done
 
 - Reported with v0.0.44-dev1 at 2026-10-19 14:54 +0300: maintainer playtest: still load-snags between cells even with 1 GiB of RAM expansion (no prefetch in this build); first job after v0.0.44
 - Reported with v0.0.45 at 2026-10-20 04:33 +0300: baseline measured on the crossing route: v0.0.45 at 128 MB about a third of v0.0.44 (light edge 293 to 123 ms), at 16 MB 1 to 7 % faster; CHIM frame start and chunk ring dominate
 - Reported with v0.0.46-dev1 at 2026-10-20 13:58 +0300: type 1 prototype (chim crossing 1): worst frame after a crossing 83 to 42 ms at 128 MB, 373 to 66 ms at 16 MB; approach at 16 MB 66 to 80 ms
 - Reported with v0.0.67 at 2026-11-20 16:35 +0200: Seen again in the v0.0.67 release: crossing between outdoor maps pauses noticeably, and the music can loop during the pause.
+- Reported with v0.0.72-dev4 at 2026-12-05 04:42 +0200: Seen again in v0.0.72-dev4 after the fix: walking on the sea across the corner where four outdoor areas meet by Seyda Neen, two frames took 844 ms and 538 ms while the next areas' tables were read from disk (705 ms and 379 ms). Arriving in an area applied its saved changes in 0.1 to 0.2 ms, so the arrival part of the fix holds; the pause left is the disk read of the next areas.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -51,6 +52,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-20 16:35 +0200: seen again in v0.0.67: Seen again in the v0.0.67 release: crossing between outdoor maps pauses noticeably, and the music can loop during the pause.
 - 2026-12-03: fixed in source: a gated commit, v0.0.72-dev1 (24d21003, after v0.0.71); gate 15080: Walking or teleporting into a town no longer stalls on the arrival: the saved changes to its people apply in about 1 ms instead of about 200 ms, and the quarter-second frame after the arrival is gone.
 - 2026-12-04: shipped: a numbered build, v0.0.72-dev1 (d47fca2, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2); the delivered build's commit holds the fix commit 24d21003 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
+- 2026-12-05 04:42 +0200: seen again in v0.0.72-dev4: Seen again in v0.0.72-dev4 after the fix: walking on the sea across the corner where four outdoor areas meet by Seyda Neen, two frames took 844 ms and 538 ms while the next areas' tables were read from disk (705 ms and 379 ms).
 
 <!-- END GENERATED TIMELINE -->
 
@@ -59,7 +61,7 @@ _Last updated with AmiWind v0.0.45 (20 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 19 October 2026](#status-19-october-2026)
 - [Symptom](#symptom)

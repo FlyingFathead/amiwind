@@ -38,6 +38,7 @@
 #include "aw_actors.h"   /* AW_CombatTestEngage: aw_placed crime kill */
 #include "aw_tryalloc.h" /* the rows' table from the heap */
 #include "aw_were_rules.h"  /* the werewolf's settings' defaults (WEREWOLF-TRANSFORM-RULES-PARTIAL-68) */
+#include "aw_vanish.h"      /* dbg vanish: nobody sees the player (DBG-VANISH-72) */
 int AW_SceneStarting(void);   /* aw_scene.c: a map load is pending */
 
 int (*aw_crime_witness)(edict_t *e,aw_crime_witness_t *out);
@@ -295,11 +296,17 @@ static void report(int kind,edict_t *victim,const char *owner,int faction,int ar
     last.after=AW_StandingCrime();
 }
 
+/* DBG-VANISH-72: crimes nobody could see because the player had vanished; the guards' sight checks skipped and the
+ * pursuits held for it (dbg vanish, aw_vanish.c) */
+static unsigned long crimes_vanished,sight_vanished,pursue_vanished;
 /* commitCrime: the witnesses of a crime of KIND against VICTIM (an NPC's edict, NULL: OWNER, a record id or a
  * faction, wherever it stands) worth ARG; DRY (aw_placed crime watch): only who would see it, nothing changes */
 static int commit(int kind,edict_t *victim,const char *owner,int faction,int arg,int victim_aware,int dry){
     edict_t *p=player(),*e,*owner_npc=NULL;int i,seen=0;float radius;aw_crime_thief_t thief;vec3_t d;
     if(!dry)crimes_tried++;
+    /* DBG-VANISH-72: the vanished player is seen by no one, the victim included (OpenMW 0.51 awarenessCheck: a fully
+     * invisible player is never noticed): no witness, no report, no bounty, no alarm, no disposition change */
+    if(AW_Vanished(p)){if(!dry)crimes_vanished++;return 0;}
     last.kind=kind;
     Q_strcpy_bounded(last.owner,victim?source_id(victim):owner?owner:"",sizeof(last.owner));last.faction=faction;last.value=arg;
     if(!p || (!victim && (!owner || !owner[0])) || !load() || !aw_crime_witness)return 0;
@@ -615,6 +622,18 @@ static void pursuers(void){
     for(i=0;i<actors_room;i++)if(actors[i].ref && actors[i].pursue)any=1;
     if(!any || realtime-pursue_at<.25)return;
     pursue_at=realtime;pursue_walks++;
+    /* DBG-VANISH-72: the vanished player is not there to pursue (OpenMW 0.51 aipursue.cpp: a pursuit whose target is
+     * magically hidden waits, it does not end): each pursuer stops walking and stands; the pursuit and the bounty stay,
+     * and the walk starts again when vanish ends (walk_edict 0: walked again as after a load, below) */
+    if(AW_Vanished(p)){
+        for(i=0;i<actors_room;i++){
+            aw_crime_actor_t *r=&actors[i];edict_t *e;
+            if(!r->ref || !r->pursue || !r->walk_edict)continue;
+            if((e=edict_of_ref(r->ref))!=NULL && aw_crime_pursue)aw_crime_pursue(e,0);
+            r->walk_edict=0;pursue_vanished++;
+        }
+        return;
+    }
     for(i=0;i<actors_room;i++){
         aw_crime_actor_t *r=&actors[i];edict_t *e;vec3_t d;float reach;
         if(!r->ref || !r->pursue)continue;
@@ -654,6 +673,7 @@ static void guards_on_sight(void){
     /* WEREWOLF-FORM-NO-REACTION-71 (updateCrimePursuit 1164-1167): no guard sets out to arrest a werewolf, whatever the
      * bounty; the people who see one attack it (aw_combat_were.h AW_CombatWerewolfFightAdd) */
     if(aw_move_werewolf){sight_werewolf++;return;}
+    if(AW_Vanished(p)){sight_vanished++;return;}   /* DBG-VANISH-72: no guard sees the vanished player */
     sight_walks++;
     memset(&thief,0,sizeof(thief));thief.fatigue_term=1;
     if(aw_crime_thief)aw_crime_thief(&thief);
@@ -712,6 +732,8 @@ int AW_CrimeDetects(edict_t *observer,const aw_crime_observer_t *o,edict_t *acto
 int AW_CrimeNotices(edict_t *observer,const aw_crime_observer_t *o,edict_t *actor,const aw_crime_thief_t *t){
     aw_crime_observer_t seen;vec3_t d;float aim;int key,roll,i;
     if(!observer || !actor || !o || !t)return 1;
+    /* DBG-VANISH-72 (OpenMW 0.51 mechanicsmanagerimp.cpp awarenessCheck: Invisibility counts as 100, never noticed) */
+    if(AW_Vanished(actor))return 0;
     if(!load())return 1;            /* no settings in the image: seen is noticed (logged once by load) */
     if(!rolls_ready){for(i=0;i<ROLLS;i++){rolls[i].key=0;rolls[i].roll=-1;rolls[i].at=0;}rolls_ready=1;}
     seen=*o;
@@ -815,6 +837,9 @@ static void status(void){
     /* WEREWOLF-FORM-NO-REACTION-71 */
     Con_Printf("  a werewolf is not arrested: %lu arrest talks held back, %lu sight checks skipped (the people attack it)\n",
                pursue_werewolf,sight_werewolf);
+    if(crimes_vanished || sight_vanished || pursue_vanished)   /* DBG-VANISH-72 */
+        Con_Printf("  vanish (dbg vanish): %lu crimes nobody saw, %lu sight checks skipped, %lu pursuers held\n",
+                   crimes_vanished,sight_vanished,pursue_vanished);
     if(!last.owner[0])return;
     Con_Printf("  cost of that event: %d edicts walked, %d NPCs tested, %d world traces, %.1f ms\n",last.edicts,
                last.neighbors,last.traces,last.ms);

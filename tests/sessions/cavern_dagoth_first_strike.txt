@@ -1,0 +1,134 @@
+# Dagoth Ur's first form struck down in the Facility Cavern (CRASH-BMODEL-NO-EDGES-CAVERN-72; docs/GAME_RECORDER.md
+# "Gameplay journeys"). A FULL image, FS-UAE at 32 MB Fast, started with --map seyda; one part, one session. Every check
+# reads the game's state (console answers, the state file, the script status counts), never a picture.
+#
+# The route as reported on v0.0.72-dev1: a test character with every attribute and skill at 100, god mode, Sunder,
+# Keening and Wraithguard added, the teleport to Dagoth Ur in the Facility Cavern, his greeting, one blow with Sunder:
+# the game stopped with "no edges in bmodel" (engine/aga/src/r_bsp.c, the clipped submodel path met a brush-model face
+# with no edges while the doors his death turns were drawn). Since the fix both submodel paths leave such a face out and
+# name its model once on the console; the builder's interior store keeps no face of fewer than three edges.
+#
+# What the original asks (DagothUrCreature1, the same text in all three masters):
+# - Within 800 game units, carrying Keening, Sunder and Wraithguard, the player is greeted once (Player->Say).
+# - dagoth_ur_1 (reference 258093; health 300, Fight 40) has no protection: a strong player can kill him with one blow.
+# - On his death: "dagoth ur death sparkles" enabled and played, OpenDoors, then for 4.5 s every frame "Akula door B"
+#   (270746, placed at 0 degrees) Rotate Z -10 and "Akula door A" (270745, placed at 90 degrees) Rotate Z +10: 45 degrees
+#   each; his body disabled after 0.5 s. No journal, no global, no teleport.
+# - The cell doors to the chamber (258101 and 258102, "Heavy Dwemer Door") are ordinary doors, unlocked.
+# Map-local points are the room's own (game units / 4, from the cell's references): Dagoth Ur at 966.45 987.92 3541.9,
+# the Akula doors at 1174 968 3557.5, the cell doors at 1208 944 3552.5 and 1208 992 3552.5. The player is put 24 units in
+# front of him (melee reach), facing him; after the blow the view turns to the doors while they turn.
+part A
+emu deterministic=1
+wait 8
+cmd developer 1
+cmd dbg all on
+cmd dbg headlamp off
+mark
+cmd dbg aw hors
+saw 30 Created Hors
+wait 20
+# the arrival leaves the game's own message box up ("Press J to use your journal ..."): answer it before waiting for
+# the game screen (the first run on v0.0.72-dev5 waited 60 s on that box and stopped)
+boxes
+waitfor screen 60 game
+boxes
+cmd dbg god on
+wait 2
+
+step 1 the test character: every attribute and skill at 100, Sunder, Keening and Wraithguard carried, Wraithguard worn, Sunder in hand
+cmd dbg maxstats
+wait 3
+probe strength player->getstrength
+probe blunt player->getbluntweapon
+expect strength == 100
+expect blunt == 100
+probe sunder_given dbg give sunder
+boxes
+probe keening_given dbg give keening
+boxes
+probe wraith_given dbg give wraithguard
+boxes
+expect has sunder_given Now 1 carried (sunder)
+expect has keening_given Now 1 carried (keening)
+expect has wraith_given Now 1 carried (wraithguard)
+cmd aw_inventory equip wraithguard
+wait 3
+cmd aw_inventory equip sunder
+wait 3
+boxes
+probe worn aw_inventory worn
+expect has worn right hand: sunder
+expect has worn wraithguard
+shot c1-test-character
+
+step 2 Dagoth Ur, Facility Cavern: his first form alive, the Akula doors at their placed angles, the greeting within reach
+cmd dbg tp ri71c3339d8b
+waitfor map 150 ri71c3339d8b
+waitfor screen 60 game
+wait 8
+boxes
+probe list_arrival chim actors list
+expect alive 258093 in list_arrival
+probe door_a_before "akula door a"->getangle z
+probe door_b_before "akula door b"->getangle z
+probe status_before aw_mwscript_status
+pick turns_before status_before after ; Rotate
+pick turns_missed_before status_before before with no entity); AITravel
+cmd noclip
+cmd aw_view 966 964 3570 90 0
+wait 1
+probe stand dbg unstuck
+wait 4
+boxes
+probe dagoth_distance dagoth_ur_1->getdistance player
+expect dagoth_distance < 800
+shot c2-greeting
+
+step 3 one blow with Sunder: he dies, his body goes, both Akula doors turn 45 degrees, and the game runs on in the cavern
+face 966.45 987.92 3556
+rec c-strike
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+face 1174 968 3557.5
+wait 6
+boxes
+recstop
+probe map_after state map
+probe screen_after state screen
+expect has map_after ri71c3339d8b
+expect screen_after == game
+probe dagoth_health dagoth_ur_1->gethealth
+probe dagoth_off dagoth_ur_1->getdisabled
+probe list_after chim actors list
+expect dagoth_health <= 0
+expect dagoth_off == 1
+expect dead 258093 in list_after
+probe door_a_after "akula door a"->getangle z
+probe door_b_after "akula door b"->getangle z
+expect door_a_after >= door_a_before+40
+expect door_a_after <= door_a_before+50
+expect door_b_after <= door_b_before-40
+expect door_b_after >= door_b_before-50
+# both doors turned through their own entity every frame of the 4.5 s (aw_mwscript_status: "Rotate N (M with no entity)")
+probe status_after aw_mwscript_status
+pick turns_after status_after after ; Rotate
+pick turns_missed_after status_after before with no entity); AITravel
+expect turns_after >= turns_before+2
+expect turns_missed_after == turns_missed_before
+shot c3-doors-turned
+
+step 4 the cell door to the chamber used: Akulakhan's Chamber loads
+walkto 1190 944 30
+face 1208 944 3560
+aimed 258101 10
+key e
+waitfor map 60 rifa4ef181ed
+waitfor screen 60 game
+wait 4
+boxes
+probe chamber_map state map
+expect has chamber_map rifa4ef181ed
+shot c4-chamber

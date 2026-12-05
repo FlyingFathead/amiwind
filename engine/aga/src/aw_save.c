@@ -10,6 +10,7 @@
 #include "aw_tryalloc.h"	/* the 256 KB save buffers: malloc would trap on a full machine (SDK-MALLOC-TRAPS-52) */
 #include "aw_ledger.h"
 #include "aw_jhist.h"	/* the dated journal history, feature 128 (JOURNAL-ORIGINAL-VIEW-59) */
+#include "aw_vanish.h"	/* dbg vanish is never saved (DBG-VANISH-72) */
 /* CELL-CHANGES-59 slice 7: 1 while a save of other game data is loaded (aw_mwhost.c leaves out what names another
  * build's table rows: the known-topic bits by row); the hooks (aw_mwhost.c binds them; NULL: a save of other game
  * data is refused as before, nothing is migrated) */
@@ -20,6 +21,7 @@ long (*aw_save_migrate)(struct aw_ledger_s *ledger,void *dropped);
 int (*aw_save_drop_actor_records)(void);
 void (*aw_save_notice)(const char *line);
 void (*aw_save_new_game)(void);
+void (*aw_save_load_started)(void);   /* DBG-VANISH-72 (aw_vanish.c): a load ends dbg vanish */
 static int pending_other;
 #ifdef AMIGA
 #include <proto/dos.h>
@@ -425,6 +427,7 @@ static const char *save_not_allowed(void)
     if(p->v.movetype==MOVETYPE_NOCLIP)return "noclip is on";
     if(p->v.movetype==MOVETYPE_FLY)return "fly mode is on";
     if(p->v.movetype!=MOVETYPE_WALK)return "a scene holds the player in place";
+    if(AW_Vanished(p))return "vanish is on";   /* DBG-VANISH-72: never saved in a game */
     if(AW_CharacterActive())return "the character window is open";
     if(AW_ReaderActive())return "a book or a scroll is open";
     if(scene_id()<0)return "this place cannot be saved";
@@ -737,6 +740,7 @@ static int load_queue(aw_save_t *candidate)
     if(pending.state.items.block!=aw_state.items.block)AW_SaveRelease(&pending);
     if(pending.actors!=world.actors)AW_SaveActorsFree(&pending);
     pending=*candidate;loading=1;scheduled=0;
+    if(aw_save_load_started)aw_save_load_started();
     pending_other=memcmp(candidate->content,content_id,32)!=0;    /* slice 7: migrated at the spawn */
     IN_AWClearButtons();key_dest=key_game;
     /* Restore before later console commands can replace the pending scene. */

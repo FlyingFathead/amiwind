@@ -34,8 +34,95 @@ static int region_label(FILE *f,long at,char *out) {
 static int region_index=-1;
 /* MAP-VERSION-2-DEFAULT-68: the cached row's two names apart (AW_CellNameAt) */
 static char cell_region[64],cell_place[64];
+/* CHIM-CROSSING-SLUGGISH-43: what is small stays in memory. The whole catalogue, read once at the first lookup and
+ * kept compact: a cell 6 bytes (x, y, the region's and the place's label number, 255 none), the labels without their
+ * padding (16 regions and 100 places, 1,745 bytes on the v0.0.72 world: 1,560 cells, 11,337 bytes in all, against the
+ * file's 32,400). A new cell then reads no file; before, every crossing opened the catalogue and searched it on disk
+ * (22 to 24 ms in the v0.0.72-dev4 sessions). A catalogue past NAMES_RESIDENT bytes, or one that does not read, keeps
+ * the disk search per new cell below. AW_RegionNamesFlush forgets it (the next lookup reads it again). */
+#define NAMES_RESIDENT (16*1024L)
+#define NAMES_NONE 255
+typedef struct {short x,y;unsigned char index,where;} name_cell_t;
+static name_cell_t *name_cells;static char *name_pool;static unsigned short *name_at;
+static int name_cell_n,name_names,name_places,name_tried,names_cached;
+void AW_RegionNamesFlush(void){
+    if(name_cells)free(name_cells);
+    if(name_pool)free(name_pool);
+    if(name_at)free(name_at);
+    name_cells=NULL;name_pool=NULL;name_at=NULL;name_cell_n=name_names=name_places=name_tried=0;names_cached=0;
+}
+/* label I of the catalogue's 64-byte labels at RAW, checked as region_label does; its length, -1 not a label */
+static int names_label(const byte *raw,unsigned i){
+    const byte *l=raw+(long)i*64;int n;
+    if(!memchr(l,0,64))return -1;
+    for(n=0;l[n];n++)if(l[n]<32)return -1;
+    return n;
+}
+static void names_load(void){
+    FILE *f=NULL;byte *raw=NULL,*rows;int size,head,width,i;unsigned names,places=0,cells,labels,k;long pool=0,bytes;
+    name_tried=1;
+    size=COM_FOpenFile("world/region-names.awn",&f);
+    if(!f)return;
+    if(size<16 || size>256*1024 || !(raw=(byte *)AW_TryMalloc(size)) || fread(raw,1,(size_t)size,f)!=(size_t)size)goto out;
+    if(!memcmp(raw,"ARN1",4)){head=12;width=12;cells=word(raw+8);}
+    else if(!memcmp(raw,"ARN2",4)){head=16;width=16;places=word(raw+8);cells=word(raw+12);}
+    else goto out;
+    names=word(raw+4);
+    if(names>1024 || places>1024 || cells>65536 || size!=head+(long)(names+places)*64+(long)cells*width)goto out;
+    labels=names+places;
+    if(labels>=NAMES_NONE)goto out;
+    for(k=0;k<labels;k++){i=names_label(raw+head,k);pool+=i<0?1:i+1;}
+    bytes=(long)cells*(long)sizeof(name_cell_t)+(long)labels*2+pool;
+    if(bytes>NAMES_RESIDENT)goto out;
+    if(!(name_cells=(name_cell_t *)AW_TryMalloc((int)(cells*sizeof(name_cell_t)+1))) ||
+       !(name_at=(unsigned short *)AW_TryMalloc((int)(labels*2+2))) || !(name_pool=(char *)AW_TryMalloc((int)(pool+1)))){
+        AW_RegionNamesFlush();name_tried=1;goto out;
+    }
+    for(pool=0,k=0;k<labels;k++){
+        i=names_label(raw+head,k);
+        name_at[k]=(unsigned short)pool;
+        if(i<0){name_pool[pool++]=1;continue;}      /* not a label: its cells answer no name (as region_label) */
+        memcpy(name_pool+pool,raw+head+(long)k*64,(size_t)i+1);pool+=i+1;
+    }
+    rows=raw+head+(long)labels*64;
+    for(k=0;k<cells;k++){
+        const byte *r=rows+(long)k*width;int32_t rx=(int32_t)word(r),ry=(int32_t)word(r+4);
+        unsigned index=word(r+8),where=width==16?word(r+12):0xFFFFFFFFu;
+        if(rx<-32768 || rx>32767 || ry<-32768 || ry>32767){AW_RegionNamesFlush();name_tried=1;goto out;}
+        name_cells[k].x=(short)rx;name_cells[k].y=(short)ry;
+        /* a label number past the catalogue's: no name for that cell (the disk search said none) */
+        name_cells[k].index=(unsigned char)(index==0xFFFFFFFFu?NAMES_NONE:index<names?index:NAMES_NONE-1);
+        name_cells[k].where=(unsigned char)(where==0xFFFFFFFFu?NAMES_NONE:where<places?where:NAMES_NONE-1);
+    }
+    name_cell_n=(int)cells;name_names=(int)names;name_places=(int)places;
+ out:
+    if(raw)free(raw);
+    fclose(f);
+}
+/* the resident label I (0..names+places-1), NULL when it did not read */
+static const char *names_text(unsigned i){
+    const char *s=name_pool+name_at[i];
+    return *s==1?NULL:s;
+}
+/* the cell X Y from the resident catalogue into title, cell_region, cell_place and region_index (as the disk search) */
+static void names_find(int x,int y,char *title){
+    int lo=0,hi=name_cell_n,mid;const char *r=NULL,*p=NULL;
+    while(lo<hi){
+        const name_cell_t *c;
+        mid=lo+(hi-lo)/2;c=&name_cells[mid];
+        if(c->x==x && c->y==y){
+            if(c->index==NAMES_NONE-1 || c->where==NAMES_NONE-1)return;        /* a label number past the catalogue's */
+            if(c->index!=NAMES_NONE && !(r=names_text(c->index)))return;
+            if(c->where!=NAMES_NONE && !(p=names_text((unsigned)(name_names+c->where))))return;
+            if(r){strcpy(title,r);region_index=c->index;strcpy(cell_region,r);}
+            if(p){if(title[0])strcat(title," / ");strcat(title,p);strcpy(cell_place,p);}
+            return;
+        }
+        if(c->x<x || (c->x==x && c->y<y))lo=mid+1;else hi=mid;
+    }
+}
 const char *AW_RegionNameAt(const float *position){
-    static int cached,old_x,old_y;
+    static int old_x,old_y;
     static char title[132];
     FILE *f=NULL;byte header[16],row[16];char place[64];long base,offset;
     int size,x,y,lo,hi,mid,rx,ry,head,width;
@@ -44,8 +131,14 @@ const char *AW_RegionNameAt(const float *position){
        fabs(position[0])>2000000 || fabs(position[1])>2000000)return NULL;
     /* floor is essential west/south of zero: C truncation selects the wrong cell. */
     x=(int)floor(position[0]/8192.0);y=(int)floor(position[1]/8192.0);
-    if(cached && old_x==x && old_y==y)return title[0]?title:NULL;
-    cached=1;old_x=x;old_y=y;title[0]=0;region_index=-1;cell_region[0]=cell_place[0]=0;
+    if(!name_tried)names_load();
+    if(names_cached && old_x==x && old_y==y)return title[0]?title:NULL;
+    names_cached=1;old_x=x;old_y=y;title[0]=0;region_index=-1;cell_region[0]=cell_place[0]=0;
+    if(name_cells){
+        names_find(x,y,title);
+        if(!title[0]){region_index=-1;cell_region[0]=cell_place[0]=0;}
+        return title[0]?title:NULL;
+    }
     size=COM_FOpenFile("world/region-names.awn",&f);if(!f)return NULL;base=ftell(f);
     if(base<0 || size<12 || fread(header,1,12,f)!=12)goto done;
     if(!memcmp(header,"ARN1",4)){head=12;width=12;cells=word(header+8);}

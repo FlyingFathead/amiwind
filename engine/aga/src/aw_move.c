@@ -17,6 +17,7 @@
  */
 #include "quakedef.h"
 #include "aw_move.h"
+#include "aw_vanish.h"
 #include "aw_character.h"
 #include "aw_levelup.h"
 #include "aw_combat.h"
@@ -65,7 +66,7 @@ static int sneak_on;
 void AW_MoveSneakPress(void) {
     edict_t *p=sv.active && svs.clients?svs.clients[0].edict:NULL;
     if(!sneak_toggle.value){sneak_on=0;return;}
-    if(p && p->v.movetype==MOVETYPE_NOCLIP)return;
+    if(p && AW_VanishMovetype(p)==MOVETYPE_NOCLIP)return;   /* dbg vanish flies as noclip (DBG-VANISH-72) */
     sneak_on=!sneak_on;
 }
 int AW_MoveSneakOn(void) {return sneak_on;}
@@ -75,7 +76,7 @@ static int sneak_key(void) {return sneak_toggle.value?sneak_on:(in_sneak.state&1
 int AW_MoveSneaking(void) {
     edict_t *p=sv.active && svs.clients?svs.clients[0].edict:NULL;
     /* menus clear the held key (cl_input.c IN_AWClearButtons); the toggled sneak stays */
-    return p && (sneak_key() || aw_move_force_sneak) && p->v.movetype==MOVETYPE_WALK && p->v.waterlevel<2 &&
+    return p && (sneak_key() || aw_move_force_sneak) && AW_VanishMovetype(p)==MOVETYPE_WALK && p->v.waterlevel<2 &&
            p->v.health>0 && !AW_CombatPlayerKnocked();
 }
 
@@ -167,7 +168,7 @@ void AW_MovePlayerInputs(aw_move_inputs_t *in) {
     in->sneaking=AW_MoveSneaking();
     in->knocked=AW_CombatPlayerKnocked();
     in->dead=p && p->v.health<=0;
-    in->godmode=p && ((int)p->v.flags&FL_GODMODE);
+    in->godmode=p && (AW_VanishFlags(p)&FL_GODMODE);   /* dbg vanish counts as god: no burden, no fatigue (DBG-VANISH-72) */
     in->fatigue=AW_CombatPlayerFatigue(&in->fatigue_max);
     in->burden=effect_burden;in->feather=effect_feather;   /* AW_EncumbranceSetEffects */
     if(noburden)AW_MoveNoBurden(in);                        /* DBG-NOBURDEN-62: no load in any rule */

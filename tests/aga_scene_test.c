@@ -51,6 +51,14 @@ keydest_t key_dest=key_game;double realtime;
 #define ORIGINAL_STRINGS "\0aw_npc\0Fargoth\0worldspawn\0Darvame Hleran\0Selvil Sareloth\0progs/v_nord.mdl"
 char *pr_strings=ORIGINAL_STRINGS "\0func_wall\0*1";
 static int harvest_fixture,section_doors;
+/* TREES-DEPTH-56 (HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47): the eye's sight (aw_scenery.c aw_sight; here the hook
+ * stubs' stand-in) that aw_scene.c's harvest wrappers set around the plant's aim: the traces made with it set and those
+ * made with it clear, the ones set that are not the plant's view ray or its point test, and an owned plant (its theft's
+ * witnesses must look with it clear: the theft hook below) */
+extern int aw_sight;
+extern void (*aw_harvest_theft)(const char *owner,const char *id,int count);
+static int sight_traces,sight_clear,sight_wrong,harvest_owned,thefts,theft_sight;
+static void fixture_theft(const char *owner,const char *id,int count){(void)owner;(void)id;(void)count;thefts++;theft_sight|=aw_sight;}
 /* ROOM-ARRIVAL-STAND-NO-SPOT-67 (v0.0.68): Seyda Neen's doors into the flooded fixture room, as the Forgotten Sewer's
  * trap door leads into its hall once a crank has flooded it: a marker in the water closed above, one in the pillar */
 static int flooded_doors;
@@ -171,6 +179,12 @@ static void finish_signon(edict_t *p){
 }
 static char queued[64];static eval_t goal,torch,hand_state,hand_started,attack_latched;static int clear_buttons,events,occluded;
 static void (*start_demo)(void),(*teleport)(void),(*scene)(void),(*shroompicker)(void);static cvar_t *demo_option;
+/* DAGOTH-UR-CAVERN-VANISHES-72: 'dbg aw hors' (aw_debug_hors), the place's unload capture (AW_SaveLeave, aw_save.c in
+ * the game) and the followers taken along (aw_mwhost.c in the game), counted; New Game's reset as the registry runs the
+ * scene's module (aw_loadfail.c game_reset -> reset_scene) */
+static void (*hors)(void);static int save_leaves,followers_taken,fixture_resets;
+static void fixture_followers(edict_t *player,int leave){(void)player;if(leave>0)followers_taken++;}
+static void fixture_game_reset(int new_game){(void)new_game;fixture_resets++;AW_SceneLoadReset();}
 static int command_argc;static char *command_args[8];
 static int opening_track=-1,ship_available=1,narrow_room;
 static int world_map_unavailable,map_place_calls,map_place_blocked;static vec3_t last_map_arrival;
@@ -200,7 +214,7 @@ static void roulette(void){
  for(i=0;i<8;i++)command_args[i]=saved[i];
  command_argc=n;
 }
-void Cmd_AddCommand(char *name,void(*fn)(void)){if(!strcmp(name,"aw_demo_start"))start_demo=fn;else if(!strcmp(name,"aw_teleport"))teleport=fn;else if(!strcmp(name,"aw_scene"))scene=fn;else if(!strcmp(name,"aw_shroompicker"))shroompicker=fn;else if(!strcmp(name,"aw_quick_start"))quick=fn;}
+void Cmd_AddCommand(char *name,void(*fn)(void)){if(!strcmp(name,"aw_demo_start"))start_demo=fn;else if(!strcmp(name,"aw_teleport"))teleport=fn;else if(!strcmp(name,"aw_scene"))scene=fn;else if(!strcmp(name,"aw_shroompicker"))shroompicker=fn;else if(!strcmp(name,"aw_quick_start"))quick=fn;else if(!strcmp(name,"aw_debug_hors"))hors=fn;}
 int Cmd_Argc(void){return command_argc;}
 char *Cmd_Argv(int i){return i<command_argc?command_args[i]:"";}
 int AW_MusicStartTrack(int id){opening_track=id;return 1;}
@@ -316,7 +330,10 @@ int COM_FOpenFile(char *name,FILE **f){
   *f=tmpfile();assert(*f);fputs(s,*f);rewind(*f);return strlen(s);
  }
  if(!strcmp(name,"harvest-vf0000.txt") && harvest_fixture){
-  const char *s="AWH2 1 1 1\n0 0 0 0 0 original_item\tOriginal item name\n0 0 2\n"
+  /* TREES-DEPTH-56: harvest_owned adds an owner (HARVEST-INTERIOR-PICK-47: the label's tab and the owner's id) */
+  const char *s=harvest_owned?"AWH2 1 1 1\n0 0 0 0 0 original_item\tOriginal item name\n0 0 2\n"
+    "aw:h:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 42 *1 11 0 1 40 0 30 0 0 0 Luminous Russula\tfargoth\n":
+    "AWH2 1 1 1\n0 0 0 0 0 original_item\tOriginal item name\n0 0 2\n"
     "aw:h:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 42 *1 11 0 1 40 0 30 0 0 0 Luminous Russula\n";
   *f=tmpfile();assert(*f);fputs(s,*f);rewind(*f);return strlen(s);
  }
@@ -491,6 +508,11 @@ static int body_overlaps(const vec3_t o,const vec3_t mins,const vec3_t maxs){
 edict_t *AW_BodyOverlapping(edict_t *e){return body_on && e!=&body && body_overlaps(e->v.origin,e->v.mins,e->v.maxs)?&body:NULL;}
 trace_t SV_Move(vec3_t a,vec3_t mins,vec3_t maxs,vec3_t b,int type,edict_t *p){
  trace_t t;
+ /* TREES-DEPTH-56: set only for the plant's view ray (72 units from the eye) and its point test, both MOVE_NORMAL */
+ if(aw_sight){
+  float d=(b[0]-a[0])*(b[0]-a[0])+(b[1]-a[1])*(b[1]-a[1])+(b[2]-a[2])*(b[2]-a[2]);
+  sight_traces++;if(type!=MOVE_NORMAL || (d>.01f && fabs(d-72*72)>.1f))sight_wrong++;
+ }else sight_clear++;
  if(flooded)return sampled_move(a,b,flooded_box);
  if(bazaar)return bazaar_move(a,b);
  memset(&t,0,sizeof(t));t.fraction=1;VectorCopy(b,t.endpos);
@@ -991,6 +1013,23 @@ int main(void){
  target_trace=0;target.v.classname=sizeof(ORIGINAL_STRINGS);target.v.netname=0;
  assert(AW_SceneUse());assert(!strcmp(notice,"Picked up 2 Original item name."));
  hint[0]=object_name[0]=0;AW_SceneDraw();assert(!hint[0] && !AW_SceneTargetName());
+ /* TREES-DEPTH-56 (HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47): aw_scene.c's harvest wrappers set the eye's sight for the
+  * plant's aim alone and put the old value back when the call returns. The draw (the one focus and the hint), the name
+  * and the use leave it clear, and so does a pick that finds nothing (AW_HarvestUse's early return); only the plant's
+  * view ray and its point test are made with it set; an owned plant's theft is told with it clear (its witnesses look
+  * through the whole collision); a value set before a call is there after it (a nested call leaves nothing behind). */
+ {
+  harvest_owned=1;target.v.modelindex=1;AW_StateReset();AW_HarvestBegin();AW_HarvestSpawn();aw_harvest_theft=fixture_theft;
+  sight_traces=sight_clear=sight_wrong=thefts=theft_sight=0;
+  hint[0]=object_name[0]=0;AW_SceneDraw();assert(hint[0] && aw_sight==0 && sight_traces>0 && !sight_wrong);
+  sight_traces=0;assert(!strcmp(AW_SceneTargetName(),"Luminous Russula") && aw_sight==0 && sight_traces>0 && !sight_wrong);
+  sight_traces=0;assert(AW_SceneUse() && aw_sight==0 && sight_traces>0 && !sight_wrong);
+  assert(thefts==1 && !theft_sight && aw_harvest_theft==fixture_theft);
+  sight_traces=0;assert(!AW_SceneUse() && aw_sight==0 && sight_traces>0 && !sight_wrong && thefts==1);   /* picked */
+  hint[0]=0;AW_SceneDraw();assert(!hint[0] && aw_sight==0);
+  aw_sight=5;assert(!AW_SceneTargetName() && aw_sight==5);aw_sight=0;
+  harvest_owned=0;aw_harvest_theft=NULL;
+ }
  /* INFO-BOX-TEXT-CUT-62: the name labels. AmiWind (the default, aw_name_labels 1): every kind of target the crosshair
   * can pick gives its title and an action line below the view and draws NO box over the view; Morrowind (0) also
   * draws the framed box. Actors ("(E: Talk)" and the name) and plants ("(E: Pick)") are checked above. */
@@ -1810,6 +1849,58 @@ int main(void){
   aw_scene_autosave_load=NULL;aw_scene_save_drop=NULL;AW_SceneLoadReset();while(AW_SceneLoadBoxTake());
   AW_SceneCancelTransition();command_argc=1;
  }
+ /* DAGOTH-UR-CAVERN-VANISHES-72 (the maintainer's v0.0.72-dev1 game: Dagoth Ur's first form killed in the Facility
+  * Cavern, then 'dbg aw hors 0' there, then dbg tp back: he greeted, was laid down and vanished). 'dbg aw hors 0' and the
+  * bare 'dbg aw hors' in play run New Game's reset while the place the player stands in is still loaded; the load that
+  * follows leaves that place without its unload capture (the place's actor rows and change-list rows, aw_save.c
+  * AW_SaveLeave: a fight's dead of the last game got a dead row in the new game's emptied list) and without followers.
+  * The new game's own places are captured on leaving as before; a reset with no place loaded (New Game from the main
+  * menu) marks nothing; every arrival clears the mark. On the code before, the hors loads ran the capture. */
+ {
+  int leaves,taken,resets;unsigned long kept;char map[32];extern unsigned long aw_scene_last_game_leaves;
+  AW_SceneLoadReset();while(AW_SceneLoadBoxTake());
+  assert(teleport && hors);occluded=target_trace=travel_trace=0;door_duration=0;ship_available=1;roulette_fixture=0;
+  aw_story.stage=AW_STAGE_RELEASED;door_wall=0;aw_scene_followers=fixture_followers;aw_game_reset=fixture_game_reset;
+  AW_SceneCancelTransition();CL_ClearState();strcpy(sv.name,"seyda");sv.active=true;AW_SceneSpawn(&p);finish_signon(&p);
+  strcpy(cl.levelname,"Seyda Neen");p.v.movetype=MOVETYPE_WALK;p.v.health=73;cls.state=ca_connected;key_dest=key_game;
+  /* the control: a teleport in play captures the place it leaves and takes its followers along */
+  leaves=save_leaves;taken=followers_taken;
+  command_argc=2;command_args[0]="aw_teleport";command_args[1]="prisonship";queued[0]=0;teleport();
+  assert(!strcmp(queued,"map prison\n") && save_leaves==leaves+1 && followers_taken==taken+1);
+  CL_ClearState();strcpy(sv.name,"prison");AW_SceneSpawn(&p);finish_signon(&p);p.v.movetype=MOVETYPE_WALK;p.v.health=73;
+  /* dbg aw hors 0 in play: the reset, then Seyda Neen; the prison is the last game's: not captured, nobody along */
+  leaves=save_leaves;taken=followers_taken;resets=fixture_resets;kept=aw_scene_last_game_leaves;
+  command_argc=2;command_args[0]="aw_debug_hors";command_args[1]="0";queued[0]=0;hors();
+  assert(fixture_resets==resets+1 && !strcmp(queued,"map seyda\n"));
+  assert(save_leaves==leaves && followers_taken==taken && aw_scene_last_game_leaves==kept+1);
+  /* arrived: Seyda Neen is the new game's, captured when it is left */
+  CL_ClearState();strcpy(sv.name,"seyda");AW_SceneSpawn(&p);finish_signon(&p);p.v.movetype=MOVETYPE_WALK;p.v.health=73;
+  command_argc=2;command_args[0]="aw_teleport";command_args[1]="prisonship";queued[0]=0;teleport();
+  assert(!strcmp(queued,"map prison\n") && save_leaves==leaves+1 && followers_taken==taken+1);
+  CL_ClearState();strcpy(sv.name,"prison");AW_SceneSpawn(&p);finish_signon(&p);p.v.movetype=MOVETYPE_WALK;p.v.health=73;
+  /* the bare dbg aw hors (the census office's exit, or Seyda Neen's centre on a disk without it): the same */
+  leaves=save_leaves;taken=followers_taken;resets=fixture_resets;kept=aw_scene_last_game_leaves;
+  command_argc=1;command_args[0]="aw_debug_hors";queued[0]=0;hors();
+  assert(fixture_resets==resets+1 && !strncmp(queued,"map ",4) && strlen(queued)>5 && strlen(queued)<sizeof(map)+4);
+  assert(save_leaves==leaves && followers_taken==taken && aw_scene_last_game_leaves==kept+1);
+  strcpy(map,queued+4);map[strlen(map)-1]=0;
+  CL_ClearState();strcpy(sv.name,map);AW_SceneSpawn(&p);finish_signon(&p);p.v.movetype=MOVETYPE_WALK;p.v.health=73;
+  command_argc=2;command_args[0]="aw_teleport";command_args[1]="prisonship";queued[0]=0;teleport();
+  assert(!strcmp(queued,"map prison\n") && save_leaves==leaves+1);
+  CL_ClearState();strcpy(sv.name,"prison");AW_SceneSpawn(&p);finish_signon(&p);p.v.movetype=MOVETYPE_WALK;p.v.health=73;
+  /* a reset in play whose next map comes another way (dbg restartgame, then a saved game): the arrival clears the mark */
+  AW_SceneLoadReset();CL_ClearState();strcpy(sv.name,"seyda");AW_SceneSpawn(&p);finish_signon(&p);
+  p.v.movetype=MOVETYPE_WALK;p.v.health=73;leaves=save_leaves;kept=aw_scene_last_game_leaves;
+  command_argc=2;command_args[0]="aw_teleport";command_args[1]="prisonship";queued[0]=0;teleport();
+  assert(!strcmp(queued,"map prison\n") && save_leaves==leaves+1 && aw_scene_last_game_leaves==kept);
+  CL_ClearState();strcpy(sv.name,"prison");AW_SceneSpawn(&p);finish_signon(&p);p.v.movetype=MOVETYPE_WALK;p.v.health=73;
+  /* a reset with no place loaded (New Game from the main menu disconnects first): nothing marked */
+  sv.active=false;AW_SceneLoadReset();sv.active=true;leaves=save_leaves;
+  command_argc=2;command_args[0]="aw_teleport";command_args[1]="seydaneen";queued[0]=0;teleport();
+  assert(!strcmp(queued,"map seyda\n") && save_leaves==leaves+1 && aw_scene_last_game_leaves==kept);
+  aw_scene_followers=NULL;aw_game_reset=NULL;AW_SceneLoadReset();while(AW_SceneLoadBoxTake());
+  AW_SceneCancelTransition();command_argc=1;
+ }
  puts("scene, real client reset/signon, exact streaming view, drift policy, reverse/world crossings and explicit arrivals passed");
  return 0;
 }
@@ -1818,7 +1909,7 @@ void AW_IntroSpawn(void){}
 
 void AW_OpeningSpawn(void){}
 int AW_SaveCapture(void){return 1;}
-int AW_SaveLeave(void){return 1;}
+int AW_SaveLeave(void){save_leaves++;return 1;}
 void AW_SaveSpawn(void){}
 void AW_SaveReset(void){}
 

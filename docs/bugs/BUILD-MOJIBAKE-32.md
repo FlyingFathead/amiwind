@@ -92,6 +92,7 @@ the geometry gate in the image step.
 
 Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipts, packaging, development tools and the tracker itself. See [families](README.md#families).
 
+- [ACTOR-METHODS-BASE-MASTER-72](ACTOR-METHODS-BASE-MASTER-72.md): The actor methods tool run by hand leaves out every expansion creature: it plans from the base game file alone
 - [ACTOR-MODEL-ERROR-UNNAMED-48](ACTOR-MODEL-ERROR-UNNAMED-48.md): The actor model decoder's stops name neither the model nor the refused field
 - ACTOR-RECEIPT-01 (no report page): Windows actor-audit receipt hash did not match the CRLF-written file
 - [ASKS-LEDGER-FILING-OVERWRITTEN-70](ASKS-LEDGER-FILING-OVERWRITTEN-70.md): A request filed while the request ledger was being collected was written over and showed as unfiled again
@@ -113,12 +114,14 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - BUILD-SUMMARY-INTERIOR-COUNTS-48 (no report page): The build summary and the inclusion ledger do not say how many interiors a build includes
 - [CELL-PROGRESS-SOURCE-UNREADABLE-SILENT-67](CELL-PROGRESS-SOURCE-UNREADABLE-SILENT-67.md): The CHIM Progress Tracker's result and ingest steps write the tracker data without any remembered input they cannot read, with no error: a step run without one of those inputs drops the mapping quality, the limits, the place names, the build history or the rooms in the game
 - [CENSUS-DISTRICT-CONTAINERS-AS-ROOMS-67](CENSUS-DISTRICT-CONTAINERS-AS-ROOMS-67.md): The container count still reads a Mournhold district as a room: its 171 containers would be counted as having no row once their rows are keyed outdoors
+- [CHAIN-PINGED-SUPERSEDED-KIT-72](CHAIN-PINGED-SUPERSEDED-KIT-72.md): A development snapshot delivery announced a source hand-over as ready after a newer one had replaced it
 - [CHANGES-LOG-STAMP-LOCAL-ONLY-68](CHANGES-LOG-STAMP-LOCAL-ONLY-68.md): The archive move tool writes its change-log lines with the local time only, without the UTC half
 - [CHIMPORT-CLI-MWAD-SHADOW-66](CHIMPORT-CLI-MWAD-SHADOW-66.md): chimport.py run stops on a fresh run folder: stair_walk puts tools/ first, so tools/mwad.py loads in place of the package mwad
 - [CHIMPORT-DOOR-MARKER-AUDIT-36](CHIMPORT-DOOR-MARKER-AUDIT-36.md): The CHIMport door audit counted marker DOOR records (PrisonMarker) as missing door links: 6 cells failed door_links, Seyda Neen among them
 - [CHIMPORT-LAYER-CELL-EMPTY-67](CHIMPORT-LAYER-CELL-EMPTY-67.md): CHIM import counts a cell only an expansion holds as empty: it is built as flat ground with nothing placed
 - [CHIMPORT-STATUS-STALE-41](CHIMPORT-STATUS-STALE-41.md): The CHIM regions preflight refuses cells on old CHIMport audits without saying how old they are or how to measure them again
 - [CONNECT-WORKTREE-ADMIN-NAME-70](CONNECT-WORKTREE-ADMIN-NAME-70.md): The release connect step attached its new worktree to an older worktree's git data when the folder name was already taken
+- [DBG-HORS-TUTORIAL-BOX-LEFT-72](DBG-HORS-TUTORIAL-BOX-LEFT-72.md): The debug command that puts the player in the state after the census office leaves the arrival tutorial message on screen, waiting for an answer
 - [DEBUG-TP-ROOM-ENTRANCE-50](DEBUG-TP-ROOM-ENTRANCE-50.md): dbg tp <room map> finds a batch room s entrance only in Balmora s door list: rooms entered from Seyda Neen, Vivec or a region frame say No converted entrance
 - DELIVER-OUTPUT-NAMES-LATE-59 (no report page): deliver_dev.py checks that its output names are free only after the smoke and hops
 - [DELIVER-RESUME-OWN-OUTPUT-66](DELIVER-RESUME-OWN-OUTPUT-66.md): A resumed delivery stopped on the package outputs of its own failed try
@@ -145,10 +148,12 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [EXPANSION-COUNTS-MISS-FRAME-STORES-68](EXPANSION-COUNTS-MISS-FRAME-STORES-68.md): The build's record of the expansions' actors and the script tracker leave out what the frame stores of the image hold: actors there count as not placed, Solstheim's built cells as missing, its attached scripts as outside the image, and scripts that only declare dialogue variables as not attached
 - GATE-NUMBER-RACE-53 (no report page): Two workers started gate 4074 at the same moment: the gate scripts number-is-free check is not atomic
 - HANDOFF-WRAPPER-01 (no report page): Source handoff wrapper reused an existing extraction directory
+- [HEALTH-ALERT-TOP-PROCESSES-IDLE-72](HEALTH-ALERT-TOP-PROCESSES-IDLE-72.md): The temperature alert lists idle system processes as its top processes
 - [HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70](HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70.md): A second session working in the project folder was given another session's alarms, and its receipts listed tracker entries that other sessions had filed
 - IMAGE-HDF-COPY-SPARSE-JDRIVE-59 (no report page): Copying a padded HDF from the build volume onto a mounted folder fails with Permission denied
 - [INDEX-ROWS-STALE-TRACKER-VIEW-69](INDEX-ROWS-STALE-TRACKER-VIEW-69.md): The tracker view counted its flags against an older development line's register, because the line it reads from was not moved on at the later version changes
 - [KIT-BASE-LABEL-NAMES-RELEASE-TAG-69](KIT-BASE-LABEL-NAMES-RELEASE-TAG-69.md): A development pre-push kit labels its base commit with the newest release's version and tag, though the base is a later push
+- [KIT-LINK-NOT-IN-CODE-BLOCK-72](KIT-LINK-NOT-IN-CODE-BLOCK-72.md): A ready kit's path was handed over as plain text instead of a code block
 - [KIT-READY-PING-MISSES-ANSWER-71](KIT-READY-PING-MISSES-ANSWER-71.md): The repeating release-ready alert keeps repeating after the maintainer has answered, because another reader takes the answer first
 - [LOOKBOOK-COUNT-READS-REGISTER-TREE-70](LOOKBOOK-COUNT-READS-REGISTER-TREE-70.md): The confirmed-pages reminder counts the look book pages of an older worktree, not of the line being made
 - [MESH-EXPORT-FULL-67](MESH-EXPORT-FULL-67.md): tools/mesh_export.py writes no texture names in its material file and no texture coordinates
@@ -174,6 +179,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - REGISTER-DEFERRAL-EXPIRES-53 (no report page): A maintainer deferral naming a release (deferred to v0.0.52) still counted as a reason inside that release, so deferrals never expired
 - [REGISTER-REGRESSION-HANDLER-52](REGISTER-REGRESSION-HANDLER-52.md): Requested: a bug that comes back after it was fixed or closed must be found and reopened as a regression, never registered again as new
 - [REGISTER-REPORT-PERSISTS-STALE-64](REGISTER-REPORT-PERSISTS-STALE-64.md): bug_register.py report records a new sighting but leaves the versions the bug persists in unchanged
+- [REGISTER-STATUS-SINCE-NOT-SHOWN-72](REGISTER-STATUS-SINCE-NOT-SHOWN-72.md): A bug page does not say at the top whether the bug is open, fixed or closed or since when, and fixed or closed bugs still head their page and the register's list as persisting
 - [REGISTER-STEP-RENDERS-ALL-PAGES-68](REGISTER-STEP-RENDERS-ALL-PAGES-68.md): Every single closure step or field change in the bug register rewrites all of its generated pages, so a batch of steps for a handful of entries takes half an hour
 - [REGISTER-WRITE-EINVAL-68](REGISTER-WRITE-EINVAL-68.md): Writing the bug tracker's files sometimes fails with an invalid-argument error and leaves them half written
 - [RELEASE-ROUTE-NO-LOOKBOOK-69](RELEASE-ROUTE-NO-LOOKBOOK-69.md): The release route did not run the look book of confirmed behaviour on the release image, though every development snapshot's delivery does
@@ -195,6 +201,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TEST-CHIMPORT-POOL-COPY-MODE-48](TEST-CHIMPORT-POOL-COPY-MODE-48.md): test_chimport_pool's copy-mode reuse test fails in the gate container: the units are computed again
 - TEST-TOOLKIT-LINE-TIED-VERSION-49 (no report page): The Toolkit fold test tied the Toolkit line (Last updated with AmiWind vX) to VERSION: the v0.0.50-dev1 bump failed gate 3840 although the Toolkit had not changed
 - [TODO-CHECK-SCRATCH-COPY-69](TODO-CHECK-SCRATCH-COPY-69.md): The work-list check kept the checked copy of a test list under the name of a real list, so a later check of a real list with that name would report items as lost
+- [TODO-STARTED-EMPTY-BLOCKS-START-72](TODO-STARTED-EMPTY-BLOCKS-START-72.md): Setting a work item in progress is refused when the item carries an empty start time
 - [TOOLING-HEADLESS-BROWSER-31](TOOLING-HEADLESS-BROWSER-31.md): No headless browser in the Docker images: Toolkit screenshots cannot be made in Docker
 - TOOLKIT-COPY-ONE-CELL-57 (no report page): The world map's copy-cells button is disabled when only one cell is clicked
 - [TOOLKIT-CULL-DIAGNOSTICS-38](TOOLKIT-CULL-DIAGNOSTICS-38.md): Collision-only diagnostics disable terrain culling preview

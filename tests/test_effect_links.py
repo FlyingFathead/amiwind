@@ -408,6 +408,44 @@ class Sections(unittest.TestCase):
         with self.assertRaises(KeyError):
             L.patch_areas(raw, {0x80000001: rows[key]})
 
+    def test_exterior_records_lie_first_and_the_links_keep_them_there(self):
+        # CHIM-CROSSING-SLUGGISH-43: the Amiga file system reaches a byte of a file by walking its extension blocks from
+        # the start, so the cells read while the player walks lie first in areas.awa: the exterior cells, then the
+        # shared stats record and the item chunks, then the rooms (before: every room first, the cells 67 to 77 MB in);
+        # the index stays in ascending key (the engine searches it), every record reads back by its offset, and the
+        # effect links (written later, at image assembly) keep that order
+        import prepare_area_tables as P
+        key = L.area_key(lights()[LANTERN])
+        records = {5: b'AWB1' + bytes(12) + b'room five', 70000: b'AWB1' + bytes(12) + b'a room' * 9,
+                   P.STATS_KEY: b'AWB1' + bytes(12) + b'stats', P.CHUNK_KEY + 1: b'AWB1' + bytes(12) + b'chunk',
+                   key: b'AWB1' + bytes(12), 0x80000000 | (2047 << 12) | 2040: b'AWB1' + bytes(12) + b'cell'}
+        keys = sorted(records)
+        recs = [records[k] for k in keys]
+        index, end = P.pack_index(zip(keys, recs), 24 + 12 * len(keys), stored=P.stored_rank)
+        raw = (b'AWA1' + struct.pack('<IIIII', len(keys), 0, 0, 0, 0) + index +
+               P.stored_records(keys, recs, P.stored_rank))
+        self.assertEqual(end, len(raw))
+        for pack in (raw, L.patch_areas(raw, {key: [(L.KIND_LAMP, 0, 0, LANTERN)]})):
+            entries = [struct.unpack_from('<III', pack, 24 + 12 * i) for i in range(len(keys))]
+            self.assertEqual([k for k, _, _ in entries], keys)            # the index: ascending key
+            at = {k: o for k, o, _ in entries}
+            self.assertEqual(sorted(entries, key=lambda e: e[1])[0][1], 24 + 12 * len(keys))
+            self.assertEqual([k for k, _, _ in sorted(entries, key=lambda e: e[1])],
+                             sorted(keys, key=P.stored_rank))
+            exterior = [k for k in keys if k & 0x80000000]
+            self.assertLess(max(at[k] for k in exterior), min(at[P.STATS_KEY], at[P.CHUNK_KEY + 1], at[5], at[70000]))
+            self.assertLess(max(at[P.STATS_KEY], at[P.CHUNK_KEY + 1]), min(at[5], at[70000]))
+            for k, o, b in entries:
+                if k != key or pack is raw:
+                    self.assertEqual(pack[o:o + b], records[k])
+            self.assertEqual(sum(b for _, _, b in entries) + 24 + 12 * len(keys), len(pack))
+        _, _, _, patched = L.read_areas(L.patch_areas(raw, {key: [(L.KIND_LAMP, 0, 0, LANTERN)]}))
+        self.assertEqual(L.read_section(patched[key]), [(L.KIND_LAMP, 0, 0, LANTERN)])
+        # the store order is the one rank, used by the area pack's writer
+        source = (ROOT / 'tools/prepare_area_tables.py').read_text(encoding='utf-8')
+        self.assertIn('index, at = pack_index(zip(keys, records), at, stored=stored_rank)', source)
+        self.assertIn('stored_records(keys, records, stored_rank))', source)
+
 
 class EngineReaders(unittest.TestCase):
     def code(self, name):

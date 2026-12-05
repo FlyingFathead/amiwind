@@ -477,6 +477,46 @@ static int R_FenceBack (msurface_t *psurf)
 
 /*
 ================
+R_BmodelFaceSkipped
+
+A brush-model face the submodel paths cannot draw: no edges, or (the clipped
+path, limit MAX_BMODEL_EDGES) more edges than its edge buffer holds. id's code
+stopped the game with "no edges in bmodel" (CRASH-BMODEL-NO-EDGES-CAVERN-72:
+a moved door in the Facility Cavern); the face is left out instead and the
+rest of the model is drawn. One console line the first time a model has
+such a face, with its name, the face number and its edge count, so the
+model and the builder step that wrote it can be found.
+================
+*/
+#define BMODEL_BAD_NAMED	8
+int				r_bmodel_badfaces;	/* faces left out since start-up */
+static model_t	*r_bmodel_badnamed[BMODEL_BAD_NAMED];
+
+static int R_BmodelFaceSkipped (model_t *pmodel, msurface_t *psurf, int limit)
+{
+	int		i;
+
+	if (psurf->numedges > 0 && psurf->numedges <= limit)
+		return 0;
+	r_bmodel_badfaces++;
+	for (i=0 ; i<BMODEL_BAD_NAMED ; i++)
+	{
+		if (r_bmodel_badnamed[i] == pmodel)
+			return 1;
+		if (!r_bmodel_badnamed[i])
+		{
+			r_bmodel_badnamed[i] = pmodel;
+			Con_Printf ("Brush model %s: face %d has %d edges, not drawn\n",
+				pmodel->name, (int)(psurf - pmodel->surfaces), (int)psurf->numedges);
+			return 1;
+		}
+	}
+	return 1;
+}
+
+
+/*
+================
 R_DrawSolidClippedSubmodelPolygons
 ================
 */
@@ -499,6 +539,10 @@ void R_DrawSolidClippedSubmodelPolygo (model_t *pmodel)
 
 	for (i=0 ; i<numsurfaces ; i++, psurf++)
 	{
+	// a face with no edges, or more than bedges holds, is left out
+		if (R_BmodelFaceSkipped (pmodel, psurf, MAX_BMODEL_EDGES))
+			continue;
+
 	// find which side of the node we are on
 		pplane = psurf->plane;
 
@@ -530,7 +574,7 @@ void R_DrawSolidClippedSubmodelPolygo (model_t *pmodel)
 			pbedges = bedges;
 			numbverts = numbedges = 0;
 
-			if (psurf->numedges > 0)
+			/* R_BmodelFaceSkipped left out a face with no edges: id stopped the game here */
 			{
 				pbedge = &bedges[numbedges];
 				numbedges += psurf->numedges;
@@ -568,10 +612,6 @@ void R_DrawSolidClippedSubmodelPolygo (model_t *pmodel)
 				else
 					R_RecursiveClipBPoly (pbedge, currententity->topnode, psurf);
 			}
-			else
-			{
-				Sys_Error ("no edges in bmodel");
-			}
 		}
 	}
 }
@@ -597,6 +637,10 @@ void R_DrawSubmodelPolygons (model_t *pmodel, int clipflags)
 
 	for (i=0 ; i<numsurfaces ; i++, psurf++)
 	{
+	// a face with no edges is left out (R_RenderFace has no edge limit of its own)
+		if (R_BmodelFaceSkipped (pmodel, psurf, 0x7fff))
+			continue;
+
 	// find which side of the node we are on
 		pplane = psurf->plane;
 

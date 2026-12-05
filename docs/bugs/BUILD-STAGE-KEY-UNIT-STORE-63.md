@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.66-dev3 at 2026-11-15 01:54 +0200: Seen again on the v0.0.66-dev3 line: one row of the table of earlier unit keys (interior-room-chim, 872924c1) re-keyed world-scenery, world-flora, actor-library, player-view, chim-rooms-vivec_city and chim-room-batches. World scenery and world flora are taken through PROVEN_EQUAL_SOURCES (BUILD-STAGE-KEY-EQUAL-EDITS-66); the others run again with their units from the unit caches.
 - Reported with v0.0.67-dev2 at 2026-11-18 06:31 +0200: the v0.0.67-dev3 line: one tools/unit_store.py LEGACY_SOURCES row for the room-actor cache (the room actor fits stored under the dev2 and dev3-line keys) moves the world-scenery and world-flora stage keys, which hold that table whole though neither stage opens that cache; build_cache.PROVEN_EQUAL_SOURCES pairs for both keep them while that row is their only change (a world-scenery rebuild is about 4 s, the median of its last 8 runs)
 - Reported with v0.0.72-dev2 at 2026-12-04 09:06 +0200: Seen again on the v0.0.72-dev2 line: one row of the table of earlier unit keys, for the CHIM area source cache, moves the keys of 16 stages that hold the table whole. Pairs of proven equal edits keep the nine whose only change it is (actor-contact, actor-library, area, balmora-interiors, chim-room-batches, mwscript, player-view, world-flora, world-scenery): none of them opens that cache. The other seven change anyway in this build.
+- Reported with v0.0.72-dev5 at 2026-12-05 13:32 +0200: Back in the fifth development snapshot of this version: three new aliases for unit caches re-keyed every stage that counts that file; world scenery and world flora, which open none of those caches, are kept by a proven-equal pair each.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -38,6 +39,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-15 01:54 +0200: seen again in v0.0.66-dev3: Seen again on the v0.0.66-dev3 line: one row of the table of earlier unit keys (interior-room-chim, 872924c1) re-keyed world-scenery, world-flora, actor-library, player-view, chim-rooms-vivec_city and chim-room-batches.
 - 2026-11-18 06:31 +0200: seen again in v0.0.67-dev2: the v0.0.67-dev3 line: one tools/unit_store.py LEGACY_SOURCES row for the room-actor cache (the room actor fits stored under the dev2 and dev3-line keys) moves the world-scenery and world-flora stage keys, which hold that table whole ...
 - 2026-12-04 09:06 +0200: seen again in v0.0.72-dev2: Seen again on the v0.0.72-dev2 line: one row of the table of earlier unit keys, for the CHIM area source cache, moves the keys of 16 stages that hold the table whole.
+- 2026-12-05 13:32 +0200: seen again in v0.0.72-dev5: Back in the fifth development snapshot of this version: three new aliases for unit caches re-keyed every stage that counts that file; world scenery and world flora, which open none of those caches, are kept by a proven-equal pair each.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -46,7 +48,7 @@ _Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [What happens](#what-happens)
 - [Cause](#cause)
@@ -206,6 +208,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [READY-STAGE-REACH-BY-RULE-68](READY-STAGE-REACH-BY-RULE-68.md): A merge note stated the build stages a change re-keys from the rules, not from the planner's measured key, and a later file-list probe over-stated it
 - [REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69](REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69.md): A stage planned for reuse runs again during the build because an earlier stage it reads made a different output
 - [REUSE-STOP-OLD-GROUPS-67](REUSE-STOP-OLD-GROUPS-67.md): The strict reuse check counts the units an older version of a bake left in its cache as work the build would redo, so a one-unit table with history stops a build that would reuse it
+- [UNIT-REKEY-IMPORT-TIME-DEFS-72](UNIT-REKEY-IMPORT-TIME-DEFS-72.md): The build refused to reuse the stored area source, interior actor and actor grounding units, re-keyed by new top-level functions and configuration rows those units never use, although they would come out the same
 
 Related bugs in other categories:
 

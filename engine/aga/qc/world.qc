@@ -293,3 +293,8 @@ void() aw_flame = { remove(self); };
  * map's entity text for the rising embers (aw_lava.c); the server removes them
  * at once. The liquid itself is a world brush (CONTENTS_LAVA). */
 void() aw_lava = { remove(self); };
+/* The rooms' effect rows (EFFECT-ACTIVATORS-DRAWN-72, tools/chim/room_effects.py).
+ * The engine reads aw_efx entities (origin, aw_ref, _aw_efx: an underscore key,
+ * so no edict field) straight from the room map's entity text for the effect
+ * kinds (aw_efx_world.c); the server removes them at once. */
+void() aw_efx = { remove(self); };

@@ -126,6 +126,10 @@ static int guard_of(edict_t *e){return npcs[NUM_FOR_EDICT(e)].guard;}
 static void calm(edict_t *e){npcs[NUM_FOR_EDICT(e)].engaged=0;}
 
 static edict_t *player;
+/* dbg vanish (DBG-VANISH-72, aw_vanish.c in the game): the vanished player, when the test says so */
+static int vanished;
+struct edict_s *AW_VanishedEdict(void);
+struct edict_s *AW_VanishedEdict(void){return vanished?player:NULL;}
 /* an NPC at X units east of the player (the alarm radius is fAlarmRadius 2000 original units) */
 static edict_t *npc(const char *name,unsigned long ref,int alarm,int guard,float x){
     int i=sv.num_edicts++;edict_t *e=&ents[i];npc_t *n=&npcs[i];
@@ -290,10 +294,37 @@ int main(void){
              printf("(g) %s: boxes %d, line \"%s\"\n",kinds[k],boxes,box_text);assert(0);}
      }
      aw_move_werewolf=0;assert(!AW_CrimeWerewolfRefuse("item") && boxes==7);}
+    /* (h) DBG-VANISH-72 (OpenMW 0.51 mechanicsmanagerimp.cpp awarenessCheck: a fully invisible player is never noticed;
+     * aipursue.cpp: a pursuit of a hidden target waits): while the player has vanished, a theft and an assault in front
+     * of a guard are seen by no one (no bounty, no pursuit), a change into a werewolf is not seen, and a guard pursuing
+     * from before stops walking and does not talk; the bounty stays, and once vanish ends he walks again and the
+     * arrest talk comes. Fails on the code before: the theft cost 30 and was pursued, the change 1000, and the guard
+     * talked to the vanished player. */
+    {edict_t *g,*c;
+     street();g=npc("Guard",101,100,1,10);c=npc("Commoner",102,0,0,60);player->v.origin[2]=0;g->v.mins[2]=-24;
+     vanished=1;
+     assert(AW_CrimeTheft("guard",0,30)<=0 && !AW_CrimeAssault(c) && AW_StandingCrime()==0);
+     assert(!pursuing[NUM_FOR_EDICT(g)]);
+     aw_move_werewolf=1;
+     if(AW_CrimeWerewolfSeen()!=0 || AW_StandingCrime()!=0 || boxes){
+         printf("(h) vanished werewolf: bounty %d, boxes %d (expected none)\n",AW_StandingCrime(),boxes);assert(0);}
+     aw_move_werewolf=0;
+     /* a pursuit from before vanish */
+     vanished=0;
+     assert(AW_CrimeTheft("guard",0,30)>0 && AW_StandingCrime()==30 && pursuing[NUM_FOR_EDICT(g)]);
+     vanished=1;
+     for(i=0;i<5;i++){realtime+=1;AW_CrimeTick(.1f);}
+     if(pursuing[NUM_FOR_EDICT(g)] || greets){printf("(h) vanished: pursuing %d, greets %d (expected none)\n",
+                                                    pursuing[NUM_FOR_EDICT(g)],greets);assert(0);}
+     assert(AW_StandingCrime()==30);
+     vanished=0;
+     for(i=0;i<5 && !greets;i++){realtime+=1;AW_CrimeTick(.1f);}
+     assert(greets==1);}
 
     puts("Crime glue: theft, trespass, owned bed, assault, murder; the guard's kill in a street (1040), alone (40, the "
          "original's rule), after the arrest talk (1080), a refless victim and full rows (1040); a werewolf seen and "
          "reported (1000) is neither pursued nor talked to, and talked to again in his own form; a turned character is "
-         "no crime's victim; the werewolf form refuses every use with the image's refusal line.");
+         "no crime's victim; the werewolf form refuses every use with the image's refusal line; the vanished player is "
+         "seen by no one and a pursuit waits for him.");
     return 0;
 }

@@ -101,12 +101,13 @@ typedef struct {
      * made outside the window (the console, a script, a trade, a pick-up) redraws it at the next frame */
     char seen_worn[AW_INVENTORY_SLOTS][64];
     uint32_t seen_kinds,seen_kinds_sum;
-    /* INVENTORY-DOUBLECLICK-62: the last click on a row (for the double-click), the consumable's confirmation box
-     * (its item copied when it opens, the count 1..confirm_max, fresh until the first digit, the slider held), and the
-     * short "Equipped <name>" notice box until notice_until */
+    /* INVENTORY-DOUBLECLICK-62: the last click on a row (for the double-click), the count box of a potion or an
+     * ingredient (its item copied when it opens, the count 1..confirm_max, fresh until the first digit, the slider
+     * held), and the short notice box until notice_until: what an item's action did, "Drank <name>", "Equipped <name>"
+     * (INVENTORY-USE-NO-RESULT-NOTICE-72; room for "Unequipped " and the longest name) */
     int click_row;double click_time;
     int confirm,confirm_count,confirm_max,confirm_fresh,confirm_drag;aw_inventory_item_t confirm_item;
-    char notice[96];double notice_until;
+    char notice[128];double notice_until;
     /* INVENTORY-EQUIP-HINTS-67: MESSAGE (an action's result) is shown for the row it was said for (message_row; -1 any
      * row) until message_until; then the row's own hint is back. Before, the message stayed for every row until the
      * next action, so after one Equip no other item showed its key hint. */
@@ -523,37 +524,107 @@ static const char *inventory_message(void){
  * fixtures) and the information key, bindable and saved like the use and drop keys (OPENING-TUTORIAL-KEYS-65): P, as
  * I closes the window */
 int (*aw_worldui_condition)(const char *id,float *condition);
-int (*aw_worldui_enchant_lines)(const aw_inventory_item_t *it,char *out,int size);
+int (*aw_worldui_enchant_lines)(const aw_inventory_item_t *it,char *out,int size,short *effects,int max);
+int (*aw_worldui_effect_icons)(const short *effects,int n,unsigned char (*out)[AW_ITEMINFO_FX_PIXELS],unsigned char *ok);
 int (*aw_worldui_alchemy_lines)(const aw_inventory_item_t *it,char *out,int size);
 char *(*aw_worldui_book_text)(const char *id);
+int (*aw_worldui_item_picture)(const char *id,int *w,int *h,unsigned char *pixels,int max);
+int (*aw_worldui_player_skill)(int which);
 cvar_t aw_key_inv_info={"aw_key_inv_info","P",true};
 #define INV_INFO_MAGIC 1024
-/* the box for the selected item: its condition and charge now, its effect lines, a book's text, its action's word; the
- * text and the effect lines are read once, here, and freed when it closes */
+/* the box for the selected item: how many are carried, its condition and charge now, the player's skill of an armour
+ * piece's class, its picture (a made item's base item's, as its row), its effect lines and an enchantment's effect
+ * icons (ITEM-INFO-PICTURE-ENCHANT-ICONS-72), a book's text, its action's word; all read once, here: the box copies
+ * what it shows and the rest is freed before this returns */
 static void inventory_info_open(void){
     aw_inventory_item_t *item=inventory_selected();aw_iteminfo_extra_t x;char *magic=NULL,*body=NULL;
+    unsigned char *picture=NULL,*icons=NULL,icon_ok[AW_ITEMINFO_EFFECTS];short effect[AW_ITEMINFO_EFFECTS];
     const char *word;int act;
     if(!item || inventory->info)return;
     memset(&x,0,sizeof(x));
+    x.count=(int)AW_StateGet(&aw_state,AW_ITEM,item->id);
     if(aw_worldui_condition)x.condition_known=aw_worldui_condition(item->id,&x.condition);
+    if(item->category==AW_INV_ARMOUR && item->shield_class>=0 && item->shield_class<=2 && aw_worldui_player_skill){
+        static const int class_skill[3]={AW_SK_LIGHT,AW_SK_MEDIUM,AW_SK_HEAVY};
+        x.skill=aw_worldui_player_skill(class_skill[item->shield_class]);x.skill_known=x.skill>=0;
+    }
+    if(aw_worldui_item_picture && (picture=(unsigned char *)AW_TryMalloc(AW_ITEMINFO_PICTURE*AW_ITEMINFO_PICTURE))!=NULL &&
+       aw_worldui_item_picture(aw_worldui_icon_id?aw_worldui_icon_id(item->id):item->id,&x.picture_w,&x.picture_h,picture,
+                               AW_ITEMINFO_PICTURE))x.picture=picture;
     if(item->enchant_kind!=AW_ENCH_NONE && item->charge_max>0){x.charge_known=1;x.charge=AW_MagicCharge(&aw_state,item);}
     if((aw_worldui_enchant_lines || aw_worldui_alchemy_lines) && (magic=(char *)AW_TryMalloc(INV_INFO_MAGIC))!=NULL){
         magic[0]=0;
-        if(item->enchant_kind!=AW_ENCH_NONE && aw_worldui_enchant_lines)aw_worldui_enchant_lines(item,magic,INV_INFO_MAGIC);
+        if(item->enchant_kind!=AW_ENCH_NONE && aw_worldui_enchant_lines)
+            x.effects=aw_worldui_enchant_lines(item,magic,INV_INFO_MAGIC,effect,AW_ITEMINFO_EFFECTS);
         else if((item->flags&AW_INV_ALCHEMY) && aw_worldui_alchemy_lines)aw_worldui_alchemy_lines(item,magic,INV_INFO_MAGIC);
         x.magic=magic;
+    }
+    /* the effects' icons, the character windows' own, in one read of the effect file */
+    if(x.effects>AW_ITEMINFO_EFFECTS)x.effects=AW_ITEMINFO_EFFECTS;
+    if(x.effects>0 && aw_worldui_effect_icons &&
+       (icons=(unsigned char *)AW_TryMalloc((unsigned long)x.effects*AW_ITEMINFO_FX_PIXELS))!=NULL){
+        memset(icon_ok,0,sizeof(icon_ok));
+        aw_worldui_effect_icons(effect,x.effects,(unsigned char (*)[AW_ITEMINFO_FX_PIXELS])icons,icon_ok);
+        x.effect_icon=icons;x.effect_ok=icon_ok;
     }
     if(item->category==AW_INV_BOOK && aw_worldui_book_text)x.body=body=aw_worldui_book_text(item->id);
     act=inventory_act(item);word=inventory_primary(item)?AW_InventoryActionWord(act):NULL;
     inventory->info=AW_ItemInfoOpen(item,&x,word);
-    free(magic);free(body);
+    free(magic);free(body);free(picture);free(icons);
     if(!inventory->info){strcpy(inventory->message,"Not enough memory for the item's information.");inventory_said();}
     inventory->context=0;
 }
 static void inventory_info_close(void){AW_ItemInfoClose(inventory->info);inventory->info=NULL;drag=0;}
+/* INVENTORY-USE-NO-RESULT-NOTICE-72: ONE RULE FOR AN ITEM'S ACTION, however it is started (the use key E or Enter as
+ * bound, the double-click on a row, the right button's menu, the information box's button): inventory_action does it
+ * at once on one item, and what it did is said in the short notice box over the list for 3 s, the box the double-click's
+ * equip had since INVENTORY-DOUBLECLICK-62: "Drank <name>", "Ate <name>", "Equipped <name>", "Unequipped <name>", or a
+ * refusal's own line ("Cannot use this item now.", the equip refusal's line, the game's line for a book in a fight).
+ * Before, E on a potion drank it with nothing on screen, the double-click asked first in the count box, and E's equip
+ * said only "Equipment updated." in the line above the key line. Several of a stack: the right button's "Drink..." /
+ * "Eat..." opens the count box, whose OK says "Drank 3 <name>". The game data has no line of its own for drinking or
+ * eating (OpenMW defaultgmsts.cpp: sUse only; mwgui/inventorywindow.cpp useItem shows nothing); a drop still says its
+ * result in the line above the key line. */
+static void inventory_text(int x,int y,int width,int height,const char *value,int color);
+static int inventory_consumable(const aw_inventory_item_t *item){
+    /* a potion or an ingredient (an apparatus and, REPAIR-WITH-TOOLS-70, a repair tool open their window instead) */
+    return inventory_usable(item) && (item->alchemy_kind==AW_ALCHEMY_POTION || item->alchemy_kind==AW_ALCHEMY_INGREDIENT);
+}
+static void inventory_notice(const char *text){
+    Q_strcpy_bounded(inventory->notice,text,sizeof(inventory->notice));
+    inventory->notice_until=Sys_FloatTime()+INV_NOTICE_SECONDS;
+}
+/* the one result path: LINE in the notice box; a row's older line above the key line gives way (the window's own
+ * faults, row -1, stay) */
+static void inventory_result(const char *line){
+    if(inventory->message_row>=0)inventory->message[0]=0;
+    inventory_notice(line);
+}
+/* "Drank <name>", "Drank 3 <name>" */
+static void inventory_did(const char *verb,int count,const char *name){
+    char line[sizeof(inventory->notice)];
+    if(count>1)Q_snprintf(line,sizeof(line),"%s %d %s",verb,count,name);
+    else Q_snprintf(line,sizeof(line),"%s %s",verb,name);
+    inventory_result(line);
+}
+/* the count box's question ("Drink", "Eat") and the result's word ("Drank", "Ate") */
+static const char *inventory_use_verb(const aw_inventory_item_t *it,int past){
+    if(it->alchemy_kind==AW_ALCHEMY_POTION)return past?"Drank":"Drink";
+    if(it->alchemy_kind==AW_ALCHEMY_INGREDIENT)return past?"Ate":"Eat";
+    return past?"Used":"Use";
+}
+static void inventory_confirm_close(void){inventory->confirm=inventory->confirm_drag=0;}
+static void inventory_confirm_open(const aw_inventory_item_t *item){
+    int have=AW_StateGet(&aw_state,AW_ITEM,item->id);
+    if(have<1)return;
+    inventory->confirm_item=*item;inventory->confirm=1;inventory->confirm_max=have;inventory->confirm_count=1;
+    inventory->confirm_fresh=1;inventory->confirm_drag=0;inventory->context=0;inventory->notice_until=0;
+}
 static void inventory_action(int action){
     aw_inventory_item_t *item=inventory_selected();int ok=0;
+    char name[sizeof(item->name)],line[sizeof(inventory->message)];
     if(!item)return;
+    Q_strcpy_bounded(name,item->name[0]?item->name:item->id,sizeof(name));   /* the list may be read again below */
     if(action==5 && inventory_castable(item)){
         /* SCROLL-CAST-64: E/Use casts a Cast Once item (the maintainer's decision of 18 November 2026; the original
          * casts it from the magic menu, which stays: Magic Items). The window closes first so the spell is seen; the
@@ -567,6 +638,8 @@ static void inventory_action(int action){
         return;
     }
     if(action==6){inventory_info_open();return;}   /* INVENTORY-ITEM-INFO-67: the right button's Info */
+    /* INVENTORY-USE-NO-RESULT-NOTICE-72: the right button's "Drink..." / "Eat...": how many, in the count box */
+    if(action==7){if(inventory_consumable(item))inventory_confirm_open(item);return;}
     inventory->preview_state=0;   /* equipment may change: one new still picture */
     inventory->armor_state=0;     /* and the armour rating again */
     if(action==1 && inventory_equippable(item)){
@@ -574,9 +647,9 @@ static void inventory_action(int action){
         if(!worn && !AW_InventoryCanEquip(item)){
             /* the original's own line when it has one (a beast race: sNotifyMessage13/14/15) */
             const char *key=AW_InventoryEquipRefusal();
-            if(!key || !aw_worldui_game_text || !aw_worldui_game_text(key,inventory->message,sizeof(inventory->message)))
-                strcpy(inventory->message,"This item cannot be equipped now.");
-            inventory->context=0;inventory_refresh();inventory_said();return;
+            if(!key || !aw_worldui_game_text || !aw_worldui_game_text(key,line,sizeof(line)))
+                strcpy(line,"This item cannot be equipped now.");
+            inventory->context=0;inventory_refresh();inventory_result(line);return;
         }
         AW_CombatEquipmentStore();
         if(worn){
@@ -589,15 +662,16 @@ static void inventory_action(int action){
             ok=AW_InventoryEquip(&aw_state,item);
             if(ok && aw_worldui_equip_script)aw_worldui_equip_script(item,1);
         }
-        if(ok)AW_CombatEquipmentChanged();
-        strcpy(inventory->message,ok?"Equipment updated.":"Cannot equip this item.");
+        if(ok){AW_CombatEquipmentChanged();inventory_did(worn?"Unequipped":"Equipped",1,name);}
+        else inventory_result(worn?"Cannot unequip this item.":"Cannot equip this item.");
     }else if(action==3 && inventory_usable(item)){
         /* ALCHEMY-61: a potion drunk, an ingredient eaten (aw_alchemy.c), an apparatus opens the alchemy window once
          * this window has closed (OpenMW mwclass/apparatus.cpp use: ActionAlchemy) */
+        const char *verb=inventory_use_verb(item,1);
         ok=aw_worldui_use(item);
         if(ok==2){close_panel();if(aw_worldui_alchemy_open)aw_worldui_alchemy_open();return;}
-        if(!ok)strcpy(inventory->message,"Cannot use this item now.");
-        else inventory->message[0]=0;
+        if(!ok)inventory_result("Cannot use this item now.");
+        else inventory_did(verb,1,name);
     }else if(action==4 && inventory_readable(item)){
         char id[sizeof(item->id)];strcpy(id,item->id);
         /* SCRIPTED-ITEMS-IN-PLAY-70: the book's script first (OpenMW 0.53 mwgui/inventorywindow.cpp useItem): its
@@ -609,9 +683,9 @@ static void inventory_action(int action){
          * mwgui/inventorywindow.cpp useItem 610-679): a carried book is not read in a fight; the game's line, nothing
          * opens, the window stays */
         if(aw_worldui_in_combat && aw_worldui_in_combat()){
-            if(!aw_worldui_game_text || !aw_worldui_game_text("sInventoryMessage4",inventory->message,sizeof(inventory->message)))
-                strcpy(inventory->message,"You cannot read during battle.");
-            inventory->context=0;inventory_refresh();inventory_said();return;
+            if(!aw_worldui_game_text || !aw_worldui_game_text("sInventoryMessage4",line,sizeof(line)))
+                strcpy(line,"You cannot read during battle.");
+            inventory->context=0;inventory_refresh();inventory_result(line);return;
         }
         close_panel();
         if(!aw_worldui_read(id))Con_Printf("%s cannot be read.\n",id);
@@ -627,42 +701,23 @@ static void inventory_action(int action){
     }
     inventory->context=0;inventory_refresh();inventory_said();
 }
-/* INVENTORY-DOUBLECLICK-62 (aw_inventory.h): a double-click on a row does what dropping the item on the character
- * picture does in the original and OpenMW 0.51 (inventorywindow.cpp onAvatarClicked, useItem): what can be worn goes
- * on or comes off at once, with a short notice box "Equipped <name>" / "Unequipped <name>" (the refusal's own line when
- * it cannot); a book is read; an apparatus opens the alchemy window; a potion or an ingredient asks first, in a box
- * with OK and Cancel (Enter / Esc), the count slider and number field in it for a stack. */
-static void inventory_text(int x,int y,int width,int height,const char *value,int color);
-static int inventory_consumable(const aw_inventory_item_t *item){
-    /* a potion or an ingredient (an apparatus and, REPAIR-WITH-TOOLS-70, a repair tool open their window instead) */
-    return inventory_usable(item) && (item->alchemy_kind==AW_ALCHEMY_POTION || item->alchemy_kind==AW_ALCHEMY_INGREDIENT);
-}
-static void inventory_notice(const char *text){
-    Q_strcpy_bounded(inventory->notice,text,sizeof(inventory->notice));
-    inventory->notice_until=Sys_FloatTime()+INV_NOTICE_SECONDS;
-}
-static void inventory_confirm_close(void){inventory->confirm=inventory->confirm_drag=0;}
-static void inventory_confirm_open(const aw_inventory_item_t *item){
-    int have=AW_StateGet(&aw_state,AW_ITEM,item->id);
-    if(have<1)return;
-    inventory->confirm_item=*item;inventory->confirm=1;inventory->confirm_max=have;inventory->confirm_count=1;
-    inventory->confirm_fresh=1;inventory->confirm_drag=0;inventory->context=0;inventory->notice_until=0;
-}
-static const char *inventory_use_verb(const aw_inventory_item_t *it,int past){
-    if(it->alchemy_kind==AW_ALCHEMY_POTION)return past?"drunk":"Drink";
-    if(it->alchemy_kind==AW_ALCHEMY_INGREDIENT)return past?"eaten":"Eat";
-    return past?"used":"Use";
+/* INVENTORY-USE-NO-RESULT-NOTICE-72: the selected item's one action (its kind's, aw_inventory.c AW_InventoryItemAction),
+ * the one call for the use key, the double-click and the information box's button */
+static void inventory_use_selected(void){
+    int a=inventory_primary(inventory_selected());
+    if(a)inventory_action(a);
 }
 /* OK: the count, one use after the other (OpenMW drinks a dragged stack one potion per use), stopping at the first
- * refusal; the list and the picture follow */
+ * refusal; the notice says how many ("Drank 3 <name>", "Drank <name>" for one); the list and the picture follow */
 static void inventory_confirm_ok(void){
     aw_inventory_item_t item=inventory->confirm_item;int n=inventory->confirm_count<1?1:inventory->confirm_count,used=0;
+    char name[sizeof(item.name)];
     inventory_confirm_close();
     inventory->preview_state=0;inventory->armor_state=0;
+    Q_strcpy_bounded(name,item.name[0]?item.name:item.id,sizeof(name));
     while(used<n && AW_StateGet(&aw_state,AW_ITEM,item.id)>0 && aw_worldui_use && aw_worldui_use(&item)==1)used++;
-    if(!used)strcpy(inventory->message,"Cannot use this item now.");
-    else Q_snprintf(inventory->message,sizeof(inventory->message),"%s: %d %s.",item.name[0]?item.name:item.id,used,
-                    inventory_use_verb(&item,1));
+    if(!used)inventory_result("Cannot use this item now.");
+    else inventory_did(inventory_use_verb(&item,1),used,name);
     inventory_refresh();inventory_said();
 }
 static void inventory_confirm_key(int key){
@@ -693,32 +748,27 @@ static void inventory_confirm_key(int key){
     }else return;
     inventory->confirm_count=minmax(count,1,max);inventory->confirm_fresh=0;
 }
+/* INVENTORY-DOUBLECLICK-62 (aw_inventory.h): a double-click on a row does what dropping the item on the character
+ * picture does in the original and OpenMW 0.51 (inventorywindow.cpp onAvatarClicked, useItem). Since
+ * INVENTORY-USE-NO-RESULT-NOTICE-72 it is the use key's action on that row, the same call: what can be worn goes on or
+ * comes off, a potion is drunk and an ingredient eaten (one, at once: the count box no longer opens here), a book is
+ * read, a Cast Once scroll cast, an apparatus or a repair tool opens its window; the notice box says what was done. */
 static void inventory_double(int row){
-    aw_inventory_item_t *item=inventory_item(row,NULL);char id[64],name[96],line[112];int worn;
-    if(!item)return;
+    if(!inventory_item(row,NULL))return;
     inventory->selected=row;
-    if(inventory_equippable(item)){
-        Q_strcpy_bounded(id,item->id,sizeof(id));Q_strcpy_bounded(name,item->name[0]?item->name:item->id,sizeof(name));
-        worn=AW_InventoryEquipped(&aw_state,id)>0;
-        inventory_action(1);
-        if((AW_InventoryEquipped(&aw_state,id)>0)!=worn){
-            Q_snprintf(line,sizeof(line),"%s %s",worn?"Unequipped":"Equipped",name);inventory_notice(line);
-        }else inventory_notice(inventory->message);
-        return;
-    }
-    if(inventory_consumable(item)){inventory_confirm_open(item);return;}
-    if(inventory_usable(item)){inventory_action(3);return;}     /* an apparatus: the alchemy window */
-    if(inventory_castable(item)){inventory_action(5);return;}   /* SCROLL-CAST-64: a Cast Once scroll is cast */
-    if(inventory_readable(item)){inventory_action(4);return;}
+    inventory_use_selected();
 }
 /* The right button's menu (INVENTORY-EQUIP-HINTS-67), one list for its drawing and its clicks: the item's action (a
- * potion's Drink, an ingredient's Eat), Read for any book or scroll (the original's ActionRead, kept beside a scroll's
- * cast), Drop one. WHAT: the inventory_action codes, WORDS: the labels; the number of entries. */
-#define INV_MENU 4
+ * potion's Drink, an ingredient's Eat), for a stack of potions or ingredients "Drink..." / "Eat..." (the count box,
+ * INVENTORY-USE-NO-RESULT-NOTICE-72), Read for any book or scroll (the original's ActionRead, kept beside a scroll's
+ * cast), Drop one, Info. WHAT: the inventory_action codes, WORDS: the labels; the number of entries. */
+#define INV_MENU 5
 static int inventory_menu(const aw_inventory_item_t *item,int what[INV_MENU],const char *words[INV_MENU]){
     int n=0,act=inventory_act(item),primary=inventory_primary(item);
     if(primary==3){what[n]=3;words[n++]=item->alchemy_kind==AW_ALCHEMY_POTION?"Drink":
-                                       item->alchemy_kind==AW_ALCHEMY_INGREDIENT?"Eat":"Use";}
+                                       item->alchemy_kind==AW_ALCHEMY_INGREDIENT?"Eat":"Use";
+                   if(inventory_consumable(item) && AW_StateGet(&aw_state,AW_ITEM,item->id)>1){
+                       what[n]=7;words[n++]=item->alchemy_kind==AW_ALCHEMY_POTION?"Drink...":"Eat...";}}
     else if(primary==1 || primary==5){what[n]=primary;words[n++]=AW_InventoryActionWord(act);}
     if(inventory_readable(item)){what[n]=4;words[n++]="Read";}
     if(inventory_droppable(item)){what[n]=2;words[n++]="Drop one";}
@@ -812,7 +862,7 @@ static void inventory_key(int key){
         int r=AW_ItemInfoKey(inventory->info,key,mouse_x,mouse_y,win_key(aw_key_inv_use.string,key),
                              win_key(aw_key_inv_info.string,key));
         if(r==AW_ITEMINFO_CLOSE)inventory_info_close();
-        else if(r==AW_ITEMINFO_ACTION){int a=inventory_primary(item);inventory_info_close();if(a)inventory_action(a);}
+        else if(r==AW_ITEMINFO_ACTION){inventory_info_close();inventory_use_selected();}
         else if(inventory->info->drag)drag=K_MOUSE1;
         return;
     }
@@ -823,8 +873,9 @@ static void inventory_key(int key){
     if(AW_ListNavKey(key,&inventory->selected,&inventory->top,inventory->count,INV_VISIBLE)){inventory->context=0;return;}
     if(key==K_TAB){inventory->category=(inventory->category+1)%8;inventory->selected=inventory->top=0;inventory_filter();}
     if(key=='o'){inventory->sort=(inventory->sort+1)%3;inventory_filter();}
-    /* INVENTORY-EQUIP-HINTS-67: the use key does the item's one action (Equip, Unequip, Use, a scroll's cast, Read) */
-    if(win_key(aw_key_inv_use.string,key)){int a=inventory_primary(item);if(a)inventory_action(a);return;}
+    /* INVENTORY-EQUIP-HINTS-67: the use key does the item's one action (Equip, Unequip, Use, a scroll's cast, Read), the
+     * double-click's call (INVENTORY-USE-NO-RESULT-NOTICE-72) */
+    if(win_key(aw_key_inv_use.string,key)){inventory_use_selected();return;}
     if(win_key(aw_key_inv_drop.string,key)){inventory_action(2);return;}
     if(win_key(aw_key_inv_info.string,key)){inventory_info_open();return;}   /* INVENTORY-ITEM-INFO-67 */
     if(key==K_MOUSE3 || key==K_MOUSE2){
@@ -833,7 +884,7 @@ static void inventory_key(int key){
         row=inventory->top+(mouse_y-INV_LIST_Y)/INV_ROW_H;if(row>=inventory->count)return;
         inventory->selected=row;
         inventory->context=inventory->count!=0;
-        /* room for its entries above the footer (ALCHEMY-61: up to three) */
+        /* room for its entries above the footer (inventory_menu: up to INV_MENU) */
         item=inventory_item(row,NULL);
         inventory->context_x=minmax(mouse_x,128,206);
         inventory->context_y=minmax(mouse_y,50,INV_CONTROLS_Y-(item?inventory_menu(item,what,words):0)*16-4);
@@ -1135,7 +1186,8 @@ static void inventory_draw(void){
     inventory_text(INV_CLOSE_X,INV_CONTROLS_Y,INV_CLOSE_W,5,"I/Esc close",gold);
     inventory_text(192,INV_CONTROLS_Y,120,5,"Tab category",gold);
     inventory_keyline(item,gold);
-    /* INVENTORY-DOUBLECLICK-62: the consumable's box over the list, else the short equip notice */
+    /* INVENTORY-DOUBLECLICK-62: the count box over the list, else the short notice of what an action did
+     * (INVENTORY-USE-NO-RESULT-NOTICE-72) */
     if(inventory->confirm)inventory_confirm_draw(gold,muted);else inventory_notice_draw(gold);
     if(inventory->info)AW_ItemInfoDraw(inventory->info,mouse_x,mouse_y);   /* INVENTORY-ITEM-INFO-67: over it all */
 }

@@ -1,0 +1,6 @@
+{
+  "format": 1,
+  "about": "The rooms' effect activators (EFFECT-ACTIVATORS-DRAWN-72): the waterfalls, mist, steam, bubbles and lava vents the interior converter leaves out of every room ('liquid or effect activator'; 845 placements in 101 rooms of the three masters), brought back by the CHIM rooms stage alone (tools/chim/room_effects.py). sheets: dressing = the activators whose model has a drawn shape (the waterfall sheets, the lava vents, the Mournhold waterfalls, the Dwemer steam pipes and pipe parts) carried back by the rooms' fine dressing method, within each room's headroom (the default since v0.0.72-dev5); deferred = left out (the method up to v0.0.72-dev4). rows: on = every particle emitter of an effect activator becomes an effect row (an aw_efx entity) of its room map, drawn by the engine's effect kinds (the default since v0.0.72-dev5); off = none (as before). A file of its own, read by tools/chim/room_effects.py alone, so no stage but the CHIM rooms keys it.",
+  "sheets": "dressing",
+  "rows": "on"
+}

@@ -9,7 +9,7 @@
 | Where | Census and Excise Office: the candlestick from the table, equipped |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.65-rc3 (last seen) |
+| Persists in | fixed in v0.0.72-dev1 |
 | Severity | medium: a carried light cannot be used to see by; the light is equipped but not shown |
 | Family | First-person hands and torch (`torch-hands`) |
 | Playtest version | v0.0.65-rc3 |
@@ -30,6 +30,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev2 (7c3718be, after v0.0.72-dev1) | 2026-12-04 | gate 15181 | An equipped light is held and lit in the left hand with nothing readied, in first and third person, as in the original |
 | shipped | a numbered build | v0.0.72-dev1 (d47fca2, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2) | 2026-12-04 | the delivered build's commit holds the fix commit 7c3718be (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
+| confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | the three-candle candlestick equipped outdoors at night with nothing readied: in first person it is held and lit in the left hand while the view turns (clip b3-held-light-first, stills b3-h1 to b3-h3); F raises the right fist beside it and F again lowers it, the candlestick held throughout; in third person it is held up in the left hand with its three flames (clip b3-held-light-third-orbit, still b3-h4b) | an equipped candlestick is held and lit in the left hand with nothing readied, in first and third person |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -38,6 +39,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev2 (7c3718be, after v0.0.72-dev1); gate 15181: An equipped light is held and lit in the left hand with nothing readied, in first and third person, as in the original
 - 2026-12-04: shipped: a numbered build, v0.0.72-dev1 (d47fca2, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2); the delivered build's commit holds the fix commit 7c3718be (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-12-04 01:30 +0200: seen again in v0.0.71: Seen again on the v0.0.71 release, in part: readying with F now shows the equipped candlestick in the left hand with its flames, but while nothing is readied it is not held, neither in first person nor in third person, where the original ...
+- 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); the three-candle candlestick equipped outdoors at night with nothing readied: in first person it is held and lit in the left hand while the view turns (clip b3-held-light-first, stills b3-h1 to b3-h3); F raises the right fist beside it and F again lowers it, the candlestick held throughout; in third person it is held up in the left hand with its three flames (clip b3-held-light-third-orbit, still b3-h4b): an equipped candlestick is held and lit in the left hand with nothing readied, in first and third person
 
 <!-- END GENERATED TIMELINE -->
 

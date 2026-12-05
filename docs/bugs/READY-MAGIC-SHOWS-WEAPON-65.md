@@ -19,7 +19,7 @@
 | Where | first person, anywhere; the ready-magic command (aw_cast.c) and the first-person hands (aw_hands.c) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.65-rc1, v0.0.65, v0.0.66-dev1 (last seen) |
+| Persists in | fixed in v0.0.66-dev2 |
 | Severity | high: Readied magic and bare fists look the same, so the player cannot tell which one is ready; the original shows open palms for magic. |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Playtest version | v0.0.65-rc1 (9c11e797) |
@@ -39,6 +39,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | shipped | a numbered build | v0.0.66-dev2 (3988c6e, build 2026_11_14_v0.0.66-dev2_full-v0.0.66-dev2_3988c6e) | 2026-11-14 | the delivered build's commit holds the fix commit 8d88e561 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | fixed in source | a gated commit | v0.0.66-dev3 (8d88e561) | 2026-12-03 | gate 10780 | the item that carried the fix is finished |
+| confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | an iron dagger and the candlestick equipped and a power selected: R readies magic with the two open spell hands, no dagger and no light; R lowers it and F readies the dagger with the candlestick in the left hand; R from the readied dagger goes straight to the spell hands, and R lowers them (clip d4-ready-magic, stills d4-r1 to d4-r3) | readying magic shows the spell-casting hands, not the equipped weapon |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -48,6 +49,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-14: shipped: a numbered build, v0.0.66-dev2 (3988c6e, build 2026_11_14_v0.0.66-dev2_full-v0.0.66-dev2_3988c6e); the delivered build's commit holds the fix commit 8d88e561 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-11-14 01:46 +0200: seen again in v0.0.66-dev1: Seen again by the maintainer: readying magic showed clenched fists, not the open palms.
 - 2026-12-03: fixed in source: a gated commit, v0.0.66-dev3 (8d88e561); gate 10780: the item that carried the fix is finished
+- 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); an iron dagger and the candlestick equipped and a power selected: R readies magic with the two open spell hands, no dagger and no light; R lowers it and F readies the dagger with the candlestick in the left hand; R from the readied dagger goes straight to the spell hands, and R lowers them (clip d4-ready-magic, stills d4-r1 to d4-r3): readying magic shows the spell-casting hands, not the equipped weapon
 
 <!-- END GENERATED TIMELINE -->
 

@@ -121,7 +121,7 @@ class Road(unittest.TestCase):
         rec = next(f for f in self.doc['features'] if f['source']['tracker'] == 'census' and f['state'] == 'partial')
         for change in (lambda d: self._rec(d, rec['key']).update(missing='The held tool is drawn as the hand (%s).' % item),
                        lambda d: d.update(intro=d['intro'] + ' See %s.' % item),
-                       # cut first, so the text's own length limit (1200) cannot hide the id check
+                       # cut first, so the text's own length limit cannot hide the id check
                        lambda d: d['plan'][0].update(text=d['plan'][0]['text'][:900] + ' ' + item),
                        lambda d: d['outside'][0].update(name=d['outside'][0]['name'] + ' ' + item)):
             doc = copy.deepcopy(self.doc)

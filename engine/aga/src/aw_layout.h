@@ -64,17 +64,19 @@ enum {AW_TITLE_GAME_FONT=0,AW_TITLE_CONSOLE=1,AW_TITLE_CONSOLE_CUT=2};
 typedef struct {int font,plaque,chars,room;} aw_layout_title_t;
 int AW_LayoutTitle(aw_layout_title_t *t,int bar_w,int game_w,int chars);
 
-/* THE CHECK: what a screen drew, recorded as it is drawn (aw_ui.c records while AW_LayoutRecording is set) */
-enum {AW_LAYOUT_BOX=1,AW_LAYOUT_BUTTON,AW_LAYOUT_TEXT,AW_LAYOUT_THIN_BOX};
+/* THE CHECK: what a screen drew, recorded as it is drawn (aw_ui.c records while AW_LayoutRecording is set). A picture
+ * (INVENTORY-ITEM-INFO-67: the item information box's) is checked as a text is: inside its box with a clear pixel, and
+ * never on top of a text or another picture. */
+enum {AW_LAYOUT_BOX=1,AW_LAYOUT_BUTTON,AW_LAYOUT_TEXT,AW_LAYOUT_THIN_BOX,AW_LAYOUT_PICTURE};
 typedef struct {int kind,x,y,w,h;char label[40];} aw_layout_rect_t;
 #define AW_LAYOUT_RECORDS 512
 typedef struct {int count,dropped;aw_layout_rect_t rect[AW_LAYOUT_RECORDS];} aw_layout_record_t;
 extern aw_layout_record_t *AW_LayoutRecording;   /* NULL: nothing is recorded (the game) */
 void AW_LayoutRecord(int kind,int x,int y,int w,int h,const char *label);
-/* The faults in RECORD: a text or button that touches or leaves the box it starts in (the last box drawn before it that
- * holds its top left corner), a button closer than the bottom margin to that box's inner bottom edge, two texts on top
- * of one another (no box drawn between them covering the first). Each fault is a line in WHY (SIZE bytes). Returns the
- * number of faults. */
+/* The faults in RECORD: a text, picture or button that touches or leaves the box it starts in (the last box drawn
+ * before it that holds its top left corner), a button closer than the bottom margin to that box's inner bottom edge,
+ * two texts or pictures on top of one another (no box drawn between them covering the first). Each fault is a line in
+ * WHY (SIZE bytes). Returns the number of faults. */
 int AW_LayoutCheck(const aw_layout_record_t *record,char *why,int size);
 
 #endif

@@ -404,6 +404,10 @@ EARLY_CHECKS = [
     ('actor-outer-hull', AFTER + 'chim-town-balmora', 'actor_hull_check:after'),
     ('actor-outer-hull', AFTER + 'chim-town-seyda', 'actor_hull_check:after'),
     ('actor-outer-hull', AFTER + 'chim-town-vivec_city', 'actor_hull_check:after'),
+    # every bracket fungus on the support the CHIM world draws, measured the moment the chim stage has passed as the
+    # image step measures it (the seat rule; known_floating reported): a floating fungus stops the build about a
+    # minute after that stage, not at the image step (tools/chim/flora_support_audit.py, HARVEST-HYPHA-FACIA-FLOATING-65)
+    ('flora-support', AFTER + 'chim', 'chim.flora_support_audit:after_chim'),
     # Seyda Neen's CHIM frame, predicted from the inputs the world stage reads, against its town's statics: the
     # chim-town-seyda stage's own comparison, before the world stage instead of an hour into the build
     # (BUILD-SEYDA-TOWN-CONTAINERS-67, tools/seyda_early_checks.py)

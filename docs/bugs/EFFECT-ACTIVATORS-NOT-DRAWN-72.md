@@ -130,6 +130,7 @@ Family: Content silently missing from a build (`build-content-missing`). Every o
 
 Related bugs in other categories:
 
+- [DOCS-NEXT-SNAPSHOT-LABEL-72](DOCS-NEXT-SNAPSHOT-LABEL-72.md): Pages and comments of the effect kinds named the next development snapshot (v0.0.72-dev6) as their version while the change ships in v0.0.72-dev5
 - [LAVA-NO-DAMAGE-63](LAVA-NO-DAMAGE-63.md): Lava does no damage and is not drawn in the Red Mountain lava pool
 - [ROOM-EFFECT-MODEL-NO-TRIANGLES-66](ROOM-EFFECT-MODEL-NO-TRIANGLES-66.md): A summoning effect model without drawn triangles refused the whole Dome of Sotha Sil room
 

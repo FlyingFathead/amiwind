@@ -166,5 +166,6 @@ Family: Map heap and memory budget (`heap-memory`). The heap model must match wh
 Related bugs in other categories:
 
 - [CHIM-CROSSING-SLUGGISH-43](CHIM-CROSSING-SLUGGISH-43.md): Crossing between CHIM cells is sluggish, worst at cell corners
+- [START-LINES-NOT-IN-SESSION-LOG-72](START-LINES-NOT-IN-SESSION-LOG-72.md): The start-up console lines (the grown game heap's size, the boot hunk line) are missing from the test session's console log
 
 <!-- END GENERATED CATEGORY -->

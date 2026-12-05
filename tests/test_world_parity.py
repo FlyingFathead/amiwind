@@ -177,6 +177,46 @@ class JudgeTests(unittest.TestCase):
         effects = wp.tally(['Morrowind.esm'], refs)['effects']
         self.assertEqual(effects['exterior']['drawn by an effect table: glow table (%s)' % wp.GLOW_OFF]['count'], 1)
 
+    def test_the_effect_rows_and_the_effect_table_draw_the_effects(self):
+        # EFFECT-ACTIVATORS-DRAWN-72: a room's effect row (its bubbles) and the outdoor effect placement table (a
+        # waterfall's mist) put an effect activator in the build as an effect verdict. A sheet model (a lava vent) whose
+        # only route is its emitter's row stays missing: the original draws its sheet, which the row is not; its reason
+        # is the sheet's fine dressing reason with the row named. A sheet with no route at all has the dressing's reason
+        refs, run = fixture()
+        refs += [ref(50, 'ACTI', 'terrain_lava_ventlg', 'x\\terrain_lava_ventlg.nif', cell='Room A', key=ROOM),
+                 ref(51, 'ACTI', 'ex_vivec_waterfall_01', 'x\\ex_vivec_waterfall_01.nif', cell='Room A', key=ROOM),
+                 ref(52, 'ACTI', 'ex_waterfall_mist_01', 'x\\ex_waterfall_mist_01.nif', grid=[0, 0]),
+                 ref(53, 'ACTI', 'furn_dwrv_steam_00', 'f\\furn_dwrv_steam_00.nif', cell='Room A', key=ROOM)]
+        run['routes'].update({31: {wp.EFFECT_ROW}, 50: {wp.EFFECT_ROW}, 52: {wp.EFFECT_TABLE},
+                              53: {wp.EFFECT_ROW, 'room placement'}})
+        run['usable'][52] = [wp.EFX_OFF]
+        run['dressing'] = {'method': 'dressing', 'refs': {50: ('room a', 'large', False), 51: ('room a', 'large', True)}}
+        wp.judge(refs, run)
+        by = {p['reference']: p for p in refs}
+        self.assertEqual((by[31]['state'], by[31]['routes']), ('in build', [wp.EFFECT_ROW]))
+        self.assertEqual(wp.effect_verdict(by[31]), 'drawn by an effect table: effect row')
+        self.assertEqual((by[52]['state'], by[52]['routes'], by[52]['usable']), ('in build', [wp.EFFECT_TABLE],
+                                                                                 [wp.EFX_OFF]))
+        self.assertEqual(wp.effect_verdict(by[52]), 'drawn by an effect table: effect table (%s)' % wp.EFX_OFF)
+        effect = 'interior effect activator (waterfall, mist, steam, smoke, bubbles, particles): its drawn sheet, '
+        self.assertEqual((by[50]['state'], by[50]['routes'], by[50]['emitter_row']), ('missing', [], True))
+        self.assertEqual(by[50]['reason'], effect + "left out by its room's budget (a large room); its emitter drawn "
+                                                    "as an effect row")
+        self.assertEqual((by[51]['state'], by[51]['reason']), ('missing', effect + 'carried by the CHIM rooms stage, '
+                                                                          'but in no room record of the image'))
+        # a sheet the room carries as a placement is drawn by its model, its row beside it
+        self.assertEqual((by[53]['state'], by[53]['routes']), ('in build', [wp.EFFECT_ROW, 'room placement']))
+        self.assertEqual(wp.effect_verdict(by[53]), 'drawn by its model: effect row, room placement')
+        self.assertTrue(wp.sheet_model(by[53]) and wp.sheet_model(by[51]))
+        self.assertFalse(wp.sheet_model(by[31]) or wp.sheet_model(by[52]))
+        effects = wp.tally(['Morrowind.esm'], refs)['effects']
+        self.assertEqual(effects['interior']['drawn by an effect table: effect row']['count'], 1)
+        self.assertEqual(effects['exterior']['drawn by an effect table: effect table (%s)' % wp.EFX_OFF]['count'], 1)
+        # judged again with the room's method deferred: the sheet's reason follows it, the row still named
+        run['dressing']['method'] = 'deferred'
+        wp.judge(refs, run)
+        self.assertEqual(by[50]['reason'], effect + 'left out (method deferred); its emitter drawn as an effect row')
+
     def test_what_the_original_does_not_draw_is_not_missing(self):
         self.assertEqual(self.state(10), ('nothing to draw', 'editor marker'))
         self.assertEqual(self.state(11), ('nothing to draw', 'editor marker'))
@@ -354,8 +394,8 @@ class RunReaderTests(unittest.TestCase):
         # merged master's form), and the image's switch of the glow
         with tempfile.TemporaryDirectory() as tmp:
             id1 = Path(tmp)
-            self.assertEqual(wp.effect_tables(id1), {'smoke': {}, 'glow': set(), 'glow_on': True, 'smoke_rows': 0,
-                                                     'glow_rows': 0})
+            self.assertEqual(wp.effect_tables(id1), {'smoke': {}, 'glow': set(), 'glow_on': True, 'places': set(),
+                                                     'efx_on': True, 'smoke_rows': 0, 'glow_rows': 0, 'place_rows': 0})
             (id1 / 'world').mkdir()
             (id1 / wp.SMOKE_PATH).write_bytes(b'AWS1' + struct.pack('<I', 2) + b''.join(
                 wp.SMOKE_ROW.pack(cx, cy, x, y, z, 64, 48, 20, 30, 200, 200, 200, 2)
@@ -363,13 +403,53 @@ class RunReaderTests(unittest.TestCase):
             (id1 / wp.GLOW_PATH).write_bytes(b'AWG1' + struct.pack('<I', 2) + b''.join(
                 wp.GLOW_ROW.pack(0, 0, 1.0, 2.0, 3.0, 64, 128, 0, 0, 8, 0, reference)
                 for reference in (49, 2 << 22 | 5)))
-            (id1 / wp.GAME_CFG).write_text('aw_atmos 2\naw_glow 0\n', encoding='latin-1')
+            # EFFECT-ACTIVATORS-DRAWN-72: the outdoor effect placement table (the waterfalls' mist, the pavilion's
+            # spray), by reference in the merged master's form, and the image's switch of the effects
+            (id1 / wp.EFX_PLACES).write_bytes(b'AWXP' + struct.pack('<I', 3) + b''.join(
+                wp.PLACE_ROW.pack(0, 0, 1.0, 2.0, 3.0, 1, 127, 0, 0, 1000, reference)
+                for reference in (52, 2 << 22 | 6, 52)))
+            (id1 / wp.GAME_CFG).write_text('aw_atmos 2\naw_glow 0\naw_efx 0\n', encoding='latin-1')
             got = wp.effect_tables(id1)
             self.assertEqual(got['smoke'], {(0, 0): [(1.0, 2.0, 3.0)], (-1, 2): [(-100.5, 16400.0, 50.0)]})
             self.assertEqual((got['glow'], got['glow_on'], got['smoke_rows'], got['glow_rows']),
                              ({49, 2 << 20 | 5}, False, 2, 2))
-            (id1 / wp.GAME_CFG).write_text('aw_glow "1"\n', encoding='latin-1')
-            self.assertTrue(wp.effect_tables(id1)['glow_on'])
+            self.assertEqual((got['places'], got['efx_on'], got['place_rows']), ({52, 2 << 20 | 6}, False, 2))
+            (id1 / wp.GAME_CFG).write_text('aw_glow "1"\naw_efx 1\n', encoding='latin-1')
+            got = wp.effect_tables(id1)
+            self.assertEqual((got['glow_on'], got['efx_on']), (True, True))
+            # a table of another magic is not read
+            (id1 / wp.EFX_PLACES).write_bytes(b'AWXQ' + struct.pack('<I', 1) + wp.PLACE_ROW.pack(
+                0, 0, 1.0, 2.0, 3.0, 1, 127, 0, 0, 1000, 52))
+            self.assertEqual(wp.effect_tables(id1)['places'], set())
+
+    def test_the_effect_rows_of_the_room_maps_are_a_route_of_their_own(self):
+        # EFFECT-ACTIVATORS-DRAWN-72: a room map's aw_efx entity carries its reference by the effect row route, every
+        # other entity by the map entity route; the image's effect placement table by the effect table route; aw_efx 0
+        # in the image's default-game.cfg puts a usable note on both
+        from unittest import mock
+        import room_item_census as ric
+        sources = {'pieces': [], 'room_placements': {}, 'outdoors': {}, 'placed': {}, 'args': {'--none': []},
+                   'table': 'table', 'stores': [], 'masters_built': [0],
+                   'rooms': {ROOM: {'kind': 'chim', 'map': 'room7.bsp', 'record': None,
+                                    'entities': {31: ['aw_efx', 'aw_efx'], 42: ['light_torch', 'aw_efx'],
+                                                 3: ['func_wall']}}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            id1 = run / ric.IMAGE_ID1
+            (id1 / 'world').mkdir(parents=True)
+            (id1 / wp.EFX_PLACES).write_bytes(b'AWXP' + struct.pack('<I', 1) + wp.PLACE_ROW.pack(
+                0, 0, 1.0, 2.0, 3.0, 1, 127, 0, 0, 1000, 2 << 22 | 52))
+            with mock.patch.object(ric, 'run_sources', return_value=sources):
+                got = wp.run_routes(run, jobs=1)
+                self.assertEqual(got['routes'], {31: {wp.EFFECT_ROW}, 42: {wp.EFFECT_ROW, 'map entity'},
+                                                 3: {'map entity'}, 2 << 20 | 52: {wp.EFFECT_TABLE}})
+                self.assertEqual(got['usable'], {})
+                self.assertEqual((got['facts']['effect_place_rows'], got['facts']['efx_on'],
+                                  got['facts']['effect_row_references']), (1, True, 2))
+                (id1 / wp.GAME_CFG).write_text('aw_efx 0\n', encoding='latin-1')
+                got = wp.run_routes(run, jobs=1)
+        self.assertEqual(got['usable'], {31: [wp.EFX_OFF], 42: [wp.EFX_OFF], 2 << 20 | 52: [wp.EFX_OFF]})
+        self.assertFalse(got['facts']['efx_on'])
 
     def test_the_step_reports_and_never_raises(self):
         logged = []

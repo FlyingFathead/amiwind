@@ -9,7 +9,7 @@
 | Where | Engine: activation target choice; Census and Excise Office, the candle near Sellus Gravius |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.62-dev1 (last seen) |
+| Persists in | fixed in v0.0.67-dev3 |
 | Severity | high: items next to people and bodies cannot be taken at all; a quest item such as a journal by a body blocks progress |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
 | Playtest version | v0.0.62-dev1 |
@@ -32,6 +32,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.67-dev3 (075a09f9) | 2026-11-18 | gate 11720 (tests/aga_activate_rules_test.c, tests/aga_npc_contact_test.c, tests/test_activate.py) | a person's use box from his body, not the every-pose box of his one stored frame: the door or the item beside a person is no longer taken from it; not yet seen in play |
 | shipped | a numbered build | v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 | the delivered build's commit holds the fix commit 5a5653bb (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | fixed in source | a gated commit | v0.0.67-dev3 (5a5653bb) | 2026-12-03 | gate 11721 | the item that carried the fix is finished |
+| confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | an emulator session at 32 MB Fast RAM in the Census and Excise Office: the crosshair on the candlestick beside Sellus Gravius, who stood 31 units away, then the use key | The focus was the candlestick, not the person: the prompt offered to steal it and the use key took it (one item taken, counted as stolen). The arrest talk that followed the theft is the original behaviour. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -45,6 +46,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18 18:30 +0200: seen again in v0.0.67-dev2: Seen again in Mournhold, Royal Palace: Guards' Quarters (a test build of v0.0.67-dev2 with Mournhold's districts, 32 MB Fast RAM): entered by the courtyard's door, the player stands at the arrival point of the room's door back to the Royal ...
 - 2026-11-19: shipped: a numbered build, v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13); the delivered build's commit holds the fix commit 5a5653bb (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-12-03: fixed in source: a gated commit, v0.0.67-dev3 (5a5653bb); gate 11721: the item that carried the fix is finished
+- 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); an emulator session at 32 MB Fast RAM in the Census and Excise Office: the crosshair on the candlestick beside Sellus Gravius, who stood 31 units away, then the use key: The focus was the candlestick, not the person: the prompt offered to steal it and the use key took it (one item taken, counted as stolen).
 
 <!-- END GENERATED TIMELINE -->
 
@@ -68,6 +70,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71](CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71.md): Character creation's class step opens the class list at once; the original first offers a choice of answering the officer's questions, picking from the list or making a custom class, and asks the questions one at a time
 - [CHARGEN-LINES-TOUCH-IMAGE-FONT-72](CHARGEN-LINES-TOUCH-IMAGE-FONT-72.md): With the image's own fonts, lines of the race window's stats box and of the class list are drawn close enough to touch
 - [CHARGEN-OWN-CLASS-NAME-DESCRIPTION-72](CHARGEN-OWN-CLASS-NAME-DESCRIPTION-72.md): The Make your own class window has no class name field and no Description button; the own class is always named Custom class
+- [CHARGEN-QUESTION-SUBTITLE-COVERS-ANSWER-72](CHARGEN-QUESTION-SUBTITLE-COVERS-ANSWER-72.md): At the class step's first question, the box of the officer's spoken line is drawn over the lower part of the question window and hides the end of the third answer
 - [CHIM-REGION-DOORS-NO-PROMPT-42](CHIM-REGION-DOORS-NO-PROMPT-42.md): Doors in CHIM region cells show no entrance at all (no prompt, not even Interior unavailable), e.g. every door in Khuul
 - [CLASS-LIST-LAYOUT-62](CLASS-LIST-LAYOUT-62.md): The class choice window runs its lists together without separating lines
 - [COMBAT-NPC-GREETING-SUBTITLE-72](COMBAT-NPC-GREETING-SUBTITLE-72.md): A person fighting the player shows the greeting subtitle "All right, I'm listening" during the fight
@@ -92,6 +95,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [DIALOGUE-MSGBOX-BEHIND-60](DIALOGUE-MSGBOX-BEHIND-60.md): Message boxes raised during a conversation open behind the dialogue window
 - DIALOGUE-OPEN-STALL-58 (no report page): Opening a conversation hangs the game for many seconds
 - [DIALOGUE-PADDING-UNEVEN-23](DIALOGUE-PADDING-UNEVEN-23.md): Two dialogue rows had uneven vertical spacing
+- [DOOR-LABEL-TOWN-PART-MISSING-72](DOOR-LABEL-TOWN-PART-MISSING-72.md): The census office's street door in Seyda Neen names its destination without the town's name that the original's destination cell carries
 - [EXTRAS-MENU-54](EXTRAS-MENU-54.md): Requested: an Extras choice on the main menu that opens what the game holds: the arena, the dance scenes, the in-game videos, later a library of every book
 - [FOCUS-BOX-TWO-AT-ONCE-59](FOCUS-BOX-TWO-AT-ONCE-59.md): Two item boxes at once: the box of the item aimed at before stays while the next item's box is drawn below the view
 - FOCUS-BOX-UNDRAWN-ITEMS-58 (no report page): The focus box showed for room items that the room does not draw, and the activate key then took nothing
@@ -105,6 +109,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - HUD-INTERIOR-CLOCK-CUT-54 (no report page): The dbg hud line GLOBAL XYZ: unavailable (interior) is so long that the clock is cut off
 - [HUD-NOTIFY-OVERLAP-31](HUD-NOTIFY-OVERLAP-31.md): Console messages print over the location title
 - [HUD-STATS-29](HUD-STATS-29.md): Health uses fixed 100; other bars hardcoded full
+- [HUD-STRIP-TEXTS-OVERDRAWN-72](HUD-STRIP-TEXTS-OVERDRAWN-72.md): In the strip below the view, an aimed door's title is drawn over the line with the version and the place name, and a spoken line's box over the position read-out of the debug display
 - [HUD-TEXTS-OVERLAP-67](HUD-TEXTS-OVERLAP-67.md): Two texts are drawn on top of each other in the HUD: the name of the aimed character and the place name
 - HUD-WEAPON-BOX-EMPTY-59 (no report page): HUD weapon box stays empty after equipping a weapon from the console
 - [INFO-BOX-TEXT-CUT-62](INFO-BOX-TEXT-CUT-62.md): The name of an aimed door or object is drawn in a box over the view that cuts its text; before, the name was shown only below the view
@@ -115,6 +120,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [INVENTORY-NO-ARMOR-RATING-61](INVENTORY-NO-ARMOR-RATING-61.md): The inventory window shows no armour rating under the character picture
 - [INVENTORY-OPEN-WINDOW-NO-REFRESH-61](INVENTORY-OPEN-WINDOW-NO-REFRESH-61.md): An item given and worn through the console while the inventory window is open does not show in that window until it is opened again
 - [INVENTORY-PREVIEW-STALE-61](INVENTORY-PREVIEW-STALE-61.md): The inventory character preview does not change when equipment is put on or taken off in the window
+- [INVENTORY-USE-NO-RESULT-NOTICE-72](INVENTORY-USE-NO-RESULT-NOTICE-72.md): Using a potion from the inventory with the use key gives no word on screen
 - [ITEM-ICONS-MISSING-62](ITEM-ICONS-MISSING-62.md): The container window shows clothing, armour, books, scrolls and potions as text without a picture, and the pictures it does show are small and sit in the corner of the slot, on a brown background
 - [ITEM-VIEW-ENTER-UNEQUIPS-67](ITEM-VIEW-ENTER-UNEQUIPS-67.md): In the inventory's item information view, Enter unequips the item being viewed instead of only closing the view
 - [JOURNAL-HYPERLINKS-QUEST-ENTRIES-67](JOURNAL-HYPERLINKS-QUEST-ENTRIES-67.md): Incomplete: the journal hyperlinks work on topic pages only: the quest entries (the dated pages) carry no link spans

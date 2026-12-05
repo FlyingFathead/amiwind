@@ -10,6 +10,7 @@
 #include "aw_cast.h"
 #include "aw_reset.h"
 #include "aw_drown.h"
+#include "aw_vanish.h"
 
 static aw_breath_settings_t settings;
 static int settings_state;               /* 0 not read, 1 from the image, 2 the original's values */
@@ -71,7 +72,8 @@ static void breath_player(void) {
     submerged=breathing=0;
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict)){left=-1;return;}
     if(breath_map!=(void *)sv.worldmodel){breath_map=(void *)sv.worldmodel;left=-1;}
-    if(p->v.health<=0 || p->v.movetype==MOVETYPE_NOCLIP){left=-1;return;}
+    /* dbg vanish breathes as noclip does (aw_vanish.h, DBG-VANISH-72) */
+    if(p->v.health<=0 || AW_VanishMovetype(p)==MOVETYPE_NOCLIP){left=-1;return;}
     load_settings();
     submerged=AW_BreathSubmerged((int)p->v.watertype,(int)p->v.waterlevel);
     breathing=submerged && water_breathing(p)>0;

@@ -9,7 +9,7 @@
 | Where | Engine save: the change entries of a saved game (aw_save.h, aw_save.c, aw_save_codec.c, aw_actors.c) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev1 (last seen) |
+| Persists in | fixed in v0.0.72-dev1 |
 | Severity | high: 320 KB of the 32 MB Fast machine's memory held for nothing in play; a game loaded from an older save with a full list could no longer be saved |
 | Family | Engine table limits (`engine-limits`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
@@ -29,11 +29,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev1 (2baa2d430, gate 15100 on 6aeaa0891) | 2026-12-03 | tests/test_save_changes.py: an older save's full 2,048 entries load, 2,648 round trip, the guard of 4,096 fits and one more is refused, 600 entries through five save and load cycles with the same heap; tests/test_save_old_build.py: a save of the v0.0.71 codec loads whole and saves again to the same bytes; the 68040 link map: 327,644 bytes less static memory | the change entries come from the heap only while a game is saved or loaded, and never refuse a save at 2,049 |
+| shipped | a numbered build | v0.0.72-dev1 build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_dad8940 | 2026-12-04 | the passed build: its commit dad8940 holds 2baa2d430 (git merge-base) | the first build that holds the fix |
+| confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | the round trip session save_rows_busy_town at 32 MB Fast: Balmora, Vivec, Mournhold and Raven Rock, the game's quicksave written with 12 change entries (19,313 bytes, no refusal), a new start and the load (301 changes from the save, 12 carried for other modules), saved again at once to the same 19,313 bytes with the same 12 entries; 12 of 12 checks passed; the old limit of 2,048 entries is not reached in play (the test covers it) | the change entries are taken from the heap while a game is saved or loaded, and a save and a load work with them on a numbered build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-03: reported in v0.0.72-dev1
 - 2026-12-03: fixed in source: a gated commit, v0.0.72-dev1 (2baa2d430, gate 15100 on 6aeaa0891); tests/test_save_changes.py: an older save's full 2,048 entries load, 2,648 round trip, the guard of 4,096 fits and one more is refused, 600 entries through five save and load cycles with the same heap; tests/test_save_old_build.py: a save of the v0.0.71 codec loads whole and saves again to the same bytes; the 68040 link map: 327,644 bytes less static memory: the change entries come from the heap only while a game is saved or loaded, and never refuse a save at 2,049
+- 2026-12-04: shipped: a numbered build, v0.0.72-dev1 build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_dad8940; the passed build: its commit dad8940 holds 2baa2d430 (git merge-base): the first build that holds the fix
+- 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); the round trip session save_rows_busy_town at 32 MB Fast: Balmora, Vivec, Mournhold and Raven Rock, the game's quicksave written with 12 change entries (19,313 bytes, no refusal), a new start and the load (301 changes from the save, 12 carried for other modules), saved again at once to the same 19,313 bytes with the same 12 entries; 12 of 12 checks passed; the old limit of 2,048 entries is not reached in play (the test covers it): the change entries are taken from the heap while a game is saved or loaded, and a save and a load work with them on a numbered build
 
 <!-- END GENERATED TIMELINE -->
 
@@ -47,6 +51,7 @@ Family: Engine table limits (`engine-limits`). Fixed engine tables (models, enti
 - [AW-20260928-16](AW-20260928-16.md): Two compiler-reported array bounds violations
 - [AW-20260929-02](AW-20260929-02.md): NPCs missing from expanded town render
 - [AW-CLIP-NOT-A-FIELD-54](AW-CLIP-NOT-A-FIELD-54.md): Every CHIM room and frame map load prints 'aw_clip' is not a field once per clip wall
+- [AW-TILE-OF-NOT-A-FIELD-72](AW-TILE-OF-NOT-A-FIELD-72.md): The prison ship's 32 draw tiles each print an unknown-field warning (aw_tile_of) when the ship loads
 - [BALMORA-CAPACITY-005](BALMORA-CAPACITY-005.md): Bounded Balmora maps exceed the 600-entity limit
 - [BMODEL-EDGES-OUT-SEYDA-72](BMODEL-EDGES-OUT-SEYDA-72.md): Near Seyda Neen the console fills with "Out of edges for bmodel" every frame: a brush model runs out of the renderer's clip edge table and loses faces
 - [BUILD-BUDGET-ENGINE-LIMITS-35](BUILD-BUDGET-ENGINE-LIMITS-35.md): Town entity and model budgets were not tied to the engine's per-map tables

@@ -27,6 +27,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "aw_ambient.h"
 #include "aw_spike.h"
 #include "aw_cast.h"
+#include "aw_vanish.h"		/* dbg vanish: the player flies through walls and is pushed by nothing (DBG-VANISH-72) */
 #include "chim/chim.h"
 
 /*
@@ -508,6 +509,8 @@ void SV_PushMove (edict_t *pusher, float movetime)
 #endif
 		|| check->v.movetype == MOVETYPE_NOCLIP)
 			continue;
+		if (AW_Vanished (check))
+			continue;	/* dbg vanish: no door or platform pushes the vanished player (DBG-VANISH-72) */
 
 	// if the entity is standing on the pusher, it will definately be moved
 		if ( ! ( ((int)check->v.flags & FL_ONGROUND)
@@ -634,6 +637,8 @@ void SV_PushRotate (edict_t *pusher, float movetime)
 		|| check->v.movetype == MOVETYPE_FOLLOW
 		|| check->v.movetype == MOVETYPE_NOCLIP)
 			continue;
+		if (AW_Vanished (check))
+			continue;	/* dbg vanish (DBG-VANISH-72) */
 
 	// if the entity is standing on the pusher, it will definately be moved
 		if ( ! ( ((int)check->v.flags & FL_ONGROUND)
@@ -835,7 +840,12 @@ void SV_CheckStuck (edict_t *ent)
 	aw_stuck_tests += tests;
 	aw_stuck_failed++;
 	VectorCopy (org, ent->v.origin);
-	Con_DPrintf ("player is stuck.\n");
+	/* COURTYARD-ARRIVAL-STUCK-66: the search runs for every walking body (aw_walk.c AW_ActorStep, AW_ActorSettle); a
+	 * resident's failure printed the player's line, and the courtyard's were read as the player's for weeks */
+	if ((int)ent->v.flags & FL_CLIENT)
+		Con_DPrintf ("player is stuck.\n");
+	else
+		Con_DPrintf ("A body (not the player) is stuck at %.0f %.0f %.0f.\n", org[0], org[1], org[2]);
 }
 
 
@@ -1236,7 +1246,9 @@ void SV_Physics_Client (edict_t	*ent, int num)
 //
 // decide which move function to call
 //
-	switch ((int)ent->v.movetype)
+	/* dbg vanish (aw_vanish.h, DBG-VANISH-72): the vanished player walking or flying moves as in noclip; its own
+	 * movetype is left as it is, so noclip, photo mode and the cameras keep theirs */
+	switch (AW_VanishMovetype (ent))
 	{
 	case MOVETYPE_NONE:
 		if (!SV_RunThink (ent))
@@ -1675,6 +1687,9 @@ void SV_Physics (void)
 	AW_SPIKE_STAGE (AW_SP_PSTART, PR_ExecuteProgram (pr_global_struct->StartFrame));
 
 //SV_CheckAllEnts ();
+
+	/* dbg vanish: before any actor thinks, the game's own scripts see no player (aw_vanish.c, DBG-VANISH-72) */
+	AW_VANISH_FRAME ();
 
 //
 // treat each object in turn

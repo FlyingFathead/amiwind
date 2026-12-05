@@ -142,4 +142,8 @@ Family: Content silently missing from a build (`build-content-missing`). Every o
 - [VIVEC-HOVER-VERIFY-48](VIVEC-HOVER-VERIFY-48.md): Vivec (the god) floats in meditation: verify whether it is his animation over a grounded collision origin or an active effect
 - [WORLD-SURVEY-EXPANSION-ATLAS-66](WORLD-SURVEY-EXPANSION-ATLAS-66.md): With both expansions selected the build stops in its world survey: a terrain subdivision outside the island's atlas
 
+Related bugs in other categories:
+
+- [ACTOR-METHODS-BASE-MASTER-72](ACTOR-METHODS-BASE-MASTER-72.md): The actor methods tool run by hand leaves out every expansion creature: it plans from the base game file alone
+
 <!-- END GENERATED CATEGORY -->

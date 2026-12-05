@@ -1,5 +1,14 @@
 # VISEDICT-LIMIT-ULUMMUSA-DEATH-71: After the player's death in the Ulummusa mine the list of visible objects filled up (1112 entries) and some objects were not drawn
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.71-dev4 at 2026-12-01 17:08 +0200: Seen again right after a death in Mournhold's Royal Palace reception area: the list filled up the moment the player died, as in the Ulummusa mine.
+- Reported with v0.0.72-dev4 at 2026-12-05 04:51 +0200: Seen again in Seyda Neen: the visible entity limit was reached right after a body's loot window opened, twice at the same spot.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
@@ -28,6 +37,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-12-01: reported in v0.0.71-dev2
 - 2026-12-01 17:08 +0200: seen again in v0.0.71-dev4: Seen again right after a death in Mournhold's Royal Palace reception area: the list filled up the moment the player died, as in the Ulummusa mine.
+- 2026-12-05 04:51 +0200: seen again in v0.0.72-dev4: Seen again in Seyda Neen: the visible entity limit was reached right after a body's loot window opened, twice at the same spot.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -41,6 +51,7 @@ Family: Engine table limits (`engine-limits`). Fixed engine tables (models, enti
 - [AW-20260928-16](AW-20260928-16.md): Two compiler-reported array bounds violations
 - [AW-20260929-02](AW-20260929-02.md): NPCs missing from expanded town render
 - [AW-CLIP-NOT-A-FIELD-54](AW-CLIP-NOT-A-FIELD-54.md): Every CHIM room and frame map load prints 'aw_clip' is not a field once per clip wall
+- [AW-TILE-OF-NOT-A-FIELD-72](AW-TILE-OF-NOT-A-FIELD-72.md): The prison ship's 32 draw tiles each print an unknown-field warning (aw_tile_of) when the ship loads
 - [BALMORA-CAPACITY-005](BALMORA-CAPACITY-005.md): Bounded Balmora maps exceed the 600-entity limit
 - [BMODEL-EDGES-OUT-SEYDA-72](BMODEL-EDGES-OUT-SEYDA-72.md): Near Seyda Neen the console fills with "Out of edges for bmodel" every frame: a brush model runs out of the renderer's clip edge table and loses faces
 - [BUILD-BUDGET-ENGINE-LIMITS-35](BUILD-BUDGET-ENGINE-LIMITS-35.md): Town entity and model budgets were not tied to the engine's per-map tables

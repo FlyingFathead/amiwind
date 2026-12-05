@@ -33,6 +33,7 @@
 #include "aw_curtain.h"
 #include "aw_oil.h"
 #include "aw_stormfx.h"
+#include "aw_efx.h"
 
 static cvar_t aw_atmos={"aw_atmos","2",true};
 #define ATMOS_PRECIP 1
@@ -233,6 +234,7 @@ static void atmos_status(void)
                frames?(long)((r_part_seconds-status_part_seconds)*1e6/frames):0L,precip_spawned-status_spawned,
                streak_spawned-status_streaks,frames?(d_part_streak_pixels-status_streak_pixels)/frames:0UL);
     AW_StormFxStatus();    /* the storm sprites' two lines (aw_stormfx.c) */
+    AW_EfxWorldStatus();   /* the placed effect kinds' two lines (aw_efx_world.c, EFFECT-ACTIVATORS-DRAWN-72) */
     status_part_frames=r_part_frames;status_part_seconds=r_part_seconds;status_streak_pixels=d_part_streak_pixels;
     status_drawn=r_part_drawn;status_spawned=precip_spawned;status_streaks=streak_spawned;
     status_precip_frames=precip_frames;precip_seconds=0;
@@ -317,11 +319,12 @@ static void smoke_update(void)
         smoke_t *s=&smokes[best[j]];
         if(!AW_SourceToWorld(sv.name,s->origin,local))continue;
         for(p=0;p<SMOKE_PUFFS;p++){
-            /* each puff rises the emitter's rise in its lifetime, a third of a life apart, seeded by its place */
-            {double u=realtime/s->life+(double)p/SMOKE_PUFFS+(double)(best[j]%7)*0.137;
-             t=(float)(u-(double)(long)u);}      /* the fraction, without fmod (68040: library-free) */
-            frame=(int)(t*4);if(frame>3)frame=3;
-            scale=1.0f+t*1.5f;
+            /* each puff rises the emitter's rise in its lifetime, a third of a life apart, seeded by its place: the
+             * puffs' rule shared with the effect kinds (aw_efx_rules.c, v0.0.72; the same numbers as before, checked by
+             * tests/aga_efx_test.c against the formula this loop had) */
+            t=AW_EfxPuffAge(realtime,s->life,p,SMOKE_PUFFS,best[j]);
+            frame=AW_EfxPuffFrame(t,4);
+            scale=1.0f+t*AW_EFX_PUFF_GROW;
             at[0]=local[0];at[1]=local[1];at[2]=local[2]+t*s->rise*0.25f;
             if(!AW_FxSprite(smoke_model,at,s->size*0.25f*scale,frame))return;   /* the frame's entities used up */
         }
@@ -449,6 +452,7 @@ void AW_AtmosInit(void)
     Cvar_RegisterVariable(&aw_glow);
     Cvar_RegisterVariable(&aw_glow_draw);
     Cvar_RegisterVariable(&aw_glow_range);
+    AW_EfxWorldInit();     /* the placed effect kinds: their settings and their hook in R_DrawParticles (aw_efx_world.c) */
     AW_CurtainInit();      /* the Ghostfence curtain's own scroll (aw_curtain.c) */
     AW_OilInit();          /* Sotha Sil's hot oil pools' own drift (aw_oil.c) */
 }

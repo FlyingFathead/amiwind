@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.72-dev1 (3 December 2026)._
+_Last updated with AmiWind v0.0.72-dev4 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -20,6 +20,7 @@ _Last updated with AmiWind v0.0.72-dev1 (3 December 2026)._
 - [Where a body comes to rest (v0.0.71)](#where-a-body-comes-to-rest-v0071)
   - [What a body holds (v0.0.72)](#what-a-body-holds-v0072)
   - [A knocked-down or knocked-out actor (v0.0.71)](#a-knocked-down-or-knocked-out-actor-v0071)
+- [An actor that cannot fight (v0.0.72)](#an-actor-that-cannot-fight-v0072)
 - [Two-handed weapons](#two-handed-weapons)
 - [Cost on a 68040](#cost-on-a-68040)
 - [Known limits](#known-limits)
@@ -805,6 +806,32 @@ body (at most 14 box traces and one point trace); one more at the get-up's end.
 While the actor lies, its box (what blows, shots and the use key meet) stays where it was knocked, as a body's box
 stays where the actor fell: only its height follows the ground under the drawn root, and when a wall or a person stopped
 the fall it moves back by the distance the fall could not go, so the drawn body stays at what stopped it.
+
+## An actor that cannot fight (v0.0.72)
+
+Some actors of the game cannot fight at all. The Heart of Lorkhan is one: a creature with Fight 0, every attack value
+0 and no means of moving, whose own script sets its health to 5000 every frame and counts the blows of Sunder and
+Keening. Before v0.0.72 a struck Heart was run as an ordinary fighter: it swung at the player in reach (the swing
+sound, a blow of no damage, an attack line on the console), counted as a hostile (battle music, no waiting) and could
+be beaten down.
+
+The rule, as OpenMW 0.51 has it (an actor that cannot move is never aggressive; a totally static creature takes no
+combat action): a four-legged creature that holds no weapon and whose six attack values are all 0, with Fight 0 or no
+means of moving, cannot fight. Such an actor never starts a fight on sight, and when it is struck, shot, hit by a
+harmful spell, or put into a fight by a script or the console, its fight slot only takes the blows: the health bar,
+the script's HitOnMe and OnPCHitMe, its death if one comes. It picks no target, has no attack timer, swings, casts,
+blocks, dodges, flinches or falls to no blow, gives no battle cry, and is no hostile of the player (no battle music,
+waiting is not refused). Its script runs as before, so the Heart's SetHealth keeps its health and its bar full, and its
+scripted animations and sounds (the heartbeat, Idle2 to Idle5, Death1) play as the script asks.
+
+A creature that cannot move but has attack values (the Kwama Queens) still strikes what comes within its reach, and a
+person always fights with the fists at least.
+
+With `dbg combat readout on` every move into combat prints one line: the actor, its level, whether it attacks or
+cannot fight, the edict, what started it (the player's blow, shot or spell, on sight with its Fight and rating, a
+script's StartCombat with the script's name and the references, a kept order, a crime, an ally's fight, a
+conversation, a direct engage) and its target. `dbg combat` counts the actors that cannot fight in a slot now, those
+taken in, the combat states and fights on sight refused to them, and the fight frames they stood through.
 
 ## Two-handed weapons
 

@@ -9,7 +9,7 @@
 | Where | casting a spell of the game data (dbg cast spell N, the magic window) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.64-dev1 (last seen) |
+| Persists in | fixed in v0.0.65-dev1 |
 | Severity | high: no spell or power of the game data has any effect when cast; enchantments and starting spells are not read either |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Playtest version | v0.0.64-dev1 |
@@ -30,12 +30,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | shipped | a numbered build | v0.0.65-dev1 (ad080ce, build 2026_11_11_v0.0.65-dev1_full-v0.0.65-dev1-try2_ad080ce) | 2026-11-11 | the delivered build's commit holds the fix commit dabc5c84 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | fixed in source | a gated commit | v0.0.64-dev3 (dabc5c84) | 2026-12-03 | gate 9910 | the item that carried the fix is finished |
+| confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | a full image at 32 MB Fast after a quick start: the game power Dragon Skin cast on self; its one effect lands, the effects list shows Shield at magnitude 50 with 52 s left, and the HUD shows its icon beside the three always-active ones (a clip) | a game spell casts its effects: the whole compiled scripts directory is read |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-10: reported in v0.0.64-dev1
 - 2026-11-11: shipped: a numbered build, v0.0.65-dev1 (ad080ce, build 2026_11_11_v0.0.65-dev1_full-v0.0.65-dev1-try2_ad080ce); the delivered build's commit holds the fix commit dabc5c84 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-12-03: fixed in source: a gated commit, v0.0.64-dev3 (dabc5c84); gate 9910: the item that carried the fix is finished
+- 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); a full image at 32 MB Fast after a quick start: the game power Dragon Skin cast on self; its one effect lands, the effects list shows Shield at magnitude 50 with 52 s left, and the HUD shows its icon beside the three always-active ones (a clip): a game spell casts its effects: the whole compiled scripts directory is read
 
 <!-- END GENERATED TIMELINE -->
 

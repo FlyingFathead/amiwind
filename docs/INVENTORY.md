@@ -1,6 +1,6 @@
 # Inventory
 
-_Last updated with AmiWind v0.0.71-dev1 (30 November 2026)._
+_Last updated with AmiWind v0.0.72-dev4 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -65,25 +65,37 @@ E or Enter does the selected item's action; D drops one.
 
 ### One action per kind, and the key line (v0.0.67)
 
-Every carried item has one action, decided by its kind from the game data, and the use key (E or Enter, as bound),
-the double-click and the key line at the bottom all take it from the same rule:
+Every carried item has one action, decided by its kind from the game data. The use key (E or Enter, as bound), the
+double-click on a row, the action in the right button's menu and the information box's action button all do it the
+same way, at once, on one item, and the key line at the bottom names it:
 
 | Kind | Action | Key line |
 | --- | --- | --- |
 | Weapon, arrows and bolts, shield, armour piece, clothing, ring, amulet, carried light, lockpick, probe | Equip; Unequip when worn or held | `E/Enter equip`, `E/Enter unequip` |
 | Scroll with a Cast Once enchantment | Use: cast at once, the scroll used up | `E/Enter use` |
-| Potion, ingredient, alchemy apparatus, repair tool | Use (drink, eat, the alchemy window, the repair list) | `E/Enter use` |
+| Potion, ingredient | Use: one drunk or eaten (the right button's menu offers Drink or Eat) | `E/Enter use` |
+| Alchemy apparatus, repair tool | Use: the alchemy window, the repair list | `E/Enter use` |
 | Any other book, note or scroll | Read | `E/Enter read` |
 | Misc items, keys, soul gems | none | (none) |
 
-The words are the original's (sEquip, sUnequip, sUse in the game data). The key line's second row shows the list keys,
-then the selected item's action and the drop key when it can be dropped (`Up/Down select   E/Enter unequip   D drop`);
-its first row keeps `I/Esc close` and `Tab category`, and names the information key (`P info`, below). A worn or
-held item says **Equipped** at the end of its row in a
-highlight colour (it was a `*` before the name). An action's result ("Equipment updated.", a drop refused) shows in the
-line above the key line for a few seconds and only for the row it was said for; before v0.0.67 it stayed for every row
-until the next action, so after one Equip no other item showed its key hint (EQUIP-ACTION-REGRESSION-62 seen again on
-the v0.0.67-dev2 image).
+What the action did is said for 3 seconds in a short box over the list (since v0.0.72): `Drank <name>` for a potion,
+`Ate <name>` for an ingredient, `Equipped <name>` or `Unequipped <name>`, and a refusal's own line in the same box
+(`Cannot use this item now.`, the line of an item that cannot be worn now, the game's line for a book in a fight). An
+action that closes the inventory (a book read, a Cast Once scroll cast, an apparatus or a repair tool opening its
+window) says nothing in it. The game data has no line of its own for drinking or eating (only sUse), and OpenMW's inventory
+shows none, so these words are the project's. Before v0.0.72 the use key drank a potion with nothing on screen, the
+double-click asked first in a count box, and the use key's equip said only "Equipment updated." in the line above the
+key line (INVENTORY-USE-NO-RESULT-NOTICE-72). Several of a stack at once: the right button's Drink... or Eat... (the
+double-click paragraph below).
+
+The words of the actions are the original's (sEquip, sUnequip, sUse in the game data). The key line's second row shows
+the list keys, then the selected item's action and the drop key when it can be dropped
+(`Up/Down select   E/Enter unequip   D drop`); its first row keeps `I/Esc close` and `Tab category`, and names the
+information key (`P info`, below). A worn or held item says **Equipped** at the end of its row in a highlight colour
+(it was a `*` before the name). A drop's result (one dropped, a drop refused) shows in the line above the key line for
+a few seconds and only for the row it was said for; before v0.0.67 an action's result stayed there for every row until
+the next action, so after one Equip no other item showed its key hint (EQUIP-ACTION-REGRESSION-62 seen again on the
+v0.0.67-dev2 image).
 
 Arrows and bolts are equipped in the ammunition slot since v0.0.70, as in the original (INVENTORY-EQUIP-KINDS-NOT-YET-67;
 below, "The ammunition slot"). Lockpicks and probes are equipped and repair tools used since v0.0.70 (below,
@@ -113,37 +125,66 @@ kind has none decided (`tests/test_inventory_actions.py`, `tests/aga_inventory_a
 ### The item information box (v0.0.67)
 
 P (`aw_key_inv_info`, bindable; I closes the window) or Info in the right button's menu opens a box over the window
-with the selected item's properties, as the original's tooltip shows them for its kind, and its written text:
+with the selected item as the original's tooltip shows it (OpenMW 0.53 `mwgui/tooltips.cpp` createToolTip and
+`mwclass/<kind>.cpp` getToolTipInfo are the reference), and its written text. Since v0.0.72:
 
-- a weapon: its type (the skill it trains, one or two handed), Chop, Slash and Thrust (a bow or a crossbow: Attack; a
-  thrown weapon: Attack at twice its damage, as it is the weapon and the ammunition), its condition now and full;
-- armour and shields: the Armor Rating, the condition, the weight with its class (Light, Medium, Heavy);
-- an apparatus: its quality;
-- every item: its weight and value;
-- an enchanted item: the enchantment's kind (Cast Once, Cast When Strikes, Cast When Used, Constant Effect), one line
-  per effect ("Jump 10 pts for 30 secs on Self"), and its charge now and full for When Strikes and When Used;
-- a potion or an ingredient: its effects; one the player's Alchemy skill cannot know yet shows "?", as in the original;
-- a book or a scroll: its text, after an empty line (a scroll's text is read here; its Use casts it).
+- the caption: the item's name, followed by the count when more than one is carried ("Iron Arrow (20)"), centred;
+- the item's picture as large as the box allows, in a square on the right under the caption (the maintainer's design;
+  the original's tooltip puts a 32 x 32 icon beside the name): the original's 32 x 32 icon three times its size, 96 x
+  96, every pixel repeated in its own colours (an item that only has the inventory's 16 x 16 picture shows that six
+  times); 96 is the largest multiple of the icon's size that fits between the caption and the button row. The lines
+  keep to its left, their scroll bar beside them;
+- the lines, each centred as in the original, in this order by kind:
+  - a weapon: its type (the skill it trains, one or two handed), Chop, Slash and Thrust (a bow or a crossbow: Attack;
+    a thrown weapon: Attack at twice its damage, as it is the weapon and the ammunition), its condition now and full
+    (not a thrown weapon's, nor arrows' or bolts': they have none; arrows and bolts show no type or damage);
+  - armour and shields: the Armor Rating for the player (the piece's armour times the player's skill of its class,
+    divided by the game's base armour skill, as a whole number; a piece that weighs nothing rates its own armour), the
+    condition, the weight with its class (Light, Medium, Heavy);
+  - an apparatus: its quality; a lockpick, probe or repair tool: its uses left and its quality;
+  - every item: its weight (left out when it weighs nothing, but a potion's is always shown) and value (left out at
+    0; gold shows none, its amount is the caption's count);
+  - an enchanted item: the enchantment's kind (Cast Once, Cast When Strikes, Cast When Used, Constant Effect), then
+    one line per effect ("Jump 10 pts for 30 secs on Self") at the left, each beside its effect's icon as the race and
+    birthsign windows list a spell's effects (the same 12 x 12 icons, a 13-pixel row, a longer line wrapping under its
+    text; an effect whose icon is not in the build shows an empty framed place), then its charge now and full for
+    When Strikes and When Used;
+  - a potion or an ingredient: its effects; one the player's Alchemy skill cannot know yet shows "?", as in the
+    original;
+  - a book or a scroll: its text, after an empty line, at the left (a scroll's text is read here; its Use casts it).
+    The original's tooltip has no text; the box shows it as the item's written description.
 
-A text longer than the box gets a vertical scroll bar: Up/Down, Page Up/Down, Home/End, the wheel, or the bar with
-the mouse. The button row at the bottom has OK (back to the window; Enter, Esc, I and P do the same) and the item's
-action (Equip, Unequip, Use, Read; the use key E as bound, or the button), when it has one. Since v0.0.68 Enter in the
-box is always its OK and never acts on the item (in v0.0.67 it did the item's action, so Enter on a worn item took it
-off). The armour rating shown is the piece's own; the
-window's total under the picture counts the skills. The box is laid out by the shared layout helper and measured by
-the layout check (`tests/aga_ui_layout_test.c`); it keeps its text and lines only while it is open, and a book's text
-is read once from the book file when its box opens.
+The box is as wide as its widest part (the caption, a line and the picture's square, the button row) and as high as
+its lines or the square, as the original's tooltip is sized, centred over the window; before v0.0.72 it was one fixed
+box with the name, left-aligned lines and no picture. A text longer than the box can hold gets a vertical scroll bar
+between the lines and the square: Up/Down, Page Up/Down,
+Home/End, the wheel, or the bar with the mouse. The button row at the bottom has OK (back to the window; Enter, Esc,
+I and P do the same) and the item's action (Equip, Unequip, Use, Read; the use key E as bound, or the button), when
+it has one. Since v0.0.68 Enter in the box is always its OK and never acts on the item (in v0.0.67 it did the item's
+action, so Enter on a worn item took it off); the whole window is tested for it too since v0.0.72 (P then Enter on a
+worn ring leaves it worn). The window's total under the picture counts every worn piece. The box is laid out by the
+shared layout helper and measured by the layout check (`tests/aga_ui_layout_test.c`: the square and the effect icons
+are held to the text's rules, inside the box and on no text; the fixture walks the Feather Belt and Wraithguard, whose
+eight effects scroll); it keeps its text, lines, picture (at most 1,024 bytes) and effect icons (at most 8 of 144
+bytes) only while it is open, a book's text is read once from the book file, the picture once (a carried item's from
+the area load's picture cache) and the effect icons in one read of the effect file when the box opens. Not yet: a
+potion's and an ingredient's effects with their icons, the charge as a bar, a soul gem's soul in the caption, keys
+without a value line.
 
 A double-click on a row (two clicks within half a second) does what dropping the item on the character picture does
-in the original and OpenMW 0.51: a weapon, armour, clothing, a ring, an amulet or a light goes on (or comes off when
-worn) at once, with a short box "Equipped <name>" or "Unequipped <name>" for 3 seconds (the refusal's own line when
-it cannot go on); a book is read; an apparatus opens the alchemy window. A potion or an ingredient asks first, in a
-box naming it with OK and Cancel, so nothing is drunk or eaten by a slip: with more than one of it, the box holds a
-slider and a number field for how many (1 to the stack, starting at 1; Left/Right, Page Up/Down, Home/End, digits
-and Backspace, or the mouse on the slider), and OK uses that many one after the other, as OpenMW uses a dragged
-stack one at a time. Enter is OK; Esc or I is Cancel and keeps the window open. OpenMW's own count box starts at the
-whole stack; this one starts at one. A scroll with a Cast Once enchantment is cast by its Use (E, Enter or a
-double-click): the window closes and the scroll's spell is cast as the cast button casts a magic item, no success
+in the original and OpenMW 0.51, and since v0.0.72 it is the use key's action on that row, the same call: a weapon,
+armour, clothing, a ring, an amulet or a light goes on (or comes off when worn), a potion is drunk and an ingredient
+eaten, one at once, a book is read, an apparatus or a repair tool opens its window; the short box says what was done
+for 3 seconds, as above (`Equipped <name>`, `Drank <name>`, the refusal's own line). Before v0.0.72 a double-click on
+a potion or an ingredient opened the count box while the use key drank or ate one at once; the two now never differ.
+Several of a stack at once: for a potion or an ingredient of which more than one is carried, the right button's menu
+has Drink... or Eat... below Drink or Eat. It opens a box naming the item with OK and Cancel, a slider and a number
+field for how many (1 to the stack, starting at 1; Left/Right, Page Up/Down, Home/End, digits and Backspace, or the
+mouse on the slider); OK uses that many one after the other, as OpenMW uses a dragged stack one at a time, stops at
+the first refusal, and the short box says how many (`Drank 3 <name>`; `Drank <name>` for one). Enter is OK; Esc or I
+is Cancel and keeps the window open. OpenMW's own count box starts at the whole stack; this one starts at one (OpenMW's
+controller Use takes one at once without the box, as the use key and the double-click do here). A scroll with a Cast
+Once enchantment is cast by its Use (E, Enter or a double-click): the window closes and the scroll's spell is cast as the cast button casts a magic item, no success
 roll, the scroll used up (decided for the project on 18 November 2026; the original reads a scroll there and casts it
 only from the magic menu, which still works: the Magic window's Magic Items, below, since v0.0.64). A script that
 switches magic off (the opening, before the release papers) refuses it. Any scroll or book can still be read from the
@@ -583,6 +624,23 @@ one area that has it, never through the island-wide files. When the pack is
 missing the engine searches `focus.awf` and `inventory/items.awi` as before and
 counts each such search; `aw_placed areas` shows the loaded areas, their bytes
 and load times, the cache and that count. Tests: `tests/aga_area_tables_test.c`.
+
+Outdoors the next cells are read before the player reaches them
+([CHIM-CROSSING-SLUGGISH-43](bugs/CHIM-CROSSING-SLUGGISH-43.md)). Within a quarter
+cell (2,048 game units) of a border, the read-ahead reads the area tables of the
+cells a crossing there would join (3 at an edge, 7 near a corner) into the cache
+of areas, and their placed-item rows into a small cache of their own (16 cells,
+at most 16 KiB): one read a frame, more only while the frame's reading stays
+under 20 ms. The crossing then takes everything from memory. What is small stays
+in memory: the placed list's exterior keys (12 bytes a key, about 1 KB) and the
+region names (about 11 KB), each read once. The carried items' records are not
+read again at a crossing when every carried item is already weighed, and a
+carried item's picture that no cell in memory has is read by the read-ahead in
+the next frame, never in the crossing's frame. In the pack the exterior cells'
+tables come first and the rooms' last, so a cell's read seeks less far into the
+file. `aw_placed areas ahead 0` turns the read-ahead off (the method before, for
+a comparison in one session; not saved), `aw_placed areas ahead 1` turns it back
+on; `aw_placed areas` shows what it read. Tests: `tests/aga_corner_read_test.c`.
 
 ## Debug torch (test only)
 

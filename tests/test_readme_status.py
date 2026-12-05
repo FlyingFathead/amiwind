@@ -16,6 +16,23 @@ VERSION_IN_TEXT = re.compile(r'v?(\d+)\.(\d+)\.(\d+)')
 DATE_IN_TEXT = re.compile(r'(\d{1,2}) ([A-Za-z]+) (\d{4})')
 
 
+SNAPSHOT = re.compile(r'(\d+\.\d+\.\d+)-dev\d+')
+NEXT_HEADING = re.compile(r'^#{1,2}\s', re.M)
+
+
+DEV_HEADING = re.compile(r'^#{1,3}\s+Current development version\s*$', re.M)
+
+
+def section_after(readme, heading):
+    """The text under a heading, up to the next heading."""
+    found = heading.search(readme)
+    if not found:
+        return ''
+    rest = readme[found.end():]
+    after = NEXT_HEADING.search(rest)
+    return rest[:after.start()] if after else rest
+
+
 def release_line(text):
     m = VERSION_IN_TEXT.search(text)
     return tuple(int(x) for x in m.groups()) if m else None
@@ -43,6 +60,17 @@ def problems(readme, version):
         return out
     if current and release_line(stamp.group(1)) != current:
         out.append('the "Last updated" line names v%s, VERSION is %s' % (stamp.group(1), version.strip()))
+    snapshot = SNAPSHOT.fullmatch(stamp.group(1))
+    if snapshot:
+        line = snapshot.group(1)
+        if not DEV_HEADING.search(readme):
+            out.append('the "Last updated" line names the development snapshot v%s, but the page has no '
+                       '"Current development version" heading' % stamp.group(1))
+        else:
+            section = section_after(readme, DEV_HEADING)
+            if 'v' + stamp.group(1) not in section and 'v%s development line' % line not in section:
+                out.append('the "Current development version" section does not name v%s (or the v%s '
+                           'development line)' % (stamp.group(1), line))
     day = DATE_IN_TEXT.search(tail)
     if day and day.group(2).lower() in MONTHS:
         if date_key(*day.groups()) < date_key(*stamp.group(2, 3, 4)):
@@ -72,8 +100,40 @@ class ReadmeStatusTest(unittest.TestCase):
         self.assertTrue(problems(old, '0.0.68-dev11\n'))
 
     def test_accepts_a_heading_without_a_date(self):
-        ok = ('_Last updated with AmiWind v0.0.68-dev11 (23 November 2026)._\n\n## Where AmiWind stands\n')
+        # a development snapshot's stamp needs its "Current development version" section (the rule of the test below),
+        # so the fixture carries it; what this test holds is the undated "Where AmiWind stands" heading
+        ok = ('_Last updated with AmiWind v0.0.68-dev11 (23 November 2026)._\n\n## Where AmiWind stands\n\n'
+              '## Current development version\n\nThe development line is **v0.0.68-dev11**.\n')
         self.assertEqual(problems(ok, '0.0.68-dev11\n'), [])
+
+    def test_refuses_a_snapshot_stamp_without_the_development_heading(self):
+        # the shape of GitHub main at 35ac2c23d: the snapshot is named inside "Where AmiWind stands" only
+        old = ('_Last updated with AmiWind v0.0.72-dev4 (4 December 2026)._\n\n## Where AmiWind stands\n\n'
+               'The newest release is v0.0.71: The Wolf Is Loose.\n\n'
+               'The development line is **v0.0.72-dev4**, the fourth snapshot.\n\n## What already works\n')
+        self.assertTrue(any('no "Current development version" heading' in p
+                            for p in problems(old, '0.0.72-dev4\n')))
+
+    def test_accepts_a_snapshot_stamp_with_its_section(self):
+        ok = ('_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._\n\n## Where AmiWind stands\n\n'
+              'The newest release is v0.0.71.\n\n## Current development version\n\n'
+              'The development line is **v0.0.72-dev5**.\n\n## What already works\n')
+        self.assertEqual(problems(ok, '0.0.72-dev5\n'), [])
+
+    def test_accepts_the_development_line_named_without_the_snapshot(self):
+        ok = ('_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._\n\n## Where AmiWind stands\n\n'
+              '## Current development version\n\nThe v0.0.72 development line has brought the fixes.\n')
+        self.assertEqual(problems(ok, '0.0.72-dev5\n'), [])
+
+    def test_refuses_a_section_that_names_another_snapshot(self):
+        old = ('_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._\n\n## Where AmiWind stands\n\n'
+               '## Current development version\n\nThe development line is **v0.0.72-dev4**.\n')
+        self.assertTrue(problems(old, '0.0.72-dev5\n'))
+
+    def test_refuses_a_snapshot_named_only_outside_its_section(self):
+        old = ('_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._\n\n## Where AmiWind stands\n\n'
+               '## Current development version\n\nNothing here.\n\n## What already works\n\nv0.0.72-dev5\n')
+        self.assertTrue(problems(old, '0.0.72-dev5\n'))
 
 
 if __name__ == '__main__':

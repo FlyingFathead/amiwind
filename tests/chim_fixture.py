@@ -300,7 +300,7 @@ def pack_order(nx, ny, sector):
 
 def write_world(root, cell, low, grain, nx, ny, chunks, models, textures, owned_total, settings=None,
                 sees=None, sector=3, model_textures=None, terrain_textures=(3,), sees_placement=None,
-                lead=None, rows=False, refs=False, placed=False, reach=False):
+                lead=None, rows=False, refs=False, placed=False, reach=False, names=None):
     """chunks: {(cx, cy): (owned records, reach records, terrain image)};
     models: brush images by id; textures: miptex bytes by id;
     sees(a, b): chunk index a sees chunk index b (PVS rows), default all;
@@ -315,7 +315,9 @@ def write_world(root, cell, low, grain, nx, ny, chunks, models, textures, owned_
     placed: world format 0.8 (chim.placed): the records are 56 bytes (chim.placed.placement) and every chunk head says
     so.
     reach (with placed): world format 0.9 (chim.reach): every reach copy is written as a reference to its owner
-    record (the owner chunk's index and the record's position among that chunk's owned records)."""
+    record (the owner chunk's index and the record's position among that chunk's owned records).
+    names: {model id: the model's name in the index} (TREES-DEPTH-56, the engine reads a model's name for the eye's
+    sight); every other model is named m<id>."""
     first = lead[1] if lead else 0
     from chim import format as F
     order, sectors = F.sector_order(nx, ny, sector)
@@ -437,7 +439,7 @@ def write_world(root, cell, low, grain, nx, ny, chunks, models, textures, owned_
     model_rows = []
     for m, image in enumerate(models):
         s, o, n = located[(b'MODL', m)]
-        model_rows.append(('m%d' % m, rows_before + s, o, n, F.render_extent(image)))
+        model_rows.append(((names or {}).get(m, 'm%d' % m), rows_before + s, o, n, F.render_extent(image)))
     texture_rows = []
     for k, mip in enumerate(textures):
         s, o, n = located[(b'TEXR', k)]

@@ -258,18 +258,21 @@ class LevelupSourceContractTests(unittest.TestCase):
         # BOOK-READ-IN-COMBAT-70 (OpenMW 0.53 mwworld/actionread.cpp 30-38): the inventory's Read of a carried book or
         # scroll in a fight says the game's sInventoryMessage4 and opens nothing; it asks after the item's script (as
         # mwgui/inventorywindow.cpp useItem 610-679: PCSkipEquip and OnPCEquip first) and before the window closes, so
-        # the window stays with its line; the double-click reaches the same branch. A book lying in the world is read in
-        # a fight (the reader's book_open does not ask): so it can be picked up.
+        # the window stays with its line (in the notice box every action's result uses since
+        # INVENTORY-USE-NO-RESULT-NOTICE-72); the double-click reaches the same branch (the use key's call). A book lying
+        # in the world is read in a fight (the reader's book_open does not ask): so it can be picked up.
         ui = code('aw_worldui.c')
         read = ui.split('}else if(action==4 && inventory_readable(item)){')[1].split('}else if(action==2')[0]
         fight = read.index('if(aw_worldui_in_combat && aw_worldui_in_combat()){')
         self.assertLess(read.index('aw_worldui_equip_script(item,AW_EQUIP_SCRIPT_BOOK)'), fight)
         self.assertLess(fight, read.index('close_panel();'))
         refusal = read[fight:read.index('close_panel();')]
-        self.assertIn('aw_worldui_game_text("sInventoryMessage4",inventory->message,sizeof(inventory->message))', refusal)
-        self.assertIn('inventory_said();return;', refusal)
+        self.assertIn('aw_worldui_game_text("sInventoryMessage4",line,sizeof(line))', refusal)
+        self.assertIn('inventory_result(line);return;', refusal)
         self.assertNotIn('aw_worldui_read(', refusal)
-        self.assertIn('if(inventory_readable(item)){inventory_action(4);return;}', ui)
+        double = ui.split('static void inventory_double(int row){')[1].split('\n}\n')[0]
+        self.assertIn('inventory_use_selected();', double)
+        self.assertIn('int a=inventory_primary(inventory_selected());', ui)
         reader = code('aw_reader.c')
         self.assertIn('if(!aw_worldui_in_combat)aw_worldui_in_combat=AW_PlayerInCombat;', reader)
         self.assertNotIn('AW_PlayerInCombat()', reader.split('static int book_open(unsigned reference)')[1].split('\n}')[0])

@@ -180,10 +180,11 @@ int AW_InventoryCountText(long count,char *out,int size);
 /* INVENTORY-DOUBLECLICK-62: the inventory window's double-click on a row and its count box (pure). The original and
  * OpenMW 0.51 equip or use an item dropped on the character picture (mwgui/inventorywindow.cpp onAvatarClicked,
  * useItem) and ask the count of a stack in a box with a slider and a number field (countdialog.cpp: 1 to the stack,
- * OK and Cancel); here a double-click does the same at once: equips or takes off what can be worn (no question), reads
- * a book, opens the alchemy window for an apparatus, and for a potion or an ingredient asks first in a box with OK and
- * Cancel, the slider and the number field in it for a stack (from 1; OpenMW starts its count box at the whole stack,
- * the confirmation starts at one so a stack is never used up by accident). DoubleClick: 1 when ROW was clicked at NOW
+ * OK and Cancel); here a double-click does the use key's action at once on one item (INVENTORY-USE-NO-RESULT-NOTICE-72:
+ * equips or takes off what can be worn, drinks a potion, eats an ingredient, reads a book, casts a Cast Once scroll,
+ * opens the alchemy window for an apparatus), and the right button's "Drink..." / "Eat..." asks how many of a stack in
+ * a box with OK and Cancel, the slider and the number field (from 1; OpenMW starts its count box at the whole stack,
+ * this one starts at one so a stack is never used up by accident). DoubleClick: 1 when ROW was clicked at NOW
  * within AW_INV_DOUBLE_CLICK_SECONDS of the click on LAST_ROW at LAST_TIME. SliderCount: the count (1..MAX) at X on a
  * rail from RAIL_X, RAIL_W pixels wide; SliderX: where COUNT sits on it. CountType: the number field after KEY (a
  * digit, or '\b' Backspace) from COUNT; FRESH: the field is still the opening value, which a digit replaces; 0 =
@@ -444,6 +445,11 @@ void AW_AreaStatus(void);
 unsigned long AW_AreaFallbacks(void);
 /* loads, areas kept on leaving, taken back from the cache, narrow loads, bytes read, areas of the place now */
 void AW_AreaStats(unsigned long out[6]);
+/* CHIM-CROSSING-SLUGGISH-43: outdoors the cells a crossing joins are read before it (aw_placed areas ahead 0|1, 1 by
+ * default, not saved); the counts: areas, placed cells and pictures read ahead, carried passes a crossing left out,
+ * placed cells a load had to read */
+extern int aw_area_ahead;
+void AW_AreaAheadStats(unsigned long out[5]);
 /* ACTOR-STATS-ALL-61 (aw_stats.h): a being's stat block from the loaded areas, by its placed REFERENCE's row (direct)
  * or by its id HASH; 1 found. The counts: direct, by hash, not found. */
 #include "aw_stats.h"

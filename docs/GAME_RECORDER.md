@@ -1,6 +1,6 @@
 # Gameplay recorder
 
-_Last updated with AmiWind v0.0.68-dev6 (22 November 2026)._
+_Last updated with AmiWind v0.0.72-dev4 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -267,6 +267,14 @@ Both runs so far used the v0.0.66-dev10 image.
   - It failed on the known gaps above, and in the Facility Cavern: that run came there first at stage 20. Azura's
     spirit had never been hidden, and its script shows it only when it was hidden, so the quest's end never started.
     The session now visits the cavern before the chamber.
+
+A fourth, `tests/sessions/cavern_dagoth_first_strike.txt`, plays the route on which a v0.0.72-dev1 game stopped with
+"no edges in bmodel" ([CRASH-BMODEL-NO-EDGES-CAVERN-72](BUGS.md)). The same test character with the three tools is
+taken to Dagoth Ur, Facility Cavern, is greeted within reach of Dagoth Ur's first form (`dagoth_ur_1`) and strikes him
+once with Sunder. His death script turns the two Akula doors 45 degrees over 4.5 seconds while the view is on them. The
+checks: the game runs on in the cavern, he is dead and disabled, both doors turned through their own entity
+(`GetAngle` before and after, and the `Rotate` count of `aw_mwscript_status`), and the cell door to Akulakhan's
+Chamber, used with E, loads the chamber.
 
 Each part of a journey (`part A`, `part B`) runs as its own game: part B starts the engine again and loads the save
 part A wrote. The journey file is the session-script language of `tools/engine_smoke.py` with four more words:

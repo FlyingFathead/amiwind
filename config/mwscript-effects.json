@@ -124,7 +124,7 @@
     "WEREWOLF-RUN-SPEED-63": "shipped: v0.0.69-dev8 (2aa7b52, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52)",
     "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "fixed in source: v0.0.69-dev8 (6f9b6181)",
     "WEREWOLF-STATS-FORTIFY-ON-TOP-69": "fixed in source: v0.0.69-dev8 (6f9b6181)",
-    "NPC-WEREWOLF-NO-MODEL-66": "shipped: v0.0.68-dev10 (72439e7, build 2026_11_23_v0.0.68-dev10_full-v0.0.68-dev10_72439e7)"
+    "NPC-WEREWOLF-NO-MODEL-66": "confirmed in play: v0.0.72-dev4 (1d7ed40)"
    }
   },
   "cast": {
@@ -2470,7 +2470,7 @@
    ],
    "checked": {
     "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "fixed in source: v0.0.69-dev8 (6f9b6181)",
-    "NPC-WEREWOLF-NO-MODEL-66": "shipped: v0.0.68-dev10 (72439e7, build 2026_11_23_v0.0.68-dev10_full-v0.0.68-dev10_72439e7)"
+    "NPC-WEREWOLF-NO-MODEL-66": "confirmed in play: v0.0.72-dev4 (1d7ed40)"
    }
   },
   "unlock": {

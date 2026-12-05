@@ -51,6 +51,9 @@ unsigned long r_part_frames, r_part_drawn;
 /* BLIGHT-WIND-SPRITES-68 (v0.0.70): the storm sprites, drawn after the particles with their view (aw_stormfx.c sets
  * it; NULL: none) */
 void (*aw_stormfx_draw)(void);
+/* EFFECT-ACTIVATORS-DRAWN-72 (v0.0.72): the effect kinds the original places (mist, spray, steam, smoke, bubbles),
+ * drawn after the particles with their view, before the storm sprites (aw_efx_world.c sets it; NULL: none) */
+void (*aw_efx_draw)(void);
 
 /*
 ===============
@@ -887,6 +890,8 @@ void R_DrawParticles (void)
 		r_part_seconds += aw_part_clock () - part_t0;
 	r_part_frames++;
 #ifndef GLQUAKE
+	if (aw_efx_draw)
+		aw_efx_draw ();			/* the placed effects (timed by their own status line) */
 	if (aw_stormfx_draw)
 		aw_stormfx_draw ();		/* the storm sprites over the scene (timed by their own status line) */
 #endif

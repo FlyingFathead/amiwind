@@ -28,6 +28,11 @@ void Sys_Error(char *fmt,...){
 }
 void Host_Error(char *fmt,...){Sys_Error("Unexpected field parse failure");}
 void Con_Printf(char *fmt,...){if(strstr(fmt,"not a field"))warnings++;}
+/* COURTYARD-ARRIVAL-STUCK-66 / AW-CLIP-NOT-A-FIELD-54: the clip walls' key goes to world.c's boundary mark, unwarned */
+static int boundary_keys;static edict_t *boundary_ent;static char boundary_value[64];
+void AW_BoundaryKey(edict_t *ent,const char *value){
+    boundary_keys++;boundary_ent=ent;snprintf(boundary_value,sizeof(boundary_value),"%s",value);
+}
 void *Hunk_AllocName(int size,char *name){
     void *p=calloc(1,size);assert(p && allocated_count<16);allocated[allocated_count++]=p;return p;
 }
@@ -74,6 +79,10 @@ int main(void){
     /* Ordinary unknown fields still warn; comments and unquoted pool values work. */
     ED_ParseEdict("\"aw_render_pool\" // native\n *2 \"aw_unknown\" \"1\" \"health\" \"9\" }",&edicts[1]);
     assert(warnings==1 && edicts[1].v.health==9);
+    /* a CHIM map's clip wall: its "aw_clip" key is the engine's (no warning), handed over with its value */
+    ED_ParseEdict("\"classname\" \"func_wall\" \"model\" \"*4\" \"aw_clip\" \"sncourt boundary\" \"health\" \"5\" }",&edicts[1]);
+    assert(warnings==1 && boundary_keys==1 && boundary_ent==&edicts[1] && !strcmp(boundary_value,"sncourt boundary"));
+    assert(edicts[1].v.health==5);
     must_fail("\"aw_render_ranges\" }",0);
     must_fail("\"aw_render_ranges\" \"unclosed",0);
     strcpy(large,"\"aw_render_ranges\" \"");i=strlen(large);memset(large+i,'1',16384);strcpy(large+i+16384,"\" }");

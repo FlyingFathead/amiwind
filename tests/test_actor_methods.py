@@ -62,6 +62,148 @@ class SelectTests(unittest.TestCase):
             chosen, ids, left = M.select('listed', meshes, npcs, lib)
             self.assertEqual((chosen, ids), ({'r/guar.nif': ['guar']}, ['fargoth']))
             self.assertEqual(set(left), set(M.LISTED) - {'r/guar.nif', 'fargoth'})
+            # a set inside a list: the listed models and the cases; the residents are pick_residents' (not left out)
+            chosen, ids, left = M.select('listed,cases', meshes, npcs, lib)
+            self.assertEqual((chosen, ids), ({'r/guar.nif': ['guar']}, ['fargoth']))
+            self.assertEqual(set(left), set(M.LISTED) - {'r/guar.nif', 'fargoth'})
+            self.assertIn('resident:', M.select('ten-tongues_weerhat', meshes, npcs, lib)[2]['ten-tongues_weerhat'])
+
+    def test_names_and_sets(self):
+        self.assertEqual(M.wanted_names('listed'), M.LISTED)
+        self.assertEqual(M.wanted_names(' listed, cases ,Fargoth,listed,,resident:ondi'),
+                         M.LISTED + M.CASES + ('Fargoth',))
+        self.assertEqual(M.CASES, ('resident:fargoth', 'resident:imperial guard', 'resident:redoran guard male',
+                                   'resident:ondi', 'resident:nelmyne andules'))
+        self.assertFalse(M.names_residents('listed'))
+        self.assertFalse(M.names_residents('all'))
+        self.assertTrue(M.names_residents('listed,cases'))
+        self.assertTrue(M.names_residents('r/guar.nif,Resident:Ondi'))
+
+
+class ResidentTests(unittest.TestCase):
+    """The residents the gallery draws by their own model (the room batches', the opening's): found in the resident
+    stages in the order given, baked as their stage bakes them, judged against the stage's own files."""
+
+    def stage(self, root, name, record_file, models, palette=None):
+        stage = Path(root) / name
+        write(stage / record_file, json.dumps({'models': models}))
+        if palette is not None:
+            write(stage / palette[0], palette[1])
+        for rec in models.values():
+            if rec.get('model'):
+                write(stage / 'id1' / rec['model'], b'IDPO stage ' + rec['model'].encode())
+                write((stage / 'id1' / rec['model']).with_suffix('.anm'), 'idle:0:8:0.1500 w:bark\n')
+        return stage
+
+    def sources(self, root):
+        skeletal = {'type': 2, 'profile': 'react+full'}
+        rooms = self.stage(root, 'chim-room-batches', 'scene/room-batches-residents.json', {
+            'ondi': {'model': 'progs/a_on.mdl', 'appearance': {'id': 'ondi', 'skeleton': 's.nif'}, 'anim': skeletal},
+            'imperial guard': {'model': 'progs/a_ig.mdl', 'appearance': {'id': 'imperial guard'},
+                               'anim': {'type': 1}},
+            'gone': {'appearance': {'id': 'gone'}, 'anim': skeletal}},
+            palette=('scene/id1/gfx/palette.lmp', b'R' * 768))
+        opening = self.stage(root, 'intro-scene', 'area-report.json', {
+            'fargoth': {'model': 'progs/a_fa.mdl', 'appearance': {'id': 'fargoth', 'skeleton': 's.nif'},
+                        'anim': skeletal},
+            'ondi': {'model': 'progs/a_other.mdl', 'appearance': {'id': 'ondi'}, 'anim': skeletal}},
+            palette=('id1/gfx/palette.lmp', b'I' * 768))
+        return M.resident_sources([rooms, Path(root) / 'no-such-stage', opening])
+
+    def test_the_first_stage_with_a_skeletal_record_and_its_model(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sources = self.sources(tmp)
+            self.assertEqual([s.name for s, _, _, _ in sources], ['chim-room-batches', 'intro-scene'])
+            picked, left = M.pick_residents('listed,cases,resident:nobody', sources)
+            self.assertEqual(sorted(picked), ['resident:fargoth', 'resident:ondi'])
+            ondi = picked['resident:ondi']
+            self.assertEqual((ondi['model'], ondi['stage'], ondi['profile'], ondi['palette']),
+                             ('progs/a_on.mdl', 'chim-room-batches', 'react+full', b'R' * 768))
+            self.assertEqual(ondi['base'], Path(tmp) / 'chim-room-batches' / 'id1')
+            self.assertEqual(picked['resident:fargoth']['palette'], b'I' * 768)
+            self.assertEqual(sorted(left), ['resident:imperial guard', 'resident:nelmyne andules',
+                                            'resident:nobody', 'resident:redoran guard male'])
+            self.assertIn('no skeletal resident', left['resident:imperial guard'])
+            self.assertIn('no resident stage of the build has the record', left['resident:nobody'])
+            picked, left = M.pick_residents('resident:gone', sources)
+            self.assertEqual(picked, {})
+            # no resident stage named: every resident is left out with that reason; 'all' names none
+            picked, left = M.pick_residents('cases', [])
+            self.assertEqual((picked, sorted(left)), ({}, sorted(M.CASES)))
+            self.assertIn('--residents', left['resident:ondi'])
+            self.assertEqual(M.pick_residents('all', sources), ({}, {}))
+
+    def fakes(self, seen, fail=()):
+        """Stand-ins for the stage's bake (tools/prepare_area.py, skeletal_actor, npc_anim): a model whose header
+        holds 9 vertices and 7 triangles, and a tag."""
+        import struct
+        import types
+
+        def skeletal_resident(key, assets, appearance, palette, profile, rig_of, torch=None):
+            seen.append((appearance['id'], os.environ.get(M.ENV), os.environ.get(M.CACHE_ENV), palette, profile,
+                         torch))
+            if appearance['id'] in fail:
+                raise ValueError('no shapes')
+            head = bytearray(b'IDPO' + bytes(68))
+            struct.pack_into('<ii', head, 60, 9, 7)
+            return bytes(head) + appearance['id'].encode(), [], {}, 'AWTS1 1\n', {}
+        area = types.SimpleNamespace(_resident_assets={}, _resident_rigs={}, Assets=lambda data, bsa: 'assets',
+                                     layered_bsa=lambda data: [], Skeleton=lambda assets, path: 'rig ' + path,
+                                     _guard_torch=lambda key, data, assets, appearance, palette: 'torch')
+        return {'prepare_area': area,
+                'skeletal_actor': types.SimpleNamespace(skeletal_resident=skeletal_resident),
+                'npc_anim': types.SimpleNamespace(plan_profile=lambda name: 'profile ' + name)}
+
+    def test_the_bake_writes_model_tag_and_the_stages_layout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            picked, _ = M.pick_residents('cases', self.sources(tmp))
+            seen, id1 = [], Path(tmp) / 'work/m5/id1'
+            saved = {name: os.environ.pop(name, None) for name in (M.ENV, M.CACHE_ENV)}
+            try:
+                with mock.patch.dict(sys.modules, self.fakes(seen, fail=('fargoth',))):
+                    models, errors, _ = M.bake_method(5, Path(tmp), b'P' * 768, {}, [], {}, id1.parent, 1,
+                                                      log=lambda *a, **k: None, residents=picked)
+                self.assertNotIn(M.ENV, os.environ)
+                self.assertNotIn(M.CACHE_ENV, os.environ)
+            finally:
+                for name, value in saved.items():
+                    os.environ.pop(name, None)
+                    if value is not None:
+                        os.environ[name] = value
+            # baked with the method and without the unit cache, in the stage's palette, with the guard's torch
+            self.assertEqual(seen, [('fargoth', '5', 'off', b'I' * 768, 'profile react+full', 'torch'),
+                                    ('ondi', '5', 'off', b'R' * 768, 'profile react+full', 'torch')])
+            self.assertEqual(list(errors), ['resident:fargoth'])
+            self.assertIn('no shapes', errors['resident:fargoth'])
+            self.assertEqual(models, {'resident:ondi': {'kind': 'resident', 'ident': 'ondi', 'model': 'progs/a_on.mdl',
+                                                        'table': None, 'triangles': 7, 'vertices': 9}})
+            self.assertTrue((id1 / 'progs/a_on.mdl').read_bytes().endswith(b'ondi'))
+            self.assertEqual((id1 / 'progs/a_on.tag').read_text(), 'AWTS1 1\n')
+            self.assertEqual((id1 / 'progs/a_on.anm').read_text(), 'idle:0:8:0.1500 w:bark\n')
+            # judged against the stage's own files: the model differs, so method 1 gets a copy of this bake
+            differs = M.compare_own(models, id1, picked['resident:ondi']['base'])
+            self.assertIn('progs/a_on.mdl', differs['resident:ondi'])
+            out = Path(tmp) / 'out/id1'
+            ones, _ = M.write_copies(1, models, set(differs), id1, picked['resident:ondi']['base'],
+                                     picked['resident:ondi']['base'], out)
+            self.assertEqual(ones['resident:ondi']['path'], 'methods/1/progs/a_on.mdl')
+            self.assertEqual(sorted(p.relative_to(out).as_posix() for p in out.rglob('*') if p.is_file()),
+                             ['methods/1/progs/a_on.anm', 'methods/1/progs/a_on.mdl', 'methods/1/progs/a_on.tag'])
+
+    def test_a_copy_is_judged_in_the_residents_appearance(self):
+        import actor_hull_check
+        calls = []
+        rows = {5: {'resident:ondi': {'kind': 'resident', 'ident': 'ondi', 'path': 'methods/5/progs/a_on.mdl'},
+                    'r/a.nif': {'kind': 'creature', 'mesh': 'r/a.nif', 'path': 'methods/5/progs/c_a_k.mdl'},
+                    'bee': {'kind': 'npc', 'ident': 'bee', 'path': 'methods/5/progs/n_b.mdl'}}}
+        with mock.patch.object(actor_hull_check, 'measure', side_effect=lambda tasks, data, jobs: calls.extend(
+                tasks) or {key: ({'passes': True}, None) for key, _, _, _ in tasks}):
+            M.measure_copies(rows, Path('/out/id1'), Path('/data'), 1, {'resident:ondi': {'id': 'ondi'}})
+        payloads = {key: (kind, payload) for key, kind, _, payload in calls}
+        self.assertEqual(payloads, {'5/resident:ondi': ('resident', {'appearance': {'id': 'ondi'}}),
+                                    '5/r/a.nif': ('creature', {'mesh': 'r/a.nif'}),
+                                    '5/bee': ('npc', {'ident': 'bee'})})
+        self.assertEqual(rows[5]['resident:ondi']['hull'], {'passes': True})
 
 
 class CopyTests(unittest.TestCase):
@@ -231,8 +373,39 @@ class BuilderOptionTests(unittest.TestCase):
         deps = build_parallel.stage_dependencies(steps)
         self.assertIn('actor-methods', deps['image'])
         self.assertIn('actor-library', deps['actor-methods'])
+        self.assertNotIn('--residents', command)        # no resident named: no resident stage read or waited for
+        self.assertNotIn('chim-room-batches', deps['actor-methods'])
         with self.assertRaises(ValueError):
             self.plan(['--jobs', '4', '--actor-methods', '1'])
+
+    def test_named_residents_read_and_wait_for_their_stages(self):
+        run = Path('/private/run')
+        default = self.plan(['--jobs', '4'])
+        steps = self.plan(['--jobs', '4', '--actor-methods', '5,6', '--actor-methods-models', 'listed,cases'])
+        names = [name for name, _ in steps]
+        # the default CHIM plan has both writers: the room batches' stage and the area stage (the opening's records,
+        # intro-scene/area-report.json); the folders follow in RESIDENT_STAGES order
+        self.assertEqual(list(M.RESIDENT_STAGES), ['chim-room-batches', 'intro-scene'])
+        for folder, waits in M.RESIDENT_STAGES.items():
+            for stage in waits:
+                self.assertIn(stage, names)
+        command = [str(part) for part in dict(steps)['actor-methods']]
+        self.assertEqual(command[command.index('--models') + 1], 'listed,cases')
+        given = [command[at + 1] for at, part in enumerate(command) if part == '--residents']
+        self.assertEqual(given, [str(run / folder) for folder in M.RESIDENT_STAGES])
+        import build_parallel
+        deps = build_parallel.stage_dependencies(steps)
+        for stage in ('chim-room-batches', 'area', 'opening-references'):
+            self.assertIn(stage, deps['actor-methods'])
+        self.assertNotIn('intro-scene', deps['actor-methods'])     # a folder, not a stage
+        self.assertLess(names.index('actor-methods'), names.index('image'))
+        # every other stage's command and wait is the default build's
+        others = {name: command for name, command in steps if name not in ('actor-methods', 'image')}
+        self.assertEqual(others, {name: command for name, command in default if name != 'image'})
+        plain = build_parallel.stage_dependencies(default)
+        self.assertEqual({n: tuple(x for x in d if x != 'actor-methods') for n, d in deps.items()
+                          if n not in ('actor-methods', 'image')},
+                         {n: tuple(d) for n, d in plain.items() if n != 'image'})
 
 
 if __name__ == '__main__':

@@ -1,10 +1,11 @@
 # World tree sprites and the Balmora comparison zone
 
-_Last updated with AmiWind v0.0.71-dev3 (1 December 2026)._
+_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [The plant's aim beside a sprite tree (5 December 2026)](#the-plants-aim-beside-a-sprite-tree-5-december-2026)
 - [Floating trunks and the base depth push (6 November 2026)](#floating-trunks-and-the-base-depth-push-6-november-2026)
 - [Open sprite-root regression - 4 October 2026](#open-sprite-root-regression---4-october-2026)
 - [Study: cheap trees with some depth (29 October 2026)](#study-cheap-trees-with-some-depth-29-october-2026)
@@ -20,6 +21,50 @@ _Last updated with AmiWind v0.0.71-dev3 (1 December 2026)._
 - [Reserves fail fast (11 October 2026)](#reserves-fail-fast-11-october-2026)
 
 <!-- contents end -->
+
+## The plant's aim beside a sprite tree (5 December 2026)
+
+A solid sprite tree is two things: the picture the client draws, which no trace meets, and a placement of a model with
+no faces that keeps the trunk and roots solid for walking (named with the sprite recipe's `#collision_only` mark in the
+open world, under its flora name in the rooms). The plant's aim (`engine/aga/src/aw_harvest_runtime.c` `target()`)
+casts the view ray 72 units and skips a plant behind the first thing the ray meets, unless the plant's centre is inside
+that solid (HARVEST-PLANTS-IN-COLLISION-33). The trunk's collision was that first thing, so a mushroom or fungus beside
+the tree's picture could not be aimed at or picked
+([HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47](bugs/HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47.md)).
+
+Now the plant's aim looks with the eye's sight. The scene's three harvest calls (the aim's distance, the name, the
+pick) set it for their own call and put the old value back when the call returns. While it is set, the CHIM clip skips
+only a placement whose model has no faces and a flora name by the builder's own rule (`tools/chim/frame_map.py`
+`flora_wall_model`: under `f/`, a name starting with `flora`, or the `#collision_only` mark). Everything else stops the
+ray as before:
+
+- drawn models of any name;
+- a model with no faces of any other name (a room's collision-only wall tile, a ring with no faces);
+- the world, the doors and other edicts, the frame maps' wall boxes, the authored barriers and the town scenery
+  catalogue.
+
+Walking, shots and every other trace never see the sight, so the trunk stays solid. During a pick, the witnesses of an
+owned plant's theft look with it clear.
+
+On the v0.0.72-dev4 build's stores, the rule passes these models with no faces:
+
+- 84 in the open world: 80 with the mark and 4 ash trees without it;
+- 49 in the rooms, all flora.
+
+It keeps these models with no faces solid to the aim:
+
+- 2 room wall tiles;
+- the ring in the Solstheim store.
+
+Host tests:
+
+- `tests/aga_chim_world_test.c` `sight` and `roomsight`: a frame and a room;
+- `tests/aga_scene_test.c`: the wrappers;
+- `tests/test_tree_sight.py`: the source contracts.
+
+A plant standing right behind the trunk can now be picked through it as well, as through the picture. The alternative
+tree crowns of the test builds (`aw_tree_crowns` 1 to 5) are drawn models and keep stopping the ray; that path is not
+checked in game.
 
 ## Floating trunks and the base depth push (6 November 2026)
 

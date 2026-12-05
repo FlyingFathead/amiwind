@@ -1,0 +1,174 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * aw_efx.h: the original's effect activators, one effect per kind (EFFECT-ACTIVATORS-DRAWN-72, v0.0.72). Morrowind places
+ * waterfall mist, water spray, steam, smoke and rising bubbles as activators whose models hold a particle system and no
+ * solid shape. Each KIND is designed once by the builder from its own model's particle system (tools/effect_kinds.py:
+ * id1/world/efx.dat, one design a kind, its numbers; id1/world/efx.spr, the designs' frames, one Quake sprite, as the
+ * glow's world/glow.awg and glow.spr) and drawn here, wherever the original places it:
+ *   AW_EFX_PLUME   the mist and the water spray: the particles thrown out and pulled back down, baked into one plume
+ *                  seen from the side, its frames cycled (as the Ghostfence glow), one sprite facing the view;
+ *   AW_EFX_PUFFS   steam and smoke: the smoke's puffs (aw_atmos.c before v0.0.72, the same numbers: AW_EfxPuffAge),
+ *                  rising the emitter's rise along its direction in its particle life, growing, their frames thinning;
+ *   AW_EFX_RISING  bubbles: the system's live bubbles rising their life and growing as the original's.
+ * The rules (aw_efx_rules.c) and the drawing (aw_efx_draw.c) take no engine state, so the game and DemoWind (aw_demowind.c,
+ * effects 10 to 14) run the same code; tests/aga_efx_test.c draws into a small buffer. The drawing: each sprite projected
+ * as Quake projects a particle (one divide), its frame scaled onto the screen, palette index 255 a hole, hidden pixel by
+ * pixel by the nearer surfaces (the depth buffer, never written). Two budget rules: AW_EfxDraw (DemoWind's first
+ * sessions; aw_efx_rule 0) gives the frame's pixels to the nearest first, a sprite past them thinned (every other
+ * pixel, then every fourth) and past that left out; AW_EfxDrawKinds (the default from v0.0.72-dev5, aw_efx_rule 1)
+ * gives each kind its own budget and spreads it over all of the kind's sprites, the smallest first, each at the densest
+ * of AW_EFX_LEVELS screen doors its share fits, so a kind near the view is drawn whole, its large near sprites with
+ * fewer, wider-spaced pixels, instead of one drawn and the rest left out. The game places them (aw_efx_world.c): the
+ * rooms' effect rows (aw_efx entities of the room maps) and the outdoor table (world/efx.awe). No library maths (68040:
+ * no sin, cos, sqrt). */
+#ifndef AW_EFX_H
+#define AW_EFX_H
+
+#define AW_EFX_MIST 1
+#define AW_EFX_SPRAY 2
+#define AW_EFX_STEAM 3
+#define AW_EFX_SMOKE 4
+#define AW_EFX_BUBBLES 5
+#define AW_EFX_KINDS 5
+
+#define AW_EFX_PLUME 1
+#define AW_EFX_PUFFS 2
+#define AW_EFX_RISING 3
+
+/* id1/world/efx.dat, the designs (tools/effect_kinds.py AWX_*: no pixels, so the image's palette overlay passes it by),
+ * and id1/world/efx.spr, their frames (a Quake sprite of single frames, each its own size: the overlay keeps its pixels
+ * off the sky bank as it does every sprite's) */
+#define AW_EFX_PATH "world/efx.dat"
+#define AW_EFX_FRAMES_PATH "world/efx.spr"
+#define AW_EFX_MAGIC "AWX1"
+#define AW_EFX_VERSION 1
+#define AW_EFX_HEAD 16
+#define AW_EFX_DESIGN 32
+#define AW_EFX_IDSP_HEAD 36                 /* the sprite's header (tools/effect_kinds.py IDSP_HEAD) */
+#define AW_EFX_IDSP_FRAME 20                /* a single frame's header (IDSP_FRAME) */
+#define AW_EFX_DESIGNS_MAX 32
+#define AW_EFX_FRAMES_MAX 128
+#define AW_EFX_SIDE_MAX 128
+#define AW_EFX_BYTES_MAX 65536              /* the two files together */
+#define AW_EFX_HOLE 255
+
+#define AW_EFX_LOCAL 0.25f            /* local units an original unit */
+#define AW_EFX_PUFF_GROW 1.5f         /* a puff's width grows by this share over its life (the smoke's) */
+#define AW_EFX_RISING_MAX 16          /* bubbles of one emitter at most */
+#define AW_EFX_RISING_SPREAD 0.2f     /* a bubble's drift across its rise (the cone's 0.07 + 0.21 radians, about) */
+#define AW_EFX_SPRITES_MAX 64         /* sprites drawn in one call */
+#define AW_EFX_PIXELS 6000            /* the pixels visited a frame (9.4 % of a 320 x 200 view): the plan's budget */
+#define AW_EFX_Z_CLIP 8.0f            /* d_iface.h PARTICLE_Z_CLIP */
+/* AW_EfxDrawKinds: the screen doors (a sprite's level: 0 every pixel, 1 a checker of half, 2 every other row's half, 3
+ * an eighth, 4 a sixteenth, 5 a thirty-second, 6 one in 64, each row's start staggered), a level's cost the sprite's
+ * area shifted right by it; and each kind's budget of pixels visited a frame, from DemoWind's costs (sessions s4 and
+ * s6, v0.0.72-dev5: six plumes of mist or spray at most 5,928 px, four steam or smoke emitters 5,434 to 5,880 px past
+ * steam's planned 3,000, forty bubbles 331 px; at most 0.08 ms a frame, so the pixels, not the time, are the limit):
+ * mist and spray the plan's whole frame (one plume kind is what a waterfall or a fountain shows), steam and smoke
+ * half of it, the bubbles a sixth; the frame's own budget (aw_efx_pixels, AW_EFX_PIXELS) caps their sum, each kind's
+ * share cut in proportion when several kinds are in view. */
+#define AW_EFX_LEVELS 7
+#define AW_EFX_BUDGET_MIST 6000
+#define AW_EFX_BUDGET_SPRAY 6000
+#define AW_EFX_BUDGET_STEAM 3000
+#define AW_EFX_BUDGET_SMOKE 3000
+#define AW_EFX_BUDGET_BUBBLES 1000
+
+typedef struct {
+    int kind,look,frame0,frames,fps,count,additive;
+    unsigned char rgb[3];
+    float width,height;               /* original units: a plume's extent; a puff's or a bubble's particle size */
+    float centre[3];                  /* the plume's centre from its model's origin, model frame, original units (the game
+                                         turns it by the placement's turn and scales it: aw_efx_world.c) */
+    float rise,life,grow;             /* original units over a life; seconds; seconds (0 none) */
+    float dir[3];                     /* unit, model frame */
+    float rate;                       /* births a second */
+} aw_efx_design_t;
+
+typedef struct {
+    int width,height;
+    const unsigned char *pixels;      /* width x height palette indices, AW_EFX_HOLE a hole */
+} aw_efx_frame_t;
+
+typedef struct {
+    int designs,frames;
+    aw_efx_design_t design[AW_EFX_DESIGNS_MAX];
+    aw_efx_frame_t frame[AW_EFX_FRAMES_MAX];
+    unsigned long bytes;              /* the two files' */
+} aw_efx_table_t;
+
+/* one sprite of a frame: AT its centre (local units), WIDTH across (local units; the height by the frame's shape) */
+typedef struct {
+    float org[3];
+    float width;
+    int frame;                        /* an index of aw_efx_table_t.frame */
+    int kind;                         /* its design's kind (AW_EfxEmit): AW_EfxDrawKinds' budget */
+    /* filled by AW_EfxDraw and AW_EfxDrawKinds */
+    float zi;
+    int x0,y0,x1,y1,thin;
+    long area;
+} aw_efx_sprite_t;
+
+/* the view a frame is drawn in: the 3D view (the game) or the whole screen (DemoWind), as aw_stormfx_view_t plus the
+ * vertical scale */
+typedef struct {
+    unsigned char *buffer;            /* pixel X, Y is buffer[Y*rowbytes+X] */
+    int rowbytes;
+    short *zbuffer;                   /* the nearer surfaces' depth (izi), NULL for none */
+    int zwidth;
+    int left,top,right,bottom;        /* inclusive */
+    float origin[3];
+    float right_axis[3],up_axis[3];   /* scaled by the projection (Quake's r_pright, r_pup) */
+    float forward[3];                 /* unit */
+    float xcenter,ycenter;
+    float xscale,yscale;              /* pixels a unit at a distance of one, across and up (xscaleshrink, yscaleshrink) */
+    const unsigned char *night;       /* a colour remap (d_nightshade), NULL for none */
+} aw_efx_view_t;
+
+typedef struct {
+    unsigned long sprites;            /* sprites asked for */
+    unsigned long drawn;              /* drawn (a pixel or more written) */
+    unsigned long thinned;            /* drawn thinned (past the budget at full) */
+    unsigned long over;               /* left out past the budget */
+    unsigned long hidden;             /* behind the eye, off the view or wholly behind nearer surfaces */
+    unsigned long visited;            /* pixels visited */
+    unsigned long pixels;             /* pixels written */
+} aw_efx_count_t;
+
+/* ---- the rules (aw_efx_rules.c) ---- */
+/* the designs RAW (SIZE bytes) and their frames SPR (SPR_SIZE bytes), both kept by the caller while T is used, into T:
+ * 1, or 0 with *WHY (may be NULL) */
+int AW_EfxParse(const unsigned char *raw,unsigned long size,const unsigned char *spr,unsigned long spr_size,
+                aw_efx_table_t *t,const char **why);
+/* the design of KIND, -1 for none */
+int AW_EfxDesignOfKind(const aw_efx_table_t *t,int kind);
+const char *AW_EfxKindName(int kind);
+const char *AW_EfxLookName(int look);
+/* a puff's age (0 .. 1 of its life) at CLOCK seconds: PUFF of PUFFS, a third of a life apart, seeded by SEED (the
+ * smoke's own numbers: aw_atmos.c smoke_update before v0.0.72) */
+float AW_EfxPuffAge(double clock,float life,int puff,int puffs,int seed);
+/* the frame of a puff of AGE among FRAMES (thinning as it rises) */
+int AW_EfxPuffFrame(float age,int frames);
+/* the sprites of one emitter of DESIGN at AT (local units; a plume: its centre) along DIR (unit; NULL the design's), its
+ * size times SCALE, at CLOCK seconds, SEED its place: at most MAX into OUT; returns how many */
+int AW_EfxEmit(const aw_efx_table_t *t,int design,const float at[3],const float dir[3],float scale,double clock,int seed,
+               aw_efx_sprite_t *out,int max);
+
+/* ---- the drawing (aw_efx_draw.c) ---- */
+/* N sprites of T over the view V, the budget of PIXELS visited (0: AW_EFX_PIXELS) to the nearest first, drawn far to
+ * near; the counts added to OUT (may be NULL); returns the pixels written */
+unsigned long AW_EfxDraw(const aw_efx_table_t *t,aw_efx_sprite_t *s,int n,const aw_efx_view_t *v,unsigned long pixels,
+                         aw_efx_count_t *out);
+/* N sprites of T over the view V, each kind its BUDGET (AW_EFX_KINDS pixels visited, by kind - 1; NULL: the
+ * AW_EFX_BUDGET_* numbers), their sum capped at PIXELS (0: AW_EFX_PIXELS), each kind's share spread over its sprites
+ * (the module text), drawn far to near; a sprite without a kind is left out; the counts added to OUT (may be NULL);
+ * returns the pixels written */
+unsigned long AW_EfxDrawKinds(const aw_efx_table_t *t,aw_efx_sprite_t *s,int n,const aw_efx_view_t *v,
+                              const unsigned long *budget,unsigned long pixels,aw_efx_count_t *out);
+
+/* ---- the game (aw_efx_world.c; the engine only) ---- */
+int AW_EfxWorldRule(void);                     /* aw_efx_rule: 1 AW_EfxDrawKinds (the default), 0 AW_EfxDraw */
+unsigned long AW_EfxWorldPixels(void);         /* aw_efx_pixels: the frame's budget */
+void AW_EfxWorldInit(void);                    /* the settings and the hook in R_DrawParticles (aw_atmos.c AW_AtmosInit) */
+void AW_EfxWorldStatus(void);                  /* their two lines of dbg atmos status (aw_atmos.c atmos_status) */
+
+#endif

@@ -117,7 +117,8 @@ class ActivateSourceTests(unittest.TestCase):
         self.assertIn('return inventory_allowed()?container_prompt(&focus_rows[best],line,size,steal):0;', prompt)
         self.assertIn('if((code&3)!=FOCUS_ACT_READ && !inventory_allowed())return 0;', prompt)
         scene = body('aw_scene.c', 'int AW_SceneUse(void) {')
-        self.assertIn('((!aw_inventory_allowed || aw_inventory_allowed()) && AW_HarvestUse())', scene)
+        # TREES-DEPTH-56: the pick through aw_scene.c's sight wrapper (sight_plant_use: AW_HarvestUse with the eye's sight)
+        self.assertIn('((!aw_inventory_allowed || aw_inventory_allowed()) && sight_plant_use())', scene)
         # a book is read but not taken: the reader shows no Take and E there takes nothing (OpenMW 0.53
         # mwgui/bookwindow.cpp and scrollwindow.cpp setInventoryAllowed); the reader's Take path refuses too
         self.assertIn('if(!inventory_allowed())return 0;', body('aw_inventory.c', 'int AW_PlacedTake(unsigned reference){'))
@@ -191,7 +192,8 @@ class ActivateSourceTests(unittest.TestCase):
         for part in ('e=AW_NPCTarget(p,cl.viewangles);aim.actor_near=npc_aim_near;aim.actor_far=npc_aim_far;',
                      # PLANT-BOX-AIM-69: the item or container and the plant to pick, the nearer of them (and a plant
                      # inside the container's measured box), AW_PlantFirst (host tested)
-                     'float item=AW_InventoryAimDistance(),plant=AW_HarvestAimDistance();',
+                     # (TREES-DEPTH-56: the plant's aim through the sight wrapper, sight_plant_aim)
+                     'float item=AW_InventoryAimDistance(),plant=sight_plant_aim();',
                      'focus_plant_first=AW_PlantFirst(item,plant,plant>=0 && item>=0 && AW_PlacedAimHolds(plant));',
                      'aim.thing=focus_plant_first?plant:item;',
                      'aim.door=aimed_door()>=0?door_aim:-1;', 'aim.hinged=aw_hinged_aim?aw_hinged_aim():-1;',
@@ -218,7 +220,7 @@ class ActivateSourceTests(unittest.TestCase):
     def test_the_choice_weighs_the_item_and_the_plant_against_the_actors_box(self):
         choice = body('aw_scene.c', 'edict_t *AW_ActivateActor(')
         self.assertIn('AW_InventoryAimDistance()', choice)
-        self.assertIn('AW_HarvestAimDistance()', choice)
+        self.assertIn('sight_plant_aim()', choice)   # TREES-DEPTH-56: AW_HarvestAimDistance with the eye's sight
         self.assertIn('AW_ActivateItemFirst(AW_ActivateNearest(', choice)
         # the actor test keeps where the ray enters and leaves the chosen actor's box
         target = body('aw_scene.c', 'edict_t *AW_NPCTargetReach(')
@@ -346,7 +348,7 @@ class ActivateSourceTests(unittest.TestCase):
                         choice.index('AW_PlacedAimHolds(aim.hinged)'))
         self.assertLess(choice.index('aim.thing=-1;'), choice.index('focus_held_kind=AW_FocusChoose(&aim,focus_held_kind);'))
         use = body('aw_scene.c', 'int AW_SceneUse(void) {')
-        self.assertIn('(focus_plant_first?((!aw_inventory_allowed || aw_inventory_allowed()) && AW_HarvestUse()) || '
+        self.assertIn('(focus_plant_first?((!aw_inventory_allowed || aw_inventory_allowed()) && sight_plant_use()) || '
                       'AW_InventoryUse():', use)
         draw = body('aw_scene.c', 'void AW_SceneDraw(void) {')
         # PLANT-PICK-DIRECT-DEFAULT-69: the AmiWind pick's plant line follows the same order (a mushroom nearer wins)

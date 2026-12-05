@@ -330,7 +330,7 @@ class DeadPlayerShowsAndDoesNothing(unittest.TestCase):
         self.assertIn('AW_PlayerDead()', body(scene, 'void AW_SceneDraw(void)'))              # door/opening/NPC prompts
         use = body(scene, 'int AW_SceneUse(void)')
         self.assertLess(use.index('AW_PlayerDead()'), use.index('travel_use()'))               # before any use
-        self.assertLess(use.index('AW_PlayerDead()'), use.index('AW_HarvestUse()'))
+        self.assertLess(use.index('AW_PlayerDead()'), use.index('sight_plant_use()'))   # AW_HarvestUse (TREES-DEPTH-56)
         # E, attack, jump and impulses (talk to NPCs: impulse 201) go through the input lock
         intro = code('aw_intro.c')
         for name in ('int AW_IntroButtons(', 'int AW_IntroImpulse(', 'void AW_IntroMove('):

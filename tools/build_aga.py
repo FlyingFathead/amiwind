@@ -2031,6 +2031,9 @@ def flora_support_check(args, out):
     """Every bracket fungus of the CHIM world touches the tree it grows on (tools/chim/flora_support_audit.py,
     FLORA-FLOATING-DEV1-66): read only, on the finished CHIM stage, before the image's slow work. Fails on a floating
     plant that config/flora-support.json does not list under known_floating (each listed with its reason).
+    The seat rule (HARVEST-HYPHA-FACIA-FLOATING-65): a fungus the reduced support no longer touches is seated on the
+    support this CHIM world draws; the report's "seats" place the harvest catalogues' plants (finalize_image,
+    tools/flora_support.py measured_seats).
     Its measurements go to OUT/flora-support.json, the image's own folder, as the image's other diagnostics do: written
     into the run folder's root, the file was an entry outside every declared stage path, and every stage running beside
     the image recorded it as its own undeclared output, its record refused for reuse
@@ -2284,6 +2287,9 @@ def image(args):
     # The Ghostfence (GHOSTFENCE-PARTICLES-NOT-DRAWN-68): the pylons' glow and the blight cloud's plume, and the
     # curtain's scrolling layers, into id1/world after the world UI's own files (engine aw_atmos.c, aw_curtain.c)
     write_ghostfence(args,boot/'id1',out)
+    # The effect kinds (EFFECT-ACTIVATORS-DRAWN-72): one design a kind (waterfall mist, water spray, steam, smoke,
+    # bubbles) from its own model's particle system, into id1/world/efx.dat and efx.spr (engine aw_efx.h; DemoWind 10-14)
+    write_effects(args,boot/'id1',out)
     # Sotha Sil's hot oil pools (OIL-POOL-SURFACE-LOOK-72): their setting's line beside the Ghostfence's, before the
     # boot configs are checked (the table itself once the CHIM rooms are installed: write_oil)
     write_oil_setting(boot/'id1')
@@ -2743,6 +2749,13 @@ def write_ghostfence(args, id1, out):
     OUT/ghostfence-effects.json (tools/ghostfence_effects.py; engine aw_atmos.c, aw_curtain.c). Returns the receipt."""
     import ghostfence_effects
     return ghostfence_effects.write(args, id1, out)
+
+
+def write_effects(args, id1, out):
+    """The effect kinds (EFFECT-ACTIVATORS-DRAWN-72): ID1/world/efx.dat and efx.spr, one design a kind from the kind's own
+    model's particle system, and OUT/effect-kinds.json (tools/effect_kinds.py; engine aw_efx.h). Returns the receipt."""
+    import effect_kinds
+    return effect_kinds.write(args, id1, out)
 
 
 def write_oil_setting(id1):
@@ -3532,7 +3545,10 @@ def finalize_image(args):
     check_recorded(boot/'id1', out/'bounded-seyda', 'world map optimisation', jobs=jobs)
     # Harvest catalogues for the final maps: geometry gate, heap admission (BUILD-HARVEST-NOT-BUILT-32).
     from harvest_build import image_step as harvest_image_step
-    harvest = harvest_image_step(args, boot/'id1', out/'harvest', jobs=jobs)
+    # each bracket fungus on the support this CHIM world draws: the seats flora_support_check measured on it
+    from flora_support import measured_seats
+    harvest = harvest_image_step(args, boot/'id1', out/'harvest', jobs=jobs,
+                                 seats=measured_seats(out/'flora-support.json'))
     # Placement correction is not its own proof: independently read the final
     # BSP/MDL payload, and stop before fingerprinting or HDF creation on failure.
     from check_actor_ground import require as require_actor_ground

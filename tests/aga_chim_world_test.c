@@ -1815,6 +1815,102 @@ static void roomtake(void){
     printf("roomtake ok%c",10);
 }
 
+/* TREES-DEPTH-56 (HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47): the eye's sight (aw_scenery.c aw_sight, chim_room.c's sight
+ * clip, aw_scene.c's harvest wrappers set it). The sight world (tests/test_chim_engine_native.py write_test_world
+ * sight=True): placement 6, a solid sprite tree's collision (model 3: no faces, "f/flora_tree_ac_01@s1#collision_only",
+ * x 164..196, y 134..166, z 0..64), placement 7, a collision-only wall tile (model 4: no faces,
+ * "i/in_v_arena_01@s1@tile5,0", x -136..-104, y 134..166), and model 1 drawn under a flora name ("f/flora_bc_shelf_01@s1",
+ * placement 1: x 116..132, y 24..104, z 0..32). Declared here as by their makers, in no header a CHIM stage keys. */
+extern int aw_sight;
+extern void (*aw_chim_sight_clip)(vec3_t,vec3_t,vec3_t,vec3_t,trace_t *);
+int ChimRoom_SightFlora(const char *name);
+unsigned long ChimRoom_SightReads(void);
+static trace_t sight_move(float x0,float y0,float z0,float x1,float y1,float z1,int sight,int stand){
+    static vec3_t zero={0,0,0},hull_mins={-7.32f,-7.12f,-16.625f},hull_maxs={7.32f,7.12f,16.625f};
+    vec3_t a,b;trace_t t;int was=aw_sight;
+    VectorSet(a,x0,y0,z0);VectorSet(b,x1,y1,z1);
+    aw_sight=sight;t=SV_Move(a,stand?hull_mins:zero,stand?hull_maxs:zero,b,MOVE_NORMAL,&edicts[1]);aw_sight=was;
+    return t;
+}
+static void sight_same(float x0,float y0,float z0,float x1,float y1,float z1){
+    trace_t plain=sight_move(x0,y0,z0,x1,y1,z1,0,0),seen=sight_move(x0,y0,z0,x1,y1,z1,1,0);
+    assert(plain.fraction<1);same_trace(&plain,&seen);
+}
+static void sight_names(void){
+    assert(ChimRoom_SightFlora("f/flora_tree_ac_01@s1#collision_only"));    /* the sprite recipe's mark */
+    assert(ChimRoom_SightFlora("x/flora_ashtree_04@s2#2"));                 /* a flora name with no mark */
+    assert(ChimRoom_SightFlora("F\\Flora_Tree_03@s0.5"));                   /* any case, either slash */
+    assert(ChimRoom_SightFlora("f/flora_tree_ai_05@s1.48"));
+    assert(!ChimRoom_SightFlora("i/in_v_arena_01@s1@tile5,0"));             /* the rooms' collision-only wall tiles */
+    assert(!ChimRoom_SightFlora("i/in_akulacave00@s1@tile8,7#3"));
+    assert(!ChimRoom_SightFlora("c/c_ring_common05@s1"));                   /* Solstheim's ring with no faces */
+    assert(!ChimRoom_SightFlora("x/ex_common_wall_01@s1") && !ChimRoom_SightFlora("m0") && !ChimRoom_SightFlora(""));
+}
+static void sight(void){
+    trace_t t;unsigned long reads;
+    sight_names();
+    reset_engine();Chim_Init();
+    assert(aw_chim_sight_clip && aw_sight==0);
+    begin_map(frame_map);frame_at(30,150,40);check_once();
+    assert(placement(0) && placement(1) && placement(3) && placement(4) && placement(6) && placement(7));
+    assert(placement(6)->ent.model->nummodelsurfaces==0 && placement(7)->ent.model->nummodelsurfaces==0);
+    assert(placement(1)->ent.model->nummodelsurfaces>0);
+    reads=ChimRoom_SightReads();
+    /* the tree's collision: the plain ray stops at its trunk, the eye's sight passes it */
+    t=sight_move(140,150,40,230,150,40,0,0);assert(t.fraction<1 && t.endpos[0]<164.5f);
+    assert(ChimRoom_SightReads()==reads);
+    t=sight_move(140,150,40,230,150,40,1,0);assert(t.fraction==1 && !t.startsolid && !t.allsolid);
+    assert(ChimRoom_SightReads()==reads+1);
+    t=sight_move(140,150,40,230,150,40,1,0);assert(t.fraction==1);
+    assert(ChimRoom_SightReads()==reads+1);                                   /* the verdict is kept */
+    /* walking (a standing box) with it clear still stops at the tree's collision (the placed collision's pieces) */
+    if(chim_world.minor>=CHIM_PLACED_MINOR){t=sight_move(140,150,40,230,150,40,0,1);assert(t.fraction<1);}
+    /* a collision-only wall tile, a drawn model of a flora name and the other placements stop the sight as before */
+    sight_same(-160,150,40,-80,150,40);
+    assert(ChimRoom_SightReads()==reads+2);                                   /* the wall tile's name, read once */
+    sight_same(100,90,20,150,90,20);
+    sight_same(-40,40,20,60,40,20);sight_same(32,-20,30,32,80,30);sight_same(64,-120,10,64,0,10);
+    assert(ChimRoom_SightReads()==reads+2);                                   /* drawn models: no name read */
+    assert(aw_sight==0);
+    end_map();
+    /* the next map reads the names again: a model id names another model in another store */
+    begin_map(frame_map);frame_at(30,150,40);check_once();
+    t=sight_move(140,150,40,230,150,40,1,0);assert(t.fraction==1 && ChimRoom_SightReads()==reads+3);
+    t=sight_move(140,150,40,230,150,40,0,0);assert(t.fraction<1);
+    end_map();
+    printf("sight ok%c",10);
+}
+/* The same in a CHIM room (write_test_room sight=True): placement 4, the tree's collision (model 3) at 40 60, x 24..56,
+ * y 44..76; placement 5, the wall tile (model 4) at -30 -20, x -46..-14, y -36..-4; the door (model 1, drawn, a flora
+ * name) at 124 64 and the boxes (model 0). Asked through AW_SceneryClip (chim_trace, where aw_sight is read), as the
+ * other room cases ask their clip: in a room SV_Move also clips the fixture's stub world (make_world), whose hulls have
+ * no clip nodes (the frame's sight above goes through SV_Move: there the CHIM clip answers for the world). */
+static trace_t room_sight(float x0,float y0,float z0,float x1,float y1,float z1,int sight,int stand){
+    vec3_t a,b,zero={0,0,0},mins={-7.32f,-7.12f,-16.625f},maxs={7.32f,7.12f,16.625f};trace_t t;int was=aw_sight;
+    VectorSet(a,x0,y0,z0);VectorSet(b,x1,y1,z1);
+    aw_sight=sight;t=chim_trace(a,stand?mins:zero,stand?maxs:zero,b);aw_sight=was;
+    return t;
+}
+static void room_same(float x0,float y0,float z0,float x1,float y1,float z1){
+    trace_t plain=room_sight(x0,y0,z0,x1,y1,z1,0,0),seen=room_sight(x0,y0,z0,x1,y1,z1,1,0);
+    assert(plain.fraction<1);same_trace(&plain,&seen);
+}
+static void roomsight(void){
+    trace_t t;unsigned long reads;
+    reset_engine();Chim_Init();
+    begin_map(room_map);assert(ChimRoom_Active() && !Chim_Active());frame_at(64,64,40);
+    reads=ChimRoom_SightReads();
+    t=room_sight(0,60,40,80,60,40,0,0);assert(t.fraction<1 && t.endpos[0]<24.5f);
+    t=room_sight(0,60,40,80,60,40,1,0);assert(t.fraction==1 && ChimRoom_SightReads()==reads+1);
+    t=room_sight(0,60,40,80,60,40,0,1);assert(t.fraction<1 && t.endpos[0]<24.5f);    /* walking: stopped as before */
+    room_same(-60,-20,40,0,-20,40);                                           /* the wall tile */
+    room_same(100,90,20,150,90,20);                                           /* the door, drawn, a flora name */
+    room_same(40,-150,30,40,-50,30);                                          /* a box */
+    assert(ChimRoom_SightReads()==reads+2 && aw_sight==0);
+    end_map();
+    printf("roomsight ok%c",10);
+}
+
 /* MWSCRIPT-WATER-LEVEL-STATIC-67: the room's water plane moved (aw_water.c AW_WaterPlaneSet through the room
  * loader's hook aw_water_relink, chim_room.c ChimRoom_WaterMoved). The room's four placements: the door (model 1,
  * drawn box z -1..33) and three boxes (model 0, z -1..65). A placement whose box the plane passed is linked again,
@@ -2806,6 +2902,8 @@ int main(int argc,char **argv){
     else if(!strcmp(argv[1],"door"))door();
     else if(!strcmp(argv[1],"roomdoor"))roomdoor();
     else if(!strcmp(argv[1],"roomtake"))roomtake();
+    else if(!strcmp(argv[1],"sight"))sight();
+    else if(!strcmp(argv[1],"roomsight"))roomsight();
     else if(!strcmp(argv[1],"roomwater"))roomwater();
     else if(!strcmp(argv[1],"roomscenery"))roomscenery();
     else if(!strcmp(argv[1],"framescenery"))framescenery();

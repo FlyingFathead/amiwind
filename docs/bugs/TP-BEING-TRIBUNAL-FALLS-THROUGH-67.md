@@ -18,7 +18,7 @@
 | Where | Every teleport to a person or creature in a room (dbg tp, the Beings choice), in every layer: first seen with Ten-Tongues Weerhat (Tribunal, Mournhold, Pawnbroker, placement 14389) and the Assassin row of Tribunal; 1,302 of the 3,623 being arrivals of the v0.0.67-dev1 image are under their floor |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.66, v0.0.67-dev1 (last seen) |
+| Persists in | fixed in v0.0.67-dev3 |
 | Severity | high: a teleport that ends in falling through the world |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Playtest version | v0.0.67-dev1 |
@@ -39,6 +39,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | shipped | a numbered build | v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 | the delivered build's commit holds the fix commit 08b68a6f (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | fixed in source | a gated commit | v0.0.67-dev3 (08b68a6f) | 2026-12-04 | gate 11404 | the item that carried the fix is finished |
+| confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | an emulator session at 32 MB Fast RAM: dbg tp, the Beings list filtered to Ten-Tongues Weerhat, Enter, then a 360 degree pan of the debug camera | The player arrives standing on the pawnbroker's floor beside Ten-Tongues Weerhat (43 units away), and the pan shows the room around him from the floor, not from under it. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -50,6 +51,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: v0.0.67-dev2: Guarded by the look book page TELEPORT-ARRIVALS (docs/lookbook/TELEPORT-ARRIVALS.md): A teleport to a settlement arrives on its ground, not under it, in a wall or in the air; a change to the code it lives in must pass that page before it ...
 - 2026-11-19: shipped: a numbered build, v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13); the delivered build's commit holds the fix commit 08b68a6f (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-12-04: fixed in source: a gated commit, v0.0.67-dev3 (08b68a6f); gate 11404: the item that carried the fix is finished
+- 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); an emulator session at 32 MB Fast RAM: dbg tp, the Beings list filtered to Ten-Tongues Weerhat, Enter, then a 360 degree pan of the debug camera: The player arrives standing on the pawnbroker's floor beside Ten-Tongues Weerhat (43 units away), and the pan shows the room around him from the floor, not from under it.
 
 <!-- END GENERATED TIMELINE -->
 

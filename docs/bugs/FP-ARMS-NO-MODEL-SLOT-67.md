@@ -9,7 +9,7 @@
 | Where | first-person arms after repeated race and sex changes in one map (the light test corridor) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.67-dev2 (last seen) |
+| Persists in | fixed in v0.0.67-dev3 |
 | Severity | medium: the hands and the held light break in first person for the rest of the session once it happens; in normal play the race does not change, but every outfit change loads new part models the same way |
 | Family | First-person hands and torch (`torch-hands`) |
 | Playtest version | v0.0.67-dev2 |
@@ -30,12 +30,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev2 (f1a962c2) | 2026-11-18 | gate 11741; tests/test_fp_hands_per_race.py PartsReleasedAndRaceSwap | commits 8308ba5a and f1a962c2 on branch v0.0.67-fpfist: a part model that leaves its set is released at once unless a set still draws it (aw_view.c part_drop), a refused slot holds off only that outfit, a race or sex change by any path releases both old sets, and dbg camera prints the model table by number |
 | shipped | a numbered build | v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 | the delivered build's commit holds the fix commit f1a962c2 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
+| confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | in the light test corridor with the glass lantern in the left hand, the race and sex changed in place 20 times through all ten races (the Khajiit man as the eleventh change, the Wood Elf woman as the twentieth): after each change the first-person arms were assembled again from their eight parts with none lost and the model table stayed at 33 or 34 slots in use, the old parts released; after the eleventh and the twentieth change a walk down the corridor shows the race's own arms without holes and the lantern drawn in the left hand (clips b2-fparms-after-11-swaps and b2-fparms-after-20-swaps) | repeated race and sex changes in one place keep the first-person arms built from their parts and the held lantern drawn |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18: fixed in source: a gated commit, v0.0.67-dev2 (f1a962c2); gate 11741; tests/test_fp_hands_per_race.py PartsReleasedAndRaceSwap: commits 8308ba5a and f1a962c2 on branch v0.0.67-fpfist: a part model that leaves its set is released at once unless a set still draws it (aw_view.c part_drop), a refused slot holds off only that outfit, a race or sex change by any path ...
 - 2026-11-19: shipped: a numbered build, v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13); the delivered build's commit holds the fix commit f1a962c2 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
+- 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); in the light test corridor with the glass lantern in the left hand, the race and sex changed in place 20 times through all ten races (the Khajiit man as the eleventh change, the Wood Elf woman as the twentieth): after each change the first-person arms were assembled again from their eight parts with none lost and the model table stayed at 33 or 34 slots in use, the old parts released; after the eleventh and the twentieth change a walk down the corridor shows the race's own arms without holes and the lantern drawn in the left hand (clips b2-fparms-after-11-swaps and b2-fparms-after-20-swaps): repeated race and sex changes in one place keep the first-person arms built from their parts and the held lantern drawn
 
 <!-- END GENERATED TIMELINE -->
 

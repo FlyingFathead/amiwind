@@ -67,6 +67,11 @@ KNOWN_UNCACHED_BAKES = {
     # cache since BUILD-TABLE-UNITS-REBAKE-63)
     ('tools/room_actor_bake.py', 'bake_room_ground'): 'BUILD-UNIT-PREFLIGHT-63',
     ('tools/modular_npc_study.py', 'bake_resident'): 'BUILD-UNIT-PREFLIGHT-63',
+    # the A/B gallery's method copies (test builds only, --actor-methods): every method is baked without the unit cache
+    # on purpose, so the methods are compared bake for bake (ACTOR-UNITS-FRESH-BAKE-DIFFERS-72); the named residents
+    # are baked on a pool of their own (one worker each), so the scan finds the module's bakes
+    ('tools/actor_methods.py', 'bake_method'): 'MESH-SEAM-METHOD-62',
+    ('tools/actor_methods.py', 'bake_residents'): 'MESH-SEAM-METHOD-62',
 }
 POOL_CALLS = frozenset({'map', 'imap', 'imap_unordered', 'starmap', 'submit', 'run_each', 'completed_map',
                         'map_async', 'starmap_async', 'apply_async', 'ordered_map', 'Pool', 'ProcessPoolExecutor'})

@@ -394,13 +394,21 @@ PROVEN_EQUAL_SOURCES = {
     # below (the actor, area, room, script and player view stages), each of its pairs measured the same way: the
     # table is looked up by cache name (unit_store.legacy_sources), only tools/chim/source_units.py opens that cache,
     # and none of these stages reaches it, so no lookup of theirs returns anything else.
+    # And on the v0.0.72-dev5 line (UNIT-REKEY-IMPORT-TIME-DEFS-72): three LEGACY_SOURCES rows, for the chim-area-source,
+    # room-actor and actor-ground caches, and no other change of the file; the fourth pair is the v0.0.72-dev4 run's
+    # recorded value (1d7ed40) and this checkout's, measured in the container from the run's recorded stage sources
+    # and this checkout's stage sources. Only tools/chim/source_units.py,
+    # tools/actor_units.py and tools/actor_grounding.py open those three caches, and neither stage's reach holds any of
+    # the three, so no lookup of theirs returns anything else.
     'world-scenery': {
         'tools/unit_store.py': (('units4:ce06698122d4567894f4170f8e71dfadf60be760a621941fdeb62e16afa9f7b7',
                                  'units4:976fb8dc7acb1645f06122a56520758c639e284d2988547759678bcf323f3a7f'),
                                 ('units4:976fb8dc7acb1645f06122a56520758c639e284d2988547759678bcf323f3a7f',
                                  'units4:92f2b9c805c125f511001c78122614297a5852a4b889034f1c71e3f57277ba52'),
                                 ('units4:92f2b9c805c125f511001c78122614297a5852a4b889034f1c71e3f57277ba52',
-                                 'units4:7b132d2a1e81acf9f39ec56f4b2a0f98a419c1d1682223f38b099093bb6d50f0')),
+                                 'units4:7b132d2a1e81acf9f39ec56f4b2a0f98a419c1d1682223f38b099093bb6d50f0'),
+                                ('units4:94a776cd5bd8aba73b0254a96aa64801c13b9ac951eea75f8088d900cad53dcc',
+                                 'units4:dd368377544de245e1ad609027ea5868f9d234d8934119a6944110847f49339b')),
     },
     'world-flora': {
         'tools/unit_store.py': (('units4:ce06698122d4567894f4170f8e71dfadf60be760a621941fdeb62e16afa9f7b7',
@@ -408,7 +416,9 @@ PROVEN_EQUAL_SOURCES = {
                                 ('units4:976fb8dc7acb1645f06122a56520758c639e284d2988547759678bcf323f3a7f',
                                  'units4:92f2b9c805c125f511001c78122614297a5852a4b889034f1c71e3f57277ba52'),
                                 ('units4:92f2b9c805c125f511001c78122614297a5852a4b889034f1c71e3f57277ba52',
-                                 'units4:7b132d2a1e81acf9f39ec56f4b2a0f98a419c1d1682223f38b099093bb6d50f0')),
+                                 'units4:7b132d2a1e81acf9f39ec56f4b2a0f98a419c1d1682223f38b099093bb6d50f0'),
+                                ('units4:94a776cd5bd8aba73b0254a96aa64801c13b9ac951eea75f8088d900cad53dcc',
+                                 'units4:dd368377544de245e1ad609027ea5868f9d234d8934119a6944110847f49339b')),
     },
     'actor-contact': {
         'tools/unit_store.py': (('units4:0450947418e9dc62fb7e10aa68ed20e137812f8f807ae7f70834a53033287d13',
@@ -557,6 +567,9 @@ SCHEDULING_UNITS = frozenset({
     ('tools/build_parallel.py', '_oom_kills'),
     ('tools/build_parallel.py', '_pool_lost'),
     ('tools/build_parallel.py', '_pool_loss_retries'),
+    # a map that takes more units while it runs, lowest order key first (CHIM-LONG-UNITS-SIDE-BY-SIDE-67): every unit
+    # still runs its function on its item once and its own result is handed back with it; only when units start changes
+    ('tools/build_parallel.py', 'growing_map'),
 })
 # Pool sizing constants: module-level literals (one line each) that only size and order a pool's units. Their
 # assignment lines are left out of their module's import-time text, so a new or changed sizing constant keys no

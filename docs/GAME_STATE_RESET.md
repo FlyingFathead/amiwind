@@ -1,6 +1,6 @@
 # Game state reset and failed loads
 
-_Last updated with AmiWind v0.0.69-dev5 (26 November 2026)._
+_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 ## One reset for every game state
 
@@ -11,7 +11,19 @@ else resets a game.
 A state is anything a game changes that a fresh start does not have: the story stage, script globals and quest
 stages, the world change list (objects taken, placed, moved, locked, lights and fires switched), effects, the
 character, scene loads in progress, message boxes, the no-burden debug mode (`dbg noburden`), the sneak switched on by
-the sneak key (`aw_sneak_toggle`).
+the sneak key (`aw_sneak_toggle`), the placed flames read from the loaded map (its fires and candles; the module
+"placed flames read from the map").
+
+### Every map reads its own placed flames
+
+The flames of a map's placed fires, candles, lanterns and braziers are read from the map once, when it is first drawn,
+together with the links of the map's effect records (a taken or disabled light's flame goes with it) and, on a CHIM
+map, the copy for its window of frames. Every server spawn forgets all three, so the new map's first frame reads its
+own, and New Game forgets them through the registry, as at a fresh start. Before v0.0.72 the list was told by the
+world's slot in the loaded-model table alone; once a session had loaded 256 models, a map of another name could take
+the last map's slot, and was then drawn with the last map's flames. After a played game and a New Game the census
+office got the docks' slot on the way through the opening and showed no hearth fire and no candle flame, while a fresh
+game showed all 51. `tests/aga_flame_spawn_test.c` checks it on the real model table.
 
 ### Registering a new state
 
@@ -30,6 +42,16 @@ At the end of the start-up the engine records every digest as a New Game would l
 it compares them again and prints one console line: either all states are as at a fresh start, or which ones are
 not. A state that survives a New Game is therefore named on the console at once. `tests/aga_reset_test.c` checks the
 registry's rules.
+
+### A reset in play leaves the last game's place behind
+
+`dbg aw hors` and `dbg aw hors 0` started during play run New Game's reset while the place the player stands in is
+still loaded, then load the new game's place. That first load does not record anything of the old place: no change
+rows for its actors (the dead, the moved, the hurt) and no followers taken along. The console prints `New game: <map>
+is left as the last game had it; nothing of it is kept.` Before v0.0.72 the old place's unload record went into the
+emptied lists, so the last game's actors came back in the new one: Dagoth Ur's first form, killed in the Facility
+Cavern in the last game, was laid down as a body on the next arrival there and disappeared after his greeting. A New
+Game from the main menu ends the running game first and was never affected. `tests/aga_scene_test.c` checks it.
 
 ## dbg restartgame
 

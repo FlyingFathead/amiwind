@@ -149,7 +149,7 @@ class StormSpritesGameTests(unittest.TestCase):
         self.assertEqual(len([l for l in lines if l.startswith('VIDEO|stormsprites count|aw_stormfx_count|0..192 ')]), 1)
         demo = [l for l in lines if l.startswith('PLAYTESTING|demowind|aw_demowind|')]
         self.assertEqual(len(demo), 1)
-        self.assertIn('effect 1-9', demo[0])
+        self.assertIn('effect 1-14', demo[0])                                  # 10-14 the effect kinds (v0.0.72)
         self.assertIn('storm 0-2', demo[0])
         for l in lines:
             self.assertLess(len(l), 384, l[:60])                               # aw_console.c DEBUG_LINE
@@ -166,8 +166,10 @@ class StormSpritesGameTests(unittest.TestCase):
 class StormSpritesDemoWindTests(unittest.TestCase):
     def test_effects_five_to_nine_are_the_five_looks_in_the_three_storms(self):
         demo = code('aw_demowind.c')
-        self.assertIn('#define DW_EFFECTS 9', demo)
+        # 14 since v0.0.72: effects 10 to 14 are the effect kinds (tests/test_effect_kinds.py), after the storm's five
+        self.assertIn('#define DW_EFFECTS 14', demo)
         self.assertIn('#define DW_STORM 4', demo)
+        self.assertIn('#define DW_EFX 9', demo)
         storm = body('aw_demowind.c', 'static void dw_storm(double now,double *step_ms,double *draw_ms,unsigned long *pixels)')
         # the game's own code: the same step, the same drawing, the setting's count
         self.assertIn('want=AW_StormFxBudget(look,AW_StormFxCountSetting(),1,1);', storm)
@@ -179,9 +181,16 @@ class StormSpritesDemoWindTests(unittest.TestCase):
         bake = body('aw_demowind.c', 'static void dw_bake(void)')
         self.assertIn('AW_StormFxColoursStep(&dw.storm_colours[kind],kind,AW_STORMFX_TABLE_ENTRIES);', bake)
         select = body('aw_demowind.c', 'static void dw_select(int effect,int step)')
-        self.assertIn('if(dw.effect>=DW_STORM && step>AW_STORMFX_KINDS-1)step=AW_STORMFX_KINDS-1;', select)
+        # the storm's three only for the storm sprites (the effect kinds after them keep the eight distances)
+        self.assertIn('if(dw.effect>=DW_STORM && dw.effect<DW_EFX && step>AW_STORMFX_KINDS-1)step=AW_STORMFX_KINDS-1;',
+                      select)
         command = body('aw_demowind.c', 'static void dw_command(void)')
         self.assertIn('!Q_strcasecmp((char *)a,"storm")', command)
+        self.assertIn('dw_select(dw.effect>=DW_STORM && dw.effect<DW_EFX?dw.effect:DW_STORM,', command)
+        # the storm sprites' frames come after the effect kinds' dispatch, so effects 10-14 never draw as a storm
+        draw = body('aw_demowind.c', 'void AW_DemoWindDraw(void)')
+        self.assertLess(draw.index('if(dw.effect>=DW_EFX){dw_efx_frame();return;}'),
+                        draw.index('if(dw.effect>=DW_STORM){dw_storm_frame();return;}'))
         # allocated on dbg demowind on, freed with the rest on off
         start = body('aw_demowind.c', 'static int dw_start(void)')
         self.assertIn('dw.storm=AW_TryMalloc(sizeof(aw_stormfx_t));', start)

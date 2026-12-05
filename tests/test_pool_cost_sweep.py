@@ -4,9 +4,10 @@ says why not.
 
 The CHIM region frames were passed to build_parallel.ordered_map with no cost: the heavy frames late in the list
 started last and finished alone on one worker. This sweep reads every call of ordered_map, completed_map,
-governed_map and build_costs.costed_map under tools/ and requires one of:
+governed_map, spread_map, growing_map and build_costs.costed_map under tools/ and requires one of:
 
-- a cost (cost=...), a cost history (history=... with key=..., or costed_map), or
+- a cost (cost=...), a cost history (history=... with key=..., or costed_map), an order key per unit (growing_map:
+  every queued unit carries its own), or
 - a recorded reason in REASONS below, keyed 'file:enclosing function' (the reason says why the order of its units
   does not matter or what already orders them).
 
@@ -16,7 +17,9 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-POOLS = {'ordered_map', 'completed_map', 'governed_map', 'costed_map', 'spread_map'}
+POOLS = {'ordered_map', 'completed_map', 'governed_map', 'costed_map', 'spread_map', 'growing_map'}
+# maps whose every unit carries its own order (costed_map: its cost history; growing_map: the key of each queued unit)
+ORDERED = {'costed_map', 'growing_map'}
 
 FEW = 'a handful of units (one per race, town, room kind or pass): no tail to speak of'
 UNIFORM = 'many units of about the same cost (one file, one map stamp or one copy each)'
@@ -29,6 +32,9 @@ LATER = ('no cost yet; the units are measured in the build profile and a cost fo
          '(perf guard [underused] lines)')
 
 REASONS = {
+    # the named residents of the A/B gallery's method copies (test builds only): a handful, each on its own worker
+    # (jobs = the number of residents when the stage has that many cores)
+    'tools/actor_methods.py:bake_residents': FEW,
     'tools/actor_grounding.py:annotate': GATE,
     'tools/actor_grounding.py:bake_ground': LATER,
     'tools/room_actor_bake.py:_bake': LATER,   # the CHIM room actor bake, the same pools as bake_ground
@@ -48,7 +54,9 @@ REASONS = {
     'tools/build_costs.py:costed_map': 'the cost history wrapper itself (passes cost=)',
     'tools/cell_numbers.py:stamp_staged_cells': UNIFORM,
     'tools/particle_emitters.py:sweep': GATE,   # a read-only survey tool, one NIF per unit, never a build stage
-    'tools/check_actor_ground.py:audit': GATE,
+    # the map reads (with each actor's owner, milliseconds a map); its contact measurements go out largest first
+    # (_measure_cost, BUILD-IMAGE-QUEUE-STALL-62)
+    'tools/check_actor_ground.py:audit': UNIFORM,
     'tools/check_world_map_heap.py:inspect_maps': LATER,
     'tools/chim/collision.py:stair_gate': SORTED,
     'tools/chim/flames.py:measure': ('the fires\' measure command on a built world (read only, never a build stage): '
@@ -143,7 +151,7 @@ def calls():
                     called = f.attr if isinstance(f, ast.Attribute) else f.id if isinstance(f, ast.Name) else None
                     if called in POOLS:
                         words = {k.arg for k in child.keywords}
-                        costed = called == 'costed_map' or 'cost' in words or {'history', 'key'} <= words
+                        costed = called in ORDERED or 'cost' in words or {'history', 'key'} <= words
                         found.append(('%s:%s' % (relative, name or '<module>'), costed))
                 visit(child, name)
         visit(tree, None)

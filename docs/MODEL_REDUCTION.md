@@ -1,6 +1,6 @@
 # How AmiWind reduces a model, and how to check it
 
-_Last updated with AmiWind v0.0.72-dev2 (4 December 2026)._
+_Last updated with AmiWind v0.0.72-dev4 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -176,6 +176,7 @@ animation kit):
 | hull | the share of the original's surface within one unit of the reduced surface | 97 % or more |
 | open | open edges of the reduced model (all parts welded where their points meet) that the original does not have | none |
 | seams | every join where one part's rim rests on another part without sharing its points (a neck on a chest, a wrist on a hand): the reduced model must still cover a point half a unit in from the rim | at most 5 % of the joins' length open, no opening past half a unit |
+| clearance | every worn part (armour, clothing) over the bare body it covers (a sleeve over a wrist, a helmet over a head): the body's points that lie behind the worn part's original surface, between a quarter unit and 1.5 units from it, on the worn face's own bone or the next one (its parent or child), and not under the last half unit of the worn part's open rim; along the same line outwards, the reduced model must still have a surface where the worn part was (at least a quarter unit out, or half the original gap where that is less) | at most 5 % of each worn part's held points let through (one point alone is a touch, not an opening) |
 | tear | a skeletal model's copies of one point (vertices that meet in the rest pose), over every pose of its animation table | reported, not judged yet |
 
 In the project's shell container, from a checkout:
@@ -187,6 +188,30 @@ The first measures every creature model of the build's creature library and the 
 batches' resident records, or the NPC library), prints one line per model and exits 1 when one fails. The numbers
 are the verdict; a picture is for people to look at.
 
+**The clearance.** The hull and girth measures cannot see a sleeve reduced narrower than the arm inside it: both
+surfaces stay within a unit of their original, while the arm now shows through the sleeve. The clearance sees it. The
+bare body is the race's own meshes (its skin, head and hair), told apart from what is worn by the texture each piece
+carries: skinned armour and clothing name their pieces as the body does (a robe's or a cuirass's chest, a glove's
+hand), and the beast races' own feet and tail carry names of their own, so the names alone cannot tell them. A body
+point is held by a worn part only when:
+
+- it lies behind that part's surface (a hand hanging beside the trousers is not inside them);
+- it lies at least a quarter unit under it: nearer, the byte grid the engine reads a model's frames on (its pose box
+  in 255 steps: Fargoth's are 0.25 and 0.30 units across and 0.15 up) moves either surface by up to half a step, so
+  a shirt lying on the forearm has no side to keep;
+- its bone and the bone of the worn face over it are one bone or parent and child (a hand inside a skirt or a coat's
+  tail moves apart from it; a wrist in a sleeve moves with it). A model whose parts carry no bones is judged without
+  this rule;
+- it does not lie under the last half unit of the worn part's own open rim (a collar, a cuff, a hem): the reduction
+  lets an open rim thin along itself (section 9), which can uncover that strip; measured on 5 December 2026, every
+  point the reduction let through on the common robe's cuffs (336 to 700 triangles) lay in that strip with no surface
+  of the robe left over it, while the robe as shipped lets the wrists through 1.7 to 1.9 units in from its cuffs.
+
+A worn part fails when more than 5 % of the points it holds come through and they are at least two points apart: one
+point alone (counted again by its copies on a texture seam) is where the two surfaces meet, not an opening. A player's
+worn part, baked on its own, is judged against each wearer's own body parts beside it. Creatures take no part in it.
+The player's common robe as drawn today lets the wrists through its sleeves (see section 10).
+
 **As a build check.** The builder runs the check on the actor models it makes (`tools/actor_hull_check.py`), right
 after each stage that makes them (the actor library's creatures and NPC library, the room batches' and the towns'
 residents), and on a stage's stored output when a build takes it from an earlier run. Each model is compared with
@@ -196,7 +221,8 @@ with its model file's SHA-256 and its numbers):
 - a model whose file is the baseline's passes without a measurement;
 - a changed model the baseline measured is measured again; one that fails the check and is worse than its row (more
   new open edges, less hull, a thinner least girth, a smaller or larger box, more lost pieces, more of its seams
-  open) stops the build, every such model listed with its numbers against the baseline;
+  open) stops the build, every such model listed with its numbers against the baseline (the clearance is in the
+  verdicts but not compared with the baseline yet: the baseline was measured before it);
 - a model the baseline has no row for is counted.
 
 `--actor-hull-stop` sets the mode: `ratchet` (the default, as above), `fail` (every model is measured and every
@@ -229,10 +255,12 @@ are the first models of a release made by the outer-measures reduction (`tools/o
   vertices (and at most 2,048 triangles), so a model may pass 1,024 triangles, where a model of today's form, three
   vertices a triangle, stops.
 - **The fewest faces that pass, judged as drawn.** From today's face count up (the werewolf's own today's model is
-  refused by the bake's body check: its joints open at 480 faces, so the search starts there), then the ceiling (1,600
-  or the original's own count), then halving in steps of 40, the first count whose model, as the engine reads it (the
-  byte grid of its pose box), passes the outer-hull check of section 7 by the model's own bones. A werewolf no count
-  passes is refused, never drawn torn.
+  refused by the bake's body check: its joints open at 480 faces, so the search starts there), then the first ceiling
+  (1,600 or the original's own count) and, when no model passes there, the second, the engine's own limit of 2,048
+  triangles; a ceiling whose model passes but needs more than the engine's 2,000 shared vertices is lowered by that
+  share and tried again (up to four times). Then halving in steps of 40 between the last count that failed and the
+  ceiling that passed, the first count whose model, as the engine reads it (the byte grid of its pose box), passes the
+  outer-hull check of section 7 by the model's own bones. A werewolf no count passes is refused, never drawn torn.
 
 The route is used for the werewolf only (`werewolf_parts.needed_model`); every other model keeps today's bake, byte for
 byte, and keeps its unit key. Measured on the game's data on 23 November 2026, the original as drawn (the original
@@ -258,7 +286,9 @@ a model of today's form could hold. What that costs the Pi 4B against today's fo
   but not pull inward.
 - **Thin limbs count as much as the body.** Every face's error is weighed by the size of the bone that moves it,
   so a millimetre lost on a forearm costs as much as a proportionally larger one on the chest. A bone whose girth
-  still falls short gets four times its weight and the reduction runs again, up to six times.
+  still falls short gets four times its weight and the reduction runs again, up to six times. A round the reducer
+  cannot bring down to the asked count is not taken, but the rounds go on with the thin bones weighed more (a later
+  round can reach the count); a round with no bone thin ends them.
 - **Judged as drawn.** The model is kept only when its rest frame, as the engine reads it (the byte grid of its pose
   box), passes the outer-hull check of section 7.
 - **Never more triangles.** The bake makes today's model first and tries this reduction at today's face count; the
@@ -283,10 +313,10 @@ vertices of its own, so a model stops at 1,024 triangles and every vertex is pos
 (as the cliff racer's whole model), each vertex posed once, a vertex on a texture seam once per texture piece, a tint
 moved into a texture of its own. `shared` reduces to today's face count and keeps the result whether or not it passes
 (the same triangles as today, about a third of the vertices); `needed` takes the fewest faces, from today's count up,
-at which the model as drawn passes, found by halving in steps of 40 (a model may pass 1,024 faces: the engine draws
-any triangle count on at most 2,000 shared vertices). Both are for the comparison on the Pi, not for a release build,
-and the model's record names the mode, its faces, vertices and outer-hull numbers. A creature is judged by its
-source's own bones in every mode, as the build check judges it.
+at which the model as drawn passes, by the ceilings and the halving of section 8 (a model may pass 1,024 faces: the
+engine draws up to 2,048 triangles on at most 2,000 shared vertices). Both are for the comparison on the Pi, not for
+a release build, and the model's record names the mode, its faces, vertices and outer-hull numbers. A creature is
+judged by its source's own bones in every mode, as the build check judges it.
 
 Measured on 20 November 2026 (faces / vertices; today's per-face model in brackets):
 
@@ -309,7 +339,11 @@ Which reduction an actor model takes is one recorded build switch, `config/actor
 (`tools/seam_methods.py`): a default method and a list of per-model overrides (a resident's record id or a creature's
 mesh path, each with its method number and the reason it was taken). The default is method 1, today's reduction, byte
 for byte; an override is written from the measured A/B table (the fewest triangles that pass both the girth and the
-closed-join checks), never by eye. `AMIWIND_ACTOR_METHOD=N` sets every model's method for one build (the A/B builds).
+closed-join checks), never by eye. Since v0.0.72-dev5 three creatures take an override, picked by the maintainer from
+the gallery's turntables: the guar method 6 (1,320 triangles on 1,040 shared vertices, the gaps at its legs closed;
+today's 482 triangles), the White Guar, its own model on the guar's body, method 6 as the guar, and the pack guar
+method 5 (454 triangles, today's 455). `AMIWIND_ACTOR_METHOD=N` sets every model's
+method for one build (the A/B builds).
 The file and the variable are part of the actor stages' cache keys, so each method's models are cached apart. The
 methods apply to the residents' bake and the creature library's per-part bake; the player's own parts, the cliff
 racer's whole model and the seam-locked bake of the largest creatures keep their own routes.
@@ -330,8 +364,8 @@ The head and hair keep today's geometry in methods 2, 3, 4 and 9. Each baked mod
 outer-hull numbers as drawn.
 
 **Measured on 4 December 2026** (the game's data, each model baked by each method and measured as drawn, by the
-outer-hull check of section 7; triangles, the change against today's, and the verdict: "closed" is no new open edge
-and the joins within their limits, "passes" is every measure of section 7):
+outer-hull check of section 7 as it was then, without the clearance; triangles, the change against today's, and the
+verdict: "closed" is no new open edge and the joins within their limits, "passes" is every measure of section 7):
 
 | Model | 1 today | 2 border | 3 stitch | 4 seamline | 5 whole |
 | --- | --- | --- | --- | --- | --- |
@@ -384,3 +418,74 @@ gallery's map again with the model on show wearing its method-N copy; the panel 
 triangles and vertices, and says so when the image has no copy of that method for the model (then method 1 is
 drawn: its copy where there is one, else the image's own model). The method stays chosen from model to model until
 the gallery is left. Without the option the build has no such stage and nothing else changes.
+
+**Residents in the gallery.** The gallery row of a room or opening resident draws the resident's own model
+(`progs/a_<...>.mdl`), not the actor library's: Fargoth's row draws the opening's model, so a library copy of
+Fargoth never reaches the gallery (the v0.0.72-dev4 gallery showed method 1 for Fargoth in every method). A name
+`resident:<record id>` in `--actor-methods-models`, or the set `cases` (Fargoth, the Imperial Guard, the Redoran
+guard, Ondi and Nelmyne Andules: the seam cases of MESH-SEAM-METHOD-62), is baked from the record of the room batches
+or the opening (`--residents`, which the builder passes for such a name; the stage then also waits for the room
+batches stage, and for the area and opening-references stages that finish the opening's residents):
+its appearance, its animation profile and that stage's palette, through the stage's own skeletal bake, a guard's torch
+included. Its copies go to `methods/N/<its model's path>`, judged against that stage's own files; its layout is the
+stage's. Sets may stand in a list: `--actor-methods-models listed,cases`.
+
+**The seam cases with the wider search and the clearance, measured on 5 December 2026** (the v0.0.72-dev4 build's
+records and the game's data; each model baked by each method through the bake's own route and measured as drawn by
+section 7's check; "before" is the bake and the check as they were, without the clearance, "after" is the search to
+the engine's limits of section 8, method 5's kept shape tag and the clearance; triangles / shared vertices for
+method 6):
+
+| Model | 1 today (after: the clearance) | 5 whole, before | 5 whole, after | 6 needed, before | 6 needed, after |
+| --- | --- | --- | --- | --- | --- |
+| Imperial Guard | 684: girth 0.00, hull 93.4 %, 20 open, joins 70 % open; the pauldron lets 90 % of the forearm under it through | refused (a vertex lost its shape tag) | 683: girth 0.00, 5 open, joins 50 % open; the helmet lets 65 % of the head through, up to 2.1 units | today's kept | today's kept |
+| Redoran guard | 629: girth 0.00, 46 open, joins 6 % open; the chest piece lets 22 % of the neck through | 629: girth 0.00, hull 95.0 %, 17 open, joins 35 % open | 629: the same; the helmet lets 16 % of the neck through | today's kept | 1,724 / 1,997, passes (girth 0.88, hull 100 %) |
+| Ondi | 670: girth 0.17, hull 94.9 %, 53 open; the helmet lets 43 % of the head through | 672: girth 0.00, hull 87.2 %, joins 100 % open | 672: the same; the helmet lets 76 % of the head through | today's kept | today's kept |
+| Nelmyne Andules | 665: girth 0.37, 22 open; the chest piece lets 50 % of the neck through | 664: girth 0.67 | 664: girth 0.67; the chest piece lets 14 % of the neck through | 1,424 / 1,015, passes | 1,627 / 1,156, passes |
+| Fargoth | 662: girth 0.23, 8 open; the shirt lets 53 % of the neck through | 662, passes | 662: the shirt lets 53 % of the neck through, up to 0.84 units | 662 / 697, passes | none passes up to 2,047: today's kept |
+| Nedhelas | 612: girth 0.22, 18 open; the chest piece lets 73 % of the neck through | 612, passes | 612: the chest piece lets 67 % of the neck through, up to 0.83 units | 612 / 610, passes | 1,964 / 1,316, passes |
+| Jiub | 666: girth 0.42, joins 9 % open; the trousers let 90 % of the chest under them through | 666: girth 0.79 | 666: girth 0.79 | 781 / 698, passes | 781 / 698, passes |
+
+The creatures of the gallery keep their method 6 counts (the guar and the white guar 1,320, the pack guar 1,098, Dagoth
+Ulen's mesh 998, the Alit 1,036, all passing; no creature takes part in the clearance), and the werewolf's two models
+are baked byte for byte as before the change.
+
+What the numbers say:
+
+- **The search reaches the Redoran guard.** It passes at no count up to the old ceiling of 1,600 faces; the search
+  now goes on to the engine's limit (and past a round the reducer could not bring to its count) and finds it passing
+  at 1,724 triangles on 1,997 shared vertices.
+- **The Imperial Guard and Ondi do not pass at any count up to the engine's limit.** Ondi's forearm, as drawn, keeps
+  0.78 of its girth at 1,600 faces and 0.74 at 2,048. The Imperial Guard's right hand stays at 0.84 to 0.86 in every
+  round at 1,600 and 2,048 faces, inside the byte grid's margin, so no round is judged; judged anyway (tried and not
+  kept, since the same rule halves the werewolf's first-person arms, a model that passes today), its 2,048-face model
+  fails as drawn on the left collarbone, 0.70 of its girth (0.86 before the byte grid).
+- **Method 5 keeps its shape tag.** The Imperial Guard's method-5 model was refused by the bake ("a baked vertex lost
+  its shape tag"): a vertex the whole-model reduction places off its shape's surface came out up to 0.002 off the tag
+  frame. The tag is now written from the bake's own list of which shape each face belongs to.
+- **The clearance costs two characters whose collars lie close over the neck.** Fargoth's shirt lies 0.35 to 0.6
+  units over his neck where the collar holds it. Reduced to today's count as one surface, half his collar and half
+  of Nedhelas's sink into the neck (up to 0.84 units: the neck shows where the collar was); method 6 needs 1,964
+  triangles for Nedhelas, and for Fargoth no count up to 2,047 keeps the collar as drawn: before the byte grid one
+  point of 15 touches the neck, as drawn 3 of 15 come through by up to 0.35 units, with the pose box's steps at 0.25
+  and 0.30 units across and 0.15 up. Whether a collar that close is judged on the drawn model, or within the byte
+  grid's reach, is open (OUTER-HULL-NO-CLEARANCE-72).
+
+**The player's common robe.** The robe is three chest shapes of 1,310 triangles; the player's clothing parts take no
+numbered method (`prepare_player_parts.bake_part` reduces a part through the skeletal bake without a reducer, to the
+slot's cap, 72 for the robe). Measured against the eight races' male wrists and hands beside it (the female bodies not
+measured), the reduced surface before the byte grid:
+
+| Robe | Triangles | Outer-hull check with the clearance |
+| --- | --- | --- |
+| the original | 1,310 | passes |
+| as shipped (today's route, cap 72) | 337 | fails: girth 0.07 (the chest), hull 93.6 %, 41 open edges; the sleeves let 78 % of the wrist through, up to 1.7 units, 1.7 to 1.9 units in from the cuffs |
+| today's route at cap 288 | 446 | fails: 0.95 of the box's depth, girth 0.79, 54 open edges |
+| the whole-model reduction (method 5's) at today's count | 336 | passes (girth 0.89, hull 99.9 %) |
+| the whole-model reduction at 446, 560, 700, 760 | 446 to 760 | passes |
+
+At 336 to 700 triangles, the points the whole-model reduction lets through all lie under the last half unit of a
+cuff, with no robe surface left over them (the cuff's rim thinned along itself); the clearance leaves that strip out.
+Giving the player's parts the method switch takes three changes in their bake, not one rule: the method in the
+part's bake and in its unit key, the whole-model route in `bake_part`, and the wearers' body parts given to the drawn
+check (a part baked alone has no body to hold). Not done here.

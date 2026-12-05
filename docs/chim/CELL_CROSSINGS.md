@@ -1,6 +1,6 @@
 # Cell crossings: how the engine moves from one CHIM frame to the next
 
-_Last updated with AmiWind v0.0.72-dev1 (3 December 2026)._
+_Last updated with AmiWind v0.0.72-dev4 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -9,6 +9,7 @@ _Last updated with AmiWind v0.0.72-dev1 (3 December 2026)._
 - [What a crossing costs today](#what-a-crossing-costs-today)
   - [The level change, part by part](#the-level-change-part-by-part)
   - [The first frame after an arrival: the change list (v0.0.72)](#the-first-frame-after-an-arrival-the-change-list-v0072)
+  - [A corner crossing's reads (v0.0.72)](#a-corner-crossings-reads-v0072)
 - [What has to get better](#what-has-to-get-better)
 - [What the level change throws away](#what-the-level-change-throws-away)
 - [Quick wins that keep type 0](#quick-wins-that-keep-type-0)
@@ -149,6 +150,39 @@ whose text ends at memory the test may not read: the method before reads into it
 
 Not measured yet: the arrival frame in the emulator with the fix (the same crossing with `roomlookup` 0 and 1 in one
 session) and on the Raspberry Pi 4B.
+
+### A corner crossing's reads (v0.0.72)
+
+In a v0.0.72-dev4 test session (32 MB Fast) two corner crossings off Seyda Neen gave frames of 844 ms and 538 ms. In
+each, the crossing's own frame read from disk what belonged to the cells it joined: their area tables
+(`id1/areas.awa`, 705 ms for 10,681 bytes in the first frame, 379 ms in the second), the placed-item list searched
+on disk for each of the nine cells (33 to 118 ms), a carried item's picture (72 ms) and the region names (22 to 24 ms).
+The area tables were slow for their size because of where they lay: the pack stored the rooms first and the exterior
+cells last, 67 to 77 MB into the file, and the Amiga file system reaches a byte of a file through a chain of
+extension blocks walked from its start (about 1,900 blocks there).
+
+The rule since then, one for all of it: what is small stays in memory, what belongs to the next cells is read before
+the player gets there.
+
+- **Read ahead.** Within a quarter cell (2,048 game units) of a border, the cells a crossing there would join (3 at an
+  edge, 7 near a corner, the nearer border first) have their area tables read into the cache of areas (256 KiB, the
+  same cache that keeps the areas left) and their placed-item rows into a cache of 16 cells (at most 16 KiB). One read
+  a frame, more only while the frame's reading stays under 20 ms. The crossing then reads nothing for them.
+- **Kept in memory.** The placed list's exterior keys (12 bytes a key: 87 keys, 1,044 bytes) and the region names
+  (11,337 bytes in a compact form, against the file's 32,400), each read once.
+- **Nothing that is already known.** A crossing reads the carried items' records again only when a carried item is
+  not weighed yet; with more than eight kinds carried it used to read the whole item table at every crossing. A
+  carried item's picture that no cell in memory has is read by the read-ahead in the next frame.
+- **The exterior cells first in the pack.** The builder stores the exterior cells' tables first (at most about 9.7 MB
+  into the file, about 270 blocks); a room's table, read behind its loading screen, lies about 9.7 MB further.
+
+`aw_placed areas ahead 0` reads nothing ahead (the method before, for a comparison in one session; `1`, the default;
+not saved). `aw_placed areas` shows what the read-ahead read and its slowest frame. A native test walks to a corner of
+a synthetic 7 by 7 cell world and across it, frame by frame: the crossing's frame reads no area table, opens neither
+the placed list nor the item table, and reads no picture (`tests/aga_corner_read_test.c`).
+
+Not measured yet: the same corner walk in the emulator with the read-ahead on and off in one session, and on the
+Raspberry Pi 4B.
 
 ## What has to get better
 

@@ -250,5 +250,144 @@ class SharedVertices(unittest.TestCase):
         self.assertEqual(row['problems'], [])
 
 
+class RoundsTests(unittest.TestCase):
+    """SEAM-CASES-METHODS-OPEN-72: a round the reducer could not bring to its target no longer ends the search; its
+    thin bones weigh more in the next round (the Imperial Guard's first round stopped over 1,600 faces)."""
+
+    def run_rounds(self, counts, thin):
+        """reduce() with the reducer giving COUNTS faces round by round and the girth THIN (bone names) per round."""
+        import mold_shell
+        import outer_hull as H
+        shapes = body_and_limb()
+        groups = H.bone_faces(shapes)
+        sp, sf = H.source_whole(shapes)
+        calls = []
+
+        def simplify(pts, ff, targets, **kwargs):
+            n = counts[min(len(calls), len(counts) - 1)]
+            calls.append(n)
+            return {targets[0]: (pts, np.asarray(ff)[:n])}
+
+        def girth(*args):
+            names = thin[min(len(calls) - 1, len(thin) - 1)]
+            return {k: (0.3 if k in names else 0.95) for k in groups}
+        row = {'extent': [1.0, 1.0, 1.0], 'girth': {}, 'least_girth': 1.0, 'lost': [], 'hull': 1.0, 'open': 0,
+               'seam_gap': 0.0, 'seam_open': 0.0}
+        with mock.patch.object(mold_shell, 'quadric_simplify', simplify), \
+                mock.patch.object(H, 'girth', girth), mock.patch.object(H, 'measure', return_value=dict(row)):
+            found = R.reduce(shapes, 200, groups)
+        return found, calls
+
+    def test_a_round_over_its_target_goes_on_to_the_next(self):
+        found, calls = self.run_rounds([260, 200], [{'bip01 r upperarm'}, set()])
+        self.assertIsNotNone(found)
+        self.assertEqual(calls, [260, 200])
+        self.assertEqual(len(found[1]), 200)
+        self.assertEqual(found[2]['problems'], [])
+
+    def test_a_round_over_its_target_with_nothing_thin_ends_it(self):
+        # the next round would be this one again
+        found, calls = self.run_rounds([260], [set()])
+        self.assertIsNone(found)
+        self.assertEqual(calls, [260])
+
+
+class NeededLadderTests(unittest.TestCase):
+    """SEAM-CASES-METHODS-OPEN-72: the needed search goes on above 1,600 faces to the engine's limits (2,048 triangles,
+    2,000 shared vertices), as one rule for every model; a model that passes at 1,600 is searched as before."""
+
+    def search(self, passes, vertices, today=660, source=4360):
+        """needed_bake with shared_bake faked: a target passes when PASSES(target) and its vertices (VERTICES(target))
+        fit the limit; the targets asked, in order, and the target found."""
+        asked = []
+
+        def shared(shapes, materials, textures, palette, sources, targets, parents=None, bone_names=None,
+                   keep_failing=False, report=None):
+            t = int(targets[0])
+            asked.append(t)
+            if not passes(t):
+                return None
+            if vertices(t) > R.SHARED_VERTEX_LIMIT:
+                report['vertices'] = vertices(t)
+                return None
+            return (None, None, None, None, {'problems': []}, {'target': t, 'vertices': vertices(t)})
+        import outer_hull as H
+        whole = (np.zeros((1, 3)), np.zeros((source, 3), int))
+        with mock.patch.object(R, 'labelled', lambda shapes, *a, **k: shapes), \
+                mock.patch.object(R, 'shared_bake', shared), mock.patch.object(H, 'source_whole', return_value=whole):
+            found = R.needed_bake([], [], {}, b'', [], today)
+        return asked, (found[5]['target'] if found is not None else None)
+
+    def test_a_model_failing_at_1600_is_searched_up_to_the_engine_limit(self):
+        # passes from 1,800 faces; 2,048 faces take 2,100 shared vertices, so the ceiling is lowered to fit 2,000
+        asked, target = self.search(lambda t: t >= 1800, lambda t: int(t * 2100 / 2048))
+        self.assertEqual(asked[:4], [660, R.NEEDED_MAX, R.NEEDED_LIMIT, int(2048 * 2000 / 2100)])
+        self.assertIsNotNone(target)
+        self.assertGreaterEqual(target, 1800)
+        self.assertLess(target, 1800 + R.NEEDED_STEP)
+
+    def test_a_model_passing_at_1600_is_searched_below_it_as_before(self):
+        asked, target = self.search(lambda t: t >= 1000, lambda t: t)
+        self.assertEqual(asked[:2], [660, R.NEEDED_MAX])
+        self.assertNotIn(R.NEEDED_LIMIT, asked)
+        self.assertGreaterEqual(target, 1000)
+        self.assertLess(target, 1000 + R.NEEDED_STEP)
+
+    def test_today_passing_is_kept(self):
+        asked, target = self.search(lambda t: True, lambda t: t)
+        self.assertEqual((asked, target), ([660], 660))
+
+    def test_no_count_passing_is_none(self):
+        asked, target = self.search(lambda t: False, lambda t: t)
+        self.assertIsNone(target)
+        self.assertEqual(asked, [660, R.NEEDED_MAX, R.NEEDED_LIMIT])
+
+    def test_a_source_under_the_ceiling_is_its_own_ceiling(self):
+        asked, target = self.search(lambda t: t >= 1200, lambda t: t, source=1300)
+        self.assertEqual(asked[:2], [660, 1300])
+        self.assertNotIn(R.NEEDED_LIMIT, asked)
+
+
+@unittest.skipUnless(GEOMETRY, 'scipy and PIL are needed for the reduction and the bake')
+class ShapeTagTests(unittest.TestCase):
+    """Method 5 ('whole') on the Imperial Guard was refused with 'A baked vertex lost its shape tag': the bake carries
+    a vertex placed off its shape's surface by the best-fit turn of a triangle with two corners on one point, up to
+    0.002 off the tag (SEAM-CASES-METHODS-OPEN-72). outer_bake writes the tag from the bake's own face-to-shape list."""
+
+    def test_the_whole_reduction_keeps_every_shape_tag_exact(self):
+        from skeletal_actor import SHAPE_TAG
+        shapes = body_and_limb()
+        tagged = [{**s, 'positions': np.concatenate((s['positions'], s['positions'][:1] + [(k + 1) * SHAPE_TAG, 0, 0]))}
+                  for k, s in enumerate(shapes)]
+        real = G.transfer_vertex
+
+        def off(point, triangles):
+            # the carried point as the bake gave it on the Imperial Guard's chest: 0.002 off in the tag frame
+            out = np.array(real(point, triangles), float)
+            out[-1] += [0.002, 0.0, 0.0]
+            return out
+        materials = [{'texture_index': None, 'diffuse': [1.0, 1.0, 1.0]}]
+        total = sum(len(s['faces']) for s in shapes)
+        with mock.patch.object(R, 'labelled', lambda shapes, *a, **k: shapes), \
+                mock.patch.object(G, 'transfer_vertex', off):
+            found = R.outer_bake(tagged, materials, {}, bytes(range(256)) * 3, None, total // 2, keep_failing=True)
+        self.assertIsNotNone(found)
+        frames = found[0]
+        tag = frames[-1] - frames[0]
+        shape_of = np.rint(tag[:, 0] / SHAPE_TAG).astype(int) - 1
+        # skeletal_actor._skeletal_finish refuses a vertex more than 0.001 off (the check as it reads it)
+        self.assertLessEqual(float(np.abs(tag[:, 0] - (shape_of + 1) * SHAPE_TAG).max()), 1e-9)
+        self.assertLessEqual(float(np.abs(tag[:, 1:]).max()), 1e-9)
+        self.assertEqual(sorted(set(shape_of.tolist())), [0, 1])
+
+    def test_frames_without_the_tag_are_left_as_they_are(self):
+        shapes = body_and_limb()                         # one frame each: no tag frame
+        frames = np.zeros((2, 6, 3))
+        self.assertIs(R.exact_tag(shapes, frames, [0, 1]), frames)
+        moved = [{**s, 'positions': np.concatenate((s['positions'], s['positions'] + [5.0, 0, 0]))} for s in shapes]
+        self.assertIs(R.exact_tag(moved, frames, [0, 1]), frames)
+        self.assertIs(R.exact_tag(moved, frames, [0]), frames)     # the face list does not match the frames
+
+
 if __name__ == '__main__':
     unittest.main()

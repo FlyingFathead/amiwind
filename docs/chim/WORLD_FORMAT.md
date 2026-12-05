@@ -1,6 +1,6 @@
 # CHIM world format
 
-_Last updated with AmiWind v0.0.62-dev1 (7 November 2026)._
+_Last updated with AmiWind v0.0.72-dev4 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -824,8 +824,10 @@ kept under the reference, so the room gives the same creature again, or nothing)
 The room stages write those entities since v0.0.61 (`tools/room_levelled.py`, called by `tools/chim_room_batches.py`
 and `tools/chim_rooms.py` after the residents; `--room-levelled-creatures off` writes none, the room maps before):
 from v0.0.54 to v0.0.61-dev1 the engine took them but no room map carried one, so the tombs and caves had no
-creatures ([TOMB-NO-CREATURES-60](../BUGS.md)). The town stages' own rooms (Seyda Neen, Balmora) still list
-their few levelled references as left out.
+creatures ([TOMB-NO-CREATURES-60](../BUGS.md)). Since v0.0.72 the two town stages with rooms of their own (`area`,
+Seyda Neen's; `balmora-interiors`, Balmora's) write them too, after their residents (`tools/prepare_area.py`
+`room_creatures`); until then those rooms listed their few levelled and placed creature references as left out
+(Addamasartus, Tharys Ancestral Tomb, Drarayne Thelas' house and storage; ROOM-ACTORS-NO-ROW-72).
 
 The creatures placed in rooms (from v0.0.62): every creature record a room places directly (Morrowind.esm: 530
 references of 178 records in 222 rooms; `tools/chim/actors.py` `room_placed_creatures`) has a list of one in the

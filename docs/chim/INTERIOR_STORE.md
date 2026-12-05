@@ -1,6 +1,6 @@
 # Interiors on CHIM: CHIM rooms on a shared store
 
-_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
+_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -17,6 +17,7 @@ _Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
   - [The room map's keys](#the-room-maps-keys)
   - [End poses of the scripts' animation groups (v0.0.68)](#end-poses-of-the-scripts-animation-groups-v0068)
   - [The rooms' fine dressing (v0.0.72)](#the-rooms-fine-dressing-v0072)
+  - [The rooms' effects (v0.0.72)](#the-rooms-effects-v0072)
 - [Engine changes](#engine-changes)
 - [Builder changes](#builder-changes)
 - [The A/B](#the-ab)
@@ -294,6 +295,41 @@ class.
 The Imperial Prison Ship is not one of these rooms: it is the opening's compiled room, made by the `interior` stage,
 which this method does not reach; its 79 decorations stay left out until that room gets its own step
 (PRISON-SHIP-DRESSING-LEFT-OUT-69).
+
+### The rooms' effects (v0.0.72)
+
+The interior converter leaves every effect activator of a room out of its scenery (`mwad.interior.omission_reason`,
+"liquid or effect activator": the waterfalls, the mist, the steam, the bubbles, the lava vents; the lava pools are drawn
+as the room's liquid): 845 placements in the rooms of the three masters. As with the fine dressing, the room stages keep
+that rule and the `chim-interiors` stage alone brings them back (`tools/chim/room_effects.py`, EFFECT-ACTIVATORS-DRAWN-72),
+read in the same pass over the game data, so a change rebuilds that stage and the image, never a room stage. Two ways,
+by what the original draws:
+
+| What | How many | How the rooms carry it |
+|---|---|---|
+| A sheet: a model with a drawn shape (Vivec's waterfalls, the lava vents, Mournhold's indoor waterfalls, the Dwemer steam pipes) | 371 | with the rooms' fine dressing (above): exported, measured and chosen by the same method, within each room's headroom at its Fast RAM class; a sheet left out keeps the dressing's reason |
+| An emitter: every particle emitter of an effect activator (the mist, the bubbles, the steam, and the smoke or steam of the vents and pipes) | 474 activators of particles only, and the sheets' emitters | an effect row of its room map: an `aw_efx` entity the engine reads with the map (`engine/aga/src/aw_efx_world.c`; the game code removes it at spawn), so nothing new is opened on room entry |
+
+A row is the kind (mist, spray, steam, smoke, bubbles), its place in the room record's frame (the original position
+less the room's recentring, a quarter), the placement's turn about the vertical, its scale and its reference (a script
+that disables the activator hides its effect; the world parity census credits the reference). A plume (the mist) is one
+row at the placement, the kind's design holding the plume's centre from the model's origin; puffs and bubbles are one
+row an emitter, at the emitter's own place (each of the lava river's emitters is a row, a vent's smoke stands at its
+mouth). A room holds at most 128 rows (the engine's bound; the nearest the room's middle kept, the rest named in the
+stage's receipt). The kind is the effect kinds' own rule: the activator's id first, then its emitters' particle textures.
+The models were measured on the three masters (drawn triangles reached from a root, no hidden node, no editor marker):
+the other effect models, Solstheim's pipe parts among them, have no drawn shape but an untextured 12-triangle box beside
+the emitter, which is not carried.
+
+Measured on the inputs of the v0.0.72-dev4 build (1,321 room works, the three masters): 845 effect placements in 101
+rooms give 556 rows (mist 324, steam 93, bubbles 94, smoke 45; no room over its 128), every one of the 101 rooms a CHIM
+room; the 311 waterfall sheets name no effect kind (neither their id nor a particle texture) and so have no row.
+
+The settings are `config/room-effects.json` (read by this stage alone): `sheets` `dressing` (the default) or `deferred`
+(left out, as before), `rows` `on` (the default) or `off`. The stage's receipt `chim-rooms-receipt.json` names them under
+`effects`, with the sheets carried and the rows by kind; `fine-dressing.json` names the sheets among the candidates
+(`effect_sheets`). A room kept as a room map (its liquids the CHIM room cannot carry) has no rows: only the CHIM rooms
+get them.
 
 ## Engine changes
 

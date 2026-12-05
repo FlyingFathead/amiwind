@@ -680,9 +680,11 @@ def liquid_extent(liquids):
     return lo, hi
 
 
-def room_map(room_bsp, name, record, bounds, liquids=None, store=None, types=None, palette=None):
+def room_map(room_bsp, name, record, bounds, liquids=None, store=None, types=None, palette=None, effects=None):
     """maps/<room>.chim: the room map's entities with its placed meshes taken out (they are the room record's
-    placements, checked at the same origins), the activated objects as collision-only edicts, and a shell world:
+    placements, checked at the same origins), the room's effect rows (EFFECTS: chim.room_effects.room_rows, each an
+    aw_efx entity after the room's own, EFFECT-ACTIVATORS-DRAWN-72), the activated objects as collision-only edicts,
+    and a shell world:
     empty space closed by clip walls on six sides. A room with liquids (room_liquids) gets them in that world
     (liquid_world: the water plane and the lava cells, with the room map's own "*water" and "*lava" textures) and
     each lava bed as one more clip model; the box grows to hold them. A room whose water the batch left out
@@ -753,6 +755,10 @@ def room_map(room_bsp, name, record, bounds, liquids=None, store=None, types=Non
         flames, flame_report = frame_rows([{'owned': read_room_record(record)['placements']}], store_models(store),
                                           refs=True)
         rows += flames
+    if effects:
+        # the room's effect activators' emitters (chim.room_effects): the engine reads them with the map (aw_efx_world.c)
+        from chim.room_effects import entity_rows
+        rows += entity_rows(effects)
     world = rows[0]
     if shell and 'aw_hull' not in world:
         # The room world below (empty space, clip walls, liquids) is built here for both kinds of room; a room
@@ -808,18 +814,63 @@ def room_map(room_bsp, name, record, bounds, liquids=None, store=None, types=Non
                                  **({'water_floor': True} if liquids.get('water_floor') else {}))
     if flame_report is not None:
         report['flames'] = flame_report
+    if effects:
+        report['effects'] = len(effects)
     return out, report
+
+
+def without_short_faces(image, render):
+    """(image, render, dropped) of a store model without its faces of fewer than three edges
+    (CRASH-BMODEL-NO-EDGES-CAVERN-72). chim.models.BrushLumps.faces writes a face's edge count as the length of its
+    polygon with no lower bound; a face with no edges stops the engine's clipped submodel path ("no edges in bmodel"),
+    one with one or two edges has no area. Such a face leaves the faces lump; the dmodel's and the nodes' face ranges,
+    the mark surfaces and the leaves' mark ranges are renumbered (its surfedges and lightmap stay, unused). An image
+    without such faces, and anything that is not a BSP29 brush image, is returned as it is, byte for byte."""
+    if len(image) < F.BSP_HEADER or struct.unpack_from('<i', image)[0] != F.BSPVERSION:
+        return image, render, 0
+    at, size = struct.unpack_from('<ii', image, 4 + 8 * 7)
+    keep = [f[3] >= 3 for f in struct.iter_unpack('<HhihH4Bi', image[at:at + size])]
+    if all(keep):
+        return image, render, 0
+    lumps = [bytearray(x) for x in F.read_brush_image(image)]
+    before = [0]                                 # kept faces before each face number
+    for k in keep:
+        before.append(before[-1] + k)
+
+    def span(first, count):                      # a face range renumbered: (first, count)
+        lo, hi = (before[max(0, min(n, len(keep)))] for n in (first, first + count))
+        return lo, hi - lo
+    lumps[7] = bytearray(b''.join(bytes(lumps[7][20 * i:20 * i + 20]) for i, k in enumerate(keep) if k))
+    for o in range(0, len(lumps[5]), 24):        # nodes: firstface, numfaces (unsigned shorts at 20, 22)
+        struct.pack_into('<HH', lumps[5], o + 20, *span(*struct.unpack_from('<HH', lumps[5], o + 20)))
+    for o in range(0, len(lumps[14]), 64):       # dmodels: firstface, numfaces (ints at 56, 60)
+        struct.pack_into('<ii', lumps[14], o + 56, *span(*struct.unpack_from('<ii', lumps[14], o + 56)))
+    marks = [m for (m,) in struct.iter_unpack('<H', lumps[11])]
+    kept_marks = [m >= len(keep) or keep[m] for m in marks]
+    marks_before = [0]
+    for k in kept_marks:
+        marks_before.append(marks_before[-1] + k)
+    lumps[11] = bytearray(b''.join(struct.pack('<H', before[m] if m < len(keep) else m)
+                                   for m, k in zip(marks, kept_marks) if k))
+    for o in range(0, len(lumps[10]), 28):       # leaves: firstmarksurface, nummarksurfaces (unsigned shorts at 20, 22)
+        first, count = struct.unpack_from('<HH', lumps[10], o + 20)
+        lo, hi = (marks_before[max(0, min(n, len(marks)))] for n in (first, first + count))
+        struct.pack_into('<HH', lumps[10], o + 20, lo, hi - lo)
+    image, render = F.brush_image(lumps)
+    return image, render, len(keep) - sum(keep)
 
 
 class Store:
     """The interior store being written: models and textures once by content, homed in the pack of the room that
-    first uses them (rooms in build order, so a room's models lie together)."""
+    first uses them (rooms in build order, so a room's models lie together). A model never keeps a face of fewer
+    than three edges (without_short_faces); those dropped are counted in short_faces and the store's receipt."""
 
     def __init__(self):
         self.texture_content, self.texture_records, self.texture_names = {}, [], {}
         self.model_content, self.model_records, self.model_names = {}, [], {}
         self.packs, self.current, self.current_bytes = [], [], 0
         self.home = {}                       # ('MODL'|'TEXR', id) -> pack index
+        self.short_faces = []                # (model name, faces of fewer than three edges dropped)
 
     def _homed(self, kind, rid, data):
         self.current.append((kind, rid, data))
@@ -863,6 +914,10 @@ class Store:
             self.model_names[name] = digest
             mid = len(self.model_records)
             self.model_content[digest] = mid
+            image, render, dropped = without_short_faces(image, render)
+            if dropped:
+                self.short_faces.append((name, dropped))
+                _log('model %s: %d face(s) of fewer than three edges left out' % (name, dropped))
             self.model_records.append((name, image, render))
             self._homed(b'MODL', mid, image)
         return self.model_content[digest]
@@ -929,11 +984,18 @@ class Store:
                         for tid, (name, mip, w, h) in enumerate(self.texture_records)]
         index = F.index_file(settings, files, models_dir, textures_dir, FORMAT_VERSION)
         (root / 'world.cwi').write_bytes(index)
-        return {'store': STORE, 'world_format': '%d.%d' % FORMAT_VERSION, 'models': len(self.model_records),
-                'textures': len(self.texture_records), 'packs': len(self.packs),
-                'model_bytes': sum(len(i) for _, i, _ in self.model_records),
-                'texture_bytes': sum(len(m) for _, m, _, _ in self.texture_records),
-                'index_bytes': len(index), 'pack_bytes': sum(f['bytes'] for f in files)}
+        receipt = {'store': STORE, 'world_format': '%d.%d' % FORMAT_VERSION, 'models': len(self.model_records),
+                   'textures': len(self.texture_records), 'packs': len(self.packs),
+                   'model_bytes': sum(len(i) for _, i, _ in self.model_records),
+                   'texture_bytes': sum(len(m) for _, m, _, _ in self.texture_records),
+                   'index_bytes': len(index), 'pack_bytes': sum(f['bytes'] for f in files)}
+        short = getattr(self, 'short_faces', None)
+        if short:
+            # the counted note of the faces left out (without_short_faces); absent when there are none, so a store
+            # without them writes the receipt it wrote before
+            receipt['short_faces_left_out'] = {'faces': sum(n for _, n in short), 'models': len(short),
+                                               'first_models': [name for name, _ in short[:20]]}
+        return receipt
 
 
 def empty_room_input(work):
@@ -1058,12 +1120,27 @@ def build(room_works, palette, out, qbsp=None, jobs=1, unit_cache=None, harvest=
     from room_dressing_env import room_fine_dressing
     dressing_method = room_fine_dressing()
     dressing_parts, dressing_skipped = {}, {}
-    if dressing_method != 'deferred' and data_files:
+    # the rooms' effect activators (chim.room_effects, EFFECT-ACTIVATORS-DRAWN-72), read in the same pass: the drawn
+    # sheets ride with the dressing's method, every emitter becomes an effect row of its room map (config/room-effects.json)
+    from chim import room_effects
+    effect_settings = room_effects.settings()
+    sheets = dressing_method != 'deferred' and effect_settings['sheets'] == 'dressing'
+    effects_found = {} if effect_settings['rows'] == 'on' else None
+    effect_rows, effects_report, sheet_numbers = {}, None, set()
+    if (dressing_method != 'deferred' or effects_found is not None) and data_files:
         import shutil
         import time
         from chim import room_dressing
         started = time.time()
-        by_room, dressing_skipped = room_dressing.room_references(data_files, room_works)
+        by_room, dressing_skipped = room_dressing.room_references(
+            data_files, room_works, dressing=dressing_method != 'deferred', sheets=sheets, effects=effects_found)
+        sheet_numbers = {r['number'] for rows_ in by_room.values() for r in rows_ if room_effects.is_sheet(r)}
+        if effects_found:
+            effect_rows, effects_report = room_effects.room_rows(data_files, effects_found)
+            _log('effects: %d rows in %d rooms (%s), %d effect sheets carried by the dressing method; not drawn: %d' % (
+                effects_report['rows'], effects_report['rooms'], ', '.join(
+                    '%s %d' % kv for kv in effects_report['rows_by_kind'].items()), len(sheet_numbers),
+                len(effects_report['not_drawn'])))
         if by_room:
             folder = out / 'work' / room_dressing.EXPORT
             if folder.exists():
@@ -1158,6 +1235,9 @@ def build(room_works, palette, out, qbsp=None, jobs=1, unit_cache=None, harvest=
         if room.get('visual_recipes'):
             # the meshes a visual recipe changed in this room (room_visual_profiles, VISUAL-EVERYWHERE-ROOMS-67)
             row['visual_recipes'] = room['visual_recipes']
+        if room['room'] in effect_rows:
+            # the room's effect rows (chim.room_effects): the image step's room map writes them as aw_efx entities
+            row['effects'] = effect_rows[room['room']]
         if room.get('poses'):
             pending.append((room['room'], room))
         rows.append(row)
@@ -1206,9 +1286,14 @@ def build(room_works, palette, out, qbsp=None, jobs=1, unit_cache=None, harvest=
         fine['not_carried'] = dressing_skipped
         if fine['carried']:
             receipt['store'] = store.write(out)
+    room_dressing.sheet_summary(fine, sheet_numbers)
     room_dressing.write_report(out, fine)
     receipt['fine_dressing'] = dict({k: fine.get(k) for k in ('method', 'candidates', 'carried', 'left_out',
                                                               'models_added', 'status')}, report=room_dressing.REPORT)
+    sheet_counts = {k: v for k, v in fine['effect_sheets'].items() if k != 'numbers'}
+    receipt['effects'] = dict(effect_settings, sheets_carried=sheet_counts,
+                              **({'rows_report': dict(effects_report, rows_in_rooms_made=sum(
+                                  len(r.get('effects') or ()) for r in rows))} if effects_report else {}))
     if typed:
         receipt['room_types'] = typed
     if harvest_receipt is not None:
@@ -1237,9 +1322,10 @@ def _room_map_task(task):
     bsp, name, record_path, bounds, liquids = task[:5]
     types = task[5] if len(task) > 5 else None
     palette = task[6] if len(task) > 6 else None      # the game palette (a room whose batch left its water out)
+    effects = task[7] if len(task) > 7 else None      # the room's effect rows (chim.room_effects)
     # the store is the folder above rooms/<room>.crm
     data, report = room_map(bsp, name, Path(record_path).read_bytes(), bounds, liquids,
-                            store=Path(record_path).parent.parent, types=types, palette=palette)
+                            store=Path(record_path).parent.parent, types=types, palette=palette, effects=effects)
     return name, data, report
 
 
@@ -1266,7 +1352,8 @@ def install(rooms_out, id1, jobs=1):
             absent.append(row['room'])
             continue
         tasks.append((str(bsp), row['room'], str(target / 'rooms' / (row['room'] + '.crm')), row['bounds'],
-                      row.get('liquids'), (row['types'], row['type_default']) if 'types' in row else None, palette))
+                      row.get('liquids'), (row['types'], row['type_default']) if 'types' in row else None, palette,
+                      row.get('effects')))
     for name, data, report in ordered_map(_room_map_task, tasks, max(1, int(jobs or 1)),
                                           cost=lambda t: Path(t[0]).stat().st_size):
         bsp = id1 / 'maps' / (name + '.bsp')

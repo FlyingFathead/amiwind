@@ -36,6 +36,11 @@ How (build):
 
 OUT/fine-dressing.json (REPORT) holds the method, every record's class before and after and, per room, its candidates,
 what it carries and what it leaves out; tools/world_parity.py reads it for the census's reason classes.
+
+The rooms' effect sheets (chim.room_effects, EFFECT-ACTIVATORS-DRAWN-72): the effect activators whose model has a drawn
+shape (the waterfall sheets, the lava vents, the Mournhold waterfalls, the Dwemer steam pipes) ride with the dressing
+(room_references SHEETS: read in the same pass, exported, merged, measured and chosen by the same method, as one more
+candidate of their room); the report names them ('effect_sheets': their numbers, how many carried).
 """
 import hashlib
 import json
@@ -71,20 +76,29 @@ def candidates(work):
     return sorted({int(row['reference']) for row in conversion.get('omitted') or () if row.get('reason') == RULE})
 
 
-def room_references(data_files, works):
+def room_references(data_files, works, dressing=True, sheets=False, effects=None):
     """({room: [reference]}, {room: why not}): the fine dressing references of the room work folders WORKS, read from
     the game data as the room stages read them (mwad.interior.read_interiors: each reference with its base record),
     each moved by its room's own recentring, its room's name as its scene group. A room whose scenery export holds no
-    reference of its cell, or a candidate the cell does not hold live, is named in the second result."""
+    reference of its cell, or a candidate the cell does not hold live, is named in the second result.
+
+    The rooms' effect activators (chim.room_effects, EFFECT-ACTIVATORS-DRAWN-72) are read in the same pass over the
+    master: SHEETS adds those whose model has a drawn shape (room_effects.is_sheet) to the room's references, carried
+    by the method as the dressing is; EFFECTS (a dict, filled when given) gets {room: {'offset': its recentring, 'refs':
+    every effect activator of the room as the game data holds it}} for the room's effect rows. DRESSING: the fine
+    dressing's own candidates (False: only the effect activators)."""
+    from chim import room_effects
     from mwad.interior import read_interiors
     from mwad.masters import master_path
     from mwad.paths import resolve_data_files
     data_files = resolve_data_files(data_files)
-    wanted, cells = {}, {}
+    want_effects = sheets or effects is not None
+    wanted, extra, cells = {}, {}, {}
     for work in map(Path, works):
-        numbers = candidates(work)
-        if numbers:
-            wanted[work] = numbers
+        numbers = candidates(work) if dressing else []
+        more = room_effects.effect_numbers(work) if want_effects else []
+        if numbers or more:
+            wanted[work], extra[work] = numbers, more
             cells[work] = json.loads((work / 'conversion.json').read_text(encoding='utf-8'))['cell']
     if not wanted:
         return {}, {}
@@ -98,6 +112,12 @@ def room_references(data_files, works):
         if offset is None:
             skipped[work.name] = 'its scenery export holds no reference of its cell'
             continue
+        live = [by_number[n] for n in extra[work] if n in by_number and not by_number[n].get('deleted')
+                and by_number[n].get('position') and room_effects.is_effect(by_number[n])]
+        if effects is not None and live:
+            effects[work.name] = {'offset': offset, 'refs': live}
+        if sheets:
+            numbers = sorted(set(numbers) | {r['number'] for r in live if room_effects.is_sheet(r)})
         rows, missing = [], []
         for number in numbers:
             ref = by_number.get(number)
@@ -556,6 +576,18 @@ def deferred_report(works):
     n = sum(len(r['candidates']) for r in records.values())
     return {'format': FORMAT, 'method': 'deferred', 'rule': RULE, 'records': records, 'classes_before': {},
             'candidates': n, 'carried': 0, 'left_out': n, 'models_added': 0, 'status': 'deferred: none carried'}
+
+
+def sheet_summary(report, numbers):
+    """REPORT with its 'effect_sheets' (chim.room_effects): the effect sheet NUMBERS among its candidates, how many
+    of them its records carry."""
+    numbers = set(numbers or ())
+    carried = {n for row in (report.get('records') or {}).values() for n in row.get('carried') or () if n in numbers}
+    candidates = {n for row in (report.get('records') or {}).values() for n in row.get('candidates') or ()
+                  if n in numbers}
+    report['effect_sheets'] = {'numbers': sorted(candidates), 'candidates': len(candidates), 'carried': len(carried),
+                               'left_out': len(candidates - carried)}
+    return report
 
 
 def write_report(out, report):

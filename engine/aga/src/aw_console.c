@@ -227,6 +227,12 @@ static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capa
         if(argc-j>1 || used+10>capacity)return 0;
         strcpy(out+used," noburden");used+=9;
     }
+    /* dbg vanish [on/off] (DBG-VANISH-72): the god command's vanish word (aw_vanish.c), no resident command or setting of
+     * its own; one switch word at most, bare it turns itself */
+    if(!strcmp(r->command,"aw_godmode") && !strcmp(r->words,"vanish")){
+        if(argc-j>1 || used+8>capacity)return 0;
+        strcpy(out+used," vanish");used+=7;
+    }
     /* dbg setlvl|setlevel [N], dbg restorestats|restore stats|stats restore, dbg maxstats|maxstat
      * (DBG-STATS-COMMANDS-62): the levelling command's words, no resident command of their own */
     if(!strcmp(r->command,"aw_levelup") && strcmp(r->words,"levelup") && strcmp(r->words,"skill progress")){

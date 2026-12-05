@@ -71,8 +71,14 @@ class SwitchTests(unittest.TestCase):
         data = SM.load()
         self.assertEqual(data['default'], 1)
         self.assertEqual(SM.METHODS[1], 'today')
-        self.assertEqual(SM.reducer_for('r/guar.nif', data), 'today')
+        # a model without an override takes the default
+        self.assertEqual(SM.reducer_for('r/kwama forager.nif', data), 'today')
         self.assertEqual(SM.reducer_for(None, data), 'today')
+        # the maintainer's picks of 5 December 2026 from the gallery: the guar and the White Guar by method 6, the pack
+        # guar by method 5 (CREATURE-MESH-HOLES-62, ACTOR-PACK-GUAR-MESH-BROKEN-64)
+        self.assertEqual(SM.reducer_for('r/guar.nif', data), 'needed')
+        self.assertEqual(SM.reducer_for('r/guar_white.nif', data), 'needed')
+        self.assertEqual(SM.reducer_for('r/guar_withpack.nif', data), 'whole')
         # every override names a method and the reason it was taken (the A/B table), never a bare number
         for key, entry in data['overrides'].items():
             self.assertIn(int(entry['method']), SM.METHODS, key)

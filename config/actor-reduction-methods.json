@@ -24,5 +24,21 @@
     "8": "method 5 with the joins' borders locked: the rim points of every part that rests on another part kept, at today's faces",
     "9": "method 2 with fewer locks, then method 3: the points of each join's line that Douglas-Peucker keeps locked on both sides, the two rims then stitched onto one set of points"
   },
-  "overrides": {}
+  "overrides": {
+    "r/guar.nif": {
+      "method": 6,
+      "reason": "Today's reduction (method 1, 482 triangles) leaves gaps at the guar's legs. Method 6 joins them; decided by the maintainer on 5 December 2026 from the gallery turntables of the v0.0.72-dev4 image, above the +2 % triangle rule for this model (CREATURE-MESH-HOLES-62, MESH-SEAM-METHOD-62).",
+      "measured": "method 6: 1,320 triangles on 1,040 shared vertices, passes the outer-hull check; method 1: 482 triangles on 1,446 vertices; the gallery's draw time of the model +69 % against method 1 (emulated, the frame time at the display cap)"
+    },
+    "r/guar_white.nif": {
+      "method": 6,
+      "reason": "The White Guar (the Grazelands quest creature) is its own model on the guar's body, reduced by today's method as the guar was; the maintainer decided on 5 December 2026 that it takes the guar's method 6 (CREATURE-MESH-HOLES-62, MESH-SEAM-METHOD-62).",
+      "measured": "not measured on its own before the v0.0.72-dev5 build: that build's actor-library report and gallery carry its faces and outer-hull row"
+    },
+    "r/guar_withpack.nif": {
+      "method": 5,
+      "reason": "Today's reduction leaves the pack guar's mesh broken at its joins. Method 5 (the whole model reduced as one surface, every bone's girth kept) at today's triangle count; decided by the maintainer on 5 December 2026 from the gallery turntables of the v0.0.72-dev4 image, method 5 over method 6 for its fewer triangles (ACTOR-PACK-GUAR-MESH-BROKEN-64, MESH-SEAM-METHOD-62).",
+      "measured": "method 5: 454 triangles (today 455); method 6: 1,098 triangles on 1,159 shared vertices, the gallery's draw time +90 % against method 1"
+    }
+  }
 }

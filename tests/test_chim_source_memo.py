@@ -194,11 +194,14 @@ class TownsBesideTests(unittest.TestCase):
             calls.append(('seyda', legacy, args[4]))
             return {'frame': {}}, {'town': 'seyda'}, {}, 1
 
-        def serial(function, items, jobs=None, **kw):
-            return map(function, items)
+        import build_parallel
+        real = build_parallel.growing_map
+
+        def serial(function, queue, jobs=None):
+            return real(function, queue, 1)          # one worker: the jobs run in this process
         generated = {t: {'town': {'id': t}} for t in ('rcp1_p1', 'rcp2_p1')}
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(B, 'prepare_area', area), \
-                mock.patch('chim.seyda.prepare_area', seyda_area), mock.patch('build_parallel.ordered_map', serial), \
+                mock.patch('chim.seyda.prepare_area', seyda_area), mock.patch('build_parallel.growing_map', serial), \
                 mock.patch('town_config.register_generated', lambda rows: None), \
                 mock.patch('chim.validate.early_frame_failures', lambda *a: []), \
                 mock.patch('chim.source_memo.install', lambda: False):

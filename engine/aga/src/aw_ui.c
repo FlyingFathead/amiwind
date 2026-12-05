@@ -896,6 +896,9 @@ int (*aw_combat_guard_marker)(void);   /* aw_combat.c: the player guards (hold t
 void (*aw_hud_effects_draw)(void);
 /* NAV-HOT-MARKER-COMPASS-66 (aw_worldui.c, aw_compass): the compass strip at the top of the view */
 void (*aw_hud_compass_draw)(void);
+/* DBG-VANISH-72 (aw_vanish.c): the VANISH mark while dbg vanish is on, at the bottom right of the strip under the view
+ * (the view ends at VIEW_BOTTOM), left of the guard mark (GUARD_W wide, 0 when it is not shown), LIFT up as the bars */
+void (*aw_hud_vanish_draw)(int view_bottom,int lift,int guard_w);
 void AW_UIHud(void) {
     float current[3]={100,100,100},maximum[3]={100,100,100};
     int i,boxes,y=vid.height-26-hud_lift();
@@ -931,6 +934,9 @@ void AW_UIHud(void) {
         gy=(int)vid.height-bottom>=24?(int)vid.height-hud_lift()-AW_UIHeight()-2:bottom-AW_UIHeight()-4;
         AW_UIText(vid.width-6-AW_UIWidth("Guard"),gy,"Guard",-1);
     }
+    /* DBG-VANISH-72: hidden with the HUD (aw_ui_hud 0: photo mode, dbg killhud, Ctrl+Alt+H) by the return above */
+    if(aw_hud_vanish_draw)aw_hud_vanish_draw(r_refdef.vrect.y+r_refdef.vrect.height,hud_lift(),
+                                             aw_combat_guard_marker && aw_combat_guard_marker()?AW_UIWidth("Guard"):0);
     scr_copyeverything=1;
 }
 /* Names are bounded text over the world, with no panel/background fill. */

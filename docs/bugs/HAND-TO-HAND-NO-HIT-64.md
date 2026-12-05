@@ -9,7 +9,7 @@
 | Where | Player melee, hand to hand (aw_combat.c) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.64, v0.0.70-dev7 (last seen) |
+| Persists in | fixed in v0.0.71-dev1 |
 | Severity | high: A changed character (a level, dbg maxstats, a potion) did not count until the fight ended. |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Playtest version | v0.0.64 release (ffdf7d97) |
@@ -30,6 +30,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.71-dev1 (e64251b52) | 2026-11-30 | the native combat readout and rules tests (aga_combat_readout_test.c, aga_combat_rules_test.c) and the source contract in test_combat.py; gate 14710 on the branch head 3c8b90da6 | The fists follow the original rule: a standing victim loses fatigue only, Hand-to-hand x (0.1 + 0.4 x swing); a victim that is down or out loses a tenth of it to health, times 1.5, at least 1 after armour, and stays out until its fatigue is back at 0. The combat readout now ends each landed blow of the player with the victim's fatigue and health left, and a swing that meets no one in reach leaves its line; before, both were silent, so blows that only took fatigue read as no damage. |
 | shipped | a numbered build | v0.0.71-dev1 (f3c9d44, build 2026_11_30_v0.0.71-dev1_full-v0.0.71-dev1_f3c9d44) | 2026-11-30 | the delivered build's commit holds the fix commit 3c8b90da (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | fixed in source | a gated commit | v0.0.71-dev1 (3c8b90da) | 2026-12-03 | gate 14710 | the item that carried the fix is finished |
+| confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | a full image at 32 MB Fast after a quick start and raised stats: 13 fist blows on a copy of the Seyda Neen guard; the blows land, each blow on the standing guard takes 50 fatigue and the readout ends with his fatigue and health; once he is out each blow takes 1.8 health; he lies and gets up when his fatigue is back (a clip) | fists land and follow the original rule (fatigue while standing, health once out), and the readout shows both after each blow |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -38,6 +39,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-30: shipped: a numbered build, v0.0.71-dev1 (f3c9d44, build 2026_11_30_v0.0.71-dev1_full-v0.0.71-dev1_f3c9d44); the delivered build's commit holds the fix commit 3c8b90da (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-11-30 12:11 +0200: seen again in v0.0.70-dev7: Reported on the v0.0.70-dev7 image in Ulummusa: a fistfight against Terenu Uveran never ends; to check whether the blows land and whether they take health once his fatigue is gone.
 - 2026-12-03: fixed in source: a gated commit, v0.0.71-dev1 (3c8b90da); gate 14710: the item that carried the fix is finished
+- 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); a full image at 32 MB Fast after a quick start and raised stats: 13 fist blows on a copy of the Seyda Neen guard; the blows land, each blow on the standing guard takes 50 fatigue and the readout ends with his fatigue and health; once he is out each blow takes 1.8 health; he lies and gets up when his fatigue is back (a clip): fists land and follow the original rule (fatigue while standing, health once out), and the readout shows both after each blow
 
 <!-- END GENERATED TIMELINE -->
 

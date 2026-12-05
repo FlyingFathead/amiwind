@@ -1,6 +1,6 @@
 {
  "format": "AmiWind flora support 1",
- "about": "Plants that grow on another object: seats (original units) put a bracket fungus on the trunk its tree is drawn with; mesh_hosts are trees drawn as a mesh because a plant grows on them. Measured and checked by tools/chim/flora_support_audit.py.",
+ "about": "Plants that grow on another object. mesh_hosts: the trees, logs and other plants a bracket fungus sits on in the original that a route would draw as a sprite: they are drawn as a mesh, so the fungus has a surface to sit on. seats (original units): shifts measured on earlier builds that put a fungus on its drawn support; the image step keeps a seat that still holds and seats every other fungus on the support its own CHIM world draws, along the original support's surface normal (the seat rule). known_floating: plants the check reports without failing, each with its reason. Measured and checked by tools/chim/flora_support_audit.py.",
  "seats": [
   {
    "reference": 208643,
@@ -1565,6 +1565,168 @@
  ],
  "mesh_hosts": [
   {
+   "reference": 249006,
+   "id": "flora_bc_tree_08",
+   "cell": [
+    -3,
+    -9
+   ],
+   "plant": 249013
+  },
+  {
+   "reference": 249054,
+   "id": "flora_bc_tree_08",
+   "cell": [
+    -3,
+    -9
+   ],
+   "plant": 249061
+  },
+  {
+   "reference": 249088,
+   "id": "flora_bc_tree_02",
+   "cell": [
+    -3,
+    -9
+   ],
+   "plant": 249094
+  },
+  {
+   "reference": 249145,
+   "id": "flora_bc_tree_13",
+   "cell": [
+    -3,
+    -10
+   ],
+   "plant": 249146
+  },
+  {
+   "reference": 251195,
+   "id": "flora_bc_tree_08",
+   "cell": [
+    0,
+    -10
+   ],
+   "plant": 251205
+  },
+  {
+   "reference": 251418,
+   "id": "flora_bc_tree_08",
+   "cell": [
+    0,
+    -10
+   ],
+   "plant": 251426
+  },
+  {
+   "reference": 251487,
+   "id": "flora_bc_tree_13",
+   "cell": [
+    0,
+    -11
+   ],
+   "plant": 251489
+  },
+  {
+   "reference": 251526,
+   "id": "flora_bc_tree_08",
+   "cell": [
+    -1,
+    -9
+   ],
+   "plant": 251533
+  },
+  {
+   "reference": 251592,
+   "id": "flora_bc_tree_05",
+   "cell": [
+    -1,
+    -9
+   ],
+   "plant": 251600
+  },
+  {
+   "reference": 251638,
+   "id": "flora_bc_tree_08",
+   "cell": [
+    -1,
+    -9
+   ],
+   "plant": 251643
+  },
+  {
+   "reference": 251655,
+   "id": "flora_bc_tree_13",
+   "cell": [
+    -1,
+    -9
+   ],
+   "plant": 251657
+  },
+  {
+   "reference": 251660,
+   "id": "flora_bc_tree_13",
+   "cell": [
+    -1,
+    -9
+   ],
+   "plant": 251662
+  },
+  {
+   "reference": 251671,
+   "id": "flora_bc_tree_08",
+   "cell": [
+    -1,
+    -10
+   ],
+   "plant": 251678
+  },
+  {
+   "reference": 251696,
+   "id": "flora_bc_tree_13",
+   "cell": [
+    -1,
+    -10
+   ],
+   "plant": 251698
+  },
+  {
+   "reference": 251752,
+   "id": "flora_bc_tree_08",
+   "cell": [
+    -1,
+    -11
+   ],
+   "plant": 251759
+  },
+  {
+   "reference": 251913,
+   "id": "flora_bc_tree_13",
+   "cell": [
+    -1,
+    -11
+   ],
+   "plant": 251915
+  },
+  {
+   "reference": 266586,
+   "id": "flora_bc_tree_02",
+   "cell": [
+    -2,
+    -8
+   ],
+   "plant": 266589
+  },
+  {
+   "reference": 266627,
+   "id": "flora_bc_tree_08",
+   "cell": [
+    -2,
+    -8
+   ],
+   "plant": 266634
+  },
+  {
    "reference": 266728,
    "id": "flora_bc_tree_08",
    "cell": [
@@ -1572,16 +1734,86 @@
     -9
    ],
    "plant": 266735
+  },
+  {
+   "reference": 266913,
+   "id": "flora_bc_tree_11",
+   "cell": [
+    -2,
+    -10
+   ],
+   "plant": 266914
+  },
+  {
+   "reference": 266921,
+   "id": "flora_bc_log_01",
+   "cell": [
+    -2,
+    -10
+   ],
+   "plant": 266925
+  },
+  {
+   "reference": 267227,
+   "id": "flora_bc_tree_02",
+   "cell": [
+    -3,
+    -8
+   ],
+   "plant": 267230
+  },
+  {
+   "reference": 309536,
+   "id": "flora_bc_tree_02",
+   "cell": [
+    -3,
+    -10
+   ],
+   "plant": 309522
+  },
+  {
+   "reference": 309542,
+   "id": "flora_bc_grass_01",
+   "cell": [
+    -3,
+    -10
+   ],
+   "plant": 309526
+  },
+  {
+   "reference": 309556,
+   "id": "flora_bc_tree_02",
+   "cell": [
+    -3,
+    -10
+   ],
+   "plant": 309544
   }
  ],
  "known_floating": [
   {
-   "reference": 266734,
-   "reason": "Seyda Neen, by the lighthouse: its tree (reference 266728, flora_bc_tree_08) was drawn as a sprite; it is drawn as a mesh from v0.0.66-dev2 (mesh_hosts). The seat on that mesh is measured on the first build that draws it; until then the check reports this plant and does not stop the build."
+   "reference": 266925,
+   "reason": "Bitter Coast by Seyda Neen, cell -2,-10, on the tilted log reference 266921 (flora_bc_log_01): the log was drawn as a sprite on v0.0.72-dev4 and is drawn as a mesh from v0.0.72-dev5 (mesh_hosts); its tilted mesh was in no v0.0.72-dev4 world, so the seat was not predicted there. Measured on v0.0.72-dev5; until then the check reports this plant and does not stop the build."
   },
   {
-   "reference": 266735,
-   "reason": "Seyda Neen, by the lighthouse: its tree (reference 266728, flora_bc_tree_08) was drawn as a sprite; it is drawn as a mesh from v0.0.66-dev2 (mesh_hosts). The seat on that mesh is measured on the first build that draws it; until then the check reports this plant and does not stop the build."
+   "reference": 266926,
+   "reason": "Bitter Coast by Seyda Neen, cell -2,-10, on the tilted log reference 266921 (flora_bc_log_01): the log was drawn as a sprite on v0.0.72-dev4 and is drawn as a mesh from v0.0.72-dev5 (mesh_hosts); its tilted mesh was in no v0.0.72-dev4 world, so the seat was not predicted there. Measured on v0.0.72-dev5; until then the check reports this plant and does not stop the build."
+  },
+  {
+   "reference": 266927,
+   "reason": "Bitter Coast by Seyda Neen, cell -2,-10, on the tilted log reference 266921 (flora_bc_log_01): the log was drawn as a sprite on v0.0.72-dev4 and is drawn as a mesh from v0.0.72-dev5 (mesh_hosts); its tilted mesh was in no v0.0.72-dev4 world, so the seat was not predicted there. Measured on v0.0.72-dev5; until then the check reports this plant and does not stop the build."
+  },
+  {
+   "reference": 266928,
+   "reason": "Bitter Coast by Seyda Neen, cell -2,-10, on the tilted log reference 266921 (flora_bc_log_01): the log was drawn as a sprite on v0.0.72-dev4 and is drawn as a mesh from v0.0.72-dev5 (mesh_hosts); its tilted mesh was in no v0.0.72-dev4 world, so the seat was not predicted there. Measured on v0.0.72-dev5; until then the check reports this plant and does not stop the build."
+  },
+  {
+   "reference": 266929,
+   "reason": "Bitter Coast by Seyda Neen, cell -2,-10, on the tilted log reference 266921 (flora_bc_log_01): the log was drawn as a sprite on v0.0.72-dev4 and is drawn as a mesh from v0.0.72-dev5 (mesh_hosts); its tilted mesh was in no v0.0.72-dev4 world, so the seat was not predicted there. Measured on v0.0.72-dev5; until then the check reports this plant and does not stop the build."
+  },
+  {
+   "reference": 309526,
+   "reason": "Bitter Coast by Seyda Neen, cell -3,-10, beside the grass clump reference 309542 (flora_bc_grass_01): the Seyda Neen town frame placed no grass clump on v0.0.72-dev4; it is drawn as a mesh from v0.0.72-dev5 (mesh_hosts), so the seat was not predicted there. Measured on v0.0.72-dev5; until then the check reports this plant and does not stop the build."
   }
  ]
 }

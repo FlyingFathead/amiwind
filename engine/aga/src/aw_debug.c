@@ -44,6 +44,7 @@
 #include "aw_reset.h"
 #include "aw_aimat.h"         /* aw_aim actor / follow: the view to an actor (PARADE-CAMERA-FACES-FIGHTER-69) */
 #include "aw_corpse_rest.h"   /* a dead body rests on the ground where it lies (CORPSE-SINKS-INTO-GROUND-70) */
+#include "aw_vanish.h"        /* dbg vanish, through aw_godmode vanish (DBG-VANISH-72) */
 void AW_CamInit(void);
 extern trace_t SV_ClipMoveToEntity(edict_t *,vec3_t,vec3_t,vec3_t,vec3_t);
 static edict_t *player(void) {
@@ -292,6 +293,7 @@ static unsigned long godmode_digest(void){return AW_ResetHash(AW_RESET_SEED,&aw_
 static void godmode_command(void)
 {
     char *text=Cmd_Argv(1);int on,now;
+    if(AW_VanishCommand())return;   /* aw_godmode vanish [on/off]: dbg vanish (aw_vanish.c, DBG-VANISH-72) */
     if(Cmd_Argc()>2 || (Cmd_Argc()==2 && Q_strcasecmp(text,"on") && Q_strcasecmp(text,"off") &&
        Q_strcasecmp(text,"true") && Q_strcasecmp(text,"false") && strcmp(text,"1") && strcmp(text,"0"))){
         Con_Printf("Usage: dbg godmode [on/off, true/false or 1/0]; no argument toggles (not saved).\n");return;}
@@ -412,6 +414,7 @@ void AW_DebugInit(void) {
     Cvar_RegisterVariable(&aw_logs_live);Cmd_AddCommand("aw_logs_live_set",logs_live_command);Cmd_AddCommand("aw_savelogs",savelogs_command);Cmd_AddCommand("aw_godmode",godmode_command);
     AW_ResetRegister("god mode across maps",godmode_reset,godmode_digest);
     AW_AimAtInit();   /* aw_aim follow's New Game reset (PARADE-CAMERA-FACES-FIGHTER-69) */
+    AW_VanishInit();  /* dbg vanish: its New Game reset, the load's end of it, the HUD mark (DBG-VANISH-72) */
     AW_GalleryInit();AW_SweepInit();AW_WorldUIInit();AW_PlacedInit();AW_StatsWindowInit();AW_FxRowInit();AW_SpellListInit();AW_TextDefineInit();AW_AlchemyInit();AW_DebugTorchInit();AW_CycleItemsInit();    AW_StreamInit();AW_PhotoInit();AW_SpikeInit();Chim_Init();
     /* CHIM's window (type 1 crossings) names a cell's region map through the world directory. */
     {extern int (*chim_cell_map)(int,int,char *,int);chim_cell_map=AW_CellMap;}

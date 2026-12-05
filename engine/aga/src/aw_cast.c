@@ -44,6 +44,7 @@
 #include "aw_tryalloc.h"
 #include "aw_roll.h"
 #include "aw_security.h"   /* AW_SecurityBoltReaches: a Target bolt at a lock (OPEN-SPELL-TARGET-BOLT-LOCKS-70) */
+#include "aw_vanish.h"     /* dbg vanish: god for the cost, no one touched or hit (DBG-VANISH-72) */
 
 static void give_spell_command(int first);   /* DBG-GIVE-SPELL-67, below */
 static int cast_on=1;              /* dbg cast casting on|off */
@@ -76,6 +77,7 @@ typedef struct {
 static bolt_t bolts[BOLTS];
 static struct {int spell;float hours;} powers[POWERS];   /* the powers used and the game hour of their use */
 static unsigned long casts,fails,refused,landed;
+static unsigned long vanish_held;   /* DBG-VANISH-72: the vanished player's touch and target casts that landed on no one */
 
 int AW_CastReady(void){return ready;}
 int AW_CastSelected(int *kind){if(kind)*kind=sel_kind;return sel_index;}
@@ -445,14 +447,17 @@ static int item_magic(const aw_inventory_item_t *it,item_magic_t *out){
 }
 /* INVENTORY-ITEM-INFO-67 (aw_iteminfo.h aw_worldui_enchant_lines): IT's enchantment as the original's tooltip lists
  * it, one line per effect ("Jump 10 pts for 30 secs on Self"; a Constant Effect's without duration and range), the
- * effect's name and the attribute or skill it names as the spell lists build them (aw_spelllist.c); '\n' between.
- * One read of the enchantment's rows, when the information box opens. 1 when it wrote any. */
-static int item_magic_lines(const aw_inventory_item_t *it,char *out,int size){
+ * effect's name and the attribute or skill it names as the spell lists build them (aw_spelllist.c); '\n' between;
+ * each line's effect into EFFECTS (MAX at most, NULL none: the box draws its icon beside the line,
+ * ITEM-INFO-PICTURE-ENCHANT-ICONS-72). One read of the enchantment's rows, when the information box opens. How many
+ * lines it wrote (0 none). */
+static int item_magic_lines(const aw_inventory_item_t *it,char *out,int size,short *effects,int max){
     item_magic_t mg;aw_sl_effect_t x;char line[AW_SL_TEXT*2];int i,at=0,group,n;
     if(!out || size<1)return 0;
     out[0]=0;
     if(!item_magic(it,&mg))return 0;
-    for(i=0;i<mg.n;i++){
+    for(i=0;i<mg.n && at<size-1;i++){
+        if(effects && i<max)effects[i]=mg.e[i].effect;
         memset(&x,0,sizeof(x));
         x.effect=mg.e[i].effect;x.range=mg.e[i].range;x.area=mg.e[i].area;x.duration=mg.e[i].duration;
         x.min=mg.e[i].magnitude_min;x.max=mg.e[i].magnitude_max;x.flags=mg.m[i].flags;
@@ -466,14 +471,15 @@ static int item_magic_lines(const aw_inventory_item_t *it,char *out,int size){
         if(n>0){memcpy(out+at,line,(size_t)n);at+=n;}
         out[at]=0;
     }
-    return at>0;
+    return at>0?i:0;
 }
 /* OpenMW CastSpell::cast(item) for the player's IT (ENCHANTMENT MG): the charge of a When Used or When Strikes item
  * by the Enchant skill (refused with the failure sound when too little; god mode free), the skill's use, a Cast Once
  * item used up; then Self on the player, Touch on TARGET, and Target on TARGET (a strike) or as a bolt (a use, BOLT).
  * 1 when it was cast. */
 static int item_cast(const aw_inventory_item_t *it,const item_magic_t *mg,edict_t *target,int bolt){
-    aw_actor_t *p=AW_MwscriptPlayerRecord();int god=((int)sv_player->v.flags&FL_GODMODE)!=0,ranges;
+    /* DBG-VANISH-72: vanish counts as god here (free), and the vanished player's item lands on no one but himself */
+    aw_actor_t *p=AW_MwscriptPlayerRecord();int god=(AW_VanishFlags(sv_player)&FL_GODMODE)!=0,ranges,gone=AW_Vanished(sv_player);
     if(!p)return 0;
     if(!god && (mg->type==AW_ENCH_STRIKES-1 || mg->type==AW_ENCH_USED-1)){
         int cost=AW_CastItemCost(mg->cost,AW_ActorStat(p,AWA_SKILL+ENCHANT_SKILL));
@@ -496,14 +502,16 @@ static int item_cast(const aw_inventory_item_t *it,const item_magic_t *mg,edict_
         if(bolt)AW_MagicCastLook(first_of(mg->e,mg->n,AW_RANGE_SELF),AW_RANGE_SELF,0,0);
     }
     if(ranges&(1<<AW_RANGE_TOUCH)){
-        if(target){if(AW_MwscriptLand(target,mg->e,mg->m,mg->n,AW_RANGE_TOUCH,AW_EFFECT_SOURCE_ITEM)>0)landed++;}
+        if(gone){}
+        else if(target){if(AW_MwscriptLand(target,mg->e,mg->m,mg->n,AW_RANGE_TOUCH,AW_EFFECT_SOURCE_ITEM)>0)landed++;}
         else if(bolt)touch_effects(mg->e,mg->m,mg->n,AW_EFFECT_SOURCE_ITEM);
         if(bolt)AW_MagicCastLook(first_of(mg->e,mg->n,AW_RANGE_TOUCH),AW_RANGE_TOUCH,0,0);
     }
     if(ranges&(1<<AW_RANGE_TARGET)){
-        if(bolt){launch_effects(mg->e,mg->m,mg->n,AW_EFFECT_SOURCE_ITEM);AW_MagicCastLook(first_of(mg->e,mg->n,AW_RANGE_TARGET),AW_RANGE_TARGET,0,0);}
-        else if(target && AW_MwscriptLand(target,mg->e,mg->m,mg->n,AW_RANGE_TARGET,AW_EFFECT_SOURCE_ITEM)>0)landed++;
+        if(bolt){if(!gone)launch_effects(mg->e,mg->m,mg->n,AW_EFFECT_SOURCE_ITEM);AW_MagicCastLook(first_of(mg->e,mg->n,AW_RANGE_TARGET),AW_RANGE_TARGET,0,0);}
+        else if(!gone && target && AW_MwscriptLand(target,mg->e,mg->m,mg->n,AW_RANGE_TARGET,AW_EFFECT_SOURCE_ITEM)>0)landed++;
     }
+    if(gone && (ranges&((1<<AW_RANGE_TOUCH)|(1<<AW_RANGE_TARGET))))vanish_held++;
     return 1;
 }
 /* Cast When Used / Cast Once: the selected item, with magic ready (the cast button) or dbg cast now; and (SCROLL-CAST-64,
@@ -532,7 +540,7 @@ static void strike_enchant(edict_t *attacker,edict_t *victim){
         return;
     }
     {   /* an NPC's or a creature's weapon (its actor table row's held weapon): its charge kept for the session */
-        aw_actor_t *a;int row,item=-1,ench,k,god=((int)sv_player->v.flags&FL_GODMODE)!=0,cost;aw_enchant_t en;item_magic_t mg;
+        aw_actor_t *a;int row,item=-1,ench,k,god=(AW_VanishFlags(sv_player)&FL_GODMODE)!=0,cost;aw_enchant_t en;item_magic_t mg;
         if(!(a=AW_MwscriptActorOf(attacker,&row)) || row==AW_ACTOR_NONE)return;
         if((ench=AW_ActorWeaponEnchant(row,&item))==AW_ACTOR_NONE || !AW_ActorEnchant(ench,&en) || en.type!=AW_ENCH_STRIKES-1)return;
         memset(&mg,0,sizeof(mg));mg.n=en.n;
@@ -610,7 +618,7 @@ static void cast_now(void){
     }
     if(!(p=AW_MwscriptPlayerRecord())){Con_Printf("Casting: no player record in this build.\n");return;}
     lock_until=(float)sv.time+CAST_SECONDS;
-    if(!cast_allowed(p,((int)sv_player->v.flags&FL_GODMODE)!=0))return;
+    if(!cast_allowed(p,(AW_VanishFlags(sv_player)&FL_GODMODE)!=0))return;   /* vanish as god (DBG-VANISH-72) */
     /* the hands' cast; the spell leaves at its release (at once when the image has no hand table or the hands are
      * not up: the cast never waits on the look) */
     delay=AW_HandsCastStart()?AW_HandCastReleaseNow(0):0;
@@ -636,7 +644,7 @@ static void cast_release(void){
        !(p=AW_MwscriptPlayerRecord())){looks_release(-1);return;}
     /* god mode (Quake's, dbg god on): no magicka paid and the cast always succeeds (OpenMW startSpellCast and
      * getSpellSuccessChance: godmode) */
-    god=((int)sv_player->v.flags&FL_GODMODE)!=0;
+    god=(AW_VanishFlags(sv_player)&FL_GODMODE)!=0;   /* dbg vanish counts as god (DBG-VANISH-72) */
     if(!cast_allowed(p,god)){looks_release(-1);return;}   /* the magicka spent since the start (another cast, a drain) */
     chance=god?100.0f:AW_CastChanceNow();
     if(spell.type==AW_SPELL_TYPE_SPELL && !god){p->dyn_cur[1]-=(float)spell.cost;AW_MwscriptPlayerStore(p);}
@@ -661,6 +669,13 @@ static void cast_release(void){
     if(ranges&(1<<AW_RANGE_SELF)){
         if(AW_MwscriptLand(NULL,spell.e,spell.m,spell.n,AW_RANGE_SELF,sel_kind==0?sel_index:-1)>0)landed++;
         if(!look_held)AW_MagicCastLook(first_mgef(AW_RANGE_SELF),AW_RANGE_SELF,0,0);
+    }
+    /* DBG-VANISH-72: the vanished player's touch and target spells land on no one (the look plays, as a miss) */
+    if(AW_Vanished(sv_player) && (ranges&((1<<AW_RANGE_TOUCH)|(1<<AW_RANGE_TARGET)))){
+        vanish_held++;
+        if(!look_held && (ranges&(1<<AW_RANGE_TOUCH)))AW_MagicCastLook(first_mgef(AW_RANGE_TOUCH),AW_RANGE_TOUCH,0,0);
+        if(!look_held && (ranges&(1<<AW_RANGE_TARGET)))AW_MagicCastLook(first_mgef(AW_RANGE_TARGET),AW_RANGE_TARGET,0,0);
+        ranges&=~((1<<AW_RANGE_TOUCH)|(1<<AW_RANGE_TARGET));
     }
     if(ranges&(1<<AW_RANGE_TOUCH)){touch();if(!look_held)AW_MagicCastLook(first_mgef(AW_RANGE_TOUCH),AW_RANGE_TOUCH,0,0);}
     if(ranges&(1<<AW_RANGE_TARGET)){launch();if(!look_held)AW_MagicCastLook(first_mgef(AW_RANGE_TARGET),AW_RANGE_TARGET,0,0);}
@@ -830,6 +845,7 @@ static void spell_command(int A){
              Con_Printf("Weapon: %s, charge %.1f of %.0f\n",it.name,AW_MagicCharge(&aw_state,&it),it.charge_max);}
         Con_Printf("Magic items: %lu used, %lu refused, %lu of your strikes cast, %lu NPC strikes cast; worn: %lu effects on, %lu refused\n",
                    item_uses,item_refused,item_strikes,npc_strikes,worn_landed,worn_refused);
+        if(vanish_held)Con_Printf("Vanish (dbg vanish): %lu touch or target casts landed on no one\n",vanish_held);
         AW_MwscriptResistReport();   /* RACE-RESIST-NOT-ON-SPELL-DAMAGE-64 */
         {   /* the player's active effects now: effect number, its attribute or skill, magnitude, seconds left (worn:
              * the slot of the item it comes with) */

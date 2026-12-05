@@ -1,6 +1,6 @@
 # Initial NPC placement and ground-contact workflow
 
-_Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
+_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -260,7 +260,8 @@ placed NPCs: no greeting, dialogue or combat yet (nothing is invented).
 
 From v0.0.62 every other creature a room places is not a resident: the room stages write it as an `aw_levelled`
 entity that the engine spawns from the creature's base in the actor table, with the outdoor creature's model, stats,
-sounds and behaviour (`--room-placed-creatures`, default `table`; [the actor table](chim/WORLD_FORMAT.md)). The
+sounds and behaviour (`--room-placed-creatures`, default `table`; [the actor table](chim/WORLD_FORMAT.md)); since
+v0.0.72 the town stages with rooms of their own (Seyda Neen's and Balmora's) do the same for their rooms. The
 resident stage keeps only the listed creatures above.
 
 The support state is the policy's class, never a rule for one ID in code. `levitating` (aw_ground_mode 1)
@@ -354,6 +355,15 @@ features enter the runtime, rather than silently broadening its acceptance.
 All mesh decoding, multi-point traces and reporting run on the build host. The
 Amiga receives the final placement. There is no continuous multi-point grounding
 scan and no need to keep the build reports or a second collision world in RAM.
+
+In the image step the check runs on the stage's worker pool (BUILD-IMAGE-QUEUE-STALL-62, v0.0.72). The workers
+read each map, and find the owning map of each of its actors (the town and core tables); the build process keeps the
+part whose order is part of the receipt's bytes: canonical owners, overlap copies, model hashes and row order. The
+contact measurements go out largest first by the number of actors measured on a map, and come back in map order. The
+receipt is the same, byte for byte, as with one worker. On the inputs of the v0.0.72-dev4 image check (2,743 actors,
+837 measured maps) the check took 53-58 s before and 34 s after: the map reads went from 12 s to under 5 s, and
+the measurements from 41-45 s to 29-30 s, about all the work 24 workers can do in that time. The guards are
+`tests/test_actor_ground_pool.py` and `tests/test_build_jobs_workers.py`.
 
 ## Runtime correction
 

@@ -9,7 +9,7 @@
 | Where | the save command's refusal line (engine/aga/src/aw_save.c) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.70-dev2 (last seen) |
+| Persists in | fixed in v0.0.72-dev1 |
 | Severity | low: the player is told to do something that has nothing to do with the real cause, so the save looks broken |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Playtest version | v0.0.70-dev2 |
@@ -30,6 +30,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.70-dev5 (0d028235) | 2026-11-29 | gate 14380 | A refused save names its own cause after the game's own line, and the quick save key shows it on screen |
 | fixed in source | a gated commit | v0.0.72-dev2 (46075d0b, after v0.0.72-dev1) | 2026-12-04 | gate 15180 | A save refused during a load names the load as the cause, not the player's death |
 | shipped | a numbered build | v0.0.72-dev1 (d47fca2, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2) | 2026-12-04 | the delivered build's commit holds the fix commit 46075d0b (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
+| confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | a full image at 32 MB Fast after a quick start: noclip on, then a quick save from the console; the refusal line names noclip as the cause, and the save status says the save is held by noclip, also shown on the screen; the quick save key itself was not pressed | a refused save names its own cause, not the registration and release line |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -38,6 +39,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev2 (46075d0b, after v0.0.72-dev1); gate 15180: A save refused during a load names the load as the cause, not the player's death
 - 2026-12-04: shipped: a numbered build, v0.0.72-dev1 (d47fca2, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2); the delivered build's commit holds the fix commit 46075d0b (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-12-04 03:16 +0200: seen again in v0.0.71: Seen again with v0.0.71: during a quickload the save status names the player as dead as the reason a save is held back, while the reason is the load still under way; the health check comes before the load check.
+- 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); a full image at 32 MB Fast after a quick start: noclip on, then a quick save from the console; the refusal line names noclip as the cause, and the save status says the save is held by noclip, also shown on the screen; the quick save key itself was not pressed: a refused save names its own cause, not the registration and release line
 
 <!-- END GENERATED TIMELINE -->
 

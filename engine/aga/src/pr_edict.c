@@ -37,6 +37,7 @@ int		type_size[8] = {1,sizeof(string_t)/4,1,3,1,1,sizeof(func_t)/4,sizeof(void *
 
 ddef_t *ED_FieldAtOfs (int ofs);
 qboolean	ED_ParseEpair (void *base, ddef_t *key, char *s);
+void	AW_BoundaryKey (edict_t *ent, const char *value);	/* world.c (COURTYARD-ARRIVAL-STUCK-66) */
 
 cvar_t	nomonsters = {"nomonsters", "0"};
 /* Recover to the console instead of exiting on gameplay entity exhaustion. */
@@ -922,6 +923,14 @@ if (!strcmp(com_token, "light"))
 		 * FireKey); no QuakeC field (ENGINE-FLAME-LIGHT-KEY-WARNING-51: ten console lines on every Seyda Neen load) */
 		if (!strcmp (keyname, "aw_flame_light"))
 			continue;
+		/* the CHIM maps' clip walls (tools/chim/frame_map.py, tools/chim/interior.py): no QuakeC field either; the engine
+		 * marks a special map's boundary from it, which holds the player alone (world.c AW_BoundaryKey,
+		 * COURTYARD-ARRIVAL-STUCK-66), and the key no longer prints "is not a field" once a wall (AW-CLIP-NOT-A-FIELD-54) */
+		if (!strcmp (keyname, "aw_clip"))
+		{
+			AW_BoundaryKey (ent, com_token);
+			continue;
+		}
 
 		key = ED_FindField (keyname);
 		if (!key)

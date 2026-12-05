@@ -26,6 +26,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "aw_talk.h"
 #include "aw_roll.h"
 #include "aw_actor_clip.h"
+#include "aw_vanish.h"
 
 #define	RETURN_EDICT(e) (((int *)pr_globals)[OFS_RETURN] = EDICT_TO_PROG(e))
 
@@ -738,6 +739,8 @@ int PF_newcheckclient (int check)
             continue;
         if ((int)ent->v.flags & FL_NOTARGET)
             continue;
+        if (AW_Vanished (ent))
+            continue;	/* dbg vanish: no script finds the vanished player (DBG-VANISH-72) */
 
     // anything that is a client, or has a client as an enemy
         break;
@@ -1883,6 +1886,8 @@ static void PF_aw_npctarget(void)
      * mwclass/npc.cpp Npc::activate 804-807, creature.cpp 437-439: the refusal comes before the talk): the game's
      * sWerewolfRefusal line, no talk (before v0.0.71 the talk rule refused it silently, aw_talk.c) */
     if(target && AW_CrimeWerewolfRefuse("actor"))target=NULL;
+    /* DBG-VANISH-72: the vanished player is not there to talk to: no talk starts; the console says why */
+    if(target && AW_Vanished(player)){Con_Printf("Talk: no one sees you while vanish is on (dbg vanish off ends it).\n");target=NULL;}
     /* no actor under the crosshair: a scripted object in view that reads OnActivate takes the use (activators and the
      * other placements the CHIM world keeps without an edict; aw_mwhost.c) */
     if(!actor){
@@ -1915,6 +1920,8 @@ static void PF_aw_bark(void)
     /* Idle lines need the player there: none while notarget detaches the player (dbg cam orbit). */
     if((int)G_FLOAT(OFS_PARM1)==3 && sv.active && svs.clients && svs.clients[0].edict &&
        ((int)svs.clients[0].edict->v.flags & FL_NOTARGET)){G_FLOAT(OFS_RETURN)=0;return;}
+    /* DBG-VANISH-72: nor for the vanished player */
+    if((int)G_FLOAT(OFS_PARM1)==3 && sv.active && svs.clients && AW_Vanished(svs.clients[0].edict)){G_FLOAT(OFS_RETURN)=0;return;}
     G_FLOAT(OFS_RETURN)=AW_VoiceSay(G_EDICT(OFS_PARM0),(int)G_FLOAT(OFS_PARM1),(int)(G_FLOAT(OFS_PARM2)*100+.5f));
 }
 

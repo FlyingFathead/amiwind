@@ -270,7 +270,8 @@ class WerewolfWiring(unittest.TestCase):
         self.assertLess(npc.index('AW_CrimeWerewolfRefuse("actor")'), npc.index('if(target && aw_can_talk && !aw_can_talk'))
         # the outdoor harvest's plant, before its pick; the doors are never asked
         use = body(code('aw_scene.c'), 'int AW_SceneUse(void) {')
-        self.assertLess(use.index('AW_CrimeWerewolfRefuse("container"))return 1;'), use.index('AW_HarvestUse()'))
+        # (the pick through the sight wrapper, sight_plant_use: AW_HarvestUse, TREES-DEPTH-56)
+        self.assertLess(use.index('AW_CrimeWerewolfRefuse("container"))return 1;'), use.index('sight_plant_use()'))
         self.assertNotIn('AW_CrimeWerewolfRefuse', body(code('aw_scene.c'), 'static int use_link(int i) {'))
         self.assertNotIn('AW_CrimeWerewolfRefuse', code('aw_hinged_door.c'))
         # the spell stance says the line too

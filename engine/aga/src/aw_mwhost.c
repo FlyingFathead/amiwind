@@ -68,6 +68,7 @@
 #include "aw_weathersnd.h"  /* the weathers' sounds take their samples from the sound table (WEATHER-SOUNDS-MISSING-68) */
 #include "aw_cstrip.h"      /* Companion Share: the strip's companion side (DIALOGUE-COMPANION-SHARE-MISSING-68, v0.0.70) */
 #include "aw_dial_links.h"  /* the share's entry rule (AW_DialCompanionOffer) */
+#include "aw_vanish.h"      /* dbg vanish: no greeting, no turn to the player, the health held (DBG-VANISH-72) */
 
 #define FILE_NAME "mwscript.awm"
 #define MAX_RESIDENT (1024*1024)
@@ -406,6 +407,7 @@ static int say_speaker(int instance,int entity){return entity>0?entity:SAY_ENTIT
 static void say_face(edict_t *e,double seconds){
     eval_t *until=GetEdictFieldValue(e,"aw_face_until"),*moving=GetEdictFieldValue(e,"aw_moving");
     if(!until || e==sv_player || (moving && moving->_float))return;
+    if(AW_Vanished(sv_player))return;   /* DBG-VANISH-72: no one turns to the vanished player */
     if(until->_float<sv.time+seconds)until->_float=(float)(sv.time+seconds);
 }
 static void host_say(int instance,int target,int voice,int text){
@@ -1363,6 +1365,8 @@ static void player_store(const aw_actor_t *a){
     if(sv_player){
         float h=AW_CombatGodHealth(((int)sv_player->v.flags&FL_GODMODE)!=0,sv_player->v.health,a->dyn_cur[0],
                                    a->dyn_base[0]<old_max?a->dyn_base[0]:0);
+        /* DBG-VANISH-72: vanish holds the health as god mode does */
+        if(AW_Vanished(sv_player))h=AW_CombatGodHealth(1,sv_player->v.health,h,a->dyn_base[0]<old_max?a->dyn_base[0]:0);
         if(h!=a->dyn_cur[0]){god_health_held++;aw_character.current[0]=h;}
         sv_player->v.health=h;
     }
@@ -1923,6 +1927,11 @@ static int32_t host_spell(int instance,int target,int verb,int spell){
  * (STARTCOMBAT-SHEET-READ-BEFORE-SLOT-68). --- */
 int AW_CombatSlotsFree(void);   /* aw_combat.c; declared here: aw_combat.h is keyed by the CHIM world stage */
 extern void (*aw_combat_calmed)(void);   /* aw_combat.c, as above */
+/* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: what starts the next fight, for the combat layer's console line of every move into
+ * combat (aw_combat.c, as above; NULL clears it). combat_cause names the script whose StartCombat orders it and the
+ * references (script_cause, set at the host's start; NULL in a test that cuts these functions out) */
+void AW_CombatEngageCause(const char *cause);
+static void (*combat_cause)(int instance,const aw_actor_t *a);
 static unsigned long orders_kept,orders_taken,orders_dropped;   /* given without a fight starting; taken up; ended unfought */
 static unsigned long pchit_blows,pchit_set,pchit_unnamed;static int pchit_count;   /* OnPCHitMe (pc_hit, below) */
 static int orders_live,orders_cursor;static float orders_clock;
@@ -1998,7 +2007,9 @@ static void fight_orders(float dt){
         away[best]=-1;ready--;
         a=record_of_edict(who[best]);b=whom[best]?record_of_edict(whom[best]):NULL;
         if(!a || !(a->flags&AWL_COMBAT) || (whom[best] && !b))continue;
+        AW_CombatEngageCause("a kept StartCombat order, taken up now");   /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72 */
         if(fight_start(a,who[best],whom[best],b)){orders_taken++;combat_starts++;if(whom[best])combat_between++;}
+        AW_CombatEngageCause(NULL);
     }
 }
 /* DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68: `dbg combat calm` and `dbg combat off` end every order too (aw_combat.c) */
@@ -2016,11 +2027,13 @@ static void host_combat(int instance,int target,int verb,int other){
              * here and is alive (OpStartCombat finds its target in the active cells only) */
             vec3_t at;int n=locate(instance,other,at);edict_t *o=n>0?edict_of(n):NULL;aw_actor_t *b;
             if(!o || o==e || o==sv_player || !(b=record_of_edict(o)) || b==a || (b->flags&AWL_DEAD)){combat_refused++;return;}
-            fight_order(a,e,o,b);
+            if(combat_cause)combat_cause(instance,a);   /* the console's word on it (HEART-SWINGS-AFTER-DAGOTH-DEAD-72) */
+            fight_order(a,e,o,b);AW_CombatEngageCause(NULL);
             return;
         }
         if(!sv_player || sv_player->v.health<=0)return;
-        fight_order(a,e,NULL,NULL);
+        if(combat_cause)combat_cause(instance,a);
+        fight_order(a,e,NULL,NULL);AW_CombatEngageCause(NULL);
         return;
     }
     AW_ActorOrder(a,0);
@@ -2184,9 +2197,12 @@ static int lay_armed(struct edict_s *e){
 static int compare_edicts(const void *a,const void *b){
     const edict_t *x=*(edict_t *const *)a,*y=*(edict_t *const *)b;return x<y?-1:x>y;
 }
+int AW_CombatPassives(void);   /* aw_combat.c; declared here: aw_combat.h is keyed by the CHIM world stage */
 static void actors_from_fights(void){
     int i,n;edict_t *e,*fighting[AW_COMBAT_FIGHTERS_MAX];const aw_fighter_t *f;
-    if(!AW_CombatHostiles() || !AW_ActorStateReady())return;
+    /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: an actor that cannot fight takes blows in a slot of its own while no one
+     * fights the player (the Heart of Lorkhan after Dagoth Ur): its health and death reach its record too */
+    if((!AW_CombatHostiles() && !AW_CombatPassives()) || !AW_ActorStateReady())return;
     /* MWSCRIPT-TICK-SHARE-66: the fight slots' edicts (in edict order, as the scan met them), not every edict */
     n=AW_CombatFighterEdicts(fighting,AW_COMBAT_FIGHTERS_MAX);
     qsort(fighting,(size_t)n,sizeof(fighting[0]),compare_edicts);
@@ -2322,6 +2338,7 @@ static unsigned long pose_plays;     /* PlayGroup/LoopGroup on a placed object: 
 static unsigned long binks,binks_missed;   /* PlayBink: started, and absent from the build (MWSCRIPT-UNPLACED-ATTACH-62) */
 static unsigned long weather_calls,weather_refused;   /* ChangeWeather and ModRegion (MWSCRIPT-COMPLETE-LANDMARK) */
 static unsigned long greetings,greetings_missed,rotations,rotations_missed;
+static unsigned long greetings_vanished;   /* DBG-VANISH-72: ForceGreeting calls held while the player had vanished */
 static unsigned long greetings_forced,greetings_werewolf,greetings_norow;   /* script_greeting (below pc_hit) */
 dfunction_t *ED_FindFunction(char *name);
 /* The topics the player knows (AddTopic, v0.0.57): one bit per row of the file's TOPC section (the game's dialogue
@@ -3488,7 +3505,7 @@ static void carry_standing(uint32_t ref,const vec3_t diff){
     if(!sv.active || !AW_MoverOrigin(ref,at))return;
     for(i=1;i<sv.num_edicts;i++){
         e=EDICT_NUM(i);
-        if(e->free || (e!=sv_player && !is_actor(e)) || e->v.movetype==MOVETYPE_NOCLIP)continue;
+        if(e->free || (e!=sv_player && !is_actor(e)) || e->v.movetype==MOVETYPE_NOCLIP || AW_Vanished(e))continue;
         VectorSubtract(e->v.origin,at,d);
         if(DotProduct(d,d)>TOUCH_REACH*TOUCH_REACH)continue;
         if(e==sv_player && !((int)e->v.flags&FL_ONGROUND))continue;
@@ -5073,7 +5090,9 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
          * greeting, whatever the use key's talk rule says): script_greeting, below pc_hit. Nothing happens with no
          * actor or no player. */
         vec3_t at;int n=locate(instance,target,at);
-        script_greeting(n>0?edict_of(n):NULL);
+        /* DBG-VANISH-72: no one greets the vanished player (counted); the script goes on */
+        if(!AW_Vanished(sv_player))script_greeting(n>0?edict_of(n):NULL);
+        else greetings_vanished++;
         return 1;}
     case AWF_AITRAVEL:{
         /* AITravel X Y Z [repeat] (OpenMW aiextensions.cpp OpAiTravel, aitravel.cpp): the actor walks to the point
@@ -6013,8 +6032,10 @@ static void join_against(edict_t *e,edict_t *x){
     aw_fighter_t sheet;aw_actor_t *a=record_of_edict(e);
     if(!fight_sheet(e,&sheet))return;
     /* the one it joins against is its order's target (the resume after a load fights the same one) */
+    AW_CombatEngageCause("it joins a fight (an ally's, or a guard's against a fighting creature)");
     if(x==sv_player){if(AW_CombatEngage(e,&sheet,NULL))order_set(a,AW_ACTOR_PLAYER_REF);}
     else if(AW_CombatEngageAgainst(e,&sheet,x,NULL))order_set(a,ref_of_edict(x));
+    AW_CombatEngageCause(NULL);
 }
 static void join_fights(float dt){
     /* the fighters once (at most the combat layer's 16 slots), then each actor against them: the cost is the actors
@@ -7881,12 +7902,17 @@ static int actor_hurt_record(unsigned reference,float health){
  * (a fight the actor began on sight, a save from before v0.0.68): against the player, as before. 1 when it fights. */
 extern int (*aw_actors_fight_resume)(edict_t *e);
 static int fight_resume(edict_t *e){
-    uint32_t ref=ref_of_edict(e);edict_t *o;aw_actor_t *b;
+    uint32_t ref=ref_of_edict(e);edict_t *o;aw_actor_t *b;int ok;
     aw_actor_t *a=ref && AW_MwscriptActors()?AW_ActorGet(ref,AW_ACTOR_NONE,0):NULL;
-    if(!a || !(a->flags&AWL_COMBAT) || !a->fight_ref || a->fight_ref==AW_ACTOR_PLAYER_REF)return AW_CombatTestEngage(e,0);
+    /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: the console's word on it */
+    AW_CombatEngageCause("a fight kept on the change list, resumed");
+    if(!a || !(a->flags&AWL_COMBAT) || !a->fight_ref || a->fight_ref==AW_ACTOR_PLAYER_REF){
+        ok=AW_CombatTestEngage(e,0);AW_CombatEngageCause(NULL);return ok;}
     o=edict_of(edict_of_ref(a->fight_ref));
-    if(!o || o==e || !is_actor(o) || o->v.health<0 || !(b=record_of_edict(o)) || (b->flags&AWL_DEAD))return 0;
-    return fight_start(a,e,o,b);
+    if(!o || o==e || !is_actor(o) || o->v.health<0 || !(b=record_of_edict(o)) || (b->flags&AWL_DEAD)){
+        AW_CombatEngageCause(NULL);return 0;}
+    ok=fight_start(a,e,o,b);AW_CombatEngageCause(NULL);
+    return ok;
 }
 /* ESSENTIAL-DEATH-MESSAGE-66: an actor record's death (any cause) of an essential character shows the game's box */
 static void actor_killed(const aw_actor_t *a){
@@ -7913,6 +7939,17 @@ static int ambient_fight_now(edict_t *e){
     return a && !(a->flags&AWL_DEAD)?(int)AW_ActorStat(a,AWA_FIGHT):-1;
 }
 static int trap_cast(const char *spell);
+/* HEART-SWINGS-AFTER-DAGOTH-DEAD-72 (host_combat's combat_cause): the script whose StartCombat orders the fight of A,
+ * the reference it runs on (0: a global script) and A's own, for the combat layer's console line of the move into
+ * combat (LorkhanHeart on the Heart's reference orders dagoth_ur_2's fight) */
+static void script_cause(int instance,const aw_actor_t *a){
+    aw_mwvm_instance_t *in=instance>=0?AW_MwvmInstance(instance):NULL;char name[40],why[128];int s;
+    if(!Cvar_VariableValue("aw_combat_readout"))return;   /* no line to say it on: no name read */
+    if(!in || (s=AW_MwvmScriptName(in->script))<0 || !read_string(s,name,sizeof(name)))strcpy(name,"a script");
+    sprintf(why,"script %.39s's StartCombat (run on ref %lu, the actor ref %lu)",name,in?(unsigned long)in->reference:0UL,
+            a?(unsigned long)a->reference:0UL);
+    AW_CombatEngageCause(why);
+}
 void AW_MwscriptInit(void){
     Cvar_RegisterVariable(&mwscript);
     stats_hooks();
@@ -7994,6 +8031,7 @@ void AW_MwscriptInit(void){
      * so StopCombat and a paid fine left the fight going) */
     if(!aw_mwscript_combat_end)aw_mwscript_combat_end=AW_CombatActorEnd;
     aw_combat_calmed=orders_calmed;     /* DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68 */
+    combat_cause=script_cause;          /* a StartCombat's script on the console (HEART-SWINGS-AFTER-DAGOTH-DEAD-72) */
     aw_combat_pc_hit=pc_hit;            /* OnPCHitMe (MWSCRIPT-ONPCHITME-NEVER-SET-68) */
     aw_actors_fight_resume=fight_resume;   /* COMBAT-RESUMED-FIGHT-TARGETS-PLAYER-68 */
     aw_combat_attacked=attacked_hook;   /* GetAttacked (MWSCRIPT-GAPS-63) */
@@ -8017,7 +8055,9 @@ int AW_MwscriptSpeakerAggro(edict_t *e,int disposition){
     to_fighter(a,&sheet);
     /* DIALOGUE-AGGRO-62: the Fight the actor has now (an answer's SetFight, a persuasion's change), not the sheet's */
     {float f=AW_ActorStat(a,AWA_FIGHT);sheet.fight=(unsigned char)(f<0?0:f>100?100:f);}
+    AW_CombatEngageCause("its conversation");   /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: the console's word on it */
     if((got=AW_CombatAggro(e,&sheet,NULL,disposition,NULL,NULL))>0){order_set(a,AW_ACTOR_PLAYER_REF);combat_starts++;}
+    AW_CombatEngageCause(NULL);
     return got;
 }
 /* STEAL-WITNESSED-NO-CRIME-61 (aw_crime.h): what the crime rules read of NPC E and of the player, and a witness's
@@ -8137,6 +8177,7 @@ static int crime_attack(edict_t *e,int fight){
      if(AW_CombatSlotsFree()<=0)return 0;}
     if(!AW_CombatActorLoad(pr_strings+v->string,&sheet))return 0;
     to_fighter(a,&sheet);sheet.fight=(unsigned char)(fight>100?100:fight);sheet.aware=1;
+    AW_CombatEngageCause("a crime it saw or suffered");   /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: the console's word on it */
     if(!AW_CombatEngage(e,&sheet,NULL))return 0;
     order_set(a,AW_ACTOR_PLAYER_REF);combat_starts++;
     return 1;

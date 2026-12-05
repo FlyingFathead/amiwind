@@ -7,6 +7,7 @@
 #include "quakedef.h"
 #include "r_local.h"
 #include "aw_lava.h"
+#include "aw_vanish.h"
 
 static cvar_t lava_on={"aw_lava","1"};
 static cvar_t lava_dps={"aw_lava_dps","20"};
@@ -30,7 +31,8 @@ float AW_LavaSeconds(void) {return seconds_in;}
 void AW_LavaPhysics(void) {
     edict_t *p;float dt=(float)host_frametime;
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict)){feet_in=0;seconds_in=0;return;}
-    feet_in=lava_on.value!=0 && p->v.movetype!=MOVETYPE_NOCLIP &&
+    /* dbg vanish flies as noclip does: no lava under its feet either (aw_vanish.h, DBG-VANISH-72) */
+    feet_in=lava_on.value!=0 && AW_VanishMovetype(p)!=MOVETYPE_NOCLIP &&
         AW_LavaIn((int)p->v.watertype,(int)p->v.waterlevel);
     if(!feet_in){seconds_in=0;return;}
     if(dt>0)seconds_in+=dt;

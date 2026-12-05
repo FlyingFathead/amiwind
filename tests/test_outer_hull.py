@@ -131,6 +131,243 @@ class MeasureTests(unittest.TestCase):
         self.assertLess(row['hull'], H.HULL_KEEP)
 
 
+@unittest.skipUnless(GEOMETRY, 'scipy is needed for the surface measures')
+class ClearanceTests(unittest.TestCase):
+    """OUTER-HULL-NO-CLEARANCE-72: a worn part still holds the bare body it covers. A sleeve reduced narrower than the
+    wrist inside it keeps every other measure (both surfaces stay within the hull's tolerance of their source), so
+    only the clearance sees the wrist come through it (the common robe's sleeves at 336 faces)."""
+
+    def wearer(self):
+        """A bare forearm (the race's own mesh: a skin shape) in a sleeve about half a unit off it (beyond
+        CLEAR_TOUCH), and a wide worn piece beside them that holds the box."""
+        arm = tube(1.0, 0.0, 10.0, around=12, rings=10)
+        sleeve = tube(1.5, 2.0, 8.0, around=16, rings=6)
+        coat = tube(3.0, 0.0, 10.0, around=16, rings=4, centre=(20.0, 0.0))
+        return [shape('Tri B_N_Imperial_M_Forearm', *arm, part=6), shape('Tri Robe Sleeve', *sleeve, part=9),
+                shape('Tri Robe Body', *coat, part=3)]
+
+    def narrowed(self, shapes, scale):
+        """The source whole with the sleeve's points pulled towards its axis by SCALE."""
+        pts, faces = whole(shapes)
+        out = pts.copy()
+        at = len(shapes[0]['positions'][0])
+        sleeve = slice(at, at + len(shapes[1]['positions'][0]))
+        out[sleeve, :2] *= scale
+        return out, faces
+
+    def arm_only(self, shapes):
+        return {'forearm': np.arange(len(shapes[0]['faces']))}
+
+    def test_the_source_holds_its_body(self):
+        shapes = self.wearer()
+        row = H.measure(shapes, *whole(shapes), self.arm_only(shapes))
+        self.assertEqual(row['clear_out'], 0.0)
+        self.assertGreater(row['clear_held'], H.CLEAR_MIN)
+        self.assertEqual(H.problems(row), [])
+
+    def test_a_sleeve_narrower_than_the_arm_fails(self):
+        shapes = self.wearer()
+        row = H.measure(shapes, *self.narrowed(shapes, 0.55), self.arm_only(shapes))
+        # every other measure passes: the sleeve moved 0.68 units, within the hull's tolerance
+        self.assertGreaterEqual(row['hull'], H.HULL_KEEP)
+        self.assertEqual(row['open'], 0)
+        self.assertEqual(row['lost'], [])
+        self.assertTrue(all(H.EXTENT_KEEP <= e <= 1 / H.EXTENT_KEEP for e in row['extent']), row['extent'])
+        self.assertGreater(row['clear_out'], H.CLEAR_OUT_MAX)
+        self.assertEqual(row['clear_at'], 'Tri Robe Sleeve / Tri B_N_Imperial_M_Forearm')
+        found = H.problems(row)
+        self.assertEqual(len(found), 1, found)
+        self.assertIn('lets', found[0])
+
+    def test_a_sleeve_wider_than_its_source_still_holds_the_arm(self):
+        shapes = self.wearer()
+        row = H.measure(shapes, *self.narrowed(shapes, 1.3), self.arm_only(shapes))
+        self.assertEqual(row['clear_out'], 0.0)
+
+    def test_a_part_alone_is_judged_against_its_wearer(self):
+        # a player's worn part is baked without the body (prepare_player_parts): the wearer's arm is given beside it
+        shapes = self.wearer()
+        part = shapes[1:]
+        pts, faces = whole(part)
+        narrow = pts.copy()
+        narrow[:len(part[0]['positions'][0]), :2] *= 0.55
+        self.assertEqual(H.measure(part, pts, faces, {})['clear_out'], 0.0)
+        row = H.measure(part, narrow, faces, {}, under_shapes=[shapes[0]])
+        self.assertGreater(row['clear_out'], H.CLEAR_OUT_MAX)
+        self.assertEqual(H.measure(part, pts, faces, {}, under_shapes=[shapes[0]])['clear_out'], 0.0)
+
+    def test_creatures_take_no_part(self):
+        # creature shapes (part -1) and the werewolf's skin carry no worn part over a bare body
+        shapes = [dict(s, part=-1) for s in self.wearer()]
+        row = H.measure(shapes, *self.narrowed(shapes, 0.55), self.arm_only(shapes))
+        self.assertEqual((row['clear_out'], row['clear_at']), (0.0, ''))
+
+    def test_a_hand_beside_a_worn_part_is_not_held_by_it(self):
+        # a hand hanging beside the trousers lies in front of their surface, not inside it: however the trousers are
+        # reduced, the hand is not let through them (a resident's stage model was reported with its right hand
+        # through its trousers, 94 % of 17 points, while the hand had never been inside them)
+        legs = tube(3.0, 0.0, 10.0, around=16, rings=6)
+        hand = tube(0.7, 2.0, 8.0, around=12, rings=6, centre=(4.2, 0.0))
+        shapes = [shape('C_F_Pants_UL_common01', *legs, part=21), shape('Tri Right Hand 0', *hand, part=6)]
+        pts, faces = whole(shapes)
+        narrow = pts.copy()
+        narrow[:len(legs[0]), :2] *= 0.6
+        row = H.measure(shapes, narrow, faces, {})
+        self.assertEqual((row['clear_out'], row['clear_held']), (0.0, 0), row['clear_at'])
+
+    def cuff(self):
+        """A bare forearm (rings every quarter unit, from z 0.05) and a short cuff around it (z 2 to 4 in rings of half
+        a unit, radius 1.5, its corners over the arm's face centres). Returns (shapes, where the cuff's points start
+        in the whole)."""
+        arm = tube(1.0, 0.05, 10.05, around=16, rings=40)
+        pts, faces = tube(1.5, 2.0, 4.0, around=16, rings=4)
+        turn = np.pi / 16
+        pts = pts @ np.array([[np.cos(turn), np.sin(turn), 0.0], [-np.sin(turn), np.cos(turn), 0.0], [0.0, 0.0, 1.0]])
+        return [shape('Tri B_N_Imperial_M_Forearm', *arm, part=11), shape('Tri Robe Sleeve', pts, faces, part=9)], \
+            len(arm[0])
+
+    def test_the_strip_under_an_open_rim_is_left_out(self):
+        # the reduction lets an open rim thin along itself, which may uncover the strip under it (the common robe's
+        # cuffs: no surface left over the strip, not a garment let through); the body whose foot lies within half a
+        # unit of the cuff's rims is not judged, the rest is
+        shapes, at = self.cuff()
+        pts, faces = whole(shapes)
+        out, _, held, _ = H.clearance(shapes, pts, faces)
+        self.assertEqual((out, held), (0.0, 4 * 16))     # the rings at z 2.55 to 3.3
+        drawn_in = pts.copy()
+        drawn_in[at:at + 16, :2] /= 3.0                 # the rim ring into the wrist
+        out, at_pair, held, _ = H.clearance(shapes, drawn_in, faces)
+        self.assertEqual((out, held), (0.0, 4 * 16))
+        self.assertEqual(at_pair, 'Tri Robe Sleeve / Tri B_N_Imperial_M_Forearm')
+
+    def test_a_cuff_drawn_in_away_from_its_rim_fails(self):
+        # the middle of the cuff drawn into the wrist (the player's robe as shipped: its sleeves 1.7 to 1.9 units in
+        # from their rims, up to 1.3 units inside the wrist)
+        shapes, at = self.cuff()
+        pts, faces = whole(shapes)
+        drawn_in = pts.copy()
+        drawn_in[at + 32:at + 48, :2] /= 3.0            # the cuff's middle ring, at z 3
+        out, _, held, _ = H.clearance(shapes, drawn_in, faces)
+        self.assertEqual(held, 4 * 16)
+        self.assertEqual(out, 0.75)                     # the rings at z 2.8, 3.05 and 3.3
+
+    def test_one_point_and_its_copy_let_through_is_a_touch(self):
+        # one body point at the worn surface, counted twice by its copy at a texture seam, is where the two surfaces
+        # meet, not an opening (Fargoth's neck under his shirt at 1,600 to 2,047 faces: one point of 15 held); two
+        # distinct points let through are counted
+        from unittest import mock
+        shapes, _ = self.cuff()
+        arm = shapes[0]
+        k = 12 * 16                                     # the arm's ring at z 3.05, under the cuff's middle
+        pts = arm['positions'][0]
+        copy = len(pts)
+        arm['positions'] = np.concatenate((pts, pts[k:k + 1]))[None]
+        arm['faces'] = np.concatenate((arm['faces'], [[copy, k + 1, k + 17]]))
+        whole_pts, faces = whole(shapes)
+
+        def uncovered(*marked):
+            def outermost(points, ways, tris, far):
+                top = np.array(far, float)
+                for m in marked:
+                    top[np.all(np.abs(points - pts[m]) < 1e-6, axis=1)] = -1.0
+                return top
+            return outermost
+        with mock.patch.object(H, 'outermost', uncovered(k)):
+            out, pair, held, depth = H.clearance(shapes, whole_pts, faces)
+        self.assertEqual((out, held, depth), (0.0, 4 * 16 + 1, 0.0))
+        self.assertEqual(pair, 'Tri Robe Sleeve / Tri B_N_Imperial_M_Forearm')
+        with mock.patch.object(H, 'outermost', uncovered(k, k + 1)):
+            out, _, held, _ = H.clearance(shapes, whole_pts, faces)
+        self.assertEqual((out, held), (round(3 / 65, 3), 4 * 16 + 1))
+
+    def test_a_hand_under_a_skirt_is_not_held_by_it(self):
+        # a hand hanging inside a skirt or a coat's tail moves apart from it: only a worn face on the point's own bone,
+        # its parent or its child holds it (the shapes carry their bones: label_bones with the skeleton)
+        skirt = tube(3.0, 0.0, 10.0, around=16, rings=6)
+        hand = tube(0.7, 2.0, 8.0, around=12, rings=6, centre=(1.8, 0.0))
+        up = {'bip01': None, 'bip01 pelvis': 'bip01', 'bip01 spine1': 'bip01 pelvis',
+              'bip01 r upperarm': 'bip01 spine1', 'bip01 r forearm': 'bip01 r upperarm',
+              'bip01 r hand': 'bip01 r forearm'}
+        shapes = [dict(shape('C_M_Skirt_common01', *skirt, part=8), skin=False),
+                  dict(shape('Tri Right Hand 0', *hand, part=6), skin=True)]
+        pts, faces = whole(shapes)
+        narrow = pts.copy()
+        narrow[:len(skirt[0]), :2] *= 0.6
+        self.assertGreater(H.clearance(shapes, narrow, faces)[0], H.CLEAR_OUT_MAX)    # no bones: judged
+        shapes[0]['bone_name'] = np.array(['bip01 pelvis'] * len(skirt[0]), dtype=object)
+        shapes[1]['bone_name'] = np.array(['bip01 r hand'] * len(hand[0]), dtype=object)
+        shapes[0]['bone_up'] = shapes[1]['bone_up'] = up
+        self.assertEqual(H.clearance(shapes, narrow, faces)[:3], (0.0, '', 0))
+        # a sleeve on the upper arm still holds the forearm under it
+        sleeve = self.wearer()
+        sleeve[0]['bone_name'] = np.array(['bip01 r forearm'] * sleeve[0]['positions'].shape[1], dtype=object)
+        sleeve[1]['bone_name'] = np.array(['bip01 r upperarm'] * sleeve[1]['positions'].shape[1], dtype=object)
+        sleeve[2]['bone_name'] = np.array(['bip01 spine1'] * sleeve[2]['positions'].shape[1], dtype=object)
+        for s in sleeve:
+            s['bone_up'] = up
+        out, at, _, _ = H.clearance(sleeve, *self.narrowed(sleeve, 0.55))
+        self.assertGreater(out, H.CLEAR_OUT_MAX)
+        self.assertEqual(at, 'Tri Robe Sleeve / Tri B_N_Imperial_M_Forearm')
+
+    def test_next_bones(self):
+        up = {'bip01 pelvis': None, 'bip01 r thigh': 'bip01 pelvis', 'bip01 r calf': 'bip01 r thigh'}
+        self.assertTrue(H.next_bones(up, 'bip01 r thigh', 'bip01 r thigh'))
+        self.assertTrue(H.next_bones(up, 'bip01 r calf', 'bip01 r thigh'))
+        self.assertTrue(H.next_bones(up, 'bip01 pelvis', 'bip01 r thigh'))
+        self.assertFalse(H.next_bones(up, 'bip01 pelvis', 'bip01 r calf'))
+        self.assertTrue(H.next_bones(up, '', 'bip01 r calf'))
+
+    def test_skin_and_worn_are_told_by_texture(self):
+        # skinned clothing names its shapes as the body does: a robe's 'Tri Chest 0' and a glove's 'Tri Right Hand 0'
+        # are worn, the beast races' own 'Tri Right Foot' and 'Tri Tail' are skin; the texture tells them apart (the
+        # race's own meshes carry its tx_b_n_ textures), a shape named for an armour or clothing mesh stays worn
+        cases = [('Tri Chest', 'textures/tx_b_n_dark elf_f_c.bmp', True),
+                 ('Tri Chest 0', 'textures/tx_c_robe_comm3_01.bmp', False),
+                 ('Tri Chest 0', 'textures/tx_a_chitin_c.bmp', False),
+                 ('Tri Right Hand 0', 'textures/tx_c_glove_extravagant_1f.bmp', False),
+                 ('Tri Right Hand 0', 'textures/tx_b_n_imperial_m_hfinger.bmp', True),
+                 ('Tri Right Foot', 'textures/tx_b_n_khajiit_f_f.bmp', True),
+                 ('Tri Tail', 'textures/tx_b_n_argonian_f_t.bmp', True),
+                 ('Tri Rectangle02', 'textures/tx_b_n_argonian_f_hair03.tga', True),
+                 ('Tri A_NordicIron_Helm 1', 'textures/tx_b_n_argonian_m_hair02.bmp', False),
+                 ('B_N_Dark Elf_M_Neck', 'textures/tx_b_n_dark elf_m_n.bmp', True)]
+        shapes = [{'name': n, 'material': k} for k, (n, _, _) in enumerate(cases)]
+        H.mark_skin(shapes, [{'texture_index': t} for _, t, _ in cases])
+        self.assertEqual([s['skin'] for s in shapes], [want for _, _, want in cases])
+        untextured = [{'name': 'Tri Chest 0', 'material': 0}]
+        H.mark_skin(untextured, [{'texture_index': None}])
+        self.assertNotIn('skin', untextured[0])
+        self.assertTrue(H._is_skin(untextured[0]))      # the name rule stands where no texture is named
+
+    def test_a_robe_named_as_the_body_is_judged_as_worn(self):
+        # the common robe's shapes are 'Tri Chest 0' to 2: by name they were skin, so nothing it covered was judged
+        arm = tube(1.0, 0.0, 10.0, around=12, rings=10)
+        sleeve = tube(1.5, 2.0, 8.0, around=16, rings=6)
+        shapes = [dict(shape('Tri Right Hand 0', *arm, part=6), material=0),
+                  dict(shape('Tri Chest 0', *sleeve, part=3), material=1)]
+        pts, faces = whole(shapes)
+        narrow = pts.copy()
+        narrow[len(arm[0]):, :2] *= 0.55
+        self.assertEqual(H.measure(shapes, narrow, faces, {})['clear_held'], 0)    # both skin by name
+        H.mark_skin(shapes, [{'texture_index': 'textures/tx_b_n_imperial_m_hfinger.bmp'},
+                             {'texture_index': 'textures/tx_c_robe_comm3_01.bmp'}])
+        row = H.measure(shapes, narrow, faces, {})
+        self.assertGreater(row['clear_out'], H.CLEAR_OUT_MAX)
+        self.assertEqual(row['clear_at'], 'Tri Chest 0 / Tri Right Hand 0')
+        self.assertEqual(H.measure(shapes, pts, faces, {})['clear_out'], 0.0)
+
+    def test_a_part_alone_is_worn_whatever_its_names(self):
+        # a player's robe baked alone (its shapes 'Tri Chest 0' to 2) against its wearer: every shape of it is worn
+        arm = tube(1.0, 0.0, 10.0, around=12, rings=10)
+        sleeve = tube(1.5, 2.0, 8.0, around=16, rings=6)
+        wearer = [shape('Tri Right Hand 0', *arm, part=6)]
+        part = [shape('Tri Chest 0', *sleeve, part=3)]
+        pts, faces = whole(part)
+        row = H.measure(part, pts * [0.55, 0.55, 1.0], faces, {}, under_shapes=wearer)
+        self.assertGreater(row['clear_out'], H.CLEAR_OUT_MAX)
+        self.assertEqual(H.measure(part, pts, faces, {}, under_shapes=wearer)['clear_out'], 0.0)
+
+
 class LabelTests(unittest.TestCase):
     def test_face_label_takes_the_majority(self):
         labels = np.array(['a', 'b', 'b', 'c'], dtype=object)

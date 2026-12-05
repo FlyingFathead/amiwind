@@ -33,15 +33,42 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72-dev5 (b556dee9, after v0.0.72-dev4) | 2026-12-05 | gate 15762 | The aim for picking a plant passes through the collision of sprite trees (collision-only models with a flora name), so a plant beside or behind such a tree can be picked; walls, drawn models, doors and walking are unchanged. Checked in Seyda Neen: on the same spot and view line the old engine aims at nothing and the fixed one picks the luminous russula behind the tree. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-21: reported in v0.0.47-dev1
 - 2026-11-17: seen again in v0.0.66: Seen again on the v0.0.66 release (Bitter Coast, Seyda Neen region): with the reduced tree model (the mesh flora_bc_tree_08 variants, drawn as a solid low trunk) the bracket fungi that grow from the side of the tree are not seen where the ...
 - 2026-11-30 12:00 +0200: seen again in v0.0.70-dev7: Seen again on the v0.0.70-dev7 image: luminous russulas growing right beside a sprite tree often cannot be picked, because the tree's flat picture takes the aim before the mushroom.
+- 2026-12-05: fixed in source: a gated commit, v0.0.72-dev5 (b556dee9, after v0.0.72-dev4); gate 15762: The aim for picking a plant passes through the collision of sprite trees (collision-only models with a flora name), so a plant beside or behind such a tree can be picked; walls, drawn models, doors and walking are unchanged.
 
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.56 (30 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Status: 29 October 2026](#status-29-october-2026)
+- [Status: 21 October 2026](#status-21-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Related](#related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 29 October 2026
 

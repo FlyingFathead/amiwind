@@ -162,6 +162,13 @@ int main(void){
     /* d. a text under a box drawn over it is hidden, not on top of the box's text */
     begin();AW_UIText(40,60,"Under the box",-1);AW_UIBox(20,40,280,80);AW_UIText(40,60,"On the box",-1);
     assert(faults("a box over a text hides it")==0);
+    /* e. INVENTORY-ITEM-INFO-67: a picture is held to the text's rules: a text on it, a picture on the frame */
+    begin();AW_UIBox(10,10,100,60);AW_LayoutRecord(AW_LAYOUT_PICTURE,18,18,32,32,"picture");AW_UIText(30,20,"Over",-1);
+    assert(faults("a text on a picture")==1);
+    begin();AW_UIBox(10,10,100,60);AW_LayoutRecord(AW_LAYOUT_PICTURE,12,20,32,32,"picture");
+    assert(faults("a picture on its box's frame")==1);
+    begin();AW_UIBox(10,10,100,60);AW_LayoutRecord(AW_LAYOUT_PICTURE,18,18,32,32,"picture");AW_UIText(54,20,"Beside",-1);
+    assert(faults("a text beside a picture")==0);
 
     /* 3. THE SCREENS ON THE HELPER SHOW NONE */
     /* the message box: 1 to 6 lines, 1 to 3 buttons (aw_msgbox_rules.c on the shared metrics) */
@@ -199,33 +206,181 @@ int main(void){
         assert(faults("the hint box in a narrow area")==0 && h>0 && record.rect[1].w==120);
         assert(AW_UIHintBox(8,6,304,188,"",2)==0);
     }
-    /* INVENTORY-ITEM-INFO-67: the item information box (aw_iteminfo.c) on the helper: a sword's properties (no scroll
-     * bar, OK and Equip), a Cast Once scroll with its effect and a long text (the scroll bar, at the top and at the
-     * end), an item with OK alone; the text of each kind as the original's tooltip words it */
+    /* INVENTORY-ITEM-INFO-67: the item information box (aw_iteminfo.c) on the helper, as the original's tooltip shows an
+     * item (OpenMW 0.53 mwgui/tooltips.cpp createToolTip, mwclass/<kind>.cpp getToolTipInfo), with the maintainer's
+     * design (ITEM-INFO-PICTURE-ENCHANT-ICONS-72): the caption (the name and the count) centred, the item's picture as
+     * large as the box allows in a square on the right (the 32 x 32 icon three times, a 16 x 16 one six), the lines
+     * centred left of it, an enchantment's effects at the left each beside its effect icon as the character windows
+     * list them, the written text at the left, a weight or value of 0 left out, the box sized to what it shows and
+     * centred in its area; a sword (OK and Equip), the Feather Belt (Cast When Used), Wraithguard (Constant Effect,
+     * eight effects: the scroll bar between the lines and the square), a Cast Once scroll with a long text and no icons
+     * (the scroll bar, at the top and at the end), armour (OK alone; the player's rating), a potion, gold, a thrown
+     * weapon, an item with no line at all */
     {
-        aw_inventory_item_t it;aw_iteminfo_extra_t x;aw_iteminfo_t *b;static char body[6000];int k,lines;
+        aw_inventory_item_t it;aw_iteminfo_extra_t x;aw_iteminfo_t *b;aw_layout_t l;static char body[6000];
+        static unsigned char pic32[32*32],pic16[16*16],icons[AW_ITEMINFO_EFFECTS*AW_ITEMINFO_FX_PIXELS];
+        unsigned char ok[AW_ITEMINFO_EFFECTS];int k,lines,t[4],sq[4],visible,px,py,first,icon_n,y;
+        const aw_layout_rect_t *pic,*name,*r,*icon;
+        for(k=0;k<32*32;k++)pic32[k]=(unsigned char)(1+k%250);
+        for(k=0;k<16*16;k++)pic16[k]=(unsigned char)(1+k%250);
+        for(k=0;k<(int)sizeof(icons);k++)icons[k]=(unsigned char)(3+k%200);
         memset(&it,0,sizeof(it));strcpy(it.id,"steel longsword");strcpy(it.name,"Steel Longsword");
         it.category=AW_INV_WEAPON;it.weapon=2;it.damage[0]=2;it.damage[1]=15;it.damage[2]=1;it.damage[3]=12;
         it.damage[4]=1;it.damage[5]=10;it.health=600;it.weight=24;it.value=96;it.flags=AW_INV_EQUIP;
-        memset(&x,0,sizeof(x));x.condition_known=1;x.condition=.5f;
+        memset(&x,0,sizeof(x));x.condition_known=1;x.condition=.5f;x.count=1;
+        x.picture=pic32;x.picture_w=x.picture_h=32;
         b=AW_ItemInfoOpen(&it,&x,"Equip");
-        assert(b && b->lines<15 && strstr(b->text,"Type: Long Blade, One Handed") && strstr(b->text,"Chop: 2 - 15"));
-        assert(strstr(b->text,"Slash: 1 - 12") && strstr(b->text,"Thrust: 1 - 10") && strstr(b->text,"Condition: 300/600"));
-        assert(strstr(b->text,"Weight: 24\nValue: 96"));
-        begin();AW_ItemInfoDraw(b,0,0);assert(faults("item information: a sword, OK and Equip")==0);
+        assert(b && b->lines<12 && !strcmp(b->title,"Steel Longsword"));
+        assert(!strcmp(b->text,"Type: Long Blade, One Handed\nChop: 2 - 15\nSlash: 1 - 12\nThrust: 1 - 10\n"
+                               "Condition: 300/600\nWeight: 24\nValue: 96"));
+        /* sized to what it shows, centred in the area; the square three times the icon, the largest multiple of it the
+         * area holds between the caption and the button row (120 rows) */
+        assert(b->box[2]<AW_ITEMINFO_W && b->box[3]<AW_ITEMINFO_H && b->title_h==AW_ITEMINFO_TITLE_H);
+        assert(b->square==96 && !b->scroll);
+        assert(AW_ITEMINFO_H-AW_LayoutBoxHeight(0,AW_ITEMINFO_TITLE_H,1,0)==120);
+        n=(b->box[0]-AW_ITEMINFO_X)-(AW_ITEMINFO_X+AW_ITEMINFO_W-(b->box[0]+b->box[2]));assert(n>=-1 && n<=1);
+        n=(b->box[1]-AW_ITEMINFO_Y)-(AW_ITEMINFO_Y+AW_ITEMINFO_H-(b->box[1]+b->box[3]));assert(n>=-1 && n<=1);
+        begin();AW_ItemInfoDraw(b,0,0);assert(faults("item information: a sword, its picture, OK and Equip")==0);
+        /* the square: right in the content, at its top, inside the frame, above the button row; the lines left of it
+         * (the gap between), as high as the square (more than the seven lines) */
+        AW_ItemInfoLayout(b,&l,t,&visible);AW_ItemInfoSquare(b,&l,sq);
+        assert(sq[2]==96 && sq[3]==96 && sq[0]+sq[2]==l.content[0]+l.content[2] && sq[1]==l.content[1]);
+        assert(sq[0]>=b->box[0]+aw_layout_metrics.edge+1 && sq[0]+sq[2]<=b->box[0]+b->box[2]-aw_layout_metrics.edge-1);
+        assert(sq[1]+sq[3]<=l.button[0][1]-aw_layout_metrics.content_gap && l.content[3]==96 && visible==7);
+        assert(t[0]+t[2]+AW_ITEMINFO_SQUARE_GAP==sq[0]);
+        for(pic=name=NULL,k=0;k<record.count;k++){
+            r=&record.rect[k];
+            if(r->kind==AW_LAYOUT_PICTURE && !strcmp(r->label,"picture"))pic=r;
+            if(r->kind==AW_LAYOUT_TEXT && !strcmp(r->label,"Steel Longsword"))name=r;
+            /* every line keeps left of the square */
+            if(r->kind==AW_LAYOUT_TEXT && r->y>=t[1] && r->y<t[1]+t[3])assert(r->x+r->w<sq[0]);
+        }
+        assert(pic && name && pic->x==sq[0] && pic->y==sq[1] && pic->w==96 && pic->h==96);
+        assert(name->y<l.content[1]);   /* the name alone in the caption's row */
+        px=pic->x;py=pic->y;           /* every pixel of the icon three times */
+        assert(frame[py*320+px]==pic32[0] && frame[(py+2)*320+px+2]==pic32[0] && frame[(py+3)*320+px+3]==pic32[33]);
+        assert(frame[(py+95)*320+px+95]==pic32[32*32-1] && frame[(py+93)*320+px+93]==pic32[32*32-1]);
+        /* the lines centred in their area */
+        for(k=0;k<record.count;k++){
+            r=&record.rect[k];
+            if(r->kind!=AW_LAYOUT_TEXT || strncmp(r->label,"Weight: 24",10))continue;
+            n=(r->x-t[0])-(t[0]+t[2]-(r->x+r->w+1));assert(n>=-1 && n<=1);
+            break;
+        }
+        assert(k<record.count);
         assert(AW_ItemInfoKey(b,K_ESCAPE,0,0,0,0)==AW_ITEMINFO_CLOSE && AW_ItemInfoKey(b,'e',0,0,1,0)==AW_ITEMINFO_ACTION);
         /* ITEM-VIEW-ENTER-UNEQUIPS-67: Enter (one of the window's use keys) is the box's OK: it closes the box and never
          * acts on the item; before (4307f71f6) it did the item's action, an Unequip on a worn one */
         assert(AW_ItemInfoKey(b,K_ENTER,0,0,1,0)==AW_ITEMINFO_CLOSE && AW_ItemInfoKey(b,K_ENTER,0,0,0,0)==AW_ITEMINFO_CLOSE);
         AW_ItemInfoClose(b);
-        /* a Cast Once scroll: its enchantment, its effect line and its text, which needs the scroll bar */
+        /* three of them, and the inventory's 16 x 16 picture: six times its size in the same square */
+        x.count=3;x.picture=pic16;x.picture_w=x.picture_h=16;
+        b=AW_ItemInfoOpen(&it,&x,"Equip");assert(b && !strcmp(b->title,"Steel Longsword (3)") && b->square==96);
+        begin();AW_ItemInfoDraw(b,0,0);assert(faults("item information: three swords, a 16 x 16 picture")==0);
+        for(pic=NULL,k=0;k<record.count;k++)if(record.rect[k].kind==AW_LAYOUT_PICTURE)pic=&record.rect[k];
+        assert(pic && pic->w==96);px=pic->x;py=pic->y;
+        assert(frame[py*320+px]==pic16[0] && frame[(py+5)*320+px+5]==pic16[0] && frame[(py+6)*320+px+6]==pic16[17]);
+        AW_ItemInfoClose(b);
+        /* no picture: no square, the lines the box's whole width */
+        x.picture=NULL;b=AW_ItemInfoOpen(&it,&x,"Equip");assert(b && !b->square);
+        AW_ItemInfoLayout(b,&l,t,&visible);AW_ItemInfoSquare(b,&l,sq);assert(!sq[2] && t[2]==l.content[2]);
+        AW_ItemInfoClose(b);
+        /* the Feather Belt: Cast When Used, its one effect beside its icon (the character windows' 12 x 12, a 13-row line,
+         * the text 14 pixels right of the icon's edge and 4 rows down), then its charge, centred */
+        memset(&it,0,sizeof(it));strcpy(it.id,"feather belt");strcpy(it.name,"Feather Belt");it.category=AW_INV_CLOTHING;
+        it.slots=1U<<AW_SLOT_BELT;it.weight=1;it.value=38;it.enchant_kind=AW_ENCH_USED;strcpy(it.enchantment,"feather_en");
+        it.charge_max=50;it.flags=AW_INV_EQUIP;
+        memset(&x,0,sizeof(x));x.count=1;x.picture=pic32;x.picture_w=x.picture_h=32;
+        x.magic="Feather 20 pts for 10 secs on Self";x.effects=1;memset(ok,1,sizeof(ok));x.effect_icon=icons;x.effect_ok=ok;
+        b=AW_ItemInfoOpen(&it,&x,"Equip");
+        assert(b && !strcmp(b->text,"Weight: 1\nValue: 38\nCast When Used\nFeather 20 pts for 10 secs on Self\nCharge: 50/50"));
+        assert(b->effects==1 && b->lines==5 && b->mark[3]==1 && !b->mark[2] && !b->mark[4]);
+        assert(AW_ItemInfoRowHeight(b,3)==AW_ITEMINFO_FX_ROW && AW_ItemInfoRowHeight(b,2)==AW_ITEMINFO_ROW);
+        begin();AW_ItemInfoDraw(b,0,0);assert(faults("item information: the Feather Belt, its effect's icon")==0);
+        AW_ItemInfoLayout(b,&l,t,&visible);AW_ItemInfoSquare(b,&l,sq);
+        assert(sq[2]==96 && t[0]+t[2]+AW_ITEMINFO_SQUARE_GAP==sq[0]);
+        for(icon=NULL,icon_n=0,k=0;k<record.count;k++)
+            if(record.rect[k].kind==AW_LAYOUT_PICTURE && !strcmp(record.rect[k].label,"effect icon")){icon=&record.rect[k];icon_n++;}
+        y=t[1]+3*AW_ITEMINFO_ROW;   /* under Weight, Value and the kind */
+        assert(icon_n==1 && icon->x==t[0] && icon->y==y && icon->w==12 && icon->h==12);
+        assert(frame[y*320+t[0]]==icons[0] && frame[(y+11)*320+t[0]+11]==icons[143]);
+        for(first=1,k=0;k<record.count;k++){
+            r=&record.rect[k];
+            if(r->kind!=AW_LAYOUT_TEXT)continue;
+            if(!strncmp(r->label,"Feather 20",10)){assert(r->x==t[0]+AW_ITEMINFO_FX_TEXT && r->y==y+4);first=0;}
+            if(!strncmp(r->label,"Charge: 50/50",13)){
+                assert(r->y==y+AW_ITEMINFO_FX_ROW+1);n=(r->x-t[0])-(t[0]+t[2]-(r->x+r->w+1));assert(n>=-1 && n<=1);
+            }
+            if(!strncmp(r->label,"Cast When Used",14)){n=(r->x-t[0])-(t[0]+t[2]-(r->x+r->w+1));assert(n>=-1 && n<=1);}
+        }
+        assert(!first);
+        AW_ItemInfoClose(b);
+        /* an effect whose icon this build has not: the empty framed place the lists draw */
+        ok[0]=0;b=AW_ItemInfoOpen(&it,&x,"Equip");assert(b && !b->effect_ok[0]);
+        begin();AW_ItemInfoDraw(b,0,0);assert(faults("item information: an effect without its icon")==0);
+        assert(frame[y*320+t[0]]==AW_UIColor(150,135,104) && frame[(y+1)*320+t[0]+1]==AW_UIColor(0,0,0));
+        AW_ItemInfoClose(b);ok[0]=1;
+        /* Wraithguard: Constant Effect, eight effects each beside its icon; the lines need more than the area's 120 rows,
+         * so the box takes the area's height and the scroll bar stands between the lines and the square */
+        memset(&it,0,sizeof(it));strcpy(it.id,"wraithguard");strcpy(it.name,"Wraithguard");it.category=AW_INV_ARMOUR;
+        it.slots=1U<<AW_SLOT_RGAUNTLET;it.armor=80;it.health=400;it.shield_class=2;it.weight=15;it.value=500000;
+        it.armor_skill_base=30;it.enchant_kind=AW_ENCH_CONSTANT;strcpy(it.enchantment,"wraithguard_en");it.flags=AW_INV_EQUIP;
+        memset(&x,0,sizeof(x));x.count=1;x.picture=pic32;x.picture_w=x.picture_h=32;
+        x.magic="Shield 10 pts\nResist Blight Disease 50%\nReflect 20%\nResist Shock 10%\nResist Fire 10%\n"
+                "Resist Frost 10%\nResist Magicka 10%\nResist Poison 10%";
+        x.effects=8;x.effect_icon=icons;x.effect_ok=ok;
+        b=AW_ItemInfoOpen(&it,&x,"Equip");
+        {static const char want[]="Armor Rating: 80\nCondition: 400/400\nWeight: 15 (Heavy)\nValue: 500000\nConstant Effect\n"
+                                  "Shield 10 pts\nResist Blight Disease 50%";
+         assert(b && !strncmp(b->text,want,strlen(want)));}
+        assert(b->effects==8 && b->lines==13 && b->scroll && b->square==96);
+        for(k=0;k<13;k++)assert(b->mark[k]==(k<5?0:k-4));
+        assert(b->box[3]==AW_ITEMINFO_H && b->box[2]<AW_ITEMINFO_W);   /* 5 x 8 + 8 x 13 = 144 rows: the area's height */
+        begin();AW_ItemInfoDraw(b,0,0);assert(faults("item information: Wraithguard at the top, scroll bar")==0);
+        AW_ItemInfoLayout(b,&l,t,&visible);AW_ItemInfoSquare(b,&l,sq);
+        assert(visible==11 && l.content[3]==120);   /* the five lines and six effects: 40 + 78 = 118 rows */
+        assert(t[0]+t[2]+AW_ITEMINFO_BAR+AW_ITEMINFO_SQUARE_GAP==sq[0]);   /* the bar beside the lines, the square after */
+        for(icon_n=0,k=0;k<record.count;k++){
+            r=&record.rect[k];
+            if(r->kind==AW_LAYOUT_PICTURE && !strcmp(r->label,"effect icon")){icon_n++;assert(r->x==t[0] && r->y+r->h<=t[1]+t[3]);}
+            if(r->kind==AW_LAYOUT_TEXT && r->y>=t[1] && r->y<t[1]+t[3])assert(r->x+r->w<=t[0]+t[2]);
+        }
+        assert(icon_n==6);
+        AW_ItemInfoKey(b,K_END,0,0,0,0);assert(b->top==3);   /* Value, the kind and the eight effects: 120 rows */
+        begin();AW_ItemInfoDraw(b,0,0);assert(faults("item information: Wraithguard at its end")==0);
+        AW_ItemInfoLayout(b,&l,t,&visible);assert(visible==10);
+        for(icon_n=0,first=1,k=0;k<record.count;k++){
+            r=&record.rect[k];
+            if(r->kind==AW_LAYOUT_PICTURE && !strcmp(r->label,"effect icon")){icon_n++;assert(r->y+r->h<=t[1]+t[3]);}
+            if(r->kind==AW_LAYOUT_TEXT && !strcmp(r->label,"Resist Poison 10%")){assert(r->x==t[0]+AW_ITEMINFO_FX_TEXT);first=0;}
+        }
+        assert(icon_n==8 && !first);
+        AW_ItemInfoKey(b,K_DOWNARROW,0,0,0,0);assert(b->top==3);   /* the end holds */
+        AW_ItemInfoKey(b,K_HOME,0,0,0,0);assert(b->top==0);
+        AW_ItemInfoKey(b,K_PGDN,0,0,0,0);assert(b->top==3);         /* ten lines down, held at the end */
+        AW_ItemInfoClose(b);
+        /* a Cast Once scroll: its enchantment's kind after the value, its effect lines at the left (no effect numbers
+         * given: no icons, the plain rows), its text after an empty line, at the left, which needs the scroll bar */
         memset(&it,0,sizeof(it));strcpy(it.id,"sc_icarianflight");strcpy(it.name,"Scroll of Icarian Flight");
         it.category=AW_INV_BOOK;it.weight=.2f;it.value=50;it.enchant_kind=AW_ENCH_ONCE;strcpy(it.enchantment,"icarian");
         for(k=0,body[0]=0;k<60;k++)strcat(body,"The words of the scroll run on, line after line, past the box's height. ");
         memset(&x,0,sizeof(x));x.magic="Jump 1000 pts for 3 secs on Self\nSlowfall 1 pt for 9 secs on Self";x.body=body;
         b=AW_ItemInfoOpen(&it,&x,"Use");
-        assert(b && b->lines>15 && strstr(b->text,"Weight: 0.2\nValue: 50\n\nCast Once\nJump 1000 pts"));
+        assert(b && b->lines>15 && b->title_h==AW_ITEMINFO_TITLE_H);   /* no picture: the name alone */
+        {static const char want[]="Weight: 0.2\nValue: 50\nCast Once\nJump 1000 pts for 3 secs on Self\n"
+                                  "Slowfall 1 pt for 9 secs on Self\n\nThe words of the scroll";
+         assert(!strncmp(b->text,want,strlen(want)));}
+        assert(b->box[2]==AW_ITEMINFO_W && b->box[3]==AW_ITEMINFO_H);   /* the whole area, the lines scroll */
         begin();AW_ItemInfoDraw(b,0,0);assert(faults("item information: a scroll at the top, scroll bar")==0);
+        AW_ItemInfoLayout(b,&l,t,&visible);assert(visible==15 && t[2]==l.content[2]-AW_ITEMINFO_BAR);
+        for(first=1,k=0;k<record.count;k++){
+            r=&record.rect[k];
+            if(r->kind!=AW_LAYOUT_TEXT || r->y<t[1])continue;
+            if(!strncmp(r->label,"Cast Once",9)){n=(r->x-t[0])-(t[0]+t[2]-(r->x+r->w+1));assert(n>=-1 && n<=1);}
+            if(!strncmp(r->label,"Jump 1000",9) || !strncmp(r->label,"Slowfall",8))assert(r->x==t[0]);
+            if(!strncmp(r->label,"The words",9) && first){assert(r->x==t[0]);first=0;}
+        }
+        assert(!first);
         lines=b->lines;
         AW_ItemInfoKey(b,K_END,0,0,0,0);assert(b->top>0 && b->top<lines);
         begin();AW_ItemInfoDraw(b,0,0);assert(faults("item information: the scroll at its end")==0);
@@ -235,12 +390,35 @@ int main(void){
         /* armour: its rating, condition, the weight's class; nothing to do with it: OK alone */
         memset(&it,0,sizeof(it));strcpy(it.id,"iron_cuirass");strcpy(it.name,"Iron Cuirass");it.category=AW_INV_ARMOUR;
         it.slots=1U<<AW_SLOT_CUIRASS;it.armor=15;it.health=500;it.shield_class=2;it.weight=30;it.value=50;
+        it.armor_skill_base=30;
         b=AW_ItemInfoOpen(&it,NULL,NULL);
-        assert(b && strstr(b->text,"Armor Rating: 15\nCondition: 500/500\nWeight: 30 (Heavy)\nValue: 50"));
+        assert(b && !strcmp(b->text,"Armor Rating: 15\nCondition: 500/500\nWeight: 30 (Heavy)\nValue: 50"));
         begin();AW_ItemInfoDraw(b,0,0);assert(faults("item information: armour, OK alone")==0);
         assert(AW_ItemInfoKey(b,'e',0,0,1,0)==AW_ITEMINFO_CLOSE);   /* no action: the use key is OK */
         AW_ItemInfoClose(b);
-        printf("item information box: properties, effects and text by kind, scroll bar, buttons on the helper ok\n");
+        /* the player's rating of it (mwclass/armor.cpp): 15 x a Heavy Armor of 45 / 30 = 22.5, its whole number; a
+         * piece that weighs nothing keeps its own armour and has no weight line */
+        memset(&x,0,sizeof(x));x.skill_known=1;x.skill=45;
+        assert(AW_ItemInfoText(&it,&x,body,sizeof(body))>0 && !strncmp(body,"Armor Rating: 22\n",17));
+        it.weight=0;assert(AW_ItemInfoText(&it,&x,body,sizeof(body))>0 && !strcmp(body,"Armor Rating: 15\nCondition: 500/500\nValue: 50"));
+        /* a potion: its weight always, its value left out at 0, its effects centred */
+        memset(&it,0,sizeof(it));strcpy(it.id,"p_restore_health_s");strcpy(it.name,"Standard Restore Health");
+        it.category=AW_INV_POTION;it.flags=AW_INV_ALCHEMY;it.alchemy_kind=AW_ALCHEMY_POTION;
+        memset(&x,0,sizeof(x));x.magic="Restore Health 10 pts for 5 secs";
+        assert(AW_ItemInfoText(&it,&x,body,sizeof(body))>0 && !strcmp(body,"Weight: 0\nRestore Health 10 pts for 5 secs"));
+        /* gold: the amount in the caption, no Value line; a thrown weapon: twice its damage, no condition */
+        memset(&it,0,sizeof(it));strcpy(it.id,"Gold_001");strcpy(it.name,"Gold");it.category=AW_INV_MISC;it.value=1;
+        AW_ItemInfoCaption(&it,250,label,sizeof(label));assert(!strcmp(label,"Gold (250)"));
+        assert(AW_ItemInfoText(&it,NULL,body,sizeof(body))==0);
+        memset(&it,0,sizeof(it));strcpy(it.id,"iron throwing knife");strcpy(it.name,"Iron Throwing Knife");
+        it.category=AW_INV_WEAPON;it.weapon=12;it.damage[0]=2;it.damage[1]=4;it.health=100;it.weight=.1f;it.value=1;
+        assert(AW_ItemInfoText(&it,NULL,body,sizeof(body))>0 && !strcmp(body,"Type: Marksman\nAttack: 4 - 8\nWeight: 0.1\nValue: 1"));
+        /* an item with no line at all (no weight, no value): the caption and OK */
+        memset(&it,0,sizeof(it));strcpy(it.id,"plain ring");strcpy(it.name,"Plain Ring");it.category=AW_INV_CLOTHING;
+        b=AW_ItemInfoOpen(&it,NULL,NULL);assert(b && !b->lines && !b->text[0]);
+        begin();AW_ItemInfoDraw(b,0,0);assert(faults("item information: no line, the caption and OK")==0);
+        AW_ItemInfoClose(b);
+        printf("item information box: the caption, the picture's square on the right, the effects beside their icons, the lines by kind, sized and centred, scroll bar, buttons on the helper ok\n");
     }
     /* the HUD with ONE focus title (HUD-TEXTS-OVERLAP-67: aw_scene.c AW_SceneDraw draws one) */
     begin();AW_UIObjectName("Sellus Gravius",1);assert(faults("after: one title under the view")==0);

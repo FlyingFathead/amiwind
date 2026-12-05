@@ -37,7 +37,7 @@
   "tracker": {"enum": ["progress", "game-features", "mwscript", "census", "quests"]},
   "version": {"type": "string", "pattern": "^v\\d+\\.\\d+\\.\\d+(-[a-z]+\\d+)?$"},
   "register_id": {"type": "string", "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$"},
-  "text": {"type": "string", "minLength": 1, "maxLength": 1200},
+  "text": {"type": "string", "minLength": 1, "maxLength": 8000},
   "priorities": {
    "type": "object", "additionalProperties": false, "required": ["P0", "P1", "P2", "P3"],
    "properties": {"P0": {"type": "integer", "minimum": 0}, "P1": {"type": "integer", "minimum": 0},

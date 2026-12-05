@@ -13,7 +13,7 @@ from mwad.paths import resolve_data_files, ensure_external
 from area_config import BALMORA_INTERIORS
 from build_jobs import add_jobs, resolve_jobs
 from build_parallel import ordered_map
-from prepare_area import build_room_cached, populate
+from prepare_area import build_room_cached, populate, room_creatures
 from vis_options import add_vis_option, map_threads
 
 
@@ -56,8 +56,11 @@ def prepare(data_files, scene, qbsp, vis, light, ffmpeg='ffmpeg', jobs=None, vis
         from interior_plants import install_room_files
         install_room_files(scene, slug, report)
         print('Balmora interior ready:', slug, report['bytes'], flush=True)
-    return populate(data, scene, rooms, reports, ffmpeg, jobs,
-                    include_exterior=False, report_name='balmora-interiors.json')
+    report = populate(data, scene, rooms, reports, ffmpeg, jobs,
+                      include_exterior=False, report_name='balmora-interiors.json')
+    # the rooms' levelled and placed creatures, as the room stages write them (ROOM-ACTORS-NO-ROW-72: the three rats
+    # of Drarayne Thelas' house and storage, Tharys Ancestral Tomb's three undead points)
+    return room_creatures(data, scene, rooms, report, 'balmora-interiors.json')
 
 
 if __name__ == '__main__':

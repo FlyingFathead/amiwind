@@ -1,0 +1,641 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""The original's effect activators, one effect per kind (EFFECT-ACTIVATORS-DRAWN-72, v0.0.72).
+
+Morrowind places waterfall mist, water spray, steam, smoke and rising bubbles as activators whose models hold a
+particle system (NiParticleSystemController) and no solid shape of their own. AmiWind draws each KIND with one effect,
+designed once and reused at every placement: the builder runs the kind's model through its own particle system (birth
+rate, life, speed, cone, wind, grow and fade, colour keys, texture, blend; the snapshot of tools/ghostfence_effects.py,
+rules from OpenMW components/nifosg/particle.cpp, read, not copied) and keeps what it shows as the effect's design, a
+row of numbers in id1/world/efx.dat and a few frames in id1/world/efx.spr; the engine's aw_efx (rules and drawing with
+no engine state, as aw_stormfx) draws it, in the game and in DemoWind alike (effects 10 to 14, docs/DEMOWIND.md).
+
+The three looks (engine aw_efx.h AW_EFX_PLUME .. AW_EFX_RISING):
+  PLUME   the mist and the water spray: many short-lived particles thrown out and pulled back down, baked into one plume
+          seen from the side (GLOW_FRAMES frames, cycled), drawn as one sprite facing the view (as the Ghostfence glow);
+  PUFFS   steam and smoke: PUFFS puffs rising the emitter's rise in its particle life, growing and thinning (the frames
+          of the puff, the smoke's own method, tools/particle_emitters.py smoke_sprite: the smoke's frames are the very
+          frames of world/smoke.spr);
+  RISING  bubbles: the system's live bubbles, each rising its life and growing as the original's (grow over 6.67 s,
+          longer than the 4.33 s life: a bubble never reaches its full size), one small sprite each.
+
+    python3 tools/effect_kinds.py measure --data-files DIR [--json OUT]
+    python3 tools/effect_kinds.py table --data-files DIR --palette LMP --out FILE [--json OUT]
+
+measure: every effect activator the masters place (the room converter's rule, mwad.interior.EFFECT_ACTIVATOR, and the
+outdoor spray and smoke), by model: its kind, its placements outdoors and indoors, its particle systems' numbers and its
+drawn triangles (read only; the output names game files and stays private). table: the designs (world/efx.dat) and
+their frames (world/efx.spr, written beside OUT).
+
+In the game (step 3, engine aw_efx_world.c, on by default): the placements outdoors are world/efxplace.dat (place_rows:
+the plume kinds' effects of particles only, the waterfalls' mist and the Mournhold pavilion's spray; the volcanoes'
+steam and the chimneys' smoke keep world/smoke.aws), the rooms' are rows of their room maps (tools/chim/room_effects.py),
+and the image's default-game.cfg states the settings (EFX_CONFIG).
+
+Kept in a module of its own: only the image step reads it (tools/build_aga.py write_effects), so a change here re-keys
+the engine and image stages alone (as tools/ghostfence_effects.py).
+"""
+import argparse
+from collections import Counter, defaultdict
+import io
+import json
+import math
+from pathlib import Path
+import random
+import re
+import struct
+import sys
+
+_HERE = Path(__file__).resolve().parent
+for _p in (_HERE, _HERE.parent / 'src'):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+from editor_markers import EditorMarkers, read_masters  # noqa: E402
+from mwad.esm import GAME_MASTERS  # noqa: E402
+from mwad.interior import EFFECT_ACTIVATOR  # noqa: E402
+
+# measure's net: the room converter's effect rule and the effect words it has no need of (the outdoor water spray and
+# chimney smoke are activators too)
+MEASURED = re.compile(EFFECT_ACTIVATOR.pattern[:-1] + '|spray|smoke)')
+
+# The kinds (engine aw_efx.h AW_EFX_MIST .. AW_EFX_BUBBLES). The kind of a model is the activator's own word first, then
+# its particle texture's (particle_emitters.kind_of): a waterfall's mist is mist.
+KINDS = {'mist': 1, 'spray': 2, 'steam': 3, 'smoke': 4, 'bubbles': 5}
+ID_KINDS = (('bubble', 'bubbles'), ('mist', 'mist'), ('spray', 'spray'), ('steam', 'steam'), ('smoke', 'smoke'))
+LOOKS = {'plume': 1, 'puffs': 2, 'rising': 3}
+
+# The design of each kind: the model it is made from (the kind's most placed model of that look; the water spray's
+# only one), and its look. One design per kind; every placement of the kind is drawn with it.
+DESIGNS = (
+    ('mist', 'x/ex_waterfall_mist_01.nif', 'plume'),      # 176 placed, and _s_01 (247) has the same system
+    ('spray', 'x/ex_mh_pav_water_spray.nif', 'plume'),    # the Mournhold pavilion's 6
+    ('steam', 'x/ex_volcano_steam.nif', 'puffs'),         # 217 placed
+    ('smoke', 'chimney_smoke02.nif', 'puffs'),            # the smoke table's chimneys (tx_smokealpha00a: smoke.spr)
+    ('bubbles', 'f/active_bubbles00.nif', 'rising'),      # 94 placed, all in rooms
+)
+PUFFS = 3                        # the smoke's puffs a emitter (engine aw_atmos.c SMOKE_PUFFS)
+PLUME_FPS = 5                    # the plume's frames a second (the glow's, aw_atmos.c GLOW_FPS)
+RISING_SIDE = 8                  # texels across a bubble
+RISING_CUT = 40                  # a bubble texel shows where its alpha passes this (of 255)
+
+# Two files, as the glow's world/glow.awg and glow.spr (engine aw_efx.h): the designs hold no pixels, so the image's sky
+# palette overlay passes them by as a known opaque format (.dat); the frames are one Quake sprite, whose pixels the
+# overlay keeps off the sky bank as it does every sprite's (tools/sky_palette_overlay.py: no new format, so no re-key).
+# id1/world/efx.dat: AWX_HEAD ('AWX1', version, designs, frames, 0, the sprite's bytes), then designs x AWX_DESIGN:
+# <10B> kind, look, first frame, frames, frames a second, count (a plume 1, the puffs or the live bubbles of one
+# emitter), r, g, b (the particle texture's mean colour, alpha weighted), flags (bit 0 additive); <2H> width and height
+# (original units: a plume's extent; a puff's or a bubble's particle size, then 0); <3h> the plume's centre from its
+# model's origin in the model frame (original units; the game turns it by the placement and scales it); <3H> rise
+# (original units over a life: speed x life), life (ms), grow (ms, 0 none); <3b> direction x 127 in the model frame;
+# <B> 0; <H> birth rate x 10 a second.
+# id1/world/efx.spr: IDSP version 1 facing the view, every design's frames in order as single frames, each its own size
+# (the layout of tools/particle_emitters.py smoke_sprite), palette index 255 a hole.
+EFX_TABLE = 'world/efx.dat'
+EFX_SPRITE = 'world/efx.spr'
+RECEIPT = 'effect-kinds.json'
+AWX_MAGIC = b'AWX1'
+AWX_VERSION = 1
+AWX_HEAD = struct.Struct('<4sHHHHI')
+AWX_DESIGN = struct.Struct('<10B2H3h3H3bBH')
+AWX_DESIGNS_MAX = 32
+AWX_FRAMES_MAX = 128
+AWX_SIDE_MAX = 128
+AWX_BYTES_MAX = 65536            # the two files' resident budget (the plan of 4 December 2026: under 40 KB for these five)
+IDSP_HEAD = struct.Struct('<4siifiiifi')
+IDSP_FRAME = struct.Struct('<5i')
+
+# The placements outdoors (EFFECT-ACTIVATORS-DRAWN-72 step 3; engine aw_efx_world.c EFX_PLACE_*): the plume kinds' effect
+# activators that no outdoor path drew (the waterfalls' mist, the Mournhold pavilion's spray: particles only, no drawn
+# shape); the volcanoes' steam and the chimneys' smoke keep world/smoke.aws (tools/particle_emitters.py smoke_table),
+# the rooms' effects are rows of their room maps (tools/chim/room_effects.py). id1/world/efxplace.dat: "AWXP" <I> rows,
+# rows sorted by cell (x, then y), PLACE_ROW each: <hh> exterior cell of the placement, <3f> its position (original
+# units; a district the build presents as exterior cells at its moved place, tools/presented_exterior.py moved_position),
+# <B> kind (KINDS), <bb> its turn about the vertical (cos, sin x 127: where its model's +X points), <B> 0, <H> its scale x
+# 1000, <I> its reference (the world change list's key, tools/world_barriers.py reference_key: a script's Disable hides
+# it; the census credits it). A .dat, so the image's palette overlay passes it by (no pixels, no new format).
+EFX_PLACES = 'world/efxplace.dat'
+PLACE_MAGIC = b'AWXP'
+PLACE_ROW = struct.Struct('<hh3fBbbBHI')
+PLACE_ROWS_MAX = 4096
+PLACE_KINDS = ('mist', 'spray')
+CELL = 8192.0
+# the settings (engine aw_efx_world.c; not saved, stated by the image's default-game.cfg): on, each kind its own budget
+# (the rule of step 3; 0 the frame's budget to the nearest first), the range in local units, the frame's pixel budget
+EFX_CONFIG = ('aw_efx 1', 'aw_efx_rule 1', 'aw_efx_range 2048', 'aw_efx_pixels 6000')
+
+
+def kind_of(object_id, systems):
+    """The effect kind of an activator by its id, else by the first of its particle systems' textures that names a kind
+    (a bubble texture is the bubbles kind); None for neither. tools/chim/room_effects.py kind_of is the same rule."""
+    low = (object_id or '').casefold()
+    for word, kind in ID_KINDS:
+        if word in low:
+            return kind
+    from particle_emitters import kind_of as emitter_kind
+    for system in systems:
+        kind = emitter_kind('', system.get('texture', ''), '')
+        kind = {'bubble': 'bubbles'}.get(kind, kind)
+        if kind in KINDS:
+            return kind
+    return None
+
+
+def drawn_triangles(raw, N):
+    """(triangles, [shape names]) of the NIF's shapes drawn: reached from a root through nodes none of which is hidden
+    (flags bit 1) or a collision root, and no editor marker (OpenMW nifloader: a node named EditorMarker, or a shape
+    under one, is not drawn in the game)."""
+    data = N.Data()
+    data.read(io.BytesIO(raw))
+    triangles, names = 0, []
+
+    def walk(node):
+        nonlocal triangles
+        if node is None or int(getattr(node, 'flags', 0)) & 1 or type(node).__name__ == 'RootCollisionNode':
+            return
+        name = getattr(node, 'name', b'')
+        name = name.decode('cp1252', 'replace') if isinstance(name, bytes) else str(name or '')
+        if 'editormarker' in name.casefold():
+            return
+        if type(node).__name__ in ('NiTriShape', 'NiTriStrips'):
+            shape = getattr(node, 'data', None)
+            if shape is not None:
+                triangles += int(getattr(shape, 'num_triangles', 0) or 0)
+                names.append(name)
+            return
+        for child in getattr(node, 'children', None) or []:
+            walk(child)
+    for root in data.roots:
+        walk(root)
+    return triangles, names
+
+
+def _round(value, places=2):
+    if isinstance(value, float):
+        return round(value, places)
+    if isinstance(value, (list, tuple)):
+        return [_round(v, places) for v in value]
+    return value
+
+
+def system_numbers(system):
+    """The plain numbers of one particle system (ghostfence_effects.particle_systems) for the report."""
+    emitter, particles = system['emitter'], system['particles']
+    return {'texture': system['texture'], 'additive': system['additive'], 'rate': _round(system['rate'], 3),
+            'lifetime': _round(system['lifetime']), 'lifetime_random': _round(system['lifetime_random']),
+            'speed': _round(system['speed']), 'speed_random': _round(system['speed_random']),
+            'size': _round(system['size']), 'vertical': _round(list(system['vertical'])),
+            'horizontal': _round(list(system['horizontal'])), 'box': _round(list(system['box'])),
+            'emitter_at': _round([float(v) for v in emitter[3, :3]], 1),
+            'particles_at': _round([float(v) for v in particles[3, :3]], 1),
+            'winds': [[_round(f), _round(list(d))] for f, d in system['winds']], 'point_forces': system['point_forces'],
+            'grow': _round(system['grow']), 'fade': _round(system['fade']),
+            'colours': [[_round(t), _round(list(c))] for t, c in (system['colours'] or [])],
+            'live': live_count(system)}
+
+
+def live_count(system):
+    """The particles alive at once: birth rate x mean life (ghostfence_effects.snapshot's count)."""
+    return max(1, int(round(system['rate'] * (system['lifetime'] + system['lifetime_random'] / 2))))
+
+
+def measure(data_files):
+    """{models: [...], by_kind: {...}}: every placed effect activator's model, its kind, placements and systems."""
+    from ghostfence_effects import particle_systems
+    from prepare_scenery import nif_reader
+    N = nif_reader()
+    markers = EditorMarkers(data_files, masters=GAME_MASTERS)
+    _, objects, _, _, cells = read_masters(data_files, with_cells=True)
+    placed = defaultdict(Counter)
+    ids = defaultdict(set)
+    for _master, cell in cells:
+        side = 'interior' if cell['flags'] & 1 else 'exterior'
+        for ref in cell['refs']:
+            if ref.get('deleted'):
+                continue
+            object_id = ref.get('id', '').casefold()
+            obj = objects.get(object_id)
+            if not obj or obj['type'] != 'ACTI' or not MEASURED.search(object_id):
+                continue
+            model = obj['model'].replace('\\', '/').casefold()
+            placed[model][side] += 1
+            ids[model].add(object_id)
+    models, by_kind = [], defaultdict(Counter)
+    for model in sorted(placed, key=lambda m: (-sum(placed[m].values()), m)):
+        raw = markers.raw(model)
+        entry = {'model': model, 'ids': sorted(ids[model]), 'exterior': placed[model]['exterior'],
+                 'interior': placed[model]['interior'], 'found': raw is not None}
+        if raw is not None:
+            systems = particle_systems(raw, N)
+            entry['triangles'], entry['shapes'] = drawn_triangles(raw, N)
+            entry['nif_bytes'] = len(raw)
+            entry['systems'] = [system_numbers(s) for s in systems]
+            entry['kind'] = kind_of(entry['ids'][0], systems) if entry['ids'] else None
+        else:
+            entry['kind'] = kind_of(entry['ids'][0], []) if entry['ids'] else None
+        models.append(entry)
+        key = entry['kind'] or ('drawn model' if entry.get('triangles') else 'other')
+        by_kind[key]['models'] += 1
+        by_kind[key]['exterior'] += entry['exterior']
+        by_kind[key]['interior'] += entry['interior']
+    return {'models': models, 'by_kind': {k: dict(v) for k, v in sorted(by_kind.items())}}
+
+
+# ---------------------------------------------------------------- the designs
+
+def bake_plume(systems, textures, palette, seed):
+    """The plume of a model's particle systems together as frames: {'frames': [(width, height, pixels)], 'centre':
+    model-frame point, 'width', 'height' (original units), 'visible': texels shown a frame}. As
+    ghostfence_effects.bake, with every system of the model in one picture, each particle in its own system's texture,
+    seen along the narrowest horizontal axis, its coverage dithered (the 8-bit view has no blending). An additive
+    system is covered like the others (the mist and the spray are not additive)."""
+    import numpy as np
+    from PIL import Image
+    from ghostfence_effects import (BAYER4, GLOW_FRAMES, GLOW_SNAPSHOTS, GLOW_SPRITE_SIZE, _nearest, snapshot)
+    snaps = [[[(p, r, c, k) for k, sy in enumerate(systems)
+               for p, r, c in snapshot(sy, random.Random(seed * 1000 + k * 100 + f * 10 + s))]
+              for s in range(GLOW_SNAPSHOTS)] for f in range(GLOW_FRAMES)]
+    allp = np.array([p for frame in snaps for snap in frame for p, _, _, _ in snap])
+    radius = max(r for frame in snaps for snap in frame for _, r, _, _ in snap)
+    flat = allp[:, :2] - allp[:, :2].mean(axis=0)
+    _, _, vt = np.linalg.svd(flat, full_matrices=False)
+    u_axis = np.array([vt[0][0], vt[0][1], 0.0])
+    w_axis = np.array([-u_axis[1], u_axis[0], 0.0])
+    us, zs = allp @ u_axis, allp[:, 2]
+    u0, u1, z0, z1 = us.min() - radius, us.max() + radius, zs.min() - radius, zs.max() + radius
+    width, height = float(u1 - u0), float(z1 - z0)
+    if width >= height:
+        tw, th = GLOW_SPRITE_SIZE, max(8, int(round(GLOW_SPRITE_SIZE * height / width)))
+    else:
+        tw, th = max(8, int(round(GLOW_SPRITE_SIZE * width / height))), GLOW_SPRITE_SIZE
+    sw, sh = tw * 2, th * 2
+    scale_u, scale_z = sw / width, sh / height
+    images = []
+    for tex in textures:
+        tex = tex if tex is not None else np.ones((8, 8, 4))
+        images.append(Image.fromarray((np.clip(tex, 0, 1) * 255).astype(np.uint8), 'RGBA'))
+    cache = {}
+    frames, visible = [], []
+    threshold = np.array([[(BAYER4[y % 4][x % 4] + 0.5) / 16 for x in range(tw)] for y in range(th)])
+    for frame in snaps:
+        rgb = np.zeros((sh, sw, 3))
+        cover_log = np.zeros((sh, sw))
+        weight = np.zeros((sh, sw))
+        for snap in frame:
+            for p, r, c, k in snap:
+                n = max(1, int(round(2 * r * scale_u)))
+                if (k, n) not in cache:
+                    cache[(k, n)] = np.asarray(images[k].resize((n, n), Image.Resampling.BILINEAR), dtype=float) / 255.0
+                t = cache[(k, n)]
+                cx, cy = (p @ u_axis - u0) * scale_u, (z1 - p[2]) * scale_z
+                x0, y0 = int(round(cx - n / 2)), int(round(cy - n / 2))
+                xa, ya, xb, yb = max(0, x0), max(0, y0), min(sw, x0 + n), min(sh, y0 + n)
+                if xa >= xb or ya >= yb:
+                    continue
+                patch = t[ya - y0:yb - y0, xa - x0:xb - x0]
+                a = patch[:, :, 3] * c[3] / GLOW_SNAPSHOTS
+                cover_log[ya:yb, xa:xb] += np.log(np.clip(1 - a, 1e-6, 1))
+                rgb[ya:yb, xa:xb] += patch[:, :, :3] * np.array(c[:3]) * a[:, :, None]
+                weight[ya:yb, xa:xb] += a
+        weight = weight.reshape(th, 2, tw, 2).mean(axis=(1, 3))
+        cover = 1 - np.exp(cover_log.reshape(th, 2, tw, 2).mean(axis=(1, 3)))
+        colour = rgb.reshape(th, 2, tw, 2, 3).mean(axis=(1, 3)) / np.maximum(1e-9, weight[:, :, None]) * 255
+        show = cover > threshold
+        index = _nearest(palette, np.clip(colour.reshape(-1, 3), 0, 255)).reshape(th, tw)
+        frames.append(np.where(show, index, 255).astype(np.uint8))
+        visible.append(int(show.sum()))
+    shown = np.argwhere(np.any(np.stack(frames) != 255, axis=0))
+    (ya, xa), (yb, xb) = (shown.min(axis=0), shown.max(axis=0) + 1) if len(shown) else ((0, 0), (th, tw))
+    du, dz = width / tw, height / th
+    depth = float((allp @ w_axis).mean())
+    centre = u_axis * (u0 + du * (xa + xb) / 2) + w_axis * depth + np.array([0.0, 0.0, z1 - dz * (ya + yb) / 2])
+    cut = [(int(xb - xa), int(yb - ya), f[ya:yb, xa:xb].tobytes()) for f in frames]
+    return {'frames': cut, 'centre': [float(v) for v in centre], 'width': float(du * (xb - xa)),
+            'height': float(dz * (yb - ya)), 'visible': visible, 'particles': len(snaps[0][0])}
+
+
+def sprite_frames(raw):
+    """[(width, height, pixels)] of a Quake sprite (IDSP version 1, single frames: the layout of
+    tools/particle_emitters.py smoke_sprite)."""
+    magic, version, _kind, _radius, _w, _h, count, _beam, _sync = IDSP_HEAD.unpack_from(raw, 0)
+    if magic != b'IDSP' or version != 1:
+        raise ValueError('Not a sprite')
+    at, out = IDSP_HEAD.size, []
+    for _ in range(count):
+        _type, _ox, _oy, w, h = IDSP_FRAME.unpack_from(raw, at)
+        at += IDSP_FRAME.size
+        out.append((w, h, bytes(raw[at:at + w * h])))
+        at += w * h
+    return out
+
+
+def rising_frame(data_files, palette, texture):
+    """One RISING_SIDE square frame of a bubble from its particle texture (alpha past RISING_CUT shows), or None."""
+    from PIL import Image
+    from particle_emitters import _read, _sources
+    _, files = _sources(data_files)
+    for ext in ('.dds', '.tga', '.bmp'):
+        source = files.get('textures/' + texture + ext)
+        if source is None:
+            continue
+        try:
+            image = Image.open(io.BytesIO(_read(source))).convert('RGBA')
+        except Exception:
+            continue
+        image = image.resize((RISING_SIDE, RISING_SIDE), Image.Resampling.BOX)
+        pal = Image.new('P', (1, 1))
+        pal.putpalette(palette)
+        indices = image.convert('RGB').quantize(palette=pal, dither=Image.Dither.NONE).tobytes()
+        alpha = image.tobytes()[3::4]
+        return (RISING_SIDE, RISING_SIDE, bytes(i if a > RISING_CUT and i != 255 else 255 for i, a in zip(indices, alpha)))
+    return None
+
+
+def emitter_direction(system):
+    """The system's mean throw (vertical and horizontal direction) in the model frame, a unit vector."""
+    import numpy as np
+    v, h = system['vertical'][0], system['horizontal'][0]
+    d = np.array((math.sin(v) * math.cos(h), math.sin(v) * math.sin(h), math.cos(v))) @ system['emitter'][:3, :3]
+    n = float(np.linalg.norm(d))
+    return tuple(float(x) / n for x in d) if n > 0 else (0.0, 0.0, 1.0)
+
+
+def design(kind, model, look, raw, N, files, data_files, palette):
+    """(design dict, frames) of one kind from its model, None when the model has no particle system."""
+    from ghostfence_effects import _texture_rgba, particle_systems
+    from particle_emitters import smoke_sprite, texture_colour
+    systems = particle_systems(raw, N) if raw else []
+    if not systems:
+        return None
+    first = systems[0]
+    rgb = texture_colour(files, first['texture'])
+    d = {'kind': kind, 'model': model, 'look': look, 'texture': first['texture'], 'rgb': list(rgb),
+         'additive': bool(first['additive']), 'rate': first['rate'], 'life': first['lifetime'],
+         'rise': first['speed'] * first['lifetime'], 'grow': first['grow'], 'direction': emitter_direction(first),
+         'centre': [0.0, 0.0, 0.0], 'systems': len(systems), 'fps': 0}
+    if look == 'plume':
+        b = bake_plume(systems, [_texture_rgba(files, s['texture']) for s in systems], palette, KINDS[kind])
+        frames = b['frames']
+        d.update(width=b['width'], height=b['height'], centre=b['centre'], count=1, fps=PLUME_FPS,
+                 visible_texels=b['visible'], particles=b['particles'])
+    elif look == 'puffs':
+        sprite = smoke_sprite(data_files, palette, texture=first['texture'])
+        if sprite is None:
+            return None
+        frames = sprite_frames(sprite)
+        d.update(width=first['size'], height=0.0, count=PUFFS)
+    else:
+        frame = rising_frame(data_files, palette, first['texture'])
+        if frame is None:
+            return None
+        frames = [frame]
+        d.update(width=first['size'], height=0.0, count=live_count(first))
+    return d, frames
+
+
+def efx_bytes(designs, frames):
+    """(world/efx.dat, world/efx.spr) of DESIGNS (each with 'frame0' and 'frame_count') and FRAMES [(width, height,
+    pixels)]."""
+    rows = []
+    for d in designs:
+        r, g, b = (max(0, min(255, int(v))) for v in d['rgb'])
+        rows.append(AWX_DESIGN.pack(
+            KINDS[d['kind']], LOOKS[d['look']], d['frame0'], d['frame_count'], d['fps'], min(255, d['count']), r, g, b,
+            1 if d['additive'] else 0, min(65535, int(round(d['width']))), min(65535, int(round(d['height']))),
+            *(max(-32768, min(32767, int(round(c)))) for c in d['centre']),
+            min(65535, int(round(d['rise']))), min(65535, int(round(d['life'] * 1000))),
+            min(65535, int(round(d['grow'] * 1000))), *(max(-127, min(127, int(round(c * 127)))) for c in d['direction']),
+            0, min(65535, int(round(d['rate'] * 10)))))
+    from ghostfence_effects import sprite_bytes      # the glow's sprite writer: single frames, each its own size
+    sprite = sprite_bytes(frames)
+    table = AWX_HEAD.pack(AWX_MAGIC, AWX_VERSION, len(designs), len(frames), 0, len(sprite)) + b''.join(rows)
+    return table, sprite
+
+
+def check_table(designs, frames):
+    """The table's limits (the engine's, aw_efx.h): the problems, [] when none."""
+    problems = []
+    if not 0 < len(designs) <= AWX_DESIGNS_MAX:
+        problems.append('%d designs, the engine takes 1 to %d' % (len(designs), AWX_DESIGNS_MAX))
+    if not 0 < len(frames) <= AWX_FRAMES_MAX:
+        problems.append('%d frames, the engine takes 1 to %d' % (len(frames), AWX_FRAMES_MAX))
+    for w, h, px in frames:
+        if not (0 < w <= AWX_SIDE_MAX and 0 < h <= AWX_SIDE_MAX) or len(px) != w * h:
+            problems.append('a frame of %d x %d (%d bytes)' % (w, h, len(px)))
+    size = (AWX_HEAD.size + len(designs) * AWX_DESIGN.size + IDSP_HEAD.size + len(frames) * IDSP_FRAME.size +
+            sum(len(f[2]) for f in frames))
+    if size > AWX_BYTES_MAX:
+        problems.append('%d bytes, past the budget of %d' % (size, AWX_BYTES_MAX))
+    return problems
+
+
+def efx_table(data_files, palette):
+    """(world/efx.dat bytes, world/efx.spr bytes, report): the design of every kind (DESIGNS) from the user's own game
+    data."""
+    from particle_emitters import _sources
+    from prepare_scenery import nif_reader
+    N = nif_reader()
+    markers = EditorMarkers(data_files, masters=GAME_MASTERS)
+    _, files = _sources(data_files)
+    designs, frames, report = [], [], {'designs': [], 'missing': []}
+    for kind, model, look in DESIGNS:
+        raw = markers.raw(model)
+        made = design(kind, model, look, raw, N, files, data_files, palette) if raw else None
+        if made is None:
+            report['missing'].append({'kind': kind, 'model': model, 'why': 'no model' if not raw else
+                                      'no particle system or texture'})
+            continue
+        d, fr = made
+        d['frame0'], d['frame_count'] = len(frames), len(fr)
+        frames += fr
+        designs.append(d)
+        row = {k: _round(v, 3) for k, v in d.items()}
+        row['frame_sizes'] = [[w, h] for w, h, _ in fr]
+        report['designs'].append(row)
+    problems = check_table(designs, frames)
+    if problems:
+        raise ValueError('effect table: ' + '; '.join(problems))
+    table, sprite = efx_bytes(designs, frames)
+    report['bytes'] = len(table) + len(sprite)
+    report['table_bytes'], report['sprite_bytes'] = len(table), len(sprite)
+    report['frames'] = len(frames)
+    return table, sprite, report
+
+
+def read_efx_table(table, sprite):
+    """(designs, frames) of world/efx.dat and world/efx.spr as dicts and (width, height, pixels) (tests,
+    measurements)."""
+    magic, version, ndesigns, nframes, _zero, sprite_bytes = AWX_HEAD.unpack_from(table, 0)
+    if magic != AWX_MAGIC or version != AWX_VERSION:
+        raise ValueError('Not an effect table')
+    if len(table) != AWX_HEAD.size + ndesigns * AWX_DESIGN.size or sprite_bytes != len(sprite):
+        raise ValueError('Effect table has the wrong shape')
+    names = ('kind', 'look', 'frame0', 'frames', 'fps', 'count', 'r', 'g', 'b', 'flags', 'width', 'height', 'cx', 'cy',
+             'cz', 'rise', 'life_ms', 'grow_ms', 'dx', 'dy', 'dz', 'zero', 'rate10')
+    designs = [dict(zip(names, AWX_DESIGN.unpack_from(table, AWX_HEAD.size + i * AWX_DESIGN.size)))
+               for i in range(ndesigns)]
+    frames = sprite_frames(sprite)
+    if len(frames) != nframes:
+        raise ValueError('Effect frames are not the table\'s')
+    return designs, frames
+
+
+# ---------------------------------------------------------------- the placements outdoors
+
+def place_rows(data_files, places=None):
+    """(rows, report): every placement outdoors of an effect activator of a PLACE_KINDS kind whose model is particles
+    only (a particle system, no drawn shape): an exterior cell's, or one of a district the build presents as exterior
+    cells (PLACES: tools/presented_exterior.py build_places; at its moved place, as tools/world_barriers.py
+    collision_boxes moves a box). One row a placement, at its origin: the engine adds the design's plume centre, turned
+    and scaled by the placement (aw_efx_world.c). The report: rows by kind, the presented ones, the skipped ones."""
+    from ghostfence_effects import particle_systems
+    from prepare_scenery import nif_reader
+    from presented_exterior import moved_position
+    from world_barriers import master_lists, placement_axes, reference_key
+    places = places or {}
+    N = nif_reader()
+    markers = EditorMarkers(data_files, masters=GAME_MASTERS)
+    _, objects, _, _, cells = read_masters(data_files, with_cells=True)
+    lists = master_lists(data_files)
+    models, rows, seen = {}, [], set()
+    by_kind, skipped, presented = Counter(), [], 0
+    for master, cell in cells:
+        place = None
+        if cell['flags'] & 1:
+            place = places.get((cell.get('name') or '').casefold())
+            if place is None:
+                continue
+        for ref in cell['refs']:
+            if ref.get('deleted'):
+                continue
+            object_id = ref.get('id', '').casefold()
+            obj = objects.get(object_id)
+            if not obj or obj['type'] != 'ACTI' or not MEASURED.search(object_id):
+                continue
+            model = obj['model'].replace('\\', '/').casefold()
+            if model not in models:
+                raw = markers.raw(model)
+                models[model] = (particle_systems(raw, N), drawn_triangles(raw, N)[0]) if raw else ([], 0)
+            systems, drawn = models[model]
+            kind = kind_of(object_id, systems)
+            if kind not in PLACE_KINDS or not systems or drawn:
+                continue
+            key = reference_key(master, ref['number'], lists)
+            if key is None or key in seen:
+                skipped.append({'id': ref.get('id'), 'master': master, 'number': ref['number'],
+                                'why': 'no reference key' if key is None else 'its reference twice'})
+                continue
+            seen.add(key)
+            x, y, z = (float(v) for v in ref['position'])
+            if place is not None:
+                (cx, cy), (x, y, z) = moved_position(place['offset'], x, y, z)
+                presented += 1
+            else:
+                cx, cy = int(math.floor(x / CELL)), int(math.floor(y / CELL))
+            axes = placement_axes(ref['rotation_radians'])
+            c, s = float(axes[0][0]), float(axes[1][0])
+            n = math.hypot(c, s)
+            c, s = (c / n, s / n) if n > 1e-6 else (1.0, 0.0)
+            scale = float(ref.get('scale', 1) or 1)
+            rows.append((cx, cy, x, y, z, KINDS[kind], max(-127, min(127, int(round(c * 127)))),
+                         max(-127, min(127, int(round(s * 127)))), 0, max(1, min(65535, int(round(scale * 1000)))), key))
+            by_kind[kind] += 1
+    if len(rows) > PLACE_ROWS_MAX:
+        raise ValueError('effect placement table exceeds the engine\'s bounds: %d rows' % len(rows))
+    rows.sort(key=lambda r: (r[0], r[1], r[2], r[3], r[4], r[10]))
+    return rows, {'rows': len(rows), 'by_kind': dict(sorted(by_kind.items())), 'presented': presented,
+                  'cells': len({(r[0], r[1]) for r in rows}), 'skipped': skipped}
+
+
+def place_table(rows):
+    """world/efxplace.dat of ROWS (place_rows)."""
+    return PLACE_MAGIC + struct.pack('<I', len(rows)) + b''.join(PLACE_ROW.pack(*r) for r in rows)
+
+
+def read_place_table(raw):
+    """The rows of world/efxplace.dat as dicts (tests, the census)."""
+    if raw[:4] != PLACE_MAGIC:
+        raise ValueError('Not an effect placement table')
+    count = struct.unpack_from('<I', raw, 4)[0]
+    if len(raw) != 8 + count * PLACE_ROW.size:
+        raise ValueError('Effect placement table has the wrong shape')
+    names = ('cx', 'cy', 'x', 'y', 'z', 'kind', 'cos', 'sin', 'zero', 'scale', 'reference')
+    return [dict(zip(names, PLACE_ROW.unpack_from(raw, 8 + i * PLACE_ROW.size))) for i in range(count)]
+
+
+def presented_places(args):
+    """The districts this build presents as exterior cells (tools/prepare_focus.py presented_places, from the image
+    step's --presented-receipt and --presented-cells); {} without them."""
+    receipt = getattr(args, 'presented_receipt', None)
+    if not receipt:
+        return {}
+    from prepare_focus import presented_places as places_of
+    return places_of(receipt, getattr(args, 'presented_cells', '') or '')
+
+
+def write(args, id1, out):
+    """The image step's part (tools/build_aga.py write_effects): id1/world/efx.dat, id1/world/efx.spr, the placements
+    outdoors id1/world/efxplace.dat (step 3), the settings' lines at the end of id1/default-game.cfg (EFX_CONFIG) and
+    the receipt out/effect-kinds.json. Without the game data no table is written (the engine then says so: DemoWind's
+    effects 10 to 14, dbg atmos status)."""
+    id1, out = Path(id1), Path(out)
+    data = getattr(args, 'data_files', None)
+    receipt = {'format': 'AmiWind effect kinds 1'}
+    if data:
+        palette = (id1 / 'gfx/palette.lmp').read_bytes()
+        table, sprite, report = efx_table(data, palette)
+        (id1 / 'world').mkdir(parents=True, exist_ok=True)
+        (id1 / EFX_TABLE).write_bytes(table)
+        (id1 / EFX_SPRITE).write_bytes(sprite)
+        receipt['table'] = report
+        rows, receipt['places'] = place_rows(data, presented_places(args))
+        (id1 / EFX_PLACES).write_bytes(place_table(rows))
+    path = id1 / 'default-game.cfg'
+    if path.is_file():
+        raw = path.read_bytes()
+        path.write_bytes(raw + (b'' if raw.endswith(b'\n') else b'\n') + ''.join(line + '\n' for line in EFX_CONFIG)
+                         .encode('ascii'))
+        receipt['config'] = list(EFX_CONFIG)
+    (out / RECEIPT).write_text(json.dumps(receipt, indent=1, default=str) + '\n', encoding='utf-8', newline='\n')
+    t, p = receipt.get('table') or {}, receipt.get('places') or {}
+    print('Effect kinds: %d designs (%s), %d frames, %d bytes%s; %d placements outdoors (%s; %d presented)' % (
+        len(t.get('designs', [])), ', '.join(d['kind'] for d in t.get('designs', [])), t.get('frames', 0),
+        t.get('bytes', 0), '; missing ' + ', '.join(m['kind'] for m in t['missing']) if t.get('missing') else '',
+        p.get('rows', 0), ', '.join('%s %d' % kv for kv in (p.get('by_kind') or {}).items()) or 'none',
+        p.get('presented', 0)), flush=True)
+    return receipt
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest='command', required=True)
+    m = sub.add_parser('measure', help='every placed effect activator model: kind, placements, systems (read only)')
+    m.add_argument('--data-files', type=Path, required=True)
+    m.add_argument('--json', type=Path)
+    t = sub.add_parser('table', help='the designs of the kinds (world/efx.dat; the frames beside OUT as .spr)')
+    t.add_argument('--data-files', type=Path, required=True)
+    t.add_argument('--palette', type=Path, required=True)
+    t.add_argument('--out', type=Path, required=True)
+    t.add_argument('--json', type=Path)
+    a = ap.parse_args(argv)
+    if a.command == 'table':
+        print('=== PHASE 1/1: the designs of the effect kinds ===', flush=True)
+        table, sprite, report = efx_table(a.data_files, a.palette.read_bytes())
+        a.out.write_bytes(table)
+        a.out.with_suffix('.spr').write_bytes(sprite)
+        text = json.dumps(report, indent=1, default=str)
+        if a.json:
+            a.json.write_text(text + '\n', encoding='utf-8', newline='\n')
+        print(text)
+        return 0
+    print('=== PHASE 1/1: the effect activators of the masters, by model ===', flush=True)
+    result = measure(a.data_files)
+    text = json.dumps(result, indent=1, default=str)
+    if a.json:
+        a.json.write_text(text + '\n', encoding='utf-8', newline='\n')
+    print(text)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

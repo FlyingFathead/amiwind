@@ -43,10 +43,6 @@
   "collision_margin": 224,
   "cut_models_over": 512,
   "region_core_overrides": {},
-  "resident_exclusions": {
-    "arvyn llerayn": "NPC model bake: alias vertex budget exceeded at every budget down to 192 vertices",
-    "fevyn ralen": "NPC model bake: alias vertex budget exceeded at every budget down to 192 vertices"
-  },
   "town": {
     "id": "vivec_city",
     "title": "Vivec",

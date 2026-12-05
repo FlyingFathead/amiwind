@@ -35,6 +35,10 @@ Modes, each part of the room stages' keys:
     table  (default) an aw_levelled entity per placed creature reference of a converted room
     off    none: the room maps as before v0.0.62 (only the listed creatures of the resident stage)
 """
+# Since v0.0.72 the town stages call it too (ROOM-ACTORS-NO-ROW-72): 'area' and 'balmora-interiors' write their rooms'
+# levelled and placed creatures through tools/prepare_area.py room_creatures (Addamasartus, Tharys Ancestral Tomb,
+# Drarayne Thelas' house and storage were the rooms left without them). The paragraph above keeps its earlier wording on
+# purpose: this module's text is part of the room stages' keys, a comment between statements is not.
 import os
 from pathlib import Path
 

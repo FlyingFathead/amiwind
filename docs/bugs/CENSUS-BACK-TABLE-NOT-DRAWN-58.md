@@ -6,7 +6,7 @@
 | --- | --- |
 | Reported by | maintainer |
 | First noticed | 1 November 2026, in v0.0.58-dev3 |
-| Where | Seyda Neen, Census and Excise Office, back room (map census, model *39) |
+| Where | Census and Excise Office back room: table furn_com_rm_table_04, reference 119574 (map census) |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.58-dev3 (last seen) |

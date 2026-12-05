@@ -7,6 +7,7 @@
 #include "aw_clock.h"
 #include "aw_npc_lod.h"
 #include "aw_inspect.h"
+#include "aw_vanish.h"
 int sb_lines;
 /* aw_inspect.c: the hint and the pinned snapshot, drawn here underneath the stat bars. */
 const char *(*aw_inspect_hint)(void);
@@ -165,8 +166,9 @@ static void place_cell(char *a,char *b,char *extra,int size,const float *p,int l
     cell_text(p,0,text,sizeof text);
     if(!place_extra(extra,size,text,limit)){cell_text(p,1,text,sizeof text);place_extra(extra,size,text,limit);}
 }
-/* "NOCLIP: ON" / "FLY: ON" and "GOD: ON" while the local player has that cheat
- * (compact: "NOCLIP" / "FLY" / "GOD"); empty otherwise. */
+/* "NOCLIP: ON" / "FLY: ON", "GOD: ON" and "VANISH: ON" while the local player has that cheat
+ * (compact: "NOCLIP" / "FLY" / "GOD" / "VANISH"); empty otherwise. Each mark shows its own switch: vanish (DBG-VANISH-72)
+ * adds its word and never shows as god or noclip. */
 static void cheat_text(int compact,char *out,int size) {
     edict_t *e;const char *move=NULL;
     out[0]=0;
@@ -177,6 +179,8 @@ static void cheat_text(int compact,char *out,int size) {
     if(move)snprintf(out,size,compact?"%s":"%s: ON",move);
     if((int)e->v.flags & FL_GODMODE)
         snprintf(out+strlen(out),size-(int)strlen(out),compact?"%sGOD":"%sGOD: ON",out[0]?" ":"");
+    if(AW_Vanished(e))
+        snprintf(out+strlen(out),size-(int)strlen(out),compact?"%sVANISH":"%sVANISH: ON",out[0]?" ":"");
 }
 /* Same rule as the cell: the shorter row that still fits, full text first. */
 static void place_cheats(char *a,char *b,char *extra,int size,int limit) {

@@ -279,7 +279,17 @@ trace_t SV_Move(vec3_t a,vec3_t mi,vec3_t ma,vec3_t b,int type,edict_t *e){
 int AW_AmbientFlags(struct edict_s *e){(void)e;return 0;}
 static int stationary;   /* HEART-OF-LORKHAN-FOLLOWS-DAGOTH-65: the fighter's record moves by no means */
 int AW_ActorStationary(struct edict_s *e){(void)e;return stationary;}
+/* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: the rule of an actor that cannot fight and the count of their slots (aw_combat.c,
+ * not in aw_combat.h); weak as above, so this file builds on the engine before them and fails there by its checks */
+int AW_CombatCannotFight(const aw_fighter_t *f,int still) __attribute__((weak));
+int AW_CombatPassives(void) __attribute__((weak));
 int aw_move_werewolf;   /* the player's werewolf form (aw_move.c): never here */
+/* DBG-VANISH-72: the vanished player (aw_vanish.c in the game), when the test says so; the end of the fights on him at
+ * vanish on (aw_combat.c, declared in aw_vanish.h), weak as above */
+static int vanished;
+struct edict_s *AW_VanishedEdict(void);
+struct edict_s *AW_VanishedEdict(void){return vanished?&edicts[1]:NULL;}
+int AW_CombatVanishEnd(void) __attribute__((weak));
 float AW_ActorCarriedWeight(const aw_actor_t *a){(void)a;return 0;}   /* the fighters here carry nothing */
 int AW_AmbientInWater(const float p[3]){(void)p;return 0;}   /* the swimmer chase's water test (never reached here) */   /* every fighter here walks (the flyer chase: test_ambient_lut.py) */
 qboolean AW_ActorStep(edict_t *e,vec3_t move,double dt){(void)dt;if(walled)return false;e->v.origin[0]+=move[0];e->v.origin[1]+=move[1];aw_sv_move_calls+=3;steps++;return true;}
@@ -320,14 +330,22 @@ int COM_FOpenFile(char *name,FILE **file){
 /* The actor record (aw_actorstate.c, aw_mwhost.c): one creature, "daedroth" (COMBAT-DAEDROTH-NO-HIT-51). */
 static int actor_tables=1;
 int AW_MwscriptActors(void){return actor_tables;}
+/* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: and the Heart of Lorkhan, "heart_akulakhan" (row 12): Morrowind.esm's record */
 int AW_ActorFind(const char *id){return !strcmp(id,"daedroth")?7:!strcmp(id,"a guard")?9:
-                                        playground && !strcmp(id,"mevil molor")?11:AW_ACTOR_NONE;}
+                                        playground && !strcmp(id,"mevil molor")?11:
+                                        !strcmp(id,"heart_akulakhan")?12:AW_ACTOR_NONE;}
 /* ESSENTIAL-DEATH-60: the resident "a guard" has a record whose flags this test sets; the message box is counted */
 static int guard_flags,boxes;static char box_text[320];
 void AW_MsgBoxShow(const char *text,const char *const *buttons,int count){assert(!buttons && count==0);boxes++;strcpy(box_text,text);}
 int AW_ActorBase(int row,aw_actor_base_t *out){
     int i;
     if(row==9){memset(out,0,sizeof(*out));out->flags=(unsigned char)guard_flags;return 1;}
+    /* the Heart: a creature of level 1, health 1000, Fight 0, all six attack values 0, no movement flag (the test's
+     * STATIONARY answers for it) */
+    if(row==12){memset(out,0,sizeof(*out));out->kind=1;out->level=1;out->health=1000;out->fatigue=100;
+        for(i=0;i<8;i++)out->attributes[i]=50;
+        for(i=0;i<27;i++)out->skills[i]=50;
+        return 1;}
     if(row!=7)return 0;
     memset(out,0,sizeof(*out));out->kind=1;out->level=16;out->health=180;out->fatigue=400;out->magicka=50;
     for(i=0;i<8;i++)out->attributes[i]=60;
@@ -390,6 +408,23 @@ static void write_actors(void){
 }
 static void tick(int n){
     int i;for(i=0;i<n;i++){sv.time+=host_frametime;realtime=sv.time;host_framecount++;AW_CombatPhysics();}
+}
+/* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: N frames of the Heart's script (LorkhanHeart: SetHealth 5000 every frame while
+ * HeartDestroyed is 0) as the script host runs it on a fighting actor (aw_mwhost.c host_actor: the record set, then
+ * to_fighter writes its health and base back to the slot's sheet), each before the frame's fight physics */
+static void heart_script_frames(edict_t *e,int n){
+    int i;
+    for(i=0;i<n;i++){
+        aw_fighter_t *w=(aw_fighter_t *)AW_CombatFighter(e);
+        if(w && !w->dead)w->health=w->health_max=5000;
+        tick(1);
+    }
+}
+/* the player's punch at E's front, watched from the attack button (as above), with the Heart's script every frame */
+static void heart_blow(edict_t *e){
+    edict_t *p=&edicts[1];
+    p->v.button0=1;heart_script_frames(e,1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;
+    heart_script_frames(e,50);fields[1][0]._float=2;heart_script_frames(e,1);
 }
 static int equipment_stores;
 static aw_fighter_t equipment_saved;
@@ -766,6 +801,82 @@ int main(void){
      AW_CombatClear();stationary=0;
      assert(AW_CombatEngage(npc,&f,NULL));tick(100);assert(npc->v.origin[0]>x0+50);
      AW_CombatClear();printf("stationary fighter ok: stayed at %.0f, the walker moved\n",(double)x0);}
+    /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: an actor that cannot fight never enters combat (OpenMW 0.51 combat.cpp
+     * isAggressionCapable: an actor that cannot move is never aggressive; aicombat.cpp: no actions for a totally static
+     * creature). The Heart of Lorkhan's record (a creature, Fight 0, every attack value 0, no movement, 1000 health),
+     * struck by the player standing in its reach: it takes a slot only for the blows (the health bar, HitOnMe) and
+     * fights no one: no hostile, no battle music, no battle cry, no target, no swing (its sound, its attack, its
+     * readout), no push on the player, no knock. With its script's SetHealth 5000 every frame (heart_script_frames: the
+     * script host writes the record's health and base back to the slot's sheet) it stays alive and its bar full under
+     * every blow. The engine before ran the whole attack cycle on it: a hostile that swung at the player in reach. */
+    {edict_t saved=*resident,*was_target=target;eval_t was_id=fields[3][3];vec3_t was_at;aw_fighter_t heart,other;
+     const aw_fighter_t *hf;int k,was_start,was_music,was_swings,was_sounds,was_player_swings,was_printed,was_shown,pl;
+     float was_readout=0,was_dice=1;
+     for(k=0;k<cvar_count;k++){
+         if(!strcmp(cvars[k]->name,"aw_combat_readout"))was_readout=cvars[k]->value;
+         if(!strcmp(cvars[k]->name,"aw_combat_dice"))was_dice=cvars[k]->value;
+     }
+     VectorCopy(p->v.origin,was_at);
+     AW_CombatClear();p->v.health=60;p->v.button0=0;stationary=1;run("aw_combat_cmd readout on");
+     run("aw_combat_cmd dice off");                      /* every blow in reach lands: the blows are certain */
+     assert(AW_CombatActorLoad("heart_akulakhan",&heart) && heart.creature==1 && !heart.fight && !heart.weapon);
+     assert(heart.health_max==1000 && !heart.damage[0][1] && !heart.damage[2][1]);
+     /* the rule: a creature with no weapon, every attack 0, and Fight 0 or no movement. A creature that cannot move
+      * but has attack values (the Kwama Queens) still strikes; a person (hand to hand) is never such an actor */
+     if(AW_CombatCannotFight){
+         assert(AW_CombatCannotFight(&heart,1) && AW_CombatCannotFight(&heart,0));
+         assert(AW_CombatActorLoad("daedroth",&other) && !AW_CombatCannotFight(&other,1) && !AW_CombatCannotFight(&other,0));
+         other.fight=0;assert(!AW_CombatCannotFight(&other,1));                 /* still: its attacks strike */
+         memset(other.damage,0,sizeof(other.damage));other.fight=90;
+         assert(AW_CombatCannotFight(&other,1) && !AW_CombatCannotFight(&other,0));
+         assert(AW_CombatActorLoad("mevil molor",&other) && !other.creature && !AW_CombatCannotFight(&other,1));
+         heart.weapon=4;assert(!AW_CombatCannotFight(&heart,1));heart.weapon=0;
+     }
+     /* the Heart 30 units in front of the player, struck */
+     fields[3][3].string=add_string("heart_akulakhan");resident->v.netname=add_string("Heart of Lorkhan");
+     resident->v.solid=SOLID_BBOX;resident->v.origin[0]=p->v.origin[0]=0;p->v.origin[1]=470;resident->v.origin[1]=500;
+     target=resident;
+     was_start=voices[AW_VOICE_START];was_music=music_on;was_swings=AW_CombatStats()->npc_swings;
+     was_player_swings=AW_CombatStats()->player_swings;
+     heart_blow(resident);
+     hf=AW_CombatFighter(resident);
+     assert(hf && AW_CombatSlotState(resident,NULL)==1 && AW_CombatStats()->player_swings==was_player_swings+1);
+     assert(AW_CombatHostiles()==0 && !AW_PlayerInCombat());                 /* it does not fight the player */
+     assert(!AW_CombatTargetOf(resident,&pl) && !pl);                        /* and no one else */
+     assert(voices[AW_VOICE_START]==was_start && music_on==was_music);       /* no battle cry, no battle music */
+     if(AW_CombatPassives)assert(AW_CombatPassives()==1);
+     /* ten seconds in its reach: no swing, no sound of one, no blow on the player, no step; it stands on its idle */
+     was_sounds=sounds;
+     heart_script_frames(resident,500);
+     assert(AW_CombatStats()->npc_swings==was_swings && sounds==was_sounds && p->v.health==60);
+     assert(resident->v.origin[0]==0 && resident->v.origin[1]==500 && p->v.origin[1]==470);
+     assert(AW_CombatHostiles()==0 && music_on==was_music && voices[AW_VOICE_START]==was_start);
+     /* ten more blows under its script: alive, at the script's 5000 of 5000, its bar full; never down */
+     for(k=0;k<10;k++){
+         float fraction,alpha;
+         heart_blow(resident);hf=AW_CombatFighter(resident);
+         assert(hf && !hf->dead && !hf->knocked && hf->health==5000 && hf->health_max==5000);
+         assert(aw_combat_enemy_bar(&fraction,&alpha) && fraction>.98f);
+     }
+     assert(AW_CombatStats()->player_swings==was_player_swings+11 && AW_CombatStats()->npc_swings==was_swings);
+     assert(AW_CombatSlotState(resident,NULL)==1 && AW_CombatHostiles()==0 && p->v.health==60);
+     /* the same blow without its script's frame lands (the blows above were real, the script held the health) */
+     {float h=hf->health,fa=hf->fatigue;
+      p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;tick(50);
+      fields[1][0]._float=2;hf=AW_CombatFighter(resident);
+      assert(hf && (hf->health<h || hf->fatigue<fa) && !hf->knocked);}
+     /* a direct engage (the console's chim actors fight) takes it in the same way, with one console line */
+     AW_CombatClear();was_printed=printed;was_shown=items_shown;
+     assert(AW_CombatTestEngage(resident,0));
+     assert(printed==was_printed+1 && items_shown==was_shown+1 && voices[AW_VOICE_START]==was_start);
+     assert(AW_CombatSlotState(resident,NULL)==1 && AW_CombatHostiles()==0 && !AW_PlayerInCombat());
+     tick(200);assert(AW_CombatStats()->npc_swings==was_swings && p->v.health==60);
+     /* the same record able to walk, with Fight 0 and no attack, still cannot fight */
+     AW_CombatClear();stationary=0;
+     assert(AW_CombatTestEngage(resident,0) && AW_CombatHostiles()==0);
+     AW_CombatClear();Cvar_SetValue("aw_combat_dice",was_dice);Cvar_SetValue("aw_combat_readout",was_readout);
+     *resident=saved;fields[3][3]=was_id;target=was_target;VectorCopy(was_at,p->v.origin);
+     printf("cannot-fight actor ok: struck 12 times, no hostile, no swing, held at its script's health\n");}
     /* DAGOTH-UR-NO-ANIMATIONS-65: a skeletal fighter (Dagoth Ur's table layout from tools/creature_tables.py, with
      * its spellcast group) plays its own run, attack and cast frames, not the idle's; without a cast group the cast
      * stands on the idle */
@@ -1827,6 +1938,54 @@ int main(void){
             (long)AW_CombatStats()->player_hits,(double)AW_CombatStats()->dealt_health);
      AW_CombatClear();aw_move_werewolf=0;Cvar_SetValue("aw_combat_dice",1);target=npc;
      aw_combat_werewolf=NULL;aw_combat_claw_mult=NULL;p->v.health=60;}
+    /* DBG-VANISH-72 (aw_vanish.h; OpenMW 0.51 actors.cpp engageCombat and aicombat.cpp isTargetMagicallyHidden: no actor
+     * fights a target it cannot see): while the player has vanished the fight on him under way ends at vanish on
+     * (AW_CombatVanishEnd), no fight on him starts (on sight, a script's StartCombat or a crime alike: the engage is
+     * refused) and no blow reaches him, the world's damage takes nothing, and his own blows strike no one and start no
+     * fight; a fight between two actors goes on; once vanish ends an actor engages him again. Fails on the code before:
+     * no AW_CombatVanishEnd, the engage and its blows on the vanished player, the world damage, his blows on the guard. */
+    {aw_fighter_t a,b;int k;float keep_flags=p->v.flags;unsigned long swings0,player_swings0;
+     assert(AW_CombatVanishEnd);
+     AW_CombatClear();aw_combat_scene();p->v.health=60;p->v.button0=0;p->v.flags=0;
+     npc->v.solid=resident->v.solid=SOLID_BBOX;npc->v.health=resident->v.health=0;
+     npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[1]=0;
+     resident->v.origin[0]=1000;resident->v.origin[1]=0;
+     assert(AW_CombatActorLoad("mevil molor",&a) && AW_CombatEngage(npc,&a,NULL) && AW_CombatHostiles()==1);
+     vanished=1;
+     assert(AW_CombatVanishEnd()==1 && AW_CombatHostiles()==0 && !AW_CombatFighter(npc));
+     assert(!AW_CombatEngage(npc,&a,NULL) && AW_CombatHostiles()==0 && !AW_CombatFighter(npc));
+     swings0=AW_CombatStats()->npc_swings;
+     for(k=0;k<400;k++)tick(1);
+     assert(AW_CombatStats()->npc_swings==swings0 && p->v.health==60);
+     AW_CombatHurtPlayer(25,"a test");assert(p->v.health==60);
+     /* his blows on the guard beside him: no swing lands, no fight starts */
+     resident->v.origin[0]=p->v.origin[0]+20;resident->v.origin[1]=p->v.origin[1];target=resident;
+     player_swings0=AW_CombatStats()->player_swings;
+     for(k=0;k<3;k++){
+         p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;tick(50);
+         fields[1][0]._float=2;tick(1);
+     }
+     if(AW_CombatStats()->player_swings!=player_swings0 || AW_CombatFighter(resident) || AW_CombatHostiles()){
+         fprintf(stderr,"vanish: the player's blows: %ld swings, the guard %s, %d hostiles (expected none)\n",
+                 (long)(AW_CombatStats()->player_swings-player_swings0),AW_CombatFighter(resident)?"fights":"is calm",
+                 AW_CombatHostiles());
+         assert(0);
+     }
+     /* two actors fight on while he is away */
+     AW_CombatClear();Cvar_SetValue("aw_combat_dice",0);
+     npc->v.origin[0]=1000;npc->v.origin[1]=0;resident->v.origin[0]=1020;resident->v.origin[1]=0;
+     npc->v.health=resident->v.health=0;
+     assert(AW_CombatActorLoad("mevil molor",&a) && AW_CombatActorLoad("a guard",&b));
+     a.health=a.health_max=5000;b.health=b.health_max=5000;
+     assert(AW_CombatEngageAgainst(npc,&a,resident,&b));
+     for(k=0;k<1500 && AW_CombatFighter(resident) && AW_CombatFighter(resident)->health>=5000;k++)tick(1);
+     assert(AW_CombatFighter(npc) && AW_CombatFighter(resident) && AW_CombatFighter(resident)->health<5000);
+     /* back: an actor engages him again */
+     AW_CombatClear();Cvar_SetValue("aw_combat_dice",1);vanished=0;
+     npc->v.origin[0]=500;npc->v.origin[1]=0;npc->v.health=0;
+     assert(AW_CombatActorLoad("mevil molor",&a) && AW_CombatEngage(npc,&a,NULL) && AW_CombatHostiles()==1);
+     printf("vanish ok: the fight on him ended, none started, no world damage, his blows struck no one; actors fight on\n");
+     AW_CombatClear();p->v.flags=keep_flags;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;target=npc;}
     printf("combat ok: %ld steps, %ld sounds\n",(long)steps,(long)sounds);
     AW_CombatClear();assert(items_hidden>=items_shown);   /* every release hides them */
     return 0;

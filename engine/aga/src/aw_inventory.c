@@ -2384,6 +2384,32 @@ static const area_t *area_narrow(unsigned long n){
     area_narrow_used[slot-AREA_MAX]=++area_clock;area_narrow_loads++;area_load_bytes+=(unsigned long)areas[slot].bytes;
     return &areas[slot];
 }
+/* CHIM-CROSSING-SLUGGISH-43: the read-ahead's switch (aw_placed areas ahead 0|1: 1 by default, not saved) and what it
+ * did: areas read ahead and their bytes, placed cells, pictures, the slowest frame of it, carried passes a crossing
+ * left out (focus_load) */
+int aw_area_ahead=1;
+static unsigned long ahead_areas,ahead_bytes,ahead_placed,ahead_pictures,carried_skipped;static double ahead_worst;
+/* the index position of area KEY (the index in memory: no read), -1 none */
+static long area_index_of(unsigned long key){
+    int lo=0,hi=(int)area_keys-1,mid;
+    if(!area_index)return -1;
+    while(lo<=hi){
+        mid=(lo+hi)/2;
+        if(focus_u32(area_index+mid*12)==key)return mid;
+        if(focus_u32(area_index+mid*12)<key)lo=mid+1;else hi=mid-1;
+    }
+    return -1;
+}
+/* area KEY read ahead into the cache of areas (as an area left: the least recently used ones go first, at most
+ * AREA_CACHE_BYTES), so the crossing that joins it takes it without a read; 1 read */
+static int area_ahead_read(unsigned long key){
+    long n=area_index_of(key);int slot;area_t got;
+    if(n<0 || !area_read_at((unsigned long)n,&got))return 0;
+    if(got.bytes>AREA_CACHE_BYTES || (slot=area_cache_slot(got.bytes))<0){area_free(&got);return 0;}
+    areas[slot]=got;area_narrow_used[slot-AREA_MAX]=++area_clock;
+    ahead_areas++;ahead_bytes+=(unsigned long)got.bytes;
+    return 1;
+}
 static unsigned long area_name_hash(const char *s){
     unsigned long h=2166136261ul;
     for(;*s;s++){unsigned c=(unsigned char)*s;if(c>='A' && c<='Z')c+=32;h=((h^c)*16777619ul)&0xFFFFFFFFul;}
@@ -2685,17 +2711,55 @@ static int pic_find(const char *id){
     int i;for(i=0;i<pic_used;i++)if(!AW_InventoryCompare(pic_cache[i].id,id))return i;
     return -1;
 }
-static void pic_warm(const char *id){
-    char key[72];pic_t *p;int w=0,h=0,k;
-    if(!aw_area_picture_read || strlen(id)>=sizeof(p->id) || pic_find(id)>=0)return;
-    Q_snprintf(key,sizeof(key),"big:%s",id);
+/* CHIM-CROSSING-SLUGGISH-43: area A's picture of its item K into P, from memory: 1 copied (or known to have none,
+ * as AW_AreaIcon answers), 0 not usable */
+static int pic_copy(const area_t *a,int k,pic_t *p){
+    unsigned long o=focus_u32(a->pic+k*8),n=focus_u32(a->pic+k*8+4);const byte *b;int w,h;
+    if(!n){p->w=p->h=0;return 1;}
+    if(o+n>(unsigned long)a->bytes || n<8)return 0;
+    b=a->blob+o;
+    if(memcmp(b,"AWI1",4))return 0;
+    w=b[4]|(b[5]<<8);h=b[6]|(b[7]<<8);
+    if(w<1 || h<1 || w>PIC_MAX || h>PIC_MAX || n!=8+(unsigned long)w*(unsigned long)h)return 0;
+    memcpy(p->px,b+8,(size_t)w*(size_t)h);p->w=(short)w;p->h=(short)h;
+    return 1;
+}
+/* a carried kind's picture that an outdoor crossing left for the read-ahead (pic_warm with DISK 0) */
+static int pic_pending;
+/* DISK 1: a picture no loaded area has is read now from the icon pack (a load: a new map, a room; as before).
+ * CHIM-CROSSING-SLUGGISH-43: DISK 0 (an outdoor crossing): an area left lately (the cache) gives it from memory, else
+ * it waits for the read-ahead (pic_pending), never a read in the crossing's frame; DISK 2 (the read-ahead): from an
+ * area left lately, else read now. 1 when it read the icon pack. */
+static int pic_warm(const char *id,int disk){
+    char key[72];pic_t *p;int w=0,h=0,k,i;
+    if(!aw_area_picture_read || strlen(id)>=sizeof(p->id) || pic_find(id)>=0)return 0;
     /* the place's own areas have it (the cache of areas left is not counted on: it may be trimmed) */
-    {int i;for(i=0;i<area_count;i++)if((k=area_item_find(&areas[i],id))>=0 && focus_u32(areas[i].pic+k*8+4))return;}
-    if(!pic_cache && !(pic_cache=(pic_t *)AW_TryMalloc(PIC_CACHE*sizeof(pic_t))))return;
-    if(pic_used>=PIC_CACHE)return;
+    for(i=0;i<area_count;i++)if((k=area_item_find(&areas[i],id))>=0 && focus_u32(areas[i].pic+k*8+4))return 0;
+    if(!pic_cache && !(pic_cache=(pic_t *)AW_TryMalloc(PIC_CACHE*sizeof(pic_t))))return 0;
+    if(pic_used>=PIC_CACHE)return 0;
     p=&pic_cache[pic_used];
+    /* not at a load: an area left lately has it: copied into the pictures' cache from memory (that area may be
+     * trimmed later) */
+    if(disk!=1)for(i=AREA_MAX;i<AREA_SLOTS;i++)
+        if(areas[i].blob && (k=area_item_find(&areas[i],id))>=0 && pic_copy(&areas[i],k,p)){
+            Q_strcpy_bounded(p->id,id,sizeof(p->id));pic_used++;return 0;
+        }
+    if(!disk){pic_pending=1;return 0;}
+    Q_snprintf(key,sizeof(key),"big:%s",id);
     if(!aw_area_picture_read(key,&w,&h,p->px,PIC_MAX,PIC_MAX))w=h=0;
     Q_strcpy_bounded(p->id,id,sizeof(p->id));p->w=(short)w;p->h=(short)h;pic_used++;
+    return 1;
+}
+/* the carried kinds' pictures warmed (the first PIC_CACHE kinds), DISK 0, 1 or 2 as pic_warm; with STOP_AT_READ, after the first
+ * one read from the icon pack (the read-ahead's one read). 1 when one was read. */
+static int pic_warm_carried(int disk,int stop_at_read){
+    int j,k;
+    for(j=k=0;j<aw_state.items.count && k<PIC_CACHE;j++)
+        if(AW_ITEM_ROW(&aw_state,j)->value>0){
+            char id[64];strcpy(id,AW_ITEM_ID(&aw_state,j));k++;
+            if(pic_warm(id,disk) && stop_at_read)return 1;
+        }
+    return 0;
 }
 /* a carried item's picture from the cache: 1 found, -1 known to have none, 0 not cached */
 static int pic_answer(const char *id,int *w,int *h,byte *pixels,int maxw,int maxh){
@@ -2819,6 +2883,7 @@ int AW_AreaContainerFlags(unsigned reference){
     const area_t *a;const byte *c=area_container(reference,&a);
     return c?c[8]:-1;
 }
+static void ahead_status(void);
 /* aw_placed areas: what is loaded, what it cost, the fallbacks */
 void AW_AreaStatus(void){
     int i;unsigned long bytes=0;
@@ -2836,6 +2901,7 @@ void AW_AreaStatus(void){
     Con_Printf("Item records in memory: %d of %d (%d bytes)\n",inv_cache_used,INV_CACHE,(int)(INV_CACHE*sizeof(aw_inventory_item_t)));
     Con_Printf("Fallback searches in play: items.awi %lu, focus.awf containers and owners %lu, placed ids %lu, item pictures %lu\n",
                area_fallback[0],area_fallback[1],area_fallback[2],area_fallback[3]);
+    ahead_status();
 }
 void AW_AreaStats(unsigned long out[6]){
     out[0]=area_loads;out[1]=area_kept;out[2]=area_reused;out[3]=area_narrow_loads;out[4]=area_load_bytes;
@@ -3496,22 +3562,27 @@ float (*aw_room_ray)(unsigned reference,const float *eye,const float *dir);
  * rows the map draws itself, rows outside this map, rows offered. */
 static int placed_seen[6];
 void AW_PlacedReadStats(int out[6]){memcpy(out,placed_seen,sizeof(placed_seen));out[0]=focus_outdoor?-out[0]:out[0];}
-/* One key's rows: each row whose reference is an item row of the focus table that nothing draws is offered. */
-static int placed_read_key(FILE *f,long base,unsigned long keys,long length,unsigned long key){
+/* One key's rows, each offered when its reference is an item row of the focus table that nothing draws; the rows the
+ * drawn list refused. Searched in the file F (a room; outdoors a cell the cache below cannot hold), or with MEM set
+ * its N rows from memory as they lie in the file (CHIM-CROSSING-SLUGGISH-43: the outdoor cache below). */
+static int placed_read_key(FILE *f,long base,unsigned long keys,long length,unsigned long key,const byte *mem,int n){
     byte head[16],row[PLACED_ROW];int lo,hi,mid,i,j,k,refused=0;unsigned long number,first=0,rows=0,bits;
-    for(lo=0,hi=(int)keys-1;lo<=hi;){
+    if(mem)rows=n>0?(unsigned long)n:0;
+    else for(lo=0,hi=(int)keys-1;lo<=hi;){
         mid=(lo+hi)/2;
         if(fseek(f,base+8+mid*16L,SEEK_SET) || fread(head,1,16,f)!=16)return 0;
         number=focus_u32(head);
         if(number==key){first=focus_u32(head+4);rows=focus_u32(head+8);break;}
         if(number<key)lo=mid+1;else hi=mid-1;
     }
-    if(!rows || rows>FOCUS_ROWS || 8+keys*16+(first+rows)*PLACED_ROW>(unsigned long)length ||
-       fseek(f,base+8+(long)keys*16+(long)first*PLACED_ROW,SEEK_SET))return 0;
+    if(!rows || rows>FOCUS_ROWS)return 0;
+    if(!mem && (8+keys*16+(first+rows)*PLACED_ROW>(unsigned long)length ||
+                fseek(f,base+8+(long)keys*16+(long)first*PLACED_ROW,SEEK_SET)))return 0;
     placed_seen[0]++;placed_seen[1]+=(int)rows;
     for(i=0;i<(int)rows;i++){
         unsigned reference;float v[6],scale;vec3_t local;char stem[17];
-        if(fread(row,1,PLACED_ROW,f)!=PLACED_ROW)break;
+        if(mem)memcpy(row,mem+(long)i*PLACED_ROW,PLACED_ROW);
+        else if(fread(row,1,PLACED_ROW,f)!=PLACED_ROW)break;
         reference=(unsigned)focus_u32(row);
         for(j=0;j<focus_count;j++)if(focus_rows[j].kind=='I' && focus_rows[j].reference==reference)break;
         /* indoors only an item the room does not draw (edict set by focus_load); outdoors every item row */
@@ -3534,28 +3605,133 @@ static int placed_read_key(FILE *f,long base,unsigned long keys,long length,unsi
     }
     return refused;
 }
+/* CHIM-CROSSING-SLUGGISH-43: outdoors the list's exterior keys stay in memory (12 bytes a key: the key, its first row,
+ * its rows; read once with the first outdoor map, at most PLACED_HEADS keys: 87 keys, 1,044 bytes on the v0.0.72 world)
+ * and the rows of the cells around the player in a small cache (PLACED_CELLS cells, at most PLACED_CACHE_BYTES, the
+ * least recently used cell out), filled by the read-ahead before a crossing (area_ahead) and by a load that misses. A
+ * crossing then opens no file for them; a cell without a key has no row and costs nothing. Before, every crossing
+ * opened the list and searched its index on disk for each of the nine cells (33 to 118 ms in the v0.0.72-dev4
+ * sessions). */
+#define PLACED_HEADS 1024
+#define PLACED_CELLS 16
+#define PLACED_CACHE_BYTES (16*1024L)
+typedef struct {unsigned long key;int rows;byte *data;unsigned long used;} placed_cell_t;
+static placed_cell_t placed_cells[PLACED_CELLS];static unsigned long placed_clock,placed_keys_all,placed_misses;
+static byte *placed_heads;static int placed_head_n,placed_heads_tried;static long placed_length;
+/* the list opened at its index (a small buffer: a cell's rows are one read): the file, its base and key count */
+static FILE *placed_open(long *base,unsigned long *keys){
+    FILE *f=NULL;byte head[8];int length;
+    com_fopen_buffer=FOCUS_LOOKUP_BUFFER;
+    length=COM_FOpenFile(PLACED_FILE,&f);
+    com_fopen_buffer=0;
+    if(!f)return NULL;
+    *base=ftell(f);
+    if(length<8 || fread(head,1,8,f)!=8 || memcmp(head,"AWP1",4) || (*keys=focus_u32(head+4))>65535 ||
+       8+*keys*16>(unsigned long)length){fclose(f);return NULL;}
+    placed_keys_all=*keys;placed_length=length;
+    return f;
+}
+/* the exterior keys into memory, once: the index read whole (19 KB on the v0.0.72 world), its exterior keys kept */
+static void placed_heads_load(void){
+    FILE *f;long base;unsigned long keys,i,n=0;byte *index;
+    if(placed_heads_tried)return;
+    placed_heads_tried=1;
+    if(!(f=placed_open(&base,&keys)))return;
+    if((index=(byte *)AW_TryMalloc((int)(keys*16+1)))!=NULL && fread(index,1,keys*16,f)==keys*16){
+        for(i=0;i<keys;i++)if(focus_u32(index+i*16)&0x80000000ul)n++;
+        if(n<=PLACED_HEADS && (placed_heads=(byte *)AW_TryMalloc((int)(n*12+1)))!=NULL){
+            for(i=0,n=0;i<keys;i++)if(focus_u32(index+i*16)&0x80000000ul)memcpy(placed_heads+12*n++,index+i*16,12);
+            placed_head_n=(int)n;
+        }
+    }
+    if(index)free(index);
+    fclose(f);
+}
+/* the resident key of exterior cell KEY (key, first row, rows), NULL when the list has no row there */
+static const byte *placed_head(unsigned long key){
+    int lo=0,hi=placed_head_n-1,mid;
+    while(lo<=hi){
+        mid=(lo+hi)/2;
+        if(focus_u32(placed_heads+mid*12)==key)return placed_heads+mid*12;
+        if(focus_u32(placed_heads+mid*12)<key)lo=mid+1;else hi=mid-1;
+    }
+    return NULL;
+}
+static placed_cell_t *placed_cached(unsigned long key){
+    int i;
+    for(i=0;i<PLACED_CELLS;i++)if(placed_cells[i].data && placed_cells[i].key==key){placed_cells[i].used=++placed_clock;return &placed_cells[i];}
+    return NULL;
+}
+/* the rows of exterior cell KEY read from F (placed_open's) into the cache: one seek, one read; 1 read */
+static int placed_cell_read(FILE *f,long base,unsigned long key){
+    const byte *h=placed_head(key);unsigned long first,rows;long bytes,total;int i,slot;byte *data;
+    if(!h || !(rows=focus_u32(h+8)))return 0;
+    first=focus_u32(h+4);bytes=(long)rows*PLACED_ROW;
+    if(rows>FOCUS_ROWS || bytes>PLACED_CACHE_BYTES ||
+       8+placed_keys_all*16+(first+rows)*PLACED_ROW>(unsigned long)placed_length)return 0;
+    for(;;){      /* room: the least recently used cells out until the cache's bytes allow it */
+        for(total=0,slot=-1,i=0;i<PLACED_CELLS;i++){
+            if(placed_cells[i].data)total+=(long)placed_cells[i].rows*PLACED_ROW;
+            else if(slot<0)slot=i;
+        }
+        if(slot>=0 && total+bytes<=PLACED_CACHE_BYTES)break;
+        for(slot=-1,i=0;i<PLACED_CELLS;i++)
+            if(placed_cells[i].data && (slot<0 || placed_cells[i].used<placed_cells[slot].used))slot=i;
+        if(slot<0)return 0;
+        free(placed_cells[slot].data);memset(&placed_cells[slot],0,sizeof(placed_cells[slot]));
+    }
+    if(!(data=(byte *)AW_TryMalloc((int)bytes)))return 0;
+    if(fseek(f,base+8+(long)placed_keys_all*16+(long)first*PLACED_ROW,SEEK_SET) ||
+       fread(data,1,(size_t)bytes,f)!=(size_t)bytes){free(data);return 0;}
+    placed_cells[slot].key=key;placed_cells[slot].rows=(int)rows;placed_cells[slot].data=data;
+    placed_cells[slot].used=++placed_clock;
+    return 1;
+}
 /* After focus_load (the rows in this map's units): the placed items of the room, or of the 3 x 3 exterior cells. */
 static void placed_load(void){
-    FILE *f=NULL;byte head[8];long base,room;unsigned long keys;int length,dx,dy,j,refused=0;
+    FILE *f=NULL;byte head[8];long base=0,room;unsigned long keys=0;int length,dx,dy,j,refused=0;
     for(j=0;j<focus_count;j++)focus_rows[j].drawn=0;
     memset(placed_seen,0,sizeof(placed_seen));
     if(!aw_placed_begin || !aw_placed_admit || !aw_placed_begin() || !focus_count)return;
+    if(focus_outdoor){
+        /* CHIM-CROSSING-SLUGGISH-43: the cells' rows from memory; a cell not cached is read now (the file opened once
+         * for them), one the cache cannot hold searched in the file as before */
+        placed_heads_load();
+        for(dx=-1;dx<=1;dx++)for(dy=-1;dy<=1;dy++){
+            unsigned long key=focus_exterior_key(focus_gx+dx,focus_gy+dy);const placed_cell_t *c=NULL;
+            if(placed_heads && !placed_head(key))continue;          /* no row in that cell */
+            if(placed_heads && !(c=placed_cached(key))){
+                if(!f && !(f=placed_open(&base,&keys)))goto done;
+                placed_misses++;
+                if(placed_cell_read(f,base,key))c=placed_cached(key);
+            }
+            if(c){refused+=placed_read_key(NULL,0,0,0,key,c->data,c->rows);continue;}
+            if(!f && !(f=placed_open(&base,&keys)))goto done;
+            refused+=placed_read_key(f,base,keys,placed_length,key,NULL,0);
+        }
+     done:
+        if(f)fclose(f);
+        if(refused)Con_Printf("Placed items: %d not drawn (their models do not fit the level's room of %d).\n",refused,AW_PLACED_MODELS);
+        return;
+    }
     length=COM_FOpenFile(PLACED_FILE,&f);
     if(!f)return;
     base=ftell(f);
     if(length<8 || fread(head,1,8,f)!=8 || memcmp(head,"AWP1",4) || (keys=focus_u32(head+4))>65535 ||
        8+keys*16>(unsigned long)length){fclose(f);Con_Printf("Placed items: %s is not a list this engine reads.\n",PLACED_FILE);return;}
-    if(!focus_outdoor){if((room=focus_room())!=0)refused=placed_read_key(f,base,keys,length,(unsigned long)room);}
-    else for(dx=-1;dx<=1;dx++)for(dy=-1;dy<=1;dy++)
-        refused+=placed_read_key(f,base,keys,length,focus_exterior_key(focus_gx+dx,focus_gy+dy));
+    if((room=focus_room())!=0)refused=placed_read_key(f,base,keys,length,(unsigned long)room,NULL,0);
     fclose(f);
     if(refused)Con_Printf("Placed items: %d not drawn (their models do not fit the level's room of %d).\n",refused,AW_PLACED_MODELS);
 }
 static void focus_refresh(const edict_t *p);
+static void area_ahead_frame(const edict_t *p);
 /* aw_placed.c, once per client frame: the focus table (and with it the placed list) read again on a new map or a new
- * exterior cell; 1 outdoors (no room shift). */
+ * exterior cell; outdoors in the same cell the read-ahead (CHIM-CROSSING-SLUGGISH-43); 1 outdoors (no room shift). */
 int AW_PlacedRefresh(void){
-    if(sv.active && svs.maxclients==1 && svs.clients && svs.clients[0].edict)focus_refresh(svs.clients[0].edict);
+    if(sv.active && svs.maxclients==1 && svs.clients && svs.clients[0].edict){
+        focus_refresh(svs.clients[0].edict);
+        area_ahead_frame(svs.clients[0].edict);
+    }
     return focus_outdoor;
 }
 /* AMBIENT-WALK-PER-AREA-60: the place's area keys (the room, or the 3 x 3 exterior cells), for the other per-area
@@ -3578,9 +3754,32 @@ int AW_AreaPlaceKeys(unsigned long *keys,int max,unsigned long *generation){
  * in a header a CHIM stage keys. */
 void AW_FocusServerReset(void);
 void AW_FocusServerReset(void){focus_world=NULL;place_world=NULL;}
+/* CHIM-CROSSING-SLUGGISH-43: the carried kinds as one number at the last pass over their records (every load that is
+ * not an outdoor crossing makes that pass: a map's first load, a room, a save loaded) */
+static unsigned long carried_last;
+/* the carried kinds (their rows and ids) folded into one number: a crossing that sees the same number reads no record */
+static unsigned long carried_signature(void){
+    unsigned long h=2166136261ul;int i;
+    for(i=0;i<AW_ItemCount(&aw_state);i++)if(AW_ITEM_ROW(&aw_state,i)->value>0){
+        h=((h^area_name_hash(AW_ITEM_ID(&aw_state,i)))*16777619ul)&0xFFFFFFFFul;
+        h=((h^(unsigned long)i)*16777619ul)&0xFFFFFFFFul;
+    }
+    return h;
+}
+/* every carried row weighed from its record (carried_warm, AW_ItemsWeigh): a crossing has nothing to read for them */
+static int carried_weighed(void){
+    int i;
+    for(i=0;i<AW_ItemCount(&aw_state);i++){
+        const aw_item_row_t *r=AW_ITEM_ROW(&aw_state,i);
+        if(r->value>0 && !(AW_ITEM_FLAGS(r)&AW_ITEM_WEIGHED))return 0;
+    }
+    return 1;
+}
 static void focus_load(void){
     FILE *f=NULL;long base,room=0;int i,j,dx,dy,ok=1;
     unsigned long rooms;edict_t *e;eval_t *v;vec3_t game,local;
+    /* CHIM-CROSSING-SLUGGISH-43: an outdoor crossing (focus_refresh: the same map, outdoors, another cell) */
+    int crossing=focus_world==sv.worldmodel && focus_world && focus_outdoor;
     focus_world=sv.worldmodel;focus_count=0;focus_outdoor=0;focus_boards=0;focus_door_count=0;
     AW_ContainerRelease();    /* CONTAINER-STRIP-TAKE-STALL-59: a held container belongs to the place it was read in */
     if(aw_placed_begin)aw_placed_begin();      /* a new map or cell: nothing drawn until the list is read again */
@@ -3612,10 +3811,14 @@ static void focus_load(void){
         /* the carried items' records into memory now (the inventory, the strip's other side, the HUD): read at the
          * load, never in play */
         /* INVENTORY-ORIGINAL-LIMITS-61: in one go (AW_InventoryCarried: memory first, one pass over the file for many
-         * misses); each record weighs its row (ENCUMBRANCE-INCOMPLETE-61); the pictures of the first PIC_CACHE kinds */
-        AW_InventoryCarried(carried_warm,NULL);
-        for(j=k=0;j<aw_state.items.count && k<PIC_CACHE;j++)
-            if(AW_ITEM_ROW(&aw_state,j)->value>0){char id[64];strcpy(id,AW_ITEM_ID(&aw_state,j));pic_warm(id);k++;}
+         * misses); each record weighs its row (ENCUMBRANCE-INCOMPLETE-61); the pictures of the first PIC_CACHE kinds.
+         * CHIM-CROSSING-SLUGGISH-43: an outdoor crossing reads no record when every carried row is weighed already, or
+         * the carried kinds are those of the last pass (with more than CARRIED_SEARCHES kinds the pass read items.awi,
+         * about 1.7 MB, at every crossing); its pictures come from memory or wait for the read-ahead (pic_warm) */
+        {unsigned long sig=carried_signature();
+         if(!crossing || (!carried_weighed() && sig!=carried_last)){AW_InventoryCarried(carried_warm,NULL);carried_last=sig;}
+         else carried_skipped++;}
+        pic_warm_carried(!crossing || !aw_area_ahead,0);  /* with the read-ahead off, read at the crossing as before */
         /* the carried weight summed again exactly from those weights */
         AW_ItemsWeigh(&aw_state);
         /* ACTOR-STATS-ALL-61: every placed actor's live record from its area's stat block. A room: all of them in this
@@ -3705,6 +3908,95 @@ static void focus_load(void){
     placed_load();
     ledger_spawn();    /* CELL-CHANGES-59: a drop whose spot this map could not place at its start (outdoors, first frame) */
 }
+/* REGRESSION CHIM-CROSSING-SLUGGISH-43: broke in v0.0.59 by 6325cb1d4, 6d860f3b6, 1608a6ef2; fixed in v0.0.72-dev5 (a3aab316c); guarded by tests/test_aga_native_source.py::NativeSourceTests.test_corner_crossing_reads_nothing_the_read_ahead_read; a change here must keep that test passing */
+/* CHIM-CROSSING-SLUGGISH-43: READ AHEAD, the outdoor half of the area rule (what is small stays in memory: the area
+ * index, the placed list's exterior keys, the region names; what belongs to the next cells is read before the player
+ * gets there). Once a client frame while the player stays in one cell, within a quarter cell (AREA_AHEAD_BAND, 2,048
+ * game units) of a border: the cells a crossing there joins (3 at an edge; near a corner 7, for either edge or the
+ * diagonal), the nearer border first, each one's area record into the cache of areas (area_ahead_read: at most
+ * AREA_CACHE_BYTES, 256 KiB, the least recently used out) and its placed rows into the placed cache (16 KiB); then a
+ * carried kind's picture a crossing left for later. One read a frame always, more only while the frame's read-ahead
+ * is under AREA_AHEAD_MS (20 ms); a cell is tried once while the player stays in this cell. The crossing takes them
+ * from memory (area_set: kept, no read). Before, the crossing's frame read them: 3 to 5 areas of the far end of
+ * id1/areas.awa (705 ms for 10,681 bytes in the v0.0.72-dev4 session), the list's cells, a picture. aw_placed areas
+ * ahead 0 reads nothing ahead (the method before, for an A/B in one session; not saved). */
+#define AREA_AHEAD_BAND (FOCUS_CELL*.25f)
+#define AREA_AHEAD_MS 20.0
+#define AREA_AHEAD_KEYS 7
+static unsigned long ahead_done[AREA_AHEAD_KEYS];static int ahead_done_n,ahead_gx,ahead_gy;static model_t *ahead_world;
+/* the cells a crossing near GAME (game units, in the focus cell) joins: the nearer border's first; their count */
+static int ahead_keys(const float *game,unsigned long *keys){
+    float fx=game[0]-(float)focus_gx*FOCUS_CELL,fy=game[1]-(float)focus_gy*FOCUS_CELL,ex,ey;
+    int dx=fx<AREA_AHEAD_BAND?-1:fx>=FOCUS_CELL-AREA_AHEAD_BAND?1:0,dy=fy<AREA_AHEAD_BAND?-1:fy>=FOCUS_CELL-AREA_AHEAD_BAND?1:0;
+    int n=0,k,x_first;
+    ex=dx<0?fx:FOCUS_CELL-fx;ey=dy<0?fy:FOCUS_CELL-fy;
+    x_first=dx && (!dy || ex<=ey);
+    if(x_first)for(k=-1;k<=1;k++)keys[n++]=focus_exterior_key(focus_gx+2*dx,focus_gy+k);
+    if(dy)for(k=-1;k<=1;k++)keys[n++]=focus_exterior_key(focus_gx+k,focus_gy+2*dy);
+    if(dx && !x_first)for(k=-1;k<=1;k++)keys[n++]=focus_exterior_key(focus_gx+2*dx,focus_gy+k);
+    if(dx && dy)keys[n++]=focus_exterior_key(focus_gx+2*dx,focus_gy+2*dy);
+    return n;
+}
+static int ahead_over(double t0,int reads){return reads && (Sys_FloatTime()-t0)*1000.0>=AREA_AHEAD_MS;}
+static void area_ahead(const float *game){
+    unsigned long keys[AREA_AHEAD_KEYS],pkeys;int n,i,j,reads=0;double t0,t;FILE *pf=NULL;long pbase=0;
+    if(!aw_area_ahead || !focus_outdoor || !area_index)return;
+    if(ahead_world!=sv.worldmodel || ahead_gx!=focus_gx || ahead_gy!=focus_gy){
+        ahead_world=sv.worldmodel;ahead_gx=focus_gx;ahead_gy=focus_gy;ahead_done_n=0;
+    }
+    n=ahead_keys(game,keys);
+    for(i=0;i<n;i++){
+        for(j=0;j<ahead_done_n && ahead_done[j]!=keys[i];j++);
+        if(j<ahead_done_n)keys[i--]=keys[--n];      /* tried in this cell already */
+    }
+    if(!n && !pic_pending)return;
+    t0=Sys_FloatTime();
+    for(i=0;i<n;i++){
+        for(j=0;j<AREA_SLOTS && !(areas[j].blob && areas[j].key==keys[i]);j++);
+        if(j==AREA_SLOTS && area_index_of(keys[i])>=0){
+            if(ahead_over(t0,reads))break;
+            area_ahead_read(keys[i]);reads++;
+        }
+        if(placed_heads && placed_head(keys[i]) && !placed_cached(keys[i])){
+            if(ahead_over(t0,reads))break;
+            if(pf || (pf=placed_open(&pbase,&pkeys))!=NULL){if(placed_cell_read(pf,pbase,keys[i]))ahead_placed++;reads++;}
+        }
+        if(ahead_done_n<AREA_AHEAD_KEYS)ahead_done[ahead_done_n++]=keys[i];
+    }
+    if(pf)fclose(pf);
+    if(pic_pending && !ahead_over(t0,reads)){
+        /* CHIM-CROSSING-SLUGGISH-43: DISK 2, from an area left lately when one has it, else read */
+        if(pic_warm_carried(2,1)){ahead_pictures++;reads++;}else pic_pending=0;
+    }
+    if(reads && (t=Sys_FloatTime()-t0)>ahead_worst)ahead_worst=t;
+}
+/* aw_placed areas, its last lines: the read-ahead and the placed list's memory (CHIM-CROSSING-SLUGGISH-43) */
+static void ahead_status(void){
+    int i,n=0;long bytes=0;
+    for(i=0;i<PLACED_CELLS;i++)if(placed_cells[i].data){n++;bytes+=(long)placed_cells[i].rows*PLACED_ROW;}
+    Con_Printf("Read ahead: %s (aw_placed areas ahead 0|1, not saved); %lu areas (%lu bytes), %lu placed cells, %lu "
+               "pictures; the slowest frame of it %d ms; %lu carried passes left out at crossings\n",
+               aw_area_ahead?"on":"off",ahead_areas,ahead_bytes,ahead_placed,ahead_pictures,(int)(ahead_worst*1000),
+               carried_skipped);
+    Con_Printf("Placed list in memory: %d exterior keys (%d bytes), %d of %d cells (%ld of %ld bytes); %lu cells read at a "
+               "load\n",placed_head_n,placed_head_n*12,n,PLACED_CELLS,bytes,PLACED_CACHE_BYTES,placed_misses);
+}
+/* the read-ahead's counts (tests): areas, placed cells, pictures read ahead, carried passes left out, placed cells a
+ * load had to read */
+void AW_AreaAheadStats(unsigned long out[5]){
+    out[0]=ahead_areas;out[1]=ahead_placed;out[2]=ahead_pictures;out[3]=carried_skipped;out[4]=placed_misses;
+}
+/* after focus_refresh, once a client frame (AW_PlacedRefresh): the read-ahead, outdoors in the frames that read no
+ * place (a frame that loaded one has done its reading; the next frame starts the read-ahead) */
+static unsigned long ahead_place_gen;
+static void area_ahead_frame(const edict_t *p){
+    vec3_t game;
+    if(ahead_place_gen!=place_gen){ahead_place_gen=place_gen;return;}
+    if(!focus_outdoor || focus_world!=sv.worldmodel || !focus_to_source(p->v.origin,game) ||
+       (int)floor(game[0]/FOCUS_CELL)!=focus_gx || (int)floor(game[1]/FOCUS_CELL)!=focus_gy)return;
+    area_ahead(game);
+}
+/* REGRESSION CHIM-CROSSING-SLUGGISH-43 end */
 /* Read again on a new map, or outdoors when the player has walked into another cell. */
 static void focus_refresh(const edict_t *p){
     vec3_t game;

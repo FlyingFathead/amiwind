@@ -85,6 +85,7 @@ WORK = frozenset('''
     install_focus stage install_books install_chargen install_hand_catalog configure_staged_maps worldspawn_sky_keys
     cull_staged_maps staged_exterior_map_names enabled_value write_hand_table stamp_staged_hands stamp_staged_cells
     staged_interior_map_names install_chim_interiors bake_room_ground frozen_maps optimize_maps harvest_image_step
+    measured_seats
     chim_town_grounding empty_miniwind_actor_evidence chim_world_once master_path chim_town_placements
     chim_region_placements voice_table_step dialogue_table_step ambient_table_step tp_places_step
     installed_actor_library install_actor_library write_coverage write_actor_table world_progress_step runtime_towns

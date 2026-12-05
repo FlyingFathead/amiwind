@@ -258,6 +258,14 @@ LOW, GRAIN, NX, SECTOR = -384.0, 128, 6, 3
 PLACEMENTS = [(0, 0, (32.0, 32.0, 0.0), 0.0), (1, 1, (124.0, 64.0, 0.0), 0.0), (2, 0, (-200.0, -200.0, 0.0), 90.0),
               (3, 1, (64.0, -64.0, 0.0), 45.0), (4, 1, (0.0, 32.0, 0.0), 0.0), (5, 2, (-330.0, -330.0, 0.0), 0.0)]
 MODEL_BOXES = [[((-16, -16, 0), (16, 16, 64))], [((-8, -40, 0), (8, 40, 32))], [((-20, -20, 0), (20, 20, 40))]]
+# TREES-DEPTH-56 (HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47), the sight world (write_test_world sight=True): model 3 is a
+# solid sprite tree's collision as the builder keeps it (no faces, a point hull of convex pieces: chim_fixture.chain_bsp)
+# under the sprite recipe's name, model 4 a room's collision-only wall tile (no faces) under its mesh's name, and model 1
+# (drawn) gets a flora name. Placement 6 is the tree's collision at 180 150, placement 7 the wall tile at -120 150; in the
+# room (write_test_room sight=True) placement 4 is the tree's collision at 40 60, placement 5 the wall tile at -30 -20.
+SIGHT_BOXES = [[((-16, -16, 0), (16, 16, 64))], [((-16, -16, 0), (16, 16, 64))]]
+SIGHT_NAMES = {1: 'f/flora_bc_shelf_01@s1', 3: 'f/flora_tree_ac_01@s1#collision_only', 4: 'i/in_v_arena_01@s1@tile5,0'}
+SIGHT_PLACEMENTS = [(6, 3, (180.0, 150.0, 0.0), 0.0), (7, 4, (-120.0, 150.0, 0.0), 0.0)]
 
 
 def chunk_of(x, y):
@@ -316,20 +324,24 @@ def placed_expected(origin, angles, boxes, x, y):
     return best
 
 
-def write_test_world(root, first=0, story=(), rows=False, refs=False, placed=False, reach_refs=False):
+def write_test_world(root, first=0, story=(), rows=False, refs=False, placed=False, reach_refs=False, sight=False):
     """first: the world's placement ids before this frame (an earlier frame); story: placement ids flagged
     story hidden (format 0.5); placed: world format 0.8 (56-byte records with PLACED_ANGLES, piece tables);
-    reach_refs (with placed): world format 0.9, the reach copies written as references (chim.reach)."""
-    from chim_fixture import box_bsp, miptex, pack_order, placement, terrain_bsp, write_world
+    reach_refs (with placed): world format 0.9, the reach copies written as references (chim.reach);
+    sight: the sight world's two models with no faces, their placements and the models' names (SIGHT_*)."""
+    from chim_fixture import box_bsp, chain_bsp, miptex, pack_order, placement, terrain_bsp, write_world
+    boxes_of = MODEL_BOXES + (SIGHT_BOXES if sight else [])
+    placements = PLACEMENTS + (SIGHT_PLACEMENTS if sight else [])
     models = [box_bsp(MODEL_BOXES[0], texture_ids=[0]), box_bsp(MODEL_BOXES[1], texture_ids=[1]),
-              box_bsp(MODEL_BOXES[2], texture_ids=[2], lighting=40000)]
+              box_bsp(MODEL_BOXES[2], texture_ids=[2], lighting=40000)] + \
+        ([chain_bsp(boxes) for boxes in SIGHT_BOXES] if sight else [])
     if placed:
         import numpy as np
         from itertools import product
         from chim import format as F
         from chim import placed as P
         tables = []
-        for m, boxes in enumerate(MODEL_BOXES):
+        for m, boxes in enumerate(boxes_of):
             lumps = F.read_brush_image(models[m])
             lumps[4] = P.piece_table([(np.array(list(product(*zip(lo, hi))), float),) for lo, hi in boxes])
             models[m] = F.brush_image(lumps)[0]
@@ -339,13 +351,13 @@ def write_test_world(root, first=0, story=(), rows=False, refs=False, placed=Fal
     index = {c: i for i, c in enumerate(order)}
     owned = {c: [] for c in order}
     reach = {c: [] for c in order}
-    for pid, model, origin, yaw in PLACEMENTS:
-        lo, hi = placed_box(origin, yaw, *MODEL_BOXES[model][0])
-        box = (lo + (origin[2] + MODEL_BOXES[model][0][0][2] - 1,), hi + (origin[2] + MODEL_BOXES[model][0][1][2] + 1,))
+    for pid, model, origin, yaw in placements:
+        lo, hi = placed_box(origin, yaw, *boxes_of[model][0])
+        box = (lo + (origin[2] + boxes_of[model][0][0][2] - 1,), hi + (origin[2] + boxes_of[model][0][1][2] + 1,))
         if placed:
             import math
             angles = PLACED_ANGLES.get(pid, (0.0, yaw, 0.0))
-            plo, phi = P.placed_box(origin, angles, *MODEL_BOXES[model][0])
+            plo, phi = P.placed_box(origin, angles, *boxes_of[model][0])
             lo, hi = tuple(v - 1 for v in plo[:2]), tuple(v + 1 for v in phi[:2])
             box = ([math.floor(v - 1) for v in plo], [math.ceil(v + 1) for v in phi])
         owner = chunk_of(*origin[:2])
@@ -374,39 +386,46 @@ def write_test_world(root, first=0, story=(), rows=False, refs=False, placed=Fal
 
     def sees_placement(a, pid):
         return not (a == view and pid == 3 + first)
-    write_world(root, (0, 0), (LOW, LOW), GRAIN, NX, NX, chunks, models, textures, len(PLACEMENTS),
+    write_world(root, (0, 0), (LOW, LOW), GRAIN, NX, NX, chunks, models, textures, len(placements),
                 dict(draw_distance=200.0, hysteresis=32.0, prefetch_margin=64.0, collision_margin=48.0), sees, SECTOR,
-                {0: (0,), 1: (1,), 2: (2,)}, sees_placement=sees_placement,
-                lead=((5, 5), first) if first else None, rows=rows, refs=refs, placed=placed, reach=reach_refs)
+                {0: (0,), 1: (1,), 2: (2,), **({3: (), 4: ()} if sight else {})}, sees_placement=sees_placement,
+                lead=((5, 5), first) if first else None, rows=rows, refs=refs, placed=placed, reach=reach_refs,
+                names=SIGHT_NAMES if sight else None)
     if rows:
         set_world_version(root, 0, 6)
     if placed:
         lines = ['angles %d %r %r %r' % (pid, *(float(np.float32(v)) for v in PLACED_ANGLES.get(pid, (0.0, yaw, 0.0))))
-                 for pid, _, _, yaw in PLACEMENTS]
+                 for pid, _, _, yaw in placements]
         lines += ['drop %r %r 200.0 -20.0' % xy for xy in PLACED_DROPS]
         (Path(root) / 'placed.txt').write_text('\n'.join(lines) + '\n', encoding='ascii', newline='\n')
     return sum(len(r) for r in reach.values())
 
 
-def write_test_room(root):
+def write_test_room(root, sight=False):
     """chim/rooms/doorroom.crm on the test world's store, written by the builder's room record writer
     (tools/chim/interior.py room_record): placement 0 is a door (reference 1001, model 1 at 124 64, yaw 0),
     placement 1 a plain box (reference 1002, model 0 at -100 -100), placement 2 an expansion's box (REF-IDENTITY-
     MERGED-MASTER-66: Tribunal's reference 1003 by the merged master's number, 2^22 + 1003, model 0 at -100 60) and
     placement 3 another plain box (reference 1004, model 0 at 40 -100; an even count keeps the room's model pointers
-    aligned on a 64-bit host, chim_room.c lays them after 9 floats a placement). Returns the record's references."""
+    aligned on a 64-bit host, chim_room.c lays them after 9 floats a placement). sight (the sight world's store):
+    placement 4 a solid sprite tree's collision (reference 1005, model 3 at 40 60) and placement 5 a collision-only wall
+    tile (reference 1006, model 4 at -30 -20). Returns the record's references."""
     import math
     from chim import placed as P
     from chim.interior import read_room_record, room_record
     records, refs = [], []
-    for pid, ref, model, origin in ((0, 1001, 1, (124.0, 64.0, 0.0)), (1, 1002, 0, (-100.0, -100.0, 0.0)),
-                                    (2, (1 << 22) | 1003, 0, (-100.0, 60.0, 0.0)), (3, 1004, 0, (40.0, -100.0, 0.0))):
+    boxes_of = MODEL_BOXES + SIGHT_BOXES
+    rows = [(0, 1001, 1, (124.0, 64.0, 0.0)), (1, 1002, 0, (-100.0, -100.0, 0.0)),
+            (2, (1 << 22) | 1003, 0, (-100.0, 60.0, 0.0)), (3, 1004, 0, (40.0, -100.0, 0.0))]
+    if sight:
+        rows += [(4, 1005, 3, (40.0, 60.0, 0.0)), (5, 1006, 4, (-30.0, -20.0, 0.0))]
+    for pid, ref, model, origin in rows:
         angles = (0.0, 0.0, 0.0)
-        lo, hi = P.placed_box(origin, angles, *MODEL_BOXES[model][0])
+        lo, hi = P.placed_box(origin, angles, *boxes_of[model][0])
         box = ([math.floor(v - 1) for v in lo], [math.ceil(v + 1) for v in hi])
         records.append(P.placement(pid, ref, model, origin, angles, 0, 0, 0, box, 1))
         refs.append(ref)
-    data = room_record(((-140.0, -140.0, -1.0), (180.0, 120.0, 70.0)), [0, 1], records)
+    data = room_record(((-140.0, -140.0, -1.0), (180.0, 120.0, 70.0)), [0, 1] + ([3, 4] if sight else []), records)
     (Path(root) / 'chim/rooms').mkdir(parents=True, exist_ok=True)
     (Path(root) / 'chim/rooms/doorroom.crm').write_bytes(data)
     return [p['ref'] for p in read_room_record(data)['placements']]
@@ -496,7 +515,8 @@ class ChimWorldTests(unittest.TestCase):
                            'aw_harvest_runtime.c', 'aw_harvest_proxy.c', 'aw_state.c')]
 
     def run_world(self, modes, with_data=True, env=None, big=False, seam=False, first=0, story=(), rows=False,
-                  far=False, extra=(), refs=False, region=None, placed=False, reach=False, terc=False, room=False):
+                  far=False, extra=(), refs=False, region=None, placed=False, reach=False, terc=False, room=False,
+                  sight=False):
         with tempfile.TemporaryDirectory(prefix='amiwind-chim-world-') as tmp:
             if region:
                 from chim_fixture import write_region_world
@@ -514,10 +534,11 @@ class ChimWorldTests(unittest.TestCase):
             elif big:
                 write_big_world(tmp)
             elif with_data:
-                self.assertGreater(write_test_world(tmp, first, story, rows, refs, placed, reach), 0)
+                self.assertGreater(write_test_world(tmp, first, story, rows, refs, placed, reach, sight), 0)
                 if room:
                     # the record keeps each placement's reference: the door's is what the hinged door table keys
-                    self.assertEqual(write_test_room(tmp), [1001, 1002, (1 << 22) | 1003, 1004])
+                    self.assertEqual(write_test_room(tmp, sight),
+                                     [1001, 1002, (1 << 22) | 1003, 1004] + ([1005, 1006] if sight else []))
                 if rows:
                     self.assertTrue(list(Path(tmp).glob('chim/frames/*/*/r*/s*.ccs')))
             old = dict(os.environ)
@@ -879,6 +900,18 @@ class ChimWorldTests(unittest.TestCase):
         # go, it is no longer solid, and an Enable brings it back.
         out = self.run_world(['roomtake'], placed=True, room=True)[0]
         self.assertIn('roomtake ok', out)
+
+    def test_the_plant_aim_sees_past_a_sprite_tree_collision_and_not_past_a_wall(self):
+        # TREES-DEPTH-56 (HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47): with the eye's sight set (aw_scenery.c aw_sight, as
+        # aw_scene.c's harvest wrappers set it), the view ray passes a solid sprite tree's collision (a model with no faces
+        # under a flora name, chim_room.c's sight clip) and still stops at a collision-only wall tile, at a drawn model of
+        # a flora name and at everything else, as the plain clip does; with it clear, the tree's collision stops the ray
+        # and a standing box as before. A frame (the yaw path and the placed path) and a room.
+        for placed in (False, True):
+            out = self.run_world(['sight'], placed=placed, sight=True)[0]
+            self.assertIn('sight ok', out)
+        out = self.run_world(['roomsight'], placed=True, room=True, sight=True)[0]
+        self.assertIn('roomsight ok', out)
 
     def test_a_room_placement_a_script_names_turns_and_answers_its_own_collision(self):
         # MWSCRIPT-ROTATE-NO-ENTITY-59 / MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69 (v0.0.70): a room placement no table

@@ -151,12 +151,15 @@ class RegionFramesSideBySideTests(unittest.TestCase):
             early = ['frame of %s: bad' % town] if town == failing else []
             return (spec, {'town': town}, {}, 1), early, [{'section': 'x', 'seconds': 1.0, 'cpu_seconds': 1.0}],                 {'terrain': {'built': 2, 'reused': 1}}, None
 
-        def serial(function, items, jobs=None, **kw):
-            return map(function, items)
+        import build_parallel
+        real = build_parallel.growing_map
+
+        def serial(function, queue, jobs=None):
+            return real(function, queue, 1)          # one worker: the jobs run in this process
         cache = B.UnitCache(None)
         timer = B.Timer()
         generated = {t: {'town': {'id': t}} for t in ('rcp1_p1', 'rcp2_p1', 'rcp3_p1')}
-        with mock.patch.object(B, '_prepare_area_task', fake_task), mock.patch('build_parallel.ordered_map', serial):
+        with mock.patch.object(B, '_prepare_area_task', fake_task), mock.patch('build_parallel.growing_map', serial):
             result = B.prepare_areas_parallel(list(generated), generated, None, Path(self.tmp.name), b'', None, 4,
                                               cache, timer, None, (), True, set(), None)
         return result, seen, cache, timer

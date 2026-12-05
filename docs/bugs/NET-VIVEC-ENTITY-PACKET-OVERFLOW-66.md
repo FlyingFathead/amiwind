@@ -9,7 +9,7 @@
 | Where | engine/aga/src/sv_main.c SV_WriteEntitiesToClient; maps/vivec_city-chim.chim (the delivery's area hops console) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.66-dev7, v0.0.66, v0.0.67-dev1 (last seen) |
+| Persists in | fixed in v0.0.72-dev1 |
 | Severity | critical: in a full frame the message ran past its buffer and the game stopped on the loading screen (the v0.0.66 release, outdoors); the highest entity numbers, the joined creatures and residents, were left out of every full frame |
 | Family | Engine table limits (`engine-limits`) |
 | Playtest version | 2026_11_15_v0.0.66-dev7_full-v0.0.66-dev7_a33bba9 |
@@ -29,6 +29,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-03 | gate 15001 | the item that carried the fix is finished |
 | shipped | a numbered build | v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557) | 2026-12-03 | the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
+| confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | an emulator session at 32 MB Fast RAM: a teleport to Vivec, a sweep of the loaded area and a 360 degree pan of the debug camera, the network counters read twice over about 70 seconds | No packet overflow line in the whole stay: 2,912 frames with no update waiting and none unsent, the fullest frame 2,010 bytes (6 percent of the room) for 168 entities in sight. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -40,6 +41,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-17: v0.0.67-dev1: Follow-up on the v0.0.67 line (17 November 2026): on the game's own connection the frame message's room is no longer fixed.
 - 2026-12-03: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
 - 2026-12-03: shipped: a numbered build, v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557); the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it: a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
+- 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); an emulator session at 32 MB Fast RAM: a teleport to Vivec, a sweep of the loaded area and a 360 degree pan of the debug camera, the network counters read twice over about 70 seconds: No packet overflow line in the whole stay: 2,912 frames with no update waiting and none unsent, the fullest frame 2,010 bytes (6 percent of the room) for 168 entities in sight.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -53,6 +55,7 @@ Family: Engine table limits (`engine-limits`). Fixed engine tables (models, enti
 - [AW-20260928-16](AW-20260928-16.md): Two compiler-reported array bounds violations
 - [AW-20260929-02](AW-20260929-02.md): NPCs missing from expanded town render
 - [AW-CLIP-NOT-A-FIELD-54](AW-CLIP-NOT-A-FIELD-54.md): Every CHIM room and frame map load prints 'aw_clip' is not a field once per clip wall
+- [AW-TILE-OF-NOT-A-FIELD-72](AW-TILE-OF-NOT-A-FIELD-72.md): The prison ship's 32 draw tiles each print an unknown-field warning (aw_tile_of) when the ship loads
 - [BALMORA-CAPACITY-005](BALMORA-CAPACITY-005.md): Bounded Balmora maps exceed the 600-entity limit
 - [BMODEL-EDGES-OUT-SEYDA-72](BMODEL-EDGES-OUT-SEYDA-72.md): Near Seyda Neen the console fills with "Out of edges for bmodel" every frame: a brush model runs out of the renderer's clip edge table and loses faces
 - [BUILD-BUDGET-ENGINE-LIMITS-35](BUILD-BUDGET-ENGINE-LIMITS-35.md): Town entity and model budgets were not tied to the engine's per-map tables

@@ -273,7 +273,24 @@ def mesh_units_with_method2(kind, items, worker, jobs, cache):
     return run_units(kind, items, worker, jobs, cache)
 
 
-def gated_mesh_units(area, items, flight_meshes, models, archive, mode, jobs, cache, run=None, gate=None):
+def stored_units(cache, kind, keys):
+    """True when CACHE holds a KIND unit for every one of KEYS, under the key itself or a form run_units falls back to
+    (its reader-code and previous forms), judged by the stored file (for chim.units.PooledUnitCache also the storage
+    pool's key) alone, without reading the unit or counting a reuse: a scheduling hint only (gated_mesh_units DEFER,
+    CHIM-LONG-UNITS-SIDE-BY-SIDE-67); a unit found here that then cannot be read is made where it is needed, as
+    before. False for a cache without a folder."""
+    if getattr(cache, 'folder', None) is None:
+        return False
+    index = getattr(cache, '_index', None)
+    for key in keys:
+        forms = [k for k in (key, getattr(key, 'reader_code', None), getattr(key, 'previous', None)) if k]
+        if not any(cache._path(kind, k).is_file() or (index is not None and index(kind).lookup(k) is not None)
+                   for k in forms):
+            return False
+    return True
+
+
+def gated_mesh_units(area, items, flight_meshes, models, archive, mode, jobs, cache, run=None, gate=None, defer=None):
     """(prepared, mesh_fps) of an area's meshes, each set behind the collision surface gate as soon as it is made (fail
     fast, CHIM-MESH-STAIR-UNIT-SLOW-67, BUILD-STAIR-MESH-UNIT-SLOW-67): the plain mesh units, the gate on them, then
     the stair collision mesh units of the meshes that hold a flight (stair_mesh.mesh_unit_stair: minutes on one core for
@@ -281,7 +298,11 @@ def gated_mesh_units(area, items, flight_meshes, models, archive, mode, jobs, ca
     runs: the Mortrag Glacier cell (-26,26) ran two stair units of 19 min 33 s and 41 min 55 s and then stopped at the
     gate on an iceberg shard that holds no flight. The units, their keys and the gate's verdict are as before; only
     the order changes. ITEMS: [(fp, (mi, model, profile, archive, textures))] by model index; RUN and GATE stand in
-    for run_units and hull_surface_gate in tests."""
+    for run_units and hull_surface_gate in tests.
+    DEFER (a list; prepare_areas_parallel, CHIM-LONG-UNITS-SIDE-BY-SIDE-67): when a stair collision unit is not stored
+    in CACHE yet (stored_units), the area stops after the plain units and their gate: the items of those stair units
+    are appended to DEFER and (None, None) is returned, so the stage makes them on its workers side by side, each once,
+    and prepares the area again when they are stored."""
     run = run or mesh_units_with_method2
     gate = gate or hull_surface_gate
     prepared, mesh_fps = {}, {}
@@ -293,6 +314,14 @@ def gated_mesh_units(area, items, flight_meshes, models, archive, mode, jobs, ca
         if kind == 'mesh':
             worker = mesh_unit
         else:
+            if defer is not None:
+                missing = [items[mi] for mi in chosen if not stored_units(cache, kind, [items[mi][0]])]
+                if missing:
+                    print('[chim] %s: %d stair collision unit(s) not stored yet: made on the stage\'s workers, side by '
+                          'side; the area is prepared again when they are stored (CHIM-LONG-UNITS-SIDE-BY-SIDE-67)'
+                          % (area, len(missing)), flush=True)
+                    defer.extend(missing)
+                    return None, None
             from stair_mesh import mesh_unit_stair as worker
         prepared.update(zip(chosen, run(kind, [items[mi] for mi in chosen], worker, jobs, cache)))
         keys = mesh_result_keys([items[mi] for mi in chosen], prepared, chosen)
@@ -1912,9 +1941,12 @@ def towns_beside(regional, jobs):
     return mode == 'beside' and jobs > 1 and regional >= TOWNS_BESIDE_FRAMES_PER_JOB * jobs
 
 
-def _prepare_area_task(task):
+def _prepare_area_task(task, defer=False):
     """Worker of prepare_areas_parallel: one area (a generated region frame, or a town) prepared with one job,
-    its early frame checks and its timing and unit counts."""
+    its early frame checks and its timing and unit counts. DEFER (CHIM-LONG-UNITS-SIDE-BY-SIDE-67): an area whose
+    stair collision units are not stored yet stops after its plain meshes and their gate and returns (None, [(fp,
+    unit task)] of those units, its timing, its unit counts, its pool counts) instead (prepare_area DEFER); Seyda Neen
+    (chim.seyda) makes its own, as before."""
     (town, settings, data, work, pal_bytes, qbsp, cache, settings_override, rebuild_meshes, mesh_occluders,
      harvest_set, flora, legacy_run, frame_cells) = task[:14]
     # the frame store's folder (chim.frame_store, the disk method): this worker writes the frame input there and
@@ -1933,9 +1965,12 @@ def _prepare_area_task(task):
                                                           settings_override, rebuild_meshes, mesh_occluders,
                                                           harvest_set, flora)
     else:
-        spec, section, parity, count = prepare_area(town, data, work, pal_bytes, qbsp, 1, cache, timer,
-                                                    settings_override, rebuild_meshes, mesh_occluders, harvest_set,
-                                                    flora, frame_cells)
+        held = [] if defer else None
+        result = prepare_area(town, data, work, pal_bytes, qbsp, 1, cache, timer, settings_override, rebuild_meshes,
+                              mesh_occluders, harvest_set, flora, frame_cells, **({'defer': held} if defer else {}))
+        if result is None:
+            return None, held, timer.sections, cache.stats, getattr(cache, 'pool_stats', None)
+        spec, section, parity, count = result
     with timer.section('early frame checks'):
         early = early_frame_failures(spec, section, town, 1)
     if folder is not None and not early:
@@ -1998,42 +2033,174 @@ def prepare_areas_parallel(towns, generated, data, out, pal_bytes, qbsp, jobs, c
     counts and timings are merged into the caller's cache and timer. Towns (not generated) are listed first,
     so they start first. STORE (chim.frame_store.Store, the disk method): each worker writes its frame input there
     and the result holds its chim.frame_store.LazySpec; INTERNER (the intern method): each frame input that arrives
-    has its repeated bytes held once (BUILD-CHIM-MAIN-MEMORY-46)."""
-    from build_costs import costed_map
-    tasks = [(t, generated.get(t), data, out / 'work' / t, pal_bytes, qbsp, _area_cache(cache), settings_override,
-              rebuild_meshes, mesh_occluders, harvest_set, flora, legacy_run, frame_cells)
-             + ((str(store.folder),) if store is not None else ()) for t in towns]
-    results = {}
+    has its repeated bytes held once (BUILD-CHIM-MAIN-MEMORY-46).
+    The stair collision units (CHIM-LONG-UNITS-SIDE-BY-SIDE-67): an area run on one worker made its own one after
+    another, and frames that share a model each made the same one at the same time (the v0.0.71 build from scratch:
+    Solstheim's eight glacier frames made the same 54-minute unit eight times, and the stage ended on the last of them).
+    Now an area that finds one not stored yet stops after its plain meshes and their gate and hands its units back
+    (gated_mesh_units DEFER); every distinct unit goes to the workers once, before any other job, longest first; the area
+    goes out again, before the areas not started yet, once all its units are stored, and reads them from the unit cache.
+    The same units, keys and world files; only where and when the units run changes. Areas are handed back as they
+    finish (build_parallel.growing_map), and their seconds and the units' seconds are recorded for the next build
+    (build_costs pools chim-region-frames and chim-mesh-stair-units)."""
+    from build_costs import estimator, load, record
+    from build_parallel import growing_map
+    import progress_line
+    tasks = {t: (t, generated.get(t), data, out / 'work' / t, pal_bytes, qbsp, _area_cache(cache), settings_override,
+                 rebuild_meshes, mesh_occluders, harvest_set, flora, legacy_run, frame_cells)
+             + ((str(store.folder),) if store is not None else ()) for t in towns}
     # Largest first (BUILD-CHIM-REGION-FRAMES-TAIL-43): each frame's seconds from the cost history of earlier
     # builds, else the references placed in its source cells; towns (no generated settings) are the heaviest and
     # start first, as before. Without a cost the heavy frames late in the list started last and ran alone.
     weights = area_weights(towns, generated, data)
+    area_cost = estimator('chim-region-frames', towns, weights.get)
+    # The stair collision units (CHIM-LONG-UNITS-SIDE-BY-SIDE-67): an area that finds one not stored yet hands its
+    # units back (DEFER: units shared through the cache folder; meshes to rebuild keep the method before); each distinct
+    # unit goes out once, before everything else, longest first by its model's seconds in earlier builds (else its
+    # triangles, scaled by the units that have both); an area waiting for units goes out again, before the areas not
+    # started yet, once they are all stored. Order keys: (0, -seconds) a unit, (1, -cost) an area again, (2, -cost) an
+    # area's first pass.
+    defer = getattr(cache, 'folder', None) is not None and not rebuild_meshes
+    unit_history, ratios = load('chim-mesh-stair-units'), []
+
+    def unit_cost(unit):
+        model = unit[1]
+        name = str(model.get('source', '')).replace(chr(92), '/').casefold()
+        triangles = max(1.0, float(model.get('triangles') or 0))
+        if name in unit_history:
+            ratios.append(unit_history[name] / triangles)
+            return unit_history[name]
+        return triangles * (sorted(ratios)[len(ratios) // 2] if ratios else 1.0)
+
+    def merge(stats, pool_stats):
+        for kind, counts in stats.items():
+            mine = cache.stats.setdefault(kind, {})
+            for k, v in counts.items():
+                mine[k] = mine.get(k, 0) + v
+        if pool_stats and hasattr(cache, 'pool_stats'):
+            for k, v in pool_stats.items():
+                cache.pool_stats[k] = cache.pool_stats.get(k, 0) + v
+
+    queue = [((2, -area_cost(t)), (t, 'area', tasks[t], defer)) for t in towns]
+    results, seconds, unit_seconds = {}, {}, {}
+    unit_took = {}           # stair unit key -> its seconds on its worker in this phase
+    first = {}               # area -> (its first pass's seconds, {unit kind: units it made}) while it waits
+    waiting = {}             # area -> the stair unit keys it still waits for
+    wanted = {}              # stair unit key -> the areas waiting for it
+    made = set()             # stair unit keys made (and stored) in this phase
+    uses = {}                # area -> the stair unit keys made in this phase that its second pass reads back
+    counted = set()          # of those, the ones an area's second pass already counted as made, not reused
+    gapped = False           # a stair unit could not be stored (chim.units KEY_GAPS): areas make their own again
+    unstored = set()         # the keys of those units
     with timer.section('region frames (side by side)'):
-        for town, (result, early, sections, stats, pool_stats) in zip(
-                towns, costed_map('chim-region-frames', _prepare_area_task, tasks, towns,
-                                  max(1, min(jobs, len(tasks))), fallback=weights.get)):
+        for (name, kind, task, extra), (took, value) in growing_map(_areas_phase_task, queue, max(1, jobs)):
+            if kind == 'stair':
+                stats, pool_stats, sections = value
+                merge(stats, pool_stats)
+                timer.sections.extend(dict(s, section='%s (%s)' % (s['section'], name)) for s in sections)
+                model = task[1][1]
+                source = str(model.get('source', '')).replace(chr(92), '/').casefold()
+                unit_seconds[source] = max(took, unit_seconds.get(source, 0.0))
+                key = str(task[0])
+                unit_took[key] = took
+                if stats.get('mesh-stair', {}).get('key_gap'):
+                    gapped = True
+                    unstored.add(key)
+                    print('[warning] CHIM region frames: the stair collision unit %s could not be stored (a key gap, '
+                          'above): the areas still waiting make their own, as before' % name, flush=True)
+                made.add(key)
+                for town in wanted.pop(key, ()):
+                    waiting[town].discard(key)
+                    if not waiting[town]:
+                        del waiting[town]
+                        queue.append(((1, -area_cost(town)), (town, 'area', tasks[town], False)))
+                continue
+            town = name
+            result, early, sections, stats, pool_stats = value
+            timer.sections.extend(dict(s, section='%s (%s)' % (s['section'], town)) for s in sections)
+            if result is None:
+                # stopped before its stair collision units: they go out once each, the area again after them. Its second
+                # pass reads again every unit this one read or made: of this pass only what it made is counted here
+                first[town] = (took, {k: v.get('built', 0) for k, v in stats.items()})
+                merge({k: {f: n for f, n in v.items() if f not in ('reused', 'reused_previous_key')}
+                       for k, v in stats.items()}, pool_stats)
+                need = set()
+                uses[town] = {str(fp) for fp, _ in early}
+                for fp, unit in early:
+                    key = str(fp)
+                    if gapped or key in made or key in need:
+                        continue          # stored since this area looked, two meshes of one unit, or not storable
+                    need.add(key)
+                    if key not in wanted:
+                        wanted[key] = []
+                        label = 'mesh-stair %s' % unit[1].get('source', key)
+                        queue.append(((0, -unit_cost(unit)), (label, 'stair', (fp, unit), _area_cache(cache))))
+                    wanted[key].append(town)
+                if need:
+                    waiting[town] = need
+                else:
+                    queue.append(((1, -area_cost(town)), (town, 'area', tasks[town], False)))
+                continue
             if early:
                 raise ValueError('CHIM frame checks failed (%d): %s' % (len(early), '; '.join(early[:5])))
+            if town in first:
+                # the second pass read back from the unit cache what the first one made, and the stair units made
+                # for it in this phase: counted once, as made (a unit two areas use: made once, reused once); what the
+                # first pass read is counted by this one only
+                before, built = first.pop(town)
+                # its seconds for the next build's order: both passes and the longest stair collision unit it waited
+                # for, its path through the phase (before, its units ran inside its own time), so that an area with a
+                # long unit goes out early and its unit is known early
+                took += before + max((unit_took.get(k, 0.0) for k in uses.get(town, ())), default=0.0)
+                mine = uses.pop(town, set()) - counted - unstored
+                counted |= mine
+                built = dict(built)
+                built['mesh-stair'] = built.get('mesh-stair', 0) + len(mine)
+                for kind_name, count in built.items():
+                    counts = stats.get(kind_name)
+                    if counts and count:
+                        counts['reused'] = counts.get('reused', 0) - min(counts.get('reused', 0), count)
+            merge(stats, pool_stats)
             if interner is not None:
                 interner.spec(result[0])
             results[town] = result
-            timer.sections.extend(dict(s, section='%s (%s)' % (s['section'], town)) for s in sections)
-            for kind, counts in stats.items():
-                mine = cache.stats.setdefault(kind, {})
-                for k, v in counts.items():
-                    mine[k] = mine.get(k, 0) + v
-            if pool_stats and hasattr(cache, 'pool_stats'):
-                for k, v in pool_stats.items():
-                    cache.pool_stats[k] = cache.pool_stats.get(k, 0) + v
-            import progress_line
+            seconds[town] = took
             progress_line.emit('CHIM region frames', town, 'prepared', (len(results), len(towns), 'frames'))
-    return results
+    # this run's times for the next build's order (written here: a pool read beside a list never wrote them,
+    # BUILD-POOL-COST-HISTORY-NEVER-WRITTEN-72)
+    record('chim-region-frames', list(seconds), [round(s, 3) for s in seconds.values()])
+    if unit_seconds:
+        record('chim-mesh-stair-units', list(unit_seconds), [round(s, 3) for s in unit_seconds.values()])
+    return {town: results[town] for town in towns}
+
+
+def _areas_phase_task(job):
+    """Pool worker of prepare_areas_parallel: (seconds, result) of one job (CHIM-LONG-UNITS-SIDE-BY-SIDE-67).
+    (name, 'area', TASK, DEFER): one area prepared (_prepare_area_task; DEFER: it may stop before its stair collision
+    units and hand them back). (name, 'stair', (FP, UNIT), CACHE): one stair collision unit that an area handed back
+    after its plain meshes passed the collision surface gate, made the way the area would have made it
+    (stair_mesh.mesh_unit_stair through mesh_units_with_method2, gated_mesh_units' own runner, so it is keyed, traced
+    and stored the same way) and stored in CACHE: (its unit counts, its storage pool counts, its timing sections). The
+    gate on the stair meshes runs when the area is prepared again, as before."""
+    started = time.monotonic()
+    _, kind, task, extra = job
+    if kind == 'stair':
+        from stair_mesh import mesh_unit_stair
+        timer = Timer()
+        with timer.section('stair collision unit'):
+            mesh_units_with_method2('mesh-stair', [task], mesh_unit_stair, 1, extra)
+        value = extra.stats, getattr(extra, 'pool_stats', None), timer.sections
+    else:
+        value = _prepare_area_task(task, True) if extra else _prepare_area_task(task)
+    return time.monotonic() - started, value
 
 
 def prepare_area(town, data, work, pal_bytes, qbsp, jobs, cache, timer, settings_override, rebuild_meshes,
-                 mesh_occluders, harvest_set, flora, frame_cells=None):
+                 mesh_occluders, harvest_set, flora, frame_cells=None, defer=None):
     """One area's frame input, source section, parity record and mesh count (build_areas). frame_cells: the cells
-    with a frame of their own in this world (chim.ownership.select_compiled_apron; None: the method before)."""
+    with a frame of their own in this world (chim.ownership.select_compiled_apron; None: the method before).
+    DEFER (a list; prepare_areas_parallel, CHIM-LONG-UNITS-SIDE-BY-SIDE-67): None instead when a stair collision unit
+    is not stored yet, its items appended to DEFER (gated_mesh_units); the area is prepared again once they are."""
     from import_town import ground_assets, terrain_at, terrain_material, TERRAIN_CEILING, TERRAIN_FLOOR
     from prepare_quake import SCALE
     from surface_flatten import load_profiles, mount_references, NeighboringFacadeSupport
@@ -2176,7 +2343,9 @@ def prepare_area(town, data, work, pal_bytes, qbsp, jobs, cache, timer, settings
     with timer.section('meshes'):
         # (the plain pass puts the method-2 meshes on their own unit kind: mesh_units_with_method2)
         prepared, mesh_fps = gated_mesh_units(town, items, flight_meshes, index['models'], archive, hull_points, jobs,
-                                              cache)
+                                              cache, defer=defer)
+    if prepared is None:
+        return None             # DEFER: its stair collision units first, side by side (prepare_areas_parallel)
     if stair_collision == '1':
         # stair collision method 1: each mesh's stair check (prepare_mesh_bsp: lod stair_check) for the stage's
         # collected report and gate (chim_build: stair_mesh.require); method 0 writes nothing

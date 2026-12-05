@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.72-dev4._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.72-dev5._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -55,7 +55,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg daycycle gallery` | - | [here/off] (eight-stage camera tour; here keeps this view; Esc returns) |
 | `dbg dbattack` | - | (Tribunal; where Rest is offered) an 8-hour rest on which Tribunal's dbAttackScript attacks for certain: its roll made sure for that rest, the real path runs (asleep, its PlaceAtPC puts the Dark Brotherhood assassin by you, WakeUpPC, the fight, DBAttack 1); each step and any failure on the console |
 | `dbg dbgtorch` | `dbg debugtorch`, `dbg gear`, `dbg give dbgtorch`, `dbg give debugtorch`, `dbg give spell`, `dbg give weapons`, `dbg inventory grant`, `dbg repair`, `dbg torch`, `dbg weapon` | same as torch: one more debug torch in the inventory, with a message |
-| `dbg demowind` | - | [on / off / next / prev / effect 1-9 / dist 0-7 / storm 0-2 / status] DemoWind (docs/DEMOWIND.md): effects, fullscreen, no world, each with its ms a frame on screen: 1, 2 the skies; 3, 4 the Ghostfence curtain; 5 to 9 the storm sprites' looks (storm 0 ash, 1 blight, 2 blizzard); Left/Right effect, Up/Down distance or storm, Esc off |
+| `dbg demowind` | - | [on / off / next / prev / effect 1-14 / dist 0-7 / storm 0-2 / efx 1-5 / status] DemoWind (docs/DEMOWIND.md), no world, cost on screen: 1, 2 skies; 3, 4 Ghostfence curtain; 5-9 storm sprites (storm 0 ash, 1 blight, 2 blizzard); 10-14 effect kinds (efx 1 mist, 2 spray, 3 steam, 4 smoke, 5 bubbles); Left/Right effect, Up/Down step, Esc off |
 | `dbg difficulty` | - | [-100 to 100; no argument: query] the game's difficulty (default 0, saved; also Options > Prefs): above 0 the hits that strike you do more and yours less, below 0 the other way, by the game's fDifficultyMult (5); 0 as the hits are |
 | `dbg give money` | `dbg give coin`, `dbg give rich` | [N] N gold (default 1000000; at most 999999999, the gold limit, which every gold gain keeps to), saved like any grant, with a message |
 | `dbg halloween` | - | [dagoth / skeletons / bench [skeletons] / fps on/off / camera wide/director / stop / status] Halloween scene (docs/HALLOWEEN.md, an image with the cast): skeletons, Desele's dancers, Dagoth Ur dance on the beat; dagoth (default) or skeletons alone; bench: the standard benchmark, one result line |
@@ -178,6 +178,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg superspeed` | - | [on/off, true/false or 1/0; no argument toggles; then the speeds] the old fixed fast walk/run (cl_forwardspeed, Shift x cl_movespeedkey), not the original's speed from Speed, Athletics and load; endless stamina; Speed, Athletics, Acrobatics read as 100 while on (default off; not saved; also plain superspeed) |
 | `dbg tp` | - | [X Y [Z] original coords (Z: floor at/below) / mark (map marker) / seydaneen / prisonship / balmora / vivec (city, else Arena) / lordvivec / teluvirith / heartchamber / suran / suranclub / aldruhn / khuul / arenapit / mournhold / solstheim / ravenrock / skaal / a map, room or place; alone: list, All/Exteriors/Interiors/Beings; mid-load: on arrival] |
 | `dbg unstuck` | - | (nearest clear standing spot below or beside you; never into a wall or water; leaves noclip) |
+| `dbg vanish` | - | [on/off, true/false or 1/0; no argument toggles] unseen, for clean shots: no damage (as god), flight through walls (as noclip), no NPC or creature sees, greets, chases, reports or attacks you; your blows, shots and spells harm and alert no one; locks open; the HUD shows VANISH (not saved; a load or New Game ends it) |
 | `dbg view` | - | x y z yaw pitch |
 | `dbg worldbounds` | - | [on/off, true/false or 1/0; no argument toggles] the sea current along the edge of the open world that turns you back (an AmiWind extension; on in a default build) (not saved) |
 

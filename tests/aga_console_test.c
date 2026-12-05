@@ -115,6 +115,7 @@ static void every_entry_translates(void){
        (!strcmp(bar1+1,"give") || !strcmp(bar1+1,"additem"))?" give":
        (!strcmp(bar1+1,"give money") || !strcmp(bar1+1,"give coin") || !strcmp(bar1+1,"give rich"))?" give money":
        (!strcmp(bar1+1,"noburden") || !strcmp(bar1+1,"unburdened") || !strcmp(bar1+1,"noweight"))?" noburden":
+       !strcmp(bar1+1,"vanish")?" vanish":   /* DBG-VANISH-72: the god command's vanish word */
        (!strcmp(bar1+1,"setlvl") || !strcmp(bar1+1,"setlevel"))?" setlevel":
        (!strcmp(bar1+1,"maxstats") || !strcmp(bar1+1,"maxstat"))?" max":
        (!strcmp(bar1+1,"restorestats") || !strcmp(bar1+1,"restore stats") || !strcmp(bar1+1,"stats restore"))?" restore":
@@ -616,6 +617,16 @@ int main(int count,char **values){
    nb[1]="unburdened";nb[2]="on";
    assert(AW_DebugTranslate(3,nb,output,sizeof(output))==1 && !strcmp(output,"aw_inventory noburden on\n"));
    nb[1]="noburden";assert(AW_DebugTranslate(2,nb,output,sizeof(output))==1 && !strcmp(output,"aw_inventory noburden\n"));
+  }
+  { /* DBG-VANISH-72: dbg vanish [on/off] through the god command's vanish word, one switch word at most; bare, the
+     * command turns itself (no word added); before the route the word was dropped and dbg vanish turned god mode */
+   char *v[]={"dbg","vanish","on","more"};
+   assert(AW_DebugTranslate(2,v,output,sizeof(output))==1 && !strcmp(output,"aw_godmode vanish\n"));
+   assert(AW_DebugTranslate(3,v,output,sizeof(output))==1 && !strcmp(output,"aw_godmode vanish on\n"));
+   assert(!AW_DebugTranslate(4,v,output,sizeof(output)));
+   v[2]="off";assert(AW_DebugTranslate(3,v,output,sizeof(output))==1 && !strcmp(output,"aw_godmode vanish off\n"));
+   {char *g[]={"dbg","god","on"};   /* dbg god stays as it was */
+    assert(AW_DebugTranslate(3,g,output,sizeof(output))==1 && !strcmp(output,"aw_godmode on\n"));}
   }
   { /* dbg door roulette [SEED]: the teleport command's roulette, no resident command of its own; plain dbg door
      * stays the hinged door */

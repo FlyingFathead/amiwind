@@ -50,6 +50,15 @@ The run side, the routes that carry a reference into the game, each read from th
                     pylons' and the blight cloud's plumes), by reference; the engine draws them only while aw_glow is on,
                     so with the image's default-game.cfg setting it 0 such a reference is in the build but not usable
                     ("drawn only with aw_glow on")
+  effect row        an aw_efx entity of a room map naming the reference (EFFECT-ACTIVATORS-DRAWN-72 step 3,
+                    tools/chim/room_effects.py: a room's effect activator drawn by its kind's design, engine
+                    aw_efx_world.c); a sheet's model (room_effects.DRAWN: a waterfall sheet, a lava vent, a steam pipe)
+                    is what the original draws first, so its emitter's row alone does not put it in the build: it stays
+                    missing with its sheet's reason (the fine dressing's method and the room's class)
+  effect table      a row of the image's placements outdoors (id1/world/efxplace.dat, tools/effect_kinds.py
+                    place_rows: the waterfalls' mist, the Mournhold pavilion's spray), by reference; both effect routes
+                    are drawn only while aw_efx is on ("drawn only with aw_efx on" when the image's default-game.cfg
+                    sets it 0)
 
 The two light routes are the per-light table (LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72): every placed light of the masters
 with the bake that lights with it, read from the bakes' own inputs in the run (no stage writes anything new for it), in
@@ -141,15 +150,21 @@ ACTOR_KINDS = ('npc', 'creature', 'levelled creature')
 MODEL_KINDS = ('static', 'flora', 'activator', 'door', 'container', 'harvest plant', 'item')
 ROUTES = ('CHIM piece', 'room placement', 'room bake', 'room liquid', 'terrain liquid', 'map entity', 'placed list',
           'actor table', 'door table', 'harvest catalogue', 'room light bake', 'lamp table', 'smoke table',
-          'glow table')
+          'glow table', 'effect row', 'effect table')
 ROOM_LIGHT, LAMP_TABLE, TERRAIN_LIQUID = 'room light bake', 'lamp table', 'terrain liquid'
-# the engine's effect tables (aw_atmos.c): smoke and steam rows by place, the glow's rows by reference
-SMOKE_TABLE, GLOW_TABLE = 'smoke table', 'glow table'
+# the engine's effect tables (aw_atmos.c): smoke and steam rows by place, the glow's rows by reference; the effect kinds'
+# (aw_efx_world.c): the rooms' aw_efx rows and the placements outdoors, by reference
+SMOKE_TABLE, GLOW_TABLE, EFFECT_ROW, EFFECT_TABLE = 'smoke table', 'glow table', 'effect row', 'effect table'
+EFFECT_ROUTES = frozenset((SMOKE_TABLE, GLOW_TABLE, EFFECT_ROW, EFFECT_TABLE))
+EFFECT_CLASS = 'aw_efx'                         # tools/chim/room_effects.py CLASSNAME
 SMOKE_PATH, GLOW_PATH, GAME_CFG = 'world/smoke.aws', 'world/glow.awg', 'default-game.cfg'
+EFX_PLACES = 'world/efxplace.dat'               # tools/effect_kinds.py EFX_PLACES
 SMOKE_ROW = struct.Struct('<hh3fHHBB3BB')       # tools/particle_emitters.py SMOKE_ROW
 GLOW_ROW = struct.Struct('<hh3fHHBBBBI')        # tools/ghostfence_effects.py GLOW_ROW (the reference last)
+PLACE_ROW = struct.Struct('<hh3fBbbBHI')        # tools/effect_kinds.py PLACE_ROW (the reference last)
 SMOKE_MATCH = 2.0                               # original units: the measured steam rows sit 0.1 from their placement
 GLOW_OFF = "drawn only with aw_glow on (the image's default-game.cfg sets it off)"
+EFX_OFF = "drawn only with aw_efx on (the image's default-game.cfg sets it off)"
 # an area's source stage tables in a CHIM world store (tools/import_town.py collect): the pools it turned into lava
 # liquid (lava_split) and its kept invisible marker placements (write_emitters, tools/editor_markers.py)
 AREA_POOLS, AREA_EMITTERS, STORE_RECEIPT = 'lava-pools.json', 'emitters.json', 'chim-receipt.json'
@@ -417,11 +432,12 @@ def interior_liquids(run, rooms):
 def effect_tables(id1):
     """The engine's effect tables in an image's ID1 (CENSUS-EFFECT-TABLES-MISSED-72): {'smoke': {(cell x, cell y):
     [emitter position]} of world/smoke.aws, 'glow': {stable id} of world/glow.awg (its rows name the placement in the
-    merged master's form), 'glow_on': aw_glow of the image's default-game.cfg is not 0, 'smoke_rows', 'glow_rows'}. A
-    table the image does not have is empty."""
+    merged master's form), 'glow_on': aw_glow of the image's default-game.cfg is not 0, 'places': {stable id} of
+    world/efxplace.dat (EFFECT-ACTIVATORS-DRAWN-72 step 3, the same form), 'efx_on': aw_efx not 0 (the engine's default
+    on), 'smoke_rows', 'glow_rows', 'place_rows'}. A table the image does not have is empty."""
     from room_item_census import stable_of_merged
     id1 = Path(id1)
-    smoke, glow = {}, set()
+    smoke, glow, places = {}, set(), set()
     raw = (id1 / SMOKE_PATH).read_bytes() if (id1 / SMOKE_PATH).is_file() else b''
     count = struct.unpack_from('<I', raw, 4)[0] if raw[:4] == b'AWS1' else 0
     for i in range(count):
@@ -431,14 +447,19 @@ def effect_tables(id1):
     if raw[:4] == b'AWG1':
         glow = {stable_of_merged(GLOW_ROW.unpack_from(raw, 8 + i * GLOW_ROW.size)[-1])
                 for i in range(struct.unpack_from('<I', raw, 4)[0])}
-    glow_on = True
+    raw = (id1 / EFX_PLACES).read_bytes() if (id1 / EFX_PLACES).is_file() else b''
+    if raw[:4] == b'AWXP':
+        places = {stable_of_merged(PLACE_ROW.unpack_from(raw, 8 + i * PLACE_ROW.size)[-1])
+                  for i in range(struct.unpack_from('<I', raw, 4)[0])}
+    on = {'aw_glow': True, 'aw_efx': True}
     cfg = id1 / GAME_CFG
     if cfg.is_file():
         for line in cfg.read_text(encoding='latin-1').splitlines():
             words = line.split()
-            if len(words) >= 2 and words[0] == 'aw_glow':
-                glow_on = words[1].strip('"') not in ('0', '0.0')
-    return {'smoke': smoke, 'glow': glow, 'glow_on': glow_on, 'smoke_rows': count, 'glow_rows': len(glow)}
+            if len(words) >= 2 and words[0] in on:
+                on[words[0]] = words[1].strip('"') not in ('0', '0.0')
+    return {'smoke': smoke, 'glow': glow, 'glow_on': on['aw_glow'], 'places': places, 'efx_on': on['aw_efx'],
+            'smoke_rows': count, 'glow_rows': len(glow), 'place_rows': len(places)}
 
 
 def smoke_row_at(p, smoke):
@@ -656,7 +677,11 @@ def run_routes(run, jobs=None, log=None, containers=None):
     for refs in sources['room_placements'].values():
         add(refs, 'room placement')
     for room in sources['rooms'].values():
-        add(room['entities'], 'map entity')
+        # a room's effect rows (aw_efx entities, EFFECT-ACTIVATORS-DRAWN-72) are an effect route of their own; every
+        # other entity carrying the reference is a map entity
+        ents = room['entities']
+        add([r for r, classes in ents.items() if EFFECT_CLASS in classes], EFFECT_ROW)
+        add([r for r, classes in ents.items() if any(c != EFFECT_CLASS for c in classes)], 'map entity')
     add(sources['outdoors'], 'map entity')
     for rows in sources['placed'].values():
         add(rows, 'placed list')
@@ -671,10 +696,14 @@ def run_routes(run, jobs=None, log=None, containers=None):
     add(tables['pools'], TERRAIN_LIQUID)
     effects = effect_tables(id1)
     add(effects['glow'], GLOW_TABLE)
+    add(effects['places'], EFFECT_TABLE)
     usable = usable_gaps(run, containers)
     if not effects['glow_on']:
         for reference in effects['glow']:
             usable.setdefault(reference, []).append(GLOW_OFF)
+    if not effects['efx_on']:
+        for reference in set(effects['places']) | {r for r, route in routes.items() if EFFECT_ROW in route}:
+            usable.setdefault(reference, []).append(EFX_OFF)
     lights = light_bakes(run, jobs)
     dressing = fine_dressing(run)
     facts = {'table': sources['table'], 'stores': sources['stores'], 'rooms': len(sources['rooms']),
@@ -685,7 +714,9 @@ def run_routes(run, jobs=None, log=None, containers=None):
              'lamp_rows': None if lights['lamps'] is None else sum(len(v) for v in lights['lamps'].values()),
              'terrain_liquid': tables['liquid'],
              'emitter_rows': dict(Counter(tables['emitters'].values()).most_common()),
-             'smoke_rows': effects['smoke_rows'], 'glow_rows': effects['glow_rows'], 'glow_on': effects['glow_on']}
+             'smoke_rows': effects['smoke_rows'], 'glow_rows': effects['glow_rows'], 'glow_on': effects['glow_on'],
+             'effect_place_rows': effects['place_rows'], 'efx_on': effects['efx_on'],
+             'effect_row_references': sum(1 for route in routes.values() if EFFECT_ROW in route)}
     return {'routes': routes, 'unspawnable': {r for r, ok in actors.items() if not ok},
             'masters_built': set(sources['masters_built']),
             'rooms': {n: r['kind'] for n, r in sources['rooms'].items()}, 'doors': doors,
@@ -798,6 +829,11 @@ def judge(refs, run):
         p['routes'] = sorted(routes.get(p['reference'], ()))
         p.pop('reason', None)
         p.pop('usable', None)
+        p.pop('emitter_row', None)
+        if p['routes'] == [EFFECT_ROW] and sheet_model(p):
+            # EFFECT-ACTIVATORS-DRAWN-72: a sheet's emitter row alone (a lava vent's smoke, a pipe's steam): the
+            # original draws the sheet, its model, which no route carries; it stays missing with the sheet's reason
+            p['routes'], p['emitter_row'] = [], True
         if p['kind'] == 'light':
             # the per-light table: the bake that lights with it, for every light; a light source with no model has no
             # other route
@@ -857,6 +893,12 @@ def missing_reason(p, run, carried_cells, carried_models, file_index):
                 'exterior lava pool: no frame carves it into its ground as lava liquid (no area\'s pool table names '
                 'it), and no table carries it as a model')
     if effect_activator(p):
+        # a room's effect sheet rides with the fine dressing (tools/chim/room_dressing.py, EFFECT-ACTIVATORS-DRAWN-72):
+        # its reason is the dressing's (the method, the room's class), its emitter's row named when it has one
+        sheet = dressing_reason(p, run) if side == 'interior' and sheet_model(p) else None
+        if sheet:
+            return '%s effect activator (waterfall, mist, steam, smoke, bubbles, particles): its drawn sheet, %s%s' % (
+                side, sheet.split(': ', 1)[-1], '; its emitter drawn as an effect row' if p.get('emitter_row') else '')
         return '%s effect activator (waterfall, mist, steam, smoke, bubbles, particles): %s' % (
             side, 'the interior converter leaves it out' if side == 'interior' and interior_rule(p) else
             "an effect emitter (particles only, no drawn shape), kept in its area's emitter table, which nothing "
@@ -905,10 +947,17 @@ def effect_activator(p):
         bool(EFFECT.search(p['id'] + ' ' + (p.get('model') or '').casefold()))
 
 
+def sheet_model(p):
+    """True for an effect activator whose model has a drawn shape (tools/chim/room_effects.py DRAWN: a waterfall sheet,
+    a lava vent, a steam pipe): its sheet is what the original draws first."""
+    from chim.room_effects import DRAWN
+    return p['kind'] == 'activator' and bool(DRAWN.search((p.get('model') or '').replace('\\', '/').casefold()))
+
+
 def effect_verdict(p):
     """What becomes of the effect activator P in the build (the record's effects table): its routes, the reason it
     draws nothing in the original, or its missing reason without the side and the class words."""
-    if p['state'] == 'in build' and set(p['routes']) <= {SMOKE_TABLE, GLOW_TABLE}:
+    if p['state'] == 'in build' and set(p['routes']) <= EFFECT_ROUTES:
         # the engine's effect tables draw a plume or puffs of the emitter, not its model (CENSUS-EFFECT-TABLES-MISSED-72)
         return 'drawn by an effect table: ' + ', '.join(p['routes']) + (
             ' (%s)' % '; '.join(p['usable']) if p.get('usable') else '')

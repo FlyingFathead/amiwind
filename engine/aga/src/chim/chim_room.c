@@ -452,11 +452,14 @@ static int ChimPlace_Adopt (unsigned reference, const float *near, unsigned *pid
 }
 int (*aw_chim_place_adopt)(unsigned reference, const float *near, unsigned *pid) = ChimPlace_Adopt;
 
+static void SightForget (void);	/* below, with the sight clip */
+
 void ChimRoom_End (void)
 {
 	int i;
 	frame_maps++;			/* a frame's index and its searches go with its map */
 	frame_copies_ok = 0;
+	SightForget ();			/* TREES-DEPTH-56: the sight's verdicts by model id are the store's */
 	if (room.model)
 		for (i=0 ; i<room.models ; i++)
 			if (room.model[i])
@@ -855,6 +858,156 @@ void ChimRoom_Clip (vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end, trace_t 
 			return;
 	}
 }
+
+/* TREES-DEPTH-56 (HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47): the eye's sight, the plant's aim (aw_scenery.c aw_sight,
+ * set by aw_scene.c's harvest wrappers; aw_scenery.c AW_SceneryClip calls this in place of chim_world.c's Clip while it
+ * is set). A solid sprite tree is a picture the client draws (in no trace) over a placement of a model with no faces,
+ * its trunk and roots kept for walking; that placement stopped the view ray of aw_harvest_runtime.c target() before the
+ * mushroom or fungus beside the tree, so the plant could not be picked. The sight clips what ChimChunks_Clip (a frame)
+ * and ChimRoom_Clip (a room) clip, in the same order, less the placements of such flora collision: a model with no
+ * faces whose index name is flora by the builder's own rule (tools/chim/frame_map.py flora_wall_model: under f/, a name
+ * starting "flora", or marked "#collision_only"). A drawn model of any name, and a model with no faces of any other
+ * name (a room's collision-only wall tile, the Solstheim ring with no faces), still stop it; the world, the edicts (doors,
+ * the frame maps' wall boxes) and the authored barriers are not touched here. Each model id's verdict is read from the
+ * index's name once and kept until the map ends (ChimRoom_End), in SIGHT_SLOTS slots by id. */
+#define SIGHT_SLOTS		64
+#define SIGHT_NAME		160
+static struct {unsigned id; signed char pass;} sight_seen[SIGHT_SLOTS];	/* pass: 0 not read, 1 passes, -1 stops */
+static unsigned long	sight_reads;		/* names read from the index (a test counts them) */
+
+/* 1 when NAME, a model's index name, is flora by the builder's rule (tools/chim/frame_map.py flora_wall_model) */
+int ChimRoom_SightFlora (const char *name);
+int ChimRoom_SightFlora (const char *name)
+{
+	char low[SIGHT_NAME];
+	const char *stem;
+	int k;
+	for (k=0 ; name[k] && k < SIGHT_NAME-1 ; k++)
+		low[k] = name[k] >= 'A' && name[k] <= 'Z' ? (char)(name[k] + 32) : name[k] == '\\' ? '/' : name[k];
+	low[k] = 0;
+	stem = strrchr (low, '/');
+	stem = stem ? stem + 1 : low;
+	return !strncmp (low, "f/", 2) || !strncmp (stem, "flora", 5) || strstr (low, "#collision_only") != NULL;
+}
+
+/* Model ID's name from the store's index (as ChimChunks_Pick reads one); 0 when it cannot be read */
+static int SightName (unsigned id, char *name)
+{
+	chim_pack_t index;
+	unsigned char row[CHIM_MODEL_DIR_BYTES];
+	int ok = 0;
+	name[0] = 0;
+	if (id >= chim_world.models || !Chim_PackOpen (&index, "world.cwi"))
+		return 0;
+	if (Chim_PackRead (&index, chim_world.toc.models_at + (long)id*CHIM_MODEL_DIR_BYTES, row, sizeof(row)))
+	{
+		unsigned at = ChimFormat_U32 (row+16);
+		long left = index.bytes - (long)chim_world.toc.names_at - (long)at;
+		int n = left < (long)SIGHT_NAME ? (int)left : SIGHT_NAME;
+		if (n > 1 && Chim_PackRead (&index, chim_world.toc.names_at + (long)at, name, n))
+		{
+			name[n-1] = 0;
+			ok = 1;
+		}
+	}
+	Chim_PackClose (&index);
+	sight_reads++;
+	return ok;
+}
+
+/* 1 when the sight passes placement P: its model has no faces and a flora name */
+static int SightPasses (const chim_place_t *p)
+{
+	char name[SIGHT_NAME];
+	int slot = (int)(p->model % SIGHT_SLOTS);
+	if (!p->ent.model || p->ent.model->nummodelsurfaces > 0)
+		return 0;
+	if (!sight_seen[slot].pass || sight_seen[slot].id != p->model)
+	{
+		sight_seen[slot].id = p->model;
+		sight_seen[slot].pass = SightName (p->model, name) && ChimRoom_SightFlora (name) ? 1 : -1;
+	}
+	return sight_seen[slot].pass > 0;
+}
+
+/* the names read so far, and a fresh start: chim_world.c MapEnd ends every map through ChimRoom_End, and a model id
+ * names another model in another store */
+unsigned long ChimRoom_SightReads (void);
+unsigned long ChimRoom_SightReads (void)
+{
+	return sight_reads;
+}
+
+static void SightForget (void)
+{
+	memset (sight_seen, 0, sizeof(sight_seen));
+}
+
+static void SightClip (vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end, trace_t *best)
+{
+	vec3_t low, high;
+	int i, j, k;
+	for (k=0 ; k<3 ; k++)
+	{
+		low[k] = (start[k] < end[k] ? start[k] : end[k]) + mins[k] - 1;
+		high[k] = (start[k] > end[k] ? start[k] : end[k]) + maxs[k] + 1;
+	}
+	if (Chim_Active ())
+	{
+		/* ChimChunks_Clip's loop */
+		for (i=0 ; i<chim_frame.count ; i++)
+		{
+			chim_entry_t *e = &chim_frame.entries[i];
+			chim_chunk_t *c;
+			if (e->state != CHIM_STATE_ACTIVE)
+				continue;
+			c = e->chunk.data;
+			for (k=0 ; k<3 ; k++)
+				if (low[k] > c->maxs[k] || high[k] < c->mins[k])
+					break;
+			if (k != 3)
+				continue;
+			for (j=0 ; j<c->records ; j++)
+			{
+				chim_place_t *p = &c->places[j];
+				if (!p->linked)
+					continue;
+				for (k=0 ; k<3 ; k++)
+					if (low[k] > p->maxs[k] || high[k] < p->mins[k])
+						break;
+				if (k != 3 || SightPasses (p))
+					continue;
+				ChimChunks_ClipPlace (p, c->rot ? c->rot + 9*j : NULL, start, mins, maxs, end, best);
+				if (best->allsolid)
+					return;
+			}
+		}
+		return;
+	}
+	/* ChimRoom_Clip's loop */
+	if (!room.on)
+		return;
+	for (k=0 ; k<3 ; k++)
+		if (low[k] > room.maxs[k] || high[k] < room.mins[k])
+			return;
+	for (i=0 ; i<room.count ; i++)
+	{
+		chim_place_t *p = &room.places[i];
+		if (!p->linked)
+			continue;
+		for (k=0 ; k<3 ; k++)
+			if (low[k] > p->maxs[k] || high[k] < p->mins[k])
+				break;
+		if (k != 3 || SightPasses (p))
+			continue;
+		ChimChunks_ClipPlace (p, room.rot + 9*i, start, mins, maxs, end, best);
+		if (best->allsolid)
+			return;
+	}
+}
+
+/* aw_scenery.c's (declared there, not in a header a CHIM stage keys) */
+void (*aw_chim_sight_clip)(vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end, trace_t *best) = SightClip;
 
 /* PICKUP-PLACED-58: the placements of one original reference (every cut piece
  * of it: the record's reference less the piece bits, tools/chim/cut.py) leave

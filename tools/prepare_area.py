@@ -1013,7 +1013,8 @@ def prepare(data_files,scene,qbsp,vis,light,ffmpeg='ffmpeg',jobs=None,vis_mode='
         replace_copy(scene/'area-work'/slug/'room.bsp',scene/'id1/maps'/f'{slug}.bsp')
         from interior_plants import install_room_files;install_room_files(scene,slug,report)
         print('Interior ready:',slug,report['bytes'],'bytes',flush=True)
-    return populate(data,scene,rooms,reports,ffmpeg,jobs)
+    # the rooms' levelled and placed creatures, as the room stages write them (ROOM-ACTORS-NO-ROW-72)
+    return room_creatures(data,scene,rooms,populate(data,scene,rooms,reports,ffmpeg,jobs))
 
 
 def resident_work_folder(scene,report_name='area-report.json'):
@@ -1233,6 +1234,29 @@ def populate(data,scene,rooms,reports,ffmpeg='ffmpeg',jobs=None,
                if start_disabled.mode()=='original' else {}),
             'scope':'original placed humanoid residents, blocking idle actors and bounded greetings; combat, services, schedules and small-item interactions remain separate systems'}
     (scene/report_name).write_text(json.dumps(report,indent=2)+'\n')
+    return report
+
+
+def room_creatures(data, scene, rooms, report, report_name='area-report.json'):
+    """The levelled and placed creatures of a town stage's rooms, after populate() (ROOM-ACTORS-NO-ROW-72,
+    ROOM-LEVELLED-INTRO-ROOMS-62): an aw_levelled entity per levelled creature reference and per placed creature
+    reference of ROOMS ({map name: converted room cell}) in its room map, by the room stages' own writer
+    (tools/room_levelled.py write), so the engine spawns them from the actor table as in every other room. Before
+    this, only the room stages wrote them and the town stages listed them as left out: Addamasartus' rat, Tharys
+    Ancestral Tomb's three undead points and the three rats of Drarayne Thelas' house and storage were in no room.
+    The references written leave REPORT's left_out list; REPORT (populate's, saved again as scene/REPORT_NAME) records
+    the counts under 'levelled'. Returns REPORT."""
+    import room_levelled
+    if not rooms:
+        return report
+    master = master_path(data)
+    levelled = room_levelled.write(Path(scene) / 'id1/maps', rooms, master)
+    if levelled['maps']:
+        report['left_out'] = room_levelled.drop_placed(report['left_out'], levelled['maps'], rooms,
+                                                       room_levelled.list_index(master), levelled['mode'] == 'table',
+                                                       levelled['placed_mode'] == 'table')
+    report['levelled'] = levelled
+    (Path(scene) / report_name).write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8', newline='\n')
     return report
 
 

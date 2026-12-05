@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "quakedef.h"
 #include "r_local.h"
 #include "aw_hand_models.h"
+#include "aw_vanish.h"
 
 /* aw_view.c (docs/THIRD_PERSON.md): the player's view mode, once per frame before the view is
  * set up, and its camera in place of Chase_Update while it owns the chase camera. NULL in
@@ -278,7 +279,7 @@ int V_NoclipSteady (void)
     if (noclip_anglehack)
         return 1;
     return sv.active && svs.maxclients == 1 && svs.clients && svs.clients[0].edict &&
-        svs.clients[0].edict->v.movetype == MOVETYPE_NOCLIP;
+        AW_VanishMovetype (svs.clients[0].edict) == MOVETYPE_NOCLIP;   /* dbg vanish flies as noclip (DBG-VANISH-72) */
 }
 
 float V_CalcBob (void)
@@ -381,7 +382,9 @@ void V_DriftPitch (void)
 {
     float		delta, move;
 
-    if (noclip_anglehack || !cl.onground || cls.demoplayback )
+    /* dbg vanish flies as noclip: no pitch drift either (aw_vanish.h, DBG-VANISH-72) */
+    if (noclip_anglehack || !cl.onground || cls.demoplayback ||
+        (AW_VANISHED_EDICT () && AW_VanishMovetype ((edict_t *)AW_VANISHED_EDICT ()) == MOVETYPE_NOCLIP))
     {
         cl.driftmove = 0;
         cl.pitchvel = 0;

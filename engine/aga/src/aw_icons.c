@@ -5,6 +5,7 @@
 #include "quakedef.h"
 #include "aw_icons.h"
 #include "aw_inventory.h"
+#include "aw_iteminfo.h"
 #include "aw_story.h"
 #include "aw_move.h"
 #define ICON_ROW 160
@@ -324,7 +325,19 @@ static int area_picture_read(const char *key,int *w,int *h,byte *pixels,int maxw
     icons_direct=1;ok=picture_load(key,w,h,pixels,maxw,maxh);icons_direct=0;
     return ok;
 }
+/* INVENTORY-ITEM-INFO-67 (aw_iteminfo.h aw_worldui_item_picture): an item's picture for its information box, read
+ * once when the box opens into the caller's buffer: the original's 32 x 32 icon ("big:<id>", a carried item's from the
+ * area load's cache, AW_AreaIcon), else its 16 x 16 inventory picture ("inv:<id>"); 1 when one was read */
+static int item_picture(const char *id,int *w,int *h,unsigned char *pixels,int max){
+    char key[80];
+    if(!id || !*id || strlen(id)>60 || max<16)return 0;
+    sprintf(key,"big:%s",id);
+    if(picture_load(key,w,h,pixels,max,max))return 1;
+    sprintf(key,"inv:%s",id);
+    return picture_load(key,w,h,pixels,max,max);
+}
 void AW_IconsInit(void) {
     aw_area_picture_read=area_picture_read;
+    aw_worldui_item_picture=item_picture;   /* INVENTORY-ITEM-INFO-67 */
     Cvar_RegisterVariable(&hud_icons);Cmd_AddCommand("aw_magic",AW_MagicCommand);aw_hud_item_boxes=hud_item_boxes;aw_title_bar=title_bar;aw_title_plaque=title_plaque;aw_hand_to_hand_name=hand_to_hand_name;aw_inventory_row_icon=inventory_row_icon;
 }

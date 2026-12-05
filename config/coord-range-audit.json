@@ -51,6 +51,12 @@
    "note": "the centre of an original Morrowind cell in original coordinates (half the cell's 8,192), for AW_CellMap (type 1 crossings), not a map-space position against the coordinate range"
   },
   {
+   "file": "engine/aga/src/aw_efx_world.c",
+   "contains": "#define EFX_PLACE_ROWS_MAX 4096",
+   "class": "unrelated",
+   "note": "the most rows of the outdoor effect placement table world/efxplace.dat (EFFECT-ACTIVATORS-DRAWN-72, tools/effect_kinds.py PLACE_ROWS_MAX): a count, not a position"
+  },
+  {
    "file": "engine/aga/src/aw_ledger.h",
    "contains": "#define AW_LEDGER_EXTRAS 4096",
    "class": "unrelated",

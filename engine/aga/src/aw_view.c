@@ -40,6 +40,7 @@
 #include "aw_tryalloc.h"   /* dbg camera held's measure, allocated per call (CONFIRMED-LOOKBOOK-67) */
 #include "aw_cam.h"        /* the camera shots' timeline (dbg cam pan, dbg cam track; aw_cam_rules.c) */
 #include "aw_weather.h"    /* the storm and its pose's clock for the body (ACTOR-STORM-POSE-51) */
+#include "aw_vanish.h"     /* dbg vanish: no body drawn, no death by dbg camera die (DBG-VANISH-72) */
 
 extern cvar_t chase_active;
 /* The hooks (defined beside their callers, NULL in fixtures without this file). */
@@ -1581,6 +1582,7 @@ entity_t *AW_ViewBody(entity_t *ent) {
     held_visible=0;held_cursor=held_draw_count=0;
     /* the orbit: the player is not there; a shot started in third person keeps the body standing in its view */
     if(!owned || !body_ready() || (orbit.active && !orbit.body))return NULL;
+    if(AW_Vanished(p))return NULL;   /* dbg vanish: no body and so no shadow in any view (DBG-VANISH-72) */
     fists=body_fists_ready(p);
     if(dt<0)dt=0;
     if(dt>.25f)dt=.25f;
@@ -2800,6 +2802,7 @@ static void command(void) {
         /* test the death scene: world damage through the combat layer (as lava, aw_lava.c) */
         /* GODMODE-LAVA-DEATH-62: god mode keeps the player alive here too */
         if(sv_player && ((int)sv_player->v.flags&FL_GODMODE))Con_Printf("God mode is on: no death (dbg god off first).\n");
+        else if(AW_Vanished(sv_player))Con_Printf("Vanish is on: no death (dbg vanish off first).\n");   /* DBG-VANISH-72 */
         else if(!AW_CombatHurtPlayer(100000,"dbg camera die"))Con_Printf("Not in a game, or already dead.\n");
         return;
     }

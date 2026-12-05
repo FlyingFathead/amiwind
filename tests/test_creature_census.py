@@ -74,6 +74,9 @@ def expansion():
 
 
 BUILT = {'rat', 'nix-hound', 'guar_scripted'}
+# a levelled_points group as the config names one (none is shipped since v0.0.72)
+HELD_POINTS = {'name': 'Levelled creatures held in a test room', 'register': 'ROOM-ACTORS-NO-ROW-72',
+               'cells': ['Shulk Egg Mine'], 'reason': 'Synthetic: the room stage that would place them is not run.'}
 
 
 def image(**changes):
@@ -137,7 +140,8 @@ class CreatureCensusTests(unittest.TestCase):
         report = C.census([('Morrowind.esm', master())], image=image(refs={21}))
         self.assertTrue(any('Shulk Egg Mine' in p for p in C.check(report)))
         config = C.load_config()
-        config['levelled_points'][0]['cells'].append('Shulk Egg Mine')
+        # since v0.0.72 the shipped config holds no such group (ROOM-ACTORS-NO-ROW-72: every room's points are placed)
+        config['levelled_points'] = [HELD_POINTS]
         held = C.census([('Morrowind.esm', master())], config, image=image(refs={21}))
         self.assertEqual(C.check(held), [])
         self.assertEqual(held['levelled_not_built']['groups'][0]['points'], 1)
@@ -219,7 +223,8 @@ class CreatureCensusTests(unittest.TestCase):
                            lambda c: c['groups'][3].pop('reason'),                         # skipped without reason
                            lambda c: c['groups'][1].update(when='weather'),                # unknown fact
                            lambda c: c['groups'].append(copy.deepcopy(c['groups'][1])),    # duplicate group
-                           lambda c: c['levelled_points'][0].pop('cells'),                  # levelled group, no cells
+                           lambda c: c['levelled_points'].append({k: v for k, v in HELD_POINTS.items()
+                                                                  if k != 'cells'}),        # levelled group, no cells
                            lambda c: c['masters'].reverse()):                               # base master not first
                 bad = copy.deepcopy(config)
                 change(bad)

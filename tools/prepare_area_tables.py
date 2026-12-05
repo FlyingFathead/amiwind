@@ -31,6 +31,8 @@ the Amiga file system). Little-endian:
                             its doors' and containers' keys (ascending, as items.awi)
     pictures   items x { u32 offset in the area, u32 bytes } (0 0: no picture), then the AWI1 pictures of the strip
                             ("item:<id>" in gfx/icons.awl)
+  The records follow the directories in stored_rank order (CHIM-CROSSING-SLUGGISH-43): the exterior cells first, then
+  the shared stats record and the item chunks, then the rooms (a reader goes by the index's offsets, never by order).
 """
 import argparse, hashlib, json, struct, sys
 from pathlib import Path
@@ -328,21 +330,44 @@ def item_chunks(ids, items, icons):
     return out
 
 
-def pack_index(entries, at):
+def pack_index(entries, at, stored=None):
     """THE SHARED PER-AREA LAYOUT (the project's rule of small binary tables per area; areas.awa, npc-ambient.awa and
     npc-parts.awa all use it): the index of a pack, ENTRIES [(area key, record bytes)] in ascending key, each
     { u32 key, u32 offset from the file's start, u32 bytes } little-endian, the records stored from AT on in the same
     order. The key is focus.awf's: a room's number, or an exterior cell's 0x80000000 | (gx + 2048) << 12 | (gy + 2048)
     (prepare_focus.exterior_key), so one place key names an area in every pack. Returns (index bytes, the offset
-    after the last record)."""
-    out = []
+    after the last record). STORED (CHIM-CROSSING-SLUGGISH-43): a key -> rank function; the records are then stored
+    in that order from AT on (stored_records gives their bytes so), the index stays in ascending key."""
+    entries = list(entries)
+    out, starts = [], {}
     last = None
     for key, record in entries:
         if last is not None and key <= last:
             raise ValueError('area pack keys not ascending: %d after %d' % (key, last))
         last = key
-        out.append(struct.pack('<III', key, at, len(record))); at += len(record)
-    return b''.join(out), at
+    for i in sorted(range(len(entries)), key=lambda n: stored(entries[n][0])) if stored else range(len(entries)):
+        starts[i] = at; at += len(entries[i][1])
+    end = at
+    for i, (key, record) in enumerate(entries):
+        at = starts[i]
+        out.append(struct.pack('<III', key, at, len(record)))
+    return b''.join(out), end
+
+
+def stored_records(keys, records, stored):
+    """The records' bytes in the order the pack's index lays them with the same STORED rank (pack_index)."""
+    return b''.join(records[i] for i in sorted(range(len(keys)), key=lambda n: stored(keys[n])))
+
+
+def stored_rank(key):
+    """CHIM-CROSSING-SLUGGISH-43: where an area's record lies in id1/areas.awa (the index stays in ascending key): the
+    exterior cells first, then the shared stats record and the item chunks, then the rooms; each group in ascending key.
+    The Amiga file system reaches a byte of a file through a chain of extension blocks walked from the file's start
+    (about 0.09 ms each, one per 36 KiB: docs/chim/WORLD_FORMAT.md), so where a record lies is what its read costs.
+    The cells are read while the player walks, the rooms behind a loading screen: with the rooms first the cells lay
+    67 to 77 MB into the pack, about 1,900 blocks, 130 to 235 ms a cell read; first, at most 9.7 MB, about 270 blocks.
+    A room read walks those 9.7 MB more (about 25 ms, behind its loading screen)."""
+    return (0 if key & EXTERIOR else 1 if key >= STATS_KEY else 2, key)
 
 
 def name_hash(ident):
@@ -472,11 +497,12 @@ def build(id1, extras_path=None, stats_path=None):
     cont_at = at; at += 8 * len(cont_dir)
     heads = [cont_dir[i][0] for i in range(0, len(cont_dir), DIR_BLOCK)]
     at += 4 * len(heads)
-    index, at = pack_index(zip(keys, records), at)
+    # CHIM-CROSSING-SLUGGISH-43: the exterior cells' records first (stored_rank), the index in ascending key
+    index, at = pack_index(zip(keys, records), at, stored=stored_rank)
     payload = (b'AWA1' + struct.pack('<IIIII', len(keys), item_at, len(item_dir), cont_at, len(cont_dir)) +
                index + b''.join(struct.pack('<IHH', h, n, 0) for h, n in item_dir) +
                b''.join(struct.pack('<IHH', r, n, 0) for r, n in cont_dir) +
-               b''.join(struct.pack('<I', h) for h in heads) + b''.join(records))
+               b''.join(struct.pack('<I', h) for h in heads) + stored_records(keys, records, stored_rank))
     sizes = sorted(s['bytes'] for s in stats)
     largest = max(stats, key=lambda s: s['bytes']) if stats else {}
     vocabulary = len({k for k in items})
@@ -499,7 +525,9 @@ def build(id1, extras_path=None, stats_path=None):
               'stats_areas': sum(1 for s in stats if s['stats_entries']),
               'stats_entries': sum(s['stats_entries'] for s in stats),
               'stats_bytes': sum(s['stats_bytes'] for s in stats),
-              'stats_bytes_largest': max((s['stats_bytes'] for s in stats), default=0)}
+              'stats_bytes_largest': max((s['stats_bytes'] for s in stats), default=0),
+              'exterior_records_end': max((o + b for k, o, b in (struct.unpack_from('<III', index, 12 * i)
+                                                               for i in range(len(keys))) if k & EXTERIOR), default=0)}
     return payload, report
 
 

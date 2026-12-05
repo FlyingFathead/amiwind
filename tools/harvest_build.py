@@ -667,8 +667,11 @@ def clear_baked(source, id1, work, *, data_files, jobs=None, native=(), chim_wor
     return receipt
 
 
-def install(source, id1, work, *, data_files, sizes, jobs=None, native=(), chim_world=None, chim_interiors=None):
-    """Image step: catalogues for the final maps, geometry gate, heap admission.
+def install(source, id1, work, *, data_files, sizes, jobs=None, native=(), chim_world=None, chim_interiors=None,
+            seats=None):
+    """Image step: catalogues for the final maps, geometry gate, heap admission. seats: the bracket fungi's seats the
+    image's flora support check measured on its CHIM world (tools/flora_support.py measured_seats; None: the table's):
+    each plant sits on the support this build draws (HARVEST-HYPHA-FACIA-FLOATING-65).
 
     ``sizes`` are the target ABI sizes of the heap check
     (check_world_map_heap.compile_target_sizes). Writes the admitted catalogues
@@ -727,7 +730,8 @@ def install(source, id1, work, *, data_files, sizes, jobs=None, native=(), chim_
             capacity[row['name']] = dict(plants=len(selected), models=len(used))
             continue
         raw, _ = catalogue(context, selected, np.array(row['origin'], dtype=float),
-                           {number: i for i, number in enumerate(used)}, [models[n]['registry'] for n in used])
+                           {number: i for i, number in enumerate(used)}, [models[n]['registry'] for n in used],
+                           seats=seats)
         candidates[row['name']] = dict(row=row, raw=raw, plants=len(selected),
                                        models=[models[n]['path'] for n in used])
         selections[row['name']] = (selected, row['origin'])
@@ -973,8 +977,8 @@ def native_towns(args):
             for path in getattr(args, 'chim_town', None) or []]
 
 
-def image_step(args, id1, work, *, jobs=None):
-    """build_aga.py finalize_image hook: install, print and summarize for build.json."""
+def image_step(args, id1, work, *, jobs=None, seats=None):
+    """build_aga.py finalize_image hook: install, print and summarize for build.json. seats: install's."""
     if not getattr(args, 'harvest', None):
         receipt = chim_room_receipt(getattr(args, 'chim_interiors', None))
         left = sorted(row['room'] for row in (receipt or {}).get('rooms', ()) if row.get('harvest_left_out'))
@@ -989,7 +993,7 @@ def image_step(args, id1, work, *, jobs=None):
     chim_world = getattr(args, 'chim_world', None)
     staging = install(args.harvest, id1, work, data_files=args.data_files,
                       sizes=compile_target_sizes(args.sdk)[0], jobs=jobs, native=native_towns(args),
-                      chim_world=chim_world, chim_interiors=getattr(args, 'chim_interiors', None))
+                      chim_world=chim_world, chim_interiors=getattr(args, 'chim_interiors', None), seats=seats)
     if staging['chim_room_catalogues']:
         print('Harvest: %d CHIM rooms place their %d harvestable plants as harvest entities (left out of their '
               'records).' % (len(staging['chim_room_catalogues']),

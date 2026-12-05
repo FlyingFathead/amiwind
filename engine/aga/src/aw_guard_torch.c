@@ -619,8 +619,10 @@ void AW_GuardTorchDraw(void)
  * The scene converter writes an "aw_flame" entity (origin, aw_flame_size) for
  * each placed mesh with a particle emitter; their light is already baked into
  * the lightmaps, so only the visible flame is drawn here. The entity text is
- * read once per map into a fixed table; at most STATIC_FLAME_DRAW within range
- * are drawn each frame (AW_StaticFlamesPick). aw_static_flames 0 turns them off. */
+ * read once per map load into a fixed table (forgotten at every server spawn
+ * and every game reset: AW_StaticFlamesClear, NEWGAME-STATE-RESET-62);
+ * at most STATIC_FLAME_DRAW within range are drawn each frame
+ * (AW_StaticFlamesPick). aw_static_flames 0 turns them off. */
 #define STATIC_FLAME_MAX 128
 #define STATIC_FLAME_DRAW 12
 #define STATIC_FLAME_RANGE (640.0f*640.0f)
@@ -825,6 +827,30 @@ void AW_StaticFlamesWindowCounts(unsigned long *counts)
 {
     counts[0]=window_reads;counts[1]=window_rows;counts[2]=window_dropped;counts[3]=window_failed;
     counts[4]=(unsigned long)window_count;counts[5]=(unsigned long)window_on;
+}
+/* NEWGAME-STATE-RESET-62: the flame list, its ordinal links and the CHIM window's slots name the map they were read
+ * from by its world model's slot alone, and a slot does not tell a new map: once the session has loaded as many models
+ * as the model table's static base (model.c Mod_FindName, ENGINE-MODEL-TABLE-58), a world of another name takes an
+ * unreferenced slot, often the one the last world had (ROOM-AIM-ROWS-OUTDOORS-AFTER-COURTYARD-68). After a played game
+ * and a New Game the census office got the docks' slot on the way through the opening: the list was never read again,
+ * the office drew the docks' outdoor flames (none in reach) and its hearth fire and candles were not drawn. Every server
+ * spawn (sv_main.c SV_SpawnServer, before the new map's first frame links a flame) and every game reset (the reset
+ * registry, aw_loadfail.c) forgets them, so the next frame reads the loaded map's own: as at boot, nothing read. Cost:
+ * a few stores per map load; the read itself is the one there was. Declared here and at the callers, not in a header
+ * the CHIM stages key. */
+void AW_StaticFlamesClear(void);
+unsigned long AW_StaticFlamesDigest(void);
+void AW_StaticFlamesClear(void)
+{
+    static_flame_world=NULL;static_flame_count=0;
+    flame_link_world=NULL;memset(flame_link,0,sizeof(flame_link));
+    own_world=NULL;own_known=0;memset(flame_slot,0,sizeof(flame_slot));window_count=0;window_on=0;
+}
+/* the reset registry's digest of the above (aw_loadfail.c): 0 when nothing is read, as at boot */
+unsigned long AW_StaticFlamesDigest(void)
+{
+    return (static_flame_world?1UL:0)|(flame_link_world?2UL:0)|(own_world?4UL:0)|(window_on?8UL:0)|
+           ((unsigned long)(static_flame_count+window_count)<<4);
 }
 /* Drawn particle size of a flame in map units: the authored size or
  * flame_particle's 1.5*scale, whichever is larger. */

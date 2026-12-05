@@ -177,15 +177,23 @@ static void pass_command(void){
     Con_Printf("aw_placed pass: %.1f game hours passed; now %.1f.\n",h,AW_LedgerGameHours());
 }
 /* One console command (the resident registry counts each): aw_placed [status | look [N] | go [N] | on | off |
- * ledger [on|off] | container ... | pass HOURS]. Off draws no placed item from the next map or cell on (an A/B of their
- * cost); not saved. */
+ * ledger [on|off] | container ... | pass HOURS | areas [ahead 0|1]]. Off draws no placed item from the next map or cell
+ * on (an A/B of their cost); not saved. */
 static void placed_command(void){
     const char *a=Cmd_Argc()>1?Cmd_Argv(1):"status";
     if(!strcmp(a,"ledger")){ledger_command();return;}
     if(!strcmp(a,"pass")){pass_command();return;}
     if(!strcmp(a,"container")){AW_ContainerCommand();return;}   /* CELL-CHANGES-59 slice 3 */
     if(!strcmp(a,"body")){AW_CorpseCommand();return;}           /* CORPSE-LOOT-60 */
-    if(!strcmp(a,"areas")){AW_AreaStatus();return;}             /* AREA-TABLES-59 */
+    if(!strcmp(a,"areas")){                                     /* AREA-TABLES-59 */
+        /* CHIM-CROSSING-SLUGGISH-43: aw_placed areas ahead 0|1, the read-ahead before a crossing off or on (an A/B in
+         * one session; not saved) */
+        if(Cmd_Argc()>3 && !strcmp(Cmd_Argv(2),"ahead")){
+            aw_area_ahead=atoi(Cmd_Argv(3))!=0;
+            Con_Printf("Area read-ahead %s from the next frame (not saved).\n",aw_area_ahead?"on":"off");
+        }
+        AW_AreaStatus();return;
+    }
     if(!strcmp(a,"crime")){if(aw_placed_crime)aw_placed_crime();else Con_Printf("No crime layer.\n");return;}   /* STEAL-WITNESSED-NO-CRIME-61 */
     if(!strcmp(a,"aim")){AW_PlacedAimReport();return;}          /* PLACED-PIT-AXE-NO-FOCUS-61 */
     if(!strcmp(a,"look") || !strcmp(a,"go"))look_command(!strcmp(a,"go"));

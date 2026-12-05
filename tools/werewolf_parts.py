@@ -361,9 +361,9 @@ def needed_model(shapes, materials, textures, palette, sources, rest_world, acto
                         accept=lambda candidate: (finish(candidate)[1] or {}).get('problems') == [])
     if found is None:
         # the werewolf is drawn only by a model that passes the check: today's model is never shipped unjudged
-        from outer_reduce import NEEDED_MAX
+        from outer_reduce import NEEDED_LIMIT
         raise ValueError('The werewolf passes the outer-hull check at no count up to %d faces%s' % (
-            min(sum(len(s['faces']) for s in shapes), NEEDED_MAX),
+            min(sum(len(s['faces']) for s in shapes), NEEDED_LIMIT),
             ' (today\'s model is refused too: %s)' % refused[:200] if refused else ''))
     today_faces = facts['faces']
     cand, row = finished.get(id(found)) or finish(found)

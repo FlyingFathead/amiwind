@@ -30,12 +30,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | shipped | a numbered build | v0.0.63-dev2 (d2c6408, build 2026_11_09_v0.0.63-dev2_full-v0.0.63-dev2_d2c6408) | 2026-11-09 | the delivered build's commit holds the fix commit beb19489 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | fixed in source | a gated commit | v0.0.62-dev2 (beb19489, after v0.0.62-dev1) | 2026-12-03 | gate 9255 | the item that carried the fix is finished |
+| fixed in source | a gated commit | v0.0.72-dev5 (dbd8c0fa, after v0.0.72-dev4) | 2026-12-05 | gate 15800 | Every new map forgets the previous map's placed flames, so after a played game and a New Game the census office's hearth fire and candle flames are drawn again; checked in play, 51 of 51 flames listed. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-07: reported in v0.0.61
 - 2026-11-09: shipped: a numbered build, v0.0.63-dev2 (d2c6408, build 2026_11_09_v0.0.63-dev2_full-v0.0.63-dev2_d2c6408); the delivered build's commit holds the fix commit beb19489 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-12-03: fixed in source: a gated commit, v0.0.62-dev2 (beb19489, after v0.0.62-dev1); gate 9255: the item that carried the fix is finished
+- 2026-12-05: fixed in source: a gated commit, v0.0.72-dev5 (dbd8c0fa, after v0.0.72-dev4); gate 15800: Every new map forgets the previous map's placed flames, so after a played game and a New Game the census office's hearth fire and candle flames are drawn again; checked in play, 51 of 51 flames listed.
+- 2026-12-05 02:44 +0200: seen again in v0.0.72-dev4: Seen again on v0.0.72-dev4: after a played game and a New Game from the menu, the census office's hearth has no fire and its candles have no flames; from the same spot and with the same camera pan in a fresh game both are drawn.
 
 <!-- END GENERATED TIMELINE -->
 

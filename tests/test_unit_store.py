@@ -182,6 +182,21 @@ class ResidentAndRoomKeys(unittest.TestCase):
             'interior-room-chim', '02b87fd3252e52456b3e2688fcc2ce3172853ef735ae43d159ef43f1a9983d49'),
             ('115d5e69098e1c5ffd0cf15e11c4431f326b8767ea01d5f650b0885fa1604b0a',))
 
+    def test_the_units_of_the_v072_dev4_build_are_kept(self):
+        """UNIT-REKEY-IMPORT-TIME-DEFS-72: the v0.0.72-dev5 line moved three unit keys only by import-time code of the
+        modules they import and by rows of whole-file configuration their units never read; the dev5 keys map to the
+        keys the v0.0.72-dev4 run (1d7ed40) stored its units under, measured in the container on both trees."""
+        import unit_store
+        for cache, now, dev4 in (
+                ('chim-area-source', '3e3fc1bf0eefa9c5be31cd8fcd9c50725d6ae80c2e49fbaeac96ec1b57064241',
+                 '81fad0dc1fe5b0aa32002bf76e93b76820a2c7ae9ec03cd827aba07319a0c352'),
+                ('room-actor', '91be524017fd60e878c820da6dd13f1a867105b9c77eed2deb9f2a58e8cc1eac',
+                 '31de66ba2da6ce2d47da8dba72b68eeeac694b26dfed16dcc474b95ccb69fddf'),
+                ('actor-ground', '71f87c85c84d7aa8ac5b9f54b212401538f3c89d0a87b9359579e1d65ae8a99f',
+                 '3f8326a4f7e7b9f96b87b79ff7c0e737d3c2a193119b65590999eda6990638f9')):
+            with self.subTest(cache=cache):
+                self.assertEqual(unit_store.legacy_sources(cache, now), (dev4,))
+
     def test_where_the_work_runs_is_not_in_the_key(self):
         import pass_cache
         import unit_store

@@ -9,7 +9,8 @@
  *   plants      the harvest catalogue's plants vs those bound to a live placement and pickable now; a catalogue plant
  *               with no live placement is "harvestable but not pickable"
  *   doors       the door bank's rows; a door without a link ("-") or to a map this image does not hold
- *   lights      flame rows (aw_flame; the flame list draws them, no edict): counted
+ *   lights      flame rows (aw_flame; the flame list draws them, no edict): counted, with the flames the list holds
+ *               for the loaded map (NEWGAME-STATE-RESET-62: the map's rows are not proof that they are drawn)
  *   statics     referenced scenery and activators (func_wall with aw_ref) vs live; streamed statics counted
  * The last line is one machine line for the smoke tests: "SWEEP RESULT ok|FAIL failures=N ms=T map=NAME".
  * Read only: nothing is spawned, moved or saved. Containers have no runtime class yet (static scenery; said so).
@@ -163,7 +164,14 @@ static void sweep(void){
     if(wanted("doors"))doors();
     /* flames are read from the entity text by the flame list (world.qc aw_flame removes its edict) and streamed
      * statics go with their chunks, never edicts: counted, not compared */
-    if(wanted("lights"))Con_Printf(" lights (flames): map %ld (drawn by the flame list)\n",(long)map[S_FLAME]);
+    if(wanted("lights")){
+        /* and the flames the frames draw from: the list read for the loaded map as the next frame reads it (a CHIM
+         * window's holds every frame's of the window; NEWGAME-STATE-RESET-62: a list kept from the last map showed the
+         * map's rows here and drew none of them) */
+        int listed=0;
+        AW_StaticFlamesList(&listed);
+        Con_Printf(" lights (flames): map %ld, the flame list %d (drawn from it)\n",(long)map[S_FLAME],listed);
+    }
     if(wanted("statics")){
         counted(map,S_STATIC,"statics and activators");
         Con_Printf(" streamed statics: map %ld (with their CHIM chunks)\n",(long)map[S_STREAMED]);

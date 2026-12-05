@@ -1,6 +1,6 @@
 # Shared models for harvestable mushrooms
 
-_Last updated with AmiWind v0.0.66-dev2 (13 November 2026)._
+_Last updated with AmiWind v0.0.72-dev4 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -171,19 +171,37 @@ admission must still be measured with the exact candidate.
 
 ## Plants on trees
 
-The bracket fungi (Hypha Facia, Bungler's Bane) grow from the sides of the Bitter Coast trees. The builder draws
-most of those trees with fewer faces than the original, so the drawn trunk lies a little inside the original one,
-and a few trees near towns as flat sprites. A fungus kept at its original position then hangs in the air.
+The bracket fungi (Hypha Facia, Bungler's Bane) grow from the sides of the Bitter Coast trees and logs. The builder
+draws most of those trees with fewer faces than the original, so the drawn trunk lies inside the original one, and
+the town flora draws many trees as flat sprites. A fungus kept at its original position then hangs in the air.
 
-- `config/flora-support.json` lists, per fungus reference, the measured shift (original units) that puts it on the
-  trunk the build draws, and the trees that are drawn as a mesh because a fungus grows on them.
-- `tools/chim/flora_support_audit.py` measures every bracket fungus against the original support (its nearest
-  placed model by surface distance) and against the CHIM world's drawn triangles. `--write-config` writes the
-  table; the image step runs it as a check and stops on a fungus more than 2 units from its tree that the table
-  does not list under `known_floating` (each with its reason).
+The rule, one for every fungus: a plant that touches its support in the original touches the support the build
+draws.
 
-Measured on v0.0.66-dev1: 106 of the 634 fungi in built frames floated (104 on reduced trunks, 2 on a sprite tree
-in Seyda Neen); with the shifts none of the 104 float.
+- The support is drawn as a mesh. `config/flora-support.json` `mesh_hosts` lists every tree, log or other plant a
+  fungus sits on that a flora route would draw as a sprite; it is drawn as a mesh instead (with the mesh profile of
+  the other flora meshes), so the fungus has a surface to sit on.
+- The fungus is seated on the drawn support. The image step measures every fungus in the frame the player sees it
+  in (its cell's frame, or the town frame that covers its cell) against the CHIM world's drawn triangles. A fungus
+  more than 2 units from them is moved from its original position along the original support's surface normal at
+  the point it touches, onto the drawn surface, a quarter unit short. Where that line meets no drawn face, or meets
+  one more than twice as far as the drawn support's nearest point, the fungus goes to that nearest point instead.
+  Fungi that touch the same face and take that line move by the same shift, so such a cluster stays together. The harvest catalogues place
+  each fungus with the shift measured on the build's own world, so it stays seated whatever the reduction made of the
+  trunk. The table's `seats` (shifts measured on earlier builds) are kept where they still hold.
+- `tools/chim/flora_support_audit.py` does the measuring (`--write-config` writes the mesh hosts). The builder runs
+  it as an early check the moment the CHIM world stage has passed (`flora-support`, phase `after:chim` in
+  `tools/build_preflight.py`), about a minute later, and the image step runs it again on the same world before it
+  places the catalogues. Each stops on a fungus that still floats and that the table does not list under
+  `known_floating` (each with its reason). Fungi that do not touch anything in the original (on the ground or a
+  house wall) are reported, not moved.
+
+Measured on the v0.0.72-dev4 world (735 fungi): with the town frames' cells measured, 75 floated: 5 on reduced
+trunks, 69 on trees and logs drawn as sprites in the Seyda Neen and Balmora town frames and 1 beside a grass clump
+that the town frame leaves out. The seat rule seats all 5 on reduced trunks. Placing the reduced mesh of the same tree
+model on each sprite tree, 64 of the other fungi sit on it (49 as placed, 15 with a seat); the 5 on a tilted log and
+the 1 by the grass are listed under `known_floating` until the first build that draws their supports as meshes
+measures them.
 
 ## Current limits
 

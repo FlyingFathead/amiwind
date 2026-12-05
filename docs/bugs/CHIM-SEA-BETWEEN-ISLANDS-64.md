@@ -20,7 +20,7 @@
 | Where | config/chim-cells.json; tools/chim_cell_list.py |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.64-dev2 (last seen) |
+| Persists in | fixed in v0.0.68 |
 | Severity | medium: the islands cannot be reached from each other over the sea |
 | Family | CHIM world streamer (`chim-streamer`) |
 | CHIM | Engine streaming and memory ([CHIM Engine tracker](CHIM_TRACKER.md)) |
@@ -41,6 +41,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68 (5e77e121) | 2026-11-24 | gate 13060 | The open sea of the whole map's box is built (542 cells in the base world, 440 in a world of their own beside Solstheim's), the world map spans the same box, and the image step checks every frame, room and crossing of every store at 32 MB in its first seconds; the in-play proof follows. |
 | shipped | a numbered build | v0.0.68 (ac711cc, build 2026_11_24_v0.0.68_full-v0.0.68-from-scratch-try2_ac711cc) | 2026-11-24 | the delivered build's commit holds the fix commit 5e77e121 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
+| confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | an emulator session at 32 MB Fast RAM: a teleport to the open sea north-west of Vvardenfell on the way to Solstheim (cell -16, 14), then a 360 degree pan | The sea between the islands is built: the frame of cell -16, 14 loads with its sea floor and its creatures (a dreugh and a slaughterfish attack), and the pan shows the water and the sea floor around the player. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -51,6 +52,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-24: shipped: a numbered build, v0.0.68 (ac711cc, build 2026_11_24_v0.0.68_full-v0.0.68-from-scratch-try2_ac711cc); the delivered build's commit holds the fix commit 5e77e121 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-11-24 08:16 +0200: seen again in v0.0.68-dev12: Solstheim cannot be reached by swimming, walking on water or jumping from Vvardenfell: the open sea between the islands is not built, so the world ends at Vvardenfell's sea ring; only the boat from Khuul reaches the island.
 - 2026-11-24 08:49 +0200: seen again in v0.0.68-dev12: Measured in v0.0.68-dev12: inside the box of the original world map (cells x -29 to 23, y -19 to 28), 982 open-sea cells without any record are not built, 542 around Vvardenfell and 440 in the area Bloodmoon adds, so the edge of the world ...
+- 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); an emulator session at 32 MB Fast RAM: a teleport to the open sea north-west of Vvardenfell on the way to Solstheim (cell -16, 14), then a 360 degree pan: The sea between the islands is built: the frame of cell -16, 14 loads with its sea floor and its creatures (a dreugh and a slaughterfish attack), and the pan shows the water and the sea floor around the player.
 
 <!-- END GENERATED TIMELINE -->
 

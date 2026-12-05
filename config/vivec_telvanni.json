@@ -121,9 +121,5 @@
     {
       "cell": "Vivec, The Lizard's Head"
     }
-  ],
-  "resident_exclusions": {
-    "arvyn llerayn": "NPC model bake: alias vertex budget exceeded at every budget down to 192 vertices",
-    "fevyn ralen": "NPC model bake: alias vertex budget exceeded at every budget down to 192 vertices"
-  }
+  ]
 }

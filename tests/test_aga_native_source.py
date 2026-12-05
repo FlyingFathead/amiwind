@@ -104,6 +104,62 @@ def area_fixture(id1):
     return report
 
 
+def corner_fixture(id1):
+    """CHIM-CROSSING-SLUGGISH-43: a synthetic outdoor id1 of 7 x 7 exterior cells (-3..3 both ways) for
+    tests/aga_corner_read_test.c. Each cell has one item row of its own (reference 6000 + n, item c<n>, n = (x + 3) * 7
+    + y + 3, at the cell's middle), its record in items.awi and its picture in the icon pack; the placed list
+    (progs/items/placed.awp) holds the item of every cell whose x + y is even; areas.awa comes from
+    tools/prepare_area_tables.py. Returns the build report."""
+    import struct
+    sys.path.insert(0, str(ROOT / 'tools'))
+    try:
+        from prepare_focus import owner_list, contents_list, record_id, clean, NAME, exterior_key
+        import prepare_area_tables
+        cells = sorted(((gx, gy) for gx in range(-3, 4) for gy in range(-3, 4)), key=lambda c: exterior_key(*c))
+        index, body, items, icons, heads, placed = [], [], {}, {}, [], []
+        for gx, gy in cells:
+            n = (gx + 3) * 7 + gy + 3
+            ident, name = 'c%d' % n, 'Cell item %d' % n
+            x, y = gx * 8192 + 4096, gy * 8192 + 4096
+            raw = clean(name)
+            index.append(struct.pack('<III', exterior_key(gx, gy), len(body), 1))
+            body.append(struct.pack('<BBBBIiiifi', ord('I'), 0, 1, 0, 6000 + n, x, y, 16, 1.0, 5) +
+                        raw + b'\0' * (NAME - len(raw)) + record_id(ident))
+            items[ident] = name
+            icons['big:' + ident] = (4, 3, n)
+            if (gx + gy) % 2 == 0:
+                heads.append(struct.pack('<IIII', exterior_key(gx, gy), len(placed), 1, 0))
+                placed.append(struct.pack('<IHH6f', 6000 + n, 0, 1 << 12, x, y, 16.0, 0.0, 0.0, 0.0) +
+                              ident.encode('ascii').ljust(16, b'\0'))
+        focus = (b'AWF3' + struct.pack('<I', len(index)) + b''.join(index) + b''.join(body) + owner_list({}) +
+                 contents_list({}))
+        rows = []
+        for ident in sorted(items):
+            row = bytearray(512)
+            row[0:len(ident)] = ident.encode(); row[64:64 + len(items[ident])] = items[ident].encode()
+            struct.pack_into('<IiIfII', row, 160, 7, 0, 3, 0.5, 0, 0)
+            rows.append(bytes(row))
+        pack, table = bytearray(b'AWP1' + struct.pack('<I', len(icons))), []
+        for key in sorted(icons):
+            w, h, first = icons[key]
+            pic = b'AWI1' + struct.pack('<HH', w, h) + bytes([first] + [1] * (w * h - 1))
+            row = bytearray(160); row[0:len(key)] = key.encode()
+            struct.pack_into('<II', row, 120, len(pack), len(pic))
+            table.append(bytes(row)); pack += pic
+        (id1 / 'inventory').mkdir(parents=True); (id1 / 'gfx').mkdir(); (id1 / 'progs/items').mkdir(parents=True)
+        (id1 / 'focus.awf').write_bytes(focus)
+        (id1 / 'inventory/items.awi').write_bytes(b'AWI2' + struct.pack('<I', len(rows)) + b''.join(rows))
+        (id1 / 'gfx/icons.awl').write_bytes(b'AWL2' + struct.pack('<I', len(table)) + b''.join(table))
+        (id1 / 'gfx/icons.awp').write_bytes(bytes(pack))
+        (id1 / 'progs/items/placed.awp').write_bytes(b'AWP1' + struct.pack('<I', len(heads)) + b''.join(heads) +
+                                                     b''.join(placed))
+        payload, report = prepare_area_tables.build(id1)
+    finally:
+        sys.path.pop(0)
+    (id1 / 'areas.awa').write_bytes(payload)
+    return report
+
+
 def levelled_fixture(id1):
     """CONTAINER-LEVELLED-CONTENTS-60 / CORPSE-LOOT-60: a synthetic id1 with one room (10): container 1000 (an item of
     its own and three levelled entries), container 1001 (two levelled entries, one a list inside a list) and an actor
@@ -519,6 +575,20 @@ class NativeSourceTests(unittest.TestCase):
                 ('aw_inventory.c','aw_state.c','aw_ledger.c','aw_ledger_drops.c','mathlib.c')],
                 arguments=[str(id1)], cflags=['-fsanitize=address,undefined','-fno-sanitize-recover=all'])
 
+    def test_corner_crossing_reads_nothing_the_read_ahead_read(self):
+        # CHIM-CROSSING-SLUGGISH-43: walking to an exterior cell's corner, the next cells' area records and placed rows
+        # are read ahead (one read a frame, under 20 ms); the crossing's frame then reads no area record, opens neither
+        # the placed list nor the item table nor focus.awf, reads no picture, and the new place is whole. The exterior
+        # records lie first in the pack (stored_rank). aw_placed areas ahead 0 reads at the crossing, as before.
+        with tempfile.TemporaryDirectory() as tmp:
+            id1 = Path(tmp) / 'id1'
+            report = corner_fixture(id1)
+            self.assertEqual(report['areas'], 49)
+            self.assertLessEqual(report['exterior_records_end'], report['bytes'])
+            self.compile_run('aga_corner_read_test.c', [Path(SOURCE)/'src'/n for n in
+                ('aw_inventory.c','aw_state.c','aw_ledger.c','aw_ledger_drops.c','mathlib.c')],
+                arguments=[str(id1)], cflags=['-fsanitize=address,undefined','-fno-sanitize-recover=all'])
+
     def test_levelled_contents_roll_once_and_actor_inventories(self):
         # CONTAINER-LEVELLED-CONTENTS-60 / CORPSE-LOOT-60: levelled entries rolled on the first open by the game's rule
         # and kept on the world change list; a body's inventory through the same strip data, never theft
@@ -765,6 +835,13 @@ class NativeSourceTests(unittest.TestCase):
     def test_brush_fragments_do_not_use_far_culled_leaf_keys(self):
         self.compile_run('aga_brush_culling_test.c', [Path(SOURCE)/'src'/n for n in
             ('r_bsp.c', 'r_efrag.c', 'mathlib.c')])
+
+    def test_brush_model_face_without_edges_is_left_out_not_fatal(self):
+        # CRASH-BMODEL-NO-EDGES-CAVERN-72: the clipped and one-leaf submodel paths leave out a face with no
+        # edges (the clipped path also one over its edge buffer), draw the rest and name the model once.
+        self.compile_run('aga_bmodel_no_edges_test.c', [Path(SOURCE)/'src'/n for n in
+            ('r_bsp.c', 'r_efrag.c', 'mathlib.c')],
+            cflags=['-fsanitize=undefined', '-fno-sanitize-recover=all'])
 
     def test_dialogue_modes_preserve_panel_and_transparent_names(self):
         self.compile_run('aga_dialogue_test.c', [Path(SOURCE)/'src/aw_ui.c'])
@@ -1312,6 +1389,27 @@ class NativeSourceTests(unittest.TestCase):
         self.assertIn('Cvar_RegisterVariable(&aw_arrival_clear);', scene)
         self.assertIn('Cvar_RegisterVariable (&aw_body_overlap);',
                       (ROOT/'engine/aga/src/sv_main.c').read_text(encoding='utf-8'))
+
+    def test_a_special_maps_boundary_walls_hold_the_player_alone(self):
+        # COURTYARD-ARRIVAL-STUCK-66: the census courtyard's and the intro docks' four boundary clip walls
+        # (tools/chim/frame_map.py build_docks, "aw_clip" "<map> boundary") held every body; a resident inside one failed
+        # the stuck search at every step ("player is stuck." twice a step). The real collision (world.c), stuck search
+        # (sv_phys.c) and walk (aw_walk.c) over a synthetic courtyard wall: marked, it holds the player alone; the other
+        # clip walls ("frame edge", "room edge", "lava bed") hold everybody as before; a body's failed search names itself.
+        self.compile_run('aga_boundary_wall_test.c', [Path(SOURCE)/'src/world.c', ROOT/'engine/aga/src/sv_phys.c',
+                                                      ROOT/'engine/aga/src/aw_walk.c', Path(SOURCE)/'src/mathlib.c'])
+        edict = (ROOT/'engine/aga/src/pr_edict.c').read_text(encoding='utf-8')
+        parse = edict[edict.index('char *ED_ParseEdict (char *data, edict_t *ent)'):]
+        self.assertLess(parse.index('if (!strcmp (keyname, "aw_clip"))'), parse.index('key = ED_FindField (keyname);'))
+        self.assertIn('AW_BoundaryKey (ent, com_token);', parse)
+        world = (ROOT/'engine/aga/src/world.c').read_text(encoding='utf-8')
+        links = world[world.index('void SV_ClipToLinks'):]
+        self.assertLess(links.index('if (AW_BoundaryPasses (clip->passedict, touch))'), links.index('SV_ClipMoveToEntity'))
+        clear = world[world.index('void SV_ClearWorld (void)'):]
+        self.assertLess(clear.index('aw_boundaries = 0;'), clear.index('SV_CreateAreaNode'))
+        # the map builder writes exactly that key on the four walls of both special maps
+        frame = (ROOT/'tools/chim/frame_map.py').read_text(encoding='utf-8')
+        self.assertIn("'aw_clip': name + ' boundary'", frame)
 
     def test_an_arrival_far_below_its_asked_height_is_held_until_the_floor_is_loaded(self):
         # MOURNHOLD-BAZAAR-UNDER-WATER-67: a teleport with a height into Mournhold's Great Bazaar set the player down

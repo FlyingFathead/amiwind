@@ -1655,6 +1655,12 @@ void SV_SpawnServer (char *server)
         void AW_FocusServerReset(void);
         AW_FocusServerReset();
     }
+    {   /* and the placed flames (the map's fires and candles), their links and the CHIM window's copy read again for the
+         * new map, also when its world model gets the last world's model slot (aw_guard_torch.c; NEWGAME-STATE-RESET-62);
+         * before the new map's first frame sets a link. Declared here, not in a header the CHIM stages key */
+        void AW_StaticFlamesClear(void);
+        AW_StaticFlamesClear();
+    }
     if(aw_inspect_reset)aw_inspect_reset();
     /* the waits of the entity updates and dbg netstat start again with the map (NET-VIVEC-ENTITY-PACKET-OVERFLOW-66) */
     memset (sv_net_missed, 0, sizeof(sv_net_missed));

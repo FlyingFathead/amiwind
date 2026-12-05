@@ -1,6 +1,6 @@
 # AmiWind documentation
 
-_Generated from `docs/README.topics.json` with AmiWind v0.0.72-dev4._
+_Generated from `docs/README.topics.json` with AmiWind v0.0.72-dev5._
 
 Every document of the project, by topic, with the version and date of its last update. A document marked "needs a refresh" predates the current state of its subject and is due for a review; its facts may be out of date. Release notes and whitespace baselines are listed in [releases](releases/README.md); one-off records and replaced documents in [history](history/README.md).
 
@@ -38,7 +38,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [BUILD_MANIFEST.md](BUILD_MANIFEST.md) | World map manifest (design) | v0.0.54 (27 October 2026) |
 | [EXPANSION_TABLES.md](EXPANSION_TABLES.md) | The expansions in every table | v0.0.68-dev5 (21 November 2026) |
 | [BUILD_OUTPUT.md](BUILD_OUTPUT.md) | Build completion output | v0.0.68-dev9 (23 November 2026) |
-| [BUILD_PROFILE.md](BUILD_PROFILE.md) | Build profile and stage reuse | v0.0.72-dev1 (3 December 2026) |
+| [BUILD_PROFILE.md](BUILD_PROFILE.md) | Build profile and stage reuse | v0.0.72-dev4 (5 December 2026) |
 | [BUILD_RECIPES.md](BUILD_RECIPES.md) | Build recipes | v0.0.36 (11 October 2026), needs a refresh |
 | [BUILD_STATUS.md](BUILD_STATUS.md) | Build status folder: a file interface for stall alerts | v0.0.67-dev1 (17 November 2026) |
 | [KNOWN_INPUTS.md](KNOWN_INPUTS.md) | Known inputs: which files did the builder get? | v0.0.63 (2026-11-10), needs a refresh |
@@ -78,12 +78,12 @@ Every document of the project, by topic, with the version and date of its last u
 | [EXPERIMENTAL_FLAGS.md](EXPERIMENTAL_FLAGS.md) | Experimental flags | v0.0.67-dev2 (18 November 2026) |
 | [CRASH_REPORTING.md](CRASH_REPORTING.md) | Fatal error reports | v0.0.28 (4 October 2026), needs a refresh |
 | [DEBUG_OVERLAYS.md](DEBUG_OVERLAYS.md) | Development overlays | v0.0.72-dev1 (4 December 2026) |
-| [GAME_RECORDER.md](GAME_RECORDER.md) | Gameplay recorder | v0.0.68-dev6 (22 November 2026) |
+| [GAME_RECORDER.md](GAME_RECORDER.md) | Gameplay recorder | v0.0.72-dev4 (4 December 2026) |
 | [ITEM_CYCLING.md](ITEM_CYCLING.md) | The light test and the item tester (dbg lighttest, dbg cycleitems) | v0.0.70-dev3 (29 November 2026) |
 | [LOOKBOOK.md](LOOKBOOK.md) | The confirmed look book | v0.0.71-dev2 (30 November 2026) |
-| [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md) | AmiWind console commands | generated (v0.0.72-dev4) |
+| [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md) | AmiWind console commands | generated (v0.0.72-dev5) |
 | [CONSOLE_COMMANDS_MORROWIND.md](CONSOLE_COMMANDS_MORROWIND.md) | The original game's console commands in AmiWind | v0.0.68-dev4 (21 November 2026) |
-| [GAME_STATE_RESET.md](GAME_STATE_RESET.md) | Game state reset and failed loads | v0.0.69-dev5 (26 November 2026) |
+| [GAME_STATE_RESET.md](GAME_STATE_RESET.md) | Game state reset and failed loads | v0.0.72-dev5 (5 December 2026) |
 | [LOAD_ERRORS.md](LOAD_ERRORS.md) | When a place cannot be loaded | v0.0.68 (24 November 2026) |
 | [NET_MESSAGES.md](NET_MESSAGES.md) | The frame message: what the game sends its screen side | v0.0.67-dev1 (17 November 2026) |
 | [MEMORY_ALLOCATION.md](MEMORY_ALLOCATION.md) | Memory allocation and heap clearance | v0.0.67-dev2 (18 November 2026), needs a refresh |
@@ -129,9 +129,9 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [GAME_FEATURES.md](GAME_FEATURES.md) | Game features | v0.0.72-dev4 (30 November 2026) |
+| [GAME_FEATURES.md](GAME_FEATURES.md) | Game features | v0.0.72-dev5 (30 November 2026) |
 | [game-features.json](game-features.json) | game-features.json | data file |
-| [MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md) | MWScript features | v0.0.72-dev4 (4 December 2026) |
+| [MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md) | MWScript features | v0.0.72-dev5 (4 December 2026) |
 | [WORLD_MECHANISMS.md](WORLD_MECHANISMS.md) | World mechanisms | v0.0.64-dev1 (10 November 2026) |
 | [OPENING_SEQUENCE.md](OPENING_SEQUENCE.md) | The opening, step by step | v0.0.72-dev2 (4 December 2026) |
 | [mwscript-features.json](mwscript-features.json) | mwscript-features.json | data file |
@@ -145,14 +145,14 @@ Every document of the project, by topic, with the version and date of its last u
 | [MOURNHOLD_NOTES.md](MOURNHOLD_NOTES.md) | Mournhold: observations on how Tribunal's city works | v0.0.67 (19 November 2026) |
 | [WORLD_TERRAIN.md](WORLD_TERRAIN.md) | Playable Vvardenfell terrain | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [WORLD_MAP_AND_JOURNAL.md](WORLD_MAP_AND_JOURNAL.md) | World map and progression journal | v0.0.70-dev1 (28 November 2026), needs a refresh |
-| [WORLD_TREE_SPRITES.md](WORLD_TREE_SPRITES.md) | World tree sprites and the Balmora comparison zone | v0.0.71-dev3 (1 December 2026), needs a refresh |
+| [WORLD_TREE_SPRITES.md](WORLD_TREE_SPRITES.md) | World tree sprites and the Balmora comparison zone | v0.0.72-dev5 (5 December 2026), needs a refresh |
 | [BOUNDED_WORLD_CANDIDATES.md](BOUNDED_WORLD_CANDIDATES.md) | Bounded world candidates | v0.0.28 (4 October 2026), needs a refresh |
 | [POI_CHECKLIST.md](POI_CHECKLIST.md) | Points-of-interest checklist | v0.0.30 (7 October 2026), needs a refresh |
 | [DOOR_MAPPING.md](DOOR_MAPPING.md) | Original door mapping | v0.0.70-dev2 (29 November 2026) |
-| [TOWN_IMPORT.md](TOWN_IMPORT.md) | Town import | v0.0.61-dev1 (6 November 2026), needs a refresh |
+| [TOWN_IMPORT.md](TOWN_IMPORT.md) | Town import | v0.0.72-dev4 (4 December 2026), needs a refresh |
 | [BALMORA_CONVERSION_LESSONS.md](BALMORA_CONVERSION_LESSONS.md) | Balmora conversion: problems, causes, implications and resolutions | v0.0.42-dev1 (17 October 2026) |
 | [HARVEST_INTERIORS.md](HARVEST_INTERIORS.md) | Source-bound mushroom interiors | v0.0.47 (21 October 2026) |
-| [EXTERNAL_HARVEST_MODELS.md](EXTERNAL_HARVEST_MODELS.md) | Shared models for harvestable mushrooms | v0.0.66-dev2 (13 November 2026) |
+| [EXTERNAL_HARVEST_MODELS.md](EXTERNAL_HARVEST_MODELS.md) | Shared models for harvestable mushrooms | v0.0.72-dev4 (5 December 2026) |
 | [SHIP_INTERIOR.md](SHIP_INTERIOR.md) | Prison-ship interior preview | v0.0.72-dev3 (4 December 2026), needs a refresh |
 | [SHIP_RENDERING_METHODS.md](SHIP_RENDERING_METHODS.md) | Preserved ship rendering methods | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [SMALL_MUSHROOMS.md](SMALL_MUSHROOMS.md) | Optional small mushrooms | v0.0.61 (7 November 2026), needs a refresh |
@@ -182,23 +182,23 @@ Every document of the project, by topic, with the version and date of its last u
 | [SCRIPTED_ACTORS.md](SCRIPTED_ACTORS.md) | Scripted actors: Dagoth Ur, the Heart of Lorkhan and Vivec | v0.0.72-dev3 (4 December 2026) |
 | [NPC_CELL_TRAVERSAL.md](NPC_CELL_TRAVERSAL.md) | NPC traversal across world boundaries | v0.0.41-dev5 (16 October 2026), needs a refresh |
 | [NPC_DEFAULTS.md](NPC_DEFAULTS.md) | The default NPC: stats, behaviour, sounds and movement as data | v0.0.54-dev1 (27 October 2026) |
-| [NPC_GROUND_CONTACT.md](NPC_GROUND_CONTACT.md) | Initial NPC placement and ground-contact workflow | v0.0.67-dev1 (17 November 2026) |
+| [NPC_GROUND_CONTACT.md](NPC_GROUND_CONTACT.md) | Initial NPC placement and ground-contact workflow | v0.0.72-dev5 (5 December 2026) |
 | [NPC_MODEL_CACHE.md](NPC_MODEL_CACHE.md) | Persistent NPC model conversion cache | v0.0.62-dev1 (7 November 2026) |
-| [MODEL_REDUCTION.md](MODEL_REDUCTION.md) | How AmiWind reduces a model, and how to check it | v0.0.72-dev2 (4 December 2026) |
+| [MODEL_REDUCTION.md](MODEL_REDUCTION.md) | How AmiWind reduces a model, and how to check it | v0.0.72-dev4 (5 December 2026) |
 | [MODEL_CENSUS.md](MODEL_CENSUS.md) | The model census: every model, its original triangles and what the builder makes of it | v0.0.67-dev2 (18 November 2026) |
 | [MESH_CONVERT.md](MESH_CONVERT.md) | Converting models: game, AmiWind and OBJ+MTL, in any unit | v0.0.67-dev2 (18 November 2026) |
 | [NPC_PATHFINDING.md](NPC_PATHFINDING.md) | NPC pathfinding: how NPCs find their way | v0.0.70-dev6 (29 November 2026) |
 | [FIRST_PERSON_HANDS.md](FIRST_PERSON_HANDS.md) | First-person geometry and sprite experiment | v0.0.72-dev1 (4 December 2026), needs a refresh |
 | [THIRD_PERSON.md](THIRD_PERSON.md) | Third person, vanity camera and the death scene | v0.0.72-dev2 (4 December 2026) |
 | [PLAYER_BODY.md](PLAYER_BODY.md) | The player's body: parts per race and sex, first and third person | v0.0.72-dev1 (3 December 2026) |
-| [PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md) | Player scale, collision and camera motion | v0.0.72-dev1 (4 December 2026) |
+| [PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md) | Player scale, collision and camera motion | v0.0.72-dev4 (5 December 2026) |
 | [MOVEMENT_SPEED_STUDY.md](MOVEMENT_SPEED_STUDY.md) | Movement speed study | v0.0.68 (24 November 2026) |
-| [COMBAT.md](COMBAT.md) | Combat and the Vivec Arena minigame | v0.0.72-dev1 (3 December 2026) |
+| [COMBAT.md](COMBAT.md) | Combat and the Vivec Arena minigame | v0.0.72-dev4 (4 December 2026) |
 | [MECHANICS_PARITY.md](MECHANICS_PARITY.md) | Mechanics parity: every actor by its own stats | v0.0.66-dev1 (13 November 2026) |
 | [RESTING.md](RESTING.md) | Resting and waiting | v0.0.69-dev7 (27 November 2026) |
 | [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md) | Magic effects | v0.0.70-dev6 (29 November 2026) |
 | [ALCHEMY.md](ALCHEMY.md) | Alchemy | v0.0.62-dev1 (2026-11-07) |
-| [INVENTORY.md](INVENTORY.md) | Inventory | v0.0.71-dev1 (30 November 2026) |
+| [INVENTORY.md](INVENTORY.md) | Inventory | v0.0.72-dev4 (5 December 2026) |
 | [HUNTER_STUDY.md](HUNTER_STUDY.md) | Hunter as an optimization study | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [FACE_VALIDATION.md](FACE_VALIDATION.md) | Face validation | v0.0.32-dev1 (8 October 2026), needs a refresh |
 | [MESH_TIPS_AND_TRICKS.md](MESH_TIPS_AND_TRICKS.md) | Mesh tips and tricks: expensive scenery | v0.0.42-dev1 (17 October 2026), needs a refresh |
@@ -217,7 +217,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [VOICED_DIALOGUE.md](VOICED_DIALOGUE.md) | Voiced dialogue: event lookup and runtime plan | v0.0.66-dev12 (16 November 2026) |
 | [DIALOGUE_AND_WAIT.md](DIALOGUE_AND_WAIT.md) | Dialogue, character confirmation and waiting — v0.0.23-dev4 | v0.0.69-dev7 (27 November 2026), needs a refresh |
 | [DIALOGUE_DESIGN.md](DIALOGUE_DESIGN.md) | Dialogue: design (topics, conditions, choices, disposition, journal) | v0.0.70-dev6 (29 November 2026) |
-| [DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md) | Dialogue features | v0.0.72-dev4 (30 November 2026) |
+| [DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md) | Dialogue features | v0.0.72-dev5 (30 November 2026) |
 | [dialogue-features.json](dialogue-features.json) | dialogue-features.json | data file |
 | [dialogue-choices.json](dialogue-choices.json) | dialogue-choices.json | data file |
 | [VOICE_FEATURES.md](VOICE_FEATURES.md) | Voices and sounds | v0.0.67-dev2 (19 November 2026) |
@@ -248,7 +248,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [POLYGON_HEATMAP.md](POLYGON_HEATMAP.md) | Polygon density, cells and town subcells | v0.0.32-dev1 (8 October 2026), needs a refresh |
 | [MINIWIND.md](MINIWIND.md) | MiniWind: the test ground | v0.0.67-dev2 (18 November 2026) |
 | [MINIWIND_PLAYTESTER.md](MINIWIND_PLAYTESTER.md) | AmiWind "MiniWind" Playtester Build | v0.0.69-dev5 (26 November 2026), needs a refresh |
-| [DEMOWIND.md](DEMOWIND.md) | DemoWind: the effects test kit | v0.0.70-dev7 (30 November 2026) |
+| [DEMOWIND.md](DEMOWIND.md) | DemoWind: the effects test kit | v0.0.72-dev5 (5 December 2026) |
 | [ASSET_CATALOGUE_AND_GALLERY.md](ASSET_CATALOGUE_AND_GALLERY.md) | Asset catalogue, placement coverage and debug gallery | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [ASSET_CENSUS.md](ASSET_CENSUS.md) | Asset census: what the world streamer has to store | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [ASSET_COVERAGE.md](ASSET_COVERAGE.md) | Asset coverage | v0.0.66-dev12 (16 November 2026), needs a refresh |
@@ -269,14 +269,14 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [BUGS.md](BUGS.md) | Bug tracker | generated (v0.0.72-dev4) |
+| [BUGS.md](BUGS.md) | Bug tracker | generated (v0.0.72-dev5) |
 
 ## Releases
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [CHANGELOG.md](CHANGELOG.md) | Changelog | v0.0.72-dev4 (4 December 2026) |
-| [ROADMAP.md](ROADMAP.md) | Roadmap | v0.0.72-dev3 (4 December 2026) |
+| [CHANGELOG.md](CHANGELOG.md) | Changelog | v0.0.72-dev5 (5 December 2026) |
+| [ROADMAP.md](ROADMAP.md) | Roadmap | v0.0.72-dev5 (5 December 2026) |
 | [complete-game.json](complete-game.json) | complete-game.json | data file |
 | [complete-game.schema.json](complete-game.schema.json) | complete-game.schema.json | data file |
 | [RELEASE_WORKFLOW.md](RELEASE_WORKFLOW.md) | AmiWind release workflow | v0.0.71-dev2 (30 November 2026) |

@@ -311,7 +311,8 @@ class UnitInputs(unittest.TestCase):
         appearance = {'id': 'fargoth', 'race': 'wood elf'}
         inputs = actor_units.npc_inputs(appearance, 'key', {'profile': 1}, 'palette')
         self.assertEqual(sorted(inputs), ['appearance', 'entry', 'key', 'palette_sha256', 'profile'])
-        task = ('skeletal', None, None, {'id': 'guar', 'mesh': 'r/guar.nif'}, False, 1.0)
+        # a creature without an override row (the guar has one since 5 December 2026)
+        task = ('skeletal', None, None, {'id': 'kwama forager', 'mesh': 'r/kwama forager.nif'}, False, 1.0)
         creature = actor_units.creature_inputs(task, 'palette')
         self.assertEqual(sorted(creature), ['app', 'bipedal', 'entry', 'method', 'palette_sha256', 'scale'])
         os.environ['AMIWIND_ACTOR_METHOD'] = '5'

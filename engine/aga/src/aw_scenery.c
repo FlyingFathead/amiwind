@@ -21,6 +21,15 @@ void (*aw_chim_map_end)(void);
 void (*aw_demo_map_begin)(void);
 void (*aw_chim_link)(void);
 void (*aw_chim_clip)(vec3_t,vec3_t,vec3_t,vec3_t,trace_t *);
+/* TREES-DEPTH-56 (HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47): the eye's sight. Non-zero only while the plant's aim runs
+ * (aw_scene.c's harvest wrappers set it around AW_HarvestAimDistance, AW_HarvestHint and AW_HarvestUse and put the old
+ * value back when the call returns). While it is set, CHIM's clip is chim/chim_room.c's sight clip: the same placements
+ * less the flora collision a solid sprite tree keeps for walking (a model with no faces under a flora name), so the
+ * view ray reaches the mushroom or fungus beside the tree's picture. The world, the edicts, this catalogue and the
+ * authored barriers clip as always; with it clear, nothing changes. Defined and declared here, not in a header a CHIM
+ * stage keys. */
+int aw_sight;
+extern void (*aw_chim_sight_clip)(vec3_t,vec3_t,vec3_t,vec3_t,trace_t *);
 /* The placed items drawn by reference to the shared item models (aw_placed.c AW_PlacedLink, WORLD-OBJECT-PLACEMENT-59):
  * linked with the scenery every client frame; NULL until AW_PlacedInit. */
 void (*aw_placed_link)(void);
@@ -95,7 +104,11 @@ int AW_SceneryCount(void){return count;}
 void AW_SceneryClip(vec3_t start,vec3_t mins,vec3_t maxs,vec3_t end,trace_t *best)
 {
     int i,k;vec3_t low,high;edict_t solid;trace_t hit;aw_scenery_t *p;
-    if(aw_chim_clip){aw_chim_clip(start,mins,maxs,end,best);if(best->allsolid)return;}
+    if(aw_chim_clip){
+        if(aw_sight && aw_chim_sight_clip)aw_chim_sight_clip(start,mins,maxs,end,best);
+        else aw_chim_clip(start,mins,maxs,end,best);
+        if(best->allsolid)return;
+    }
     if(!count)return;
     for(k=0;k<3;k++){
         low[k]=(start[k]<end[k]?start[k]:end[k])+mins[k]-1;

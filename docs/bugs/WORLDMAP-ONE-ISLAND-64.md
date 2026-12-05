@@ -9,7 +9,7 @@
 | Where | engine/aga/src/aw_worldui.c (map_bounds); the builder step that writes the world map picture |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.64-dev2 (last seen) |
+| Persists in | fixed in v0.0.68 |
 | Severity | low: the map screen does not show the second island |
 | Family | CHIM world streamer (`chim-streamer`) |
 | CHIM | Engine streaming and memory ([CHIM Engine tracker](CHIM_TRACKER.md)) |
@@ -30,6 +30,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68 (5e77e121) | 2026-11-24 | gate 13060 | The open sea of the whole map's box is built (542 cells in the base world, 440 in a world of their own beside Solstheim's), the world map spans the same box, and the image step checks every frame, room and crossing of every store at 32 MB in its first seconds; the in-play proof follows. |
 | shipped | a numbered build | v0.0.68 (ac711cc, build 2026_11_24_v0.0.68_full-v0.0.68-from-scratch-try2_ac711cc) | 2026-11-24 | the delivered build's commit holds the fix commit 5e77e121 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
+| confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | an emulator session at 32 MB Fast RAM: the debug map type, which draws the same map box as the in-game map without the explored-land fog, opened and zoomed all the way out | The world map shows Solstheim to the north-west of Vvardenfell with the sea between and around both islands, sea west of Solstheim and south of Vvardenfell, and the place markers of both islands |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -37,6 +38,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-24: fixed in source: a gated commit, v0.0.68 (5e77e121); gate 13060: The open sea of the whole map's box is built (542 cells in the base world, 440 in a world of their own beside Solstheim's), the world map spans the same box, and the image step checks every frame, room and crossing of every store at 32 MB ...
 - 2026-11-24: shipped: a numbered build, v0.0.68 (ac711cc, build 2026_11_24_v0.0.68_full-v0.0.68-from-scratch-try2_ac711cc); the delivered build's commit holds the fix commit 5e77e121 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-11-24 08:52 +0200: seen again in v0.0.68-dev12: In v0.0.68-dev12 the world map picture already shows Solstheim, but its bounds follow the land with heights instead of every exterior cell of the game, so the westernmost sea column and the three southern rows of the map are cut off.
+- 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); an emulator session at 32 MB Fast RAM: the debug map type, which draws the same map box as the in-game map without the explored-land fog, opened and zoomed all the way out: The world map shows Solstheim to the north-west of Vvardenfell with the sea between and around both islands, sea west of Solstheim and south of Vvardenfell, and the place markers of both islands
 
 <!-- END GENERATED TIMELINE -->
 

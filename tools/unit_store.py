@@ -138,6 +138,25 @@ LEGACY_SOURCES = {
         ('ee3d2f8cbfaf4a2dc0a7db6c92a72bab0755574067a78ecf60781dd8c6c6a68d',),
     ('resident-bake', '941df4658e1efeeb2b8808616c598478dbf9f69c06ee161f25576dac615b02f7'):
         ('b5063ea5ee3d7616bb968c4c5273b4c6204f3bd6fec007dd84352d85c4520728',),
+    # The v0.0.72-dev5 line (898668c10) against the v0.0.72-dev4 build's source (1d7ed40e4), every reach traced with
+    # pass_cache.covered_lines in both trees and its files compared byte for byte (UNIT-REKEY-IMPORT-TIME-DEFS-72).
+    # chim-area-source (import_town.collect): only the import-time code of tools/prepare_area.py (a new function,
+    # room_creatures, that collect never calls) and of tools/build_parallel.py (a new pool map, growing_map, and the
+    # stage planner's actor-methods waits, neither reached) moved. room-actor (room_actor_bake._fit_head, _fit_search,
+    # actor_grounding.finish) and actor-ground (actor_grounding._fit_head, _fit_search, finish): the same import-time
+    # code of tools/build_parallel.py (room-actor) and of tools/check_actor_ground.py (the image check's audit and its
+    # new helpers _scan_owned, _owned and _measure_cost; none of the reached functions RestFrame, contact_samples,
+    # entities, idle_poses, layout_of, model_frames, model_header_facts, named_model_frames or owner changed), and the
+    # whole-file Vivec town settings config/vivec_city.json and config/vivec_telvanni.json, whose only change drops
+    # their resident_exclusions rows (two residents now placed: new placements are new units; a fitted placement keeps
+    # its own inputs, the room map and model by SHA-256). No function a unit runs changed, so the 2,496 areas, 2,594
+    # room placements and 6 ground fits of the dev4 run are taken under their dev4 keys.
+    ('chim-area-source', '3e3fc1bf0eefa9c5be31cd8fcd9c50725d6ae80c2e49fbaeac96ec1b57064241'):
+        ('81fad0dc1fe5b0aa32002bf76e93b76820a2c7ae9ec03cd827aba07319a0c352',),
+    ('room-actor', '91be524017fd60e878c820da6dd13f1a867105b9c77eed2deb9f2a58e8cc1eac'):
+        ('31de66ba2da6ce2d47da8dba72b68eeeac694b26dfed16dcc474b95ccb69fddf',),
+    ('actor-ground', '71f87c85c84d7aa8ac5b9f54b212401538f3c89d0a87b9359579e1d65ae8a99f'):
+        ('3f8326a4f7e7b9f96b87b79ff7c0e737d3c2a193119b65590999eda6990638f9',),
 }
 
 # AMIWIND_* settings that say where a stage does its work, never what a unit is made of: left out of a unit key

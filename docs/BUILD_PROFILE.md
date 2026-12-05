@@ -1,6 +1,6 @@
 # Build profile and stage reuse
 
-_Last updated with AmiWind v0.0.72-dev1 (3 December 2026)._
+_Last updated with AmiWind v0.0.72-dev4 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -1695,13 +1695,32 @@ time and build-machine threads used:
 
 | Phase | What runs | Workers |
 | --- | --- | --- |
-| `CHIM world: areas side by side` | every region frame and, when the region frames fill the workers at least four times over, the towns too (towns first), one area per worker | the stage pool |
+| `CHIM world: areas side by side` | every region frame and, when the region frames fill the workers at least four times over, the towns too (towns first), one area per worker; the areas' stair collision units each once, on their own workers, longest first (below) | the stage pool |
 | `CHIM world: areas in turn` | areas not prepared side by side (a sandbox with few region frames, or `AMIWIND_CHIM_TOWN_PREP=after`), one after another, each with every worker | inside each area |
 | `CHIM world: aprons, ownership and effects` | the apron dispositions, the ownership checks of every frame's source (cores found through a grid of cells) and the texture effects | one |
 | `CHIM world: visibility rows` | every frame's placement layout and visibility rows on the workers, one frame per task, largest first; a town's layout there too, then its row blocks over every worker (`AMIWIND_CHIM_VIS_ROWS=frames-parent`: the layouts in the parent, the v0.0.43 method; `serial`: one frame after another) | the stage pool |
 | `CHIM world: pack` | the world files, frame by frame in pack order: one walk, because model, texture and terrain ids are handed out as the walk first meets them (serial by nature; the visibility rows come packed from the workers) | one |
 | `CHIM world: far terrain` | each frame's far terrain layer, one frame per task | the stage pool |
 | `CHIM world: source and receipt` | `chim-source.json` and `chim-receipt.json`, their long lists encoded on the workers (`tools/parallel_json.py`, the same bytes as `json.dumps`) | the stage pool |
+
+**The stair collision units (from v0.0.72, CHIM-LONG-UNITS-SIDE-BY-SIDE-67).** A mesh with a stair flight gets a stair
+collision unit (unit kind `mesh-stair`), minutes on one core for a large mesh. Before, each area made its own on its
+one worker, one after another, after its plain meshes, and areas that share the model each made the same unit at the
+same time: in the v0.0.71 build from scratch Solstheim's eight glacier frames each made the same unit of about 54
+minutes (515 worker-minutes made again, the stage's last 17 minutes on one core). Now, when an area's unit is not in the
+unit cache yet, the area stops after its plain meshes and their collision surface gate (`chim.build.gated_mesh_units`)
+and hands its units back; every distinct unit goes to the stage's workers once, before any other job, longest first
+(its model's seconds in earlier builds, else its triangles); the area goes out again, before the areas not started yet,
+once all its units are stored, and reads them from the unit cache (`build_parallel.growing_map`, one order key per job).
+The units, their keys, the gate's verdicts and the world files are the same; with every unit already stored, nothing
+changes. The areas' seconds and the units' seconds are recorded for the next build (cost history pools
+`chim-region-frames` and `chim-mesh-stair-units`); an area's seconds include the longest unit it waited for, so the
+next build sends it out first. Measured on the module stage tribunal-mournhold (11 region frames, 4 workers, the
+v0.0.72-dev3 inputs and unit cache with the stair units left out, so every one was made): before, the phase took
+15 min 00 s at 3.0 cores and made 37 units for 20 distinct ones (17 made twice; 39.5 unit-minutes); after, 9 min 38 s,
+20 units made once each (17.5 unit-minutes), the run's CPU time 22.4 minutes against 45.3; 317 of 318 output files
+the same SHA-256, the other being `chim-stats.json` (its wall seconds and unit counts, a diagnostic no stage reads).
+The phase's floor is now its longest unit (the pavilion fountain's, 7 min 54 s on its own core there).
 
 **Where the frames are held (from v0.0.72, BUILD-CHIM-MAIN-MEMORY-46).** Before, the stage's main process held every
 frame's input from the areas to the end: 25.5 GiB in the v0.0.71 build from scratch. Now (`AMIWIND_CHIM_FRAMES`, a
@@ -1819,11 +1838,15 @@ Each of these stops the build in seconds or minutes, before the image's slow wor
   in `tools/sky_palette_overlay.py`. This is the `file-formats` check of the preflight above.
 - **Flora support.** At the start of the image step (`Image: flora support check`) every bracket fungus of the CHIM
   world is measured against the tree it grows on (`tools/chim/flora_support_audit.py`, the table
-  `config/flora-support.json`). A fungus more than 2 units from its tree that the table does not list under
-  `known_floating` (each entry with its reason) stops the build; `image/flora-support.json` in the run folder has the
-  measurements (the image step's own folder: a file at the run folder's root is outside every stage's declared paths,
-  and the stages running beside the image recorded it as theirs, which refused their records for reuse).
-  See [plants on trees](EXTERNAL_HARVEST_MODELS.md#plants-on-trees).
+  `config/flora-support.json`), in the frame the player sees it in (a town frame covers several cells). A fungus more
+  than 2 units from its drawn tree is seated on it by the seat rule; one that still floats and that the table does not
+  list under `known_floating` (each entry with its reason) stops the build. `image/flora-support.json` in the run
+  folder has the measurements and the seats, which the harvest catalogues place the fungi with (the image step's own
+  folder: a file at the run folder's root is outside every stage's declared paths, and the stages running beside the
+  image recorded it as theirs, which refused their records for reuse). The check takes about a minute on 8 workers for
+  the whole island. It also runs as the early check `flora-support` the moment the chim stage has passed (phase
+  `after:chim`), so a floating fungus stops the build then, not at the image step. See
+  [plants on trees](EXTERNAL_HARVEST_MODELS.md#plants-on-trees).
 - **Actor spec.** After the creature census (`tools/actor_spec_check.py`, about 35 seconds) the people and creatures
   placed per area kind and every actor's record are compared with the original; a shortfall beyond
   `config/actor_census_allowlist.json`, or more missing records than `config/actor-record-gaps.json` lists, stops a full

@@ -164,12 +164,14 @@ def reject_existing_geometry(bsp, refs, origin):
             raise ValueError('Retained BSP has scenery at selected source pose')
 
 
-def catalogue(context, refs, origin, model_indices, registry):
-    from flora_support import seat
+def catalogue(context, refs, origin, model_indices, registry, seats=None):
+    """seats: the seats the image measured on its CHIM world (tools/flora_support.py measured_seats); None: the
+    table's (a step without a CHIM world)."""
+    from flora_support import plant_shift
 
     def binding(ref):
-        # a bracket fungus whose tree is drawn with a reduced trunk sits on that trunk (tools/flora_support.py)
-        shift = seat(ref['number']) or (0., 0., 0.)
+        # a bracket fungus sits on the support the build draws (tools/flora_support.py, the seat rule)
+        shift = plant_shift(ref['number'], seats) or (0., 0., 0.)
         pose = ((np.array(ref['position']) + np.array(shift)) * .25 - origin).tolist()
         angles = alias_angles(ref)
         entity = dict(model='@' + str(model_indices[ref['model_index']]),

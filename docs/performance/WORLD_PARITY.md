@@ -1,6 +1,6 @@
 # World object parity: what the game places, what the build carries
 
-_Last updated with AmiWind v0.0.72-dev3 (4 December 2026)._
+_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 Every object Morrowind, Tribunal and Bloodmoon place in a room or outdoors, of every kind (statics, plants, activators,
 doors, containers, lights, items, people, creatures, levelled creatures and items), counted against what a build
@@ -19,10 +19,10 @@ Each placed object of the game is one of:
 
 | State | Means |
 | --- | --- |
-| In the build | A table of the build carries it: a piece of a CHIM world (the island, Mournhold, Solstheim, its sea), a placement of a CHIM room, a compiled room's bake, a room's liquid (a lava pool), the ground's lava liquid outdoors (a lava pool the world builder carves into the ground of every frame it reaches, [LAVA.md](../LAVA.md)), an entity of a map, the placed item list, the actor table, the door table or a harvest catalogue. An effect object outdoors is also in the build when one of the engine's effect tables draws it: the smoke table (a row of smoke or steam at its own place) or the glow table (a plume baked from its own particles, by reference). A light source with no model of its own is in the build when a light bake lights with it: its room's light bake, or the light table the game uses outdoors. |
+| In the build | A table of the build carries it: a piece of a CHIM world (the island, Mournhold, Solstheim, its sea), a placement of a CHIM room, a compiled room's bake, a room's liquid (a lava pool), the ground's lava liquid outdoors (a lava pool the world builder carves into the ground of every frame it reaches, [LAVA.md](../LAVA.md)), an entity of a map, the placed item list, the actor table, the door table or a harvest catalogue. An effect object outdoors is also in the build when one of the engine's effect tables draws it: the smoke table (a row of smoke or steam at its own place), the glow table (a plume baked from its own particles, by reference) or the effect placement table (the effect kinds' mist and spray, by reference, [DEMOWIND.md](../DEMOWIND.md#effect-kinds-in-the-game)). An effect object in a room is in the build by its room's effect rows (the effect kinds' rows of its room map, by reference, [the rooms' effects](../chim/INTERIOR_STORE.md#the-rooms-effects-v0072)); a waterfall sheet, a lava vent or a steam pipe is drawn by its model, so its emitter's row alone does not put it in the build. A light source with no model of its own is in the build when a light bake lights with it: its room's light bake, or the light table the game uses outdoors. |
 | Nothing to draw | The original draws nothing of it either: an editor marker, an object with no model of a kind that is drawn by its model, or a light with no model that is off in the original. |
-| Missing | No table of the build carries it. It gets the first reason that applies: its land is not read by the build; its room is not in the build; nothing of its outdoor cell is; its actor row cannot be spawned; a room's actor or item that the room's actors or the placed item list leave out; a light with no model that no light bake uses; a lava pool no frame carves and no table carries; an effect object (one outdoors that its area keeps in its emitter table, an effect of particles only with no drawn shape, is named so: nothing draws that table yet); the room converter's rule (a room's small decorations: by the CHIM rooms stage's method and the room's Fast RAM class, [the rooms' fine dressing](../chim/INTERIOR_STORE.md#the-rooms-fine-dressing-v0072)); its model is converted nowhere; else carried by no table, the cause still to find. |
-| Not usable | In the build, but a narrower count finds it cannot be used as in the original (an item not taken, a container not opened), a door that leads somewhere without a row in the door table, or an effect the engine draws only with a setting the game's default configuration leaves off (the glow). |
+| Missing | No table of the build carries it. It gets the first reason that applies: its land is not read by the build; its room is not in the build; nothing of its outdoor cell is; its actor row cannot be spawned; a room's actor or item that the room's actors or the placed item list leave out; a light with no model that no light bake uses; a lava pool no frame carves and no table carries; an effect object (one outdoors that its area keeps in its emitter table, an effect of particles only with no drawn shape, is named so: nothing draws that table yet; a room's sheet whose model the room leaves out gets the rooms' fine dressing reason, its emitter's row named); the room converter's rule (a room's small decorations: by the CHIM rooms stage's method and the room's Fast RAM class, [the rooms' fine dressing](../chim/INTERIOR_STORE.md#the-rooms-fine-dressing-v0072)); its model is converted nowhere; else carried by no table, the cause still to find. |
+| Not usable | In the build, but a narrower count finds it cannot be used as in the original (an item not taken, a container not opened), a door that leads somewhere without a row in the door table, or an effect the engine draws only with a setting the game's default configuration leaves off (the glow; the effect kinds when the configuration turns them off). |
 
 Water is counted per room: a room whose original has water against the water of its built room.
 
@@ -228,3 +228,15 @@ configuration leaves off until its frame cost is measured.
 The glow table also carries the blight cloud. The activators are now 7,287 in the build, 2,608 with nothing to draw and
 1,018 missing; 133 are in the build but not usable while the glow is off. All kinds together: 347,395 in the build,
 6,378 missing, 134 not usable.
+
+### v0.0.72-dev5, the effect kinds placed (5 December 2026)
+
+The effect kinds are placed where the original places them, on by default. The count reads them as two routes of their
+own: a room map's effect row (an entity of its own class, by reference; before, any entity of a room map counted as a
+map entity) and the image's effect placement table outdoors (by reference, as the glow table). A room's sheet (a
+waterfall, a lava vent, a steam pipe) is in the build only when its room carries its model; its emitter's row is named in
+its reason when the room's budget leaves the sheet out. The engine's switch is read from the image's default
+configuration: off, the effects are counted in the build but not usable. Expected from the build inputs: the 105
+outdoor effects of particles only (waterfall mist 99, Mournhold's fountain spray 6) drawn by the effect placement table;
+in the rooms, the 474 effects of particles only (waterfall mist 324, bubbles 94, steam 56) drawn by their rows and the
+371 sheets as far as their rooms carry them. Counted on the next full build.

@@ -20,6 +20,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // sv_user.c -- server code for moving users
 
 #include "quakedef.h"
+#include "aw_vanish.h"
 
 edict_t	*sv_player;
 
@@ -419,7 +420,8 @@ void SV_ClientThink (void)
 		angles[YAW] = v_angle[YAW];
 	}
 
-    if (sv_player->v.movetype == MOVETYPE_NOCLIP) {
+    /* dbg vanish flies as noclip does (aw_vanish.h, DBG-VANISH-72) */
+    if (AW_VanishMovetype (sv_player) == MOVETYPE_NOCLIP) {
         int fast;
         extern kbutton_t in_speed,in_fastflight;
         extern cvar_t cl_movespeedkey;

@@ -9,7 +9,7 @@
 | Where | Inventory picture and first person after an unequip (aw_torch.c) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.64 (last seen) |
+| Persists in | fixed in v0.0.72-dev1 |
 | Severity | medium: The picture contradicts the equipment; the torch seems still held. |
 | Family | First-person hands and torch (`torch-hands`) |
 | Playtest version | v0.0.64 release (ffdf7d97) |
@@ -29,12 +29,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-03 | gate 15001 | the item that carried the fix is finished |
 | shipped | a numbered build | v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557) | 2026-12-03 | the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
+| confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | a torch equipped and the inventory opened: the picture holds the torch at the left side; unequipped with the inventory's unequip command while the window was open: the picture shows empty hands at once, and back in first person no torch is drawn and the left hand is empty (clip b4-torch-unequip, stills b4-t1 to b4-t3) | unequipping the torch removes it from the inventory picture and from the hand |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-11: reported in v0.0.64
 - 2026-12-03: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
 - 2026-12-03: shipped: a numbered build, v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557); the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it: a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
+- 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); a torch equipped and the inventory opened: the picture holds the torch at the left side; unequipped with the inventory's unequip command while the window was open: the picture shows empty hands at once, and back in first person no torch is drawn and the left hand is empty (clip b4-torch-unequip, stills b4-t1 to b4-t3): unequipping the torch removes it from the inventory picture and from the hand
 
 <!-- END GENERATED TIMELINE -->
 

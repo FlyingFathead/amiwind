@@ -23,10 +23,17 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72-dev5 (3dbf7902, after v0.0.72-dev4) | 2026-12-05 | gate 15741 | a special map's boundary walls hold the player alone: residents and creatures pass them and walk their own path grid routes, so no body is held in a wall; the stuck search names the body it checks (player or not) |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-15: reported in v0.0.66-dev2
 - 2026-11-28 18:52 +0200: seen again in v0.0.69: Seen again in the opening journeys of the delivered builds: in 10 of the 15 from v0.0.68-dev8 to v0.0.69 the console prints between 1 and 120 player-stuck lines while the census courtyard is loaded, on the way out to it and back; the ...
+- 2026-12-05: fixed in source: a gated commit, v0.0.72-dev5 (3dbf7902, after v0.0.72-dev4); gate 15741: a special map's boundary walls hold the player alone: residents and creatures pass them and walk their own path grid routes, so no body is held in a wall; the stuck search names the body it checks (player or not)
 
 <!-- END GENERATED TIMELINE -->
 

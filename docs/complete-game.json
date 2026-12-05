@@ -1,6 +1,6 @@
 {
  "schema": "complete-game 1",
- "updated": "2026-12-04",
+ "updated": "2026-12-05",
  "reconciled": "2026-11-28",
  "intro": "Each line is one feature: its state, the way it follows, what is missing and the open work that moves it. The states are those of the trackers each area names, so the road cannot drift from them; the next versions below are drawn from it.",
  "areas": [
@@ -223,7 +223,7 @@
    },
    "todo": {
     "P0": 0,
-    "P1": 0,
+    "P1": 1,
     "P2": 0,
     "P3": 0
    }
@@ -248,7 +248,7 @@
    "todo": {
     "P0": 1,
     "P1": 1,
-    "P2": 1,
+    "P2": 2,
     "P3": 0
    }
   },
@@ -273,9 +273,9 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 1,
+    "P0": 2,
     "P1": 6,
-    "P2": 4,
+    "P2": 5,
     "P3": 2
    }
   },
@@ -439,7 +439,7 @@
    "measured": {},
    "todo": {
     "P0": 1,
-    "P1": 1,
+    "P1": 0,
     "P2": 2,
     "P3": 0
    }
@@ -541,7 +541,7 @@
    "todo": {
     "P0": 9,
     "P1": 8,
-    "P2": 15,
+    "P2": 16,
     "P3": 5
    }
   },
@@ -566,8 +566,8 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 3,
-    "P1": 7,
+    "P0": 5,
+    "P1": 9,
     "P2": 4,
     "P3": 0
    }
@@ -593,7 +593,7 @@
    "measured": {},
    "todo": {
     "P0": 0,
-    "P1": 2,
+    "P1": 3,
     "P2": 3,
     "P3": 0
    }
@@ -619,8 +619,8 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 2,
-    "P1": 2,
+    "P0": 3,
+    "P1": 1,
     "P2": 7,
     "P3": 1
    }
@@ -672,10 +672,10 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 5,
-    "P1": 7,
-    "P2": 3,
-    "P3": 2
+    "P0": 6,
+    "P1": 9,
+    "P2": 4,
+    "P3": 1
    }
   },
   {
@@ -700,8 +700,8 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 2,
-    "P1": 1,
+    "P0": 3,
+    "P1": 2,
     "P2": 4,
     "P3": 4
    }
@@ -724,8 +724,8 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 2,
-    "P1": 4,
+    "P0": 3,
+    "P1": 5,
     "P2": 7,
     "P3": 0
    }
@@ -852,7 +852,7 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 2,
+    "P0": 3,
     "P1": 6,
     "P2": 9,
     "P3": 4
@@ -879,7 +879,7 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 0,
+    "P0": 1,
     "P1": 5,
     "P2": 1,
     "P3": 1
@@ -955,7 +955,7 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 1,
+    "P0": 2,
     "P1": 4,
     "P2": 7,
     "P3": 0
@@ -1076,8 +1076,8 @@
    "measured": {},
    "todo": {
     "P0": 2,
-    "P1": 5,
-    "P2": 9,
+    "P1": 6,
+    "P2": 10,
     "P3": 0
    }
   },
@@ -1102,8 +1102,8 @@
    "measured": {},
    "todo": {
     "P0": 0,
-    "P1": 1,
-    "P2": 0,
+    "P1": 3,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -1126,7 +1126,7 @@
    "measured": {},
    "todo": {
     "P0": 2,
-    "P1": 2,
+    "P1": 1,
     "P2": 0,
     "P3": 2
    }
@@ -1197,7 +1197,7 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 3,
+    "P0": 4,
     "P1": 5,
     "P2": 6,
     "P3": 0
@@ -1222,7 +1222,7 @@
    "measured": {},
    "todo": {
     "P0": 0,
-    "P1": 2,
+    "P1": 3,
     "P2": 2,
     "P3": 0
    }
@@ -1347,8 +1347,8 @@
    "measured": {},
    "todo": {
     "P0": 0,
-    "P1": 2,
-    "P2": 2,
+    "P1": 3,
+    "P2": 3,
     "P3": 0
    }
   },
@@ -1417,9 +1417,9 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 0,
+    "P0": 1,
     "P1": 1,
-    "P2": 1,
+    "P2": 2,
     "P3": 0
    }
   },
@@ -1493,7 +1493,7 @@
    "measured": {},
    "todo": {
     "P0": 1,
-    "P1": 8,
+    "P1": 10,
     "P2": 11,
     "P3": 2
    }
@@ -1546,7 +1546,7 @@
    "todo": {
     "P0": 0,
     "P1": 0,
-    "P2": 0,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -1968,7 +1968,7 @@
    "todo": {
     "P0": 0,
     "P1": 0,
-    "P2": 0,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -2081,7 +2081,7 @@
    },
    "todo": {
     "P0": 0,
-    "P1": 1,
+    "P1": 2,
     "P2": 0,
     "P3": 0
    }
@@ -2137,7 +2137,7 @@
     "placed": 687
    },
    "todo": {
-    "P0": 0,
+    "P0": 1,
     "P1": 0,
     "P2": 0,
     "P3": 0
@@ -2246,7 +2246,7 @@
    "todo": {
     "P0": 0,
     "P1": 0,
-    "P2": 0,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -2357,7 +2357,7 @@
    "todo": {
     "P0": 2,
     "P1": 0,
-    "P2": 2,
+    "P2": 3,
     "P3": 0
    }
   },
@@ -2410,8 +2410,8 @@
     "doors": 226
    },
    "todo": {
-    "P0": 0,
-    "P1": 1,
+    "P0": 1,
+    "P1": 0,
     "P2": 0,
     "P3": 0
    }
@@ -2492,7 +2492,7 @@
    "todo": {
     "P0": 0,
     "P1": 0,
-    "P2": 0,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -2521,7 +2521,7 @@
    "todo": {
     "P0": 0,
     "P1": 0,
-    "P2": 1,
+    "P2": 2,
     "P3": 0
    }
   },
@@ -2706,7 +2706,7 @@
    "todo": {
     "P0": 1,
     "P1": 0,
-    "P2": 1,
+    "P2": 3,
     "P3": 0
    }
   },
@@ -3154,37 +3154,37 @@
   }
  ],
  "todo_measured": {
-  "date": "2026-12-04",
-  "live": 862,
-  "placed": 396,
+  "date": "2026-12-05",
+  "live": 955,
+  "placed": 437,
   "outside": {
    "builder": {
-    "P0": 20,
-    "P1": 41,
-    "P2": 48,
+    "P0": 26,
+    "P1": 46,
+    "P2": 51,
     "P3": 20
    },
    "tooling": {
-    "P0": 10,
-    "P1": 63,
-    "P2": 59,
-    "P3": 23
+    "P0": 16,
+    "P1": 73,
+    "P2": 62,
+    "P3": 25
    },
    "docs": {
     "P0": 1,
-    "P1": 13,
-    "P2": 6,
+    "P1": 14,
+    "P2": 7,
     "P3": 0
    },
    "release": {
-    "P0": 18,
-    "P1": 19,
+    "P0": 20,
+    "P1": 21,
     "P2": 18,
     "P3": 0
    },
    "performance": {
-    "P0": 9,
-    "P1": 9,
+    "P0": 10,
+    "P1": 11,
     "P2": 13,
     "P3": 7
    },
@@ -3215,8 +3215,8 @@
   },
   {
    "version": "v0.0.72",
-   "title": "title to come, in development, fourth snapshot v0.0.72-dev4 on 4 December 2026",
-   "text": "Opened on 3 December 2026, after the v0.0.71 release. Snapshot [dev1](releases/notes/RELEASE-v0.0.72-dev1.md): a build that needs far less memory, no stall in towns, saves that keep all state, the class choice, bodies that follow what they carry. Snapshot [dev2](releases/notes/RELEASE-v0.0.72-dev2.md): the rooms' small decorations, every stage of the Telvanni stronghold, looted bodies that lose what was taken, windows that hold the world, every placed object counted. Snapshot [dev3](releases/notes/RELEASE-v0.0.72-dev3.md): the arms through map changes, the dock guard's line, speakers who face the player, drifting hot oil, the prison ship's decorations, the reduction methods gallery. Snapshot [dev4](releases/notes/RELEASE-v0.0.72-dev4.md): dev3's game, with the bug register and the scripted actors page updated. None of it has been seen in play on the snapshot's image yet; lava and god mode were checked in play on dev1. Next: the open entries of v0.0.71's list, the game rules first (the werewolf's view, Night Eye and Detect, the refusal sounds, the quick keys), the expansion quests played through, the lights of Mournhold's districts and the effect objects. No dates."
+   "title": "title to come, in development, fifth snapshot v0.0.72-dev5 on 5 December 2026",
+   "text": "Opened on 3 December 2026, after the v0.0.71 release. Snapshot [dev1](releases/notes/RELEASE-v0.0.72-dev1.md): far less build memory, no stall in towns, saves that keep all state, the class choice. Snapshot [dev2](releases/notes/RELEASE-v0.0.72-dev2.md): the rooms' small decorations, the Telvanni stronghold, looted bodies, windows that hold the world. Snapshot [dev3](releases/notes/RELEASE-v0.0.72-dev3.md): the arms through map changes, drifting hot oil, the reduction methods gallery. Snapshot [dev4](releases/notes/RELEASE-v0.0.72-dev4.md): dev3's game, with the bug register updated. Snapshot [dev5](releases/notes/RELEASE-v0.0.72-dev5.md): the end of the main quest fixed, nine room actors, the five effect kinds drawn, the item information box, an area corner crossed without a stall. None of it has been seen in play on the snapshot's image yet; lava and god mode were checked in play on dev1. Next: the open entries of v0.0.71's list, the game rules first (the werewolf's view, Night Eye and Detect, the refusal sounds, the quick keys), the expansion quests played through, the lights of Mournhold's districts and the effect objects of other kinds. Per-interior and per-area colour palettes are investigated, so places with a colour scheme of their own, such as the glowing propylon chambers, can use their own palette, switched without a visible seam (interiors first). No dates."
   }
  ],
  "reconcile": [

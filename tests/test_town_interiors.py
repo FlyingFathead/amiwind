@@ -146,6 +146,18 @@ class HandoffAndInteriorValidation(unittest.TestCase):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
                 validate_town(s['town'], {**s, 'resident_exclusions': rows})
 
+    def test_no_shipped_config_leaves_a_resident_out(self):
+        """ROOM-ACTORS-NO-ROW-72: every placed resident of the game is built, so no shipped config excludes one. Until
+        v0.0.72 the Vivec configs left two residents out of their rooms (Vivec, Telvanni Mage and Vivec, The Lizard's
+        Head), with a reason from an older NPC bake that the current skeletal bake no longer has."""
+        from town_config import resident_exclusions
+        found = {}
+        for path in sorted((ROOT / 'config').glob('*.json')):
+            data = json.loads(path.read_text(encoding='utf-8'))
+            if isinstance(data, dict) and resident_exclusions(data):
+                found[path.name] = sorted(resident_exclusions(data))
+        self.assertEqual(found, {})
+
     def test_a_room_belongs_to_one_town(self):
         with tempfile.TemporaryDirectory() as tmp:
             config = Path(tmp) / 'config'; shutil.copytree(ROOT / 'config', config)

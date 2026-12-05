@@ -208,18 +208,27 @@ int main(int argc,char **argv){
     source[0]=200000;assert(!AW_WorldMapTarget(source,target,b));
     source[0]=0;missing_map=1;assert(!AW_WorldMapTarget(source,target,b));missing_map=0;
     source[0]=NAN;assert(!AW_WorldMapTarget(source,target,b));
-    source[0]=-0.01f;assert(!strcmp(AW_RegionNameAt(source),"Western test region"));
+    before=opens;
+    source[0]=-0.01f;assert(!strcmp(AW_RegionNameAt(source),"Western test region") && opens==before+1);
     before=opens;source[0]=-8192;assert(AW_RegionNameAt(source) && before==opens);
     source[0]=0;assert(!strcmp(AW_RegionNameAt(source),"Eastern test region / Test Town"));
+    assert(AW_RegionIndexAt(source)==1 && !strcmp(AW_CellNameAt(source),"Test Town"));
     before=opens;source[0]=8191;assert(AW_RegionNameAt(source) && opens==before);
-    source[0]=8192;assert(AW_RegionNameAt(source) && opens==before+1);
-    source[0]=16384;assert(!AW_RegionNameAt(source));
-    source[0]=3*8192;assert(!strcmp(AW_RegionNameAt(source),"Test Town"));
+    /* CHIM-CROSSING-SLUGGISH-43: the catalogue is read once and kept (what is small stays in memory): a new cell, as
+     * at every crossing, opens no file (before, each new cell opened and searched it on disk) */
+    source[0]=8192;assert(!strcmp(AW_RegionNameAt(source),"Eastern test region") && opens==before);
+    assert(AW_RegionIndexAt(source)==1 && !strcmp(AW_CellNameAt(source),"Eastern test region"));
+    source[0]=16384;assert(!AW_RegionNameAt(source) && AW_RegionIndexAt(source)==-1);
+    source[0]=3*8192;assert(!strcmp(AW_RegionNameAt(source),"Test Town") && AW_RegionIndexAt(source)==-1);
     source[0]=4*8192;assert(!AW_RegionNameAt(source));
-    old_names=1;source[0]=0;assert(!strcmp(AW_RegionNameAt(source),"Eastern test region"));
+    source[0]=-8192;assert(!strcmp(AW_RegionNameAt(source),"Western test region") && opens==before);
+    /* another catalogue on the disk: read again once forgotten (the first lookup after it) */
+    old_names=1;AW_RegionNamesFlush();source[0]=0;assert(!strcmp(AW_RegionNameAt(source),"Eastern test region"));
+    assert(opens==before+1);
     source[0]=3*8192;assert(!AW_RegionNameAt(source));old_names=0;
-    broken_names=1;source[0]=-1;assert(!AW_RegionNameAt(source));
+    broken_names=1;AW_RegionNamesFlush();source[0]=-1;assert(!AW_RegionNameAt(source));
     source[0]=NAN;assert(!AW_RegionNameAt(source));
+    broken_names=0;AW_RegionNamesFlush();
     /* A table town without a world directory slot (the Arena) hands off by
      * its own frame once its alias map is installed. */
     source[0]=36352;source[1]=-87040;source[2]=0;

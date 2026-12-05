@@ -496,6 +496,26 @@ edict_t *AW_NPCTargetReach(edict_t *p,vec3_t angles,float reach) {
     }
     return best;
 }
+/* TREES-DEPTH-56 (HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47): the plant's aim looks with the eye's sight (aw_scenery.c
+ * aw_sight): the view ray of aw_harvest_runtime.c target() passes the flora collision a solid sprite tree keeps for
+ * walking (chim/chim_room.c's sight clip), so a mushroom or fungus beside the tree's picture is aimed at and picked;
+ * walls, closed doors, drawn models, the ground and a collision-only wall still stop it. Each wrapper sets the sight
+ * for its one call and puts the old value back when the call returns (an early return of the call included), so no
+ * other trace (walking, shots, the other aims) sees it set; during the pick, a theft's witnesses (aw_crime.c, through
+ * aw_harvest_theft) look with it clear, through the whole collision as before. Every harvest call of this file goes
+ * through these three (tests/test_tree_sight.py). Declared here, not in a header a CHIM stage keys. */
+extern int aw_sight;
+static float sight_plant_aim(void){int was=aw_sight;float d;aw_sight=1;d=AW_HarvestAimDistance();aw_sight=was;return d;}
+static const char *sight_plant_hint(void){
+    int was=aw_sight;const char *s;aw_sight=1;s=AW_HarvestHint();aw_sight=was;return s;}
+static void (*sight_theft_next)(const char *owner,const char *id,int amount);
+static void sight_theft(const char *owner,const char *id,int amount){
+    int was=aw_sight;aw_sight=0;if(sight_theft_next)sight_theft_next(owner,id,amount);aw_sight=was;}
+static int sight_plant_use(void){
+    int was=aw_sight,done;void (*theft)(const char *,const char *,int)=aw_harvest_theft;
+    sight_theft_next=theft;if(theft)aw_harvest_theft=sight_theft;
+    aw_sight=1;done=AW_HarvestUse();aw_sight=was;
+    aw_harvest_theft=theft;return done;}
 /* FOCUS-NPC-OVERRIDES-ITEM-62: the actor the use key acts on (talk, search a body), NULL when none or when an item or
  * plant is aimed at before him or inside his box (aw_activate.h): the nearest thing along the view ray wins, as in
  * OpenMW 0.51, never the nearest actor. aw_activate_last keeps the numbers for `aw_placed aim`. */
@@ -506,7 +526,7 @@ edict_t *AW_ActivateActor(edict_t *p,vec3_t angles) {
     edict_t *e=AW_NPCTarget(p,angles);
     aw_activate_last.actor_near=npc_aim_near;aw_activate_last.actor_far=npc_aim_far;
     aw_activate_last.item=e?AW_InventoryAimDistance():-1;
-    aw_activate_last.plant=e?AW_HarvestAimDistance():-1;
+    aw_activate_last.plant=e?sight_plant_aim():-1;
     aw_activate_last.item_first=e && AW_ActivateItemFirst(AW_ActivateNearest(aw_activate_last.item,aw_activate_last.plant),
                                                           npc_aim_near,npc_aim_far);
     /* HUD-TEXTS-OVERLAP-67: the player of this game gets the frame's ONE focus (focus_kind), the one the title and the
@@ -574,7 +594,7 @@ static int focus_kind(void) {
      * inside a container's measured box is in it and wins too); a person or a door the ray meets inside the measured
      * box of the container aimed at stands in it, so the box gives way (AW_PlacedAimHolds: a bush's box reaches past
      * the person beside it) */
-    {float item=AW_InventoryAimDistance(),plant=AW_HarvestAimDistance();
+    {float item=AW_InventoryAimDistance(),plant=sight_plant_aim();
      focus_plant_first=AW_PlantFirst(item,plant,plant>=0 && item>=0 && AW_PlacedAimHolds(plant));
      aim.thing=focus_plant_first?plant:item;
      if(!focus_plant_first && item>=0 && ((aim.actor_far>=0 && AW_PlacedAimHolds(aim.actor_near)) ||
@@ -612,7 +632,7 @@ const char *AW_SceneTargetName(void) {
      if(npc)return npc;
      /* HUD-TEXTS-OVERLAP-67: an item's or plant's name never beside a door that has the frame's focus */
      {int kind=focus_kind();if(kind==AW_FOCUS_DOOR || kind==AW_FOCUS_HINGED)return NULL;}
-     item=focus_plant_first?NULL:AW_InventoryHint();return item?item:AW_HarvestHint();}   /* PLANT-BOX-AIM-69 */
+     item=focus_plant_first?NULL:AW_InventoryHint();return item?item:sight_plant_hint();}   /* PLANT-BOX-AIM-69 */
 }
 const char *AW_SceneWorldModel(const char *name) {
     FILE *f=NULL;const char *region;
@@ -684,6 +704,16 @@ static void read_links_for(const char *map) {
 }
 void (*aw_scene_followers)(edict_t *player,int leave);   /* aw_mwhost.c (v0.0.62): the followers through a door */
 static int no_followers;
+/* DAGOTH-UR-CAVERN-VANISHES-72: the loaded place belongs to the last game. A game reset in play ('dbg aw hors' and
+ * 'dbg aw hors 0' run New Game's reset, aw_loadfail.c game_reset) empties the world change list, the actor records and
+ * the scripts while the place the player stands in is still loaded; the load that follows used to run that place's
+ * unload capture (AW_SaveLeave) into the emptied lists, so the last game's actors came back in the new one: a fight's
+ * dead (Dagoth Ur's first form killed in the Facility Cavern) got a dead row, was laid down as a body on the next
+ * arrival there, his OnDeath branch ran again and disabled him after his greeting. Set by the scene's reset
+ * (AW_SceneLoadReset) while a place is loaded; the next load_scene leaves that place without its capture and without
+ * followers, and says so; every arrival (AW_SceneSpawn) clears it. A New Game from the main menu disconnects first. */
+static int place_of_last_game;
+unsigned long aw_scene_last_game_leaves;   /* the loads that left the last game's place uncaptured (dbg readout, tests) */
 /* A load that fails (HEART-CHAMBER-LOAD-HANG-62): the place the player left, taken when the load starts, so a
  * failed load (Host_Error, Host_EndGame, a map that does not spawn) brings the player back there, game running,
  * and a message box says why, with OK (stay) and Load Game. kind: 0 door, 1 debug teleport, 2 script. */
@@ -1165,10 +1195,16 @@ static void load_scene(aw_scene_link_t *link,int immediate) {
     shroompicker_view=0;travel_rows_for=NULL;   /* edicts are reused by the next map: look the provider up again */
     load_from_capture(p,tp_cmd?AW_LOAD_TELEPORT:no_followers?AW_LOAD_SCRIPT:AW_LOAD_DOOR);
     next=*link;pending=1;started=Sys_FloatTime();AW_StreamTransitionBegin();
-    AW_SaveLeave();   /* the place unloads: its actors' rows and change-list rows first (SAVE-ACTOR-ROWS-256-66) */
+    {int last_game=place_of_last_game;place_of_last_game=0;
+    if(!last_game)AW_SaveLeave();   /* the place unloads: its actors' rows and change-list rows first (SAVE-ACTOR-ROWS-256-66) */
+    else{
+        /* DAGOTH-UR-CAVERN-VANISHES-72: the last game's place, after a reset in play: nothing of it into the new game */
+        aw_scene_last_game_leaves++;
+        Con_Printf("New game: %s is left as the last game had it; nothing of it is kept.\n",sv.name);
+    }
     /* the player's followers go along (v0.0.62; OpenMW ActionTeleport teleports them with the player at a door, a
-     * travel and here a region map's load too); not on a coordinate teleport (dbg tp, Position) */
-    if(aw_scene_followers && !no_followers)aw_scene_followers(p,1);
+     * travel and here a region map's load too); not on a coordinate teleport (dbg tp, Position), not the last game's */
+    if(aw_scene_followers && !no_followers && !last_game)aw_scene_followers(p,1);}
     health=p->v.health;
     if(!AW_HandSnapshotCapture(&hand_snapshot,p,sv.time))
         Con_Printf("Hand transition state unavailable; destination rules will initialize hands.\n");
@@ -1545,12 +1581,12 @@ int AW_SceneUse(void) {
      * thing aimed) is a container of the original: the player in werewolf form picks nothing, the game's refusal line
      * shown (aw_crime.c AW_CrimeWerewolfRefuse; the items, the rooms' containers and plants refuse in aw_inventory.c) */
     if(!npc_hint() && kind!=AW_FOCUS_DOOR && kind!=AW_FOCUS_HINGED && (!aw_inventory_allowed || aw_inventory_allowed()) &&
-       AW_HarvestAimDistance()>=0 && (focus_plant_first || AW_InventoryAimDistance()<0) &&
+       sight_plant_aim()>=0 && (focus_plant_first || AW_InventoryAimDistance()<0) &&
        AW_CrimeWerewolfRefuse("container"))return 1;
     /* PLANT-BOX-AIM-69: a plant to pick nearer than the item or container (or inside its measured box) first */
     if(!npc_hint() && kind!=AW_FOCUS_DOOR && kind!=AW_FOCUS_HINGED &&
-       (focus_plant_first?((!aw_inventory_allowed || aw_inventory_allowed()) && AW_HarvestUse()) || AW_InventoryUse():
-        AW_InventoryUse() || ((!aw_inventory_allowed || aw_inventory_allowed()) && AW_HarvestUse())))return 1;
+       (focus_plant_first?((!aw_inventory_allowed || aw_inventory_allowed()) && sight_plant_use()) || AW_InventoryUse():
+        AW_InventoryUse() || ((!aw_inventory_allowed || aw_inventory_allowed()) && sight_plant_use())))return 1;
     i=kind==AW_FOCUS_DOOR?aimed_door():-1;
     /* an ordinary hinged door (aw_hinged_door.c), else nothing here */
     if(i<0)return kind==AW_FOCUS_HINGED && aw_hinged_use?aw_hinged_use():0;
@@ -1673,7 +1709,7 @@ void AW_SceneDraw(void) {
         if(focus_title)name=focus_title;
         action=pick_action;npc=0;}
     else if(!npc_hint() && kind!=AW_FOCUS_DOOR && kind!=AW_FOCUS_HINGED && (!aw_inventory_allowed || aw_inventory_allowed()) &&
-            (name=AW_HarvestHint())!=NULL){
+            (name=sight_plant_hint())!=NULL){
         action=pick_action;npc=1;}
     else if(!AW_OpeningHint(&name,&action)){
         i=kind==AW_FOCUS_DOOR?aimed_door():-1;   /* HUD-TEXTS-OVERLAP-67: never a door behind the person shown */
@@ -2140,6 +2176,7 @@ void AW_SceneSpawn(edict_t *p) {
     int placed=0;float eye;
     arrival_watch.on=0;arrival_hold.on=0;
     map_loading=0;crossing_refused[0]=0;   /* the map arrived (SCENE-LOAD-FAIL-FALLBACK-67) */
+    place_of_last_game=0;   /* DAGOTH-UR-CAVERN-VANISHES-72: the place now loaded is this game's */
     aw_scene_error_forced=0;   /* AW-RECOVER: a test aid's failure that did not come is not kept for a later error */
     aw_scene_purge_test=0;     /* MEMORY-EMERGENCY-PURGE-64: the same for dbg mempurge test */
     if(mem_retry && pending && !strcmp(sv.name,next.target)){
@@ -2945,6 +2982,8 @@ void AW_SceneLoadReset(void) {
     memset(&prev_spot,0,sizeof(prev_spot));memset(&recovered,0,sizeof(recovered));play_now=recover_step=0;
     mem_retry=aw_scene_purge_test=0;   /* MEMORY-EMERGENCY-PURGE-64: the one retry and the test aid's shortage */
     if(aw_scene_followers && sv.active && svs.clients && svs.clients[0].edict)aw_scene_followers(svs.clients[0].edict,-1);
+    /* DAGOTH-UR-CAVERN-VANISHES-72: a place still loaded is the last game's: its next load keeps nothing of it */
+    place_of_last_game=sv.active && svs.clients && svs.clients[0].edict?1:0;
 }
 void AW_SceneInit(void) {
     AW_HarvestInit();

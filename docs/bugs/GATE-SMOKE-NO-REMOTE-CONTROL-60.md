@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 7 times; something has to be done
+## PERSISTING: reported 9 times; something has to be done
 
 - Reported with v0.0.60-dev3 at 2026-11-04 12:02 +0200: Gate 6870 smoke (v0.0.60-dev3 opener): no remote control after boot (15 s), on the gate smoke image; rerun passed.
 - Reported with v0.0.60-dev3 at 2026-11-04 13:16 +0200: v0.0.60-dev3 delivery, 16 MB Fast smoke: no remote control after boot (309 s). Below the 32 MB requirement: recorded, not blocking; the 32 MB smoke of the same image passed.
@@ -11,6 +11,8 @@
 - Reported with v0.0.67-dev2 at 2026-11-18 (time not recorded): Seen again at 32 MB Fast RAM: a journey session on the v0.0.67-dev2 image with the engine of gate 11561 (the dock guard's fixed route; no change to the boot, the data formats or the image) stopped after 320 s with no remote control after boot. The screen showed the hardware preflight passed; the stall examination found the system idle, the game's process waiting on DOS with the request held by the console, the remote-console drive idle on its port. The host was loaded (the emulator at 141 % of a core, other containers at 146 %, a build running). The same engine booted and loaded Seyda Neen and Balmora in gate 11561's own boot smoke. Not an engine change: to be run again on a quiet host.
 - Reported with v0.0.67-dev2 at 2026-11-19 01:04 +0200: Seen again in an emulator session (not a gate) on the v0.0.67-dev3 line test image, 32 MB Fast, JIT, started with map balmora while a 24-core build ran: no remote control after boot (22 s); the stall examination found the game running (state file realtime 12.76 -> 18.97, ticks 1754 -> 2643), no file request pending, the remote-console folder handler idle on its port.
 - Reported with v0.0.71-dev1 at 2026-11-30 16:17 +0200: Seen again in the v0.0.71-dev1 delivery: the smoke at 16 MB, below the game's 32 MB requirement, got no remote control after boot; the 32 MB smoke passed.
+- Reported with v0.0.72-dev4 at 2026-12-04 23:12 +0200: Seen again in the v0.0.72-dev4 delivery: the boot smoke at 16 MB Fast, below the game's 32 MB requirement, got no remote control after boot, as in the v0.0.72-dev2 and dev3 deliveries; at 16 MB it now happens every time. The 32 MB smoke passed each time.
+- Reported with v0.0.72-dev4 at 2026-12-05 02:55 +0200: Seen again in a scripted session on a MiniWind effects test build: the game ran but the remote control did not answer within 20 seconds of the boot; the same build answered after 15 seconds in the two runs before.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -53,6 +55,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-19 01:04 +0200: seen again in v0.0.67-dev2: Seen again in an emulator session (not a gate) on the v0.0.67-dev3 line test image, 32 MB Fast, JIT, started with map balmora while a 24-core build ran: no remote control after boot (22 s); the stall examination found the game running ...
 - 2026-11-30 16:17 +0200: seen again in v0.0.71-dev1: Seen again in the v0.0.71-dev1 delivery: the smoke at 16 MB, below the game's 32 MB requirement, got no remote control after boot; the 32 MB smoke passed.
 - 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
+- 2026-12-04 23:12 +0200: seen again in v0.0.72-dev4: Seen again in the v0.0.72-dev4 delivery: the boot smoke at 16 MB Fast, below the game's 32 MB requirement, got no remote control after boot, as in the v0.0.72-dev2 and dev3 deliveries; at 16 MB it now happens every time.
+- 2026-12-05 02:55 +0200: seen again in v0.0.72-dev4: Seen again in a scripted session on a MiniWind effects test build: the game ran but the remote control did not answer within 20 seconds of the boot; the same build answered after 15 seconds in the two runs before.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -61,7 +65,7 @@ _Last updated with AmiWind v0.0.60-dev3 (4 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 7 times; something has to be done](#persisting-reported-7-times-something-has-to-be-done)
+- [PERSISTING: reported 9 times; something has to be done](#persisting-reported-9-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 4 November 2026](#status-4-november-2026)
 - [Symptom](#symptom)
@@ -166,6 +170,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [DELIVERY-LEAVES-LINE-UNCLEAN-66](DELIVERY-LEAVES-LINE-UNCLEAN-66.md): A snapshot delivery wrote the cell tracker page into the release line's working copy, so the line's next gate was not clean and could not be published
 - [DELIVERY-RERUN-STOPS-ON-OWN-OUTPUT-66](DELIVERY-RERUN-STOPS-ON-OWN-OUTPUT-66.md): A second delivery of a snapshot stopped on what the first one left: its source package folder, then its Pi image, reported as a failed upload although the upload had gone through
 - [DIALOGUE-OPENMW-AB-MISSING-67](DIALOGUE-OPENMW-AB-MISSING-67.md): Missing: the A/B of the dialogue against headless OpenMW 0.51 (the same speakers, topics and states give the same answers)
+- [DOCS-NEXT-SNAPSHOT-LABEL-72](DOCS-NEXT-SNAPSHOT-LABEL-72.md): Pages and comments of the effect kinds named the next development snapshot (v0.0.72-dev6) as their version while the change ships in v0.0.72-dev5
 - [DOCS-PUBLIC-CHAT-QUOTES-56](DOCS-PUBLIC-CHAT-QUOTES-56.md): Public bug pages and code comments carried the maintainer's chat words and swearing
 - [DOCS-PUBLIC-PRIVATE-CHANNEL-66](DOCS-PUBLIC-PRIVATE-CHANNEL-66.md): Public register text, code comments and test data named the private channel a report came through
 - [DOCS-REGENERATE-ALL-MISSING-67](DOCS-REGENERATE-ALL-MISSING-67.md): A change that touches the bug register leaves several generated documents stale, and the checks find them one at a time: each full test run fails on the next stale page
@@ -241,6 +246,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [SESSION-CLIP-MUSIC-CRACKLE-68](SESSION-CLIP-MUSIC-CRACKLE-68.md): The music crackles in one of two emulator session recordings made in the same session
 - [SESSION-CLIP-UNPLAYABLE-ON-STALL-67](SESSION-CLIP-UNPLAYABLE-ON-STALL-67.md): The screen recording of an emulator session that stalls cannot be opened: the recorder is cut off before it writes the index of the MP4 file, so the clip of the session that showed the stall is lost
 - [SESSION-ENGINE-NOT-A-FILE-67](SESSION-ENGINE-NOT-A-FILE-67.md): An emulator session given an engine path that is not a file runs the image with no engine and waits 320 s for the remote control, instead of refusing at once
+- [SESSION-MINIWIND-START-STOPS-IN-CHARGEN-72](SESSION-MINIWIND-START-STOPS-IN-CHARGEN-72.md): A scripted emulator session on a MiniWind playtest build stops in the quick character creation's birthsign window, so the build's own setup line never runs
 - [SESSION-PASS-DEAD-ENGINE-57](SESSION-PASS-DEAD-ENGINE-57.md): The scripted test session reported PASS while the engine had crashed
 - [SESSION-SAME-JOB-NAME-CLASH-68](SESSION-SAME-JOB-NAME-CLASH-68.md): A second emulator session with the same job name fails to start on the container name, and its journey reports every check failed
 - [SESSION-SLOT-HELD-WHILE-WAITING-68](SESSION-SLOT-HELD-WHILE-WAITING-68.md): A test session that waits for another emulator run holds an emulator slot meanwhile, and a gate's smoke waits for it
@@ -264,6 +270,8 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [STALL-PROBE-NAME-BPTR-66](STALL-PROBE-NAME-BPTR-66.md): The stall examination showed no file name for a stuck open, lock or delete: it read the name at the raw BCPL pointer instead of the pointer times 4
 - [STALL-PROBE-PROMPT-LOG-LINE-66](STALL-PROBE-PROMPT-LOG-LINE-66.md): The stall examination missed the debugger's prompt when an emulator log line followed it on the same line, never resumed the emulator, and the paused session read as a stop of the game
 - [STALL-PROBE-RUNNING-GAME-66](STALL-PROBE-RUNNING-GAME-66.md): The stall examination read a running game as a missing task or as waiting on a file reply: it walked only the ready and waiting task lists and took the wait mask of a task that was not waiting
+- [START-LINES-NOT-IN-SESSION-LOG-72](START-LINES-NOT-IN-SESSION-LOG-72.md): The start-up console lines (the grown game heap's size, the boot hunk line) are missing from the test session's console log
+- [SWEEP-DOORS-UNLINKED-MINIWIND-UNIT-72](SWEEP-DOORS-UNLINKED-MINIWIND-UNIT-72.md): The in-play sweep on a MiniWind effects test unit, which has no rooms, reports every one of Balmora's 70 doors as a door without a link and ends with a failing result
 - [TEST-ACTOR-GROUND-SLICED-POOL-LOAD-67](TEST-ACTOR-GROUND-SLICED-POOL-LOAD-67.md): The actor ground fit identity test stopped once with a broken process pool while other test runs and gates loaded the machine; it passed when run again alone
 - [TEST-ACTOR-LIBRARY-OFF-PLAN-48](TEST-ACTOR-LIBRARY-OFF-PLAN-48.md): test_actor_library StageTests.test_on_by_default_off_selectable fails on the interiors line: the actor-library stage stays in the plan with --chim-actor-table off
 - [TEST-BUG-TRACKER-STALLS-ON-MOUNT-69](TEST-BUG-TRACKER-STALLS-ON-MOUNT-69.md): The bug tracker test module stalls when run on a bind-mounted checkout outside the gate

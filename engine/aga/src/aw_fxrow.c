@@ -217,9 +217,12 @@ static int extra_lines;
 static int strip_extra(void){return extra_lines;}
 extern int (*aw_fx_strip_lines)(void);   /* screen.c */
 static void strip_lines(int want){if(want!=extra_lines){extra_lines=want;vid.recalc_refdef=true;}}
+/* DBG-VANISH-72 (aw_vanish.c): the pixels the VANISH mark keeps free at the right end of the row (0 when vanish is off) */
+int (*aw_fxrow_vanish_reserve)(void);
 static void hud_draw(void){
     int lift=AW_InspectHudLift(),strip_top=(int)vid.height-sb_lines,width=(int)vid.width-6-HUD_X,bottom,n;aw_fx_layout_t l;
     if(!hud_effects.value || key_dest==key_console){strip_lines(0);return;}
+    if(aw_fxrow_vanish_reserve)width-=aw_fxrow_vanish_reserve();
     n=groups_now();
     if(AW_DebugOverlaysEnabled()){
         int want=0;

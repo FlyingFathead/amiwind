@@ -8,11 +8,7 @@
     {"name": "Not used by the game data", "when": "unused", "status": "skipped",
      "reason": "No placement, used levelled list, script, dialogue result or summoning setting of the masters names these records (unused variants: dead bodies with no placement, quest creatures the game never places, duplicates of placed ones); there is nothing to show."}
   ],
-  "levelled_points": [
-    {"name": "Levelled creatures in the intro scene's rooms", "register": "ROOM-LEVELLED-INTRO-ROOMS-62",
-     "cells": ["Addamasartus", "Tharys Ancestral Tomb"],
-     "reason": "The intro scene stage converts these rooms with the older room path, which lists a levelled creature reference as left out; only the room stages write the rooms' levelled creature points (tools/room_levelled.py)."}
-  ],
+  "levelled_points": [],
   "masters": [
     {"name": "Morrowind.esm", "status": "read"},
     {"name": "Tribunal.esm", "status": "pending", "register": "CREATURE-EXPANSION-62"},

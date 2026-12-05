@@ -9,7 +9,7 @@
 | Where | Ald'ruhn, Manor District (interior 90); likely every large interior |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.56-dev1 (last seen) |
+| Persists in | fixed in v0.0.65-dev1 |
 | Severity | medium: a large room looks broken at its far end and costs a lot of frame time |
 | Family | Rendering cost and visibility (`render-performance`) |
 | Playtest version | 2026_10_29_v0.0.56-dev1_full-dev1-arenapit_5406920 |
@@ -29,6 +29,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | shipped | a numbered build | v0.0.65-dev1 (ad080ce, build 2026_11_11_v0.0.65-dev1_full-v0.0.65-dev1-try2_ad080ce) | 2026-11-11 | the delivered build's commit holds the fix commit 1915d007 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | fixed in source | a gated commit | v0.0.64-dev5 (1915d007) | 2026-12-03 | gate 9684 | the item that carried the fix is finished |
+| confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | an emulator session at 32 MB Fast RAM: dbg tp to Ald'ruhn, Manor District, then a 360 degree pan of the debug camera, the frame rate read from the overlay | The far parts fade into the room's fog colour with no blank spots, and the room is not slow: 46 to 61 frames a second through the pan. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -36,6 +37,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-10: seen again in v0.0.64-dev4: Seen in Akulakhan's Chamber (room rifa4ef181ed, 3,000 x 2,934 local units; MiniWind at 32 MB Fast, room type 2, build 31c4c27e): flat cream-white areas behind the scaffold near the camera where the far cave wall should be.
 - 2026-11-11: shipped: a numbered build, v0.0.65-dev1 (ad080ce, build 2026_11_11_v0.0.65-dev1_full-v0.0.65-dev1-try2_ad080ce); the delivered build's commit holds the fix commit 1915d007 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-12-03: fixed in source: a gated commit, v0.0.64-dev5 (1915d007); gate 9684: the item that carried the fix is finished
+- 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); an emulator session at 32 MB Fast RAM: dbg tp to Ald'ruhn, Manor District, then a 360 degree pan of the debug camera, the frame rate read from the overlay: The far parts fade into the room's fog colour with no blank spots, and the room is not slow: 46 to 61 frames a second through the pan.
 
 <!-- END GENERATED TIMELINE -->
 

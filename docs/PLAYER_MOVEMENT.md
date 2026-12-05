@@ -1,6 +1,6 @@
 # Player scale, collision and camera motion
 
-_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
+_Last updated with AmiWind v0.0.72-dev4 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -14,6 +14,7 @@ _Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 - [Matching the baked map](#matching-the-baked-map)
 - [Ground support and feel](#ground-support-and-feel)
 - [Bodies that overlap, and arriving next to an actor](#bodies-that-overlap-and-arriving-next-to-an-actor)
+- [Boundary walls of the special maps hold the player only](#boundary-walls-of-the-special-maps-hold-the-player-only)
 - [A creature collides only up to its drawn body](#a-creature-collides-only-up-to-its-drawn-body)
 - [Checkpoint-013 architectural ghost volumes](#checkpoint-013-architectural-ghost-volumes)
 - [Eye-height audit, checkpoint-016 development](#eye-height-audit-checkpoint-016-development)
@@ -320,7 +321,10 @@ Quake's stuck search (`sv_phys.c` `SV_CheckStuck`, run before every walking step
 walking resident) is for the world's clipping hull. It now leaves other bodies out of its position tests
 (`SV_TestWorldPosition`, OpenMW's `movementsolver.cpp` unstuck leaves actor-on-actor contacts out too): with an
 actor on the player's spot it used to fail every frame, for the player and for the actor's own steps, with up to
-164 position tests and the developer message "player is stuck." each time.
+164 position tests and the developer message "player is stuck." each time. Since v0.0.72 that message is printed
+only when the body is the player; a resident's or a creature's failed search says
+`A body (not the player) is stuck at X Y Z.` (the search runs for every walking body, and a resident's failures
+were read as the player's).
 
 A door, a teleport or a crossing places the player on the destination's standing spot, and that check keeps
 clear of the bodies that stand there at that moment. Outdoors the scene's actors join after it: they are queued
@@ -339,6 +343,35 @@ Both are switches, on by default and written into `id1/default-game.cfg`: `aw_bo
 clip and stuck search back, `aw_arrival_clear 0` leaves the arrival where it is. The native tests are
 `tests/aga_body_overlap_test.c` (the engine's own collision, stuck search and walk, with the boxes and positions
 of that arrival) and the arrival case in `tests/aga_scene_test.c`.
+
+## Boundary walls of the special maps hold the player only
+
+Seyda Neen's two special maps, the intro docks and the census courtyard, carry the whole town's frame plus four
+invisible clip walls round the part the player may walk in that scene (`tools/chim/frame_map.py` `build_docks`:
+brush models without faces, 64 units thick, from the floor to the ceiling, each keyed `"aw_clip" "<map> boundary"`).
+In the original both places are part of the open exterior: no wall stands there, and residents wander from their
+placement within their wander distance (OpenMW `apps/openmw/mwmechanics/aiwander.cpp`; an actor pressed into
+geometry is pushed back out by `apps/openmw/mwphysics/movementsolver.cpp` `unstuck`).
+
+Until v0.0.72 these walls held every body. The census courtyard's north wall runs 1 unit from Vodunius Nuccius'
+placement, and about half of the places his wander distance reaches lie north of it; a resident whose box was inside
+a wall (a position kept from the town map, which has no such walls, or a walk that did not trace the collision)
+started each step in solid, the stuck search could not leave the 64 units (it tries one unit aside and up to 17 up),
+and every step failed with two "player is stuck." lines. The automated opening runs printed 20 to 122 such lines at
+the courtyard arrival in some builds and none in others. A test run that put Vodunius Nuccius into that wall showed
+it: every step printed the line twice and he never moved.
+
+Since v0.0.72 the engine marks a wall whose `aw_clip` value ends in " boundary" when the map is read
+(`engine/aga/src/pr_edict.c` hands the key to `world.c` `AW_BoundaryKey`; the marks are cleared with each new map),
+and the collision passes a marked wall for every walking body that is not the player (`world.c` `AW_BoundaryPasses`,
+asked in `SV_ClipToLinks`): moves, position tests and the stuck search alike. The player is held exactly as before,
+as the opening's other invisible walls have always held the player alone (`aw_barrier.c`). The other clip walls (a
+town frame's edge, an interior room's edge, a lava bed) still hold everybody. The `aw_clip` key is now read by the
+engine, so the map load no longer prints a "not a field" line for each clip wall.
+
+The native test is `tests/aga_boundary_wall_test.c` (the engine's own collision, stuck search and walk against the
+courtyard's north wall): a resident inside an unmarked wall fails every step, inside a marked one walks out; the
+player still stops at the wall's face.
 
 ## A creature collides only up to its drawn body
 

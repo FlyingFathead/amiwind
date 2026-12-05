@@ -1,6 +1,6 @@
 # Town import
 
-_Last updated with AmiWind v0.0.61-dev1 (6 November 2026)._
+_Last updated with AmiWind v0.0.72-dev4 (4 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -277,8 +277,11 @@ face, clipnode or extent limits outside the rooms listed below.
   are in the configs. Rooms whose only way in is an excluded room (most
   shops off the Waistworks) still convert and pass; they become reachable
   when their hub does.
-- `resident_exclusions`: two Telvanni residents whose models exceed the
-  shared NPC baker's vertex budget at every step down to 192.
+- `resident_exclusions`: none since v0.0.72. The two Telvanni residents
+  listed here before (Vivec, Telvanni Mage and Vivec, The Lizard's Head),
+  whose models exceeded the NPC baker's vertex budget of that time at every
+  step down to 192, bake with today's resident bake; a test keeps every
+  shipped config free of exclusions (ROOM-ACTORS-NO-ROW-72).
 - Towns marked `blocked` in `config/towns.json` (Temple, St. Delyn,
   St. Olms): 19 exterior regions around the Temple plaza and between the
   southern cantons exceed the heap by 20,132 to 3,169,652 B

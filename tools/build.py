@@ -683,13 +683,15 @@ def actor_methods_steps(args, tool, run, jobs, steps):
     step needs no option of its own. The method numbers are checked here, before any stage runs."""
     import actor_methods
     methods = actor_methods.parse_methods(args.actor_methods)
+    models = getattr(args, 'actor_methods_models', None) or 'listed'
     image_index = next(i for i, (name, _) in enumerate(steps) if name == 'image')
     steps = list(steps)
+    # a resident named (resident:<record id>, the set 'cases'): actor_methods_residents adds the resident stages once
+    # the room batches are planned
     steps.insert(image_index, ('actor-methods', tool(
         'actor_methods.py', '--data-files', args.data_files, '--palette', run / 'intro-scene/id1/gfx/palette.lmp',
         '--library', run / 'actor-library', '--methods', ','.join(str(m) for m in methods),
-        '--models', getattr(args, 'actor_methods_models', None) or 'listed', '--out', run / 'actor-methods',
-        '--jobs', jobs)))
+        '--models', models, '--out', run / 'actor-methods', '--jobs', jobs)))
     out = []
     for name, command in steps:
         if name == 'image':
@@ -698,6 +700,22 @@ def actor_methods_steps(args, tool, run, jobs, steps):
             command[at + 1] = str(run / 'actor-methods')
         out.append((name, command))
     return out
+
+
+def actor_methods_residents(args, steps, run):
+    """STEPS with the actor-methods stage reading the resident stages (--residents RUN/<folder>) when its model names
+    name a resident (resident:<record id>, the set 'cases'; MESH-SEAM-METHOD-62): the room batches' folder first, then
+    the opening's (intro-scene, whose resident records the area stage writes), each only when the plan has the stage
+    that writes it (actor_methods.RESIDENT_STAGES; tools/build_parallel.py stage_dependencies makes the stage wait for
+    them). Called after room_batch_commands: the room batches stage is planned there, after actor_methods_steps."""
+    import actor_methods
+    names = {name for name, _ in steps}
+    if 'actor-methods' not in names or \
+            not actor_methods.names_residents(getattr(args, 'actor_methods_models', None) or 'listed'):
+        return steps
+    extra = [part for folder, waits in actor_methods.RESIDENT_STAGES.items() if waits[0] in names
+             for part in ('--residents', str(run / folder))]
+    return [(name, list(command) + extra if name == 'actor-methods' else command) for name, command in steps]
 
 
 def harvest_status(args):
@@ -1724,6 +1742,8 @@ def commands(args, tools, run):
     # stages this plan runs; a quick build without interiors (--exclude interiors) converts no batch room either
     if args.stage == 'aga' and not getattr(args, 'dry_run', False) and 'interiors' not in (groups or ()):
         steps = room_batch_commands(args, steps, tool, run, tools, jobs)
+    # --actor-methods-models naming residents: after the room batches are planned, so their stage is known
+    steps = actor_methods_residents(args, steps, run)
     # A direct start (tools/direct_start.py): the image resolves the start against its final maps.
     start = getattr(args, 'direct_start', None)
     character = getattr(args, 'quick_character_record', None)

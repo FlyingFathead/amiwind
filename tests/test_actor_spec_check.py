@@ -49,6 +49,15 @@ DEV2 = {
 # creatures are the dev2 numbers plus the 5 of the Sotha Sil rooms, converted since)
 DEV3_STOPPED = {'interior': {'CREA': (896, 893), 'LEVC': (1532, 1528), 'NPC_': (2741, 2738)}}
 DEV3 = {'interior': {'CREA': (896, 893), 'LEVC': (1532, 1528), 'NPC_': (2740, 2738)}}
+# the shortfalls config/actor_census_allowlist.json allowed from v0.0.66 to v0.0.72-dev3, which the builds above were
+# checked against: nine room actors of the town stages' rooms and two Vivec rooms (ROOM-ACTORS-NO-ROW-72)
+ALLOW_V066 = {
+    'interior/CREA': {'missing': 3, 'register': 'INTERIOR-CREATURES-MISSING-41', 'why': 'three placed rats'},
+    'interior/LEVC': {'missing': 4, 'register': 'ROOM-LEVELLED-INTRO-ROOMS-62', 'why': 'four levelled points'},
+    'interior/NPC_': {'missing': 2, 'register': 'ROOM-NPC-DEFERRED-VIVEC-66', 'why': 'two Vivec residents'},
+}
+# measured on the v0.0.72-dev3 build (2026_12_04_v0.0.72-dev3_full-v0.0.72-dev3_613d3e2): exactly those nine short
+DEV72_3 = {'interior': {'CREA': (896, 893), 'LEVC': (1532, 1528), 'NPC_': (2741, 2739)}}
 TRIBUNAL, BLOODMOON = 1 << 22, 2 << 22       # mwad.masters ADDON_KEY_STRIDE: the expansions' merged numbers
 ROOM_GROUPS = {'exterior_like', 'refused', 'empty'}     # the room batch stage's lists of the rooms it does not make
 
@@ -72,7 +81,7 @@ def fields(**bad):
 
 class PlacementVerdict(unittest.TestCase):
     def test_dev1_fails_on_the_town_creatures(self):
-        bad = asc.placement_verdict(counts(DEV1), allowlist())
+        bad = asc.placement_verdict(counts(DEV1), ALLOW_V066)
         self.assertEqual(len(bad), 3, bad)
         self.assertTrue(any('exterior-town CREA: 0 of 4' in b for b in bad))
         self.assertTrue(any('exterior-town LEVC: 0 of 112' in b for b in bad))
@@ -89,22 +98,35 @@ class PlacementVerdict(unittest.TestCase):
         self.assertEqual(asc.placement_verdict(counts(t), {}), [])
 
     def test_allowlist_names_its_entries(self):
-        for key, row in allowlist().items():
+        for key, row in [*allowlist().items(), *ALLOW_V066.items()]:
             self.assertRegex(key, r'^(interior|exterior-region|exterior-town|water)/(NPC_|CREA|LEVC)$')
             self.assertRegex(row.get('register', ''), r'^[A-Z0-9-]+-\d+$', key)
             self.assertTrue(row.get('why'), key)
             self.assertGreater(row['missing'], 0, key)
 
     def test_dev2_stopped_on_the_count_and_passes_like_for_like(self):
-        bad = asc.placement_verdict(counts(DEV2_STOPPED), allowlist())
+        bad = asc.placement_verdict(counts(DEV2_STOPPED), ALLOW_V066)
         self.assertEqual(bad, ['placement interior LEVC: 1266 of 1532 placed, 266 missing (allowed 4)',
                                'placement interior NPC_: 2738 of 2790 placed, 52 missing (allowed 2)'])
-        self.assertEqual(asc.placement_verdict(counts(DEV2), allowlist()), [])
+        self.assertEqual(asc.placement_verdict(counts(DEV2), ALLOW_V066), [])
 
     def test_dev3_stopped_on_the_empty_room_and_passes_with_it_set_aside(self):
-        bad = asc.placement_verdict(counts(DEV3_STOPPED), allowlist())
+        bad = asc.placement_verdict(counts(DEV3_STOPPED), ALLOW_V066)
         self.assertEqual(bad, ['placement interior NPC_: 2738 of 2741 placed, 3 missing (allowed 2)'])
-        self.assertEqual(asc.placement_verdict(counts(DEV3), allowlist()), [])
+        self.assertEqual(asc.placement_verdict(counts(DEV3), ALLOW_V066), [])
+
+    def test_no_room_actor_is_allowed_short_since_v072(self):
+        """ROOM-ACTORS-NO-ROW-72: the town stages write their rooms' creatures and no town config leaves a resident
+        out, so the shipped allowlist allows no interior shortfall: the v0.0.72-dev3 count, which the old allowlist
+        passed, stops the build now, and a full count passes."""
+        self.assertFalse([key for key in allowlist() if key.startswith('interior/')])
+        self.assertEqual(asc.placement_verdict(counts(DEV72_3), ALLOW_V066), [])
+        self.assertEqual(asc.placement_verdict(counts(DEV72_3), allowlist()),
+                         ['placement interior CREA: 893 of 896 placed, 3 missing (allowed 0)',
+                          'placement interior LEVC: 1528 of 1532 placed, 4 missing (allowed 0)',
+                          'placement interior NPC_: 2739 of 2741 placed, 2 missing (allowed 0)'])
+        full = {a: {k: (o, o) for k, (o, _p) in v.items()} for a, v in DEV72_3.items()}
+        self.assertEqual(asc.placement_verdict(counts(full), allowlist()), [])
 
     def test_set_aside_groups_name_their_entries(self):
         groups = json.loads(asc.ALLOWLIST.read_text(encoding='utf-8'))['set_aside']

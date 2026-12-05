@@ -36,6 +36,7 @@
 #include "aw_state.h"           /* AW_INVENTORY_DROPS: the edicts kept for dropped items (ITEMS_KEPT) */
 #include "aw_actor_clip.h"      /* a creature's own contact height (CREATURE-RACER-BODY-ABOVE-POSITION-69) */
 #include "aw_glut.h"            /* the shots' sound moments, AW_SE_* (PLAYER-RANGED-SHOT-MISSING-70) */
+#include "aw_vanish.h"          /* dbg vanish: the player not there for any fighter (DBG-VANISH-72) */
 
 #define SLOTS 4               /* fighters whose held weapon and shield have edicts kept for them on every map */
 /* MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68: the fight slots. The original has no limit on the actors fighting at once
@@ -126,7 +127,13 @@ typedef struct {
      * (0 none, 1 while its knock group plays, 2 once a walk gave knock_stand), the kind of its last walk, the drawn frame
      * and travel last walked (knock_rest) and where it stands up (knock_stand) */
     vec3_t knock_base,knock_stand;unsigned char knock_rest;signed char knock_kind;int knock_frame;float knock_seen[2];
+    /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: 1 for an actor that cannot fight (AW_CombatCannotFight, set at the engage): its
+     * slot only takes the blows, HitOnMe and the health bar; no target, no think of the fight, no swing, no sound */
+    unsigned char passive;
 } slot_t;
+/* HEART-SWINGS-AFTER-DAGOTH-DEAD-72 (dbg combat): passive engages, the combat states refused to them, the fights on
+ * sight refused to an actor that cannot fight, and the fight frames a passive slot stood through */
+static unsigned long passive_engages,passive_states,passive_aggro,passive_frames;
 
 aw_combat_settings_t aw_combat_settings;
 aw_combat_ai_t aw_combat_ai;
@@ -287,6 +294,9 @@ static char resist_text[128];        /* sMagicTargetResistsWeapons (combat/setti
 static short normal_resistance(edict_t *t,int test);
 static void hit_effects(edict_t *e,aw_fighter_t *f);
 static unsigned long god_blows;      /* blows god mode turned away (GODMODE-COMBAT-DAMAGE-61), shown by dbg combat */
+/* DBG-VANISH-72: fights on the vanished player refused and ended, and the player's own blows and shots that harmed no
+ * one (dbg vanish; aw_vanish.c), shown by dbg combat */
+static unsigned long vanish_refused,vanish_ended,vanish_blows;
 /* Blocking (Controls > Blocking; docs/COMBAT.md "Blocking"): aw_combat_block 0 = Original Morrowind
  * (automatic: a shield blocks by skill, no button; UESP Block, OpenMW has no block input), the default
  * by decision of the maintainer, 7 November 2026 (COMBAT-BLOCK-DEFAULT-62); 1 = hold to block (AmiWind
@@ -892,6 +902,9 @@ static void animate(slot_t *s) {
  * ACTOR-KNOCKOUT-NO-GET-UP-69: so does a get-up (knockout_ends) */
 static void set_state(slot_t *s,int state,int group) {
     int was_knock=s->state==S_KNOCK && s->knock_rest;   /* ACTOR-KNOCKOUT-DRAWN-AWAY-71 */
+    /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: an actor that cannot fight stands on its idle or dies; never a swing, cast,
+     * block, dodge, flight, hit or knock */
+    if(s->passive && !(state==S_DEAD || (state==S_CHASE && group==G_IDLE))){passive_states++;return;}
     s->state=(unsigned char)state;s->group=(unsigned char)group;s->state_time=0;s->hit_under=0;s->rising=0;
     /* CORPSE-SINKS-INTO-GROUND-70: every death starts its body's rest from where the actor fell (body_rest) */
     if(state==S_DEAD && s->e){VectorCopy(s->e->v.origin,s->rest_base);s->rest=1;s->rest_kind=-1;s->rest_frame=-1;}
@@ -1023,6 +1036,7 @@ static void start_hit(slot_t *s) {
  * (combat.cpp blockMeleeAttack refuses getHitRecovery). */
 static unsigned long hits_under_attack,hits_attacking_creature;   /* dbg combat */
 static void hit_recovery(slot_t *s) {
+    if(s->passive)return;   /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: an actor that cannot fight has no hit state */
     if(s->state==S_SWING || s->state==S_CAST){
         if(s->f.creature)hits_attacking_creature++;
         else{s->hit_under=1;s->f.staggered=1;hits_under_attack++;}
@@ -1214,6 +1228,20 @@ int AW_CombatActorEnd(edict_t *e) {
     release(s);if(enemy==e)enemy=NULL;
     return 1;
 }
+/* DBG-VANISH-72 (aw_vanish.h): vanish on ends every fight on the player that is under way (OpenMW 0.51 aicombat: an
+ * actor whose target is magically hidden gives up the attack); a fight between actors and a fallen fighter's slot stay.
+ * The count of fights ended. */
+int AW_CombatVanishEnd(void) {
+    int i,n=0;
+    for(i=0;i<FIGHTS;i++){
+        slot_t *s=&slots[i];
+        if(!s->e || s->target_num || s->f.dead || s->state==S_DEAD)continue;
+        if(enemy==s->e)enemy=NULL;
+        release(s);n++;
+    }
+    vanish_ended+=(unsigned long)n;
+    return n;
+}
 int AW_CombatHealthPercent(edict_t *e) {
     slot_t *s=slot_of(e);
     if(!s || !(s->f.health_max>0))return -1;
@@ -1229,7 +1257,15 @@ int AW_CombatHostiles(void) {
     int i,n=0;
     /* COMBAT-ACTOR-VS-ACTOR-62: a slot that fights another actor is no hostile of the player (no battle music, no
      * wait refusal, no win) */
-    for(i=0;i<FIGHTS;i++)if(slots[i].e && !slots[i].e->free && !slots[i].f.dead && !slots[i].target_num)n++;
+    for(i=0;i<FIGHTS;i++)if(slots[i].e && !slots[i].e->free && !slots[i].f.dead && !slots[i].target_num && !slots[i].passive)n++;
+    return n;      /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: nor is an actor that cannot fight (passive) */
+}
+/* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: the living actors that cannot fight in a slot (aw_mwhost.c actors_from_fights
+ * carries their health to their records; declared there, not in aw_combat.h) */
+int AW_CombatPassives(void);
+int AW_CombatPassives(void) {
+    int i,n=0;
+    for(i=0;i<FIGHTS;i++)if(slots[i].e && !slots[i].e->free && !slots[i].f.dead && slots[i].passive)n++;
     return n;
 }
 /* GAME-RECORDER-FIGHT-SEED-61: while the gameplay recorder records or plays back, the fights draw their seeds from the
@@ -1282,6 +1318,37 @@ static unsigned long disabled_refused;
 static int disabled_actor(edict_t *e) {
     eval_t *v=e?GetEdictFieldValue(e,"aw_ref"):NULL;
     return v && v->_float>=1 && v->_float<=16777215.0f && AW_ObjectDisabled((unsigned int)v->_float);
+}
+/* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: an actor that cannot fight. The Heart of Lorkhan (heart_akulakhan: Fight 0, every
+ * attack value 0, moving by no means) ran the whole attack cycle once it was struck: swings with their sound, the miss's
+ * push on the player, an attack line on the console. OpenMW 0.51 (read, not copied): combat.cpp isAggressionCapable
+ * keeps an actor that cannot move out of aggression, and aicombat.cpp AiCombat::execute takes no action at all for one
+ * ("no actions for totally static creatures"); a creature that holds no weapon and whose own attacks are all 0 has
+ * nothing to strike with. The rule: a four-legged creature (its own attacks, not hand to hand) with no weapon and every
+ * attack value 0, with Fight 0 or moving by no means (STATIONARY: AW_ActorStationary), cannot fight. A creature with
+ * attack values that cannot move (the Kwama Queens) still strikes what comes within its reach
+ * (HEART-OF-LORKHAN-FOLLOWS-DAGOTH-65). Its fight slot is passive: it takes the blows, the script's HitOnMe and the
+ * health bar, and nothing else (no target, no think of the fight, no swing, cast, block, dodge, hit or knock, no voice).
+ * Declared here and by the test: aw_combat.h is keyed by the CHIM world stage. */
+int AW_CombatCannotFight(const aw_fighter_t *f,int stationary);
+int AW_CombatCannotFight(const aw_fighter_t *f,int stationary) {
+    int i;
+    if(!f || f->creature!=1 || f->weapon)return 0;
+    for(i=0;i<6;i++)if(f->damage[i/2][i%2])return 0;
+    return !f->fight || stationary;
+}
+/* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: what starts the next engage, said by its caller just before it (the player's blow,
+ * on sight, a script's StartCombat with the script and the reference, a crime, an ally) and printed with the actor and
+ * its target on the one console line of every move into combat (aw_combat_readout); used by that engage and cleared.
+ * The target's name for a fight between two actors (AW_CombatEngageAgainst); none: the player. Declared by its callers
+ * (aw_mwhost.c), not in aw_combat.h. */
+static char engage_cause[128],engage_target[32];
+void AW_CombatEngageCause(const char *cause);
+void AW_CombatEngageCause(const char *cause) {
+    strncpy(engage_cause,cause?cause:"",sizeof(engage_cause)-1);engage_cause[sizeof(engage_cause)-1]=0;
+}
+static void engage_target_set(const char *name) {
+    strncpy(engage_target,name?name:"",sizeof(engage_target)-1);engage_target[sizeof(engage_target)-1]=0;
 }
 /* MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68: the slots in use at most (aw_combat_slots), a slot whose fighter has fallen
  * (a new fighter may take it), and the slots a new fighter can take now. AW_CombatSlotsFree is declared by its callers
@@ -1367,8 +1434,14 @@ static void fighter_were(slot_t *s) {
                                 "in its own form again: its own weapon and spells");
 }
 int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {
-    slot_t *s=slot_of(e);int i;double t0=Sys_FloatTime(),d0=disk_wait();
+    slot_t *s=slot_of(e);int i,passive;double t0=Sys_FloatTime(),d0=disk_wait();char cause[128],target[32];
+    /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: what its caller said started it, for this engage only */
+    strcpy(cause,engage_cause);strcpy(target,engage_target);engage_cause[0]=engage_target[0]=0;
     if(!combat_on.value || !e || e->free || !fighter || !AW_CombatSettingsLoad())return 0;
+    /* DBG-VANISH-72: the vanished player is not there (OpenMW 0.51 actors.cpp engageCombat and aicombat: an actor never
+     * starts a fight on a target it cannot see, isTargetMagicallyHidden): no fight on the player starts, from sight, a
+     * script's StartCombat or SetFight, a crime or an ally's join alike; a fight between actors and a corpse's slot do */
+    if(!engage_dead && !target[0] && AW_Vanished(player())){vanish_refused++;return 0;}
     /* a disabled actor starts no fight and joins none: on sight (the ambient aggro), a script's StartCombat, a crime,
      * an ally's join or a resumed fight of the change list alike (the Plaza's fabricants, which their own script
      * fab_attack_1 / fab_attack_2 disables until FabAttack is 1). A corpse's slot (engage_dead) is not a fight. */
@@ -1387,11 +1460,13 @@ int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {
         if(used>=cap){full_refused++;Con_Printf("Combat: %ld hostile NPCs already.\n",(long)cap);return 0;}
         for(i=0;i<FIGHTS && slots[i].e;i++){}
         s=&slots[i];}
-    if(!engage_dead && !AW_CombatHostiles())begin_encounter();
+    /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: an actor that cannot fight takes a passive slot: no encounter of its own */
+    passive=!engage_dead && AW_CombatCannotFight(fighter,AW_ActorStationary(e));
+    if(!engage_dead && !passive && !AW_CombatHostiles())begin_encounter();
     items_hide(s);              /* a re-engaged NPC: its items again from the start */
     AW_CombatSheathed(e);       /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a set still being put away goes (a new draw comes) */
     bodies_drop(e);             /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: and the set its body kept (shown again below) */
-    memset(s,0,sizeof(*s));s->e=e;s->f=*fighter;s->f.aware=1;
+    memset(s,0,sizeof(*s));s->e=e;s->f=*fighter;s->f.aware=1;s->passive=(unsigned char)passive;
     s->ranged_item=s->wield_item=-1;   /* ARENA-RANGED-NO-AMMO-69: read with its rounds (ammo_read) */
     s->think=e->v.think;s->nextthink=e->v.nextthink;e->v.nextthink=0;    /* its QuakeC idle stops */
     if(!layout){
@@ -1414,14 +1489,21 @@ int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {
         retry.npc[s-slots].f=s->f;retry.npc[s-slots].health=e->v.health;
     }
     if(engage_dead){start_cost(Sys_FloatTime()-t0,disk_wait()-d0,0);return 1;}    /* a corpse: the caller marks it dead at once */
+    if(passive)passive_engages++;
     /* a resident draws its weapon and shield (NPC-WEAPON-MESH-33); past the kept edicts only with room to spare */
     /* (a turned character, NPC-WEREWOLF-FIGHTS-ARMED-68: aw_items.c shows nothing in its hands, AW_ItemsShow's turned rule) */
     if(!items_spare())items_left_out++;
     else AW_ItemsShow(e,s->item);
-    if(readout.value)Con_Printf("Combat: %s (level %ld) attacks%s; seed %lu\n",s->f.name,(long)s->f.level,
-                                s->were?" with its claws (a werewolf)":"",seed_used);
+    /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: the one console line of every move into combat: the actor, what started it (its
+     * caller's word: the player's blow, on sight, a script's StartCombat with the script and the references, a crime, an
+     * ally's fight) and its target; an actor that cannot fight says so (it takes no target) */
+    if(readout.value)Con_Printf("Combat: %s (level %ld) %s%s; seed %lu; edict %d, started by %s; target %s\n",s->f.name,
+                                (long)s->f.level,passive?"cannot fight (no weapon, no attack; Fight 0 or no movement): it "
+                                "only takes the blows":"attacks",s->were?" with its claws (a werewolf)":"",seed_used,
+                                NUM_FOR_EDICT(e),cause[0]?cause:"a caller that did not say why",
+                                passive?"none":target[0]?target:"the player");
     fight_warm(e);              /* AMBIENT-SOUND-READ-IN-FRAME-68: what its blows read, read now */
-    voice(e,AW_VOICE_START);
+    if(!passive)voice(e,AW_VOICE_START);   /* an actor that cannot fight says no battle cry */
     start_cost(Sys_FloatTime()-t0,disk_wait()-d0,0);
     return 1;
 }
@@ -1558,7 +1640,7 @@ static void blocked(slot_t *s) {
  * in its ordinary chase state reacts: never mid-swing, staggered, down, fleeing
  * or dead (those keep their state; the miss is just the swish). */
 static void npc_react_miss(slot_t *s,edict_t *p,const aw_swing_t *out) {
-    if(!miss_cvar.value || s->f.dead || s->f.knocked || s->state!=S_CHASE)return;
+    if(!miss_cvar.value || s->passive || s->f.dead || s->f.knocked || s->state!=S_CHASE)return;   /* passive: no block or step */
     if(out->miss_style==2){start_block(s);shield_sound(&s->f);return;}
     /* CREATURE-NIXHOUND-HUMAN-MOVES-67: the side step is for NPCs and two-legged creatures only (rule from OpenMW
      * 0.53 mwmechanics/aicombat.cpp AiCombatStorage::updateCombatMove: "dodge movements (for NPCs and bipedal
@@ -1618,8 +1700,9 @@ static void npc_strike(slot_t *s,edict_t *p) {
      AW_CombatSwingClaws(&aw_combat_settings,&s->f,&you,s->attack,s->strength,bearing(p,s->e,0),
         svs.clients[0].cmd.forwardmove<=0,claws_of(s),&rng,&out);
      difficulty_off();
-     /* GODMODE-COMBAT-DAMAGE-61: dbg god on (Quake's FL_GODMODE): no damage, no knockdown (OpenMW npc.cpp) */
-     if((int)p->v.flags&FL_GODMODE){AW_CombatGodVictim(&you,&before,&out);god_blows++;}}
+     /* GODMODE-COMBAT-DAMAGE-61: dbg god on (Quake's FL_GODMODE): no damage, no knockdown (OpenMW npc.cpp); dbg vanish
+      * counts as god (AW_VanishFlags, DBG-VANISH-72) */
+     if(AW_VanishFlags(p)&FL_GODMODE){AW_CombatGodVictim(&you,&before,&out);god_blows++;}}
     you.block_off=0;
     totals.npc_swings++;cost.swings++;
     mapped=swing_sounds(&out,&you,0);
@@ -1724,15 +1807,23 @@ static void npc_strike_actor(slot_t *s,slot_t *v) {
 /* aw_combat.h: E (sheet A) and V (sheet B) fight each other; an actor already fighting the player keeps the player
  * (only the other one takes it as its target). 1 when at least E fights V. */
 int AW_CombatEngageAgainst(edict_t *e,const aw_fighter_t *a,edict_t *v,const aw_fighter_t *b) {
-    slot_t *se,*sv_;int was_e,was_v;
+    slot_t *se,*sv_;int was_e,was_v;char cause[128];
+    /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: the caller's cause for both engages, each with the other as its target */
+    strcpy(cause,engage_cause);engage_cause[0]=engage_target[0]=0;
     if(!e || !v || e==v || e->free || v->free)return 0;
     was_e=slot_of(e)!=NULL;was_v=slot_of(v)!=NULL;
+    AW_CombatEngageCause(cause);engage_target_set(b?b->name:slot_of(v)?slot_of(v)->f.name:"an actor");
     if(!was_e && !AW_CombatEngage(e,a,NULL))return 0;
+    AW_CombatEngageCause(cause);engage_target_set(a?a->name:"an actor");
     if(!was_v && b && !AW_CombatEngage(v,b,NULL)){if(!was_e)AW_CombatActorEnd(e);return 0;}
+    engage_cause[0]=engage_target[0]=0;
     se=slot_of(e);sv_=slot_of(v);
     if(!se || !sv_)return 0;
     if(!was_e || se->target_num)se->target_num=(short)NUM_FOR_EDICT(v);
     if(!was_v)sv_->target_num=(short)NUM_FOR_EDICT(e);
+    /* an actor that cannot fight takes no target: it only takes the other's blows (passive) */
+    if(se->passive)se->target_num=0;
+    if(sv_->passive)sv_->target_num=0;
     return 1;
 }
 /* aw_combat.h: the actor E fights (NULL: the player or no fight; *player 1 when it fights the player) */
@@ -1747,7 +1838,7 @@ int AW_CombatGroupFrames(edict_t *e,const char *name,int *base,int *count) {
 }
 edict_t *AW_CombatTargetOf(edict_t *e,int *fights_player) {
     slot_t *s=e?slot_of(e):NULL,*v;
-    if(fights_player)*fights_player=s && !s->f.dead && !s->target_num;
+    if(fights_player)*fights_player=s && !s->f.dead && !s->target_num && !s->passive;   /* passive: it fights no one */
     if(!s || !s->target_num)return NULL;
     v=actor_target(s);
     return v?v->e:NULL;
@@ -1762,6 +1853,8 @@ unsigned long AW_CombatWorldGodHeld(float *damage) {if(damage)*damage=world_god_
 int AW_CombatHurtPlayer(float damage,const char *cause) {
     edict_t *p=player();float h;
     if(!p || !(damage>0) || p->v.health<=0)return 0;
+    /* DBG-VANISH-72: the vanished player takes no world damage either, as in god mode */
+    if(AW_Vanished(p) && AW_CombatGodWorldDamage(1,damage,&world_god_damage)){world_god_held++;return 0;}
     if(AW_CombatGodWorldDamage((int)p->v.flags&FL_GODMODE,damage,&world_god_damage)){world_god_held++;return 0;}
     h=p->v.health-damage;if(h<0)h=0;
     p->v.health=h;
@@ -1988,6 +2081,9 @@ static void player_strike(edict_t *p) {
      * (before v0.0.70 the console said the shot was not in this engine: PLAYER-RANGED-SHOT-MISSING-70) */
     if(aw_combat_player_ranged && aw_combat_player_ranged()){player_shoot(p);return;}
     if(aw_combat_player_tool && aw_combat_player_tool())return;   /* a pick or probe: the lock's, never a blow */
+    /* DBG-VANISH-72: the vanished player's blows strike no one, start no fight, report no assault and make no sound to
+     * the world (the swing itself plays); a pick or probe has worked its lock above, a shot is refused in player_shoot */
+    if(AW_Vanished(p)){vanish_blows++;return;}
     t=AW_NPCTargetReach(p,p->v.v_angle,reach+16);       /* from the eye: plus the player's own half width */
     if(!t && contact_on)t=contact_target(p,reach);      /* the original's hit cone over the fighters (AW_RULE_CONTACT) */
     /* a body placed dead is struck as a fight's body: no assault, no fight, the swing meets no one (NPC-STRIP-ALL-72) */
@@ -2006,7 +2102,8 @@ static void player_strike(edict_t *p) {
             if(aw_combat_attacked)aw_combat_attacked(t);   /* GetAttacked (MWSCRIPT-GAPS-63) */
             if((s=slot_of(t))!=NULL)s->f.aware=aware;   /* the crime started its fight: the blow is still the first */
             else if(!AW_CombatActorLoad(id,&sheet)){if(readout.value)Con_Printf("Combat: no combat sheet for %s\n",id);t=NULL;}
-            else{sheet.aware=aware;if(!AW_CombatEngage(t,&sheet,NULL))t=NULL;else if((s=slot_of(t)))s->f.aware=aware;}
+            else{sheet.aware=aware;AW_CombatEngageCause("the player's blow");
+                 if(!AW_CombatEngage(t,&sheet,NULL))t=NULL;else if((s=slot_of(t)))s->f.aware=aware;}
         }
     }
     s=t?slot_of(t):NULL;
@@ -2085,7 +2182,8 @@ static void player_strike(edict_t *p) {
         voice(s->e,AW_VOICE_DEATH);
         killed=s->e;   /* CRIME-59: the murder, when it is one, after this strike (its witnesses may take slots) */
         if(!AW_CombatHostiles())ended(1);
-    }else if(s->f.knocked && s->state!=S_KNOCK){set_state(s,S_KNOCK,G_KNOCK);sound(SND_FALL);}
+    }else if(s->f.knocked && s->passive)s->f.knocked=0;   /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: never down, no fall */
+    else if(s->f.knocked && s->state!=S_KNOCK){set_state(s,S_KNOCK,G_KNOCK);sound(SND_FALL);}
     /* hit recovery: every damaging hit; under a person's own attack, none for an attacking creature (hit_recovery) */
     else if(out.outcome>=AW_HIT_FATIGUE && !out.no_effect && s->state!=S_KNOCK)hit_recovery(s);
     if(!s->f.dead && out.outcome>=AW_HIT_FATIGUE && !out.no_effect)voice(s->e,AW_VOICE_HIT);
@@ -2628,7 +2726,7 @@ static void shot_hit(slot_t *s,edict_t *p,float strength,const unsigned char cho
     you.health=p->v.health;
     if(you.dead)return;
     shot_swing(&s->f,chop,s->e,1,&you,p,strength,&before,&out);
-    if((int)p->v.flags&FL_GODMODE){AW_CombatGodVictim(&you,&before,&out);god_blows++;}
+    if(AW_VanishFlags(p)&FL_GODMODE){AW_CombatGodVictim(&you,&before,&out);god_blows++;}   /* vanish as god (DBG-VANISH-72) */
     if(out.outcome==AW_HIT_MISS || out.outcome==AW_HIT_BLOCKED){totals.npc_misses++;shots_missed++;}
     else{
         totals.npc_hits++;shots_hit++;
@@ -2725,6 +2823,8 @@ static void shot_hit_bystander(slot_t *s,edict_t *t,float strength,const unsigne
 static unsigned long player_shots,player_shot_hits,player_no_round,player_rounds_kept;
 static void player_shoot(edict_t *p) {
     unsigned char chop[2]={0,0};int i,enchanted=0,count=0;vec3_t from,f,r,u;float speed,strength;char round[SHOT_ROUND_ID];
+    /* DBG-VANISH-72: the vanished player looses no shot: no round spent, no sound, no fatigue (player_strike's blow too) */
+    if(AW_Vanished(p)){vanish_blows++;return;}
     if(!aw_combat_player_round || !aw_combat_player_round(chop,&enchanted,&count) || count<1){
         player_no_round++;
         if(readout.value)Con_Printf("Combat: no round for the weapon in your hand: no shot\n");
@@ -2762,6 +2862,8 @@ static void player_shoot(edict_t *p) {
 static void player_shot_hit(edict_t *p,edict_t *t,float strength,const unsigned char chop[2],const char *round) {
     slot_t *s;char id[32];aw_fighter_t sheet,victim_before,you_before;aw_swing_t out;int mapped;unsigned char aware;
     if(!t || t==sv.edicts || t==p || t->free){shots_missed++;return;}
+    /* DBG-VANISH-72: a round the player loosed before vanish lands harmlessly: no hit, no fight, no assault */
+    if(AW_Vanished(p)){shots_missed++;vanish_blows++;return;}
     if(!(s=slot_of(t))){
         eval_t *v=GetEdictFieldValue(t,"aw_source_id");
         if(strcmp(pr_strings+t->v.classname,"aw_npc") || !v || !v->string || !*(pr_strings+v->string)){shots_missed++;return;}
@@ -2771,7 +2873,8 @@ static void player_shot_hit(edict_t *p,edict_t *t,float strength,const unsigned 
         if(aw_combat_attacked)aw_combat_attacked(t);
         if((s=slot_of(t))!=NULL)s->f.aware=aware;
         else if(!AW_CombatActorLoad(id,&sheet)){shots_missed++;return;}
-        else{sheet.aware=aware;if(!AW_CombatEngage(t,&sheet,NULL)){shots_missed++;return;}s=slot_of(t);if(s)s->f.aware=aware;}
+        else{sheet.aware=aware;AW_CombatEngageCause("the player's shot");
+             if(!AW_CombatEngage(t,&sheet,NULL)){shots_missed++;return;}s=slot_of(t);if(s)s->f.aware=aware;}
     }
     if(!s || s->f.dead || s->state==S_DEAD){shots_missed++;return;}
     enemy=t;enemy_until=(float)sv.time+aw_combat_settings.fNPCHealthBarTime;
@@ -2930,6 +3033,8 @@ static void think(slot_t *s,edict_t *p,float dt) {
     if(!s->target_num && you.dead){if(s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);return;}
     /* Quake notarget (the camera orbit detaches the player, dbg cam orbit): no chase, no attack */
     if(!s->target_num && ((int)p->v.flags&FL_NOTARGET)){if(s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);return;}
+    /* DBG-VANISH-72: the vanished player likewise (a fight on the player that is still there: none is started) */
+    if(!s->target_num && AW_Vanished(p)){if(s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);return;}
     /* Unreachable player (no path): flee, never warp, no combat timeout.
      * OpenMW 0.51 aicombat.cpp 295-339 and 363-467: with no route the actor
      * drops the attack and flees; without a pathgrid it runs directly away
@@ -3196,13 +3301,13 @@ void AW_CombatPhysics(void) {
         memset(&frame_now,0,sizeof(frame_now));frame_now.frame=(long)host_framecount;f0=Sys_FloatTime();fd0=disk_wait();
         if(cap>0){
             int due=0,share,j,last=-1;
-            for(i=0;i<FIGHTS;i++)due+=slots[i].e && !slots[i].e->free && sv.time>=slots[i].next_think;
+            for(i=0;i<FIGHTS;i++)due+=slots[i].e && !slots[i].e->free && !slots[i].passive && sv.time>=slots[i].next_think;
             share=AW_CombatThinkShare(due,cap,(float)host_frametime);
             if(share<due){
                 allow=0;
                 for(j=0;j<FIGHTS && share>0;j++){
                     i=(think_from+j)%FIGHTS;
-                    if(slots[i].e && !slots[i].e->free && sv.time>=slots[i].next_think){allow|=1u<<i;share--;last=i;}
+                    if(slots[i].e && !slots[i].e->free && !slots[i].passive && sv.time>=slots[i].next_think){allow|=1u<<i;share--;last=i;}
                 }
                 if(last>=0)think_from=(last+1)%FIGHTS;
                 think_frames_capped++;
@@ -3216,7 +3321,7 @@ void AW_CombatPhysics(void) {
         /* COMBAT-ACTOR-VS-ACTOR-62: a fight against another actor ends when that actor is dead or gone (OpenMW
          * aicombat.cpp: the package ends with its target); the slot is released, the actor calms down */
         if(s->target_num && s->state!=S_DEAD && !s->f.dead && !actor_target(s)){release(s);continue;}
-        any=any || !s->target_num;s->state_time+=dt;
+        any=any || (!s->target_num && !s->passive);s->state_time+=dt;
         if(s->state==S_SWING){
             if(!s->struck && s->state_time>=s->swing_time*s->swing_hit){   /* this swing's own clock (swing_clock) */
                 s->struck=1;b0=Sys_FloatTime();
@@ -3247,7 +3352,10 @@ void AW_CombatPhysics(void) {
                 if(s->cooldown>aw_combat_settings.fCombatDelayNPC+.9f)s->cooldown=aw_combat_settings.fCombatDelayNPC+.9f;
             }
         }else if(s->cast_look){AW_MagicCastLookRelease(s->cast_look,-1);s->cast_look=0;}   /* interrupted (a hit) */
-        if(sv.time>=s->next_think && !(allow>>i&1))thinks_held++;   /* the think cap: its turn comes in a following frame */
+        /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: an actor that cannot fight has no think of the fight (no target, no attack
+         * timer, no swing); it is never down or staggered (it plays no knock or hit group) and stands on its idle */
+        if(s->passive){s->f.knocked=0;s->f.staggered=0;s->f.attacking=0;passive_frames++;}
+        else if(sv.time>=s->next_think && !(allow>>i&1))thinks_held++;   /* the think cap: its turn comes in a following frame */
         else if(sv.time>=s->next_think){
             int state=s->state;double d0=disk_wait();
             interval=think_interval.value<.05f?.05f:think_interval.value>.2f?.2f:think_interval.value;
@@ -3351,12 +3459,19 @@ int AW_CombatAggro(edict_t *e,const aw_fighter_t *sheet,const char *layout,int d
     if(distance)*distance=d;
     if(r<100 || sheet->dead)return 0;
     if((int)p->v.flags&FL_NOTARGET)return 0;
+    if(AW_Vanished(p))return 0;   /* DBG-VANISH-72: an invisible player is not seen (OpenMW engageCombat) */
+    /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72 (OpenMW 0.51 combat.cpp isAggressionCapable): an actor that cannot fight never
+     * starts a fight on sight (AW_CombatCannotFight) */
+    if(AW_CombatCannotFight(sheet,AW_ActorStationary(e))){passive_aggro++;return 0;}
     /* World::getLOS: eye to eye, the world only (actors do not block) */
     VectorCopy(e->v.origin,from);from[2]+=e->v.maxs[2]*.9f;
     VectorCopy(p->v.origin,to);to[2]+=p->v.view_ofs[2];
     tr=SV_Move(from,vec3_origin,vec3_origin,to,MOVE_NOMONSTERS,e);
     if(tr.fraction<1 || tr.startsolid || tr.allsolid)return 0;
     f=*sheet;f.aware=1;
+    {char why[128];   /* a caller's own word first (its conversation, AW_MwscriptSpeakerAggro), else on sight */
+     sprintf(why,"%.48s (Fight %d, rating %d at %d units)",engage_cause[0]?engage_cause:"on sight",(int)f.fight,r,(int)d);
+     AW_CombatEngageCause(why);}
     if(!AW_CombatEngage(e,&f,layout))return -1;
     if(were && r-were<100)were_aggro_starts++;   /* the werewolf's Fight alone made it attack */
     if(readout.value)Con_Printf("Combat: %s attacks on sight (Fight %ld, rating %ld at %ld%s)\n",f.name,(long)f.fight,(long)r,
@@ -3430,6 +3545,9 @@ static void report(void) {
     /* PLAZA-FABRICANTS-LIVE-AT-START-67, GAENOR-ATTACKS-AT-START-67 */
     Con_Printf("Disabled actors: %lu fights refused; server spawns %lu, old fight slots dropped %lu\n",disabled_refused,
         server_resets,stale_dropped);
+    /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72 */
+    Con_Printf("Actors that cannot fight: %d in a slot now, %lu taken in, %lu combat states refused, %lu fights on sight "
+        "refused, %lu fight frames stood\n",AW_CombatPassives(),passive_engages,passive_states,passive_aggro,passive_frames);
     Con_Printf("Best attack: %s; hit contact: %s (swings found by the cone %ld)\n",best_cvar.value?"on":"off",
         contact_on?"cone when the crosshair misses":"crosshair only",(long)totals.player_contacts);
     Con_Printf("Spells: %s; spell choices %lu, casts %lu, failed %lu (ratings %lu; all actors' casts %lu; spell reads %lu, at the fight's start only)\n",
@@ -3537,6 +3655,9 @@ static void report(void) {
     Con_Printf("Out of rounds: weighed %lu times: a melee weapon %lu, the fists %lu, a ranged weapon %lu; drawn without "
                "a model of the weapon %lu\n",rerates,rerate_melee,rerate_fists,rerate_ranged,wield_unseen);
     if(god_blows)Con_Printf("god mode turned away %lu blows (no damage, no knockdown)\n",god_blows);
+    if(vanish_refused || vanish_ended || vanish_blows)   /* DBG-VANISH-72 */
+        Con_Printf("vanish: %lu fights on the player not started, %lu ended; %lu of the player's blows and shots harmed "
+                   "no one\n",vanish_refused,vanish_ended,vanish_blows);
     Con_Printf("bytes: per hostile NPC %ld, all slots %ld, player sheet %ld; no allocation\n",(long)sizeof(slot_t),
         (long)sizeof(slots),(long)sizeof(you));
 }
@@ -3739,7 +3860,10 @@ int AW_CombatTestEngage(edict_t *t,int dead) {
         v=GetEdictFieldValue(t,"aw_source_id");
         if(!v || !v->string || !*(pr_strings+v->string))return 0;
         strncpy(id,pr_strings+v->string,sizeof(id)-1);id[sizeof(id)-1]=0;
+        /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: its caller's cause, or this route's own */
+        if(!engage_cause[0])AW_CombatEngageCause("a direct engage (the console's chim actors fight, a resumed fight)");
         {int ok;engage_dead=dead?1:0;ok=AW_CombatActorLoad(id,&sheet) && AW_CombatEngage(t,&sheet,NULL);engage_dead=0;
+         engage_cause[0]=0;   /* no sheet: the cause goes with this try */
          if(!ok)return 0;}
         s=slot_of(t);if(!s)return 0;
     }
@@ -3775,8 +3899,11 @@ int AW_CombatSpellHit(edict_t *e,float health,int harmful) {
         if(!harmful || !v || !v->string || !*(pr_strings+v->string))return 0;
         if(aw_combat_assault)aw_combat_assault(e);   /* CRIME-59: the player's harmful spell is an attack too */
         if(aw_combat_attacked)aw_combat_attacked(e);  /* GetAttacked (MWSCRIPT-GAPS-63) */
-        if(!(s=slot_of(e)) && (!AW_CombatActorLoad(pr_strings+v->string,&sheet) || !AW_CombatEngage(e,&sheet,NULL) ||
-                               !(s=slot_of(e))))return 0;
+        if(!(s=slot_of(e))){
+            if(!AW_CombatActorLoad(pr_strings+v->string,&sheet))return 0;
+            AW_CombatEngageCause("the player's harmful spell");   /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72 */
+            if(!AW_CombatEngage(e,&sheet,NULL) || !(s=slot_of(e)))return 0;
+        }
     }
     if(s->f.dead)return 1;
     if(harmful && aw_combat_pc_hit)aw_combat_pc_hit(e);   /* OnPCHitMe: the player's harmful spell is a hit too (OpenMW) */

@@ -28,6 +28,7 @@
 #include "aw_state.h"
 #include "aw_inventory.h"
 #include "aw_security.h"
+#include "aw_vanish.h"
 #include "chim/chim.h"
 
 #define HD_ROWS 2048		/* placed doors in the table (the original game has 1,026) */
@@ -339,6 +340,8 @@ void (*aw_trap_sound)(unsigned reference,int sprung);
 int AW_TrapSpring(unsigned reference){
     const char *spell=AW_TrapSpell(reference);char id[32];
     if(!spell)return 0;
+    /* DBG-VANISH-72: the vanished player springs no trap: it stays armed, nothing of the game changes */
+    if(sv.active && svs.clients && AW_Vanished(svs.clients[0].edict))return 0;
     trap_fact(reference,id,sizeof(id));AW_StateSet(&aw_state,AW_GLOBAL,id,1);
     if(aw_trap_cast && aw_trap_cast(spell))traps_sprung++;else traps_missed++;
     if(aw_trap_sound)aw_trap_sound(reference,1);   /* "Disarm Trap Fail" (OpenMW: the trap action's sound) */
@@ -356,6 +359,9 @@ void AW_TrapCounts(unsigned long out[4]){
  * (NULL none), GOD the god mode notice. (Declared here, not in aw_hinged_door.h: the CHIM world's stage key reads
  * that header through chim_world.c.) */
 #define AW_CONTAINER_GOD_TEXT "God mode used to open a locked container"   /* the door's words, said of a container */
+/* DBG-VANISH-72: the vanished player goes through a lock as in god mode (not unlocked, no key, no pick, no crime) */
+#define AW_DOOR_VANISH_TEXT "Vanish used to enter a locked door"
+#define AW_CONTAINER_VANISH_TEXT "Vanish used to open a locked container"
 extern int (*aw_lock_pass)(unsigned reference,const char *key);   /* aw_inventory.c container_open */
 static int lock_rule(unsigned reference,const char *key,const char *god){
     edict_t *p;char text[160];aw_inventory_item_t item;
@@ -373,6 +379,7 @@ static int lock_rule(unsigned reference,const char *key,const char *god){
     }
     p=sv.active && svs.clients?svs.clients[0].edict:NULL;
     if(p && ((int)p->v.flags&FL_GODMODE)){AW_UISubtitle("",god,4);return 1;}
+    if(AW_Vanished(p)){AW_UISubtitle("",strstr(god,"container")?AW_CONTAINER_VANISH_TEXT:AW_DOOR_VANISH_TEXT,4);return 1;}
     return 0;
 }
 static int lock_pass(unsigned reference){
@@ -432,7 +439,7 @@ static int overlaps(hd_door_t *d){
     for(i=1;i<sv.num_edicts;i++){
         e=EDICT_NUM(i);
         if(e->free || i==d->edict || (e->v.solid!=SOLID_SLIDEBOX && e->v.solid!=SOLID_BBOX) ||
-           e->v.movetype==MOVETYPE_NOCLIP)continue;
+           e->v.movetype==MOVETYPE_NOCLIP || AW_Vanished(e))continue;   /* the vanished player holds no door (DBG-VANISH-72) */
         reach=d->radius+(e->v.maxs[0]>e->v.maxs[1]?e->v.maxs[0]:e->v.maxs[1])+1;
         for(k=0;k<2;k++)if(fabs(e->v.origin[k]-d->origin[k])>reach)break;
         if(k<2)continue;

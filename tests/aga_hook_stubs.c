@@ -86,6 +86,10 @@ WEAK int AW_MenuHeaderLines(const char *text,int width,char lines[2][AW_MINIWIND
 }
 /* Demo playback's CHIM hook (aw_scenery.c): fixtures linking cl_parse.c without aw_scenery.c. */
 WEAK void (*aw_demo_map_begin)(void);
+/* TREES-DEPTH-56: the eye's sight (aw_scenery.c), set by aw_scene.c's harvest wrappers: fixtures linking aw_scene.c without
+ * aw_scenery.c; and CHIM's sight clip (chim/chim_room.c): fixtures linking aw_scenery.c without the CHIM files. */
+WEAK int aw_sight;
+WEAK void (*aw_chim_sight_clip)(vec3_t start,vec3_t mins,vec3_t maxs,vec3_t end,trace_t *best);
 /* The map load step (snd_dma.c, AUDIO-LOAD-29): fixtures linking sv_main.c or cl_parse.c without snd_dma.c. */
 WEAK const char *aw_load_phase = "";
 WEAK void S_LoadingMark(void) {}
@@ -338,9 +342,12 @@ WEAK int (*aw_worldui_cast)(const aw_inventory_item_t *it);
 WEAK void (*aw_inventory_give_spell)(int first);   /* DBG-GIVE-SPELL-67 */
 #include "aw_iteminfo.h"
 WEAK int (*aw_worldui_condition)(const char *id,float *condition);
-WEAK int (*aw_worldui_enchant_lines)(const aw_inventory_item_t *it,char *out,int size);
+WEAK int (*aw_worldui_enchant_lines)(const aw_inventory_item_t *it,char *out,int size,short *effects,int max);
 WEAK int (*aw_worldui_alchemy_lines)(const aw_inventory_item_t *it,char *out,int size);
 WEAK char *(*aw_worldui_book_text)(const char *id);
+WEAK int (*aw_worldui_item_picture)(const char *id,int *w,int *h,unsigned char *pixels,int max);   /* aw_icons.c sets it */
+WEAK int (*aw_worldui_player_skill)(int which);                                                  /* aw_statswin.c sets it */
+WEAK int (*aw_worldui_effect_icons)(const short *effects,int n,unsigned char (*out)[AW_ITEMINFO_FX_PIXELS],unsigned char *ok);   /* aw_spelllist.c sets it */
 WEAK aw_iteminfo_t *AW_ItemInfoOpen(const aw_inventory_item_t *it,const aw_iteminfo_extra_t *x,const char *action){(void)it;(void)x;(void)action;return 0;}
 WEAK void AW_ItemInfoClose(aw_iteminfo_t *b){(void)b;}
 WEAK void AW_ItemInfoDraw(const aw_iteminfo_t *b,int mouse_x,int mouse_y){(void)b;(void)mouse_x;(void)mouse_y;}
@@ -441,3 +448,7 @@ WEAK cvar_t aw_body_overlap={"aw_body_overlap","1",false,false,1,NULL};
 extern edict_t *SV_TestEntityPosition(edict_t *e) WEAK;
 WEAK edict_t *SV_TestWorldPosition(edict_t *e){return SV_TestEntityPosition?SV_TestEntityPosition(e):NULL;}
 WEAK edict_t *AW_BodyOverlapping(edict_t *e){(void)e;return NULL;}
+/* COURTYARD-ARRIVAL-STUCK-66: the special maps' boundary mark (world.c), which pr_edict.c's entity parse hands the
+ * "aw_clip" key to: nothing marked in fixtures that link the parse without world.c */
+void AW_BoundaryKey(edict_t *ent,const char *value);
+WEAK void AW_BoundaryKey(edict_t *ent,const char *value){(void)ent;(void)value;}

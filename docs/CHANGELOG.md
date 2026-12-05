@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.72-dev4 (4 December 2026)._
+_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.72-dev5: fifth snapshot of v0.0.72, 5 December 2026](#v0072-dev5-fifth-snapshot-of-v0072-5-december-2026)
 - [v0.0.72-dev4: fourth snapshot of v0.0.72, 4 December 2026](#v0072-dev4-fourth-snapshot-of-v0072-4-december-2026)
 - [v0.0.72-dev3: third snapshot of v0.0.72, 4 December 2026](#v0072-dev3-third-snapshot-of-v0072-4-december-2026)
 - [v0.0.72-dev2: second snapshot of v0.0.72, 4 December 2026](#v0072-dev2-second-snapshot-of-v0072-4-december-2026)
@@ -250,6 +251,58 @@ _Last updated with AmiWind v0.0.72-dev4 (4 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.72-dev5: fifth snapshot of v0.0.72, 5 December 2026
+
+The fifth snapshot of v0.0.72, title to come ([release notes](releases/notes/RELEASE-v0.0.72-dev5.md)). The fixes of the
+end of the main quest, the people and effects the build had left out, the item information box, `dbg vanish`, a faster
+area crossing and faster builder steps. Emulator presets: `AmiWind-v0.0.72-dev5-FS-UAE.fs-uae` and
+`AmiWind-v0.0.72-dev5-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+**Changed**
+
+- Striking down Dagoth Ur's first form no longer stops the game: a brush-model face with no edges is left out and named
+  on the console, and the builder's interior store never keeps one (CRASH-BMODEL-NO-EDGES-CAVERN-72).
+- A reset in play (`dbg aw hors`) no longer carries the last game's killed actors into the new game, so Dagoth Ur stays
+  in the Facility Cavern after his greeting (DAGOTH-UR-CAVERN-VANISHES-72).
+- An actor that cannot fight (the Heart of Lorkhan) stays out of combat when struck: no swing, no hostile mark, its
+  blows, health bar and death only; `dbg combat readout` names every move into combat
+  (HEART-SWINGS-AFTER-DAGOTH-DEAD-72).
+- Nine room actors the original places get their rows: the town stages write their rooms' creatures and no shipped town
+  configuration leaves a resident out (ROOM-ACTORS-NO-ROW-72).
+- The census courtyard's and the docks' boundary walls hold the player only (COURTYARD-ARRIVAL-STUCK-66).
+- Every map reads its own placed flames after a played game and New Game, so the census office's hearth and candles burn
+  (NEWGAME-STATE-RESET-62).
+- The aim at a plant looks past a sprite tree's collision-only placement (HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47).
+- Crossing an exterior area corner reads nothing in the crossing frame: the next cells are read ahead near a border, the
+  small tables stay resident and the exterior records come first in the area pack (CHIM-CROSSING-SLUGGISH-43).
+- The original's five effect kinds (waterfall mist, water spray, steam, smoke, bubbles) are designed by the builder, drawn
+  by the game and placed where the original places an effect activator, indoors (556 rows in 101 rooms) and outdoors
+  (105 placements), on by default with a per-kind pixel budget; DemoWind effects 10 to 14 show them
+  (EFFECT-ACTIVATORS-NOT-DRAWN-72).
+- The item information box shows the picture in a square on the right, the original's lines by kind and an enchantment's
+  effect icons; Enter closes it without unequipping (INVENTORY-ITEM-INFO-67, ITEM-VIEW-ENTER-UNEQUIPS-67).
+- Every inventory item's action (the use key, Enter, a double-click, the information box's button) acts at once on one
+  item and a notice box says what was done (Drank, Ate, Equipped, Unequipped or the refusal); a stack of several is
+  drunk or eaten from the right button's Drink... and Eat... through the count box (INVENTORY-USE-NO-RESULT-NOTICE-72).
+- `dbg vanish` makes the player unseen, unhurt and unheard for clean shots.
+- The guar and the White Guar take reduction method 6 and the pack guar method 5; method 6 searches to the engine's
+  limits, method 5 keeps its shape tag, the outer-hull check judges worn parts over the body, and the gallery's method
+  copies can be baked for named residents (CREATURE-MESH-HOLES-62, ACTOR-PACK-GUAR-MESH-BROKEN-64,
+  OUTER-HULL-NO-CLEARANCE-72, ACTOR-METHODS-NO-RESIDENTS-72).
+- Every bracket fungus is seated on the support the build draws, measured in the frame the player sees it in, and the
+  check runs early after the CHIM world stage (HARVEST-HYPHA-FACIA-FLOATING-65).
+- The builder: the outdoor converter's stair collision units go to the workers once each, longest first (the areas phase
+  15 min 00 s to 9 min 38 s on the measured stage), and the image step's actor ground check takes 34 s instead of 53 to
+  58 s on the same report (CHIM-STAIR-UNIT-MADE-PER-FRAME-72).
+- The measured memory figures of the v0.0.72-dev4 image at 32 and 64 MiB are on the real hardware page; the bug register
+  carries the entries and sightings since the fourth snapshot.
+- The version, the emulator presets and the Toolkit's own version follow the version.
+
+**Known**
+
+- The Known lists of [v0.0.72-dev4](releases/notes/RELEASE-v0.0.72-dev4.md#known-in-this-build) and the lists it names
+  stand, except what is fixed above.
 
 ## v0.0.72-dev4: fourth snapshot of v0.0.72, 4 December 2026
 

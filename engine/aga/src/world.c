@@ -20,6 +20,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // world.c -- world query functions
 
 #include "quakedef.h"
+#include "aw_vanish.h"
 
 /*
 
@@ -39,6 +40,7 @@ typedef struct
 	trace_t		trace;
 	int			type;
 	edict_t		*passedict;
+	edict_t		*gone;		/* dbg vanish: the vanished player blocks no move or trace (aw_vanish.h, DBG-VANISH-72) */
 } moveclip_t;
 
 
@@ -250,6 +252,61 @@ areanode_t *SV_CreateAreaNode (int depth, vec3_t mins, vec3_t maxs)
 }
 
 /*
+===============================================================================
+
+BOUNDARY WALLS THAT HOLD THE PLAYER ONLY (COURTYARD-ARRIVAL-STUCK-66)
+
+===============================================================================
+*/
+
+/* Seyda Neen's special maps, the intro docks and the census courtyard (tools/chim/frame_map.py build_docks), are the
+ * whole town's frame with four clip walls round the part the player may walk: func_wall brush models without faces,
+ * 64 units thick, floor to ceiling, keyed "aw_clip" "<map> boundary". In the original both places are part of the
+ * open exterior and no wall stands there, so these hold the player and nobody else: a resident or a creature walks
+ * through them as through the town around, as the opening's other invisible walls have always done (aw_barrier.c
+ * clips the player alone). Before, they held every body: a resident whose place lay inside a wall (a place saved in
+ * the town map, which has no such walls, or a walk without the collision) started each step in solid there, the
+ * stuck search (sv_phys.c SV_CheckStuck: a unit aside, a few units up) could not leave the 64 units, and every step
+ * printed "player is stuck." twice. */
+#define AW_BOUNDARY_WALLS	16
+static edict_t	*aw_boundary[AW_BOUNDARY_WALLS];
+static int		aw_boundaries;
+
+/* pr_edict.c ED_ParseEdict, for an entity's "aw_clip" key (every clip wall of the CHIM maps carries one: "<map>
+ * boundary", "<town> frame edge", "<room> room edge", "<room> lava bed"): a special map's boundary is marked. The marks
+ * are the loading map's: SV_ClearWorld clears them before its entities are read, and a saved game's edicts, read over
+ * the map's own (host_cmd.c), leave them as they are. */
+void AW_BoundaryKey (edict_t *ent, const char *value)
+{
+	static const char	suffix[] = " boundary";
+	size_t	n = strlen (value), k = sizeof(suffix) - 1;
+	int		i;
+
+	if (n <= k || strcmp (value + n - k, suffix))
+		return;
+	for (i=0 ; i<aw_boundaries ; i++)
+		if (aw_boundary[i] == ent)
+			return;
+	if (aw_boundaries < AW_BOUNDARY_WALLS)
+		aw_boundary[aw_boundaries++] = ent;
+}
+
+/* 1 when TOUCH is a marked boundary wall and MOVER a body that is not the player (SOLID_SLIDEBOX without FL_CLIENT:
+ * a resident, a creature, a companion): the move, the position test and the stuck search pass the wall */
+static int AW_BoundaryPasses (const edict_t *mover, const edict_t *touch)
+{
+	int		i;
+
+	if (!aw_boundaries || !mover || mover->v.solid != SOLID_SLIDEBOX || ((int)mover->v.flags & FL_CLIENT)
+		|| touch->v.solid != SOLID_BSP)
+		return 0;
+	for (i=0 ; i<aw_boundaries ; i++)
+		if (aw_boundary[i] == touch)
+			return 1;
+	return 0;
+}
+
+/*
 ===============
 SV_ClearWorld
 
@@ -258,6 +315,7 @@ SV_ClearWorld
 void SV_ClearWorld (void)
 {
 	SV_InitBoxHull ();
+	aw_boundaries = 0;	/* COURTYARD-ARRIVAL-STUCK-66: the new map marks its own */
 
 	memset (sv_areanodes, 0, sizeof(sv_areanodes));
 	sv_numareanodes = 0;
@@ -950,6 +1008,8 @@ void SV_ClipToLinks ( areanode_t *node, moveclip_t *clip )
 			continue;
 		if (touch == clip->passedict)
 			continue;
+		if (touch == clip->gone)
+			continue;
 		if (touch->v.solid == SOLID_TRIGGER)
 			Sys_Error ("Trigger in clipping list");
 
@@ -968,6 +1028,10 @@ void SV_ClipToLinks ( areanode_t *node, moveclip_t *clip )
 
 		if (clip->passedict && clip->passedict->v.size[0] && !touch->v.size[0])
 			continue;	// points never interact
+
+		/* COURTYARD-ARRIVAL-STUCK-66: a special map's boundary holds the player alone (AW_BoundaryPasses) */
+		if (AW_BoundaryPasses (clip->passedict, touch))
+			continue;
 
 	// might intersect, so do an exact clip
 		if (clip->trace.allsolid)
@@ -1063,6 +1127,7 @@ trace_t SV_Move (vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end, int type, e
 	clip.maxs = maxs;
 	clip.type = type;
 	clip.passedict = passedict;
+	clip.gone = AW_VANISHED_EDICT ();
 
 	if (type == MOVE_MISSILE)
 	{

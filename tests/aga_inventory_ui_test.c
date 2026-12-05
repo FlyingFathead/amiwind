@@ -114,6 +114,20 @@ static void layout_draw(void){
         }
     }
 }
+/* INVENTORY-USE-NO-RESULT-NOTICE-72: a line drawn in the window's notice box (the box at y 94, 16 high, its 5-pixel
+ * glyphs centred in it: aw_worldui.c inventory_notice_draw), not in the line above the key line (y 160) */
+#define NOTICE_Y (94+(16-5)/2)
+static const layout_text_t *layout_notice(const char *value){
+    int i;for(i=0;i<layout_count;i++)if(layout_text[i].y==NOTICE_Y && strstr(layout_text[i].value,value))return &layout_text[i];
+    return NULL;
+}
+/* the right button's menu on the list's first row, then its entry WORDS, clicked where it is drawn */
+static void menu_choose(const char *words){
+    const layout_text_t *t;
+    layout_point(160,60);AW_WorldUIKey(K_MOUSE3,1);layout_draw();
+    t=layout_find(words);assert(t);
+    layout_point(t->x+2,t->y+2);AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);
+}
 static int placement=1,preview_calls,store_calls,changed_calls;
 static aw_inventory_item_t fixture_item;
 static int sorting;
@@ -188,8 +202,8 @@ extern float (*aw_worldui_armor_rating)(void);
 /* INVENTORY-DOUBLECLICK-62: one click (press and release) at the pointer; the potion's use as aw_alchemy.c does it
  * (one taken from the stack), counted */
 static void click(void){AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);}
-static int uses;
-static int test_use(const aw_inventory_item_t *it){uses++;return AW_ItemAdd(&aw_state,it->id,-1)?1:0;}
+static int uses,use_refused;   /* use_refused: the use says no (aw_alchemy.c: an ingredient without an effect) */
+static int test_use(const aw_inventory_item_t *it){if(use_refused)return 0;uses++;return AW_ItemAdd(&aw_state,it->id,-1)?1:0;}
 int main(void){
     static client_t client;static edict_t actor;aw_state_t before;int calls;
     {   /* the world UI test whole (its main takes an optional part name since MAP-WORLD-TAB-BLANK-67: none here) */
@@ -428,63 +442,119 @@ int main(void){
         AW_WorldUIKey('i',1);scroll_mode=layout_capture=0;
         puts("inventory scrollbar: visible rows, bounded layout, mouse release/focus/category/keyboard/close cancellation and real equip identity pass");
     }
-    /* INVENTORY-DOUBLECLICK-62: a double-click (two clicks on one row within 0.5 s) equips or takes off at once with the
-     * notice box (3 s); a potion asks first: OK and Cancel, Esc and I cancel and keep the window, the count by keys,
-     * digits, Backspace, the slider (click and drag) and the buttons; one use per count; the last one without a slider */
+    /* INVENTORY-DOUBLECLICK-62 and INVENTORY-USE-NO-RESULT-NOTICE-72: a double-click (two clicks on one row within 0.5 s)
+     * does the use key's action on that row at once, E and Enter the same, and the notice box over the list says what was
+     * done for 3 s: "Equipped <name>" / "Unequipped <name>" (never the old "Equipment updated." in the line above the key
+     * line), a potion "Drank <name>" (one: the count box does not open), an ingredient "Ate <name>", a refusal its own
+     * line; the right button's "Drink..." / "Eat..." opens the count box for a stack: OK and Cancel, Esc and I cancel and
+     * keep the window, the count by keys, digits, Backspace, the slider (click and drag); one use per count, and its OK
+     * says "Drank 3 <name>". On 1c33f3abe E on a potion drank it with nothing said, the double-click opened the count box,
+     * E's equip said "Equipment updated." and a refusal went to the line above the key line. */
     {
-        int left;
+        const layout_text_t *t;int left;char want[64];
+        layout_capture=1;layout_mode=sorting=scroll_mode=kinds_mode=0;
         memset(&aw_state,0,sizeof(aw_state));
         memset(&fixture_item,0,sizeof(fixture_item));strcpy(fixture_item.id,"fixture_ring");strcpy(fixture_item.name,"Fixture Ring");
         strcpy(fixture_item.model,"progs/inv/fixture.mdl");fixture_item.category=AW_INV_CLOTHING;
         fixture_item.slots=(1U<<AW_SLOT_LRING)|(1U<<AW_SLOT_RRING);fixture_item.flags=7;
         assert(AW_ItemAdd(&aw_state,fixture_item.id,1));
-        AW_InventoryOpen();draw();layout_point(160,60);
+        AW_InventoryOpen();layout_draw();layout_point(160,60);
         test_clock=200;click();assert(!AW_InventoryEquipped(&aw_state,fixture_item.id));          /* one click selects */
         test_clock=200.6;click();assert(!AW_InventoryEquipped(&aw_state,fixture_item.id));        /* too slow: a first click */
         test_clock=200.9;click();assert(AW_InventoryEquipped(&aw_state,fixture_item.id)==1);
-        draw();assert(strstr(drawn,"Equipped Fixture Ring"));
-        test_clock=203.85;draw();assert(strstr(drawn,"Equipped Fixture Ring"));
-        test_clock=203.95;draw();assert(!strstr(drawn,"Equipped Fixture Ring"));                  /* gone after 3 s */
+        layout_draw();assert(layout_notice("Equipped Fixture Ring"));
+        test_clock=203.85;layout_draw();assert(layout_notice("Equipped Fixture Ring"));
+        test_clock=203.95;layout_draw();assert(!layout_notice("Equipped Fixture Ring"));          /* gone after 3 s */
         test_clock=205;click();test_clock=205.3;click();assert(!AW_InventoryEquipped(&aw_state,fixture_item.id));
-        draw();assert(strstr(drawn,"Unequipped Fixture Ring"));
+        layout_draw();assert(layout_notice("Unequipped Fixture Ring"));
         test_clock=205.5;click();assert(!AW_InventoryEquipped(&aw_state,fixture_item.id));       /* a third click starts again */
+        /* the use key: the same box, the same words */
+        test_clock=206;AW_WorldUIKey('e',1);assert(AW_InventoryEquipped(&aw_state,fixture_item.id)==1);
+        layout_draw();assert(layout_notice("Equipped Fixture Ring") && !layout_find("Equipment updated.") && layout_find("RMB actions"));
+        AW_WorldUIKey(K_ENTER,1);assert(!AW_InventoryEquipped(&aw_state,fixture_item.id));
+        layout_draw();assert(layout_notice("Unequipped Fixture Ring") && !layout_find("Equipment updated."));
         AW_WorldUIKey('i',1);assert(!AW_InventoryActive());
+        /* a refused equip (not wearable now): its own line in the same box, nothing worn */
+        fixture_item.flags=AW_INV_EQUIP|AW_INV_DROP;AW_InventoryOpen();
+        AW_WorldUIKey('e',1);assert(!AW_InventoryEquipped(&aw_state,fixture_item.id));
+        layout_draw();t=layout_find("This item cannot be equipped now.");assert(t && t->y==NOTICE_Y);
+        AW_WorldUIKey('i',1);assert(!AW_InventoryActive());fixture_item.flags=7;
+        /* a potion: the double-click and E drink one at once and say so */
         memset(&aw_state,0,sizeof(aw_state));
         memset(&fixture_item,0,sizeof(fixture_item));strcpy(fixture_item.id,"fixture_potion");strcpy(fixture_item.name,"Fixture Potion");
+        strcpy(fixture_item.model,"progs/inv/fixture.mdl");
         fixture_item.category=AW_INV_POTION;fixture_item.flags=AW_INV_ALCHEMY|AW_INV_DROP;fixture_item.alchemy_kind=AW_ALCHEMY_POTION;
-        aw_worldui_use=test_use;uses=0;
-        assert(AW_ItemAdd(&aw_state,fixture_item.id,12));
+        aw_worldui_use=test_use;uses=use_refused=0;
+        assert(AW_ItemAdd(&aw_state,fixture_item.id,14));
         AW_InventoryOpen();layout_point(160,60);
-        test_clock=300;click();test_clock=300.1;click();assert(!uses && AW_StateGet(&aw_state,AW_ITEM,fixture_item.id)==12);
-        draw();assert(strstr(drawn,"Drink Fixture Potion?") && strstr(drawn,"How many? 1 to 12") && strstr(drawn,"1_") &&
-                      strstr(drawn,"of 12") && strstr(drawn,"OK") && strstr(drawn,"Cancel"));
-        AW_WorldUIKey(K_ESCAPE,1);assert(AW_InventoryActive() && !uses);draw();assert(!strstr(drawn,"Drink Fixture"));
-        test_clock=301;click();test_clock=301.1;click();
-        AW_WorldUIKey(K_RIGHTARROW,1);AW_WorldUIKey(K_RIGHTARROW,1);draw();assert(strstr(drawn,"3_"));
-        AW_WorldUIKey(K_END,1);draw();assert(strstr(drawn,"12_"));AW_WorldUIKey(K_PGDN,1);draw();assert(strstr(drawn,"2_"));
-        AW_WorldUIKey('i',1);assert(AW_InventoryActive() && !uses);                                  /* I cancels too */
-        test_clock=302;click();test_clock=302.1;click();
-        AW_WorldUIKey('7',1);draw();assert(strstr(drawn,"7_"));                                       /* a digit replaces */
-        AW_WorldUIKey('0',1);draw();assert(strstr(drawn,"12_"));                                      /* 70: the stack */
-        AW_WorldUIKey(K_BACKSPACE,1);AW_WorldUIKey(K_BACKSPACE,1);AW_WorldUIKey('4',1);
-        AW_WorldUIKey(K_ENTER,1);assert(uses==4 && AW_StateGet(&aw_state,AW_ITEM,fixture_item.id)==8 && AW_InventoryActive());
-        draw();assert(strstr(drawn,"Fixture Potion: 4 drunk."));
-        test_clock=303;click();test_clock=303.1;click();
-        layout_point(140+10+148-1,62+40);AW_WorldUIKey(K_MOUSE1,1);draw();assert(strstr(drawn,"8_"));   /* the rail's end */
-        AW_WorldUIMouse(-200,0);draw();assert(strstr(drawn,"1_"));                                    /* dragged to 1 */
-        AW_WorldUIMouse(79,0);draw();left=AW_InventorySliderCount(97+79,150,148,8);assert(left>1 && left<8);
-        AW_WorldUIKey(K_MOUSE1,0);AW_WorldUIMouse(40,0);draw();
-        {char want[8];sprintf(want,"%d_",left);assert(strstr(drawn,want));}                          /* let go: it stays */
+        test_clock=300;click();test_clock=300.1;click();assert(uses==1 && AW_StateGet(&aw_state,AW_ITEM,fixture_item.id)==13);
+        layout_draw();assert(layout_notice("Drank Fixture Potion") && !strstr(drawn,"Drink Fixture Potion?") && !strstr(drawn,"How many"));
+        test_clock=301;AW_WorldUIKey('e',1);
+        assert(uses==2 && AW_StateGet(&aw_state,AW_ITEM,fixture_item.id)==12 && AW_InventoryActive());
+        layout_draw();assert(layout_notice("Drank Fixture Potion") && layout_find("RMB actions"));
+        test_clock=304.05;layout_draw();assert(!layout_notice("Drank"));                          /* gone after 3 s */
+        /* the right button's "Drink...": the count box; Esc cancels and keeps the window */
+        menu_choose("Drink...");layout_draw();
+        assert(strstr(drawn,"Drink Fixture Potion?") && strstr(drawn,"How many? 1 to 12") && strstr(drawn,"1_") &&
+               strstr(drawn,"of 12") && strstr(drawn,"OK") && strstr(drawn,"Cancel") && uses==2);
+        AW_WorldUIKey(K_ESCAPE,1);assert(AW_InventoryActive() && uses==2);layout_draw();assert(!strstr(drawn,"Drink Fixture"));
+        menu_choose("Drink...");
+        AW_WorldUIKey(K_RIGHTARROW,1);AW_WorldUIKey(K_RIGHTARROW,1);layout_draw();assert(strstr(drawn,"3_"));
+        AW_WorldUIKey(K_END,1);layout_draw();assert(strstr(drawn,"12_"));AW_WorldUIKey(K_PGDN,1);layout_draw();assert(strstr(drawn,"2_"));
+        AW_WorldUIKey('i',1);assert(AW_InventoryActive() && uses==2);                                /* I cancels too */
+        menu_choose("Drink...");
+        AW_WorldUIKey('7',1);layout_draw();assert(strstr(drawn,"7_"));                               /* a digit replaces */
+        AW_WorldUIKey('0',1);layout_draw();assert(strstr(drawn,"12_"));                              /* 70: the stack */
+        AW_WorldUIKey(K_BACKSPACE,1);AW_WorldUIKey(K_BACKSPACE,1);AW_WorldUIKey('3',1);
+        AW_WorldUIKey(K_ENTER,1);assert(uses==5 && AW_StateGet(&aw_state,AW_ITEM,fixture_item.id)==9 && AW_InventoryActive());
+        layout_draw();assert(layout_notice("Drank 3 Fixture Potion") && !strstr(drawn,"drunk"));
+        menu_choose("Drink...");
+        layout_point(140+10+148-1,62+40);AW_WorldUIKey(K_MOUSE1,1);layout_draw();assert(strstr(drawn,"9_"));   /* the rail's end */
+        AW_WorldUIMouse(-200,0);layout_draw();assert(strstr(drawn,"1_"));                                   /* dragged to 1 */
+        AW_WorldUIMouse(79,0);layout_draw();left=AW_InventorySliderCount(97+79,150,148,9);assert(left>1 && left<9);
+        AW_WorldUIKey(K_MOUSE1,0);AW_WorldUIMouse(40,0);layout_draw();
+        sprintf(want,"%d_",left);assert(strstr(drawn,want));                                         /* let go: it stays */
         layout_point(160+5,62+82-20+5);AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);         /* OK */
-        assert(uses==4+left && AW_StateGet(&aw_state,AW_ITEM,fixture_item.id)==8-left);
-        assert(AW_StateSet(&aw_state,AW_ITEM,fixture_item.id,1));draw();
-        layout_point(160,60);test_clock=304;click();test_clock=304.1;click();
-        draw();assert(strstr(drawn,"Drink Fixture Potion?") && strstr(drawn,"The last one.") && !strstr(drawn,"How many"));
+        assert(uses==5+left && AW_StateGet(&aw_state,AW_ITEM,fixture_item.id)==9-left);
+        sprintf(want,"Drank %d Fixture Potion",left);layout_draw();assert(layout_notice(want));
+        menu_choose("Drink...");layout_draw();assert(strstr(drawn,"Drink Fixture Potion?"));
         layout_point(140+168-20-52+5,62+82-20+5);AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);  /* Cancel */
-        assert(uses==4+left && AW_StateGet(&aw_state,AW_ITEM,fixture_item.id)==1);
-        layout_point(160,60);test_clock=305;click();test_clock=305.1;click();AW_WorldUIKey(K_ENTER,1);
-        assert(uses==5+left && !AW_StateGet(&aw_state,AW_ITEM,fixture_item.id));
-        AW_WorldUIKey('i',1);assert(!AW_InventoryActive());aw_worldui_use=NULL;
+        assert(uses==5+left && AW_StateGet(&aw_state,AW_ITEM,fixture_item.id)==9-left && AW_InventoryActive());
+        layout_draw();assert(!strstr(drawn,"Drink Fixture"));
+        menu_choose("Drink");                                                                        /* the menu's one */
+        assert(uses==6+left && AW_StateGet(&aw_state,AW_ITEM,fixture_item.id)==8-left);
+        layout_draw();assert(layout_notice("Drank Fixture Potion"));
+        /* one left: the menu has no count to ask; the double-click drinks the last one */
+        assert(AW_StateSet(&aw_state,AW_ITEM,fixture_item.id,1));
+        layout_point(160,60);AW_WorldUIKey(K_MOUSE3,1);layout_draw();assert(layout_find("Drink") && !layout_find("Drink..."));
+        layout_point(250,150);AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);             /* off the menu: it closes */
+        layout_point(160,60);test_clock=306;click();test_clock=306.1;click();
+        assert(uses==7+left && !AW_StateGet(&aw_state,AW_ITEM,fixture_item.id));
+        layout_draw();assert(layout_notice("Drank Fixture Potion") && strstr(drawn,"No carried items"));
+        AW_WorldUIKey('i',1);assert(!AW_InventoryActive());
+        /* a refused use (aw_alchemy.c: an ingredient without an effect): its line in the box, not in the line above the
+         * key line; nothing taken, by E and by the count box's OK */
+        assert(AW_StateSet(&aw_state,AW_ITEM,fixture_item.id,2));use_refused=1;
+        AW_InventoryOpen();test_clock=307;AW_WorldUIKey('e',1);
+        assert(uses==7+left && AW_StateGet(&aw_state,AW_ITEM,fixture_item.id)==2);
+        layout_draw();t=layout_find("Cannot use this item now.");assert(t && t->y==NOTICE_Y);
+        menu_choose("Drink...");AW_WorldUIKey(K_ENTER,1);assert(AW_StateGet(&aw_state,AW_ITEM,fixture_item.id)==2);
+        layout_draw();t=layout_find("Cannot use this item now.");assert(t && t->y==NOTICE_Y && !strstr(drawn,"Drink Fixture"));
+        use_refused=0;AW_WorldUIKey('i',1);assert(!AW_InventoryActive());
+        /* an ingredient: "Ate <name>" by E and by the double-click, "Ate 3 <name>" from the right button's "Eat..." */
+        memset(&aw_state,0,sizeof(aw_state));
+        strcpy(fixture_item.id,"fixture_root");strcpy(fixture_item.name,"Fixture Root");fixture_item.category=AW_INV_INGREDIENT;
+        fixture_item.alchemy_kind=AW_ALCHEMY_INGREDIENT;
+        assert(AW_ItemAdd(&aw_state,fixture_item.id,5));
+        AW_InventoryOpen();layout_point(160,60);
+        test_clock=310;AW_WorldUIKey('e',1);assert(AW_StateGet(&aw_state,AW_ITEM,fixture_item.id)==4);
+        layout_draw();assert(layout_notice("Ate Fixture Root"));
+        test_clock=314;click();test_clock=314.2;click();assert(AW_StateGet(&aw_state,AW_ITEM,fixture_item.id)==3);
+        layout_draw();assert(layout_notice("Ate Fixture Root") && !strstr(drawn,"Eat Fixture Root?"));
+        menu_choose("Eat...");layout_draw();assert(strstr(drawn,"Eat Fixture Root?") && strstr(drawn,"How many? 1 to 3"));
+        AW_WorldUIKey('3',1);AW_WorldUIKey(K_ENTER,1);assert(!AW_StateGet(&aw_state,AW_ITEM,fixture_item.id));
+        layout_draw();assert(layout_notice("Ate 3 Fixture Root"));
+        AW_WorldUIKey('i',1);assert(!AW_InventoryActive());aw_worldui_use=NULL;layout_capture=0;
         /* the rules: the window, the slider ends and the middle, the number field */
         assert(AW_InventoryDoubleClick(3,10,3,10.5) && !AW_InventoryDoubleClick(3,10,3,10.51) && !AW_InventoryDoubleClick(3,10,4,10.1));
         assert(!AW_InventoryDoubleClick(-1,10,-1,10.1) && !AW_InventoryDoubleClick(3,10,3,9.9));
@@ -492,7 +562,7 @@ int main(void){
         assert(AW_InventorySliderX(26,10,101,51)==60 && AW_InventorySliderX(1,10,101,51)==10 && AW_InventorySliderX(99,10,101,51)==110);
         assert(AW_InventoryCountType(1,1,'5',9)==5 && AW_InventoryCountType(5,0,'2',99)==52 && AW_InventoryCountType(5,0,'2',30)==30);
         assert(AW_InventoryCountType(52,0,'\b',99)==5 && AW_InventoryCountType(7,1,'\b',99)==0 && AW_InventoryCountType(7,0,'x',99)==7);
-        puts("inventory double-click: equip/unequip with the notice, the potion's box (OK, Cancel, Esc, I, keys, digits, slider, buttons, the last one) pass");
+        puts("inventory item action: the double-click, E and Enter alike with the notice box (Equipped, Unequipped, Drank, Ate, a refusal's line); the menu's Drink.../Eat... count box (OK, Cancel, Esc, I, keys, digits, slider) and Drank 3 pass");
     }
     /* INVENTORY-EQUIP-HINTS-67 (EQUIP-ACTION-REGRESSION-62 seen again on v0.0.67-dev2, INVENTORY-EQUIPPED-LABEL-67) and
      * SCROLL-CAST-64: every kind's action in the key line ("E/Enter equip", "E/Enter unequip", "E/Enter use", "E/Enter
@@ -526,12 +596,17 @@ int main(void){
         layout_draw();t=layout_find("Up/Down select");assert(t && strstr(t->value,"E/Enter unequip"));
         t=layout_find("Equipped");assert(t && t->color==high && t->x+t->width<=312-24 && t->y==57);   /* row 0 */
         assert(layout_find("A Ring")->x+layout_find("A Ring")->width<=t->x);         /* the name gives it room */
-        assert(layout_find("Equipment updated."));
+        /* INVENTORY-USE-NO-RESULT-NOTICE-72: the equip's result in the notice box, the line above the key line free */
+        assert(layout_notice("Equipped A Ring") && layout_find("RMB actions") && !layout_find("Equipment updated."));
+        /* a drop's result stays in the line above the key line, for its row (a refused drop, the player's plain line) */
+        placement=0;debug_overlays=0;AW_WorldUIKey('d',1);placement=1;debug_overlays=1;
+        layout_draw();t=layout_find("This item cannot be dropped here.");assert(t && t->y==160);
         AW_WorldUIKey(K_DOWNARROW,1);layout_draw();                                   /* the next ring: its own hint */
         t=layout_find("Up/Down select");assert(t && strstr(t->value,"E/Enter equip") && !strstr(t->value,"unequip"));
-        assert(!layout_find("Equipment updated.") && layout_find("RMB actions"));
-        AW_WorldUIKey(K_UPARROW,1);layout_draw();assert(layout_find("Equipment updated."));   /* its row, in time */
-        test_clock+=4.1;layout_draw();assert(!layout_find("Equipment updated.") && layout_find("RMB actions"));
+        assert(!layout_find("cannot be dropped") && layout_find("RMB actions"));
+        AW_WorldUIKey(K_UPARROW,1);layout_draw();assert(layout_find("This item cannot be dropped here."));   /* its row, in time */
+        test_clock+=4.1;layout_draw();
+        assert(!layout_find("cannot be dropped") && layout_find("RMB actions") && !layout_notice("Equipped A Ring"));
         /* the scroll: the right button offers Use (its cast) and Read; E casts it and the window closes */
         for(i=0;i<3;i++)AW_WorldUIKey(K_DOWNARROW,1);
         layout_point(160,54+3*16+4);AW_WorldUIKey(K_MOUSE3,1);layout_draw();
@@ -547,33 +622,46 @@ int main(void){
         assert(read_calls==1 && !strcmp(read_id,"e_book") && !AW_InventoryActive());
         AW_InventoryOpen();for(i=0;i<6;i++)AW_WorldUIKey(K_DOWNARROW,1);
         AW_WorldUIKey('e',1);assert(uses==1 && AW_InventoryActive());                 /* the root is used */
+        layout_draw();assert(layout_notice("Ate G Root"));                           /* and the box says so */
         AW_WorldUIKey('i',1);assert(!AW_InventoryActive());
         aw_worldui_use=NULL;aw_worldui_read=NULL;aw_worldui_cast=NULL;kinds_mode=layout_capture=0;
-        puts("inventory hints: equip, unequip with Equipped, use, a scroll's cast, read, none; the result line keeps to its row and time pass");
+        puts("inventory hints: equip, unequip with Equipped, use, a scroll's cast, read, none; the equip's and the root's notice; a drop's line keeps to its row and time pass");
     }
     /* INVENTORY-ITEM-INFO-67: P (the information key, named in the key line) opens the selected item's box over the
      * window; Esc, I and OK close it and keep the window; the use key in it does the item's action (Equip) and closes
      * it; the right button's Info opens it; a book's box shows its text (the reader's hook, read once) and scrolls
      * without moving the list */
     {
-        aw_iteminfo_t fake;aw_layout_t l;int i,t[4],visible;
+        aw_iteminfo_t *mirror;aw_iteminfo_extra_t mx;aw_layout_t l;int i,t[4],visible;
         kinds_fill();kinds_mode=1;layout_capture=1;layout_mode=sorting=scroll_mode=0;test_clock=500;
+        kinds[0].value=120;   /* the ring's one line: a value (a weight or a value of 0 is left out, as the original) */
         memset(&aw_state,0,sizeof(aw_state));
         for(i=0;i<7;i++)assert(AW_ItemAdd(&aw_state,kinds[i].id,1));
         aw_worldui_read=test_read;aw_worldui_book_text=test_book_text;book_calls=read_calls=0;
         AW_InventoryOpen();layout_draw();assert(layout_find("P info") && layout_find("P info")->y==176);
-        AW_WorldUIKey('p',1);layout_count=0;draw();assert(layout_find("Value: 0") && AW_InventoryActive());
-        AW_WorldUIKey(K_ESCAPE,1);assert(AW_InventoryActive());layout_count=0;draw();assert(!layout_find("Value: 0"));
+        AW_WorldUIKey('p',1);layout_count=0;draw();assert(layout_find("Value: 120") && AW_InventoryActive());
+        AW_WorldUIKey(K_ESCAPE,1);assert(AW_InventoryActive());layout_count=0;draw();assert(!layout_find("Value: 120"));
         AW_WorldUIKey('p',1);AW_WorldUIKey('i',1);assert(AW_InventoryActive());   /* I in the box: back to the window */
-        layout_count=0;draw();assert(!layout_find("Value: 0"));
+        layout_count=0;draw();assert(!layout_find("Value: 120"));
         AW_WorldUIKey('p',1);AW_WorldUIKey('e',1);                                /* the box's action: Equip */
         assert(AW_InventoryEquipped(&aw_state,"a_ring")==1 && AW_InventoryActive());
-        layout_count=0;draw();assert(!layout_find("Value: 0"));
-        /* OK, clicked where the helper lays it out for an item with an action (Unequip now) */
-        memset(&fake,0,sizeof(fake));strcpy(fake.action,"Unequip");fake.chars=1000;AW_ItemInfoLayout(&fake,&l,t,&visible);
+        layout_count=0;draw();assert(!layout_find("Value: 120"));
+        assert(layout_notice("Equipped A Ring"));   /* INVENTORY-USE-NO-RESULT-NOTICE-72: the box's action says so too */
+        /* ITEM-VIEW-ENTER-UNEQUIPS-67, the whole window: P on the worn ring, then Enter (one of the window's use keys)
+         * closes the box and leaves the ring worn and the window open; before 054bdc006 it unequipped the ring */
+        AW_WorldUIKey('p',1);layout_count=0;draw();assert(layout_find("Value: 120"));
+        AW_WorldUIKey(K_ENTER,1);
+        assert(AW_InventoryActive() && AW_InventoryEquipped(&aw_state,"a_ring")==1);
+        layout_count=0;draw();assert(!layout_find("Value: 120"));
+        /* OK, clicked where the helper lays out the window's box for the worn ring (sized to what it shows: the same
+         * item and extras give the same box) */
+        memset(&mx,0,sizeof(mx));mx.count=1;
+        mirror=AW_ItemInfoOpen(&kinds[0],&mx,"Unequip");assert(mirror && !strcmp(mirror->text,"Value: 120"));
+        assert(mirror->box[2]<AW_ITEMINFO_W && mirror->box[3]<AW_ITEMINFO_H);   /* sized to its line, not the whole area */
+        AW_ItemInfoLayout(mirror,&l,t,&visible);AW_ItemInfoClose(mirror);
         AW_WorldUIKey('p',1);layout_point(l.button[0][0]+4,l.button[0][1]+4);AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);
         assert(AW_InventoryActive() && AW_InventoryEquipped(&aw_state,"a_ring")==1);
-        layout_count=0;draw();assert(!layout_find("Value: 0"));
+        layout_count=0;draw();assert(!layout_find("Value: 120"));
         /* the book: its text in the box, read once; End scrolls the box, not the list */
         for(i=0;i<4;i++)AW_WorldUIKey(K_DOWNARROW,1);
         AW_WorldUIKey('p',1);assert(book_calls==1);layout_count=0;draw();assert(layout_find("First words of the book."));
@@ -583,10 +671,10 @@ int main(void){
         AW_InventoryOpen();layout_point(160,54+4);AW_WorldUIKey(K_MOUSE3,1);layout_draw();
         {const layout_text_t *info=layout_find("Info");assert(info);
          layout_point(info->x+2,info->y+2);AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);}
-        layout_count=0;draw();assert(layout_find("Value: 0"));
+        layout_count=0;draw();assert(layout_find("Value: 120"));
         AW_WorldUIKey(K_ESCAPE,1);AW_WorldUIKey('i',1);assert(!AW_InventoryActive());
         aw_worldui_read=NULL;aw_worldui_book_text=NULL;kinds_mode=layout_capture=0;
-        puts("inventory information box: P, Esc, I, OK, the use key's action, the right button's Info, a book's text and its scroll pass");
+        puts("inventory information box: P, Esc, I, Enter keeps the worn ring, OK, the use key's action, the right button's Info, a book's text and its scroll pass");
     }
     /* SCRIPTED-ITEMS-IN-PLAY-70 (BOOK-USE-SKIPS-SCRIPT-70): a book's Read and a Cast Once scroll's Use ask the item's
      * script first (OpenMW 0.53 mwgui/inventorywindow.cpp useItem): when it takes the use (its PCSkipEquip, the hook's

@@ -780,6 +780,66 @@ def spread_map(function, items, jobs=None, cost=None, spread=None):
                 status.close()
 
 
+def growing_map(function, queue, jobs=None):
+    """Yield (item, result) as each unit finishes, while the caller adds units (CHIM-LONG-UNITS-SIDE-BY-SIDE-67).
+
+    QUEUE: the caller's list of (order key, item) pairs; whenever a worker is free the unit with the lowest key starts
+    (ties: the order they were added). The map takes the pairs at its start and after every result it hands back,
+    emptying the list as it takes them, so a unit that only a finished unit can name (a CHIM area hands back the stair
+    collision units it needs; once they are stored, the area again) joins the running pool at once instead of waiting
+    for the map's end, and a long unit found late still starts before the short ones queued. At most the current limit
+    running (_throttle: under the scheduler the stage's live allowance); the map ends when nothing is queued or running
+    once the caller has taken the last result. A unit's error ends the map with that error. Scheduling only
+    (build_cache.SCHEDULING_UNITS): every unit runs FUNCTION(item) once and its own result is handed back with it."""
+    import heapq
+    import itertools
+    import pool_status
+    count = resolve_jobs(jobs)
+    size, limit = _throttle(count)
+    heap, added = [], itertools.count()
+
+    def take():
+        for key, item in queue:
+            heapq.heappush(heap, (key, next(added), item))
+        taken = len(queue)
+        queue.clear()
+        return taken
+
+    if size == 1:
+        while take() or heap:
+            item = heapq.heappop(heap)[2]
+            yield item, function(item)
+        return
+    status = pool_status.watch(getattr(function, '__name__', 'map'), [])
+    with worker_environment(), _map_pool(size) as pool:
+        pending, ready = {}, []        # future -> (number, item); finished, not handed back yet
+        try:
+            while True:
+                taken = take()
+                if status and taken:
+                    status.total += taken
+                cap = count if limit is None else limit()
+                while heap and len(pending) < cap:
+                    _, number, item = heapq.heappop(heap)
+                    pending[_submit(pool, function, number, item, status)] = (number, item)
+                if ready:
+                    item, future = ready.pop(0)
+                    yield item, future.result()
+                    continue
+                if not pending:
+                    return
+                # under the scheduler a short wait, so a raised allowance starts more units at once
+                done, _ = wait(list(pending), timeout=None if limit is None else _grow_seconds(),
+                               return_when=FIRST_COMPLETED)
+                for future in sorted(done, key=lambda f: pending[f][0]):
+                    ready.append((pending.pop(future)[1], future))
+        finally:
+            for future in pending:
+                future.cancel()
+            if status:
+                status.close()
+
+
 def _submit(pool, function, index, item, status):
     """One task of a completed or governed map, counted for the stage pool and shown to the supervisor."""
     _watch_idle_workers(pool)
@@ -1318,9 +1378,16 @@ def stage_dependencies(steps, skipped=()):
         if name == 'image' and 'actor-library' in names:
             deps = (*deps, 'actor-library')
         # the method copies of the A/B gallery (--actor-methods, test builds only; tools/actor_methods.py): the actor
-        # library's output and its plan's inputs (the census palette, the CHIM towns' cast); the image installs it
+        # library's output and its plan's inputs (the census palette, the CHIM towns' cast), and the resident stages
+        # its command names (--residents RUN/<folder>: the stages that write the folder's residents,
+        # actor_methods.RESIDENT_STAGES; imported here, not at the top, as this function is the planner's alone, so no
+        # stage's key reaches the edit); the image installs it
         if name == 'actor-methods':
-            deps = tuple(n for n in names if n in ('census', 'actor-library') or n.startswith('chim-town-'))
+            from actor_methods import RESIDENT_STAGES
+            waits = {stage for at, part in enumerate(commands[name][1:], 1) if commands[name][at - 1] == '--residents'
+                     for stage in RESIDENT_STAGES.get(Path(part).name, (Path(part).name,))}
+            deps = tuple(n for n in names if n in ('census', 'actor-library') or n.startswith('chim-town-')
+                         or n in waits)
         if name == 'image' and 'actor-methods' in names:
             deps = (*deps, 'actor-methods')
         if name == 'image' and 'player-view' in names:

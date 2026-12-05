@@ -31,6 +31,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.66-dev3 (8cb44e0f) | 2026-11-13 | gate 10770 passed on f79969c6, which holds it | the packed rows take any place the engine names and both expansions' ranges |
 | shipped | a numbered build | v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1 | 2026-11-15 | the delivered build | the first build that holds 8cb44e0f |
 | confirmed by a test | the gate | v0.0.72-dev1 (6aeaa0891, gate 15100) | 2026-12-03 | tests/test_save_changes.py: a row in an expansion's room (its place number past the base game's rooms) through the packed rows, refused only by the old form | a save holds the rows of the expansions' rooms |
+| confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | an emulator session at 32 MB Fast RAM in Mournhold, Royal Palace: Reception Area (a Tribunal room): a person killed there, a quicksave, a teleport to Seyda Neen, the quicksave loaded | The save with the dead person's row in the Tribunal room is kept and loads back: the quicksave was written (20,544 bytes), and after the load the game is back in the room with the person dead again, lying where he fell. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -39,6 +40,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-15: shipped: a numbered build, v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1; the delivered build: the first build that holds 8cb44e0f
 - 2026-11-16: Marked fixed in v0.0.66-dev2 before the closure rule of 16 November 2026; open again with its fixed in source and shipped steps until a confirmation step is recorded
 - 2026-12-03: confirmed by a test: the gate, v0.0.72-dev1 (6aeaa0891, gate 15100); tests/test_save_changes.py: a row in an expansion's room (its place number past the base game's rooms) through the packed rows, refused only by the old form: a save holds the rows of the expansions' rooms
+- 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); an emulator session at 32 MB Fast RAM in Mournhold, Royal Palace: Reception Area (a Tribunal room): a person killed there, a quicksave, a teleport to Seyda Neen, the quicksave loaded: The save with the dead person's row in the Tribunal room is kept and loads back: the quicksave was written (20,544 bytes), and after the load the game is back in the room with the person dead again, lying where he fell.
 
 <!-- END GENERATED TIMELINE -->
 

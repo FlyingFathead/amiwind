@@ -119,8 +119,11 @@ static int is_frame(int kind){return kind==AW_LAYOUT_BOX || kind==AW_LAYOUT_BUTT
 static int frame_edge(int kind){return kind==AW_LAYOUT_THIN_BOX?1:kind==AW_LAYOUT_BUTTON?M.button_edge:M.edge;}
 static int holds(const aw_layout_rect_t *f,int x,int y){return x>=f->x && x<f->x+f->w && y>=f->y && y<f->y+f->h;}
 static int covers(const aw_layout_rect_t *f,int x0,int y0,int x1,int y1){return x0>=f->x && y0>=f->y && x1<=f->x+f->w && y1<=f->y+f->h;}
+/* what is drawn inside a box and keeps clear of the frame and of one another: a text, a picture */
+static int is_ink(int kind){return kind==AW_LAYOUT_TEXT || kind==AW_LAYOUT_PICTURE;}
 static const char *kind_name(int kind){
-    return kind==AW_LAYOUT_BOX?"box":kind==AW_LAYOUT_BUTTON?"button":kind==AW_LAYOUT_THIN_BOX?"thin box":"text";
+    return kind==AW_LAYOUT_BOX?"box":kind==AW_LAYOUT_BUTTON?"button":kind==AW_LAYOUT_THIN_BOX?"thin box":
+           kind==AW_LAYOUT_PICTURE?"picture":"text";
 }
 static void say(char *why,int size,int *used,const char *line) {
     int n=(int)strlen(line);
@@ -138,7 +141,7 @@ int AW_LayoutCheck(const aw_layout_record_t *record,char *why,int size) {
     }
     for(i=0;i<record->count;i++){
         const aw_layout_rect_t *r=&record->rect[i],*parent=NULL;int e,clear;
-        if(r->kind!=AW_LAYOUT_TEXT && r->kind!=AW_LAYOUT_BUTTON)continue;
+        if(!is_ink(r->kind) && r->kind!=AW_LAYOUT_BUTTON)continue;
         /* its box: the last frame drawn before it that holds its top left corner (a button's box is never a button) */
         for(k=i-1;k>=0 && !parent;k--){
             const aw_layout_rect_t *f=&record->rect[k];
@@ -149,7 +152,7 @@ int AW_LayoutCheck(const aw_layout_record_t *record,char *why,int size) {
         if(!parent)continue;   /* over the view (a HUD line): only the overlap rule below */
         /* a text keeps a clear pixel from a box's or a thin box's frame; a button's label may meet the inner edge of the
          * thick button frame (22 rows hold the 14-row inner area and a 13-row label) but never lie on the frame */
-        e=frame_edge(parent->kind);clear=r->kind==AW_LAYOUT_TEXT && parent->kind!=AW_LAYOUT_BUTTON?1:0;
+        e=frame_edge(parent->kind);clear=is_ink(r->kind) && parent->kind!=AW_LAYOUT_BUTTON?1:0;
         if(r->x<parent->x+e+clear || r->y<parent->y+e+clear || r->x+r->w>parent->x+parent->w-e-clear ||
            r->y+r->h>parent->y+parent->h-e-clear){
             snprintf(line,sizeof(line),"%s \"%s\" at %d,%d %dx%d touches or leaves its %s at %d,%d %dx%d\n",kind_name(r->kind),
@@ -162,20 +165,20 @@ int AW_LayoutCheck(const aw_layout_record_t *record,char *why,int size) {
             say(why,size,&used,line);faults++;
         }
     }
-    /* two texts on top of one another: never, unless a frame drawn between them covers the first one there */
+    /* two texts or pictures on top of one another: never, unless a frame drawn between them covers the first one there */
     for(i=0;i<record->count;i++){
         const aw_layout_rect_t *a=&record->rect[i];
-        if(a->kind!=AW_LAYOUT_TEXT)continue;
+        if(!is_ink(a->kind))continue;
         for(j=i+1;j<record->count;j++){
             const aw_layout_rect_t *b=&record->rect[j];int x0,y0,x1,y1,hidden=0;
-            if(b->kind!=AW_LAYOUT_TEXT)continue;
+            if(!is_ink(b->kind))continue;
             x0=a->x>b->x?a->x:b->x;y0=a->y>b->y?a->y:b->y;
             x1=a->x+a->w<b->x+b->w?a->x+a->w:b->x+b->w;y1=a->y+a->h<b->y+b->h?a->y+a->h:b->y+b->h;
             if(x0>=x1 || y0>=y1)continue;
             for(k=i+1;k<j && !hidden;k++)hidden=is_frame(record->rect[k].kind) && covers(&record->rect[k],x0,y0,x1,y1);
             if(hidden)continue;
-            snprintf(line,sizeof(line),"text \"%s\" at %d,%d %dx%d and text \"%s\" at %d,%d %dx%d are on top of one another\n",
-                     a->label,a->x,a->y,a->w,a->h,b->label,b->x,b->y,b->w,b->h);
+            snprintf(line,sizeof(line),"%s \"%s\" at %d,%d %dx%d and %s \"%s\" at %d,%d %dx%d are on top of one another\n",
+                     kind_name(a->kind),a->label,a->x,a->y,a->w,a->h,kind_name(b->kind),b->label,b->x,b->y,b->w,b->h);
             say(why,size,&used,line);faults++;
         }
     }

@@ -9,7 +9,7 @@
 | Where | the player's movement in water (the engine's movement rules) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.68-dev12 (last seen) |
+| Persists in | fixed in v0.0.68 |
 | Severity | high: a player who casts Water Walking cannot walk on the water, a way the original gives to cross the sea and reach places |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Playtest version | v0.0.68-dev12 |
@@ -30,12 +30,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68 (cff0925e) | 2026-11-24 | gate 13160 | While the Water Walking magnitude is over 0 the water surface holds the player as ground: he stands, walks, runs, jumps and lands on it, is lifted onto it from under the water when the way up is clear, and swims again when the effect ends; swimming is unchanged. |
 | shipped | a numbered build | v0.0.68 (ac711cc, build 2026_11_24_v0.0.68_full-v0.0.68-from-scratch-try2_ac711cc) | 2026-11-24 | the delivered build's commit holds the fix commit cff0925e (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
+| confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | an emulator session at 32 MB Fast RAM: a Water Walking spell cast standing on the Seyda Neen dock, then a walk out over the open sea south-east of the dock in third person, the position and the breath read on the way | The player walks on the water: the whole body stays above the surface out into the next cell, the head never goes under, the breath stays full, and the height stays at the surface (the same at both reads out at sea). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-24: reported in v0.0.68-dev12
 - 2026-11-24: fixed in source: a gated commit, v0.0.68 (cff0925e); gate 13160: While the Water Walking magnitude is over 0 the water surface holds the player as ground: he stands, walks, runs, jumps and lands on it, is lifted onto it from under the water when the way up is clear, and swims again when the effect ends ...
 - 2026-11-24: shipped: a numbered build, v0.0.68 (ac711cc, build 2026_11_24_v0.0.68_full-v0.0.68-from-scratch-try2_ac711cc); the delivered build's commit holds the fix commit cff0925e (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
+- 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); an emulator session at 32 MB Fast RAM: a Water Walking spell cast standing on the Seyda Neen dock, then a walk out over the open sea south-east of the dock in third person, the position and the breath read on the way: The player walks on the water: the whole body stays above the surface out into the next cell, the head never goes under, the breath stays full, and the height stays at the surface (the same at both reads out at sea).
 
 <!-- END GENERATED TIMELINE -->
 
@@ -405,5 +407,9 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [WEREWOLF-TRANSFORM-RULES-PARTIAL-68](WEREWOLF-TRANSFORM-RULES-PARTIAL-68.md): Turning into a werewolf changes only the stats and takes the gear off: health, the readied spell, temporary effects, the closed windows and the witnesses of the change are not carried
 - [WORLD-BUTTONS-62](WORLD-BUTTONS-62.md): Buttons and levers that should act do nothing, for example the Ghostgate gate buttons on both sides
 - [WORLD-OBJECT-STATE-NOT-SAVED-59](WORLD-OBJECT-STATE-NOT-SAVED-59.md): World objects taken or moved are not remembered: they come back when the cell or room reloads, and saves do not keep them
+
+Related bugs in other categories:
+
+- [NPC-CHASE-SINKS-UNDER-WATER-72](NPC-CHASE-SINKS-UNDER-WATER-72.md): A person chasing the player into the sea goes under the surface, about 137 units below a player who walks on the water, and then gives up the chase
 
 <!-- END GENERATED CATEGORY -->

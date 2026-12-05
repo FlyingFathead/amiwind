@@ -178,6 +178,42 @@ def _scan_map_shell(path):
     return _scan_map(path) + (is_shell_map(Path(path).read_bytes()),)
 
 
+def _scan_owned(task):
+    """Worker: _scan_map (or _scan_map_shell) of one map and owner() for each of its actors, in file order.
+
+    owner() reads the town table (town_config.runtime_towns, every town's settings) and a town's core table for each
+    actor: 7.3 s for the 2,743 actors of the v0.0.72-dev4 image check, on the parent alone, which held the map reads
+    to under two cores (12 s; 4.5 s here; BUILD-IMAGE-QUEUE-STALL-62). Here it runs on the workers with the same
+    arguments; each answer goes back as ('owner', name), or ('raise', the exception) for the audit to raise where it
+    asks (that actor's row), or None when the origin does not read as numbers (the audit's own read refuses it
+    first)."""
+    maps, path, shells = task
+    scanned = (_scan_map_shell if shells else _scan_map)(path)
+    from map_files import map_stem
+    stem = map_stem(scanned[0])
+    owners = []
+    for e in scanned[2]:
+        try:
+            point = tuple(map(float, e['origin'].split()))
+        except Exception:
+            owners.append(None)
+            continue
+        try:
+            owners.append(('owner', owner(Path(maps), stem, point)))
+        except Exception as exc:   # raised by the audit only if it reaches this actor's owner
+            owners.append(('raise', exc))
+    return scanned + (owners,)
+
+
+def _owned(answer, maps, stem, point):
+    """The owner of an actor from _scan_owned's ANSWER: its name, its exception raised, or owner() asked here."""
+    if answer is None:
+        return owner(maps, stem, point)
+    if answer[0] == 'raise':
+        raise answer[1]
+    return answer[1]
+
+
 # A resident of a room shell before the image: the room has no collision to stand on until the image installs it as
 # a CHIM room, and the image's actor check measures it there on the store models (CHIM-ROOM-SHELL-ACTORS-EARLY-48)
 SHELL_DEFERRED = 'deferred-to-chim-room'
@@ -222,11 +258,19 @@ def _measure_target(task):
     return results
 
 
+def _measure_cost(task):
+    """The order key of a _measure_target task: the number of actors measured on its map. On the v0.0.72-dev4 image
+    check's 837 maps (651-745 s of work), largest first by it came within 0.6 s of largest first by the measured
+    seconds, simulated on 24 workers; by samples or by map bytes about the same."""
+    return len(task[1])
+
+
 def audit(maps, jobs=1, chim_frames=None, defer_shells=False):
     """Audit every packaged actor; jobs > 1 reads maps and measures in workers.
 
-    Map reading/parsing and contact measurement are independent per map and run
-    in the shared pool (tools/build_parallel.py). Canonical-owner selection,
+    Map reading/parsing, each actor's owner() and contact measurement are
+    independent per map and run in the shared pool (tools/build_parallel.py);
+    the measurements are handed out largest first. Canonical-owner selection,
     overlap-copy comparison, model hashing and row/error order stay serial in
     sorted map order: the first copy of a placement is the canonical one, and
     the receipt's key order is part of its bytes. Output equals jobs=1.
@@ -258,14 +302,15 @@ def audit(maps, jobs=1, chim_frames=None, defer_shells=False):
             model_cache[name] = (named_model_frames(raw, name), layout_of(maps.parent/p))
         return model_cache[name]
     shells = set()
-    scanned = ordered_map(_scan_map_shell if defer_shells else _scan_map, paths, max(1, min(jobs, len(paths))))
-    for name, sha, actors, *shell in scanned:
+    # each actor's owner() is asked on the workers beside its map's read (_scan_owned)
+    scanned = ordered_map(_scan_owned, [(str(maps), p, defer_shells) for p in paths], max(1, min(jobs, len(paths))))
+    for name, sha, actors, *shell, owners in scanned:
         stem = map_stem(name)
         if shell and shell[0]:
             shells.add(stem)
         map_seen = set()
         hashes['maps/'+name] = sha
-        for e in actors:
+        for e, answer in zip(actors, owners):
             copies += 1
             row = dict(map=stem, reference=e.get('aw_ref'), source_id=e.get('aw_source_id'),
                        name=e.get('netname'), model=e.get('model'))
@@ -286,7 +331,7 @@ def audit(maps, jobs=1, chim_frames=None, defer_shells=False):
                 point = tuple(map(float, e['origin'].split())); angles = tuple(map(float, e.get('angles', '0 0 0').split()))
                 if len(point) != 3 or len(angles) != 3 or not all(map(math.isfinite, point+angles)):
                     raise ValueError('Invalid actor transform')
-                target = owner(maps, stem, point); row['owner'] = target
+                target = _owned(answer, maps, stem, point); row['owner'] = target
                 identity = e.get('aw_ref') or ('intro:'+e.get('aw_intro_role', ''))
                 key = (target, identity)
                 if identity in map_seen: raise ValueError('Duplicate placed reference inside one scene')
@@ -311,7 +356,11 @@ def audit(maps, jobs=1, chim_frames=None, defer_shells=False):
             rows.append(row)
     targets = sorted(pending)
     tasks = [(map_file(maps, target), pending[target]) for target in targets]
-    measured = dict(zip(targets, ordered_map(_measure_target, tasks, max(1, min(jobs, len(tasks))))))
+    # largest first by the number of actors measured on the map (results still in map order): in map order the long
+    # CHIM rooms came late and the pool ran at 11 of 24 cores (v0.0.72-dev4 image check: 837 maps, 40.7-45.2 s in map
+    # order, 28.6-29.8 s largest first, the 24-worker ideal 27.4-28.7 s; BUILD-IMAGE-QUEUE-STALL-62)
+    measured = dict(zip(targets, ordered_map(_measure_target, tasks, max(1, min(jobs, len(tasks))),
+                                             cost=_measure_cost)))
     errors = []
     for row in rows:
         if '_pending' in row:

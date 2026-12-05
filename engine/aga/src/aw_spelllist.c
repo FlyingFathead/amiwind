@@ -18,6 +18,7 @@
 #include "aw_stats.h"
 #include "aw_statswin.h"
 #include "aw_inventory.h"
+#include "aw_iteminfo.h"
 #include "aw_character.h"
 
 #define ICONS 32
@@ -131,7 +132,12 @@ extern void (*aw_chargen_spells_draw)(int x,int y,int w,int h);
 extern void (*aw_chargen_spells_scroll)(int delta,int h);
 extern int (*aw_chargen_spells_click)(int mx,int my,int x,int y,int w,int h);
 extern void (*aw_chargen_spells_forget)(void);
+/* ITEM-INFO-PICTURE-ENCHANT-ICONS-72: the item information box lists an enchantment's effects with these lists' icons
+ * (aw_iteminfo.h), the same size */
+typedef char iteminfo_icon_is_the_lists[AW_ITEMINFO_FX_ICON==AW_FX_HUD_ICON && AW_ITEMINFO_FX_ROW==AW_SL_EFFECT_H &&
+                                        AW_ITEMINFO_FX_TEXT==AW_SL_ICON_W?1:-1];
 void AW_SpellListInit(void){
     aw_chargen_spells_open=open_list;aw_chargen_spells_draw=draw_list;aw_chargen_spells_scroll=scroll_list;
     aw_chargen_spells_click=click_list;aw_chargen_spells_forget=forget;
+    aw_worldui_effect_icons=AW_FxSmallIcons;
 }
