@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "complete-game 1",
  "title": "The road to a feature-complete game",
- "description": "The data of the roadmap's generated block (docs/ROADMAP.md): one record per feature of the game, in five areas, with its state, the way it follows, its source tracker, its evidence, what is missing and its open work. Written only by tools/complete_game.py (measure, add, set); checked by tools/complete_game.py check against this schema and against the source trackers.",
+ "description": "The data of the roadmap's generated block (docs/ROADMAP.md): one record per feature of the game, in five areas, with its state, the way it follows, its source tracker, its evidence, what is missing and its open work, and the parts of features that are followed on their own (children). Written only by tools/complete_game.py (measure, add, set); checked by tools/complete_game.py check against this schema and against the source trackers.",
  "type": "object",
  "additionalProperties": false,
  "required": ["schema", "updated", "reconciled", "intro", "areas", "outside", "features", "todo_measured", "plan",
@@ -15,6 +15,7 @@
   "areas": {"type": "array", "minItems": 5, "maxItems": 5, "items": {"$ref": "#/$defs/area"}},
   "outside": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/part"}},
   "features": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/feature"}},
+  "children": {"description": "The parts of features that are followed on their own (the feature tree): each names its parent, a feature or another part, and carries no state of its own; its state is rolled up from the work items and register entries linked to it.", "type": "array", "items": {"$ref": "#/$defs/child"}},
   "todo_measured": {
    "type": "object", "additionalProperties": false, "required": ["date", "live", "placed", "outside"],
    "properties": {
@@ -70,6 +71,16 @@
     "bugs": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/register_id"}},
     "measured": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
     "todo": {"$ref": "#/$defs/priorities"}
+   }
+  },
+  "child": {
+   "type": "object", "additionalProperties": false, "required": ["key", "parent", "name", "about"],
+   "properties": {
+    "key": {"$ref": "#/$defs/key"},
+    "parent": {"$ref": "#/$defs/key"},
+    "name": {"type": "string", "minLength": 1, "maxLength": 120},
+    "about": {"$ref": "#/$defs/text"},
+    "see_also": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/key"}}
    }
   },
   "plan": {

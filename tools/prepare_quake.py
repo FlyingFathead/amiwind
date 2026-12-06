@@ -209,6 +209,9 @@ def read_palette_input(path):
 # The cool ice and snow ramp written over 16 least used warm entries of the sampled
 # palette (SOL-GLACIER-ICE-BROWN-SHEER-68): data, measured once, in the source tree.
 PALETTE_RAMP=Path(__file__).resolve().parents[1]/'config'/'scene-palette-ramp.json'
+# The dark red ramp written after it over 16 more (HEART-CHAMBER-COLOURS-TURN-BROWN-72): the
+# red rooms' light and fog (Akulakhan's Chamber) drew brown without it.
+PALETTE_RED_RAMP=Path(__file__).resolve().parents[1]/'config'/'scene-palette-red-ramp.json'
 
 
 def palette_ramp(path=PALETTE_RAMP):
@@ -229,13 +232,30 @@ def palette_ramp(path=PALETTE_RAMP):
     return ramp
 
 
-def apply_palette_ramp(palette, ramp):
+def palette_ramps(paths=(PALETTE_RAMP,PALETTE_RED_RAMP)):
+    """Every ramp, in the order they are written: each checked, no entry in two ramps, all
+    measured on the same sampled palette (each was picked from that palette's entries)."""
+    ramps=[palette_ramp(path) for path in paths]
+    taken=set()
+    for ramp in ramps:
+        indices={row['index'] for row in ramp['entries']}
+        if indices&taken:
+            raise ValueError('Scene palette ramps share entries '+str(sorted(indices&taken)))
+        if ramp['sampled_palette_sha256']!=ramps[0]['sampled_palette_sha256']:
+            raise ValueError('Scene palette ramps were measured on different sampled palettes')
+        taken|=indices
+    return ramps
+
+
+def apply_palette_ramp(palette, ramp, sampled=None):
     """Write the ramp over its entries when the 224 sampled colours are the measured ones.
 
     Returns (palette, applied). Any other sampled palette is returned unchanged: the
-    entries were chosen as near duplicates of that one palette only.
+    entries were chosen as near duplicates of that one palette only. SAMPLED, when given,
+    is the sampled palette as quantized (a later ramp is checked against it, not against
+    the colours an earlier ramp wrote).
     """
-    sampled=bytes(palette[:ramp['sampled_palette_bytes']])
+    sampled=bytes(palette[:ramp['sampled_palette_bytes']]) if sampled is None else bytes(sampled)
     if hashlib.sha256(sampled).hexdigest()!=ramp['sampled_palette_sha256']:
         return list(palette),False
     out=list(palette)
@@ -245,7 +265,8 @@ def apply_palette_ramp(palette, ramp):
 
 
 def scene_palette(samples, supplied=None, ramp=None):
-    """The sampled default with the ice ramp; an explicit palette owns all indices."""
+    """The sampled default with the ice ramp and then the dark red ramp; an explicit palette
+    owns all indices. RAMP: one ramp or a list of them in place of the configured two."""
     if supplied is not None:
         if len(supplied) != 768:
             raise ValueError('Conversion palette must contain exactly 768 RGB bytes')
@@ -254,13 +275,16 @@ def scene_palette(samples, supplied=None, ramp=None):
     from PIL import Image
     strip=Image.fromarray(samples.astype(np.uint8).reshape(1,-1,3),'RGB').quantize(colors=224)
     palette=strip.getpalette()[:672]+[102,119,136]*30+[238,221,170,0,0,0]
-    ramp=palette_ramp() if ramp is None else ramp
-    palette,applied=apply_palette_ramp(palette,ramp)
-    if applied:
-        print('Scene palette: ice ramp written over',len(ramp['entries']),'entries',flush=True)
-    else:
-        print('Scene palette: ice ramp NOT written (the sampled colours are not the measured ones; '
-              'see config/scene-palette-ramp.json)',flush=True)
+    ramps=palette_ramps() if ramp is None else (list(ramp) if isinstance(ramp,(list,tuple)) else [ramp])
+    sampled=bytes(palette[:672])
+    for one in ramps:
+        name=one.get('name','ice')
+        palette,applied=apply_palette_ramp(palette,one,sampled)
+        if applied:
+            print('Scene palette:',name,'ramp written over',len(one['entries']),'entries',flush=True)
+        else:
+            print('Scene palette:',name,'ramp NOT written (the sampled colours are not the measured ones; '
+                  'see config/scene-palette-ramp.json and config/scene-palette-red-ramp.json)',flush=True)
     return palette
 
 

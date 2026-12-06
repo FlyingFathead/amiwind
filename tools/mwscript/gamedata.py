@@ -266,6 +266,11 @@ class GameData:
         # the dialogue's result scripts (INFO BNAM) with the speaker each names (ONAM, folded; '' any speaker), in
         # first-seen order: compiled as scripts of their own (compiler.py, DIALOGUE-COMPLETE-58)
         self.results = {}
+        # DBG-AW-ENDGAME-START-72: every result's INFO id (INAM) -> (folded topic, folded speaker, result text), and the
+        # journals (DIAL type 4): folded id -> (its spelling, {the stage indexes its INFO records give, DATA offset 4});
+        # the generated endgame start (endgamestart.py) names its every line by them
+        self.result_infos = {}
+        self.journals = {}
         self.default_cell_name = 'Wilderness'   # GMST sDefaultCellname: an exterior with no name and no region
         # the records the actor table reads (tools/mwscript/actors.py): {tag: {folded id: [(sub, data)]}}, the last
         # master wins; SKIL by its INDX number; a deleted record removes the earlier one
@@ -362,6 +367,7 @@ class GameData:
 
     def _master(self, master, raw):
         pending_refs = []
+        dial = None   # the topic the INFO records that follow belong to: (its id, its DATA type byte)
         for tag, flags, payload in records(raw):
             if tag == 'TES3':
                 # MWSCRIPT-ADDON-ATTACH-62: the file's own master list (MAST, in order): a reference number's top
@@ -440,6 +446,7 @@ class GameData:
                 parts = list(subrecords(payload)); fields = dict(parts)
                 ident = _text(fields.get('NAME', b''))
                 kind = fields.get('DATA', b'\0')[:1]
+                dial = (ident, kind)
                 if ident and kind == b'\0':
                     if _deleted(flags, parts):
                         self.topics.pop(ident.casefold(), None)
@@ -450,6 +457,13 @@ class GameData:
                 text = _text(fields.get('BNAM') or b'')    # as the dialogue table keeps it (mwad text)
                 if text.strip() and not _deleted(flags, parts):
                     self.results.setdefault((_text(fields.get('ONAM', b'')).casefold(), text), None)
+                    if dial:
+                        self.result_infos[_text(fields.get('INAM', b''))] = (
+                            dial[0].casefold(), _text(fields.get('ONAM', b'')).casefold(), text)
+                if dial and dial[0] and dial[1] == b'\x04' and len(fields.get('DATA', b'')) >= 8 and \
+                        not _deleted(flags, parts):
+                    self.journals.setdefault(dial[0].casefold(), (dial[0], set()))[1].add(
+                        struct.unpack_from('<i', fields['DATA'], 4)[0])
                 if not _deleted(flags, parts):
                     for function, variable, _, _ in dialogue_conditions(parts):
                         if function in ('Local', 'NotLocal') and variable:

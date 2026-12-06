@@ -9,7 +9,7 @@
 | Where | the delivery's boot smoke (the stops in the open country) |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.71-dev2 (last seen) |
+| Persists in | fixed in v0.0.71-dev2 |
 | Severity | medium: the delivery of a snapshot stops at its smoke although the game behaves as it should |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Playtest version | v0.0.71-dev2 |
@@ -32,6 +32,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.71-dev2 (17a33250f) | 2026-12-01 | gate 14795; the commit was published as the v0.0.71-dev2 head before the snapshot was delivered | The fix ships in v0.0.71-dev2, not in a later snapshot: the earlier step named the next snapshot because the first v0.0.71-dev2 head did not hold the commit yet. |
 | confirmed by a build | the v0.0.71-dev2 delivery | v0.0.71-dev2 (17a33250f, run 2026_11_30_v0.0.71-dev2_full-v0.0.71-dev2_17a3325) | 2026-12-01 | the delivery's 32 MB boot smoke (deliver-smoke.log) | The open-country stops calm the fight, the autosave follows and the smoke passes. |
 | shipped | the v0.0.71-dev2 snapshot | v0.0.71-dev2 (17a33250f; GitHub main 193d35c0b) | 2026-12-01 | the dev2 delivery and the kit v0.0.71-dev2-prepush-002, pushed as GitHub main 193d35c0b (tree = 17a33250f) | The fix is in the published v0.0.71-dev2 snapshot. |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_engine_smoke.py::EngineSmokeTests.test_a_fight_at_a_wild_stop_is_calmed_for_its_autosave passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 17a33250f | A test harness fault (the boot smoke): the test checks that a fight at a wild stop is calmed for its autosave and that any other hold still fails; with the delivery's own confirmation it is confirmed twice; the game is not involved. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -40,6 +41,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-01: fixed in source: a gated commit, v0.0.71-dev2 (17a33250f); gate 14795; the commit was published as the v0.0.71-dev2 head before the snapshot was delivered: The fix ships in v0.0.71-dev2, not in a later snapshot: the earlier step named the next snapshot because the first v0.0.71-dev2 head did not hold the commit yet.
 - 2026-12-01: confirmed by a build: the v0.0.71-dev2 delivery, v0.0.71-dev2 (17a33250f, run 2026_11_30_v0.0.71-dev2_full-v0.0.71-dev2_17a3325); the delivery's 32 MB boot smoke (deliver-smoke.log): The open-country stops calm the fight, the autosave follows and the smoke passes.
 - 2026-12-01: shipped: the v0.0.71-dev2 snapshot, v0.0.71-dev2 (17a33250f; GitHub main 193d35c0b); the dev2 delivery and the kit v0.0.71-dev2-prepush-002, pushed as GitHub main 193d35c0b (tree = 17a33250f): The fix is in the published v0.0.71-dev2 snapshot.
+- 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_engine_smoke.py::EngineSmokeTests.test_a_fight_at_a_wild_stop_is_calmed_for_its_autosave passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 17a33250f: A test harness fault (the boot smoke): the test checks that a fight at a wild stop is calmed for its autosave and that any other hold still fails; with the delivery's own confirmation it is confirmed twice; the game is not involved.
 
 <!-- END GENERATED TIMELINE -->
 

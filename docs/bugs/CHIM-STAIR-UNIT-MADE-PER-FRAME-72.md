@@ -29,11 +29,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev5 (092a8dd6, after v0.0.72-dev4) | 2026-12-05 | gate 15900 | Each distinct stair collision unit is made once, on its own worker, longest first; the frames that use it read it from the unit cache afterwards (the same units and world files) |
+| shipped | a numbered build | v0.0.72-dev5 (ea483f8, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8) | 2026-12-05 | the fix commit 092a8dd6 is an ancestor of the delivered v0.0.72-dev5 build head ea483f8a5 (git merge-base --is-ancestor, checked 2026-12-05); the build passed and only its performance guard failed | The delivered v0.0.72-dev5 build holds the fix; it stays open until a build's stage record shows each stair collision unit made once. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-05: reported in v0.0.71
 - 2026-12-05: fixed in source: a gated commit, v0.0.72-dev5 (092a8dd6, after v0.0.72-dev4); gate 15900: Each distinct stair collision unit is made once, on its own worker, longest first; the frames that use it read it from the unit cache afterwards (the same units and world files)
+- 2026-12-05: shipped: a numbered build, v0.0.72-dev5 (ea483f8, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the fix commit 092a8dd6 is an ancestor of the delivered v0.0.72-dev5 build head ea483f8a5 (git merge-base --is-ancestor, checked 2026-12-05); the build passed and only its performance guard failed: The delivered v0.0.72-dev5 build holds the fix; it stays open until a build's stage record shows each stair collision unit made once.
 
 <!-- END GENERATED TIMELINE -->
 

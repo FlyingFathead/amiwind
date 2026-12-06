@@ -140,6 +140,13 @@ int main(int argc,char **argv){
   assert(!AW_UIColorUsable(104) && !AW_UIColorUsable(189) && AW_UIColorUsable(254) && AW_UIColorUsable(2));
   pal[104*3+2]=234;                                   /* no longer the ramp's colour there: picked as any entry */
   assert(AW_UIColor(255,255,255)==104 && AW_UIColorUsable(104) && !AW_UIColorUsable(189));
+  /* HEART-CHAMBER-COLOURS-TURN-BROWN-72: the dark red ramp written after it is skipped the same way: a dark red asked
+   * for keeps the warm entry it had before the ramp, not the ramp's red at 164 */
+  pal[164*3]=47;pal[164*3+1]=3;pal[164*3+2]=3;        /* the red ramp's (config/scene-palette-red-ramp.json) */
+  pal[3*3]=60;pal[3*3+1]=20;pal[3*3+2]=10;            /* a warm entry */
+  assert(AW_UIColor(47,3,3)==3 && !AW_UIColorUsable(164) && AW_UIColorUsable(3));
+  pal[164*3+1]=4;                                     /* not the ramp's colour there: picked as any entry */
+  assert(AW_UIColor(47,3,3)==164 && AW_UIColorUsable(164));
   memcpy(pal,saved,sizeof(saved));assert(AW_UIColorUsable(104) && AW_UIColorUsable(189));
  }
  /* PAUSE-MENU-CONTINUE-CONFIRM-68: the game's own texts from view/settings.txt ('NAME VALUE' lines, a newline written as

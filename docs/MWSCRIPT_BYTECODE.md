@@ -1,6 +1,6 @@
 # MWScript compiled by the builder
 
-_Last updated with AmiWind v0.0.70-dev5 (29 November 2026)._
+_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -635,7 +635,7 @@ thing is built as a general mechanism, by a rule on the data, not by name:
 - **The engine** (`engine/aga/src/aw_fall.c`) holds a HELD actor at its placed position while its object is there: the
   floor snap at spawn (`aw_scene.c AW_NPCFloor`) leaves it, and a ground point baked by a frame or the actor table is
   replaced by the row's position. Once a script disables the object (or the player takes it), the actor falls: OpenMW's
-  gravity (8.96 m/s squared, 627 game units/s squared) in steps of 1/60 s, every drop counted as the fall height, until
+  gravity (GravityUnits, 627.2 game units/s squared, OpenMW 0.53) in steps of 1/60 s, every drop counted as the fall height, until
   its hull meets the ground or water. The fall starts only when something collidable is under it (the streamed ground
   may not be ready yet). The landing costs the fall damage of the next section, taken from the actor record's health
   with the game's Health Damage sound; under 1 health it dies as by a blow, so `OnDeath` reads 1 (the journal's script stops) and
@@ -654,9 +654,11 @@ where he has 5.
 
 **Slowfall** (OpenMW physicssystem.cpp and movementsolver.cpp): the factor 1 minus the magnitude times 0.005 (0 to 1)
 multiplies the falling speed once each 1/60 s, so a Slowfall settles at a slow, steady descent. On an actor (a Slowfall
-spell cast on the mage before the platform goes) and on the player alike. The player still falls with the engine's own
-gravity, several times the original's ([PHYSICS-GRAVITY-SCALE-36](bugs/PHYSICS-GRAVITY-SCALE-36.md)); the fall height,
-and so the damage, does not depend on the speed.
+spell cast on the mage before the platform goes) and on the player alike. Since v0.0.72 the player falls with the
+original's gravity too, in the same 1/60 s steps with Slowfall inside them ([PLAYER_MOVEMENT.md "Jumping, the air and
+Levitate"](PLAYER_MOVEMENT.md#jumping-the-air-and-levitate); `aw_jump_rules 0` gives back the engine's own gravity, 5.1
+times the original's, [PHYSICS-GRAVITY-SCALE-36](bugs/PHYSICS-GRAVITY-SCALE-36.md)); the fall height, and so the damage,
+does not depend on the speed.
 
 Not yet: a hard landing's knockdown (the damage over Acrobatics times the fatigue term; the combat layer's knockdown
 starts only in a fight) and an NPC's landing sound (DefaultLand); [FALL-LANDING-KNOCKDOWN-62](BUGS.md).
@@ -870,7 +872,8 @@ route (no new opcode, no change of the file's format). What each one stops while
 | PlayerMagic | kept and read; the player cannot ready a spell yet, so nothing else changes |
 | PlayerViewSwitch | the first and third person key does nothing; the view stays as it is |
 | VanityMode | no idle orbit; a running one ends |
-| Teleporting, Levitation | kept and saved for the effects that will read them (Mark, Recall and the Interventions; Levitate) |
+| Teleporting | kept and saved for the effects that will read it (Mark, Recall and the Interventions) |
+| Levitation | since v0.0.72 a Levitate effect on the player is taken off with the game's line sLevitateDisabled and an always-active Levitate does not lift him ([PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md#jumping-the-air-and-levitate)); before, kept and saved only |
 
 A switch a script turns off is independent of the opening's own rule (`aw_story.c`): a control works only when both allow
 it, so the registration on the ship and in the census office behaves as before, and the opening's scripts stay on the

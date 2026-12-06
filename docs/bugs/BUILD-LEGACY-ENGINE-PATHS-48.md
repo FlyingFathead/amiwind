@@ -20,6 +20,25 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.48-dev2 (59791430c) | 2026-12-05 | gate 4109 passed on f1529fdd, which holds it | The legacy town region paths sit behind a named switch (AW_LEGACY_TOWN_REGIONS), fenced from the CHIM towns. |
+| shipped | a numbered build | v0.0.54 (00023b2, build 2026_10_28_v0.0.54_full-final-try2_00023b2) | 2026-12-05 | the fix commit 59791430c is an ancestor of the delivered v0.0.54 build head 00023b2 (git merge-base --is-ancestor, checked 2026-12-05); the earliest delivered build found (build records before v0.0.54 were not checked) | The delivered v0.0.54 build holds the fix. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-10-23: reported in v0.0.48-dev2
+- 2026-12-05: fixed in source: a gated commit, v0.0.48-dev2 (59791430c); gate 4109 passed on f1529fdd, which holds it: The legacy town region paths sit behind a named switch (AW_LEGACY_TOWN_REGIONS), fenced from the CHIM towns.
+- 2026-12-05: shipped: a numbered build, v0.0.54 (00023b2, build 2026_10_28_v0.0.54_full-final-try2_00023b2); the fix commit 59791430c is an ancestor of the delivered v0.0.54 build head 00023b2 (git merge-base --is-ancestor, checked 2026-12-05); the earliest delivered build found (build records before v0.0.54 were not checked): The delivered v0.0.54 build holds the fix.
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category

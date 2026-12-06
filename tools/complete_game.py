@@ -11,13 +11,24 @@ Usage:
         three masters), and with --todo count each feature's open work items by priority from the TODO files (their
         'area' field; only numbers are kept, never their text); curated fields (the way, a name, the interaction
         classes' states) are kept
-  complete_game.py add --from FILE      add or replace curated records (a JSON list of features), validated
+  complete_game.py add --from FILE      add or replace curated records (a JSON list of features, or an object with
+                                        "features", "children", "reconcile", "redirects"), validated
   complete_game.py set KEY FIELD=VALUE ...   change curated fields of one record (way takes a comma list)
   complete_game.py plan --version V --title T --text X | --drop V    the next-versions entry of a version
   complete_game.py meta intro=TEXT | area:KEY:about=TEXT | outside:KEY=NAME ...   the block's own texts and parts
   complete_game.py check    validate the JSON against the schema and the trackers; fail if a rendered page is stale
   complete_game.py render    write the generated blocks of docs/ROADMAP.md and the history page's reconcile marks
-  complete_game.py areas     print every key a TODO item's 'area' may name (features, then the outside parts)
+  complete_game.py areas     print every key a TODO item's 'area' may name (features, their parts, then the outside
+                             parts)
+  complete_game.py tree      print the feature tree: the five areas, their features with their parts, the outside parts
+
+THE FEATURE TREE (TRACKER-FEATURE-LINKING-72, 5 December 2026): a feature may have parts that are followed on their own
+("children": the main quest's ending, and within it the first meeting, the chamber fight, the Heart, the collapse and
+Azura). A part names its parent (a feature or another part) and carries no state of its own: its state is rolled up from
+what is linked to it, a work item by its area and a register entry by its feature field. Every key of the tree (a
+feature, a part, an outside part) is a row a work item or a register entry may name. The check refuses a part whose
+parent is not in the tree, a loop of parents, a register entry whose feature names no row, and a feature that plays as
+the original while an open register entry is linked to it or to one of its parts.
 
 The five areas: the worlds (every space of the three masters, the progress tracker), the game systems (the game
 parity tracker, docs/GAME_FEATURES.md), the scripts (the MWScript tracker), the interactive things (the interaction
@@ -106,6 +117,15 @@ def load(path=DATA):
 
 
 def save(doc, path=DATA):
+    if 'children' in doc:                   # the parts of the features sit right after the features
+        kids, ordered = doc['children'], {}
+        for k, v in doc.items():
+            if k != 'children':
+                ordered[k] = v
+            if k == 'features':
+                ordered['children'] = kids
+        ordered.setdefault('children', kids)
+        doc = ordered
     Path(path).write_text(json.dumps(doc, ensure_ascii=False, indent=1) + '\n', encoding='utf-8', newline='\n')
 
 
@@ -126,6 +146,82 @@ def register():
 
 def zero():
     return {p: 0 for p in PRIORITIES}
+
+
+# ---------------------------------------------------------------- the tree ---------------------------------------------
+
+def children(doc):
+    """The parts of the features (the data's "children"), [] when it has none."""
+    return list(doc.get('children') or [])
+
+
+def row_keys(doc):
+    """Every key a work item's area or a register entry's feature may name: the features, their parts and the outside
+    parts."""
+    return ([f['key'] for f in doc['features']] + [c['key'] for c in children(doc)] +
+            [p['key'] for p in doc['outside']])
+
+
+def top_feature(doc, key):
+    """The feature a part belongs to (walking up its parents), the key itself for a feature or an outside part, or None
+    for a key that is no row (or a loop of parents)."""
+    feats = {f['key'] for f in doc['features']} | {p['key'] for p in doc['outside']}
+    parent = {c['key']: c['parent'] for c in children(doc)}
+    seen = set()
+    while key not in feats:
+        if key not in parent or key in seen:
+            return None
+        seen.add(key)
+        key = parent[key]
+    return key
+
+
+def roll_up(doc, per):
+    """PER ({row key: {P0..P3}}, the counts of count_todo) with every part's counts added to the feature it belongs to:
+    a feature's open work is its own and its parts' together. The parts keep their own counts."""
+    out = {k: dict(v) for k, v in per.items()}
+    for c in children(doc):
+        top = top_feature(doc, c['key'])
+        if top in out and c['key'] in per:
+            for p in PRIORITIES:
+                out[top][p] += per[c['key']][p]
+    return out
+
+
+def tree_problems(doc, bugs):
+    """The tree's own rules (TRACKER-FEATURE-LINKING-72), one line each: a part's parent and its see-also rows are rows
+    of the tree, no loop of parents, every register entry's feature names a row, and no feature plays as the original
+    while an open register entry is linked to it or to one of its parts."""
+    out = []
+    feats = {f['key'] for f in doc['features']}
+    kids = {c['key']: c for c in children(doc)}
+    rows = set(row_keys(doc))
+    for k, c in kids.items():
+        if c['parent'] not in feats and c['parent'] not in kids:
+            out.append('%s: its parent %s is no feature and no part of the tree' % (k, c['parent']))
+        elif top_feature(doc, k) is None:
+            out.append('%s: its parents run in a loop' % k)
+        for s in c.get('see_also', []):
+            if s not in rows or s == k:
+                out.append('%s: see_also %s is no other row of the tree' % (k, s))
+    open_by_feature = {}
+    for i, b in sorted(bugs.items()):
+        fk = b.get('feature')
+        if fk is None:
+            continue
+        if fk not in rows:
+            out.append('register entry %s names the feature %s, which is no row of the tree (complete_game.py areas)'
+                       % (i, fk))
+            continue
+        if b.get('state') in OPEN_BUG:
+            open_by_feature.setdefault(top_feature(doc, fk), []).append(i)
+    for f in doc['features']:
+        still = open_by_feature.get(f['key'], [])
+        if f['state'] == 'plays' and still:
+            out.append('%s: plays as the original while %d open register entr%s linked to it or its parts (%s): its '
+                       'state rolled up from its links is open' % (f['key'], len(still), 'y is' if len(still) == 1
+                                                                    else 'ies are', ', '.join(still[:6])))
+    return out
 
 
 # ---------------------------------------------------------------- the schema -------------------------------------------
@@ -375,10 +471,13 @@ def problems(doc, bugs=None, root=ROOT):
     bugs = register() if bugs is None else bugs
     keys = [f['key'] for f in doc['features']]
     parts = [p['key'] for p in doc['outside']]
+    kids = [c['key'] for c in children(doc)]
     if [a['key'] for a in doc['areas']] != list(AREAS):
         out.append('areas: must be %s, in that order' % ', '.join(AREAS))
-    for k in sorted({k for k in keys + parts if (keys + parts).count(k) > 1}):
-        out.append('%s: a key is used once (features and outside parts together)' % k)
+    every = keys + parts + kids
+    for k in sorted({k for k in every if every.count(k) > 1}):
+        out.append('%s: a key is used once (features, their parts and the outside parts together)' % k)
+    out += tree_problems(doc, bugs)
     for k in sorted(set(doc['todo_measured']['outside']) - set(parts)):
         out.append('todo_measured.outside: %s is not an outside part' % k)
     derived = tracker_records()
@@ -446,6 +545,9 @@ def shown_texts(doc):
     for f in doc['features']:
         for field in ('name', 'missing'):
             yield '%s %s' % (f['key'], field), f[field]
+    for c in children(doc):
+        for field in ('name', 'about'):
+            yield '%s %s' % (c['key'], field), c[field]
     for p in doc['plan']:
         yield 'plan %s' % p['version'], p['title'] + ' ' + p['text']
     for p in doc['outside']:
@@ -563,7 +665,60 @@ def block_complete(doc, bugs):
                                                          ', '.join(WAY_LABEL[w] for w in f['way']),
                                                          cell(f['missing']), work_cell(f, bugs)))
         lines.append('')
+        lines += block_parts(doc, {f['key'] for f in rows})
     return lines
+
+
+def block_parts(doc, area_keys):
+    """The parts of the area's features, each followed on its own (TRACKER-FEATURE-LINKING-72): a table of the part,
+    the row it belongs to and what it covers, parents first. A part has no state of its own (it is rolled up from the
+    work items and register entries linked to it), so a register change never makes the page stale."""
+    names = {f['key']: f['name'] for f in doc['features']}
+    names.update({c['key']: c['name'] for c in children(doc)})
+    kids = []
+
+    def walk(key, seen):                # parents first, each part's own parts right after it, in the data's order
+        for c in children(doc):
+            if c['parent'] == key and c['key'] not in seen:
+                seen.add(c['key'])
+                kids.append(c)
+                walk(c['key'], seen)
+    for f in doc['features']:
+        if f['key'] in area_keys:
+            walk(f['key'], set())
+    if not kids:
+        return []
+    lines = ['The parts followed on their own: each work item and register entry names the part it belongs to, and '
+             'a part is done only when everything linked to it is.', '',
+             '| Part | Part of | What it covers |', '| --- | --- | --- |']
+    for c in kids:
+        lines.append('| %s | %s | %s |' % (cell(c['name']), cell(names.get(c['parent'], c['parent'])), cell(c['about'])))
+    lines.append('')
+    return lines
+
+
+def tree_lines(doc):
+    """The whole tree as indented text (the tree command): each area, its features with their state and their parts
+    below them, then the outside parts. A part shows no state: it is rolled up from the work items and register
+    entries linked to it."""
+    out = []
+
+    def walk(key, depth, seen):
+        for c in children(doc):
+            if c['parent'] == key and c['key'] not in seen:
+                seen.add(c['key'])
+                out.append('%s%s  %s  (part)' % ('  ' * depth, c['key'], c['name']))
+                walk(c['key'], depth + 1, seen)
+    for a in doc['areas']:
+        out.append('%s  %s' % (a['key'], a['name']))
+        for f in doc['features']:
+            if f['area'] == a['key']:
+                out.append('  %s  %s  [%s]' % (f['key'], f['name'], f['state']))
+                walk(f['key'], 2, set())
+    out.append('outside  The work outside the game features')
+    for p in doc['outside']:
+        out.append('  %s  %s' % (p['key'], p['name']))
+    return out
 
 
 def block_next(doc):
@@ -740,8 +895,9 @@ def cmd_measure(args):
     doc['features'] = sorted(by_key.values(), key=lambda f: (order[f['area']], keep.index(f['key'])
                                                              if f['key'] in keep else len(keep)))
     if args.todo:
-        keys = [f['key'] for f in doc['features']] + [p['key'] for p in doc['outside']]
+        keys = row_keys(doc)
         per, live, placed = count_todo(args.todo, keys)
+        per = roll_up(doc, per)
         for f in doc['features']:
             f['todo'] = per[f['key']]
         doc['todo_measured'] = {'date': args.date or doc['updated'], 'live': live,
@@ -760,11 +916,15 @@ def cmd_measure(args):
 
 def cmd_add(args):
     """FILE is a JSON list of feature records, or an object with any of "features" (records added or replaced by
-    key), "reconcile" (records added or replaced by their match) and "redirects" (added or replaced by anchor)."""
+    key), "children" (the parts of features, added or replaced by key), "reconcile" (records added or replaced by their
+    match) and "redirects" (added or replaced by anchor)."""
     doc = load()
     new = json.loads(Path(args.from_file).read_text(encoding='utf-8'))
+    parts = 0
     if isinstance(new, dict):
-        for field, key in (('reconcile', 'match'), ('redirects', 'anchor')):
+        doc.setdefault('children', [])
+        parts = len(new.get('children', []))
+        for field, key in (('children', 'key'), ('reconcile', 'match'), ('redirects', 'anchor')):
             if field in new:
                 old = {r[key]: n for n, r in enumerate(doc[field])}
                 for r in new[field]:
@@ -788,7 +948,8 @@ def cmd_add(args):
         print('\n'.join('complete game: ' + b for b in bad))
         return 1
     save(doc)
-    print('complete game: %d records added or replaced' % len(new))
+    print('complete game: %d records added or replaced' % len(new) + (', %d parts added or replaced' % parts
+                                                                      if parts else ''))
     return 0
 
 
@@ -884,7 +1045,7 @@ def main(argv=None):
     pl.add_argument('--drop')
     me = sub.add_parser('meta')
     me.add_argument('pairs', nargs='+')
-    for name in ('check', 'render', 'areas'):
+    for name in ('check', 'render', 'areas', 'tree'):
         sub.add_parser(name)
     args = p.parse_args(argv)
     if args.cmd is None:
@@ -897,8 +1058,13 @@ def main(argv=None):
     if args.cmd == 'areas':
         for f in doc['features']:
             print('%s\t%s\t%s' % (f['key'], f['area'], f['name']))
+        for c in children(doc):
+            print('%s\tpart of %s\t%s' % (c['key'], c['parent'], c['name']))
         for part in doc['outside']:
             print('%s\toutside\t%s' % (part['key'], part['name']))
+        return 0
+    if args.cmd == 'tree':
+        print('\n'.join(tree_lines(doc)))
         return 0
     bad = problems(doc)
     if bad:

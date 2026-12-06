@@ -8,6 +8,7 @@ import io
 import json
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -153,6 +154,109 @@ class Road(unittest.TestCase):
         self.assertTrue(C.validate({'b': 'x'}, schema))            # a is required
         self.assertTrue(C.validate({'a': 1, 'c': 0}, schema))      # no other field
         self.assertTrue(C.validate({'a': 1, 'b': 'y'}, schema))
+
+
+class FeatureTree(unittest.TestCase):
+    """The feature tree (TRACKER-FEATURE-LINKING-72): the parts of features followed on their own, every key of the
+    tree a row a work item or a register entry may name, a part's state rolled up from its links and never typed."""
+    ENDING = ('quest-main-ending-first-meeting', 'quest-main-ending-chamber-fight', 'quest-main-ending-heart',
+              'quest-main-ending-collapse', 'quest-main-ending-azura')
+
+    def setUp(self):
+        self.doc = C.load()
+        self.bugs = C.register()
+
+    def refused(self, change, word, bugs=None):
+        doc = copy.deepcopy(self.doc)
+        change(doc)
+        found = C.problems(doc, bugs if bugs is not None else self.bugs)
+        self.assertTrue(any(word in p for p in found), (word, found[:5]))
+
+    def test_the_main_quests_ending_is_a_part_with_its_five_steps(self):
+        kids = {c['key']: c for c in C.children(self.doc)}
+        self.assertEqual(kids['quest-main-ending']['parent'], 'quest-main')
+        self.assertIn('endgame-tools', kids['quest-main-ending']['see_also'])
+        self.assertEqual([k for k, c in kids.items() if c['parent'] == 'quest-main-ending'], list(self.ENDING))
+        for k in self.ENDING + ('quest-main-ending',):
+            self.assertEqual(C.top_feature(self.doc, k), 'quest-main', k)
+        rows = C.row_keys(self.doc)
+        self.assertEqual(len(rows), len(set(rows)))
+        self.assertLessEqual(set(self.ENDING), set(rows))
+        self.assertIn('builder', rows)                    # the outside parts are rows too
+        self.assertIsNone(C.top_feature(self.doc, 'no-such-row'))
+
+    def test_the_tree_refuses_a_part_out_of_place(self):
+        part = {'key': 'quest-main-ending-extra', 'parent': 'no-such-feature', 'name': 'An extra step',
+                'about': 'Something the ending does.'}
+        self.refused(lambda d: d['children'].append(dict(part)), 'is no feature and no part of the tree')
+        self.refused(lambda d: d['children'].append(dict(part, parent='builder')), 'is no feature and no part')
+
+        def loop(d):
+            kids = {c['key']: c for c in d['children']}
+            kids['quest-main-ending']['parent'] = 'quest-main-ending-heart'
+        self.refused(loop, 'its parents run in a loop')
+        self.refused(lambda d: d['children'].append(dict(part, parent='quest-main', see_also=['no-such-row'])),
+                     'is no other row of the tree')
+        self.refused(lambda d: d['children'].append(dict(part, key='quest-main', parent='quest-hlaalu')),
+                     'a key is used once')
+        self.refused(lambda d: d['children'].append(dict(part, parent='quest-main', state='plays')),
+                     'unknown field state')                 # a part has no state of its own
+        self.refused(lambda d: d['children'].append(dict(part, parent='quest-main', about='See %s.'
+                                                         % 'ENDGAME-SCRIPT-PARITY-AUDIT-72')), 'names ENDGAME')
+
+    def test_a_register_entry_names_a_row_and_a_playing_feature_has_no_open_entry(self):
+        bugs = copy.deepcopy(self.bugs)
+        bugs['TREE-TEST-ENTRY-72'] = {'id': 'TREE-TEST-ENTRY-72', 'state': 'open', 'feature': 'no-such-row'}
+        self.refused(lambda d: None, 'names the feature no-such-row, which is no row', bugs)
+        plays = next(f for f in self.doc['features'] if f['state'] == 'plays')
+        part = {'key': plays['key'] + '-step', 'parent': plays['key'], 'name': 'A step', 'about': 'One step of it.'}
+        bugs['TREE-TEST-ENTRY-72']['feature'] = part['key']
+        self.refused(lambda d: d['children'].append(dict(part)), 'its state rolled up from its links is open', bugs)
+        bugs['TREE-TEST-ENTRY-72']['state'] = 'fixed'                  # a fixed entry does not hold the row back
+        doc = copy.deepcopy(self.doc)
+        doc['children'].append(dict(part))
+        self.assertEqual([p for p in C.problems(doc, bugs) if plays['key'] in p], [])
+
+    def test_the_roadmap_shows_the_parts_and_the_tree_command_lists_them(self):
+        road = C.ROADMAP.read_text(encoding='utf-8')
+        names = {c['key']: c['name'] for c in C.children(self.doc)}
+        self.assertIn('| Part | Part of | What it covers |', road)
+        at = [road.index('| %s |' % names[k]) for k in ('quest-main-ending',) + self.ENDING]
+        self.assertEqual(at, sorted(at))                   # the parent first, its steps in the data's order
+        lines = C.tree_lines(self.doc)
+        top = lines.index(next(x for x in lines if x.startswith('  quest-main  ')))
+        self.assertTrue(lines[top + 1].startswith('    quest-main-ending  '))
+        self.assertTrue(all(lines[top + 2 + n].startswith('      %s  ' % k) for n, k in enumerate(self.ENDING)))
+        with mock.patch('sys.stdout', new_callable=io.StringIO) as said:
+            self.assertEqual(C.main(['areas']), 0)
+        self.assertIn('quest-main-ending-heart\tpart of quest-main-ending\t', said.getvalue())
+
+    def test_a_parts_work_counts_on_its_feature(self):
+        per = {k: C.zero() for k in C.row_keys(self.doc)}
+        per['quest-main-ending-heart']['P0'] = 2
+        per['quest-main-ending']['P1'] = 1
+        per['quest-main']['P0'] = 1
+        out = C.roll_up(self.doc, per)
+        self.assertEqual(out['quest-main'], {'P0': 3, 'P1': 1, 'P2': 0, 'P3': 0})
+        self.assertEqual(out['quest-main-ending-heart']['P0'], 2)        # the part keeps its own count
+        self.assertEqual(per['quest-main']['P0'], 1)                     # the counts given are not changed
+
+    def test_add_takes_parts_and_replaces_them_by_key(self):
+        part = {'key': 'quest-main-ending-heart', 'parent': 'quest-main-ending', 'name': 'The Heart',
+                'about': 'The Heart breaks after its hits.'}
+        doc = copy.deepcopy(self.doc)
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / 'parts.json'
+            src.write_text(json.dumps({'children': [part]}), encoding='utf-8')
+            with mock.patch.object(C, 'load', return_value=doc), mock.patch.object(C, 'save') as save, \
+                    mock.patch('sys.stdout', new_callable=io.StringIO) as said:
+                rc = C.main(['add', '--from', str(src)])
+        self.assertEqual(rc, 0, said.getvalue())
+        saved = save.call_args[0][0]
+        heart = [c for c in saved['children'] if c['key'] == 'quest-main-ending-heart']
+        self.assertEqual(heart, [part])
+        self.assertEqual(len(saved['children']), len(self.doc['children']))
+        self.assertIn('1 parts added or replaced', said.getvalue())
 
 
 if __name__ == '__main__':

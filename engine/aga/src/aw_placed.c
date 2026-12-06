@@ -105,6 +105,23 @@ static int placed_drawn(unsigned reference){
     for(i=0;i<count;i++)if(refs[i]==reference)return 1;
     return 0;
 }
+/* MWSCRIPT-ROTATE-PLACED-ITEM-72 (AZURA-RING-NOT-IN-WORLD-72; OpenMW 0.53 transformationextensions.cpp OpRotate: a script
+ * turns any reference of the loaded cell): every drawn row of REFERENCE turns by D (Quake angles, as aw_mwhost.c turns
+ * an entity: Rotate Z is yaw), kept within one turn. The Ring of Azura's ringAzuraScript turns it Rotate Z 30 every
+ * frame until it is used; before, the call found no entity and only counted a miss. 1 when one is drawn here. Declared
+ * here and by its caller (aw_mwhost.c AWF_ROTATE), not in aw_placed.h. */
+int AW_PlacedTurn(unsigned reference,const float *d);
+int AW_PlacedTurn(unsigned reference,const float *d){
+    int i,k,turned=0;float *a;
+    if(!reference || !count || level_world!=sv.worldmodel)return 0;
+    for(i=0;i<count;i++){
+        if(refs[i]!=reference)continue;
+        a=ents[i].angles;
+        for(k=0;k<3;k++){a[k]+=d[k];if(a[k]>=360)a[k]-=360;else if(a[k]<=-360)a[k]+=360;}
+        turned=1;
+    }
+    return turned;
+}
 int AW_PlacedCount(void){return level_world==sv.worldmodel?count:0;}
 int AW_PlacedModels(void){return level_world==sv.worldmodel?placed_models_used:0;}
 /* The drawn rows by distance from the player's eye, nearest first (at most 16): for the two test commands below. */

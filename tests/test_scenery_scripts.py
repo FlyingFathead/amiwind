@@ -49,6 +49,27 @@ class ObjectTurns(unittest.TestCase):
         self.assertIn('sv_player->v.v_angle[1]-=step;', rotate)
         self.assertIn('sv_player->v.fixangle=1;', rotate)
 
+    def test_rotate_turns_a_drawn_placed_item(self):
+        # MWSCRIPT-ROTATE-PLACED-ITEM-72 (AZURA-RING-NOT-IN-WORLD-72): the Ring of Azura's own script turns it Rotate Z 30
+        # until it is used; an item the placed list draws has no entity and no room placement, and its Rotate was
+        # counted as missed, so the ring stood still
+        rotate = case(self.host, 'case AWF_ROTATE:{', 'case AWF_GETEFFECT:')
+        self.assertIn('AW_PlacedTurn(transform_reference(instance,target),d)', rotate)
+        self.assertIn('placed_turns++;rotations++;return 1;', rotate)
+        # after the movers, before the miss; turned as an entity is (Quake's yaw the other way round from z)
+        self.assertLess(rotate.index('AW_MoverTurn(mover_reference(instance,target),d)'),
+                        rotate.index('AW_PlacedTurn('))
+        self.assertLess(rotate.index('AW_PlacedTurn('), rotate.index('rotations_missed++'))
+        self.assertIn("if(k=='z')d[1]=-step;else if(k=='x')d[0]=step;else if(k=='y')d[2]=step;", rotate)
+        self.assertIn('Placed items turned by a script\'s Rotate: %lu', self.host)
+        placed = code('aw_placed.c')
+        turn = placed[placed.index('int AW_PlacedTurn(unsigned reference,const float *d){'):]
+        turn = turn[:turn.index('\n}\n')]
+        # every drawn copy of that reference, on the map the list was made for
+        self.assertIn('if(!reference || !count || level_world!=sv.worldmodel)return 0;', turn)
+        self.assertIn('if(refs[i]!=reference)continue;', turn)
+        self.assertIn('a=ents[i].angles;', turn)
+
     def test_setangle_getangle_rotateworld_use_the_object_angles(self):
         setangle = case(self.host, 'case AWF_SETANGLE:{', 'case AWF_MOVE:case AWF_MOVEWORLD:{')
         self.assertIn('AW_MoveScriptObjectAngleSet((unsigned char)axis[0],numbers[0].f,&q)', setangle)

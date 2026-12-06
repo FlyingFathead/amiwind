@@ -9,7 +9,7 @@
 | Where | tools/perf_db.py ingest of a folder of runs and results |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.66 (last seen) |
+| Persists in | fixed in v0.0.67 |
 | Severity | medium: One changed file hid every run after it from the performance database, so a backfill silently stopped part-way. |
 | Family | Build speed (`build-speed`) |
 | Playtest version | v0.0.66 |
@@ -28,11 +28,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev1 (7f55cf75) | 2026-11-17 | gate 11051 passed on 4cd3fdd4, which holds it; tests/test_perf_db.py test_a_folder_ingest_goes_on_after_a_conflict | a changed file in a folder ingest is reported as a conflict of that file and the rest of the folder is still read |
+| shipped | a numbered build | v0.0.67 (2b08667, build 2026_11_19_v0.0.67_full-v0.0.67-release-try2_2b08667) | 2026-12-05 | the fix commit 7f55cf751 is an ancestor of the delivered v0.0.67 build head 2b08667 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.67-dev1 (6458e88), with no delivery record | The delivered v0.0.67 build holds the fix. |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_perf_db.py::PerfDbTests.test_a_folder_ingest_goes_on_after_a_conflict passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 7f55cf751 | A tooling fault: the test changes one stored file and checks that it is refused and reported while the rest of the folder is still read; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-16: reported in v0.0.66
 - 2026-11-17: fixed in source: a gated commit, v0.0.67-dev1 (7f55cf75); gate 11051 passed on 4cd3fdd4, which holds it; tests/test_perf_db.py test_a_folder_ingest_goes_on_after_a_conflict: a changed file in a folder ingest is reported as a conflict of that file and the rest of the folder is still read
+- 2026-12-05: shipped: a numbered build, v0.0.67 (2b08667, build 2026_11_19_v0.0.67_full-v0.0.67-release-try2_2b08667); the fix commit 7f55cf751 is an ancestor of the delivered v0.0.67 build head 2b08667 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.67-dev1 (6458e88), with no delivery record: The delivered v0.0.67 build holds the fix.
+- 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_perf_db.py::PerfDbTests.test_a_folder_ingest_goes_on_after_a_conflict passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 7f55cf751: A tooling fault: the test changes one stored file and checks that it is refused and reported while the rest of the folder is still read; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

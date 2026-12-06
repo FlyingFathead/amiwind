@@ -389,6 +389,13 @@ WEAK int AW_GiveCountBoxOpen(void){return 0;}
 /* dbg noburden's mode (aw_move.c, DBG-NOBURDEN-62): off in fixtures without the movement code. */
 WEAK int AW_MoveNoBurdenOn(void){return 0;}
 WEAK void AW_MoveNoBurdenSet(int on){(void)on;}
+/* JUMP-LEVITATE-ICARIAN-PHYSICS-72: the player's air inertia (aw_move.c; aw_loadfail.c's New Game reset), none in
+ * fixtures without the movement code; aw_walk.c's fall and flight hooks, which aw_move.c sets, for fixtures with
+ * aw_move.c and no aw_walk.c (NULL: no hook) */
+WEAK void AW_MoveAirInertia(float xy[2]){xy[0]=xy[1]=0;}
+WEAK void AW_MoveAirReset(void){}
+WEAK int (*aw_walk_fall)(struct edict_s *p,float *move_vz,float *end_vz);
+WEAK int (*aw_walk_levitating)(struct edict_s *p);
 /* superspeed's endless stamina (aw_combat.c, DBG-SUPERSPEED-62): nothing to fill in fixtures without the fight sheet. */
 WEAK void AW_CombatPlayerFatigueFill(void){}
 /* The places known on the map (aw_actorstate.c, ShowMap and the cells entered, MAP-ORIGINAL-POI-66) and the cells'

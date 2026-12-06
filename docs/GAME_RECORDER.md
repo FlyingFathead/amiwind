@@ -1,6 +1,6 @@
 # Gameplay recorder
 
-_Last updated with AmiWind v0.0.72-dev4 (4 December 2026)._
+_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -275,6 +275,19 @@ once with Sunder. His death script turns the two Akula doors 45 degrees over 4.5
 checks: the game runs on in the cavern, he is dead and disabled, both doors turned through their own entity
 (`GetAngle` before and after, and the `Rotate` count of `aw_mwscript_status`), and the cell door to Akulakhan's
 Chamber, used with E, loads the chamber.
+
+A fifth, `tests/sessions/endgame_start.txt`, starts with `dbg aw nerevarine` alone: a new game, reset as New Game
+does, with Hors at level 30 and the main quest done up to its last step, at the door of Dagoth Ur's first chamber
+(the arrival of the Facility Cavern's exit door 258122 in Dagoth Ur, Lower Facility, turned round to face the
+chamber's door 257763). Nothing is given, raised or set by hand. Its six steps check the place (`GetPos`), the sheet
+(level 30, every attribute and skill 100, health 390, magicka 100, menus and controls on), the quest's stages
+(`A2_6_Incarnate` 50, `B8_All_Nerevarine` and `B8_All_Hortator` 50, `B8_MeetVivec` 55, `C3_DestroyDagoth` still 0,
+`HeartDestroyed` and `DestroyBlight` still 0, the Nerevarine faction joined, 27 reputation), the gear (Wraithguard
+worn with `wraithguardEquipped` 1, Sunder in the right hand doing no harm for four seconds, the shield, the armour,
+Keening, the Moon-and-Star and the potions carried), then the chamber's door used with E: the Facility Cavern loads
+with Dagoth Ur's first form alive, and a walk takes the player within his greeting's reach. What the command sets
+and the record each part comes from: `config/endgame-start.json` and
+[AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md).
 
 Each part of a journey (`part A`, `part B`) runs as its own game: part B starts the engine again and loads the save
 part A wrote. The journey file is the session-script language of `tools/engine_smoke.py` with four more words:

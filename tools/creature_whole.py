@@ -28,6 +28,11 @@ import hashlib
 
 import numpy as np
 
+# The whole route, guarded by the look book page CLIFF-RACER-WHOLE (docs/lookbook/CLIFF-RACER-WHOLE.md;
+# CREATURE-RACER-MESH-SPIKE-58, LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72): the profile read and every source triangle on
+# its source vertices on the racer's own table; the builder's early check tools/whole_model_check.py stops a build
+# whose racer is not whole.
+# LOOKBOOK CLIFF-RACER-WHOLE: confirmed by the maintainer 2026-12-05 on v0.0.72-dev4; a change here must pass this page
 # the library task's method on this route (creature_library.bake; actor_units.creature_inputs keys it apart)
 METHOD = 'skeletal-whole'
 
@@ -211,3 +216,4 @@ def unit(task):
         return key, {'files': files, 'record': record}, time.time() - t0, None
     except Exception as error:  # noqa: BLE001 (the mesh is reported with its error, as creature_library._unit does)
         return key, None, time.time() - t0, '%s: %s' % (type(error).__name__, error)
+# LOOKBOOK CLIFF-RACER-WHOLE end

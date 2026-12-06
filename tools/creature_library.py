@@ -113,6 +113,12 @@ def variant_path(mesh, scale=1.0, mover=False):
     return base + ('_m' if mover else '') + '.mdl'
 
 
+# The cliff racer's route, guarded by the look book page CLIFF-RACER-WHOLE (docs/lookbook/CLIFF-RACER-WHOLE.md;
+# CREATURE-RACER-MESH-SPIKE-58, LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72): a mesh whose gallery profile says whole takes the
+# whole route (tools/creature_whole.py), and the stage stops on a whole-profile model that is not whole; the builder's
+# early check tools/whole_model_check.py stops a build whose racer is not whole, whatever route baked it.
+# LOOKBOOK CLIFF-RACER-WHOLE: confirmed by the maintainer 2026-12-05 on v0.0.72-dev4; a change here must pass this page
+# REGRESSION CREATURE-RACER-MESH-SPIKE-58: broke in v0.0.66-dev3 by 209a12cf7; fixed in v0.0.67-dev3 (cfcc4d9a3); guarded by tests/test_whole_model_check.py; a change here must keep that test passing
 def bake(data, palette, meshes, out_id1, jobs=1, method=DEFAULT_METHOD, bipedal=None, scales=None, corpses=None):
     """Bake every mesh in MESHES ({mesh: [creature ids]}, plan()['meshes']) into OUT_ID1/progs.
 
@@ -229,6 +235,8 @@ def bake(data, palette, meshes, out_id1, jobs=1, method=DEFAULT_METHOD, bipedal=
             raise ValueError('Creature library: a model whose profile keeps it whole is not whole '
                              '(creature_surface):\n  %s' % '\n  '.join(surface['stops']))
     return done, failed
+# REGRESSION CREATURE-RACER-MESH-SPIKE-58 end
+# LOOKBOOK CLIFF-RACER-WHOLE end
 
 
 def _unit(task):

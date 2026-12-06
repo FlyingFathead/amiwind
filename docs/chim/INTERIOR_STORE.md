@@ -16,6 +16,7 @@ _Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
   - [The room record](#the-room-record)
   - [The room map's keys](#the-room-maps-keys)
   - [End poses of the scripts' animation groups (v0.0.68)](#end-poses-of-the-scripts-animation-groups-v0068)
+  - [Animated objects: mover parts and the room's track file (v0.0.72)](#animated-objects-mover-parts-and-the-rooms-track-file-v0072)
   - [The rooms' fine dressing (v0.0.72)](#the-rooms-fine-dressing-v0072)
   - [The rooms' effects (v0.0.72)](#the-rooms-effects-v0072)
 - [Engine changes](#engine-changes)
@@ -170,6 +171,19 @@ draws the placement's faces through that tint's colour table (16 KB, made from t
 draws the tint) and keeps a surface cache per tint as it does per level; `aw_warm_light 0` turns every tint off.
 Bits 5 to 7 stay 0. Engines before 0.13 refuse a 0.13 file with the usual message.
 
+A tint's table leans each row toward its hue by a weight that falls with the light: full at the brightest rows,
+none from row 38 on, where the rows are the plain colour map's. For the red tint that left a dim red-lit surface
+the colour map's brown (most of Akulakhan's Chamber's placements are drawn at rows 33 to 35, where the weight was
+0.07 to 0.12). The red tint keeps at least
+`aw_red_tint_floor` percent of its hue on every row (default 70, saved; 0 is the plain table), and the scene palette
+carries a dark red ramp for it to reach (`config/scene-palette-red-ramp.json`, 16 entries written after the ice
+ramp; the interface's colour picks skip them). Measured against the original's lit colour (each texture under its
+placement's own light, mixed toward the room's fog) in the 207 measured rooms with red-tinted placements, at fog
+levels 0, 4, 8, 12 and 15, with and without a torch: a mean error of 13.83 before, 12.65 with the ramp alone,
+11.16 with the ramp and the floor at 70; the floor is worse than the ramp alone in 54 of the rooms, by at most 1.62
+(Vivec, Arena Storage, three red placements of 183). In the chamber the fog colour (47, 1, 2) now draws the ramp's
+(47, 3, 3) where it drew (32, 20, 12).
+
 ### The interior store
 
 `chimi/world.cwi` and its pack files: the exterior world's index layout (header, settings, file table, model
@@ -242,6 +256,47 @@ the group's end state instead:
 
 Measured on the rooms of the v0.0.68-dev8 line (see the receipt of a build): the census found 19 model and group
 pairs whose end pose differs from the model as placed, 50 placements in 16 rooms.
+
+### Animated objects: mover parts and the room's track file (v0.0.72)
+
+The collapse of Akulakhan's Chamber after the Heart of Lorkhan is destroyed is the original's global script EndGame
+playing the group Death1 on two placed objects: Akulakhan (`in_akulakhan00`, 14 moving nodes over 26.6 s, the sound
+keys `endboom1` to `endboom4`) and the rope bridge (`in_dagoth_bridge00`, one node turning over 4 s, the key
+`ropebridge`). In the original, an object plays its own keyframe file's group, every node with its keys, holds the last
+pose when the group ends, plays each `sound:` text key at the object as the group passes it, and the collision its
+drawn shapes give moves with their nodes, while an authored collision node that no key moves stays (OpenMW, read:
+`mwrender/objectanimation.cpp`, `mwscript/animationextensions.cpp`, `mwmechanics/character.cpp`,
+`components/nifbullet/bulletnifloader.cpp`). An end pose alone (the section above) would skip the whole collapse, so
+the objects in `config/object-movers.json` are played as tracks instead:
+
+- The `chim-interiors` stage reads each listed object's group once from the game data (`tools/object_movers.py`
+  `room_plan`: the moving nodes, each one's motion against the drawn rest in room units, the sound keys; the listed
+  `sounds` must equal the keyframe file's keys, else the stage stops) and cuts every placement of it into one
+  placement per part (`cut_room`): the still part and one part per moving node, each part its nodes' own faces,
+  unreduced (the parts together hold exactly the source's faces; the stage checks it), each at the object's own spot.
+  The parts take no detail budget, no recipe and no end pose. The parts' geometry is written into the stage's own
+  work folder (`work/object-movers/<room>t<type>.mwpak`, one per type of the room, `<room>.mwpak` for a room without
+  types), never into the room stage's work folder it reads.
+- Collision as the original: a model with an authored collision keeps it on its still part and its moving parts are
+  nonsolid (Akulakhan); a model without one keeps each part's own faces as its collision (the rope bridge), and the
+  engine turns and moves that collision with the part.
+- `rooms/<record>.awt`, beside each record (every type of a room with types): `AWRT`, u16 1, u16 0, u32 rows, then
+  per part u32 placement number, u32 object reference, u16 mover (0xFFFF the still part), u16 flags (1: the part
+  collides with its own faces); then u32 objects and per object its reference, its record's bytes and the track
+  record (`AWTK`, `tools/object_movers.py` and `engine/aga/src/aw_track.h`), padded to 4. At most 262,144 bytes. The
+  room heap check counts it as a block of its own after the record.
+- The script stage interns the listed sounds (`tools/mwscript/moversound.py`), so the engine plays each key by name.
+- The engine: `chim_room.c` reads the track file after the record, before the placements, into a block of its own
+  (a zone without room for it makes the room grow, as for its models); every part answers the frames' door hook
+  (`aw_hinged_door.c`), so it is a mover; `PlayGroup Death1` on the object (`aw_mwhost.c`, before the end-pose table)
+  starts its parts (`aw_trackplay.c`): each frame every moving part and its tiles are turned and moved where the track
+  says, about the object's own placement, the sound keys play once at the object as they pass, the last frame is held.
+  The play is kept as the named fact `amiwind:track:<reference>`: a room loaded after it shows the object at its last
+  frame, silent. The console's script status line "PlayGroup on animated objects" counts the plays, the parts, the
+  sound keys and the misses.
+- Not seen in the original, inferred from these rules: a body lying on the rope bridge falls once the bridge's part
+  has turned away under it (the fall itself is the engine's fall of actors and bodies, not this module). The
+  original's files have no camera shake for the collapse; its earthquake is the moving parts and the sound keys.
 
 ### The rooms' fine dressing (v0.0.72)
 

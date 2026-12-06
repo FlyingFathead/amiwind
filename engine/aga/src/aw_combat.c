@@ -3839,6 +3839,16 @@ int AW_CombatBodyRestRecord(edict_t *e,float base[3],int *first,int *kind,int *o
     if(kind)*kind=s->rest_kind;
     return 1;
 }
+/* DEAD-BODY-FALLS-72 (aw_fall.c): 1 when E is a body whose death has played (its rest done; a body laid or placed dead),
+ * 0 while its death still plays (body_rest moves it), -1 when E is no body. Declared here and by its caller, not in
+ * aw_combat.h (the CHIM world stage keys it). */
+int AW_CombatBodyStill(edict_t *e);
+int AW_CombatBodyStill(edict_t *e) {
+    slot_t *s=slot_of(e);
+    if(!s)return placed_dead(e)?1:-1;
+    if(!s->f.dead || s->state!=S_DEAD)return -1;
+    return s->rest==2 || s->rolled || !body_rest_on || !aw_combat_body_rest || s->state_time>=duration(s,G_DEATH)?1:0;
+}
 int AW_CombatKnockRestRecord(edict_t *e,float base[3],float stand[3],int *kind,int *on) {
     slot_t *s=slot_of(e);
     if(on)*on=knock_rest_on;

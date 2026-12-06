@@ -1,6 +1,6 @@
 # Magic effects
 
-_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
+_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -259,7 +259,8 @@ paid, the roll made and the spell sent on the cast's release key, not at the pre
 little magicka, a power used today) come at the press, with no gesture.
 
 Not yet: resistances from abilities, reflection,
-and the effects that need other systems to read their magnitude: Levitate and the other movement effects move nothing,
+and the effects that need other systems to read their magnitude: Paralyze and Swift Swim do not yet change the
+player's movement (Levitate, Jump, Slowfall and Water Walking do, [PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md#jumping-the-air-and-levitate)),
 and a Shield effect on the player does not soften the blows that land on it (the inventory window adds it to the armour
 rating; `COMBAT-SHIELD-EFFECT-NO-ARMOR-61`). When a Fortify Attribute effect on the player ends, the stat sheet keeps
 it as a raised modifier plus a drop counted as damage (`PLAYER-FORTIFY-END-AS-DAMAGE-61`). Light lights the player with

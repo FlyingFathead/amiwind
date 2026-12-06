@@ -195,12 +195,12 @@
    "checked": {}
   },
   "disablelevitation": {
-   "effect": "none",
-   "missing": "The switch is kept and saved, but nothing reads it: a Levitate spell still lands and stays on the player, where the original ends it with a message that levitation is not allowed here. The engine has no Levitate movement for the switch to stop: a Levitate effect only spares the player fall damage.",
+   "effect": "part",
+   "missing": "A Levitate effect on the player ends with the game's message and the player cannot fly, as in the original; an always-active Levitate (an ability) stays on his list without lifting him, where the original takes it off, and people and creatures do not levitate yet.",
    "register": [
     "MWSCRIPT-TELEPORT-LEVITATE-SWITCHES-UNREAD-68"
    ],
-   "basis": "source",
+   "basis": "test",
    "in_play": [],
    "checked": {}
   },
@@ -311,12 +311,12 @@
    "checked": {}
   },
   "enablelevitation": {
-   "effect": "none",
-   "missing": "The switch is kept and saved, but nothing reads it: the engine has no Levitate movement for it to allow again, and a Levitate effect only spares the player fall damage.",
+   "effect": "full",
+   "missing": "",
    "register": [
     "MWSCRIPT-TELEPORT-LEVITATE-SWITCHES-UNREAD-68"
    ],
-   "basis": "source",
+   "basis": "test",
    "in_play": [],
    "checked": {}
   },
@@ -2156,7 +2156,9 @@
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-SETHEALTH-ZERO-NO-DEATH-66": "confirmed in play: v0.0.72-dev5 (ea483f8)"
+   }
   },
   "setheavyarmor": {
    "effect": "part",

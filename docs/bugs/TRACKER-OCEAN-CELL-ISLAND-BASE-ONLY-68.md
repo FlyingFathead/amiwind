@@ -9,7 +9,7 @@
 | Where | the CHIM import's open-sea results and the CHIM progress tracker |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.68-dev7 (last seen) |
+| Persists in | fixed in v0.0.68-dev9 |
 | Severity | low: wrong island counts in the progress tracker; two of Solstheim's open-sea cells wait for their measurement before the build takes them |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Playtest version | 2026_11_22_v0.0.68-dev7_full-v0.0.68-dev7_24d3fb0 |
@@ -29,12 +29,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev8 (aa9305a1) | 2026-11-23 | gate 12760 | the CHIM import of the open sea names each cell's island set from the master that holds its record; -29,23 and -28,24 measured as Solstheim's open sea and listed for the module (153 cells); -6,26 and -20,14 back on Vvardenfell |
 | shipped | the v0.0.68-dev9 build | v0.0.68-dev9 (aa9305a1) | 2026-11-23 | the delivered build holds the commit (the planning item's shipped list) | the fix is in a numbered build; not yet confirmed by a play check |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_chim_ocean.py::Cells.test_each_cells_set_comes_from_the_master_that_holds_its_record and tests/test_cell_progress.py::ResultTests.test_an_open_sea_cell_takes_the_island_of_the_set_its_record_names passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix aa9305a1 | A tracker fault: the tests check that an open-sea cell takes the island of the master that holds its record; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-22: reported in v0.0.68-dev7
 - 2026-11-23: fixed in source: a gated commit, v0.0.68-dev8 (aa9305a1); gate 12760: the CHIM import of the open sea names each cell's island set from the master that holds its record; -29,23 and -28,24 measured as Solstheim's open sea and listed for the module (153 cells); -6,26 and -20,14 back on Vvardenfell
 - 2026-11-23: shipped: the v0.0.68-dev9 build, v0.0.68-dev9 (aa9305a1); the delivered build holds the commit (the planning item's shipped list): the fix is in a numbered build; not yet confirmed by a play check
+- 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_chim_ocean.py::Cells.test_each_cells_set_comes_from_the_master_that_holds_its_record and tests/test_cell_progress.py::ResultTests.test_an_open_sea_cell_takes_the_island_of_the_set_its_record_names passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix aa9305a1: A tracker fault: the tests check that an open-sea cell takes the island of the master that holds its record; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -109,6 +111,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [KIT-LINK-NOT-IN-CODE-BLOCK-72](KIT-LINK-NOT-IN-CODE-BLOCK-72.md): A ready kit's path was handed over as plain text instead of a code block
 - [KIT-READY-PING-MISSES-ANSWER-71](KIT-READY-PING-MISSES-ANSWER-71.md): The repeating release-ready alert keeps repeating after the maintainer has answered, because another reader takes the answer first
 - [LOOKBOOK-COUNT-READS-REGISTER-TREE-70](LOOKBOOK-COUNT-READS-REGISTER-TREE-70.md): The confirmed-pages reminder counts the look book pages of an older worktree, not of the line being made
+- [MAINTAINER-PICTURES-NOT-KEPT-72](MAINTAINER-PICTURES-NOT-KEPT-72.md): Pictures sent with bug reports were not kept, and the locations shown on their debug overlay were not written into the register entries
 - [MESH-EXPORT-FULL-67](MESH-EXPORT-FULL-67.md): tools/mesh_export.py writes no texture names in its material file and no texture coordinates
 - MONITOR-WARNINGS-ROW-54 (no report page): Requested: the Toolkit build monitor gathers every warning of a build in one yellow row, Warnings: N with a view of the lines
 - [MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69](MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69.md): The script tracker lists two add-on scripts as placed only in cells the image does not carry, although their cells are in the image: scripts with no function have no binding, and only bindings were counted
@@ -135,6 +138,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [REGISTER-STATUS-SINCE-NOT-SHOWN-72](REGISTER-STATUS-SINCE-NOT-SHOWN-72.md): A bug page does not say at the top whether the bug is open, fixed or closed or since when, and fixed or closed bugs still head their page and the register's list as persisting
 - [REGISTER-STEP-RENDERS-ALL-PAGES-68](REGISTER-STEP-RENDERS-ALL-PAGES-68.md): Every single closure step or field change in the bug register rewrites all of its generated pages, so a batch of steps for a handful of entries takes half an hour
 - [REGISTER-WRITE-EINVAL-68](REGISTER-WRITE-EINVAL-68.md): Writing the bug tracker's files sometimes fails with an invalid-argument error and leaves them half written
+- [RELEASE-CHECKS-DROP-SPEC-POINTS-72](RELEASE-CHECKS-DROP-SPEC-POINTS-72.md): The v0.0.72-dev5 in-game check for dbg vanish leaves out its no-damage and fly-through-walls parts and asks for a lock to be picked, although vanish opens locks without a pick
 - [RELEASE-ROUTE-NO-LOOKBOOK-69](RELEASE-ROUTE-NO-LOOKBOOK-69.md): The release route did not run the look book of confirmed behaviour on the release image, though every development snapshot's delivery does
 - [RELEASE-ROUTE-REGISTER-COPY-STALE-70](RELEASE-ROUTE-REGISTER-COPY-STALE-70.md): A finding filed while the release route runs makes the route's second check stop: the release tree's copy of the bug register is older than the work list
 - [RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69](RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69.md): The release route skipped the step that records which work items a release carries, without a message, when it was started without that step's two arguments

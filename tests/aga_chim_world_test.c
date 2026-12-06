@@ -1786,6 +1786,29 @@ static void roomdoor(void){
     printf("roomdoor ok%c",10);
 }
 
+/* ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72: a room loads whole with the track
+ * hook set, as the game sets it (aw_trackplay.c AW_TrackInit). The test room
+ * has no rooms/doorroom.awt: the hook hears (NULL, 0) at the load and at the
+ * end, and the room's placements stand. In v0.0.72-dev6 the track file's open
+ * cleared the pack, the placements were laid over the record and the load
+ * failed ("a placement names a model the record does not list"). */
+extern void (*chim_room_track)(const unsigned char *data, long bytes);
+static int track_calls,track_nonempty;
+static void track_hook(const unsigned char *data,long bytes){
+    track_calls++;if(data||bytes)track_nonempty++;
+}
+static void roomtrack(void){
+    reset_engine();Chim_Init();
+    chim_room_track=track_hook;track_calls=track_nonempty=0;
+    begin_map(room_map);assert(ChimRoom_Active());frame_at(64,64,40);
+    assert(track_calls>=1 && !track_nonempty);
+    assert(door_solid(-100,-100) && door_solid(124,90));
+    end_map();
+    assert(!ChimRoom_Active() && !track_nonempty);
+    chim_room_track=NULL;
+    printf("roomtrack ok%c",10);
+}
+
 /* PICKUP-PLACED-58: a placed item taken from a CHIM room (chim_room.c
  * ChimRoom_Hide): the plain box (reference 1002) leaves the room, not solid
  * and its efrags gone, only once; a reference with a cut piece's bits matches
@@ -2902,6 +2925,7 @@ int main(int argc,char **argv){
     else if(!strcmp(argv[1],"door"))door();
     else if(!strcmp(argv[1],"roomdoor"))roomdoor();
     else if(!strcmp(argv[1],"roomtake"))roomtake();
+    else if(!strcmp(argv[1],"roomtrack"))roomtrack();
     else if(!strcmp(argv[1],"sight"))sight();
     else if(!strcmp(argv[1],"roomsight"))roomsight();
     else if(!strcmp(argv[1],"roomwater"))roomwater();

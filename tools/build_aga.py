@@ -1883,7 +1883,10 @@ ACTOR_LOGIC_LINES = (b'// Compiled game logic (default on since v0.0.57): the ga
                      b'aw_creature_box 1\n'
                      b'// Fight slots (sixteen since v0.0.68): the actors that fight at a time. "dbg combat slots 4" in\n'
                      b'// the console gives the cap before, for a comparison (MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68).\n'
-                     b'aw_combat_slots 16\n')
+                     b'aw_combat_slots 16\n'
+                     b'// The jump, the air move, the fall and Levitate by the original\'s rules (v0.0.72,\n'
+                     b'// JUMP-LEVITATE-ICARIAN-PHYSICS-72): 0 = the fixed jump and the engine\'s own gravity, as before.\n'
+                     b'aw_jump_rules 1\n')
 
 
 def stage_water_plane_config(id1):

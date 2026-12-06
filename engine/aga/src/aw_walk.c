@@ -218,10 +218,18 @@ int AW_WaterWalkCastable(edict_t *e)
     return !t.startsolid && !t.allsolid && t.fraction>=1;
 }
 
+/* JUMP-LEVITATE-ICARIAN-PHYSICS-72 (aw_move.c sets them under aw_jump_rules; NULL in the fixtures without it):
+ * aw_walk_levitating 1 while the player flies: no gravity, no hold on the ground, no glue to it;
+ * aw_walk_fall: the player's fall this frame (the host's frame time, read there) by the original's gravity in OpenMW's
+ * physics steps, as *MOVE_VZ (the up speed that moves him as those steps do this frame) and *END_VZ (his up speed after
+ * them); 0 = Quake's sv_gravity. */
+int (*aw_walk_levitating)(edict_t *p);
+int (*aw_walk_fall)(edict_t *p, float *move_vz, float *end_vz);
 void AW_WalkPlayer(edict_t *p)
 {
     trace_t floor;
     qboolean swimming, held=false, waterjump;
+    int air=0;float move_vz=0,end_vz=0;
     /* CHIM: load the chunk ring around the player before moving it. */
     if(aw_chim_player)aw_chim_player(p->v.origin);
     /* Water Walking: feet under the surface go up onto it before the move (OpenMW's step start) */
@@ -229,7 +237,8 @@ void AW_WalkPlayer(edict_t *p)
     swimming=SV_CheckWater(p);
     waterjump=((int)p->v.flags & FL_WATERJUMP)!=0;
     SV_CheckStuck(p);
-    if(!swimming && !waterjump && p->v.velocity[2]<=0 && support(p,0.5f,&floor)) {
+    if(!actor_step && !swimming && !waterjump && aw_walk_levitating && aw_walk_levitating(p))air=1;
+    if(!air && !swimming && !waterjump && p->v.velocity[2]<=0 && support(p,0.5f,&floor)) {
         held=true;ground(p,&floor);
         if(!actor_step)floor_held=0;
         /* Follow an uphill tangent without converting gravity to sideways
@@ -241,9 +250,16 @@ void AW_WalkPlayer(edict_t *p)
         }
     } else {
         p->v.flags=(int)p->v.flags & ~FL_ONGROUND;
-        if(!swimming && !waterjump)SV_AddGravity(p);
+        if(!air && !swimming && !waterjump) {
+            if(!actor_step && aw_walk_fall && aw_walk_fall(p,&move_vz,&end_vz)) {
+                air=2;p->v.velocity[2]=move_vz;
+            } else SV_AddGravity(p);
+        }
     }
     SV_WalkMove(p);
+    /* Off the ground still: the up speed is the fall's own after the steps; a collision does not change it (OpenMW
+     * keeps the inertia, movementsolver.cpp: a ceiling holds the rising player until it is spent) */
+    if(air==2 && !((int)p->v.flags & FL_ONGROUND))p->v.velocity[2]=end_vz;
     /* Only a previously supported walker follows downward steps. Jumping,
      * free fall, swimming and noclip must never be glued to nearby ground. */
     /* The step rules follow the ground down as OpenMW's ground test does: 64 Morrowind units (16). */

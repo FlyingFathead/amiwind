@@ -32,11 +32,20 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.66-dev9 (1604c6f79) | 2026-12-05 | gate 10922 passed on 803f83cd, which holds it | Overlapping bodies walk apart, and an arrival steps off an actor standing on the arrival point. |
+| shipped | a numbered build | v0.0.66 (ad5e9a0, build 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0) | 2026-12-05 | the fix commit 1604c6f79 is an ancestor of the delivered v0.0.66 build head ad5e9a0 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.66-dev9 (803f83c), with no delivery record | The delivered v0.0.66 build holds the fix; it stays open until an arrival onto an actor is seen in play. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-15: reported in v0.0.66-dev5
 - 2026-11-15: seen again in v0.0.66-dev7: Seen on the v0.0.66-dev7 image (FS-UAE at 32 MB Fast, JIT): the guard (128967) at 268 44 39 by the arrival point 266 36 55 after the return; "player is stuck." 3,498 times until part A ended.
 - 2026-11-15: seen again in v0.0.66-dev9: Looked for on the v0.0.66-dev9 image (FS-UAE at 32 MB Fast, JIT): no "player is stuck." line in either part of the opening journey and no "Arrival:" line after step 6, because no actor stood on the street door's arrival point; the case was ...
+- 2026-12-05: fixed in source: a gated commit, v0.0.66-dev9 (1604c6f79); gate 10922 passed on 803f83cd, which holds it: Overlapping bodies walk apart, and an arrival steps off an actor standing on the arrival point.
+- 2026-12-05: shipped: a numbered build, v0.0.66 (ad5e9a0, build 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0); the fix commit 1604c6f79 is an ancestor of the delivered v0.0.66 build head ad5e9a0 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.66-dev9 (803f83c), with no delivery record: The delivered v0.0.66 build holds the fix; it stays open until an arrival onto an actor is seen in play.
 
 <!-- END GENERATED TIMELINE -->
 

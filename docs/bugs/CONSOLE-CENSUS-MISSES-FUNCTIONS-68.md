@@ -9,7 +9,7 @@
 | Where | docs/CONSOLE_COMMANDS_MORROWIND.md and its census config/mwscript-console.json |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.68-dev1 (last seen) |
+| Persists in | fixed in v0.0.68-dev8 |
 | Severity | low: readers see fewer commands than the console accepts and fewer planned ones than remain; the game itself is unchanged |
 | Family | Debug commands and remote control (`debug-commands`) |
 | Playtest version | v0.0.68-dev1 |
@@ -28,11 +28,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev4 (b35188d3) | 2026-11-21 | gate 12269 | Every function of the script language has a row in the table of the original's console commands (de18a40ee); 105 of the 107 added already ran when typed, two stay planned, and a test fails when a function has no row. |
+| shipped | a numbered build | v0.0.68-dev8 (08793a6, build 2026_11_22_v0.0.68-dev8_full-v0.0.68-dev8_08793a6) | 2026-12-05 | the fix commit b35188d32 is an ancestor of the delivered v0.0.68-dev8 build head 08793a6 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.68-dev4 (9b63c3c), with no delivery record; the dev8 build passed and only its performance guard failed | The delivered v0.0.68-dev8 build holds the fix. |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_mwscript_console.py::Census.test_every_function_of_the_compiler_has_a_row passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix b35188d32 | A tooling fault (the console census page): the test checks that every function of the script compiler has a row; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-20: reported in v0.0.68-dev1
 - 2026-11-21: fixed in source: a gated commit, v0.0.68-dev4 (b35188d3); gate 12269: Every function of the script language has a row in the table of the original's console commands (de18a40ee); 105 of the 107 added already ran when typed, two stay planned, and a test fails when a function has no row.
+- 2026-12-05: shipped: a numbered build, v0.0.68-dev8 (08793a6, build 2026_11_22_v0.0.68-dev8_full-v0.0.68-dev8_08793a6); the fix commit b35188d32 is an ancestor of the delivered v0.0.68-dev8 build head 08793a6 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.68-dev4 (9b63c3c), with no delivery record; the dev8 build passed and only its performance guard failed: The delivered v0.0.68-dev8 build holds the fix.
+- 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_mwscript_console.py::Census.test_every_function_of_the_compiler_has_a_row passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix b35188d32: A tooling fault (the console census page): the test checks that every function of the script compiler has a row; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -44,6 +48,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 
 - [AW-20260928-14](AW-20260928-14.md): Master debug toggle omits coordinates
 - [COMPANION-PICK-RMB-33](COMPANION-PICK-RMB-33.md): The right mouse button does not pick a companion: "MOUSE3 is unbound"
+- [CONSOLE-CATALOGUE-MISSES-COMMANDS-72](CONSOLE-CATALOGUE-MISSES-COMMANDS-72.md): The console command catalogue, which feeds the in-game help and the console commands page, leaves out 46 of the engine's commands and 187 of its settings
 - [CONSOLE-COMMAND-SHADOWED-BY-CVAR-36](CONSOLE-COMMAND-SHADOWED-BY-CVAR-36.md): dbg combat and dbg animkit options never ran: their console commands share a name with a cvar, so Quake refused the command and the cvar answered
 - [CONSOLE-EQUIP-SKIPS-ONPCEQUIP-66](CONSOLE-EQUIP-SKIPS-ONPCEQUIP-66.md): The original's console Equip on the player wears the item without its script's OnPCEquip: Wraithguard equipped with player->equip leaves wraithguardEquipped at 0
 - [CONSOLE-GETPOS-SCRATCH-ORIGIN-66](CONSOLE-GETPOS-SCRATCH-ORIGIN-66.md): The console's GetPos on an actor answers a point near 0 instead of where the actor stands (dagoth_ur_2->getpos y read -0.43 while he stood at y 3700)

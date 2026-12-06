@@ -30,6 +30,7 @@
 #include "aw_security.h"
 #include "aw_vanish.h"
 #include "chim/chim.h"
+#include "aw_trackplay.h"
 
 #define HD_ROWS 2048		/* placed doors in the table (the original game has 1,026) */
 #define HD_BASES 256		/* DOOR base records named by the rows */
@@ -450,6 +451,7 @@ static int overlaps(hd_door_t *d){
 static int is_player(int n){return n>0 && svs.clients && svs.clients[0].edict && EDICT_NUM(n)==svs.clients[0].edict;}
 void AW_HingedDoorTick(double seconds){
     int i,who;hd_door_t *d;float next,old;
+    if(sv.active)AW_TrackTick();          /* the animated objects (aw_trackplay.c): nothing in a room without them */
     if(mover_pending)movers_pending();   /* WORLD-BUTTONS-62: a moved mover loaded again goes where it was left */
     if(!moving || !sv.active)return;
     if(seconds>.1)seconds=.1;
@@ -960,6 +962,7 @@ void AW_HingedDoorSpawn(void){
 }
 int AW_HingedDoorPlacement(unsigned pid,unsigned reference,const float *origin,float radius,float *yaw){
     int i,row;hd_door_t *d;
+    if(AW_TrackPlacement(pid,reference,origin))return 1;   /* a part of an animated object (aw_trackplay.c) */
     if((row=door_row(reference))<0)return AW_MoverPlacement(pid,reference);   /* WORLD-BUTTONS-62 */
     for(i=0;i<placed_count;i++){
         d=&placed[i];
@@ -1110,6 +1113,7 @@ int AW_HingedDoorLockedSound(void){
 }
 void AW_HingedDoorInit(void){
     Cmd_AddCommand("aw_hinged_door",command);
+    AW_TrackInit();                       /* the animated objects of the CHIM rooms (ENDGAME-CHAMBER-COLLAPSE-63) */
     aw_hinged_use=AW_HingedDoorUse;aw_hinged_hint=AW_HingedDoorHint;aw_hinged_spawn=AW_HingedDoorSpawn;
     aw_hinged_aim=AW_HingedDoorAimDistance;   /* HUD-TEXTS-OVERLAP-67: the one focus a frame */
     aw_hinged_tick=AW_HingedDoorTick;aw_hinged_map_begin=AW_HingedDoorMapBegin;aw_hinged_protect=AW_HingedDoorProtect;

@@ -77,10 +77,16 @@ def unit_inputs(data_files, media, music, config, rooms=None, addons=None, prese
     from mwscript.rooms import room_table, table_digest
     # the room maps the player's PositionCell loads (the repo's room lists): keyed by what the table holds
     from mwscript.aftercensus import CONFIG as AFTER_CENSUS
+    from mwscript.endgamestart import CONFIG as ENDGAME_START
     inputs = {'compiler': compiler_identity(), 'config': sha(config),
               'rooms': table_digest(room_table() if rooms is None else rooms),
               # DBG-HORS-AFTER-CENSUS-67: the path out of the census office the script AW_AfterCensus is read from
-              'after-census.json': sha(AFTER_CENSUS)}
+              'after-census.json': sha(AFTER_CENSUS),
+              # DBG-AW-ENDGAME-START-72: what the script AW_EndgameStart ('dbg aw nerevarine') is read from
+              'endgame-start.json': sha(ENDGAME_START)}
+    # ENDGAME-CHAMBER-COLLAPSE-63: the animated objects' sound ids interned in SNDS (tools/mwscript/moversound.py)
+    from mwscript.moversound import CONFIG as OBJECT_MOVERS
+    inputs['object-movers.json'] = sha(OBJECT_MOVERS)
     for name in MASTERS:
         path = child_ci(Path(data_files), name, required=False)
         inputs[name] = sha(path) if path else None
@@ -108,6 +114,10 @@ def build(data_files, media, music, out, config=CONFIG, addons=None, presented=N
     # out of the census office, read from the game's own scripts (tools/mwscript/aftercensus.py), compiled with them
     from mwscript.aftercensus import inject as after_census
     after = after_census(data)
+    # DBG-AW-ENDGAME-START-72: 'dbg aw nerevarine' starts AW_EndgameStart once after it: the main quest up to its last
+    # step, every statement the game's own (tools/mwscript/endgamestart.py), compiled with the others
+    from mwscript.endgamestart import inject as endgame_start
+    endgame = endgame_start(data)
     soundtrack = Path(music) / 'soundtrack.json' if music else None
     mapper = MediaMap.from_files(data, Path(media) / 'media-coverage.json',
                                  soundtrack if soundtrack and soundtrack.is_file() else None)
@@ -146,6 +156,10 @@ def build(data_files, media, music, out, config=CONFIG, addons=None, presented=N
     # this image binds
     from mwscript.objectsound import object_sounds
     program.object_sounds, object_counts = object_sounds(program, addons=addons)
+    # ENDGAME-CHAMBER-COLLAPSE-63: the animated objects' sound keys (config/object-movers.json), interned in SNDS so the
+    # engine plays them by name as a room's object track passes them (aw_trackplay.c)
+    from mwscript.moversound import intern_mover_sounds
+    mover_sounds = intern_mover_sounds(program)
     raw, sizes = awms.write(program, compiled, binds, conf)
     awms.read(raw)   # the output schema: the file reads back
     for row in awms.scripts(awms.read(raw)):
@@ -175,6 +189,8 @@ def build(data_files, media, music, out, config=CONFIG, addons=None, presented=N
               'object_sounds': dict(object_counts, rows=len(program.object_sounds),
                                     objects=len({r['reference'] for r in program.object_sounds}),
                                     sounds=sorted({program.sounds.rows[r['sound']]['id'] for r in program.object_sounds})),
+              # ENDGAME-CHAMBER-COLLAPSE-63: the animated objects' sound keys interned in SNDS
+              'object_mover_sounds': mover_sounds,
               # EXPANSION-SCRIPT-LIMITS-66: the script engine's tables as the file plans them, and how they were counted
               'tables': {k: sizes_plan[k] for k in ('instances', 'cells', 'parked', 'park_cells')},
               'tables_counted': sizes_plan['report'],
@@ -182,6 +198,7 @@ def build(data_files, media, music, out, config=CONFIG, addons=None, presented=N
               'local_names': getattr(program, 'local_names_report', None),
               'player_moves': moves,
               'after_census': after,
+              'endgame_start': endgame,
               'new_game': {'scripts': new_game['scripts'], 'counts': new_game['counts'],
                            'controls': new_game['controls'],
                            'actors': sorted(d['id'] for d in new_game['disabled'] if d['type'] in newgame.ACTOR_TYPES)},

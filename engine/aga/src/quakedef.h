@@ -541,6 +541,11 @@ int ChimRoom_Hide(unsigned reference,int hide);   /* chim/chim_room.c: a room's 
 int ChimRoom_Has(unsigned reference);             /* chim/chim_room.c: the loaded room's drawn placements of REFERENCE */
 void AW_MwscriptRoomShift(float shift[3]);
 int AW_MwscriptAfterCensus(void);   /* aw_mwhost.c: start AW_AfterCensus on the next tick (DBG-HORS-AFTER-CENSUS-67) */
+/* DBG-AW-ENDGAME-START-72 ('dbg aw nerevarine'): aw_mwhost.c starts AW_EndgameStart on the next tick and then puts the
+ * endgame's gear on as the inventory window does (0: no such script on this disk); aw_levelup.c gives the new character
+ * the sheet of a strong endgame character at LEVEL (0: not given) */
+int AW_MwscriptEndgameStart(void);
+int AW_LevelupEndgame(int level);
 int AW_ObjectLockLevel(unsigned int reference,int original);
 int AW_MusicScriptTrack(int track);
 int AW_MusicTrackByName(const char *path);   /* aw_music.c: a music file's soundtrack number by its stem, -1 none */

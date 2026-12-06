@@ -22,7 +22,7 @@ unsigned short d_8to16table[256];
 static byte palette[768],tile[128*128],night[128*128],baseline_fog[4096];
 static unsigned short tile16[128*128];
 static int opens,inside,cloud_fixture,particle_seen,night_fixture,night_coverage_fixture;
-static cvar_t *night_light,*night_tint;
+static cvar_t *night_light,*night_tint,*red_floor;
 static cvar_t *land_fill,*enabled,*fog_enabled,*type,*sun_enabled,*clouds_enabled,*cloud_speed,*cloud_type,*night_clouds,*cloud_control,*day_clouds,*stars_enabled,*night_enabled,*night_mode,*star_twinkle;
 static int nargs=1;static char *argument="";static void (*type_command)(void),(*speed_command)(void),(*cloud_type_command)(void),(*night_clouds_command)(void),(*cloud_control_command)(void),(*day_clouds_command)(void),(*night_mode_command)(void);
 server_t sv;
@@ -39,7 +39,7 @@ vec3_t vpn={1,0,0},vright={0,-1,0},vup={0,0,1},r_origin;
 cvar_t aw_drawdistance={"aw_drawdistance","540",0,0,540};
 int AW_Interior(void){return inside;}
 void Con_Printf(char *fmt,...){}
-void Cvar_RegisterVariable(cvar_t *c){c->value=atof(c->string);if(!strcmp(c->name,"aw_land_fill"))land_fill=c;if(!strcmp(c->name,"aw_night_light"))night_light=c;if(!strcmp(c->name,"aw_night_tint"))night_tint=c;if(!strcmp(c->name,"aw_nightsky_mode"))night_mode=c;if(!strcmp(c->name,"aw_starsky"))stars_enabled=c;if(!strcmp(c->name,"aw_star_twinkle"))star_twinkle=c;if(!strcmp(c->name,"aw_nightsky"))night_enabled=c;if(!strcmp(c->name,"aw_daynight"))enabled=c;if(!strcmp(c->name,"aw_fog"))fog_enabled=c;if(!strcmp(c->name,"aw_sky_type"))type=c;if(!strcmp(c->name,"aw_sun"))sun_enabled=c;if(!strcmp(c->name,"aw_clouds"))clouds_enabled=c;if(!strcmp(c->name,"aw_skyspeed"))cloud_speed=c;if(!strcmp(c->name,"aw_cloud_type"))cloud_type=c;if(!strcmp(c->name,"aw_night_clouds"))night_clouds=c;if(!strcmp(c->name,"aw_cloud_control"))cloud_control=c;if(!strcmp(c->name,"aw_day_clouds"))day_clouds=c;if(!strcmp(c->name,"aw_drawdistance_auto"))c->value=0;}
+void Cvar_RegisterVariable(cvar_t *c){c->value=atof(c->string);if(!strcmp(c->name,"aw_red_tint_floor"))red_floor=c;if(!strcmp(c->name,"aw_land_fill"))land_fill=c;if(!strcmp(c->name,"aw_night_light"))night_light=c;if(!strcmp(c->name,"aw_night_tint"))night_tint=c;if(!strcmp(c->name,"aw_nightsky_mode"))night_mode=c;if(!strcmp(c->name,"aw_starsky"))stars_enabled=c;if(!strcmp(c->name,"aw_star_twinkle"))star_twinkle=c;if(!strcmp(c->name,"aw_nightsky"))night_enabled=c;if(!strcmp(c->name,"aw_daynight"))enabled=c;if(!strcmp(c->name,"aw_fog"))fog_enabled=c;if(!strcmp(c->name,"aw_sky_type"))type=c;if(!strcmp(c->name,"aw_sun"))sun_enabled=c;if(!strcmp(c->name,"aw_clouds"))clouds_enabled=c;if(!strcmp(c->name,"aw_skyspeed"))cloud_speed=c;if(!strcmp(c->name,"aw_cloud_type"))cloud_type=c;if(!strcmp(c->name,"aw_night_clouds"))night_clouds=c;if(!strcmp(c->name,"aw_cloud_control"))cloud_control=c;if(!strcmp(c->name,"aw_day_clouds"))day_clouds=c;if(!strcmp(c->name,"aw_drawdistance_auto"))c->value=0;}
 void Cvar_SetValue(char *name,float value){if(!strcmp(name,"aw_nightsky_mode")){night_mode->value=value;return;}if(!strcmp(name,"aw_skyspeed")){cloud_speed->value=value;return;}if(!strcmp(name,"aw_sky_type")){type->value=value;return;}if(!strcmp(name,"aw_cloud_type")){cloud_type->value=value;return;}if(!strcmp(name,"aw_night_clouds")){night_clouds->value=value;return;}if(!strcmp(name,"aw_cloud_control")){cloud_control->value=value;return;}if(!strcmp(name,"aw_day_clouds")){day_clouds->value=value;return;}assert(!strcmp(name,"aw_drawdistance"));aw_drawdistance.value=value;}
 void Cmd_AddCommand(char *name,void (*fn)(void)){if(!strcmp(name,"aw_nightsky_mode_set"))night_mode_command=fn;if(!strcmp(name,"aw_sky_type_set"))type_command=fn;if(!strcmp(name,"aw_skyspeed_set"))speed_command=fn;if(!strcmp(name,"aw_cloud_type_set"))cloud_type_command=fn;if(!strcmp(name,"aw_night_clouds_set"))night_clouds_command=fn;if(!strcmp(name,"aw_cloud_control_set"))cloud_control_command=fn;if(!strcmp(name,"aw_day_clouds_set"))day_clouds_command=fn;}
 int Cmd_Argc(void){return nargs;}char *Cmd_Argv(int n){return n?argument:"aw_sky_type_set";}
@@ -838,11 +838,87 @@ static int night_light_checks(void){
     puts("night light: legacy by default; light-space night dims light, keeps hue, shades unlit pixels");
     return 0;
 }
+/* HEART-CHAMBER-COLOURS-TURN-BROWN-72: Akulakhan's Chamber's fog (47 1 2) and its red-lit surfaces drew brown: the scene
+ * palette had no dark red, and the red placement tint's table took the colour map's brown on its dim rows. A palette
+ * like the scene's (warm browns and greys, the fog grey, cream, black) with the dark red ramp of
+ * config/scene-palette-red-ramp.json written over it (the entries are the arguments, INDEX:R,G,B, from the config): the
+ * fog ramp reaches a red entry at every distance, and with the red tint floor (aw_red_tint_floor, default 70) a grey
+ * texel lit red at row 35 draws red; the torch's 16 brighter rows draw it brighter and still red. Today's tables (no
+ * ramp, no floor) draw both brown, and the ramp alone leaves the dim grey brown: both checked, so the fixture shows
+ * the fault it guards. */
+static byte red_colormap[64*256];
+static int redish(byte i){return red(i)>=24 && red(i)*10>green(i)*17 && red(i)*10>blue(i)*17;}
+static void red_room_palette(int count,char **entries,int with_ramp){
+    int i,k,row,best,d,bd,c[3];float b;
+    for(i=0;i<224;i++){int v=12+i;palette[3*i]=(byte)v;palette[3*i+1]=(byte)(v*23/25);palette[3*i+2]=(byte)(v*37/50);}
+    for(i=224;i<254;i++){palette[3*i]=102;palette[3*i+1]=119;palette[3*i+2]=136;}
+    palette[3*254]=238;palette[3*254+1]=221;palette[3*254+2]=170;palette[3*255]=palette[3*255+1]=palette[3*255+2]=0;
+    palette[3*10]=palette[3*10+1]=palette[3*10+2]=100;                  /* the grey texel */
+    for(k=0;with_ramp && k<count;k++){
+        int index,r,g,bl;
+        assert(sscanf(entries[k],"%d:%d,%d,%d",&index,&r,&g,&bl)==4 && index>0 && index<224 && index!=10);
+        palette[3*index]=(byte)r;palette[3*index+1]=(byte)g;palette[3*index+2]=(byte)bl;
+    }
+    /* the colour map: each entry at the row's light, the nearest entry (tools/prepare_quake.py colormap_bytes) */
+    for(row=0;row<64;row++){
+        b=1-row/63.0f;if(b<.15f)b=.15f;
+        for(i=0;i<256;i++){
+            for(k=0;k<3;k++)c[k]=(int)(palette[3*i+k]*b);
+            best=0;bd=0x7fffffff;
+            for(k=0;k<256;k++){
+                d=(c[0]-palette[3*k])*(c[0]-palette[3*k])+(c[1]-palette[3*k+1])*(c[1]-palette[3*k+1])+(c[2]-palette[3*k+2])*(c[2]-palette[3*k+2]);
+                if(d<bd){bd=d;best=k;}
+            }
+            red_colormap[row*256+i]=(byte)best;
+        }
+    }
+    vid.colormap=red_colormap;host_basepal=palette;AW_StateReset();AW_FogInit();R_InitDayNight();
+}
+/* a fresh red table, the way a room with a red placement asks for it (r_surf.c R_SurfaceTable, r_tint_wanted) */
+static void red_table_build(void){
+    if(r_tint_colormap[2]){free(r_tint_colormap[2]);r_tint_colormap[2]=NULL;}
+    r_tint_wanted=1<<2;R_SetSkyFrame();assert(r_tint_colormap[2] && !r_tint_wanted);
+}
+static int red_room_checks(int count,char **entries){
+    model_t m;const unsigned char *fog;int i,k,level,flushed,dim,torch;
+    assert(count==16);
+    memset(&m,0,sizeof m);m.entities="{\"classname\" \"worldspawn\" \"_aw_sky_mode\" \"interior\"}";
+    /* today's tables: no ramp, no floor */
+    red_room_palette(count,entries,0);R_SetSkyBackground(&m);
+    assert(red_floor && red_floor->archive && red_floor->value==70);
+    red_floor->value=0;red_table_build();
+    fog=R_InteriorFogColours(47,1,2);assert(fog);
+    assert(!redish(fog[15*256+10]));                                    /* the far fog: brown */
+    assert(!redish(r_tint_colormap[2][35*256+10]));                     /* the dim red-lit grey: brown */
+    /* the ramp alone: the far fog is red, the dim red-lit grey still brown (the plain table's rows below 38) */
+    red_room_palette(count,entries,1);R_SetSkyBackground(&m);red_floor->value=0;red_table_build();
+    assert(R_InteriorFogColours(0,0,0));                                /* the one cached ramp: built again */
+    fog=R_InteriorFogColours(47,1,2);assert(fog);
+    for(i=0;i<256;i++)assert(redish(fog[15*256+i]));                    /* every colour, fully fogged: red */
+    for(k=0;k<count;k++){                                               /* a dark red texel: red at every distance */
+        int index,r,g,bl;assert(sscanf(entries[k],"%d:%d,%d,%d",&index,&r,&g,&bl)==4);
+        if(r>=64 || !redish((byte)index))continue;
+        for(level=0;level<16;level++)assert(redish(fog[level*256+index]));
+    }
+    assert(!redish(r_tint_colormap[2][35*256+10]));
+    /* the ramp and the floor (the default 70): the dim red-lit grey draws red, the torch brighter and still red */
+    flushed=flushes;red_floor->value=70;R_SetSkyFrame();assert(flushes>flushed);   /* the red table follows in place */
+    dim=r_tint_colormap[2][35*256+10];torch=r_tint_colormap[2][(35-16)*256+10];
+    assert(redish((byte)dim) && redish((byte)torch) && luma((byte)torch)>luma((byte)dim));
+    flushed=flushes;R_SetSkyFrame();assert(flushes==flushed);           /* unchanged: no rebuild */
+    red_floor->value=0;R_SetSkyFrame();assert(!redish(r_tint_colormap[2][35*256+10]));
+    red_floor->value=70;R_SetSkyFrame();assert(r_tint_colormap[2][35*256+10]==dim);
+    printf("red room: fog %d (%d %d %d), dim red-lit grey %d (%d %d %d), with the torch %d (%d %d %d)\n",
+        fog[15*256],red(fog[15*256]),green(fog[15*256]),blue(fog[15*256]),dim,red((byte)dim),green((byte)dim),blue((byte)dim),
+        torch,red((byte)torch),green((byte)torch),blue((byte)torch));
+    return 0;
+}
 int main(int argc,char **argv){
     model_t m;int i,warm,dark;float phase;aw_state_t saved;
     int parity_mode=argc==2 && !strcmp(argv[1],"--protected-parity");
     if(argc==2 && !strcmp(argv[1],"--night-rust"))return night_rust_checks();
     if(argc==2 && !strcmp(argv[1],"--night-light"))return night_light_checks();
+    if(argc>=2 && !strcmp(argv[1],"--red-room"))return red_room_checks(argc-2,argv+2);
     for(i=0;i<256;i++){
         palette[3*i]=((i>>5)&7)*255/7;palette[3*i+1]=((i>>2)&7)*255/7;palette[3*i+2]=(i&3)*85;
         d_8to16table[i]=i*7;

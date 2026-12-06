@@ -32,6 +32,12 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72](FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72.md) (open): When Dagoth Ur's first form dies in the Facility Cavern, the death sparkles his script enables and plays do not appear. Why: The death sparkles are a particle-only activator, one of those the room conversion leaves out
+
 ## Bugs in the same category
 
 Family: Content silently missing from a build (`build-content-missing`). Every omission is receipted; payload and entity counts are compared with the last release; shipped features are on by default. See [families](README.md#families).

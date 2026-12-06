@@ -450,6 +450,20 @@ class NativeSourceTests(unittest.TestCase):
             cflags=['-fsanitize=undefined,float-cast-overflow','-fno-sanitize-recover=all'],
             arguments=['--night-rust'])
 
+    def test_red_room_fog_and_red_tint_reach_the_red_ramp(self):
+        # HEART-CHAMBER-COLOURS-TURN-BROWN-72: Akulakhan's Chamber's fog and red-lit surfaces drew brown. The palette's
+        # dark red ramp (its entries from config/scene-palette-red-ramp.json) through the engine's own fog ramp and red
+        # tint table with its floor (aw_red_tint_floor): red at every fog distance, the dim red-lit grey red, the torch
+        # brighter and still red; today's tables brown (aga_daynight_test.c --red-room)
+        import json
+        ramp = json.loads((ROOT / 'config/scene-palette-red-ramp.json').read_text(encoding='utf-8'))
+        entries = ['%d:%d,%d,%d' % (row['index'], *row['rgb']) for row in ramp['entries']]
+        self.assertEqual(len(entries), 16)
+        self.compile_run('aga_daynight_test.c', [Path(SOURCE)/'src'/n for n in
+            ('r_sky.c','aw_fog.c','aw_horizon.c','aw_clock.c','aw_state.c','r_part.c','mathlib.c','d_sky.c')],
+            cflags=['-fsanitize=undefined,float-cast-overflow','-fno-sanitize-recover=all'],
+            arguments=['--red-room', *entries])
+
     def test_night_source_stars_are_one_native_pixel_behind_art_world_and_moons(self):
         self.compile_run('aga_daynight_test.c', [Path(SOURCE)/'src'/n for n in
             ('r_sky.c','aw_fog.c','aw_horizon.c','aw_clock.c','aw_state.c','r_part.c','mathlib.c','d_sky.c')],
@@ -1066,11 +1080,43 @@ class NativeSourceTests(unittest.TestCase):
 
     def test_hinged_doors_turn_hold_lock_and_follow_chim_placements(self):
         # AW-20260928-12: ordinary hinged doors on the engine's own collision (world.c), 90 degrees in one second.
+        # ENDGAME-CHAMBER-COLLAPSE-63: the frames' door hook and the tick ask the animated objects first (aw_trackplay.c,
+        # its rules alone here: a room without a track file answers nothing, so the doors behave as before)
         self.compile_run("aga_hinged_door_test.c", [ROOT/"engine/aga/src/aw_hinged_door.c", Path(SOURCE)/"src/world.c",
-                                                    Path(SOURCE)/"src/mathlib.c"],
+                                                    Path(SOURCE)/"src/mathlib.c", ROOT/"engine/aga/src/aw_trackplay.c",
+                                                    ROOT/"engine/aga/src/aw_track.c"],
+                         defines=['AW_TRACKPLAY_HOST_TEST'],
                          argument_sets=[["table"], ["badtable"], ["door"], ["chim"], ["census"], ["locks"], ["kept"], ["movers"], ["turns"],
                                         ["traps"], ["containerlocks"], ["owners"], ["adopt"], ["touch"]],
                          cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all"])
+
+    def test_animated_objects_take_playgroup_before_the_pose_table(self):
+        # ENDGAME-CHAMBER-COLLAPSE-63: on v0.0.72-dev5 a PlayGroup Death1 on Akulakhan or the rope bridge (CHIM placements
+        # without an entity) went to the pose table, found no row and nothing moved. Now the animated objects of the
+        # loaded room take it first (aw_trackplay.c; its rules: tests/test_track_native.py TrackPlayNative).
+        host = (ROOT/"engine/aga/src/aw_mwhost.c").read_text(encoding="utf-8")
+        case = host[host.index('    case AWF_PLAYGROUP:case AWF_LOOPGROUP:{'):]
+        case = case[:case.index('    case AWF_GETRACE:')]
+        self.assertLess(case.index('AW_TrackPlay(transform_reference(instance,target),group))track_plays++;'),
+                        case.index('AW_ObjPosePlay(transform_reference(instance,target),group,group_loops,group_mode)'))
+        self.assertIn('int AW_MwscriptSoundAt(const char *id,const float *at,int key){', host)
+        self.assertIn('AW_TrackCounts(tc);', host)
+        hinged = (ROOT/"engine/aga/src/aw_hinged_door.c").read_text(encoding="utf-8")
+        self.assertIn('if(AW_TrackPlacement(pid,reference,origin))return 1;', hinged)
+        self.assertIn('if(sv.active)AW_TrackTick();', hinged)
+        self.assertIn('AW_TrackInit();', hinged)
+        room = (ROOT/"engine/aga/src/chim/chim_room.c").read_text(encoding="utf-8")
+        load = room[room.index('static int RoomLoad (const char *name)\n{'):]
+        # the track file is read before the placements (the door hook needs its rows), into a block of its own
+        self.assertLess(load.index('sprintf (path, "rooms/%s.awt", name);'), load.index('room.count = (int)h.count;'))
+        self.assertIn('ChimZone_Alloc (&room.track, (int)tbytes, CHIM_KIND_CHUNK, 0x7f11)', load)
+        end = room[room.index('void ChimRoom_End (void)'):]
+        self.assertIn('chim_room_track (NULL, 0);', end[:end.index('\n}')])
+        # the room's track file is never past what the builder may write (tools/object_movers.py TRACK_MAX)
+        self.assertIn('tbytes > 262144', load)
+        self.assertIn('aw_track.c aw_trackplay.c', (ROOT/"engine/aga/Makefile").read_text(encoding="utf-8"))
+        # chim.h is the world's build key: the hook is declared in chim_room.c and aw_trackplay.c, not there
+        self.assertNotIn('chim_room_track', (ROOT/"engine/aga/src/chim/chim.h").read_text(encoding="utf-8"))
 
     def test_object_poses_end_state_of_a_scripts_group_on_a_placed_object(self):
         # MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68: PlayGroup / LoopGroup on a placed object takes the group's end pose from the
@@ -1130,6 +1176,26 @@ class NativeSourceTests(unittest.TestCase):
         self.compile_run("aga_move_test.c", [ROOT/"engine/aga/src"/n for n in
                          ("aw_move.c", "aw_move_rules.c", "sv_user.c", "mathlib.c", "aw_state.c")],
                          cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all"])
+
+    def test_jump_air_fall_and_levitate_follow_the_original(self):
+        # JUMP-LEVITATE-ICARIAN-PHYSICS-72: the engine's own frame (sv_user.c SV_AirMove, aw_move.c, the game code's
+        # pre-think, aw_walk.c and sv_phys.c's walk) on a synthetic floor: getJump from the live Acrobatics (307.6
+        # original units/s at 35, landing after 0.98 s; 7753.7 under the Scroll of Icarian Flight, the fall held at
+        # MaxFallSpeed -4005.5 and the landing's fall damage after the 7 s), the air move x 0.675 and x 1, the running
+        # jump, Levitate along the view and DisableLevitation (OpenMW 0.53 character.cpp, movementsolver.cpp,
+        # spelleffects.cpp). aw_jump_rules 0, the fixed 150 units/s jump, misses each number.
+        self.compile_run("aga_jump_test.c", [ROOT/"engine/aga/src"/n for n in
+                         ("aw_move.c", "aw_move_rules.c", "sv_user.c", "aw_walk.c", "sv_phys.c", "mathlib.c",
+                          "aw_state.c", "aw_effects.c")],
+                         cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all"])
+        # the shipped default, the New Game reset of the air inertia, the game's line for a disabled levitation
+        import build_aga
+        self.assertIn(b"\naw_jump_rules 1\n", build_aga.ACTOR_LOGIC_LINES)
+        self.assertIn('AW_ResetRegister("the player\'s air inertia",reset_air,digest_air);',
+                      (ROOT/"engine/aga/src/aw_loadfail.c").read_text(encoding="utf-8"))
+        self.assertIn("'sLevitateDisabled'", (ROOT/"tools/prepare_levelup.py").read_text(encoding="utf-8"))
+        self.assertIn("aw_move_air=air;aw_walk_fall=walk_fall;aw_walk_levitating=walk_levitating;",
+                      (ROOT/"engine/aga/src/aw_move.c").read_text(encoding="utf-8"))
 
     def test_menu_disabled_options_cancel_and_confirm(self):
         self.compile_run("aga_menu_test.c", [ROOT/"engine/aga/src/aw_menu.c"])

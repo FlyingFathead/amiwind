@@ -85,10 +85,19 @@ def walk(blocks, bank_bytes, zone_bytes, steps, ends, lib=None):
     while True:
         tries += 1
         before = z.failures()
-        loaded, record, failed, untextured = [], None, None, 0
+        loaded, record, failed, untextured, track = [], None, None, 0, None
         record = z.alloc(blocks['record'], 'chunk', 0x7f10)
         if record:
             z.lock(record)
+        if record and blocks.get('track'):
+            # the room's track file (chim_room.c RoomLoad: after the record, before the models; ENDGAME-CHAMBER-
+            # COLLAPSE-63)
+            track = z.alloc(blocks['track'], 'chunk', 0x7f11)
+            if track:
+                z.lock(track)
+            else:
+                failed = 'the room track file (%d bytes)' % blocks['track']
+        if record and failed is None:
             for ident, size, refs in blocks['models']:
                 p = models.get(ident)
                 if p is None:
@@ -112,7 +121,7 @@ def walk(blocks, bank_bytes, zone_bytes, steps, ends, lib=None):
                     z.unlock(p)            # Finish
                 z.lock(p)                  # the room keeps it locked
                 loaded.append(p)
-        else:
+        elif not record:
             failed = 'the room record (%d bytes)' % blocks['record']
         full = z.failures() != before
         ok = failed is None
@@ -126,6 +135,9 @@ def walk(blocks, bank_bytes, zone_bytes, steps, ends, lib=None):
         # ChimRoom_End, then the models of this try go (their textures stay cached)
         for p in loaded:
             z.unlock(p)
+        if track:
+            z.unlock(track)
+            z.free(track)
         if record:
             z.unlock(record)
             z.free(record)

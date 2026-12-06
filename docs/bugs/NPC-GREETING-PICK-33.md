@@ -19,15 +19,41 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.58-dev2 (599d91eaf) | 2026-12-05 | gate 5014 passed on 7209f415, which holds it | Every person's greeting is the voice table's first match, with no gap across actors. |
+| shipped | a numbered build | v0.0.58-dev2 (25a8ddb, build 2026_10_31_v0.0.58-dev2_full-v0.0.58-dev2_25a8ddb) | 2026-12-05 | the fix commit 599d91eaf is an ancestor of the delivered v0.0.58-dev2 build head 25a8ddb (git merge-base --is-ancestor, checked 2026-12-05); it is the earliest passed build holding it | The delivered v0.0.58-dev2 build holds the fix; it stays open until the greetings are heard in play. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-09: reported in v0.0.33-dev
 - 2026-10-09: NPC-VOICE-BARKS-33, ENGINE-FLOAT-SHORT-STORE-33, NPC-GREETING-PICK-33: mover models and voices: NPC-VOICE-BARKS-33: only greetings were voiced; the original voice topics now play at their moments with OpenMW's odds (repair in source).
 - 2026-11-07: Register and work list synchronised: three entries fixed, the rest linked to open work: An audit of the register against the work list found entries that disagreed with it.
+- 2026-12-05: fixed in source: a gated commit, v0.0.58-dev2 (599d91eaf); gate 5014 passed on 7209f415, which holds it: Every person's greeting is the voice table's first match, with no gap across actors.
+- 2026-12-05: shipped: a numbered build, v0.0.58-dev2 (25a8ddb, build 2026_10_31_v0.0.58-dev2_full-v0.0.58-dev2_25a8ddb); the fix commit 599d91eaf is an ancestor of the delivered v0.0.58-dev2 build head 25a8ddb (git merge-base --is-ancestor, checked 2026-12-05); it is the earliest passed build holding it: The delivered v0.0.58-dev2 build holds the fix; it stays open until the greetings are heard in play.
 
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.39 (14 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Status: 9 October 2026](#status-9-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 9 October 2026
 

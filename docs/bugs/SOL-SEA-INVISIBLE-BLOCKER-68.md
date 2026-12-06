@@ -28,11 +28,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.69-dev7 (9cde408f) | 2026-11-27 | gate 13441 | A creature collides only up to its drawn body, so the horker swimming under the surface off Solstheim no longer stops a player walking on the water, and a step never lands on a body; the whole open world is checked for walls and blockers (tools/world_seams.py); the in-play proof follows |
+| shipped | a numbered build | v0.0.69-dev7 (e7a15c7, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7) | 2026-12-05 | the fix commit 9cde408fd is an ancestor of the delivered v0.0.69-dev7 build head e7a15c7 (git merge-base --is-ancestor, checked 2026-12-05); the master builder passed that build | The delivered v0.0.69-dev7 build holds the fix; it stays open until the sea is crossed there in play. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-24: reported in v0.0.68
 - 2026-11-27: fixed in source: a gated commit, v0.0.69-dev7 (9cde408f); gate 13441: A creature collides only up to its drawn body, so the horker swimming under the surface off Solstheim no longer stops a player walking on the water, and a step never lands on a body; the whole open world is checked for walls and blockers ...
+- 2026-12-05: shipped: a numbered build, v0.0.69-dev7 (e7a15c7, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7); the fix commit 9cde408fd is an ancestor of the delivered v0.0.69-dev7 build head e7a15c7 (git merge-base --is-ancestor, checked 2026-12-05); the master builder passed that build: The delivered v0.0.69-dev7 build holds the fix; it stays open until the sea is crossed there in play.
 
 <!-- END GENERATED TIMELINE -->
 

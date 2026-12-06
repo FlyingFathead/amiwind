@@ -40,4 +40,18 @@ int AW_TrackSample(const aw_track_t *t,int m,float seconds,float pos[3],float qu
 int AW_TrackSoundsBetween(const aw_track_t *t,float from,float to,char (*out)[AW_TRACK_SOUND_NAME],int max);
 /* A unit quaternion as a row-vector 3x3 rotation (p' = p * m), the layout tools/object_movers.quaternion reads. */
 void AW_TrackMatrix(const float quat[4],float m[3][3]);
+
+/* Placement poses (column form, model -> world: world = origin + m * v). A CHIM placement's matrix from its Quake
+ * angles (pitch, yaw, roll in degrees): the columns are AngleVectors' forward, left (-right) and up, as tools/chim/cut.py
+ * places a model (world = origin + x*forward - y*right + z*up); and the angles of such a matrix back. */
+void AW_TrackBasis(const float angles[3],float m[3][3]);
+void AW_TrackAngles(const float m[3][3],float angles[3]);
+/* Where a piece of an animated object stands once the object's mover has moved by D (DQUAT, DPOS: the track's
+ * motion against the drawn rest, in the object's own space, tools/object_movers.delta_tracks): the object placed at
+ * OBJ_ORIGIN with OBJ_M, the piece placed at its rest REST_ORIGIN with REST_M (a part at the object's own spot, or a
+ * tile of it at its centre).
+ *   m'      = OBJ_M * D * OBJ_M^T * REST_M
+ *   origin' = OBJ_ORIGIN + OBJ_M * (D * OBJ_M^T * (REST_ORIGIN - OBJ_ORIGIN) + DPOS) */
+void AW_TrackPose(const float obj_origin[3],const float obj_m[3][3],const float dquat[4],const float dpos[3],
+                  const float rest_origin[3],const float rest_m[3][3],float out_origin[3],float out_m[3][3]);
 #endif

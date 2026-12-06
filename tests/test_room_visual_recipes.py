@@ -167,7 +167,8 @@ class TheShippedDefault(unittest.TestCase):
         self.assertTrue(I.everywhere_in_rooms())
         # the room build goes through the one rule (no second copy of the recipe logic in room_input)
         source = (ROOT / 'tools/chim/interior.py').read_text(encoding='utf-8')
-        self.assertIn('room_visual_profiles(index[\'models\'], used, profiles, room_recipe(work.name),', source)
+        # (recipe_used: the room's models less the object movers' parts, which take no recipe)
+        self.assertIn('room_visual_profiles(index[\'models\'], recipe_used, profiles, room_recipe(work.name),', source)
 
     def test_the_real_everywhere_rows_reach_a_room_that_places_them(self):
         # every row of the shipped everywhere recipe applies in a room for a model with its source and SHA-256

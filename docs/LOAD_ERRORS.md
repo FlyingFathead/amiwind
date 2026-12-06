@@ -1,6 +1,6 @@
 # When a place cannot be loaded
 
-_Last updated with AmiWind v0.0.68 (24 November 2026)._
+_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -187,6 +187,7 @@ table complete: a new caller fails the test until it is listed here.
 | `AW_SceneShot` | `dbg cam recall` |
 | `hors_command` | `dbg aw hors 0` |
 | `hors_census` | `dbg aw hors` (the census office's exit door into Seyda Neen) |
+| `nerevarine_start` | `dbg aw nerevarine` (the Facility Cavern's exit door into the Lower Facility, at the door of Dagoth Ur's first chamber) |
 
 Map loads that no scene load starts reach `Host_Map_f` directly: a saved game (`aw_save.c`), New Game and the opening
 (`aw_intro.c`), a quick start and the way back itself (`aw_scene.c`), the gallery and arena test maps (`aw_gallery.c`),

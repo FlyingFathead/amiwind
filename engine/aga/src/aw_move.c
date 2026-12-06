@@ -24,6 +24,7 @@
 #include "aw_inventory.h"
 #include "aw_effects.h"
 #include "aw_weather.h"   /* AW_WeatherStorm: a storm's wind on the move (STORM-WALK-NOT-SLOWED-68) */
+#include "aw_story.h"     /* AW_ControlAllowed: the scripts' levitation switch (JUMP-LEVITATE-ICARIAN-PHYSICS-72) */
 
 #define SKILL_ATHLETICS 8       /* original skill order (aw_character.c skills[]) */
 #define SKILL_ACROBATICS 20
@@ -38,10 +39,18 @@ static float last_factor;       /* the last move's input 0..1 (fatigue cost scal
 static int last_swimming,last_running,last_sneaking,prev_ground,prev_jump;
 static float effect_burden,effect_feather;   /* AW_EncumbranceSetEffects */
 static double over_shown;                     /* when the over-encumbered line was last raised */
+/* JUMP-LEVITATE-ICARIAN-PHYSICS-72 (aw_move.h): the switch, the player's air inertia (AmiWind units/s, x and y; its up
+ * part is the edict's own velocity), the last move's direction on the map (for a moving jump), and the counts */
+static cvar_t jump_rules={"aw_jump_rules","1"};
+static float air_xy[2],last_dir[2];
+static unsigned long jumps_made,levitate_removed;static float jump_last;
 
 extern void (*aw_move_ground)(float *forwardmove,float *sidemove);
 extern int (*aw_move_water)(float forwardmove,float sidemove,float upmove,float *wishspeed);
 extern void (*aw_move_after)(float seconds);
+extern int (*aw_move_air)(float forwardmove,float sidemove,int onground);
+extern int (*aw_walk_fall)(edict_t *p,float *move_vz,float *end_vz);
+extern int (*aw_walk_levitating)(edict_t *p);
 
 int AW_MoveSuperspeed(void) {return superspeed.value!=0;}
 /* SNEAK-58: the sneak key held (+aw_sneak, Left Ctrl) by a player on foot in the game: not swimming (the original
@@ -141,6 +150,25 @@ static void over_encumbered(const aw_move_inputs_t *in,int trying) {
 static float attribute(int i) {
     return (float)(aw_character.attributes[i]+aw_character.modifiers[i]-aw_character.damage[i]);
 }
+/* The player's magnitude of EFFECT: the active effects and the always-active spells of his list by the combat layer's
+ * effect hook (as the breath asks Water Breathing, aw_breath.c), else the active effects alone; none looked up while no
+ * effect is active anywhere and there is no hook. P may be NULL (no server): the active effects. */
+static float player_effect(edict_t *p,int effect) {
+    if(aw_combat_effect_magnitude && p)return aw_combat_effect_magnitude(p,effect);
+    return AW_EffectsCount()?AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,effect,AW_EFFECT_NO_ARG):0;
+}
+/* JUMP-LEVITATE-ICARIAN-PHYSICS-72: 1 while the original's jump, air and flight rules move the player P: aw_jump_rules on,
+ * superspeed off, P walking (not noclip, not dbg vanish, not held by a scene) and alive */
+int AW_MoveJumpRules(void) {return jump_rules.value!=0;}
+static int rules_on(edict_t *p) {
+    return jump_rules.value && !AW_MoveSuperspeed() && p && AW_VanishMovetype(p)==MOVETYPE_WALK && p->v.health>0;
+}
+/* the player flies: a Levitate magnitude over 0 while the scripts allow levitation (worldimp.cpp isFlying) */
+static int levitating(edict_t *p) {
+    return rules_on(p) && AW_ControlAllowed(AW_CONTROL_LEVITATION) && player_effect(p,AW_EFFECT_LEVITATE)>0;
+}
+void AW_MoveAirInertia(float xy[2]) {xy[0]=air_xy[0];xy[1]=air_xy[1];}
+void AW_MoveAirReset(void) {air_xy[0]=air_xy[1]=0;}
 void AW_MovePlayerInputs(aw_move_inputs_t *in) {
     edict_t *p=sv.active && svs.clients?svs.clients[0].edict:NULL;int i;
     load_settings();
@@ -175,8 +203,13 @@ void AW_MovePlayerInputs(aw_move_inputs_t *in) {
     /* DBG-SUPERSPEED-62: superspeed reads Speed, Athletics and Acrobatics at the game's maximum, 100 (the character
      * sheet itself untouched, so off gives the real values back at once) */
     if(AW_MoveSuperspeed())in->speed=in->athletics=in->acrobatics=AW_MOVE_SUPERSPEED_STAT;
-    /* paralysis, Levitate, Swift Swim, Jump, Slowfall: no input or magic effect in the engine yet (0 = no effect).
+    /* JUMP-LEVITATE-ICARIAN-PHYSICS-72: Levitate (the fly speed, AW_MoveMaxSpeed, while the scripts allow levitation),
+     * Jump (getJump, the fall's height) and Slowfall from the player's effects. Paralysis and Swift Swim: not yet (0).
      * Water Walking is not a speed: the walk reads it (aw_walk.c, water_walking below). */
+    in->levitate=rules_on(p)?player_effect(p,AW_EFFECT_LEVITATE):0;   /* aw_jump_rules 0: no flight, as before */
+    in->jump=player_effect(p,AW_EFFECT_JUMP);
+    in->slowfall=player_effect(p,AW_EFFECT_SLOWFALL);
+    in->levitation_enabled=AW_ControlAllowed(AW_CONTROL_LEVITATION);
 }
 /* WATER-WALKING-NOT-ON-SURFACE-68: the player's Water Walking magnitude for the walk (aw_walk.c aw_walk_water_walking,
  * asked only while his feet are in the water): the active effects and the always-active spells of his list by the
@@ -230,8 +263,16 @@ static void ground(float *forwardmove,float *sidemove) {
     x=axis(*sidemove,cl_sidespeed.value*run);
     len=sqrt(x*x+y*y);
     over_encumbered(&in,len>0 || (sv_player && sv_player->v.button2));
+    last_dir[0]=last_dir[1]=0;
     if(len<=0){*forwardmove=*sidemove=0;return;}
     last_factor=len>1?1:len;last_swimming=0;last_running=in.running;last_sneaking=in.sneaking;
+    /* JUMP-LEVITATE-ICARIAN-PHYSICS-72: the move's direction on the map by the body's yaw alone (movementsolver.cpp turns
+     * the move by the yaw), for a moving jump */
+    if(sv_player){
+        vec3_t yaw,f,r,u;
+        yaw[0]=yaw[2]=0;yaw[1]=sv_player->v.angles[1];AngleVectors(yaw,f,r,u);
+        last_dir[0]=f[0]*y+r[0]*x;last_dir[1]=f[1]*y+r[1]*x;
+    }
     speed=AW_MoveCurrentSpeed(&settings,&in,last_factor,AW_MoveStrafing(y,x))*AW_MOVE_UNIT_SCALE;
     /* STORM-WALK-NOT-SLOWED-68: the storm's wind on the move, by the direction sv_user.c SV_AirMove gives it (the body's
      * angles, nothing upward on foot) */
@@ -280,11 +321,15 @@ float AW_MoveFallLoss(float height,float acrobatics,float jump,float fatigue,flo
 /* The player's fall (OpenMW 0.51 mtphysics.cpp and character.cpp, aw_move.h): the drop while in the air adds to the
  * fall height, which starts again on the ground, in water, while levitating and while any Slowfall is on; the landing
  * costs the health of AW_MoveFallLoss (not in god mode, not in water). Slowfall slows the fall as OpenMW's physics
- * step does (the factor once each 1/60 s of falling; the engine's own gravity stays Quake's, PHYSICS-GRAVITY-SCALE-36).
+ * step does (the factor once each 1/60 s of falling). With aw_jump_rules 0 the engine's own gravity stays Quake's
+ * (PHYSICS-GRAVITY-SCALE-36) and this function applies the factor itself.
  * Knockdown on a hard landing: not yet for the player (no knockdown entry outside a fight). */
-static float fall_height,fall_z;static int fall_air;
+static float fall_height,fall_z,fall_landed_height;static int fall_air;
 static unsigned long falls_hurt;static float fall_last;
-static void player_fall(edict_t *p,float seconds,int ground_now) {
+/* RULES (JUMP-LEVITATE-ICARIAN-PHYSICS-72): the original's gravity moves the player (aw_walk_fall below), which applies
+ * Slowfall in its own steps; the fall height is the same either way. Levitate stops the fall's height only while the
+ * scripts allow levitation then (without it the player falls, worldimp.cpp isFlying). */
+static void player_fall(edict_t *p,float seconds,int ground_now,int rules) {
     float slow,z=p->v.origin[2];
     int water=p->v.waterlevel>=1,levitate;
     static void *fall_map;
@@ -293,10 +338,13 @@ static void player_fall(edict_t *p,float seconds,int ground_now) {
         fall_height=0;fall_air=0;fall_z=z;return;}
     if(p->v.movetype!=MOVETYPE_WALK || p->v.health<=0){fall_height=0;fall_air=0;fall_z=z;return;}
     /* the effects are looked up only while any is active (a frame without: no look at the effect list) */
-    slow=AW_EffectsCount()?AW_MoveSlowFallFactor(AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_EFFECT_SLOWFALL,AW_EFFECT_NO_ARG)):1;
-    levitate=AW_EffectsCount() && AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_EFFECT_LEVITATE,AW_EFFECT_NO_ARG)>0;
+    if(rules){slow=AW_MoveSlowFallFactor(player_effect(p,AW_EFFECT_SLOWFALL));levitate=levitating(p);}
+    else{
+        slow=AW_EffectsCount()?AW_MoveSlowFallFactor(AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_EFFECT_SLOWFALL,AW_EFFECT_NO_ARG)):1;
+        levitate=AW_EffectsCount() && AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_EFFECT_LEVITATE,AW_EFFECT_NO_ARG)>0;
+    }
     if(!ground_now){
-        if(slow<1 && p->v.velocity[2]<0){
+        if(!rules && slow<1 && p->v.velocity[2]<0){
             int steps=(int)(seconds*60+.5f);
             if(steps<1)steps=1;
             if(steps>15)steps=15;
@@ -310,9 +358,10 @@ static void player_fall(edict_t *p,float seconds,int ground_now) {
         if(fall_air && fall_height>0 && !water && !((int)p->v.flags&FL_GODMODE)){
             aw_move_inputs_t in;float loss;int knockdown=0;
             AW_MovePlayerInputs(&in);
-            loss=AW_MoveFallLoss(fall_height,in.acrobatics,
+            loss=AW_MoveFallLoss(fall_height,in.acrobatics,rules?in.jump:
                                  AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_EFFECT_JUMP,AW_EFFECT_NO_ARG),
                                  in.fatigue,in.fatigue_max,&knockdown);
+            fall_landed_height=fall_height;
             if(loss>0){falls_hurt++;fall_last=loss;AW_CombatHurtPlayer(loss,"a fall");
                 /* LEVEL-UP-INGAME-62: a hurting landing that does not knock the player down is an Acrobatics_Fall
                  * use (OpenMW 0.51 character.cpp, after the fall damage) */
@@ -322,25 +371,84 @@ static void player_fall(edict_t *p,float seconds,int ground_now) {
     }
     fall_z=z;
 }
+/* JUMP-LEVITATE-ICARIAN-PHYSICS-72: the player's jump by the original's rules (aw_move.h; OpenMW 0.53 character.cpp
+ * 2198-2238, read, not copied), in the move's own step: on the ground, not swimming (deep lava is walked on, docs/LAVA.md),
+ * not sneaking, not flying, with getJump over 0 (AW_MoveJumpVelocity: the live Acrobatics with its Fortify and Drain, the
+ * load, the fatigue before the jump's cost, a Jump effect). Standing it goes straight up at getJump; moving, 0.707 of it
+ * up and 0.707 of it along the move (the level part x the race's weight, as character.cpp 2507-2508 scales the move).
+ * The jump key is taken off the game code's pre-think on the ground (world.qc PlayerPreThink, its fixed 150 units/s);
+ * in deep water it stays there (the swim up). The velocity becomes the air inertia (movementsolver.cpp 172-174). 1 when
+ * the player jumped. */
+static int engine_jump(edict_t *p,int ground_now) {
+    aw_move_inputs_t in;float v,out[3],scale;int want;
+    if(!ground_now)return 0;
+    air_xy[0]=air_xy[1]=0;                                  /* on the ground the inertia is 0 (movementsolver.cpp 430-431) */
+    if(p->v.waterlevel>=2 && p->v.watertype!=CONTENTS_LAVA)return 0;
+    want=p->v.button2 || aw_move_force_jump || (aw_move_force_move_jump && last_factor>0);
+    p->v.button2=0;
+    if(!want || levitating(p))return 0;
+    AW_MovePlayerInputs(&in);
+    if(in.sneaking)return 0;
+    v=AW_MoveJumpVelocity(&settings,&in);
+    if(!(v>0))return 0;                                     /* over the limit, knocked down, dead */
+    scale=in.scale>0?in.scale:1;
+    AW_MoveJumpVector(v*AW_MOVE_UNIT_SCALE,last_factor>0?last_dir[0]:0,last_factor>0?last_dir[1]:0,out);
+    p->v.velocity[0]=air_xy[0]=out[0]*scale;p->v.velocity[1]=air_xy[1]=out[1]*scale;p->v.velocity[2]=out[2];
+    p->v.flags=(int)p->v.flags&~FL_ONGROUND;
+    jumps_made++;jump_last=v;
+    return 1;
+}
+/* spelleffects.cpp 965-977 (read, not copied): while the scripts disable levitation (DisableLevitation) a Levitate
+ * effect on the player is taken off, with the game's line sLevitateDisabled. The pool's effects only: an always-active
+ * spell's Levitate stays on its list and simply does not fly (levitating() asks the switch). */
+static void levitation_forbidden(void) {
+    static char line[96];
+    if(AW_ControlAllowed(AW_CONTROL_LEVITATION) || !AW_EffectsCount() ||
+       !(AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_EFFECT_LEVITATE,AW_EFFECT_NO_ARG)>0))return;
+    if(AW_EffectsEnd(NULL,AW_ACTOR_PLAYER_REF,AW_EFFECT_LEVITATE)<=0)return;
+    levitate_removed++;
+    /* the line from the user's own master (tools/prepare_levelup.py TEXTS); the fallback's wording is not checked
+     * against the master */
+    if(!line[0] && !AW_LevelupGameText("sLevitateDisabled",line,sizeof(line)))strcpy(line,"Levitation magic does not work here.");
+    AW_UISubtitle("",line,3);
+}
+void AW_MoveJumpStatus(unsigned long *jumps,float *last_jump,float *landed_height,unsigned long *removed) {
+    if(jumps)*jumps=jumps_made;
+    if(last_jump)*last_jump=jump_last;
+    if(landed_height)*landed_height=fall_landed_height;
+    if(removed)*removed=levitate_removed;
+}
 /* After the move: running, swimming and sneaking cost fatigue per second of
  * input (character.cpp), a jump costs its own (physicssystem.cpp). The jump is
  * seen as leaving the ground upwards with the jump button held. */
 static void after(float seconds) {
-    edict_t *p=sv_player;aw_move_inputs_t in;float loss;int ground_now,jumped;
+    edict_t *p=sv_player;aw_move_inputs_t in;float loss;int ground_now,jumped,rules;
     if(!p)return;
     /* DBG-SUPERSPEED-62: endless stamina while superspeed is on: whatever spent fatigue (a run, a jump, a swing, a block,
      * a blow taken) is filled again every move */
     if(AW_MoveSuperspeed())AW_CombatPlayerFatigueFill();
     ground_now=((int)p->v.flags&FL_ONGROUND)!=0;
-    player_fall(p,seconds,ground_now);
-    /* SKILL-RAISE-NOT-SEEN-62: the jump itself happens after this think (the game code's pre-think), so the frame that
-     * first sees the player off the ground carries the NEXT command: a tapped jump key is already up there. The button
-     * of the frame before counts too, else only a held key was ever a jump (no Acrobatics use, no jump fatigue). */
-    jumped=prev_ground && !ground_now && p->v.velocity[2]>0 && (p->v.button2 || prev_jump);
-    prev_ground=ground_now;prev_jump=p->v.button2!=0;
-    /* v0.0.63 (MWSCRIPT-GAPS-63): ForceJump holds the jump button; ForceMoveJump while the player moves (OpenMW
-     * controlextensions.cpp Flag_ForceJump, Flag_ForceMoveJump); the game code's next think jumps from the ground */
-    if(ground_now && (aw_move_force_jump || (aw_move_force_move_jump && last_factor>0)))p->v.button2=1;
+    rules=rules_on(p);
+    player_fall(p,seconds,ground_now,rules);
+    if(rules){
+        /* JUMP-LEVITATE-ICARIAN-PHYSICS-72: the jump is made here, so it is seen in the frame it is made */
+        levitation_forbidden();
+        jumped=engine_jump(p,ground_now);
+        prev_ground=ground_now && !jumped;prev_jump=0;
+        if(p->v.waterlevel>=2 || levitating(p))air_xy[0]=air_xy[1]=0;   /* swimming, flying: no inertia */
+    }else{
+        /* aw_jump_rules 0, superspeed, noclip, dbg vanish: the method before (the game code's jump, Quake's air) */
+        air_xy[0]=air_xy[1]=0;
+        /* SKILL-RAISE-NOT-SEEN-62: the jump itself happens after this think (the game code's pre-think), so the frame
+         * that first sees the player off the ground carries the NEXT command: a tapped jump key is already up there. The
+         * button of the frame before counts too, else only a held key was ever a jump (no Acrobatics use, no jump
+         * fatigue). */
+        jumped=prev_ground && !ground_now && p->v.velocity[2]>0 && (p->v.button2 || prev_jump);
+        prev_ground=ground_now;prev_jump=p->v.button2!=0;
+        /* v0.0.63 (MWSCRIPT-GAPS-63): ForceJump holds the jump button; ForceMoveJump while the player moves (OpenMW
+         * controlextensions.cpp Flag_ForceJump, Flag_ForceMoveJump); the game code's next think jumps from the ground */
+        if(ground_now && (aw_move_force_jump || (aw_move_force_move_jump && last_factor>0)))p->v.button2=1;
+    }
     if(AW_MoveSuperspeed() || (last_factor<=0 && !jumped)){last_factor=0;return;}
     AW_MovePlayerInputs(&in);in.swimming=last_swimming;in.running=last_running;in.sneaking=last_sneaking;
     loss=AW_MoveMaxSpeed(&settings,&in)>0?AW_MoveFatigueRate(&settings,&in)*last_factor*seconds:0;
@@ -351,6 +459,46 @@ static void after(float seconds) {
     if(last_factor>0)AW_LevelupMoveSeconds(in.running && ground_now && !in.sneaking,in.swimming,seconds);
     last_factor=0;
     if(loss>0)AW_CombatPlayerFatigueLoss(loss);
+}
+/* JUMP-LEVITATE-ICARIAN-PHYSICS-72, sv_user.c SV_AirMove (aw_move_air): the player's move off the ground under the rules.
+ * FORWARDMOVE and SIDEMOVE are the move ground() made (the original's speed, AmiWind units/s). Flying: along the view,
+ * pitch and yaw, no inertia, nothing else (movementsolver.cpp 162-167). In the air: the move by the body's yaw x the air
+ * factor of the live Acrobatics (character.cpp 2217-2224), plus the jump's inertia (movementsolver.cpp 175-176); the up
+ * part is the edict's own and gravity's (aw_walk_fall). 0 = Quake's own move (on the ground, the rules off). */
+static int air(float forwardmove,float sidemove,int onground) {
+    edict_t *p=sv_player;vec3_t f,r,u,yaw;float factor;int i;
+    if(!rules_on(p))return 0;
+    if(levitating(p)){
+        air_xy[0]=air_xy[1]=0;
+        AngleVectors(p->v.v_angle,f,r,u);
+        for(i=0;i<3;i++)p->v.velocity[i]=f[i]*forwardmove+r[i]*sidemove;
+        return 1;
+    }
+    if(onground)return 0;
+    factor=AW_MoveAirFactor(&settings,aw_character.valid?(float)aw_character.skills[SKILL_ACROBATICS]:30);
+    yaw[0]=yaw[2]=0;yaw[1]=p->v.angles[1];AngleVectors(yaw,f,r,u);
+    for(i=0;i<2;i++)p->v.velocity[i]=air_xy[i]+(f[i]*forwardmove+r[i]*sidemove)*factor;
+    return 1;
+}
+/* the player, as SV_Physics_Client walks him (aw_walk.c; an actor's trial step passes another edict) */
+static int walk_player(edict_t *p) {return p && sv.active && svs.clients && p==svs.clients[0].edict;}
+/* aw_walk.c AW_WalkPlayer (aw_walk_levitating): 1 while the player flies (no gravity, no hold on the ground) */
+static int walk_levitating(edict_t *p) {return walk_player(p) && levitating(p);}
+/* aw_walk.c AW_WalkPlayer (aw_walk_fall): the player off the ground under the rules, the frame's seconds (host_frametime,
+ * as SV_AddGravity reads them) of the original's gravity by OpenMW's physics steps (AW_MoveFlightSteps, in AmiWind units:
+ * GravityUnits and MaxFallSpeed x 0.25, Slowfall's factor on the up part while falling and on the inertia). *MOVE_VZ: the
+ * up speed that moves the player as those steps do in those seconds; *END_VZ: the inertia's up part after them. A dead
+ * player falls so too. 0 = Quake's sv_gravity. */
+static int walk_fall(edict_t *p,float *move_vz,float *end_vz) {
+    float vz,moved,seconds=(float)host_frametime;
+    if(!walk_player(p) || !jump_rules.value || AW_MoveSuperspeed() || AW_VanishMovetype(p)!=MOVETYPE_WALK || !(seconds>0))
+        return 0;
+    vz=p->v.velocity[2];
+    moved=AW_MoveFlightSteps(&vz,air_xy,seconds,AW_MOVE_GRAVITY*AW_MOVE_UNIT_SCALE,
+                             AW_MoveSlowFallFactor(player_effect(p,AW_EFFECT_SLOWFALL)),
+                             AW_MOVE_MAX_FALL_SPEED*AW_MOVE_UNIT_SCALE);
+    *move_vz=moved/seconds;*end_vz=vz;
+    return 1;
 }
 /* view.c: the lowered eye while sneaking (SNEAK-58) */
 extern float (*aw_view_sneak)(void);
@@ -383,8 +531,10 @@ void AW_MoveInit(void) {
     aw_worldui_encumbrance=AW_PlayerEncumbrance;
     Cvar_RegisterVariable(&superspeed);
     Cvar_RegisterVariable(&sneak_toggle);   /* PLAYER-SNEAK-NOT-HELD-69 */
+    Cvar_RegisterVariable(&jump_rules);     /* JUMP-LEVITATE-ICARIAN-PHYSICS-72 */
     Cmd_AddCommand("superspeed",superspeed_command);
     aw_move_ground=ground;aw_move_water=water;aw_move_after=after;aw_view_sneak=view_sneak;
+    aw_move_air=air;aw_walk_fall=walk_fall;aw_walk_levitating=walk_levitating;
     aw_walk_water_walking=water_walking;
     aw_walk_storm_factor=actor_storm_factor;   /* STORM-WALK-NOT-SLOWED-68: the actors' steps */
 }

@@ -56,6 +56,26 @@ class EngineWiringTests(unittest.TestCase):
         # the one-shot path never meets a loop: it ends one of the same sound on the object first
         self.assertIn('if(loops[slot].used && loops[slot].area){AW_AreaLoopStop(AW_AREALOOP_SCRIPT(slot));', host)
 
+    def test_a_named_object_without_an_entity_sounds_where_it_stands(self):
+        # MWSCRIPT-SOUND-NO-ENTITY-72 (OpenMW 0.53 soundextensions.cpp OpPlaySound3D: playSound3D on any reference, at its
+        # place): the two spherical doors Dagoth Ur's first form opens play "Door Stone Open" from his script; they are
+        # scripted movers with no entity of their own, and the sound was dropped
+        host = body('aw_mwhost.c', 'static void host_sound(')
+        fallback = 'if(ref && (AW_MoverOrigin(ref,at) || (AW_MoverAdopt(ref,NULL) && AW_MoverOrigin(ref,at)))){entity=0;placed=1;}'
+        self.assertIn('uint32_t ref=transform_reference(instance,target);', host)
+        self.assertIn(fallback, host)
+        self.assertIn('if(entity<0 && target!=AW_MWVM_PLAYER && target!=AW_MWVM_SELF){', host)
+        self.assertLess(host.index(fallback), host.index('if(entity<0 || !AW_MwvmSound('))
+        # counted only where a sound really starts: after S_StartSound, after a loop's area source started
+        self.assertLess(host.index('S_StartSound(loops[slot].entity,CHAN_SCRIPT,s,at,gain,attenuation);'),
+                        host.rindex('sounds_played++;'))
+        self.assertIn('far_units*0.25f,loop_reference(instance,target))){loops[slot].area=0;sounds_missed++;}', host)
+        self.assertEqual(host.count('if(slot<0){sounds_missed++;return;}'), 2)
+        status = code('aw_mwhost.c')
+        self.assertIn('script sounds: %lu played, %lu of them at a placement "\n', status)
+        self.assertIn('"without an entity, %lu not played (no place, no sample)\\n",placed_turns,sounds_played,sounds_placed,',
+                      status)
+
     def test_the_tick_never_restarts_an_area_loop(self):
         tick = body('aw_mwhost.c', 'void AW_MwscriptTick(float dt){')
         area = tick.index('if(loops[i].area){')

@@ -29,11 +29,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev5 (529b5854, after v0.0.72-dev4) | 2026-12-04 | gate 15600 | A model face with no edges is left out of the drawing and named once on the console, instead of stopping the game with a crash |
+| shipped | a numbered build | v0.0.72-dev5 (ea483f8, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8) | 2026-12-05 | the fix commit 529b58544 is an ancestor of the delivered v0.0.72-dev5 build head ea483f8a5 (git merge-base --is-ancestor, checked 2026-12-05); the build passed and only its performance guard failed | The delivered v0.0.72-dev5 build holds the fix; it stays open until the cavern is played on it, more than once. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-04: reported in v0.0.72-dev1
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev5 (529b5854, after v0.0.72-dev4); gate 15600: A model face with no edges is left out of the drawing and named once on the console, instead of stopping the game with a crash
+- 2026-12-05: shipped: a numbered build, v0.0.72-dev5 (ea483f8, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the fix commit 529b58544 is an ancestor of the delivered v0.0.72-dev5 build head ea483f8a5 (git merge-base --is-ancestor, checked 2026-12-05); the build passed and only its performance guard failed: The delivered v0.0.72-dev5 build holds the fix; it stays open until the cavern is played on it, more than once.
 
 <!-- END GENERATED TIMELINE -->
 

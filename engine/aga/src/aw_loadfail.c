@@ -346,6 +346,10 @@ static unsigned long digest_noburden(void){return (unsigned long)AW_MoveNoBurden
 /* PLAYER-SNEAK-NOT-HELD-69: the toggled sneak (the sneak key's state, aw_move.c) is off after New Game, as at boot */
 static void reset_sneak(int new_game){(void)new_game;AW_MoveSneakSet(0);}
 static unsigned long digest_sneak(void){return (unsigned long)AW_MoveSneakOn();}
+/* JUMP-LEVITATE-ICARIAN-PHYSICS-72: the player's air inertia (aw_move.c, the jump's level speed while in the air) is 0
+ * after New Game, as at boot */
+static void reset_air(int new_game){(void)new_game;AW_MoveAirReset();}
+static unsigned long digest_air(void){float xy[2];AW_MoveAirInertia(xy);return AW_ResetHash(AW_RESET_SEED,xy,sizeof(xy));}
 /* NEWGAME-STATE-RESET-62: the placed flames read from a map (aw_guard_torch.c; the fires and candles) are read again for
  * the next map, as at boot; every server spawn forgets them too (sv_main.c SV_SpawnServer). Declared here, not in a
  * header a CHIM stage keys */
@@ -365,6 +369,7 @@ static void register_resets(void){
     AW_ResetRegister("scripts and actors",reset_scripts,AW_MwscriptDigest);
     AW_ResetRegister("no burden (dbg noburden)",reset_noburden,digest_noburden);
     AW_ResetRegister("the toggled sneak",reset_sneak,digest_sneak);
+    AW_ResetRegister("the player's air inertia",reset_air,digest_air);
     AW_ResetRegister("placed flames read from the map",reset_flames,digest_flames);
 }
 /* New Game (aw_intro.c aw_game_reset): every registered reset, then the check that every state with a digest is what

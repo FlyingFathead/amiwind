@@ -1,4 +1,59 @@
 {
  "schema": 1,
- "blocks": []
+ "blocks": [
+  {
+   "page": "CLIFF-RACER-WHOLE",
+   "file": "tools/creature_library.py",
+   "index": 0,
+   "sha256": "353f3937042e94c8f3653e13b6a777acc3f7fdddbfecb130f93ac77a0a3add81",
+   "confirmed": {
+    "date": "2026-12-05",
+    "version": "v0.0.72-dev4"
+   },
+   "passed": {
+    "report": [
+     "v0.0.72-dev5_ea483f8",
+     "LOOKBOOK-REPORT.json"
+    ],
+    "session": "2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8/actor-library",
+    "result": "LOOKBOOK RESULT PASS 1/1 pages"
+   }
+  },
+  {
+   "page": "CLIFF-RACER-WHOLE",
+   "file": "tools/creature_whole.py",
+   "index": 0,
+   "sha256": "7ca011dd354dd81f17c6d5abdc8c0b46355609603e6d08bff5e484759e838ca3",
+   "confirmed": {
+    "date": "2026-12-05",
+    "version": "v0.0.72-dev4"
+   },
+   "passed": {
+    "report": [
+     "v0.0.72-dev5_ea483f8",
+     "LOOKBOOK-REPORT.json"
+    ],
+    "session": "2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8/actor-library",
+    "result": "LOOKBOOK RESULT PASS 1/1 pages"
+   }
+  },
+  {
+   "page": "CLIFF-RACER-WHOLE",
+   "file": "tools/whole_model_check.py",
+   "index": 0,
+   "sha256": "78f5ccd8e958f207c5001c9b6ac0254e970aaf7e69c53a1d192841fb96465cc6",
+   "confirmed": {
+    "date": "2026-12-05",
+    "version": "v0.0.72-dev4"
+   },
+   "passed": {
+    "report": [
+     "v0.0.72-dev5_ea483f8",
+     "LOOKBOOK-REPORT.json"
+    ],
+    "session": "2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8/actor-library",
+    "result": "LOOKBOOK RESULT PASS 1/1 pages"
+   }
+  }
+ ]
 }

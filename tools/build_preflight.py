@@ -390,6 +390,13 @@ EARLY_CHECKS = [
     # the expansions' actors at milestone 2 or more (config/expansion-stages.json): every incomplete one of the reuse
     # source's stored outputs, before the first stage; nothing at milestone 1 (tools/expansion_actor_check.py)
     ('expansion-actors', 'stored', 'expansion_actor_check:early'),
+    # the look book's whole models (docs/lookbook/CLIFF-RACER-WHOLE.md, CREATURE-RACER-MESH-SPIKE-58): every model file
+    # of the cliff racer's mesh the creature library has must be its source's whole model by the page's numbers
+    # (tools/whole_model_check.py: triangles, vertices, open edges, pieces, the surface both ways), whatever route baked
+    # it; a model that is not stops the build, with no warning mode (LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72)
+    ('whole-models', 'stored', 'whole_model_check:stored'),
+    ('whole-models', AFTER + 'actor-library', 'whole_model_check:after'),
+    ('whole-models', AFTER + 'actor-methods', 'whole_model_check:after'),
     # every outdoor creature and outdoor levelled list of the base game has a model in the actor library (the engine
     # spawns none without one; OUTDOOR-CREATURES-REGRESSION-66, tools/actor_early_checks.py); the image step's actor
     # spec check counts the placed table at the end

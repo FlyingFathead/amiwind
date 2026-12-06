@@ -28,6 +28,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev4 (e3eb3f7b) | 2026-11-21 | gate 12271 | The game's collision markers outside the opening are solid boxes in the image: Mournhold's five district lids at their moved places with their GetCollidingPC, the wall at 15,5 and the falling mage's platform (8269b4ff0, e3eb3f7b0). |
+| shipped | a numbered build | v0.0.68-dev8 (08793a6, build 2026_11_22_v0.0.68-dev8_full-v0.0.68-dev8_08793a6) | 2026-12-05 | the fix commit e3eb3f7b0 is an ancestor of the delivered v0.0.68-dev8 build head 08793a6 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.68-dev4 (9b63c3c), with no delivery record; the dev8 build passed and only its performance guard failed | The delivered v0.0.68-dev8 build holds the fix; it stays open until the walls are seen to stop the player in play. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -35,6 +36,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-21: v0.0.68-dev3: Correction, measured from the models and the presented receipt: Mournhold's five boxes are not walls at the city edges.
 - 2026-11-21: fixed in source: a gated commit, v0.0.68-dev4 (e3eb3f7b); gate 12271: The game's collision markers outside the opening are solid boxes in the image: Mournhold's five district lids at their moved places with their GetCollidingPC, the wall at 15,5 and the falling mage's platform (8269b4ff0, e3eb3f7b0).
 - 2026-11-21 05:30 +0200: seen again in v0.0.68-dev3: Measured: the five boxes in Mournhold's districts are horizontal lids just above each district's highest building, not walls at its edges; a levitating player touching one sees the message and cannot fly out over the city walls.
+- 2026-12-05: shipped: a numbered build, v0.0.68-dev8 (08793a6, build 2026_11_22_v0.0.68-dev8_full-v0.0.68-dev8_08793a6); the fix commit e3eb3f7b0 is an ancestor of the delivered v0.0.68-dev8 build head 08793a6 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.68-dev4 (9b63c3c), with no delivery record; the dev8 build passed and only its performance guard failed: The delivered v0.0.68-dev8 build holds the fix; it stays open until the walls are seen to stop the player in play.
 
 <!-- END GENERATED TIMELINE -->
 

@@ -1,6 +1,6 @@
 # Build profile and stage reuse
 
-_Last updated with AmiWind v0.0.72-dev4 (5 December 2026)._
+_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -1938,6 +1938,22 @@ skip the ramp's entries while the palette holds them (`engine/aga/src/aw_ui.c`,
 a copy of the file's table that a test keeps equal to it), so white text keeps
 the cream of entry 254 and the menus keep the colours they had before the ramp
 ([MENU-PALETTE-RED-CAST-68](BUGS.md)).
+
+The palette also had no dark red, so Akulakhan's Chamber's red fog and red light
+drew brown ([HEART-CHAMBER-COLOURS-TURN-BROWN-72](BUGS.md)). A second ramp, 16
+dark to mid reds, is written after the ice ramp, by the same rule and from the
+same measured sampled palette (`config/scene-palette-red-ramp.json`; no entry is
+in both). Its entries were picked from the little-used warm entries the engine
+never draws by number or picks at run time (the particle ramps and slots, the
+spell effect ramps, the interface and console picks), each 2.0 to 4.7 RGB units
+from an entry that stays; they held 0.96 % of the image's texels, and the mean
+quantization error over 2,464 places went from 6.786 to 6.733 (the largest
+growth of any texel 4.69). Its colours are the chamber's fog colour and the
+textures of the chamber under their original light, mixed toward its fog, where
+the palette was more than 6 units away. The interface skips these entries too,
+and the red placement tint reaches them through its floor
+(`aw_red_tint_floor`, [the interior store](chim/INTERIOR_STORE.md)). The file is
+part of the scene stage's key, as the ice ramp's is.
 
 15 October 2026 source follow-up: the fresh Seyda gameplay carrier uses shared
 original intro placement and validated hand timing. The full intro retains its

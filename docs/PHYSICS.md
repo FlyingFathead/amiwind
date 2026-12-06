@@ -1,6 +1,6 @@
 # Physics: how AmiWind uses Quake's physics
 
-_Last updated with AmiWind v0.0.36 (11 October 2026)._
+_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 How AmiWind uses the physics of the AmiQuake engine it runs on (movement, collision, water, NPC movement), what
 it keeps, what it bypasses and what comes next. Review of 10 October 2026 (v0.0.36 development line), read from the
@@ -22,9 +22,9 @@ a deliberate choice. Gravity and speeds were never scaled to Morrowind.
 | Area | Quake mechanism | AmiWind | Verdict |
 | --- | --- | --- | --- |
 | Player walk | `SV_Physics_Client`, `SV_WalkMove` (step up and down, unstick, wall friction), friction and acceleration | kept; wrapped by `AW_WalkPlayer` (two extra ground-support traces, terrain-floor rescue); step height 8.5 units (34 Morrowind units), walkable slope 0.69 (about 46 degrees) as in the original | used properly |
-| Gravity, jump, speed | `sv_gravity`, jump velocity, `cl_forwardspeed` | gravity is Quake's 800 in a world scaled 0.25, about 5.7 times the original's; jumps and falls take about a third of the time ([PHYSICS-GRAVITY-SCALE-36](bugs/PHYSICS-GRAVITY-SCALE-36.md)) | not scaled |
+| Gravity, jump, speed | `sv_gravity`, jump velocity, `cl_forwardspeed` | the speeds are the original's (v0.0.48); since v0.0.72 the player's jump, air move and fall follow the original's rules and gravity, 156.8 units/s² in steps of 1/60 s ([player movement](PLAYER_MOVEMENT.md#jumping-the-air-and-levitate)); everything else still falls by Quake's 800, 5.1 times the original's ([PHYSICS-GRAVITY-SCALE-36](bugs/PHYSICS-GRAVITY-SCALE-36.md)) | the player scaled; actors and items not |
 | Water, lava | `SV_CheckWater`, water level, swim and water jump | stock swimming; lava is walked on with damage | used properly |
-| Levitation | `MOVETYPE_FLY` with `SV_FlyMove` | not implemented yet; noclip is a debug flight | not used |
+| Levitation | `MOVETYPE_FLY` with `SV_FlyMove` | since v0.0.72 the player's Levitate flies along the view at the original's speed on the normal walk, without gravity (no `MOVETYPE_FLY`); noclip is a debug flight | own rule on the walk |
 | Collision hulls | compiled world hulls (expanded brushes, balanced BSP) | the engine side is right (player hull sized to the humanoid); placed models use chains of convex pieces, only terrain and the humanoid go through the BSP compiler | partly |
 | CHIM collision | `SV_ClipMoveToEntity` through the area nodes | CHIM ground is grafted into the world hulls and traced the normal way; CHIM placements use the same hull traversal behind their own two-level cull (chunk, then placement) | partly, sound |
 | Legacy scenery collision | area nodes | every placement of a legacy map is tested on every move | bypassed (legacy only) |

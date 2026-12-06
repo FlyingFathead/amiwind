@@ -48,6 +48,7 @@ SCENE_LOAD_CALLERS = {
     'scene_command': 'dbg tp NAME, dbg scene NAME (towns, rooms, the ship, named places)',
     'hors_command': 'dbg aw hors 0',
     'hors_census': 'dbg aw hors (the census office exit door, DBG-HORS-AFTER-CENSUS-67)',
+    'nerevarine_start': 'dbg aw nerevarine (the door of Dagoth Ur\'s first chamber, DBG-AW-ENDGAME-START-72)',
     'AW_SceneLoadRoom': 'a script\'s PositionCell into a room, the dbg tp list\'s rooms',
     'roulette_command': 'dbg door roulette',
 }

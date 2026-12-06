@@ -19,6 +19,25 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.65-dev1 (06e9c4a77) | 2026-12-05 | gate 10005 passed on 64ebcb1c, which holds it | Fists fight with a torch lit: F raises the fists, V alone switches the torch. |
+| shipped | a numbered build | v0.0.65 (9bd80ee, build 2026_11_12_v0.0.65_full-v0.0.65-release-try2_9bd80ee) | 2026-12-05 | the fix commit 06e9c4a77 is an ancestor of the delivered v0.0.65 build head 9bd80ee (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.65-dev1 (ad080ce), with no delivery record | The delivered v0.0.65 build holds the fix; it stays open until a fist fight with a lit torch is seen in play. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-11: reported in v0.0.64
+- 2026-12-05: fixed in source: a gated commit, v0.0.65-dev1 (06e9c4a77); gate 10005 passed on 64ebcb1c, which holds it: Fists fight with a torch lit: F raises the fists, V alone switches the torch.
+- 2026-12-05: shipped: a numbered build, v0.0.65 (9bd80ee, build 2026_11_12_v0.0.65_full-v0.0.65-release-try2_9bd80ee); the fix commit 06e9c4a77 is an ancestor of the delivered v0.0.65 build head 9bd80ee (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.65-dev1 (ad080ce), with no delivery record: The delivered v0.0.65 build holds the fix; it stays open until a fist fight with a lit torch is seen in play.
+
+<!-- END GENERATED TIMELINE -->
+
 _Last updated with AmiWind v0.0.64 (11 November 2026)._
 
 ## What happens

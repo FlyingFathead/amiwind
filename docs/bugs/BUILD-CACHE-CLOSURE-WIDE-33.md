@@ -28,12 +28,23 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.46 (658dec94f, 9051abca7) | 2026-12-05 | gate 3435 passed on 4f4e070, which holds both | The CHIM unit keys and the gallery's model key count only the code the conversion reaches, so unrelated edits no longer rebuild them. |
+| shipped | a numbered build | v0.0.54 (00023b2, build 2026_10_28_v0.0.54_full-final-try2_00023b2) | 2026-12-05 | the fix commits 658dec94f and 9051abca7 are ancestors of the delivered v0.0.54 build head 00023b2 (git merge-base --is-ancestor, checked 2026-12-05); the earliest delivered build found (build records before v0.0.54 were not checked) | The delivered v0.0.54 build holds the fix. |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_build_cache.py::FingerprintTests.test_unrelated_code_does_not_count and tests/test_code_key.py (12 tests) passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fixes 658dec94f and 9051abca7 | A builder fault: the tests check that code a stage or unit never reaches is not an input of its key; the game is not involved, so no play check applies. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-09: reported in v0.0.33-dev
 - 2026-10-09: seen again in v0.0.33-dev: first found: stage fingerprints counted every module any imported module could import
 - 2026-10-09: BUILD-CACHE-CLOSURE-WIDE-33 and BUILD-CACHE-ABSOLUTE-PATHS-33: stage reuse: Found while making `--reuse-from` keep what it should (the v0.0.33-dev1 pre-warm reused 0 of 34 stages).
 - 2026-10-20 14:48 +0300: seen again in v0.0.46-dev1: v0.0.46-dev1: NPC gallery (3,551 models, 36 min) rebuilt; its key hashes the converter whole reachable source, collision code included
+- 2026-12-05: fixed in source: a gated commit, v0.0.46 (658dec94f, 9051abca7); gate 3435 passed on 4f4e070, which holds both: The CHIM unit keys and the gallery's model key count only the code the conversion reaches, so unrelated edits no longer rebuild them.
+- 2026-12-05: shipped: a numbered build, v0.0.54 (00023b2, build 2026_10_28_v0.0.54_full-final-try2_00023b2); the fix commits 658dec94f and 9051abca7 are ancestors of the delivered v0.0.54 build head 00023b2 (git merge-base --is-ancestor, checked 2026-12-05); the earliest delivered build found (build records before v0.0.54 were not checked): The delivered v0.0.54 build holds the fix.
+- 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_build_cache.py::FingerprintTests.test_unrelated_code_does_not_count and tests/test_code_key.py (12 tests) passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fixes 658dec94f and 9051abca7: A builder fault: the tests check that code a stage or unit never reaches is not an input of its key; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

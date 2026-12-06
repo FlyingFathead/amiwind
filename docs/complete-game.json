@@ -232,7 +232,7 @@
    "key": "exterior-world",
    "area": "worlds",
    "name": "Vvardenfell exteriors",
-   "state": "plays",
+   "state": "partial",
    "way": [
     "original",
     "openmw"
@@ -242,7 +242,7 @@
     "ref": "exterior-world"
    },
    "evidence": "docs/chim/CELL_TRACKER.md (1,390 of 1,390 cells converted and audited); tests/aga_chim_world_test.c, tests/test_world_survey.py.",
-   "missing": "",
+   "missing": "Distant buildings and the Ashlands horizon pop or break up against the sky, bridges and star trees pop into view piece by piece, and the distant bridges between the Vivec cantons are not drawn. Seams and gaps remain: a pale gap where a dock meets the ground, jagged inland shores, shoreline objects with open sections and a wedge of pavement in Suran. Some sprite trees float or grow striped pillars, roads look blocky, the terrain's lighting is nearly uniform, and a placement a script switches off outdoors stays drawn and solid. The streamed world still costs more than it should: visibility culls little in Balmora, large models collide through long chains of pieces, and only one world store streams at a time.",
    "bugs": [],
    "measured": {},
    "todo": {
@@ -395,7 +395,7 @@
    "key": "day-night",
    "area": "systems",
    "name": "Day, night and sky",
-   "state": "plays",
+   "state": "partial",
    "way": [
     "openmw"
    ],
@@ -404,7 +404,7 @@
     "ref": "day-night"
    },
    "evidence": "tests/aga_daynight_test.c, tests/test_night_sky.py, tests/test_night_lighting.py.",
-   "missing": "",
+   "missing": "At night the lamps switch on and off while the player turns or walks and only the nearest ones light up, the windows no longer glow, and the exterior turns much darker around four in the morning. Dense clouds hide the midnight sky and its twinkling stars, and enlarged stars cover the original night artwork. Inside the Ghostfence the sky is clear blue instead of the red ash weather, on the summit of Red Mountain only the sky is drawn, and the fog is too heavy in some towns. Night Eye and the Detect effects do not brighten the view or show what they detect.",
    "bugs": [],
    "measured": {},
    "todo": {
@@ -710,7 +710,7 @@
    "key": "movement",
    "area": "systems",
    "name": "Player movement",
-   "state": "plays",
+   "state": "partial",
    "way": [
     "original",
     "openmw"
@@ -720,7 +720,7 @@
     "ref": "movement"
    },
    "evidence": "tests/aga_move_rules_test.c, tests/aga_step_rules_test.c, docs/PLAYER_MOVEMENT.md.",
-   "missing": "",
+   "missing": "Gravity is still Quake's, so jumps and falls are several times faster than the original, and the jump height, the control in the air and the stepping follow Quake's rules instead of the original's. The player still gets stuck on some stairs, slopes and walkways: in Pelagiad, near Seyda Neen, at the Vivec Hlaalu dock, at Tel Uvirith, in a Khuul shack and in the Ashlands. Collision is larger and deeper than the drawn models in many places: some rooms are filled by one piece, so a few trapdoors and a hut door cannot be reached, a dark plane stands across a staircase in Balmora, and the two icebergs of the Mortrag Glacier cannot be converted. In third person there is no jump animation, the player cannot move with fists drawn, and a fast walker plays the run animation.",
    "bugs": [],
    "measured": {},
    "todo": {
@@ -1282,7 +1282,7 @@
    "key": "music",
    "area": "systems",
    "name": "Music",
-   "state": "plays",
+   "state": "partial",
    "way": [
     "original",
     "openmw"
@@ -1292,7 +1292,7 @@
     "ref": "music"
    },
    "evidence": "tests/test_music.py, tests/music_player_test.c, tests/aga_loading_audio_test.c.",
-   "missing": "",
+   "missing": "No music plays when the player dies, a clip of another track plays while the opening scene loads, a random world track plays under the startup logo, and there is no setting that switches the soundtrack off.",
    "bugs": [
     "AUDIO-LOAD-29"
    ],
@@ -1619,13 +1619,13 @@
     "tracker": "mwscript",
     "ref": "effects"
    },
-   "evidence": "166 of the 259 functions the scripts call have the original's whole effect, 87 a part of it, 6 none yet; 7 seen in play (docs/MWSCRIPT_FEATURES.md, Effect in play)",
-   "missing": "87 functions with a part of their effect and 6 with none; most are read from the source, not yet seen in play.",
+   "evidence": "167 of the 259 functions the scripts call have the original's whole effect, 88 a part of it, 4 none yet; 7 seen in play (docs/MWSCRIPT_FEATURES.md, Effect in play)",
+   "missing": "88 functions with a part of their effect and 4 with none; most are read from the source, not yet seen in play.",
    "bugs": [],
    "measured": {
-    "full": 166,
-    "part": 87,
-    "none": 6,
+    "full": 167,
+    "part": 88,
+    "none": 4,
     "functions": 259,
     "in_play": 7
    },
@@ -3153,6 +3153,47 @@
    }
   }
  ],
+ "children": [
+  {
+   "key": "quest-main-ending",
+   "parent": "quest-main",
+   "name": "The main quest's ending",
+   "about": "From the first meeting with Dagoth Ur below Red Mountain to Azura's farewell, as the game's own scripts run it: the five steps below, each followed on its own.",
+   "see_also": [
+    "endgame-tools"
+   ]
+  },
+  {
+   "key": "quest-main-ending-first-meeting",
+   "parent": "quest-main-ending",
+   "name": "The first meeting with Dagoth Ur",
+   "about": "In the cavern below his citadel he greets the player once, talks when he is used, and fights in his first form; when that form dies, his body goes, and the two stone doors to the chamber of the Heart turn open."
+  },
+  {
+   "key": "quest-main-ending-chamber-fight",
+   "parent": "quest-main-ending",
+   "name": "The fight in the chamber of the Heart",
+   "about": "His second form waits in the chamber below the unfinished giant; near the Heart he is set in front of it and attacks, his health and magicka kept up and his shield following the Heart's hits until the Heart is destroyed."
+  },
+  {
+   "key": "quest-main-ending-heart",
+   "parent": "quest-main-ending",
+   "name": "The Heart of Lorkhan",
+   "about": "The Heart counts a hit of Sunder first and only then the hits of Keening, each with its own line and animation; the fifth breaks it, its rumble plays until the cell changes, and Dagoth Ur becomes mortal."
+  },
+  {
+   "key": "quest-main-ending-collapse",
+   "parent": "quest-main-ending",
+   "name": "The collapse",
+   "about": "Once the Heart is destroyed, coming near the chamber's door or its bridge starts the end: the giant and the rope bridge fall, the blight cloud lifts, the weather of the mountain clears, Dagoth Ur and his seven kin die, teleporting comes back and the journal moves on."
+  },
+  {
+   "key": "quest-main-ending-azura",
+   "parent": "quest-main-ending",
+   "name": "Azura's farewell",
+   "about": "Back in the cavern Azura appears; walking up to her plays the ending film, places her ring, closes the main quest's journal and gives the player control back, and she then leaves."
+  }
+ ],
  "todo_measured": {
   "date": "2026-12-05",
   "live": 955,
@@ -3215,8 +3256,8 @@
   },
   {
    "version": "v0.0.72",
-   "title": "title to come, in development, fifth snapshot v0.0.72-dev5 on 5 December 2026",
-   "text": "Opened on 3 December 2026, after the v0.0.71 release. Snapshot [dev1](releases/notes/RELEASE-v0.0.72-dev1.md): far less build memory, no stall in towns, saves that keep all state, the class choice. Snapshot [dev2](releases/notes/RELEASE-v0.0.72-dev2.md): the rooms' small decorations, the Telvanni stronghold, looted bodies, windows that hold the world. Snapshot [dev3](releases/notes/RELEASE-v0.0.72-dev3.md): the arms through map changes, drifting hot oil, the reduction methods gallery. Snapshot [dev4](releases/notes/RELEASE-v0.0.72-dev4.md): dev3's game, with the bug register updated. Snapshot [dev5](releases/notes/RELEASE-v0.0.72-dev5.md): the end of the main quest fixed, nine room actors, the five effect kinds drawn, the item information box, an area corner crossed without a stall. None of it has been seen in play on the snapshot's image yet; lava and god mode were checked in play on dev1. Next: the open entries of v0.0.71's list, the game rules first (the werewolf's view, Night Eye and Detect, the refusal sounds, the quick keys), the expansion quests played through, the lights of Mournhold's districts and the effect objects of other kinds. Per-interior and per-area colour palettes are investigated, so places with a colour scheme of their own, such as the glowing propylon chambers, can use their own palette, switched without a visible seam (interiors first). No dates."
+   "title": "title to come, in development, sixth snapshot v0.0.72-dev6 on 5 December 2026",
+   "text": "Opened on 3 December 2026, after the v0.0.71 release. Snapshot [dev1](releases/notes/RELEASE-v0.0.72-dev1.md): far less build memory, no stall in towns, saves that keep all state, the class choice. Snapshot [dev2](releases/notes/RELEASE-v0.0.72-dev2.md): the rooms' small decorations, the Telvanni stronghold, looted bodies, windows that hold the world. Snapshot [dev3](releases/notes/RELEASE-v0.0.72-dev3.md): the arms through map changes, drifting hot oil, the reduction methods gallery. Snapshot [dev4](releases/notes/RELEASE-v0.0.72-dev4.md): dev3's game, with the bug register updated. Snapshot [dev5](releases/notes/RELEASE-v0.0.72-dev5.md): the end of the main quest fixed, nine room actors, the five effect kinds drawn, the item information box, an area corner crossed without a stall. Snapshot [dev6](releases/notes/RELEASE-v0.0.72-dev6.md): the player's jump, air movement, fall and Levitate by the original's rules, the Heart chamber's dark red, a debug start at the end of the main quest, the end scene's parts in source (falling bodies, the spinning ring, the cut-up Akulakhan and bridge, the Heart's death and the sparkles), a builder stop on the cliff racer's model. None of it has been seen in play on the snapshot's image yet; lava and god mode were checked in play on dev1. Next: the open entries of v0.0.71's list, the game rules first (the werewolf's view, Night Eye and Detect, the refusal sounds, the quick keys), the expansion quests played through, the lights of Mournhold's districts and the effect objects of other kinds. Per-interior and per-area colour palettes are investigated, so places with a colour scheme of their own, such as the glowing propylon chambers, can use their own palette, switched without a visible seam (interiors first). No dates."
   }
  ],
  "reconcile": [

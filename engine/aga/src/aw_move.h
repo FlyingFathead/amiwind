@@ -62,9 +62,9 @@ typedef struct {
     int werewolf;       /* now: a script's BecomeWerewolf holds (aw_move_werewolf, v0.0.63): 1 the claws put away, 2
                          * readied (v0.0.69: npc.cpp getMaxSpeed runs faster only with nothing drawn; getEncumbrance:
                          * nothing carried weighs while it holds) */
-    /* effects (later: magic effects; magnitudes, 0 = none) */
+    /* effects (magnitudes, 0 = none; levitate, jump and slowfall from the player's effects since v0.0.72, the others later) */
     float levitate,swift_swim,jump,slowfall,water_walking;
-    int levitation_enabled;
+    int levitation_enabled;   /* since v0.0.72: the scripts' EnableLevitation / DisableLevitation (aw_story.h) */
     /* fatigue (now: the character sheet's fatigue; the jump uses its term) */
     float fatigue,fatigue_max;
 } aw_move_inputs_t;
@@ -132,7 +132,10 @@ float AW_MoveStormFactor(const float wind[2],const float velocity[3],float mult)
  *   fFallDistanceBase, times fFallAcroBase + fFallAcroMult x (100 - Acrobatics); the health lost is that times
  *   (1 - 0.25 x the fatigue term), and the actor is knocked down when the damage is more than Acrobatics x the
  *   fatigue term. No damage landing in water, none in god mode. */
-#define AW_MOVE_GRAVITY 627.1152f        /* 8.96 m/s^2 x 69.99125 units a metre (components/misc/constants.hpp) */
+/* GravityUnits, original units/s^2: 9.8 x 64 units a yard (OpenMW 0.53 components/misc/constants.hpp; 0.51 had 8.96 m/s^2
+ * x 69.99125 units a metre = 627.1152, 0.014 % less). In AmiWind units a quarter of it, 156.8: Quake's sv_gravity (800)
+ * pulls 5.1 times as hard (PHYSICS-GRAVITY-SCALE-36), which the player's jump rules below replace. */
+#define AW_MOVE_GRAVITY 627.2f
 #define AW_MOVE_PHYSICS_STEP (1.0f/60.0f)
 float AW_MoveSlowFallFactor(float magnitude);
 /* one physics step of STEP seconds: the new vertical speed (original units/s, up positive) */
@@ -150,6 +153,35 @@ void AW_FallStatus(void);
 
 /* Original units -> AmiWind units (tools/prepare_quake.py SCALE, the converter's world scale). */
 #define AW_MOVE_UNIT_SCALE 0.25f
+
+/* The jump, the air and Levitate (v0.0.72, JUMP-LEVITATE-ICARIAN-PHYSICS-72). The rules are the original's as OpenMW 0.53
+ * computes them, written independently:
+ * - mwmechanics/character.cpp 2198-2239: no jump while sneaking, swimming, flying or when getJump is 0; standing, the
+ *   jump is straight up at getJump; moving, it goes along the move's direction and up, each part getJump x 0.707; in the
+ *   air the move is the move on the ground x min(1, fJumpMoveBase + fJumpMoveMult x Acrobatics / 100), nothing upward;
+ * - mwphysics/movementsolver.cpp 162-177 and 430-443: the jump's velocity becomes the actor's inertia; in the air the
+ *   velocity is that move plus the inertia; each physics step (1/60 s) the inertia's up part loses GravityUnits x step,
+ *   is multiplied by the Slowfall factor while falling and never falls faster than MaxFallSpeed, and its level part is
+ *   multiplied by the Slowfall factor; on the ground, under water and while flying the inertia is 0; a collision does
+ *   not change it (a ceiling holds a rising actor until its up part is spent; the ground is looked for only while that
+ *   part is 0 or less, 381);
+ * - flying (Levitate over 0 while the scripts allow levitation, mwworld/worldimp.cpp isFlying) moves along the view,
+ *   pitch and yaw, at the fly speed (AW_MoveMaxSpeed), with no gravity and no inertia (movementsolver.cpp 162-167);
+ * - mwmechanics/spelleffects.cpp 965-977: while the scripts disable levitation every Levitate effect is removed and the
+ *   player told sLevitateDisabled. */
+#define AW_MOVE_MAX_FALL_SPEED (-4005.5f)  /* MaxFallSpeed, original units/s (components/misc/constants.hpp) */
+#define AW_MOVE_JUMP_SHARE 0.707f           /* a moving jump's share along and up (character.cpp) */
+/* the air move's factor on the move: min(1, fJumpMoveBase + fJumpMoveMult x ACROBATICS / 100), not below 0 */
+float AW_MoveAirFactor(const aw_move_settings_t *s,float acrobatics);
+/* the jump's velocity from getJump V (any unit/s): (DX, DY) the move's direction on the map (any length; 0 0 standing);
+ * OUT x, y, up */
+void AW_MoveJumpVector(float v,float dx,float dy,float out[3]);
+/* SECONDS of flight from the vertical speed *VZ (units/s, up positive) by OpenMW's physics steps of AW_MOVE_PHYSICS_STEP
+ * (the last one shorter): each step the height moves by the speed at the step's start (OpenMW moves the actor, then
+ * changes the inertia), then *VZ loses GRAVITY x step, is multiplied by SLOWFALL while below 0 and is kept at CAP (a
+ * speed below 0) or above; XY (NULL: none) is multiplied by SLOWFALL each step while SLOWFALL is under 1. Returns the
+ * height moved. Units: any, the same for all (the engine passes AmiWind units). At most 60 steps (a second). */
+float AW_MoveFlightSteps(float *vz,float xy[2],float seconds,float gravity,float slowfall,float cap);
 
 /* A script's angles and moves of an object (MWSCRIPT-SMALL-FUNCTIONS-62; OpenMW 0.51 transformationextensions.cpp
  * OpGetAngle, OpSetAngle, OpMove, worldimp.cpp rotateObject; written independently). The converter places an object
@@ -224,4 +256,16 @@ float AW_PlayerEncumbrance(float *capacity);
 void AW_MoveNoBurden(aw_move_inputs_t *in);
 int AW_MoveNoBurdenOn(void);
 void AW_MoveNoBurdenSet(int on);
+/* JUMP-LEVITATE-ICARIAN-PHYSICS-72 (v0.0.72): aw_jump_rules 1 (the default, also in id1/default-game.cfg) = the player's
+ * jump, air move, fall and Levitate by the rules above (aw_move.c: the jump in its after-move step, the air move and the
+ * flight in sv_user.c SV_AirMove through aw_move_air, the gravity in aw_walk.c AW_WalkPlayer through aw_walk_fall and
+ * aw_walk_levitating); 0 = the method before: the game logic's fixed jump (world.qc PlayerPreThink, 150 units/s), Quake's
+ * air acceleration and sv_gravity. Superspeed, noclip and dbg vanish keep the method before. Not saved. The player's air
+ * inertia (AW_MoveAirInertia, AmiWind units/s, x and y) is game state: New Game sets it to 0 (aw_loadfail.c). */
+int AW_MoveJumpRules(void);
+void AW_MoveAirInertia(float xy[2]);
+void AW_MoveAirReset(void);
+/* what the rules did (tests/aga_jump_test.c, the status line): jumps made, the last jump's getJump (original units/s),
+ * the last landing's fall height (original units), Levitate effects taken off while levitation was disabled; any NULL */
+void AW_MoveJumpStatus(unsigned long *jumps,float *last_jump,float *landed_height,unsigned long *levitate_removed);
 #endif

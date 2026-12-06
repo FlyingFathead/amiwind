@@ -29,11 +29,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.69-dev8 (c1194f02) | 2026-11-27 | gate 13681 | The title music ends when play begins from the menu by any route, so the battle music plays in a fight |
+| shipped | a numbered build | v0.0.69-dev8 (2aa7b52, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52) | 2026-12-05 | the fix commit c1194f029 is an ancestor of the delivered v0.0.69-dev8 build head 2aa7b52 (git merge-base --is-ancestor, checked 2026-12-05); the master builder passed that build | The delivered v0.0.69-dev8 build holds the fix; it stays open until the battle music is heard in play. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-27: reported in v0.0.69-dev7
 - 2026-11-27: fixed in source: a gated commit, v0.0.69-dev8 (c1194f02); gate 13681: The title music ends when play begins from the menu by any route, so the battle music plays in a fight
+- 2026-12-05: shipped: a numbered build, v0.0.69-dev8 (2aa7b52, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52); the fix commit c1194f029 is an ancestor of the delivered v0.0.69-dev8 build head 2aa7b52 (git merge-base --is-ancestor, checked 2026-12-05); the master builder passed that build: The delivered v0.0.69-dev8 build holds the fix; it stays open until the battle music is heard in play.
 
 <!-- END GENERATED TIMELINE -->
 

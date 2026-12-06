@@ -146,19 +146,27 @@
    "title": "The cliff racer is drawn whole: wings joined to the body, no holes",
    "what": "The cliff racer (and its blighted and diseased kinds, one mesh) is baked whole from its source: every source triangle on shared vertices, no open edge, the whole surface kept.",
    "confirmed": [
-    {"date": "2026-11-18", "version": "v0.0.67-dev2", "how": "the maintainer's report of the regression: the racer had been whole since the v0.0.58 fix (CREATURE-RACER-MESH-SPIKE-58)"}
+    {"date": "2026-11-18", "version": "v0.0.67-dev2", "how": "the maintainer's report of the regression: the racer had been whole since the v0.0.58 fix (CREATURE-RACER-MESH-SPIKE-58)"},
+    {"date": "2026-11-28", "version": "v0.0.69", "how": "the maintainer accepted the plain, blighted and diseased racer of the v0.0.69 release image as whole, from a full turn of each"},
+    {"date": "2026-12-05", "version": "v0.0.72-dev4", "how": "the maintainer accepted the plain racer of the v0.0.72-dev4 image as whole, from a full turn of it; its model file is the same as on v0.0.69"}
    ],
-   "register": ["CREATURE-RACER-MESH-SPIKE-58"],
+   "register": ["CREATURE-RACER-MESH-SPIKE-58", "LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72"],
    "docs": ["docs/ACTOR_RECORDS.md"],
    "code": [
-    {"file": "tools/creature_library.py", "functions": [], "what": "the creature library's bake"},
-    {"file": "tools/creature_tables.py", "functions": [], "what": "the creature tables and their profiles"}
+    {"file": "tools/creature_library.py", "functions": ["bake"], "what": "the creature library's bake: a mesh whose gallery profile says whole takes the whole route, and the stage stops on a whole-profile model that is not whole"},
+    {"file": "tools/creature_whole.py", "functions": ["whole_meshes", "whole_model", "bake", "unit"], "what": "the whole route: the profile read and every source triangle on its source vertices on the racer's own table"},
+    {"file": "tools/creature_tables.py", "functions": [], "what": "the creature tables and their profiles"},
+    {"file": "tools/whole_model_check.py", "functions": ["verdict", "check_library", "stored", "after"], "what": "the build's stop: the model the actor library stage wrote, measured against this page's numbers"}
    ],
    "kind": "image",
-   "status": "draft",
-   "image_check": "The creature surface check of the image's creature library (tools/creature_surface.py, from the cliff racer repair): the cliff racer's model has its source's 965 triangles on 667 shared vertices, no open edge, and 100 % of the whole model's surface within 0.5 units; then a close-up still in first and third person.",
+   "status": "active",
+   "image_check": "tools/whole_model_check.py on the actor library a build makes, as an early check of the builder (tools/build_preflight.py: phase stored, after:actor-library and after:actor-methods): every model file of r/cliffracer.nif in the library must have the page's 965 triangles on 667 vertices, no open edge and one piece once equal positions are welded, and 100 % of its source's surface within 0.5 units of the model and 100 % of the model's surface within 0.5 units of the source (exact distances, samples every 0.5 units), the source posed at its idle's first time; the three records must be drawn with that mesh. In the poses: the source's 244 joins (two of its vertices at one point, where its parts meet) must stay closed in every pose the engine draws, the model posed from its decoded file by its animation table at every whole frame of the table with the engine's own arithmetic, each join's two copies on the same point of the engine's grid, and on the same bones, weights and rest positions so that the blend between two frames cannot part them either. A model that fails stops the build. Run on v0.0.72-dev5 (2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8, model progs/c_64031b3f740e_k.mdl, SHA-256 76c7bf10d890...): 965 triangles, 667 vertices, 0 open edges, 1 piece; 100 % of the source surface within 0.5 units (farthest 0.443) and 100 % of the model surface within 0.5 units of the source (farthest 0.484); 244 joins, none open in the 285 frames of its table. The same model file is in every build from v0.0.69-dev1 to v0.0.72-dev5, the two accepted images included. The margin to the 0.5 line is the precision of the model's 8-bit encoding (the stored rest frame's grid step on this model is 0.41, 0.88 and 0.44 units on the three axes), not an open seam. Not measured here: the shape of each part in the poses (its width and depth against the source posed the same way).",
+   "model": {"mesh": "r/cliffracer.nif", "records": ["cliff racer", "cliff racer_blighted", "cliff racer_diseased"], "triangles": 965, "vertices": 667, "open_edges": 0, "pieces": 1, "within": 0.5, "surface": 1.0, "joins": 244, "open_joins": 0},
    "checks": [
-    "965 of 965 triangles, 667 vertices, 0 open edges, the whole surface within 0.5 units of its source"
+    "965 of 965 triangles, 667 vertices, 0 open edges, the whole surface within 0.5 units of its source",
+    "one piece, as its source; the model's own surface within 0.5 units of the source (no spike, no stray face)",
+    "the source's 244 joins closed in every pose the engine draws from the model's animation table (the decoded model posed as the engine poses it)",
+    "every model file of the mesh in the library (the standing model and the mover, each scale, a test build's method copies); the plain, blighted and diseased records drawn with it"
    ]
   },
   {

@@ -9,7 +9,7 @@
 | Where | the builder's closing reports |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.68 (last seen) |
+| Persists in | fixed in v0.0.69-dev7 |
 | Severity | low: a report is not written; the game and the image are not affected |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Playtest version | v0.0.68 |
@@ -28,11 +28,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.69-dev7 (838d45fc) | 2026-11-27 | gate 13463 | The container count reads each room record from the build stage that wrote it when the image does not hold it. |
+| shipped | a numbered build | v0.0.69-dev7 (e7a15c7, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7) | 2026-12-05 | the fix commit 838d45fc4 is an ancestor of the delivered v0.0.69-dev7 build head e7a15c7 (git merge-base --is-ancestor, checked 2026-12-05); the master builder passed that build | The delivered v0.0.69-dev7 build holds the fix. |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_container_census.py::ContainerCensusTests.test_a_room_record_is_read_from_the_interiors_stage_when_the_image_holds_none passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 838d45fc4 | A tooling fault (the container count): the test checks that the room record is read from the interiors stage when the image holds none, and that a missing one is still refused; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-24: reported in v0.0.68
 - 2026-11-27: fixed in source: a gated commit, v0.0.69-dev7 (838d45fc); gate 13463: The container count reads each room record from the build stage that wrote it when the image does not hold it.
+- 2026-12-05: shipped: a numbered build, v0.0.69-dev7 (e7a15c7, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7); the fix commit 838d45fc4 is an ancestor of the delivered v0.0.69-dev7 build head e7a15c7 (git merge-base --is-ancestor, checked 2026-12-05); the master builder passed that build: The delivered v0.0.69-dev7 build holds the fix.
+- 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_container_census.py::ContainerCensusTests.test_a_room_record_is_read_from_the_interiors_stage_when_the_image_holds_none passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 838d45fc4: A tooling fault (the container count): the test checks that the room record is read from the interiors stage when the image holds none, and that a missing one is still refused; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

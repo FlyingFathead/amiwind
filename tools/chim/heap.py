@@ -1005,12 +1005,16 @@ def room_blocks(id1, room, sizes, index=None, buffer_bytes=None):
                        F.read_texture_refs(lumps[2])))
     used = sorted({t for _, _, refs in models for t in refs})
     record_file = (root / 'rooms' / (room['room'] + '.crm')).stat().st_size
+    # the room's track file (its animated objects, rooms/<room>.awt: chim_room.c reads it into a block of its own
+    # after the record, aw_trackplay.c; ENDGAME-CHAMBER-COLLAPSE-63), 0 without one
+    track = root / 'rooms' / (room['room'] + '.awt')
+    track_file = track.stat().st_size if track.is_file() else 0
     n = len(room['placements'])
     if buffer_bytes is None:
         from engine_limits import cvar_default
         buffer_bytes = cvar_default('chim/chim_world.c', 'chim_buffer_kib') * 1024
     return {'record': ((record_file + 3) & ~3) + n * (sizes['entity'] + ROOM_PLACE_EXTRA) + 36 * n + 4 * len(models),
-            'record_file_bytes': record_file, 'models': models,
+            'record_file_bytes': record_file, 'track': track_file, 'models': models,
             'textures': {t: texture_bytes(textures[t]['width'], textures[t]['height'], sizes) - sizes['hunk']
                          for t in used},
             'index': len(files) * ROOM_INDEX_ROW + (len(directory) + len(textures)) * ROOM_INDEX_ASSET,
@@ -1031,14 +1035,15 @@ def room_heap(blocks, limits, walk=True, lib=None):
     from engine_limits import cvar_default
     models = sum(room_block(b) for _, b, _ in blocks['models'])
     textures = sum(room_block(b) for b in blocks['textures'].values())
-    own = room_block(blocks['record']) + models + textures + room_block(blocks['index'])
+    track = room_block(blocks['track']) if blocks.get('track') else 0
+    own = room_block(blocks['record']) + track + models + textures + room_block(blocks['index'])
     # the buffer's own block header: the limits take its data off the zone
     need16 = own + ROOM_BLOCK_HEADER
     need = need16 + room_block(blocks['prefetch_table'])
     largest = max([room_block(b) for _, b, _ in blocks['models']] or [0])
     out = dict(limits, **{
         'models': len(blocks['models']), 'textures': len(blocks['textures']), 'model_bytes': models,
-        'texture_bytes': textures, 'record_bytes': blocks['record_file_bytes'],
+        'texture_bytes': textures, 'record_bytes': blocks['record_file_bytes'], 'track_block_bytes': track,
         'record_block_bytes': room_block(blocks['record']), 'index_block_bytes': room_block(blocks['index']),
         'need_bytes': need, 'need_16mb_bytes': need16, 'largest_model_bytes': largest,
         'fits_zone': need16 <= limits['zone_room_bytes'],

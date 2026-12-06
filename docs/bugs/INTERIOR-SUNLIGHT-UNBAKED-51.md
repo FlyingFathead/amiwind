@@ -19,11 +19,31 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.51-dev3 (75e18fcb5, f700a7bd3) | 2026-12-05 | gate 4109 passed on f1529fdd, which holds both | Interiors are baked with their cell sunlight, and the interior brightness default is back to 1.0. |
+| shipped | a numbered build | v0.0.54 (00023b2, build 2026_10_28_v0.0.54_full-final-try2_00023b2) | 2026-12-05 | the fix commits 75e18fcb5 and f700a7bd3 are ancestors of the delivered v0.0.54 build head 00023b2 (git merge-base --is-ancestor, checked 2026-12-05); the earliest delivered build found (build records before v0.0.54 were not checked) | The delivered v0.0.54 build holds the fix; it stays open until the interiors are seen lit in play. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-10-25: reported in v0.0.51-dev1
+- 2026-12-05: fixed in source: a gated commit, v0.0.51-dev3 (75e18fcb5, f700a7bd3); gate 4109 passed on f1529fdd, which holds both: Interiors are baked with their cell sunlight, and the interior brightness default is back to 1.0.
+- 2026-12-05: shipped: a numbered build, v0.0.54 (00023b2, build 2026_10_28_v0.0.54_full-final-try2_00023b2); the fix commits 75e18fcb5 and f700a7bd3 are ancestors of the delivered v0.0.54 build head 00023b2 (git merge-base --is-ancestor, checked 2026-12-05); the earliest delivered build found (build records before v0.0.54 were not checked): The delivered v0.0.54 build holds the fix; it stays open until the interiors are seen lit in play.
+
+<!-- END GENERATED TIMELINE -->
+
 _Last updated with AmiWind v0.0.51 (25 October 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [Timeline](#timeline)
 - [Status: 25 October 2026](#status-25-october-2026)
 - [Symptom](#symptom)
 - [Where](#where)

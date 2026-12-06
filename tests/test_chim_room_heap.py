@@ -208,6 +208,32 @@ class RoomWalk(unittest.TestCase):
         w = self.walk(room, 0, 7 * MIB, [])
         self.assertFalse(w['ok'] and not w['untextured'])
 
+    def test_the_track_file_takes_its_block_before_the_models(self):
+        """ENDGAME-CHAMBER-COLLAPSE-63: a room's track file (rooms/<room>.awt) is a block of its own after the record,
+        as chim_room.c RoomLoad reads it: a room whose models just fit without it needs the next step with it."""
+        models = [(1, 3 * MIB, []), (2, 3 * MIB + MIB // 2, [])]
+        alone = self.walk(blocks(models), 0, 7 * MIB, [('free Fast RAM', 4 * MIB)])
+        self.assertTrue(alone['ok'], alone)
+        self.assertEqual(alone['grown'], [])
+        room = dict(blocks(models), track=MIB // 2)
+        w = self.walk(room, 0, 7 * MIB, [('free Fast RAM', 4 * MIB)])
+        self.assertTrue(w['ok'], w)
+        self.assertEqual(w['grown'], ['free Fast RAM'])
+        w = self.walk(room, 0, 7 * MIB, [])
+        self.assertFalse(w['ok'])
+
+
+class RoomTrackBlock(unittest.TestCase):
+    def test_the_sum_counts_the_track_block(self):
+        """ENDGAME-CHAMBER-COLLAPSE-63: the room's track file is counted in its need, as one block of the zone."""
+        limits = H.room_zone_limits(820512, 1589344)
+        base = blocks([(1, MIB, [1])], {1: 21000})
+        without = H.room_heap(base, limits, walk=False)
+        withtrack = H.room_heap(dict(base, track=43564), limits, walk=False)
+        self.assertEqual(without['track_block_bytes'], 0)
+        self.assertEqual(withtrack['track_block_bytes'], H.room_block(43564))
+        self.assertEqual(withtrack['need_bytes'] - without['need_bytes'], H.room_block(43564))
+
 
 class RoomGateWording(unittest.TestCase):
     def test_the_early_check_runs_in_the_interiors_stage_with_the_sdk(self):

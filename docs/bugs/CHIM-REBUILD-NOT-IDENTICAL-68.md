@@ -18,7 +18,7 @@
 | Where | the builder's CHIM world stage (the outdoor region frames) |
 | Reproduction | unknown |
 | Duplicate of | no |
-| Persists in | v0.0.68-dev8 (last seen) |
+| Persists in | fixed in v0.0.68 |
 | Severity | high: a build that rebuilds the world reruns every stage after it, and the release's from-scratch check needs identical game data |
 | Family | Build speed (`build-speed`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
@@ -38,6 +38,8 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68 (82014624) | 2026-11-24 | gate 13040 | A stage rebuilt from its stored units leaves out the compiled collision memos its computed units would write; these content-addressed memos no longer count when early cutoff, the unit tree, the reuse audit and the stage hashes compare a stage's outputs, so the rebuild is seen as identical |
 | fixed in source | a gated commit | v0.0.68 (5e77e121) | 2026-11-24 | gate 13060 | A rebuilt CHIM world now compares equal to the cached one: compiled collision memos and the mesh-method diagnostics are left out of the comparison (820146245 gate 13040, the last two diagnostic names in 5e77e121b gate 13060); proven game-identical on both pairs. |
+| shipped | a numbered build | v0.0.68 (85116a7, build 2026_11_24_v0.0.68_full-v0.0.68-release_85116a7) | 2026-12-05 | the fix commits 82014624 and 5e77e121b are ancestors of the delivered v0.0.68 build head 85116a7 (git merge-base --is-ancestor, checked 2026-12-05); the master builder passed that build | The delivered v0.0.68 release build holds the fix. |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_stage_memo_outputs.py::RebuildFromStoredUnitsTests (5 tests) passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fixes 82014624 and 5e77e121b | A builder fault: the tests check that a stage rebuilt from its stored units compares equal to the cached one; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -46,6 +48,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-24: fixed in source: a gated commit, v0.0.68 (82014624); gate 13040: A stage rebuilt from its stored units leaves out the compiled collision memos its computed units would write; these content-addressed memos no longer count when early cutoff, the unit tree, the reuse audit and the stage hashes compare a ...
 - 2026-11-24: fixed in source: a gated commit, v0.0.68 (5e77e121); gate 13060: A rebuilt CHIM world now compares equal to the cached one: compiled collision memos and the mesh-method diagnostics are left out of the comparison (820146245 gate 13040, the last two diagnostic names in 5e77e121b gate 13060); proven ...
 - 2026-11-24 09:34 +0200: seen again in v0.0.68-dev12: The second pair of runs differs only in two diagnostic reports of the Solstheim stage (one carries a time); the game files are identical.
+- 2026-12-05: shipped: a numbered build, v0.0.68 (85116a7, build 2026_11_24_v0.0.68_full-v0.0.68-release_85116a7); the fix commits 82014624 and 5e77e121b are ancestors of the delivered v0.0.68 build head 85116a7 (git merge-base --is-ancestor, checked 2026-12-05); the master builder passed that build: The delivered v0.0.68 release build holds the fix.
+- 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_stage_memo_outputs.py::RebuildFromStoredUnitsTests (5 tests) passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fixes 82014624 and 5e77e121b: A builder fault: the tests check that a stage rebuilt from its stored units compares equal to the cached one; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

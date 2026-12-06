@@ -30,6 +30,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev4 (8b46aae0) | 2026-11-21 | gate 12325 | A Solstheim test image of named cells builds without the Solstheim build module, says so in its plan and record, and is refused for release candidates and finals |
 | fixed in source | a gated commit | v0.0.68 (411cdf2d0) | 2026-11-21 | gate 12327 | The Solstheim test image's store is named apart from the Solstheim build module's store, so the two no longer collide in the image step; the glacier test images built with it |
+| shipped | a numbered build | v0.0.68-dev8 (08793a6, build 2026_11_22_v0.0.68-dev8_full-v0.0.68-dev8_08793a6) | 2026-12-05 | the fix commits 8b46aae0 and 411cdf2d0 are ancestors of the delivered v0.0.68-dev8 build head 08793a6 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding both is v0.0.68-dev4 (9b63c3c), with no delivery record; the dev8 build passed and only its performance guard failed | The delivered v0.0.68-dev8 build holds the fix; no test or build record confirming it was found. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -38,6 +39,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-21: fixed in source: a gated commit, v0.0.68-dev4 (8b46aae0); gate 12325: A Solstheim test image of named cells builds without the Solstheim build module, says so in its plan and record, and is refused for release candidates and finals
 - 2026-11-21: fixed in source: a gated commit, v0.0.68 (411cdf2d0); gate 12327: The Solstheim test image's store is named apart from the Solstheim build module's store, so the two no longer collide in the image step; the glacier test images built with it
 - 2026-11-21 09:08 +0200: seen again in v0.0.68-dev3: The plan check of a Solstheim test image stopped on the check that every finished expansion cell is built; that check now accepts the test image alone, on a development version.
+- 2026-12-05: shipped: a numbered build, v0.0.68-dev8 (08793a6, build 2026_11_22_v0.0.68-dev8_full-v0.0.68-dev8_08793a6); the fix commits 8b46aae0 and 411cdf2d0 are ancestors of the delivered v0.0.68-dev8 build head 08793a6 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding both is v0.0.68-dev4 (9b63c3c), with no delivery record; the dev8 build passed and only its performance guard failed: The delivered v0.0.68-dev8 build holds the fix; no test or build record confirming it was found.
 
 <!-- END GENERATED TIMELINE -->
 

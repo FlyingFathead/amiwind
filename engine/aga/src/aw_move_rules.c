@@ -174,8 +174,35 @@ float AW_MoveJumpVelocity(const aw_move_settings_t *s,const aw_move_inputs_t *in
     x*=s->fJumpEncumbranceBase+s->fJumpEncumbranceMultiplier*(1-e);
     if(in->running)x*=s->fJumpRunMultiplier;
     x*=AW_MoveFatigueTerm(s,in);
-    x+=8.96f*69.99125109f;     /* minus -GravityConst x UnitsPerMeter (components/misc/constants.hpp) */
+    x+=AW_MOVE_GRAVITY;        /* minus -GravityUnits (components/misc/constants.hpp) */
     return x/3;
+}
+/* JUMP-LEVITATE-ICARIAN-PHYSICS-72 (aw_move.h): character.cpp 2217-2224 */
+float AW_MoveAirFactor(const aw_move_settings_t *s,float acrobatics) {
+    float f=s->fJumpMoveBase+s->fJumpMoveMult*acrobatics/100;
+    if(f>1)f=1;
+    return f>0?f:0;
+}
+/* character.cpp 2227-2237 */
+void AW_MoveJumpVector(float v,float dx,float dy,float out[3]) {
+    float len=(float)sqrt((double)(dx*dx+dy*dy));
+    if(!(len>0)){out[0]=out[1]=0;out[2]=v;return;}
+    out[0]=dx/len*v*AW_MOVE_JUMP_SHARE;out[1]=dy/len*v*AW_MOVE_JUMP_SHARE;out[2]=v*AW_MOVE_JUMP_SHARE;
+}
+/* movementsolver.cpp 203-205 (the move by the velocity at the step's start) and 430-443 (the inertia after it) */
+float AW_MoveFlightSteps(float *vz,float xy[2],float seconds,float gravity,float slowfall,float cap) {
+    float moved=0,step,v=*vz;int n;
+    for(n=0;seconds>0 && n<60;n++){
+        step=seconds<AW_MOVE_PHYSICS_STEP?seconds:AW_MOVE_PHYSICS_STEP;
+        seconds-=step;
+        moved+=v*step;
+        v-=step*gravity;
+        if(v<0)v*=slowfall;
+        if(v<cap)v=cap;
+        if(xy && slowfall<1){xy[0]*=slowfall;xy[1]*=slowfall;}
+    }
+    *vz=v;
+    return moved;
 }
 float AW_MoveFatigueRate(const aw_move_settings_t *s,const aw_move_inputs_t *in) {
     float e;
@@ -211,6 +238,15 @@ float AW_MoveFallStep(float vz,float step,float gravity,float slowfall) {
     vz-=step*gravity;
     if(vz<0)vz*=slowfall;
     return vz;
+}
+/* DEAD-BODY-FALLS-72 (aw_fall.c): a body at rest falls once the ground it rests on is gone (GROUND_NOW 0: nothing under
+ * it within the look's reach) or lies lower than where it rested (AT_NOW under AT_REST by more than DROP_MIN, map
+ * units: a step or a slope's error under that stays). OpenMW 0.51 simulates a dead actor as an inert body
+ * (physicssystem.cpp 672-676) and gives it gravity whenever it is not on the ground (movementsolver.cpp 430-437).
+ * Declared here and by its caller, not in aw_move.h. */
+int AW_MoveBodyFalls(int ground_now,float at_now,float at_rest,float drop_min);
+int AW_MoveBodyFalls(int ground_now,float at_now,float at_rest,float drop_min) {
+    return !ground_now || at_now<at_rest-drop_min;
 }
 float AW_MoveFallDamage(const aw_move_settings_t *s,float height,float acrobatics,float jump) {
     float x,a;

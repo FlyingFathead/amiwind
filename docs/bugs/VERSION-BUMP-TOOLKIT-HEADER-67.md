@@ -39,6 +39,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev2 (fdbd745a, after v0.0.72-dev1) | 2026-12-04 | gate 15183 | the version step moves the previous-release pin, the size baseline, the size test's pinned line and the Toolkit header and own version together; the checks before a gate refuse a tree whose pins are not connected to the newest published release below its version; tests/test_release_pins.py checks the pins from the files alone |
+| shipped | a numbered build | v0.0.72-dev2 (15f8132, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132) | 2026-12-05 | the fix commit fdbd745a is an ancestor of the delivered v0.0.72-dev2 build head 15f8132 (git merge-base --is-ancestor, checked 2026-12-05); the master builder passed that build | The delivered v0.0.72-dev2 build holds the fix; it stays open until a check confirms that the version bump moves the Toolkit line. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -47,6 +48,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-25 12:43 +0200: seen again in v0.0.69-dev1: Opening v0.0.69, the Toolkit header and the previous-release and size-baseline pins were again left on the old release; the checks caught it late, at the Toolkit check and the delivery smoke.
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev2 (fdbd745a, after v0.0.72-dev1); gate 15183: the version step moves the previous-release pin, the size baseline, the size test's pinned line and the Toolkit header and own version together; the checks before a gate refuse a tree whose pins are not connected to the newest published ...
 - 2026-12-04 04:07 +0200: seen again in v0.0.72-dev1: Seen again at the v0.0.72 opening: the Toolkit header, the previous-release pin and the size baseline all stayed at the old release and each stopped the dev delivery in turn.
+- 2026-12-05: shipped: a numbered build, v0.0.72-dev2 (15f8132, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132); the fix commit fdbd745a is an ancestor of the delivered v0.0.72-dev2 build head 15f8132 (git merge-base --is-ancestor, checked 2026-12-05); the master builder passed that build: The delivered v0.0.72-dev2 build holds the fix; it stays open until a check confirms that the version bump moves the Toolkit line.
 
 <!-- END GENERATED TIMELINE -->
 

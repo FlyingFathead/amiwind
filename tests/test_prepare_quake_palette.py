@@ -185,5 +185,109 @@ class IceRampTests(unittest.TestCase):
         self.assertIn('if(ramp_skip[i])continue;',source)
 
 
+RED_INDICES=[50,75,84,89,112,121,129,139,141,142,149,161,164,165,184,185]
+CHAMBER_FOG=(47,1,2)                 # Akulakhan's Chamber's fog colour (its interior-fog row)
+
+
+def nearest(palette,colour):
+    """The nearest entry of the 256 (plain distance), as the converters and the colour map pick."""
+    rgb=np.array(palette,int).reshape(256,3)
+    return int(((rgb-np.array(colour))**2).sum(1).argmin())
+
+
+def is_red(rgb):
+    r,g,b=rgb
+    return r>=24 and r*10>g*17 and r*10>b*17
+
+
+class RedRampTests(unittest.TestCase):
+    """HEART-CHAMBER-COLOURS-TURN-BROWN-72: Akulakhan's Chamber's dark red fog and light drew brown."""
+
+    def ramps_for(self,sampled):
+        """The two configured ramps, made to apply to the synthetic SAMPLED palette."""
+        ice,red=prepare_quake.palette_ramps()
+        digest=hashlib.sha256(bytes(sampled[:672])).hexdigest()
+        return [dict(ice,sampled_palette_sha256=digest),dict(red,sampled_palette_sha256=digest)]
+
+    def test_config_pins_the_sixteen_red_entries(self):
+        ramp=prepare_quake.palette_ramp(prepare_quake.PALETTE_RED_RAMP)
+        self.assertEqual(sorted(row['index'] for row in ramp['entries']),RED_INDICES)
+        self.assertEqual({row['index']:tuple(row['rgb']) for row in ramp['entries']},{
+            50:(224,132,101),75:(163,84,68),84:(124,56,41),89:(89,47,35),112:(92,32,21),121:(72,34,25),
+            129:(69,22,15),139:(56,26,20),141:(48,19,15),142:(57,13,10),149:(38,16,14),161:(48,9,8),
+            164:(47,3,3),165:(38,7,6),184:(47,1,2),185:(27,6,5)})
+        ice=prepare_quake.palette_ramp()
+        self.assertEqual(ramp['sampled_palette_sha256'],ice['sampled_palette_sha256'])
+        self.assertEqual(ramp['scene_palette_before_sha256'],ice['scene_palette_after_sha256'])
+        self.assertEqual(ramp['applied_after'],'config/scene-palette-ramp.json')
+        self.assertIn(list(CHAMBER_FOG),[row['rgb'] for row in ramp['entries']])
+        for row in ramp['entries']:                  # every ramp colour is red-dominant
+            r,g,b=row['rgb'];self.assertGreater(r,g);self.assertGreater(r,b)
+
+    def test_the_ice_ramp_is_unchanged_and_the_ramps_share_no_entry(self):
+        ice,red=prepare_quake.palette_ramps()
+        self.assertEqual(sorted(row['index'] for row in ice['entries']),RAMP_INDICES)
+        self.assertFalse(set(RAMP_INDICES)&set(RED_INDICES))
+        self.assertEqual(ice['scene_palette_after_sha256'],'f0ce2fe010401c71088e328ede7b3b9851265dcccf4018400a70c551a86394c1')
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'red.json'
+            good=json.loads(prepare_quake.PALETTE_RED_RAMP.read_text(encoding='utf-8'))
+            for bad in ({**good,'entries':[{'index':104,'rgb':[47,1,2]}]},            # an ice ramp entry
+                        {**good,'sampled_palette_sha256':'0'*64}):                  # another sampled palette
+                path.write_text(json.dumps(bad),encoding='utf-8')
+                with self.assertRaises(ValueError):prepare_quake.palette_ramps((prepare_quake.PALETTE_RAMP,path))
+
+    def test_both_ramps_are_written_over_exactly_their_entries(self):
+        samples=np.array([[i,(i*7)%256,(i*13)%256] for i in range(256)],dtype=np.uint8)
+        plain=prepare_quake.scene_palette(samples,ramp=[])
+        ramps=self.ramps_for(plain)
+        new=prepare_quake.scene_palette(samples,ramp=ramps)
+        changed=[i for i in range(256) if plain[i*3:i*3+3]!=new[i*3:i*3+3]]
+        self.assertEqual(changed,sorted(RAMP_INDICES+RED_INDICES))
+        for ramp in ramps:                           # each entry holds its ramp's colour, the ice ones untouched
+            for row in ramp['entries']:
+                self.assertEqual(new[row['index']*3:row['index']*3+3],row['rgb'])
+        # the red ramp is checked against the sampled colours, not those the ice ramp wrote over them
+        after_ice,applied=prepare_quake.apply_palette_ramp(plain,ramps[0])
+        self.assertTrue(applied)
+        self.assertFalse(prepare_quake.apply_palette_ramp(after_ice,ramps[1])[1])
+        self.assertTrue(prepare_quake.apply_palette_ramp(after_ice,ramps[1],plain[:672])[1])
+        # another sampled palette: neither ramp
+        self.assertEqual(prepare_quake.scene_palette(samples),plain)
+
+    def test_the_chamber_fog_maps_to_a_red_entry_only_with_the_ramp(self):
+        old=warm_sampled_palette()
+        new=old
+        for ramp in self.ramps_for(old):
+            new,applied=prepare_quake.apply_palette_ramp(new,ramp,old[:672]);self.assertTrue(applied)
+        before=nearest(old,CHAMBER_FOG);after=nearest(new,CHAMBER_FOG)
+        self.assertFalse(is_red(old[before*3:before*3+3]),old[before*3:before*3+3])   # today: a dark brown
+        self.assertIn(after,RED_INDICES);self.assertTrue(is_red(new[after*3:after*3+3]))
+        # the chamber's fog mixed into a mid brown texel at the far fog levels (R_InteriorFogColours) stays red
+        texel=np.array([96,84,64])
+        for level in (12,13,14,15):
+            mix=(texel*(15-level)+np.array(CHAMBER_FOG)*level)//15
+            self.assertTrue(is_red(new[nearest(new,mix)*3:nearest(new,mix)*3+3]),(level,mix))
+
+    def test_the_scene_stage_key_reads_the_red_ramp(self):
+        index=build_cache.SourceIndex(ROOT,top_format=build_cache.STAGE_TOP_FORMAT)
+        self.assertIn('config/scene-palette-red-ramp.json',index.closure(ROOT/'tools/prepare_quake.py')[1])
+        shipped=set(json.loads((ROOT/'tools/release-files.json').read_text(encoding='utf-8')))
+        self.assertIn('config/scene-palette-red-ramp.json',shipped)
+
+    def test_the_ui_skips_exactly_both_configured_ramps(self):
+        # the interface's colour picks (aw_ui.c AW_UIColor and the spell effects' ramps through it, aw_magic.c) keep the
+        # entries they had before either ramp; the native check of the skip: tests/aga_ui_test.c
+        import re
+        source=(ROOT/'engine/aga/src/aw_ui.c').read_text(encoding='utf-8')
+        table=re.search(r'static const byte red_ramp\[16\]\[4\]=\{(.*?)\};',source,re.S)
+        self.assertIsNotNone(table,'aw_ui.c red_ramp table')
+        rows={int(i):(int(r),int(g),int(b)) for i,r,g,b in re.findall(r'\{(\d+),(\d+),(\d+),(\d+)\}',table.group(1))}
+        self.assertEqual(rows,{row['index']:tuple(row['rgb'])
+                               for row in prepare_quake.palette_ramp(prepare_quake.PALETTE_RED_RAMP)['entries']})
+        self.assertIn('return k<16?ice_ramp[k]:red_ramp[k-16];',source)
+        self.assertIn('#define RAMP_ROWS 32',source)
+
+
 if __name__=='__main__':
     unittest.main()

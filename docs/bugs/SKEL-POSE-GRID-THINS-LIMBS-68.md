@@ -20,6 +20,17 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-20: reported in v0.0.67
+- 2026-12-05 17:30 +0200: seen again in v0.0.72-dev5: Seen again in v0.0.72-dev5 on the unreduced models as drawn: the cliff racer's grid (0.41, 0.88 and 0.44 units per step) collapses a tail fin's tip in one pose and thins the bottom beak's tip from 0.47 x 0.23 to 0.36 x 0.09 units, while ...
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category
@@ -256,6 +267,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [SHOT-UNAWARE-MELEE-CRITICAL-70](SHOT-UNAWARE-MELEE-CRITICAL-70.md): A shot of the player on an unaware actor takes the four times critical multiplier of a blow, and on an unaware actor that is down both multipliers
 - [SKEL-ANIM-STAGE-52](SKEL-ANIM-STAGE-52.md): Requested: a MiniWind animation stage where NPCs of Seyda Neen and Balmora run every action from the shared table, nothing baked
 - SKEL-BUDGET-SHAPES-52 (no report page): A skeletal resident with many head shapes fits no budget of the ladder: the Vivec town stage stopped on Too many separate shapes for budget
+- [SKEL-DROPPED-BONES-MOVE-SHAPE-72](SKEL-DROPPED-BONES-MOVE-SHAPE-72.md): Bones the actor bake merges or drops move their vertices with another bone, so the drawn body differs from the original in animated poses: the guar's hips by up to 1.3 units and a person's torso by up to 7.1 units
 - SKEL-GROUND-SOLES-52 (no report page): Two skeletal residents found no standing spot in their CHIM rooms: the rest frame soles came out unlike the baked idle soles
 - SKEL-GROUP-SPAN-52 (no report page): The beast table s spellcast group spanned 200 seconds of other animations: a phased group was cut from its first key to its last
 - SKEL-ITEM-TAGS-52 (no report page): Skeletal actors draw no carried weapon, shield or torch: the item tags hold one row per model frame, and a skeletal model has every table frame

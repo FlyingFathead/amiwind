@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 45 times; something has to be done
+## PERSISTING: reported 46 times; something has to be done
 
 - Reported with v0.0.54 at 2026-10-27 18:21 +0200: Seen first in v0.0.54 (not registered then): the tests of gates 4250 and 4252 failed with "Cannot allocate memory" in the gate's compiler wrapper while several gates, builds and an emulator session ran.
 - Reported with v0.0.66-dev10 at 2026-11-16 (time not recorded): Seen again under load: a pregate run failed every check with "Cannot allocate memory" while a long build check ran.
@@ -49,6 +49,7 @@
 - Reported with v0.0.71-dev4 at 2026-12-01 12:55 +0200: Seen again while a read-only walk of the whole build cache ran beside the checks: plain file reads in the development container failed with an out-of-memory error although most memory was page cache.
 - Reported with v0.0.71-dev4 at 2026-12-01 13:26 +0200: In the v0.0.71-dev4 kit's validation a container read failed with out of memory, and two kit checks failed with it.
 - Reported with v0.0.71 at 2026-12-04 01:55 +0200: Seen again with v0.0.71: two reads in the register tool failed with this error in one night, once after a closure step was written and once in the check after an entry was added.
+- Reported with v0.0.72-dev5 at 2026-12-05 17:33 +0200: A register write in the build container failed once with an out-of-memory read error while several build checks ran at the same time; it went through on a retry.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -125,6 +126,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-01 12:55 +0200: seen again in v0.0.71-dev4: Seen again while a read-only walk of the whole build cache ran beside the checks: plain file reads in the development container failed with an out-of-memory error although most memory was page cache.
 - 2026-12-01 13:26 +0200: seen again in v0.0.71-dev4: In the v0.0.71-dev4 kit's validation a container read failed with out of memory, and two kit checks failed with it.
 - 2026-12-04 01:55 +0200: seen again in v0.0.71: Seen again with v0.0.71: two reads in the register tool failed with this error in one night, once after a closure step was written and once in the check after an entry was added.
+- 2026-12-05 17:33 +0200: seen again in v0.0.72-dev5: A register write in the build container failed once with an out-of-memory read error while several build checks ran at the same time; it went through on a retry.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -133,7 +135,7 @@ _Last updated with AmiWind v0.0.66-dev11 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 45 times; something has to be done](#persisting-reported-45-times-something-has-to-be-done)
+- [PERSISTING: reported 46 times; something has to be done](#persisting-reported-46-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)

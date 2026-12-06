@@ -30,6 +30,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev3 (6af03ce3) | 2026-11-18 | gate 11602 | the information box on the shared layout helper: properties per kind, the text, a scroll bar, OK and the action |
 | fixed in source | a gated commit | v0.0.72-dev5 (6ce09389, after v0.0.72-dev4) | 2026-12-05 | gate 15781 | The item information box follows the original's item tooltip per kind: the name and count on top, the item's picture in a square on the right, the attribute rows per kind, enchantment effects with their icons, a book's text, sized to its content; Enter closes it and never unequips. |
+| shipped | a numbered build | v0.0.72-dev5 (ea483f8, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8) | 2026-12-05 | the fix commits 6af03ce3 and 6ce093897 are ancestors of the delivered v0.0.72-dev5 build head ea483f8a5 (git merge-base --is-ancestor, checked 2026-12-05); the build passed and only its performance guard failed | The delivered v0.0.72-dev5 build holds the fix; it stays open until the information box is seen in play. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -37,6 +38,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: fixed in source: a gated commit, v0.0.67-dev3 (6af03ce3); gate 11602: the information box on the shared layout helper: properties per kind, the text, a scroll bar, OK and the action
 - 2026-11-20 15:44 +0200: seen again in v0.0.67: On the v0.0.67 release image the inventory's item information view lacks the item's icon at the original's size, the description and the attributes, and its layout is to be improved.
 - 2026-12-05: fixed in source: a gated commit, v0.0.72-dev5 (6ce09389, after v0.0.72-dev4); gate 15781: The item information box follows the original's item tooltip per kind: the name and count on top, the item's picture in a square on the right, the attribute rows per kind, enchantment effects with their icons, a book's text, sized to its ...
+- 2026-12-05: shipped: a numbered build, v0.0.72-dev5 (ea483f8, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the fix commits 6af03ce3 and 6ce093897 are ancestors of the delivered v0.0.72-dev5 build head ea483f8a5 (git merge-base --is-ancestor, checked 2026-12-05); the build passed and only its performance guard failed: The delivered v0.0.72-dev5 build holds the fix; it stays open until the information box is seen in play.
 
 <!-- END GENERATED TIMELINE -->
 

@@ -70,6 +70,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [AW-20260928-19](AW-20260928-19.md): Courtyard barrel incorrectly says empty
 - [AW-STATE-32-SLOTS-48](AW-STATE-32-SLOTS-48.md): The game state table holds 32 globals, 32 quests and 32 items; the game has 143 globals and 318 journal topics
 - [AW25-06](AW25-06.md): Quicksave shown as empty; save ordering confusing
+- [AZURA-RING-NOT-IN-WORLD-72](AZURA-RING-NOT-IN-WORLD-72.md): After Azura's spirit ends the main quest in the Facility Cavern, the Ring of Azura is not there: it is not drawn and cannot be taken
 - [BC-TREE-FLOATING-60](BC-TREE-FLOATING-60.md): A Bitter Coast tree near cell -2,-8 floats above the ground
 - [BODY-SEARCH-NOT-ACTOR-RECORD-70](BODY-SEARCH-NOT-ACTOR-RECORD-70.md): A body's search shows the person's things from the game data and earlier searches only: what a script, a conversation or Companion Share gave the person (a mercenary's contract gold) is missing from the body, and what a script took from it is still there
 - [BOOK-READ-IN-COMBAT-70](BOOK-READ-IN-COMBAT-70.md): A book or scroll in the inventory can be read during a fight; the original refuses it with its own line and opens nothing
@@ -188,6 +189,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [FALL-LANDING-KNOCKDOWN-62](FALL-LANDING-KNOCKDOWN-62.md): A hard landing does not knock the player or an actor down, and an NPC's landing plays no landing sound
 - [FARGOTH-STASH-STUMP-69](FARGOTH-STASH-STUMP-69.md): Fargoth's hiding place, the hollow treestump in Seyda Neen, is drawn but cannot be opened, so the stash of the quest cannot be found
 - [FIGHT-STANCE-KEY-IGNORED-WHILE-RUNNING-67](FIGHT-STANCE-KEY-IGNORED-WHILE-RUNNING-67.md): While the run key is held, the key that readies the fight stance does nothing
+- [FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72](FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72.md): When Dagoth Ur's first form dies in the Facility Cavern, the death sparkles his script enables and plays do not appear
 - [FOCUS-EYE-INSIDE-ACTOR-BOX-68](FOCUS-EYE-INSIDE-ACTOR-BOX-68.md): The use key goes to a creature instead of the door under the crosshair when the player stands inside the creature's use box: the Unmarked Shipwreck's trapdoor cannot be used while a dreugh is near
 - [GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67](GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67.md): A script reading the player's angle on the z axis gets a value 90 degrees off the view
 - [GETEFFECT-TABLE-84-OF-143-68](GETEFFECT-TABLE-84-OF-143-68.md): GetEffect knew 84 of the game's 143 magic effects, three of them by another name than their game setting id
@@ -268,9 +270,11 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MWSCRIPT-RESURRECT-LIVING-AND-ROOM-69](MWSCRIPT-RESURRECT-LIVING-AND-ROOM-69.md): Resurrect also resets a living person or creature to its game data, and one brought back inside a room is gone until the room is entered again, then stands where the game data puts it
 - [MWSCRIPT-RESURRECT-LOADED-ONLY-68](MWSCRIPT-RESURRECT-LOADED-ONLY-68.md): Resurrect brings back only an NPC or creature loaded in the player's map, not one elsewhere and not the player
 - [MWSCRIPT-ROTATE-NO-ENTITY-59](MWSCRIPT-ROTATE-NO-ENTITY-59.md): A script's Rotate on a streamed outdoor object without an entity is not carried out: the object does not turn
+- [MWSCRIPT-ROTATE-PLACED-ITEM-72](MWSCRIPT-ROTATE-PLACED-ITEM-72.md): A script's Rotate on a loose item drawn in the world does nothing: the Ring of Azura does not spin
 - [MWSCRIPT-SETHEALTH-ZERO-NO-DEATH-66](MWSCRIPT-SETHEALTH-ZERO-NO-DEATH-66.md): A script's SetHealth 0 leaves the actor alive: its health reads 0 but it stays standing and fighting (Dagoth Ur after the end script, the dreamer workers after the Heart)
 - [MWSCRIPT-SETPCCRIMELEVEL-FIGHTS-GO-ON-69](MWSCRIPT-SETPCCRIMELEVEL-FIGHTS-GO-ON-69.md): A crime level a script sets to 0 clears the bounty, but the people who attacked the player for the crime go on fighting and stay alarmed
 - [MWSCRIPT-SMALL-DIFFERENCES-68](MWSCRIPT-SMALL-DIFFERENCES-68.md): Small differences of script functions: GetPCTraveling always 0, GetWeaponType for lockpicks and probes, GetInterior in the Mournhold districts, GetDetected by creatures, PlayBink always skippable, PCExpell without its message, PayFine keeps the weapon out, SetPCCrimeLevel 0 keeps witness marks
+- [MWSCRIPT-SOUND-NO-ENTITY-72](MWSCRIPT-SOUND-NO-ENTITY-72.md): A script's 3D sound on a named object that has no entity of its own (a scripted door or other scenery) is not played
 - MWSCRIPT-STANDING-NOT-SAVED-57 (no report page): The players standing the scripts change (crime level, reputation, faction ranks, expelled marks, faction reputation) is not in saved games
 - [MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68](MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68.md): A script's StartCombat is refused once four fighters are in the fight, and an actor not loaded near the player starts no fight
 - [MWSCRIPT-STARTSCRIPT-NO-TARGET-68](MWSCRIPT-STARTSCRIPT-NO-TARGET-68.md): A global script started from an object's script or a conversation does not take that object or speaker as its own, so its calls that name no object act on nothing

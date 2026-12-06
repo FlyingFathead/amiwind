@@ -402,6 +402,24 @@ static void stats_command(const char *w)
     sheet_line("After");
     AW_UISubtitle("",!Q_strcasecmp((char *)w,"restore")?"Health, magicka and fatigue restored.":"Every stat at the game's maximum.",3);
 }
+/* DBG-AW-ENDGAME-START-72 ('dbg aw nerevarine', aw_scene.c): the sheet of a strong endgame character on the new Hors,
+ * by the three debug commands' own rules in their order: dbg maxstats (every attribute and skill at the game's maximum,
+ * the magicka of the race's and the birthsign's bonus), dbg setlvl LEVEL (the level, the health of the level-ups
+ * between taken off again) and dbg restorestats (health, magicka and fatigue full). 0: the character is not made, the
+ * level is outside 1..AW_LEVEL_MAX or this disk has no levelling settings (the sheet is left as it was). */
+int AW_LevelupEndgame(int level)
+{
+    const aw_race_t *r;const aw_birth_t *b;
+    if(!aw_character.valid || level<1 || level>AW_LEVEL_MAX || !AW_LevelupLoad())return 0;
+    r=aw_character.race>=0 && aw_character.race<aw_race_count?&aw_races[aw_character.race]:NULL;
+    b=aw_character.birth>=0 && aw_character.birth<aw_birth_count?&aw_births[aw_character.birth]:NULL;
+    AW_LevelupMax(&aw_levelup_rules,&aw_character,1+((r?r->magicka:0)+(b?b->magicka:0))*.1f);
+    AW_LevelupSetLevel(&aw_levelup_rules,&aw_character,level);
+    AW_LevelupRestore(&aw_character);
+    sheet_follow();
+    sheet_line("dbg aw nerevarine");
+    return 1;
+}
 static void levelup_command(void)
 {
     const char *w=Cmd_Argc()>1?Cmd_Argv(1):"";int sk,count,i,raised_n=0;

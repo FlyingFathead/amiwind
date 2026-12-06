@@ -41,6 +41,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.66-dev2 (af1ab440) | 2026-11-13 | gate 10550 passed on de4a4a68, which holds it | the birthsign and race windows list each ability, power and spell with its effect icons and lines |
 | shipped | a numbered build | v0.0.66-dev2 build 2026_11_14_v0.0.66-dev2_full-v0.0.66-dev2_3988c6e | 2026-11-14 | the delivered build | the build holds af1ab440 and de4a4a68 |
 | fixed in source | a gated commit | v0.0.67-dev2 (46ca1265; gate 11561 passed on 1b67c7aa) | 2026-11-18 | tests/test_chargen_spells.py; gate 11561 | every birthsign spell gets its row in the actor table (15 of the 19 had none), so the birthsign window lists every sign's spells with their effects; a build with a birthsign spell without a row stops |
+| shipped | a numbered build | v0.0.67 (2b08667, build 2026_11_19_v0.0.67_full-v0.0.67-release-try2_2b08667) | 2026-12-05 | the fix commit 46ca12659 is an ancestor of the delivered v0.0.67 build head 2b08667 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.67-dev3 (a375b13), with no delivery record | The delivered v0.0.67 build holds the second fix; it stays open until the descriptions are seen in play. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -53,6 +54,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: seen again in v0.0.67-dev2: Seen again on the v0.0.67-dev2 image (the maintainer's picture, 2026-11-18): in the birthsign menu the explanations stop after the first two signs; The Steed shows only "Ability" and the ability's name (Charioteer), with no line on what it ...
 - 2026-11-18: v0.0.67-dev2: Cause, measured on the v0.0.67-dev2 image (its actor stats vocabulary and its actor table): the actor table gave a spell row only to the spells some character, race, starting rule or trap names, and the birthsign records were not read at ...
 - 2026-11-18: fixed in source: a gated commit, v0.0.67-dev2 (46ca1265; gate 11561 passed on 1b67c7aa); tests/test_chargen_spells.py; gate 11561: every birthsign spell gets its row in the actor table (15 of the 19 had none), so the birthsign window lists every sign's spells with their effects; a build with a birthsign spell without a row stops
+- 2026-12-05: shipped: a numbered build, v0.0.67 (2b08667, build 2026_11_19_v0.0.67_full-v0.0.67-release-try2_2b08667); the fix commit 46ca12659 is an ancestor of the delivered v0.0.67 build head 2b08667 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.67-dev3 (a375b13), with no delivery record: The delivered v0.0.67 build holds the second fix; it stays open until the descriptions are seen in play.
 
 <!-- END GENERATED TIMELINE -->
 

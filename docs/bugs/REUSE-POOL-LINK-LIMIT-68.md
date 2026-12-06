@@ -18,7 +18,7 @@
 | Where | the builder's stage reuse from the shared asset pool (seen on the CHIM world stage) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.68-dev8 (last seen) |
+| Persists in | fixed in v0.0.68-dev9 |
 | Severity | medium: a reuse build takes about half an hour longer: the whole stage is rebuilt instead of linked |
 | Family | Build speed (`build-speed`) |
 | Playtest version | v0.0.68-dev8 |
@@ -37,6 +37,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev8 (60096ffc) | 2026-11-23 | gate 12828 | A reused stage copies a file whose shared copy is at the file system's hard link limit instead of refusing the whole stage's reuse; the reuse code is in no stage key, so nothing re-keys |
 | shipped | the v0.0.68-dev9 build | v0.0.68-dev9 (60096ffc) | 2026-11-23 | the delivered build holds the commit (the planning item's shipped list) | the fix is in a numbered build; not yet confirmed by a play check |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_prerendered.py::EntryFolderTests.test_a_file_at_the_hard_link_limit_is_copied_not_refused passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 60096ffc | A builder fault: the test checks that a file at the hard link limit is copied instead of refusing the reused stage's whole output; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -45,6 +46,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-23: shipped: the v0.0.68-dev9 build, v0.0.68-dev9 (60096ffc); the delivered build holds the commit (the planning item's shipped list): the fix is in a numbered build; not yet confirmed by a play check
 - 2026-11-23 04:23 +0200: seen again in v0.0.68-dev8: Seen again: a build planned the CHIM world stage for reuse, but the reuse was refused when one stored file had reached the file system's link limit, so the stage was converted again from its stored units, about fifteen minutes.
 - 2026-11-23 06:49 +0200: seen again in v0.0.68-dev8: Seen again in the next reuse build: the Solstheim stage and the CHIM world stage both lost their reuse to the same shared file at the link limit and were converted again from their stored units.
+- 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_prerendered.py::EntryFolderTests.test_a_file_at_the_hard_link_limit_is_copied_not_refused passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 60096ffc: A builder fault: the test checks that a file at the hard link limit is copied instead of refusing the reused stage's whole output; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

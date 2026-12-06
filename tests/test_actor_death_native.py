@@ -134,6 +134,38 @@ class DeathWiringTests(unittest.TestCase):
         self.assertIn('if(AW_ACTOR_HEALTH_DEAD(health)){', landed)
         self.assertNotIn('if(health<=0)', landed)
 
+    def test_a_dead_body_falls_when_its_ground_goes(self):
+        # DEAD-BODY-FALLS-72 (OpenMW 0.51 physicssystem.cpp 672-676: a dead actor is an inert body; movementsolver.cpp
+        # 430-437: gravity whenever it is not on the ground). Before v0.0.72 a body never moved again once its death had
+        # played: Dagoth Ur's second form, killed by the end script's SetHealth 0 on the collapsing bridge, stayed where
+        # he died. The rule itself (ground gone or lower than the drop) runs natively in tests/aga_move_rules_test.c.
+        tick = body('aw_fall.c', 'void AW_FallTick(float dt){')
+        # the bodies on every map, before the early return of a map without HELD rows (the Facility Cavern has none)
+        self.assertIn('bodies_tick(dt);', tick)
+        self.assertLess(tick.index('bodies_tick(dt);'), tick.index('if(!sv.active || !AW_MwvmHeldCount())'))
+        bodies = body('aw_fall.c', 'static void bodies_tick(float dt){')
+        self.assertIn('AW_MoveBodyFalls(g,at,b->ground,BODY_DROP)', bodies)
+        self.assertIn('if(ground_below(e))body_step(e,b,dt);', bodies)   # never through a hole in the stream
+        self.assertIn('if(look)bodies_scan();', bodies)
+        # a body is one whose death has played (the fight's body rest has put it down), a fight's or one placed dead
+        is_body = body('aw_fall.c', 'static int is_body(edict_t *e){')
+        self.assertIn('strcmp(c,"aw_corpse")', is_body)
+        self.assertIn('return AW_CombatBodyStill(e)==1;', is_body)
+        still = body('aw_combat.c', 'int AW_CombatBodyStill(edict_t *e) {')
+        self.assertIn('if(!s)return placed_dead(e)?1:-1;', still)
+        self.assertIn('s->rest==2', still)
+        # OpenMW's gravity in its physics steps, no Slowfall and no damage (it is dead), stopped by the ground,
+        # a liquid or the fall's limit
+        step = body('aw_fall.c', 'static void body_step(edict_t *e,body_t *b,float dt){')
+        self.assertIn('b->vz=AW_MoveFallStep(b->vz,s,AW_MOVE_GRAVITY,1);', step)
+        self.assertIn('AW_MOVE_PHYSICS_STEP', step)
+        self.assertIn('if(in_liquid(e)){body_rests(e,b,1);break;}', step)
+        self.assertIn('if(b->height>FALL_MAX){body_rests(e,b,0);break;}', step)
+        self.assertNotIn('AW_ActorModCurrent', step)
+        self.assertIn('dead bodies: %d at rest or falling here', code('aw_fall.c'))
+        rules = code('aw_move_rules.c')
+        self.assertIn('return !ground_now || at_now<at_rest-drop_min;', rules)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -1,6 +1,6 @@
 # Scripted actors: Dagoth Ur, the Heart of Lorkhan and Vivec
 
-_Last updated with AmiWind v0.0.72-dev3 (4 December 2026)._
+_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -189,4 +189,14 @@ group), which the builder keeps as his initial state (levitating, no floor snap)
   - Dagoth Ur and the dreamer workers do not die when the scripts set their health to 0
     ([MWSCRIPT-SETHEALTH-ZERO-NO-DEATH-66](BUGS.md)).
   - The collapse is not animated ([ENDGAME-CHAMBER-COLLAPSE-63](BUGS.md)).
+- **Changed in v0.0.72, read from the code and tested at the source level, not yet seen in a played run**:
+  - The two spherical doors of the first meeting play the stone door sound: a script's 3D sound on a named object
+    with no entity of its own (a scripted door, other scenery) now plays where that object stands; before, it was
+    dropped ([MWSCRIPT-SOUND-NO-ENTITY-72](BUGS.md)).
+  - The Ring of Azura spins: a script's Rotate on a loose item drawn in the world turns it; before, it was counted as
+    a turn with no entity and the item stood still ([MWSCRIPT-ROTATE-PLACED-ITEM-72](BUGS.md)).
+  - A dead body falls when the ground it lies on goes away, with the original's gravity, until it meets ground, a
+    liquid or the fall's limit; before, a body never moved again once its death had played. Dagoth Ur's second form,
+    killed by the end script on the collapsing bridge, falls once the bridge's collision is taken away by the collapse
+    ([DEAD-BODY-FALLS-72](BUGS.md)).
 - **Vivec** keeps a reduced model for now; his whole model is to be checked against the 1,999-vertex limit.

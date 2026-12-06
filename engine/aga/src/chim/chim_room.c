@@ -30,6 +30,7 @@ static struct
 	int				on;
 	char			name[CHIM_ROOM_NAME_CHARS+1];
 	chim_user_t		block;			/* the record, the placements, their matrices, the model list */
+	chim_user_t		track;			/* rooms/<room>.awt: its animated objects (aw_trackplay.c), when it has any */
 	chim_place_t	*places;
 	float			*rot;			/* 9 floats per placement */
 	const byte		*records;		/* the placed records in the block (each one's reference at +4), for hiding one */
@@ -454,9 +455,21 @@ int (*aw_chim_place_adopt)(unsigned reference, const float *near, unsigned *pid)
 
 static void SightForget (void);	/* below, with the sight clip */
 
+/* aw_trackplay.c (AW_TrackInit sets it): the loading room's track file rooms/<room>.awt, its animated objects' parts
+ * and tracks (ENDGAME-CHAMBER-COLLAPSE-63), handed over before its placements are read; NULL, 0 when it has none and
+ * when it goes. Declared here and there, not in chim.h. */
+void (*chim_room_track)(const unsigned char *data, long bytes);
+
 void ChimRoom_End (void)
 {
 	int i;
+	if (chim_room_track)
+		chim_room_track (NULL, 0);
+	if (room.track.data)
+	{
+		ChimZone_Unlock (room.track.data);
+		ChimZone_Free (&room.track);
+	}
 	frame_maps++;			/* a frame's index and its searches go with its map */
 	frame_copies_ok = 0;
 	SightForget ();			/* TREES-DEPTH-56: the sight's verdicts by model id are the store's */
@@ -646,10 +659,43 @@ static int RoomLoad (const char *name)
 	}
 	Chim_PackClose (&pack);
 	room.bytes = pack.bytes;
+	/* The room's animated objects (ENDGAME-CHAMBER-COLLAPSE-63): its track file, in a block of its own after the
+	 * record (tools/chim/room_zone.py walks the same order), before the placements are read, so the frames' door hook
+	 * knows their parts. A room without one reads nothing more; a track file the zone has no room for fails the try
+	 * as the record does (the room grows and loads again). */
+	if (chim_room_track)
+	{
+		long tbytes = 0;
+		sprintf (path, "rooms/%s.awt", name);
+		if (Chim_PackOpen (&pack, path))
+		{
+			tbytes = pack.bytes;
+			if (tbytes <= 0 || tbytes > 262144)
+				tbytes = 0;
+			else if (!ChimZone_Alloc (&room.track, (int)tbytes, CHIM_KIND_CHUNK, 0x7f11))
+			{
+				Chim_PackClose (&pack);
+				if ((unsigned long)tbytes > room_need)
+					room_need = (unsigned long)tbytes;
+				return Fail ("no room in the zone for its track file");
+			}
+			else
+			{
+				ChimZone_Lock (room.track.data);
+				if (!Chim_PackRead (&pack, 0, room.track.data, tbytes))
+					tbytes = 0;
+			}
+			Chim_PackClose (&pack);
+		}
+		chim_room_track (tbytes ? (const unsigned char *)room.track.data : NULL, tbytes);
+	}
 	room.count = (int)h.count;
 	if ((int)r.models != room.models)
 		return Fail ("its record does not check out");
-	room.places = (chim_place_t *)(file + ((pack.bytes + 3) & ~3L));
+	/* The placements after the record's own bytes (room.bytes), never pack.bytes: the track file's open above clears
+	 * the pack (Chim_PackOpen), so a room without a track file put its placements over its own record and failed its
+	 * next placement check (ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72: every room in v0.0.72-dev6). */
+	room.places = (chim_place_t *)(file + ((room.bytes + 3) & ~3L));
 	room.rot = (float *)(room.places + room.count);
 	room.model = (chim_model_t **)(room.rot + 9*room.count);
 	room.records = file + h.data;

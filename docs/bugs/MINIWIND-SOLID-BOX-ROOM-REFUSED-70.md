@@ -9,7 +9,7 @@
 | Where | The builder's image step: the world's solid boxes (MiniWind builds) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.70-dev5 (last seen) |
+| Persists in | fixed in v0.0.70-dev7 |
 | Severity | medium: Every MiniWind test build with Tribunal loaded stops after its image step has run for about twenty minutes; release builds are not affected |
 | Family | Content silently missing from a build (`build-content-missing`) |
 | Playtest version | MiniWind v0.0.70-dev5 DemoWind 8febe63 |
@@ -29,12 +29,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev7 (d8d2d3f4, after v0.0.70-dev6) | 2026-11-29 | gate 14541 | The image step leaves out and counts the solid boxes of rooms the image does not hold (a district a MiniWind does not present) instead of stopping on the first one; a box in a room the image holds still stops the step, and a full build writes the same box table as before. |
 | shipped | a development build | v0.0.70-dev7 (3be4af7f, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7) | 2026-11-30 | the fix commit d8d2d3f4 is an ancestor of the delivered v0.0.70-dev7 head 3be4af7f and not of the v0.0.70-dev6 head 07c03de9 (git merge-base --is-ancestor); the dev7 delivery passed | the MiniWind builds no longer stop on a Mournhold room with a solid box in the delivered v0.0.70-dev7 builder; it stays open until a MiniWind build of a release shows it |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_editor_markers.py::CollisionBoxTests.test_a_district_the_build_does_not_present_is_left_out_and_counted and test_a_box_in_a_room_the_image_holds_is_still_refused passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix d8d2d3f4 | A builder fault: the tests check that a solid box of a district the build does not present is left out and counted, and that a box in a room the image holds still stops the step; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-29: reported in v0.0.70-dev5
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev7 (d8d2d3f4, after v0.0.70-dev6); gate 14541: The image step leaves out and counts the solid boxes of rooms the image does not hold (a district a MiniWind does not present) instead of stopping on the first one; a box in a room the image holds still stops the step, and a full build ...
 - 2026-11-30: shipped: a development build, v0.0.70-dev7 (3be4af7f, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7); the fix commit d8d2d3f4 is an ancestor of the delivered v0.0.70-dev7 head 3be4af7f and not of the v0.0.70-dev6 head 07c03de9 (git merge-base --is-ancestor); the dev7 delivery passed: the MiniWind builds no longer stop on a Mournhold room with a solid box in the delivered v0.0.70-dev7 builder; it stays open until a MiniWind build of a release shows it
+- 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_editor_markers.py::CollisionBoxTests.test_a_district_the_build_does_not_present_is_left_out_and_counted and test_a_box_in_a_room_the_image_holds_is_still_refused passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix d8d2d3f4: A builder fault: the tests check that a solid box of a district the build does not present is left out and counted, and that a box in a room the image holds still stops the step; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

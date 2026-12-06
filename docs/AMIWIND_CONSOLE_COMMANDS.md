@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.72-dev5._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.72-dev6._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -33,6 +33,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg arena` | `dbg arenapit`, `dbg arenatest`, `dbg battlearena`, `dbg playground` | [opponent / list / next / prev / here/pit/floor / seed N / rematch / setup / exit] Vivec Arena combat minigame (also dbgmode arenapit, testarena): title, fight, result, then Enter rematch / S same seed / N, B next, previous / P pick / Esc leave; opponent = Arena fighter, gallery # or NPC record ID; Ctrl+X returns (not saved) |
 | `dbg aw charplane` | `dbg gallery`, `dbg modelgallery`, `dbg npcgallery` | [number/name/ID; next/previous/body/exit; method N] the model gallery (docs/CHARACTER_MODEL_GALLERY.md): R turns the camera 360 degrees round the model on show (again or Esc ends it), - and + slower and faster, H hides and shows the HUD and the gallery's text; method N or keys 1 to 9: a test build's reduction method N |
 | `dbg aw hors` | - | [0] (alone: a new game, reset as New Game does, as Hors (Nord / Barbarian / Steed) who walked out of the census office: papers handed in, Sellus's package, directions and journal, the dagger and Fargoth's ring, menus and controls on, at the exit door facing out; 0: Hors after Census at Seyda Neen's centre; in play or from the main menu) |
+| `dbg aw nerevarine` | - | a new game, reset as New Game does: Hors at level 30, every attribute and skill 100, the main quest done up to its last step, Wraithguard worn, Sunder, Keening, the Moon-and-Star, orcish armour, potions, levitation; at the door of Dagoth Ur's first chamber, facing it; in play or from the main menu |
 | `dbg bench` | `dbg halloweenbench` | [halloween [skeletons]] the standard benchmark (docs/REAL_HARDWARE.md; also aw halloweenbench, dbg halloween bench): 600 fixed frames of the Halloween scene, FPS small at the bottom left, then the result (drawing and disk measured apart) on the console and in bench/halloween-BUILD-NNN.txt |
 | `dbg cast` | - | [NAME [target / touch / self / fail] [npc] [area FEET] [dur S] [shape egg/sphere] [repeat] / list / stop / orb 0-3 / shell egg/sphere / view tint/veil; no argument: status] a spell's look and sound (docs/MAGIC_EFFECTS.md, dbg magicfx 1/2); shell: egg (default) or sphere; view: your own shell in first person, tint (default) or veil |
 | `dbg cast casting` | - | [on/off; no argument toggles] the player's casting switch (default on): off lowers the magic and the attack button is the fight again |
@@ -211,6 +212,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg nightsky` | - | on/off true/false 1/0 (night layer including moons; default on) |
 | `dbg nightskymode` | - | legacy/clear or 0/1 (midnight clear default, return by 04:00) |
 | `dbg outdoorlantern` | - | [0.25..3.0] light radius of exterior lamps and lanterns at night, relative to the torch (default 1.0) |
+| `dbg red tint floor` | - | 0..100 (default 70, saved) the least share of the red light's hue on every light row, so dim red-lit surfaces (Akulakhan's Chamber, Dagoth and Daedric rooms) stay red, not brown; 0 = the plain table |
 | `dbg sky` | - | on/off true/false 1/0 (sky/fog presentation; time control is separate) |
 | `dbg skyhaze` | - | 1/0 (default 1): the sky fades toward the fog colour as the draw distance gets shorter (none at 540 and beyond), so fogged buildings and sky meet in one haze; 0 = the sky as before |
 | `dbg skyline fill` | `dbg skylinefill` | 1/0 object silhouetting horizon: sky below fogged far scenery takes the fog colour; experimental and buggy (sprites need their shapes from the alpha channel); tested but subpar results, kept for future improvement (default 0: land-outline horizon) |

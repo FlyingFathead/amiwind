@@ -62,6 +62,7 @@
 #include "aw_water.h"       /* a room's water level (GETWATERLEVEL-COLUMN-NOT-ROOM-67, v0.0.68) */
 #include "aw_drown.h"       /* NPCs drown (ACTOR-DROWNING-NOT-CARRIED-67, v0.0.68): the health path, the room's water */
 #include "aw_objpose.h"     /* PlayGroup/LoopGroup on a placed object: its end pose (MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68) */
+#include "aw_trackplay.h"   /* PlayGroup on an animated object of a CHIM room: its movers (ENDGAME-CHAMBER-COLLAPSE-63) */
 #include "aw_questdbg.h"    /* dbg quest: the quests the scripts keep (DBG-QUEST-STAGES-69, v0.0.69) */
 #include "aw_links.h"       /* AW_WaterWalkCastable: the Water Walking cast check (WATER-WALKING-DEEP-CAST-NOT-REFUSED-68) */
 #include "aw_arealoop.h"    /* the area sounds: the scripts' 3D loops and the lights' own (SOUND-MARKERS-58, v0.0.70) */
@@ -321,16 +322,29 @@ static unsigned loop_reference(int instance,int target){
     else ref=AW_MwvmObjectReference(target);
     return ref>0 && ref<=0xFFFFFFu?(unsigned)ref:0;
 }
+/* MWSCRIPT-SOUND-NO-ENTITY-72: the script sounds started, those at a placement without an entity, and those not played
+ * (aw_mwscript_status); the transforms' reference (below) and a placement adopted as a mover (aw_hinged_door.c) */
+static unsigned long sounds_played,sounds_placed,sounds_missed;
+static uint32_t transform_reference(int instance,int target);
+int AW_MoverAdopt(unsigned reference,const float *near);
 static void host_sound(int instance,int target,int sound,int how,float gain,float pitch){
-    unsigned char hash[8];int centis,vol,near_units,far_units,entity,i,slot=-1;vec3_t at;sfx_t *s;float attenuation;
+    unsigned char hash[8];int centis,vol,near_units,far_units,entity,i,slot=-1,placed=0;vec3_t at;sfx_t *s;float attenuation;
     (void)pitch;   /* Quake's mixer has no pitch; the VP forms keep their volume */
     entity=locate(instance,target,at);
     if(how==AW_MWSND_STOP){
         for(i=0;i<LOOPS;i++)if(loops[i].used && loops[i].instance==instance && loops[i].sound==sound)loop_stop(i);
         return;
     }
-    if(entity<0 || !AW_MwvmSound(sound,hash,&centis,&vol,&near_units,&far_units))return;
-    if(!(s=pool_sound(hash)))return;
+    /* MWSCRIPT-SOUND-NO-ENTITY-72 (OpenMW 0.53 mwscript/soundextensions.cpp OpPlaySound3D: playSound3D on the reference,
+     * any reference, at its place): a named object with no entity of its own (a scripted mover, a room's scenery: the
+     * two spherical doors Dagoth Ur's first form opens with "Door Stone Open") sounds where its placement stands now, as
+     * GetPos finds it (host_position); before, its sound was dropped here. Only an object that is nowhere is missed. */
+    if(entity<0 && target!=AW_MWVM_PLAYER && target!=AW_MWVM_SELF){
+        uint32_t ref=transform_reference(instance,target);
+        if(ref && (AW_MoverOrigin(ref,at) || (AW_MoverAdopt(ref,NULL) && AW_MoverOrigin(ref,at)))){entity=0;placed=1;}
+    }
+    if(entity<0 || !AW_MwvmSound(sound,hash,&centis,&vol,&near_units,&far_units)){sounds_missed++;return;}
+    if(!(s=pool_sound(hash))){sounds_missed++;return;}
     if(how==AW_MWSND_LOOP){
         /* SOUND-MARKERS-58 (OpenMW 0.53 mwscript/soundextensions.cpp OpPlayLoopSound3D: playSound3D on the reference with
          * PlayMode::Loop until StopSound): the loop is an area source (aw_arealoop.h) with the record's volume through
@@ -345,7 +359,7 @@ static void host_sound(int instance,int target,int sound,int how,float gain,floa
             }
             if(!loops[i].used && slot<0)slot=i;
         }
-        if(slot<0)return;
+        if(slot<0){sounds_missed++;return;}
         if(loops[slot].used && !loops[slot].area)S_StopSound(loops[slot].entity,loops[slot].channel);
         gain=gain<0?0:gain>1?1:gain;
         loops[slot].used=1;loops[slot].instance=instance;loops[slot].sound=sound;loops[slot].area=1;
@@ -354,7 +368,8 @@ static void host_sound(int instance,int target,int sound,int how,float gain,floa
         loops[slot].looping=1;loops[slot].volume=gain;
         loops[slot].ambience=AW_MwvmSoundAmbience(sound);
         if(!AW_AreaLoopStart(AW_AREALOOP_SCRIPT(slot),s,at,gain*AW_AreaLoopRecordVolume(vol),near_units*0.25f,
-                             far_units*0.25f,loop_reference(instance,target)))loops[slot].area=0;
+                             far_units*0.25f,loop_reference(instance,target))){loops[slot].area=0;sounds_missed++;}
+        else{sounds_played++;if(placed)sounds_placed++;}
         return;
     }
     gain*=vol/255.0f;
@@ -368,7 +383,7 @@ static void host_sound(int instance,int target,int sound,int how,float gain,floa
         if(loops[i].used && loops[i].instance==instance && loops[i].sound==sound){slot=i;break;}
         if(!loops[i].used && slot<0)slot=i;
     }
-    if(slot<0)return;
+    if(slot<0){sounds_missed++;return;}
     /* one copy of a sound on an object (OpenMW SoundManager::playSound3D stops the previous one): a loop of it ends */
     if(loops[slot].used && loops[slot].area){AW_AreaLoopStop(AW_AREALOOP_SCRIPT(slot));loops[slot].area=0;}
     loops[slot].used=1;loops[slot].instance=instance;loops[slot].sound=sound;
@@ -377,6 +392,28 @@ static void host_sound(int instance,int target,int sound,int how,float gain,floa
     loops[slot].looping=0;loops[slot].volume=gain*255.0f/(vol>0?vol:255);
     loops[slot].ambience=0;
     S_StartSound(loops[slot].entity,CHAN_SCRIPT,s,at,gain,attenuation);
+    sounds_played++;if(placed)sounds_placed++;
+}
+/* ENDGAME-CHAMBER-COLLAPSE-63: an animated object's sound key (aw_trackplay.c): the SOUN record ID played once at AT, as
+ * OpenMW's handleTextKey plays a 'sound: ID' key (playSound3D at the object, volume 1: the record's volume and its far
+ * distance). The row is found by its name among the script stage's sound rows (tools/prepare_mwscript.py interns the
+ * object movers' keys, config/object-movers.json). KEY: the object's own channel key, past every edict, the loops' and
+ * the speakers' keys. 1 played, 0 no row or no sample. */
+#define TRACK_SOUND_ENTITY 0x70000
+int AW_MwscriptSoundAt(const char *id,const float *at,int key){
+    unsigned char hash[8];int centis,vol,near_units,far_units,k,n=AW_MwvmSoundCount();char name[64];sfx_t *s;
+    float gain,attenuation;vec3_t where;
+    if(!id || !*id || !at)return 0;
+    for(k=0;k<n;k++)
+        if(read_string(AW_MwvmSoundName(k),name,sizeof(name)) && !Q_strcasecmp(name,(char *)id))break;
+    if(k==n || !AW_MwvmSound(k,hash,&centis,&vol,&near_units,&far_units) || !(s=pool_sound(hash)))return 0;
+    (void)centis;(void)near_units;
+    gain=vol/255.0f;
+    if(gain>1)gain=1;
+    attenuation=far_units<=0?0:1000.0f/((float)far_units*0.25f);
+    VectorCopy(at,where);
+    S_StartSound(TRACK_SOUND_ENTITY+(key&0xFF),CHAN_SCRIPT,s,where,gain,attenuation);
+    return 1;
 }
 static int host_sound_playing(int instance,int target,int sound){
     int i;(void)target;
@@ -2335,6 +2372,7 @@ static int host_player_move(int instance,int kind,int map,const float *at,float 
  * actor's own (the player has none: rank -1). */
 static unsigned long standing_calls,standing_misses,anim_plays,anim_misses,topics_added,cures,effects_cast;
 static unsigned long pose_plays;     /* PlayGroup/LoopGroup on a placed object: its end pose (aw_objpose.c) */
+static unsigned long track_plays;    /* PlayGroup on an animated object of a CHIM room: its movers (aw_trackplay.c) */
 static unsigned long binks,binks_missed;   /* PlayBink: started, and absent from the build (MWSCRIPT-UNPLACED-ATTACH-62) */
 static unsigned long weather_calls,weather_refused;   /* ChangeWeather and ModRegion (MWSCRIPT-COMPLETE-LANDMARK) */
 static unsigned long greetings,greetings_missed,rotations,rotations_missed;
@@ -3468,6 +3506,10 @@ static uint32_t transform_reference(int instance,int target){
 int AW_MoverAdopt(unsigned reference,const float *near);
 int AW_MoverAngles(unsigned reference,float *out);
 int AW_PlacementTouches(unsigned reference,const float *near,edict_t *who,int standing);
+/* MWSCRIPT-ROTATE-PLACED-ITEM-72 (aw_placed.c; declared there and here, not in aw_placed.h): a drawn placed item turns,
+ * and the count of such turns (aw_mwscript_status) */
+int AW_PlacedTurn(unsigned reference,const float *d);
+static unsigned long placed_turns;
 /* where the call's own object stands (its attach origin, map units), NULL for a named one */
 static const float *self_origin(int instance,int target){
     aw_mwvm_instance_t *in=target==AW_MWVM_SELF?AW_MwvmInstance(instance):NULL;
@@ -5187,9 +5229,16 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
              * AW_MoveScriptObjectTurn: x is minus the roll, y minus the pitch; before, x went into the pitch and the bar
              * counter flap swung about its own y, across its hinge), and any placement of the loaded room or, outdoors,
              * of the streamed frame (the swinging signs and lanterns), adopted at its script's first call */
-            float d[3]={0,0,0};
+            float d[3]={0,0,0};int k=tolower((unsigned char)axis[0]);
             if(AW_MoveScriptObjectTurn((unsigned char)axis[0],step,d) &&
                AW_MoverTurn(mover_reference(instance,target),d)){mover_moves++;rotations++;return 1;}
+            /* MWSCRIPT-ROTATE-PLACED-ITEM-72 (AZURA-RING-NOT-IN-WORLD-72): an item the placed list draws (aw_placed.c, no
+             * entity, no room placement), as the Ring of Azura its ringAzuraScript turns Rotate Z 30 until it is used:
+             * turned as an entity is, below; before, it counted a miss and stood still */
+            d[0]=d[1]=d[2]=0;
+            if(k=='z')d[1]=-step;else if(k=='x')d[0]=step;else if(k=='y')d[2]=step;
+            if((k=='x' || k=='y' || k=='z') && AW_PlacedTurn(transform_reference(instance,target),d)){
+                placed_turns++;rotations++;return 1;}
         }
         if(!axis || !e || e->free){rotations_missed++;return 1;}
         if(e==sv_player){
@@ -5356,6 +5405,11 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
         int group_mode=function==AWF_LOOPGROUP?(count>1?numbers[1].i:0):(count>0?numbers[0].i:0);
         e=n>0?edict_of(n):NULL;
         if(group && e && !e->free && e!=sv_player && AW_AnimPickScripted(e,group,group_loops))anim_plays++;
+        /* ENDGAME-CHAMBER-COLLAPSE-63: an animated object of the loaded CHIM room (its parts and tracks, the room's track
+         * file: Akulakhan and the rope bridge in Akulakhan's Chamber) plays its movers and their sound keys
+         * (aw_trackplay.c) */
+        else if(group && (!e || e->free) && target!=AW_MWVM_PLAYER && function==AWF_PLAYGROUP &&
+                AW_TrackPlay(transform_reference(instance,target),group))track_plays++;
         else if(group && (!e || e->free) && target!=AW_MWVM_PLAYER &&
                 AW_ObjPosePlay(transform_reference(instance,target),group,group_loops,group_mode))pose_plays++;
         /* MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68: a placed object without an entity (a CHIM room's placement: the Halls of
@@ -5627,7 +5681,10 @@ static const aw_glut_live_t live={live_journal,live_dead,live_item,live_rank,liv
 /* a new game (aw_save.c AW_SaveReset, every opening and quick start): its run-once scripts start on the next tick */
 static int new_game_pending,new_game_started;static unsigned long new_games;
 static int after_census_row=-1;   /* DBG-HORS-AFTER-CENSUS-67 (AW_MwscriptAfterCensus): New Game drops a pending one */
-static void new_game_hook(void){new_game_pending=1;new_game_started=0;after_census_row=-1;}
+/* DBG-AW-ENDGAME-START-72 (AW_MwscriptEndgameStart): the script asked for, and the ticks left to wait for its items
+ * before the gear goes on (0: nothing to put on); New Game drops both */
+static int endgame_row=-1,endgame_wait;
+static void new_game_hook(void){new_game_pending=1;new_game_started=0;after_census_row=-1;endgame_row=-1;endgame_wait=0;}
 static int load(void){
     FILE *f=NULL;int length,i,n;unsigned char head[16];uint32_t wanted;char name[64];long base;
     if(resident || load_failed)return resident!=NULL;
@@ -6111,6 +6168,65 @@ static void after_census_start(void){
                "scripts.\n",after_census_row);
     after_census_row=-1;
 }
+/* DBG-AW-ENDGAME-START-72: 'dbg aw nerevarine' (aw_scene.c) asks for AW_EndgameStart, the script the builder writes
+ * from the game's own records (tools/mwscript/endgamestart.py, config/endgame-start.json): the main quest's stages, the
+ * tokens and the standing of the dialogue results and of the Moon-and-Star's own script, Vivec's gift, Sunder, Keening,
+ * the armour and the potions of a player at the door of Dagoth Ur's first chamber. It starts with AW_AfterCensus, on
+ * the first tick after the new game's own start, and runs once (it ends with StopScript). Its items arrive while it
+ * runs; on a later tick the gear goes on as the inventory window's E puts an item on (the item's script asked first,
+ * PCSkipEquip; its OnPCEquip set after): wraithguardScript then keeps wraithguardEquipped at 1 while Wraithguard is
+ * worn, which ouch_sunder, ouch_keening and Dagoth Ur's greetings read. ENDGAME_WEAR is config/endgame-start.json's
+ * "wear" (tests/test_endgame_start.py holds the two the same). 0: no such script on this disk. */
+static const char *const endgame_wear[]={"wraithguard","sunder","moon_and_star","orcish_helm","orcish_cuirass",
+    "orcish_pauldron_left","orcish_pauldron_right","orcish_greaves","orcish_boots","orcish_bracer_left",
+    "orcish_towershield"};
+#define ENDGAME_WEAR ((int)(sizeof(endgame_wear)/sizeof(endgame_wear[0])))
+#define ENDGAME_WAIT_TICKS 200   /* the script's items are given in its first run; a slow first run is waited for */
+int AW_MwscriptEndgameStart(void){
+    int s;char name[64];
+    endgame_row=-1;endgame_wait=0;
+    if(!load())return 0;
+    for(s=0;s<AW_MwvmScriptCount();s++){
+        read_string(AW_MwvmScriptName(s),name,sizeof(name));
+        if(same_id(name,"AW_EndgameStart")){endgame_row=s;return 1;}
+    }
+    return 0;
+}
+/* 1 when ID is carried (its catalogue spelling read first: a script's AddItem may spell it otherwise) */
+static int endgame_carried(const char *id,aw_inventory_item_t *item){
+    return AW_InventoryRead(id,item) && AW_StateGet(&aw_state,AW_ITEM,item->id)>0;
+}
+/* ID put on as the inventory window's E does (aw_inventory.c, dbg inventory equip): 1 when it is worn */
+static int endgame_put_on(const char *id){
+    aw_inventory_item_t item;
+    if(!endgame_carried(id,&item) || !AW_InventoryCanEquip(&item))return 0;
+    if(AW_InventoryEquipped(&aw_state,item.id))return 1;
+    if(equip_script(&item,0))return 0;              /* PCSkipEquip: its script takes it, nothing is worn */
+    if(!AW_InventoryEquip(&aw_state,&item))return 0;
+    equip_script(&item,1);                          /* OnPCEquip 1 */
+    return 1;
+}
+static void endgame_start(void){
+    aw_inventory_item_t item;int i,carried,worn;
+    if(new_game_pending)return;
+    if(endgame_row>=0){
+        AW_MwvmGlobalScriptSet(endgame_row,1);AW_MwvmStateChanged();
+        Con_Printf("dbg aw nerevarine: AW_EndgameStart started (row %d): the main quest up to its last step, from the "
+                   "game's records.\n",endgame_row);
+        endgame_row=-1;endgame_wait=ENDGAME_WAIT_TICKS;return;
+    }
+    if(endgame_wait<=0)return;
+    for(i=carried=0;i<ENDGAME_WEAR;i++)carried+=endgame_carried(endgame_wear[i],&item);
+    if(carried<ENDGAME_WEAR && --endgame_wait>0)return;   /* not all of them given yet */
+    endgame_wait=0;
+    AW_CombatEquipmentStore();
+    for(i=worn=0;i<ENDGAME_WEAR;i++){
+        if(endgame_put_on(endgame_wear[i]))worn++;
+        else Con_Printf("dbg aw nerevarine: %s not put on (not carried, or refused).\n",endgame_wear[i]);
+    }
+    AW_CombatEquipmentChanged();
+    Con_Printf("dbg aw nerevarine: %d of %d worn, as the inventory window puts them on.\n",worn,ENDGAME_WEAR);
+}
 static void chargen_sync(void){
     int32_t story,script;int type=0;aw_mwcell_t c;
     if(chargen_global==-2){
@@ -6412,6 +6528,7 @@ void AW_MwscriptTick(float dt){
         chargen_sync();   /* OPENING-REGRESSION-64: before any script runs this tick */
         time_sync();      /* MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69: GameHour and the date are the clock's */
         after_census_start();   /* DBG-HORS-AFTER-CENSUS-67: after the new game's own start, before the scripts run */
+        endgame_start();        /* DBG-AW-ENDGAME-START-72: after it; the gear on a later tick, once its items are here */
         if(script_model!=map_model){script_model=map_model;attach_map();water_plane_apply();attaching=0;carried_sync();}
         t2=Sys_FloatTime();
         if(t2-t0>.3)Con_Printf("MWScript first tick: file %s %.0f ms, map attach %.0f ms.\n",was?"kept":"loaded",
@@ -6605,6 +6722,10 @@ static void status_counts(void){
     {unsigned long pc[4];AW_ObjPoseCounts(pc);   /* MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68 */
      Con_Printf("PlayGroup on placed objects: %lu taken (%lu rows in the pose table, %lu end poses put in place, %lu "
                 "calls with no row)\n",pose_plays,pc[0],pc[2],pc[3]);}
+    {unsigned long tc[AW_TRACKPLAY_COUNTS];AW_TrackCounts(tc);   /* ENDGAME-CHAMBER-COLLAPSE-63 */
+     Con_Printf("PlayGroup on animated objects: %lu played (this room: %lu objects, %lu parts; %lu sound keys played, "
+                "%lu shown at their last frame on a load, %lu calls not theirs, %lu parts past the table, %lu moves of "
+                "solid parts)\n",track_plays,tc[0],tc[1],tc[4],tc[5],tc[3],tc[6],tc[7]);}
     Con_Printf("ForceGreeting: %lu opened past the talk rule (a fighting or knocked person); not possible: %lu held back "
                "from a werewolf player, %lu with no row in the dialogue table (creatures)\n",greetings_forced,
                greetings_werewolf,greetings_norow);
@@ -6628,6 +6749,10 @@ static void status_counts(void){
                sightings,knockouts,wakeups);
     Con_Printf("Scripted movers (placements without an entity, WORLD-BUTTONS-62): %d in the table, %d away from their "
                "start, %lu moves and returns\n",AW_MoverCount(),AW_MoverMoved(),mover_moves);
+    /* MWSCRIPT-ROTATE-PLACED-ITEM-72, MWSCRIPT-SOUND-NO-ENTITY-72 */
+    Con_Printf("Placed items turned by a script's Rotate: %lu; script sounds: %lu played, %lu of them at a placement "
+               "without an entity, %lu not played (no place, no sample)\n",placed_turns,sounds_played,sounds_placed,
+               sounds_missed);
     {int AW_MoverAdoptedCounts(unsigned long out[4]);unsigned long ad[4];AW_MoverAdoptedCounts(ad);
      /* MWSCRIPT-ROTATE-NO-ENTITY-59, MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69 (v0.0.70) */
      Con_Printf("Room placements a script names that no table lists: %lu movers now (%lu made, %lu refused: full, %lu "

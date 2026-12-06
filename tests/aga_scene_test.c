@@ -41,6 +41,11 @@ int AW_CharacterHors(void){aw_character.valid=1;strcpy(aw_story.name,"Hors");ret
 /* DBG-HORS-AFTER-CENSUS-67: the bare 'dbg aw hors' (the script host and New Game's reset are not in this fixture) */
 int AW_CharacterHorsCensus(void){aw_character.valid=1;strcpy(aw_story.name,"Hors");return 1;}
 int AW_MwscriptAfterCensus(void){return 0;}
+/* DBG-AW-ENDGAME-START-72: 'dbg aw nerevarine' (the script host's AW_EndgameStart and the levelling module are not in
+ * this fixture): counted; the sheet's health as a level-30 Hors's (aw_levelup.c AW_LevelupEndgame) */
+static int endgame_scripts,endgame_sheets,endgame_level;
+int AW_MwscriptEndgameStart(void){endgame_scripts++;return 1;}
+int AW_LevelupEndgame(int level){endgame_sheets++;endgame_level=level;aw_character.current[0]=390;return 1;}
 void (*aw_game_reset)(int new_game);
 static int preset_calls,preset_female;static char preset_race[32];
 int AW_CharacterPreset(const char *race,const char *clas,const char *birth,int female,const char *name){
@@ -183,6 +188,10 @@ static void (*start_demo)(void),(*teleport)(void),(*scene)(void),(*shroompicker)
  * the game) and the followers taken along (aw_mwhost.c in the game), counted; New Game's reset as the registry runs the
  * scene's module (aw_loadfail.c game_reset -> reset_scene) */
 static void (*hors)(void);static int save_leaves,followers_taken,fixture_resets;
+/* DBG-AW-ENDGAME-START-72: 'dbg aw nerevarine' (aw_debug_nerevarine); endgame_doors: the Facility Cavern's door bank
+ * holds its exit door 258122 into the Lower Facility (Morrowind.esm; the built bank's line), else this fixture's
+ * general bank without it */
+static void (*nerevarine)(void);static int endgame_doors;
 static void fixture_followers(edict_t *player,int leave){(void)player;if(leave>0)followers_taken++;}
 static void fixture_game_reset(int new_game){(void)new_game;fixture_resets++;AW_SceneLoadReset();}
 static int command_argc;static char *command_args[8];
@@ -214,7 +223,7 @@ static void roulette(void){
  for(i=0;i<8;i++)command_args[i]=saved[i];
  command_argc=n;
 }
-void Cmd_AddCommand(char *name,void(*fn)(void)){if(!strcmp(name,"aw_demo_start"))start_demo=fn;else if(!strcmp(name,"aw_teleport"))teleport=fn;else if(!strcmp(name,"aw_scene"))scene=fn;else if(!strcmp(name,"aw_shroompicker"))shroompicker=fn;else if(!strcmp(name,"aw_quick_start"))quick=fn;else if(!strcmp(name,"aw_debug_hors"))hors=fn;}
+void Cmd_AddCommand(char *name,void(*fn)(void)){if(!strcmp(name,"aw_demo_start"))start_demo=fn;else if(!strcmp(name,"aw_teleport"))teleport=fn;else if(!strcmp(name,"aw_scene"))scene=fn;else if(!strcmp(name,"aw_shroompicker"))shroompicker=fn;else if(!strcmp(name,"aw_quick_start"))quick=fn;else if(!strcmp(name,"aw_debug_hors"))hors=fn;else if(!strcmp(name,"aw_debug_nerevarine"))nerevarine=fn;}
 int Cmd_Argc(void){return command_argc;}
 char *Cmd_Argv(int i){return i<command_argc?command_args[i]:"";}
 int AW_MusicStartTrack(int id){opening_track=id;return 1;}
@@ -315,6 +324,13 @@ int COM_FOpenFile(char *name,FILE **f){
  if(twin_doors && !strcmp(name,"doors-seyda.txt")){
   const char *s="AWD3\nseyda census 8398850 -5 35 25 5 45 35 12 34 77 90\tRigmor's Hut\n"
                 "seyda census 8418049 -5 35 25 5 45 35 22 44 77 90\tThe Blodskaal's House\n";
+  *f=tmpfile();assert(*f);fputs(s,*f);rewind(*f);return strlen(s);
+ }
+ if(endgame_doors && !strcmp(name,"doors-ri71c3339d8b.txt")){
+  /* a door of the cavern that leads elsewhere first (258101 into the Inner Facility), then the exit */
+  const char *s="AWD3\nri71c3339d8b rifa4ef181ed 258101 -5 35 25 5 45 35 -24 320 472.875 90\tDagoth Ur, Inner Facility\n"
+                "ri71c3339d8b ri504cc05f5e 258122 991.95 1393.41 3561.99 1025.59 1406.65 3607.83 32.75 -841.00 87.375 90.00"
+                "\tDagoth Ur, Lower Facility\n";
   *f=tmpfile();assert(*f);fputs(s,*f);rewind(*f);return strlen(s);
  }
  if(section_doors && (!strcmp(name,"doors-vf0000.txt") || !strcmp(name,"doors-mi5b8154939f7aa.txt"))){
@@ -1899,6 +1915,55 @@ int main(void){
   command_argc=2;command_args[0]="aw_teleport";command_args[1]="seydaneen";queued[0]=0;teleport();
   assert(!strcmp(queued,"map seyda\n") && save_leaves==leaves+1 && aw_scene_last_game_leaves==kept);
   aw_scene_followers=NULL;aw_game_reset=NULL;AW_SceneLoadReset();while(AW_SceneLoadBoxTake());
+  AW_SceneCancelTransition();command_argc=1;
+ }
+ /* DBG-AW-ENDGAME-START-72 (the maintainer, 2026-12-05: a debug character at the door of Dagoth Ur's first chamber,
+  * properly equipped): 'dbg aw nerevarine' runs New Game's reset, Hors, the census office's end state, the endgame
+  * script (AW_EndgameStart) and the level-30 sheet, then loads the Lower Facility at the arrival of the Facility
+  * Cavern's exit door 258122, turned round to face the chamber's door. Arguments print the usage; a disk whose cavern
+  * bank has no such door changes nothing; from the main menu a quick start to that place, then the command again on
+  * arrival; New Game drops a pending one. On the code before, there was no such command (nerevarine stays NULL). */
+ {
+  int resets,scripts,sheets;float pt[3];const char *nm;
+  AW_SceneLoadReset();while(AW_SceneLoadBoxTake());AW_SceneCancelTransition();
+  assert(nerevarine);
+  svs.clients[0].edict=&p;aw_game_reset=fixture_game_reset;aw_story.stage=AW_STAGE_RELEASED;ship_available=1;door_wall=0;
+  CL_ClearState();strcpy(sv.name,"seyda");sv.active=true;AW_SceneSpawn(&p);finish_signon(&p);
+  strcpy(cl.levelname,"Seyda Neen");p.v.movetype=MOVETYPE_WALK;p.v.health=73;cls.state=ca_connected;key_dest=key_game;
+  /* the usage: nothing reset, nothing loaded */
+  resets=fixture_resets;scripts=endgame_scripts;sheets=endgame_sheets;
+  command_argc=2;command_args[0]="aw_debug_nerevarine";command_args[1]="1";queued[0]=0;nerevarine();
+  assert(fixture_resets==resets && endgame_scripts==scripts && endgame_sheets==sheets && !queued[0]);
+  /* a disk whose Facility Cavern bank has no door 258122: refused before anything changes */
+  endgame_doors=0;command_argc=1;queued[0]=0;nerevarine();
+  assert(fixture_resets==resets && endgame_scripts==scripts && endgame_sheets==sheets && !queued[0] && p.v.health==73);
+  /* in play: the reset, the scripts, the sheet, then the Lower Facility (another map's bank read first, so the
+   * cavern's is read again with its exit) */
+  AW_SceneMapDoor(0,pt,&nm);
+  endgame_doors=1;queued[0]=0;nerevarine();
+  assert(fixture_resets==resets+1 && endgame_scripts==scripts+1 && endgame_sheets==sheets+1 && endgame_level==30);
+  assert(!strcmp(queued,"map ri504cc05f5e\n") && AW_SceneStarting());
+  CL_ClearState();strcpy(sv.name,"ri504cc05f5e");p.v.origin[0]=p.v.origin[1]=p.v.origin[2]=0;queued[0]=0;
+  AW_SceneSpawn(&p);finish_signon(&p);
+  assert(!AW_SceneStarting() && p.v.angles[1]==270 && p.v.health==390 && p.v.movetype==MOVETYPE_WALK);
+  assert(fabs(p.v.origin[0]-32.75)<1 && fabs(p.v.origin[1]+841)<1 && strcmp(queued,"aw_debug_nerevarine\n"));
+  /* from the main menu: the quick start to the same place, then the command again in play on arrival */
+  sv.active=false;resets=fixture_resets;scripts=endgame_scripts;queued[0]=0;nerevarine();
+  assert(!strcmp(queued,"map ri504cc05f5e\n") && AW_SceneStarting() && fixture_resets==resets && endgame_scripts==scripts);
+  CL_ClearState();strcpy(sv.name,"ri504cc05f5e");sv.active=true;queued[0]=0;AW_SceneSpawn(&p);finish_signon(&p);
+  assert(!strcmp(queued,"aw_debug_nerevarine\n") && p.v.angles[1]==270);
+  queued[0]=0;nerevarine();
+  assert(fixture_resets==resets+1 && endgame_scripts==scripts+1 && !strcmp(queued,"map ri504cc05f5e\n"));
+  CL_ClearState();strcpy(sv.name,"ri504cc05f5e");queued[0]=0;AW_SceneSpawn(&p);finish_signon(&p);
+  assert(p.v.angles[1]==270 && p.v.health==390 && strcmp(queued,"aw_debug_nerevarine\n"));
+  /* New Game (the scene's reset module) drops a pending run from the menu: the next quick start brings nothing */
+  sv.active=false;queued[0]=0;nerevarine();assert(AW_SceneStarting());
+  AW_SceneLoadReset();
+  command_argc=2;command_args[0]="aw_debug_hors";command_args[1]="0";queued[0]=0;hors();
+  assert(!strcmp(queued,"map seyda\n"));
+  CL_ClearState();strcpy(sv.name,"seyda");sv.active=true;queued[0]=0;AW_SceneSpawn(&p);finish_signon(&p);
+  assert(strcmp(queued,"aw_debug_nerevarine\n"));
+  aw_game_reset=NULL;endgame_doors=0;AW_SceneLoadReset();while(AW_SceneLoadBoxTake());
   AW_SceneCancelTransition();command_argc=1;
  }
  puts("scene, real client reset/signon, exact streaming view, drift policy, reverse/world crossings and explicit arrivals passed");

@@ -97,6 +97,8 @@ float AW_EffectsMagnitude(uint32_t owner,int effect,int arg){
     return effect==AW_EFFECT_SLOWFALL?slowfall_magnitude:effect==AW_EFFECT_JUMP?jump_magnitude:0;
 }
 int AW_EffectsCount(void){return slowfall_magnitude>0 || jump_magnitude>0;}
+/* JUMP-LEVITATE-ICARIAN-PHYSICS-72: the end of a Levitate effect while levitation is disabled (none here: no Levitate) */
+int AW_EffectsEnd(aw_actor_t *a,uint32_t owner,int number){(void)a;(void)owner;(void)number;return 0;}
 /* the player's hands (aw_hands.c): the goal 1 is a readied weapon, in werewolf form the claws (WEREWOLF-RUN-SPEED-63) */
 static eval_t hand_goal;static int hand_goal_asks;
 eval_t *GetEdictFieldValue(edict_t *ed,char *field){(void)ed;hand_goal_asks++;return !strcmp(field,"aw_hand_goal")?&hand_goal:NULL;}
@@ -153,13 +155,18 @@ int main(void){
     for(i=0;i<AW_MOVE_SETTING_COUNT;i++)n+=sprintf(settings_text+n,"move %s %g\n",AW_MoveSettingName(i),((float *)&originals)[i]);
     n+=sprintf(settings_text+n,"moverace 1 1 breton\nmoverace 1.25 1 nord\nmoverace 1 0.95 dark elf\nsound miss combat/miss.wav");
 
-    /* Registration: two variables (aw_superspeed, default off, not saved; aw_sneak_toggle, default on, saved:
-     * PLAYER-SNEAK-NOT-HELD-69) and one command. */
+    /* Registration: three variables (aw_superspeed, default off, not saved; aw_sneak_toggle, default on, saved:
+     * PLAYER-SNEAK-NOT-HELD-69; aw_jump_rules, default on, not saved: JUMP-LEVITATE-ICARIAN-PHYSICS-72) and one command. */
     AW_MoveInit();
-    assert(variable_count==2 && !strcmp(variables[0]->name,"aw_superspeed") && !variables[0]->archive);
+    assert(variable_count==3 && !strcmp(variables[0]->name,"aw_superspeed") && !variables[0]->archive);
     assert(variables[0]->value==0 && !AW_MoveSuperspeed());
     assert(!strcmp(variables[1]->name,"aw_sneak_toggle") && variables[1]->archive && variables[1]->value==1);
+    assert(!strcmp(variables[2]->name,"aw_jump_rules") && !variables[2]->archive && variables[2]->value==1);
+    assert(AW_MoveJumpRules());
     assert(command_count==1 && !strcmp(commands[0],"superspeed"));
+    /* This fixture keeps the method before the jump rules (the game logic's jump, the fall's own Slowfall step, Quake's
+     * air): aw_jump_rules 0. The rules themselves: tests/aga_jump_test.c. */
+    Cvar_SetValue("aw_jump_rules",0);assert(!AW_MoveJumpRules());
 
     /* A fresh character: Nord male Barbarian, Speed 50, Strength 60, Athletics 35, Acrobatics 15. */
     strcpy(aw_races[0].id,"Breton");strcpy(aw_races[1].id,"Nord");strcpy(aw_races[2].id,"Dark Elf");aw_race_count=3;

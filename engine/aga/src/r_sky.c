@@ -345,6 +345,15 @@ static cvar_t sky_horizon_veil={"aw_horizon_veil","0",true};
 static cvar_t sky_light_hue={"aw_light_hue","255 210 140",true};
 static byte warm_table[64*256];
 static char warm_built[32];
+/* Red tint floor (aw_red_tint_floor, percent 0..100; HEART-CHAMBER-COLOURS-TURN-BROWN-72): the red placement tint
+ * (tint 2: Akulakhan's Chamber, the Dagoth and Daedric rooms, embers) keeps at least this share of its hue on every
+ * light row. 0 is the plain light table, whose hue fades out on the dim rows (none from row 38 on), so a dim red-lit
+ * surface drew the colour map's brown. 70 was measured against the original's lit colour in every room with red-tinted
+ * placements, at fog 0 to 15, with and without a torch: the rooms' mean error 12.65 with the scene palette's red ramp
+ * alone, 11.16 with the floor at 70 (13.83 before both). Only the red table changes; it is rebuilt in place when the
+ * value changes. */
+static cvar_t sky_red_tint_floor={"aw_red_tint_floor","70",true};
+static int red_floor_built=-1;
 static void R_LightHueCommand(void);
 static int sky_table_daylight=256,sky_table_night=-1,sky_table_tint=-1;
 /* Sky haze (aw_fog.c AW_SkyHazeNow, FOG-SKY-UNFOGGED-57): the level folded into sky_gradient (-1 not built). */
@@ -721,6 +730,7 @@ void R_InitDayNight(void)
     Cvar_RegisterVariable(&sky_starsky);Cvar_RegisterVariable(&sky_nightsky);Cvar_RegisterVariable(&sky_star_twinkle);
     Cvar_RegisterVariable(&sky_night_light);Cvar_RegisterVariable(&sky_night_tint);
     Cvar_RegisterVariable(&sky_horizon_veil);Cvar_RegisterVariable(&sky_light_hue);
+    Cvar_RegisterVariable(&sky_red_tint_floor);
     Cmd_AddCommand("aw_light_hue_set",R_LightHueCommand);
     Cmd_AddCommand("aw_sky_type_set",R_SkyTypeCommand);
     Cmd_AddCommand("aw_skyspeed_set",R_SkySpeedCommand);
@@ -976,8 +986,9 @@ static void R_LightHue(int *hue)
     for(k=0;k<3;k++)hue[k]=hue[k]<0?0:hue[k]>255?255:hue[k];
 }
 /* A light table leaning toward hue (R G B 0..255): dark rows copied from the
- * game's own colormap, brighter rows tinted and matched through the palette grid. */
-static void R_BuildLightTable(const int *hue,byte *table)
+ * game's own colormap, brighter rows tinted and matched through the palette grid.
+ * LEAST (0..1): the least hue weight on any row (the red tint's floor; 0 = none). */
+static void R_BuildLightTable(const int *hue,byte *table,float least)
 {
     int level,i,k,rgb[3];float lum,t[3],b,w;const byte *plain=(const byte *)vid.colormap;
     lum=(hue[0]*299+hue[1]*587+hue[2]*114)/1000.0f;if(lum<1)lum=1;
@@ -985,6 +996,7 @@ static void R_BuildLightTable(const int *hue,byte *table)
     for(level=0;level<64;level++){
         b=1-level/63.0f;if(b<.15f)b=.15f;
         w=(b-.4f)/.6f;
+        if(w<least)w=least;
         if(!(w>0)){memcpy(table+level*256,plain+level*256,256);continue;}
         if(w>1)w=1;
         for(i=0;i<256;i++){
@@ -998,7 +1010,7 @@ static void R_BuildWarmLight(void)
     int hue[3];
     if(!host_basepal || !sky_tints_ready || !vid.colormap)return;
     R_LightHue(hue);
-    R_BuildLightTable(hue,warm_table);
+    R_BuildLightTable(hue,warm_table,0);
     snprintf(warm_built,sizeof warm_built,"%s",sky_light_hue.string);
     r_warm_colormap=warm_table;
     r_tint_colormap[1]=warm_table;
@@ -1009,19 +1021,39 @@ static void R_BuildWarmLight(void)
  * tints a map draws; a table that cannot be allocated stays plain. */
 static const short tint_hues[AW_TINTS][3]={
     {0,0,0},{0,0,0},{255,120,90},{255,170,100},{255,230,150},{170,255,160},{160,200,255},{210,160,255}};
+static int R_RedTintFloor(void)
+{
+    float v=sky_red_tint_floor.value;
+    if(!(v>0))return 0;                 /* 0, below, or not a number */
+    return v>100?100:(int)v;
+}
+/* Tint TINT's table into TABLE: its hue, and for the red tint (2) its floor. */
+static void R_BuildTint(int tint,byte *table)
+{
+    int hue[3],k;
+    for(k=0;k<3;k++)hue[k]=tint_hues[tint][k];
+    if(tint==2){red_floor_built=R_RedTintFloor();R_BuildLightTable(hue,table,red_floor_built/100.0f);}
+    else R_BuildLightTable(hue,table,0);
+}
 static void R_BuildTints(void)
 {
     static int failed;
-    int tint,hue[3],k,built=0;
+    int tint,built=0;
     if(!host_basepal || !sky_tints_ready || !vid.colormap)return;
     for(tint=2;tint<AW_TINTS;tint++){
         if(!(r_tint_wanted&(1<<tint)) || r_tint_colormap[tint] || (failed&(1<<tint)))continue;
-        for(k=0;k<3;k++)hue[k]=tint_hues[tint][k];
-        if((r_tint_colormap[tint]=AW_TryMalloc(64*256))){R_BuildLightTable(hue,r_tint_colormap[tint]);built=1;}
+        if((r_tint_colormap[tint]=AW_TryMalloc(64*256))){R_BuildTint(tint,r_tint_colormap[tint]);built=1;}
         else failed|=1<<tint;
     }
     r_tint_wanted=0;
     if(built)D_FlushCaches();
+}
+/* aw_red_tint_floor changed: the red table (when built) follows it in place. 1 when rebuilt. */
+static int R_RedTintFollow(void)
+{
+    if(!r_tint_colormap[2] || !host_basepal || !sky_tints_ready || !vid.colormap || red_floor_built==R_RedTintFloor())return 0;
+    R_BuildTint(2,r_tint_colormap[2]);
+    return 1;
 }
 static void R_LightHueCommand(void)
 {
@@ -1398,6 +1430,8 @@ void R_SetSkyFrame (void)
     if(sky_tints_ready && strcmp(warm_built,sky_light_hue.string)){R_BuildWarmLight();D_FlushCaches();}
     /* Placement tints drawn last frame without their table (r_surf.c) */
     if(r_tint_wanted)R_BuildTints();
+    /* The red tint's floor (aw_red_tint_floor): its table follows a changed value */
+    if(R_RedTintFollow())D_FlushCaches();
     /* Daylight reaches the light only where the day/night tables are in use;
      * a change rebuilds the surface cache once (quantised steps). */
     {

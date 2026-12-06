@@ -1,6 +1,6 @@
 # MWScript features
 
-_Last updated with AmiWind v0.0.72-dev5 (4 December 2026)._
+_Last updated with AmiWind v0.0.72-dev6 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -68,9 +68,9 @@ Dialogue answers that start or change a fight (StartCombat, SetFight, ModFight):
 | the speaker attacks (StartCombat): found by the answer's reference | 124 |
 | a fight between two actors: both are set against each other (since v0.0.63) | 5 |
 
-Measured on 4 December 2026 from the three masters (Morrowind, Tribunal, Bloodmoon) with the builder's own compiler (tools/mwscript), 11,171 placed scripted references, 11,542 bindings in the compiled file, 4 start scripts. The states are worked out again from the interpreter's function table (tools/mwscript/functions.py) whenever the page is rendered, so a function carried out later moves its scripts without a new measurement.
+Measured on 5 December 2026 from the three masters (Morrowind, Tribunal, Bloodmoon) with the builder's own compiler (tools/mwscript), 11,171 placed scripted references, 11,542 bindings in the compiled file, 4 start scripts. The states are worked out again from the interpreter's function table (tools/mwscript/functions.py) whenever the page is rendered, so a function carried out later moves its scripts without a new measurement.
 
-The image measured: build v0.0.72-dev1. Its scripts stage bound the own placements of Tribunal, Bloodmoon; the image carries 5 outdoor districts, 1,321 rooms of the interior store and 593 add-on exterior cells, and 2,447 of the 2,447 add-on bindings in the file sit in those cells (Tribunal 1,227, Bloodmoon 1,220). A script placed only in add-on cells outside them is "only in an add-on world".
+The image measured: build v0.0.72-dev5. Its scripts stage bound the own placements of Tribunal, Bloodmoon; the image carries 5 outdoor districts, 1,321 rooms of the interior store and 593 add-on exterior cells, and 2,447 of the 2,447 add-on bindings in the file sit in those cells (Tribunal 1,227, Bloodmoon 1,220). A script placed only in add-on cells outside them is "only in an add-on world".
 
 ## Why the others do not run
 
@@ -394,8 +394,8 @@ Every function the game's scripts call. Scripts: the script records that call it
 | setmarksman | stats | yes | in part | 3 | 4 | 0 | 0 | 0 | 0 | 0 |
 | setwaterlevel | world | host | full | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
 | setwerewolfacrobatics | stats | host | full | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
-| disablelevitation | control | host | none | 2 | 3 | 0 | 0 | 0 | 0 | 0 |
-| enablelevitation | control | host | none | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
+| disablelevitation | control | host | in part | 2 | 3 | 0 | 0 | 0 | 0 | 0 |
+| enablelevitation | control | host | full | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | getcollidingpc | world | host | in part | 2 | 2 | 2 | 0 | 0 | 0 | 0 |
 | getinterior | cell | host | in part | 2 | 2 | 2 | 0 | 0 | 0 | 0 |
 | getlos | ai | host | full | 2 | 2 | 2 | 0 | 0 | 0 | 0 |
@@ -519,7 +519,7 @@ Every function the game's scripts call. Scripts: the script records that call it
 
 ### Effect in play
 
-Carried out says that a call is executed; Effect in play says whether what the engine then does is what the original game does. Of the 259 functions the game's scripts call, 166 have the original's effect in full, 87 in part and 6 have none yet (the call is accepted and nothing of its effect happens). How each class is known: 244 read from the source against the original's rules, 12 kept by a test, 3 checked in play. A class read from the source is not yet proven in play. Seen in play: what of a function's effect a play session has shown, with its build and date; 7 functions have such a note, and a note covers only what it says, not the whole function. The rows were last checked against the source and the register for AmiWind v0.0.70-dev4 (29 November 2026).
+Carried out says that a call is executed; Effect in play says whether what the engine then does is what the original game does. Of the 259 functions the game's scripts call, 167 have the original's effect in full, 88 in part and 4 have none yet (the call is accepted and nothing of its effect happens). How each class is known: 242 read from the source against the original's rules, 14 kept by a test, 3 checked in play. A class read from the source is not yet proven in play. Seen in play: what of a function's effect a play session has shown, with its build and date; 7 functions have such a note, and a note covers only what it says, not the whole function. The rows were last checked against the source and the register for AmiWind v0.0.70-dev4 (29 November 2026).
 
 | Function | Effect | Scripts | Dialogue | What is missing | Known from | Seen in play | Register |
 | --- | --- | ---: | ---: | --- | --- | --- | --- |
@@ -569,8 +569,7 @@ Carried out says that a call is executed; Effect in play says whether what the e
 | modwillpower | in part | 3 | 0 | Maximum fatigue does not follow the new Willpower. On an NPC or creature it counts for its spellcasting and its resistance to spells, not for its fatigue in a fight. | source | not yet | MWSCRIPT-NPC-STATS-SKIP-FIGHT-68, MWSCRIPT-DERIVED-MAXIMA-NOT-FOLLOWED-68 |
 | setmarksman | in part | 3 | 0 | On an NPC the change does not reach its fighting with bows and thrown weapons. | source | not yet | MWSCRIPT-NPC-STATS-SKIP-FIGHT-68 |
 | setpccrimelevel | in part | 2 | 34 | The bounty changes and pursuit ends at 0, but a crime level set to 0 does not calm the witnesses as a paid fine does: their alarm and the disposition change stay, and those who attacked the player for the crime go on fighting him. | source | not yet | MWSCRIPT-SMALL-DIFFERENCES-68 |
-| disablelevitation | none | 2 | 0 | The switch is kept and saved, but nothing reads it: a Levitate spell still lands and stays on the player, where the original ends it with a message that levitation is not allowed here. The engine has no Levitate movement for the switch to stop: a Levitate effect only spares the player fall damage. | source | not yet | MWSCRIPT-TELEPORT-LEVITATE-SWITCHES-UNREAD-68 |
-| enablelevitation | none | 2 | 0 | The switch is kept and saved, but nothing reads it: the engine has no Levitate movement for it to allow again, and a Levitate effect only spares the player fall damage. | source | not yet | MWSCRIPT-TELEPORT-LEVITATE-SWITCHES-UNREAD-68 |
+| disablelevitation | in part | 2 | 0 | A Levitate effect on the player ends with the game's message and the player cannot fly, as in the original; an always-active Levitate (an ability) stays on his list without lifting him, where the original takes it off, and people and creatures do not levitate yet. | test | not yet | MWSCRIPT-TELEPORT-LEVITATE-SWITCHES-UNREAD-68 |
 | getcollidingpc | in part | 2 | 0 | Outdoor scenery without its own entity is asked by its own collision only when it is the script's own object or a scripted mover (a placement of a room always is); another such object a script names reads 0, except the invisible walls built as barrier boxes. | source | not yet | MWSCRIPT-ROTATE-NO-ENTITY-59 |
 | getinterior | in part | 2 | 0 | In the Mournhold districts shown as outdoor areas it reads 0, where the original reads 1 (they are interior cells that behave like outdoors). | source | not yet | MWSCRIPT-SMALL-DIFFERENCES-68 |
 | getpctraveling | none | 2 | 0 | Always reads 0: the frame right after a paid travel, in which the original reads 1, is never given. | source | not yet | MWSCRIPT-SMALL-DIFFERENCES-68 |

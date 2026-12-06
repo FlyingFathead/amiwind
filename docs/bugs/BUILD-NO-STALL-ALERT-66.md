@@ -33,6 +33,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1 | 2026-11-15 | the delivered build | the first build that holds 81141f1e |
 | fixed in source | a gated commit | v0.0.67-dev1 (1725098e) | 2026-11-17 | gate 11073 passed on 586fd07f, which holds 1725098e; tests/test_build_report.py StartupWatchTests and tests/test_build_stall.py | the build writes its live numbers (phase, cores now against planned, seconds since the last line, the stall block) from its first second, before the minute-long build preflight, and the monitor's runs list carries them for every build |
 | fixed in source | a gated commit | v0.0.67-dev1 (586fd07f) | 2026-12-04 | gate 11073 | the item that carried the fix is finished |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_stall_guard.py (18 tests) passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fixes 81141f1e, 1725098e and 586fd07f | A builder fault: the tests check the master builder's stall alert; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -41,6 +42,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-15: shipped: a numbered build, v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1; the delivered build: the first build that holds 81141f1e
 - 2026-11-17: fixed in source: a gated commit, v0.0.67-dev1 (1725098e); gate 11073 passed on 586fd07f, which holds 1725098e; tests/test_build_report.py StartupWatchTests and tests/test_build_stall.py: the build writes its live numbers (phase, cores now against planned, seconds since the last line, the stall block) from its first second, before the minute-long build preflight, and the monitor's runs list carries them for every build
 - 2026-12-04: fixed in source: a gated commit, v0.0.67-dev1 (586fd07f); gate 11073: the item that carried the fix is finished
+- 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_stall_guard.py (18 tests) passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fixes 81141f1e, 1725098e and 586fd07f: A builder fault: the tests check the master builder's stall alert; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

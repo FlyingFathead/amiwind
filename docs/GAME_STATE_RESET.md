@@ -12,7 +12,8 @@ A state is anything a game changes that a fresh start does not have: the story s
 stages, the world change list (objects taken, placed, moved, locked, lights and fires switched), effects, the
 character, scene loads in progress, message boxes, the no-burden debug mode (`dbg noburden`), the sneak switched on by
 the sneak key (`aw_sneak_toggle`), the placed flames read from the loaded map (its fires and candles; the module
-"placed flames read from the map").
+"placed flames read from the map"), the speed the player carries through the air from the last jump (the module "the
+player's air inertia", see `docs/PLAYER_MOVEMENT.md`).
 
 ### Every map reads its own placed flames
 

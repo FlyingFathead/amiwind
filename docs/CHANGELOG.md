@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
+_Last updated with AmiWind v0.0.72-dev6 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.72-dev6: sixth snapshot of v0.0.72, 5 December 2026](#v0072-dev6-sixth-snapshot-of-v0072-5-december-2026)
 - [v0.0.72-dev5: fifth snapshot of v0.0.72, 5 December 2026](#v0072-dev5-fifth-snapshot-of-v0072-5-december-2026)
 - [v0.0.72-dev4: fourth snapshot of v0.0.72, 4 December 2026](#v0072-dev4-fourth-snapshot-of-v0072-4-december-2026)
 - [v0.0.72-dev3: third snapshot of v0.0.72, 4 December 2026](#v0072-dev3-third-snapshot-of-v0072-4-december-2026)
@@ -251,6 +252,46 @@ _Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.72-dev6: sixth snapshot of v0.0.72, 5 December 2026
+
+The sixth snapshot of v0.0.72, title to come ([release notes](releases/notes/RELEASE-v0.0.72-dev6.md)). The player's
+jump, air movement, fall and Levitate by the original's rules, the Heart chamber's dark red kept, a debug start at the
+end of the main quest, a builder stop on the cliff racer's model, and four systems shown as partial on the roadmap.
+Emulator presets: `AmiWind-v0.0.72-dev6-FS-UAE.fs-uae` and `AmiWind-v0.0.72-dev6-WinUAE.uae`, both with 32 MB of Fast
+RAM.
+
+**Changed**
+
+- The player's jump, air movement, fall speed and Levitate follow the original's rules (the jump from the live
+  Acrobatics, load, fatigue and Jump effect; the move keys' reach in the air; the original's gravity held at the maximum
+  fall speed; Levitate flying along the view; the DisableLevitation setting); `aw_jump_rules 0` keeps the earlier jump.
+  People, creatures and dropped items still fall by Quake's gravity.
+- Akulakhan's Chamber keeps its dark red: the scene palette gains a red ramp of 16 reds and the red tint keeps at least
+  `aw_red_tint_floor` percent (default 70) of its hue on every light row (HEART-CHAMBER-COLOURS-TURN-BROWN-72).
+- `dbg aw nerevarine` starts a level 30 character, equipped, at the door of Dagoth Ur's first chamber with the main
+  quest done up to its last step.
+- The end of the main quest, in source and not yet seen in play: dead bodies fall; a script's Rotate turns a placed item
+  (the Ring of Azura); a script's 3D sound plays on a named object with no entity; Akulakhan and the rope bridge are cut
+  into parts for the collapse, with a track file per room and the sounds endboom1 to 4 and ropebridge. The collapse
+  stays unresolved (ENDGAME-CHAMBER-COLLAPSE-63). The Heart of Lorkhan's death and the death sparkles were taken out of
+  this snapshot again: the Heart's faster table made its idle longer than a group can take, and the build could not
+  bake it (HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72).
+- The builder stops a build when the cliff racer's model is not whole (the triangles, no open edge, one piece, the
+  surface within 0.5 units of the source and its 244 joins closed in every pose of its table); there is no warning mode
+  (LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72).
+- The feature list and the roadmap show the exterior world, movement, day and night, and music as partial with what is
+  missing; the feature tree follows parts of a feature, the main quest's ending first.
+- The bug register carries the entries and sightings of 5 December.
+- The version, the emulator presets and the Toolkit's own version follow the version.
+
+**Known**
+
+- The creature and NPC models are the same as in v0.0.72-dev5, built with the same settings, and their outer
+  measurements are not enforced in this snapshot; that work is open.
+- The jump, the red chamber and the debug start were not seen in the emulator before this snapshot.
+- The Known lists of [v0.0.72-dev5](releases/notes/RELEASE-v0.0.72-dev5.md#known-in-this-build) and the lists it names
+  stand, except what is fixed above.
 
 ## v0.0.72-dev5: fifth snapshot of v0.0.72, 5 December 2026
 

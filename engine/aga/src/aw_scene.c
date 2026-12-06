@@ -2172,6 +2172,8 @@ void (*aw_tp_being_tick)(void);
 /* DBG-HORS-AFTER-CENSUS-67: the bare 'dbg aw hors' from the main menu runs again in play once its quick start has
  * arrived (hors_command); New Game drops it (the scene module's reset below) */
 static int hors_after_start;
+/* DBG-AW-ENDGAME-START-72: the same for 'dbg aw nerevarine' (nerevarine_command) */
+static int nerevarine_after_start;
 void AW_SceneSpawn(edict_t *p) {
     int placed=0;float eye;
     arrival_watch.on=0;arrival_hold.on=0;
@@ -2253,6 +2255,7 @@ void AW_SceneSpawn(edict_t *p) {
         if(aw_scene_followers)aw_scene_followers(p,0);    /* the followers that came along arrive beside the player */
         if(aw_tp_being_arrive)aw_tp_being_arrive();       /* dbg tp to a being: beside it, facing it (DBG-TP-TO-NPC-66) */
         if(hors_after_start){hors_after_start=0;Cbuf_AddText("aw_debug_hors\n");}   /* DBG-HORS-AFTER-CENSUS-67 */
+        if(nerevarine_after_start){nerevarine_after_start=0;Cbuf_AddText("aw_debug_nerevarine\n");}   /* DBG-AW-ENDGAME-START-72 */
     } else {
         if(aw_scene_followers)aw_scene_followers(p,-1);   /* another map loaded (a load, a restart): none come along */
         pending=shroompicker_view=0;memset(&hand_snapshot,0,sizeof(hand_snapshot));AW_TorchResetAnimation();
@@ -2586,6 +2589,70 @@ static void hors_command(void) {
     svs.clients[0].edict->v.movetype=MOVETYPE_WALK;noclip_anglehack=false;
     memset(&r,0,sizeof(r));copy_name(r.target,sizeof(r.target),"seyda");r.arrival[2]=64;r.yaw=90;
     Con_Printf("Created Hors: Nord, Barbarian, The Steed; after Census.\n");via("dbg aw hors",0);load_scene(&r,1);
+}
+/* DBG-AW-ENDGAME-START-72: the place 'dbg aw nerevarine' starts at. Morrowind.esm's "Dagoth Ur, Facility Cavern"
+ * (ri71c3339d8b), the first chamber, where Dagoth Ur's first form stands (dagoth_ur_1, reference 258093), has one way
+ * out, door 258122, into "Dagoth Ur, Lower Facility" (ri504cc05f5e); that door's arrival is where a player leaving the
+ * chamber stands (the original's 131 -3364 282, this map's 32.75 -841 87.375), 31 map units (124 of the original's) in
+ * front of the chamber's door 257763 (door_cavern_doors10), facing away from it. Turned round, the player faces that
+ * door. The cavern's own door bank holds the link, so a disk without it changes nothing (the command refuses). */
+#define ENDGAME_CAVERN "ri71c3339d8b"
+#define ENDGAME_CAVERN_EXIT 258122u
+#define ENDGAME_LEVEL 30
+static int endgame_door(aw_scene_link_t *out) {
+    int i;
+    read_links_for(ENDGAME_CAVERN);
+    if(strcmp(links_map,ENDGAME_CAVERN))return 0;   /* this disk has no such map */
+    for(i=0;i<count;i++)if(links[i].reference==ENDGAME_CAVERN_EXIT && !strcmp(links[i].source,ENDGAME_CAVERN) &&
+                           map_valid(links[i].target)){
+        *out=links[i];out->yaw=out->yaw>=180?out->yaw-180:out->yaw+180;
+        return 1;
+    }
+    return 0;
+}
+/* In play: everything a New Game resets, through New Game's own reset (as 'dbg aw hors'); Hors; the census office's
+ * end state (AW_AfterCensus); the main quest up to its last step from the game's records (AW_EndgameStart, aw_mwhost.c:
+ * the stages, Vivec's gift, Sunder, Keening, the gear put on once its items are there); the sheet of a level-30
+ * character (aw_levelup.c AW_LevelupEndgame); then the place above. */
+static void nerevarine_start(aw_scene_link_t *door) {
+    int census,endgame,sheet;
+    if(aw_game_reset)aw_game_reset(1);   /* bound at start-up (aw_loadfail.c); NULL only in the host fixtures */
+    else AW_SaveReset();
+    if(!AW_CharacterHorsCensus()){Con_Printf("dbg aw nerevarine: character catalogue unavailable.\n");return;}
+    census=AW_MwscriptAfterCensus();
+    endgame=AW_MwscriptEndgameStart();
+    sheet=AW_LevelupEndgame(ENDGAME_LEVEL);
+    door_ready=0;door_close=0;
+    svs.clients[0].edict->v.health=aw_character.current[0];
+    svs.clients[0].edict->v.movetype=MOVETYPE_WALK;noclip_anglehack=false;
+    Con_Printf("dbg aw nerevarine: Hors, level %d%s; the main quest up to its last step%s%s; at %s, facing the door of "
+               "Dagoth Ur's first chamber.\n",sheet?ENDGAME_LEVEL:1,sheet?"":" (no levelling settings on this disk)",
+               endgame?"":" (this disk's scripts have no AW_EndgameStart: no stages, no items)",
+               census?"":" (no AW_AfterCensus)",door->label[0]?door->label:door->target);
+    via("dbg aw nerevarine",0);load_scene(door,1);
+}
+/* 'dbg aw nerevarine' (the maintainer, 2026-12-05): a strong character at the door of Dagoth Ur's first chamber with
+ * the main quest done up to its last step, to play the ending through; in play or from the main menu. */
+static void nerevarine_command(void) {
+    aw_scene_link_t r;
+    if(Cmd_Argc()>1){
+        Con_Printf("dbg aw nerevarine: a new game as Hors at level %d with the main quest done up to its last step, "
+                   "equipped, at the door of Dagoth Ur's first chamber; in play or from the main menu\n",ENDGAME_LEVEL);
+        return;
+    }
+    if(pending){Con_Printf("dbg aw nerevarine: a scene is still loading; try again when it has arrived.\n");return;}
+    if(!endgame_door(&r)){
+        Con_Printf("dbg aw nerevarine: Dagoth Ur's Facility Cavern (%s) or its door %u is not on this disk; nothing "
+                   "changed.\n",ENDGAME_CAVERN,ENDGAME_CAVERN_EXIT);
+        return;
+    }
+    if(sv.active && svs.clients){nerevarine_start(&r);return;}
+    /* from the main menu (as 'dbg aw hors'): the quick start to that place, then the command again in play */
+    if(!quick_character()){Con_Printf("dbg aw nerevarine: character catalogue unavailable.\n");return;}
+    nerevarine_after_start=1;
+    Con_Printf("dbg aw nerevarine: a quick start first; the endgame state follows on arrival.\n");
+    quick_go(&r,r.label[0]?r.label:r.target);
+    if(!pending)nerevarine_after_start=0;   /* refused at the door (a marked place on less Fast RAM): nothing follows */
 }
 static int teleport_coordinate(const char *text,float *result) {
     char *end;double value;const char *p;
@@ -2972,6 +3039,7 @@ static void teleport_entry(void) {if(tp_hold("aw_teleport"))return;tp_cmd=1;tele
 void AW_SceneLoadReset(void) {
     tp_held_drop("a new game starts");   /* DBG-TP-DURING-LOAD-66: a held dbg tp is session state (New Game resets it) */
     hors_after_start=0;                  /* DBG-HORS-AFTER-CENSUS-67: a pending bare 'dbg aw hors' from the menu */
+    nerevarine_after_start=0;            /* DBG-AW-ENDGAME-START-72: and a pending 'dbg aw nerevarine' */
     AW_SceneCancelTransition();
     load_recovering=0;load_from.valid=0;load_box_wanted=0;travel_pending=NULL;
     /* SCENE-LOAD-FAIL-FALLBACK-67: the load error, the map load in flight and the refusal memos are session state */
@@ -2988,6 +3056,7 @@ void AW_SceneLoadReset(void) {
 void AW_SceneInit(void) {
     AW_HarvestInit();
     Cmd_AddCommand("aw_debug_hors",hors_command);
+    Cmd_AddCommand("aw_debug_nerevarine",nerevarine_command);   /* DBG-AW-ENDGAME-START-72 */
     Cvar_RegisterVariable(&intro_docks_variant);
     Cvar_RegisterVariable(&aw_arrival_clear);   /* DOOR-ARRIVAL-INSIDE-ACTOR-66 (default 1) */
     Cvar_RegisterVariable(&aw_arrival_hold);    /* MOURNHOLD-BAZAAR-UNDER-WATER-67 (default 1) */

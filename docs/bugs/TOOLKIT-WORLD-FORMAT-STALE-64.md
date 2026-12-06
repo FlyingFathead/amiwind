@@ -28,6 +28,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-03 | gate 15001 | the item that carried the fix is finished |
 | shipped | a numbered build | v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557) | 2026-12-03 | the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_toolkit_chim.py::ToolkitChimVersionTests.test_the_reader_lists_every_format_the_builder_writes passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix f2bbb24c2 | A tooling fault: the test checks that the Toolkit reader lists every world and store format the builder writes; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -35,6 +36,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-17 14:31 +0200: seen again in v0.0.67-dev1: seen again on the served v0.0.66 world (format 0.11: 94,901 generated terrain records, 97 compact, 3,655 plain; 48-byte placement records): opening a cell of the open world from the World tab cannot show its frame
 - 2026-12-03: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
 - 2026-12-03: shipped: a numbered build, v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557); the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it: a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
+- 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_toolkit_chim.py::ToolkitChimVersionTests.test_the_reader_lists_every_format_the_builder_writes passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix f2bbb24c2: A tooling fault: the test checks that the Toolkit reader lists every world and store format the builder writes; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

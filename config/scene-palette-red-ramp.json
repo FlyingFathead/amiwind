@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "name": "dark red",
+  "about": "A dark to mid red ramp in the scene palette, so Akulakhan's Chamber and the other rooms lit red keep the dark red of their light and fog instead of turning brown (HEART-CHAMBER-COLOURS-TURN-BROWN-72). tools/prepare_quake.py scene_palette writes these 16 entries after the ice ramp (config/scene-palette-ramp.json) when the 224 sampled colours are the ones measured here; any other sampled palette is left as it is and the stage says so. The engine's interface colour picks skip these entries (engine/aga/src/aw_ui.c red_ramp), and the red placement tint keeps at least 70 % of its hue on every light row (aw_red_tint_floor, engine/aga/src/r_sky.c), so a dim red-lit surface reaches the ramp.",
+  "decided": "Decided for the project on 2026-12-05: one palette with a dark red ramp beside the ice ramp (not a second palette, not a tint over every row); 16 entries.",
+  "sampled_palette_sha256": "618049d237fd474ee631b8f1aaf3b993abe14d3f46588b98c7c0643c098b8f50",
+  "sampled_palette_bytes": 672,
+  "applied_after": "config/scene-palette-ramp.json",
+  "scene_palette_before_sha256": "f0ce2fe010401c71088e328ede7b3b9851265dcccf4018400a70c551a86394c1",
+  "scene_palette_after_sha256": "8b879f56b75abc7189d186710d8f78d1dc6b5a036a434469c20661a5eb00fa0a",
+  "method": {
+    "replaced": "the 16 least used warm entries of 0..223 (red at least blue; never 0, the reserved bank, the ice ramp, or an entry the engine draws by number or picks at run time: the particle ramps and slots, the spell effect ramps, the interface and console picks), cost = (texels of the whole image + colour map use on the rows 0..47) x squared distance to the nearest remaining entry, removed greedily, every removed entry kept within 6 RGB units of an entry that stays; each lies 2.0 to 4.7 RGB units (largest channel 2 to 4) from an entry that stays; together they held 0.96 % of the image's texels",
+    "ramp": "the chamber's fog colour (47, 1, 2) and k-means with 15 colours of the chamber's textures under each placement's original light (tools/interior_lighting.py point_colour), mixed toward its fog at the 16 fog levels, taken where the palette before this ramp is more than 6 RGB units away and the colour is red (red above 1.25 x green); brightest first, written over the replaced entries in index order",
+    "source_room": "Akulakhan's Chamber",
+    "measured": {
+      "per_place_mean_error": {"places": 2464, "before": 6.786, "after": 6.733, "largest_growth_of_any_texel": 4.69},
+      "colormap_shade_error_rows_0_47": {"before": 5.165, "after": 5.107},
+      "chamber_mean_error_at_fog_levels_0_4_8_12_15": {
+        "before": [17.2, 17.2, 19.9, 23.2, 26.2],
+        "ramp": [16.3, 15.6, 10.4, 6.0, 2.2],
+        "ramp_and_red_tint_floor_70": [11.4, 11.2, 7.9, 5.2, 2.2]
+      },
+      "red_tinted_rooms_mean_error": {"rooms": 207, "before": 13.834, "ramp": 12.648, "ramp_and_red_tint_floor_70": 11.16, "rooms_worse_with_the_floor_than_the_ramp_alone": 54}
+    }
+  },
+  "entries": [
+    {"index": 50, "rgb": [224, 132, 101]},
+    {"index": 75, "rgb": [163, 84, 68]},
+    {"index": 84, "rgb": [124, 56, 41]},
+    {"index": 89, "rgb": [89, 47, 35]},
+    {"index": 112, "rgb": [92, 32, 21]},
+    {"index": 121, "rgb": [72, 34, 25]},
+    {"index": 129, "rgb": [69, 22, 15]},
+    {"index": 139, "rgb": [56, 26, 20]},
+    {"index": 141, "rgb": [48, 19, 15]},
+    {"index": 142, "rgb": [57, 13, 10]},
+    {"index": 149, "rgb": [38, 16, 14]},
+    {"index": 161, "rgb": [48, 9, 8]},
+    {"index": 164, "rgb": [47, 3, 3]},
+    {"index": 165, "rgb": [38, 7, 6]},
+    {"index": 184, "rgb": [47, 1, 2]},
+    {"index": 185, "rgb": [27, 6, 5]}
+  ]
+}

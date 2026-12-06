@@ -901,6 +901,12 @@ class ChimWorldTests(unittest.TestCase):
         out = self.run_world(['roomtake'], placed=True, room=True)[0]
         self.assertIn('roomtake ok', out)
 
+    def test_a_room_loads_with_the_track_hook_set(self):
+        # ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72: the game sets the room track hook (aw_trackplay.c); a room without a
+        # track file still loads whole and its placements stand (v0.0.72-dev6 failed every such room).
+        out = self.run_world(['roomtrack'], placed=True, room=True)[0]
+        self.assertIn('roomtrack ok', out)
+
     def test_the_plant_aim_sees_past_a_sprite_tree_collision_and_not_past_a_wall(self):
         # TREES-DEPTH-56 (HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47): with the eye's sight set (aw_scenery.c aw_sight, as
         # aw_scene.c's harvest wrappers set it), the view ray passes a solid sprite tree's collision (a model with no faces

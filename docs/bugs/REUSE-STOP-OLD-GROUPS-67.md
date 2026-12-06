@@ -9,7 +9,7 @@
 | Where | tools/reuse_all.py census and unit_counts: the unit stop of a build with --reuse-all-available |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.66 (last seen) |
+| Persists in | fixed in v0.0.67 |
 | Severity | medium: a build is refused in its first minute on a rebuild it does not need, and the way on is an override that has to be argued |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
 | Playtest version | 2026_11_17_v0.0.66_full-v0.0.66-release_ad5e9a0 |
@@ -29,11 +29,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev1 (586fd07f) | 2026-11-17 | gate 11073 passed on 586fd07f; tests/test_reuse_all.py HeldUnitsPerBuild; the release keys on the real caches read only: npc-voice-table 1 of 7 (a stop) became 1 of 1, the other caches unchanged | the units one build looks up are the largest group bounded by the most units one build stored under one key |
+| shipped | a numbered build | v0.0.67 (2b08667, build 2026_11_19_v0.0.67_full-v0.0.67-release-try2_2b08667) | 2026-12-05 | the fix commit 586fd07fb is an ancestor of the delivered v0.0.67 build head 2b08667 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.67-dev1 (6458e88), with no delivery record | The delivered v0.0.67 build holds the fix. |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_reuse_all.py::HeldUnitsPerBuild (3 tests) passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 586fd07fb | A builder fault: the tests bound the units one build looks up by the most units one build stored under one key, so older builds' groups no longer stop the strict reuse check; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-17: reported in v0.0.66
 - 2026-11-17: fixed in source: a gated commit, v0.0.67-dev1 (586fd07f); gate 11073 passed on 586fd07f; tests/test_reuse_all.py HeldUnitsPerBuild; the release keys on the real caches read only: npc-voice-table 1 of 7 (a stop) became 1 of 1, the other caches unchanged: the units one build looks up are the largest group bounded by the most units one build stored under one key
+- 2026-12-05: shipped: a numbered build, v0.0.67 (2b08667, build 2026_11_19_v0.0.67_full-v0.0.67-release-try2_2b08667); the fix commit 586fd07fb is an ancestor of the delivered v0.0.67 build head 2b08667 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.67-dev1 (6458e88), with no delivery record: The delivered v0.0.67 build holds the fix.
+- 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_reuse_all.py::HeldUnitsPerBuild (3 tests) passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 586fd07fb: A builder fault: the tests bound the units one build looks up by the most units one build stored under one key, so older builds' groups no longer stop the strict reuse check; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

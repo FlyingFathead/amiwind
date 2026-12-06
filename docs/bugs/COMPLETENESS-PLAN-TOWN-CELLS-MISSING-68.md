@@ -9,7 +9,7 @@
 | Where | the builder's completeness report at the start of a build (plan mode) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.68-dev9 (last seen) |
+| Persists in | fixed in v0.0.68-dev10 |
 | Severity | high: a release candidate or final is refused on this report before its first stage |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Playtest version | v0.0.68-dev9 |
@@ -29,12 +29,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev9 (76947206) | 2026-11-23 | gate 12745 | The completeness line of a build's plan counts the cells inside the CHIM towns' cores as in, by the same rule as the run; the dev9 line's plan reads complete |
 | shipped | the v0.0.68-dev10 build | v0.0.68-dev10 (76947206) | 2026-11-23 | the delivered build holds the commit (the planning item's shipped list) | the fix is in a numbered build; not yet confirmed by a play check |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_release_completeness.py::TheTownsOfThePlan (3 tests) passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 76947206 | A release check fault: the tests check that the plan counts the cells inside the towns' frames as in; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-23: reported in v0.0.68-dev9
 - 2026-11-23: fixed in source: a gated commit, v0.0.68-dev9 (76947206); gate 12745: The completeness line of a build's plan counts the cells inside the CHIM towns' cores as in, by the same rule as the run; the dev9 line's plan reads complete
 - 2026-11-23: shipped: the v0.0.68-dev10 build, v0.0.68-dev10 (76947206); the delivered build holds the commit (the planning item's shipped list): the fix is in a numbered build; not yet confirmed by a play check
+- 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_release_completeness.py::TheTownsOfThePlan (3 tests) passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 76947206: A release check fault: the tests check that the plan counts the cells inside the towns' frames as in; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

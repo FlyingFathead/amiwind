@@ -1,0 +1,16 @@
+{
+ "format": 1,
+ "note": "Animated world objects a script plays a group on, cut into their mover parts in the CHIM room stage (tools/object_movers.py, tools/chim/interior.py): each moving node's pieces become one placed part, unreduced, and the room's track file (rooms/<room>.awt) holds each part's mover and each object's tracks and sound keys; the engine plays them on PlayGroup (engine/aga/src/aw_trackplay.c). 'sounds': the SOUN ids of the group's sound keys (the builder refuses a list that differs from the keyframe file's keys); the script stage interns them so the engine plays them by name (tools/mwscript/moversound.py). Register ENDGAME-CHAMBER-COLLAPSE-63.",
+ "objects": {
+  "i/in_akulakhan00.nif": {
+   "group": "death1",
+   "sounds": ["endboom1", "endboom2", "endboom3", "endboom4"],
+   "reason": "The global script EndGame plays Death1 on Akulakhan in Akulakhan's Chamber once the Heart of Lorkhan is destroyed: the chamber's collapse, 14 moving parts over 26.7 s with the endboom sound keys."
+  },
+  "i/in_dagoth_bridge00.nif": {
+   "group": "death1",
+   "sounds": ["ropebridge"],
+   "reason": "EndGame plays Death1 on the rope bridge in Akulakhan's Chamber: it turns and falls (one moving part, 4 s, the ropebridge sound key)."
+  }
+ }
+}

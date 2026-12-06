@@ -28,11 +28,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.69-dev7 (9cde408f) | 2026-11-27 | gate 13441 | A creature collides only up to its drawn body, so the horker swimming under the surface off Solstheim no longer stops a player walking on the water, and a step never lands on a body; the whole open world is checked for walls and blockers (tools/world_seams.py); the in-play proof follows |
+| shipped | a numbered build | v0.0.69-dev7 (e7a15c7, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7) | 2026-12-05 | the fix commit 9cde408fd is an ancestor of the delivered v0.0.69-dev7 build head e7a15c7 (git merge-base --is-ancestor, checked 2026-12-05); the master builder passed that build | The delivered v0.0.69-dev7 build holds the fix; it stays open until it is seen in play. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-26: reported in v0.0.69-dev5
 - 2026-11-27: fixed in source: a gated commit, v0.0.69-dev7 (9cde408f); gate 13441: A creature collides only up to its drawn body, so the horker swimming under the surface off Solstheim no longer stops a player walking on the water, and a step never lands on a body; the whole open world is checked for walls and blockers ...
+- 2026-12-05: shipped: a numbered build, v0.0.69-dev7 (e7a15c7, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7); the fix commit 9cde408fd is an ancestor of the delivered v0.0.69-dev7 build head e7a15c7 (git merge-base --is-ancestor, checked 2026-12-05); the master builder passed that build: The delivered v0.0.69-dev7 build holds the fix; it stays open until it is seen in play.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -271,6 +273,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [SHOT-UNAWARE-MELEE-CRITICAL-70](SHOT-UNAWARE-MELEE-CRITICAL-70.md): A shot of the player on an unaware actor takes the four times critical multiplier of a blow, and on an unaware actor that is down both multipliers
 - [SKEL-ANIM-STAGE-52](SKEL-ANIM-STAGE-52.md): Requested: a MiniWind animation stage where NPCs of Seyda Neen and Balmora run every action from the shared table, nothing baked
 - SKEL-BUDGET-SHAPES-52 (no report page): A skeletal resident with many head shapes fits no budget of the ladder: the Vivec town stage stopped on Too many separate shapes for budget
+- [SKEL-DROPPED-BONES-MOVE-SHAPE-72](SKEL-DROPPED-BONES-MOVE-SHAPE-72.md): Bones the actor bake merges or drops move their vertices with another bone, so the drawn body differs from the original in animated poses: the guar's hips by up to 1.3 units and a person's torso by up to 7.1 units
 - SKEL-GROUND-SOLES-52 (no report page): Two skeletal residents found no standing spot in their CHIM rooms: the rest frame soles came out unlike the baked idle soles
 - SKEL-GROUP-SPAN-52 (no report page): The beast table s spellcast group spanned 200 seconds of other animations: a phased group was cut from its first key to its last
 - SKEL-ITEM-TAGS-52 (no report page): Skeletal actors draw no carried weapon, shield or torch: the item tags hold one row per model frame, and a skeletal model has every table frame

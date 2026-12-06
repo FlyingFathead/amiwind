@@ -230,19 +230,28 @@ int AW_UIValidateFont(const byte *p,int n) {
  * the menus, the HUD and the console keep the colours they had before the ramp: white text stays the cream of entry 254
  * (238,221,170), not the ramp's cool white of entry 104. An entry is skipped only while the live palette holds the ramp's
  * colour there; any other palette skips nothing. tests/test_prepare_quake_palette.py keeps this table equal to the
- * config file. The mask is rebuilt only when the 48 bytes it reads change (one small compare a pick). */
+ * config file. The mask is rebuilt only when the bytes it reads change (one small compare a pick).
+ * HEART-CHAMBER-COLOURS-TURN-BROWN-72: the dark red ramp written after it (config/scene-palette-red-ramp.json) is
+ * skipped the same way, so the interface, the console and the spell effects' colour picks (aw_magic.c) keep the
+ * entries they had before it. */
 static const byte ice_ramp[16][4]={
     {104,228,230,235},{97,205,208,209},{101,186,189,193},{189,166,172,179},{80,151,156,159},{90,141,142,145},
     {137,119,133,145},{111,128,129,130},{153,116,116,118},{78,104,117,128},{136,104,105,106},{175,89,101,110},
     {172,93,93,95},{107,79,85,92},{108,65,74,82},{154,52,60,67}};
-static byte ramp_skip[256],ramp_seen[48];static const byte *ramp_palette;
+static const byte red_ramp[16][4]={
+    {50,224,132,101},{75,163,84,68},{84,124,56,41},{89,89,47,35},{112,92,32,21},{121,72,34,25},
+    {129,69,22,15},{139,56,26,20},{141,48,19,15},{142,57,13,10},{149,38,16,14},{161,48,9,8},
+    {164,47,3,3},{165,38,7,6},{184,47,1,2},{185,27,6,5}};
+#define RAMP_ROWS 32
+static const byte *ramp_row(int k){return k<16?ice_ramp[k]:red_ramp[k-16];}
+static byte ramp_skip[256],ramp_seen[RAMP_ROWS*3];static const byte *ramp_palette;
 static void ramp_refresh(void) {
-    byte now[48];int k;
+    byte now[RAMP_ROWS*3];int k;
     if(!host_basepal){ramp_palette=NULL;memset(ramp_skip,0,sizeof(ramp_skip));return;}
-    for(k=0;k<16;k++)memcpy(now+k*3,host_basepal+ice_ramp[k][0]*3,3);
+    for(k=0;k<RAMP_ROWS;k++)memcpy(now+k*3,host_basepal+ramp_row(k)[0]*3,3);
     if(ramp_palette==host_basepal && !memcmp(now,ramp_seen,sizeof(now)))return;
     ramp_palette=host_basepal;memcpy(ramp_seen,now,sizeof(now));memset(ramp_skip,0,sizeof(ramp_skip));
-    for(k=0;k<16;k++)if(!memcmp(now+k*3,ice_ramp[k]+1,3))ramp_skip[ice_ramp[k][0]]=1;
+    for(k=0;k<RAMP_ROWS;k++)if(!memcmp(now+k*3,ramp_row(k)+1,3))ramp_skip[ramp_row(k)[0]]=1;
 }
 /* 1 when the UI may pick palette entry I (aw_console.c's background colour asks it too; declared here and by its caller,
  * not in a header a CHIM stage keys) */

@@ -20,6 +20,25 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.62-dev1 (f7398be02) | 2026-12-05 | gate 8322 passed on 87f023b7, which holds it | The debug commands take quoted ids in every route. |
+| shipped | a numbered build | v0.0.64 (b3dc0a2, build 2026_11_11_v0.0.64_full-v0.0.64-release-try3_b3dc0a2) | 2026-12-05 | the fix commit f7398be02 is an ancestor of the delivered v0.0.64 build head b3dc0a2 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.62-dev1 (089421b), with no delivery record | The delivered v0.0.64 build holds the fix; it stays open until a quoted id is taken in play. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-07: reported in v0.0.62-dev1
+- 2026-12-05: fixed in source: a gated commit, v0.0.62-dev1 (f7398be02); gate 8322 passed on 87f023b7, which holds it: The debug commands take quoted ids in every route.
+- 2026-12-05: shipped: a numbered build, v0.0.64 (b3dc0a2, build 2026_11_11_v0.0.64_full-v0.0.64-release-try3_b3dc0a2); the fix commit f7398be02 is an ancestor of the delivered v0.0.64 build head b3dc0a2 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.62-dev1 (089421b), with no delivery record: The delivered v0.0.64 build holds the fix; it stays open until a quoted id is taken in play.
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category
@@ -28,6 +47,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 
 - [AW-20260928-14](AW-20260928-14.md): Master debug toggle omits coordinates
 - [COMPANION-PICK-RMB-33](COMPANION-PICK-RMB-33.md): The right mouse button does not pick a companion: "MOUSE3 is unbound"
+- [CONSOLE-CATALOGUE-MISSES-COMMANDS-72](CONSOLE-CATALOGUE-MISSES-COMMANDS-72.md): The console command catalogue, which feeds the in-game help and the console commands page, leaves out 46 of the engine's commands and 187 of its settings
 - [CONSOLE-CENSUS-MISSES-FUNCTIONS-68](CONSOLE-CENSUS-MISSES-FUNCTIONS-68.md): The table of the original game's console commands leaves out 110 functions of the script language, most of which already work when typed
 - [CONSOLE-COMMAND-SHADOWED-BY-CVAR-36](CONSOLE-COMMAND-SHADOWED-BY-CVAR-36.md): dbg combat and dbg animkit options never ran: their console commands share a name with a cvar, so Quake refused the command and the cvar answered
 - [CONSOLE-EQUIP-SKIPS-ONPCEQUIP-66](CONSOLE-EQUIP-SKIPS-ONPCEQUIP-66.md): The original's console Equip on the player wears the item without its script's OnPCEquip: Wraithguard equipped with player->equip leaves wraithguardEquipped at 0

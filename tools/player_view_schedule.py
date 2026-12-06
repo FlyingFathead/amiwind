@@ -462,7 +462,13 @@ def run_view(tasks, swim_tasks, cache, jobs, log=print):
                     done, _ = wait(list(pending), timeout=None if limit is None else 30,
                                    return_when=FIRST_COMPLETED)
                     for future in done:
-                        index, number = pending.pop(future)
+                        # BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72: a later fitting try that finished in the same wait
+                        # can already have been stopped and taken out of pending as an orphan of a body decided just
+                        # before it in this loop; it is ended, so it is skipped here, never looked up again.
+                        key = pending.pop(future, None)
+                        if key is None:
+                            continue
+                        index, number = key
                         try:
                             _, _, took, result = future.result()
                         except Exception as error:      # the worker died (out of memory, say): this unit failed

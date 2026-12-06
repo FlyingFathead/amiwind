@@ -1,0 +1,163 @@
+# The debug character at the door of Dagoth Ur's first chamber (DBG-AW-ENDGAME-START-72; docs/GAME_RECORDER.md
+# "Gameplay journeys", docs/AMIWIND_CONSOLE_COMMANDS.md "aw nerevarine"). A FULL image, FS-UAE at 32 MB Fast, started
+# with --map seyda; one part, one session. Every check reads the game's state (console answers, the state file), never a
+# picture.
+#
+# What 'dbg aw nerevarine' sets up (config/endgame-start.json; every statement checked by the builder against the game's
+# own records, tools/mwscript/endgamestart.py, and run by the generated script AW_EndgameStart once):
+# - New Game's own reset, Hors (Nord, Barbarian, The Steed) after the census office (AW_AfterCensus: menus and controls
+#   on, CharGenState -1), then the sheet: every attribute and skill 100, level 30, health 390, magicka 100, fatigue full
+#   (aw_levelup.c AW_LevelupEndgame, the rules of dbg maxstats, dbg setlvl 30 and dbg restorestats).
+# - The Moon-and-Star's own speech block (script MoonAndStar): A2_6_Incarnate 50, reputation 5, joined to the Nerevarine
+#   faction, the six ghosts of the Cavern of the Incarnate enabled, "Azura Ring Light" disabled, All_Nerevarine and
+#   All_Hortator started (they write B8_All_Nerevarine 50 and B8_All_Hortator 50 themselves), the six council topics.
+# - The dialogue results of the four Ashlander tribes (B1_UnifyUrshilaku 50, B2_AhemmusaSafe 50, B3_ZainabBride 50,
+#   B4_KillWarLovers 50 then 55, their tokens), of the three Great Houses (B5_RedoranHort 70, 50, 60 with
+#   B8_MeetVivec 1; B6_HlaaluHort 50; B7_TelvanniHort 50, 70; the Hortator ring, belt and robe) and of Vivec
+#   (B8_MeetVivec 50 with Wraithguard, the faction reactions and Wulf enabled; then 55 with his plan and the three maps).
+# - Given: Sunder, Keening (its placement in Odrosal, Tower, 261876, disabled), the Moon-and-Star (its placement in the
+#   Cavern of the Incarnate, 251179, disabled), an orcish medium armour set with a tower shield, 10 restore health, 5
+#   restore magicka, 5 restore fatigue, 3 each of cure blight, common disease and poison, 5 levitation potions.
+# - Worn by the engine once they are carried, as the inventory window's E puts them on: Wraithguard first (its script
+#   sets wraithguardEquipped 1), Sunder in the right hand, the ring, the armour, the shield.
+# - Left at their start values, read by the end scripts as the fight goes: C3_DestroyDagoth 0, HeartDestroyed 0,
+#   DestroyBlight 0.
+# - The place: "Dagoth Ur, Lower Facility" (ri504cc05f5e) at the arrival of the Facility Cavern's exit door 258122
+#   (the original's 131 -3364 282, this map's 32.75 -841 87.375), turned round to face the door into the first chamber,
+#   257763 (door_cavern_doors10, its box's middle at about 32 -872 of this map). Behind it, "Dagoth Ur, Facility
+#   Cavern" (ri71c3339d8b), where Dagoth Ur's first form stands (dagoth_ur_1, 258093, at 966.45 987.92 3541.9).
+# Map-local points are the room's own (game units / 4). The run after this one fights him (cavern_dagoth_first_strike.txt)
+# and the Heart (endgame_heart.txt) from here.
+part A
+emu deterministic=1
+wait 8
+cmd developer 1
+cmd dbg all on
+cmd dbg headlamp off
+mark
+cmd dbg aw nerevarine
+saw 60 dbg aw nerevarine: Hors, level 30
+waitfor map 150 ri504cc05f5e
+boxes
+waitfor screen 60 game
+boxes
+saw 60 of 11 worn, as the inventory window puts them on
+wait 4
+boxes
+
+step 1 the place: the Lower Facility at the first chamber's door, facing it
+probe start_map state map
+probe start_x player->getpos x
+probe start_y player->getpos y
+expect has start_map ri504cc05f5e
+# GetPos in game units (the original's): the arrival 131 -3364, within 64 (the arrival's stand search), the chamber's
+# door 124 units further south
+expect start_x > 67
+expect start_x < 195
+expect start_y > -3428
+expect start_y < -3300
+shot n1-at-the-door
+
+step 2 the character: level 30, every attribute and skill 100, health, magicka and fatigue full, menus and controls on
+probe level player->getlevel
+probe strength player->getstrength
+probe endurance player->getendurance
+probe blunt player->getbluntweapon
+probe medium player->getmediumarmor
+probe health player->gethealth
+probe magicka player->getmagicka
+probe fatigue player->getfatigue
+probe controls_off aw_mwscript_status call getplayercontrolsdisabled
+probe fight_off aw_mwscript_status call getplayerfightingdisabled
+probe chargen aw_mwscript_status call getglobal CharGenState
+expect level == 30
+expect strength == 100
+expect endurance == 100
+expect blunt == 100
+expect medium == 100
+expect health == 390
+expect magicka == 100
+expect fatigue >= 400
+expect controls_off == 0
+expect fight_off == 0
+expect chargen == -1
+
+step 3 the main quest up to its last step: the Incarnate, the tribes, the Houses, Vivec; the ending still open
+probe j_incarnate getjournalindex A2_6_Incarnate
+probe j_nerevarine getjournalindex B8_All_Nerevarine
+probe j_hortator getjournalindex B8_All_Hortator
+probe j_redoran getjournalindex B5_RedoranHort
+probe j_vivec getjournalindex B8_MeetVivec
+probe j_end getjournalindex C3_DestroyDagoth
+probe heart_global aw_mwscript_status call getglobal HeartDestroyed
+probe blight_global aw_mwscript_status call getglobal DestroyBlight
+probe nerevarine_rank getpcrank nerevarine
+probe standing aw_mwscript_status call getpccrimelevel
+pick reputation standing after reputation
+expect j_incarnate == 50
+expect j_nerevarine == 50
+expect j_hortator == 50
+expect j_redoran == 60
+expect j_vivec == 55
+expect j_end == 0
+expect heart_global == 0
+expect blight_global == 0
+expect nerevarine_rank == 0
+# 5 (the ring) + 2 + 1 + 1 + 1 (the tribes) + 4 + 4 + 4 (the Houses) + 5 (Vivec)
+expect reputation == 27
+
+step 4 the gear: Wraithguard worn and protecting, Sunder in the right hand, the shield, the armour; Keening, the ring, the potions carried
+probe worn aw_inventory worn
+probe wraith_global aw_mwscript_status call getglobal wraithguardEquipped
+probe tools_journal getjournalindex C0_Act_C
+probe sunder_count player->getitemcount sunder
+probe keening_count player->getitemcount keening
+probe ring_count player->getitemcount moon_and_star
+probe health_potions player->getitemcount p_restore_health_e
+probe levitation player->getitemcount p_levitation_e
+expect has worn right hand: sunder
+expect has worn left hand: orcish_towershield
+expect has worn wraithguard
+expect has worn orcish_cuirass
+expect wraith_global == 1
+expect tools_journal >= 10
+expect sunder_count == 1
+expect known CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66 keening_count == 1
+expect ring_count == 1
+expect health_potions == 10
+expect levitation == 5
+# Sunder in hand without Wraithguard's protection would cost 50 to 125 health every second (ouch_sunder)
+probe health_armed player->gethealth
+wait 4
+probe health_later player->gethealth
+expect health_later == health_armed
+shot n2-equipped
+
+step 5 into the first chamber: the door ahead is used, the Facility Cavern loads, Dagoth Ur's first form stands in it
+walkto 32 -856 20
+face 32 -872 90
+aimed 257763 10
+key e
+waitfor map 90 ri71c3339d8b
+waitfor screen 60 game
+wait 6
+boxes
+probe cavern_map state map
+probe list_cavern chim actors list
+probe dagoth_far dagoth_ur_1->getdistance player
+expect has cavern_map ri71c3339d8b
+expect alive 258093 in list_cavern
+shot n3-in-the-chamber
+
+step 6 towards him: within 800 game units, where his script greets a player carrying the three tools
+rec n-approach
+walkto 990 1100 40
+face 966.45 987.92 3556
+wait 4
+boxes
+recstop
+probe dagoth_near dagoth_ur_1->getdistance player
+probe list_near chim actors list
+expect dagoth_near < 800
+expect alive 258093 in list_near
+shot n4-before-dagoth-ur

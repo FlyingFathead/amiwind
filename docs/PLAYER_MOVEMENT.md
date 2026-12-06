@@ -1,11 +1,12 @@
 # Player scale, collision and camera motion
 
-_Last updated with AmiWind v0.0.72-dev4 (5 December 2026)._
+_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
 - [Movement speed](#movement-speed)
+- [Jumping, the air and Levitate](#jumping-the-air-and-levitate)
 - [Water Walking](#water-walking)
 - [Breath and drowning](#breath-and-drowning)
 - [Verified base dimensions](#verified-base-dimensions)
@@ -100,10 +101,10 @@ Every factor of the OpenMW rules, and where it comes from in AmiWind:
 | Feather / Burden | load | in (v0.0.61, `AW_EncumbranceSetEffects`): the spell effects Burden and Feather feed the carry weight | magic effects |
 | Fortify / Drain / Damage Speed, Athletics, Strength, Acrobatics | the stats | later (the sheet's damage field already counts) | magic effects |
 | Swift Swim | swim x (1 + magnitude/100) | later | magic effects |
-| Levitate | fly speed from fMinFlySpeed / fMaxFlySpeed | later (the effect only stops a fall's damage so far) | magic effects |
-| Jump effect, Acrobatics, load, fatigue | jump height (getJump) | later (rule written and tested, not applied) | needs the gravity scale first ([PHYSICS-GRAVITY-SCALE-36](bugs/PHYSICS-GRAVITY-SCALE-36.md)) |
-| Acrobatics | in-air control (fJumpMoveBase / fJumpMoveMult) | later | Quake air control is kept |
-| Slowfall | the falling speed, no fall height | v0.0.62 | the factor 1 - magnitude x 0.005 once each 1/60 s of falling; the engine's gravity stays Quake's |
+| Levitate | flight along the view at fMinFlySpeed + (Speed + magnitude)/100 x (fMaxFlySpeed - fMinFlySpeed), no gravity; the scripts' DisableLevitation | v0.0.72 (before: the effect only stopped a fall's damage) | magic effects; [Jumping, the air and Levitate](#jumping-the-air-and-levitate) |
+| Jump effect, Acrobatics, load, fatigue | jump height (getJump) | v0.0.72 (the rule was written and tested in v0.0.48, not applied) | [Jumping, the air and Levitate](#jumping-the-air-and-levitate); the player falls at the original's gravity ([PHYSICS-GRAVITY-SCALE-36](bugs/PHYSICS-GRAVITY-SCALE-36.md)) |
+| Acrobatics | in-air control (fJumpMoveBase / fJumpMoveMult) | v0.0.72 (before: Quake's air control) | [Jumping, the air and Levitate](#jumping-the-air-and-levitate) |
+| Slowfall | the falling speed, no fall height | v0.0.62 | the factor 1 - magnitude x 0.005 once each 1/60 s of falling, inside the player's fall steps since v0.0.72 |
 | Acrobatics, Jump, fatigue | fall damage on landing (fFallDamageDistanceMin, fFallDistanceBase/Mult, fFallAcroBase/Mult) | v0.0.62 | [MWSCRIPT_BYTECODE.md "Held actors and falls"](MWSCRIPT_BYTECODE.md#held-actors-and-falls); no knockdown yet |
 | Water Breathing | no breath used under water | v0.0.63 | [Breath and drowning](#breath-and-drowning) |
 | Water Walking | the water's surface is ground: stand, walk, run, jump and land on it; no swimming and no breath used while on it | v0.0.68 | [Water Walking](#water-walking) |
@@ -116,6 +117,71 @@ structure (`aw_move_inputs_t`, a field per factor above, 0 = no effect) and appl
 `sv_user.c`, so a later effect only fills its field. `tests/aga_move_test.c` checks the engine side:
 the old numbers under superspeed, the live sheet, the load, the fatigue costs and the command. In-game
 timing against the original is not measured yet.
+
+## Jumping, the air and Levitate
+
+From v0.0.72 the player's jump, his move through the air, his fall and Levitate follow the original's rules as the
+OpenMW engine computes them (OpenMW 0.53 `mwmechanics/character.cpp` getJump and the air move,
+`mwphysics/movementsolver.cpp` the steps, the inertia and flight, `mwmechanics/spelleffects.cpp` the levitation switch;
+read, written independently in `engine/aga/src/aw_move.c` and `aw_move_rules.c`). Before it the jump was the game
+code's fixed 150 units/s whatever the character, the fall was Quake's gravity of 800 units/s², 5.1 times the
+original's, and Levitate only stopped a fall's damage ([PLAYER-JUMP-ORIGINAL-RULES-48](bugs/PLAYER-JUMP-ORIGINAL-RULES-48.md),
+[PHYSICS-GRAVITY-SCALE-36](bugs/PHYSICS-GRAVITY-SCALE-36.md)).
+
+**The rules** (original units; AmiWind units are a quarter):
+
+```text
+gravity     = 627.2 units/s² (OpenMW's GravityUnits), in steps of 1/60 s; the fall speed is held at -4005.5 units/s
+jump speed  = getJump: (fJumpAcrobaticsBase + (min(Acrobatics, 50)/15)^fJumpAcroMultiplier
+               + 3 x fJumpAcroMultiplier x (Acrobatics - 50 above 50) + 64 x Jump magnitude)
+              x (fJumpEncumbranceBase + fJumpEncumbranceMultiplier x (1 - load)) x fJumpRunMultiplier when running
+              x (fFatigueBase - fFatigueMult x (1 - fatigue / its maximum)), + 627.2, all / 3
+standing    = straight up at the jump speed
+moving      = 0.707 of it up and 0.707 of it along the move (x the race weight), kept through the air
+in the air  = the move keys steer x (fJumpMoveBase + fJumpMoveMult x Acrobatics/100), at most 1
+Levitate    = along the view at fMinFlySpeed + (Speed + magnitude)/100 x (fMaxFlySpeed - fMinFlySpeed), x (1 - load
+              x fEncumberedMoveEffect), x the race weight; no gravity, the player stays where he is without input
+```
+
+Acrobatics, Speed and the load are the live ones, with their Fortify and Drain effects (the scripts' sheet holds the
+skill with its effects, `aw_mwhost.c`), read at the moment of the jump. No jump while sneaking, knocked down, over the
+carry limit, flying, or in deep water (the jump key swims up there as before; deep lava is walked on and jumped from).
+The speed kept from a moving jump stays until the player lands, swims or flies; a wall or a ceiling stops the move but
+not that speed, as in OpenMW. The fall's damage on landing is the one of v0.0.62 ([MWSCRIPT_BYTECODE.md "Held actors
+and falls"](MWSCRIPT_BYTECODE.md#held-actors-and-falls)), from the height of the whole fall.
+
+| Character | Jump speed (units/s) | Height | In the air |
+| --- | ---: | ---: | ---: |
+| Acrobatics 35, fatigue full, nothing carried | 307.6 | 75.4 (78.0 in the 1/60 s steps) | 0.98 s |
+| Acrobatics 1035 (the Scroll of Icarian Flight: Fortify Acrobatics 1000 for 7 s) | 7753.7 | about 47,900 | about 27.5 s |
+| Before v0.0.72, any character | 600 | 56 | 0.38 s |
+
+Under the Scroll of Icarian Flight the player rises for about 12.4 s; the scroll ends after 7 s while he is still
+rising, and the landing is judged with the Acrobatics he has then. The fall reaches the speed limit, and the landing
+costs about 2,060 health (the fall damage rule with Acrobatics 35 and fatigue near full), as in the original, unless
+something stops the fall first: a Levitate or a Slowfall before the ground.
+
+**Levitate** (a spell, a potion, a scroll, an enchanted item or an ability with a Levitate magnitude over 0): the player
+flies where he looks, up when he looks up, at the speed above; the jump key does nothing while he flies; when the
+effect ends he falls from where he is. While a script has called DisableLevitation, a Levitate effect on the player is
+taken off at once with the game's own line (sLevitateDisabled from the master file), and an always-active Levitate
+does not lift him; EnableLevitation allows it again.
+
+**The switch.** `aw_jump_rules 1` (the default, written into `id1/default-game.cfg`; not saved) uses these rules;
+`aw_jump_rules 0` gives back the method before (the game code's fixed jump, Quake's gravity and air control, no
+flight). Superspeed, noclip and `dbg vanish` keep the method before too. The speed kept from a jump is part of the game
+state that New Game resets ([GAME_STATE_RESET.md](GAME_STATE_RESET.md)).
+
+`tests/aga_jump_test.c` drives the engine's own frame (the move, the jump, the game code's pre-think and the walk) over
+a synthetic floor at several frame rates and checks the numbers above, the air control at 0.675 and 1, the running
+jump, the scroll's fall held at the limit and its landing damage, Levitate along the view, and DisableLevitation;
+`aw_jump_rules 0` misses each of them.
+
+Not done yet: people, creatures and thrown or dropped items still fall at Quake's 800 (PHYSICS-GRAVITY-SCALE-36 stays
+open for them); a hard landing does not knock the player down
+([FALL-LANDING-KNOCKDOWN-62](bugs/FALL-LANDING-KNOCKDOWN-62.md)); Paralysis and Swift Swim are not read yet. The long
+jump from Vvardenfell to Solstheim over the sea between the islands (built since v0.0.68,
+[CHIM-SEA-BETWEEN-ISLANDS-64](bugs/CHIM-SEA-BETWEEN-ISLANDS-64.md)) has not been checked in play yet.
 
 ## Water Walking
 

@@ -9,6 +9,8 @@
 #include "aw_move.h"
 
 static int near(float a,float b) {return fabs(a-b)<=.001f*(fabs(b)>1?fabs(b):1);}
+/* DEAD-BODY-FALLS-72 (aw_move_rules.c; declared there and by aw_fall.c, not in aw_move.h) */
+int AW_MoveBodyFalls(int ground_now,float at_now,float at_rest,float drop_min);
 /* MWSCRIPT-ROTATE-NO-ENTITY-59: column-vector rotations (degrees, counter-clockwise looking down the axis) */
 static void rot(int axis,double deg,double m[3][3]) {
     double c=cos(deg*M_PI/180),s=sin(deg*M_PI/180);int i,j;
@@ -163,11 +165,12 @@ int main(void) {
     in.levitate=0;in.levitation_enabled=0;
 
     /* Jump (getJump): Acrobatics 15, no load, full fatigue (term 1.25):
-     * (128 + 1) x 1.5 x 1.25 = 241.875; + 8.96 x 69.99125 = 869; / 3 = 289.66. */
-    assert(near(AW_MoveFatigueTerm(&s,&in),1.25f));
-    assert(fabs(AW_MoveJumpVelocity(&s,&in)-289.666f)<.01f);
-    in.acrobatics=100;  /* 128 + (50/15)^4 + 3 x 50 x 4 = 851.457; x 1.5 x 1.25; + 627.12; / 3 */
-    assert(fabs(AW_MoveJumpVelocity(&s,&in)-(851.4568f*1.875f+627.1216f)/3)<.05f);
+     * (128 + 1) x 1.5 x 1.25 = 241.875; + GravityUnits 627.2 (9.8 x 64, OpenMW 0.53; 0.51 had 627.1152) = 869.075;
+     * / 3 = 289.692. JUMP-LEVITATE-ICARIAN-PHYSICS-72: 289.663 with 0.51's figure. */
+    assert(near(AW_MoveFatigueTerm(&s,&in),1.25f) && AW_MOVE_GRAVITY==627.2f);
+    assert(fabs(AW_MoveJumpVelocity(&s,&in)-289.6917f)<.01f);
+    in.acrobatics=100;  /* 128 + (50/15)^4 + 3 x 50 x 4 = 851.457; x 1.5 x 1.25; + 627.2; / 3 */
+    assert(fabs(AW_MoveJumpVelocity(&s,&in)-(851.4568f*1.875f+627.2f)/3)<.05f);
     in.acrobatics=15;in.fatigue=0;assert(near(AW_MoveFatigueTerm(&s,&in),.75f));
     in.fatigue=200;
 
@@ -199,8 +202,8 @@ int main(void) {
     assert(near(AW_MoveMaxSpeed(&s,&in),105));
     in.swimming=1;assert(near(AW_MoveMaxSpeed(&s,&in),56.175f)); /* 105 x (0.5 + 0.35 x 0.1) */
     in.swimming=0;
-    /* the jump's load term 0.5 + 1 x (1 - 1) = 0.5: (128 + 1) x 0.5 x 1.25 + 8.96 x 69.99125, / 3 */
-    assert(fabs(AW_MoveJumpVelocity(&s,&in)-(129*.5f*1.25f+627.1216f)/3)<.01f);
+    /* the jump's load term 0.5 + 1 x (1 - 1) = 0.5: (128 + 1) x 0.5 x 1.25 + GravityUnits, / 3 */
+    assert(fabs(AW_MoveJumpVelocity(&s,&in)-(129*.5f*1.25f+627.2f)/3)<.01f);
     in.running=1;assert(near(AW_MoveFatigueRate(&s,&in),7));     /* fFatigueRunBase 5 + 1 x fFatigueRunMult 2 */
     in.sneaking=1;assert(near(AW_MoveFatigueRate(&s,&in),3));    /* 1.5 + 1 x 1.5 */
     in.sneaking=0;assert(near(AW_MoveJumpFatigue(&s,&in),5));    /* 5 + min(1, n) x fFatigueJumpMult 0 */
@@ -222,7 +225,7 @@ int main(void) {
      AW_MoveNoBurden(&nb);
      assert(AW_MoveEncumbrance(&s,&nb)==0 && near(AW_MoveWalkSpeed(&s,&nb),150) && near(AW_MoveMaxSpeed(&s,&nb),150));
      nb.running=1;assert(near(AW_MoveRunSpeed(&s,&nb),315) && near(AW_MoveFatigueRate(&s,&nb),5));
-     nb.running=0;assert(fabs(AW_MoveJumpVelocity(&s,&nb)-(129*1.5f*1.25f+627.1216f)/3)<.01f);
+     nb.running=0;assert(fabs(AW_MoveJumpVelocity(&s,&nb)-(129*1.5f*1.25f+627.2f)/3)<.01f);
      assert(near(AW_MoveCapacity(&s,&nb),300) && AW_MOVE_NOBURDEN_SHOWN==999999.0f);
      AW_MoveNoBurden(NULL);}
     /* levitation with half the load: (5 + 0.01 x (50 + 10) x 295) x (1 - 0.3 x 0.5) */
@@ -261,6 +264,21 @@ int main(void) {
         float v=0;int i;
         for(i=0;i<600;i++)v=AW_MoveFallStep(v,AW_MOVE_PHYSICS_STEP,AW_MOVE_GRAVITY,AW_MoveSlowFallFactor(10));
         assert(fabs(v+.95f*AW_MOVE_GRAVITY/60/.05f)<.5f);
+    }
+    /* DEAD-BODY-FALLS-72 (aw_fall.c; OpenMW 0.51 physicssystem.cpp 672-676, movementsolver.cpp 430-437): a body at rest
+     * stays while its ground stays (the same height, or sunk less than the 4 map units a step or a slope's error is);
+     * it falls once its ground is gone (the collapsing bridge) or lies lower. Before, a dead body never moved again. */
+    assert(!AW_MoveBodyFalls(1,100,100,4));                            /* the same ground */
+    assert(!AW_MoveBodyFalls(1,98,100,4) && !AW_MoveBodyFalls(1,96,100,4));   /* 2 and 4 lower: stays */
+    assert(AW_MoveBodyFalls(1,95,100,4));                              /* 5 lower: falls */
+    assert(AW_MoveBodyFalls(0,100,100,4));                             /* nothing under it within the reach: falls */
+    assert(!AW_MoveBodyFalls(1,130,100,4));                            /* ground higher (a lift under it): stays */
+    {   /* the drop as aw_fall.c steps it: 100 map units (400 original) in sqrt(2 x 400 / 627.1152) = 1.1295 s, within a
+         * physics step or two (the steps take the speed first, then move) */
+        float vz=0,fallen=0,t=0;
+        while(fallen<100 && t<5){vz=AW_MoveFallStep(vz,AW_MOVE_PHYSICS_STEP,AW_MOVE_GRAVITY,1);
+            fallen-=vz*AW_MOVE_PHYSICS_STEP*AW_MOVE_UNIT_SCALE;t+=AW_MOVE_PHYSICS_STEP;}
+        assert(fabs(t-sqrt(2*400/AW_MOVE_GRAVITY))<1.0/30);
     }
 
     /* A script's angles (MWSCRIPT-SMALL-FUNCTIONS-62; OpenMW 0.51 OpGetAngle / OpSetAngle / rotateObject): an object

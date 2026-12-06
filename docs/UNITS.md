@@ -1,6 +1,6 @@
 # Units: Morrowind units and AmiWind units
 
-_Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
+_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 AmiWind works in two units of length. Mixing them up makes a model four times too large or four times too small, so
 every tool and file that handles positions should say which one it uses.
@@ -60,9 +60,12 @@ on its side.
 
 ### Gravity
 
-The engine keeps Quake's gravity of 800 units per second squared, which was tuned for Quake's 56-unit player. In a
-world scaled to a quarter it pulls much harder than the original: jumps and falls take about a third of the original
-time. This is a known, open bug: [PHYSICS-GRAVITY-SCALE-36](bugs/PHYSICS-GRAVITY-SCALE-36.md).
+The original's gravity is 627.2 Morrowind units per second squared (OpenMW's GravityUnits), 156.8 AmiWind units per
+second squared. Since v0.0.72 the player jumps and falls by it, in OpenMW's steps of 1/60 s
+([player movement](PLAYER_MOVEMENT.md#jumping-the-air-and-levitate), `aw_jump_rules`). Everything else still falls by
+the engine's own Quake gravity of 800 AmiWind units per second squared, which was tuned for Quake's 56-unit player: in
+a world scaled to a quarter it is 5.1 times the original's, so a person, a creature or a dropped item falls in less
+than half the original time. This part is a known, open bug: [PHYSICS-GRAVITY-SCALE-36](bugs/PHYSICS-GRAVITY-SCALE-36.md).
 
 ### Numbers in the docs and the build tables
 

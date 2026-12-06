@@ -20,11 +20,31 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.62 (b89af5838, b1d6ac593) | 2026-12-05 | gate 8331 passed on 583c0feb, which holds both | A summoning effect calls up its creature; the least bonewalker's setting is read, and ids with a space go into the summons file (all 16). |
+| shipped | a numbered build | v0.0.64 (b3dc0a2, build 2026_11_11_v0.0.64_full-v0.0.64-release-try3_b3dc0a2) | 2026-12-05 | the fix commits b89af5838 and b1d6ac593 are ancestors of the delivered v0.0.64 build head b3dc0a2 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding them is v0.0.62 (1d5eda8), with no delivery record | The delivered v0.0.64 build holds the fix; it stays open until each summons is seen in play. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-07: reported in v0.0.61
+- 2026-12-05: fixed in source: a gated commit, v0.0.62 (b89af5838, b1d6ac593); gate 8331 passed on 583c0feb, which holds both: A summoning effect calls up its creature; the least bonewalker's setting is read, and ids with a space go into the summons file (all 16).
+- 2026-12-05: shipped: a numbered build, v0.0.64 (b3dc0a2, build 2026_11_11_v0.0.64_full-v0.0.64-release-try3_b3dc0a2); the fix commits b89af5838 and b1d6ac593 are ancestors of the delivered v0.0.64 build head b3dc0a2 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding them is v0.0.62 (1d5eda8), with no delivery record: The delivered v0.0.64 build holds the fix; it stays open until each summons is seen in play.
+
+<!-- END GENERATED TIMELINE -->
+
 _Last updated with AmiWind v0.0.62-dev1 (7 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [Timeline](#timeline)
 - [Status: 7 November 2026](#status-7-november-2026)
 - [Symptom](#symptom)
 - [Where](#where)
@@ -329,6 +349,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [SHOT-UNAWARE-MELEE-CRITICAL-70](SHOT-UNAWARE-MELEE-CRITICAL-70.md): A shot of the player on an unaware actor takes the four times critical multiplier of a blow, and on an unaware actor that is down both multipliers
 - [SKEL-ANIM-STAGE-52](SKEL-ANIM-STAGE-52.md): Requested: a MiniWind animation stage where NPCs of Seyda Neen and Balmora run every action from the shared table, nothing baked
 - SKEL-BUDGET-SHAPES-52 (no report page): A skeletal resident with many head shapes fits no budget of the ladder: the Vivec town stage stopped on Too many separate shapes for budget
+- [SKEL-DROPPED-BONES-MOVE-SHAPE-72](SKEL-DROPPED-BONES-MOVE-SHAPE-72.md): Bones the actor bake merges or drops move their vertices with another bone, so the drawn body differs from the original in animated poses: the guar's hips by up to 1.3 units and a person's torso by up to 7.1 units
 - SKEL-GROUND-SOLES-52 (no report page): Two skeletal residents found no standing spot in their CHIM rooms: the rest frame soles came out unlike the baked idle soles
 - SKEL-GROUP-SPAN-52 (no report page): The beast table s spellcast group spanned 200 seconds of other animations: a phased group was cut from its first key to its last
 - SKEL-ITEM-TAGS-52 (no report page): Skeletal actors draw no carried weapon, shield or torch: the item tags hold one row per model frame, and a skeletal model has every table frame

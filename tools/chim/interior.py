@@ -272,8 +272,15 @@ def room_selection(room, references, wanted, harvest=None):
     return every, selected, left_out
 
 
+TRACK_SUFFIX = '.awt'          # rooms/<room>.awt: the room's animated objects (tools/object_movers.py room_track_file)
+MOVERS_DIR = 'object-movers'   # OUT/work/object-movers/<room>t<N>.mwpak (<room>.mwpak without types): a room's
+                               # scenery export with its mover parts appended (object_movers.cut_room), one per type
+                               # (the types are cut side by side), never in the room stage's work folder (another
+                               # stage's output)
+
+
 def room_input(work, pal_bytes, qbsp, jobs, cache, timer, collision_cache, harvest=None, settings=None, poses=None,
-               dressing=None):
+               dressing=None, movers=None, movers_archive=None):
     """One room's models, textures and placements (chim.build.frame_input with no ground), its light levels and
     bounds, from the room's own scenery export and compiled map (prepare_area.build_room's work folder).
 
@@ -290,7 +297,13 @@ def room_input(work, pal_bytes, qbsp, jobs, cache, timer, collision_cache, harve
     dressing: the room's part of the fine dressing export (chim.room_dressing.room_parts; WORLD-OBJECT-PARITY-SWEEP-72):
     its models join the room's after its own (chim.room_dressing.merge), its references are placed with the room's own
     and listed in 'fine_dressing' (the stage stores them after measuring, chim.room_dressing.fit). None: none (the
-    room as before)."""
+    room as before).
+
+    movers: object_movers.room_plan of the animated objects (config/object-movers.json; ENDGAME-CHAMBER-COLLAPSE-63):
+    each placement of one is cut into its mover parts, unreduced (object_movers.cut_room), the room gets 'track' (its
+    track file, rooms/<room>.awt) and 'movers' (the cut's report). None: none (the room as before). movers_archive:
+    the file the parts' geometry is written to (the room's export copied, the parts appended; in this stage's own work
+    folder, one per record), required with movers."""
     import numpy as np
     from chim.build import frame_input, mesh_fingerprint, mesh_unit
     from interior_lighting import light_tint, point_colour, point_light
@@ -306,6 +319,15 @@ def room_input(work, pal_bytes, qbsp, jobs, cache, timer, collision_cache, harve
         index, dressed = merge(index, dressing)
         wanted = set(wanted) | set(dressed)
     every, selected, left_out = room_selection(work.name, index['references'], wanted, harvest)
+    # the animated objects of config/object-movers.json (the Heart Chamber's collapse, ENDGAME-CHAMBER-COLLAPSE-63):
+    # each placement cut into one placement per mover part (MOVERS: object_movers.room_plan; None: no object cut)
+    track_rows, track_report = [], {}
+    if movers:
+        from object_movers import cut_room
+        if not movers_archive:
+            raise ValueError('%s: the object movers need a file of their own for the parts' % work.name)
+        Path(movers_archive).parent.mkdir(parents=True, exist_ok=True)
+        selected, track_rows, track_report = cut_room(index['models'], selected, archive, Path(movers_archive), movers)
     # profiles exactly as prepare_mesh_bsp._append_meshes chooses them for a room
     profiles = {name: profile for group in index.get('groups', {}).values()
                 for name, profile in group.get('visual_profiles', {}).items()}
@@ -315,6 +337,12 @@ def room_input(work, pal_bytes, qbsp, jobs, cache, timer, collision_cache, harve
     rooms = settings or room_settings(work.name)
     for mi in used:
         model = index['models'][mi]
+        if model.get('_mover_part'):
+            # a mover part (object_movers.cut_room): its nodes' own faces, exactly; no detail budget, recipe,
+            # flattening or face merging (a geometry rule is an acceptance condition: a room type that cannot hold
+            # the exact parts is a budget conflict, reported by the heap check, never met by reducing a part)
+            profiles[model['source']] = {}
+            continue
         profiles.setdefault(model['source'], rock_profile(model['source'], model['triangles']))
         if model['source'] in flatten:
             profiles[model['source']] = {**profiles[model['source']], 'flatten': flatten[model['source']]}
@@ -329,8 +357,10 @@ def room_input(work, pal_bytes, qbsp, jobs, cache, timer, collision_cache, harve
     # the visual recipes (room_visual_profiles): the room's own recipe (config/chim-rooms.json recipe_rooms, its ratio
     # rows: MESHOPT-HOT-MODELS-57), then the everywhere recipe in every room as in the CHIM frames, each row keyed by
     # the mesh's source + packet SHA-256 (VISUAL-EVERYWHERE-ROOMS-67): only the meshes a row names change, so only
-    # their units and the rooms that place them re-key
-    recipes_applied = room_visual_profiles(index['models'], used, profiles, room_recipe(work.name),
+    # their units and the rooms that place them re-key. The object movers' parts take none (object_movers.cut_room:
+    # each part its nodes' own faces, unreduced)
+    recipe_used = [mi for mi in used if not index['models'][mi].get('_mover_part')]
+    recipes_applied = room_visual_profiles(index['models'], recipe_used, profiles, room_recipe(work.name),
                                            everywhere_in_rooms())
     from model_method2 import run_mesh_units, unit_kind
     models = list(index['models'])
@@ -399,8 +429,10 @@ def room_input(work, pal_bytes, qbsp, jobs, cache, timer, collision_cache, harve
         # room's own frame settings; a pose never fails the room (its row says why it was not made)
         from chim.anim_poses import room_poses
         with timer.section('end poses'):
+            # the mover parts play their group in the engine (aw_trackplay.c): no end pose of their own
             rows, pose_spec = room_poses(
-                work=work, index=index, archive=archive, selected=selected, models=models, profiles=profiles,
+                work=work, index=index, archive=archive, selected=[r for r in selected if 'mover_of' not in r],
+                models=models, profiles=profiles,
                 spec=spec, objects=poses['objects'], data_files=poses['data_files'], pose_dir=poses['work'],
                 frame_args={'frame': frame, 'centre': centre, 'palette': pal_bytes, 'step': grain, 'qbsp': qbsp,
                             'collision_cache': collision_cache, 'jobs': jobs, 'cache': cache, 'timer': timer,
@@ -411,6 +443,17 @@ def room_input(work, pal_bytes, qbsp, jobs, cache, timer, collision_cache, harve
             out['poses'] = rows
             if pose_spec is not None:
                 out['pose_spec'] = pose_spec
+    if track_rows:
+        # the room's track file: each part's object and mover, each object's tracks (in room units, times the
+        # placement's own scale) and sound keys (object_movers.room_track_file; engine aw_trackplay.c)
+        from object_movers import mesh_key, room_track_file, scaled_record
+        records = {}
+        for r in selected:
+            if 'mover_of' in r:
+                source = models[r['model_index']]['source'].split('#')[0]
+                records[r['mover_of']] = scaled_record(movers[mesh_key(source)]['record'], float(r.get('scale') or 1.0))
+        out['track'] = room_track_file(records, track_rows)
+        out['movers'] = track_report
     return out
 
 
@@ -704,6 +747,13 @@ def room_map(room_bsp, name, record, bounds, liquids=None, store=None, types=Non
     for r in placed:
         if source_ref(r) != r:
             tiles_of.setdefault(source_ref(r), []).append(r)
+    # the mover parts of an animated object (tools/object_movers.py cut_room, ENDGAME-CHAMBER-COLLAPSE-63): the
+    # object's placement in the room map stands for all of its parts and their tiles
+    track = Path(store) / 'rooms' / (name + TRACK_SUFFIX) if store else None
+    if track is not None and track.is_file():
+        from object_movers import read_room_track_file
+        for number, ref, _mover, _flags in read_room_track_file(track.read_bytes())['rows']:
+            tiles_of.setdefault(ref, []).extend(r for r in placed if source_ref(r) == number)
     act = activated_refs()
     rows, found, refused, carried = [], [], [], set()
     every = entities(data)
@@ -1017,6 +1067,18 @@ def empty_room_input(work):
             'fallbacks': [], 'units': {}, 'timing': {}}
 
 
+MOVERS_PLAN = 'object-movers.pickle'   # OUT/work/: the stage's object_movers.room_plan, written once (build)
+_MOVERS_READ = {}
+
+
+def _movers_plan(path):
+    """The stage's object_movers.room_plan from its file (build wrote it), read once per worker process."""
+    if path not in _MOVERS_READ:
+        import pickle
+        _MOVERS_READ[path] = pickle.loads(Path(path).read_bytes())
+    return _MOVERS_READ[path]
+
+
 def _room_task(task):
     """One room's input on a pool worker (its own unit cache handle on the shared cache folder and its own timer)."""
     from chim.units import Timer, UnitCache
@@ -1028,12 +1090,19 @@ def _room_task(task):
     poses = task[7] if len(task) > 7 else None
     # the room's part of the fine dressing export (chim.room_dressing), None: none
     dressing = task[8] if len(task) > 8 else None
+    # the animated objects' plan (object_movers.room_plan, ENDGAME-CHAMBER-COLLAPSE-63): the stage's file of it, read
+    # once per worker; None: no object cut
+    movers = _movers_plan(task[9]) if len(task) > 9 and task[9] else None
+    # the parts' geometry: beside the plan, one file per record (the types of a room run side by side)
+    movers_archive = (Path(task[9]).parent / MOVERS_DIR / ('%s%s.mwpak' % (
+        Path(work).name, '' if kind is None else '%s%d' % (TYPE_SUFFIX, kind[0])))) if movers else None
     cache, timer = UnitCache(Path(unit_cache)), Timer()
     try:
         room = empty_room_input(work)
         if room is None:
             room = room_input(work, Path(palette).read_bytes(), qbsp, 1, cache, timer, Path(collision_cache), harvest,
-                              settings=kind[1] if kind else None, poses=poses, dressing=dressing)
+                              settings=kind[1] if kind else None, poses=poses, dressing=dressing, movers=movers,
+                              movers_archive=movers_archive)
         if kind is not None:
             room['type'], room['type_default'] = kind[0], kind[2]
     except Exception as error:  # noqa: BLE001 (one room's failure costs that room only, named: CHIM-ROOM-FAIL-STAGE-48)
@@ -1152,6 +1221,25 @@ def build(room_works, palette, out, qbsp=None, jobs=1, unit_cache=None, harvest=
             len(dressing_index['models']) if by_room else 0, time.time() - started,
             '; not carried: ' + '; '.join('%s: %s' % kv for kv in sorted(dressing_skipped.items())[:8])
             if dressing_skipped else ''))
+    # the animated objects (config/object-movers.json, ENDGAME-CHAMBER-COLLAPSE-63): read once from the game data into
+    # OUT/work/object-movers.pickle; a room that places one gets its mover parts and its track file. Without the game
+    # data (a test, --data-files absent) every listed object stays one placed model, as before
+    movers_file, movers_receipt = None, None
+    if data_files:
+        from object_movers import listed, room_plan
+        objects = listed()
+        if objects:
+            import pickle
+            import time
+            started = time.time()
+            plan = room_plan(data_files, objects)
+            movers_file = out / 'work' / MOVERS_PLAN
+            movers_file.parent.mkdir(parents=True, exist_ok=True)
+            movers_file.write_bytes(pickle.dumps(plan))
+            movers_receipt = {m: {'group': p['group'], 'movers': len(p['movers']), 'riders': len(p['riders']),
+                                  'record_bytes': len(p['record']), 'window': p['window']} for m, p in plan.items()}
+            _log('object movers: %s (%.1f s)' % (', '.join('%s %d movers, %d record bytes' % (
+                m, len(p['movers']), len(p['record'])) for m, p in plan.items()), time.time() - started))
     store = Store()
     types_of = room_types()
     rows, kept_bsp, tasks, liquids = [], [], [], {}
@@ -1172,11 +1260,13 @@ def build(room_works, palette, out, qbsp=None, jobs=1, unit_cache=None, harvest=
         dress = dressing_parts.get(work.name)
         if work.name in types_of:
             spec = types_of[work.name]
-            for n, settings in sorted(spec['types'].items()):
-                tasks.append(base + ((n, settings, n == spec['default']),) +
-                             ((pose_info,) if pose_info or dress else ()) + ((dress,) if dress else ()))
+            made = [base + ((n, settings, n == spec['default']),) + ((pose_info,) if pose_info or dress else ()) +
+                    ((dress,) if dress else ()) for n, settings in sorted(spec['types'].items())]
         else:
-            tasks.append(base + ((None, pose_info) if pose_info or dress else ()) + ((dress,) if dress else ()))
+            made = [base + ((None, pose_info) if pose_info or dress else ()) + ((dress,) if dress else ())]
+        for task in made:
+            # the animated objects' plan file (task[9], after the dressing part)
+            tasks.append(task + (None,) * (9 - len(task)) + (str(movers_file),) if movers_file else task)
     units, timing, failed, typed = {}, {}, [], []
     dress_records = {}    # record name: the dressing part chim.room_dressing.fit stores after measuring
     pending = []          # (record name, room input) of the rooms with end poses (chim.anim_poses.store_poses)
@@ -1195,8 +1285,13 @@ def build(room_works, palette, out, qbsp=None, jobs=1, unit_cache=None, harvest=
                 # stored without its fine dressing; chim.room_dressing.fit adds what the record carries
                 from chim.room_dressing import split
                 room, dress_records[name] = split(room)
+            track = room.pop('track', None)
             data, row = store.add_room(dict(room, room=name))
             (out / STORE / 'rooms' / (name + '.crm')).write_bytes(data)
+            if track:
+                # the type's animated objects (aw_trackplay.c reads rooms/<record>.awt with the record)
+                (out / STORE / 'rooms' / (name + TRACK_SUFFIX)).write_bytes(track)
+                row['movers'], row['track_bytes'] = room.get('movers'), len(track)
             typed.append(dict(row, type_of=room['room'], type=room['type'], record_sha256=hashlib.sha256(data).hexdigest()))
             if room.get('poses'):
                 pending.append((name, room))
@@ -1217,8 +1312,13 @@ def build(room_works, palette, out, qbsp=None, jobs=1, unit_cache=None, harvest=
             # stored without its fine dressing; chim.room_dressing.fit adds what the record carries
             from chim.room_dressing import split
             room, dress_records[room['room']] = split(room)
+        track = room.pop('track', None)
         data, row = store.add_room(room)
         (out / STORE / 'rooms' / (room['room'] + '.crm')).write_bytes(data)
+        if track:
+            # the room's animated objects: their parts and tracks (engine aw_trackplay.c), read with the room
+            (out / STORE / 'rooms' / (room['room'] + TRACK_SUFFIX)).write_bytes(track)
+            row['movers'], row['track_bytes'] = room.get('movers'), len(track)
         row['bounds'] = [list(room['bounds'][0]), list(room['bounds'][1])]
         row['record_sha256'] = hashlib.sha256(data).hexdigest()
         if room.get('type') is not None:
@@ -1259,6 +1359,9 @@ def build(room_works, palette, out, qbsp=None, jobs=1, unit_cache=None, harvest=
                     for f in pose_receipt['failed'][:8])))
     receipt = {'format': 'aw-chim-rooms-1', 'store': store.write(out), 'rooms': rows, 'kept_room_maps': kept_bsp,
                'failed_rooms': failed, 'units': units, 'timing': timing, 'jobs': int(jobs or 1)}
+    if movers_receipt is not None:
+        # the animated objects cut into their mover parts (the rooms' rows: 'movers', 'track_bytes')
+        receipt['object_movers'] = movers_receipt
     if pose_receipt is not None:
         # the rooms the 32 MB minimum cannot hold with their end-pose models stay as before; the models no room keeps
         # leave the store, which is written again (chim.anim_poses.fit_poses)
@@ -1364,10 +1467,14 @@ def install(rooms_out, id1, jobs=1):
     # records of rooms the image does not hold are not shipped
     for room in absent:
         (target / 'rooms' / (room + '.crm')).unlink()
+        if (target / 'rooms' / (room + TRACK_SUFFIX)).is_file():
+            (target / 'rooms' / (room + TRACK_SUFFIX)).unlink()       # its animated objects go with it
     # and the other types' records of such a room
     for row in receipt.get('room_types', []):
         if row['type_of'] in absent:
             (target / 'rooms' / (row['room'] + '.crm')).unlink()
+            if (target / 'rooms' / (row['room'] + TRACK_SUFFIX)).is_file():
+                (target / 'rooms' / (row['room'] + TRACK_SUFFIX)).unlink()
     # a batch room's shell map (no world of its own: tools/chim_room_batches.py) whose CHIM room was not made (failed,
     # or kept as a room map) is no room: it leaves the image, so its doors stay inert ("Interior unavailable")
     removed = []

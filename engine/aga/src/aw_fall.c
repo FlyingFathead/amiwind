@@ -17,6 +17,21 @@
  *   reads 1, the body is laid down and can be searched).
  * Cost: nothing while the file has no HELD rows; else one look over the edicts every half second for held actors (a
  * float compare each) and per tracked actor a few traces a frame while it falls (at most FALLS at once).
+ *
+ * DEAD BODIES (v0.0.72, DEAD-BODY-FALLS-72): a dead body falls when the ground it rests on goes, as the original's
+ * physics drops a dead actor (OpenMW 0.51 physicssystem.cpp 672-676: a dead actor is an inert body; movementsolver.cpp
+ * 430-437: gravity whenever it is not on the ground). Dagoth Ur's second form dies by the end script's SetHealth 0
+ * while the bridge collapses; before, a body never moved again once its death had played (aw_combat.c body_rest put it
+ * on the ground once). Every half second the map's bodies whose death has played (AW_CombatBodyStill: a fight's body,
+ * one laid again, one placed dead; at most BODIES) are looked at:
+ * - a body seen the first time keeps how high its root stands over the ground under it (a point trace down within
+ *   BODY_REACH map units); one over nothing within the reach falls from where it is;
+ * - its ground looked at again: gone within the reach, or more than BODY_DROP lower (AW_MoveBodyFalls), it falls with
+ *   OpenMW's gravity in physics steps of 1/60 s (no Slowfall, no damage: it is dead) until the ground under its root is
+ *   met (it lies as high over it as it lay before), a liquid's surface or FALL_MAX; then it rests again;
+ * - a fall starts only with ground somewhere under it within FALL_MAX (the streamed world), as a released actor's.
+ * Cost: a look over the edicts every half second (a class compare each), a point trace a tracked body every half
+ * second, a few a frame while one falls; none of it with no body on the map.
  */
 #include "quakedef.h"
 #include "aw_move.h"
@@ -30,6 +45,10 @@
 extern int (*aw_fall_held)(edict_t *e);          /* aw_scene.c */
 int AW_ObjectDisabled(unsigned int reference);    /* aw_mwhost.c */
 aw_actor_t *AW_MwscriptActorOf(edict_t *e,int *row);
+/* DEAD-BODY-FALLS-72: aw_combat.c and aw_move_rules.c; declared here and there, not in aw_combat.h or aw_move.h (the
+ * CHIM world stage keys aw_combat.h) */
+int AW_CombatBodyStill(edict_t *e);
+int AW_MoveBodyFalls(int ground_now,float at_now,float at_rest,float drop_min);
 
 #define FALLS 8
 #define SKILL_ACROBATICS 20
@@ -161,8 +180,105 @@ static int held_near(void){
     }
     return 0;
 }
+/* --- DEAD BODIES (DEAD-BODY-FALLS-72, the header above) --- */
+#define BODIES 32
+#define BODY_REACH 64.0f         /* map units under a body's root looked at for its ground */
+#define BODY_DROP 4.0f           /* map units its ground may lie lower before it falls (a step, a slope's error) */
+#define BODY_LIFT 8.0f           /* the look starts this far over the root (a root drawn just under the ground) */
+#define BODY_GAP_UNSEEN 0.25f    /* a body first seen over nothing: its root that high over its landing (aw_corpse_rest.h
+                                  * AW_REST_CLEARANCE, the rest's own clearance) */
+enum {BODY_RESTING,BODY_FALLING};
+typedef struct {int edict,state;uint32_t ref;float gap,ground,vz,height;} body_t;
+static body_t bodies[BODIES];static int nbodies;static void *bodies_map;static double bodies_next;
+static struct {unsigned long tracked,full,fell,rested,liquid,solid,no_ground;float last;} bs;
+static int is_body(edict_t *e){
+    const char *c;
+    if(e->free || !e->v.classname)return 0;
+    c=pr_strings+e->v.classname;
+    if(strcmp(c,"aw_npc") && strcmp(c,"aw_creature") && strcmp(c,"aw_corpse"))return 0;
+    return AW_CombatBodyStill(e)==1;
+}
+static int in_liquid(edict_t *e){
+    int c=SV_PointContents(e->v.origin);
+    return c==CONTENTS_WATER || c==CONTENTS_SLIME || c==CONTENTS_LAVA;
+}
+/* the ground under E's root within REACH map units: 1 found (its height in *AT), 0 none, -1 the look starts in a solid */
+static int ground_under(edict_t *e,float reach,float *at){
+    vec3_t start,end;trace_t tr;
+    VectorCopy(e->v.origin,start);start[2]+=BODY_LIFT;
+    VectorCopy(e->v.origin,end);end[2]-=reach;
+    tr=SV_Move(start,vec3_origin,vec3_origin,end,MOVE_NOMONSTERS,e);
+    if(tr.startsolid || tr.allsolid)return -1;
+    if(tr.fraction>=1)return 0;
+    *at=tr.endpos[2];
+    return 1;
+}
+static void body_rests(edict_t *e,body_t *b,int liquid){
+    float at;
+    b->state=BODY_RESTING;b->vz=0;bs.rested++;bs.last=b->height;
+    if(liquid)bs.liquid++;
+    b->ground=ground_under(e,BODY_REACH,&at)>0?at:e->v.origin[2]-b->gap;   /* a liquid: where it floats */
+}
+static void body_step(edict_t *e,body_t *b,float dt){
+    float t=dt,move,now;vec3_t start,end;trace_t tr;
+    while(t>0 && b->state==BODY_FALLING){
+        float s=t<AW_MOVE_PHYSICS_STEP?t:AW_MOVE_PHYSICS_STEP;
+        t-=s;
+        b->vz=AW_MoveFallStep(b->vz,s,AW_MOVE_GRAVITY,1);
+        move=b->vz*s*AW_MOVE_UNIT_SCALE;                    /* map units, under 0 */
+        VectorCopy(e->v.origin,start);start[2]+=BODY_LIFT;
+        VectorCopy(e->v.origin,end);end[2]+=move-b->gap;
+        tr=SV_Move(start,vec3_origin,vec3_origin,end,MOVE_NOMONSTERS,e);
+        if(!tr.startsolid && !tr.allsolid && tr.fraction<1){   /* the ground under its root: it lies on it as before */
+            now=tr.endpos[2]+b->gap;
+            if(now<e->v.origin[2]){b->height+=(e->v.origin[2]-now)/AW_MOVE_UNIT_SCALE;e->v.origin[2]=now;}
+            body_rests(e,b,0);break;
+        }
+        e->v.origin[2]+=move;b->height-=move/AW_MOVE_UNIT_SCALE;
+        if(in_liquid(e)){body_rests(e,b,1);break;}
+        if(b->height>FALL_MAX){body_rests(e,b,0);break;}
+    }
+    SV_LinkEdict(e,false);
+}
+/* a body not yet tracked: kept with how high its root stands over its ground; one over nothing falls from there */
+static void bodies_scan(void){
+    int i,k,g;edict_t *e;float at=0;body_t *b;
+    for(i=1;i<sv.num_edicts;i++){
+        e=EDICT_NUM(i);
+        if(!is_body(e))continue;
+        for(k=0;k<nbodies && bodies[k].edict!=i;k++);
+        if(k<nbodies)continue;
+        if(nbodies==BODIES){bs.full++;continue;}
+        if((g=ground_under(e,BODY_REACH,&at))<0){bs.solid++;continue;}   /* in a solid: looked at again later */
+        b=&bodies[nbodies++];memset(b,0,sizeof(*b));
+        b->edict=i;b->ref=ref_of(e);bs.tracked++;
+        if(g){b->state=BODY_RESTING;b->ground=at;b->gap=e->v.origin[2]-at;}
+        else{b->state=BODY_FALLING;b->gap=BODY_GAP_UNSEEN;b->ground=e->v.origin[2];bs.fell++;}
+    }
+}
+static void bodies_tick(float dt){
+    int i,look=0,g;edict_t *e;float at=0;
+    if(!sv.active){nbodies=0;return;}
+    if(bodies_map!=(void *)sv.worldmodel){bodies_map=(void *)sv.worldmodel;nbodies=0;bodies_next=0;}
+    if(sv.time>=bodies_next){bodies_next=sv.time+0.5;look=1;}
+    for(i=0;i<nbodies;){
+        body_t *b=&bodies[i];
+        e=b->edict<sv.num_edicts?EDICT_NUM(b->edict):NULL;
+        /* gone, freed, taken up again (Resurrect), or another actor in its edict: let go */
+        if(!e || e->free || (look && (!is_body(e) || ref_of(e)!=b->ref))){bodies[i]=bodies[--nbodies];continue;}
+        if(look && b->state==BODY_RESTING && !in_liquid(e) && (g=ground_under(e,BODY_REACH,&at))>=0 &&
+           AW_MoveBodyFalls(g,at,b->ground,BODY_DROP)){
+            b->state=BODY_FALLING;b->vz=0;b->height=0;bs.fell++;
+        }
+        if(b->state==BODY_FALLING && dt>0){if(ground_below(e))body_step(e,b,dt);else bs.no_ground++;}
+        i++;
+    }
+    if(look)bodies_scan();
+}
 void AW_FallTick(float dt){
     int i;
+    if(dt>0.25f)dt=0.25f;
+    bodies_tick(dt);     /* DEAD-BODY-FALLS-72: every map, with or without HELD rows */
     if(!sv.active || !AW_MwvmHeldCount()){nfalls=0;return;}
     if(map_of!=(void *)sv.worldmodel){map_of=(void *)sv.worldmodel;nfalls=0;next_scan=0;}
     if(sv.time>=next_scan){next_scan=sv.time+0.5;if(held_near())scan();}
@@ -193,6 +309,13 @@ void AW_FallStatus(void){
         Con_Printf("  ref %lu on %lu: %s (tracked %.2f, gone %.2f, fall %.2f, landed %.2f)\n",(unsigned long)falls[i].ref,
                    (unsigned long)falls[i].support,state_names[falls[i].state],falls[i].t_tracked,falls[i].t_gone,
                    falls[i].t_fall,falls[i].t_land);
+    /* DEAD-BODY-FALLS-72 */
+    Con_Printf("dead bodies: %d at rest or falling here (of %d); %lu tracked, %lu fell, %lu came to rest again (%lu on a "
+               "liquid), %lu not tracked (the list full), %lu looks from inside a solid, %lu ticks waited for ground; last "
+               "drop %.0f units\n",nbodies,BODIES,bs.tracked,bs.fell,bs.rested,bs.liquid,bs.full,bs.solid,bs.no_ground,bs.last);
+    for(i=0;i<nbodies && i<8;i++)
+        Con_Printf("  body ref %lu edict %d: %s, root %.1f over its ground at %.1f\n",(unsigned long)bodies[i].ref,
+                   bodies[i].edict,bodies[i].state==BODY_FALLING?"falling":"at rest",bodies[i].gap,bodies[i].ground);
 }
 /* SCRIPTED-EVENT-PAST-DRAW-DISTANCE-62: the edict is a live far event's actor (held on its object or falling), drawn
  * through the fog and past the draw distance (r_main.c, after the fog pass), so the fall is seen and the actor can

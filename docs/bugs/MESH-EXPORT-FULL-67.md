@@ -9,7 +9,7 @@
 | Where | tools/mesh_export.py (mtl_text and the OBJ writer) |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.67-dev1 (last seen) |
+| Persists in | fixed in v0.0.67-dev3 |
 | Severity | low: an exported model opens untextured; the geometry is right |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
@@ -30,6 +30,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.67-dev2 (296497e2) | 2026-11-18 | tests/test_mesh_compare.py, tests/test_mesh_convert.py | the MTL names each texture from the reader's texture_source, the original keeps its texture coordinates, and tools/mesh_convert.py converts a model to OBJ+MTL and back in Morrowind or Quake units (a round trip keeps positions within 1e-5 in either unit) |
 | shipped | a numbered build | v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 | the delivered build's commit holds the fix commit f7b527c2 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | fixed in source | a gated commit | v0.0.67-dev3 (f7b527c2) | 2026-12-04 | gate 11211 | the item that carried the fix is finished |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_mesh_compare.py::ExportTests.test_the_mtl_names_the_readers_texture_and_the_original_keeps_its_uvs and tests/test_mesh_convert.py (13 tests) passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fixes 296497e2 and f7b527c2 | A tooling fault (the mesh export for comparison): the tests check that the material file names the texture the reader found and that the original keeps its texture coordinates; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -37,6 +38,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: fixed in source: a gated commit, v0.0.67-dev2 (296497e2); tests/test_mesh_compare.py, tests/test_mesh_convert.py: the MTL names each texture from the reader's texture_source, the original keeps its texture coordinates, and tools/mesh_convert.py converts a model to OBJ+MTL and back in Morrowind or Quake units (a round trip keeps positions within 1e-5 ...
 - 2026-11-19: shipped: a numbered build, v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13); the delivered build's commit holds the fix commit f7b527c2 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-12-04: fixed in source: a gated commit, v0.0.67-dev3 (f7b527c2); gate 11211: the item that carried the fix is finished
+- 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_mesh_compare.py::ExportTests.test_the_mtl_names_the_readers_texture_and_the_original_keeps_its_uvs and tests/test_mesh_convert.py (13 tests) passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fixes 296497e2 and f7b527c2: A tooling fault (the mesh export for comparison): the tests check that the material file names the texture the reader found and that the original keeps its texture coordinates; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -170,6 +172,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [KIT-LINK-NOT-IN-CODE-BLOCK-72](KIT-LINK-NOT-IN-CODE-BLOCK-72.md): A ready kit's path was handed over as plain text instead of a code block
 - [KIT-READY-PING-MISSES-ANSWER-71](KIT-READY-PING-MISSES-ANSWER-71.md): The repeating release-ready alert keeps repeating after the maintainer has answered, because another reader takes the answer first
 - [LOOKBOOK-COUNT-READS-REGISTER-TREE-70](LOOKBOOK-COUNT-READS-REGISTER-TREE-70.md): The confirmed-pages reminder counts the look book pages of an older worktree, not of the line being made
+- [MAINTAINER-PICTURES-NOT-KEPT-72](MAINTAINER-PICTURES-NOT-KEPT-72.md): Pictures sent with bug reports were not kept, and the locations shown on their debug overlay were not written into the register entries
 - MONITOR-WARNINGS-ROW-54 (no report page): Requested: the Toolkit build monitor gathers every warning of a build in one yellow row, Warnings: N with a view of the lines
 - [MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69](MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69.md): The script tracker lists two add-on scripts as placed only in cells the image does not carry, although their cells are in the image: scripts with no function have no binding, and only bindings were counted
 - [MWSCRIPT-TRACKER-EFFECT-ROWS-STALE-69](MWSCRIPT-TRACKER-EFFECT-ROWS-STALE-69.md): The script tracker's effect table still describes a function as it was before its fix
@@ -195,6 +198,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [REGISTER-STATUS-SINCE-NOT-SHOWN-72](REGISTER-STATUS-SINCE-NOT-SHOWN-72.md): A bug page does not say at the top whether the bug is open, fixed or closed or since when, and fixed or closed bugs still head their page and the register's list as persisting
 - [REGISTER-STEP-RENDERS-ALL-PAGES-68](REGISTER-STEP-RENDERS-ALL-PAGES-68.md): Every single closure step or field change in the bug register rewrites all of its generated pages, so a batch of steps for a handful of entries takes half an hour
 - [REGISTER-WRITE-EINVAL-68](REGISTER-WRITE-EINVAL-68.md): Writing the bug tracker's files sometimes fails with an invalid-argument error and leaves them half written
+- [RELEASE-CHECKS-DROP-SPEC-POINTS-72](RELEASE-CHECKS-DROP-SPEC-POINTS-72.md): The v0.0.72-dev5 in-game check for dbg vanish leaves out its no-damage and fly-through-walls parts and asks for a lock to be picked, although vanish opens locks without a pick
 - [RELEASE-ROUTE-NO-LOOKBOOK-69](RELEASE-ROUTE-NO-LOOKBOOK-69.md): The release route did not run the look book of confirmed behaviour on the release image, though every development snapshot's delivery does
 - [RELEASE-ROUTE-REGISTER-COPY-STALE-70](RELEASE-ROUTE-REGISTER-COPY-STALE-70.md): A finding filed while the release route runs makes the route's second check stop: the release tree's copy of the bug register is older than the work list
 - [RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69](RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69.md): The release route skipped the step that records which work items a release carries, without a message, when it was started without that step's two arguments

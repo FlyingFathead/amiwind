@@ -154,7 +154,9 @@ class Engine(unittest.TestCase):
 
     def test_the_script_starts_after_the_new_games_own_start(self):
         host = (SRC / 'aw_mwhost.c').read_text(encoding='utf-8')
-        self.assertIn('static void new_game_hook(void){new_game_pending=1;new_game_started=0;after_census_row=-1;}', host)
+        # New Game drops a pending start; since DBG-AW-ENDGAME-START-72 'dbg aw nerevarine''s too (endgame_row, its wait)
+        self.assertIn('static void new_game_hook(void){new_game_pending=1;new_game_started=0;after_census_row=-1;'
+                      'endgame_row=-1;endgame_wait=0;}', host)
         tick = host[host.index('void AW_MwscriptTick(float dt)'):]
         self.assertLess(tick.index('new_game_controls();'), tick.index('after_census_start();'))
         start = host[host.index('static void after_census_start(void)'):]

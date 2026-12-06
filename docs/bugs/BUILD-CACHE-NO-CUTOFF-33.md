@@ -31,12 +31,23 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.46 (658dec94f) | 2026-12-05 | gate 3435 passed on 4f4e070, which holds it | A CHIM unit whose outputs come out the same no longer rebuilds the units after it (early cutoff between units). |
+| shipped | a numbered build | v0.0.54 (00023b2, build 2026_10_28_v0.0.54_full-final-try2_00023b2) | 2026-12-05 | the fix commit 658dec94f is an ancestor of the delivered v0.0.54 build head 00023b2 (git merge-base --is-ancestor, checked 2026-12-05); the earliest delivered build found (build records before v0.0.54 were not checked) | The delivered v0.0.54 build holds the fix. |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_build_cache.py::ReuseTests.test_rebuilt_stage_with_unchanged_outputs_keeps_later_stages passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 658dec94f | A builder fault: the test checks that a stage whose outputs come out the same keeps the stages after it, while changed outputs still rebuild them; the game is not involved, so no play check applies. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-09: reported in v0.0.33-dev1
 - 2026-10-09: seen again in v0.0.33-dev1: first found: a rebuilt stage with unchanged outputs rebuilt every later stage
 - 2026-10-09: BUILD-CACHE-OVERBROAD-33 and BUILD-CACHE-NO-CUTOFF-33: CHIM builds rerun the scene chain: BUILD-CACHE-OVERBROAD-33: the maintainer report: after merges, the AmiWind "MiniWind" Playtester Builds (v0.0.33-dev1, mw-033a and mw-033c) reran the ...
 - 2026-10-20 14:48 +0300: seen again in v0.0.46-dev1: v0.0.46-dev1: one converter fix rebuilt 2,494 hull units yet 75,904 pvs and 143,647 variant units, then every later stage (2 h 33 min); see -46
+- 2026-12-05: fixed in source: a gated commit, v0.0.46 (658dec94f); gate 3435 passed on 4f4e070, which holds it: A CHIM unit whose outputs come out the same no longer rebuilds the units after it (early cutoff between units).
+- 2026-12-05: shipped: a numbered build, v0.0.54 (00023b2, build 2026_10_28_v0.0.54_full-final-try2_00023b2); the fix commit 658dec94f is an ancestor of the delivered v0.0.54 build head 00023b2 (git merge-base --is-ancestor, checked 2026-12-05); the earliest delivered build found (build records before v0.0.54 were not checked): The delivered v0.0.54 build holds the fix.
+- 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_build_cache.py::ReuseTests.test_rebuilt_stage_with_unchanged_outputs_keeps_later_stages passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 658dec94f: A builder fault: the test checks that a stage whose outputs come out the same keeps the stages after it, while changed outputs still rebuild them; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

@@ -44,6 +44,9 @@ qboolean	onground;
 void	(*aw_move_ground)(float *forwardmove, float *sidemove);
 int	(*aw_move_water)(float forwardmove, float sidemove, float upmove, float *wishspeed);
 void	(*aw_move_after)(float seconds);
+/* JUMP-LEVITATE-ICARIAN-PHYSICS-72: the original's move off the ground and in flight (aw_move.c air, aw_jump_rules);
+ * 1 when it set the velocity. NULL or 0: Quake's own (friction on the ground, air acceleration). */
+int	(*aw_move_air)(float forwardmove, float sidemove, int onground);
 
 usercmd_t	cmd;
 
@@ -367,6 +370,8 @@ void SV_AirMove (void)
 	{	// noclip
 		VectorCopy (wishvel, velocity);
 	}
+	else if (aw_move_air && (int)sv_player->v.movetype == MOVETYPE_WALK && aw_move_air (fmove, smove, onground))
+		;	/* the air control and Levitate by the original's rules (aw_move.c) */
 	else if ( onground )
 	{
 		SV_UserFriction ();

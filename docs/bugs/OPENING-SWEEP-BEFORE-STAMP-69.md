@@ -9,7 +9,7 @@
 | Where | the image step's item check of the opening's two rooms (tools/room_item_census.py opening_sweep, called from tools/build_aga.py): it ran before the step writes each interior map's room number |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.69-dev6 (last seen) |
+| Persists in | fixed in v0.0.69-dev6 |
 | Severity | high: a full build stopped in its last step after seven hours; the game itself was not affected |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Playtest version | unknown |
@@ -29,11 +29,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.69-dev7 (317c49c0) | 2026-11-27 | gate 13466 | The opening item check reads each room under the room number the build gives it, so the prison ship no longer stops a full build. |
+| shipped | a numbered build | v0.0.69-dev6 (317c49c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c) | 2026-12-05 | the delivered v0.0.69-dev6 build was made from the fix commit 317c49c0c itself (checked 2026-12-05); the master builder passed that build | The delivered v0.0.69-dev6 build holds the fix (the fixed-in-source step named the next snapshot). |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_room_item_census.py::RoomItemCensusTests.test_the_sweep_reads_the_placed_list_under_the_tables_room_number_before_the_maps_are_stamped passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 317c49c0c | A builder fault (the image step's opening sweep): the test checks that the sweep reads each room's number from the table before the maps are stamped; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-27: reported in v0.0.69-dev6
 - 2026-11-27: fixed in source: a gated commit, v0.0.69-dev7 (317c49c0); gate 13466: The opening item check reads each room under the room number the build gives it, so the prison ship no longer stops a full build.
+- 2026-12-05: shipped: a numbered build, v0.0.69-dev6 (317c49c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c); the delivered v0.0.69-dev6 build was made from the fix commit 317c49c0c itself (checked 2026-12-05); the master builder passed that build: The delivered v0.0.69-dev6 build holds the fix (the fixed-in-source step named the next snapshot).
+- 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_room_item_census.py::RoomItemCensusTests.test_the_sweep_reads_the_placed_list_under_the_tables_room_number_before_the_maps_are_stamped passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 317c49c0c: A builder fault (the image step's opening sweep): the test checks that the sweep reads each room's number from the table before the maps are stamped; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

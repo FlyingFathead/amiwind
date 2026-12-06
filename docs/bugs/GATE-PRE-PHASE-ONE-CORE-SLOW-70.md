@@ -35,6 +35,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-28: reported in v0.0.70-dev1
 - 2026-11-29: fixed in source: a change to the gate tooling, v0.0.70 (the gate tooling, kept outside the repository: no commit); the pre-check now times every step, keeps a passed result under the key of the tree and its own files and takes it for the same tree instead of running again, runs its independent checks at once and gives its checks container the tree in memory; the gate times every step of its pre phase and runs the export of the commit, the pre-check and the release record check at once; the stall watch flags a gate pre phase on under half the cores for five minutes: a gate after a passed pre-check of the same tree no longer repeats it, and a slow pre phase names its slowest step and is flagged; every check is still made
 - 2026-11-29: confirmed by a build: gate 14100, v0.0.70-dev1 (e4940a47d, the tree of the slow gate); the same tree as the gate whose pre phase took 11 min 7 s, against the same base, after a passed pre-check: the gate record times of queue and start, and each pre step timed: the pre phase took 23 s instead of 667 s; the pre-check of the same tree was taken from its record (8 s for the live checks), a full pre-check took 37 to 66 s instead of 535 s, and the gate passed all six parts
+- 2026-12-05 20:14 +0200: seen again in v0.0.72-dev5: A gate's privacy step took about six minutes on a worktree with many uncommitted changes.
 
 <!-- END GENERATED TIMELINE -->
 
