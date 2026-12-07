@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 16 October 2026, in v0.0.41-dev5 |
+| Status | Unknown (stale), since 19 October 2026, in v0.0.44 |
+| Last checked | 16 October 2026, in v0.0.41-dev5, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.41-dev5 (30 releases); the last look: first noticed, 16 October 2026. |
+| Filed | By a build check, on 16 October 2026, time not recorded, in v0.0.41 |
+| Closed | Not closed |
 | Where | engine binary (GCC -m68040 code); tools/check_fpu_unimplemented.py checks the 68040 set only |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 16 October 2026, in v0.0.41-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.41-dev5 (last seen) |
 | Severity | medium: each fscc costs hundreds of cycles on a 68060; harmful only if some sit in per-pixel or per-surface code |
 | Family | FPU and CPU behaviour (68040/68060) (`fpu-cpu`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 | CHIM | Performance ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_16_v0.0.41-dev5_full-regional-bc-ac_c2aaf80 |
 | From commit | source c2aaf80, engine c2aaf80, CHIM world c2aaf80 |

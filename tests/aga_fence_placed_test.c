@@ -17,6 +17,7 @@
 #include "d_local.h"
 #include "d_fence.h"
 #include <assert.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -52,6 +53,20 @@ int ChimRoom_Active (void) { return room_loaded; }
 void D_SetupFixedPointGradients (void) {}
 int D_MipLevelForScale (float scale) { (void)scale; return 0; }
 void D_FlushCaches (void) {}
+
+/* console.c Con_Printf: the lines the pass says (a room's list it could not grow, FENCE-LIST-FULL-ROOM-FACES-SOLID-72),
+ * counted and the last kept (tests/aga_fence_room_list_test.c reads them) */
+static int	con_lines;
+static char	con_last[256];
+void Con_Printf (char *fmt, ...)
+{
+	va_list	args;
+
+	va_start (args, fmt);
+	vsnprintf (con_last, sizeof (con_last), fmt, args);
+	va_end (args);
+	con_lines++;
+}
 
 /* r_misc.c TransformVector: world (or model) axes into view axes */
 void TransformVector (vec3_t in, vec3_t out)

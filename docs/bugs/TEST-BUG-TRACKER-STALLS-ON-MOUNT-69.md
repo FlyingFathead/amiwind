@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 26 November 2026, in v0.0.69-dev5 |
+| Status | Open, since 26 November 2026, in v0.0.69-dev5 |
+| Last checked | 1 December 2026 14:44 UTC, in v0.0.71-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 1 December 2026, in v0.0.71-dev4. |
+| Filed | By someone not recorded, on 26 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | Not closed |
 | Where | the test suite (tests/test_bug_tracker.py), run on its own in a container on a bind-mounted checkout |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev5 (last seen) |
 | Severity | low: Only a module run on its own outside the gate stalls; the gate runs it on its own staged copy and passes. |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-26 | v0.0.69-dev6 | filed | - | - | - | - | someone not recorded | - |
+| 2026-11-26 | v0.0.69-dev5 | noticed | v0.0.69-dev5 | - | - | - | review | - |
+| 2026-12-01 16:44 +0200 | v0.0.71-dev4 | seen again | - | - | - | - | - | Seen again: run on a bind-mounted checkout in the development container, a batch holding the bug tracker module stopped progressing for over twenty minutes in disk wait; the same modules passed in the gate. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -111,6 +126,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 2 November 2026, in v0.0.59-dev4 |
+| Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
+| Last checked | 2 November 2026, in v0.0.59-dev4, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.59-dev4 (12 releases); the last look: first noticed, 2 November 2026. |
+| Filed | By someone not recorded, on 2 November 2026, time not recorded, in v0.0.59-dev5 |
+| Closed | Not closed |
 | Where | tools/prepare_player_parts.py, the image step's player parts phase |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 2 November 2026, in v0.0.59-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.59-dev4 (last seen) |
 | Severity | low: The build goes on; wearing either piece shows the skin under it on the assembled body instead of the piece. |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 8960ab4 |
 | CHIM engine version | none: legacy engine |

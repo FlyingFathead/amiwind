@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## Reported 4 times before the fix
 
 - Reported with v0.0.43-dev2 at 2026-10-18 16:57 +0300: maintainer: a terrain band hangs across the sky at cell -2,-1 (West Gash, Balmora border), global -10263 -851 735, 19:00
 - Reported with v0.0.43-dev2 at 2026-10-18 18:04 +0300: maintainer: the Balmora exit is still rough at cell -2,-1 (West Gash, local 2534 2933 199): ground wedges and a slab across the sky; dev2 predates the fix, dev3 carries it
@@ -15,14 +15,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 18 October 2026, in v0.0.43 |
+| Status | Fixed, since 18 October 2026, in v0.0.43-dev3 |
+| Last checked | 18 October 2026 16:53 UTC, in v0.0.43-dev2, a report |
+| Status reason | Fixed in v0.0.43; no check of the fix is recorded. |
+| Filed | By a build check, on 18 October 2026, time not recorded, in v0.0.43-dev3 |
+| Closed | By someone not recorded, on 18 October 2026, time not recorded, in v0.0.43-dev3; the maintainer's approval not recorded; fixed |
 | Where | config/balmora.json (inset handoff), tools/town_config.py handoff_core, tools/exterior_plan.py |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 October 2026, in v0.0.43 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.43 |
 | Severity | medium: 8 cells around Balmora stay partly classic; 15 legacy maps of 0.5-1.4 MB ship for 96-unit strips between Balmora and its CHIM neighbours |
 | Family | CHIM world streamer (`chim-streamer`) |
+| Feature | Vvardenfell exteriors (`exterior-world`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_18_v0.0.43-dev2_full-batch3_f29d984 |
 | From commit | source f29d984, engine f29d984, CHIM world f29d984 |
@@ -33,6 +40,18 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-18 | v0.0.43-dev3 | filed | - | - | - | - | a build check | - |
+| 2026-10-18 | v0.0.43 | noticed | 2026_10_18_v0.0.43-dev2_full-batch3_f29d984 | - | - | - | build | - |
+| 2026-10-18 | v0.0.43-dev3 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| 2026-10-18 16:57 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: a terrain band hangs across the sky at cell -2,-1 (West Gash, Balmora border), global -10263 -851 735, 19:00 |
+| 2026-10-18 18:04 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: the Balmora exit is still rough at cell -2,-1 (West Gash, local 2534 2933 199): ground wedges and a slab across the sky; dev2 predates the fix, dev3 carries it |
+| 2026-10-18 19:44 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: rough terrain seam again at cell -2,-1 (global -8617 -4100); heap line shows the classic strip map vf0864.bsp; dev3 carries the fix |
+| 2026-10-18 19:53 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: same seam on the east side, cell -2,-3 (global -8650 -19436): classic strip map vf0859.bsp; a different border cell of the same Balmora ring |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -50,7 +69,7 @@ _Last updated with AmiWind v0.0.44-dev1 (19 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [Reported 4 times before the fix](#reported-4-times-before-the-fix)
 - [Timeline](#timeline)
 - [Symptom](#symptom)
 - [Where](#where)
@@ -252,6 +271,7 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 - [IMAGE-ROOM-MAPS-SKIP-PASSES-48](IMAGE-ROOM-MAPS-SKIP-PASSES-48.md): CHIM rooms were installed before the image passes that write a room worldspawn, so CHIM room maps would miss interior sky, hand metadata and cell numbers
 - [OCEAN-APRON-EXPANSION-HEIGHTLESS-68](OCEAN-APRON-EXPANSION-HEIGHTLESS-68.md): The world build stops on an expansion land record without heights next to the open sea
 - [OUTDOOR-DISABLE-NOT-HIDDEN-68](OUTDOOR-DISABLE-NOT-HIDDEN-68.md): Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light
+- [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md): In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full
 - [WORLD-REGION-NAMES-VF-ONLY-64](WORLD-REGION-NAMES-VF-ONLY-64.md): The open-world region directory accepts only Vvardenfell region names
 - [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): The in-game world map covers Vvardenfell only
 

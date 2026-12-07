@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 18 November 2026, in v0.0.67-dev |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 18 November 2026, in v0.0.67-dev, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.67-dev (4 releases); the last look: first noticed, 18 November 2026. |
+| Filed | By someone not recorded, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | tools/actor_units.py room_actor_inputs (the room-actor unit inputs) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev (last seen) |
 | Severity | low: found in source, no build has shown it; the image step's actor ground check measures every fitted resident on the room collision after the bake, so a resident a stale fit leaves off its floor stops the build |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 
 <!-- END GENERATED FACTS -->
 
@@ -67,6 +74,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [BUILD-OUTPUTS-NOT-REPRODUCIBLE-33](BUILD-OUTPUTS-NOT-REPRODUCIBLE-33.md): A stage that runs again never matches its old outputs (tool logs, timings, run paths), so every stage after it is rebuilt
 - [BUILD-PASS-KEY-OVERBROAD-36](BUILD-PASS-KEY-OVERBROAD-36.md): Image-pass and unit cache keys changed with code no pass runs: a new function in a shared module and edits to the cache's own key code rekeyed every character head preview twice (Vivec stage A try2 and try3: 275 of 275 recomputed)
 - [BUILD-PASS-KEY-RULE-NO-CARRYOVER-36](BUILD-PASS-KEY-RULE-NO-CARRYOVER-36.md): A pass key rule change carried no entries written by older trees: dev4 recomputed 2,372 optimizer maps and the exterior sky maps with code and outputs identical to dev3
+- [BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72](BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72.md): The player-view stage writes an outer-hull folder outside its declared paths, so a later build cannot reuse its stored output
 - [BUILD-POOL-APPLY-READ-MISS-35](BUILD-POOL-APPLY-READ-MISS-35.md): In a pool-mode build every reused stage was refused as the next reuse source: the reuse step's read of tools/storage_pool.py counted as a stage input
 - [BUILD-POOL-ARG-UNFINGERPRINTED-35](BUILD-POOL-ARG-UNFINGERPRINTED-35.md): The balmora stage was never reusable once the shared storage pool grew past 512 MiB: its --npc-model-pool folder was hashed as an input
 - [BUILD-POOL-READONLY-SCENE-WRITE-35](BUILD-POOL-READONLY-SCENE-WRITE-35.md): A pool-mode resume failed in 17 s: npcs could not rewrite its copy of seyda.bsp (copytree kept the pool's read-only mode)

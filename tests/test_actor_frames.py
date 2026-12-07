@@ -237,6 +237,27 @@ class PayloadAuditTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, r'own idle loop 60:8 .* not inside its 64 table frames'):
                 audit_payload(self.id1)
 
+    def test_skeletal_table_groups_take_the_engines_255(self):
+        # HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72: a skeletal actor's group on its shared table runs to the engine's
+        # AW_ANIM_GROUP_FRAMES, 255 (the Heart of Lorkhan's table at 24 frames a second: idle 102, death 103); an alias
+        # model's group keeps MAX_GROUP_FRAMES (test_layered_player_body_preflight_accepts_total_but_enforces_group_budget)
+        from unittest import mock
+        self.assertEqual(actor_frames.MAX_GROUP_FRAMES, 64)
+        self.put('progs/heart.mdl', 1, 'idle:0:102:0.0418 walk:0:1:0.0417 death:515:103:0.0418')
+        with mock.patch.object(actor_frames, 'skeletal_frames', lambda raw: 618):
+            self.assertEqual(audit_payload(self.id1)['layouts'], 1)
+            (self.id1 / 'progs/heart.anm').write_text('idle:0:255:0.0417 death:300:255:0.0417\n')
+            self.assertEqual(audit_payload(self.id1)['layouts'], 1)
+            (self.id1 / 'progs/heart.anm').write_text('idle:0:256:0.0417\n')
+            with self.assertRaisesRegex(ValueError, 'idle group exceeds 255'):
+                audit_payload(self.id1)
+            (self.id1 / 'progs/heart.anm').write_text('idle:0:102:0.0418 death:600:103:0.0418\n')
+            with self.assertRaisesRegex(ValueError, 'death group outside the model frames'):
+                audit_payload(self.id1)
+            (self.id1 / 'progs/heart.anm').write_text('death:0:103:0.0418\n')
+            with self.assertRaisesRegex(ValueError, 'without an idle group'):
+                audit_payload(self.id1)
+
     def test_preflight_runs_it(self):
         source = (ROOT / 'tools/payload_preflight.py').read_text(encoding='utf-8')
         # (in a process of its own beside the other checks since v0.0.48, else on a thread: BUILD-IMAGE-UNDERUSED-32)

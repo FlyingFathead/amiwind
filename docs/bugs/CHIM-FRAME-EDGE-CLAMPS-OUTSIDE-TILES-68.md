@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 20 November 2026, in v0.0.68-dev1 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 20 November 2026, in v0.0.68-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.68-dev1 (3 releases); the last look: first noticed, 20 November 2026. Its last fix step: shipped, v0.0.68-dev3 (9a91382c3, build 2026_11_21_v0.0.68-dev3_full-dev3_9a91382), 21 November 2026. |
+| Filed | By the developer, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
+| Closed | Not closed |
 | Where | the CHIM world builder's chunk assignment (tools/chim/world.py chunk_of) for tiled models in the frames around Solstheim's glacier |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 20 November 2026, in v0.0.68-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev1 (last seen) |
 | Severity | high: the eight cells around the glacier need 32.8 to 45.7 MB of memory ring; without the tiles outside their frames 19.3 to 34.7 MB |
 | Family | CHIM world streamer (`chim-streamer`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | CHIM import run of the v0.0.68-dev1 line, region shape |
 | From commit | source c998b56, engine unknown, CHIM world unknown |
@@ -175,6 +182,7 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 - [IMAGE-ROOM-MAPS-SKIP-PASSES-48](IMAGE-ROOM-MAPS-SKIP-PASSES-48.md): CHIM rooms were installed before the image passes that write a room worldspawn, so CHIM room maps would miss interior sky, hand metadata and cell numbers
 - [OCEAN-APRON-EXPANSION-HEIGHTLESS-68](OCEAN-APRON-EXPANSION-HEIGHTLESS-68.md): The world build stops on an expansion land record without heights next to the open sea
 - [OUTDOOR-DISABLE-NOT-HIDDEN-68](OUTDOOR-DISABLE-NOT-HIDDEN-68.md): Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light
+- [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md): In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full
 - [WORLD-REGION-NAMES-VF-ONLY-64](WORLD-REGION-NAMES-VF-ONLY-64.md): The open-world region directory accepts only Vvardenfell region names
 - [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): The in-game world map covers Vvardenfell only
 

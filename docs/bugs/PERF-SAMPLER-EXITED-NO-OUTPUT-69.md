@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 25 November 2026, in v0.0.69-dev4 |
+| Status | Open, since 25 November 2026, in v0.0.69-dev4 |
+| Last checked | 25 November 2026, in v0.0.69-dev4, a report (time not recorded) |
+| Status reason | Seen within the last 3 releases: last seen 25 November 2026, in v0.0.69-dev4. |
+| Filed | By someone not recorded, on 26 November 2026, time not recorded, in v0.0.69-dev5 |
+| Closed | Not closed |
 | Where | the build machine's measuring tools (the performance sampler) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 25 November 2026, in v0.0.69-dev4 |
 | Reproduction | once |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev4 (last seen) |
 | Severity | low: a gap in the performance measurements until it is started again |
 | Family | Emulator measurement method (`benchmark-method`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | unknown |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine unknown, world format unknown |

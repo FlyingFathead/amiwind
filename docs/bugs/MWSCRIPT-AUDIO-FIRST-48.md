@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 23 October 2026, in v0.0.48-dev2 |
+| Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
+| Last checked | 23 October 2026, in v0.0.48-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.48-dev2 (23 releases); the last look: first noticed, 23 October 2026. |
+| Filed | By the maintainer, on 24 October 2026, time not recorded, in v0.0.48 |
+| Closed | Not closed |
 | Where | tools/mwscript, tools/prepare_mwscript.py, engine/aga/src/aw_mwvm.c and aw_mwhost.c |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 October 2026, in v0.0.48-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.48-dev2 (last seen) |
 | Severity | medium: the ambient loops, activator sounds, scripted NPC lines and music cues of the game's scripts are missing |
 | Family | Music and sound (`audio`) |
+| Feature | MWScript functions (`mwscript-functions`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source 9b161ca, engine 9b161ca, CHIM world 9b161ca |
 | CHIM engine version | CHIM 0.2.1, engine 9b161ca, world format 0.12 |

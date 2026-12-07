@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 18 October 2026, in v0.0.43-dev2 |
+| Status | Fixed, since 21 October 2026, in v0.0.47-dev3 |
+| Last checked | 18 October 2026, in v0.0.43-dev2, a report (time not recorded) |
+| Status reason | Fixed in v0.0.45; no check of the fix is recorded. |
+| Filed | By the maintainer, on 19 October 2026, time not recorded, in v0.0.43 |
+| Closed | By someone not recorded, on 21 October 2026, time not recorded, in v0.0.47-dev3; the maintainer's approval not recorded; fixed |
 | Where | engine heap size (sys_amiga.c Sys_Init); Vivec city warns 'hunk-gap safety below 2 MiB' |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 October 2026, in v0.0.43-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.45 |

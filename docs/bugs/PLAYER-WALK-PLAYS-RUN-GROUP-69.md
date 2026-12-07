@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 26 November 2026, in v0.0.69-dev5 |
+| Status | Open, since 26 November 2026, in v0.0.69-dev5 |
+| Last checked | 26 November 2026, in v0.0.69-dev5, a report (time not recorded) |
+| Status reason | Seen within the last 3 releases: last seen 26 November 2026, in v0.0.69-dev5. |
+| Filed | By a build check, on 26 November 2026, time not recorded, in v0.0.69-dev5 |
+| Closed | Not closed |
 | Where | Third-person player body and every animated actor (the walk and run animation choice) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev5 (last seen) |
 | Severity | low: the walking body looks as if it runs for a character with a high Speed; movement itself is right |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Player movement (`movement`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

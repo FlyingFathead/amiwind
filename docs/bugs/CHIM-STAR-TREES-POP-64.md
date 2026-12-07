@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 10 November 2026, in v0.0.64-dev3 |
+| Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
+| Last checked | 10 November 2026, in v0.0.64-dev3, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.64-dev3 (7 releases); the last look: first noticed, 10 November 2026. |
+| Filed | By the maintainer, on 11 November 2026, time not recorded, in v0.0.64-dev4 |
+| Closed | Not closed |
 | Where | tools/chim_tree_star.py (the star tree copies); the engine brush model passes |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 November 2026, in v0.0.64-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.64-dev3 (last seen) |
 | Severity | medium: a test-only tree method; it decides against this method |
 | Family | Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`) |
+| Feature | Vvardenfell exteriors (`exterior-world`) |
 | CHIM | Rendering and visibility ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | MiniWind v0.0.64-dev3 |
 | From commit | source caa123b, engine caa123b, CHIM world caa123b |
@@ -26,6 +33,7 @@
 
 Family: Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`). Far-plane fog, the skyline fill, distant sprites and resident ground. See [families](README.md#families).
 
+- [CHAMBER-FOG-HIDES-AKULAKHAN-72](CHAMBER-FOG-HIDES-AKULAKHAN-72.md): Akulakhan's Chamber: at the default indoor fog distance the giant and the rope bridge are not drawn from the entrance; only the red fog shows until within about 300 units
 - [CHIM-BRIDGE-POP-PIECES-44](CHIM-BRIDGE-POP-PIECES-44.md): Bridges pop into view piece by piece as the player approaches (Balmora)
 - [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): Roads and paths on the ground look blocky: each texture square is drawn with hard edges instead of blending into its neighbours
 - [FOG-TOWN-HEAVY-32](FOG-TOWN-HEAVY-32.md): Heavy fog at the Vivec Arena and in Balmora in v0.0.32-dev1

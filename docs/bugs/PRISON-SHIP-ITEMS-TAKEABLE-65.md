@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.66 at 2026-11-17 17:10 +0200: Seen again in the container count on the v0.0.66 release build and in the engine: nothing holds the use key before the release papers, so the Imperial Prison Ship's dishes are taken and, once its containers are aimable, its 46 barrels, crates and sacks would open. In the original nothing is taken and no container opens until the Inventory window is allowed: the release papers' script (CharGenStatsSheet) runs EnableInventoryMenu, and until then the game answers the use of a container, an item or a carryable light with nothing (OpenMW 0.53 mwclass/container.cpp Container::activate, mwworld/class.cpp Class::defaultItemActivate, mwclass/light.cpp). The ship is left behind before the papers, so its containers never open in the original; the census office's open after the papers.
 - Reported with v0.0.66 at 2026-11-17 18:41 +0200: PERSISTING, seen again on the v0.0.66 release in three pictures of the prison ship before the release papers: in the hold the hammock shows its name under the view, and the travel lantern its name with E: Take; on the upper deck a bottle shows its name with E: Take, and the bottles and baskets there can all be taken. The v0.0.67-dev1 build has the same code: the rule that stops the taking came after it. In the opening nothing on the ship is to be taken, and no item, container or piece of furniture there is to show a name or an action line.
@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 12 November 2026, in v0.0.65 |
+| Status | Fixed, since 28 November 2026, in v0.0.70-dev1 |
+| Last checked | 28 November 2026, in v0.0.69, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872), 28 November 2026. |
+| Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1; the maintainer's approval not recorded; fixed |
 | Where | The prison ship before the release papers, every deck: the items, containers and furniture of the hold and the upper deck (dishes, bottles, baskets, the travel lantern, the hammock) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 12 November 2026, in v0.0.65 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.67-dev2 |
 | Severity | high: the opening's limits do not hold: the ship's items can be carried off before the papers, against the game's own rules |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
+| Feature | Character creation (`chargen`) |
 | Playtest version | v0.0.65 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -40,6 +47,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | the v0.0.67-dev2 build | v0.0.67-dev2 (0d6f7ab7, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab) | 2026-11-18 | the delivered build holds 1fbdd6ee4 (git merge-base --is-ancestor) | the rule that nothing is taken or opened before the release papers reached a numbered build |
 | confirmed in play | two scripted play sessions | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | on the prison ship before the papers, on the release image with its own engine at 32 MB Fast: no placed object shows a name or an action line at any look; the Imperial weapons crate keeps its two kinds of item after the use key; beside the hold's tables, the lantern and a bed every dish, bucket and pillow in reach is still in place after the use key, and the player holds no bottle, spoon or lantern at the end | nothing on the ship is taken or opened before the release papers allow the inventory, as in the original |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-12 | v0.0.65 | noticed | v0.0.65 | - | - | - | maintainer | - |
+| 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-17 17:10 +0200 | v0.0.66 | seen again | - | - | - | - | - | Seen again in the container count on the v0.0.66 release build and in the engine: nothing holds the use key before the release papers, so the Imperial Prison Ship's dishes are taken and, once its containers are aimable, its 46 barrels ... |
+| 2026-11-17 18:41 +0200 | v0.0.66 | seen again | - | - | - | - | - | PERSISTING, seen again on the v0.0.66 release in three pictures of the prison ship before the release papers: in the hold the hammock shows its name under the view, and the travel lantern its name with E: Take; on the upper deck a bottle ... |
+| 2026-11-28 | v0.0.70-dev1 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-12: reported in v0.0.65
@@ -55,7 +72,7 @@ _Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 17 November 2026](#status-17-november-2026)
 - [Symptom](#symptom)
@@ -219,6 +236,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [DBG-SUPERSPEED-62](DBG-SUPERSPEED-62.md): A bare dbg superspeed does not toggle it, and stamina drains while it is on
 - [DBG-WEREWOLF-CHANGES-COUNTS-CALLS-68](DBG-WEREWOLF-CHANGES-COUNTS-CALLS-68.md): The debug werewolf status line counts every werewolf call of a script as a change of form, so a script calling it each frame makes the number climb by thousands
 - [DBG-WEREWOLF-STATUS-ARMS-MISREAD-68](DBG-WEREWOLF-STATUS-ARMS-MISREAD-68.md): The werewolf status printed an empty first-person arms set as the player's own, which read as the wrong arms drawn
+- [DEAD-BODY-FALLS-72](DEAD-BODY-FALLS-72.md): A dead body stays where its death played even when the ground under it goes away (it hangs in the air)
 - [DEBUG-MAP-SAVE-VALIDATION-32](DEBUG-MAP-SAVE-VALIDATION-32.md): After a debug map load of an open-world map the autosave fails validation; two of three also report Interior spawn blocked
 - [DIALOGUE-ADDON-TOPICS-NOT-PLAYABLE-67](DIALOGUE-ADDON-TOPICS-NOT-PLAYABLE-67.md): Missing: the Tribunal and Bloodmoon dialogue (topics, answers, changes to Morrowind) cannot be played: their speakers and places are not all in the game
 - [DIALOGUE-AGGRO-62](DIALOGUE-AGGRO-62.md): A robber whose answer ends in a threat does nothing once the talk closes
@@ -265,6 +283,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [FARGOTH-STASH-STUMP-69](FARGOTH-STASH-STUMP-69.md): Fargoth's hiding place, the hollow treestump in Seyda Neen, is drawn but cannot be opened, so the stash of the quest cannot be found
 - [FIGHT-STANCE-KEY-IGNORED-WHILE-RUNNING-67](FIGHT-STANCE-KEY-IGNORED-WHILE-RUNNING-67.md): While the run key is held, the key that readies the fight stance does nothing
 - [FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72](FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72.md): When Dagoth Ur's first form dies in the Facility Cavern, the death sparkles his script enables and plays do not appear
+- [FIRST-KILL-SPHERES-STILL-BLOCK-72](FIRST-KILL-SPHERES-STILL-BLOCK-72.md): After Dagoth Ur's first form dies, the two spherical doors turn open but still block the player: the Heart Ring behind them cannot be reached or taken
 - [FOCUS-EYE-INSIDE-ACTOR-BOX-68](FOCUS-EYE-INSIDE-ACTOR-BOX-68.md): The use key goes to a creature instead of the door under the crosshair when the player stands inside the creature's use box: the Unmarked Shipwreck's trapdoor cannot be used while a dreugh is near
 - [GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67](GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67.md): A script reading the player's angle on the z axis gets a value 90 degrees off the view
 - [GETEFFECT-TABLE-84-OF-143-68](GETEFFECT-TABLE-84-OF-143-68.md): GetEffect knew 84 of the game's 143 magic effects, three of them by another name than their game setting id
@@ -443,6 +462,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SAVE-TELEPORT-CHECKPOINT-38](SAVE-TELEPORT-CHECKPOINT-38.md): Successful teleport needs a safe destination checkpoint
 - [SAY-NO-ENTITY-SILENT-70](SAY-NO-ENTITY-SILENT-70.md): A script's spoken line from a door or other object drawn without an entity of its own is neither heard nor shown
 - [SCRIPT-ENABLED-ACTOR-NOT-DRAWN-62](SCRIPT-ENABLED-ACTOR-NOT-DRAWN-62.md): An actor a script enables in a loaded area is not drawn: the falling mage near Seyda Neen falls and dies unseen, his body searchable but invisible
+- [SCRIPT-GAINS-PAST-QUEUE-LOST-72](SCRIPT-GAINS-PAST-QUEUE-LOST-72.md): Items the player gains past the eighth in one frame do not start their scripts until the next area change: after the endgame debug start Keening's and Sunder's scripts never write their journal entry
 - [SCRIPT-LOOP-SOUND-DISABLED-OBJECT-61](SCRIPT-LOOP-SOUND-DISABLED-OBJECT-61.md): A looping script sound keeps playing after a script disables its object
 - [SCRIPTED-EVENT-FALLING-MAGE-61](SCRIPTED-EVENT-FALLING-MAGE-61.md): The falling mage north of Seyda Neen does not fall: he is in the world from the start and his scripted fall does not run
 - [SCRIPTED-EVENT-PAST-DRAW-DISTANCE-62](SCRIPTED-EVENT-PAST-DRAW-DISTANCE-62.md): The falling mage near Seyda Neen plays out past the default draw distance: on his platform and for most of his fall he is too far up to be drawn from anywhere the player can stand when his event starts
@@ -486,6 +506,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [WEREWOLF-BODY-NOT-DRAWN-63](WEREWOLF-BODY-NOT-DRAWN-63.md): A player turned into a werewolf by a script keeps his own body: the werewolf model is not drawn
 - [WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69](WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69.md): In werewolf form the player can still take items, open containers, read books and use activators, the view keeps his own eye height with no werewolf overlay or field of view, the HUD shows no werewolf icon, and the game's werewolf lines are not in the image
 - [WEREWOLF-KILLS-NOT-RESET-69](WEREWOLF-KILLS-NOT-RESET-69.md): The werewolf's kill count does not start again at zero when the player changes into the werewolf, so a script that asks for this night's kills reads every kill since the first change
+- [WEREWOLF-ROBE-STATS-ONLY-SPEED-70](WEREWOLF-ROBE-STATS-ONLY-SPEED-70.md): Wearing the werewolf robe given by the debug command raises only Speed in the statistics window; what the original gives for wearing it is not yet checked
 - [WEREWOLF-RUN-SPEED-63](WEREWOLF-RUN-SPEED-63.md): A player in werewolf form runs at his normal run speed: the werewolf run multiplier is not applied
 - [WEREWOLF-SET-KEPT-WITH-TORCH-68](WEREWOLF-SET-KEPT-WITH-TORCH-68.md): With a torch carried, taking the werewolf robe off by hand kept the werewolf's body and arms in memory until the torch was put away
 - [WEREWOLF-STATS-FORTIFY-ON-TOP-69](WEREWOLF-STATS-FORTIFY-ON-TOP-69.md): In werewolf form a fortified attribute stays fortified on top of the werewolf's value: with a birthsign's Speed bonus the werewolf's Speed read 115 where the game's settings give 90

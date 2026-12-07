@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 30 October 2026, in v0.0.56 |
+| Status | Unknown (stale), since 3 November 2026, in v0.0.59 |
+| Last checked | 30 October 2026, in v0.0.56, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.56 (15 releases); the last look: first noticed, 30 October 2026. |
+| Filed | By the maintainer, on 31 October 2026, time not recorded, in v0.0.57 |
+| Closed | Not closed |
 | Where | Levelled creature references (6,352): tools/ambient_lut.py, aw_ambient.c |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 30 October 2026, in v0.0.56 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.56 (last seen) |
 | Severity | high: most wild creatures the player meets (mud crabs, cliff racers, kagouti) stand still and never attack |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Spawning by script (`spawning`) |
 | Playtest version | v0.0.56 release |
 | From commit | source c8f7da3, engine c8f7da3, CHIM world c8f7da3 |
 | CHIM engine version | CHIM 0.2.2, engine c8f7da3, world format unknown |

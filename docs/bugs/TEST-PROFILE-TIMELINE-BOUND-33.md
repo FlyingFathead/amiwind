@@ -4,20 +4,35 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | gate:suite |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
+| Last checked | 20 October 2026 13:59 UTC, in v0.0.46-dev1, a report |
+| Status reason | Not seen or checked since v0.0.46-dev1 (25 releases); the last look: a sighting, 20 October 2026. |
+| Filed | By a build check, on 9 October 2026, time not recorded, in v0.0.33 |
+| Closed | Not closed |
 | Where | tests/test_build_profile.py test_cpu_and_wall_of_a_stage_and_all_its_children |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev, v0.0.46-dev1 (last seen) |
 | Severity | low: No effect on the game or builds; a gate failure without a defect (1.99606 s summed samples against a 1.996 s bound). |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-09 | v0.0.33 | filed | - | - | - | - | a build check | - |
+| 2026-10-09 | v0.0.33-dev | noticed | - | - | - | - | gate:suite | - |
+| 2026-10-20 16:59 +0300 | v0.0.46-dev1 | seen again | - | - | - | - | - | gate 3336 on a host running a 24-core build: timeline sum 2.179 s against CPU 2.163 + 0.2 bound; allowance now scales with the CPU |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -180,6 +195,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

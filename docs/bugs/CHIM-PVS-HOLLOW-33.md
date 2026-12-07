@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 8 October 2026, in v0.0.33-dev |
+| Status | Unknown (stale), in v0.0.36 (date not recorded) |
+| Last checked | 8 October 2026, in v0.0.33-dev, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.33-dev (38 releases); the last look: first noticed, 8 October 2026. |
+| Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | Not closed |
 | Where | CHIM chunk visibility (tools/chim/visibility.py), Balmora |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev (last seen) |
 | Severity | medium: Chunk and placement visibility culls little in Balmora because house collision shells are hollow; a performance limit. |
 | Family | CHIM world streamer (`chim-streamer`) |
+| Feature | Vvardenfell exteriors (`exterior-world`) |
 | CHIM | Stairs and collision on CHIM worlds ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source unknown, engine unknown, CHIM world unknown |
@@ -253,6 +260,7 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 - [IMAGE-ROOM-MAPS-SKIP-PASSES-48](IMAGE-ROOM-MAPS-SKIP-PASSES-48.md): CHIM rooms were installed before the image passes that write a room worldspawn, so CHIM room maps would miss interior sky, hand metadata and cell numbers
 - [OCEAN-APRON-EXPANSION-HEIGHTLESS-68](OCEAN-APRON-EXPANSION-HEIGHTLESS-68.md): The world build stops on an expansion land record without heights next to the open sea
 - [OUTDOOR-DISABLE-NOT-HIDDEN-68](OUTDOOR-DISABLE-NOT-HIDDEN-68.md): Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light
+- [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md): In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full
 - [WORLD-REGION-NAMES-VF-ONLY-64](WORLD-REGION-NAMES-VF-ONLY-64.md): The open-world region directory accepts only Vvardenfell region names
 - [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): The in-game world map covers Vvardenfell only
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 15 November 2026, in v0.0.66-dev2 |
+| Status | Open, since 15 November 2026, in v0.0.66-dev2 |
+| Last checked | 28 November 2026 16:52 UTC, in v0.0.69, a report |
+| Status reason | Fixed in source in v0.0.72-dev5 (3dbf7902, after v0.0.72-dev4), 5 December 2026; not in a release yet. |
+| Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | Not closed |
 | Where | Seyda Neen, the census courtyard (maps/sncourt-chim.chim), the arrival from door 119665 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 15 November 2026, in v0.0.66-dev2 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.66-dev2 (last seen) |
 | Severity | low: the player is moved out and can go on; it was seen once in two arrivals |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | 2026_11_14_v0.0.66-dev2_full-v0.0.66-dev2_3988c6e |
 | From commit | source and engine 3988c6e |
 | CHIM engine version | none: legacy engine |
@@ -28,6 +35,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev5 (3dbf7902, after v0.0.72-dev4) | 2026-12-05 | gate 15741 | a special map's boundary walls hold the player alone: residents and creatures pass them and walk their own path grid routes, so no body is held in a wall; the stuck search names the body it checks (player or not) |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | a build check | - |
+| 2026-11-15 | v0.0.66-dev2 | noticed | 2026_11_14_v0.0.66-dev2_full-v0.0.66-dev2_3988c6e | - | - | - | test | - |
+| 2026-11-28 18:52 +0200 | v0.0.69 | seen again | - | - | - | - | - | Seen again in the opening journeys of the delivered builds: in 10 of the 15 from v0.0.68-dev8 to v0.0.69 the console prints between 1 and 120 player-stuck lines while the census courtyard is loaded, on the way out to it and back; the ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

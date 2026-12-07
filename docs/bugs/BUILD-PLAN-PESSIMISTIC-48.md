@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## Reported 3 times before the fix
 
 - Reported with v0.0.52-dev3 at 2026-10-26 13:21 +0200: PERSISTING: the dev3 plan said about 12h06m (chim 5h47m, room batches 5h39m on 1 worker); dev2 with the same plan shape (11h29m) really took 1h12m (chim 40m52s, room batches 35m54s).
 - Reported with v0.0.54-dev2 at 2026-10-28 01:48 +0200: PERSISTING (28 October 2026): the plan check of the v0.0.54-dev2 full build said expected wall about 15h33m, every stage at 1 of 22 workers (chim 5h57m, room batches 5h39m), because two other builds held memory at check time (12 of 47 GiB free); alone on its 36 GB lease chim has room for about 20 workers. The plan reports a worst case as the expected time and treats memory held by other builds as permanent.
@@ -14,16 +14,22 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 24 October 2026, in v0.0.48-rc1 |
+| Status | Fixed, since 17 November 2026, in v0.0.66 |
+| Last checked | 15 November 2026, in v0.0.66-dev3, a build, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a build, v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1, 15 November 2026. |
+| Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.48 |
+| Closed | By someone not recorded, on 17 November 2026, time not recorded, in v0.0.66; the maintainer's approval not recorded; fixed (48bedc7) |
 | Where | tools/resource_plan.py plan(): beside memory |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 24 October 2026, in v0.0.48-rc1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.66-dev3 |
 | Severity | medium: A plan that says 15 hours for a build of 90 minutes wakes the session for nothing. |
 | Family | Build speed (`build-speed`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Fix commit | `48bedc7c` |
-| Fixed on | 2026-11-13 |
 | Planning item | `NEW-WORK-FIRST-66` |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_24_v0.0.48-rc1_rc1-try3_5138d022 |
@@ -45,6 +51,17 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1 | 2026-11-15 | the delivered build | the first build that holds 48bedc7c |
 | confirmed by a build | a numbered build | v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1 | 2026-11-15 | the build log's resource plan and the build's own time | the plan said about 22 minutes (stages added up) for a build that took 26, where the v0.0.66-dev2 plan had said about 15 hours 55 minutes; a builder fix, no play check applies |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-24 | v0.0.48 | filed | - | - | - | - | a build check | - |
+| 2026-10-24 | v0.0.48-rc1 | noticed | 2026_10_24_v0.0.48-rc1_rc1-try3_5138d022 | - | - | - | build | - |
+| 2026-10-26 13:21 +0200 | v0.0.52-dev3 | seen again | - | - | - | - | - | PERSISTING: the dev3 plan said about 12h06m (chim 5h47m, room batches 5h39m on 1 worker); dev2 with the same plan shape (11h29m) really took 1h12m (chim 40m52s, room batches 35m54s). |
+| 2026-10-28 01:48 +0200 | v0.0.54-dev2 | seen again | - | - | - | - | - | PERSISTING (28 October 2026): the plan check of the v0.0.54-dev2 full build said expected wall about 15h33m, every stage at 1 of 22 workers (chim 5h57m, room batches 5h39m), because two other builds held memory at check time (12 of 47 GiB ... |
+| 2026-11-13 20:08 +0000 | v0.0.66-dev2 | seen again | - | - | - | - | - | PERSISTING: the v0.0.66-dev2 plan said about 15h55m (each stage's history in full rebuilds added up; room batches 7.0 h, player view 2.6 h, chim 2.0 h, actor library 1.5 h) while the unit forecast against the dev1 run is about 1 h plus the ... |
+| 2026-11-17 | v0.0.66 | fixed | 48bedc7 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-24: reported in v0.0.48-rc1
@@ -62,7 +79,7 @@ _Last updated with AmiWind v0.0.54 (28 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Reported 3 times before the fix](#reported-3-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 28 October 2026](#status-28-october-2026)
 - [Symptom](#symptom)
@@ -136,6 +153,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-ACTOR-CENSUS-ALLOW-LATE-69](BUILD-ACTOR-CENSUS-ALLOW-LATE-69.md): A wrong allowance of the placed actor census stops a build only in its last stage, after the world stages
 - [BUILD-ACTOR-LIBRARY-SHARE-RACE-67](BUILD-ACTOR-LIBRARY-SHARE-RACE-67.md): The actor library stage's two pools wrote their worker share through one temporary file name: a write found its file gone
 - [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running
+- [BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72](BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72.md): The actor library waits for world stages that only replay cached work, because its reused town stages wait for other stages to rewrite their files
 - [BUILD-AGA-AT-TEXT-LIMIT-60](BUILD-AGA-AT-TEXT-LIMIT-60.md): tools/build_aga.py is 7 bytes under the release text size limit: the next change to it fails the gate unless a stage is split out
 - [BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68](BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68.md): A scene palette change re-bakes every Balmora interior room and resident although about half the rooms and all residents come out byte for byte the same
 - [BUILD-BODY-BAKE-SLOWER-44](BUILD-BODY-BAKE-SLOWER-44.md): The image step's player body bake ran 42 % slower than its baseline with the same 40 bodies
@@ -234,6 +252,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - BUILD-PLAN-HISTORY-ROW-CORRUPT-54 (no report page): The resource plan refuses every 16 GiB build: the mwscript stage is priced at 32,412 MiB from one corrupt history row, while its largest process measured 277 MiB
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)
 - [BUILD-PLAYER-VIEW-UNITS-REKEYED-66](BUILD-PLAYER-VIEW-UNITS-REKEYED-66.md): The layer-view unit keys re-keyed every player view unit: the first dev2 build baked all 80 again
@@ -266,6 +285,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-REUSE-STOP-WHOLE-STAGE-64](BUILD-REUSE-STOP-WHOLE-STAGE-64.md): The reuse preflight lets a long stage run again in full without a stop when its key changed
 - [BUILD-REUSE-TMP-UNDECLARED-33](BUILD-REUSE-TMP-UNDECLARED-33.md): A stage that runs while a reused stage is copied becomes non-reusable
 - [BUILD-REUSE-VERIFY-DISK-48](BUILD-REUSE-VERIFY-DISK-48.md): Reusing the chim stage reads and hashes all 9.35 GB of its outputs again: 78 s at 1.7 of 11 cores, counted as an underused stage
+- [BUILD-REUSE-VERIFY-UNDER-CORES-72](BUILD-REUSE-VERIFY-UNDER-CORES-72.md): Taking over a large reused stage checks its 12.7 GB of stored files on 8 threads and about 1.5 cores, holding the build for about 5 minutes
 - [BUILD-ROOM-ACTOR-KEY-SWITCH-64](BUILD-ROOM-ACTOR-KEY-SWITCH-64.md): The image step fitted all 2,342 room residents again: the room-actor cache key moved and the reuse preflight did not see that cache
 - [BUILD-ROOM-BATCHES-UNDERUSED-54](BUILD-ROOM-BATCHES-UNDERUSED-54.md): The chim-room-batches stage ran 43.5 minutes at 9 of 24 cores in the v0.0.54-dev2 full build
 - [BUILD-ROOM-MODELS-WHOLE-PACKS-70](BUILD-ROOM-MODELS-WHOLE-PACKS-70.md): The builder takes a CHIM room's models out of whole packs: one pass over a full image's rooms reads about 300 GB for a few megabytes
@@ -319,6 +339,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [GC-RUN-WALK-ONE-CORE-68](GC-RUN-WALK-ONE-CORE-68.md): The garbage collector walks the run folders one after another on one core (about six minutes on a large build volume)
 - [GUARD-TORCH-SCRATCH-SERIAL-67](GUARD-TORCH-SCRATCH-SERIAL-67.md): From scratch, the guard torch step bakes the six boat guard models one after another only to skip every one of them
 - [HARVEST-CHIM-COVERAGE-ONE-AREA-48](HARVEST-CHIM-COVERAGE-ONE-AREA-48.md): The image step harvest coverage check failed on every CHIM world of one area (every MiniWind sandbox of one town)
+- [HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72](HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72.md): The build cannot bake the Heart of Lorkhan when its table runs at 24 frames a second: its idle is longer than a group can take
 - [IMAGE-BIGGER-THAN-ORIGINAL-62](IMAGE-BIGGER-THAN-ORIGINAL-62.md): The game image (3,022 MB in v0.0.62) is bigger than the original game data it is made from (1.93 GB)
 - [IMAGE-FORMAT-EFFECTS-AWE-66](IMAGE-FORMAT-EFFECTS-AWE-66.md): The image step's format check did not know the active-effect icon file, and stopped the build at its end
 - [IMAGE-GUARD-TORCHES-SLOW-66](IMAGE-GUARD-TORCHES-SLOW-66.md): The image step's torch guards bake took 3.4 times as long, and the step ran on under half its cores

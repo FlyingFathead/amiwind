@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 26 October 2026, in v0.0.53-dev2 |
+| Status | Unknown (stale), since 29 October 2026, in v0.0.56 |
+| Last checked | 26 October 2026, in v0.0.53-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.53-dev2 (18 releases); the last look: first noticed, 26 October 2026. |
+| Filed | By the maintainer, on 27 October 2026, time not recorded, in v0.0.53 |
+| Closed | Not closed |
 | Where | --custom-ost (tools/halloween_cast.py, build_aga), aw music custom (aw_music.c) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 October 2026, in v0.0.53-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.53-dev2 (last seen) |
 | Severity | medium: The Halloween scene played the playlist track instead of the user track |
 | Family | Music and sound (`audio`) |
+| Feature | Sound effects (`sound-effects`) |
 | Playtest version | v0.0.53-dev2-miniwind-halloween-3f19fc4b |
 | From commit | source 3f19fc4, engine 3f19fc4, CHIM world 3f19fc4 |
 | CHIM engine version | CHIM 0.2.2, engine 3f19fc4, world format 0.13 |

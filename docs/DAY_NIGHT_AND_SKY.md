@@ -1,6 +1,6 @@
 # Trees and Grass, Day and Night
 
-_Last updated with AmiWind v0.0.70-dev7 (30 November 2026)._
+_Last updated with AmiWind v0.0.72-dev7 (6 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -172,7 +172,15 @@ Interior fog (v0.0.54, [INTERIOR-FOG-UNUSED-51](bugs/README.md)): every interior
 (`id1/world/interior-fog.awf`, world UI stage, one row per room with a density above 0, by the room's map name) now
 fogs the room. Rule from OpenMW file `apps/openmw/mwrender/fogmanager.cpp` with its default settings: linear fog from
 the viewing distance times (1 - density) to the viewing distance, 7,168 original units; no fog at density 0. The
-same palette fog pass as outdoors; `aw_fog 2` keeps the fog outdoors only (interiors as before).
+same palette fog pass as outdoors; `aw_fog 2` keeps the fog outdoors only (interiors as before). Since v0.0.72 the
+table is format AWF2: each 24-byte row also carries the room's own record, a flags byte (byte 20), the room's palette
+set (byte 21) and two reserved bytes (22 and 23). Flag 1 (bit 0) marks the rooms where the red light tint keeps its
+floor (`aw_red_tint_floor`; the rooms are listed in `config/red-tint-floor-rooms.json`, empty today: Akulakhan's
+Chamber keeps the floor through its palette set). Byte 21 is the index of the room's palette set (0 the shared one;
+[palettes per area](PALETTE_PER_AREA.md), `config/palette-sets.json`, today Akulakhan's Chamber's set 2). Such a room
+has a row even when it has no fog (density 0). Flag bits 1 to 7 and bytes 22 and 23 are reserved: the builder writes
+them as 0 and refuses a table where any of them is set, and the engine reads flag bit 0 and byte 21 alone. The engine
+still reads an older AWF1 table (20-byte rows), where no room is flagged and every room uses the shared set.
 
 Flickering flames (v0.0.54): the night lamps of class torch, fire and candle and the guards' torches now flicker as
 the baked flame lights already did: their reach follows lightstyle 33, the string `tools/light_sources.py` makes from

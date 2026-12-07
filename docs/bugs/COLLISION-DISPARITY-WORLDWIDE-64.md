@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 10 November 2026, in v0.0.64-dev3 |
+| Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
+| Last checked | 10 November 2026 22:49 UTC, in v0.0.64-dev4, a report |
+| Status reason | Not seen or checked since v0.0.64-dev4 (7 releases); the last look: a sighting, 10 November 2026. |
+| Filed | By the maintainer, on 11 November 2026, time not recorded, in v0.0.64 |
+| Closed | Not closed |
 | Where | converter collision hulls and clipnode chains of placed models in the CHIM stores |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 November 2026, in v0.0.64-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.64-dev3 (last seen) |
 | Severity | high: traces near such models walk hundreds to thousands of clipnodes and 123.8 MB of collision sits beside 145.8 MB of drawing in the flagged models alone |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 | CHIM | Performance ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_11_10_v0.0.64-dev3_full-v0.0.64-dev3_bf2743f |
 | From commit | source bf2743f, engine bf2743f, CHIM world bf2743f |
@@ -24,6 +31,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-10 | v0.0.64-dev3 | noticed | 2026_11_10_v0.0.64-dev3_full-v0.0.64-dev3_bf2743f | - | - | - | maintainer | - |
+| 2026-11-11 00:49 +0200 | v0.0.64-dev4 | seen again | - | - | - | - | - | Measured on 10 sample models: collision pieces are already fewer than drawn triangles (the Heart Chamber bridge: 1,412 pieces for 1,863 triangles), and coplanar plates are already merged. |
+| 2026-11-11 | v0.0.64 | filed | - | - | - | - | the maintainer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

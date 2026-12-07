@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 16 November 2026, in v0.0.66-dev12 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 22 November 2026 10:20 UTC, in v0.0.68-dev6, a report |
+| Status reason | Not seen or checked since v0.0.68-dev6 (3 releases); the last look: a sighting, 22 November 2026. |
+| Filed | By someone not recorded, on 17 November 2026, time not recorded, in v0.0.66 |
+| Closed | Not closed |
 | Where | tools/mwscript/plan.py PLANNED_COPIES (the copies the scripts' Place calls can make, per scripted Place row, in one map) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 16 November 2026, in v0.0.66-dev12 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.66-dev12 (last seen) |
 | Severity | medium: a script that places a fifth copy of one scripted object in one map loses it; the game has no such script that is known to need it yet |
 | Family | Engine table limits (`engine-limits`) |
+| Feature | Spawning by script (`spawning`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 798a9df |
 | CHIM engine version | none: legacy engine |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-16 | v0.0.66-dev12 | noticed | source | - | - | - | review | - |
+| 2026-11-17 | v0.0.66 | filed | - | - | - | - | someone not recorded | - |
+| 2026-11-22 12:20 +0200 | v0.0.68-dev6 | seen again | - | - | - | - | - | Still so in the source of v0.0.68-dev6 (read from the source, not yet proven in play). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -60,6 +75,7 @@ Family: Engine table limits (`engine-limits`). Fixed engine tables (models, enti
 - [ENTITY-DIAGNOSTIC-009](ENTITY-DIAGNOSTIC-009.md): Entity-exhaustion warning reports the high-water count as live slots
 - [ENTITY-EXHAUSTION-007](ENTITY-EXHAUSTION-007.md): Entity slot exhaustion terminated the game with Sys_Error
 - [ERICW-TEXINFO-SIGNED-31](ERICW-TEXINFO-SIGNED-31.md): ericw vis crashes and ericw light leaves faces unlit above texinfo 32,767
+- [FENCE-LIST-FULL-ROOM-FACES-SOLID-72](FENCE-LIST-FULL-ROOM-FACES-SOLID-72.md): In rooms with more than 384 see-through faces in view, the faces past the engine's per-frame list are drawn solid, their holes black: a Vivec Canalworks waterfall sheet shows as a black panel
 - [FLAMES-CAP-31](FLAMES-CAP-31.md): Static flames above 128 per map are silently dropped
 - [FLORA-ENTITY-001](FLORA-ENTITY-001.md): Dense vegetation exceeds the per-map entity reserve
 - [FLORA-RESERVE-002](FLORA-RESERVE-002.md): Two world flora maps exceed storage and clipnode reserves
@@ -76,6 +92,7 @@ Family: Engine table limits (`engine-limits`). Fixed engine tables (models, enti
 - [MWVM-INSTANCES-256-66](MWVM-INSTANCES-256-66.md): At most 256 scripted objects run per loaded map: a map with more leaves the rest without their scripts
 - [MWVM-PARKING-STORE-SMALL-66](MWVM-PARKING-STORE-SMALL-66.md): The store that keeps script values of unloaded maps holds 2,304 objects and 8,192 values: with the expansions the game has about 3,278 scripted objects with about 11,000 values
 - [NET-VIVEC-ENTITY-PACKET-OVERFLOW-66](NET-VIVEC-ENTITY-PACKET-OVERFLOW-66.md): In Vivec the server's entity update overflows the client datagram every frame: packet overflow printed 1,938 times during one 45-second stay
+- [REDUCE-CEILING-GL-HEADER-LIMIT-72](REDUCE-CEILING-GL-HEADER-LIMIT-72.md): The actor model reduction's upper search limit of 2,048 triangles, described as the engine's limit, comes from a renderer header the engine does not build; the engine allows any triangle count on at most 2,000 stored vertices
 - [RENDER-SURFACE-OVERFLOW-SILENT-36](RENDER-SURFACE-OVERFLOW-SILENT-36.md): Faces past r_maxsurfs (12,288) or edges past r_maxedges (24,576) are dropped without a warning: Vivec views send up to 37,112 placement faces
 - [RENDER-VISEDICTS-OVERFLOW-32](RENDER-VISEDICTS-OVERFLOW-32.md): Entities beyond MAX_VISEDICTS (1,112) are dropped silently
 - [SAVE-ACTOR-ROWS-256-66](SAVE-ACTOR-ROWS-256-66.md): The save keeps at most 256 saved actor rows: at the 256th row the capture stops and the rest of that place's NPCs (their greetings, place and health) are left out of the save without a word; only NPCs were looked at

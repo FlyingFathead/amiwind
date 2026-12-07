@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 17 November 2026, in v0.0.66 |
+| Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
+| Last checked | 17 November 2026, in v0.0.66, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.66 (5 releases); the last look: first noticed, 17 November 2026. |
+| Filed | By the developer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
+| Closed | Not closed |
 | Where | Any map change soon after an arrival: in the v0.0.66 delivery smoke, 16 of Seyda Neen's 53 queued creatures were still waiting when Balmora started |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.66 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.66 (last seen) |
 | Severity | medium: creatures of one place appear at odd spots of another, and the first place lacks them |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | v0.0.66 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

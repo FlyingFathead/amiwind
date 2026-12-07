@@ -46,6 +46,12 @@ enum {AW_ANIM_DRY, AW_ANIM_WADE, AW_ANIM_SWIMMING, AW_ANIM_MEDIA};
  * security sounds' on entities of their own; nothing else uses 7. */
 #define AW_ANIM_FEET_CHANNEL 7
 #define AW_ANIM_EVENTS 24
+/* The frames of one layout group at most: its count is an unsigned char (aw_anim_group_t; the builder's
+ * creature_tables.LAYOUT_MAX and actor_frames.audit_payload for a skeletal actor; an alias model's and an NPC table's
+ * groups stay within 64 in the builder). 64 before HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72: the Heart of Lorkhan's table
+ * at 24 frames a second has a 102-frame idle and a 103-frame death. Events and footsteps play on a group's frames 0..31
+ * only (the 32-bit crossed mask, AW_AnimEvents). */
+#define AW_ANIM_GROUP_FRAMES 255
 #define AW_ANIM_SOUND_NAME 40
 #define AW_ANIM_MOVER_NAME 64     /* MAX_QPATH */
 /* Voice barks (the original's voice topics; docs/ANIMATION.md "Voices") */
@@ -100,7 +106,7 @@ int AW_AnimPlayerMoveGroup(const aw_anim_t *a,float speed,int swimming,int ready
 /* 1 when the layout has both swim groups (swim, swimidle): the body it animates can swim (SWIM-BAKED-CLOTHES-60). */
 int AW_AnimSwims(const aw_anim_t *a);
 /* Advance by dt seconds at rate; returns the frame. *crossed gets a bit per
- * group frame index entered (loop groups wrap; one-shot groups hold the last). */
+ * group frame index entered, frames 0..31 only (loop groups wrap; one-shot groups hold the last). */
 int AW_AnimAdvance(const aw_anim_t *a,aw_anim_play_t *p,int group,float dt,float rate,unsigned long *crossed);
 /* Preserve the leg-cycle fraction when switching normal/ready player stance. */
 int AW_AnimPlayerAdvance(const aw_anim_t *a,aw_anim_play_t *p,int group,float dt,float rate);

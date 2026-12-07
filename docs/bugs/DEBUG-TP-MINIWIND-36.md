@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 11 October 2026, in v0.0.36-dev4 |
+| Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
+| Last checked | 7 November 2026 04:16 UTC, in v0.0.62-dev1, a report |
+| Status reason | Not seen or checked since v0.0.62-dev1 (9 releases); the last look: a sighting, 7 November 2026. |
+| Filed | By the developer, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | Not closed |
 | Where | aw_scene.c teleport_command, aw_world.c AW_WorldMapTarget (world/regions.awr) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 October 2026, in v0.0.36-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.36-dev4 (last seen) |
 | Severity | low: test sessions only: evidence poses in MiniWind sandboxes need noclip and aw_view instead |
 | Family | Debug commands and remote control (`debug-commands`) |
+| Feature | The Toolkit and the project's tools (`tooling`) |
 | Playtest version | MiniWind v0.0.36-dev4 |
 | From commit | source 1b5e0aa, engine 1b5e0aa, CHIM world 1b5e0aa |
 | CHIM engine version | CHIM 0.1.0, engine 1b5e0aa, world format 0.7 |
@@ -30,6 +37,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | the developer | - |
+| 2026-10-11 | v0.0.36-dev4 | noticed | MiniWind v0.0.36-dev4 | - | - | - | developer | - |
+| 2026-10-30 07:07 +0200 | v0.0.57-dev1 | seen again | - | - | - | - | - | Balmora exterior MiniWind 2a3284a: every dbg tp X Y unavailable, also beside the player; the new settlement list (dbg tp, TP-PICKER-57) therefore takes you nowhere on a MiniWind; full dev1 image works |
+| 2026-11-07 06:16 +0200 | v0.0.62-dev1 | seen again | - | - | - | - | - | Seyda Neen CHIM MiniWind b3bf27ea: dbg tp X Y refused (no map on this disk holds that point); scripted checks moved with noclip + aw_view |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -124,6 +140,7 @@ To do: the MiniWind test method uses coordinate teleports for its evidence poses
 
 Family: Debug commands and remote control (`debug-commands`). dbg commands, teleports, debug map loads and the remote console. See [families](README.md#families).
 
+- [ACTOR-SCENE-FEET-OUT-OF-FRAME-52](ACTOR-SCENE-FEET-OUT-OF-FRAME-52.md): In a rendered actor scene the actors are cut off at the bottom of the frame from the first frame on; the camera needs to tilt down
 - [AW-20260928-14](AW-20260928-14.md): Master debug toggle omits coordinates
 - [COMPANION-PICK-RMB-33](COMPANION-PICK-RMB-33.md): The right mouse button does not pick a companion: "MOUSE3 is unbound"
 - [CONSOLE-CATALOGUE-MISSES-COMMANDS-72](CONSOLE-CATALOGUE-MISSES-COMMANDS-72.md): The console command catalogue, which feeds the in-game help and the console commands page, leaves out 46 of the engine's commands and 187 of its settings
@@ -133,6 +150,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [CONSOLE-GETPOS-SCRATCH-ORIGIN-66](CONSOLE-GETPOS-SCRATCH-ORIGIN-66.md): The console's GetPos on an actor answers a point near 0 instead of where the actor stands (dagoth_ur_2->getpos y read -0.43 while he stood at y 3700)
 - [CONSOLE-SHOWVARS-SCRATCH-INSTANCE-66](CONSOLE-SHOWVARS-SCRATCH-INSTANCE-66.md): The console's ShowVars on a reference prints the console's own empty instance, not the reference's script (heart_akulakhan->sv: script 0, 0 locals)
 - [CONSOLE-TP-ROOM-NAME-63](CONSOLE-TP-ROOM-NAME-63.md): The console teleport to a room map name stays in the current town instead of entering the room
+- [DBG-AW-NEREVARINE-HANDS-EMPTY-72](DBG-AW-NEREVARINE-HANDS-EMPTY-72.md): The endgame debug start leaves Sunder and the tower shield in the pack: they are put on before the player's body has loaded again after the race change
 - [DBG-CAM-ORBIT-FAR-TARGET-68](DBG-CAM-ORBIT-FAR-TARGET-68.md): The debug orbit camera refuses a placed model farther than a few hundred units away although it fills the crosshair: it looks for its centre only in the collision near the player
 - [DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68](DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68.md): `dbg combat calm` ends the fights but leaves the actors marked as hostile, so they still refuse to talk
 - [DBG-CONTAINER-AIM-NO-SPOT-59](DBG-CONTAINER-AIM-NO-SPOT-59.md): aw_placed container aim finds no standing spot the room collision accepts in Arrille's Tradehouse

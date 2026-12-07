@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 November 2026, in v0.0.62-dev1 |
+| Status | Fixed, since 5 December 2026, in v0.0.72-dev4 |
+| Last checked | 5 December 2026, in v0.0.72-dev4, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev4 (1d7ed40), 5 December 2026. |
+| Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
+| Closed | By someone not recorded, on 5 December 2026, time not recorded, in v0.0.72-dev4; the maintainer's approval not recorded; fixed (5a5653b) |
 | Where | Engine: activation target choice; Census and Excise Office, the candle near Sellus Gravius |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.62-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.67-dev3 |
 | Severity | high: items next to people and bodies cannot be taken at all; a quest item such as a journal by a body blocks progress |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | v0.0.62-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format unknown |
@@ -33,6 +40,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 | the delivered build's commit holds the fix commit 5a5653bb (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | fixed in source | a gated commit | v0.0.67-dev3 (5a5653bb) | 2026-12-03 | gate 11721 | the item that carried the fix is finished |
 | confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | an emulator session at 32 MB Fast RAM in the Census and Excise Office: the crosshair on the candlestick beside Sellus Gravius, who stood 31 units away, then the use key | The focus was the candlestick, not the person: the prompt offered to steal it and the use key took it (one item taken, counted as stolen). The arrest talk that followed the theft is the original behaviour. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-07 | v0.0.62-dev1 | noticed | v0.0.62-dev1 | - | - | - | maintainer | - |
+| 2026-11-09 | v0.0.62 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-18 18:30 +0200 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again in Mournhold, Royal Palace: Guards' Quarters (a test build of v0.0.67-dev2 with Mournhold's districts, 32 MB Fast RAM): entered by the courtyard's door, the player stands at the arrival point of the room's door back to the Royal ... |
+| 2026-12-05 | v0.0.72-dev4 | fixed | 5a5653b | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -145,6 +161,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [MAP-RIGHT-DRAG-29](MAP-RIGHT-DRAG-29.md): Advertised right-drag does not pan teleport map
 - [MAP-SPOTS-28](MAP-SPOTS-28.md): In-game map screen has white/yellow spots
 - [MAP-WORLD-TAB-BLANK-67](MAP-WORLD-TAB-BLANK-67.md): The World tab of the in-game map draws no land: only the player arrow and the place markers show on a blank background
+- [MENU-LOGO-LINE-THROUGH-32](MENU-LOGO-LINE-THROUGH-32.md): In the options menu a horizontal line is drawn at the AmiWind logo; a divider belongs underneath the logo or not at all
 - [MENU-PALETTE-RED-CAST-68](MENU-PALETTE-RED-CAST-68.md): The map screen, the inventory and the item icons have a red cast since the scene palette change for ice and snow
 - [MSGBOX-NO-CURSOR-62](MSGBOX-NO-CURSOR-62.md): The death message box shows no mouse cursor
 - [NAMED-ACTIVATOR-FOCUS-66](NAMED-ACTIVATOR-FOCUS-66.md): Named objects such as beds and shrines show no name when looked at
@@ -163,6 +180,8 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - QUICKSAVE-NO-PROFILE-SILENT-57 (no report page): Quicksave says nothing when no character profile is chosen (a game started from the console with map), while quickload says why
 - [RACE-MENU-OK-HIGHLIGHT-65](RACE-MENU-OK-HIGHLIGHT-65.md): The OK box of the character windows shows no highlight when the keys reach it
 - RAM-WARNING-BOX-52 (no report page): Requested: under 32 MB of Fast RAM a WARNING message box for a few seconds before the AmiWind logo
+- [REST-ENEMIES-MESSAGE-WORDING-72](REST-ENEMIES-MESSAGE-WORDING-72.md): The message that refuses a rest with enemies near reads as one run-on sentence; the original's exact wording and punctuation are not yet compared
+- [ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72](ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72.md): In Akulakhan's Chamber a rope bridge shows its name when looked at, although nothing can be done with it; whether the original shows it is not yet checked
 - [SHIP-PROMPTS-WORLD-NOT-HELD-72](SHIP-PROMPTS-WORLD-NOT-HELD-72.md): The world keeps running behind the name window and the guard's movement box on the prison ship
 - [SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72](SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72.md): In a shrine's blessing box two button labels are wider than their buttons and run over the frames beside them
 - [SIGNPOST-NAMES-MISSING-65](SIGNPOST-NAMES-MISSING-65.md): Signposts do not show what they read when the player looks at them

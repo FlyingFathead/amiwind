@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 13 November 2026, in v0.0.65 |
+| Status | Fixed, since 4 December 2026, in v0.0.72-dev2 |
+| Last checked | 3 December 2026, in v0.0.71, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884), 3 December 2026. |
+| Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | By someone not recorded, on 4 December 2026, time not recorded, in v0.0.72-dev2; the maintainer's approval not recorded; fixed (a834c0a) |
 | Where | The road signposts (Balmora and everywhere) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.65 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.70-dev4 |
 | Severity | medium: the signs that name the roads' destinations tell the player nothing |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
+| Feature | Signposts: the place a board points to (`signposts`) |
 | Playtest version | v0.0.65 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -31,6 +38,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.70-dev4 (a834c0a0) | 2026-11-29 | gate 14201 | a looked-at signpost board, sign or other named object is the one focus at its distance with its name shown, the use spent on it, as in the original; in-game check left |
 | shipped | a numbered build | v0.0.70-dev4 (2937213, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213) | 2026-11-29 | the delivered build's commit holds the fix commit a834c0a0 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | confirmed in play | a play check on the v0.0.71 release image | v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884) | 2026-12-03 | a scripted session without warp at 32 MB Fast: at the crossroads north of Seyda Neen, in walk mode, the view turned onto each board shows its name under the view (Seyda Neen, then Hla Oad) and E on a board does nothing; south-east of Balmora the game's aim report names the Balmora board (that still was taken in noclip, where the game draws no object's name) | a signpost shows what it reads when the player looks at it |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-13 | v0.0.65 | noticed | v0.0.65 | - | - | - | maintainer | - |
+| 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-20 15:27 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen again on the v0.0.67 release image: pointing the crosshair at a signpost shows no text; the original names the place the sign points to in the lower right, where an actor's name is shown. |
+| 2026-12-04 | v0.0.72-dev2 | fixed | a834c0a | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -138,6 +154,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [MAP-RIGHT-DRAG-29](MAP-RIGHT-DRAG-29.md): Advertised right-drag does not pan teleport map
 - [MAP-SPOTS-28](MAP-SPOTS-28.md): In-game map screen has white/yellow spots
 - [MAP-WORLD-TAB-BLANK-67](MAP-WORLD-TAB-BLANK-67.md): The World tab of the in-game map draws no land: only the player arrow and the place markers show on a blank background
+- [MENU-LOGO-LINE-THROUGH-32](MENU-LOGO-LINE-THROUGH-32.md): In the options menu a horizontal line is drawn at the AmiWind logo; a divider belongs underneath the logo or not at all
 - [MENU-PALETTE-RED-CAST-68](MENU-PALETTE-RED-CAST-68.md): The map screen, the inventory and the item icons have a red cast since the scene palette change for ice and snow
 - [MSGBOX-NO-CURSOR-62](MSGBOX-NO-CURSOR-62.md): The death message box shows no mouse cursor
 - [NAMED-ACTIVATOR-FOCUS-66](NAMED-ACTIVATOR-FOCUS-66.md): Named objects such as beds and shrines show no name when looked at
@@ -156,6 +173,8 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - QUICKSAVE-NO-PROFILE-SILENT-57 (no report page): Quicksave says nothing when no character profile is chosen (a game started from the console with map), while quickload says why
 - [RACE-MENU-OK-HIGHLIGHT-65](RACE-MENU-OK-HIGHLIGHT-65.md): The OK box of the character windows shows no highlight when the keys reach it
 - RAM-WARNING-BOX-52 (no report page): Requested: under 32 MB of Fast RAM a WARNING message box for a few seconds before the AmiWind logo
+- [REST-ENEMIES-MESSAGE-WORDING-72](REST-ENEMIES-MESSAGE-WORDING-72.md): The message that refuses a rest with enemies near reads as one run-on sentence; the original's exact wording and punctuation are not yet compared
+- [ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72](ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72.md): In Akulakhan's Chamber a rope bridge shows its name when looked at, although nothing can be done with it; whether the original shows it is not yet checked
 - [SHIP-PROMPTS-WORLD-NOT-HELD-72](SHIP-PROMPTS-WORLD-NOT-HELD-72.md): The world keeps running behind the name window and the guard's movement box on the prison ship
 - [SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72](SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72.md): In a shrine's blessing box two button labels are wider than their buttons and run over the frames beside them
 - [STATS-WINDOW-COLOURS-UNTIL-LOAD-67](STATS-WINDOW-COLOURS-UNTIL-LOAD-67.md): Stats window draws a raised attribute almost black and the birthsign icons brown until a saved game is loaded

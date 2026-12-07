@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 17 November 2026, in v0.0.66 |
+| Status | Open, since 17 November 2026, in v0.0.66 |
+| Last checked | 4 December 2026 13:02 UTC, in v0.0.72-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev1. |
+| Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
+| Closed | Not closed |
 | Where | First-person view, the fists drawn with the ready key (outdoors, Seyda Neen region) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.66 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.66 (last seen) |
 | Severity | high: a regression: the player's own hands, always in view when fighting, are drawn as a misplaced shape |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | The player's body and gear (`player-body`) |
 | Playtest version | 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0 |
 | From commit | source ad5e9a0, engine ad5e9a0, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine ad5e9a0, world format unknown |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-17 | v0.0.66 | noticed | 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0 | - | - | - | maintainer | - |
+| 2026-11-18 | v0.0.67-dev2 | filed | - | - | - | - | the maintainer | - |
+| 2026-12-04 15:02 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev1: after a while of play, first person with the fists or a weapon readied shows a lump of a body model at a fixed place in the view and the weapon without arms; a race change brings the arms back. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

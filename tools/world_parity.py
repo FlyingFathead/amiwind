@@ -21,7 +21,12 @@ The run side, the routes that carry a reference into the game, each read from th
 
   CHIM piece        a placement of a CHIM world store (the island, Mournhold, Solstheim, its sea: chunk 'owned' rows)
   room placement    a CHIM room record's placement (<store>/rooms/<room>.crm)
-  room bake         a compiled room map (.bsp, the opening's two rooms) bakes every reference the interior converter
+  room parts        an object a CHIM room cuts into moving parts (tools/object_movers.py cut_room, config/object-movers.json:
+                    Akulakhan and the rope bridge of Akulakhan's Chamber): one placement of the room's record per part,
+                    numbered from object_movers.MOVER_BASE, and the room's track file (<store>/rooms/<room>.awt) naming
+                    each part's object reference; the object is carried when its room's record places at least one of
+                    its parts (CENSUS-MOVER-PARTS-MISSED-72)
+  room bake        a compiled room map (.bsp, the opening's two rooms) bakes every reference the interior converter
                     keeps (mwad.interior.omission_reason gives none) into its geometry
   room liquid       a lava pool activator of a room whose CHIM room has lava faces (image/chim-interiors.json liquids):
                     the converter draws the pool as the room's liquid
@@ -87,10 +92,10 @@ Each reference is then one of:
 And for a reference in the build, the "usable" answers the narrower censuses of the run give (an item not takeable, a
 container not opening: their per-reference gaps), and a load door with no row in the door table.
 
-The effect activators (waterfalls, mist, steam, smoke, bubbles, particles, vents; the lava pools are the liquid routes')
-get a table of their own in the record ("effects"): by side, what becomes of each (drawn by its model as a CHIM piece or
-a room placement, an effect emitter kept in its area's emitter table, left out by the interior converter's rule, ...)
-with the models of each verdict.
+The effect activators (waterfalls, mist, steam, smoke, bubbles, particles, sparkles, vents; the lava pools are the
+liquid routes') get a table of their own in the record ("effects"): by side, what becomes of each (drawn by its model as
+a CHIM piece or a room placement, an effect emitter kept in its area's emitter table, left out by the interior
+converter's rule, ...) with the models of each verdict.
 
 Water, per room: an interior cell whose original has water (CELL DATA flag 0x2) against the water faces of its room
 (image/chim-interiors.json liquids).
@@ -148,10 +153,12 @@ ACTOR_KINDS = ('npc', 'creature', 'levelled creature')
 # the kinds the original draws by their record's model (an NPC is drawn from body parts, a levelled list by what it
 # rolls, a light lights without one)
 MODEL_KINDS = ('static', 'flora', 'activator', 'door', 'container', 'harvest plant', 'item')
-ROUTES = ('CHIM piece', 'room placement', 'room bake', 'room liquid', 'terrain liquid', 'map entity', 'placed list',
-          'actor table', 'door table', 'harvest catalogue', 'room light bake', 'lamp table', 'smoke table',
-          'glow table', 'effect row', 'effect table')
+ROUTES = ('CHIM piece', 'room placement', 'room parts', 'room bake', 'room liquid', 'terrain liquid', 'map entity',
+          'placed list', 'actor table', 'door table', 'harvest catalogue', 'room light bake', 'lamp table',
+          'smoke table', 'glow table', 'effect row', 'effect table')
 ROOM_LIGHT, LAMP_TABLE, TERRAIN_LIQUID = 'room light bake', 'lamp table', 'terrain liquid'
+ROOM_PARTS = 'room parts'
+TRACK_SUFFIX = '.awt'                           # a room's track file beside its record (tools/object_movers.py)
 # the engine's effect tables (aw_atmos.c): smoke and steam rows by place, the glow's rows by reference; the effect kinds'
 # (aw_efx_world.c): the rooms' aw_efx rows and the placements outdoors, by reference
 SMOKE_TABLE, GLOW_TABLE, EFFECT_ROW, EFFECT_TABLE = 'smoke table', 'glow table', 'effect row', 'effect table'
@@ -178,7 +185,8 @@ LAMPS = 'world/lamps.awl'
 # the activators the original draws as a liquid (the lava pools) and as an effect (no solid shape): the interior
 # converter's rule (mwad.interior.EFFECT_ACTIVATOR) and the effect models outdoors, named in the reason classes
 LAVA_POOL = re.compile(r'(^|[_\\/])in_lava')
-EFFECT = re.compile(r'lava_vent|bubbles|waterfall|mist|steam|smoke|particle|spray|_fx|effect')
+# (the sparkles: the first form's death sparkles, i\active_dag_port10.nif, a particle effect of the Facility Cavern)
+EFFECT = re.compile(r'lava_vent|bubbles|waterfall|mist|steam|smoke|particle|spray|sparkle|_fx|effect')
 STATES = ('in build', 'nothing to draw', 'missing')
 SIDES = ('exterior', 'interior')
 EXAMPLES = 5
@@ -660,6 +668,48 @@ def area_tables(worlds):
     return {'pools': pools, 'emitters': emitters, 'liquid': liquid}
 
 
+def room_stores(run, args):
+    """{store name: folder holding rooms/} of RUN's CHIM room stores, in the order room_item_census.run_sources reads
+    the room records from (the image step's --chim-interiors folders in ARGS, the run's chim-interiors, the image's
+    own), the first folder of a name kept."""
+    import room_item_census as ric
+    run = Path(run)
+    stores = {}
+    folders = [Path(f) for f in (args or {}).get('--chim-interiors') or ()] + [run / 'chim-interiors']
+    for folder in folders:
+        for store in (sorted(folder.iterdir()) if folder.is_dir() else ()):
+            if (store / 'rooms').is_dir():
+                stores.setdefault(store.name, store)
+    id1 = run / ric.IMAGE_ID1
+    for store in (sorted(id1.iterdir()) if id1.is_dir() else ()):
+        if (store / 'rooms').is_dir():
+            stores.setdefault(store.name, store)
+    return stores
+
+
+def room_parts(run, sources):
+    """{stable id: {(store, room record, part number)}} of every object a CHIM room cuts into moving parts
+    (tools/object_movers.py cut_room: one placement per part, numbered from MOVER_BASE, the room's track file
+    <store>/rooms/<room>.awt naming each part's object reference), for the parts the room's record places
+    (SOURCES: room_item_census.run_sources; CENSUS-MOVER-PARTS-MISSED-72)."""
+    import room_item_census as ric
+    from object_movers import read_room_track_file
+    stores = room_stores(run, sources.get('args') or {})
+    out = {}
+    for number, room in sources['rooms'].items():
+        placed = sources['room_placements'].get(number)
+        if not room.get('record') or not placed:
+            continue
+        store, name = room['record']
+        path = stores[store] / 'rooms' / (name + TRACK_SUFFIX) if store in stores else None
+        if path is None or not path.is_file():
+            continue
+        for part, reference, _mover, _flags in read_room_track_file(path.read_bytes())['rows']:
+            if ric.stable_of_merged(part) in placed:
+                out.setdefault(ric.stable_of_merged(reference), set()).add((store, name, part))
+    return out
+
+
 def run_routes(run, jobs=None, log=None, containers=None):
     """Everything judge() reads of a finished build RUN: {'routes': {stable id: {route}}, 'unspawnable': {stable id},
     'masters_built', 'rooms': {room number: 'chim' | 'bsp'}, 'doors', 'usable' (CONTAINERS: usable_gaps), 'water',
@@ -676,6 +726,8 @@ def run_routes(run, jobs=None, log=None, containers=None):
     add(sources['pieces'], 'CHIM piece')
     for refs in sources['room_placements'].values():
         add(refs, 'room placement')
+    parts = room_parts(run, sources)
+    add(parts, ROOM_PARTS)
     for room in sources['rooms'].values():
         # a room's effect rows (aw_efx entities, EFFECT-ACTIVATORS-DRAWN-72) are an effect route of their own; every
         # other entity carrying the reference is a map entity
@@ -708,6 +760,7 @@ def run_routes(run, jobs=None, log=None, containers=None):
     dressing = fine_dressing(run)
     facts = {'table': sources['table'], 'stores': sources['stores'], 'rooms': len(sources['rooms']),
              'rooms_with_records': len(sources['room_placements']), 'pieces': len(sources['pieces']),
+             'room_part_objects': len(parts), 'room_parts': sum(len(v) for v in parts.values()),
              'actor_rows': actor_rows, 'door_rows': len(doors), 'room_light_indexes': lights['room_indexes'],
              'room_light_cells': len(lights['rooms']), 'room_lights': sum(lights['room_lights'].values()),
              'room_lights_by_reference': len(lights['room_refs']),
@@ -941,8 +994,8 @@ def lava_pool(p):
 
 
 def effect_activator(p):
-    """True for an effect activator (a waterfall, mist, steam, smoke, bubbles, particles, a vent: EFFECT by its id or
-    model), a lava pool left to the liquid routes."""
+    """True for an effect activator (a waterfall, mist, steam, smoke, bubbles, particles, sparkles, a vent: EFFECT by
+    its id or model), a lava pool left to the liquid routes."""
     return p['kind'] == 'activator' and not lava_pool(p) and \
         bool(EFFECT.search(p['id'] + ' ' + (p.get('model') or '').casefold()))
 
@@ -1507,7 +1560,8 @@ def markdown(t):
           'Build `%s`, counted with tools/world_parity.py (masters: %s; %s s).' % (run, ', '.join(t['masters']),
                                                                                     t.get('seconds', '?')), '',
           'placed = the live references the masters place; in build = a route of the build carries it (a CHIM piece, '
-          'a room placement or bake, a room\'s or the ground\'s lava liquid, a map entity, the placed item list, the '
+          'a room placement, its moving parts or bake, a room\'s or the ground\'s lava liquid, a map entity, the '
+          'placed item list, the '
           'actor table, the door table, a harvest catalogue, a light bake); nothing to draw = the original draws '
           'nothing of it either (an editor marker, no model); '
           'missing = no route carries it; not usable = in the build, but a census of the run finds it cannot be used '

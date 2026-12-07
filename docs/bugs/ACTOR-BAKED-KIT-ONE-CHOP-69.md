@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 27 November 2026, in v0.0.69-dev5 |
+| Status | Open, since 27 November 2026, in v0.0.69-dev5 |
+| Last checked | 27 November 2026, in v0.0.69-dev5, a report (time not recorded) |
+| Status reason | Seen within the last 3 releases: last seen 27 November 2026, in v0.0.69-dev5. |
+| Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | Not closed |
 | Where | the arena's baked fighters and any other actor baked without a table |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev5 (last seen) |
 | Severity | low: those fighters look unlike every other armed person |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Releases, kits and deliveries (`release`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source 6bbf562, engine 6bbf562, CHIM world 6bbf562 |
 | CHIM engine version | CHIM 0.2.2, engine 6bbf562, world format 0.11 |

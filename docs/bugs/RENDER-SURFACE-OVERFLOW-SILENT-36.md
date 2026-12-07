@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 10 October 2026, in v0.0.36-dev3 |
+| Status | Unknown (stale), since 14 October 2026, in v0.0.39 |
+| Last checked | 10 October 2026, in v0.0.36-dev3, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.36-dev3 (35 releases); the last look: first noticed, 10 October 2026. |
+| Filed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | Not closed |
 | Where | engine/aga/src/r_draw.c face emit paths; r_reportsurfout 0 by default |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.36-dev3 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.36-dev3 (last seen) |
 | Severity | medium: A dropped face shows sky or the face behind it; only an aw_profile log counts the frames, so a dense view (the Vivec Temple) can lose faces unnoticed |
 | Family | Engine table limits (`engine-limits`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 3b5e7a9 |
 | CHIM engine version | none: legacy engine |
@@ -30,6 +37,23 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.41 (16 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Status: 10 October 2026](#status-10-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 10 October 2026
 
@@ -111,6 +135,7 @@ Family: Engine table limits (`engine-limits`). Fixed engine tables (models, enti
 - [ENTITY-DIAGNOSTIC-009](ENTITY-DIAGNOSTIC-009.md): Entity-exhaustion warning reports the high-water count as live slots
 - [ENTITY-EXHAUSTION-007](ENTITY-EXHAUSTION-007.md): Entity slot exhaustion terminated the game with Sys_Error
 - [ERICW-TEXINFO-SIGNED-31](ERICW-TEXINFO-SIGNED-31.md): ericw vis crashes and ericw light leaves faces unlit above texinfo 32,767
+- [FENCE-LIST-FULL-ROOM-FACES-SOLID-72](FENCE-LIST-FULL-ROOM-FACES-SOLID-72.md): In rooms with more than 384 see-through faces in view, the faces past the engine's per-frame list are drawn solid, their holes black: a Vivec Canalworks waterfall sheet shows as a black panel
 - [FLAMES-CAP-31](FLAMES-CAP-31.md): Static flames above 128 per map are silently dropped
 - [FLORA-ENTITY-001](FLORA-ENTITY-001.md): Dense vegetation exceeds the per-map entity reserve
 - [FLORA-RESERVE-002](FLORA-RESERVE-002.md): Two world flora maps exceed storage and clipnode reserves
@@ -128,6 +153,7 @@ Family: Engine table limits (`engine-limits`). Fixed engine tables (models, enti
 - [MWVM-PARKING-STORE-SMALL-66](MWVM-PARKING-STORE-SMALL-66.md): The store that keeps script values of unloaded maps holds 2,304 objects and 8,192 values: with the expansions the game has about 3,278 scripted objects with about 11,000 values
 - [MWVM-PLACE-COPIES-FOUR-66](MWVM-PLACE-COPIES-FOUR-66.md): The script engine plans 4 live copies per scripted Place row in one map, and a fifth copy is refused
 - [NET-VIVEC-ENTITY-PACKET-OVERFLOW-66](NET-VIVEC-ENTITY-PACKET-OVERFLOW-66.md): In Vivec the server's entity update overflows the client datagram every frame: packet overflow printed 1,938 times during one 45-second stay
+- [REDUCE-CEILING-GL-HEADER-LIMIT-72](REDUCE-CEILING-GL-HEADER-LIMIT-72.md): The actor model reduction's upper search limit of 2,048 triangles, described as the engine's limit, comes from a renderer header the engine does not build; the engine allows any triangle count on at most 2,000 stored vertices
 - [RENDER-VISEDICTS-OVERFLOW-32](RENDER-VISEDICTS-OVERFLOW-32.md): Entities beyond MAX_VISEDICTS (1,112) are dropped silently
 - [SAVE-ACTOR-ROWS-256-66](SAVE-ACTOR-ROWS-256-66.md): The save keeps at most 256 saved actor rows: at the 256th row the capture stops and the rest of that place's NPCs (their greetings, place and health) are left out of the save without a word; only NPCs were looked at
 - [SAVE-CHANGE-ENTRIES-FIXED-TABLES-72](SAVE-CHANGE-ENTRIES-FIXED-TABLES-72.md): The save's list of actor changes was four fixed tables of 2,048 entries held for the whole game (320 KB of memory), and the 2,049th entry refused every save

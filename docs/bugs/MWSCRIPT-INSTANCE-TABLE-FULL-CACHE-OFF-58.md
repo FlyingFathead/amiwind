@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 1 November 2026, in v0.0.58-dev6 |
+| Status | Unknown (stale), since 6 November 2026, in v0.0.61 |
+| Last checked | 1 November 2026, in v0.0.58-dev6, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.58-dev6 (13 releases); the last look: first noticed, 1 November 2026. |
+| Filed | By the developer, on 2 November 2026, time not recorded, in v0.0.59-dev4 |
+| Closed | Not closed |
 | Where | Game start with the CHIM cache off; MWScript instance table |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 1 November 2026, in v0.0.58-dev6 |
 | Reproduction | once |
 | Duplicate of | no |
 | Persists in | v0.0.58-dev6 (last seen) |
 | Severity | medium: Only reached with the cache switched off for a start, but it freezes the game when it happens. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | MWScript functions (`mwscript-functions`) |
 | Playtest version | 2026_11_01_v0.0.58-dev6_full-v0.0.58-dev6_7a2c593 |
 | From commit | source 7a2c593, engine 7a2c593, CHIM world 7a2c593 |
 | CHIM engine version | CHIM 0.2.2, engine 7a2c593, world format unknown |

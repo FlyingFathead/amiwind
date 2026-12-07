@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 1 December 2026, in v0.0.71-dev2 |
+| Status | Open, since 1 December 2026, in v0.0.71-dev2 |
+| Last checked | 1 December 2026, in v0.0.71-dev2, a report (time not recorded) |
+| Status reason | Seen within the last 3 releases: last seen 1 December 2026, in v0.0.71-dev2. |
+| Filed | By the developer, on 1 December 2026, time not recorded, in v0.0.71-dev3 |
+| Closed | Not closed |
 | Where | the player-view stage: the third-person player body parts of gloves |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 1 December 2026, in v0.0.71-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.71-dev2 (last seen) |
 | Severity | low: two gloves draw nearly twice the hand's triangle budget in third person; nothing breaks |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | The player's body and gear (`player-body`) |
 | Playtest version | v0.0.71-dev2 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

@@ -451,6 +451,51 @@ class RunReaderTests(unittest.TestCase):
         self.assertEqual(got['usable'], {31: [wp.EFX_OFF], 42: [wp.EFX_OFF], 2 << 20 | 52: [wp.EFX_OFF]})
         self.assertFalse(got['facts']['efx_on'])
 
+    def test_an_object_cut_into_moving_parts_is_carried_by_its_parts(self):
+        # CENSUS-MOVER-PARTS-MISSED-72: a room cuts a listed object (Akulakhan, the rope bridge) into one placement per
+        # part, numbered from object_movers.MOVER_BASE; its track file beside the room record names each part's object
+        # reference. An object whose parts the record places is carried by the room parts route; one whose part the
+        # record does not place, or a track file of a room with no record in the run, carries nothing.
+        from unittest import mock
+        import room_item_census as ric
+        from object_movers import MOVER_BASE, STILL, room_track_file
+        akulakhan, bridge, stray = 197818, 197672, 555
+        rows = [(MOVER_BASE, akulakhan, STILL, 0), (MOVER_BASE + 1, akulakhan, 0, 1), (MOVER_BASE + 2, bridge, 1, 1),
+                (MOVER_BASE + 3, stray, 2, 1)]
+        placed = {ric.stable_of_merged(MOVER_BASE + k) for k in range(3)} | {2}
+        sources = {'pieces': [], 'outdoors': {}, 'placed': {}, 'args': {'--none': []}, 'table': 'table',
+                   'stores': ['chimi'], 'masters_built': [0], 'room_placements': {ROOM: placed},
+                   'rooms': {ROOM: {'kind': 'chim', 'map': 'room7.bsp', 'record': ('chimi', 'ri0007'), 'entities': {}},
+                             DARK_ROOM: {'kind': 'chim', 'map': 'room11.bsp', 'record': ('chimi', 'ri0011'),
+                                         'entities': {}}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            rooms = run / 'chim-interiors/chimi/rooms'
+            rooms.mkdir(parents=True)
+            (rooms / 'ri0007.awt').write_bytes(room_track_file({}, rows))
+            (rooms / 'ri0011.awt').write_bytes(room_track_file({}, [(MOVER_BASE, 777, STILL, 0)]))
+            self.assertEqual(wp.room_stores(run, {}), {'chimi': run / 'chim-interiors/chimi'})
+            with mock.patch.object(ric, 'run_sources', return_value=sources):
+                got = wp.run_routes(run, jobs=1)
+        self.assertEqual(got['routes'][akulakhan], {wp.ROOM_PARTS})
+        self.assertEqual(got['routes'][bridge], {wp.ROOM_PARTS})
+        self.assertNotIn(stray, got['routes'])
+        self.assertNotIn(777, got['routes'])
+        self.assertEqual(got['routes'][2], {'room placement'})
+        self.assertEqual((got['facts']['room_part_objects'], got['facts']['room_parts']), (2, 3))
+        # judged: both objects are in the build by their parts, not missing as "not converted"
+        refs = [ref(akulakhan, 'ACTI', 'in_akulakhan00', 'i\\in_akulakhan00.nif', cell='Room A', key=ROOM),
+                ref(bridge, 'ACTI', 'in_dagoth_bridge00', 'i\\in_dagoth_bridge00.nif', cell='Room A', key=ROOM)]
+        wp.judge(refs, dict(fixture()[1], routes=got['routes']))
+        self.assertEqual([(p['state'], p['routes']) for p in refs], [('in build', [wp.ROOM_PARTS])] * 2)
+
+    def test_the_death_sparkles_are_an_effect_activator(self):
+        # the first form's death sparkles (i\active_dag_port10.nif) are a particle effect: the census puts them in its
+        # effects table with what carries them
+        sparkles = ref(262018, 'ACTI', 'dagoth ur death sparkles', 'i\\active_dag_port10.nif', cell='Room A', key=ROOM)
+        self.assertTrue(wp.effect_activator(sparkles))
+        self.assertFalse(wp.sheet_model(sparkles))
+
     def test_the_step_reports_and_never_raises(self):
         logged = []
         with tempfile.TemporaryDirectory() as tmp:

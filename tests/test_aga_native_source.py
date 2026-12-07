@@ -454,15 +454,58 @@ class NativeSourceTests(unittest.TestCase):
         # HEART-CHAMBER-COLOURS-TURN-BROWN-72: Akulakhan's Chamber's fog and red-lit surfaces drew brown. The palette's
         # dark red ramp (its entries from config/scene-palette-red-ramp.json) through the engine's own fog ramp and red
         # tint table with its floor (aw_red_tint_floor): red at every fog distance, the dim red-lit grey red, the torch
-        # brighter and still red; today's tables brown (aga_daynight_test.c --red-room)
+        # brighter and still red; today's tables brown (aga_daynight_test.c --red-room).
+        # RED-TINT-FLOOR-ALL-ROOMS-72: the floor only in a room whose fog row is flagged (config/red-tint-floor-rooms.json
+        # through tools/prepare_world_ui.interior_fog): a red-tinted room outside the list and outdoors draw the plain
+        # rows, aw_red_tint_floor 0 gives the plain table in the listed room, entering or leaving it rebuilds the red
+        # table once (no rebuild and no file read while the room stays), and an AWF1 table still reads.
         import json
+        import re
         ramp = json.loads((ROOT / 'config/scene-palette-red-ramp.json').read_text(encoding='utf-8'))
         entries = ['%d:%d,%d,%d' % (row['index'], *row['rgb']) for row in ramp['entries']]
         self.assertEqual(len(entries), 16)
+        # the engine names no room: the list is the config's, the flag the builder's (comments aside)
+        for name in ('r_sky.c', 'aw_fog.c'):
+            code = re.sub(r'/\*.*?\*/', '', (Path(SOURCE)/'src'/name).read_text(encoding='utf-8'), flags=re.S)
+            self.assertNotIn('rifa4ef181ed', code)
+            self.assertNotIn('akulakhan', code.lower())
+        sky = (Path(SOURCE)/'src/r_sky.c').read_text(encoding='utf-8')
+        # PALETTE-PER-AREA-72: or the showing palette set's flag 1 (aw_palset.c; the chamber's own set carries it)
+        self.assertIn('if(!AW_RoomRedTintFloor() && !(r_palette_flags&R_PALETTE_RED_FLOOR))return 0;', sky)
+        # the palette build never reads the room list (the scope changes no palette input)
+        self.assertNotIn('red-tint-floor-rooms', (ROOT / 'tools/prepare_quake.py').read_text(encoding='utf-8'))
         self.compile_run('aga_daynight_test.c', [Path(SOURCE)/'src'/n for n in
             ('r_sky.c','aw_fog.c','aw_horizon.c','aw_clock.c','aw_state.c','r_part.c','mathlib.c','d_sky.c')],
             cflags=['-fsanitize=undefined,float-cast-overflow','-fno-sanitize-recover=all'],
             arguments=['--red-room', *entries])
+
+    def test_palette_sets_switch_restores_every_byte(self):
+        # PALETTE-PER-AREA-72: an area's palette set (aw_palset.c) is read into the buffers in use and what is built
+        # from them follows (r_sky.c R_PaletteChanged). The fixture (aga_palset_test.c) draws a frame (the sky tile, the
+        # fog pass, the sky's fog table, the warm and tint light tables, the interior fog ramp): a set equal to the
+        # shared one and switching off (aw_palette_sets 0) change no byte; another palette and back restore every byte;
+        # a set of light tables only keeps the shared texels, the shown fog ramp and its flag's red floor; the room's set
+        # is byte 21 of its AWF2 row, the exterior's the worldspawn key; a set that cannot be read shows the shared one.
+        import re
+        src = Path(SOURCE)/'src'
+        # the check runs first in every frame's sky setup, the map key at map begin, the setting at start after R_Init
+        sky = (src/'r_sky.c').read_text(encoding='utf-8')
+        start = sky.index('void R_SetSkyFrame (void)')
+        self.assertLess(sky.index('if(r_palette_frame)r_palette_frame();', start), sky.index('R_RedTintFollow()', start))
+        scenery = (src/'aw_scenery.c').read_text(encoding='utf-8')
+        self.assertLess(scenery.index('if(aw_chim_map_begin)aw_chim_map_begin(entities);'),
+                        scenery.index('if(aw_palette_map_begin)aw_palette_map_begin(entities);'))
+        host = (src/'host.c').read_text(encoding='utf-8')
+        self.assertLess(re.search(r'\bR_Init \(\);', host).start(), host.index('AW_PaletteSetInit ();'))
+        self.assertIn('aw_palset.c', (Path(SOURCE)/'Makefile').read_text(encoding='utf-8'))
+        # the engine names no area: the sets and their rooms and stores are the config's (comments aside)
+        code = re.sub(r'/\*.*?\*/', '', (src/'aw_palset.c').read_text(encoding='utf-8'), flags=re.S).lower()
+        for word in ('akulakhan', 'rifa4ef181ed', 'chimsol', 'chimsea', 'solstheim'):
+            self.assertNotIn(word, code)
+        self.compile_run('aga_palset_test.c', [src/n for n in
+            ('aw_palset.c','r_sky.c','aw_fog.c','aw_horizon.c','aw_clock.c','aw_state.c','r_part.c','mathlib.c','d_sky.c')],
+            cflags=['-Wall','-Werror=implicit-function-declaration','-fsanitize=address,undefined,float-cast-overflow',
+                    '-fno-sanitize-recover=all'])
 
     def test_night_source_stars_are_one_native_pixel_behind_art_world_and_moons(self):
         self.compile_run('aga_daynight_test.c', [Path(SOURCE)/'src'/n for n in

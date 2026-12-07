@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.72-dev6 (5 December 2026)._
+_Last updated with AmiWind v0.0.72-dev7 (6 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.72-dev7: seventh snapshot of v0.0.72, 6 December 2026](#v0072-dev7-seventh-snapshot-of-v0072-6-december-2026)
 - [v0.0.72-dev6: sixth snapshot of v0.0.72, 5 December 2026](#v0072-dev6-sixth-snapshot-of-v0072-5-december-2026)
 - [v0.0.72-dev5: fifth snapshot of v0.0.72, 5 December 2026](#v0072-dev5-fifth-snapshot-of-v0072-5-december-2026)
 - [v0.0.72-dev4: fourth snapshot of v0.0.72, 4 December 2026](#v0072-dev4-fourth-snapshot-of-v0072-4-december-2026)
@@ -252,6 +253,49 @@ _Last updated with AmiWind v0.0.72-dev6 (5 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.72-dev7: seventh snapshot of v0.0.72, 6 December 2026
+
+The seventh snapshot of v0.0.72, title to come ([release notes](releases/notes/RELEASE-v0.0.72-dev7.md)). The dark red of
+Akulakhan's Chamber kept in that chamber only, per-area palette sets (the switch, with the shared palette still in every
+set), Akulakhan drawn from the ledge, fixes to the end of the main quest, faster and more reusable build steps, and a bug
+register that shows each entry's status and the part of the game it belongs to. Emulator presets:
+`AmiWind-v0.0.72-dev7-FS-UAE.fs-uae` and `AmiWind-v0.0.72-dev7-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+**Changed**
+
+- The red tint floor (`aw_red_tint_floor`, default 70) applies in Akulakhan's Chamber only, and in the rooms of
+  `config/red-tint-floor-rooms.json` (none today); every other red-lit room keeps the plain red light. The 16-red ramp
+  stays in the shared palette. Measured against the original's lit colour, the 54 of 207 room records that drew worse than
+  the ramp alone are now 0, and the chamber's fog still draws (47, 3, 3) (RED-TINT-FLOOR-ALL-ROOMS-72).
+- Palette sets per area: the engine reads an area's palette set on the first frame of a map. Set 1 is Solstheim's land and
+  sea, set 2 is Akulakhan's Chamber; both still use the shared palette, so nothing looks different yet. `aw_palette_sets 0`
+  turns the switching off, and `dbg palette set` shows the set in use ([the design](PALETTE_PER_AREA.md)).
+- Akulakhan's Chamber draws to a distance of at least 900 units (a per-room floor of the large rooms), so Akulakhan is
+  drawn from the arrival ledge; no other room changes (CHAMBER-FOG-HIDES-AKULAKHAN-72).
+- The debug start at the end of the main quest waits for the player's body before the gear goes on, and a gain past the
+  script queue starts its carried item's script (DBG-AW-NEREVARINE-HANDS-EMPTY-72, SCRIPT-GAINS-PAST-QUEUE-LOST-72).
+- The Dwemer entrance of the Heart's cavern and of Akulakhan's Chamber collides with its own plates, so the way through
+  the turning spheres and the drum is open (FIRST-KILL-SPHERES-STILL-BLOCK-72).
+- The world census counts an object that a room cuts into moving parts by its parts (CENSUS-MOVER-PARTS-MISSED-72): 30
+  missing of 357,692 placed.
+- An animation group may run to 255 frames, and the Heart of Lorkhan has its own rate of 24 frames a second; the death
+  spin and the death sparkles taken out of v0.0.72-dev6 are applied again, and an early builder check stops a rate that
+  cannot bake (HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72).
+- Builder: the guard torch candidates are units of their own, the reuse check and the staging of a reused stage hash in
+  worker processes, and the outer-hull verdicts written while other stages run no longer stop a stage being reused
+  (IMAGE-GUARD-TORCHES-SLOW-66, BUILD-REUSE-VERIFY-UNDER-CORES-72, BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72).
+- The bug register shows every entry's status and since when, with typed filed, closed and reopened records, and every
+  entry names its part of the game; a feature row reads partial while an open fault names it, and the roadmap's first
+  line keeps the every-space claim.
+- The version, the emulator presets and the Toolkit's own version follow the version.
+
+**Known**
+
+- No v0.0.72-dev7 image existed when these notes were written, so nothing of this snapshot was seen in the emulator;
+  Akulakhan at the 900 floor was measured on the v0.0.72-dev6 image with the setting changed by hand.
+- The Known lists of [v0.0.72-dev6](releases/notes/RELEASE-v0.0.72-dev6.md#known-in-this-build) and the lists they
+  name stand, except what is fixed above.
 
 ## v0.0.72-dev6: sixth snapshot of v0.0.72, 5 December 2026
 

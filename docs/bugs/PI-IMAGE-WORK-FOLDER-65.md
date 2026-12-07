@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 12 November 2026, in v0.0.65 |
+| Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
+| Last checked | 12 November 2026, in v0.0.65, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.65 (6 releases); the last look: first noticed, 12 November 2026. |
+| Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | Not closed |
 | Where | The Raspberry Pi 4B drive image of a delivery, phase 3 (the whole image) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 12 November 2026, in v0.0.65 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.65 (last seen) |
 | Severity | medium: the delivery of a build with a cached system half stops before its Pi image; nothing is lost |
 | Family | Disk images, partitions and launchers (`disk-image-layout`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 | Playtest version | v0.0.65 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

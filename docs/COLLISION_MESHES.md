@@ -1,6 +1,6 @@
 # Morrowind collision meshes: where they are and how AmiWind uses them
 
-_Last updated with AmiWind v0.0.70-dev7 (30 November 2026)._
+_Last updated with AmiWind v0.0.72-dev7 (6 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -443,6 +443,15 @@ The rest of the path:
     such a piece (as first shipped). The collision surface gate of the CHIM model builder fails a mesh whose
     walkable collision lies more than a step over its pieces;
   - thin plates per authored surface for `hollow_collision`;
+  - CHIM rooms (since v0.0.72-dev7): the meshes of the measured table `config/collision-room-plates.json` collide in
+    a room with the authored plates of their own collision triangles (`chim.interior.room_plates`, with the room's
+    hollow bevels), as the room's own `i/` meshes do. A convex piece is split only where a source triangle's centre
+    lies inside its hull, so the hull of a shell (a passage, a socket, an arch) can fill the space its triangles leave
+    open: the Dwemer entrance `ex_dwrv_enter00` round the Heart's sphere and round Akulakhan's Chamber's revolving
+    drum closed both ways out of the end of the main quest (FIRST-KILL-SPHERES-STILL-BLOCK-72). Each row records what was
+    measured; the room roof rule, the standing-room and underside rules and finer split tolerances were measured on it
+    and still closed the passage. Applied in the CHIM rooms stage, keyed per mesh: only a listed mesh's model and the
+    rooms that place it change;
   - plates when the convex fill closes more than a step (`surface_collision_beyond`,
     exterior `x/` models of converted towns);
   - CHIM models (since v0.0.54, DOOR-USE-COLLISION-FILLED-53): a convex piece may not fill the room a player stands

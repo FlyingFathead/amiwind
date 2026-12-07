@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## Reported 3 times before the fix
 
 - Reported with v0.0.46 at 2026-10-20 20:09 +0300: Listed under Known in this build in the v0.0.46 release notes (still open at the release).
 - Reported with v0.0.54-dev1 at 2026-10-27 15:58 +0200: PERSISTING (partly fixed): rooms carry only the creatures their cell lists name; nothing levelled is placed, 1,270 levelled creature references in 293 rooms. Found in the magic MiniWind of v0.0.54-dev1 and taken today by the creatures worker; fix in progress.
@@ -14,16 +14,22 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 16 October 2026, in v0.0.41-dev4 |
+| Status | Fixed, since 17 November 2026, in v0.0.66 |
+| Last checked | 16 November 2026, in v0.0.66-dev11, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.66-dev11 build 2026_11_16_v0.0.66-dev11_full-v0.0.66-dev11_26ed570, 16 November 2026. |
+| Filed | By the maintainer, on 16 October 2026, time not recorded, in v0.0.41 |
+| Closed | By someone not recorded, on 17 November 2026, time not recorded, in v0.0.66; the maintainer's approval not recorded; fixed (3ca3d61) |
 | Where | tools/prepare_area.py populate (cast filter NPC_ only); every converted interior |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 16 October 2026, in v0.0.41-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.62-dev1 |
 | Severity | high: every interior creature is missing, Vivec in his palace among them; dropped silently without a log line |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Creatures (`creatures`) |
 | Fix commit | `3ca3d610` |
-| Fixed on | 2026-11-07 |
 | Planning item | `TOMB-NO-CREATURES-61` |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_16_v0.0.41-dev4_full-rings01234-r3_87f6534 |
@@ -45,6 +51,17 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.62-dev1 build 2026_11_07_v0.0.62-dev1_full-v0.0.62-dev1_089421b | 2026-11-07 | the delivered build | the build holds 3ca3d610 and 92231a6d |
 | confirmed in play | an end-of-quest session | v0.0.66-dev11 build 2026_11_16_v0.0.66-dev11_full-v0.0.66-dev11_26ed570 | 2026-11-16 | the end of the main quest session, run 3, steps 3 and 4 | Dagoth Ur, a creature placed in a converted interior, is there in his chamber and his script and the Heart's act on him (the steps' checks passed) |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-16 | v0.0.41 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-16 | v0.0.41-dev4 | noticed | 2026_10_16_v0.0.41-dev4_full-rings01234-r3_87f6534 | - | - | - | maintainer | - |
+| 2026-10-20 20:09 +0300 | v0.0.46 | seen again | - | - | - | - | - | Listed under Known in this build in the v0.0.46 release notes (still open at the release). |
+| 2026-10-27 15:58 +0200 | v0.0.54-dev1 | seen again | - | - | - | - | - | PERSISTING (partly fixed): rooms carry only the creatures their cell lists name; nothing levelled is placed, 1,270 levelled creature references in 293 rooms. |
+| 2026-11-07 03:54 +0200 | v0.0.61 | seen again | - | - | - | - | - | PERSISTING: the creature census of the v0.0.61 image places 4 of the 533 creatures that the base master places in rooms; 128 creature records are placed only in rooms (the kwama queens, the Sixth House's Dagoth brothers and corprus ... |
+| 2026-11-17 | v0.0.66 | fixed | 3ca3d61 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-16: reported in v0.0.41-dev4
@@ -64,7 +81,7 @@ _Last updated with AmiWind v0.0.46 (21 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Reported 3 times before the fix](#reported-3-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 21 October 2026](#status-21-october-2026)
 - [Symptom](#symptom)

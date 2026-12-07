@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 27 October 2026, in v0.0.53 |
+| Status | Unknown (stale), since 29 October 2026, in v0.0.56 |
+| Last checked | 27 October 2026, in v0.0.53, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.53 (18 releases); the last look: first noticed, 27 October 2026. |
+| Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.54 |
+| Closed | Not closed |
 | Where | tools/ CHIM heap gate; engine CHIM zone at 16 MB Fast RAM |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 October 2026, in v0.0.53 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.53 (last seen) |
 | Severity | low: Below the 32 MB requirement; the gate gap stays valid at 32 MB. |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_27_v0.0.53_final_45f4c426 |
 | From commit | source 45f4c42, engine 45f4c42, CHIM world 45f4c42 |

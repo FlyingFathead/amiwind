@@ -76,6 +76,8 @@ def checkout(tmp):
     for name in ('VERSION', 'CHIM_VERSION'):
         shutil.copyfile(str(ROOT / name), str(root / name))
     shutil.copyfile(str(ROOT / 'docs' / 'bugs' / 'families.json'), str(root / 'docs' / 'bugs' / 'families.json'))
+    # the rows an entry's feature names (TRACKER-FEATURE-LINKING-72)
+    shutil.copyfile(str(ROOT / 'docs' / 'complete-game.json'), str(root / 'docs' / 'complete-game.json'))
     (root / 'docs' / 'BUGS.md').write_text('# Bugs\n\n%s\n%s\n' % (R.BEGIN, R.END), encoding='utf-8')
     (root / 'docs' / 'bugs' / 'README.md').write_text('# Bug reports\n\n%s\n%s\n' % (R.FAM_BEGIN, R.FAM_END),
                                                       encoding='utf-8')
@@ -90,7 +92,7 @@ def add(bug_id, title):
     return ['add', bug_id, '--title', title, '--found', 'v0.0.69-dev5', '--reported-by', 'test',
             '--where', 'the register tool on a test checkout', '--severity', 'low',
             '--severity-reason', 'a test entry', '--family', 'tracker-tooling', '--build-name', 'source',
-            '--source-commit', COMMIT]
+            '--source-commit', COMMIT, '--feature', 'tooling']
 
 
 def run(root, args, **env):

@@ -1,17 +1,33 @@
 # ACTOR-UNITS-FRESH-BAKE-DIFFERS-72: An actor model baked fresh by the current code differs from the model the image carries from the unit cache
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.72-dev4 at 2026-12-05 08:30 +0200: A fresh bake of the werewolf body differs from the model the earlier build stored for it, before and after the change to the reduction code; the werewolf's units are re-baked by the next build.
+- Reported with v0.0.72-dev6 at 2026-12-07 01:56 +0200: A fresh bake of Fargoth's model for the opening area differs from the model the image carries, which an earlier build baked and later builds reused. The fresh bake gives the same bytes with the current code, with the code of the build that first baked it and on the branch under review; the stored model differs in 20,059 of 172,032 skin bytes and in the rest positions of 265 vertices on one bone. Triangles, texture coordinates and the animation table are equal; the pose box differs only in the last digits of its numbers. The shape verdict of the two is the same (1,936 and 1,935 failing rows).
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 4 December 2026, in v0.0.72-dev1 |
+| Status | Open, since 4 December 2026, in v0.0.72-dev1 |
+| Last checked | 6 December 2026 23:56 UTC, in v0.0.72-dev6, a report |
+| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev6. |
+| Filed | By a build check, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
+| Closed | Not closed |
 | Where | the actor-library stage and its unit caches (creature-model, npc-appearance) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 4 December 2026, in v0.0.72-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.72-dev1 (last seen) |
 | Severity | medium: the models a build ships may not be the ones its code makes; a change to the bake can stay invisible until the cache misses |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | v0.0.72-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -23,12 +39,31 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | v0.0.72-dev3 | filed | - | - | - | - | a build check | - |
+| 2026-12-04 | v0.0.72-dev1 | noticed | v0.0.72-dev1 | - | - | - | build | - |
+| 2026-12-05 08:30 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | A fresh bake of the werewolf body differs from the model the earlier build stored for it, before and after the change to the reduction code; the werewolf's units are re-baked by the next build. |
+| 2026-12-07 01:56 +0200 | v0.0.72-dev6 | seen again | 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db | - | - | - | audit | A fresh bake of Fargoth's model for the opening area differs from the model the image carries, which an earlier build baked and later builds reused. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-04: reported in v0.0.72-dev1
 - 2026-12-05 08:30 +0200: seen again in v0.0.72-dev4: A fresh bake of the werewolf body differs from the model the earlier build stored for it, before and after the change to the reduction code; the werewolf's units are re-baked by the next build.
+- 2026-12-07 01:56 +0200: seen again in v0.0.72-dev6: A fresh bake of Fargoth's model for the opening area differs from the model the image carries, which an earlier build baked and later builds reused.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -81,6 +116,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [BUILD-OUTPUTS-NOT-REPRODUCIBLE-33](BUILD-OUTPUTS-NOT-REPRODUCIBLE-33.md): A stage that runs again never matches its old outputs (tool logs, timings, run paths), so every stage after it is rebuilt
 - [BUILD-PASS-KEY-OVERBROAD-36](BUILD-PASS-KEY-OVERBROAD-36.md): Image-pass and unit cache keys changed with code no pass runs: a new function in a shared module and edits to the cache's own key code rekeyed every character head preview twice (Vivec stage A try2 and try3: 275 of 275 recomputed)
 - [BUILD-PASS-KEY-RULE-NO-CARRYOVER-36](BUILD-PASS-KEY-RULE-NO-CARRYOVER-36.md): A pass key rule change carried no entries written by older trees: dev4 recomputed 2,372 optimizer maps and the exterior sky maps with code and outputs identical to dev3
+- [BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72](BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72.md): The player-view stage writes an outer-hull folder outside its declared paths, so a later build cannot reuse its stored output
 - [BUILD-POOL-APPLY-READ-MISS-35](BUILD-POOL-APPLY-READ-MISS-35.md): In a pool-mode build every reused stage was refused as the next reuse source: the reuse step's read of tools/storage_pool.py counted as a stage input
 - [BUILD-POOL-ARG-UNFINGERPRINTED-35](BUILD-POOL-ARG-UNFINGERPRINTED-35.md): The balmora stage was never reusable once the shared storage pool grew past 512 MiB: its --npc-model-pool folder was hashed as an input
 - [BUILD-POOL-READONLY-SCENE-WRITE-35](BUILD-POOL-READONLY-SCENE-WRITE-35.md): A pool-mode resume failed in 17 s: npcs could not rewrite its copy of seyda.bsp (copytree kept the pool's read-only mode)

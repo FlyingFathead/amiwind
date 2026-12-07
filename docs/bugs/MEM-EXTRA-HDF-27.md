@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 3 October 2026, in v0.0.27-rc3 |
+| Status | Unknown (stale), since 7 October 2026, in v0.0.30 |
+| Last checked | 3 October 2026, in v0.0.27-rc3, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.27-rc3 (44 releases); the last look: first noticed, 3 October 2026. |
+| Filed | By someone not recorded, on 17 November 2026, time not recorded, in v0.0.66 |
+| Closed | Not closed |
 | Where | engine: the streaming map loader and the world-volume search paths |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 3 October 2026, in v0.0.27-rc3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.27-rc3 (last seen) |
 | Severity | medium: an unexpected map-sized temporary allocation on extra world disk images |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 
 <!-- END GENERATED FACTS -->
 

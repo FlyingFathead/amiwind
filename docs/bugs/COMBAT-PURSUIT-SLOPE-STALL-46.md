@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 21 October 2026, in v0.0.46 |
+| Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
+| Last checked | 21 October 2026, in v0.0.46, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.46 (25 releases); the last look: first noticed, 21 October 2026. |
+| Filed | By a build check, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
+| Closed | Not closed |
 | Where | aw_walk.c AW_ActorStep: the height test of an actor trial step on slopes |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 21 October 2026, in v0.0.46 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.46 (last seen) |
 | Severity | medium: pursuit across borders is the point of type 1; seen once in a test route, not in a default game |
 | Family | CHIM world streamer (`chim-streamer`) |
+| Feature | Weapons (`melee-ranged`) |
 | CHIM | Engine streaming and memory ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | v0.0.46 release image with type 1 prototype engine |
 | From commit | source 4b82cf5, engine 4b82cf5, CHIM world a3fb9b7 |
@@ -233,6 +240,7 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 - [IMAGE-ROOM-MAPS-SKIP-PASSES-48](IMAGE-ROOM-MAPS-SKIP-PASSES-48.md): CHIM rooms were installed before the image passes that write a room worldspawn, so CHIM room maps would miss interior sky, hand metadata and cell numbers
 - [OCEAN-APRON-EXPANSION-HEIGHTLESS-68](OCEAN-APRON-EXPANSION-HEIGHTLESS-68.md): The world build stops on an expansion land record without heights next to the open sea
 - [OUTDOOR-DISABLE-NOT-HIDDEN-68](OUTDOOR-DISABLE-NOT-HIDDEN-68.md): Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light
+- [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md): In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full
 - [WORLD-REGION-NAMES-VF-ONLY-64](WORLD-REGION-NAMES-VF-ONLY-64.md): The open-world region directory accepts only Vvardenfell region names
 - [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): The in-game world map covers Vvardenfell only
 

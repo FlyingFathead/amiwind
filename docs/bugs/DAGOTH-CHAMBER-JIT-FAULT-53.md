@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 27 October 2026, in v0.0.53 |
+| Status | Unknown (stale), since 29 October 2026, in v0.0.56 |
+| Last checked | 27 October 2026, in v0.0.53, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.53 (18 releases); the last look: first noticed, 27 October 2026. |
+| Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.54 |
+| Closed | Not closed |
 | Where | room load of Akulakhan's Chamber under the FS-UAE JIT |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 October 2026, in v0.0.53 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.53 (last seen) |
 | Severity | high: The last room of the main quest stalls on entry. |
 | Family | FPU and CPU behaviour (68040/68060) (`fpu-cpu`) |
+| Feature | The fight in the chamber of the Heart (`quest-main-ending-chamber-fight`) |
 | Playtest version | 2026_10_27_v0.0.53_final_45f4c426 |
 | From commit | source 45f4c42, engine 45f4c42, CHIM world 45f4c42 |
 | CHIM engine version | CHIM 0.2.2, engine 45f4c42, world format 0.13 |

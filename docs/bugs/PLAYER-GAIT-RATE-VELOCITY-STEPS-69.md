@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 26 November 2026, in v0.0.69-dev5 |
+| Status | Fixed, since 28 November 2026, in v0.0.70-dev1 |
+| Last checked | 28 November 2026, in v0.0.69, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872), 28 November 2026. |
+| Filed | By a build check, on 26 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1; the maintainer's approval not recorded; fixed (5ba104a) |
 | Where | Third-person player body (walk, run and sneak animation speed) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.69-dev6 |
 | Severity | low: the legs move up to a fifth slower than the ground covered: a slight slide, most visible when sneaking |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | The player's body and gear (`player-body`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

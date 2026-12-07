@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 8 October 2026, in v0.0.31 |
+| Status | Unknown (stale), in v0.0.34 (date not recorded) |
+| Last checked | 8 October 2026, in v0.0.31, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.31 (40 releases); the last look: first noticed, 8 October 2026. |
+| Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | Not closed |
 | Where | boot disk startup sequence (tools/build_aga.py), 68040 FPU |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.31 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.31, v0.0.32-dev (last seen) |
 | Severity | critical: Without a support library the engine stops on unimplemented FPU instructions on a real 68040. |
 | Family | FPU and CPU behaviour (68040/68060) (`fpu-cpu`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 | Playtest version | v0.0.31 |
 | From commit | source and engine unknown |
 | CHIM engine version | none: legacy engine |

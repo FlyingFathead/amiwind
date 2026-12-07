@@ -841,21 +841,21 @@
   "actor-library/creature/r/guar_withpack.nif": {
    "row": {
     "extent": [
-     0.98,
+     1.009,
      1.001,
-     0.993
+     1.002
     ],
-    "hull": 0.6964,
-    "least_girth": 0.0,
-    "lost": 2,
-    "open": 241,
-    "problems": 4,
+    "hull": 0.8377,
+    "least_girth": 0.622,
+    "lost": 5,
+    "open": 0,
+    "problems": 3,
     "seam_gap": 0.0,
     "seam_open": 0.0,
     "source_triangles": 4746,
-    "triangles": 455
+    "triangles": 454
    },
-   "sha256": "9174d281a422c055"
+   "sha256": "09abf9e52ce8d263"
   },
   "actor-library/creature/r/hircine.nif": {
    "row": {

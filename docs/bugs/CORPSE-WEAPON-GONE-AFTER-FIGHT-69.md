@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 27 November 2026, in v0.0.69-dev5 |
+| Status | Open, since 27 November 2026, in v0.0.69-dev5 |
+| Last checked | 27 November 2026, in v0.0.69-dev5, a report (time not recorded) |
+| Status reason | Fixed in source in v0.0.72-dev1 (4b6e2df1, after v0.0.71), 3 December 2026; not in a release yet. |
+| Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | Not closed |
 | Where | the body of an armed actor killed in a fight |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev5 (last seen) |
 | Severity | low: bodies lie empty handed |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Death and bodies (`death-corpses`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source 6bbf562, engine 6bbf562, CHIM world 6bbf562 |
 | CHIM engine version | CHIM 0.2.2, engine 6bbf562, world format 0.11 |

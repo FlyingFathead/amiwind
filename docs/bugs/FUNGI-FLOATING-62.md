@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 November 2026, in v0.0.62-dev1 |
+| Status | Open, since 7 November 2026, in v0.0.62-dev1 |
+| Last checked | 30 November 2026 09:56 UTC, in v0.0.70-dev7, a report |
+| Status reason | Seen within the last 3 releases: last seen 30 November 2026, in v0.0.70-dev7. |
+| Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
+| Closed | Not closed |
 | Where | Bitter Coast: three bracket fungi in one spot |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.62-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.62-dev1 (last seen) |
 | Severity | medium: the fungi hang in the air where the tree should be, which breaks the scene and leaves nothing to pick them from |
 | Family | Harvestable plants (`harvest`) |
+| Feature | Placed objects (`world-objects`) |
 | Playtest version | v0.0.62-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format unknown |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-07 | v0.0.62-dev1 | noticed | v0.0.62-dev1 | - | - | - | maintainer | - |
+| 2026-11-09 | v0.0.62 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-30 11:56 +0200 | v0.0.70-dev7 | seen again | - | - | - | - | - | Seen again on the v0.0.70-dev7 image on the Bitter Coast (cell -2,-8): bracket fungi that grow from the side of a tree trunk float beside the tree, because the tree is drawn as a flat picture that faces the viewer while the fungi keep ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

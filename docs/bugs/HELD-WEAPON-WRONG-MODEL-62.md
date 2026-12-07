@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 November 2026, in v0.0.61 |
+| Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
+| Last checked | 7 November 2026, in v0.0.61, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.61 (10 releases); the last look: first noticed, 7 November 2026. Its last fix step: fixed in source, v0.0.62 (8c11ebac), 3 December 2026. |
+| Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
+| Closed | Not closed |
 | Where | Engine: model of the item an actor holds (a Seyda Neen guard after dbg aw hors 0) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.61 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.61 (last seen) |
 | Severity | high: a held weapon drawn as a person is inappropriate in play and shows the held-item model is not tied to the item |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | v0.0.61 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format unknown |

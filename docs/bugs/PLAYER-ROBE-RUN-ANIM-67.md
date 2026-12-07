@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Closed, since 19 November 2026, in v0.0.67-dev3 |
+| Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
+| Status reason | Closed: a duplicate of [PLAYER-VANITY-WALK-STUCK-67](PLAYER-VANITY-WALK-STUCK-67.md). |
+| Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | By someone not recorded, on 19 November 2026, time not recorded, in v0.0.67-dev3; the maintainer's approval not recorded; a duplicate of [PLAYER-VANITY-WALK-STUCK-67](PLAYER-VANITY-WALK-STUCK-67.md) |
 | Where | the player body in third-person view while running with a robe worn |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | [PLAYER-VANITY-WALK-STUCK-67](PLAYER-VANITY-WALK-STUCK-67.md) |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | medium: the player slides without the run animation whenever a robe is worn |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Animation (`animation`) |
 | Playtest version | v0.0.67-dev2 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

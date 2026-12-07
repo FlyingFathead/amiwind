@@ -279,13 +279,16 @@ Chamber, used with E, loads the chamber.
 A fifth, `tests/sessions/endgame_start.txt`, starts with `dbg aw nerevarine` alone: a new game, reset as New Game
 does, with Hors at level 30 and the main quest done up to its last step, at the door of Dagoth Ur's first chamber
 (the arrival of the Facility Cavern's exit door 258122 in Dagoth Ur, Lower Facility, turned round to face the
-chamber's door 257763). Nothing is given, raised or set by hand. Its six steps check the place (`GetPos`), the sheet
-(level 30, every attribute and skill 100, health 390, magicka 100, menus and controls on), the quest's stages
-(`A2_6_Incarnate` 50, `B8_All_Nerevarine` and `B8_All_Hortator` 50, `B8_MeetVivec` 55, `C3_DestroyDagoth` still 0,
-`HeartDestroyed` and `DestroyBlight` still 0, the Nerevarine faction joined, 27 reputation), the gear (Wraithguard
-worn with `wraithguardEquipped` 1, Sunder in the right hand doing no harm for four seconds, the shield, the armour,
-Keening, the Moon-and-Star and the potions carried), then the chamber's door used with E: the Facility Cavern loads
-with Dagoth Ur's first form alive, and a walk takes the player within his greeting's reach. What the command sets
+chamber's door 257763). Nothing is given, raised or set by hand; god mode is on from the start, because the Lower
+Facility's ash vampire attacks on sight. Its six steps check the place (`GetPos`), the sheet (level 30, every
+attribute and skill 100, health 390, magicka 100, menus and controls on), the quest's stages (`A2_6_Incarnate` 50,
+`B8_All_Nerevarine` and `B8_All_Hortator` 50, `B5_RedoranHort` 70 (its result writes 70, 50 and 60, and a lower
+`Journal` only dates its entry), `B8_MeetVivec` 55, `C3_DestroyDagoth` still 0, `HeartDestroyed` and `DestroyBlight`
+still 0, the Nerevarine faction joined, 27 reputation), the gear (Wraithguard worn with `wraithguardEquipped` 1,
+Sunder in the right hand, the shield, the armour, Keening, the Moon-and-Star and the potions carried, `C0_Act_C` 10 or
+more from the tools' own scripts), then the chamber's door used with E: the Facility Cavern loads with Dagoth Ur's
+first form alive, Sunder does no harm for four seconds with god mode off, and a walk takes the player within his
+greeting's reach. What the command sets
 and the record each part comes from: `config/endgame-start.json` and
 [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md).
 

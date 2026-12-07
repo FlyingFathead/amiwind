@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 12 November 2026, in v0.0.65 |
+| Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
+| Last checked | 12 November 2026, in v0.0.65, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.65 (6 releases); the last look: first noticed, 12 November 2026. |
+| Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | Not closed |
 | Where | Census and Excise Office, the first room: the shelf behind the table |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 12 November 2026, in v0.0.65 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.65 (last seen) |
 | Severity | high: a theft in the opening goes without its answer when the guard is blocked |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Character creation (`chargen`) |
 | Playtest version | v0.0.65 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

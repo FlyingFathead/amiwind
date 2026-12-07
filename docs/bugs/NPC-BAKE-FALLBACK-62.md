@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 8 November 2026, in v0.0.62 |
+| Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
+| Last checked | 8 November 2026 18:50 UTC, in v0.0.62, a report |
+| Status reason | Not seen or checked since v0.0.62 (9 releases); the last look: a sighting, 8 November 2026. |
+| Filed | By the developer, on 9 November 2026, time not recorded, in v0.0.62 |
+| Closed | Not closed |
 | Where | Character bake: the BAKE-FALLBACK path (room batches, actor library, Vivec, Balmora) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 November 2026, in v0.0.62 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.62 (last seen) |
 | Severity | medium: each fallback character is baked twice, and its final body follows the older rules, so the one rule for all characters does not hold |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | 2026_11_08_v0.0.62_full-v0.0.62_fe90f8e |
 | From commit | source fe90f8e, engine fe90f8e, CHIM world fe90f8e |
 | CHIM engine version | CHIM 0.2.2, engine fe90f8e, world format unknown |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-08 | v0.0.62 | noticed | 2026_11_08_v0.0.62_full-v0.0.62_fe90f8e | - | - | - | developer | - |
+| 2026-11-08 18:50 +0000 | v0.0.62 | seen again | - | - | - | - | - | Release build 7011540: the player view ended on one dark elf male unit alone on 1 of 24 cores for over 15 minutes. |
+| 2026-11-09 | v0.0.62 | filed | - | - | - | - | the developer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

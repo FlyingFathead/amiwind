@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 4 December 2026, in v0.0.72-dev1 |
+| Status | Open, since 4 December 2026, in v0.0.72-dev1 |
+| Last checked | 4 December 2026 14:37 UTC, in v0.0.72-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev1. |
+| Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
+| Closed | Not closed |
 | Where | Solstheim, outside a barrow just left (Isinfier Plains) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 4 December 2026, in v0.0.72-dev1 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.72-dev1 (last seen) |
 | Severity | medium: Models of the map just left are drawn on the wrong creature, flickering, and the same cause can show any model in the wrong place |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | v0.0.72-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | v0.0.72-dev3 | filed | - | - | - | - | the maintainer | - |
+| 2026-12-04 | v0.0.72-dev1 | noticed | v0.0.72-dev1 | - | - | - | maintainer | - |
+| 2026-12-04 16:37 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev1 after a teleport to the Heart Chamber: Dagoth Ur is drawn as several draugr and a skeleton, flickering, the creatures of the barrow visited earlier; the same models follow the player from map to map. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

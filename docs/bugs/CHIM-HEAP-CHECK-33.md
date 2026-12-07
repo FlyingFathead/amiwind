@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 8 October 2026, in v0.0.33-dev |
+| Status | Closed, since 17 October 2026, in v0.0.42-dev1 |
+| Last checked | 8 October 2026, in v0.0.33-dev, a report (time not recorded) |
+| Status reason | Not recorded when it was closed. |
+| Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | By someone not recorded, on 17 October 2026, time not recorded, in v0.0.42-dev1; the maintainer's approval not recorded; explanation not recorded |
 | Where | heap check (tools/check_world_map_heap.py), CHIM zone bank |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev (last seen) |

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 17 November 2026, in v0.0.66 |
+| Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
+| Last checked | 17 November 2026, in v0.0.66, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.66 (5 releases); the last look: first noticed, 17 November 2026. |
+| Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
+| Closed | Not closed |
 | Where | Actors: idle characters standing in place (the dock guard next to the door in the opening); the conversation start of the Census clerk |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.66 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.66 (last seen) |
 | Severity | low: a missing behaviour of the original; nothing is blocked |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | The Toolkit and the project's tools (`tooling`) |
 | Playtest version | 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0 |
 | From commit | source ad5e9a0, engine ad5e9a0, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine ad5e9a0, world format unknown |

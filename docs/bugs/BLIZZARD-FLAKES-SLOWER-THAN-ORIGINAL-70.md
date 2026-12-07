@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 29 November 2026, in v0.0.70-dev4 |
+| Status | Open, since 29 November 2026, in v0.0.70-dev4 |
+| Last checked | 29 November 2026, in v0.0.70-dev4, a report (time not recorded) |
+| Status reason | Fixed in source in v0.0.70-dev6 (75e4a7ce), 29 November 2026; not in a release yet. |
+| Filed | By someone not recorded, on 29 November 2026, time not recorded, in v0.0.70-dev6 |
+| Closed | Not closed |
 | Where | Solstheim, a blizzard, with the falling weather on (dbg atmos 1 or 3) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 29 November 2026, in v0.0.70-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.70-dev4 (last seen) |
 | Severity | low: a look of the falling weather, which is off by default; no gameplay effect |
 | Family | Lighting, lamps and night (`lighting-night`) |
+| Feature | Weather (`weather`) |
 | Playtest version | v0.0.70-dev4 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -82,6 +89,7 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 - [OPENING-BRIGHT-31](OPENING-BRIGHT-31.md): The prison ship hold is brighter than the original
 - [OPENING-JIUB-LANTERN-32](OPENING-JIUB-LANTERN-32.md): The lantern above Jiub gives no warm light and hides its candle
 - RED-MOUNTAIN-MENACE-54 (no report page): Requested: the Red Mountain region, near and inside the Ghostfence, darker, redder and more menacing, from the game's own region and weather data
+- [RED-TINT-FLOOR-ALL-ROOMS-72](RED-TINT-FLOOR-ALL-ROOMS-72.md): The red placement tint's floor applies in every room with red-lit surfaces, while it is meant for Akulakhan's Chamber only
 - [SKY-MIDNIGHT-29](SKY-MIDNIGHT-29.md): Dense clouds still hide the midnight sky
 - [SKY-REDMOUNTAIN-BLUE-44](SKY-REDMOUNTAIN-BLUE-44.md): Inside the Ghostfence at Red Mountain the sky and horizon are clear blue instead of the region's red ash weather
 - [SKY-STAR-TWINKLE-LATE-42](SKY-STAR-TWINKLE-LATE-42.md): Star twinkle seen only late at night: before the midnight clearing the night clouds hide the few twinkling stars

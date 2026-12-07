@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 19 November 2026, in v0.0.67-dev2 |
+| Status | Open, since 19 November 2026, in v0.0.67-dev2 |
+| Last checked | 4 December 2026, in v0.0.72-dev1, a build, the fault not seen (time not recorded) |
+| Status reason | Fixed in source in v0.0.72-dev1 (719e0c2c4), 4 December 2026; not in a release yet. |
+| Filed | By a build check, on 20 November 2026, time not recorded, in v0.0.67 |
+| Closed | Not closed |
 | Where | the builder (tools/build.py), on a tester's machine; the CHIM world stage holds about 24 GiB in one process |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 19 November 2026, in v0.0.67-dev2 |
 | Reproduction | once |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | high: a player's build of the game stops after a day of work on a common machine size |
 | Family | Build speed (`build-speed`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | unknown |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine unknown, world format unknown |
@@ -41,6 +48,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | confirmed by a build | a build | v0.0.72-dev1 (34e35571f) | 2026-12-03 | a whole-world rerun of the outdoor world stage from its cached units, 22 workers, 48 GiB, with the main process memory recorded per phase; every output file compared by SHA-256 with the earlier build | The outdoor world conversion now holds at most 6.7 GiB in its main process (25.5 GiB before). The output is the same: 53,544 of 53,546 files identical by SHA-256; the timing and statistics diagnostics differ only in times, the worker count and the reused unit counts. The main process now peaks at 14.8 GiB in the validation (load 9.2, cross-checks 14.8, held through the stats and the zone walk); the stage peaked at 26.0 GiB, the build at 33.4 GiB. Next: the validation, stats and gates without the whole world in the main process. |
 | fixed in source | a gated commit | v0.0.72-dev1 (719e0c2c4) | 2026-12-04 | gate 15044; tests/test_chim_validate_stream.py; the whole world's checks after the conversion run on the earlier whole-world rerun's own output with both methods, every output file compared by SHA-256 | The outdoor world stage's checks after the conversion hold one frame at a time in the main process: on the whole world it peaked at 4.9 GiB through the stats and the gates (3.1 GiB in the validation), against 14.6 GiB before, and the validation, stair, heap, zone walk and stats reports and the receipt are the same SHA-256 both ways. The source manifest is read a frame section at a time; each frame and its visibility wait in the stage's scratch folder. The method before stays available as a setting. Next: a whole-world build to measure the stage with both changes. |
 | confirmed by a build | a build | v0.0.72-dev1 (719e0c2c4) | 2026-12-04 | a whole-world build of the outdoor world stages from their cached units, 22 workers, 48 GiB, the main process recorded per phase; every world file compared by SHA-256 with the earlier rerun | With the conversion and the checks both holding one frame at a time, the outdoor world stage's main process peaked at 6.7 GiB on the whole world (25.5 GiB in the v0.0.71 build from scratch): 6.4 GiB at the end of the conversion, 4.5 GiB after the validation and the heap gate, 5.8 GiB after the statistics. Every world file of the four world stages is the same SHA-256 as before; only the timing and statistics diagnostics differ, in times. A build given 32 GiB now runs every stage without swap; 16 GiB runs too, slower. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-19 | v0.0.67-dev2 | noticed | unknown | - | - | - | test | - |
+| 2026-11-20 | v0.0.67 | filed | - | - | - | - | a build check | - |
+| 2026-11-23 22:32 +0200 | v0.0.66 | seen again | - | - | - | - | - | Seen again: a rebuild on a 32 GB machine that reuses earlier converted outputs ran short of memory, and fewer parallel jobs did not help. |
+| 2026-12-03 15:55 +0200 | v0.0.71 | seen again | - | - | - | - | - | Seen again: a tester reports that builds of the versions after v0.0.66 run out of memory after about two days on the tester's machine, while v0.0.66 still built; the v0.0.71 from-scratch build here peaked at about 43 GB in its main world ... |
+| 2026-12-03 18:02 +0200 | v0.0.71 | seen again | - | - | - | - | - | Seen again: a tester can no longer build any version after v0.0.66 on a 32 GB machine, and fewer build jobs no longer help: the build's peak now comes from one process of the main world stage (about 43 GB here), not from its workers. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -78,6 +95,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-ACTOR-CENSUS-ALLOW-LATE-69](BUILD-ACTOR-CENSUS-ALLOW-LATE-69.md): A wrong allowance of the placed actor census stops a build only in its last stage, after the world stages
 - [BUILD-ACTOR-LIBRARY-SHARE-RACE-67](BUILD-ACTOR-LIBRARY-SHARE-RACE-67.md): The actor library stage's two pools wrote their worker share through one temporary file name: a write found its file gone
 - [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running
+- [BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72](BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72.md): The actor library waits for world stages that only replay cached work, because its reused town stages wait for other stages to rewrite their files
 - [BUILD-AGA-AT-TEXT-LIMIT-60](BUILD-AGA-AT-TEXT-LIMIT-60.md): tools/build_aga.py is 7 bytes under the release text size limit: the next change to it fails the gate unless a stage is split out
 - [BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68](BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68.md): A scene palette change re-bakes every Balmora interior room and resident although about half the rooms and all residents come out byte for byte the same
 - [BUILD-BODY-BAKE-SLOWER-44](BUILD-BODY-BAKE-SLOWER-44.md): The image step's player body bake ran 42 % slower than its baseline with the same 40 bodies
@@ -177,6 +195,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)
 - [BUILD-PLAYER-VIEW-UNITS-REKEYED-66](BUILD-PLAYER-VIEW-UNITS-REKEYED-66.md): The layer-view unit keys re-keyed every player view unit: the first dev2 build baked all 80 again
@@ -209,6 +228,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-REUSE-STOP-WHOLE-STAGE-64](BUILD-REUSE-STOP-WHOLE-STAGE-64.md): The reuse preflight lets a long stage run again in full without a stop when its key changed
 - [BUILD-REUSE-TMP-UNDECLARED-33](BUILD-REUSE-TMP-UNDECLARED-33.md): A stage that runs while a reused stage is copied becomes non-reusable
 - [BUILD-REUSE-VERIFY-DISK-48](BUILD-REUSE-VERIFY-DISK-48.md): Reusing the chim stage reads and hashes all 9.35 GB of its outputs again: 78 s at 1.7 of 11 cores, counted as an underused stage
+- [BUILD-REUSE-VERIFY-UNDER-CORES-72](BUILD-REUSE-VERIFY-UNDER-CORES-72.md): Taking over a large reused stage checks its 12.7 GB of stored files on 8 threads and about 1.5 cores, holding the build for about 5 minutes
 - [BUILD-ROOM-ACTOR-KEY-SWITCH-64](BUILD-ROOM-ACTOR-KEY-SWITCH-64.md): The image step fitted all 2,342 room residents again: the room-actor cache key moved and the reuse preflight did not see that cache
 - [BUILD-ROOM-BATCHES-UNDERUSED-54](BUILD-ROOM-BATCHES-UNDERUSED-54.md): The chim-room-batches stage ran 43.5 minutes at 9 of 24 cores in the v0.0.54-dev2 full build
 - [BUILD-ROOM-MODELS-WHOLE-PACKS-70](BUILD-ROOM-MODELS-WHOLE-PACKS-70.md): The builder takes a CHIM room's models out of whole packs: one pass over a full image's rooms reads about 300 GB for a few megabytes
@@ -261,6 +281,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [GC-RUN-WALK-ONE-CORE-68](GC-RUN-WALK-ONE-CORE-68.md): The garbage collector walks the run folders one after another on one core (about six minutes on a large build volume)
 - [GUARD-TORCH-SCRATCH-SERIAL-67](GUARD-TORCH-SCRATCH-SERIAL-67.md): From scratch, the guard torch step bakes the six boat guard models one after another only to skip every one of them
 - [HARVEST-CHIM-COVERAGE-ONE-AREA-48](HARVEST-CHIM-COVERAGE-ONE-AREA-48.md): The image step harvest coverage check failed on every CHIM world of one area (every MiniWind sandbox of one town)
+- [HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72](HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72.md): The build cannot bake the Heart of Lorkhan when its table runs at 24 frames a second: its idle is longer than a group can take
 - [IMAGE-BIGGER-THAN-ORIGINAL-62](IMAGE-BIGGER-THAN-ORIGINAL-62.md): The game image (3,022 MB in v0.0.62) is bigger than the original game data it is made from (1.93 GB)
 - [IMAGE-FORMAT-EFFECTS-AWE-66](IMAGE-FORMAT-EFFECTS-AWE-66.md): The image step's format check did not know the active-effect icon file, and stopped the build at its end
 - [IMAGE-GUARD-TORCHES-SLOW-66](IMAGE-GUARD-TORCHES-SLOW-66.md): The image step's torch guards bake took 3.4 times as long, and the step ran on under half its cores

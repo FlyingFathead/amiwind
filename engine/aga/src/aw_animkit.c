@@ -354,6 +354,9 @@ typedef struct {
     unsigned char sneak,has_chances,idle,roll,chances[8];
     int over_from,over_to;float over_t;     /* equip, unequip, cast: a one-shot over the source (-1 none) */
     int over_loops;                         /* a script's PlayGroup/LoopGroup: further plays of the same span */
+    /* HEART-OF-LORKHAN-LOOK-62: a script's group that does not loop holds its last frame when its plays are done
+     * (AW_AnimKitScriptHolds), and the last frame whose 'sound: ID' keys were played (over_sounds) */
+    unsigned char over_hold;int over_said;
     /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: the over's event (AW_PE_EQUIP, AW_PE_UNEQUIP; 0 a cast or a script's group),
      * the frame of its "equip attach" / "unequip detach" key (-1 none: at its start, as the original), and whether the
      * fight was told the weapon is in the hand or put away (over_items) */
@@ -577,6 +580,7 @@ static void over(picker_t *p,const aw_skel_table_t *t,aw_pick_state_t s) {
     if(!AW_AnimPick(&s,has_of(p,p->e),(void *)t,&o) || (g=AW_SkelGroup(t,o.group))<0)return;
     if(p->over_from>=0)over_items(p,0,1);        /* a draw or put-away played over by this one ends here */
     p->over_from=key_frame(t,g,o.start);p->over_to=key_frame(t,g,o.stop);p->over_t=0;p->over_loops=0;
+    p->over_hold=0;p->over_said=1<<30;     /* a draw, a put-away or a cast: no hold, no sound keys of its own here */
     if(p->over_from<0 || p->over_to<p->over_from)p->over_from=-1;
     else{memcpy(p->group,o.group,sizeof(p->group));p->rule=o.rule;}   /* both AW_PICK_NAME, NUL-terminated */
     /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: the moment the weapon goes into the hand or leaves it (OpenMW 0.53
@@ -601,6 +605,26 @@ static void over_items(picker_t *p,int frame,int ending) {
     if(!p->over_event || p->over_told || !p->e || (!ending && p->over_key>=0 && frame<p->over_key))return;
     p->over_told=1;
     if(p->over_event==AW_PE_EQUIP)AW_CombatItemsInHand(p->e,1);else AW_CombatSheathed(p->e);
+}
+/* HEART-OF-LORKHAN-LOOK-62: the 'sound: ID' text keys of the over's frames after over_said up to FRAME, each played
+ * once at the actor (rule from OpenMW 0.53 character.cpp handleTextKey: playSound3D of the SOUN record at the actor;
+ * read, not copied): the Heart's hearthit1 to 4 at its idle2 to idle5, heartdead at its death1 (aw_mwhost.c
+ * AW_MwscriptKeySound; declared here, as the fight's hooks are: aw_mwhost.h is keyed by the script stage) */
+int AW_MwscriptKeySound(edict_t *e,const char *id);
+static void over_sounds(picker_t *p,edict_t *e,const aw_skel_table_t *t,int frame) {
+    int k;
+    if(!t || !t->key_data || frame<=p->over_said)return;
+    for(k=0;k<t->keys_count;k++){
+        const unsigned char *r=t->key_data+(unsigned long)k*AW_SKEL_KEY_BYTES;
+        int f=(int)(((unsigned long)r[36]<<24)|((unsigned long)r[37]<<16)|((unsigned long)r[38]<<8)|r[39]);
+        char id[AW_SKEL_KEY_BYTES];int i,j;
+        if(f<=p->over_said || f>frame || f<p->over_from || f>p->over_to || Q_strncasecmp((char *)r,"sound:",6))continue;
+        for(i=6;i<32 && r[i]==' ';i++);
+        for(j=0;i<32 && r[i];i++)id[j++]=(char)r[i];
+        id[j]=0;
+        if(j)AW_MwscriptKeySound(e,id);
+    }
+    p->over_said=frame;
 }
 /* WERE: a turned NPC on the werewolf's table (NPC-WEREWOLF-NO-MODEL-66): its weapon is its claws (hand to hand), a
  * sidestep walks sideways, and a state its table has no group for stands on its idle: never the own frame on the
@@ -711,7 +735,10 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
         int done=0,root=-1;
         out=AW_AnimKitSpanFrame((unsigned)p->over_from,(unsigned)p->over_to,t->rate,&p->over_t,dt*aw_anim_kit_speed,0,&done);
         over_items(p,out,done && p->over_loops<=0);
-        if(done){if(p->over_loops>0){p->over_loops--;p->over_t=0;}else p->over_from=-1;}
+        over_sounds(p,e,t,out);
+        /* HEART-OF-LORKHAN-LOOK-62: a script's group that does not loop stays on its last frame (over_hold) */
+        if(done){if(p->over_loops>0){p->over_loops--;p->over_t=0;p->over_said=p->over_from-1;}
+                 else if(!p->over_hold)p->over_from=-1;}
         /* ACTOR-DRAW-STOPS-LEGS-69: a draw or put-away while the actor moves (or turns) plays on its torso and arms; its
          * legs keep the movement's pick below, as the original's weapon groups sit under the movement on the lower body
          * of a two-legged actor (OpenMW 0.53 character.cpp: Priority_WeaponLowerBody, refreshMovementAnims; the upper
@@ -1116,6 +1143,10 @@ int AW_AnimPickScripted(edict_t *e,const char *group,int count) {
     if(p->over_from>=0)over_items(p,0,1);        /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a draw or put-away ends */
     p->over_event=0;
     p->over_from=(int)gg.first;p->over_to=(int)gg.last;p->over_t=0;p->over_loops=count>0?count:0;
+    /* HEART-OF-LORKHAN-LOOK-62: a group that does not loop stays (the Heart's death1), and its sound keys play from its
+     * first frame on */
+    p->over_hold=(unsigned char)AW_AnimKitScriptHolds(gg.name,AW_SkelKeyFrame(t,g,"loop start")>=0);
+    p->over_said=p->over_from-1;
     strncpy(p->group,gg.name,sizeof(p->group)-1);p->group[sizeof(p->group)-1]=0;p->rule="script PlayGroup";
     return 1;
 }

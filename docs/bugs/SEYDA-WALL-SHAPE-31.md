@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.51 at 2026-10-25 14:21 +0200: Seen again on the v0.0.51 final (trees as CHIM models): dbg tp -10474 -73437, aw_aim 58 10: the dark triangle at the wall end by the shore, so not the old tree billboard
 - Reported with v0.0.53 at 2026-10-27 16:58 +0200: PERSISTING on the v0.0.53 final with the CHIM trees (27 October 2026, FS-UAE 16 MB, Seyda Neen arrival): the drystone wall x/ex_drystonewall_c_01s1 (CHIM placement 74143, reference 113892, cell -2,-9) shows the wrong shape; stills kept privately.
@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 October 2026, in v0.0.31-dev2 |
+| Status | Fixed, since 1 November 2026, in v0.0.58 |
+| Last checked | 27 October 2026 14:58 UTC, in v0.0.53, a report |
+| Status reason | Fixed in v0.0.58; no check of the fix is recorded. |
+| Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.31 |
+| Closed | By someone not recorded, on 1 November 2026, time not recorded, in v0.0.58; the maintainer's approval not recorded; fixed |
 | Where | Seyda Neen shore stone wall near map sn019 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 October 2026, in v0.0.31-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.58 |
 | Severity | low: A tree card's dark trunk base is drawn over a stone wall from some headings; cosmetic. |
 | Family | Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`) |
+| Feature | Vvardenfell exteriors (`exterior-world`) |
 | Playtest version | v0.0.31-dev2 |
 | From commit | source and engine unknown |
 | CHIM engine version | none: legacy engine |
@@ -32,6 +39,16 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-07 | v0.0.31-dev2 | noticed | v0.0.31-dev2 | - | - | - | maintainer | - |
+| 2026-10-08 | v0.0.31 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-25 14:21 +0200 | v0.0.51 | seen again | - | - | - | - | - | Seen again on the v0.0.51 final (trees as CHIM models): dbg tp -10474 -73437, aw_aim 58 10: the dark triangle at the wall end by the shore, so not the old tree billboard |
+| 2026-10-27 16:58 +0200 | v0.0.53 | seen again | - | - | - | - | - | PERSISTING on the v0.0.53 final with the CHIM trees (27 October 2026, FS-UAE 16 MB, Seyda Neen arrival): the drystone wall x/ex_drystonewall_c_01s1 (CHIM placement 74143, reference 113892, cell -2,-9) shows the wrong shape; stills kept ... |
+| 2026-11-01 | v0.0.58 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-07: reported in v0.0.31-dev2
@@ -42,6 +59,24 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.45 (19 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
+- [Timeline](#timeline)
+- [Status: 7 October 2026](#status-7-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 7 October 2026
 
@@ -112,6 +147,7 @@ A capture set of tree cards next to walls from several headings.
 
 Family: Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`). Far-plane fog, the skyline fill, distant sprites and resident ground. See [families](README.md#families).
 
+- [CHAMBER-FOG-HIDES-AKULAKHAN-72](CHAMBER-FOG-HIDES-AKULAKHAN-72.md): Akulakhan's Chamber: at the default indoor fog distance the giant and the rope bridge are not drawn from the entrance; only the red fog shows until within about 300 units
 - [CHIM-BRIDGE-POP-PIECES-44](CHIM-BRIDGE-POP-PIECES-44.md): Bridges pop into view piece by piece as the player approaches (Balmora)
 - [CHIM-STAR-TREES-POP-64](CHIM-STAR-TREES-POP-64.md): Star trees (crossed-plane crowns) pop in and out of view while the camera moves
 - [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): Roads and paths on the ground look blocky: each texture square is drawn with hard edges instead of blending into its neighbours

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 4 November 2026, in v0.0.60-dev3 |
+| Status | Unknown (stale), since 9 November 2026, in v0.0.63 |
+| Last checked | 4 November 2026, in v0.0.60-dev3, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.60-dev3 (11 releases); the last look: first noticed, 4 November 2026. |
+| Filed | By a build check, on 5 November 2026, time not recorded, in v0.0.60 |
+| Closed | Not closed |
 | Where | engine aw_npc_parts.c, the earlier method (aw_npc_tables_areas 0) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 4 November 2026, in v0.0.60-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.60-dev3 (last seen) |
 | Severity | low: Only the earlier method kept for comparisons; residents still find their recipes through the directory |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | 2026_11_04_v0.0.60-dev3_miniwind-seyda-tables2_a7f9a9f |
 | From commit | source a7f9a9f, engine a7f9a9f, CHIM world a7f9a9f |
 | CHIM engine version | CHIM 0.2.2, engine a7f9a9f, world format unknown |

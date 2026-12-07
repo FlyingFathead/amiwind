@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 1 November 2026, in v0.0.58-dev3 |
+| Status | Open, since 1 November 2026, in v0.0.58-dev3 |
+| Last checked | 29 November 2026 18:02 UTC, in v0.0.70-dev5, a report |
+| Status reason | Fixed in source in v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6), 6 December 2026; not in a release yet. |
+| Filed | By the developer, on 1 November 2026, time not recorded, in v0.0.58 |
+| Closed | Not closed |
 | Where | tests/test_stage_key_coverage.py PoolSceneWriteTests (shell container run) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 1 November 2026, in v0.0.58-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.58-dev3 (last seen) |
 | Severity | low: The gates pass the test, so builds and caches are not affected as far as known; a test that disagrees between environments can hide a real reuse fault. |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 76cf685 |
 | CHIM engine version | none: legacy engine |
@@ -32,11 +39,27 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6) | 2026-12-06 | gate 16600 | The pool resume test appends a statement instead of a comment, so the change reaches the stage key and the test passes for a non-root user. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-01 | v0.0.58 | filed | - | - | - | - | the developer | - |
+| 2026-11-01 | v0.0.58-dev3 | noticed | source | - | - | - | developer | - |
+| 2026-11-18 05:03 +0200 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again in the shell container on the v0.0.67-dev3 line (274de9da) and on a branch of it: test_stage_key_coverage.PoolSceneWriteTests.test_a_pool_mode_resume_reruns_a_scene_chain_stage reuses the chain stage, whose only change is an ... |
+| 2026-11-29 20:02 +0200 | v0.0.70-dev5 | seen again | - | - | - | - | - | Seen again in v0.0.70-dev5: the test fails the same way for a non-root user on the base commit and with an unrelated builder change; run as root it is skipped, so the gate does not run it. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-01: reported in v0.0.58-dev3
 - 2026-11-18 05:03 +0200: seen again in v0.0.67-dev2: Seen again in the shell container on the v0.0.67-dev3 line (274de9da) and on a branch of it: test_stage_key_coverage.PoolSceneWriteTests.test_a_pool_mode_resume_reruns_a_scene_chain_stage reuses the chain stage, whose only change is an ...
 - 2026-11-29 20:02 +0200: seen again in v0.0.70-dev5: Seen again in v0.0.70-dev5: the test fails the same way for a non-root user on the base commit and with an unrelated builder change; run as root it is skipped, so the gate does not run it.
+- 2026-12-06: fixed in source: a gated commit, v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6); gate 16600: The pool resume test appends a statement instead of a comment, so the change reaches the stage key and the test passes for a non-root user.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -129,6 +152,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

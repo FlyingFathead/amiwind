@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 8 October 2026, in v0.0.31 |
+| Status | Unknown (stale), since 19 October 2026, in v0.0.43 |
+| Last checked | 14 October 2026, in v0.0.40-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.40-dev1 (31 releases); the last look: a sighting, 14 October 2026. |
+| Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | Not closed |
 | Where | engine maths (rotation, AngleVectors, libm trig) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.31 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.31, v0.0.40-dev1 (last seen) |
 | Severity | high: Thousands of 68040-unimplemented FPU instructions per frame would trap on real hardware, severe slowness. |
 | Family | FPU and CPU behaviour (68040/68060) (`fpu-cpu`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 | Playtest version | v0.0.40-dev1 |
 | From commit | source 7a783e0, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.0, engine unknown, world format unknown |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.32-dev1 | filed | - | - | - | - | someone not recorded | - |
+| 2026-10-08 | v0.0.31 | noticed | v0.0.40-dev1 | - | - | - | audit | - |
+| 2026-10-14 | v0.0.40-dev1 | seen again | - | - | - | - | - | Target FPU gate recurrence in block orientation; safe-math repair and focused pose checks pass, linked target/native gates pending. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

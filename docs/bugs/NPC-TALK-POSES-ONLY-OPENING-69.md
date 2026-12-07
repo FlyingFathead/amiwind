@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 26 November 2026, in v0.0.69-dev5 |
+| Status | Open, since 26 November 2026, in v0.0.69-dev5 |
+| Last checked | 26 November 2026, in v0.0.69-dev5, a report (time not recorded) |
+| Status reason | Fixed in source in v0.0.69-dev6 (63d22fbe), 26 November 2026; not in a release yet. |
+| Filed | By the maintainer, on 26 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | Not closed |
 | Where | Actor bake: the shared skeletal body (tools/skeletal_actor.py) has no talk poses; only the opening's own models (tools/prepare_intro.py) have them |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev5 (last seen) |
 | Severity | high: About 2,400 voiced characters across the main game and both expansions speak with a still face, unlike the original |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Animation (`animation`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

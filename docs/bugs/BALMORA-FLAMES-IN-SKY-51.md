@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 25 October 2026, in v0.0.51 |
+| Status | Unknown (stale), since 28 October 2026, in v0.0.54 |
+| Last checked | 25 October 2026, in v0.0.51, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.51 (20 releases); the last look: first noticed, 25 October 2026. |
+| Filed | By the maintainer, on 26 October 2026, time not recorded, in v0.0.52 |
+| Closed | Not closed |
 | Where | Balmora CHIM frame, cell -3,-2, near global -19669 -15819 (exterior static flames) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 25 October 2026, in v0.0.51 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.51 (last seen) |
 | Severity | medium: Stray animated fire in the air over the main town |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Day, night and sky (`day-night`) |
 | CHIM | Rendering and visibility ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_25_v0.0.51_final_d74cc652 |
 | From commit | source 3c0c6c8, engine 3c0c6c8, CHIM world 3c0c6c8 |

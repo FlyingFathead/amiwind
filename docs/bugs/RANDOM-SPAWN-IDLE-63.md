@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 10 November 2026, in v0.0.63 |
+| Status | Unknown (stale), since 16 November 2026, in v0.0.66 |
+| Last checked | 10 November 2026, in v0.0.63, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.63 (8 releases); the last look: first noticed, 10 November 2026. |
+| Filed | By a build check, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
+| Closed | Not closed |
 | Where | the Ghostgate, its random creature spawn (ash slave, corprus stalker) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 November 2026, in v0.0.63 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.63 (last seen) |
 | Severity | low: hostile creatures do not fight there |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Spawning by script (`spawning`) |
 | Playtest version | v0.0.63 |
 | From commit | source and engine e1fd058 |
 | CHIM engine version | none: legacy engine |

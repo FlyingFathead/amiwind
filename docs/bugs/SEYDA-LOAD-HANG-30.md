@@ -15,14 +15,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 7 October 2026, in v0.0.30-dev4 |
+| Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
+| Last checked | 2 November 2026 13:23 UTC, in v0.0.59-dev4, a report |
+| Status reason | Not seen or checked since v0.0.59-dev4 (12 releases); the last look: a sighting, 2 November 2026. |
+| Filed | By a build check, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | Seyda Neen region load, music stream read (aw_music refill) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 October 2026, in v0.0.30-dev4 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.30-dev4, v0.0.30-dev5 (last seen) |
 | Severity | critical: The game froze during a region load in about 5 of 70 automated runs. |
 | Family | Loading and disk reads (`disk-loading`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | v0.0.30-dev4 |
 | From commit | source and engine unknown |
 | CHIM engine version | none: legacy engine |
@@ -33,6 +40,17 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-07 | v0.0.30-dev4 | noticed | v0.0.30-dev4 | - | - | - | test | - |
+| 2026-11-02 | v0.0.59-dev4 | seen again | - | - | - | - | - | Gate boot smoke 5665 at 2026-11-02 12:57 +0200 / 2026-11-02 10:57 UTC (worker branch v0.0.59-cellchanges2, FS-UAE, 32 MB Fast): the second Seyda Neen load after Balmora stopped after the title line and the smoke timed out; the same commit ... |
+| 2026-11-02 | v0.0.59-dev5 | seen again | - | - | - | - | - | Gate 5863 (v0.0.59-preview 28cea448) boot smoke: the third seyda load stopped at signon 3; the suite passed and gate 5864 on the same commit passed unchanged. |
+| 2026-11-02 | v0.0.59-dev5 | seen again | - | - | - | - | - | - |
+| 2026-11-02 15:23 +0200 | v0.0.59-dev4 | seen again | - | - | - | - | - | Gate 5735 boot smoke on integ 80a1aed8 (a register-only commit): seyda was not in play (screen game, signon 0, world leaves 0, map none); the other five gate parts passed; rerun as gate 5736. |
+| unknown | unknown | filed | - | - | - | - | a build check | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

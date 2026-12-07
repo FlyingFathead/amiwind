@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 29 October 2026, in v0.0.55 |
+| Status | Unknown (stale), since 1 November 2026, in v0.0.58 |
+| Last checked | 29 October 2026, in v0.0.55, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.55 (16 releases); the last look: first noticed, 29 October 2026. |
+| Filed | By the maintainer, on 30 October 2026, time not recorded, in v0.0.56 |
+| Closed | Not closed |
 | Where | Gates, trapdoors, hatches and tavern, inn and club counter flaps, island-wide |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 29 October 2026, in v0.0.55 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.55 (last seen) |
 | Severity | medium: a lot of the game's moving parts stand still; a gameplay and look loss, with a way round for most |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | 2026_10_29_v0.0.55_full-final_9a672fd |
 | From commit | source 9a672fd, engine 9a672fd, CHIM world 9a672fd |
 | CHIM engine version | CHIM 0.2.2, engine 9a672fd, world format 0.11 |

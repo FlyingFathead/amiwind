@@ -205,12 +205,14 @@ class FigureTests(unittest.TestCase):
                 mn.ship_stage(run, 'chim', target)
 
     def test_this_build_folder_s_own_builds_raise_the_figures(self):
+        # builds of a day after the shipped figures were measured (3 December 2026 in the fixture): a row of that day or
+        # before no longer raises them (BUILD-MEMNEED-STALE-HISTORY-72, BuildFolderRowsTests)
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / 'cache').mkdir()
-            rows = [{'format': rp.HISTORY_FORMAT, 'stage': 'chim', 'run': '2026_12_01_v0.0.71_full_abc1234',
+            rows = [{'format': rp.HISTORY_FORMAT, 'stage': 'chim', 'run': '2026_12_05_v0.0.71_full_abc1234',
                      'scope': 'full', 'measured': {'largest_mib': 30000.0, 'total_mib': 40000.0, 'worker_mib': 800.0,
                                                    'jobs': 8, 'wall': 9000.0, 'cores': 6.0}},
-                    {'format': rp.HISTORY_FORMAT, 'stage': 'chim', 'run': '2026_12_01_v0.0.71_miniwind-x_abc1234',
+                    {'format': rp.HISTORY_FORMAT, 'stage': 'chim', 'run': '2026_12_05_v0.0.71_miniwind-x_abc1234',
                      'scope': 'miniwind', 'measured': {'largest_mib': 90000.0, 'total_mib': 99000.0,
                                                        'worker_mib': 900.0, 'jobs': 8, 'wall': 60.0, 'cores': 6.0}}]
             (Path(tmp) / 'cache' / rp.HISTORY).write_text(''.join(json.dumps(r) + '\n' for r in rows), encoding='utf-8')
@@ -220,6 +222,163 @@ class FigureTests(unittest.TestCase):
         self.assertEqual(chim['worker'], 800.0 * (1 << 20))
         self.assertIn('this build folder', chim['source'])
         self.assertEqual(figures['image']['source'], 'measured in ' + mn.reference(FIXTURE)['measured_in_short'])
+
+
+MIB = 1 << 20
+# the outdoor world stage's row as shipped since v0.0.72-dev1: its memory from the whole-world rerun of 4 December 2026
+# (6.7 GiB in its main process, BUILD-CHIM-MAIN-MEMORY-46), its time from the v0.0.71 from-scratch build
+RERUN = '2026_12_04_v0.0.72-dev1_full-build-tester-32gb-oom-67-streamed-chim-checks-whole-world-proof_719e0c2'
+# the outdoor world stage's full-build rows, oldest first (run, written, largest process MiB, MiB a worker), shaped like
+# the project's own build folder's history on 7 December 2026: 31 rows of v0.0.54 to v0.0.68 at 19.4 to 24.7 GiB in
+# the main process, which held the whole world, then 14.8 GiB (v0.0.72-dev1) and about 6.7 GiB since the whole-world
+# rerun; the v0.0.72 rows' largest process and worker figures are the measured ones, the older rows a sample of them,
+# the commits in the run names made up.
+OLD_CHIM = [('2026_11_03_v0.0.59-dev6_full-v0.0.59-dev6_95a5bdb', '2026-11-03T12:00:00+0000', 24177.2, 150.4),
+            ('2026_11_06_v0.0.61-dev2_full-v0.0.61-dev2_cf15531', '2026-11-06T12:00:00+0000', 25333.7, 819.2),
+            ('2026_11_10_v0.0.64-dev3_full-v0.0.64-dev3_bf2743f', '2026-11-10T12:00:00+0000', 25310.1, 769.7),
+            ('2026_11_11_v0.0.64_full-v0.0.64-release-try3_b3dc0a2', '2026-11-11T12:00:00+0000', 24552.7, 660.1),
+            ('2026_11_21_v0.0.68-dev2_full-dev2_ef709f6', '2026-11-21T12:00:00+0000', 24940.2, 477.8),
+            ('2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557',
+             '2026-12-03T20:46:25+0000', 15150.5, 522.7)]
+NEW_CHIM = [(RERUN, '2026-12-04T00:05:00+0000', 6903.9, 903.4),
+            ('2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132', '2026-12-04T12:00:00+0000', 7616.4, 817.9),
+            ('2026_12_04_v0.0.72-dev3_full-v0.0.72-dev3_613d3e2', '2026-12-04T20:00:00+0000', 6925.3, 872.6),
+            ('2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8', '2026-12-05T12:00:00+0000', 6794.4, 889.6),
+            ('2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6_ced7538', '2026-12-06T03:20:00+0000', 6801.5, 977.3)]
+
+
+def shipped_like():
+    """The pinned v0.0.71 figures with the outdoor world stage's row as config/build-memory.json has it since
+    v0.0.72-dev1 (memory_from the whole-world rerun of 4 December 2026)."""
+    ref = json.loads(json.dumps(mn.reference(FIXTURE)))
+    ref['stages']['chim'] = dict(ref['stages']['chim'], peak_bytes=28078804992, largest_process_bytes=7239258112,
+                                 memory_from=RERUN, memory_in_short='the v0.0.72-dev1 rerun of chim')
+    return ref
+
+
+def write_history(folder, rows, stage='chim', **extra):
+    """cache/resource-history.jsonl of the build folder FOLDER (tools/resource_plan.py after_build's form): one full
+    build's row of STAGE per (run, written, largest MiB, MiB a worker)."""
+    (Path(folder) / 'cache').mkdir(exist_ok=True)
+    lines = [dict({'format': rp.HISTORY_FORMAT, 'stage': stage, 'run': run, 'scope': 'full', 'written': written,
+                   'measured': {'largest_mib': float(largest), 'worker_mib': float(worker), 'jobs': 24,
+                                'total_mib': float(largest + 24 * worker), 'wall': 900.0, 'cores': 9.0}}, **extra)
+             for run, written, largest, worker in rows]
+    with (Path(folder) / 'cache' / rp.HISTORY).open('a', encoding='utf-8') as out:
+        out.write(''.join(json.dumps(line) + '\n' for line in lines))
+
+
+class BuildFolderRowsTests(unittest.TestCase):
+    """BUILD-MEMNEED-STALE-HISTORY-72: the build folder's own measurements raise the shipped figures only by the
+    resource plan's rules (tools/resource_plan.py history_rows and newest_figures, BUILD-MEMPLAN-CHIM-5-OF-22-68): the
+    newest five of a stage, and in the first minute, where the stages' sources are not known yet, only those measured
+    after the day the stage's shipped figure was. On the old code (v0.0.72-dev7) every full row of the folder counted:
+    on the project's own build folder the check said the outdoor world stage needs 24.7 GiB in one process (a
+    v0.0.61-dev2 row), put a 48 GiB build in low-memory mode and said a 32 GiB build stops for memory (a first build
+    would be refused), while every build since
+    the v0.0.72-dev1 whole-world rerun measured about 6.7 GiB."""
+
+    def figures(self, rows, ref=None, sources=None, **extra):
+        with tempfile.TemporaryDirectory() as tmp:
+            if rows:
+                write_history(tmp, rows, **extra)
+            if sources is None:          # the first minute's call (tools/memory_need.py check)
+                return mn.stage_figures(ref or shipped_like(), tmp)
+            return mn.stage_figures(ref or shipped_like(), tmp, sources)
+
+    def test_old_25_gib_rows_and_new_7_gib_rows_give_about_7_gib_and_ok_at_48_gib(self):
+        ref = shipped_like()
+        figures = self.figures(OLD_CHIM + NEW_CHIM, ref)
+        chim = figures['chim']
+        self.assertEqual(chim['largest'], 7239258112)                    # the shipped 6.7 GiB, not 24.7 GiB
+        self.assertEqual(chim['worker'], 977.3 * MIB)                    # the newest build's worker share raises it
+        self.assertIn('more than the v0.0.72-dev1 rerun of chim', chim['source'])
+        doc = mn.assess(figures, got(48), 24, ref)
+        self.assertEqual(doc['verdict'], 'ok', doc['lines'])
+        rows = {r['stage']: r for r in doc['stages']}
+        self.assertEqual((rows['chim']['workers'], rows['chim']['planned']), (24, 24))
+        self.assertEqual(doc['warnings'], [])
+        # what was not counted is said, with the largest old figure
+        line = next(text for text in doc['lines'] if text.startswith('Memory: not counted: '))
+        self.assertIn('chim (up to 24.7 GiB in one process; 9 not counted)', line)
+        self.assertEqual(mn.record(doc)['left_out']['chim']['rows'], 9)
+        # and at 32 GiB the low-memory mode, not a stop: chim on 19 of 24 workers
+        doc = mn.assess(figures, got(32), 24, ref)
+        self.assertEqual(doc['verdict'], 'low-memory')
+        self.assertEqual({r['stage']: r['workers'] for r in doc['stages']}['chim'], 19)
+
+    def test_a_row_of_the_shipped_figure_s_day_does_not_raise_it(self):
+        # the comparison newest_figures makes: the shipped figure wins when it is as new (its run's date); v0.0.72-dev2
+        # measured 7.4 GiB on 4 December, the day of the rerun the shipped chim row comes from
+        chim = self.figures(NEW_CHIM)['chim']
+        self.assertEqual(chim['largest'], 7239258112)
+        self.assertLess(chim['largest'], 7616.4 * MIB)
+
+    def test_a_newer_row_above_the_shipped_figure_still_raises_it(self):
+        later = [('2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_6d65849', '2026-12-07T03:00:00+0000', 9000.0, 1000.0)]
+        chim = self.figures(OLD_CHIM + NEW_CHIM + later)['chim']
+        self.assertEqual((chim['largest'], chim['worker']), (9000.0 * MIB, 1000.0 * MIB))
+        self.assertEqual(chim['source'],
+                         'measured in an earlier build of this build folder (more than the v0.0.72-dev1 rerun of chim)')
+
+    def test_only_the_newest_five_of_a_stage_count(self):
+        # resource_plan.HISTORY_ROWS: a heavier row after the shipped figure but older than the stage's newest five
+        rows = [('2026_12_05_v0.0.72-dev5_full-heavy_1111111', '2026-12-05T01:00:00+0000', 12000.0, 900.0)]
+        rows += [('2026_12_%02d_v0.0.72-dev%d_full-x_222222%d' % (6 + i, 6 + i, i), '2026-12-%02dT01:00:00+0000' % (6 + i),
+                  6800.0, 900.0) for i in range(rp.HISTORY_ROWS)]
+        chim = self.figures(rows)['chim']
+        self.assertEqual(chim['largest'], 7239258112)
+        self.assertEqual(chim['left_out']['rows'], 1)
+
+    def test_a_first_build_keeps_the_shipped_figures(self):
+        ref = shipped_like()
+        alone = mn.stage_figures(ref)
+        self.assertEqual(self.figures([], ref), alone)
+        # a folder whose builds are all older than the shipped figures (a tester's builds up to v0.0.66): the same
+        # figures, and the old ones are named as not counted
+        older = self.figures(OLD_CHIM, ref)
+        self.assertEqual({k: v for k, v in older['chim'].items() if k != 'left_out'}, alone['chim'])
+        self.assertEqual(older['chim']['left_out']['rows'], len(OLD_CHIM))
+        self.assertEqual(mn.assess(older, got(48), 24, ref)['verdict'], 'ok')
+
+    def test_with_the_stages_sources_known_the_plan_s_source_rule_decides(self):
+        # resource_plan.newest_figures: a row measured with the stage's current source counts whatever its day; the
+        # first minute does not know the sources, so there the day rule decides
+        rows = [('2026_12_01_v0.0.72-dev1_full-same-source_3333333', '2026-12-01T01:00:00+0000', 9000.0, 900.0)]
+        known = {'chim': 'f' * 64}
+        self.assertEqual(self.figures(rows, sources=known, sources_sha256='f' * 64)['chim']['largest'], 9000.0 * MIB)
+        self.assertEqual(self.figures(rows, sources_sha256='f' * 64)['chim']['largest'], 7239258112)
+        # another source: its newest row with the shipped memory, the shipped figure being newer
+        self.assertEqual(self.figures(rows, sources=known, sources_sha256='e' * 64)['chim']['largest'], 7239258112)
+
+    def test_the_rows_are_the_resource_plan_s_own(self):
+        # shared code, not a copy: the plan's history rule and the same newest rows as its gather
+        with tempfile.TemporaryDirectory() as tmp:
+            write_history(tmp, OLD_CHIM + NEW_CHIM)
+            with mock.patch.object(rp, 'history_rows', wraps=rp.history_rows) as rows:
+                mn.stage_figures(shipped_like(), tmp)
+            self.assertTrue(rows.called)
+            gathered = rp.gather(None, tmp, scope='full', stair_walk='off', reference=False)['stages']['chim']
+        self.assertEqual([r['run'] for r in gathered], [run for run, *_ in NEW_CHIM])
+
+    def test_stale_rows_no_longer_stop_a_first_build_of_32_gib(self):
+        # a build folder whose newest runs did not pass (not warm) but whose history holds the old 25 GiB rows: on the
+        # old code chim needed 25.7 GiB on one worker of the 25.6 GiB a 32 GiB build plans with, and the build stopped
+        parser, ref = argparse.ArgumentParser(), shipped_like()
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(rp, 'limits', lambda memory_gb_=None, threads=None, root=None: got(32)), \
+                mock.patch.object(mn, 'reference', lambda path=None: ref), \
+                mock.patch.dict(os.environ, {mn.SWITCH_ENV: ''}), \
+                contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+            write_history(tmp, OLD_CHIM + NEW_CHIM)
+            try:
+                record = mn.entry(build_args(workspace=Path(tmp)), parser)
+            except SystemExit as stop:
+                self.fail('stopped (%s): %s' % (stop.code, out.getvalue()))
+        self.assertIsNotNone(record, out.getvalue())
+        self.assertEqual(record['verdict'], 'low-memory')
+        self.assertFalse(record['warm'])
+        self.assertIn('WARN memory: low-memory mode: chim runs on ', out.getvalue())
 
 
 class DecisionTests(unittest.TestCase):

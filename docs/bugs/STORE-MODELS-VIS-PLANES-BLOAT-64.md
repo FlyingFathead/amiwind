@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 10 November 2026, in v0.0.64-dev3 |
+| Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
+| Last checked | 10 November 2026, in v0.0.64-dev3, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.64-dev3 (7 releases); the last look: first noticed, 10 November 2026. |
+| Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64-dev4 |
+| Closed | Not closed |
 | Where | the CHIM room store models (tools/chim, the over-budget model tiles); the engine's model load |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 November 2026, in v0.0.64-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.64-dev3 (last seen) |
 | Severity | high: The Heart Chamber cannot load at 32 MB: its models need 18,130 KiB, the room gets 14,787 KiB |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | Interiors (`interiors`) |
 | Playtest version | MiniWind v0.0.64-dev3 akulakhan-chamber census7 |
 | From commit | source fb1b829, engine fb1b829, CHIM world fb1b829 |
 | CHIM engine version | CHIM 0.2.2, engine fb1b829, world format unknown |

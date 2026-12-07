@@ -43,7 +43,10 @@ FORMAT = 'AmiWind creature tables 1'
 TABLE_PREFIX = 'progs/k_'               # progs/k_<12 hex of the mesh>.awsk: 25 characters (AW_SKEL_TABLE_NAME 32)
 BIPED = 0x01                            # CREA FLAG: two-legged (rule from OpenMW file components/esm3/loadcrea.hpp)
 MAX_BONES = 64                          # engine/aga/src/aw_skel.h AW_SKEL_MAX_BONES
-LAYOUT_MAX = 64                         # tools/npc_anim.py table_groups: a layout group takes at most 64 frames
+# a layout group's frames at most: the engine's AW_ANIM_GROUP_FRAMES (aw_anim.h, an unsigned char count), as
+# actor_frames.of_model takes for a skeletal actor's layout (64 before HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72; an NPC's
+# table groups, npc_anim.table_groups, and an alias model's groups keep 64)
+LAYOUT_MAX = 255
 # The engine's groups a creature plays (engine/aga/src/aw_anim.h, creature_pose.MOVER's order); a group the creature
 # lacks stands on the idle (OpenMW falls back to idle, mwmechanics/character.cpp).
 KIT = ('idle', 'walk', 'run', 'attack', 'hit', 'death', 'cast')
@@ -184,6 +187,164 @@ def _kept(rig, source, keep, extra=None):
 # Past AW_SKEL_MAX_BONES the bones of least drift are merged until it fits, each named with its drift.
 DRIFT_LIMIT = 1.0
 SAMPLE_RATE = 8.0                       # samples a second over each file's keys (the table's own rate)
+# A table's frames a second where 8 (skeletal_actor.TABLE_RATE) turns a bone the wrong way or by half a turn a frame
+# (HEART-OF-LORKHAN-LOOK-62): the Heart of Lorkhan's 'heart' node spins in its death1 at up to 2,705 degrees a second
+# (measured on the source at 120 a second, 5 December 2026): at 8 a second its steps were 169 degrees and one of 191
+# went back the shorter way (the engine shows a table frame as it is, no turn between frames); at 16 a second one step
+# still turned 159 degrees (23.988 s, just before it is hidden); at 24 a second every step stays under TURN_STEP_LIMIT,
+# the way the source turns (turn_steps; the bake refuses a table past it).
+RATES = {'meshes/r/xheart_akulakhan.nif': 24.0}
+TURN_STEP_LIMIT = 120.0                 # degrees a table frame at most, for a table of RATES
+# The models whose visibility controllers are carried as scale tracks (vis_tracks; HEART-OF-LORKHAN-LOOK-62): the
+# Heart of Lorkhan's Root Bone hidden from 24.0 s. Other creatures' visibility controllers are not carried yet (not
+# counted; each would turn its table into a version 4 one, so each is its own change with its own check).
+VIS_MODELS = frozenset(('meshes/r/xheart_akulakhan.nif',))
+
+
+def _model_key(rig):
+    """The rig's model path as RATES and VIS_MODELS name it (forward slashes, lower case)."""
+    return str(rig.model).replace('\\', '/').casefold()
+
+
+def table_rate(rig):
+    """The rig's table rate: RATES, else skeletal_actor.TABLE_RATE."""
+    import skeletal_actor
+    return RATES.get(_model_key(rig), skeletal_actor.TABLE_RATE)
+
+
+def turn_steps(rig, times, bones, fine=8):
+    """{bone: [(time, source degrees, table degrees)]} between neighbouring table frames TIMES of the BONES (names):
+    the source's own turn over the step (summed over FINE sub-steps, the way it goes) and the turn the two frames show
+    (the shorter way, as the engine's frames differ). A bone whose two numbers part, or whose step reaches 180 degrees,
+    is aliased."""
+    import numpy as np
+    index = {n[4]: i for i, n in enumerate(rig.nodes) if n[4] is not None}
+
+    def angle(a, b):
+        r = b @ np.linalg.inv(a)
+        r = r / np.linalg.norm(r, axis=1, keepdims=True)
+        return float(np.degrees(np.arccos(max(-1.0, min(1.0, (np.trace(r) - 1) / 2)))))
+    out = {}
+    for b in bones:
+        i = index[b]
+        rows = []
+        for t0, t1 in zip(times, times[1:]):
+            if t1 <= t0:                    # a group's first frame after another's last: no step of the source
+                rows.append((round(float(t1), 3), 0.0, 0.0))
+                continue
+            sub = np.linspace(t0, t1, fine + 1)
+            mats = [rig.local(i, 0, float(t))[:3, :3] for t in sub]
+            rows.append((round(float(t1), 3), round(sum(angle(a, c) for a, c in zip(mats, mats[1:])), 1),
+                         round(angle(mats[0], mats[-1]), 1)))
+        out[b] = rows
+    return out
+
+
+def vis_tracks(rig, names, times):
+    """{index in NAMES: [1.0 shown, 0.0 hidden per time of TIMES]} of the table bones NAMES whose node carries an active
+    visibility controller (NiVisController) in the model, and [node names whose controller no table bone carries]
+    (HEART-OF-LORKHAN-LOOK-62: the Heart of Lorkhan's Root Bone is hidden from 24.0 s, in its death1). The
+    controller's time is the animation's (OpenMW assigns an actor model's own controllers the animation time), mapped
+    by its frequency, phase and cycle; its value is its last key at or before that time, the first key's before it
+    (rules from OpenMW components/nifosg/controller.cpp ControllerFunction::calculate, VisController::calculate, as
+    tools/chim/anim_poses.py controller_time and _vis_at read them; read, not copied). The engine draws a hidden bone
+    as a scale of 0 (a version 4 table's scale track: every vertex it carries meets at one point, no area)."""
+    import io
+    import math
+    N = rig.N
+    d = N.Data()
+    d.read(io.BytesIO(rig.raw))
+    out, lost, seen = {}, [], set()
+
+    def ctime(c, t):
+        time = float(c.frequency) * t + float(c.phase)
+        start, stop = float(c.start_time), float(c.stop_time)
+        if start <= time <= stop:
+            return time
+        mode, delta = (int(c.flags) & 6) >> 1, stop - start
+        if mode in (0, 1) and delta > 0:
+            cycles = (time - start) / delta
+            rest = (cycles - math.floor(cycles)) * delta
+            if mode == 1 and int(abs(math.floor(cycles))) % 2:
+                return stop - rest
+            return start + rest
+        return start if time < start else stop
+
+    def shown(c, t):
+        keys = list(c.data.keys)
+        if not keys:
+            return True
+        for k in range(1, len(keys)):
+            if float(keys[k].time) > t:
+                return bool(keys[k - 1].value)
+        return bool(keys[-1].value)
+    for block in d.blocks:
+        if not isinstance(block, N.NiNode):
+            continue
+        name = block.name.decode('cp1252').casefold()
+        if name in seen:
+            continue
+        seen.add(name)
+        c = block.controller
+        while c is not None:
+            if type(c).__name__ == 'NiVisController' and int(c.flags) & 8 and c.data is not None:
+                if name in names:
+                    out[names.index(name)] = [1.0 if shown(c, ctime(c, float(t))) else 0.0 for t in times]
+                else:
+                    lost.append(name)
+                break
+            c = c.next_controller
+    return out, lost
+
+
+def _scale_tracks(rig, keep, report, scaled):
+    """{bone index: [scale per table frame]}: each scaled bone's uniform scale (the original's scale keys) times its
+    visibility (vis_tracks), and the report's 'vis' rows; {} when neither."""
+    names = list(report['bone_names'])
+    tracks = {}
+    if scaled:
+        import numpy as np
+        import skeletal_actor
+        from halloween_cast import RigSkeleton
+        whole = skeletal_actor.KeptSkeleton(RigSkeleton(rig, 0), keep)
+        tracks = {names.index(b): [float(np.linalg.norm(np.array(whole.local(b, float(t)), float)[:3, :3], axis=1).mean())
+                                   for t in report['times']]
+                  for b in scaled if b in names}
+    if _model_key(rig) not in VIS_MODELS:
+        return tracks
+    vis, lost = vis_tracks(rig, names, report['times'])
+    for k, shown in vis.items():
+        tracks[k] = [s * v for s, v in zip(tracks.get(k, [1.0] * len(shown)), shown)]
+    # the nodes left: the Heart's emitters and its fire, frost, shock and magica nodes, none of which carries the
+    # skinned body (their particles and shapes are the effects', not the table's)
+    report['vis'] = {'hidden': {names[k]: sum(1 for v in shown if not v) for k, shown in vis.items()}, 'not_carried': lost}
+    return tracks
+
+
+def _check_turns(rig, report, tracks):
+    """For a model of RATES: report['turn_steps'] {bone: (largest table step, its time)} of its turning table bones,
+    each step's turn as the source makes it and as the table's two frames show it (turn_steps), a step whose frame
+    every vertex is hidden at (a scale track at 0) left out; a ValueError when a step reaches TURN_STEP_LIMIT or the
+    frames show another turn than the source's (an aliased spin: the measure decides, the bake stops)."""
+    if _model_key(rig) not in RATES:
+        return
+    names = list(report['bone_names'])
+    hidden = {f for track in tracks.values() for f, s in enumerate(track) if s <= 0}
+    turning = [b for b in names if 'rotation' in rig.sources[0]['channels'].get(b, {})]
+    steps = turn_steps(rig, report['times'], turning)
+    worst, bad = {}, []
+    for b, rows in steps.items():
+        kept = [(t, src, shown) for f, (t, src, shown) in enumerate(rows, start=1) if f not in hidden]
+        if not kept:
+            continue
+        t, src, shown = max(kept, key=lambda r: r[1])
+        worst[b] = (src, t)
+        bad += ['%s at %.3f s: the source turns %.1f degrees, the frames show %.1f' % (b, t, s, sh)
+                for t, s, sh in kept if s >= TURN_STEP_LIMIT or abs(s - sh) > 1.0]
+    report['turn_steps'] = worst
+    if bad:
+        raise ValueError('%s: its table at %g frames a second aliases a turn: %s' % (rig.model, table_rate(rig),
+                                                                                   '; '.join(bad[:4])))
 
 
 def _sampled_worlds(rig):
@@ -318,24 +479,22 @@ def table(rig, path='own'):
                          % (rig.model, len(keep), MAX_BONES))
     base = _kept(rig, 0, keep)
     over = _kept(rig, 1, keep) if len(rig.sources) > 1 else None
-    data, report = skeletal_actor.build_table(base, over=over, tolerance=skeletal_actor.POSITION_TOLERANCE)
+    data, report = skeletal_actor.build_table(base, over=over, tolerance=skeletal_actor.POSITION_TOLERANCE,
+                                              rate=table_rate(rig))
     if report['missing']:
         raise ValueError('%s: groups without start or stop keys: %s' % (rig.model, report['missing']))
     scaled = dict(base.scaled, **(over.scaled if over is not None else {}))
-    if scaled and over is None:
+    if over is None:
         # the scale keys as a version 4 table (CREATURE-SCALE-KEYS-54, HEART-OF-LORKHAN-LOOK-62): each scaled bone's
-        # uniform scale at every table frame, read from the unscaled source (the Heart's Death1 shrink)
-        import numpy as np
-        import skeletal_actor
-        from halloween_cast import RigSkeleton
-        whole = skeletal_actor.KeptSkeleton(RigSkeleton(rig, 0), keep)
-        names = list(report['bone_names'])
-        tracks = {names.index(b): [float(np.linalg.norm(np.array(whole.local(b, float(t)), float)[:3, :3], axis=1).mean())
-                                   for t in report['times']]
-                  for b in scaled if b in names}
-        # the builder's readers (kit, the model bake) take the version 2 table; the file is the scaled one
-        report = dict(report, own_table=data, scale_tracks={names[k]: len(v) for k, v in tracks.items()})
-        data = to_scaled(data, tracks)
+        # uniform scale at every table frame, read from the unscaled source (the Heart's Death1 shrink), times its
+        # visibility (the Heart's Root Bone hidden from 24.0 s: vis_tracks)
+        tracks = _scale_tracks(rig, keep, report, scaled)
+        _check_turns(rig, report, tracks)
+        if tracks:
+            names = list(report['bone_names'])
+            # the builder's readers (kit, the model bake) take the version 2 table; the file is the scaled one
+            report = dict(report, own_table=data, scale_tracks={names[k]: len(v) for k, v in tracks.items()})
+            data = to_scaled(data, tracks)
     return data, dict(report, sources=[s['name'] for s in rig.sources], layered=over is not None,
                       bones_left_out=dropped, bones_before=bones_before,
                       max_drift=max([d for _, _, d in dropped], default=0.0),
@@ -385,21 +544,20 @@ def own_table(rig):
                          % (rig.model, len(keep), MAX_BONES))
     base = _kept(rig, 0, keep)
     over = _kept(rig, 1, keep) if len(rig.sources) > 1 else None
-    data, report = skeletal_actor.build_table(base, over=over, tolerance=skeletal_actor.POSITION_TOLERANCE)
+    data, report = skeletal_actor.build_table(base, over=over, tolerance=skeletal_actor.POSITION_TOLERANCE,
+                                              rate=table_rate(rig))
     if report['missing']:
         raise ValueError('%s: groups without start or stop keys: %s' % (rig.model, report['missing']))
     names = list(report['bone_names'])
     scaled = dict(base.scaled, **(over.scaled if over is not None else {}))
-    if scaled and over is None:
-        # the scale keys as a version 4 table, as table() writes them (CREATURE-SCALE-KEYS-54)
-        import numpy as np
-        from halloween_cast import RigSkeleton
-        whole = skeletal_actor.KeptSkeleton(RigSkeleton(rig, 0), keep)
-        tracks = {names.index(b): [float(np.linalg.norm(np.array(whole.local(b, float(t)), float)[:3, :3], axis=1).mean())
-                                   for t in report['times']]
-                  for b in scaled if b in names}
-        report = dict(report, own_table=data, scale_tracks={names[k]: len(v) for k, v in tracks.items()})
-        data = to_scaled(data, tracks)
+    if over is None:
+        # the scale keys and the visibility as a version 4 table, as table() writes them (CREATURE-SCALE-KEYS-54,
+        # HEART-OF-LORKHAN-LOOK-62)
+        tracks = _scale_tracks(rig, keep, report, scaled)
+        _check_turns(rig, report, tracks)
+        if tracks:
+            report = dict(report, own_table=data, scale_tracks={names[k]: len(v) for k, v in tracks.items()})
+            data = to_scaled(data, tracks)
     return data, dict(report, sources=[s['name'] for s in rig.sources], layered=over is not None,
                       bones_left_out=dropped, bones_before=bones_before,
                       max_drift=max([d for _, _, d in dropped], default=0.0),
@@ -990,6 +1148,67 @@ def library_unit(task):
         return mesh, out, None
     except Exception as error:  # noqa: BLE001 (each mesh left out with its reason; the census lists it)
         return mesh, None, '%s: %s' % (type(error).__name__, error)
+
+
+def rates_keys(mesh):
+    """The keys a creature record's MESH can have in RATES: the model path the rig opens (creature_pose.actor_files: the
+    animated 'x' model beside the mesh when it has its own keyframes, else the mesh), in _model_key's form."""
+    path = mesh.replace('\\', '/').casefold()
+    path = path if path.startswith('meshes/') else 'meshes/' + path
+    cut = path.rfind('/') + 1
+    return path, path[:cut] + 'x' + path[cut:]
+
+
+def rates_early(context):
+    """Early check 'creature-table-rates' (tools/build_preflight.py EARLY_CHECKS, phase 'inputs'): every model of RATES
+    baked from the selected game files to its table, its turn check and its layout, as the room residents' stages bake
+    it (unit's census path: no model reduction), before the first stage. A rate whose table cannot bake (a group over
+    LAYOUT_MAX, an aliased turn) stops the build here, not hours in, in the resident stages
+    (HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72). A RATES entry that no creature record of the selected masters uses is a
+    problem when all three masters are selected (a stale entry), else a line in the log. [problem]; nothing without
+    game data (a line in the log, as the other checks of the phase: a build without it bakes no creature at all)."""
+    import time
+    from mwad.masters import selected_masters
+    from mwad.paths import child_ci
+    if not RATES:
+        return []
+    if not context.data_files:
+        context.log('Early check creature-table-rates: no game data folder, the models of RATES (%s) are not baked'
+                    % ', '.join(sorted(RATES)))
+        return []
+    masters = []
+    for name in selected_masters(context.masters or None):
+        try:
+            masters.append((name, child_ci(Path(context.data_files), name).read_bytes()))
+        except (ValueError, OSError):         # child_ci: ValueError for a missing file
+            continue
+    if not masters or masters[0][0] != MASTERS[0]:     # the preflight's game data check names the missing master
+        context.log('Early check creature-table-rates: no %s in %s, the models of RATES are not baked'
+                    % (MASTERS[0], context.data_files))
+        return []
+    found = {}
+    for mesh, info in meshes(records(masters)).items():
+        for key in rates_keys(mesh):
+            if key in RATES:
+                found.setdefault(key, (mesh, info['biped']))
+    problems = []
+    for key in sorted(set(RATES) - set(found)):
+        if len(masters) == len(MASTERS):
+            problems.append('%s: no creature record of the selected masters uses it (a stale RATES entry)' % key)
+        else:
+            context.log('Early check creature-table-rates: %s is not in the selected masters (%s)'
+                        % (key, ', '.join(n for n, _ in masters)))
+    for key, (mesh, biped) in sorted(found.items()):
+        began = time.monotonic()
+        _mesh, out, error = unit((mesh, str(context.data_files), None, biped, True))
+        if error:
+            problems.append('%s (%s, %g frames a second): %s' % (mesh, key, RATES[key], error))
+            continue
+        rep = out['report']
+        context.log('Early check creature-table-rates: %s at %g frames a second: %d table frames, %d bytes, layout %s '
+                    '(%.1f s)' % (mesh, RATES[key], rep['frames'], rep['table_bytes'], out['layout'],
+                                  time.monotonic() - began))
+    return problems
 
 
 def build(data, palette, wanted, out_id1=None, jobs=1, census_only=False):

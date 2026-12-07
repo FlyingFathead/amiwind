@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 3 November 2026, in v0.0.59-dev6 |
+| Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
+| Last checked | 3 November 2026, in v0.0.59-dev6, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.59-dev6 (12 releases); the last look: first noticed, 3 November 2026. |
+| Filed | By the maintainer, on 4 November 2026, time not recorded, in v0.0.59 |
+| Closed | Not closed |
 | Where | builder per-area tables; engine area loader, directory and keep-gradient cache |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 3 November 2026, in v0.0.59-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.59-dev6 (last seen) |
 | Severity | high: Island-wide lookups cost seconds on the emulated disk: a container take about 7 s, a talk open about 3.4 s before the fixes |
 | Family | Loading and disk reads (`disk-loading`) |
+| Feature | Interiors (`interiors`) |
 | Playtest version | 2026_11_03_v0.0.59-dev6_full-v0.0.59-dev6_7973537 |
 | From commit | source 7973537, engine 7973537, CHIM world 7973537 |
 | CHIM engine version | CHIM 0.2.2, engine 7973537, world format unknown |

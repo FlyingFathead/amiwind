@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 28 November 2026, in v0.0.69-dev6 |
+| Status | Open, since 28 November 2026, in v0.0.69-dev6 |
+| Last checked | 28 November 2026, in v0.0.69-dev6, a report (time not recorded) |
+| Status reason | Seen within the last 3 releases: last seen 28 November 2026, in v0.0.69-dev6. |
+| Filed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1 |
+| Closed | Not closed |
 | Where | Seyda Neen pier, the census office door, the opening journey's first step |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 28 November 2026, in v0.0.69-dev6 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev6 (last seen) |
 | Severity | low: the player is moved free and the door opens; a stuck player at a door is a risk for the opening |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | v0.0.69-dev6 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

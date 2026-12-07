@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 26 November 2026, in v0.0.69-dev5 |
+| Status | Open, since 26 November 2026, in v0.0.69-dev5 |
+| Last checked | 26 November 2026, in v0.0.69-dev5, a report (time not recorded) |
+| Status reason | Seen within the last 3 releases: last seen 26 November 2026, in v0.0.69-dev5. |
+| Filed | By someone not recorded, on 26 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | Not closed |
 | Where | the engine's actor collision and the creature library's base records |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev5 (last seen) |
 | Severity | medium: wide creatures can be walked into before they block; aiming and reach at creatures differ from the original |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

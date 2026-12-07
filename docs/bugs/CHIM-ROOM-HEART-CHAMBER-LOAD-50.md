@@ -15,14 +15,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 24 October 2026, in v0.0.50 |
+| Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
+| Last checked | 16 November 2026 07:47 UTC, in v0.0.66-dev10, a report |
+| Status reason | Not seen or checked since v0.0.66-dev10 (5 releases); the last look: a sighting, 16 November 2026. |
+| Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.50 |
+| Closed | Not closed |
 | Where | engine/aga/src/chim room load (room rifa4ef181ed); the CHIM chunk zone |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 24 October 2026, in v0.0.50 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.50 (last seen) |
 | Severity | critical: the room cannot be loaded and the session is stranded afterwards; seen again on the v0.0.61 release image |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | The fight in the chamber of the Heart (`quest-main-ending-chamber-fight`) |
 | CHIM | Engine streaming and memory ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_24_v0.0.50_final_ffb87463 |
 | From commit | source ffb8746, engine ffb8746, CHIM world ffb8746 |
@@ -34,6 +41,17 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-24 | v0.0.50 | filed | - | - | - | - | a build check | - |
+| 2026-10-24 | v0.0.50 | noticed | 2026_10_24_v0.0.50_final_ffb87463 | - | - | - | test | - |
+| 2026-10-24 19:03 +0300 | v0.0.50 | seen again | - | - | - | - | - | - |
+| 2026-10-26 14:10 +0200 | v0.0.52-dev3 | seen again | - | - | - | - | - | Confirmed in the dev3 image: from Balmora at 32 MB the skeletal tables gave back 1589 KiB, the room loaded whole on try 3; the refuse-at-the-door part stays open |
+| 2026-11-07 | v0.0.61 | seen again | - | - | - | - | - | Seen again on the v0.0.61 release image in FS-UAE on Linux: the debug teleport to heartchamber stops on the Loading screen with the music playing; the console says the room record or models cannot be loaded; afterwards the teleport command ... |
+| 2026-11-16 09:47 +0200 | v0.0.66-dev10 | seen again | - | - | - | - | - | the endgame session ENDGAME-HEART-SESSION-66, run1 on the v0.0.66-dev10 image, FS-UAE JIT, 32 MB Fast, IDE: dbg tp heartchamber from Seyda Neen loaded the room in play after 41 s (one frame of 41,930 ms, 40,917 ms of it disk); the Heart ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

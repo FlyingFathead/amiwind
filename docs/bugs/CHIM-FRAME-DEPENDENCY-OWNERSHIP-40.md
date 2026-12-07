@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | gate:chim-validate |
-| First noticed | 15 October 2026, in v0.0.40-dev2 |
+| Status | Unknown (stale), since 19 October 2026, in v0.0.43 |
+| Last checked | 15 October 2026, in v0.0.40-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.40-dev2 (31 releases); the last look: first noticed, 15 October 2026. |
+| Filed | By a build check, on 15 October 2026, time not recorded, in v0.0.40 |
+| Closed | Not closed |
 | Where | CHIM combined-world frame placement ownership validation |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 15 October 2026, in v0.0.40-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.40-dev2 (last seen) |
 | Severity | critical: Combined-world validation prevents the required full rings candidate from reaching native and package gates. |
 | Family | World storage and duplication (`world-storage`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source 3856b16, engine unknown, CHIM world 3856b16 |

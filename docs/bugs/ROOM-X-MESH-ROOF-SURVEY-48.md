@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 23 October 2026, in v0.0.48-dev2 |
+| Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
+| Last checked | 23 October 2026, in v0.0.48-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.48-dev2 (23 releases); the last look: first noticed, 23 October 2026. |
+| Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
+| Closed | Not closed |
 | Where | room collision of 57 meshes/x models (config/collision-room-roof.json) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 October 2026, in v0.0.48-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.48-dev2 (last seen) |
 | Severity | medium: a player or resident in such a room stands on an invented slope over the floor |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Interiors (`interiors`) |
 | Playtest version | 2026_10_23_v0.0.48-dev2_dev2-try10_96f4928a |
 | From commit | source 96f4928, engine 96f4928, CHIM world 96f4928 |
 | CHIM engine version | CHIM 0.2.1, engine 96f4928, world format 0.12 |

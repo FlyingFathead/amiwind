@@ -28,7 +28,12 @@
 #define AW_EFX_STEAM 3
 #define AW_EFX_SMOKE 4
 #define AW_EFX_BUBBLES 5
-#define AW_EFX_KINDS 5
+/* the sparkle (FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72): an activator chosen by its MODEL, not its id (tools/chim/
+ * room_effects.py MODEL_KINDS: i/active_dag_port10.nif, the death sparkles in Dagoth Ur's Facility Cavern), its two
+ * particle systems pulled toward each other's emitter, baked over the systems' own cycle (a plume whose frames are the
+ * cycle's moments, tools/effect_kinds.py bake_cycle); a room's alone, so DemoWind keeps its five (DW_EFX_KINDS) */
+#define AW_EFX_SPARKLE 6
+#define AW_EFX_KINDS 6
 
 #define AW_EFX_PLUME 1
 #define AW_EFX_PUFFS 2
@@ -72,6 +77,9 @@
 #define AW_EFX_BUDGET_STEAM 3000
 #define AW_EFX_BUDGET_SMOKE 3000
 #define AW_EFX_BUDGET_BUBBLES 1000
+/* the sparkle: one plume a placement, a thin column (about 64 x 10 texels a frame, original 30 x 220 units), a sixth
+ * of the frame as the bubbles (estimated from its frame size, not yet measured in DemoWind or the game) */
+#define AW_EFX_BUDGET_SPARKLE 1000
 
 typedef struct {
     int kind,look,frame0,frames,fps,count,additive;

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Unknown (stale), in v0.0.36 (date not recorded) |
+| Last checked | 9 October 2026, in v0.0.33-dev, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.33-dev (38 releases); the last look: first noticed, 9 October 2026. |
+| Filed | By the maintainer, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | Not closed |
 | Where | engine: only the greeting plays (world.qc aw_greet); the voice pool already holds the lines |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev (last seen) |
 | Severity | medium: Fights and towns are silent apart from greetings |
 | Family | Music and sound (`audio`) |
+| Feature | Voices (`voices`) |
 
 <!-- END GENERATED FACTS -->
 
@@ -28,6 +35,23 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.42-dev1 (17 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Status: 9 October 2026](#status-9-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 9 October 2026
 

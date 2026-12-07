@@ -54,9 +54,14 @@ LIQUID = re.compile(r'(^|[_\\/])in_lava')
 # the effect models with a drawn shape (the module text: measured): carried back as sheets
 DRAWN = re.compile(r'(^|[\\/])(ex_vivec_waterfall_|terrain_lava_vent|in_om_waterfall|furn_dwrv_steam_)')
 # the effect kinds (engine aw_efx.h; tools/effect_kinds.py KINDS) and their looks: a plume is one row a placement
-KINDS = {'mist': 1, 'spray': 2, 'steam': 3, 'smoke': 4, 'bubbles': 5}
-PLUMES = ('mist', 'spray')
+KINDS = {'mist': 1, 'spray': 2, 'steam': 3, 'smoke': 4, 'bubbles': 5, 'sparkle': 6}
+PLUMES = ('mist', 'spray', 'sparkle')
 ID_KINDS = (('bubble', 'bubbles'), ('mist', 'mist'), ('spray', 'spray'), ('steam', 'steam'), ('smoke', 'smoke'))
+# the particle activators chosen by their MODEL (tools/effect_kinds.py MODEL_KINDS, the same map): their ids name no
+# effect, so the room converter keeps them as scenery (FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72: 'dagoth ur death
+# sparkles', Dagoth Ur, Facility Cavern, kept as its 12-triangle box and its particles drawn by nothing); the rooms
+# read them from the room's own scenery export (effect_numbers) and give them their effect row
+MODEL_KINDS = {'i/active_dag_port10.nif': 'sparkle'}
 # the emitters a row stands for: every particle kind but the flames' own (the room maps' aw_flame rows draw those)
 EMITTER_KINDS = ('smoke', 'steam', 'spray', 'lava', 'blight', 'mist', 'bubble', 'other')
 SCALE = 0.25                     # chim.interior SCALE: local units an original unit
@@ -80,13 +85,33 @@ def _norm(model):
 
 
 def effect_numbers(work):
-    """Reference numbers of a room's effect activators: its conversion record's 'omitted' rows with EFFECT_RULE (the
-    room stage's own selection), sorted; none for a room without a record."""
+    """Reference numbers of a room's effect activators, sorted: its conversion record's 'omitted' rows with EFFECT_RULE
+    (the room stage's own selection), and the references of its scenery export (source/scenery-index.json) whose model
+    is one of MODEL_KINDS (kept as scenery, their particles drawn by their row); none for a room without a record."""
     try:
         conversion = json.loads((Path(work) / 'conversion.json').read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return []
-    return sorted({int(row['reference']) for row in conversion.get('omitted') or () if row.get('reason') == EFFECT_RULE})
+    numbers = {int(row['reference']) for row in conversion.get('omitted') or () if row.get('reason') == EFFECT_RULE}
+    return sorted(numbers | set(model_numbers(work)))
+
+
+def model_numbers(work):
+    """Reference numbers of a room's scenery export whose model is one of MODEL_KINDS (the export read only when its
+    text names one of the models' file names: most rooms hold none)."""
+    try:
+        raw = (Path(work) / 'source' / 'scenery-index.json').read_bytes()
+    except OSError:
+        return []
+    low = raw.lower()
+    if not any(_norm(m).rsplit('/', 1)[-1].encode('ascii') in low for m in MODEL_KINDS):
+        return []
+    try:
+        index = json.loads(raw.decode('utf-8'))
+    except ValueError:
+        return []
+    return sorted({int(r['number']) for r in index.get('references') or ()
+                   if _norm(r.get('model')) in MODEL_KINDS and r.get('number') is not None})
 
 
 def is_effect(ref):
@@ -99,9 +124,12 @@ def is_sheet(ref):
     return is_effect(ref) and bool(DRAWN.search(_norm(ref.get('model'))))
 
 
-def kind_of(object_id, textures=()):
-    """The effect kind of an activator: its id's word first, then its emitters' particle textures (the first that
-    names a kind), None for neither (tools/effect_kinds.py kind_of)."""
+def kind_of(object_id, textures=(), model=None):
+    """The effect kind of an activator: its model (MODEL_KINDS) first, then its id's word, then its emitters' particle
+    textures (the first that names a kind), None for none (tools/effect_kinds.py kind_of)."""
+    by_model = MODEL_KINDS.get(_norm(model))
+    if by_model:
+        return by_model
     low = (object_id or '').casefold()
     for word, kind in ID_KINDS:
         if word in low:
@@ -174,7 +202,7 @@ def room_rows(data_files, effects):
     for room in sorted(effects):
         rows = []
         for ref in sorted(effects[room]['refs'], key=lambda r: r['number']):
-            kind = kind_of(ref.get('id'), textures.get(ref['model'], ()))
+            kind = kind_of(ref.get('id'), textures.get(ref['model'], ()), ref['model'])
             got = rows_of(ref, effects[room]['offset'], points.get(ref['model'], ()), kind)
             if not got:
                 none.append({'room': room, 'reference': ref['number'], 'id': ref.get('id'), 'model': ref['model'],

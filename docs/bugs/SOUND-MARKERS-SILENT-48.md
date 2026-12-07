@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 23 October 2026, in v0.0.48-dev2 |
+| Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
+| Last checked | 23 October 2026, in v0.0.48-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.48-dev2 (23 releases); the last look: first noticed, 23 October 2026. Its last fix step: fixed in source, v0.0.70-dev4 (2bb82034), 29 November 2026. |
+| Filed | By the maintainer, on 24 October 2026, time not recorded, in v0.0.48 |
+| Closed | Not closed |
 | Where | the invisible deferred marker placements (tools/editor_markers.py); their scripts were never run |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 October 2026, in v0.0.48-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.48-dev2 (last seen) |
 | Severity | medium: the ambient sound of caves, tombs, docks, piers and ruins is missing; the markers are correctly not drawn |
 | Family | Music and sound (`audio`) |
+| Feature | Sound effects (`sound-effects`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source 9b161ca, engine 9b161ca, CHIM world 9b161ca |
 | CHIM engine version | CHIM 0.2.1, engine 9b161ca, world format 0.12 |

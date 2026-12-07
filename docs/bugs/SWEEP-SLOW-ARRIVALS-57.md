@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 30 October 2026, in v0.0.57-dev1 |
+| Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
+| Last checked | 30 October 2026 18:37 UTC, in v0.0.57-dev4, a report |
+| Status reason | Not seen or checked since v0.0.57-dev4 (14 releases); the last look: a sighting, 30 October 2026. |
+| Filed | By a build check, on 31 October 2026, time not recorded, in v0.0.57 |
+| Closed | Not closed |
 | Where | renderer and streaming at those places |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 30 October 2026, in v0.0.57-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.57-dev1 (last seen) |
 | Severity | medium: one in six places is under 20 fps on the reference preset |
 | Family | Debug commands and remote control (`debug-commands`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | v0.0.57-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -31,6 +38,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-30 | v0.0.57-dev1 | noticed | v0.0.57-dev1 | - | - | - | test | - |
+| 2026-10-30 14:14 +0200 | v0.0.57-dev2 | seen again | - | - | - | - | - | dev2 sweep: 7 places over 50 ms (Ashurnibibi 51, Holamayan 64, Mzuleft Ruin 67, Nchuleft Ruin 52, Odrosal 50, Tureynulal 72); median 19 ms (dev1 22) |
+| 2026-10-30 20:37 +0200 | v0.0.57-dev4 | seen again | - | - | - | - | - | dev4 sweep: 4 places over 50 ms (Ashurnibibi 60, Holamayan 51, Odrosal 58, Tureynulal 82); median of all 82 is 17 ms (dev2 19, dev1 22) |
+| 2026-10-31 | v0.0.57 | filed | - | - | - | - | a build check | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -103,6 +119,7 @@ The settlement sweep runs on every beta- or smoke-tested full build.
 
 Family: Debug commands and remote control (`debug-commands`). dbg commands, teleports, debug map loads and the remote console. See [families](README.md#families).
 
+- [ACTOR-SCENE-FEET-OUT-OF-FRAME-52](ACTOR-SCENE-FEET-OUT-OF-FRAME-52.md): In a rendered actor scene the actors are cut off at the bottom of the frame from the first frame on; the camera needs to tilt down
 - [AW-20260928-14](AW-20260928-14.md): Master debug toggle omits coordinates
 - [COMPANION-PICK-RMB-33](COMPANION-PICK-RMB-33.md): The right mouse button does not pick a companion: "MOUSE3 is unbound"
 - [CONSOLE-CATALOGUE-MISSES-COMMANDS-72](CONSOLE-CATALOGUE-MISSES-COMMANDS-72.md): The console command catalogue, which feeds the in-game help and the console commands page, leaves out 46 of the engine's commands and 187 of its settings
@@ -112,6 +129,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [CONSOLE-GETPOS-SCRATCH-ORIGIN-66](CONSOLE-GETPOS-SCRATCH-ORIGIN-66.md): The console's GetPos on an actor answers a point near 0 instead of where the actor stands (dagoth_ur_2->getpos y read -0.43 while he stood at y 3700)
 - [CONSOLE-SHOWVARS-SCRATCH-INSTANCE-66](CONSOLE-SHOWVARS-SCRATCH-INSTANCE-66.md): The console's ShowVars on a reference prints the console's own empty instance, not the reference's script (heart_akulakhan->sv: script 0, 0 locals)
 - [CONSOLE-TP-ROOM-NAME-63](CONSOLE-TP-ROOM-NAME-63.md): The console teleport to a room map name stays in the current town instead of entering the room
+- [DBG-AW-NEREVARINE-HANDS-EMPTY-72](DBG-AW-NEREVARINE-HANDS-EMPTY-72.md): The endgame debug start leaves Sunder and the tower shield in the pack: they are put on before the player's body has loaded again after the race change
 - [DBG-CAM-ORBIT-FAR-TARGET-68](DBG-CAM-ORBIT-FAR-TARGET-68.md): The debug orbit camera refuses a placed model farther than a few hundred units away although it fills the crosshair: it looks for its centre only in the collision near the player
 - [DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68](DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68.md): `dbg combat calm` ends the fights but leaves the actors marked as hostile, so they still refuse to talk
 - [DBG-CONTAINER-AIM-NO-SPOT-59](DBG-CONTAINER-AIM-NO-SPOT-59.md): aw_placed container aim finds no standing spot the room collision accepts in Arrille's Tradehouse

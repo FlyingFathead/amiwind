@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 23 November 2026, in v0.0.68-dev8 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 23 November 2026, in v0.0.68-dev8, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.68-dev8 (3 releases); the last look: first noticed, 23 November 2026. Its last fix step: shipped, v0.0.68-dev10 (72439e7, build 2026_11_23_v0.0.68-dev10_full-v0.0.68-dev10_72439e7), 5 December 2026. |
+| Filed | By the developer, on 23 November 2026, time not recorded, in v0.0.68-dev11 |
+| Closed | Not closed |
 | Where | The werewolf's drawing in third person: the player's and the characters a script turns |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 November 2026, in v0.0.68-dev8 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev8 (last seen) |
 | Severity | low: a Nord or a Breton werewolf is drawn at the same size as any other |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Tribunal and Bloodmoon (`expansions`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source e6535d8, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine unknown, world format unknown |

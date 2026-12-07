@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: first noticed, 18 November 2026. |
+| Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | tests/test_build_jobs_workers.py SerialParallelIdentityTests.test_sliced_support_search_equals_one_search (tools/actor_grounding.py bake_ground, the _fit_all process pool) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | once |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | low: A test of the builder only, seen once under load; the same test class passed when run again alone, and the code it tests was not changed on that branch. |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | v0.0.67-dev2 |
 | From commit | source 0ea3f2e, engine 0ea3f2e, CHIM world 0ea3f2e |
 | CHIM engine version | CHIM 0.2.2, engine 0ea3f2e, world format unknown |
@@ -100,6 +107,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

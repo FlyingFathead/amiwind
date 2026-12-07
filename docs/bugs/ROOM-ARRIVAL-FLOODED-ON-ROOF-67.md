@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 20 November 2026, in v0.0.67 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 5 December 2026, in v0.0.67, in play, the fault not seen (time not recorded) |
+| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a confirmation (confirmed in play), 5 December 2026. Its last fix step: shipped, v0.0.67 (ca71149, build 2026_11_20_v0.0.67_full-v0.0.67-release_ca71149), 5 December 2026. |
+| Filed | By a build check, on 20 November 2026, time not recorded, in v0.0.67 |
+| Closed | Not closed |
 | Where | The engine's room arrival search; seen in the first flooded hall of the Clockwork City (Tribunal); 140 room arrivals in all |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 20 November 2026, in v0.0.67 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67 (last seen) |
 | Severity | critical: the main-quest way into Sotha Sil leaves the player outside the hall |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | v0.0.67 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -31,6 +38,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.67 (ee87ad84) | 2026-11-20 | gate 12101 | A room arrival in the room's water is taken there (wade or swim, or set down on the flooded floor under a marker) instead of on top of the room; dry arrivals unchanged. To be seen in play on the kit 003 image. |
 | shipped | a numbered build | v0.0.67 (ca71149, build 2026_11_20_v0.0.67_full-v0.0.67-release_ca71149) | 2026-12-05 | the fix commit ee87ad841 is an ancestor of the delivered v0.0.67 build head ca71149 (git merge-base --is-ancestor, checked 2026-12-05); the master builder passed that build | The delivered v0.0.67 release image holds the engine change. |
 | confirmed in play | an emulator session | v0.0.67 (ca71149, session roomsproof K3) | 2026-12-05 | on the delivered v0.0.67 image (JIT, 32 MB Fast) the console printed the arrival in the room's water, with no dry floor at the arrival point (local -12 -31 7), and getpos read z 3.425 at 8 s and at 15 s after it, in Sotha Sil, Outer Flooded Halls (interior 1230; the still's HUD: local -12 -31 0, facing east 090, pitch 0) | The arrival into the flooded halls stays in the room's water instead of landing on its roof; one arrival was checked and the door arrival from the inner hall was not, so no fixed version is set. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-20 | v0.0.67 | filed | - | - | - | - | a build check | - |
+| 2026-11-20 | v0.0.67 | noticed | v0.0.67 | - | - | - | test | - |
+| 2026-11-20 13:54 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen in play on the next release image on 20 November 2026: the script teleport into the first flooded hall now sets the player down in its water, inside the hall. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

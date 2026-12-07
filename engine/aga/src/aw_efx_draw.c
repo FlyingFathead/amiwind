@@ -115,7 +115,8 @@ unsigned long AW_EfxDraw(const aw_efx_table_t *t,aw_efx_sprite_t *s,int n,const 
 }
 
 static const unsigned long kind_budget[AW_EFX_KINDS]={AW_EFX_BUDGET_MIST,AW_EFX_BUDGET_SPRAY,AW_EFX_BUDGET_STEAM,
-                                                      AW_EFX_BUDGET_SMOKE,AW_EFX_BUDGET_BUBBLES};
+                                                      AW_EFX_BUDGET_SMOKE,AW_EFX_BUDGET_BUBBLES,
+                                                      AW_EFX_BUDGET_SPARKLE};
 
 /* One rule per kind (EFFECT-ACTIVATORS-DRAWN-72 step 3): a kind's need is the area of its sprites in view; it gets the
  * smaller of its need and its budget, cut in proportion when the kinds together pass the frame's PIXELS; that share is

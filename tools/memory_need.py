@@ -12,7 +12,8 @@ The figures. config/build-memory.json holds the stage peaks of the newest from-s
 (`memory_need.py ship RUN` writes it from a passing run): per stage its peak (its process tree), its largest single
 process (as a rule its main process), the most workers it ran, its time, its CPU time and when it started; and the
 build's own peak. A workspace's own earlier full builds (cache/resource-history.jsonl) raise a stage's figures where
-they measured more.
+they measured more since the shipped figure was measured, by the resource plan's rules (own_rows: the newest five of
+each stage; a measurement of the shipped figure's day or before is left out, BUILD-MEMNEED-STALE-HISTORY-72).
 
 The need. A stage holds its largest process plus one worker's memory per worker; the build plans with HEADROOM (80 %)
 of its memory, as the resource plan does (tools/resource_plan.py). Per stage, at this build's workers and on one:
@@ -103,25 +104,64 @@ def reference(path=None):
     return reference_memory(path)
 
 
-def own_rows(workspace):
-    """{stage: [measurement]} of this build folder's earlier FULL builds (cache/resource-history.jsonl through
-    tools/resource_plan.py, plausible-capped); a MiniWind's rows are not like for like and are left out."""
+def own_rows(workspace, ref=None, sources=None):
+    """({stage: [measurement]}, {stage: [measurement]}): this build folder's earlier FULL builds' measurements
+    (cache/resource-history.jsonl) that may raise the shipped figures REF, and the ones left out, by the resource
+    plan's own rules (tools/resource_plan.py; BUILD-MEMNEED-STALE-HISTORY-72):
+
+    - the newest HISTORY_ROWS of each stage (resource_plan.history_rows, the plan's history rule), plausible-capped;
+      a MiniWind's rows are not like for like;
+    - with SOURCES ({stage: sources_digest} of the build), a stage's rows count only when measured with its source,
+      else its newest row, with the shipped figure's memory when that is as new (resource_plan.newest_figures,
+      BUILD-MEMPLAN-CHIM-5-OF-22-68);
+    - without them (the first minute: the stages' sources are worked out later, in the reuse check), a row measured on
+      or before the day the stage's shipped figure was measured (its run's date) is left out: the shipped figure was
+      measured on that source or a newer one. It is the comparison newest_figures makes between the reference and the
+      newest run (the shipped figure wins when it is as new). A row of a later day still raises it: more memory
+      measured on this machine since is real. A row whose day is not known counts as older.
+
+    Before this rule every full row of the folder counted, so a stage kept the largest figure it ever measured: the
+    outdoor world stage's 24-25 GiB main process of v0.0.59 to v0.0.68, after it was brought to 6.7 GiB in v0.0.72."""
     if not workspace:
-        return {}
-    import resource_plan
-    found = {}
-    for stage, rows in resource_plan.read_history(workspace).items():
-        for row in rows:
-            if resource_plan.run_scope(row.get('run'), row.get('scope')) != 'full':
-                continue
-            found.setdefault(stage, []).append(resource_plan.plausible(row))
-    return found
+        return {}, {}
+    import resource_plan as rp
+    scopes = {}
+
+    def full(rows_by_stage):
+        return {stage: [rp.plausible(r) for r in rows if r.get('scope') == 'full']
+                for stage, rows in rows_by_stage.items()}
+    every = {stage: rows for stage, rows in full(rp.history_rows(workspace, scopes, newest=None)).items() if rows}
+    kept = {stage: rows for stage, rows in full(rp.history_rows(workspace, scopes)).items() if rows}
+    refs = rp.reference_rows(ref)
+    decided = set()
+    if sources:
+        kept, _notes = rp.newest_figures(kept, sources, 'full', refs)
+        decided = {stage for stage in kept if sources.get(stage)}
+        # a stage whose source changed keeps its newest row, with the shipped figure's memory when that is as new
+        # ('memory_from'): that is the shipped figure itself (rounded to 0.1 MiB), not a measurement of this folder
+        kept = {stage: [r for r in rows if not r.get('memory_from')] for stage, rows in kept.items()}
+    for stage, rows in list(kept.items()):
+        if stage in decided or stage not in refs:
+            continue
+        day = rp._day(refs[stage])
+        kept[stage] = [r for r in rows if rp._day(r) > day]
+    counted = {stage: rows for stage, rows in kept.items() if rows}
+    left = {}
+    for stage, rows in every.items():
+        mine = counted.get(stage) or []
+        gone = [r for r in rows if not any(r.get('run') == m.get('run') and r.get('when') == m.get('when')
+                                           for m in mine)]
+        if gone:
+            left[stage] = gone
+    return counted, left
 
 
-def stage_figures(ref, workspace=None):
+def stage_figures(ref, workspace=None, sources=None):
     """{stage: {'largest', 'worker', 'workers', 'peak', 'wall', 'cpu', 'start', 'source'}} (bytes, seconds): the
-    reference build's figures, each raised where this build folder's own earlier full builds measured more (the larger
-    of the two, as the free space check takes the larger of the shipped and the local figure)."""
+    reference build's figures, each raised where this build folder's own earlier full builds measured more since
+    (own_rows: the newest of each stage, measured after the shipped figure; the larger of the two, as the free space
+    check takes the larger of the shipped and the local figure). A stage whose left-out measurements held more says so
+    in 'left_out' ({'largest', 'worker', 'rows'}), printed as one line."""
     short = str(ref.get('measured_in_short') or ref.get('measured_in') or ref.get('build') or 'the reference build')
     found = {}
     for name, row in (ref.get('stages') or {}).items():
@@ -135,8 +175,10 @@ def stage_figures(ref, workspace=None):
         found[str(name)] = {'largest': largest, 'worker': (peak - largest) / float(workers), 'workers': workers,
                             'peak': peak, 'wall': _num(row.get('wall_seconds')), 'cpu': _num(row.get('cpu_seconds')),
                             'start': _num(row.get('start_seconds')),
-                            'source': 'measured in ' + str(row.get('memory_in_short') or short)}
-    for name, rows in own_rows(workspace).items():
+                            'source': 'measured in ' + str(row.get('memory_in_short') or short),
+                            'shipped': str(row.get('memory_in_short') or short)}
+    counted, left = own_rows(workspace, ref, sources)
+    for name, rows in counted.items():
         for row in rows:
             largest, worker = float(row.get('largest_mib') or 0) * MIB, float(row.get('worker_mib') or 0) * MIB
             mine = found.get(name)
@@ -147,7 +189,16 @@ def stage_figures(ref, workspace=None):
                                'source': 'measured in an earlier build of this build folder'}
             elif largest > mine['largest'] or worker > mine['worker']:
                 mine.update(largest=max(largest, mine['largest']), worker=max(worker, mine['worker']),
-                            source='measured in an earlier build of this build folder (more than %s)' % short)
+                            source='measured in an earlier build of this build folder (more than %s)' % (
+                                mine.get('shipped') or short))
+    for name, rows in left.items():
+        mine = found.get(name)
+        if mine is None:
+            continue
+        largest = max(float(r.get('largest_mib') or 0) * MIB for r in rows)
+        worker = max(float(r.get('worker_mib') or 0) * MIB for r in rows)
+        if largest > mine['largest'] or worker > mine['worker']:
+            mine['left_out'] = {'largest': largest, 'worker': worker, 'rows': len(rows)}
     return {name: f for name, f in found.items() if f['largest'] + f['worker'] >= MIN_STAGE_BYTES}
 
 
@@ -188,7 +239,8 @@ def assess(figures, got, jobs, ref=None, is_warm=False):
            'memory_source': got.get('memory_source'), 'swap': swap, 'swap_source': got.get('swap_source'),
            'headroom': share, 'room': memory * share, 'room_swap': (memory + swap) * share, 'jobs': jobs,
            'warm': bool(is_warm), 'build': ref.get('build'), 'measured_in': ref.get('measured_in_short'),
-           'build_peak': _num(ref.get('build_peak_bytes')), 'stages': [], 'warnings': [], 'lines': []}
+           'build_peak': _num(ref.get('build_peak_bytes')), 'stages': [], 'warnings': [], 'lines': [],
+           'left_out': {name: f['left_out'] for name, f in sorted((figures or {}).items()) if f.get('left_out')}}
     if not memory or not figures:
         doc['lines'].append('Memory: not checked (%s)' % ('the memory the build has could not be read' if not memory
                                                           else 'no measured figures: config/build-memory.json'))
@@ -255,6 +307,28 @@ def lines(doc):
                '; %s\'s memory in use peaked at %s, the file cache not counted' % (
                    doc.get('measured_in') or 'the reference build', gib(doc['build_peak']))
                if doc.get('build_peak') else '')]
+    if doc.get('left_out'):
+        # BUILD-MEMNEED-STALE-HISTORY-72: older measurements of this build folder that held more, and why they do not
+        # count (own_rows)
+        from resource_plan import HISTORY_ROWS
+        held = []
+        for name, row in doc['left_out'].items():
+            if name not in by:
+                continue
+            mine = by[name]
+            # what the old figures would have added to the stage at this build's workers
+            more = (max(0.0, row['largest'] - mine['largest'])
+                    + mine['planned'] * max(0.0, row['worker'] - mine['worker']))
+            parts = ['%s in one process' % gib(row['largest'])] if row['largest'] > mine['largest'] else []
+            parts += ['%s a worker' % gib(row['worker'])] if row['worker'] > mine['worker'] else []
+            held.append((-more, name, '%s (up to %s; %d not counted)' % (name, ' and '.join(parts), row['rows'])))
+        held.sort()
+        if held:
+            out.append('Memory: not counted: this build folder\'s measurements of the day of the shipped figures or '
+                       'before, and those older than a stage\'s newest %d (BUILD-MEMNEED-STALE-HISTORY-72); they held '
+                       'more for %s%s.' % (HISTORY_ROWS, ', '.join(text for _, _, text in held[:3]),
+                                           ' and %d more stage%s' % (len(held) - 3, '' if len(held) == 4 else 's')
+                                           if len(held) > 3 else ''))
     verdict = doc['verdict']
     if verdict == 'ok':
         out.append('Memory: OK: every stage fits at %d workers.' % doc['jobs'])
@@ -327,23 +401,24 @@ def record(doc):
     if not doc:
         return None
     keep = ('schema', 'verdict', 'memory', 'memory_source', 'swap', 'swap_source', 'headroom', 'jobs', 'warm',
-            'build', 'measured_in', 'build_peak', 'need_full', 'need_one', 'stage', 'warnings', 'mode')
+            'build', 'measured_in', 'build_peak', 'need_full', 'need_one', 'stage', 'warnings', 'mode', 'left_out')
     out = {k: doc[k] for k in keep if k in doc}
     out['slower'] = {r['stage']: [r['workers'], r['planned']] for r in doc.get('stages') or ()
                      if 0 < r['workers'] < r['planned']}
     return out
 
 
-def check(memory_gb=None, threads=None, swap_gb=None, jobs=None, workspace=None, ref=None, is_warm=None):
+def check(memory_gb=None, threads=None, swap_gb=None, jobs=None, workspace=None, ref=None, is_warm=None, sources=None):
     """The check's document for a whole-game build: what the build gets (tools/resource_plan.py limits(); SWAP_GB
-    given replaces the swap read), the figures and the decision."""
+    given replaces the swap read), the figures and the decision. SOURCES: {stage: sources_digest} of the build when
+    known (own_rows); the first minute does not know them yet."""
     import resource_plan
     from build_jobs import resolve_jobs
     got = resource_plan.limits(memory_gb, threads)
     if swap_gb is not None:
         got = dict(got, swap_bytes=int(float(swap_gb) * GIB), swap_source='asked (--swap-gb %g)' % float(swap_gb))
     ref = reference() if ref is None else ref
-    figures = stage_figures(ref, workspace)
+    figures = stage_figures(ref, workspace, sources)
     if is_warm is None:
         is_warm = warm(workspace)
     return assess(figures, got, resolve_jobs(jobs), ref, is_warm)
@@ -491,7 +566,8 @@ def main(argv=None):
     probe.add_argument('--memory-gb', type=float, help='the memory the build will have (default: what this sees)')
     probe.add_argument('--swap-gb', type=float, help='the swap the build will have (default: what this sees)')
     probe.add_argument('--jobs', type=int, help='the workers the build will run (default: as the build chooses)')
-    probe.add_argument('--workspace', type=Path, help='the build folder (its earlier builds raise the figures)')
+    probe.add_argument('--workspace', type=Path, help='the build folder (its newest full builds measured after the '
+                       'shipped figures raise them)')
     shipping = sub.add_parser('ship', help="a passing from-scratch run's figures to config/build-memory.json")
     shipping.add_argument('run', type=Path)
     shipping.add_argument('--stage', help='only this stage\'s memory figures, from a passing run in which it ran')

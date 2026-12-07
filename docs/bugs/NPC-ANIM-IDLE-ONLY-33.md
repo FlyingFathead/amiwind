@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Fixed, since 21 October 2026, in v0.0.47-dev3 |
+| Last checked | 9 October 2026, in v0.0.33-dev, a report (time not recorded) |
+| Status reason | Fixed in v0.0.35; no check of the fix is recorded. |
+| Filed | By the maintainer, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | By someone not recorded, on 21 October 2026, time not recorded, in v0.0.47-dev3; the maintainer's approval not recorded; fixed |
 | Where | tools/prepare_area.py build_resident (idle_times(8) only); engine/aga/src/aw_companion.c |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.35 |

@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 12 October 2026, in v0.0.38-dev2 |
+| Status | Unknown (stale), since 21 October 2026, in v0.0.47 |
+| Last checked | 19 October 2026 12:13 UTC, in v0.0.44-dev1, a report |
+| Status reason | Not seen or checked since v0.0.44-dev1 (27 releases); the last look: a sighting, 19 October 2026. |
+| Filed | By the maintainer, on 13 October 2026, time not recorded, in v0.0.38 |
+| Closed | Not closed |
 | Where | Ashlands cell 7,14; global 61461,120073,2158; HUD heading 187, pitch 50; dev2 screenshot. |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 12 October 2026, in v0.0.38-dev2 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.38-dev2 (last seen) |
 | Severity | high: Maintainer-visible world or movement defect requiring location-specific reproduction. |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 | Playtest version | v0.0.38-dev2 (visible screenshot label) |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine unknown, world format unknown |
@@ -32,6 +39,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-12 | v0.0.38-dev2 | noticed | v0.0.38-dev2 (visible screenshot label) | - | - | - | maintainer | - |
+| 2026-10-13 | v0.0.38 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-19 15:12 +0300 | v0.0.44-dev1 | seen again | - | - | - | - | - | maintainer: cannot move forward up Red Mountain, cell 2,7 (global 20773 60884 11506), terrain likely too steep for the walk limit |
+| 2026-10-19 15:13 +0300 | v0.0.44-dev1 | seen again | - | - | - | - | - | maintainer: second spot nearby, cell 2,7 (global 21067 60839 11315), facing north up a slope the original lets you walk; no target within 2048 units, so terrain itself |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

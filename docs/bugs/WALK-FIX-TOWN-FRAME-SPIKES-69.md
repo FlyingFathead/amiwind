@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 26 November 2026, in v0.0.69-dev5 |
+| Status | Open, since 26 November 2026, in v0.0.69-dev5 |
+| Last checked | 26 November 2026, in v0.0.69-dev5, a report (time not recorded) |
+| Status reason | Seen within the last 3 releases: last seen 26 November 2026, in v0.0.69-dev5. |
+| Filed | By a build check, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | Not closed |
 | Where | Molag Mar, Hla Oad and Gnaar Mok, the residents' census minute |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev5 (last seen) |
 | Severity | medium: a multi-second frame is a visible stall if it is the walk and not the arrival load |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | v0.0.69-dev5 + gate 13340 engine |
 | From commit | source df12e8e, engine df12e8e, CHIM world 6bbf562 |
 | CHIM engine version | CHIM 0.2.2, engine df12e8e, world format 0.11 |

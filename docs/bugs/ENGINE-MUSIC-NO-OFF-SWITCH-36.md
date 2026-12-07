@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 11 October 2026, in v0.0.36-dev3 |
+| Status | Unknown (stale), since 14 October 2026, in v0.0.39 |
+| Last checked | 11 October 2026, in v0.0.36-dev3, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.36-dev3 (35 releases); the last look: first noticed, 11 October 2026. |
+| Filed | By a build check, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | Not closed |
 | Where | engine/aga/src/aw_music.c CDAudio_Init; no cvar, option or builder flag |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 October 2026, in v0.0.36-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.36-dev3 (last seen) |
 | Severity | medium: a shipped feature that cannot be switched off; it blocked switch-off isolation of a crash |
 | Family | Music and sound (`audio`) |
+| Feature | Music (`music`) |
 | Playtest version | v0.0.36-dev3 |
 | From commit | source 3b5e7a9, engine 3b5e7a9, CHIM world 3b5e7a9 |
 | CHIM engine version | CHIM 0.1.0, engine 3b5e7a9, world format 0.7 |
@@ -21,6 +28,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-11 02:26 +0300 | v0.0.36-dev3 | seen again | - | - | - | - | - | dev3 crash isolation: music could only be turned off by deleting the playlist on a play copy |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | a build check | - |
+| 2026-10-11 | v0.0.36-dev3 | noticed | v0.0.36-dev3 | - | - | - | test | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

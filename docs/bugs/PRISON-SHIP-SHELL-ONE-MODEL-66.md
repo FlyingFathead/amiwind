@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 13 November 2026, in v0.0.65 |
+| Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
+| Last checked | 13 November 2026 04:42 UTC, in v0.0.65, a report |
+| Status reason | Not seen or checked since v0.0.65 (6 releases); the last look: a sighting, 13 November 2026. |
+| Filed | By someone not recorded, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | Not closed |
 | Where | The opening: the prison ship's hold (prison.bsp, the shell in_prison_ship) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.65 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.65 (last seen) |
 | Severity | medium: the first room of every new game: up to 5,000 faces a frame tested for nothing at the light headings; the dips at the heavy headings are the props |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Character creation (`chargen`) |
 | Playtest version | 2026_11_12_v0.0.65_full-v0.0.65-release_20c6b9c |
 | From commit | source 20c6b9c, engine 20c6b9c, CHIM world 20c6b9c |
 | CHIM engine version | CHIM 0.2.2, engine 20c6b9c, world format unknown |
@@ -23,6 +30,14 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-13 | v0.0.65 | noticed | 2026_11_12_v0.0.65_full-v0.0.65-release_20c6b9c | - | - | - | review | - |
+| 2026-11-13 06:42 +0200 | v0.0.65 | seen again | - | - | - | - | - | the same on the Seyda Neen deck: the ship ex_de_ship (3,690 faces, one CHIM model) is in view at every heading from its deck, and the silt strider (3,219 faces) at two; --chim-draw-tiles on (off by default) stores both as the large-model ... |
+| 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | someone not recorded | - |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-13: reported in v0.0.65
@@ -31,6 +46,23 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.66-dev1 (13 November 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Status: 13 November 2026](#status-13-november-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 13 November 2026
 

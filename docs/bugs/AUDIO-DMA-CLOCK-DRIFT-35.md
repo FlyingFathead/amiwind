@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 10 October 2026, in v0.0.34 |
+| Status | Unknown (stale), in v0.0.37 (date not recorded) |
+| Last checked | 10 October 2026, in v0.0.34, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.34 (37 releases); the last look: first noticed, 10 October 2026. |
+| Filed | By someone not recorded, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | Not closed |
 | Where | engine/aga/src/snd_amiga.c SNDDMA_GetSamples |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.34 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.34 (last seen) |
 | Severity | medium: Drift between the estimate and Paula can cause periodic crackle; not measured yet |
 | Family | Music and sound (`audio`) |
+| Feature | Sound effects (`sound-effects`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 3240e3d |
 | CHIM engine version | none: legacy engine |
@@ -30,6 +37,24 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.39 (14 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Status: 10 October 2026](#status-10-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Related freezes](#related-freezes)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 10 October 2026
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 21 October 2026, in v0.0.47-dev1 |
+| Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
+| Last checked | 7 November 2026 15:30 UTC, in v0.0.62-dev1, a report |
+| Status reason | Not seen or checked since v0.0.62-dev1 (9 releases); the last look: a sighting, 7 November 2026. |
+| Filed | By the maintainer, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
+| Closed | Not closed |
 | Where | Bitter Coast: f/flora_bc_tree_01, _04 (and the family), cells -6,-7, -7,-6, -6,-5 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 21 October 2026, in v0.0.47-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.47-dev1 (last seen) |
 | Severity | medium: a whole tree family (up to about 3,000 placements across scale variants) is drawn broken across the Bitter Coast, a main look of the first region |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Placed objects (`world-objects`) |
 | CHIM | Rendering and visibility ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_21_v0.0.47-dev1_dev1-try2_4a2d42b9 |
 | From commit | source 4a2d42b, engine 4a2d42b, CHIM world 4a2d42b |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-21 | v0.0.47-dev3 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-21 | v0.0.47-dev1 | noticed | 2026_10_21_v0.0.47-dev1_dev1-try2_4a2d42b9 | - | - | - | maintainer | - |
+| 2026-11-07 17:30 +0200 | v0.0.62-dev1 | seen again | - | - | - | - | - | Seen in v0.0.62-dev1: a Bitter Coast tree with fungi on it (flora_bc_tree_08) is drawn as a dome-like stand-in from its collision-only model, and the fungus beside it floats in the air. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

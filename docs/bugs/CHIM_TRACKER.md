@@ -1,19 +1,19 @@
 # CHIM Engine tracker
 
-_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.72-dev6._
+_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.72-dev7._
 
 <!-- Generated whole by tools/bug_register.py render from docs/bugs/bugs.json; do not edit by hand. -->
 
 Every bug of the CHIM engine: its streaming and memory, world format, builder, stairs and collision on CHIM worlds, rendering and performance. Generated together with the [bug register](../BUGS.md) from [`bugs.json`](bugs.json); a test fails when this page is stale or a CHIM bug is missing. Which bugs appear here and how to add one: [CHIM bugs](README.md#chim-bugs). Design: [world streamer](../WORLD_STREAMER.md).
 
-CHIM version: 0.2.2. 419 CHIM bugs: 207 open, 191 fixed, 21 closed.
+CHIM version: 0.2.2. 420 CHIM bugs: 208 open, 191 fixed, 21 closed.
 
 | Part | Open | Fixed | Closed |
 | --- | --- | --- | --- |
 | [Engine streaming and memory](#engine-streaming-and-memory) | 28 | 29 | 3 |
 | [World format](#world-format) | 3 | 5 | 0 |
 | [Builder](#builder) | 116 | 131 | 13 |
-| [Stairs and collision on CHIM worlds](#stairs-and-collision-on-chim-worlds) | 22 | 11 | 2 |
+| [Stairs and collision on CHIM worlds](#stairs-and-collision-on-chim-worlds) | 23 | 11 | 2 |
 | [Rendering and visibility](#rendering-and-visibility) | 18 | 4 | 2 |
 | [Performance](#performance) | 20 | 11 | 1 |
 
@@ -21,38 +21,19 @@ CHIM version: 0.2.2. 419 CHIM bugs: 207 open, 191 fixed, 21 closed.
 
 Bugs reported two or more times. Most reports first. Each has its report lines on its page.
 
-- [CHIM-SEYDA-BALMORA-LOAD-HANG-43](CHIM-SEYDA-BALMORA-LOAD-HANG-43.md): Travelling from Seyda Neen to Balmora sometimes hangs on the Loading screen (boot smoke, 2 of about 5 runs) (reported 51 times, closed)
 - [BUILD-CHIM-STAGE-SERIAL-TAIL-36](BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): After the parallel world build the chim stage ran its validation, heap gate and zone walk on one core (about 10 minutes of the 270-frame coast build) (reported 20 times, open)
-- [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running (reported 11 times, open)
-- [BUILD-CHIM-CELLS-PRIVATE-LIST-47](BUILD-CHIM-CELLS-PRIVATE-LIST-47.md): The releases' CHIM cell list was not in the source tree; public builds had no CHIM exterior cells (reported 11 times, fixed)
+- [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running (reported 14 times, open)
 - [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): The image step scans maps on about one core and runs the actor ground check under half the pool (reported 11 times, open)
-- [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers (reported 8 times, open)
+- [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers (reported 9 times, open)
 - [CHIM-AZURA-FLOATING-FLORA-43](CHIM-AZURA-FLOATING-FLORA-43.md): Plant or tree pieces hang in the air at Azura's Coast (cell 16,7) (reported 7 times, open)
 - [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): The image step's CHIM room actor bake takes about two minutes on one core when every room resident is already cached (reported 7 times, open)
 - [BUILD-CHIM-MAIN-MEMORY-46](BUILD-CHIM-MAIN-MEMORY-46.md): The CHIM stage main process holds so much memory that the memory guard starves its own workers (reported 5 times, open)
 - [BUILD-PIPELINE-UNDERUTILIZATION-36](BUILD-PIPELINE-UNDERUTILIZATION-36.md): Umbrella: several builder phases run on one core while the rest of the machine idles, and some do work the build no longer needs (reported 5 times, open)
-- [BUILD-STATS-SERIAL-36](BUILD-STATS-SERIAL-36.md): The CHIM stats step runs serially and silently on one core (reported 5 times, fixed)
 - [CHIM-CROSSING-SLUGGISH-43](CHIM-CROSSING-SLUGGISH-43.md): Crossing between CHIM cells is sluggish, worst at cell corners (reported 5 times, open)
-- [CHIM-EXTERIOR-ACTORS-MISSING-46](CHIM-EXTERIOR-ACTORS-MISSING-46.md): Most outdoor NPCs and every outdoor creature are missing: region frames place no actors (93 of 566 exterior NPC references, 0 of 5,415 creature references) (reported 5 times, fixed)
-- [BUILD-CHIM-STAIR-WALK-UNCACHED-36](BUILD-CHIM-STAIR-WALK-UNCACHED-36.md): CHIM frames are stair-walked again on every build: about 69 minutes for 270 frames (reported 4 times, fixed)
-- [BUILD-IMAGE-CHIM-MAPS-SERIAL-36](BUILD-IMAGE-CHIM-MAPS-SERIAL-36.md): The image step writes the CHIM region cells' .chim maps one by one on half a core, silently (reported 4 times, fixed)
-- [BUILD-OPTIMIZER-CACHE-KEY-BROAD-36](BUILD-OPTIMIZER-CACHE-KEY-BROAD-36.md): Regression: the image step's BSP optimizer pass cache reused 13 of 2,658 maps; its key covers the whole image tool, so any image-code change redoes every map (reported 4 times, fixed)
-- [BUILD-PROFILER-NO-WASTE-ALARM-36](BUILD-PROFILER-NO-WASTE-ALARM-36.md): No profiler, perf ledger or gate flagged idle cores, work done for maps that are removed, or growth of the image (reported 4 times, fixed)
-- [CHIM-BALMORA-INSET-SLIVERS-43](CHIM-BALMORA-INSET-SLIVERS-43.md): Balmora's town frame hands over 96 units inside its cells: the 8 cells around the town keep classic strips, built as 15 legacy maps (11.5 MB) with every object of those cells (reported 4 times, fixed)
-- [CHIM-DAGOTH-UR-RUIN-CYLINDER-44](CHIM-DAGOTH-UR-RUIN-CYLINDER-44.md): Graphics translation glitch at Dagoth Ur: the blight cloud whirlwind (nested translucent cylinders) is drawn solid and still (reported 4 times, fixed)
-- [CHIM-FRAME-EDGE-EFRAG-CRASH-36](CHIM-FRAME-EDGE-EFRAG-CRASH-36.md): R_StoreEfrags: Bad entity type 270440 ends the game: a leaf link to an entity whose model is NULL (normal play in Seyda Neen; noclip past the Vivec frame edge) (reported 4 times, fixed)
 - [CHIM-ROOM-HEART-CHAMBER-LOAD-50](CHIM-ROOM-HEART-CHAMBER-LOAD-50.md): Entering Akulakhan's Chamber when it cannot load stops the game with an error at the console instead of refusing at the door (reported 4 times, open)
-- [CHIM-SEA-BETWEEN-ISLANDS-64](CHIM-SEA-BETWEEN-ISLANDS-64.md): The CHIM cell list holds no sea between Vvardenfell and Solstheim (reported 4 times, fixed)
-- [NPC-WEREWOLF-NO-MODEL-66](NPC-WEREWOLF-NO-MODEL-66.md): The werewolf NPCs of Bloodmoon get no model: their hair part has no attached geometry (reported 4 times, fixed)
-- [BUILD-CHIM-FRAME-SWAP-LATE-36](BUILD-CHIM-FRAME-SWAP-LATE-36.md): The image step builds 335 legacy maps of cells already on CHIM, then removes them before packing (reported 3 times, fixed)
-- [BUILD-IMAGE-AUDIO-SERIAL-36](BUILD-IMAGE-AUDIO-SERIAL-36.md): The image step puts the audio payload in one file at a time while 22 of 24 cores sit idle (reported 3 times, fixed)
 - [BUILD-IMAGE-REGION-MAPS-SERIAL-43](BUILD-IMAGE-REGION-MAPS-SERIAL-43.md): The image step's CHIM frame-map phases run on one core: the world read six times, ground traces on whole frames (reported 3 times, open)
-- [BUILD-LEGACY-TOWN-MAPS-SHIPPED-36](BUILD-LEGACY-TOWN-MAPS-SHIPPED-36.md): CHIM-native Seyda Neen is still built through the legacy chain: 65 sn maps are built and removed before packing (build time, not payload) (reported 3 times, fixed)
 - [BUILD-PARTITION-GROWTH-UNGATED-36](BUILD-PARTITION-GROWTH-UNGATED-36.md): Nothing gates the number of world partitions or the growth of the image (reported 3 times, open)
-- [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed (reported 3 times, fixed)
 - [BUILD-PROGRESS-ETA-BASIS-36](BUILD-PROGRESS-ETA-BASIS-36.md): The live build progress took a stage's expected time from earlier runs of any size: dev3's chim stage was expected at 154 s and ran 1 h 48 min (reported 3 times, open)
-- [BUILD-SHARED-WRITES-UNATTRIBUTED-52](BUILD-SHARED-WRITES-UNATTRIBUTED-52.md): Stages running side by side write the same files, so their records are refused and they rebuild every time: the town carried-item models, the room door audio (reported 3 times, fixed)
-- [BUILD-STAGE-READS-UNFINGERPRINTED-48](BUILD-STAGE-READS-UNFINGERPRINTED-48.md): Two stages read repository files their fingerprint leaves out, so their records are refused and they rerun on every reuse (reported 3 times, fixed)
 - [CHIM-AUTO-BANK-CLIFF-51](CHIM-AUTO-BANK-CLIFF-51.md): 32 MB of Fast RAM got no automatic CHIM cache bank: 13 MiB free gave a 7 MiB budget and the first bank needed 8 MiB (reported 3 times, open)
 - [CHIM-MESH-STAIR-UNIT-SLOW-67](CHIM-MESH-STAIR-UNIT-SLOW-67.md): One stair collision unit of a Solstheim glacier cell takes 19.5 minutes on one core, and its second over 25 (reported 3 times, open)
 - [CHIM-READ-RUNS-33](CHIM-READ-RUNS-33.md): CHIM crossings read little but in many separate runs, so FFS seeks dominate (reported 3 times, open)
@@ -64,43 +45,33 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 - [CHIM-ZONE-RELEASE-FLICKER-42](CHIM-ZONE-RELEASE-FLICKER-42.md): Full CHIM zone: distant buildings pop in and out while standing still, and the retry costs frames (reported 3 times, open)
 - [COLLISION-ROUTE-NO-SPLIT-36](COLLISION-ROUTE-NO-SPLIT-36.md): Routed standing hulls of dense flora (kelp, kreshweed) stay one chain 277-305 clipnodes deep: the router finds no cut, so the cell stays hull-pending (reported 3 times, open)
 - [CREATURE-DAGOTH-UR-ABSENT-52](CREATURE-DAGOTH-UR-ABSENT-52.md): Dagoth Ur and the Heart of Lorkhan are not in their rooms: the room creature list never named them, so Akulakhan s Chamber has neither (reported 3 times, open)
-- [INTERIOR-CREATURES-MISSING-41](INTERIOR-CREATURES-MISSING-41.md): No creature is placed in any interior: the resident stage takes NPC records only, so the demigod Vivec is missing from his palace (reported 3 times, fixed)
-- [STAIRS-EBONHEART-CHIM-36](STAIRS-EBONHEART-CHIM-36.md): Three Ebonheart flights fail the CHIM stair gate in the whole-city Vivec frame (reported 3 times, fixed)
-- [VIVEC-TEMPLE-STAIRS-33](VIVEC-TEMPLE-STAIRS-33.md): Palace steps and High Fane quarter flights fail the stair gate on the CHIM Vivec Temple frame (reported 3 times, fixed)
 - [BUILD-CHIM-STAGE-IDLE-START-36](BUILD-CHIM-STAGE-IDLE-START-36.md): The chim stage of the 270-frame coast build spends its first 35-45 minutes on 1-4 cores while it holds 12-24 workers (reported 2 times, open)
 - [BUILD-CHIM-VIS-ROWS-SERIAL-42](BUILD-CHIM-VIS-ROWS-SERIAL-42.md): The CHIM visibility rows of a build with many new frames run on one worker at a time and print nothing for half an hour or more (reported 2 times, open)
-- [BUILD-IMAGE-CHIM-NATIVE-TOWN-36](BUILD-IMAGE-CHIM-NATIVE-TOWN-36.md): The image step of a CHIM-native town read legacy region maps that are never built: the Bitter Coast test build failed at the end of its image step on maps/bc000.bsp (reported 2 times, fixed)
-- [BUILD-LEGACY-CHAIN-DEFAULT-36](BUILD-LEGACY-CHAIN-DEFAULT-36.md): Builds still prepared CHIM towns through the legacy region-map chain by default, and a retired flag (--legacy-area) was accepted with only a warning (reported 2 times, fixed)
 - [BUILD-RESIDENT-BAKE-SLOWER-52](BUILD-RESIDENT-BAKE-SLOWER-52.md): The skeletal resident bake of the town stages is 74 to 149 % slower than its baseline with the same residents (reported 2 times, open)
 - [BUILD-SILENT-PHASES-36](BUILD-SILENT-PHASES-36.md): Builder phases run silent: no start/end timing, no progress, no heartbeat; the CHIM stats step is a single-core tail (reported 2 times, open)
 - [BUILD-STAIR-WALK-BRUTE-FORCE-46](BUILD-STAIR-WALK-BRUTE-FORCE-46.md): The builder walks every step of the island to find out whether its own collision can be walked, an answer the game data already holds (reported 2 times, open)
 - [CHIM-COLLISION-UNION-FALLBACK-41](CHIM-COLLISION-UNION-FALLBACK-41.md): Daedric ruin collision falls back to raw piece chains and puts Hla Oad's frames over the CHIM memory budget (reported 2 times, open)
-- [CHIM-EXTERIOR-FLAMES-MISSING-48](CHIM-EXTERIOR-FLAMES-MISSING-48.md): CHIM exteriors draw no fire: campfires, braziers, fire pits and flame lamps outdoors have no flame animation (reported 2 times, fixed)
-- [CHIM-LEGACY-CHAIN-33](CHIM-LEGACY-CHAIN-33.md): CHIM builds still run the legacy exterior chain: frame maps read the legacy region maps, and the open world is built (reported 2 times, closed)
 - [CHIM-MESHLESS-LIGHTS-33](CHIM-MESHLESS-LIGHTS-33.md): Exterior lights without a mesh have no CHIM light path: 2,284 placed lights give no light in a CHIM frame (reported 2 times, open)
-- [CHIM-REBUILD-NOT-IDENTICAL-68](CHIM-REBUILD-NOT-IDENTICAL-68.md): The CHIM world rebuilt from unchanged inputs wrote files that differ from the cached build, so the stages after it ran again (reported 2 times, fixed)
 - [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): Roads and paths on the ground look blocky: each texture square is drawn with hard edges instead of blending into its neighbours (reported 2 times, open)
-- [CHIM-ZONE-BUDGET-33](CHIM-ZONE-BUDGET-33.md): The engine's default CHIM zone does not hold the active ring of Seyda Neen or of Balmora's south-west corner (reported 2 times, fixed)
 - [CONVERT-HEAVIER-THAN-ORIGINAL-67](CONVERT-HEAVIER-THAN-ORIGINAL-67.md): Some models convert to many more faces than their source triangles: surfaces whose texture repeats hundreds of times are split again and again at the texture extent limit (reported 2 times, open)
 - [HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47](HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47.md): Some mushrooms in the Seyda Neen region cannot be picked: a tree sprite blocks the pick (reported 2 times, open)
 - [IMAGE-BOOT-PAYLOAD-OVER-2GIB-48](IMAGE-BOOT-PAYLOAD-OVER-2GIB-48.md): The v0.0.48-dev2 image stopped in its payload preflight: the boot payload (2.75 GB with the batch room residents and the CHIM interior store) is over one partition and the layout could not split it (reported 2 times, open)
-- [IMAGE-ONE-HDF-TARGET-36](IMAGE-ONE-HDF-TARGET-36.md): The game ships on two drive images and three world partitions; the project target is the whole game on one HDF (reported 2 times, fixed)
 - [IMAGE-ROOM-HEAP-ONE-CORE-66](IMAGE-ROOM-HEAP-ONE-CORE-66.md): The image step's room heap check measures every room on one core (reported 2 times, open)
 
 ## Latest changes
 
 Newest first: the last 10 dated events of CHIM bugs, from their entries (reports, history, closure steps).
 
+- 2026-12-07 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72-dev7: Seen again in v0.0.72-dev7, in a test build that re-baked a single creature model: the actor library's surface check of 31 creature models ran on about 11 of the 24 allowed cores for over three minutes, with 31 units queued and none ...
+- 2026-12-07 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72-dev7: In the v0.0.72-dev7 build the actor library stage again ran on about a quarter of its 24 cores for about four minutes, with units queued and its pools running fewer than allowed.
+- 2026-12-07 [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): seen again in v0.0.72-dev7: The CHIM world stage of the v0.0.72-dev7 build again ran its aprons, visibility rows and pack sections on about one core while its unit pool waited, for about 12 minutes, about two and a half times the same stage in the previous build.
+- 2026-12-06 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72-dev6: The actor methods stage again ran on about a fifth of its allowed cores for about three minutes with units queued and none running.
 - 2026-12-05 [BUILD-RESIDENT-BAKE-SLOWER-52](BUILD-RESIDENT-BAKE-SLOWER-52.md): seen again in v0.0.72-dev5: The town stages' resident bake took about 5 to 17 times more processor time per resident than its baseline with the same residents.
 - 2026-12-05 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72-dev5: Seen again in the v0.0.72-dev5 build: the actor methods stage ran on about a fifth of the allowed cores for several minutes with units queued and none running.
 - 2026-12-05 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72-dev5: Seen again in the v0.0.72-dev5 build: the actor-library stage's surface check of 31 creature models ran on about a quarter of the allowed cores for close to three minutes with units queued.
 - 2026-12-05 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): seen again in v0.0.72-dev4: Seen again in the v0.0.72-dev4 build: the contact check of the placed people ran 70.4 s on 9.4 of the 24 cores.
 - 2026-12-05 [BUILD-CHIM-VIS-ROWS-SERIAL-42](BUILD-CHIM-VIS-ROWS-SERIAL-42.md): seen again in v0.0.71: From-scratch build: the last 10 minutes of the CHIM visibility rows ran on one or two cores, and the serial pack and write steps after them kept the whole build on one to four cores for about 12 minutes.
 - 2026-12-05 [CHIM-CROSSING-SLUGGISH-43](CHIM-CROSSING-SLUGGISH-43.md): seen again in v0.0.72-dev4: Seen again in v0.0.72-dev4 after the fix: walking on the sea across the corner where four outdoor areas meet by Seyda Neen, two frames took 844 ms and 538 ms while the next areas' tables were read from disk (705 ms and 379 ms).
-- 2026-12-05 [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); an emulator session at 32 MB Fast RAM: the debug map type, which draws the same map box as the in-game map without the explored-land fog, opened and zoomed all the way out: The world map shows Solstheim to the north-west of Vvardenfell with the sea between and around both islands, sea west of Solstheim and south of Vvardenfell, and the place markers of both islands
-- 2026-12-05 [NPC-WEREWOLF-NO-MODEL-66](NPC-WEREWOLF-NO-MODEL-66.md): confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); an emulator session at 32 MB Fast RAM on the Seyda Neen dock: the journal entry BM_SkaalAttack set to 10, the Skaal werewolf record bm_werewolf_skaal1a3 spawned so that its own script turns it, the werewolf status printed, then a debug camera orbit at about 88 units for 24 seconds: The turned character is drawn with the werewolf body and animation, a hunched beast that fights a guard on the dock; the engine reports 1 turned character on the map and 1 drawn as the werewolf, at its race's 1.10 by 1.03 size
-- 2026-12-05 [HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47](HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47.md): fixed in source: a gated commit, v0.0.72-dev5 (b556dee9, after v0.0.72-dev4); gate 15762: The aim for picking a plant passes through the collision of sprite trees (collision-only models with a flora name), so a plant beside or behind such a tree can be picked; walls, drawn models, doors and walking are unchanged.
-- 2026-12-05 [CHIM-STAIR-UNIT-MADE-PER-FRAME-72](CHIM-STAIR-UNIT-MADE-PER-FRAME-72.md): reported in v0.0.71
 
 ## Engine streaming and memory
 
@@ -467,6 +438,7 @@ Newest first: the last 10 dated events of CHIM bugs, from their entries (reports
 | [CHIM-VIVEC-DOCK-WALKWAY-43](CHIM-VIVEC-DOCK-WALKWAY-43.md) | The player cannot climb the walkway at the Vivec Hlaalu canton dock and gets stuck | open | medium | 18 October 2026, in v0.0.43-dev2 | - | 2026_10_18_v0.0.43-dev2_full-batch3_b55a5ce: CHIM 0.2.1, format 0.7, engine b55a5ce, source b55a5ce, world b55a5ce | Cause measured 18 October 2026: both spots (2,-11 ref 278930; 4,-11 ref 278913) are ex_v_dock_01. mesh_geometry.collision_parts built each convex collision piece from its extreme points along 14 directions; on the dock deck (level, then sloped) that hull lies up to 19.4 units under the planks the authored collision follows (dev2 frame at the first spot: collision 143.8, planks 160.8). The dev3 stair fix does not change it. (full text: the register) |
 | [CHIM-YAW-PLAYER-BOX-TURNS-46](CHIM-YAW-PLAYER-BOX-TURNS-46.md) | The player collision box turns with a yawed CHIM model (OpenMW keeps it world-aligned) | open | medium | 20 October 2026, in v0.0.46 | - | v0.0.46 release source: engine a3fb9b7, source a3fb9b7, world a3fb9b7, CHIM, format not recorded | Open: the repair (placed collision, world-aligned box) is used by world format 0.8, which the builder writes only behind --chim-placement-format 0.8 (experimental, off); host test: equal to the exact shape on every trace; not seen in game |
 | [COLLISION-ROUTE-NO-SPLIT-36](COLLISION-ROUTE-NO-SPLIT-36.md) | Routed standing hulls of dense flora (kelp, kreshweed) stay one chain 277-305 clipnodes deep: the router finds no cut, so the cell stays hull-pending | open | medium | 10 October 2026, in v0.0.36-dev1 | - | source: CHIM 0.1.0, format 0.5, engine fccb6e2, source fccb6e2, world fccb6e2 | Open: measured on the Bitter Coast CHIMport rerun (v0.0.36, shared hull rule in): 5 of 123 cells hull-pending only because of flora_kelp_03, flora_kelp_04 and flora_kreshweed_02 variants, listed as routed but with depth == reach (no cut); island-wide sweep and repair pending |
+| [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md) | In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full | open | high | 9 October 2026, in v0.0.33 | - | v0.0.33: CHIM, format, engine, source, world not recorded | Seen in v0.0.33 with a new game started by dbg aw hors 0, walking between the two buildings toward the silt strider; not checked in later builds. |
 | [STAIR-DETECT-POSITION-41](STAIR-DETECT-POSITION-41.md) | Stair step detection depends on where a frame puts the placement: a few borderline steps are found in one frame's copy and not in another's | open | low | 16 October 2026, in v0.0.41 | - | 2026_10_16_v0.0.41_release_ce7ace6: CHIM 0.2.1, format 0.7, engine ce7ace6, source ce7ace6, world ce7ace6 | Partly repaired on the v0.0.42 line (branch v0.0.42-stairs2): every edge pair tested with lossless bins, the longest shared edge taken, thresholds met within 1e-6, normals relative to a corner. v0.0.41 final world: places found only in a neighbour's copy 107 -> 63; the Telvanni spiral ramp's two flight steps (ref 162877) still differ (not a threshold case: open). |
 | [STAIR-FLIGHT-CORE-SPLIT-41](STAIR-FLIGHT-CORE-SPLIT-41.md) | The stair gate marks flights per 1024-unit core: a flight that crosses a core line loses its flight mark, so its failures do not stop a build | open | medium | 16 October 2026, in v0.0.41 | - | 2026_10_16_v0.0.41_release_ce7ace6: CHIM 0.2.1, format 0.7, engine ce7ace6, source ce7ace6, world ce7ace6 | Repair on the v0.0.42 line (branch v0.0.42-stairs2, not in v0.0.41): steps are found on the core plus 128 units (stair_walk.FLIGHT_MARGIN) to mark flights, then only the core's steps are kept. v0.0.41 final world: flight marks lost per core 39 -> 0 (5,646 flight steps, 0 gained). |
 | [STAIRS-MOLAG-ACCESS-38](STAIRS-MOLAG-ACCESS-38.md) | Tel Uvirith walkway step and door stairs block normal walking | open | high | 13 October 2026, in v0.0.38-dev2 | - | MiniWind v0.0.38-dev2 diagnostic Tel Uvirith: CHIM, format, engine, source, world not recorded | Maintainer-reported in the Tel Uvirith diagnostic playtest: walkway step and door stairs obstruct normal walking. Cause unknown; matched OpenMW traversal and individual stair/reference binding pending. |

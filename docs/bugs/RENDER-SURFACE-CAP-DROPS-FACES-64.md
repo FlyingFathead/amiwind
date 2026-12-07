@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 10 November 2026, in v0.0.64-dev2 |
+| Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
+| Last checked | 10 November 2026, in v0.0.64-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.64-dev2 (7 releases); the last look: first noticed, 10 November 2026. |
+| Filed | By the developer, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
+| Closed | Not closed |
 | Where | engine: r_shared.h stack sizes, r_draw.c R_RenderFace |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 November 2026, in v0.0.64-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.64-dev2 (last seen) |
 | Severity | high: whole trees and objects can vanish in dense views; found by reading the code, to be measured in play |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | none |
 | From commit | source d031c7b, engine d031c7b, CHIM world d031c7b |
 | CHIM engine version | CHIM 0.2.2, engine d031c7b, world format unknown |

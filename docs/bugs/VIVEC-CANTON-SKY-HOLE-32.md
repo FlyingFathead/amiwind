@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 8 October 2026, in v0.0.32-dev3 |
+| Status | Closed, since 20 October 2026, in v0.0.46 |
+| Last checked | 8 October 2026, in v0.0.32-dev3, a report (time not recorded) |
+| Status reason | Not recorded when it was closed. |
+| Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.32 |
+| Closed | By someone not recorded, on 20 October 2026, time not recorded, in v0.0.46; the maintainer's approval not recorded; explanation not recorded |
 | Where | Vivec Arena preview, a canton wall seen from below; pose not recorded |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev3 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.32-dev3, v0.0.32 (last seen) |

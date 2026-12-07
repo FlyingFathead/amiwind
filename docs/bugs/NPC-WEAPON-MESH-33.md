@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Open, since 9 October 2026, in v0.0.33-dev |
+| Last checked | 28 November 2026, in v0.0.69, in play, the fault not seen (time not recorded) |
+| Status reason | The fix shipped in v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c), 27 November 2026; not confirmed in play yet. |
+| Filed | By the developer, on 9 October 2026, time not recorded, in v0.0.33 |
+| Closed | Not closed |
 | Where | tools/prepare_area.py and mwad/npc.py outfit (shields and weapons skipped), every converted NPC |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev, v0.0.65 (last seen) |
 | Severity | medium: Fights look bare-handed: an Arena fighter swings an invisible mace and blocks with an invisible shield; rules unaffected. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Weapons (`melee-ranged`) |
 
 <!-- END GENERATED FACTS -->
 
@@ -36,6 +43,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.69-dev6 (7ca2e014) | 2026-11-27 | gate 13380 | The two guards of the opening keep their weapon: the item tag of the mover they wear to fight is read at spawn with its own frame count; the look in game is still to come. |
 | shipped | the v0.0.69-dev6 build | v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c) | 2026-11-27 | the delivered build holds the fix 7ca2e0149 (gate 13380); the v0.0.69 release d70955cf9 holds it too | the item tag of the mover the opening guards wear to fight is read with its own frame count |
 | confirmed in play | a scripted play session | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | on the release image with its own engine at 32 MB Fast: the two guards of the opening load their item tags with the tag's own frame count and fight with their spears in hand (stills and clips of the dock guard and the boat guard). The held weapon grips of people were confirmed by the maintainer on v0.0.69-dev6 under NPC-WEAPON-GRIP-WRONG-69 (a one-handed and a two-handed fighter). This covers those people only, not every kind | the part of the entry that is proven in play; the people's ranged weapons and the armed creatures are still to be checked |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-09 | v0.0.33 | filed | - | - | - | - | the developer | - |
+| 2026-10-09 | v0.0.33-dev | noticed | - | - | - | - | developer | - |
+| 2026-11-13 | v0.0.65 | seen again | - | - | - | - | - | a guard in a fight attacks with an invisible weapon (his inventory holds an Imperial broadsword) |
+| 2026-11-26 19:37 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | Seen again in v0.0.69-dev5: at the Seyda Neen load the item tags of two library models are refused as invalid, although the files are well formed, so those two people fight with no weapon drawn. |
+| 2026-11-27 07:27 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | Checked on a full build: the item tags of the two opening guards whose weapons are refused at load are well formed and name an existing weapon model, so the refusal comes from the game's loading of the tag. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

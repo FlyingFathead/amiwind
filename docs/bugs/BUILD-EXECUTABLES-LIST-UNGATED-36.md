@@ -4,15 +4,23 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 11 October 2026, in v0.0.36-dev4 |
+| Status | Fixed, since 11 November 2026, in v0.0.64 |
+| Last checked | 11 November 2026 00:02 UTC, in v0.0.64-dev4, a report |
+| Status reason | Fixed in v0.0.64-dev4; no check of the fix is recorded. |
+| Filed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | By someone not recorded, on 11 November 2026, time not recorded, in v0.0.64; the maintainer's approval not recorded; fixed |
+| Reopened | &bull; 11 November 2026, 00:02 UTC, version v0.0.64-dev4 |
 | Where | tools/release.py EXECUTABLES; no gate check of committed modes |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 October 2026, in v0.0.36-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.64-dev4 |
 | Severity | high: Regressed in v0.0.64-dev4 (was medium): Kit refused late; the gate source has no git, so no gate step saw the mode |
 | Family | Gates, CI and tests (`tests-ci`) |
-| Came back (regression) | in v0.0.64-dev4 (fixed in v0.0.36-dev5 before) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.36-dev5 (commit not recorded) and v0.0.64-dev4 (commit not recorded) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source d050b6f, engine d050b6f, CHIM world d050b6f |
 | CHIM engine version | CHIM 0.1.0, engine d050b6f, world format 0.7 |
@@ -23,12 +31,28 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | someone not recorded | - |
+| 2026-10-11 | v0.0.36-dev4 | noticed | source | - | - | - | review | - |
+| 2026-11-11 | v0.0.64 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| 2026-11-11T00:02Z | v0.0.64-dev4 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.36-dev5 (commit not recorded) and v0.0.64-dev4 (commit not recorded). |
+| unknown | v0.0.36-dev5 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 11 November 2026, 00:02 UTC | v0.0.64-dev4 | Came back between v0.0.36-dev5 (commit not recorded) and v0.0.64-dev4 (commit not recorded) | not recorded | v0.0.64-dev4: the source ZIP stopped in its tree compare at kit time again. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-11: reported in v0.0.36-dev4
 - 2026-10-11: BUILD-STAGE-INTERRUPT-ABSORBED-36 and BUILD-EXECUTABLES-LIST-UNGATED-36 fixed: BUILD-STAGE-INTERRUPT-ABSORBED-36 and BUILD-EXECUTABLES-LIST-UNGATED-36 are fixed in v0.0.36-dev5 (9ec4893).
 - 2026-10-11: BUILD-PASS-KEY-RULE-NO-CARRYOVER-36, BUILD-STAIR-KEY-BOOKKEEPING-36, BUILD-STAGE-INTERRUPT-ABSORBED-36 and BUILD-EXECUTABLES-LIST-UNGATED-36: BUILD-PASS-KEY-RULE-NO-CARRYOVER-36: dev4 recomputed 2,372 optimizer maps and the exterior sky ...
-- 2026-11-11 02:02 +0200: came back in v0.0.64-dev4 (fixed in v0.0.36-dev5 before): v0.0.64-dev4: the source ZIP stopped in its tree compare at kit time again.
+- 2026-11-11T00:02Z: came back in v0.0.64-dev4 (fixed in v0.0.36-dev5 before): v0.0.64-dev4: the source ZIP stopped in its tree compare at kit time again.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -174,6 +198,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

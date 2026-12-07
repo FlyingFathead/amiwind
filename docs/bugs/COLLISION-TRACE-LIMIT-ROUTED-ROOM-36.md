@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 11 October 2026, in v0.0.36-dev4 |
+| Status | Unknown (stale), since 14 October 2026, in v0.0.39 |
+| Last checked | 11 October 2026, in v0.0.36-dev4, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.36-dev4 (35 releases); the last look: first noticed, 11 October 2026. |
+| Filed | By a build check, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | Not closed |
 | Where | tools/audit_walkability.py Scene.trace (visit limit) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 October 2026, in v0.0.36-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.36-dev4 (last seen) |
 | Severity | low: a build check cannot verify a start spot on vai000 (recorded as not traced); the engine has no such limit; no wrong payload |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source 08e853b, engine 08e853b, CHIM world 08e853b |

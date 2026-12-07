@@ -16,14 +16,22 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 19 October 2026, in v0.0.43-dev2 |
+| Status | Open, since 19 October 2026, in v0.0.43-dev2 |
+| Last checked | 5 December 2026 02:42 UTC, in v0.0.72-dev4, a report |
+| Status reason | The fix shipped in v0.0.72-dev1 (d47fca2, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2), 4 December 2026; not confirmed in play yet. |
+| Filed | By the maintainer, on 19 October 2026, time not recorded, in v0.0.44 |
+| Closed | Not closed |
 | Where | every CHIM cell crossing; worst where four frames meet (corners) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 19 October 2026, in v0.0.43-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.43-dev2 (last seen) |
 | Severity | high: the open world stutters while walking |
 | Family | CHIM world streamer (`chim-streamer`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
+| Regression guard | tests `tests/test_aga_native_source.py::NativeSourceTests.test_corner_crossing_reads_nothing_the_read_ahead_read`, `tests/test_aw_actors_native.py::ActorsNativeTests.test_an_arrival_reads_only_the_worldspawn_for_the_room_number` ([regression markers](../LOOKBOOK.md#regression-markers)) |
 | CHIM | Engine streaming and memory ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_18_v0.0.43-dev2_full-batch3_b55a5ce |
 | From commit | source b55a5ce, engine b55a5ce, CHIM world b55a5ce |
@@ -42,6 +50,18 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev1 (24d21003, after v0.0.71) | 2026-12-03 | gate 15080 | Walking or teleporting into a town no longer stalls on the arrival: the saved changes to its people apply in about 1 ms instead of about 200 ms, and the quarter-second frame after the arrival is gone. |
 | shipped | a numbered build | v0.0.72-dev1 (d47fca2, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2) | 2026-12-04 | the delivered build's commit holds the fix commit 24d21003 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-19 | v0.0.44 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-19 | v0.0.43-dev2 | noticed | 2026_10_18_v0.0.43-dev2_full-batch3_b55a5ce | - | - | - | maintainer | - |
+| 2026-10-19 14:54 +0300 | v0.0.44-dev1 | seen again | - | - | - | - | - | maintainer playtest: still load-snags between cells even with 1 GiB of RAM expansion (no prefetch in this build); first job after v0.0.44 |
+| 2026-10-20 04:33 +0300 | v0.0.45 | seen again | - | - | - | - | - | baseline measured on the crossing route: v0.0.45 at 128 MB about a third of v0.0.44 (light edge 293 to 123 ms), at 16 MB 1 to 7 % faster; CHIM frame start and chunk ring dominate |
+| 2026-10-20 13:58 +0300 | v0.0.46-dev1 | seen again | - | - | - | - | - | type 1 prototype (chim crossing 1): worst frame after a crossing 83 to 42 ms at 128 MB, 373 to 66 ms at 16 MB; approach at 16 MB 66 to 80 ms |
+| 2026-11-20 16:35 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen again in the v0.0.67 release: crossing between outdoor maps pauses noticeably, and the music can loop during the pause. |
+| 2026-12-05 04:42 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev4 after the fix: walking on the sea across the corner where four outdoor areas meet by Seyda Neen, two frames took 844 ms and 538 ms while the next areas' tables were read from disk (705 ms and 379 ms). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -297,6 +317,7 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 - [IMAGE-ROOM-MAPS-SKIP-PASSES-48](IMAGE-ROOM-MAPS-SKIP-PASSES-48.md): CHIM rooms were installed before the image passes that write a room worldspawn, so CHIM room maps would miss interior sky, hand metadata and cell numbers
 - [OCEAN-APRON-EXPANSION-HEIGHTLESS-68](OCEAN-APRON-EXPANSION-HEIGHTLESS-68.md): The world build stops on an expansion land record without heights next to the open sea
 - [OUTDOOR-DISABLE-NOT-HIDDEN-68](OUTDOOR-DISABLE-NOT-HIDDEN-68.md): Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light
+- [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md): In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full
 - [WORLD-REGION-NAMES-VF-ONLY-64](WORLD-REGION-NAMES-VF-ONLY-64.md): The open-world region directory accepts only Vvardenfell region names
 - [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): The in-game world map covers Vvardenfell only
 

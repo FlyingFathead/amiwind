@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 23 October 2026, in v0.0.48-dev2 |
+| Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
+| Last checked | 27 October 2026 21:25 UTC, in v0.0.54-dev1, a report |
+| Status reason | Not seen or checked since v0.0.54-dev1 (17 releases); the last look: a sighting, 27 October 2026. |
+| Filed | By the maintainer, on 24 October 2026, time not recorded, in v0.0.48 |
+| Closed | Not closed |
 | Where | the Vivec Arena Pit interior (draw and collision cost) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 October 2026, in v0.0.48-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.48-dev2 (last seen) |
 | Severity | high: The Arena Pit draws unseen geometry and tanks the frame rate (the maintainer, 27 October). |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine ad8733c |
 | CHIM engine version | none: legacy engine |
@@ -32,6 +39,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-23 | v0.0.48-dev2 | noticed | source | - | - | - | maintainer | - |
+| 2026-10-24 | v0.0.48 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-27 17:45 +0200 | v0.0.54-dev1 | seen again | - | - | - | - | - | PERSISTING (27 October 2026): the maintainer (17:31 +0200): the Arena Pit draws a lot of unseen geometry (the upper balconies and far tiers) and tanks the frame rate. |
+| 2026-10-27 23:25 +0200 | v0.0.54-dev1 | seen again | - | - | - | - | - | Again on v0.0.54-dev1 (27 October 2026): reported by the maintainer at 17:31 +0200; the cause was found at 17:45 +0200 by the streaming worker (an A/B is in progress). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

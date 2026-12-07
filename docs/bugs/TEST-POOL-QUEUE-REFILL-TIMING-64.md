@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 9 times; something has to be done
+## PERSISTING: reported 11 times; something has to be done
 
 - Reported with v0.0.66-dev1 at 2026-11-13 05:58 +0200: failed again in gate 10262 (worktree v0.0.66-prisonship, commit 6918c15d, which does not touch build_parallel) while the machine ran the dev1 build and three other gates: the second of the two first-started units was 3 instead of 10
 - Reported with v0.0.67-dev1 at 2026-11-17 16:52 +0200: Seen again in a gate run of 17 November 2026 while three gates shared the machine: the first two units to start were not the two most expensive (test_longest_first); the change under test touched no build tool, and the same commit is gated again.
@@ -13,6 +13,8 @@
 - Reported with v0.0.70-dev5 at 2026-11-29 17:11 +0200: The pool queue refill test failed again in a gate while other gates shared the machine: the third most expensive unit started before the second; the change under test did not touch the pool.
 - Reported with v0.0.72-dev1 at 2026-12-03 21:57 +0200: The pool queue refill test failed again in a gate while three other gates ran beside it: the third most expensive unit started before the second.
 - Reported with v0.0.72-dev2 at 2026-12-04 12:37 +0200: Seen again: the test stopped a gate on a busy machine (another 8-worker job ran beside it); the third most expensive unit started before the second.
+- Reported with v0.0.72 at 2026-12-05 20:46 +0200: The pool queue refill test failed again in a gate while three gates ran at once, on an unchanged tree.
+- Reported with v0.0.72-dev6 at 2026-12-06 17:49 +0200: Seen again during v0.0.72-dev6 work: the longest-first queue test failed once while other gates ran on the same machine and passed when the same commit was tested again.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -20,14 +22,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 10 November 2026, in v0.0.64-dev2 |
+| Status | Open, since 10 November 2026, in v0.0.64-dev2 |
+| Last checked | 6 December 2026 15:49 UTC, in v0.0.72-dev6, a report |
+| Status reason | Seen within the last 3 releases: last seen 6 December 2026, in v0.0.72-dev6. |
+| Filed | By the developer, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
+| Closed | Not closed |
 | Where | tests/test_pool_queue_refill.py test_longest_first |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 November 2026, in v0.0.64-dev2 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.64-dev2 (last seen) |
 | Severity | low: a gate stop that a rerun clears; no game effect |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | none |
 | From commit | source d031c7b, engine d031c7b, CHIM world d031c7b |
 | CHIM engine version | CHIM 0.2.2, engine d031c7b, world format unknown |
@@ -39,6 +48,24 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-10 | v0.0.64-dev3 | filed | - | - | - | - | the developer | - |
+| 2026-11-10 | v0.0.64-dev2 | noticed | none | - | - | - | developer | - |
+| 2026-11-13 05:58 +0200 | v0.0.66-dev1 | seen again | - | - | - | - | - | failed again in gate 10262 (worktree v0.0.66-prisonship, commit 6918c15d, which does not touch build_parallel) while the machine ran the dev1 build and three other gates: the second of the two first-started units was 3 instead of 10 |
+| 2026-11-17 16:52 +0200 | v0.0.67-dev1 | seen again | - | - | - | - | - | Seen again in a gate run of 17 November 2026 while three gates shared the machine: the first two units to start were not the two most expensive (test_longest_first); the change under test touched no build tool, and the same commit is gated ... |
+| 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again: gate 11581 (branch v0.0.67-playfx, commit 226fa021) failed fast on test_pool_queue_refill.QueueRefill.test_longest_first, the first failing module after 9 of 822, while a full build and another gate ran on the machine; the ... |
+| 2026-11-18 06:02 +0200 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again in gate 11466 (the v0.0.67-wanderdoor branch, 0a742694, a register-only commit whose code passed gates 11462 and 11463): test_pool_queue_refill.QueueRefill.test_longest_first failed while two gates and several pregates shared ... |
+| 2026-11-21 00:05 +0200 | v0.0.68-dev1 | seen again | - | - | - | - | - | The pool queue refill test failed again in a gate while other work loaded the machine, and passed in the next gate of the same branch. |
+| 2026-11-27 21:57 +0200 | v0.0.69-dev7 | seen again | - | - | - | - | - | Seen again on a v0.0.69 gate: the refill order test failed once while another gate and an emulator session ran beside it. |
+| 2026-11-29 17:11 +0200 | v0.0.70-dev5 | seen again | - | - | - | - | - | The pool queue refill test failed again in a gate while other gates shared the machine: the third most expensive unit started before the second; the change under test did not touch the pool. |
+| 2026-12-03 21:57 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | The pool queue refill test failed again in a gate while three other gates ran beside it: the third most expensive unit started before the second. |
+| 2026-12-04 12:37 +0200 | v0.0.72-dev2 | seen again | - | - | - | - | - | Seen again: the test stopped a gate on a busy machine (another 8-worker job ran beside it); the third most expensive unit started before the second. |
+| 2026-12-05 20:46 +0200 | v0.0.72 | seen again | - | - | - | - | - | The pool queue refill test failed again in a gate while three gates ran at once, on an unchanged tree. |
+| 2026-12-06 17:49 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | Seen again during v0.0.72-dev6 work: the longest-first queue test failed once while other gates ran on the same machine and passed when the same commit was tested again. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -52,6 +79,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-29 17:11 +0200: seen again in v0.0.70-dev5: The pool queue refill test failed again in a gate while other gates shared the machine: the third most expensive unit started before the second; the change under test did not touch the pool.
 - 2026-12-03 21:57 +0200: seen again in v0.0.72-dev1: The pool queue refill test failed again in a gate while three other gates ran beside it: the third most expensive unit started before the second.
 - 2026-12-04 12:37 +0200: seen again in v0.0.72-dev2: Seen again: the test stopped a gate on a busy machine (another 8-worker job ran beside it); the third most expensive unit started before the second.
+- 2026-12-05 20:46 +0200: seen again in v0.0.72: The pool queue refill test failed again in a gate while three gates ran at once, on an unchanged tree.
+- 2026-12-06 17:49 +0200: seen again in v0.0.72-dev6: Seen again during v0.0.72-dev6 work: the longest-first queue test failed once while other gates ran on the same machine and passed when the same commit was tested again.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -60,7 +89,7 @@ _Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 9 times; something has to be done](#persisting-reported-9-times-something-has-to-be-done)
+- [PERSISTING: reported 11 times; something has to be done](#persisting-reported-11-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 17 November 2026](#status-17-november-2026)
 - [Symptom](#symptom)
@@ -194,6 +223,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

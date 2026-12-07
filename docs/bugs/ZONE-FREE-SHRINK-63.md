@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 9 November 2026, in v0.0.63 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 20 November 2026 12:04 UTC, in v0.0.67-dev3, a report |
+| Status reason | Not seen or checked since v0.0.67-dev3 (4 releases); the last look: a sighting, 20 November 2026. |
+| Filed | By someone not recorded, on 10 November 2026, time not recorded, in v0.0.63 |
+| Closed | Not closed |
 | Where | the engine zone allocator across map loads |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 November 2026, in v0.0.63 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.63 (last seen) |
 | Severity | low: about 700 bytes over five loads: a slow leak, not a cause of the load stops |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | v0.0.63 |
 | From commit | source and engine a84fbd8 |
 | CHIM engine version | none: legacy engine |
@@ -21,6 +28,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-09 | v0.0.63 | noticed | v0.0.63 | - | - | - | review | - |
+| 2026-11-10 | v0.0.63 | filed | - | - | - | - | someone not recorded | - |
+| 2026-11-20 14:04 +0200 | v0.0.67-dev3 | seen again | - | - | - | - | - | Seen again on the third development snapshot of v0.0.67: the largest free block of the memory zone shrinks by 1,616 bytes per district load over the five districts. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: first noticed, 18 November 2026. Its last fix step: fixed in source, v0.0.67-dev2 (8c3c1a96, f4c2ad5f; gate 11562 passed on f4c2ad5f), 18 November 2026. |
+| Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | the player body in third-person view: after any map load (dbg tp khuul), stand idle until the vanity camera starts, then move: the body glides in its idle pose; attacks, crouching and swimming still animate; a map load (dbg tp balmora, dbg tp khuul) brings walk and run back. First seen with a robe and a dagger, but the robe is not the cause |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | medium: the player character floats across the ground in third person after any idle moment |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Levers, switches, cranks and buttons that work another object (`levers`) |
 | Playtest version | v0.0.67-dev2 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

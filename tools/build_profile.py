@@ -1166,6 +1166,12 @@ class NullSession:
     def finished(self, name, entry):
         pass
 
+    def release(self, name):
+        pass
+
+    def forget(self, name, folder):
+        pass
+
     def close(self, receipt):
         pass
 
@@ -1300,6 +1306,24 @@ class Session:
                 reuse['refused'] = entry['reuse_refused']
             else:
                 entry['reused'] = f"reused (fingerprint {reuse['fingerprint']}) from {reuse['from']}"
+
+    def release(self, name):
+        """NAME's held result (an early start, build_parallel.EARLY_READS) is confirmed: its output record may be
+        reused again (build_cache.Recorder.release)."""
+        if self.cache is not None:
+            try:
+                self.cache.release(name)
+            except Exception as exc:  # noqa: BLE001
+                print(f'[warning] {name}: output manifest not released: {exc}', flush=True)
+
+    def forget(self, name, folder):
+        """NAME's held result is dropped (it runs again): its output record moves to FOLDER
+        (build_cache.Recorder.forget)."""
+        if self.cache is not None:
+            try:
+                self.cache.forget(name, folder)
+            except Exception as exc:  # noqa: BLE001
+                print(f'[warning] {name}: output manifest not moved aside: {exc}', flush=True)
 
     def close(self, receipt):
         if self.closed:

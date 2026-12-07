@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 30 November 2026, in v0.0.71-dev1 |
+| Status | Open, since 30 November 2026, in v0.0.71-dev1 |
+| Last checked | 2 December 2026, in v0.0.71-dev6, in play, the fault not seen (time not recorded) |
+| Status reason | Fixed in source in v0.0.71-dev6 (df7d66bc9), 2 December 2026; not in a release yet. |
+| Filed | By someone not recorded, on 30 November 2026, time not recorded, in v0.0.71-dev2 |
+| Closed | Not closed |
 | Where | Fights: any person knocked out by a blow or by losing its fatigue |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 30 November 2026, in v0.0.71-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.71-dev1 (last seen) |
 | Severity | low: the knocked-out body can sink into a slope or float off it, and it jumps back to its place when it rises |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Animation (`animation`) |
 | Playtest version | 2026_11_30_v0.0.71-dev1_full-v0.0.71-dev1_f3c9d44 |
 | From commit | source f3c9d44, engine f3c9d44, CHIM world f3c9d44 |
 | CHIM engine version | CHIM 0.2.2, engine f3c9d44, world format 0.11 |

@@ -23,7 +23,9 @@ import doc_toc  # noqa: E402
 
 FACTS = dict(reported_by='test', found_date='2026-11-26', found_in='v0.0.69-dev', where='a test', reproduction='always',
              duplicate_of=None, persists_in=['v0.0.69-dev'], severity='low', severity_reason='A test entry.',
-             family='actors-npc', related=[])
+             family='actors-npc', related=[],
+             # every entry carries its Filed record (REGISTER-STATUS-SINCE-NOT-SHOWN-72)
+             filed={'by': 'build-check', 'at': '2026-11-26T09:00Z', 'version': 'v0.0.69-dev'})
 ENV = {k: v for k, v in os.environ.items() if k != R.LOCK_TOKEN_ENV}
 ENV.update(PYTHONPATH=os.pathsep.join([str(ROOT / 'src'), str(ROOT / 'tools')]), PYTHONDONTWRITEBYTECODE='1')
 WHY = 'Both walks snap back to where the step began.'
@@ -34,6 +36,43 @@ def entry(bug_id, title, **kw):
     b.update(FACTS)
     b.update(kw)
     return b
+
+
+def small_checkout(tmp):
+    """A small checkout of the register: the tool under test, an empty register, the frames it renders into, the
+    families and the complete game's rows an entry's feature names (TRACKER-FEATURE-LINKING-72)."""
+    root = Path(tmp) / 'checkout'
+    (root / 'tools').mkdir(parents=True)
+    (root / 'docs' / 'bugs').mkdir(parents=True)
+    shutil.copyfile(str(ROOT / 'tools' / 'bug_register.py'), str(root / 'tools' / 'bug_register.py'))
+    for name in ('VERSION', 'CHIM_VERSION'):
+        shutil.copyfile(str(ROOT / name), str(root / name))
+    shutil.copyfile(str(ROOT / 'docs' / 'bugs' / 'families.json'), str(root / 'docs' / 'bugs' / 'families.json'))
+    shutil.copyfile(str(ROOT / 'docs' / 'complete-game.json'), str(root / 'docs' / 'complete-game.json'))
+    (root / 'docs' / 'BUGS.md').write_text('# Bugs\n\n%s\n%s\n' % (R.BEGIN, R.END), encoding='utf-8')
+    (root / 'docs' / 'bugs' / 'README.md').write_text('# Bug reports\n\n%s\n%s\n' % (R.FAM_BEGIN, R.FAM_END),
+                                                      encoding='utf-8')
+    (root / 'docs' / 'bugs' / 'bugs.json').write_text('[]\n', encoding='utf-8')
+    (root / 'tools' / 'release-files.json').write_text('[]\n', encoding='utf-8')
+    return root
+
+
+def run_tool(root, *args):
+    return subprocess.run([sys.executable, '-B', str(root / 'tools' / 'bug_register.py')] + list(args),
+                          cwd=str(root), env=ENV, capture_output=True, text=True, encoding='utf-8',
+                          errors='replace', timeout=300)
+
+
+def register(root):
+    return {b['id']: b for b in json.loads((root / 'docs' / 'bugs' / 'bugs.json').read_text(encoding='utf-8'))}
+
+
+def add_args(bug_id, title, *more):
+    """`add` with every fact, filed today, so with its feature (the outside part "tooling") unless MORE says otherwise."""
+    return ('add', bug_id, '--title', title, '--found', 'v0.0.69-dev5', '--reported-by', 'test',
+            '--where', 'a test checkout', '--severity', 'low', '--severity-reason', 'a test entry',
+            '--family', 'tracker-tooling', '--build-name', 'source', '--source-commit', 'abc1234') + \
+        (more or ('--feature', 'tooling'))
 
 
 def pair(**second):
@@ -96,31 +135,16 @@ class LinkTest(unittest.TestCase):
 
     def test_the_link_command_writes_both_entries_and_pages(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp) / 'checkout'
-            (root / 'tools').mkdir(parents=True)
-            (root / 'docs' / 'bugs').mkdir(parents=True)
-            shutil.copyfile(str(ROOT / 'tools' / 'bug_register.py'), str(root / 'tools' / 'bug_register.py'))
-            for name in ('VERSION', 'CHIM_VERSION'):
-                shutil.copyfile(str(ROOT / name), str(root / name))
-            shutil.copyfile(str(ROOT / 'docs' / 'bugs' / 'families.json'), str(root / 'docs' / 'bugs' / 'families.json'))
-            (root / 'docs' / 'BUGS.md').write_text('# Bugs\n\n%s\n%s\n' % (R.BEGIN, R.END), encoding='utf-8')
-            (root / 'docs' / 'bugs' / 'README.md').write_text('# Bug reports\n\n%s\n%s\n' % (R.FAM_BEGIN, R.FAM_END),
-                                                              encoding='utf-8')
-            (root / 'docs' / 'bugs' / 'bugs.json').write_text('[]\n', encoding='utf-8')
-            (root / 'tools' / 'release-files.json').write_text('[]\n', encoding='utf-8')
+            root = small_checkout(tmp)
 
             def run(*args):
-                return subprocess.run([sys.executable, '-B', str(root / 'tools' / 'bug_register.py')] + list(args),
-                                      cwd=str(root), env=ENV, capture_output=True, text=True, encoding='utf-8',
-                                      errors='replace', timeout=300)
+                return run_tool(root, *args)
 
             def reg():
-                return {b['id']: b for b in json.loads((root / 'docs' / 'bugs' / 'bugs.json').read_text(encoding='utf-8'))}
+                return register(root)
             for bug_id, title in (('TEST-LINK-A-69', 'Residents walk forward and then snap back'),
                                   ('TEST-LINK-B-69', 'Residents keep falling back to the stuck movement retry')):
-                r = run('add', bug_id, '--title', title, '--found', 'v0.0.69-dev5', '--reported-by', 'test',
-                        '--where', 'a test checkout', '--severity', 'low', '--severity-reason', 'a test entry',
-                        '--family', 'tracker-tooling', '--build-name', 'source', '--source-commit', 'abc1234')
+                r = run(*add_args(bug_id, title))
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             r = run('link', 'TEST-LINK-A-69', 'TEST-LINK-B-69', '--kind', 'variant', '--why',
                     'Both are the walk of the same table seen from two places.')
@@ -136,6 +160,62 @@ class LinkTest(unittest.TestCase):
             self.assertNotEqual(run('link', 'TEST-LINK-A-69', 'TEST-NOT-THERE-69', '--kind', 'related', '--why',
                                     'x').returncode, 0)
             self.assertEqual(run('check').returncode, 0)
+
+
+class FeatureCommandTest(unittest.TestCase):
+    """The feature field's write paths on a checkout (TRACKER-FEATURE-LINKING-72): add and set --feature, set --feature
+    none, the batch `feature --from FILE` (all or nothing), the Feature row on the page, and the ratchet: an entry filed
+    on or after FEATURE_REQUIRED_FROM without a feature is refused."""
+
+    def test_feature_write_paths_and_the_page_row(self):
+        rows = R.feature_rows()
+        doc = json.loads((ROOT / 'docs' / 'complete-game.json').read_text(encoding='utf-8'))
+        feature = doc['features'][0]['key']
+        with tempfile.TemporaryDirectory() as tmp:
+            root = small_checkout(tmp)
+            r = run_tool(root, *add_args('TEST-FEAT-A-72', 'The first entry of the feature test'))
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(register(root)['TEST-FEAT-A-72']['feature'], 'tooling')
+            page = (root / 'docs' / 'bugs' / 'TEST-FEAT-A-72.md').read_text(encoding='utf-8')
+            self.assertIn('| Family | ', page)
+            self.assertIn('| Feature | %s (`tooling`) |' % rows['tooling'], page)
+            self.assertLess(page.index('| Family | '), page.index('| Feature | '))
+            # a key that names no row: refused, nothing written
+            r = run_tool(root, *add_args('TEST-FEAT-B-72', 'A second entry naming a row that does not exist',
+                                         '--feature', 'not-a-row-of-the-game'))
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn('names no row', r.stderr)
+            self.assertNotIn('TEST-FEAT-B-72', register(root))
+            # the ratchet: an entry filed today needs a feature from FEATURE_REQUIRED_FROM on (the clock decides)
+            required = R.now_utc()[:10] >= R.FEATURE_REQUIRED_FROM
+            r = run_tool(root, *add_args('TEST-FEAT-C-72', 'A third entry filed without any row',
+                                         '--reproduction', 'always'))
+            self.assertEqual(r.returncode != 0, required, r.stdout + r.stderr)
+            self.assertEqual('TEST-FEAT-C-72' in register(root), not required)
+            # set moves it to another row, and "none" clears it only where the ratchet allows
+            r = run_tool(root, 'set', 'TEST-FEAT-A-72', '--feature', feature)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(register(root)['TEST-FEAT-A-72']['feature'], feature)
+            r = run_tool(root, 'set', 'TEST-FEAT-A-72', '--feature', 'none')
+            self.assertEqual(r.returncode != 0, required, r.stdout + r.stderr)
+            self.assertEqual('feature' in register(root)['TEST-FEAT-A-72'], required)
+            # the batch: all or nothing
+            plan = Path(tmp) / 'plan.json'
+            plan.write_text(json.dumps({'TEST-FEAT-A-72': 'tooling', 'TEST-NOT-THERE-72': 'tooling'}), encoding='utf-8')
+            before = register(root)['TEST-FEAT-A-72'].get('feature')
+            r = run_tool(root, 'feature', '--from', str(plan))
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn('TEST-NOT-THERE-72: no such register entry', r.stderr)
+            self.assertEqual(register(root)['TEST-FEAT-A-72'].get('feature'), before, 'a refused batch wrote')
+            plan.write_text(json.dumps({'TEST-FEAT-A-72': 'tooling'}), encoding='utf-8')
+            r = run_tool(root, 'feature', '--from', str(plan))
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn('feature: 1 entries named', r.stdout)
+            self.assertEqual(register(root)['TEST-FEAT-A-72']['feature'], 'tooling')
+            self.assertIn('| Feature | %s (`tooling`) |' % rows['tooling'],
+                          (root / 'docs' / 'bugs' / 'TEST-FEAT-A-72.md').read_text(encoding='utf-8'))
+            r = run_tool(root, 'check')
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
 if __name__ == '__main__':

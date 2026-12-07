@@ -21,12 +21,22 @@
  * and the Pi), 2 = also seen from behind, 0 keeps every face on the edge list
  * as before: the old path stays selectable. Counters on the rcount line ("fn"):
  * faces drawn this way, texels visited, texels written.
+ *
+ * THE LIST'S LENGTH (FENCE-LIST-FULL-ROOM-FACES-SOLID-72): outdoors it holds AW_FENCE_FACES faces a frame, as before.
+ * In a CHIM room it grows on demand, doubling from AW_FENCE_FACES up to AW_FENCE_ROOM_FACES. Until v0.0.72-dev6 a room
+ * had the 384 too, and a busy room's faces past them were drawn solid on the edge list with their holes in palette
+ * colour 255 (black). The Foreign Quarter Canalworks (vqi006) has 2,642 see-through faces; seen from one spot it lists
+ * 475, and the last waterfall sheet came out as a black panel. 452 of the 1,326 rooms can list more than 384.
+ * A growth the memory cannot give is refused once: the faces past the list are then drawn solid, as before, and
+ * the room says so on the console once; the next room tries again. The room's list goes with the room
+ * (chim_room.c ChimRoom_End calls chim_room_end_hook, D_FenceRelease), before the next room loads.
  */
 #include "quakedef.h"
 #include "r_local.h"
 #include "d_local.h"
 #include "aw_rcount.h"
 #include "d_fence.h"
+#include "aw_tryalloc.h"
 
 cvar_t	aw_seethrough_material = {"aw_seethrough_material", "1"};
 /* the engine route for two-sided see-through planes (cobwebs, hanging moss and vines): 1 = a fence face seen from
@@ -66,8 +76,13 @@ static int FencePlacedOwnOrigin (void)
 extern int	r_fence_cache_on;	/* r_surf.c: the fence block drawer for SURF_DRAWFENCE tiles */
 extern vec3_t	transformed_modelorg;	/* d_edge.c */
 
-#define AW_FENCE_FACES	384		/* faces per frame; more are drawn solid on the edge list */
+#define AW_FENCE_FACES	384		/* faces per frame outdoors, and a room's list to start; more are drawn solid */
 #define AW_FENCE_VERTS	72		/* polygon vertices after clipping (5 planes) */
+/* a CHIM room's list at most: 16 x 384 (the build's busiest room, ric5e9a38a4d, has 5,174 see-through faces in all,
+ * front and back); a face past it is drawn solid, as before */
+#define AW_FENCE_ROOM_FACES	6144
+#define AW_FENCE_FACE_BYTES	8		/* fenceface_t on the 68k: two pointers */
+AW_RESIDENT_GROWS("a CHIM room's see-through faces past 384 (FENCE-LIST-FULL-ROOM-FACES-SOLID-72)",AW_FENCE_ROOM_FACES,AW_FENCE_FACE_BYTES);
 
 typedef struct
 {
@@ -75,8 +90,13 @@ typedef struct
 	entity_t	*ent;
 } fenceface_t;
 
-static fenceface_t	fence_faces[AW_FENCE_FACES];
+static fenceface_t	fence_first[AW_FENCE_FACES];
+static fenceface_t	*fence_faces = fence_first;	/* fence_first, or the list a room grew */
+static int		fence_cap = AW_FENCE_FACES;	/* fence_faces' entries */
+static int		fence_refused;			/* this room's growth was refused: no more tries until the next */
 static int		fence_count;
+extern void (*chim_room_end_hook) (void);	/* chim/chim_room.c: called when the room goes */
+void D_FenceRelease (void);			/* below; the hook D_FenceInit sets (declared here, not in r_local.h) */
 static int		fence_cache_state = -1;
 static int		fence_miplevel;
 
@@ -102,6 +122,7 @@ void D_FenceInit (void)
 	r_fence_add = R_FenceAdd;
 	r_fence_begin = D_FenceBeginFrame;
 	r_fence_draw = D_DrawFences;
+	chim_room_end_hook = D_FenceRelease;
 }
 
 /* The surface cache holds a fence tile drawn one way or the other: flush it when
@@ -127,10 +148,54 @@ void D_FenceBeginFrame (void)
 	r_fence_twosided = r_fence_cache_on && (aw_seethrough_material.value >= 2 || aw_fence_twosided.value != 0);
 }
 
-/* r_bsp.c: 1 = the face is listed (keep it off the edge list), 0 = draw it solid. */
+/* FENCE-LIST-FULL-ROOM-FACES-SOLID-72: a room's list doubled, at most AW_FENCE_ROOM_FACES, the faces listed so far
+ * kept. 0 when it is at the most or the memory is not there: the face is drawn solid, as before; a refusal is said
+ * once and not tried again until the next room. */
+static int FenceGrow (void)
+{
+	int		cap = fence_cap * 2;
+	fenceface_t	*grown;
+
+	if (fence_refused || fence_cap >= AW_FENCE_ROOM_FACES)
+		return 0;
+	if (cap > AW_FENCE_ROOM_FACES)
+		cap = AW_FENCE_ROOM_FACES;
+	grown = (fenceface_t *)AW_TryMalloc ((unsigned long)cap * sizeof (fenceface_t));
+	if (!grown)
+	{
+		fence_refused = 1;
+		Con_Printf ("See-through faces: no memory for a list of %d in this room; the faces past %d are drawn solid\n",
+			cap, fence_cap);
+		return 0;
+	}
+	memcpy (grown, fence_faces, (size_t)fence_count * sizeof (fenceface_t));
+	if (fence_faces != fence_first)
+		free (fence_faces);
+	fence_faces = grown;
+	fence_cap = cap;
+	return 1;
+}
+
+/* chim/chim_room.c ChimRoom_End (chim_room_end_hook): the room goes, the list it grew with it, before the next room
+ * loads; the next room starts from AW_FENCE_FACES and may try to grow again */
+void D_FenceRelease (void)
+{
+	if (fence_faces != fence_first)
+		free (fence_faces);
+	fence_faces = fence_first;
+	fence_cap = AW_FENCE_FACES;
+	fence_count = 0;
+	fence_refused = 0;
+}
+
+/* r_bsp.c: 1 = the face is listed (keep it off the edge list), 0 = draw it solid. Past AW_FENCE_FACES only in a CHIM
+ * room (outdoors the 384 stay: the placed models' listed faces are drawn from the world origin there,
+ * FENCE-PLACED-ORIGIN-68, so a longer list would change the outdoor look). */
 int R_FenceAdd (msurface_t *surf, entity_t *ent)
 {
-	if (!r_fence_cache_on || fence_count >= AW_FENCE_FACES)
+	if (!r_fence_cache_on)
+		return 0;
+	if (fence_count >= AW_FENCE_FACES && (!ChimRoom_Active () || (fence_count >= fence_cap && !FenceGrow ())))
 		return 0;
 	fence_faces[fence_count].surf = surf;
 	fence_faces[fence_count].ent = ent;

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: first noticed, 18 November 2026. |
+| Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | the first Mournhold journey script, step 4: dbg tp 19715 38795, the still taken looking south |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | low: a fault of the test, not yet of the game: the still proves nothing about Ghostgate, and the check counted "standing on the ground" as a pass |
 | Family | Emulator measurement method (`benchmark-method`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | 2026_11_18_v0.0.67-dev2_full-mournhold-module-test3_104174c |
 | From commit | source and engine 104174c |
 | CHIM engine version | none: legacy engine |

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: first noticed, 18 November 2026. |
+| Filed | By the developer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | the emulator session and journey runners given an engine override (an engine binary to run in place of the image's own): an override path that does not exist was accepted. The preparation container mounts that path; the container engine makes a missing mount source as an empty folder, so the play copy got a folder named AmiWind in place of the engine, nothing started, and the run waited for the remote control until its 320 s limit. The session's own record shows it: an empty engine hash and "Is a directory" for the engine read back. Seen twice on 2026-11-18 (a journey and a camera session, each with a gate's engine given as a relative path); both were first taken for the intermittent GATE-SMOKE-NO-REMOTE-CONTROL-60. Fixed the same day in the runners: an override that is not a file (and a data file or saves folder that is not what it should be) is refused before the session queues, and the preparation stops when the play copy holds no engine file. |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | medium: a proof session is lost (about 6 minutes of the one emulator slot each) and the failure reads like an engine that does not boot, which sent a diagnosis the wrong way |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The Toolkit and the project's tools (`tooling`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 3656b14 |
 | CHIM engine version | none: legacy engine |
@@ -99,6 +106,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

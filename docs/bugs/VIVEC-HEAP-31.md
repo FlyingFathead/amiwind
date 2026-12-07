@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 8 October 2026, in v0.0.31-dev |
+| Status | Closed, since 20 October 2026, in v0.0.46 |
+| Last checked | 8 October 2026, in v0.0.31-dev, a report (time not recorded) |
+| Status reason | Not recorded when it was closed. |
+| Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | By someone not recorded, on 20 October 2026, time not recorded, in v0.0.46; the maintainer's approval not recorded; explanation not recorded |
 | Where | Vivec dry-run maps against the loader heap budget |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.31-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.31-dev (last seen) |

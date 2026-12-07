@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 10 October 2026, in v0.0.35-dev1 |
+| Status | Unknown (stale), in v0.0.38 (date not recorded) |
+| Last checked | 10 October 2026, in v0.0.35-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.35-dev1 (36 releases); the last look: first noticed, 10 October 2026. |
+| Filed | By a build check, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | Not closed |
 | Where | prepare_guard_torches.py, check_actor_ground.py, chim/frame_map.py; fix: tools/actor_frames.py |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.35-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.35-dev1, v0.0.39-rc1 (last seen) |
 | Severity | high: Three default image builds in a row stopped about 10 minutes in, each on the next tool that hard-coded the previous frame counts |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | v0.0.35-dev1 MiniWind animkit companion run c2b7a3e |
 | From commit | source c2b7a3e, engine c2b7a3e, CHIM world c2b7a3e |
 | CHIM engine version | CHIM 0.1.0, engine c2b7a3e, world format 0.5 |

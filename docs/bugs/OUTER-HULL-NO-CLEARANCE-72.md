@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 5 December 2026, in v0.0.72-dev4 |
+| Status | Open, since 5 December 2026, in v0.0.72-dev4 |
+| Last checked | 5 December 2026, in v0.0.72-dev4, a report (time not recorded) |
+| Status reason | Fixed in source in v0.0.72-dev5 (d46ec229, after v0.0.72-dev4), 5 December 2026; not in a release yet. |
+| Filed | By a build check, on 5 December 2026, time not recorded, in v0.0.72-dev4 |
+| Closed | Not closed |
 | Where | tools/outer_hull.py (the outer-hull check) for the player's clothing parts |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 5 December 2026, in v0.0.72-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.72-dev4 (last seen) |
 | Severity | low: a reduction that passes the check can still show the arm through the sleeve; no shipped part takes such a reduction yet |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | v0.0.72-dev4 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

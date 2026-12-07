@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 17 November 2026, in v0.0.66 |
+| Status | Open, since 17 November 2026, in v0.0.66 |
+| Last checked | 3 December 2026 19:57 UTC, in v0.0.71, a report |
+| Status reason | Seen within the last 3 releases: last seen 3 December 2026, in v0.0.71. |
+| Filed | By a build check, on 17 November 2026, time not recorded, in v0.0.67-dev1 |
+| Closed | Not closed |
 | Where | FS-UAE 3.1.66 warp mode (custom.cpp 1399-1407, fsuae-events.c 399-404) with the JIT preset at the fastest processor setting |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.66 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.66 (last seen) |
 | Severity | low: a test method that would have slowed and stalled the scripted sessions; the game itself is not affected and warp is not used for any measurement |
 | Family | Emulator measurement method (`benchmark-method`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 | Playtest version | 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0 |
 | From commit | source and engine ad5e9a0 |
 | CHIM engine version | none: legacy engine |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-17 | v0.0.67-dev1 | filed | - | - | - | - | a build check | - |
+| 2026-11-17 | v0.0.66 | noticed | 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0 | - | - | - | test | - |
+| 2026-12-03 21:57 +0200 | v0.0.71 | seen again | - | - | - | - | - | Thirteen play checks on the v0.0.71 release image, with unlimited warp: once a new area was in play, each frame lasted 13 to 25 game seconds, the check runner never saw the area settle and stopped there; two checks without warp ran to the ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

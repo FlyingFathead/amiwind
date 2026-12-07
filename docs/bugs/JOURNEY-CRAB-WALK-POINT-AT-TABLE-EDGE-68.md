@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 22 November 2026, in v0.0.68-dev6 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 22 November 2026, in v0.0.68-dev6, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.68-dev6 (3 releases); the last look: first noticed, 22 November 2026. Its last fix step: shipped, v0.0.68-dev7 (951a01b5), 23 November 2026. |
+| Filed | By the developer, on 22 November 2026, time not recorded, in v0.0.68-dev7 |
+| Closed | Not closed |
 | Where | Census and Excise Office, the back room's table (the opening journey's second step) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 22 November 2026, in v0.0.68-dev6 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev6 (last seen) |
 | Severity | low: the opening journey stops in its second step in some runs; nothing changes for a player |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | Interiors (`interiors`) |
 | Playtest version | v0.0.68-dev6 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -118,6 +125,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier
 - [JOURNEY-DOOR-USE-GOES-TO-ACTOR-66](JOURNEY-DOOR-USE-GOES-TO-ACTOR-66.md): The opening journey's use key at the census street door went to the body of the guard killed a step before, or to a message box still showing, and the step then waited for a load it had never asked for

@@ -66,8 +66,37 @@ static int night_file(FILE **file){
     *file=tmpfile();assert(*file);assert(fwrite(raw,1,16+payload-(night_fixture==4),*file)==16+payload-(night_fixture==4));
     rewind(*file);return 16+payload;
 }
+/* RED-TINT-FLOOR-ALL-ROOMS-72: world/interior-fog.awf as tools/prepare_world_ui.interior_fog writes it, sorted by map
+ * name: AWF2 (24-byte rows: map name, fog RGB, density, flags, 3 reserved) or, for an older world, AWF1 (20-byte rows,
+ * no flags; its writer left out the rooms at density 0). "redroom" is a listed room (flag 1) with Akulakhan's Chamber's
+ * fog row, "redroomdry" a listed room without fog, "otherroom" a red-tinted room outside the list with the same fog,
+ * "laterroom" the same fog with every reserved flag bit and byte set and flag bit 0 clear (a later per-room value, such
+ * as a palette set's index: this format writes them 0, and the engine reads flag bit 0 alone).
+ * FOG_TABLE_FORMAT 0: no table. */
+static int fog_table_format,fog_table_opens;
+static int fog_table(FILE **file){
+    static const struct{const char *map;byte rgb[3],density,flags,spare;}rows[4]={
+        {"laterroom",{47,1,2},255,0xFE,0xFF},
+        {"otherroom",{47,1,2},255,0,0},{"redroom",{47,1,2},255,1,0},{"redroomdry",{0,0,0},0,1,0}};
+    byte raw[8+4*24];int i,n=0,stride=fog_table_format==2?24:20,size;
+    *file=NULL;if(!fog_table_format)return -1;
+    fog_table_opens++;
+    memset(raw,0,sizeof raw);memcpy(raw,fog_table_format==2?"AWF2":"AWF1",4);
+    for(i=0;i<4;i++){
+        byte *row;
+        if(fog_table_format==1 && !rows[i].density)continue;
+        row=raw+8+n*stride;n++;
+        strcpy((char *)row,rows[i].map);memcpy(row+16,rows[i].rgb,3);row[19]=rows[i].density;
+        if(stride==24){row[20]=rows[i].flags;memset(row+21,rows[i].spare,3);}
+    }
+    raw[4]=(byte)n;size=8+n*stride;
+    *file=tmpfile();assert(*file);assert(fwrite(raw,1,size,*file)==(size_t)size);rewind(*file);return size;
+}
 int COM_FOpenFile(char *path,FILE **file){
-    int i;if(!strcmp(path,AW_NIGHT_SKY_PATH))return night_file(file);assert(!strcmp(path,AW_SHARED_SKY_PATH));opens++;
+    int i;if(!strcmp(path,AW_NIGHT_SKY_PATH))return night_file(file);
+    if(!strcmp(path,"world/interior-fog.awf"))return fog_table(file);
+    if(!strncmp(path,"world/",6)){*file=NULL;return -1;}                /* the other room tables: none here */
+    assert(!strcmp(path,AW_SHARED_SKY_PATH));opens++;
     *file=tmpfile();assert(*file);
     for(i=0;i<AW_SHARED_SKY_BYTES;i++){
         int c=(i%256)<128?0:200;
@@ -879,8 +908,16 @@ static void red_table_build(void){
     if(r_tint_colormap[2]){free(r_tint_colormap[2]);r_tint_colormap[2]=NULL;}
     r_tint_wanted=1<<2;R_SetSkyFrame();assert(r_tint_colormap[2] && !r_tint_wanted);
 }
+/* the interior fog pass over four pixels of the grey texel: no depth, the farthest, a far one, the nearest */
+static byte fog_pixels[4];static short fog_depth[4]={0,1,20,30000};
+static void fog_draw(byte *out){
+    memset(fog_pixels,10,sizeof fog_pixels);
+    vid.buffer=fog_pixels;vid.rowbytes=4;r_refdef.vrect.x=r_refdef.vrect.y=0;r_refdef.vrect.width=4;r_refdef.vrect.height=1;
+    d_pzbuffer=fog_depth;d_zwidth=4;AW_FogDraw();memcpy(out,fog_pixels,sizeof fog_pixels);
+}
+static byte plain_red[64*256];
 static int red_room_checks(int count,char **entries){
-    model_t m;const unsigned char *fog;int i,k,level,flushed,dim,torch;
+    model_t m;const unsigned char *fog;int i,k,level,flushed,opened,dim,torch;byte awf2[4],awf1[4],dry[4];
     assert(count==16);
     memset(&m,0,sizeof m);m.entities="{\"classname\" \"worldspawn\" \"_aw_sky_mode\" \"interior\"}";
     /* today's tables: no ramp, no floor */
@@ -901,14 +938,51 @@ static int red_room_checks(int count,char **entries){
         for(level=0;level<16;level++)assert(redish(fog[level*256+index]));
     }
     assert(!redish(r_tint_colormap[2][35*256+10]));
-    /* the ramp and the floor (the default 70): the dim red-lit grey draws red, the torch brighter and still red */
-    flushed=flushes;red_floor->value=70;R_SetSkyFrame();assert(flushes>flushed);   /* the red table follows in place */
+    memcpy(plain_red,r_tint_colormap[2],sizeof plain_red);              /* the ramp's plain red table */
+    /* RED-TINT-FLOOR-ALL-ROOMS-72: the floor (the default 70) only in a room whose fog row is flagged (the rooms of
+     * config/red-tint-floor-rooms.json). Before, every room with a red-tinted placement had it, and 54 of them drew worse
+     * than with the ramp alone. */
+    red_floor->value=70;sv.active=1;inside=1;fog_table_format=2;
+    /* a red-tinted room outside the list, and a room with no fog row: the plain rows, nothing rebuilt */
+    strcpy(sv.name,"otherroom");flushed=flushes;opened=fog_table_opens;
+    for(i=0;i<3;i++)R_SetSkyFrame();
+    assert(flushes==flushed && fog_table_opens==opened+1 && !memcmp(r_tint_colormap[2],plain_red,sizeof plain_red));
+    strcpy(sv.name,"bareroom");R_SetSkyFrame();
+    assert(flushes==flushed && fog_table_opens==opened+2 && !memcmp(r_tint_colormap[2],plain_red,sizeof plain_red));
+    /* the listed room: the dim red-lit grey draws red, the torch brighter and still red; the red table is built once
+     * on entering and its row read once, then nothing while the room stays */
+    strcpy(sv.name,"redroom");R_SetSkyFrame();
+    assert(flushes==flushed+1 && fog_table_opens==opened+3);           /* the red table follows in place */
     dim=r_tint_colormap[2][35*256+10];torch=r_tint_colormap[2][(35-16)*256+10];
     assert(redish((byte)dim) && redish((byte)torch) && luma((byte)torch)>luma((byte)dim));
-    flushed=flushes;R_SetSkyFrame();assert(flushes==flushed);           /* unchanged: no rebuild */
-    red_floor->value=0;R_SetSkyFrame();assert(!redish(r_tint_colormap[2][35*256+10]));
+    for(i=0;i<5;i++)R_SetSkyFrame();
+    assert(flushes==flushed+1 && fog_table_opens==opened+3);           /* unchanged: no rebuild, no read */
+    /* aw_red_tint_floor 0 in the listed room: the plain table; 70 again: the floor */
+    red_floor->value=0;R_SetSkyFrame();assert(!memcmp(r_tint_colormap[2],plain_red,sizeof plain_red));
     red_floor->value=70;R_SetSkyFrame();assert(r_tint_colormap[2][35*256+10]==dim);
-    printf("red room: fog %d (%d %d %d), dim red-lit grey %d (%d %d %d), with the torch %d (%d %d %d)\n",
+    /* outdoors: the plain rows, rebuilt once; a listed room without fog: the floor, rebuilt once */
+    inside=0;flushed=flushes;R_SetSkyFrame();R_SetSkyFrame();
+    assert(flushes==flushed+1 && !memcmp(r_tint_colormap[2],plain_red,sizeof plain_red));
+    inside=1;strcpy(sv.name,"redroomdry");R_SetSkyFrame();R_SetSkyFrame();
+    assert(flushes==flushed+2 && r_tint_colormap[2][35*256+10]==dim);
+    /* the fog comes from the same row: the listed room without fog draws none, the chamber's row fogs red */
+    fog_draw(dry);for(i=0;i<4;i++)assert(dry[i]==10);
+    strcpy(sv.name,"redroom");fog_draw(awf2);
+    assert(awf2[0]==10 && awf2[3]==10 && awf2[1]!=10 && redish(awf2[1]));
+    /* the row's reserved flag bits and bytes set, flag bit 0 clear: no floor (the engine reads bit 0 alone), the same
+     * fog as the chamber's row; back in the listed room: the floor again */
+    strcpy(sv.name,"laterroom");flushed=flushes;R_SetSkyFrame();R_SetSkyFrame();
+    assert(flushes==flushed+1 && !memcmp(r_tint_colormap[2],plain_red,sizeof plain_red));
+    fog_draw(dry);assert(!memcmp(dry,awf2,sizeof dry));
+    strcpy(sv.name,"redroom");R_SetSkyFrame();assert(flushes==flushed+2 && r_tint_colormap[2][35*256+10]==dim);
+    /* an older world's AWF1 table still reads: the same fog in the room, and no room has the floor */
+    fog_table_format=1;strcpy(sv.name,"otherroom");flushed=flushes;R_SetSkyFrame();
+    assert(flushes==flushed+1 && !memcmp(r_tint_colormap[2],plain_red,sizeof plain_red));
+    strcpy(sv.name,"redroom");opened=fog_table_opens;R_SetSkyFrame();fog_draw(awf1);
+    assert(fog_table_opens==opened+1 && flushes==flushed+1 && !memcmp(r_tint_colormap[2],plain_red,sizeof plain_red));
+    assert(!memcmp(awf1,awf2,sizeof awf1));
+    printf("red room: fog %d (%d %d %d), dim red-lit grey %d (%d %d %d), with the torch %d (%d %d %d); the floor in the "
+        "listed room only, its fog row read once\n",
         fog[15*256],red(fog[15*256]),green(fog[15*256]),blue(fog[15*256]),dim,red((byte)dim),green((byte)dim),blue((byte)dim),
         torch,red((byte)torch),green((byte)torch),blue((byte)torch));
     return 0;

@@ -20,16 +20,25 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 4 November 2026, in v0.0.60-dev3 |
+| Status | Open, since 10 November 2026, in v0.0.64-dev3 |
+| Last checked | 5 December 2026 00:55 UTC, in v0.0.72-dev4, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.61-dev1 and v0.0.64-dev3). |
+| Filed | By the maintainer, on 4 November 2026, time not recorded, in v0.0.60-dev3 |
+| Closed | Not closed |
+| Reopened | &bull; 10 November 2026, 10:52 UTC, version v0.0.64-dev3 |
 | Where | gate boot smoke: the emulator session gives no remote control after boot |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 4 November 2026, in v0.0.60-dev3 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.64-dev3 (last seen) |
 | Severity | high: Regressed in v0.0.64-dev3 (was medium): Seen in gates 6858 and 6866 on the corpseaim branch; the reruns passed, so each hit costs a gate rerun |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Deferred by the maintainer | 2026-12-02: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage) |
-| Came back (regression) | in v0.0.64-dev3 (fixed in v0.0.61-dev1 before) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.61-dev1 (commit not recorded) and v0.0.64-dev3 (commit not recorded) |
 | Playtest version | unknown |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format unknown |
@@ -42,14 +51,38 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-04 | v0.0.60-dev3 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-04 | v0.0.60-dev3 | noticed | unknown | - | - | - | maintainer | - |
+| 2026-11-04 12:02 +0200 | v0.0.60-dev3 | seen again | - | - | - | - | - | Gate 6870 smoke (v0.0.60-dev3 opener): no remote control after boot (15 s), on the gate smoke image; rerun passed. |
+| 2026-11-04 13:16 +0200 | v0.0.60-dev3 | seen again | - | - | - | - | - | v0.0.60-dev3 delivery, 16 MB Fast smoke: no remote control after boot (309 s). |
+| 2026-11-04 15:07 +0200 | v0.0.60-dev3 | seen again | - | - | - | - | - | Gate 6898 smoke (v0.0.60-tables a7f9a9f6): no remote control after boot (15 s); the rerun, gate 6899, passed. |
+| 2026-11-10T10:52Z | v0.0.64-dev3 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.61-dev1 (commit not recorded) and v0.0.64-dev3 (commit not recorded). |
+| 2026-11-10 17:05 +0200 | v0.0.64-dev3 | seen again | - | - | - | - | - | Seen again in the v0.0.64-dev3 delivery smoke of build 2026_11_10_v0.0.64-dev3_full-v0.0.64-dev3_bf2743f (commit bf2743fa). |
+| 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again at 32 MB Fast RAM: a journey session on the v0.0.67-dev2 image with the engine of gate 11561 (the dock guard's fixed route; no change to the boot, the data formats or the image) stopped after 320 s with no remote control after ... |
+| 2026-11-19 01:04 +0200 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again in an emulator session (not a gate) on the v0.0.67-dev3 line test image, 32 MB Fast, JIT, started with map balmora while a 24-core build ran: no remote control after boot (22 s); the stall examination found the game running ... |
+| 2026-11-30 16:17 +0200 | v0.0.71-dev1 | seen again | - | - | - | - | - | Seen again in the v0.0.71-dev1 delivery: the smoke at 16 MB, below the game's 32 MB requirement, got no remote control after boot; the 32 MB smoke passed. |
+| 2026-12-04 23:12 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | Seen again in the v0.0.72-dev4 delivery: the boot smoke at 16 MB Fast, below the game's 32 MB requirement, got no remote control after boot, as in the v0.0.72-dev2 and dev3 deliveries; at 16 MB it now happens every time. |
+| 2026-12-05 02:55 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | Seen again in a scripted session on a MiniWind effects test build: the game ran but the remote control did not answer within 20 seconds of the boot; the same build answered after 15 seconds in the two runs before. |
+| unknown | v0.0.61-dev1 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 10 November 2026, 10:52 UTC | v0.0.64-dev3 | Came back between v0.0.61-dev1 (commit not recorded) and v0.0.64-dev3 (commit not recorded) | not recorded | Gate 9722 on da48d2ec (the v0.0.64-dev3 version commit): every part passed but the boot smoke, which got no remote control within 20 s of boot; three gates and two sandbox builds were running on the build machine at the time |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-04: reported in v0.0.60-dev3
 - 2026-11-04 12:02 +0200: seen again in v0.0.60-dev3: Gate 6870 smoke (v0.0.60-dev3 opener): no remote control after boot (15 s), on the gate smoke image; rerun passed.
 - 2026-11-04 13:16 +0200: seen again in v0.0.60-dev3: v0.0.60-dev3 delivery, 16 MB Fast smoke: no remote control after boot (309 s).
 - 2026-11-04 15:07 +0200: seen again in v0.0.60-dev3: Gate 6898 smoke (v0.0.60-tables a7f9a9f6): no remote control after boot (15 s); the rerun, gate 6899, passed.
-- 2026-11-10 12:52 +0200: came back in v0.0.64-dev3 (fixed in v0.0.61-dev1 before): Gate 9722 on da48d2ec (the v0.0.64-dev3 version commit): every part passed but the boot smoke, which got no remote control within 20 s of boot; three gates and two sandbox builds were running on the build machine at the time
 - 2026-11-10 17:05 +0200: seen again in v0.0.64-dev3: Seen again in the v0.0.64-dev3 delivery smoke of build 2026_11_10_v0.0.64-dev3_full-v0.0.64-dev3_bf2743f (commit bf2743fa).
+- 2026-11-10T10:52Z: came back in v0.0.64-dev3 (fixed in v0.0.61-dev1 before): Gate 9722 on da48d2ec (the v0.0.64-dev3 version commit): every part passed but the boot smoke, which got no remote control within 20 s of boot; three gates and two sandbox builds were running on the build machine at the time
 - 2026-11-18: seen again in v0.0.67-dev2: Seen again at 32 MB Fast RAM: a journey session on the v0.0.67-dev2 image with the engine of gate 11561 (the dock guard's fixed route; no change to the boot, the data formats or the image) stopped after 320 s with no remote control after ...
 - 2026-11-18: v0.0.67-dev2: Correction to the report of 2026-11-18 (a journey session at 32 MB Fast with the engine of gate 11561): that run was not this bug.
 - 2026-11-19 01:04 +0200: seen again in v0.0.67-dev2: Seen again in an emulator session (not a gate) on the v0.0.67-dev3 line test image, 32 MB Fast, JIT, started with map balmora while a 24-core build ran: no remote control after boot (22 s); the stall examination found the game running ...
@@ -199,6 +232,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

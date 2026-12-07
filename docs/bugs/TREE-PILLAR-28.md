@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | unknown |
-| First noticed | unknown |
+| Status | Unknown (stale), in v0.0.19 (date not recorded) |
+| Last checked | Not checked since it was reported |
+| Status reason | Not seen or checked since it was reported (54 releases); the last look: none recorded. |
+| Filed | By someone not recorded, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | Sprite trees, root sampling beneath the sprite |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | unknown |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | unknown |
 | Severity | medium: Striped pillars under tree roots; visible artefact. |
 | Family | Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`) |
+| Feature | Vvardenfell exteriors (`exterior-world`) |
 
 <!-- END GENERATED FACTS -->
 
@@ -32,6 +39,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Family: Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`). Far-plane fog, the skyline fill, distant sprites and resident ground. See [families](README.md#families).
 
+- [CHAMBER-FOG-HIDES-AKULAKHAN-72](CHAMBER-FOG-HIDES-AKULAKHAN-72.md): Akulakhan's Chamber: at the default indoor fog distance the giant and the rope bridge are not drawn from the entrance; only the red fog shows until within about 300 units
 - [CHIM-BRIDGE-POP-PIECES-44](CHIM-BRIDGE-POP-PIECES-44.md): Bridges pop into view piece by piece as the player approaches (Balmora)
 - [CHIM-STAR-TREES-POP-64](CHIM-STAR-TREES-POP-64.md): Star trees (crossed-plane crowns) pop in and out of view while the camera moves
 - [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): Roads and paths on the ground look blocky: each texture square is drawn with hard edges instead of blending into its neighbours

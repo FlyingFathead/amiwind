@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 21 November 2026, in v0.0.68-dev3 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 21 November 2026, in v0.0.68-dev3, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.68-dev3 (3 releases); the last look: first noticed, 21 November 2026. |
+| Filed | By a build check, on 21 November 2026, time not recorded, in v0.0.68-dev4 |
+| Closed | Not closed |
 | Where | the engine's frame load (the area tables) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 21 November 2026, in v0.0.68-dev3 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev3 (last seen) |
 | Severity | medium: seconds added to a frame's load for a small read; the load itself completes |
 | Family | Loading and disk reads (`disk-loading`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | v0.0.68-dev3 |
 | From commit | source 9a91382, engine 9a91382, CHIM world 9a91382 |
 | CHIM engine version | CHIM unknown, engine 9a91382, world format unknown |

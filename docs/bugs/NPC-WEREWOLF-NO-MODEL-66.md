@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## Reported 4 times before the fix
 
 - Reported with v0.0.67-dev2 at 2026-11-18 (time not recorded): Seen again on the v0.0.67-dev2 image (the maintainer's picture, 2026-11-18): the werewolf `BM_werewolf_skaal2a` (reference 8418104) in Skaal Village, The Greathall is drawn as a thin scaled humanoid that looks like an Argonian, not as a werewolf.
 - Reported with v0.0.67-dev2 at 2026-11-18 (time not recorded): Seen again in the Mournhold test build of 58d58089 (2026-11-18): the NPC library left out `bm_werewolf_skaal1a3` ("NPC library [496/496] bm_werewolf_skaal1a3 FAILED", 495 appearances, 1 left out).
@@ -15,14 +15,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 14 November 2026, in v0.0.66-dev2 |
+| Status | Fixed, since 5 December 2026, in v0.0.72-dev4 |
+| Last checked | 5 December 2026, in v0.0.72-dev4, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev4 (1d7ed40), 5 December 2026. |
+| Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | By someone not recorded, on 5 December 2026, time not recorded, in v0.0.72-dev4; the maintainer's approval not recorded; fixed (8175519) |
 | Where | The actor library stage: the NPC appearances |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 14 November 2026, in v0.0.66-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.68-dev10 |
 | Severity | medium: the Bloodmoon werewolves would be invisible; the build continues |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source a2585b7, engine unknown, CHIM world unknown |
@@ -43,6 +50,18 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.68-dev10 (72439e7, build 2026_11_23_v0.0.68-dev10_full-v0.0.68-dev10_72439e7) | 2026-11-23 | the delivered build's commit holds the fix commit 81755190 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | an emulator session at 32 MB Fast RAM on the Seyda Neen dock: the journal entry BM_SkaalAttack set to 10, the Skaal werewolf record bm_werewolf_skaal1a3 spawned so that its own script turns it, the werewolf status printed, then a debug camera orbit at about 88 units for 24 seconds | The turned character is drawn with the werewolf body and animation, a hunched beast that fights a guard on the dock; the engine reports 1 turned character on the map and 1 drawn as the werewolf, at its race's 1.10 by 1.03 size |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-14 | v0.0.66-dev2 | noticed | source | - | - | - | build | - |
+| 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | a build check | - |
+| 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again on the v0.0.67-dev2 image (the maintainer's picture, 2026-11-18): the werewolf `BM_werewolf_skaal2a` (reference 8418104) in Skaal Village, The Greathall is drawn as a thin scaled humanoid that looks like an Argonian, not as a ... |
+| 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again in the Mournhold test build of 58d58089 (2026-11-18): the NPC library left out `bm_werewolf_skaal1a3` ("NPC library [496/496] bm_werewolf_skaal1a3 FAILED", 495 appearances, 1 left out). |
+| 2026-11-22 20:24 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Still in v0.0.68-dev8: one werewolf of the Skaal (BM_werewolf_skaal1A3) is left out of Solstheim because the actor library makes no model for werewolves. |
+| 2026-11-23 01:25 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | In source on 23 November 2026 the actor library leaves out a part that has no geometry instead of refusing the whole character, so the Skaal Village werewolf gets a model: the body its record names. |
+| 2026-12-05 | v0.0.72-dev4 | fixed | 8175519 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-14: reported in v0.0.66-dev2
@@ -61,7 +80,7 @@ _Last updated with AmiWind v0.0.67-dev3 (18 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [Reported 4 times before the fix](#reported-4-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 18 November 2026](#status-18-november-2026)
 - [Symptom](#symptom)

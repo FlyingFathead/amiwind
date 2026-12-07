@@ -238,12 +238,31 @@ class AuditedAssets(Assets):
         return raw
 
 
-def _body(assets, appearance, base, raw, palette, layout=None):
+def _body(assets, appearance, base, raw, palette, layout=None, verdicts=None):
     """The held-torch body companion of a guard model. layout: the model's animation kit layout
     (<model>.anm) or None. The frame layout comes from tools/actor_frames.py: the previous 8 idle and
     21 town actor models get a companion of every frame; an animation kit model gets a companion of its
     idle group (frames 0..7: the engine draws the companion for those frames and the guard's own model,
-    without the torch, for its other groups; ANIMKIT-ACTOR-ABI-SITES-35)."""
+    without the torch, for its other groups; ANIMKIT-ACTOR-ABI-SITES-35). verdicts: the candidate bakes' verdicts
+    made beside it (_reproduce_base), or None."""
+    pose = _held_pose(assets, appearance, base, raw, layout)
+    count, faces, uv, skin = pose['count'], pose['faces'], pose['uv'], pose['skin']
+    positions, reproduction = _reproduce_base(pose['shapes'], pose['materials'], pose['textures'], palette, count,
+                                              faces, uv, pose['original'], pose['scale'], pose['origin'], appearance,
+                                              verdicts)
+    held_skin = Image.fromarray(skin, 'P'); held_skin.putpalette(palette)
+    held = animated_mdl(positions[count:], faces, uv, held_skin)
+    return held, pose['layer'], pose['samples'], {'frames': count, 'triangles': len(faces),
+        'vertices': pose['original'].shape[1],
+        'base_geometry_reproduced_exactly': reproduction['coordinates_off'] == 0, 'base_reproduction': reproduction,
+        'base_file_changed': False, 'skin_indices_preserved_exactly': True,
+        **pose['extra']}
+
+
+def _held_pose(assets, appearance, base, raw, layout=None):
+    """What the candidate bakes of a guard model start from (_body): the existing model decoded (original frames,
+    faces, UV, skin), its frame layout, and the guard's source shapes posed twice, as the model's own frames and
+    holding the torch, one after the other (the held frames follow the model's own)."""
     original, faces, uv, skin = decode_mdl(raw)
     frame_layout = actor_frames.of_model(len(original), layout)
     extra = {}
@@ -272,15 +291,9 @@ def _body(assets, appearance, base, raw, palette, layout=None):
             raise ValueError('Guard pose changed original topology')
         old['positions'] = np.concatenate((old['positions'], held['positions']))
     header = struct.unpack_from('<4si3f3ff3f8if', raw)
-    scale = np.array(header[2:5]); origin = np.array(header[5:8])
-    positions, reproduction = _reproduce_base(old_shapes, materials, textures, palette, count, faces, uv, original,
-                                              scale, origin, appearance)
-    held_skin = Image.fromarray(skin, 'P'); held_skin.putpalette(palette)
-    held = animated_mdl(positions[count:], faces, uv, held_skin)
-    return held, layer, samples, {'frames': count, 'triangles': len(faces), 'vertices': original.shape[1],
-        'base_geometry_reproduced_exactly': reproduction['coordinates_off'] == 0, 'base_reproduction': reproduction,
-        'base_file_changed': False, 'skin_indices_preserved_exactly': True,
-        **extra}
+    return {'original': original, 'faces': faces, 'uv': uv, 'skin': skin, 'count': count, 'extra': extra,
+            'layer': layer, 'samples': samples, 'shapes': old_shapes, 'materials': materials, 'textures': textures,
+            'scale': np.array(header[2:5]), 'origin': np.array(header[5:8])}
 
 
 # A rebuilt base pose counts as the existing model when every coordinate is within MAX_STEP_OFF quantisation steps
@@ -301,57 +314,150 @@ def _quantised_steps_off(positions, original, scale, origin):
     return int(off.max()) if off.size else 0, int((off > 0).sum())
 
 
-def _reproduce_base(shapes, materials, textures, palette, count, faces, uv, original, scale, origin, appearance):
-    """The bake of the guard's held pose that reproduces its existing base model exactly. The base model may have
-    been baked with either head reducer (npc_geometry._retry_head_reducer falls back to the previous one for an
-    appearance the locked reducer leaves over budget), so both are tried, the configured one first; a budget too
-    small for the guard's shapes is skipped, not fatal (v0.0.44-dev1 image step: 'Too many separate shapes for
-    budget' stopped the guard torches; NPC-HEAD-DECIMATION-33). The error names the guard."""
+# The candidate bakes of a guard's held pose, in the order _reproduce_base judges them: each head reducer (the
+# configured one first, then the previous one) at each of these budgets, largest first.
+BUDGETS = (480, 384, 320, 256, 192)
+
+
+def candidates():
+    """[(head reducer, budget)] of every candidate bake, in the order _reproduce_base judges them."""
+    from mesh_geometry_env import npc_head_reducer
+    return [(reducer, budget) for reducer in dict.fromkeys((npc_head_reducer(), 'default')) for budget in BUDGETS]
+
+
+def _candidate(shapes, materials, textures, palette, count, faces, uv, original, scale, origin, reducer, budget):
+    """One candidate bake of the guard's held pose, with the head reducer REDUCER (set for this bake only) at BUDGET,
+    judged against the existing base model: {'positions', 'steps'} when it reproduces it, else {'tried': why not}.
+    A budget too small for the guard's shapes and a candidate over the alias vertex budget are verdicts too; any
+    other bake error is raised."""
     import os
-    from mesh_geometry_env import NPC_HEAD_REDUCER_VARIABLE, npc_head_reducer
+    from mesh_geometry_env import NPC_HEAD_REDUCER_VARIABLE
     from npc_geometry import bake, AliasOverflow
-    configured = npc_head_reducer()
     saved = os.environ.get(NPC_HEAD_REDUCER_VARIABLE)
-    tried = []
+    os.environ[NPC_HEAD_REDUCER_VARIABLE] = reducer
     try:
-        for reducer in dict.fromkeys((configured, 'default')):
-            os.environ[NPC_HEAD_REDUCER_VARIABLE] = reducer
-            for budget in (480, 384, 320, 256, 192):
-                try:
-                    positions, candidate_faces, candidate_uv, _ = bake(shapes, materials, textures, palette,
-                        budget=budget, reference_frames=count)
-                except AliasOverflow:
-                    # a candidate over the alias vertex budget is not the existing model either (v0.0.48-dev2 try12:
-                    # this stopped the whole step for one guard; GUARD-TORCH-REBAKE-MISMATCH-48)
-                    tried.append('%s/%d: over the alias vertex budget' % (reducer, budget))
-                    continue
-                except ValueError as error:
-                    if str(error) != 'Too many separate shapes for budget':
-                        raise
-                    tried.append('%s/%d: too many shapes' % (reducer, budget))
-                    continue
-                if not np.array_equal(candidate_faces, faces) or not np.array_equal(candidate_uv, uv):
-                    tried.append('%s/%d: faces or UV differ' % (reducer, budget))
-                    continue
-                steps = _quantised_steps_off(positions[:count], original, scale, origin)
-                if steps is not None and steps[0] <= MAX_STEP_OFF and steps[1] <= MAX_SHARE_OFF * original.size:
-                    if reducer != configured:
-                        print('guard torches %s: base model reproduced with the previous head reducer'
-                              % appearance.get('id', '?'), flush=True)
-                    if steps[1]:
-                        print('guard torches %s: base model reproduced within %d quantisation step(s): %d of %d '
-                              'coordinates off (floating-point rounding)' % (appearance.get('id', '?'), steps[0],
-                              steps[1], original.size), flush=True)
-                    return positions, {'max_quant_steps_off': int(steps[0]), 'coordinates_off': int(steps[1])}
-                tried.append('%s/%d: positions differ (%s)' % (reducer, budget,
-                             'shape' if steps is None else 'max %d steps, %d coordinates' % steps))
+        positions, candidate_faces, candidate_uv, _ = bake(shapes, materials, textures, palette, budget=budget,
+                                                           reference_frames=count)
+    except AliasOverflow:
+        # a candidate over the alias vertex budget is not the existing model either (v0.0.48-dev2 try12: this
+        # stopped the whole step for one guard; GUARD-TORCH-REBAKE-MISMATCH-48)
+        return {'tried': '%s/%d: over the alias vertex budget' % (reducer, budget)}
+    except ValueError as error:
+        if str(error) != 'Too many separate shapes for budget':
+            raise
+        return {'tried': '%s/%d: too many shapes' % (reducer, budget)}
     finally:
         if saved is None:
             os.environ.pop(NPC_HEAD_REDUCER_VARIABLE, None)
         else:
             os.environ[NPC_HEAD_REDUCER_VARIABLE] = saved
-    raise BaseNotReproduced('Guard %s: source bake does not reproduce existing base geometry/UV exactly (%s)'
-                     % (appearance.get('id', '?'), '; '.join(tried)))
+    if not np.array_equal(candidate_faces, faces) or not np.array_equal(candidate_uv, uv):
+        return {'tried': '%s/%d: faces or UV differ' % (reducer, budget)}
+    steps = _quantised_steps_off(positions[:count], original, scale, origin)
+    if steps is not None and steps[0] <= MAX_STEP_OFF and steps[1] <= MAX_SHARE_OFF * original.size:
+        return {'positions': positions, 'steps': steps}
+    return {'tried': '%s/%d: positions differ (%s)' % (reducer, budget,
+                                                      'shape' if steps is None else 'max %d steps, %d coordinates' % steps)}
+
+
+def _not_reproduced(appearance, tried):
+    return BaseNotReproduced('Guard %s: source bake does not reproduce existing base geometry/UV exactly (%s)'
+                             % (appearance.get('id', '?'), '; '.join(tried)))
+
+
+def _reproduce_base(shapes, materials, textures, palette, count, faces, uv, original, scale, origin, appearance,
+                    verdicts=None):
+    """The bake of the guard's held pose that reproduces its existing base model exactly. The base model may have
+    been baked with either head reducer (npc_geometry._retry_head_reducer falls back to the previous one for an
+    appearance the locked reducer leaves over budget), so both are tried, the configured one first; a budget too
+    small for the guard's shapes is skipped, not fatal (v0.0.44-dev1 image step: 'Too many separate shapes for
+    budget' stopped the guard torches; NPC-HEAD-DECIMATION-33). The error names the guard.
+    The candidates are judged in the order of candidates(): the first that reproduces the model is taken; an error
+    of a candidate is raised when no candidate before it reproduced the model. VERDICTS {candidate number: verdict}:
+    the candidates baked beside each other (prepare: one unit per candidate, _try_candidate; a verdict
+    {'error': exception} is that candidate's error); a candidate without one is baked here."""
+    order = candidates()
+    tried = []
+    for number, (reducer, budget) in enumerate(order):
+        verdict = None if verdicts is None else verdicts.get(number)
+        if verdict is None:
+            verdict = _candidate(shapes, materials, textures, palette, count, faces, uv, original, scale, origin,
+                                 reducer, budget)
+        if 'error' in verdict:
+            raise verdict['error']
+        if 'tried' in verdict:
+            tried.append(verdict['tried'])
+            continue
+        steps = verdict['steps']
+        if reducer != order[0][0]:
+            print('guard torches %s: base model reproduced with the previous head reducer'
+                  % appearance.get('id', '?'), flush=True)
+        if steps[1]:
+            print('guard torches %s: base model reproduced within %d quantisation step(s): %d of %d '
+                  'coordinates off (floating-point rounding)' % (appearance.get('id', '?'), steps[0],
+                  steps[1], original.size), flush=True)
+        return verdict['positions'], {'max_quant_steps_off': int(steps[0]), 'coordinates_off': int(steps[1])}
+    raise _not_reproduced(appearance, tried)
+
+
+def candidate_verdicts(tasks, guards, jobs, report=None):
+    """The candidate bakes of the guards GUARDS (indices into prepare's TASKS) as units of their own on the shared pool
+    (tools/guard_candidates.py CandidatePlan, _try_candidate): ({guard: {candidate number: verdict}}, the guards to
+    finish: all of them, or up to the first one decided by an error). REPORT(guard, number, verdict) is called as
+    each verdict comes in."""
+    from build_parallel import growing_map
+    from guard_candidates import CandidatePlan
+    plan = CandidatePlan(guards, len(candidates()), jobs)
+    queue = []
+
+    def refill():
+        # one order key for all: the map starts them in the order the plan hands them out
+        for guard, number in plan.take():
+            queue.append((0, (guard, number, tasks[guard][:6] + (None,))))
+    refill()
+    if queue:
+        for (guard, number, _), verdict in growing_map(_try_candidate, queue, jobs):
+            plan.answer(guard, number, verdict)
+            if report is not None:
+                report(guard, number, verdict)
+            if plan.done():
+                break   # a candidate still running decides nothing any more (after a match or a failing guard)
+            refill()
+    return plan.verdicts, plan.wanted()
+
+
+_POSES = {}
+# what a candidate bake reads of the held pose (_candidate); the bake gets its own copy of the first three
+CANDIDATE_INPUTS = ('shapes', 'materials', 'textures', 'count', 'faces', 'uv', 'original', 'scale', 'origin')
+
+
+def _try_candidate(unit):
+    """Pool worker: one candidate bake of one guard (prepare's CandidatePlan): (guard, number, task) -> the verdict
+    (_candidate), or {'error': the exception} (raised by _reproduce_base only when no candidate before it reproduced
+    the model). The held pose is made once per guard in a worker (the same inputs, the same pose) and each candidate
+    bakes its own copy of it."""
+    import copy
+    _, number, task = unit
+    data_files, id1, entry, appearance, mesh, palette, _ = task
+    try:
+        raw = (Path(id1) / entry['base_model']).read_bytes()
+        layout = actor_frames.layout_text(Path(id1) / entry['base_model'])
+        key = sha(json.dumps([str(data_files), sha(raw), layout, appearance], sort_keys=True, default=str).encode())
+        if key not in _POSES:
+            assets = AuditedAssets(Path(data_files), BSA(child_ci(Path(data_files), 'Morrowind.bsa')))
+            # two at most: the plan hands a worker that finished a candidate mostly the same guard's next one, and a
+            # stage pool's workers keep what they hold after the section
+            while len(_POSES) >= 2:
+                _POSES.pop(next(iter(_POSES)))
+            pose = _held_pose(assets, appearance, Skeleton(assets, appearance['skeleton']), raw, layout)
+            _POSES[key] = {name: pose[name] for name in CANDIDATE_INPUTS}
+        pose = _POSES[key]
+        shapes, materials, textures = copy.deepcopy((pose['shapes'], pose['materials'], pose['textures']))
+        reducer, budget = candidates()[number]
+        return _candidate(shapes, materials, textures, palette, pose['count'], pose['faces'], pose['uv'],
+                          pose['original'], pose['scale'], pose['origin'], reducer, budget)
+    except Exception as error:  # noqa: BLE001 - a verdict: _reproduce_base raises it in candidate order
+        return {'error': error}
 
 
 def _equipment(assets, appearance, layer, samples, mesh, palette):
@@ -453,32 +559,64 @@ def _guard_cache():
     game = game_data_digest()
     if game is None:
         return None
-    return PassCache.open(GUARD_CACHE, {'game_data': game}, (__file__, '_convert_guard'))
+    return PassCache.open(GUARD_CACHE, {'game_data': game}, (__file__, '_convert_guard'), (__file__, '_try_candidate'))
 
 
-def _convert_guard(task):
+def guard_code():
+    """The code a guard's result comes from, which the guard cache and the unit cache of its skip verdicts are keyed
+    on: the guard's conversion and, since its candidate bakes run as units of their own (IMAGE-GUARD-TORCHES-SLOW-66),
+    the candidate worker. (A function, not a module constant: the module's import-time code stays as it was.) The
+    openers write the same pairs out literally, so the reuse check reads their key code without running anything
+    (tools/reuse_all.py unit_cache_openers; tests/test_guard_torch_assets.py holds the two the same)."""
+    return ((__file__, '_convert_guard'), (__file__, '_try_candidate'))
+
+
+def _cached_guard(task):
+    """(the guard cache's key of one guard, its recorded result or None); (None, None) without a cache."""
+    data_files, id1, entry, appearance, mesh, palette, cache = task
+    if cache is None:
+        return None, None
+    from pass_cache import input_digest
+    original = (Path(id1) / entry['base_model']).read_bytes()
+    layout = actor_frames.layout_text(Path(id1) / entry['base_model'])
+    key = input_digest({'base': sha(original), 'layout': layout, 'palette': sha(palette), 'entry': entry,
+                        'appearance': json.loads(json.dumps(appearance, default=str)), 'mesh': mesh})
+    found = cache.load(key)
+    if found is not None and found[1] is not None and isinstance(found[0], dict):
+        row, blob = found
+        cut = row['body_bytes']
+        return key, dict(row, body=blob[:cut], equipment=blob[cut:], inputs=[tuple(i) for i in row['inputs']],
+                         reused=True)
+    return key, None
+
+
+def _finish_guard(unit):
+    """Pool worker of prepare: _convert_guard(task, verdicts, key) of one guard whose candidates were baked."""
+    return _convert_guard(*unit)
+
+
+def _convert_guard(task, verdicts=None, key=None):
     """Pool worker: the held-torch body and torch companions of one guard model (prepare). Reads only.
     Returns bytes and the receipt fields; with a cache, a result recorded for the same inputs (SHA-256 of the
     base model, the palette, the appearance and the torch mesh name, the game data by the cache's options, the
-    worker's code by its key) is taken from it, byte for byte."""
+    worker's code by its key) is taken from it, byte for byte. VERDICTS: its candidate bakes' verdicts, made beside
+    each other (prepare); then the cache was looked up before them under KEY, and a guard none of whose candidates
+    reproduced its model is skipped without posing it again."""
+    from guard_candidates import decided
     data_files, id1, entry, appearance, mesh, palette, cache = task
     original = (Path(id1) / entry['base_model']).read_bytes()
     layout = actor_frames.layout_text(Path(id1) / entry['base_model'])
-    key = None
-    if cache is not None:
-        from pass_cache import input_digest
-        key = input_digest({'base': sha(original), 'layout': layout, 'palette': sha(palette), 'entry': entry,
-                            'appearance': json.loads(json.dumps(appearance, default=str)), 'mesh': mesh})
-        found = cache.load(key)
-        if found is not None and found[1] is not None and isinstance(found[0], dict):
-            row, blob = found
-            cut = row['body_bytes']
-            return dict(row, body=blob[:cut], equipment=blob[cut:], inputs=[tuple(i) for i in row['inputs']],
-                        reused=True)
+    if verdicts is None:
+        key, found = _cached_guard(task)
+        if found is not None:
+            return found
+    elif decided(verdicts, len(candidates())) == len(candidates()):
+        return {'skipped': str(_not_reproduced(appearance, [verdicts[n]['tried'] for n in range(len(candidates()))])),
+                'reused': False}
     assets = AuditedAssets(Path(data_files), BSA(child_ci(Path(data_files), 'Morrowind.bsa')))
     skeleton = Skeleton(assets, appearance['skeleton'])
     try:
-        body, layer, samples, proof = _body(assets, appearance, skeleton, original, palette, layout)
+        body, layer, samples, proof = _body(assets, appearance, skeleton, original, palette, layout, verdicts)
     except BaseNotReproduced as error:
         return {'skipped': str(error), 'reused': False}
     equipment, emitters = _equipment(assets, appearance, layer, samples, mesh, palette)
@@ -505,8 +643,13 @@ def prepare(data_files, id1, output_id1=None, jobs=None):
         entries = [e for e in entries if e not in skeletal]
     palette = (id1 / 'gfx/palette.lmp').read_bytes()
     if len(palette) != 768: raise ValueError('Invalid guard palette')
-    # One guard model per worker of the shared pool, results in entry order (the image step's guard torches ran one
-    # by one on one core); each kept in the image pass cache by the SHA-256 of its inputs.
+    # Each guard model is kept in the image pass cache by the SHA-256 of its inputs. The work of one guard is up to ten
+    # candidate bakes (_reproduce_base), and they were the section's time: one guard per worker, its candidates one
+    # after the other, kept the section on as many cores as it had guards (v0.0.72-dev6: six guards on six of 24
+    # cores; one guard's ten candidate bakes measured alone, np_dock with its animation kit layout: 335 s;
+    # IMAGE-GUARD-TORCHES-SLOW-66). Now every candidate is a unit of its own on the shared pool (CandidatePlan:
+    # _try_candidate), and a guard is finished from its verdicts in candidate order (_finish_guard), so the result is
+    # the one the bakes one after the other give.
     from build_parallel import ordered_map
     from build_jobs import resolve_jobs
     import build_profile
@@ -516,23 +659,43 @@ def prepare(data_files, id1, output_id1=None, jobs=None):
              for entry in entries]
     # A guard whose base model the source bake does not reproduce is skipped, and that verdict was never kept: every
     # image step tried each again at every level (v0.0.63-dev1: 6 of 6 skipped, 5 min 20 s). The verdict is kept in
-    # the unit cache guard-torch-skip, keyed on the same inputs as the guard cache and the code _convert_guard runs
-    # (NPC-LIBRARY-NO-UNIT-CACHE-63); a guard with a kept verdict is not tried again.
+    # the unit cache guard-torch-skip, keyed on the same inputs as the guard cache and the code its result comes from
+    # (guard_code; NPC-LIBRARY-NO-UNIT-CACHE-63); a guard with a kept verdict is not tried again.
     import actor_units
     import pass_cache
-    skips = actor_units.open_cache(actor_units.GUARD_SKIP_CACHE, ((__file__, '_convert_guard'),),
-                                   pass_cache.source_digest((__file__, '_convert_guard')),
-                                   pass_cache.previous_digests((__file__, '_convert_guard')),
-                                   pass_cache.covered_lines((__file__, '_convert_guard')))
+    skips = actor_units.open_cache(
+        actor_units.GUARD_SKIP_CACHE, ((__file__, '_convert_guard'), (__file__, '_try_candidate')),
+        pass_cache.source_digest((__file__, '_convert_guard'), (__file__, '_try_candidate')),
+        pass_cache.previous_digests((__file__, '_convert_guard'), (__file__, '_try_candidate')),
+        pass_cache.covered_lines((__file__, '_convert_guard'), (__file__, '_try_candidate')))
     known, todo = actor_units.known_guard_skips(tasks, skips, lambda task: actor_frames.layout_text(
         Path(task[1]) / task[2]['base_model']))
-    jobs = max(1, min(resolve_jobs(jobs), len(todo) or 1))
+    found = {}
+    keys = {}
+    for index in todo:
+        keys[index], result = _cached_guard(tasks[index])
+        if result is not None:
+            found[index] = result
+    work = [index for index in todo if index not in found]
+    count = len(candidates())
+    jobs = max(1, min(resolve_jobs(jobs), len(work) * count or 1))
     files = {}; rows = []; inputs = {}; reused = 0; skipped = []
-    with build_profile.phase('Guard torches', detail='%d models, %d workers' % (len(tasks), jobs),
-                             total=len(tasks), unit='models') as timer:
-        made = iter(ordered_map(_convert_guard, [tasks[i] for i in todo], jobs))
+    with build_profile.phase('Guard torches', detail='%d models, %d candidate bakes at most, %d workers'
+                             % (len(tasks), len(work) * count, jobs), total=len(tasks), unit='models') as timer:
+        answered = []
+
+        def report(guard, number, verdict):
+            answered.append(number)
+            reducer, budget = candidates()[number]
+            build_profile.progress(progress_line.line(
+                'Guard torches', '%s %s/%d' % (tasks[guard][2]['base_model'], reducer, budget),
+                'reproduces the model' if 'positions' in verdict else 'error' if 'error' in verdict else 'no',
+                (len(answered), len(work) * count, 'candidate bakes')))
+        verdicts, finish = candidate_verdicts(tasks, work, jobs, report)
+        # in guard order: a guard after one decided by an error is never reached (the section stops there)
+        made = iter(ordered_map(_finish_guard, [(tasks[i], verdicts[i], keys[i]) for i in finish], jobs))
         for index, (_, _, entry, appearance, *_) in enumerate(tasks):
-            result = known[index] if index in known else next(made)
+            result = known[index] if index in known else found[index] if index in found else next(made)
             if 'skipped' in result and index not in known:
                 actor_units.keep_guard_skip(skips, tasks[index], result, lambda task: actor_frames.layout_text(
                     Path(task[1]) / task[2]['base_model']))

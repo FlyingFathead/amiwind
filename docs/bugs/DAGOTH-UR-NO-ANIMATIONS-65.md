@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 13 November 2026, in v0.0.65 |
+| Status | Fixed, since 4 December 2026, in v0.0.72-dev2 |
+| Last checked | 3 December 2026, in v0.0.71, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884), 3 December 2026. |
+| Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | By someone not recorded, on 4 December 2026, time not recorded, in v0.0.72-dev2; the maintainer's approval not recorded; fixed (0cfd409) |
 | Where | Red Mountain, Akulakhan's Chamber: Dagoth Ur |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.65 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.66-dev2 |
 | Severity | high: the last fight of the main quest shows its enemy without motion |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | The fight in the chamber of the Heart (`quest-main-ending-chamber-fight`) |
 | Playtest version | v0.0.65 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 17 November 2026, in v0.0.66 |
+| Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
+| Last checked | 17 November 2026, in v0.0.66, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.66 (5 releases); the last look: first noticed, 17 November 2026. |
+| Filed | By the developer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
+| Closed | Not closed |
 | Where | Eight outdoor cells with a body the original places: two bull netches, a dead smuggler, the dead guar at a mudcrab nest, Feril Salmyn's corpse, a dead rat, Ashamanu, Arlowe |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.66 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.66 (last seen) |
 | Severity | medium: the bodies (and what they carry) are missing unless the player arrives in that very cell |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Death and bodies (`death-corpses`) |
 | Playtest version | v0.0.66 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

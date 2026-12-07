@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 8 October 2026, in v0.0.32-dev |
+| Status | Closed, since 21 October 2026, in v0.0.47-dev3 |
+| Last checked | 8 October 2026, in v0.0.32-dev, a report (time not recorded) |
+| Status reason | Closed: a duplicate of [CHIM-TILT-VARIANTS-SPLIT-33](CHIM-TILT-VARIANTS-SPLIT-33.md). |
+| Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | By someone not recorded, on 21 October 2026, time not recorded, in v0.0.47-dev3; the maintainer's approval not recorded; a duplicate of [CHIM-TILT-VARIANTS-SPLIT-33](CHIM-TILT-VARIANTS-SPLIT-33.md) |
 | Where | Scenery converters (one model per mesh, scale and tilt) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev |
 | Reproduction | always |
 | Duplicate of | [CHIM-TILT-VARIANTS-SPLIT-33](CHIM-TILT-VARIANTS-SPLIT-33.md) |
 | Persists in | v0.0.32-dev (last seen) |

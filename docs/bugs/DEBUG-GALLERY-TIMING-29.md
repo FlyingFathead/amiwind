@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 6 October 2026, in v0.0.29-dev |
+| Status | Fixed (date and version not recorded) |
+| Last checked | 6 October 2026, in v0.0.29-dev, a report (time not recorded) |
+| Status reason | Fixed in v0.0.29-rc2; no check of the fix is recorded. |
+| Filed | By the developer, on a date not recorded, in a version not recorded |
+| Closed | By someone not recorded, on a date not recorded, in a version not recorded; the maintainer's approval not recorded; fixed |
 | Where | combat and torch test rooms (dbg combattest, torchtest) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 6 October 2026, in v0.0.29-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.29-rc2 |

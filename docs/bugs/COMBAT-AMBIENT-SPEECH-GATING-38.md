@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 12 October 2026, in v0.0.38-dev2 |
+| Status | Unknown (stale), in v0.0.41 (date not recorded) |
+| Last checked | 12 October 2026, in v0.0.38-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.38-dev2 (33 releases); the last look: first noticed, 12 October 2026. |
+| Filed | By the maintainer, on 13 October 2026, time not recorded, in v0.0.38 |
+| Closed | Not closed |
 | Where | Seyda Neen guard combat and nearby ambient speech |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 12 October 2026, in v0.0.38-dev2 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.38-dev2 (last seen) |
 | Severity | medium: Unrelated greetings and subtitles interrupt a fight. |
 | Family | Music and sound (`audio`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | v0.0.38-dev2 |
 | From commit | source c2eaa5a, engine c2eaa5a, CHIM world c2eaa5a |
 | CHIM engine version | CHIM unknown, engine c2eaa5a, world format unknown |

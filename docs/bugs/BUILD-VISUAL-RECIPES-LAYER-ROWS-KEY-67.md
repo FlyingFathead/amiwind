@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Open, since 18 November 2026, in v0.0.67-dev2 |
+| Last checked | 4 December 2026 06:29 UTC, in v0.0.72-dev2, a report |
+| Status reason | The fix shipped in v0.0.72-dev2 (0d6771758, the merge of 11c5f9905), 4 December 2026; not confirmed in play yet. |
+| Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | tools/build_cache.py LAYER_ROW_TABLES and layer_table_view; config/visual-recipes.json |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | medium: adding the recipe and the cell rows of Mournhold's districts and of four Solstheim cells changed the key of the outdoor world stage, the three town stages and the room stages, none of which reads those rows; the outdoor world stage alone is about 40 minutes when it runs whole |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 240dce3 |
 | CHIM engine version | none: legacy engine |
@@ -37,11 +44,22 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev2 (11c5f9905) | 2026-12-04 | tests/test_row_carried_tables.py; gate 15260 | The CHIM area source units no longer count the visual recipes whole in their code key: a changed cell row re-makes only the areas whose inputs hold it (cell 10,1: the nine frames of cells 9..11, 0..2), and the areas of v0.0.72-dev1 are found under their earlier key. Stage keys still count the file whole; narrowing them by rows is left. |
+| shipped | the v0.0.72-dev2 build | v0.0.72-dev2 (0d6771758, the merge of 11c5f9905) | 2026-12-04 | merge commit 0d6771758 holds fix commit 11c5f9905 (gate 15260); the snapshot notes name the fix; both sightings predate that merge | The v0.0.72-dev2 snapshot holds the fix; it stays open until a build confirms it. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-18 | v0.0.67-dev2 | noticed | source | - | - | - | build | - |
+| 2026-11-19 | v0.0.67-dev3 | filed | - | - | - | - | a build check | - |
+| 2026-12-04 04:29 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Still in v0.0.72-dev1 for the base game's rows: a change to one cell row of the visual recipes (cell 10,1) re-keys the three town stages, Mournhold, Solstheim, its sea and two room stages, which never read that row: every stage that reads ... |
+| 2026-12-04 08:29 +0200 | v0.0.72-dev2 | seen again | - | - | - | - | - | Still in v0.0.72-dev2: the three lines removed from the visual recipes for Uvirith's Grave make every outdoor area of Vvardenfell, Mournhold and Solstheim bake again (2,496 units), though only the areas around the stronghold read those ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev2 (11c5f9905); tests/test_row_carried_tables.py; gate 15260: The CHIM area source units no longer count the visual recipes whole in their code key: a changed cell row re-makes only the areas whose inputs hold it (cell 10,1: the nine frames of cells 9..11, 0..2), and the areas of v0.0.72-dev1 are ...
+- 2026-12-04: shipped: the v0.0.72-dev2 build, v0.0.72-dev2 (0d6771758, the merge of 11c5f9905); merge commit 0d6771758 holds fix commit 11c5f9905 (gate 15260); the snapshot notes name the fix; both sightings predate that merge: The v0.0.72-dev2 snapshot holds the fix; it stays open until a build confirms it.
 - 2026-12-04 04:29 +0200: seen again in v0.0.72-dev1: Still in v0.0.72-dev1 for the base game's rows: a change to one cell row of the visual recipes (cell 10,1) re-keys the three town stages, Mournhold, Solstheim, its sea and two room stages, which never read that row: every stage that reads ...
 - 2026-12-04 08:29 +0200: seen again in v0.0.72-dev2: Still in v0.0.72-dev2: the three lines removed from the visual recipes for Uvirith's Grave make every outdoor area of Vvardenfell, Mournhold and Solstheim bake again (2,496 units), though only the areas around the stronghold read those ...
 
@@ -108,6 +126,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [BUILD-OUTPUTS-NOT-REPRODUCIBLE-33](BUILD-OUTPUTS-NOT-REPRODUCIBLE-33.md): A stage that runs again never matches its old outputs (tool logs, timings, run paths), so every stage after it is rebuilt
 - [BUILD-PASS-KEY-OVERBROAD-36](BUILD-PASS-KEY-OVERBROAD-36.md): Image-pass and unit cache keys changed with code no pass runs: a new function in a shared module and edits to the cache's own key code rekeyed every character head preview twice (Vivec stage A try2 and try3: 275 of 275 recomputed)
 - [BUILD-PASS-KEY-RULE-NO-CARRYOVER-36](BUILD-PASS-KEY-RULE-NO-CARRYOVER-36.md): A pass key rule change carried no entries written by older trees: dev4 recomputed 2,372 optimizer maps and the exterior sky maps with code and outputs identical to dev3
+- [BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72](BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72.md): The player-view stage writes an outer-hull folder outside its declared paths, so a later build cannot reuse its stored output
 - [BUILD-POOL-APPLY-READ-MISS-35](BUILD-POOL-APPLY-READ-MISS-35.md): In a pool-mode build every reused stage was refused as the next reuse source: the reuse step's read of tools/storage_pool.py counted as a stage input
 - [BUILD-POOL-ARG-UNFINGERPRINTED-35](BUILD-POOL-ARG-UNFINGERPRINTED-35.md): The balmora stage was never reusable once the shared storage pool grew past 512 MiB: its --npc-model-pool folder was hashed as an input
 - [BUILD-POOL-READONLY-SCENE-WRITE-35](BUILD-POOL-READONLY-SCENE-WRITE-35.md): A pool-mode resume failed in 17 s: npcs could not rewrite its copy of seyda.bsp (copytree kept the pool's read-only mode)

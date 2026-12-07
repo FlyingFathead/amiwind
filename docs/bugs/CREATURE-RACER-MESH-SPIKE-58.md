@@ -4,15 +4,23 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 31 October 2026, in v0.0.57-dev4 |
+| Status | Fixed, since 28 November 2026, in v0.0.70-dev2 |
+| Last checked | 28 November 2026, in v0.0.69, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872), 28 November 2026. |
+| Filed | By the maintainer, on 1 November 2026, time not recorded, in v0.0.58 |
+| Closed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev2; approved by the maintainer; fixed (cfcc4d9) |
+| Reopened | &bull; 18 November 2026, time not recorded, version v0.0.67-dev2 |
 | Where | converted cliff racer model (creature library bake), Azura's Coast |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 31 October 2026, in v0.0.57-dev4 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.67-dev3 |
 | Severity | high: Regressed in v0.0.67-dev2 (was medium): Every cliff racer in the game is affected if it is the shared model; it is the most common hostile creature outdoors |
 | Family | Actors and NPCs (`actors-npc`) |
-| Came back (regression) | in v0.0.67-dev2 (fixed in v0.0.58 before) |
+| Regression guard | look book [CLIFF-RACER-WHOLE](../lookbook/CLIFF-RACER-WHOLE.md); test `tests/test_whole_model_check.py` ([regression markers](../LOOKBOOK.md#regression-markers)) |
+| Regression window | Came back between v0.0.58 (commit not recorded) and v0.0.67-dev2 (commit not recorded) |
 | Playtest version | v0.0.57-dev4 (c53994d6) |
 | From commit | source c53994d, engine unknown, CHIM world c53994d |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format unknown |
@@ -32,6 +40,22 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a commit on the dev line | v0.0.67-dev3 line (cfcc4d9a) | 2026-11-18 | tests/test_creature_whole.py and the whole route baked on the game data, measured against the v0.0.65 whole model | the cliff racer baked whole on its own table: 965 of 965 triangles on its 667 vertices with the original textures, its root held, every pose drawn within 1.75 units |
 | shipped | a development build | v0.0.67-dev3 (a375b13f) | 2026-11-19 | the fix commit cfcc4d9a is an ancestor of the delivered dev3 head a375b13f (git merge-base --is-ancestor) and not of the dev2 head 0d6f7ab7 | the whole-model route for the cliff racer is in the dev3 build; it stays open until a play check shows the creature |
 | confirmed by the maintainer | the maintainer | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | three 360-degree turntable videos of the cliff racer, the blighted and the diseased cliff racer (one mesh), recorded on the release image with its own engine at 32 MB Fast in the combat playground with the orbit camera, one variant per video | the racer is drawn whole: wings joined to the body, no holes and no spike, as the look book page CLIFF-RACER-WHOLE asks |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-31 | v0.0.57-dev4 | noticed | v0.0.57-dev4 (c53994d6) | - | - | - | maintainer | - |
+| 2026-11-01 | v0.0.58 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-18 | v0.0.67-dev2 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.58 (commit not recorded) and v0.0.67-dev2 (commit not recorded). |
+| 2026-11-28 | v0.0.70-dev2 | fixed | cfcc4d9 | - | - | - | someone not recorded | fixed; approved by the maintainer |
+| unknown | v0.0.58 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 18 November 2026, time not recorded | v0.0.67-dev2 | Came back between v0.0.58 (commit not recorded) and v0.0.67-dev2 (commit not recorded) | not recorded | A regression on the v0.0.67-dev2 image (the maintainer's picture, 2026-11-18): a cliff racer in the Ashlands (`cliff racer`, reference 393760, model progs/c_64031b3f740e_k.mdl) is drawn as flat wing plates apart from a thin body, full of ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

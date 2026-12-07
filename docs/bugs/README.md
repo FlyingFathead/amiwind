@@ -1,11 +1,12 @@
 # Bug tracking
 
-_Last updated with AmiWind v0.0.67-dev2 (19 November 2026)._
+_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
 - [Closure](#closure)
+- [Status](#status)
 - [Rules](#rules)
 - [Facts](#facts)
 - [Report template](#report-template)
@@ -70,6 +71,76 @@ The rules:
   check. Before a release the two trackers must agree: a done item naming an open entry without a shipped step, or an
   open item naming a fixed entry, refuses the release unless the item says why.
 
+## Status
+
+How a bug's state and its history are recorded, decided for the project on 5 December 2026: the rows at the top of
+every page are generated from typed fields of the entry, which the tools write at the change. Nobody types them or has
+to remember them, and the free-text `status` never decides them.
+
+| Row | From | Shows |
+| --- | --- | --- |
+| Status | the state; a fixed or closed bug's `closed` record; an open bug's newest look, its judgement, or the staleness rule | `Open`, `Fixed` or `Closed`, since a date, in a version; for an open bug `Unknown (stale)` (no sighting or check in the last 3 releases), `Unknown (cannot reproduce)` or `Unknown (not enough information)` (its judgement) |
+| Last checked | the newest look: the first notice, a sighting, a return, a confirmed closure step, `last_checked` (`checked`) | when, in which version, how (in play, a test, a build, a report) and whether the fault was seen |
+| Status reason | derived from the entry's data; an open bug may store a judgement (`status_reason`: `reported-not-reproduced`, `cannot-reproduce` or `not-enough-information`, with its date and version) | why the bug is in its state; for one that came back, how often and its last window |
+| Filed | `filed`: `by`, `at`, `version` | who filed it, when in UTC, in which version |
+| Closed | `closed`: `by`, `at`, `version`, `approved`, `why`, optional `commit` and `gate` | who closed it, when in UTC, in which version, whether the maintainer approved it, and the explanation; `Not closed` for an open bug |
+| Reopened | `reopenings`, only when the bug came back | one line per return, oldest first: the date, the UTC time, the version |
+
+**Unknown is an open bug.** It is never stored and never typed: the register works it out each time it is rendered,
+from one rule in `tools/bug_register.py` (`status_group`), and the entry keeps the state `open`. `Unknown (stale)`
+says "Not seen or checked since `VERSION` (`N` releases)" and names the last look (first noticed, a sighting, a
+return, a confirmation, a check) and its date; the next sighting or check makes it `Open` again by itself. A judged
+bug is `Unknown (cannot reproduce)` or `Unknown (not enough information)` from its judgement until a newer sighting.
+Every count and check treats an Unknown bug as open, never as closed. The register keeps them apart: the summary line
+reads "Open N, Unknown (stale) M, Unknown (judged) K" inside the open count, and BUGS.md has a table for each.
+
+The Map and Coordinates rows follow directly under Where: the map the engine loaded (`map`: its id, interior or
+exterior, the base game, Tribunal or Bloodmoon, the map file) and what the debug HUD showed (`coordinates`: the global
+and local position, the camera's heading and tilt, the cell, the region, the object aimed at, and where the numbers
+came from). A row without them says `not recorded`; a value is never guessed. The camera's heading and tilt, the local
+position and the region are marked "insert if applicable / available".
+
+The Clicked on row follows Coordinates when the bug has one (`clicked_on`, marked "insert if applicable / available":
+not always there, never invented): what was left-clicked in the debug HUD's inspect mode, with the record id and the game name
+first, then the reference, the entity id, the model, the position and the pinned inspect lines copied whole. A sighting
+and a return carry it too, in the Sightings table's Clicked on column. When a fault's place is read, the order is the
+coordinates, the map, interior or exterior, where, and Clicked on.
+
+The rules:
+
+- **Who** is a role, never a name: the maintainer, the developer, a worker, a build check, a tester.
+- **When** is UTC, `YYYY-MM-DDTHH:MMZ`, written by the tool at the change. A record filled from older data by
+  `tools/bug_register.py backfill-since` names its `source` (the register's history, a closure step, the report's
+  facts, the old regressions list, a history line) and may say `not-recorded` for who and a date alone or `unknown`
+  for when; the page says "time not recorded" or "not recorded".
+- `add` writes `filed`: the role (`--role`, else the role of `--reported-by`), the time of now, the version
+  (`--filed-in`, else `--found`). Every entry carries it.
+- `set ID --state fixed|closed --role ROLE --approved yes|no|not-asked` writes `closed`: the time of now, the version
+  (`--closed-in`, else the checkout's version), `--commit` and `--gate` of the fix, and the explanation: `fixed` for
+  the state fixed; for the state closed `not-a-bug`, `duplicate` (of its original, `--duplicate-of`), `superseded`
+  (optionally of what replaced it) or `outdated` (`--reason`, `--reason-of`, one line `--reason-note`). A closing by
+  the maintainer is approved by him. Every fixed and closed bug carries it; `not-recorded` stands only in records
+  filled from older data.
+- A fixed or closed bug leaves its state only through `reopen`, never by retyping its record:
+  `tools/bug_register.py reopen ID --version V --at TIME --role ROLE [--seen-in BUILD] [--commit SHA] [--what TEXT]
+  [--map JSON] [--coordinates JSON] [--clicked-on JSON] [--by CHANGE]` moves the `closed` record into
+  `closed_history`, appends the next entry of `reopenings` (its number, when, the version, who, where it was seen, the
+  closing it reopens, the regression window, the map, the coordinates and what was clicked, what was seen), sets the
+  bug open and raises its severity one step.
+- **The regression window** is the stretch in which the cause lies: from the closing's version and commit to the
+  version and commit at which it was seen again. The page shows it in the Regression window row, under the Regression
+  guard row ("Came back between v0.0.46 (036b90a) and v0.0.52 (abc1234)"), and in the Reopened table under the
+  Sightings table. An entry that came back without a look book page or a REGRESSION marker naming it shows
+  "No guard recorded".
+- `closed_history` and `reopenings` only grow: a record is never edited or removed.
+  `tools/bug_register.py append-only --base REF` refuses a register that changed or removed a record of the register
+  at REF (the merge base of a change).
+- `tools/bug_register.py regressions [--json]` lists every bug that came back, with each return, its window and its
+  regression guard, or "no guard".
+- The Timeline's Sightings table lists every cycle, oldest first: filed, noticed, seen again, each closing (fixed or
+  closed, with its commit, who and the approval) and each return (with the build or commit it was seen in, the map,
+  the coordinates and what was clicked, who, the window and what).
+
 ## Rules
 
 - **Write concisely and precisely:** a hand-written page may be up to 1 MiB (the generated register files up to
@@ -95,16 +166,17 @@ The rules:
 - **Look it up first, in the whole register:** `tools/bug_lookup.py WORDS` (filters: `--state`, `--family`,
   `--found`, `--file`, `--persists`, `--page`) or `tools/bug_lookup.py --like "a title"` (closest titles first)
   searches every bug, open, fixed, closed and archived. A bug that was fixed or closed and is seen again is a **regression**: it is
-  reopened, never registered again under a new ID: `tools/bug_register.py reopen ID --version vX --at TIME [--by
-  CHANGE] [--note ...]` sets it open, adds the return to its `regressions` list (the version, the time, the fix that
-  had held and what brought it back), raises its severity one step, and its page shows "Came back (regression)".
+  reopened, never registered again under a new ID: `tools/bug_register.py reopen ID --version vX --at TIME --role
+  ROLE [--commit SHA] [--by CHANGE] [--what ...]` sets it open, keeps its closing in `closed_history`, appends the
+  return to its `reopenings` with the regression window, raises its severity one step, and its page shows the
+  Reopened and Regression window rows ([status](#status)).
   `add` lists the closest fixed and closed bugs and refuses a nearly identical title (`--not-regression` after
   reading it). An open regression needs a reason of record at once, like a bug seen in three releases (a fix in
   progress on the release TODO list, a missing dependency, or the maintainer's deferral): `bug_register.py
   persisting --fail`, which the release checks run, lists it first and fails without one
   (REGISTER-REGRESSION-HANDLER-52).
 - **New bug:** add it to `bugs.json` (`tools/bug_register.py add ID --title ... --found vX --reported-by WHO
-  --where ... --severity S --severity-reason ... --family KEY`) and its dated history in the same change, as
+  --where ... --severity S --severity-reason ... --family KEY --feature KEY`) and its dated history in the same change, as
   soon as it is found, even if the cause is unknown. **Every entry has its report page, made by the tool:**
   `add` and `render` create `docs/bugs/<ID>.md` (the title line), list it in `tools/release-files.json`, and
   `render` writes the fact table, the timeline and the category section into it; no page is written by hand,
@@ -145,6 +217,7 @@ a guess.
 | `persists_in` | a list of versions, `unknown`, or `fixed in vX` | Versions in which it was observed, oldest first, the last one being the last seen. A fixed bug says `fixed in <fixed_in>`. Add the version each time it is seen again. |
 | `severity`, `severity_reason` | `critical`, `high`, `medium`, `low`, plus one line | How bad it is, and why in one line (see below). |
 | `family` | a key from [`families.json`](families.json) | Its category: the bugs that share its cause or area ([families](#families)). |
+| `feature` | one key of [`complete-game.json`](../complete-game.json): a feature, a part (`children`) or an outside part | The one row of the road to a complete game that the entry belongs to; the tool refuses a key that names no row (`tools/complete_game.py areas` lists them). Required for every entry filed on or after 2026-12-06; older entries are linked with `tools/bug_register.py feature --from FILE` (a JSON object `{"ID": "KEY", ...}`, refused whole when one ID or key is wrong). Set with `add` or `set ID --feature KEY`; `none` clears it. Shown in the Feature row under Family. |
 | `related` | a sorted list of IDs | Bugs in other families that share a mechanism with it. Links go both ways (`set ID --related X` writes both); bugs of the same family are linked by the family and are not listed here. |
 | `chim` | `streaming`, `format`, `builder`, `stairs`, `rendering`, `performance` | Marks a [CHIM bug](#chim-bugs) and names its part. |
 | `build` | an object (see [found in build](#found-in-build)) | The build it was found in: playtest version, source, engine and world commits, CHIM version and world format. |
@@ -167,8 +240,11 @@ Raise the severity when new evidence shows a wider reach (and say so in the jour
 to make a release look better.
 
 **Generated parts of a page.** `render` writes the facts as a two-column table under the page title
-(rows Reported by, First noticed, Where, Reproduction, Duplicate of, Persists in, Severity, Family; then
-CHIM for a CHIM bug, Playtest version, From commit, CHIM engine version, Unknown because and Build note
+(the [status](#status) rows Status, Last checked, Status reason, Filed, Closed and, for a bug that came back,
+Reopened; then Where, Map, Coordinates, Clicked on (when the bug has one), First noticed, Reproduction, Duplicate of,
+Persists in, Severity, Family; then Feature when the bug names its row of the complete game, then
+Fix commit, Planning item, Waiting on, Deferred by the maintainer, Regression guard and Regression window where they
+apply, CHIM for a CHIM bug, Playtest version, From commit, CHIM engine version, Unknown because and Build note
 when a `build` record exists, and Platform or emulator when the bug names one)
 and, after Prevention, the section "Bugs in the same category" listing the other bugs of the family
 and the related bugs, each as its ID and title. Both sit between marker comments; the test fails when
@@ -342,38 +418,38 @@ family links to its list in the register.
 | --- | --- | --- | --- |
 | [Vivec preview frame and its joins to the world](../BUGS.md#vivec-preview-frame-and-its-joins-to-the-world-vivec-frame-edge) | `vivec-frame-edge` | 4 of 8 | The Vivec Arena preview is one isolated frame: what lies at or beyond its edge (canton cuts, sea, bridges, the open-world maps around it) is missing, cut or wrong until the world streamer joins Vivec to the world. |
 | [Collision shapes and climbing (stairs, ramps, walkways)](../BUGS.md#collision-shapes-and-climbing-stairs-ramps-walkways-stairs-collision) | `stairs-collision` | 29 of 58 | Convex collision proxies invent steep faces or bury authored surfaces; Morrowind collides with authored geometry (step up 34 units, slope up to 46 degrees). Rule: follow_original_stair_rules plus a walkability gate. |
-| [Distance drawing (horizon, fog, sky, far edges)](../BUGS.md#distance-drawing-horizon-fog-sky-far-edges-distance-drawing) | `distance-drawing` | 15 of 19 | Far-plane fog, the skyline fill, distant sprites and resident ground. |
+| [Distance drawing (horizon, fog, sky, far edges)](../BUGS.md#distance-drawing-horizon-fog-sky-far-edges-distance-drawing) | `distance-drawing` | 16 of 20 | Far-plane fog, the skyline fill, distant sprites and resident ground. |
 | [Seyda Neen recorded stage](../BUGS.md#seyda-neen-recorded-stage-seyda-recorded) | `seyda-recorded` | 0 of 8 | Recorded v0.0.31 maps are kept byte for byte; their heap headroom limits what can be added and the public builder cannot regenerate them. |
-| [Content silently missing from a build](../BUGS.md#content-silently-missing-from-a-build-build-content-missing) | `build-content-missing` | 40 of 92 | Every omission is receipted; payload and entity counts are compared with the last release; shipped features are on by default. |
-| [Builder breaks and reproducibility](../BUGS.md#builder-breaks-and-reproducibility-builder-from-scratch) | `builder-from-scratch` | 24 of 78 | The repository builder builds the whole game from the user's own data with no private step, byte for byte the same each time. |
-| [Build speed](../BUGS.md#build-speed-build-speed) | `build-speed` | 146 of 234 | Every stage on the shared worker pool; per-stage time and CPU in the build profile. |
-| [Build reuse keys and output attribution](../BUGS.md#build-reuse-keys-and-output-attribution-build-cache-reuse) | `build-cache-reuse` | 60 of 120 | A unit is rebuilt only when the content hash of all its inputs changes or its output is missing or damaged. Keys never under-declare (a missed input allows a wrong reuse) and should not over-declare (a file no output depends on forces rebuilds); outputs carry no wall-clock values; every changed file is credited to the stage that wrote it. |
+| [Content silently missing from a build](../BUGS.md#content-silently-missing-from-a-build-build-content-missing) | `build-content-missing` | 46 of 98 | Every omission is receipted; payload and entity counts are compared with the last release; shipped features are on by default. |
+| [Builder breaks and reproducibility](../BUGS.md#builder-breaks-and-reproducibility-builder-from-scratch) | `builder-from-scratch` | 26 of 80 | The repository builder builds the whole game from the user's own data with no private step, byte for byte the same each time. |
+| [Build speed](../BUGS.md#build-speed-build-speed) | `build-speed` | 150 of 238 | Every stage on the shared worker pool; per-stage time and CPU in the build profile. |
+| [Build reuse keys and output attribution](../BUGS.md#build-reuse-keys-and-output-attribution-build-cache-reuse) | `build-cache-reuse` | 61 of 121 | A unit is rebuilt only when the content hash of all its inputs changes or its output is missing or damaged. Keys never under-declare (a missed input allows a wrong reuse) and should not over-declare (a file no output depends on forces rebuilds); outputs carry no wall-clock values; every changed file is credited to the stage that wrote it. |
 | [Console, keyboard and mouse input](../BUGS.md#console-keyboard-and-mouse-input-console-input) | `console-input` | 6 of 17 | The console line editor, qualifier keys and the emulator key path. |
 | [Music and sound](../BUGS.md#music-and-sound-audio) | `audio` | 47 of 61 | The mixer must stay fed through loads and scene changes; music starts after loads settle. |
-| [Lighting, lamps and night](../BUGS.md#lighting-lamps-and-night-lighting-night) | `lighting-night` | 39 of 54 | Morrowind lights become Quake light entities baked by the light compiler and animated with lightstyles; night tables and dynamic lights follow the original. |
+| [Lighting, lamps and night](../BUGS.md#lighting-lamps-and-night-lighting-night) | `lighting-night` | 40 of 55 | Morrowind lights become Quake light entities baked by the light compiler and animated with lightstyles; night tables and dynamic lights follow the original. |
 | [First-person hands and torch](../BUGS.md#first-person-hands-and-torch-torch-hands) | `torch-hands` | 22 of 38 | First-person hands, punches and the carried torch. |
 | [Map heap and memory budget](../BUGS.md#map-heap-and-memory-budget-heap-memory) | `heap-memory` | 29 of 56 | The heap model must match what the loader actually allocates; strict heap gate, hard ceiling always fatal. |
-| [Engine table limits](../BUGS.md#engine-table-limits-engine-limits) | `engine-limits` | 23 of 48 | Fixed engine tables (models, entities, faces, texinfo, flames, lamps, door rows) are checked by the builder before a map ships, never discovered in play. |
-| [Mesh converter geometry](../BUGS.md#mesh-converter-geometry-converter-geometry) | `converter-geometry` | 46 of 69 | Converted faces must be planar, wound to their plane, non-degenerate and within engine ranges; checked by the face validator. |
+| [Engine table limits](../BUGS.md#engine-table-limits-engine-limits) | `engine-limits` | 25 of 50 | Fixed engine tables (models, entities, faces, texinfo, flames, lamps, door rows) are checked by the builder before a map ships, never discovered in play. |
+| [Mesh converter geometry](../BUGS.md#mesh-converter-geometry-converter-geometry) | `converter-geometry` | 48 of 72 | Converted faces must be planar, wound to their plane, non-degenerate and within engine ranges; checked by the face validator. |
 | [World storage and duplication](../BUGS.md#world-storage-and-duplication-world-storage) | `world-storage` | 4 of 9 | Every asset stored once and placed by reference (world streamer); map lumps carry only what the engine uses. |
 | [Loading and disk reads](../BUGS.md#loading-and-disk-reads-disk-loading) | `disk-loading` | 19 of 26 | Load time follows bytes read and seeks on FFS; measured with read counters, not wall time alone. |
 | [Rendering cost and visibility](../BUGS.md#rendering-cost-and-visibility-render-performance) | `render-performance` | 34 of 45 | Read the visibility data and renderer counters before any performance claim. |
-| [CHIM world streamer](../BUGS.md#chim-world-streamer-chim-streamer) | `chim-streamer` | 58 of 132 | The CHIM streamer keeps Quake's visibility effective and its renderer counters must not get worse. |
+| [CHIM world streamer](../BUGS.md#chim-world-streamer-chim-streamer) | `chim-streamer` | 59 of 133 | The CHIM streamer keeps Quake's visibility effective and its renderer counters must not get worse. |
 | [FPU and CPU behaviour (68040/68060)](../BUGS.md#fpu-and-cpu-behaviour-6804068060-fpu-cpu) | `fpu-cpu` | 8 of 14 | Results must not depend on the FPU; unimplemented instructions trap on a real 68040 without a support library. |
 | [Emulator measurement method](../BUGS.md#emulator-measurement-method-benchmark-method) | `benchmark-method` | 11 of 13 | Emulator numbers are relative until a hardware number exists; same-session runs with a drift control. |
 | [Disk images, partitions and launchers](../BUGS.md#disk-images-partitions-and-launchers-disk-image-layout) | `disk-image-layout` | 8 of 20 | Classic FFS limits: partitions under 2 GiB, few files per directory; launchers list every disk. |
 | [Morrowind editions, archives and inputs](../BUGS.md#morrowind-editions-archives-and-inputs-game-data-editions) | `game-data-editions` | 6 of 11 | The builder reads the user's data the way Morrowind does (archive order, loose files) and checks inputs against known versions. |
 | [Object placement and in-game geometry](../BUGS.md#object-placement-and-in-game-geometry-placement-geometry) | `placement-geometry` | 22 of 31 | Placed objects match the original (OpenMW A/B at the same pose). |
-| [Actors and NPCs](../BUGS.md#actors-and-npcs-actors-npc) | `actors-npc` | 179 of 248 | Actor placement, models and behaviour; the actor placement gate. |
+| [Actors and NPCs](../BUGS.md#actors-and-npcs-actors-npc) | `actors-npc` | 176 of 248 | Actor placement, models and behaviour; the actor placement gate. |
 | [Harvestable plants](../BUGS.md#harvestable-plants-harvest) | `harvest` | 13 of 23 | Harvest catalogues are built by the builder for the shipped maps and counted by the entity tracker. |
 | [Town and interior import](../BUGS.md#town-and-interior-import-town-import) | `town-import` | 12 of 18 | The town importer converts every town and interior within engine limits; doors lead somewhere. |
 | [Scene changes, arrivals and handoffs](../BUGS.md#scene-changes-arrivals-and-handoffs-transitions-arrivals) | `transitions-arrivals` | 18 of 37 | Cell, region and scene changes keep the player, view, equipment and sound intact. |
-| [Menus, HUD, map screen and text](../BUGS.md#menus-hud-map-screen-and-text-ui-text) | `ui-text` | 83 of 145 | Menus, HUD, map screen, fonts and messages. |
-| [Debug commands and remote control](../BUGS.md#debug-commands-and-remote-control-debug-commands) | `debug-commands` | 47 of 73 | dbg commands, teleports, debug map loads and the remote console. |
+| [Menus, HUD, map screen and text](../BUGS.md#menus-hud-map-screen-and-text-ui-text) | `ui-text` | 86 of 148 | Menus, HUD, map screen, fonts and messages. |
+| [Debug commands and remote control](../BUGS.md#debug-commands-and-remote-control-debug-commands) | `debug-commands` | 49 of 75 | dbg commands, teleports, debug map loads and the remote console. |
 | [Boot and engine start-up](../BUGS.md#boot-and-engine-start-up-boot-startup) | `boot-startup` | 6 of 16 | The boot check and engine start-up report problems clearly and never stop the game silently. |
-| [Game logic (QuakeC) and saves](../BUGS.md#game-logic-quakec-and-saves-game-logic) | `game-logic` | 250 of 365 | QuakeC entities, saves and game state. |
-| [Gates, CI and tests](../BUGS.md#gates-ci-and-tests-tests-ci) | `tests-ci` | 99 of 193 | A check that is skipped, tests the wrong tree or depends on the host is not a check; skips fail loudly. |
-| [Development tooling, receipts and packaging](../BUGS.md#development-tooling-receipts-and-packaging-tracker-tooling) | `tracker-tooling` | 119 of 189 | Receipts, packaging, development tools and the tracker itself. |
+| [Game logic (QuakeC) and saves](../BUGS.md#game-logic-quakec-and-saves-game-logic) | `game-logic` | 254 of 369 | QuakeC entities, saves and game state. |
+| [Gates, CI and tests](../BUGS.md#gates-ci-and-tests-tests-ci) | `tests-ci` | 100 of 194 | A check that is skipped, tests the wrong tree or depends on the host is not a check; skips fail loudly. |
+| [Development tooling, receipts and packaging](../BUGS.md#development-tooling-receipts-and-packaging-tracker-tooling) | `tracker-tooling` | 127 of 197 | Receipts, packaging, development tools and the tracker itself. |
 
 <!-- END GENERATED FAMILIES -->
 

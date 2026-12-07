@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 11 November 2026, in v0.0.64 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 20 November 2026 14:16 UTC, in v0.0.67, a report |
+| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a sighting, 20 November 2026. |
+| Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
+| Closed | Not closed |
 | Where | Ahemmusa Camp (Azura's Coast): Pack Guar guar_pack, ref 129885, model c_2f9da5e7f0c6.mdl |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 November 2026, in v0.0.64 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.64 (last seen) |
 | Severity | high: a creature in plain view in a camp is drawn broken |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | v0.0.64 release image |
 | From commit | source 21d8882, engine 21d8882, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine 21d8882, world format unknown |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-11 | v0.0.64 | noticed | v0.0.64 release image | - | - | - | maintainer | - |
+| 2026-11-12 | v0.0.65 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-20 16:16 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen again in the v0.0.67 release: the plain guar and the named guars are drawn with their parts apart as well; every guar kind is checked and fixed together. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

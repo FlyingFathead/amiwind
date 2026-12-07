@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 8 October 2026, in v0.0.24 |
+| Status | Fixed, since 20 October 2026, in v0.0.46 |
+| Last checked | 8 October 2026, in v0.0.24, a report (time not recorded) |
+| Status reason | Fixed in v0.0.33; no check of the fix is recorded. |
+| Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.32 |
+| Closed | By someone not recorded, on 20 October 2026, time not recorded, in v0.0.46; the maintainer's approval not recorded; fixed |
 | Where | converted stairs and slopes; staircases listed on the page |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.24 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.33 |

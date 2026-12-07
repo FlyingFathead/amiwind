@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 6 November 2026, in v0.0.61-dev2 |
+| Status | Fixed, since 7 November 2026, in v0.0.62-dev1 |
+| Last checked | 6 November 2026, in v0.0.61-dev2, a report (time not recorded) |
+| Status reason | Fixed in v0.0.61; no check of the fix is recorded. |
+| Filed | By a build check, on 7 November 2026, time not recorded, in v0.0.61 |
+| Closed | By someone not recorded, on 7 November 2026, time not recorded, in v0.0.62-dev1; the maintainer's approval not recorded; fixed |
 | Where | First-person view: bare fists raised, a dagger drawn, looking ahead and looking down |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 6 November 2026, in v0.0.61-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.61 |
 | Severity | low: the worn shirt or robe sleeves are assembled on the first-person arms but never seen |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | The player's body and gear (`player-body`) |
 | Playtest version | MiniWind v0.0.61-dev2 66b030b3 |
 | From commit | source 66b030b, engine 66b030b, CHIM world 66b030b |
 | CHIM engine version | CHIM 0.2.2, engine 66b030b, world format unknown |

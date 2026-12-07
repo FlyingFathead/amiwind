@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 4 December 2026, in v0.0.72-dev1 |
+| Status | Open, since 4 December 2026, in v0.0.72-dev1 |
+| Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
+| Status reason | Fixed in source in v0.0.72-dev3 (61d8c31e, after v0.0.72-dev2), 4 December 2026; not in a release yet. |
+| Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
+| Closed | Not closed |
 | Where | Seyda Neen, the pier at the Census and Excise Office door, in the opening after the race choice |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 4 December 2026, in v0.0.72-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.72-dev1 (last seen) |
 | Severity | low: A voiced reminder of the original's opening is missing; the opening can still be finished |
 | Family | Music and sound (`audio`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | v0.0.72-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

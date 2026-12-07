@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 26 November 2026, in v0.0.69-dev5 |
+| Status | Closed, since 27 November 2026, in v0.0.69-dev6 |
+| Last checked | 26 November 2026, in v0.0.69-dev5, a report (time not recorded) |
+| Status reason | Not recorded when it was closed. |
+| Filed | By someone not recorded, on 26 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6; the maintainer's approval not recorded; explanation not recorded |
 | Where | the Vivec town map (Vivec's cantons and Ebonheart) and every travel arrival there |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev5 (last seen) |
 | Severity | high: invisible walls inside the open world; the player is held in the city map until he travels out |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Placed objects (`world-objects`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

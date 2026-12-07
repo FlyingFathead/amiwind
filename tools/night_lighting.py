@@ -37,10 +37,11 @@ from pathlib import Path
 
 TABLES = ('world/lamps.awl', 'world/night-windows.txt', 'world/fog-locations.txt', 'world/large-rooms.txt')
 FOG_SOURCE = Path(__file__).resolve().parents[1] / 'config/fog-locations.txt'
-# Large rooms (FOG-300-DEFAULT-57, aw_fog.c large_room_load): "map [cap]" per line, # comments; the room fades
-# into its fog at the draw distance (at most cap) and draws nothing past it.
+# Large rooms (FOG-300-DEFAULT-57, aw_fog.c large_room_load): "map [cap [floor]]" per line, # comments; the room fades
+# into its fog at the draw distance (at least floor, at most cap; CHAMBER-FOG-HIDES-AKULAKHAN-72) and draws nothing
+# past it.
 LARGE_ROOMS_SOURCE = Path(__file__).resolve().parents[1] / 'config/large-rooms.txt'
-LARGE_ROOM_LINE = re.compile(r'([a-z0-9_]{1,15})(?: ([0-9]{3,4}))?')
+LARGE_ROOM_LINE = re.compile(r'([a-z0-9_]{1,15})(?: ([0-9]{3,4})(?: ([0-9]{3,4}))?)?')
 LARGE_ROOM_MAX_LINE = 94  # the engine reads lines into a 96-byte buffer
 FOG_LINE = re.compile(r'([A-Za-z0-9_]{1,63}) ([0-9]{3,4}) ([0-9]{3,4})')
 FOG_RANGE = (100, 1500)  # aw_fog_location.c accepts local units in this range
@@ -104,9 +105,12 @@ def large_rooms_table(raw):
             continue
         match = LARGE_ROOM_LINE.fullmatch(line)
         if not match:
-            raise ValueError(f'Large rooms line {number} is not "map [cap]"')
+            raise ValueError(f'Large rooms line {number} is not "map [cap [floor]]"')
         if match[2] is not None and not 100 <= int(match[2]) <= 4096:
             raise ValueError(f'Large room cap out of range on line {number}')
+        # the floor (CHAMBER-FOG-HIDES-AKULAKHAN-72): the distance the room draws to at least, never past its cap
+        if match[3] is not None and not 100 <= int(match[3]) <= int(match[2]):
+            raise ValueError(f'Large room floor out of range (100 to its cap) on line {number}')
         if match[1] in rooms:
             raise ValueError('Duplicate large room: ' + match[1])
         rooms.add(match[1])

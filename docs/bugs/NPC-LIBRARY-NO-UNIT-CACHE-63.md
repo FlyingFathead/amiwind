@@ -15,16 +15,25 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 9 November 2026, in v0.0.63-dev1 |
+| Status | Open, since 10 November 2026, in v0.0.64-dev2 |
+| Last checked | 28 November 2026 17:34 UTC, in v0.0.69-dev8, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.63 and v0.0.64-dev2). |
+| Filed | By the developer, on 9 November 2026, time not recorded, in v0.0.63-dev2 |
+| Closed | Not closed |
+| Reopened | &bull; 10 November 2026, 05:40 UTC, version v0.0.64-dev2 |
 | Where | actor library stage (tools/npc_library.py, tools/creature_library.py) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 November 2026, in v0.0.63-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.64-dev2 (last seen) |
 | Severity | critical: Regressed in v0.0.64-dev2 (was high): each refused reuse of the stage costs 2,600 to 2,750 s re-baking 418 appearances and 57 creature models whose own input... |
 | Family | Build speed (`build-speed`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Deferred by the maintainer | 2026-12-02: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage) |
-| Came back (regression) | in v0.0.64-dev2 (fixed in v0.0.63 before) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.63 (commit not recorded) and v0.0.64-dev2 (commit not recorded) |
 | Playtest version | 2026_11_09_v0.0.63-dev1_full-v0.0.63-dev1_dc356e3 |
 | From commit | source dc356e3, engine dc356e3, CHIM world dc356e3 |
 | CHIM engine version | CHIM 0.2.2, engine dc356e3, world format unknown |
@@ -37,13 +46,32 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-09 | v0.0.63-dev2 | filed | - | - | - | - | the developer | - |
+| 2026-11-09 | v0.0.63-dev1 | noticed | 2026_11_09_v0.0.63-dev1_full-v0.0.63-dev1_dc356e3 | - | - | - | developer | - |
+| 2026-11-09 09:07 +0200 | v0.0.63-dev1 | seen again | - | - | - | - | - | Also: neither the actor library nor the arena fighters of the image step used the existing NPC gallery and parts caches, and the image step baked its 10 arena fighters again in every build at low core use. |
+| 2026-11-09 09:21 +0200 | v0.0.63-dev1 | seen again | - | - | - | - | - | Also in the image step: the CHIM room actor bake fitted all 2,342 room residents again (11 min 3 s on 22.5 cores) and the guard torches tried 6 guards again at every level, all 6 skipped (5 min 20 s on 4.7 cores): neither kept its results. |
+| 2026-11-10T05:40Z | v0.0.64-dev2 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.63 (commit not recorded) and v0.0.64-dev2 (commit not recorded). |
+| 2026-11-10 12:11 +0200 | v0.0.64-dev2 | seen again | - | - | - | - | - | Creature half: two MiniWind runs of the same source tree (akulakhan-chamber try2 and try3, 10 November) each baked all 48 creature models of the actor library again while the NPC appearances came from their unit cache (450 of 451). |
+| 2026-11-28 19:34 +0200 | v0.0.69-dev8 | seen again | - | - | - | - | - | Seen again for the creature models: the v0.0.69-dev7 and v0.0.69-dev8 builds took all 530 NPC appearances from their unit cache but none of the 98 creature models, which were baked again in each build; a v0.0.69-dev6 build baked all 530 ... |
+| unknown | v0.0.63 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 10 November 2026, 05:40 UTC | v0.0.64-dev2 | Came back between v0.0.63 (commit not recorded) and v0.0.64-dev2 (commit not recorded) | not recorded | The v0.0.64-dev2 build (d031c7b5, reusing the dev1 run) took 0 of 418 NPC appearances and 0 of 48 creature models from their unit caches and baked them all, about 20 minutes; the dev1 build had taken 418 of 418 from the cache. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-09: reported in v0.0.63-dev1
 - 2026-11-09 09:07 +0200: seen again in v0.0.63-dev1: Also: neither the actor library nor the arena fighters of the image step used the existing NPC gallery and parts caches, and the image step baked its 10 arena fighters again in every build at low core use.
 - 2026-11-09 09:21 +0200: seen again in v0.0.63-dev1: Also in the image step: the CHIM room actor bake fitted all 2,342 room residents again (11 min 3 s on 22.5 cores) and the guard torches tried 6 guards again at every level, all 6 skipped (5 min 20 s on 4.7 cores): neither kept its results.
-- 2026-11-10 07:40 +0200: came back in v0.0.64-dev2 (fixed in v0.0.63 before): The v0.0.64-dev2 build (d031c7b5, reusing the dev1 run) took 0 of 418 NPC appearances and 0 of 48 creature models from their unit caches and baked them all, about 20 minutes; the dev1 build had taken 418 of 418 from the cache.
 - 2026-11-10 12:11 +0200: seen again in v0.0.64-dev2: Creature half: two MiniWind runs of the same source tree (akulakhan-chamber try2 and try3, 10 November) each baked all 48 creature models of the actor library again while the NPC appearances came from their unit cache (450 of 451).
+- 2026-11-10T05:40Z: came back in v0.0.64-dev2 (fixed in v0.0.63 before): The v0.0.64-dev2 build (d031c7b5, reusing the dev1 run) took 0 of 418 NPC appearances and 0 of 48 creature models from their unit caches and baked them all, about 20 minutes; the dev1 build had taken 418 of 418 from the cache.
 - 2026-11-16: v0.0.66-dev11: The v0.0.66-dev11 chain build took the actor library from its unit caches (the stage took 2.0 s on 4 cores); the rebakes after a change outside the actors' own inputs are BUILD-UNIT-KEYS-REACH-64.
 - 2026-11-28 19:34 +0200: seen again in v0.0.69-dev8: Seen again for the creature models: the v0.0.69-dev7 and v0.0.69-dev8 builds took all 530 NPC appearances from their unit cache but none of the 98 creature models, which were baked again in each build; a v0.0.69-dev6 build baked all 530 ...
 - 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
@@ -121,6 +149,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-ACTOR-CENSUS-ALLOW-LATE-69](BUILD-ACTOR-CENSUS-ALLOW-LATE-69.md): A wrong allowance of the placed actor census stops a build only in its last stage, after the world stages
 - [BUILD-ACTOR-LIBRARY-SHARE-RACE-67](BUILD-ACTOR-LIBRARY-SHARE-RACE-67.md): The actor library stage's two pools wrote their worker share through one temporary file name: a write found its file gone
 - [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running
+- [BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72](BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72.md): The actor library waits for world stages that only replay cached work, because its reused town stages wait for other stages to rewrite their files
 - [BUILD-AGA-AT-TEXT-LIMIT-60](BUILD-AGA-AT-TEXT-LIMIT-60.md): tools/build_aga.py is 7 bytes under the release text size limit: the next change to it fails the gate unless a stage is split out
 - [BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68](BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68.md): A scene palette change re-bakes every Balmora interior room and resident although about half the rooms and all residents come out byte for byte the same
 - [BUILD-BODY-BAKE-SLOWER-44](BUILD-BODY-BAKE-SLOWER-44.md): The image step's player body bake ran 42 % slower than its baseline with the same 40 bodies
@@ -220,6 +249,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)
 - [BUILD-PLAYER-VIEW-UNITS-REKEYED-66](BUILD-PLAYER-VIEW-UNITS-REKEYED-66.md): The layer-view unit keys re-keyed every player view unit: the first dev2 build baked all 80 again
@@ -252,6 +282,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-REUSE-STOP-WHOLE-STAGE-64](BUILD-REUSE-STOP-WHOLE-STAGE-64.md): The reuse preflight lets a long stage run again in full without a stop when its key changed
 - [BUILD-REUSE-TMP-UNDECLARED-33](BUILD-REUSE-TMP-UNDECLARED-33.md): A stage that runs while a reused stage is copied becomes non-reusable
 - [BUILD-REUSE-VERIFY-DISK-48](BUILD-REUSE-VERIFY-DISK-48.md): Reusing the chim stage reads and hashes all 9.35 GB of its outputs again: 78 s at 1.7 of 11 cores, counted as an underused stage
+- [BUILD-REUSE-VERIFY-UNDER-CORES-72](BUILD-REUSE-VERIFY-UNDER-CORES-72.md): Taking over a large reused stage checks its 12.7 GB of stored files on 8 threads and about 1.5 cores, holding the build for about 5 minutes
 - [BUILD-ROOM-ACTOR-KEY-SWITCH-64](BUILD-ROOM-ACTOR-KEY-SWITCH-64.md): The image step fitted all 2,342 room residents again: the room-actor cache key moved and the reuse preflight did not see that cache
 - [BUILD-ROOM-BATCHES-UNDERUSED-54](BUILD-ROOM-BATCHES-UNDERUSED-54.md): The chim-room-batches stage ran 43.5 minutes at 9 of 24 cores in the v0.0.54-dev2 full build
 - [BUILD-ROOM-MODELS-WHOLE-PACKS-70](BUILD-ROOM-MODELS-WHOLE-PACKS-70.md): The builder takes a CHIM room's models out of whole packs: one pass over a full image's rooms reads about 300 GB for a few megabytes
@@ -305,6 +336,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [GC-RUN-WALK-ONE-CORE-68](GC-RUN-WALK-ONE-CORE-68.md): The garbage collector walks the run folders one after another on one core (about six minutes on a large build volume)
 - [GUARD-TORCH-SCRATCH-SERIAL-67](GUARD-TORCH-SCRATCH-SERIAL-67.md): From scratch, the guard torch step bakes the six boat guard models one after another only to skip every one of them
 - [HARVEST-CHIM-COVERAGE-ONE-AREA-48](HARVEST-CHIM-COVERAGE-ONE-AREA-48.md): The image step harvest coverage check failed on every CHIM world of one area (every MiniWind sandbox of one town)
+- [HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72](HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72.md): The build cannot bake the Heart of Lorkhan when its table runs at 24 frames a second: its idle is longer than a group can take
 - [IMAGE-BIGGER-THAN-ORIGINAL-62](IMAGE-BIGGER-THAN-ORIGINAL-62.md): The game image (3,022 MB in v0.0.62) is bigger than the original game data it is made from (1.93 GB)
 - [IMAGE-FORMAT-EFFECTS-AWE-66](IMAGE-FORMAT-EFFECTS-AWE-66.md): The image step's format check did not know the active-effect icon file, and stopped the build at its end
 - [IMAGE-GUARD-TORCHES-SLOW-66](IMAGE-GUARD-TORCHES-SLOW-66.md): The image step's torch guards bake took 3.4 times as long, and the step ran on under half its cores

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 7 October 2026, in v0.0.30-dev |
+| Status | Unknown (stale), in v0.0.33 (date not recorded) |
+| Last checked | 7 October 2026, in v0.0.30-dev, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.30-dev (41 releases); the last look: first noticed, 7 October 2026. |
+| Filed | By the developer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | Scenery converter (tools/prepare_scenery.py), placed meshes |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 October 2026, in v0.0.30-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.30-dev3 (last seen) |
 | Severity | high: Walls turned or missing and see-through holes in interiors; one exterior placement still wrong. |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 
 <!-- END GENERATED FACTS -->
 

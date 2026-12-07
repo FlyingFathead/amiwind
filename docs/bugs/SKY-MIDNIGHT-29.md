@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | unknown, in v0.0.29-dev2 |
+| Status | Unknown (stale), in v0.0.32 (date not recorded) |
+| Last checked | date not recorded, in v0.0.29-dev2, a report |
+| Status reason | Not seen or checked since v0.0.29-dev2 (42 releases); the last look: first noticed, date not recorded. |
+| Filed | By the maintainer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | night sky cloud coverage at midnight |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | unknown, in v0.0.29-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.29-dev2 (last seen) |
 | Severity | low: Dense clouds hide the midnight sky; cosmetic, a rollback command exists. |
 | Family | Lighting, lamps and night (`lighting-night`) |
+| Feature | Day, night and sky (`day-night`) |
 
 <!-- END GENERATED FACTS -->
 
@@ -73,6 +80,7 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 - [OPENING-BRIGHT-31](OPENING-BRIGHT-31.md): The prison ship hold is brighter than the original
 - [OPENING-JIUB-LANTERN-32](OPENING-JIUB-LANTERN-32.md): The lantern above Jiub gives no warm light and hides its candle
 - RED-MOUNTAIN-MENACE-54 (no report page): Requested: the Red Mountain region, near and inside the Ghostfence, darker, redder and more menacing, from the game's own region and weather data
+- [RED-TINT-FLOOR-ALL-ROOMS-72](RED-TINT-FLOOR-ALL-ROOMS-72.md): The red placement tint's floor applies in every room with red-lit surfaces, while it is meant for Akulakhan's Chamber only
 - [SKY-REDMOUNTAIN-BLUE-44](SKY-REDMOUNTAIN-BLUE-44.md): Inside the Ghostfence at Red Mountain the sky and horizon are clear blue instead of the region's red ash weather
 - [SKY-STAR-TWINKLE-LATE-42](SKY-STAR-TWINKLE-LATE-42.md): Star twinkle seen only late at night: before the midnight clearing the night clouds hide the few twinkling stars
 - [TAKEN-LIGHT-BAKED-LIGHT-61](TAKEN-LIGHT-BAKED-LIGHT-61.md): A taken candle or lamp leaves its own light baked into the room around it

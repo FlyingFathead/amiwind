@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 18 October 2026, in v0.0.43-dev2 |
+| Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
+| Last checked | 18 October 2026 15:18 UTC, in v0.0.43-dev2, a report |
+| Status reason | Not seen or checked since v0.0.43-dev2 (28 releases); the last look: a sighting, 18 October 2026. |
+| Filed | By the maintainer, on 19 October 2026, time not recorded, in v0.0.43 |
+| Closed | Not closed |
 | Where | Azura's Coast, cell 19,4 (global 163684 35725 1154, local 985 -284 288, looking up) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 October 2026, in v0.0.43-dev2 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.43-dev2 (last seen) |
 | Severity | medium: a landmark looks broken; the ruins are what players head for along that coast |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Placed objects (`world-objects`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_18_v0.0.43-dev2_full-batch3_b55a5ce |
 | From commit | source b55a5ce, engine b55a5ce, CHIM world b55a5ce |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-18 | v0.0.43-dev2 | noticed | 2026_10_18_v0.0.43-dev2_full-batch3_b55a5ce | - | - | - | maintainer | - |
+| 2026-10-18 18:18 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer pinned it: Daedric pillar x/ex_dae_pillar_01@s1 (model 102), placement 394489, ref 77482, placement local 849 -376 552, yaw -43; floating in the air |
+| 2026-10-19 | v0.0.43 | filed | - | - | - | - | the maintainer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

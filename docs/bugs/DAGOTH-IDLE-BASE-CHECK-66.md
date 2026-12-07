@@ -4,16 +4,22 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 14 November 2026, in v0.0.66-dev2 |
+| Status | Fixed, since 15 November 2026, in v0.0.66-dev4 |
+| Last checked | 14 November 2026, in v0.0.66-dev2, a build, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a build, v0.0.66-dev2 build 2026_11_14_v0.0.66-dev2_full-v0.0.66-dev2_3988c6e, 14 November 2026. |
+| Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | By someone not recorded, on 15 November 2026, time not recorded, in v0.0.66-dev4; the maintainer's approval not recorded; fixed (7a18e29) |
 | Where | The image stage: the payload pre-flight's actor-frames check (tools/actor_frames.py) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 14 November 2026, in v0.0.66-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.66-dev2 |
 | Severity | high: it stopped the dev2 build in its last stage |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Fix commit | `7a18e299` |
-| Fixed on | 2026-11-14 |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 1cbb84c |
 | CHIM engine version | none: legacy engine |

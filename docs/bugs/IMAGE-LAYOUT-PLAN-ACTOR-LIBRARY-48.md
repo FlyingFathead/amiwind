@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 22 October 2026, in v0.0.48-dev2 |
+| Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
+| Last checked | 22 October 2026, in v0.0.48-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.48-dev2 (23 releases); the last look: first noticed, 22 October 2026. |
+| Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.48 |
+| Closed | Not closed |
 | Where | tools/payload_preflight.py check_disk_layout: DH0 plan without the installed actor library |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 22 October 2026, in v0.0.48-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.48-rc1 (last seen) |
 | Severity | high: every MiniWind build with the actor table on (the default) stops at the end of its image step |
 | Family | Disk images, partitions and launchers (`disk-image-layout`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | 2026_10_22_v0.0.48-dev2_miniwind-balmora-rooms-bsp_dd768704 |
 | From commit | source dd76870, engine dd76870, CHIM world dd76870 |
 | CHIM engine version | CHIM 0.2.1, engine dd76870, world format 0.7 |

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 20 November 2026, in v0.0.67 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 20 November 2026 15:37 UTC, in v0.0.67, a report |
+| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a sighting, 20 November 2026. |
+| Filed | By the maintainer, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
+| Closed | Not closed |
 | Where | Ascadian Isles Region, cell 0,-6, near the coast (global position 2047 -46474) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 20 November 2026, in v0.0.67 |
 | Reproduction | once |
 | Duplicate of | no |
 | Persists in | v0.0.67 (last seen) |
 | Severity | high: the player is attacked by copies of one creature, each with its own health, and the combat music does not end; the cause is not known yet |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | v0.0.67 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-20 | v0.0.67 | noticed | v0.0.67 | - | - | - | maintainer | - |
+| 2026-11-20 17:37 +0200 | v0.0.67 | seen again | - | - | - | - | - | Both mudcrabs left empty corpses, while the mudcrab record carries crab meat; whether creature inventories reach a spawned creature is checked with this entry. |
+| 2026-11-21 | v0.0.68-dev3 | filed | - | - | - | - | the maintainer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

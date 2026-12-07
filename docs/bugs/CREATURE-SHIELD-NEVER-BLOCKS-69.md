@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 27 November 2026, in v0.0.69-dev5 |
+| Status | Open, since 27 November 2026, in v0.0.69-dev5 |
+| Last checked | 27 November 2026, in v0.0.69-dev5, a report (time not recorded) |
+| Status reason | Fixed in source in v0.0.70-dev6 (cc634a47), 29 November 2026; not in a release yet. |
+| Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | Not closed |
 | Where | fights against creatures with the weapon and shield flag that carry a shield |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev5 (last seen) |
 | Severity | low: golden saints, goblins and skeleton champions are easier to hit than in the original |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source 6bbf562, engine 6bbf562, CHIM world 6bbf562 |
 | CHIM engine version | CHIM 0.2.2, engine 6bbf562, world format 0.11 |

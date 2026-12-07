@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 21 October 2026, in v0.0.46 |
+| Status | Fixed, since 28 October 2026, in v0.0.54 |
+| Last checked | 25 October 2026 14:33 UTC, in v0.0.51, a report |
+| Status reason | Fixed in v0.0.54-dev1; no check of the fix is recorded. |
+| Filed | By the maintainer, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
+| Closed | By someone not recorded, on 28 October 2026, time not recorded, in v0.0.54; the maintainer's approval not recorded; fixed |
 | Where | Converted interiors with original small mushrooms (Addamasartus, Vivec plazas) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 21 October 2026, in v0.0.46 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.54-dev1 |
@@ -23,6 +29,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-21 | v0.0.47-dev3 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-21 | v0.0.46 | noticed | v0.0.46 | - | - | - | maintainer | - |
+| 2026-10-25 16:33 +0200 | v0.0.51 | seen again | - | - | - | - | - | Maintainer: the mushrooms in Vivec, St. |
+| 2026-10-28 | v0.0.54 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

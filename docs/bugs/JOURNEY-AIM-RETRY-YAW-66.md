@@ -4,15 +4,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 15 November 2026, in v0.0.66-dev5 |
+| Status | Fixed, since 28 November 2026, in v0.0.70-dev1 |
+| Last checked | 28 November 2026, in v0.0.69, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872), 28 November 2026. |
+| Filed | By a build check, on 16 November 2026, time not recorded, in v0.0.66-dev10 |
+| Closed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1; the maintainer's approval not recorded; fixed |
+| Reopened | &bull; 15 November 2026, time not recorded, version v0.0.66-dev10 |
 | Where | tools/engine_smoke.py (face and aimed); tests/sessions/journey_opening.txt step 9 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 15 November 2026, in v0.0.66-dev5 |
 | Reproduction | once |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.67-dev3 |
 | Severity | high: Regressed in v0.0.66-dev10 (was medium): part B of the journey stopped in step 9 and its later checks never ran |
 | Family | Gates, CI and tests (`tests-ci`) |
-| Came back (regression) | in v0.0.66-dev10 (fixed in v0.0.66-dev6 before) |
+| Feature | The builder, its caches and the gates (`builder`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.66-dev6 (commit not recorded) and v0.0.66-dev10 (commit not recorded) |
 | Playtest version | 2026_11_15_v0.0.66-dev5 |
 | From commit | source and engine 1427e0d |
 | CHIM engine version | none: legacy engine |
@@ -29,6 +38,22 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | shipped | the v0.0.67-dev3 build | v0.0.67-dev3 (a375b13f, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 | the delivered line holds 2d772eb7d (journey step 9 walks to the door before it aims), which the v0.0.67-dev2 build 0d6f7ab7 does not | the journey fix reached the line every delivery since runs |
 | confirmed by a test | the opening journeys | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | journey step 9 of all 15 delivered builds from v0.0.68-dev8 to v0.0.69 passed: the eye read back after the walk, the aim taken from it (twice re-aimed after the eye moved), the door 113833 under the use key on the first aim in 13 runs and the fourth in two, never the thirteen retries | the journey aims from where the player stands and reaches the door; a test tool fix, the journey's own runs show it |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-15 | v0.0.66-dev5 | noticed | 2026_11_15_v0.0.66-dev5 | - | - | - | test | - |
+| 2026-11-15 | v0.0.66-dev10 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.66-dev6 (commit not recorded) and v0.0.66-dev10 (commit not recorded). |
+| 2026-11-16 | v0.0.66-dev10 | filed | - | - | - | - | a build check | - |
+| 2026-11-28 | v0.0.70-dev1 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| unknown | v0.0.66-dev6 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 15 November 2026, time not recorded | v0.0.66-dev10 | Came back between v0.0.66-dev6 (commit not recorded) and v0.0.66-dev10 (commit not recorded) | not recorded | The v0.0.66-dev10 opening journey stopped part B in step 9: neither the use key's focus nor the crosshair's pick was on the door 113833 in 13 tries around pitch 9.0 and yaw 270.7; the dev7 and dev9 journeys had passed step 9, the dev11 ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -189,6 +214,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [GATE-SUITE-WRITABLE-32](GATE-SUITE-WRITABLE-32.md): The test suite needs a writable source copy and an executable /tmp; the documented command does not say so
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

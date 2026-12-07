@@ -3743,6 +3743,7 @@ def finalize_image(args):
             print(f"[chim] frame-map heap {name}: zone {m['zone_bytes']} B (after the map {m['after_zone_bytes']} B), "
                   f"active ring {m['peak_bytes']} / load ring {m['load_ring']['peak_bytes']} of {m['budget_bytes']} B, "
                   f"streamed models {m['streamed_bytes']} B, largest block {m['largest_block_bytes']} B", flush=True)
+        sol = layer_stores = None
         if getattr(args, 'chim_sol_world', None):
             # TEST BUILDS ONLY (--chim-sol-test): the Bloodmoon layer's frames as the store chimsol (chim.sol_test),
             # after the base frame-map heap check (it reads every frame map against the base world); the layer's
@@ -3764,8 +3765,6 @@ def finalize_image(args):
             if module_record is not None:
                 sol['solstheim_module'] = module_record
                 print('[chim] the Solstheim test store: %s' % module_record['text'], flush=True)
-            (out/'chim-sol-image.json').write_text(json.dumps(sol, indent=1, sort_keys=True)+'\n', encoding='utf-8',
-                                                   newline='\n')
         if getattr(args, 'chim_layer_world', None):
             # the selected expansion layers' stores, one per layer (tools/chim/layer_stores.py); none = no change
             from chim.layer_stores import install as install_layer_stores
@@ -3782,6 +3781,20 @@ def finalize_image(args):
                         sum(1 for a in with_actors if a.get('placed')),
                         sum(len(a.get('deferred') or ()) for a in with_actors),
                         sum(len(a.get('left_out') or ()) for a in with_actors)), flush=True)
+        # PALETTE-PER-AREA-72: the palette sets of the areas in this image (tools/palette_sets.py,
+        # config/palette-sets.json): the frame maps of a set's stores get "_chim_palette" beside "_chim_world" (the
+        # stores' records follow the rewritten maps), and gfx/palsetNNN.aps is written for every set an area asks for
+        from palette_sets import install as install_palette_sets, text as palette_sets_text
+        palette_sets = install_palette_sets(
+            boot/'id1', records=[m for record in [sol, *(layer_stores or [])] if record for m in record.get('maps') or []])
+        if palette_sets['sets'] or palette_sets['not_in_image']:
+            print(palette_sets_text(palette_sets), flush=True)
+        (out/'palette-sets.json').write_text(json.dumps(palette_sets, indent=1, sort_keys=True)+'\n', encoding='utf-8',
+                                             newline='\n')
+        if sol is not None:
+            (out/'chim-sol-image.json').write_text(json.dumps(sol, indent=1, sort_keys=True)+'\n', encoding='utf-8',
+                                                   newline='\n')
+        if layer_stores is not None:
             (out/'chim-layer-stores.json').write_text(json.dumps(layer_stores, indent=1, sort_keys=True)+'\n',
                                                       encoding='utf-8', newline='\n')
         if chim_frames['region_maps'] and getattr(args, 'data_files', None) and getattr(args, 'chim_world', None):

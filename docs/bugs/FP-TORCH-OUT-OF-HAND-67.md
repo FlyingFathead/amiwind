@@ -4,17 +4,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Fixed, since 20 November 2026, in v0.0.67 |
+| Last checked | 19 November 2026, in v0.0.67-dev3, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.67-dev3 (a375b13f), 19 November 2026. |
+| Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | By someone not recorded, on 20 November 2026, time not recorded, in v0.0.67; approved by the maintainer; fixed (6e7111d) |
 | Where | first-person view with a torch equipped (the debug torch from dbg give and another torch kind), seen looking down in the West Gash (cell -8,17): the torch stands as a long stick away from the left hand; in third person the same torch is held correctly |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.67-dev3 |
 | Severity | medium: the held light, a constant sight in caves and at night, looks detached from the hand |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Lights that can be carried (`carried-lights`) |
 | Fix commit | `6e7111d3` |
-| Fixed on | 2026-11-18 |
 | Planning item | `FP-TORCH-OUT-OF-HAND-67` |
+| Regression guard | look book [HELD-LIGHT-IN-HAND](../lookbook/HELD-LIGHT-IN-HAND.md); test `tests/test_fp_held_item.py::OnePlacement.test_the_light_is_placed_on_the_left_hand_bone_and_nothing_else` ([regression markers](../LOOKBOOK.md#regression-markers)) |
 | Playtest version | v0.0.67-dev2 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

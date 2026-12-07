@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 7 November 2026, in v0.0.61 |
+| Status | Open, since 7 November 2026, in v0.0.61 |
+| Last checked | 4 December 2026 00:33 UTC, in v0.0.72-dev1, a report |
+| Status reason | Fixed in source in v0.0.72-dev5 (054658e7, after v0.0.72-dev4), 5 December 2026; not in a release yet. |
+| Filed | By the developer, on 7 November 2026, time not recorded, in v0.0.62-dev1 |
+| Closed | Not closed |
 | Where | The intro scene's rooms (tools/prepare_balmora_interiors.py): 4 levelled creature references |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.61 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.61 (last seen) |
 | Severity | medium: Two rooms near the start of the game have no creature where the original rolls one at the player's level |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Spawning by script (`spawning`) |
 | Playtest version | v0.0.61 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -39,6 +46,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev5 (054658e7, after v0.0.72-dev4) | 2026-12-05 | gate 15681 | The Seyda Neen and Balmora town stages now write their rooms' levelled and placed creatures, and no town setting leaves a Vivec resident out; the nine room actors the build missed are placed. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-07 | v0.0.62-dev1 | filed | - | - | - | - | the developer | - |
+| 2026-11-07 | v0.0.61 | noticed | v0.0.61 | - | - | - | developer | - |
+| 2026-11-27 01:57 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | Seen again in v0.0.69-dev5: the rooms of Seyda Neen and Balmora that the two town stages convert still carry no levelled creature points; four points are missing (Addamasartus one, Tharys Ancestral Tomb three). |
+| 2026-11-27 04:46 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | Also in v0.0.69-dev5: the same town-stage rooms leave out their three placed rats (a Balmora house and its storage), for the same reason: these rooms get no creature points. |
+| 2026-12-04 02:33 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | A whole-world count of the build finds the same rooms still without their four levelled creature points and their three rats; every other placed creature and levelled point of the game is in the build. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

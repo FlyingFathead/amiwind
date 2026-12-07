@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: first noticed, 18 November 2026. |
+| Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | the room Ghostgate, Tower of Dusk, seen from where a teleport into the room sets the player (local -3 0 -15, looking north) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | high: the first view of the room is a dark wall and flat pale areas where walls and floor should be; the room cannot be read |
 | Family | Town and interior import (`town-import`) |
+| Feature | Day, night and sky (`day-night`) |
 | Playtest version | 2026_11_18_v0.0.67-dev2_full-mournhold-module-test3_104174c |
 | From commit | source and engine 104174c |
 | CHIM engine version | none: legacy engine |

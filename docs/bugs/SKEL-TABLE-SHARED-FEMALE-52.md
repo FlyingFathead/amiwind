@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 26 October 2026, in v0.0.52-dev1 |
+| Status | Unknown (stale), since 29 October 2026, in v0.0.55 |
+| Last checked | 26 October 2026, in v0.0.52-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.52-dev1 (19 releases); the last look: first noticed, 26 October 2026. |
+| Filed | By the developer, on 26 October 2026, time not recorded, in v0.0.52 |
+| Closed | Not closed |
 | Where | tools/skeletal_actor.py GAME_TABLES; engine aw_skel_load.c |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 October 2026, in v0.0.52-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.52-dev1 (last seen) |
 | Severity | medium: About half a MiB of the room bank Akulakhan s Chamber needs at 32 MB (SKEL-HEAP-ACCOUNTING-52) |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | Animation (`animation`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_26_v0.0.52-dev1_dev1-try10_b5eb61b7 |
 | From commit | source b5eb61b, engine b5eb61b, CHIM world b5eb61b |

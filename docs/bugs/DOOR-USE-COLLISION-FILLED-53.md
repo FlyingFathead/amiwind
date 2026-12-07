@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 26 October 2026, in v0.0.53-dev2 |
+| Status | Fixed, since 28 October 2026, in v0.0.54 |
+| Last checked | 26 October 2026, in v0.0.53-dev2, a report (time not recorded) |
+| Status reason | Fixed in v0.0.54-dev2; no check of the fix is recorded. |
+| Filed | By a build check, on 27 October 2026, time not recorded, in v0.0.53 |
+| Closed | By someone not recorded, on 28 October 2026, time not recorded, in v0.0.54; the maintainer's approval not recorded; fixed |
 | Where | CHIM collision at load doors: tower and fort hulls, terrain chunks (region frames) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 October 2026, in v0.0.53-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.54-dev2 |

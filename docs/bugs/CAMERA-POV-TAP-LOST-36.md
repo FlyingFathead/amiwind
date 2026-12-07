@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 11 October 2026, in v0.0.36-dev5 |
+| Status | Fixed, since 11 October 2026, in v0.0.36 |
+| Last checked | 11 October 2026, in v0.0.36-dev5, a report (time not recorded) |
+| Status reason | Fixed in v0.0.36; no check of the fix is recorded. |
+| Filed | By a build check, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36; the maintainer's approval not recorded; fixed |
 | Where | Engine: Toggle POV key handling (aw_view.c) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 October 2026, in v0.0.36-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.36 |

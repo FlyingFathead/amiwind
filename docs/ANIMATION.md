@@ -1,6 +1,6 @@
 # Character animation
 
-_Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
+_Last updated with AmiWind v0.0.72-dev6 (6 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -178,6 +178,18 @@ Written beside each model as `<model>.anm` (one line):
 
 Readers skip words they do not know, so the combat layout reader and the kit
 reader share the format.
+
+The engine takes a group of at most 255 frames (`AW_ANIM_GROUP_FRAMES`, the
+range of its count); a layout with a longer group is refused whole. It was 64
+until a creature table sampled faster than 8 frames a second needed longer
+groups: the Heart of Lorkhan's table runs at 24 frames a second
+(`tools/creature_tables.py` `RATES`), so its death spin keeps its turn, and its
+idle and death groups are 102 and 103 frames. The builder lets a creature
+table's group run to 255 (`creature_tables.LAYOUT_MAX`, and the payload's frame
+check for a skeletal actor); an alias model's group and an NPC table's group
+stay within 64. A build bakes every model of `RATES` at its start (the early
+check `creature-table-rates`, about 5 seconds for the Heart). Events and
+footsteps play on a group's frames 0 to 31 only.
 
 ## Engine
 

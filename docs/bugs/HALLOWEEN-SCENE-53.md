@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 26 October 2026, in v0.0.52 |
+| Status | Unknown (stale), since 29 October 2026, in v0.0.55 |
+| Last checked | 26 October 2026, in v0.0.52, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.52 (19 releases); the last look: first noticed, 26 October 2026. |
+| Filed | By the maintainer, on 27 October 2026, time not recorded, in v0.0.53 |
+| Closed | Not closed |
 | Where | dbg halloween (aw_halloween.c), tools/halloween_cast.py, --miniwind-halloween |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 October 2026, in v0.0.52 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.52 (last seen) |
 | Severity | medium: A dated request (Friday 31 October 2026) and the first creatures on skeletal tables |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | AmiWind's extras: the arena, DemoWind and the other additions of our own (`extras`) |
 | Playtest version | v0.0.53-dev-source-eb5511aa |
 | From commit | source eb5511a, engine eb5511a, CHIM world eb5511a |
 | CHIM engine version | CHIM 0.2.2, engine eb5511a, world format 0.13 |

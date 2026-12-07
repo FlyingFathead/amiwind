@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 10 November 2026, in v0.0.64-dev2 |
+| Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
+| Last checked | 10 November 2026, in v0.0.64-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.64-dev2 (7 releases); the last look: a sighting, 10 November 2026. |
+| Filed | By a build check, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
+| Closed | Not closed |
 | Where | engine/aga/src/aw_world.c load_directory, AW_TerrainId; the builder writing world/regions.awr |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 November 2026, in v0.0.64-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.64-dev2 (last seen) |
 | Severity | medium: no HUD names, weather or hand-over rows for Solstheim cells |
 | Family | CHIM world streamer (`chim-streamer`) |
+| Feature | Tribunal and Bloodmoon (`expansions`) |
 | CHIM | Engine streaming and memory ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_11_10_v0.0.64-dev2_miniwind-solstheim |
 | From commit | source 21b15b2, engine 21b15b2, CHIM world 21b15b2 |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-10 | v0.0.64-dev3 | filed | - | - | - | - | a build check | - |
+| 2026-11-10 | v0.0.64-dev2 | noticed | 2026_11_10_v0.0.64-dev2_miniwind-solstheim | - | - | - | build | - |
+| 2026-11-10 | v0.0.64-dev2 | seen again | - | - | - | - | - | Seen in game: on the Solstheim test frame -23,20 the HUD reads "Vvardenfell / Region unavailable"; it should name the island (Solstheim) and the cell's region from Bloodmoon.esm (Brodir Grove for this cell). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -167,6 +182,7 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 - [IMAGE-ROOM-MAPS-SKIP-PASSES-48](IMAGE-ROOM-MAPS-SKIP-PASSES-48.md): CHIM rooms were installed before the image passes that write a room worldspawn, so CHIM room maps would miss interior sky, hand metadata and cell numbers
 - [OCEAN-APRON-EXPANSION-HEIGHTLESS-68](OCEAN-APRON-EXPANSION-HEIGHTLESS-68.md): The world build stops on an expansion land record without heights next to the open sea
 - [OUTDOOR-DISABLE-NOT-HIDDEN-68](OUTDOOR-DISABLE-NOT-HIDDEN-68.md): Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light
+- [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md): In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full
 - [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): The in-game world map covers Vvardenfell only
 
 Related bugs in other categories:

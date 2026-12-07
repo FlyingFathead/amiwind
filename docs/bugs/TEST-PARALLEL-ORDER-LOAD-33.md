@@ -16,14 +16,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | gate:suite |
-| First noticed | 9 October 2026, in v0.0.33-rc1 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 23 November 2026 08:34 UTC, in v0.0.68-dev9, a report |
+| Status reason | Not seen or checked since v0.0.68-dev9 (3 releases); the last look: a sighting, 23 November 2026. |
+| Filed | By a build check, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | Not closed |
 | Where | tests/test_build_parallel.py test_processes_keep_order_and_limit_nested_threads |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-rc1 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.33-rc1, v0.0.36-dev3 (last seen) |
 | Severity | low: A gate can fail on host load alone; the worker pool itself is not wrong. |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 8e63dd9 |
 | CHIM engine version | none: legacy engine |
@@ -33,6 +40,18 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-09 | v0.0.33-rc1 | noticed | source | - | - | - | gate:suite | - |
+| 2026-10-09 | v0.0.33-rc1 | seen again | - | - | - | - | - | gate 1051 failed test_processes_keep_order_and_limit_nested_threads (all nine results from one worker) |
+| 2026-10-10 | v0.0.35 | filed | - | - | - | - | a build check | - |
+| 2026-10-11 00:35 +0300 | v0.0.36-dev3 | seen again | - | - | - | - | - | gate 1782 failed, time approximate (first registered as TEST-PARALLEL-ORDER-FLAKY-36) |
+| 2026-10-11 01:10 +0300 | v0.0.36-dev3 | seen again | - | - | - | - | - | gate 1786 failed, time approximate; gates 1783, 1785 and 1787 passed (first registered as TEST-PARALLEL-ORDER-FLAKY-36) |
+| 2026-11-20 16:59 +0200 | v0.0.68-dev1 | seen again | - | - | - | - | - | Seen again: the pool order test failed once in a gate while other gates loaded the machine, and passed when run again. |
+| 2026-11-23 10:34 +0200 | v0.0.68-dev9 | seen again | - | - | - | - | - | The pool order test failed once more in a gate while another gate shared the machine; the commit under test does not touch the build pool. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -188,6 +207,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

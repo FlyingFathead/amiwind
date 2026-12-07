@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 29 October 2026, in v0.0.56-dev1 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 26 November 2026 22:55 UTC, in v0.0.68, a report |
+| Status reason | Not seen or checked since v0.0.68 (3 releases); the last look: a sighting, 26 November 2026. |
+| Filed | By the maintainer, on 30 October 2026, time not recorded, in v0.0.56 |
+| Closed | Not closed |
 | Where | Amiberry 8.5.0 on a Raspberry Pi 4 with cpu_threaded=true; dbg aw hors 0, Seyda Neen |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 29 October 2026, in v0.0.56-dev1 |
 | Reproduction | once |
 | Duplicate of | no |
 | Persists in | v0.0.56-dev1 (last seen) |
 | Severity | critical: the game stops for good during a load (the maintainer rated it critical); the cause, emulator mode or engine, is not known yet |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 | Playtest version | 2026_10_29_v0.0.56-dev1_full-dev1-arenapit_5406920 |
 | From commit | source 5406920, engine 5406920, CHIM world 5406920 |
 | CHIM engine version | CHIM 0.2.2, engine 5406920, world format 0.11 |
@@ -31,6 +38,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-29 | v0.0.56-dev1 | noticed | 2026_10_29_v0.0.56-dev1_full-dev1-arenapit_5406920 | - | - | - | maintainer | - |
+| 2026-10-30 | v0.0.56 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-30 14:58 +0200 | v0.0.57-dev2 | seen again | - | - | - | - | - | FS-UAE JIT, 32 MB Fast, dev2 image d725e23: crash R_DrawSprite: Bad sprite type 1073750932 just after the Gnisis region load (first-presented), in a settlement sweep; the same teleport passed in the dev2 sweep an hour earlier, so not every ... |
+| 2026-11-27 00:55 +0200 | v0.0.68 | seen again | - | - | - | - | - | Seen again on the v0.0.68 release image: right after a teleport the Water Walking cast effect left out its two sprites once, their sprite data not loaded. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 22 October 2026, in v0.0.47-dev2 |
+| Status | Unknown (stale), since 24 October 2026, in v0.0.50 |
+| Last checked | 22 October 2026, in v0.0.47-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.47-dev2 (24 releases); the last look: first noticed, 22 October 2026. |
+| Filed | By the maintainer, on 24 October 2026, time not recorded, in v0.0.48 |
+| Closed | Not closed |
 | Where | player movement (sv_phys.c SV_WalkMove, aw_walk.c, quakedef.h AW_WALKABLE_Z) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 22 October 2026, in v0.0.47-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.47-dev2 (last seen) |
 | Severity | medium: The engine's step and slope rules differ from the game's (9 of 25 synthetic cases), so stair traversal could not be proven from the data and was walked |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 | CHIM | Stairs and collision on CHIM worlds ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_21_v0.0.47-dev2_dev2-try3_c20bc0d8 |
 | From commit | source c20bc0d, engine c20bc0d, CHIM world c20bc0d |
@@ -21,6 +28,22 @@
 <!-- END GENERATED FACTS -->
 
 _Last updated with AmiWind v0.0.48-dev2 (22 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Status: 22 October 2026](#status-22-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 22 October 2026
 

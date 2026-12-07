@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 10 November 2026, in v0.0.64-dev1 |
+| Status | Open, since 10 November 2026, in v0.0.64-dev1 |
+| Last checked | 27 November 2026 21:44 UTC, in v0.0.69-dev7, a report |
+| Status reason | Fixed in source in v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6), 6 December 2026; not in a release yet. |
+| Filed | By a build check, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
+| Closed | Not closed |
 | Where | tests.test_stage_key_coverage PoolSceneWriteTests, run outside the gate |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 November 2026, in v0.0.64-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.64-dev1 (last seen) |
 | Severity | low: a worker running the test by hand gets a false failure |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | v0.0.64-dev1 |
 | From commit | source and engine e6e5652 |
 | CHIM engine version | none: legacy engine |
@@ -22,10 +29,25 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6) | 2026-12-06 | gate 16600 | The pool scene resume test appends a statement instead of a comment, so it re-runs the scene chain stage in every container. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-10 | v0.0.64-dev3 | filed | - | - | - | - | a build check | - |
+| 2026-11-10 | v0.0.64-dev1 | noticed | v0.0.64-dev1 | - | - | - | test | - |
+| 2026-11-27 23:44 +0200 | v0.0.69-dev7 | seen again | - | - | - | - | - | Seen again on the v0.0.69 dev line: the pool-mode resume test fails when run directly in the shell container on two different branches, unchanged by either branch's change. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-10: reported in v0.0.64-dev1
 - 2026-11-27 23:44 +0200: seen again in v0.0.69-dev7: Seen again on the v0.0.69 dev line: the pool-mode resume test fails when run directly in the shell container on two different branches, unchanged by either branch's change.
+- 2026-12-06: fixed in source: a gated commit, v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6); gate 16600: The pool scene resume test appends a statement instead of a comment, so it re-runs the scene chain stage in every container.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -109,6 +131,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

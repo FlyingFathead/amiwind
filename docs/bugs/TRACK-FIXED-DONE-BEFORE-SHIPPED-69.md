@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | gate:pregate |
-| First noticed | 27 November 2026, in v0.0.69-dev6 |
+| Status | Open, since 27 November 2026, in v0.0.69-dev6 |
+| Last checked | 6 December 2026 16:12 UTC, in v0.0.72-dev7, a report |
+| Status reason | Seen within the last 3 releases: last seen 6 December 2026, in v0.0.72-dev7. |
+| Filed | By a build check, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | Not closed |
 | Where | the tracker intake's fix step and the tracker check |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 November 2026, in v0.0.69-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev6 (last seen) |
 | Severity | medium: every worker's gate on the line is refused until someone writes a note by hand |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
+| Feature | The Toolkit and the project's tools (`tooling`) |
 | Playtest version | v0.0.69-dev7 line |
 | From commit | source 311d19d, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine unknown, world format unknown |
@@ -19,6 +26,25 @@
 | Platform or emulator | unknown (a tooling fault, not seen on an emulator) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-27 | v0.0.69-dev6 | filed | - | - | - | - | a build check | - |
+| 2026-11-27 | v0.0.69-dev6 | noticed | v0.0.69-dev7 line | - | - | - | gate:pregate | - |
+| 2026-12-06 18:12 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | Seen again while settling old work items: closing an item marked it done while two of its bug entries were only fixed in source, with no shipped build recorded, until shipped steps were added. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-27: reported in v0.0.69-dev6
+- 2026-12-06 18:12 +0200: seen again in v0.0.72-dev7: Seen again while settling old work items: closing an item marked it done while two of its bug entries were only fixed in source, with no shipped build recorded, until shipped steps were added.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -97,6 +123,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69](MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69.md): The script tracker lists two add-on scripts as placed only in cells the image does not carry, although their cells are in the image: scripts with no function have no binding, and only bindings were counted
 - [MWSCRIPT-TRACKER-EFFECT-ROWS-STALE-69](MWSCRIPT-TRACKER-EFFECT-ROWS-STALE-69.md): The script tracker's effect table still describes a function as it was before its fix
 - [MWSCRIPT-TRACKER-MAIN-INERT-63](MWSCRIPT-TRACKER-MAIN-INERT-63.md): The script tracker called Main named by nothing, although the game always starts it and AmiWind carries its work
+- [NOTES-MWSCRIPT-MEASURE-NO-IMAGE-72](NOTES-MWSCRIPT-MEASURE-NO-IMAGE-72.md): A snapshot's notes step measured the script feature page without the previous build's image, so the add-on scripts read as not in the image and the gate's script feature test failed
 - [NOTIFY-REFUSED-MESSAGE-SHOWN-SENT-70](NOTIFY-REFUSED-MESSAGE-SHOWN-SENT-70.md): The notification tool reported a refused message as sent
 - [OPENING-WORKER-BASE-RELEASE-VERSION-TRACKER-REFUSAL-70](OPENING-WORKER-BASE-RELEASE-VERSION-TRACKER-REFUSAL-70.md): Worker branches of a newly opened development line were stopped at the pre-gate check by tracker changes made after the release, because their base still carried the release version and the release's copy of the register
 - [PACKAGE-PORTABILITY-28](PACKAGE-PORTABILITY-28.md): Rebundled ZIPs lost exec modes; Windows path aliases accepted
@@ -109,10 +136,12 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [PUBLIC-REFERENCE-SCREENSHOT-40](PUBLIC-REFERENCE-SCREENSHOT-40.md): Original-game reference screenshot included in the public source list
 - [README-STATUS-STALE-SCATTERED-68](README-STATUS-STALE-SCATTERED-68.md): The main page's status section is stuck at the previous release and several of its claims no longer match the bug tracker
 - [RECALL-INDEX-REDACTS-PROSE-70](RECALL-INDEX-REDACTS-PROSE-70.md): The project's search index blanked ordinary words that followed words such as secret, token or password
+- [RECALL-QUERY-CRASH-COPIES-COUNT-72](RECALL-QUERY-CRASH-COPIES-COUNT-72.md): A query of the project's search index stopped once with an error while counting the copies of a hit; the same query answered when it was repeated
 - [REGISTER-ADD-NO-RELEASE-ROW-48](REGISTER-ADD-NO-RELEASE-ROW-48.md): bug_register.py add does not list a new report page in tools/release-files.json or write its contents list: the v0.0.48 final gate failed on both
 - [REGISTER-CONCURRENT-WRITE-LOST-67](REGISTER-CONCURRENT-WRITE-LOST-67.md): Two register writes at the same time in one checkout lose an entry: the later writer saves the register from a copy read before the earlier writer's change
 - [REGISTER-COPY-DROPS-MERGED-README-70](REGISTER-COPY-DROPS-MERGED-README-70.md): Copying the register's pages into a release line replaced the bug tracking page whole and dropped a rule paragraph that a merged branch had added to it
 - REGISTER-DEFERRAL-EXPIRES-53 (no report page): A maintainer deferral naming a release (deferred to v0.0.52) still counted as a reason inside that release, so deferrals never expired
+- [REGISTER-LIST-PAGES-REINDENT-72](REGISTER-LIST-PAGES-REINDENT-72.md): Listing a new report page rewrites the whole release file list in a different indent
 - [REGISTER-REGRESSION-HANDLER-52](REGISTER-REGRESSION-HANDLER-52.md): Requested: a bug that comes back after it was fixed or closed must be found and reopened as a regression, never registered again as new
 - [REGISTER-REPORT-PERSISTS-STALE-64](REGISTER-REPORT-PERSISTS-STALE-64.md): bug_register.py report records a new sighting but leaves the versions the bug persists in unchanged
 - [REGISTER-STATUS-SINCE-NOT-SHOWN-72](REGISTER-STATUS-SINCE-NOT-SHOWN-72.md): A bug page does not say at the top whether the bug is open, fixed or closed or since when, and fixed or closed bugs still head their page and the register's list as persisting
@@ -124,6 +153,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69](RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69.md): The release route skipped the step that records which work items a release carries, without a message, when it was started without that step's two arguments
 - [RELEASE-WORKING-VERSION-ISOLATION-39](RELEASE-WORKING-VERSION-ISOLATION-39.md): Publishing an earlier release reads the next development version record
 - [RELEASE-WS-BASELINE-VERSION-33](RELEASE-WS-BASELINE-VERSION-33.md): Every new VERSION failed the whitespace preflight until a docs/PATCH-v<VERSION>.json was made by hand
+- [ROADMAP-HEADLINE-SPACES-DROPPED-ON-FAULT-72](ROADMAP-HEADLINE-SPACES-DROPPED-ON-FAULT-72.md): The road's first line stops saying that every space is in the game when an open fault holds a land row at partial
 - [ROOM-RESIDENTS-NOT-CACHED-48](ROOM-RESIDENTS-NOT-CACHED-48.md): The room stages bake every resident again on every run: 26 s of a 39 s rerun with every room unit reused
 - [ROUTE-UPLOAD-AFTER-PUSH-67](ROUTE-UPLOAD-AFTER-PUSH-67.md): The release route's upload to the download site is refused when the release was published on the code host first
 - [SESSION-AW-VIEW-IN-SOLID-54](SESSION-AW-VIEW-IN-SOLID-54.md): The session tooling's aw_view puts the camera outside the room or inside a wall without a warning
@@ -138,6 +168,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TEST-CHIMPORT-POOL-COPY-MODE-48](TEST-CHIMPORT-POOL-COPY-MODE-48.md): test_chimport_pool's copy-mode reuse test fails in the gate container: the units are computed again
 - TEST-TOOLKIT-LINE-TIED-VERSION-49 (no report page): The Toolkit fold test tied the Toolkit line (Last updated with AmiWind vX) to VERSION: the v0.0.50-dev1 bump failed gate 3840 although the Toolkit had not changed
 - [TODO-CHECK-SCRATCH-COPY-69](TODO-CHECK-SCRATCH-COPY-69.md): The work-list check kept the checked copy of a test list under the name of a real list, so a later check of a real list with that name would report items as lost
+- [TODO-SHIPPED-COUNTS-REVERTED-MERGE-72](TODO-SHIPPED-COUNTS-REVERTED-MERGE-72.md): The tracker step of a delivery marks an item shipped when its merge is in the range even though the merge was reverted
 - [TODO-STARTED-EMPTY-BLOCKS-START-72](TODO-STARTED-EMPTY-BLOCKS-START-72.md): Setting a work item in progress is refused when the item carries an empty start time
 - [TOOLING-HEADLESS-BROWSER-31](TOOLING-HEADLESS-BROWSER-31.md): No headless browser in the Docker images: Toolkit screenshots cannot be made in Docker
 - TOOLKIT-COPY-ONE-CELL-57 (no report page): The world map's copy-cells button is disabled when only one cell is clicked
@@ -174,9 +205,12 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TRACK-INTAKE-QUEUE-TIMEOUT-69](TRACK-INTAKE-QUEUE-TIMEOUT-69.md): Filings into the bug tracker queue behind each other and are refused after fifteen minutes when several are made at once
 - [TRACK-LOOKUP-RECALL-AGE-MINUTES-UNREAD-70](TRACK-LOOKUP-RECALL-AGE-MINUTES-UNREAD-70.md): The intake's look-up said the search index stated no age whenever the index was two minutes or more old
 - [TRACK-NEW-REGISTER-BEFORE-TODO-68](TRACK-NEW-REGISTER-BEFORE-TODO-68.md): A fault filed through the tracker intake stays without its planning item while the register renders, and an item made by hand in that time makes the intake refuse its own item as a duplicate
+- [TRACK-PROBE-NO-FEATURE-TREE-72](TRACK-PROBE-NO-FEATURE-TREE-72.md): A fault filed while the register is busy is refused because the form check cannot read the feature tree
+- [TRACK-PROBE-SCRATCH-INDEXERROR-72](TRACK-PROBE-SCRATCH-INDEXERROR-72.md): The early check of a new bug report on a scratch copy of the register stopped with an index error for every report, so reports reached the register without that check
 - [TRACK-RECEIPT-WORDS-HOLD-DESCRIPTIONS-70](TRACK-RECEIPT-WORDS-HOLD-DESCRIPTIONS-70.md): The end-of-turn tracker check held turns on plain descriptions of the trackers as if they claimed a filing without a ticket
 - [TRACK-SEEN-AFTER-FIX-OLD-STEPS-70](TRACK-SEEN-AFTER-FIX-OLD-STEPS-70.md): A bug still open with the steps of its fix and seen again after that fix kept the old steps as its current fix
 - [TRACK-SELFTEST-TICKETS-REACH-RECEIPT-70](TRACK-SELFTEST-TICKETS-REACH-RECEIPT-70.md): The tracker intake's self-test printed its test filings as real ticket lines, and the receipt check took them for real ones
+- [TRACK-STEP-BATCH-SHARED-FILE-RACE-72](TRACK-STEP-BATCH-SHARED-FILE-RACE-72.md): Two batches of closure steps waiting for the register at the same time overwrote each other's list, so one batch's steps were applied under the other's name and one step was lost
 - [TRACK-STEP-PRIVATE-PATH-NOT-REFUSED-69](TRACK-STEP-PRIVATE-PATH-NOT-REFUSED-69.md): A private folder path in a closure step's text reaches the public bug pages; only the release check stops it
 - [TRACK-STEP-REFUSED-BUT-WRITTEN-72](TRACK-STEP-REFUSED-BUT-WRITTEN-72.md): The tracker intake reports a closure step as not written when the register tool failed after writing it
 - [TRACK-TODO-WRITE-NOT-FLUSHED-70](TRACK-TODO-WRITE-NOT-FLUSHED-70.md): Plan file writes were not flushed to the disk before the replace, and every write stored another full backup even when nothing changed

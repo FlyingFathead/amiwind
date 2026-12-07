@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 3 December 2026, in v0.0.71 |
+| Status | Open, since 3 December 2026, in v0.0.71 |
+| Last checked | 3 December 2026 23:58 UTC, in v0.0.71, a report |
+| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.71. |
+| Filed | By a build check, on 3 December 2026, time not recorded, in v0.0.72-dev1 |
+| Closed | Not closed |
 | Where | Seyda Neen, the crossroads north of the town (region map cell -1,-7), beside the signpost |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 3 December 2026, in v0.0.71 |
 | Reproduction | once |
 | Duplicate of | no |
 | Persists in | v0.0.71 (last seen) |
 | Severity | medium: the crossroads is on the first road of every new game; if a walking player meets it too, the main road is blocked |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 | Playtest version | v0.0.71 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-03 | v0.0.72-dev1 | filed | - | - | - | - | a build check | - |
+| 2026-12-03 | v0.0.71 | noticed | v0.0.71 | - | - | - | test | - |
+| 2026-12-04 01:58 +0200 | v0.0.71 | seen again | - | - | - | - | - | Seen again on the v0.0.71 release in another session: after a debug teleport to the crossroads, 25 seconds of walking moved the player only about 80 units, against the signpost post, and no map border was crossed. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

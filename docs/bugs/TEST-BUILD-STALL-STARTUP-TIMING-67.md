@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 17 November 2026, in v0.0.67-dev1 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 23 November 2026 05:09 UTC, in v0.0.68-dev8, a report |
+| Status reason | Not seen or checked since v0.0.68-dev8 (3 releases); the last look: a sighting, 23 November 2026. |
+| Filed | By the developer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
+| Closed | Not closed |
 | Where | tests/test_build_stall.py StartupAndReaderTests.test_a_watch_started_before_the_run_name_writes_once_it_has_one |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.67-dev1 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev1 (last seen) |
 | Severity | low: a gate stop that a rerun clears; no game or build effect |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | none |
 | From commit | source df58a0f, engine df58a0f, CHIM world df58a0f |
 | CHIM engine version | CHIM 0.2.2, engine df58a0f, world format unknown |
@@ -33,6 +40,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-17 | v0.0.67-dev1 | noticed | none | - | - | - | developer | - |
+| 2026-11-17 21:14 +0200 | v0.0.67-dev1 | seen again | - | - | - | - | - | Gate 11301 (the autosave branch, 8a8cb8c4) stopped its suite on this timing test, the only failure of 4478 tests run (fail-fast), on a busy machine with two other gates; the same head passed gate 11302 with all 8182 tests. |
+| 2026-11-18 | v0.0.67-dev2 | filed | - | - | - | - | the developer | - |
+| 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again on a gate of the expansions branch while two other gates ran: test_build_stall's startup watch test failed alone (1 of 4,655 tests, fail-fast stopped the suite there); the commit's own changes do not reach the stall watch. |
+| 2026-11-23 07:09 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Seen again on a gate while two other gates ran: the startup watch test failed alone (1 of 4,764 tests, fail-fast stopped the suite there); the commit's own changes do not reach the stall watch. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -191,6 +208,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

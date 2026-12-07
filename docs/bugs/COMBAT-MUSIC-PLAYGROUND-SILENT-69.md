@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 27 November 2026, in v0.0.69-dev7 |
+| Status | Open, since 27 November 2026, in v0.0.69-dev7 |
+| Last checked | 27 November 2026, in v0.0.69-dev7, a report (time not recorded) |
+| Status reason | The fix shipped in v0.0.69-dev8 (2aa7b52, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52), 5 December 2026; not confirmed in play yet. |
+| Filed | By the maintainer, on 27 November 2026, time not recorded, in v0.0.69-dev7 |
+| Closed | Not closed |
 | Where | Vivec Arena Pit, the combat playground (group mode); the battle music switch in the engine |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 November 2026, in v0.0.69-dev7 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev7 (last seen) |
 | Severity | medium: a fight sounds like walking around; the original plays its battle music |
 | Family | Music and sound (`audio`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | v0.0.69-dev7 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

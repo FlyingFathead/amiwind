@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 29 November 2026, in v0.0.70-dev4 |
+| Status | Open, since 29 November 2026, in v0.0.70-dev4 |
+| Last checked | 29 November 2026, in v0.0.70-dev4, a report (time not recorded) |
+| Status reason | The fix shipped in v0.0.70-dev6 (07c03de, build 2026_11_29_v0.0.70-dev6_full-v0.0.70-dev6_07c03de), 29 November 2026; not confirmed in play yet. |
+| Filed | By the maintainer, on 29 November 2026, time not recorded, in v0.0.70-dev6 |
+| Closed | Not closed |
 | Where | Seyda Neen, by a house door near a tree (the Imperial Guard, reference 128965) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 29 November 2026, in v0.0.70-dev4 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.70-dev4 (last seen) |
 | Severity | medium: A guard stops walking and stands against a wall in the opening town |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Wander, idle and travel (`npc-ai`) |
 | Playtest version | v0.0.70-dev4 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

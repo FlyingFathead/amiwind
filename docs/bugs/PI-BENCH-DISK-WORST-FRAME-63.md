@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 9 November 2026, in v0.0.63-dev5 |
+| Status | Unknown (stale), since 16 November 2026, in v0.0.66 |
+| Last checked | 10 November 2026 00:34 UTC, in v0.0.63, a report |
+| Status reason | Not seen or checked since v0.0.63 (8 releases); the last look: a sighting, 10 November 2026. |
+| Filed | By a build check, on 10 November 2026, time not recorded, in v0.0.63 |
+| Closed | Not closed |
 | Where | aw bench halloween (Balmora), Raspberry Pi 4B with Amiberry, the dev5 stick |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 November 2026, in v0.0.63-dev5 |
 | Reproduction | once |
 | Duplicate of | no |
 | Persists in | v0.0.63-dev5 (last seen) |
 | Severity | low: one frame waits longer on the disk; the average and the 1 % low are unchanged or better |
 | Family | Loading and disk reads (`disk-loading`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 | Playtest version | v0.0.63-dev5 |
 | From commit | source and engine 5a4c472 |
 | CHIM engine version | none: legacy engine |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-09 | v0.0.63-dev5 | noticed | v0.0.63-dev5 | - | - | - | test | - |
+| 2026-11-10 | v0.0.63 | filed | - | - | - | - | a build check | - |
+| 2026-11-10 02:34 +0200 | v0.0.63 | seen again | - | - | - | - | - | The v0.0.63 release image on the Raspberry Pi 4B: 7.6 fps average, 1 % low 2.6; 78 frames waited on the disk for 438 ms in all, the worst 176.1 ms (read from the result screen; to be checked against the saved result). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

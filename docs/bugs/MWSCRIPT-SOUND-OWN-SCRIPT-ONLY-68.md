@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 22 November 2026, in v0.0.68-dev6 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 22 November 2026, in v0.0.68-dev6, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.68-dev6 (3 releases); the last look: first noticed, 22 November 2026. |
+| Filed | By a build check, on 23 November 2026, time not recorded, in v0.0.68-dev8 |
+| Closed | Not closed |
 | Where | engine: the script interpreter's host (`engine/aga/src/aw_mwhost.c` and what it calls) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 22 November 2026, in v0.0.68-dev6 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev6 (last seen) |
 | Severity | medium: scripts that call these functions: 7 on Solstheim, 28 in Mournhold, 49 on Vvardenfell, and 0 dialogue results; read from the source, not yet proven in play |
 | Family | Music and sound (`audio`) |
+| Feature | MWScript functions (`mwscript-functions`) |
 | Playtest version | v0.0.68-dev6 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 9 times; something has to be done
+## Reported 9 times before the fix
 
 - Reported with v0.0.39-rc1 at 2026-10-13 (time not recorded): Maintainer repeat: F unsheathes fists successfully; V after F produces world light but no third-person carried torch pose or animation.
 - Reported with v0.0.39-rc2 at 2026-10-13 (time not recorded): Original human/beast and common first-person torch groups confirmed. Player companion/pose remains unwired; guard overlay has layout limits. No torch/native acceptance.
@@ -20,14 +20,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 12 October 2026, in v0.0.38-dev2 |
+| Status | Fixed, since 26 October 2026, in v0.0.52 |
+| Last checked | 19 October 2026 23:22 UTC, in v0.0.45, a report |
+| Status reason | Fixed in v0.0.46; no check of the fix is recorded. |
+| Filed | By the maintainer, on 13 October 2026, time not recorded, in v0.0.38 |
+| Closed | By someone not recorded, on 26 October 2026, time not recorded, in v0.0.52; the maintainer's approval not recorded; fixed |
 | Where | Third-person player body and equipment |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 12 October 2026, in v0.0.38-dev2 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.46 |
 | Severity | medium: Visible player equipment and ready-state feedback are missing. |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | Lights that can be carried (`carried-lights`) |
 | Playtest version | v0.0.38-dev2 |
 | From commit | source c2eaa5a, engine c2eaa5a, CHIM world c2eaa5a |
 | CHIM engine version | CHIM 0.2.0, engine c2eaa5a, world format unknown |
@@ -39,6 +46,23 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-12 | v0.0.38-dev2 | noticed | v0.0.38-dev2 | - | - | - | maintainer | - |
+| 2026-10-13 | v0.0.38 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-13 | v0.0.39-rc1 | seen again | - | - | - | - | - | Maintainer repeat: F unsheathes fists successfully; V after F produces world light but no third-person carried torch pose or animation. |
+| 2026-10-13 | v0.0.39-rc2 | seen again | - | - | - | - | - | Original human/beast and common first-person torch groups confirmed. |
+| 2026-10-13 | v0.0.39-rc2 | seen again | - | - | - | - | - | Maintainer now requires third-person torch holding in RC2. |
+| 2026-10-13 | v0.0.39-rc2 | seen again | - | - | - | - | - | RC2 torch source candidate implemented. |
+| 2026-10-14 | v0.0.39-rc2 | seen again | - | - | - | - | - | Scoped native Nord F-then-V hold/movement/off and first-person control observed; original game/audio clip retained. |
+| 2026-10-18 16:41 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: the inventory character display does not show the equipped torch either; it should hold it |
+| 2026-10-19 15:56 +0300 | v0.0.44-dev1 | seen again | - | - | - | - | - | maintainer, vanity camera: the player shows the raised-arm torch pose but no torch in the hand |
+| 2026-10-19 15:57 +0300 | v0.0.44-dev1 | seen again | - | - | - | - | - | maintainer: every third-person camera, not only the vanity camera; the raised-arm pose shows, the torch model is missing |
+| 2026-10-20 02:22 +0300 | v0.0.45 | seen again | - | - | - | - | - | source diagnosis: held torch alias never reloaded after a cache eviction (aw_view.c view_held) and never drawn in the inventory picture; fix in code with regression tests, needs gate and in-game check |
+| 2026-10-26 | v0.0.52 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -63,7 +87,7 @@ _Last updated with AmiWind v0.0.45 (20 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 9 times; something has to be done](#persisting-reported-9-times-something-has-to-be-done)
+- [Reported 9 times before the fix](#reported-9-times-before-the-fix)
 - [Timeline](#timeline)
 - [Symptom](#symptom)
 - [Where](#where)

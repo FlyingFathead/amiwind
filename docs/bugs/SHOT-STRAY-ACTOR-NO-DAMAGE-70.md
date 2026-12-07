@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 29 November 2026, in v0.0.70-dev4 |
+| Status | Open, since 29 November 2026, in v0.0.70-dev4 |
+| Last checked | 29 November 2026, in v0.0.70-dev4, a report (time not recorded) |
+| Status reason | Fixed in source in v0.0.70-dev6 (ad6285156), 29 November 2026; not in a release yet. |
+| Filed | By someone not recorded, on 29 November 2026, time not recorded, in v0.0.70-dev5 |
+| Closed | Not closed |
 | Where | the fights' shots (engine) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 29 November 2026, in v0.0.70-dev4 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.70-dev4 (last seen) |
 | Severity | low: a stray arrow or thrown weapon that meets a bystander does no harm; rare in play |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | v0.0.70-dev4 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

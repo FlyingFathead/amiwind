@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 17 November 2026, in v0.0.67-dev1 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 17 November 2026 21:59 UTC, in v0.0.67-dev1, a report |
+| Status reason | Not seen or checked since v0.0.67-dev1 (4 releases); the last look: a sighting, 17 November 2026. Its last fix step: fixed in source, v0.0.71 (5fadedf2), 4 December 2026. |
+| Filed | By the developer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
+| Closed | Not closed |
 | Where | A map loaded again while it is the map in play: the test character preset (dbg aw hors 0) in Seyda Neen; to be checked: a load of a save made in the same map, a map command for the map in play |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.67-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev1 (last seen) |
 | Severity | high: every creature the actor table adds to the map (in Seyda Neen 53, all of its creatures) is missing after such a reload until the player leaves the map; if a load of a save made in the same map does the same, a player who loads after dying there has none |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | gate 11307 engine (v0.0.67-autosave dfd1d65e) |
 | From commit | source and engine dfd1d65 |
 | CHIM engine version | none: legacy engine |
@@ -30,6 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev2 (5d98d373) | 2026-11-18 | tests/test_aw_actors_native.py test_same_map_reload_and_save_load_join_again (the engine compiled natively, the builder's own table) | the same map spawned again joins nothing without the reset and the first spawn's creatures with it; a save made there and loaded there gives the same creatures, the picks kept; a room spawned again takes its set-up again |
 | fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-04 | gate 15001 | the item that carried the fix is finished |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-17 | v0.0.67-dev1 | noticed | gate 11307 engine (v0.0.67-autosave dfd1d65e) | - | - | - | developer | - |
+| 2026-11-17 23:59 +0200 | v0.0.67-dev1 | seen again | - | - | - | - | - | The new boot smoke check counted the creatures of Seyda Neen after the test character preset reloaded the map (gates 11306 and 11307): none alive after 60 seconds. |
+| 2026-11-18 | v0.0.67-dev2 | filed | - | - | - | - | the developer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

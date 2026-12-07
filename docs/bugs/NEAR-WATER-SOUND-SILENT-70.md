@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 29 November 2026, in v0.0.70-dev4 |
+| Status | Open, since 29 November 2026, in v0.0.70-dev4 |
+| Last checked | 29 November 2026, in v0.0.70-dev4, a report (time not recorded) |
+| Status reason | Seen within the last 3 releases: last seen 29 November 2026, in v0.0.70-dev4. |
+| Filed | By someone not recorded, on 29 November 2026, time not recorded, in v0.0.70-dev5 |
+| Closed | Not closed |
 | Where | Outdoors near the sea and the lakes, and in rooms with water |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 29 November 2026, in v0.0.70-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.70-dev4 (last seen) |
 | Severity | low: A part of the world's sound is missing; nothing is blocked |
 | Family | Music and sound (`audio`) |
+| Feature | Water and lava (`water-lava`) |
 | Playtest version | v0.0.70-dev4 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

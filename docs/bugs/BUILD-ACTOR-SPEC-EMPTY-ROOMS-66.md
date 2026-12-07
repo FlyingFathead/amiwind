@@ -4,16 +4,22 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 15 November 2026, in v0.0.66-dev3 |
+| Status | Fixed, since 15 November 2026, in v0.0.66-dev4 |
+| Last checked | 15 November 2026, in v0.0.66-dev3, a build, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a build, v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1, 15 November 2026. |
+| Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | By someone not recorded, on 15 November 2026, time not recorded, in v0.0.66-dev4; the maintainer's approval not recorded; fixed (7052594) |
 | Where | The image step: the actor spec check (tools/actor_spec_check.py set_aside_rooms) reading the room batch stage's record (chim-room-batches/room-batches.json) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 15 November 2026, in v0.0.66-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.66-dev3 |
 | Severity | high: it stopped the v0.0.66-dev3 build at the end of the image step |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Fix commit | `7052594f` |
-| Fixed on | 2026-11-15 |
 | Planning item | `DEV3-SPEC-EMPTY-ROOMS-66` |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3-try2_ed4676d |

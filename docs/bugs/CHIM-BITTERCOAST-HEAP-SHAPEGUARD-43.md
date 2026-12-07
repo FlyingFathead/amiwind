@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 19 October 2026, in v0.0.43-dev4 |
+| Status | Fixed, since 20 October 2026, in v0.0.46 |
+| Last checked | 19 October 2026, in v0.0.43-dev4, a report (time not recorded) |
+| Status reason | Fixed in v0.0.44; no check of the fix is recorded. |
+| Filed | By a build check, on 19 October 2026, time not recorded, in v0.0.44 |
+| Closed | By someone not recorded, on 20 October 2026, time not recorded, in v0.0.46; the maintainer's approval not recorded; fixed |
 | Where | Bitter Coast frames x-07/y-04 and x-08/y-04 (CHIM heap gate, dev4 try 6) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 19 October 2026, in v0.0.43-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.44 |

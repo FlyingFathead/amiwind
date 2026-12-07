@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 46 times; something has to be done
+## PERSISTING: reported 50 times; something has to be done
 
 - Reported with v0.0.54 at 2026-10-27 18:21 +0200: Seen first in v0.0.54 (not registered then): the tests of gates 4250 and 4252 failed with "Cannot allocate memory" in the gate's compiler wrapper while several gates, builds and an emulator session ran.
 - Reported with v0.0.66-dev10 at 2026-11-16 (time not recorded): Seen again under load: a pregate run failed every check with "Cannot allocate memory" while a long build check ran.
@@ -50,6 +50,10 @@
 - Reported with v0.0.71-dev4 at 2026-12-01 13:26 +0200: In the v0.0.71-dev4 kit's validation a container read failed with out of memory, and two kit checks failed with it.
 - Reported with v0.0.71 at 2026-12-04 01:55 +0200: Seen again with v0.0.71: two reads in the register tool failed with this error in one night, once after a closure step was written and once in the check after an entry was added.
 - Reported with v0.0.72-dev5 at 2026-12-05 17:33 +0200: A register write in the build container failed once with an out-of-memory read error while several build checks ran at the same time; it went through on a retry.
+- Reported with v0.0.72-dev6 at 2026-12-06 16:52 +0200: A gate's suite failed one native compile test when the compiler wrapper's folder could not be listed (Cannot allocate memory); the change under test was documentation only, and the gate was run again.
+- Reported with v0.0.72-dev7 at 2026-12-06 17:18 +0200: A register write in the build container stopped once with an out-of-memory read error while plenty of memory was free; running it again succeeded.
+- Reported with v0.0.72-dev6 at 2026-12-06 18:29 +0200: Seen again: a build-key check reading a source file in the shell container stopped with a memory error while a parallel table bake ran beside it; a second run follows.
+- Reported with v0.0.72-dev7 at 2026-12-07 02:19 +0200: Reads in the development containers failed again with out-of-memory errors while analysis jobs without a memory limit held most of the container memory; the analysis jobs now run with an explicit memory limit.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -57,14 +61,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 16 November 2026, in v0.0.66-dev10 |
+| Status | Open, since 16 November 2026, in v0.0.66-dev10 |
+| Last checked | 7 December 2026 00:19 UTC, in v0.0.72-dev7, a report |
+| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev7. |
+| Filed | By the developer, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
+| Closed | Not closed |
 | Where | the development container: file reads of the register tool, the pregate and the native tests |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 16 November 2026, in v0.0.66-dev10 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.54, v0.0.66-dev10 (last seen) |
 | Severity | medium: a gate or pregate run can fail on a check the change does not touch, and the failure moves from run to run |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | Containers (`containers`) |
 | Playtest version | 2026_11_16_v0.0.66-dev10_full-v0.0.66-dev10_f446092 |
 | From commit | source f446092, engine f446092, CHIM world f446092 |
 | CHIM engine version | CHIM unknown, engine f446092, world format unknown |
@@ -76,6 +87,63 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-27 18:21 +0200 | v0.0.54 | seen again | - | - | - | - | - | Seen first in v0.0.54 (not registered then): the tests of gates 4250 and 4252 failed with "Cannot allocate memory" in the gate's compiler wrapper while several gates, builds and an emulator session ran. |
+| 2026-11-16 | v0.0.66-dev11 | filed | - | - | - | - | the developer | - |
+| 2026-11-16 | v0.0.66-dev10 | noticed | 2026_11_16_v0.0.66-dev10_full-v0.0.66-dev10_f446092 | - | - | - | developer | - |
+| 2026-11-16 | v0.0.66-dev10 | seen again | - | - | - | - | - | Seen again under load: a pregate run failed every check with "Cannot allocate memory" while a long build check ran. |
+| 2026-11-16 | v0.0.66-dev12 | seen again | - | - | - | - | - | Seen again during the v0.0.66-dev12 delivery with the build from scratch running beside it: the package step stopped on a write error ("Cannot allocate memory") while writing the playtest ZIP, with memory available; the delivery was ... |
+| 2026-11-16 18:58 +0200 | v0.0.66-dev12 | seen again | - | - | - | - | - | Seen again on the v0.0.66-dev12 line: a run of about 230 test modules from a worktree, eight at a time in a development container, had 14 modules fail on Cannot allocate memory reads of the repository while a build check ran beside it; run ... |
+| 2026-11-17 | v0.0.67-dev1 | seen again | - | - | - | - | - | Seen again on 17 November 2026 under load: a pregate run read the release file list with grep, the read ended with "Cannot allocate memory", and the check then counted a listed test file as missing and refused the gate; the same branch ... |
+| 2026-11-17 | v0.0.67-dev1 | seen again | - | - | - | - | - | Seen again on 17 November 2026 while a full build of the v0.0.67-dev1 line ran: a pregate of a branch failed six checks at once (the contents lists, the register, the coordinate audit, the resident registry, the CHIM features page and the ... |
+| 2026-11-17 | v0.0.67-dev1 | seen again | - | - | - | - | - | Seen again in a pre-gate run while a full v0.0.67-dev1 build was running: about 74 reads of the release file list failed with Cannot allocate memory (so 74 listed tests read as missing from it) and the public wording tests failed in their ... |
+| 2026-11-17 17:12 +0200 | v0.0.67-dev1 | seen again | - | - | - | - | - | Seen again in a gate's test container on 17 November 2026 while three gates shared the machine: the compiler wrapper of the native tests could not list its own folder (Cannot allocate memory), so test_chim_engine_native failed before ... |
+| 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again on 2026-11-18 with its cause measured: a gate's pregate failed with "Cannot allocate memory" on a docs read while the build volume's collector (tools/build_gc.py plan, run with --delete for a listed set of old runs) held about ... |
+| 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again on a gate of the expansions branch: the pregate the gate runs refused it on five checks whose file reads ran out of memory (a docs index page read: Cannot allocate memory), a minute after the same pregate had passed on the same ... |
+| 2026-11-19 03:21 +0200 | v0.0.67-dev3 | seen again | - | - | - | - | - | Seen again on the v0.0.67-dev3 line: while a full test build ran, reads of the project files from the shell container failed with an out-of-memory error several times within an hour and worked again minutes later. |
+| 2026-11-21 03:52 +0200 | v0.0.68-dev2 | seen again | - | - | - | - | - | Seen again: test runs in throwaway containers that read the repository over a bind mount failed at interpreter start with an out-of-memory error from the file system while other gates ran; a rerun of the same modules passes. |
+| 2026-11-21 04:37 +0200 | v0.0.68-dev3 | seen again | - | - | - | - | - | Seen again: the gate's boot smoke step stopped on an out-of-memory read error from the file system after every other part of the gate had passed; the same commit is gated again. |
+| 2026-11-21 05:47 +0200 | v0.0.68-dev3 | seen again | - | - | - | - | - | Seen again on 21 November 2026: a pre-gate check in a container failed every check at once with out-of-memory errors on reading the repository files while a full build ran beside it; the same check passed minutes earlier. |
+| 2026-11-21 07:18 +0200 | v0.0.68 | seen again | - | - | - | - | - | In the shell container, two start-ups of the register tool failed with an out-of-memory error while reading files, while the virtual machine's page cache held almost all of its memory; a retry ran. |
+| 2026-11-21 09:43 +0200 | v0.0.68-dev3 | seen again | - | - | - | - | - | A file read inside a container failed with out of memory again, this time in a tracker step, while a build plan check ran. |
+| 2026-11-21 10:34 +0200 | v0.0.68-dev3 | seen again | - | - | - | - | - | Seen again on v0.0.68-dev3 after a day of builds; clearing the build machine's file cache once restored the reads. |
+| 2026-11-22 02:09 +0200 | v0.0.68-dev5 | seen again | - | - | - | - | - | Seen again: a release kit's validation could not clone the source in its container while the build machine's memory was fragmented with no large free blocks; it is retried. |
+| 2026-11-22 02:45 +0200 | v0.0.68-dev5 | seen again | - | - | - | - | - | Seen again: a release kit's validation could not read the source repository in its container (cannot allocate memory) while the machine's memory was fragmented; the one-shot cache drop restored large free blocks and the validation was ... |
+| 2026-11-22 12:46 +0200 | v0.0.68-dev7 | seen again | - | - | - | - | - | Seen again while three sets of test modules ran side by side in the development container: one test ended with the read error and passed when run again alone. |
+| 2026-11-22 16:21 +0200 | v0.0.68-dev7 | seen again | - | - | - | - | - | Seen again: a gate ended in its first check with a memory error while reading files inside the container; the same check had passed by hand on the same commit minutes earlier. |
+| 2026-11-22 16:24 +0200 | v0.0.68-dev7 | seen again | - | - | - | - | - | A gate's suite and its Linux host-parity part failed again because reading files ran out of memory (two native compiles, the source copy); the engine and the boot smoke passed. |
+| 2026-11-22 16:24 +0200 | v0.0.68-dev7 | seen again | - | - | - | - | - | Seen again: reads in the shell container failed for lack of memory blocks while a gate and a build ran; a one-shot cache drop restored them at once. |
+| 2026-11-22 20:31 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Seen again during the v0.0.68-dev8 build: register writes and a pre-check inside the containers failed with out-of-memory reads while the virtual machine held 27 GB of file cache and almost no large free blocks; dropping the cache and ... |
+| 2026-11-23 02:35 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Seen again: two reads of the register in a test container failed for want of memory while plenty was available but fragmented; after the virtual machine's caches were dropped the large free blocks came back and the read succeeded. |
+| 2026-11-23 09:39 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Seen again in a gate smoke step: a read failed with Cannot allocate memory while a full build ran beside it; the smoke passed. |
+| 2026-11-25 13:36 +0200 | v0.0.69-dev1 | seen again | - | - | - | - | - | Seen again on v0.0.69-dev1: register writes in the shell container failed with a memory error while a build ran, and went through after it. |
+| 2026-11-26 09:44 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | During the v0.0.69-dev5 build a register page render failed with a memory error on a file read; it passed when run again after the build. |
+| 2026-11-27 03:42 +0200 | v0.0.69-dev6 | seen again | - | - | - | - | - | Seen again: a register write in the development container printed a memory error once while reading a build receipt; the entry was written whole, with its build facts left as unknown. |
+| 2026-11-27 07:10 +0200 | v0.0.69-dev6 | seen again | - | - | - | - | - | Reads inside the shell container failed now and then with an out-of-memory error during a full build; each read passed when repeated. |
+| 2026-11-27 09:13 +0200 | v0.0.69-dev6 | seen again | - | - | - | - | - | Reads inside the shell container failed with an out-of-memory error during a full build while the virtual machine's memory was fragmented by its file cache; dropping the cache restored the large free blocks. |
+| 2026-11-29 05:36 +0200 | v0.0.70-dev3 | seen again | - | - | - | - | - | Seen again during the v0.0.70-dev3 build: reads in the build containers failed for a few minutes with an out-of-memory error while plenty of memory was free; every retry passed. |
+| 2026-11-29 14:59 +0200 | v0.0.70-dev5 | seen again | - | - | - | - | - | Seen again: a tracker write in the shell container ended with the out-of-memory read error after its writes; the writes were whole |
+| 2026-11-29 15:01 +0200 | v0.0.70-dev4 | seen again | - | - | - | - | - | A gate's test run failed when the compiler could not read a header from the shared folder (out of memory in the container); the same tests passed when run again. |
+| 2026-11-29 15:11 +0200 | v0.0.70-dev5 | seen again | - | - | - | - | - | Seen again during a development build with three gates: reads failed with an out-of-memory error while most memory was cache; dropping the cache and compacting memory restored the large free blocks |
+| 2026-11-29 19:00 +0200 | v0.0.70-dev5 | seen again | - | - | - | - | - | Seen again in the register's render and check: a page read failed with Cannot allocate memory; a retry rendered it. |
+| 2026-11-29 19:27 +0200 | v0.0.70-dev5 | seen again | - | - | - | - | - | Reads in the build tool container failed again with an out-of-memory error after a few hours of builds and gates; a cache drop of the container machine cleared it. |
+| 2026-11-29 19:27 +0200 | v0.0.70-dev6 | seen again | - | - | - | - | - | Seen again in v0.0.70-dev6: the test runner of a gate stopped after 672 of 934 test modules when writing its log failed with Cannot allocate memory; no test had failed, and the same commit was gated again. |
+| 2026-11-29 20:14 +0200 | v0.0.70-dev5 | seen again | - | - | - | - | - | Seen again in v0.0.70-dev5: a gate's test suite stopped on three native compile tests whose compiler wrapper could not read its folder (out of memory error); the change under test was a builder change to the image step. |
+| 2026-11-29 23:17 +0200 | v0.0.70-dev6 | seen again | - | - | - | - | - | Copying a large disk image onto the shared drive failed with an out-of-memory error again; the container machine's memory is held by file cache from builds' large reads and is fragmented, not used by programs. |
+| 2026-11-30 09:29 +0200 | v0.0.70 | seen again | - | - | - | - | - | Seen again once during a release build: a read failed for lack of memory and the retry passed. |
+| 2026-12-01 05:02 +0200 | v0.0.71-dev3 | seen again | - | - | - | - | - | A documentation layout check in the development container failed on a file read with a memory error; the other checks of the same run passed and the check was run again. |
+| 2026-12-01 12:55 +0200 | v0.0.71-dev4 | seen again | - | - | - | - | - | Seen again while a read-only walk of the whole build cache ran beside the checks: plain file reads in the development container failed with an out-of-memory error although most memory was page cache. |
+| 2026-12-01 13:26 +0200 | v0.0.71-dev4 | seen again | - | - | - | - | - | In the v0.0.71-dev4 kit's validation a container read failed with out of memory, and two kit checks failed with it. |
+| 2026-12-04 01:55 +0200 | v0.0.71 | seen again | - | - | - | - | - | Seen again with v0.0.71: two reads in the register tool failed with this error in one night, once after a closure step was written and once in the check after an entry was added. |
+| 2026-12-05 17:33 +0200 | v0.0.72-dev5 | seen again | - | - | - | - | - | A register write in the build container failed once with an out-of-memory read error while several build checks ran at the same time; it went through on a retry. |
+| 2026-12-06 16:52 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | A gate's suite failed one native compile test when the compiler wrapper's folder could not be listed (Cannot allocate memory); the change under test was documentation only, and the gate was run again. |
+| 2026-12-06 17:18 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | A register write in the build container stopped once with an out-of-memory read error while plenty of memory was free; running it again succeeded. |
+| 2026-12-06 18:29 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | Seen again: a build-key check reading a source file in the shell container stopped with a memory error while a parallel table bake ran beside it; a second run follows. |
+| 2026-12-07 02:19 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | Reads in the development containers failed again with out-of-memory errors while analysis jobs without a memory limit held most of the container memory; the analysis jobs now run with an explicit memory limit. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -127,6 +195,10 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-01 13:26 +0200: seen again in v0.0.71-dev4: In the v0.0.71-dev4 kit's validation a container read failed with out of memory, and two kit checks failed with it.
 - 2026-12-04 01:55 +0200: seen again in v0.0.71: Seen again with v0.0.71: two reads in the register tool failed with this error in one night, once after a closure step was written and once in the check after an entry was added.
 - 2026-12-05 17:33 +0200: seen again in v0.0.72-dev5: A register write in the build container failed once with an out-of-memory read error while several build checks ran at the same time; it went through on a retry.
+- 2026-12-06 16:52 +0200: seen again in v0.0.72-dev6: A gate's suite failed one native compile test when the compiler wrapper's folder could not be listed (Cannot allocate memory); the change under test was documentation only, and the gate was run again.
+- 2026-12-06 17:18 +0200: seen again in v0.0.72-dev7: A register write in the build container stopped once with an out-of-memory read error while plenty of memory was free; running it again succeeded.
+- 2026-12-06 18:29 +0200: seen again in v0.0.72-dev6: Seen again: a build-key check reading a source file in the shell container stopped with a memory error while a parallel table bake ran beside it; a second run follows.
+- 2026-12-07 02:19 +0200: seen again in v0.0.72-dev7: Reads in the development containers failed again with out-of-memory errors while analysis jobs without a memory limit held most of the container memory; the analysis jobs now run with an explicit memory limit.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -135,7 +207,7 @@ _Last updated with AmiWind v0.0.66-dev11 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 46 times; something has to be done](#persisting-reported-46-times-something-has-to-be-done)
+- [PERSISTING: reported 50 times; something has to be done](#persisting-reported-50-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)
@@ -282,6 +354,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

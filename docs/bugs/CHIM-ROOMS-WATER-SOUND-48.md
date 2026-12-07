@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 22 October 2026, in v0.0.48-dev2 |
+| Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
+| Last checked | 22 October 2026, in v0.0.48-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.48-dev2 (23 releases); the last look: first noticed, 22 October 2026. |
+| Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
+| Closed | Not closed |
 | Where | tools/chim/interior.py room_map water leaves |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 22 October 2026, in v0.0.48-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.48-dev2 (last seen) |
 | Severity | low: sound only; the water works |
 | Family | Music and sound (`audio`) |
+| Feature | Area sounds (`sound-markers`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source 0cbd59d, engine 0cbd59d, CHIM world 0cbd59d |

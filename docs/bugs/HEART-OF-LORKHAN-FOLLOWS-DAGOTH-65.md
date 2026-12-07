@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.66-dev10 at 2026-11-16 09:47 +0200: In game (the endgame session ENDGAME-HEART-SESSION-66, run1 on the v0.0.66-dev10 image): the Heart set fighting the player (chim actors fight) stayed at -3 968 -67 while Dagoth Ur ran to the player; watched for 7 s before the session stopped on an emulator disk stall.
 - Reported with v0.0.66-dev10 at 2026-11-16 10:34 +0200: the endgame session ENDGAME-HEART-SESSION-66, run2 on the v0.0.66-dev10 image: the Heart, struck six times and fighting the player, stayed at -3 968 -67 from the arrival to the end script, about two minutes.
@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 13 November 2026, in v0.0.65 |
+| Status | Fixed, since 4 December 2026, in v0.0.72-dev2 |
+| Last checked | 16 November 2026 08:34 UTC, in v0.0.66-dev10, a report |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.66-dev10, 16 November 2026. |
+| Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | By someone not recorded, on 4 December 2026, time not recorded, in v0.0.72-dev2; the maintainer's approval not recorded; fixed (066a273) |
 | Where | Red Mountain, Akulakhan's Chamber: the Heart of Lorkhan during the fight with Dagoth Ur |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.65 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.66-dev2 |
 | Severity | high: the Heart, which must stay where it is struck, moves and fights |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | The Heart of Lorkhan (`quest-main-ending-heart`) |
 | Playtest version | v0.0.65 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -41,6 +48,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | confirmed in play | an in-game session | v0.0.66-dev10 | 2026-11-16 | the endgame session run2 | the Heart stays in place while struck |
 | fixed in source | a gated commit | v0.0.66-dev2 (066a273a) | 2026-12-03 | gate 10331 | the item that carried the fix is finished |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-13 | v0.0.65 | noticed | v0.0.65 | - | - | - | maintainer | - |
+| 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-16 09:47 +0200 | v0.0.66-dev10 | seen again | - | - | - | - | - | In game (the endgame session ENDGAME-HEART-SESSION-66, run1 on the v0.0.66-dev10 image): the Heart set fighting the player (chim actors fight) stayed at -3 968 -67 while Dagoth Ur ran to the player; watched for 7 s before the session ... |
+| 2026-11-16 10:34 +0200 | v0.0.66-dev10 | seen again | - | - | - | - | - | the endgame session ENDGAME-HEART-SESSION-66, run2 on the v0.0.66-dev10 image: the Heart, struck six times and fighting the player, stayed at -3 968 -67 from the arrival to the end script, about two minutes. |
+| 2026-12-04 | v0.0.72-dev2 | fixed | 066a273 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-13: reported in v0.0.65
@@ -57,7 +74,7 @@ _Last updated with AmiWind v0.0.66-dev10 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)
@@ -107,7 +124,7 @@ end script.
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Possibly related: [HEART-SWINGS-AFTER-DAGOTH-DEAD-72](HEART-SWINGS-AFTER-DAGOTH-DEAD-72.md) (open): After Dagoth Ur is killed, a weapon swing is heard by the Heart of Lorkhan and the player is pushed aside. Why: Both come from the Heart of Lorkhan being run as an ordinary fighting creature: the older entry stopped it moving, the newer one is its attacks, its health and its body.
+- Possibly related: [HEART-SWINGS-AFTER-DAGOTH-DEAD-72](HEART-SWINGS-AFTER-DAGOTH-DEAD-72.md) (fixed in v0.0.72-dev5): After Dagoth Ur is killed, a weapon swing is heard by the Heart of Lorkhan and the player is pushed aside. Why: Both come from the Heart of Lorkhan being run as an ordinary fighting creature: the older entry stopped it moving, the newer one is its attacks, its health and its body.
 
 ## Bugs in the same category
 

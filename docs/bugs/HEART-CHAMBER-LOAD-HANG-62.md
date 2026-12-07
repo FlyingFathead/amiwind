@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 November 2026, in v0.0.61 |
+| Status | Closed, since 9 November 2026, in v0.0.62 |
+| Last checked | 7 November 2026, in v0.0.61, a report (time not recorded) |
+| Status reason | Closed: a duplicate of [CHIM-ROOM-HEART-CHAMBER-LOAD-50](CHIM-ROOM-HEART-CHAMBER-LOAD-50.md). |
+| Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
+| Closed | By someone not recorded, on 9 November 2026, time not recorded, in v0.0.62; the maintainer's approval not recorded; a duplicate of [CHIM-ROOM-HEART-CHAMBER-LOAD-50](CHIM-ROOM-HEART-CHAMBER-LOAD-50.md) |
 | Where | Load of the heart chamber room (debug teleport to heartchamber) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.61 |
 | Reproduction | always |
 | Duplicate of | [CHIM-ROOM-HEART-CHAMBER-LOAD-50](CHIM-ROOM-HEART-CHAMBER-LOAD-50.md) |
 | Persists in | v0.0.61 (last seen) |
 | Severity | critical: the load never finishes and the session is stranded: nothing recovers it and the room cannot be reached |
 | Family | Loading and disk reads (`disk-loading`) |
+| Feature | The fight in the chamber of the Heart (`quest-main-ending-chamber-fight`) |
 | Playtest version | v0.0.61 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format unknown |

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 16 October 2026, in v0.0.41-dev3 |
+| Status | Unknown (stale), since 19 October 2026, in v0.0.44 |
+| Last checked | 16 October 2026, in v0.0.41-dev3, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.41-dev3 (30 releases); the last look: first noticed, 16 October 2026. |
+| Filed | By a build check, on 16 October 2026, time not recorded, in v0.0.41 |
+| Closed | Not closed |
 | Where | CHIM region cells (-9,4) (-9,5) (-4,-8) (-8,-2) (-5,-8) (-6,-7) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 16 October 2026, in v0.0.41-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.41-dev3, v0.0.41-dev4 (last seen) |
 | Severity | high: a regression: up to half of a cell's harvestable plants missing; blocks the final build |
 | Family | Harvestable plants (`harvest`) |
+| Feature | Plants, ores and other harvested containers (`organic-containers`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_16_v0.0.41-dev4_full-rings01234-r3_87f6534 |
 | From commit | source 87f6534, engine 87f6534, CHIM world 87f6534 |

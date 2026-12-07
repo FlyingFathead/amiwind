@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 9 October 2026, in v0.0.33-rc1 |
+| Status | Unknown (stale), in v0.0.36 (date not recorded) |
+| Last checked | 9 October 2026, in v0.0.33-rc1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.33-rc1 (38 releases); the last look: first noticed, 9 October 2026. |
+| Filed | By the maintainer, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | Not closed |
 | Where | config/keymaps.cfg default binds; vid_amiga.c button mapping |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-rc1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-rc1 (last seen) |
 | Severity | low: Pick mode works with attack only; the right button the maintainer expects is unbound. |
 | Family | Debug commands and remote control (`debug-commands`) |
+| Feature | Followers and companions (`followers`) |
 | Playtest version | v0.0.33-rc1 |
 | From commit | source 7ae3ea7, engine 7ae3ea7, CHIM world unknown |
 | CHIM engine version | CHIM 0.1.0, engine 7ae3ea7, world format unknown |
@@ -92,6 +99,7 @@ to the bind.
 
 Family: Debug commands and remote control (`debug-commands`). dbg commands, teleports, debug map loads and the remote console. See [families](README.md#families).
 
+- [ACTOR-SCENE-FEET-OUT-OF-FRAME-52](ACTOR-SCENE-FEET-OUT-OF-FRAME-52.md): In a rendered actor scene the actors are cut off at the bottom of the frame from the first frame on; the camera needs to tilt down
 - [AW-20260928-14](AW-20260928-14.md): Master debug toggle omits coordinates
 - [CONSOLE-CATALOGUE-MISSES-COMMANDS-72](CONSOLE-CATALOGUE-MISSES-COMMANDS-72.md): The console command catalogue, which feeds the in-game help and the console commands page, leaves out 46 of the engine's commands and 187 of its settings
 - [CONSOLE-CENSUS-MISSES-FUNCTIONS-68](CONSOLE-CENSUS-MISSES-FUNCTIONS-68.md): The table of the original game's console commands leaves out 110 functions of the script language, most of which already work when typed
@@ -100,6 +108,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [CONSOLE-GETPOS-SCRATCH-ORIGIN-66](CONSOLE-GETPOS-SCRATCH-ORIGIN-66.md): The console's GetPos on an actor answers a point near 0 instead of where the actor stands (dagoth_ur_2->getpos y read -0.43 while he stood at y 3700)
 - [CONSOLE-SHOWVARS-SCRATCH-INSTANCE-66](CONSOLE-SHOWVARS-SCRATCH-INSTANCE-66.md): The console's ShowVars on a reference prints the console's own empty instance, not the reference's script (heart_akulakhan->sv: script 0, 0 locals)
 - [CONSOLE-TP-ROOM-NAME-63](CONSOLE-TP-ROOM-NAME-63.md): The console teleport to a room map name stays in the current town instead of entering the room
+- [DBG-AW-NEREVARINE-HANDS-EMPTY-72](DBG-AW-NEREVARINE-HANDS-EMPTY-72.md): The endgame debug start leaves Sunder and the tower shield in the pack: they are put on before the player's body has loaded again after the race change
 - [DBG-CAM-ORBIT-FAR-TARGET-68](DBG-CAM-ORBIT-FAR-TARGET-68.md): The debug orbit camera refuses a placed model farther than a few hundred units away although it fills the crosshair: it looks for its centre only in the collision near the player
 - [DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68](DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68.md): `dbg combat calm` ends the fights but leaves the actors marked as hostile, so they still refuse to talk
 - [DBG-CONTAINER-AIM-NO-SPOT-59](DBG-CONTAINER-AIM-NO-SPOT-59.md): aw_placed container aim finds no standing spot the room collision accepts in Arrille's Tradehouse

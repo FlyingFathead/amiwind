@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 23 November 2026, in v0.0.68-dev8 |
+| Status | Open, since 23 November 2026, in v0.0.68-dev8 |
+| Last checked | 29 November 2026 08:49 UTC, in v0.0.70-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 29 November 2026, in v0.0.70-dev4. |
+| Filed | By a build check, on 23 November 2026, time not recorded, in v0.0.68-dev11 |
+| Closed | Not closed |
 | Where | a fight outdoors on Solstheim (Toralf's band), the ambient sounds |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 November 2026, in v0.0.68-dev8 |
 | Reproduction | once |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev8 (last seen) |
 | Severity | medium: a stall of about half a second in a fight; seen once |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Sound effects (`sound-effects`) |
 | Playtest version | v0.0.68-dev8 |
 | From commit | source 08793a6, engine 08793a6, CHIM world 08793a6 |
 | CHIM engine version | CHIM 0.2.2, engine 08793a6, world format 0.11 |
@@ -31,6 +38,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-23 | v0.0.68-dev11 | filed | - | - | - | - | a build check | - |
+| 2026-11-23 | v0.0.68-dev8 | noticed | v0.0.68-dev8 | - | - | - | build | - |
+| 2026-11-27 20:49 +0200 | v0.0.69-dev7 | seen again | - | - | - | - | - | Seen again on v0.0.69-dev7: the first plant pick of a session stalled one frame for about 0.6 s while the pick sound was read from disk. |
+| 2026-11-29 10:49 +0200 | v0.0.70-dev4 | seen again | - | - | - | - | - | Seen again in v0.0.70-dev4: a thunderstorm's thunder samples are read from disk inside the frame, which raises the sound's per-frame time while a storm comes in. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

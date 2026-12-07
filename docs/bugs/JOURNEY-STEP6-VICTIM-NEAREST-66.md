@@ -4,16 +4,22 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 15 November 2026, in v0.0.66-dev6 |
+| Status | Fixed, since 16 November 2026, in v0.0.66-dev10 |
+| Last checked | 16 November 2026, in v0.0.66-dev12, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.66-dev12 (ac37e80b) and the dev9 to dev11 builds, 16 November 2026. |
+| Filed | By a build check, on 16 November 2026, time not recorded, in v0.0.66-dev10 |
+| Closed | By someone not recorded, on 16 November 2026, time not recorded, in v0.0.66-dev10; the maintainer's approval not recorded; fixed (1604c6f) |
 | Where | tests/sessions/journey_opening.txt step 6 (chim actors kill) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 15 November 2026, in v0.0.66-dev6 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.66-dev9 |
 | Severity | low: a harness fault: the step passed or failed by where the residents happened to stand |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | Wander, idle and travel (`npc-ai`) |
 | Fix commit | `1604c6f7` |
-| Fixed on | 2026-11-15 |
 | Planning item | `GAMEPLAY-JOURNEY-SMOKE-66` |
 | Playtest version | 2026_11_15_v0.0.66-dev6_full-v0.0.66-dev6_629a2db |
 | From commit | source and engine 629a2db |
@@ -33,6 +39,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.66-dev9 build 2026_11_15_v0.0.66-dev9_full-v0.0.66-dev9_803f83c | 2026-11-15 | the delivered build | the build holds 1604c6f7 |
 | confirmed by a test | the opening journey | v0.0.66-dev9 build 2026_11_15_v0.0.66-dev9_full-v0.0.66-dev9_803f83c | 2026-11-15 | the opening journey's step 6 | it killed Erene Llenim by reference and all four checks passed, as on every journey since; a test tool fix, the journey's own run shows it |
 | confirmed in play | the opening journeys | v0.0.66-dev12 (ac37e80b) and the dev9 to dev11 builds | 2026-11-16 | step 6 passed in the dev9, dev10, dev11 and dev12 journeys (4 journeys) | the pass repeated over four builds |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-15 | v0.0.66-dev6 | noticed | 2026_11_15_v0.0.66-dev6_full-v0.0.66-dev6_629a2db | - | - | - | test | - |
+| 2026-11-15 21:01 +0200 | v0.0.66-dev8 | seen again | - | - | - | - | - | Seen in the v0.0.66-dev8 opening journey: the step 6 kill took the guard (128967) by the census office's street door; his body took the use key in front of it and the step stopped. |
+| 2026-11-16 | v0.0.66-dev10 | filed | - | - | - | - | a build check | - |
+| 2026-11-16 | v0.0.66-dev10 | fixed | 1604c6f | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -125,6 +140,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

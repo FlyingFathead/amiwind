@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## Reported 3 times before the fix
 
 - Reported with v0.0.51-dev2 at 2026-10-25 03:06 +0200: dev2 preflight refused the dev1 records of area, balmora-interiors, chim-rooms-vivec_city, chim-room-batches (5 files hashed by their unit cache keys); 6 UNEXPECTED rebuilds with intro and census
 - Reported with v0.0.52-dev3 at 2026-10-26 13:23 +0200: PERSISTING: dev3 refused 3 dev2 records: room stages ran 29 unfingerprinted functions (src/mwad/audit.py:decode_heights first), character 2 (tools/file_cache.py:digest_json)
@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 23 October 2026, in v0.0.48-dev2 |
+| Status | Fixed, since 27 October 2026, in v0.0.53 |
+| Last checked | 26 October 2026 12:53 UTC, in v0.0.52, a report |
+| Status reason | Fixed in v0.0.53; no check of the fix is recorded. |
+| Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.48 |
+| Closed | By someone not recorded, on 27 October 2026, time not recorded, in v0.0.53; the maintainer's approval not recorded; fixed |
 | Where | stage fingerprints of mwscript and chim-room-batches |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 October 2026, in v0.0.48-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.53 |
 | Severity | medium: unexpected reruns on every reuse build |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_23_v0.0.48-dev2_dev2-try14_396a2dc2 |
 | From commit | source 396a2dc, engine 396a2dc, CHIM world 396a2dc |
@@ -32,6 +39,17 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-23 | v0.0.48-dev2 | noticed | 2026_10_23_v0.0.48-dev2_dev2-try14_396a2dc2 | - | - | - | build | - |
+| 2026-10-24 | v0.0.48 | filed | - | - | - | - | a build check | - |
+| 2026-10-25 03:06 +0200 | v0.0.51-dev2 | seen again | - | - | - | - | - | dev2 preflight refused the dev1 records of area, balmora-interiors, chim-rooms-vivec_city, chim-room-batches (5 files hashed by their unit cache keys); 6 UNEXPECTED rebuilds with intro and census |
+| 2026-10-26 13:23 +0200 | v0.0.52-dev3 | seen again | - | - | - | - | - | PERSISTING: dev3 refused 3 dev2 records: room stages ran 29 unfingerprinted functions (src/mwad/audit.py:decode_heights first), character 2 (tools/file_cache.py:digest_json) |
+| 2026-10-26 14:53 +0200 | v0.0.52 | seen again | - | - | - | - | - | PERSISTING: the v0.0.52 final refused 7 dev3 records (chim world, both room stages, area, character; intro and census after them): a VERSION-only final rebuilt the CHIM world (imperative 19) |
+| 2026-10-27 | v0.0.53 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -47,7 +65,7 @@ _Last updated with AmiWind v0.0.53 (27 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Reported 3 times before the fix](#reported-3-times-before-the-fix)
 - [Timeline](#timeline)
 - [Fixed in source: 26 October 2026](#fixed-in-source-26-october-2026)
 - [Status: 26 October 2026](#status-26-october-2026)
@@ -199,6 +217,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [BUILD-OUTPUTS-NOT-REPRODUCIBLE-33](BUILD-OUTPUTS-NOT-REPRODUCIBLE-33.md): A stage that runs again never matches its old outputs (tool logs, timings, run paths), so every stage after it is rebuilt
 - [BUILD-PASS-KEY-OVERBROAD-36](BUILD-PASS-KEY-OVERBROAD-36.md): Image-pass and unit cache keys changed with code no pass runs: a new function in a shared module and edits to the cache's own key code rekeyed every character head preview twice (Vivec stage A try2 and try3: 275 of 275 recomputed)
 - [BUILD-PASS-KEY-RULE-NO-CARRYOVER-36](BUILD-PASS-KEY-RULE-NO-CARRYOVER-36.md): A pass key rule change carried no entries written by older trees: dev4 recomputed 2,372 optimizer maps and the exterior sky maps with code and outputs identical to dev3
+- [BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72](BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72.md): The player-view stage writes an outer-hull folder outside its declared paths, so a later build cannot reuse its stored output
 - [BUILD-POOL-APPLY-READ-MISS-35](BUILD-POOL-APPLY-READ-MISS-35.md): In a pool-mode build every reused stage was refused as the next reuse source: the reuse step's read of tools/storage_pool.py counted as a stage input
 - [BUILD-POOL-ARG-UNFINGERPRINTED-35](BUILD-POOL-ARG-UNFINGERPRINTED-35.md): The balmora stage was never reusable once the shared storage pool grew past 512 MiB: its --npc-model-pool folder was hashed as an input
 - [BUILD-POOL-READONLY-SCENE-WRITE-35](BUILD-POOL-READONLY-SCENE-WRITE-35.md): A pool-mode resume failed in 17 s: npcs could not rewrite its copy of seyda.bsp (copytree kept the pool's read-only mode)

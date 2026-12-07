@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 30 October 2026, in v0.0.57-dev4 |
+| Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
+| Last checked | 30 October 2026, in v0.0.57-dev4, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.57-dev4 (14 releases); the last look: first noticed, 30 October 2026. |
+| Filed | By someone not recorded, on 31 October 2026, time not recorded, in v0.0.57 |
+| Closed | Not closed |
 | Where | aw_combat.c AW_CombatEngage (4 slots): every hostile creature pack in the world |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 30 October 2026, in v0.0.57-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.57-dev4 (last seen) |
 | Severity | medium: packs (kagouti, dremora camps) stop coming after four kills |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | v0.0.57-dev4 full |
 | From commit | source c53994d, engine c53994d, CHIM world c53994d |
 | CHIM engine version | CHIM 0.2.2, engine c53994d, world format unknown |

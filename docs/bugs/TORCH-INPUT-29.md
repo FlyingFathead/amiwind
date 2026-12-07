@@ -4,20 +4,34 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | unknown |
-| First noticed | unknown |
+| Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
+| Last checked | 18 October 2026 13:43 UTC, in v0.0.43-dev2, a report |
+| Status reason | Not seen or checked since v0.0.43-dev2 (28 releases); the last look: a sighting, 18 October 2026. |
+| Filed | By someone not recorded, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | First-person F (raise hands) and V (torch) keys, world map metadata |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | unknown |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | unknown |
 | Severity | medium: F cannot raise hands and V only prints torch state. |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | Lights that can be carried (`carried-lights`) |
 
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-18 16:43 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: with the torch equipped in the inventory, F (ready) still cycles to bare fists instead of the torch |
+| unknown | unknown | filed | - | - | - | - | someone not recorded | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

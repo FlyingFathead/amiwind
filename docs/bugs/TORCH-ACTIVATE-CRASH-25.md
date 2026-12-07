@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 2 October 2026, in v0.0.25-rc7 |
+| Status | Unknown (stale), since 4 October 2026, in v0.0.28 |
+| Last checked | 2 October 2026, in v0.0.25-rc7, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.25-rc7 (46 releases); the last look: first noticed, 2 October 2026. |
+| Filed | By the maintainer, on 17 November 2026, time not recorded, in v0.0.66 |
+| Closed | Not closed |
 | Where | renderer: dynamic lights on brush models (R_MarkLights) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 2 October 2026, in v0.0.25-rc7 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.25-rc7 (last seen) |
 | Severity | critical: the game crashed |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | Lights that can be carried (`carried-lights`) |
 
 <!-- END GENERATED FACTS -->
 

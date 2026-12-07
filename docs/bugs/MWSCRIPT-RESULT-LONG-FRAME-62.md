@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 7 November 2026, in v0.0.62-dev1 |
+| Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
+| Last checked | 17 November 2026 11:30 UTC, in v0.0.66, a report |
+| Status reason | Not seen or checked since v0.0.66 (5 releases); the last look: a sighting, 17 November 2026. |
+| Filed | By a build check, on 9 November 2026, time not recorded, in v0.0.62 |
+| Closed | Not closed |
 | Where | Engine: dialogue result scripts, read from the compiled script file |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.62-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.62-dev1 (last seen) |
 | Severity | high: a talk choice that runs a result in play would freeze the game for seconds |
 | Family | Loading and disk reads (`disk-loading`) |
+| Feature | MWScript functions (`mwscript-functions`) |
 | Playtest version | v0.0.62-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format unknown |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-07 | v0.0.62-dev1 | noticed | v0.0.62-dev1 | - | - | - | test | - |
+| 2026-11-09 | v0.0.62 | filed | - | - | - | - | a build check | - |
+| 2026-11-17 13:30 +0200 | v0.0.66 | seen again | - | - | - | - | - | Seen again on the released v0.0.66 image on the Pi 4B: running the transport answers of Asciene Rane and Effe-Tei from the console held the game long enough that the remote control session stopped answering twice; the scripts themselves ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

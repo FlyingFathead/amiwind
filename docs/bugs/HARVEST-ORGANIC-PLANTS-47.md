@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 21 October 2026, in v0.0.46 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: a sighting, 18 November 2026. |
+| Filed | By the developer, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
+| Closed | Not closed |
 | Where | Harvest placement index and saved pick state, indoors and outdoors |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 21 October 2026, in v0.0.46 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.46 (last seen) |
 | Severity | medium: Most original harvestable plants cannot be harvested; no crash or data loss |
 | Family | Harvestable plants (`harvest`) |
+| Feature | Plants, ores and other harvested containers (`organic-containers`) |
 | Playtest version | v0.0.46 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.1, engine unknown, world format 0.7 |
@@ -32,6 +39,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-21 | v0.0.47-dev3 | filed | - | - | - | - | the developer | - |
+| 2026-10-21 | v0.0.46 | noticed | v0.0.46 | - | - | - | developer | - |
+| 2026-11-07 02:35 +0200 | v0.0.61 | seen again | - | - | - | - | - | flora census of the masters: 17,620 other plant and 4,883 egg sack, kollop and spore placements are still scenery; the bracket fungi on the tree trunks are now a harvest kind (HARVEST-TREE-FUNGUS-62) |
+| 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Counted on the v0.0.67-dev2 build in Tribunal's rooms: 399 plants, of which 350 are kinds the game harvests nowhere yet (125 of them in Godsreach, which is not built); the 49 small mushrooms of three rooms can be picked. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

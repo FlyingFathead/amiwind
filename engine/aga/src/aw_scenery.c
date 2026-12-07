@@ -19,6 +19,8 @@ void (*aw_chim_map_begin)(const char *);
 void (*aw_chim_map_end)(void);
 /* demo playback (cl_parse.c): the CHIM frame world started from the client's map (chim_world.c DemoMap) */
 void (*aw_demo_map_begin)(void);
+/* The area's palette set (aw_palset.c sets this, PALETTE-PER-AREA-72): the worldspawn's "_chim_palette" at map begin. */
+void (*aw_palette_map_begin)(const char *);
 void (*aw_chim_link)(void);
 void (*aw_chim_clip)(vec3_t,vec3_t,vec3_t,vec3_t,trace_t *);
 /* TREES-DEPTH-56 (HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47): the eye's sight. Non-zero only while the plant's aim runs
@@ -58,6 +60,7 @@ void AW_SceneryBegin(const char *entities)
     const char *p=entities;
     AW_SceneryClear();AW_HarvestBegin();if(aw_hinged_map_begin)aw_hinged_map_begin();
     if(aw_chim_map_begin)aw_chim_map_begin(entities);
+    if(aw_palette_map_begin)aw_palette_map_begin(entities);
     if(!AW_SceneryMapEnabled(sv.name))return;
     while((p=strstr(p,"\"classname\" \"func_wall\""))!=NULL){capacity++;p++;}
     if(capacity>AW_SCENERY_MAX_PLACEMENTS)

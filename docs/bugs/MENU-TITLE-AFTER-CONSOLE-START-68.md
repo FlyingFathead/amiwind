@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 22 November 2026, in v0.0.68-dev7 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 22 November 2026 12:29 UTC, in v0.0.68-dev7, a report |
+| Status reason | Not seen or checked since v0.0.68-dev7 (3 releases); the last look: a sighting, 22 November 2026. Its last fix step: shipped, v0.0.68-dev8 (bc5f1981), 23 November 2026. |
+| Filed | By a build check, on 23 November 2026, time not recorded, in v0.0.68-dev8 |
+| Closed | Not closed |
 | Where | the main menu and the in-game menu (Escape in play) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 22 November 2026, in v0.0.68-dev7 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev7 (last seen) |
 | Severity | medium: the game seems lost: the only ways on are New game or Load game |
 | Family | Debug commands and remote control (`debug-commands`) |
+| Feature | Menus and options (`menus-options`) |
 | Playtest version | v0.0.68-dev7 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -31,6 +38,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.68-dev7 (bc5f1981) | 2026-11-23 | gate 12640 | Escape in play after a game started from the main menu by a console command opens the in-game menu with Return to game; the start itself was never broken (confirmed in play on FS-UAE routes A-D and on the Pi stick) |
 | shipped | the v0.0.68-dev8 build | v0.0.68-dev8 (bc5f1981) | 2026-11-23 | the delivered build holds the commit (the planning item's shipped list) | the fix is in a numbered build; not yet confirmed by a play check |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-22 | v0.0.68-dev7 | noticed | v0.0.68-dev7 | - | - | - | test | - |
+| 2026-11-22 14:29 +0200 | v0.0.68-dev7 | seen again | - | - | - | - | - | Seen again on the Pi 4B development image: Escape during play shows the start screen with no way to resume; the console key is the only way back. |
+| 2026-11-23 | v0.0.68-dev8 | filed | - | - | - | - | a build check | - |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-22: reported in v0.0.68-dev7
@@ -46,6 +61,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Family: Debug commands and remote control (`debug-commands`). dbg commands, teleports, debug map loads and the remote console. See [families](README.md#families).
 
+- [ACTOR-SCENE-FEET-OUT-OF-FRAME-52](ACTOR-SCENE-FEET-OUT-OF-FRAME-52.md): In a rendered actor scene the actors are cut off at the bottom of the frame from the first frame on; the camera needs to tilt down
 - [AW-20260928-14](AW-20260928-14.md): Master debug toggle omits coordinates
 - [COMPANION-PICK-RMB-33](COMPANION-PICK-RMB-33.md): The right mouse button does not pick a companion: "MOUSE3 is unbound"
 - [CONSOLE-CATALOGUE-MISSES-COMMANDS-72](CONSOLE-CATALOGUE-MISSES-COMMANDS-72.md): The console command catalogue, which feeds the in-game help and the console commands page, leaves out 46 of the engine's commands and 187 of its settings
@@ -55,6 +71,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [CONSOLE-GETPOS-SCRATCH-ORIGIN-66](CONSOLE-GETPOS-SCRATCH-ORIGIN-66.md): The console's GetPos on an actor answers a point near 0 instead of where the actor stands (dagoth_ur_2->getpos y read -0.43 while he stood at y 3700)
 - [CONSOLE-SHOWVARS-SCRATCH-INSTANCE-66](CONSOLE-SHOWVARS-SCRATCH-INSTANCE-66.md): The console's ShowVars on a reference prints the console's own empty instance, not the reference's script (heart_akulakhan->sv: script 0, 0 locals)
 - [CONSOLE-TP-ROOM-NAME-63](CONSOLE-TP-ROOM-NAME-63.md): The console teleport to a room map name stays in the current town instead of entering the room
+- [DBG-AW-NEREVARINE-HANDS-EMPTY-72](DBG-AW-NEREVARINE-HANDS-EMPTY-72.md): The endgame debug start leaves Sunder and the tower shield in the pack: they are put on before the player's body has loaded again after the race change
 - [DBG-CAM-ORBIT-FAR-TARGET-68](DBG-CAM-ORBIT-FAR-TARGET-68.md): The debug orbit camera refuses a placed model farther than a few hundred units away although it fills the crosshair: it looks for its centre only in the collision near the player
 - [DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68](DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68.md): `dbg combat calm` ends the fights but leaves the actors marked as hostile, so they still refuse to talk
 - [DBG-CONTAINER-AIM-NO-SPOT-59](DBG-CONTAINER-AIM-NO-SPOT-59.md): aw_placed container aim finds no standing spot the room collision accepts in Arrille's Tradehouse

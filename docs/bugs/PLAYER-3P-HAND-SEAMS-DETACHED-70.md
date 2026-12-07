@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 30 November 2026, in v0.0.70-dev7 |
+| Status | Open, since 30 November 2026, in v0.0.70-dev7 |
+| Last checked | 30 November 2026, in v0.0.70-dev7, a report (time not recorded) |
+| Status reason | The fix shipped in v0.0.71-dev1 (f3c9d44, build 2026_11_30_v0.0.71-dev1_full-v0.0.71-dev1_f3c9d44), 30 November 2026; not confirmed in play yet. |
+| Filed | By the maintainer, on 30 November 2026, time not recorded, in v0.0.71-dev1 |
+| Closed | Not closed |
 | Where | the player's third-person body (the player body parts the builder bakes per race and sex) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 30 November 2026, in v0.0.70-dev7 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.70-dev7 (last seen) |
 | Severity | high: a visible break in the player's own body, a regression of what worked before |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | The player's body and gear (`player-body`) |
 | Playtest version | v0.0.70-dev7 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

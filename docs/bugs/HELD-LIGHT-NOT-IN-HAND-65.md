@@ -4,14 +4,22 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 12 November 2026, in v0.0.65-rc3 |
+| Status | Fixed, since 5 December 2026, in v0.0.72-dev4 |
+| Last checked | 5 December 2026, in v0.0.72-dev4, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev4 (1d7ed40), 5 December 2026. |
+| Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
+| Closed | By someone not recorded, on 5 December 2026, time not recorded, in v0.0.72-dev4; the maintainer's approval not recorded; fixed (7c3718b) |
 | Where | Census and Excise Office: the candlestick from the table, equipped |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 12 November 2026, in v0.0.65-rc3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.72-dev1 |
 | Severity | medium: a carried light cannot be used to see by; the light is equipped but not shown |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | Placed objects (`world-objects`) |
+| Regression guard | look book [HELD-LIGHT-IN-HAND](../lookbook/HELD-LIGHT-IN-HAND.md) ([regression markers](../LOOKBOOK.md#regression-markers)) |
 | Playtest version | v0.0.65-rc3 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -31,6 +39,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.72-dev2 (7c3718be, after v0.0.72-dev1) | 2026-12-04 | gate 15181 | An equipped light is held and lit in the left hand with nothing readied, in first and third person, as in the original |
 | shipped | a numbered build | v0.0.72-dev1 (d47fca2, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2) | 2026-12-04 | the delivered build's commit holds the fix commit 7c3718be (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | the three-candle candlestick equipped outdoors at night with nothing readied: in first person it is held and lit in the left hand while the view turns (clip b3-held-light-first, stills b3-h1 to b3-h3); F raises the right fist beside it and F again lowers it, the candlestick held throughout; in third person it is held up in the left hand with its three flames (clip b3-held-light-third-orbit, still b3-h4b) | an equipped candlestick is held and lit in the left hand with nothing readied, in first and third person |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-12 | v0.0.65 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-12 | v0.0.65-rc3 | noticed | v0.0.65-rc3 | - | - | - | maintainer | - |
+| 2026-12-04 01:30 +0200 | v0.0.71 | seen again | - | - | - | - | - | Seen again on the v0.0.71 release, in part: readying with F now shows the equipped candlestick in the left hand with its flames, but while nothing is readied it is not held, neither in first person nor in third person, where the original ... |
+| 2026-12-05 | v0.0.72-dev4 | fixed | 7c3718b | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

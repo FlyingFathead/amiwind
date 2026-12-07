@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 29 November 2026, in v0.0.70-dev4 |
+| Status | Closed, since 29 November 2026, in v0.0.70-dev5 |
+| Last checked | 29 November 2026, in v0.0.70-dev4, a report (time not recorded) |
+| Status reason | Not recorded when it was closed. |
+| Filed | By a build check, on 29 November 2026, time not recorded, in v0.0.70-dev5 |
+| Closed | By someone not recorded, on 29 November 2026, time not recorded, in v0.0.70-dev5; the maintainer's approval not recorded; explanation not recorded |
 | Where | The player walking, with Options > Audio > Your footsteps on; seen indoors in Arrille's Tradehouse |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 29 November 2026, in v0.0.70-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.70-dev4 (last seen) |
 | Severity | low: An option that is off by default does nothing when switched on |
 | Family | Music and sound (`audio`) |
+| Feature | Menus and options (`menus-options`) |
 | Playtest version | v0.0.70-dev4 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

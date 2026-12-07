@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 November 2026, in v0.0.61 |
+| Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
+| Last checked | 7 November 2026, in v0.0.61, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.61 (10 releases); the last look: first noticed, 7 November 2026. |
+| Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
+| Closed | Not closed |
 | Where | Engine: first-person arms model (Andrano Ancestral Tomb) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.61 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.61 (last seen) |
 | Severity | medium: the arms look cut off at the lowest view angles; play is not blocked |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | The player's body and gear (`player-body`) |
 | Playtest version | v0.0.61 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format unknown |

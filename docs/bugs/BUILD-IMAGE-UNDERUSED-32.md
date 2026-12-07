@@ -50,22 +50,85 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 8 October 2026, in v0.0.32-dev |
+| Status | Open, since 7 November 2026, in v0.0.62-dev1 |
+| Last checked | 5 December 2026 07:28 UTC, in v0.0.72-dev4, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.48 and v0.0.62-dev1). |
+| Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | Not closed |
+| Reopened | &bull; 7 November 2026, time not recorded, version v0.0.62-dev1 |
 | Where | image step passes (tools/build_aga.py) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.62-dev1, v0.0.67-dev1 (last seen) |
 | Severity | high: Regressed in v0.0.62-dev1 (was medium): Several image passes run serially or leave most CPUs idle, slowing builds. |
 | Family | Build speed (`build-speed`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Deferred by the maintainer | 2026-12-02: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage) |
-| Came back (regression) | in v0.0.62-dev1 (fixed in v0.0.48 before) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.48 (commit not recorded) and v0.0.62-dev1 (commit not recorded) |
 
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.32-dev1 | filed | - | - | - | - | someone not recorded | - |
+| 2026-10-08 | v0.0.32-dev | noticed | - | - | - | - | audit | - |
+| 2026-10-08 | v0.0.32-dev | seen again | - | - | - | - | - | BUILD-IMAGE-UNDERUSED-32: parts of the image step still serial |
+| 2026-10-11 00:43 +0300 | v0.0.36-dev3 | seen again | - | - | - | - | - | audio payload and CHIM maps serial, stats on one core |
+| 2026-10-20 02:30 +0300 | v0.0.45 | seen again | - | - | - | - | - | v0.0.45 perf guard FAILED: image bake_body 14.17/24 cores +50 percent, four image sections at about one core |
+| 2026-10-20 14:48 +0300 | v0.0.46-dev1 | seen again | - | - | - | - | - | dev1 try 2: image 15m38s at 8.9 of 24; finalize 10m at 7.1; boot partition 50 s and CHIM volume 45 s at 1 core (xdftool one by one); a 281 s stall, 62 queued, 0 running |
+| 2026-10-20 20:02 +0300 | v0.0.46 | seen again | - | - | - | - | - | v0.0.46 release image: CHIM world volume 43.4 s then boot partition 42.0 s, each on 1 core, one after the other; written at once on branch v0.0.46-span-what-we-need |
+| 2026-10-21 14:44 +0300 | v0.0.47-dev1 | seen again | - | - | - | - | - | dev1 try 2: image 8m00s at 8.4 of 24, 4 windows (3m16s); finalize 3m19s at 2.95; preflight 16.0 s and 18.5 s at 1.1; partitions 36.9 s at 1.67 of 2 |
+| 2026-10-21 17:30 +0300 | v0.0.47-dev2 | seen again | - | - | - | - | - | dev2 try 3, FIX-NOW: frame-read pool 102 s on 2.96 of 24 cores, 91 units; see BUILD-IMAGE-WORLD-READ-FRAMES-47 |
+| 2026-10-23 | v0.0.48-dev2 | seen again | - | - | - | - | - | dev2 try8 payload preflight 47 s on 1.6 of 24 cores; try5 bake_unit map 66 s on 0.0 of 24 (waits); image failed both runs |
+| 2026-11-07 | v0.0.62-dev1 | seen again | - | - | - | - | - | Seen again in the v0.0.62-dev1 build: the image stage ran on 6.3 of 24 cores for 81 s with 4 units queued and none running, so the scheduler left work waiting (tracker BUILD-IMAGE-QUEUE-STALL-62). |
+| 2026-11-07 | v0.0.62-dev1 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.48 (commit not recorded) and v0.0.62-dev1 (commit not recorded). |
+| 2026-11-09 13:44 +0200 | v0.0.63-dev2 | seen again | - | - | - | - | - | v0.0.63-dev2 full build: image step 1,638 s. |
+| 2026-11-09 15:10 +0200 | v0.0.63-dev3 | seen again | - | - | - | - | - | Seen in the v0.0.63-dev3 build (run 2026_11_09_v0.0.63-dev3_full-v0.0.63-dev3-try2_6e68096): the CHIM room actor bake took all 2,342 placements from its unit cache room-actor (0 fitted), yet the step took 1m22s on 1.3 of 24 cores: the ... |
+| 2026-11-10 02:34 +0200 | v0.0.63 | seen again | - | - | - | - | - | Seen again in the v0.0.63 release build: the image step links its 7,181 media files one by one at about 2 of 24 cores. |
+| 2026-11-11 01:51 +0200 | v0.0.64-dev4 | seen again | - | - | - | - | - | v0.0.64-dev4 full build: the image step wrote its disk layout in 122 s against 66 s before, two units on about 1.3 cores. |
+| 2026-11-17 | v0.0.66 | seen again | - | - | - | - | - | Seen again in the v0.0.66 from-scratch check (commit ac37e80b, 20 cores): the image step 50 min 17 s at 9.76 of 20 cores; its finalize 42 min 12 s at 8.98; the guard torches 17 min 16 s at 4.36, six models one after another, all skipped ... |
+| 2026-11-17 13:59 +0200 | v0.0.67-dev1 | seen again | - | - | - | - | - | Seen again in the v0.0.67-dev1 build (run 2026_11_17_v0.0.67-dev1_full-v0.0.67-dev1_6458e88, commit 6458e88): the image step's finalize took 10 min 36 s at 3.9 of 24 cores; the whole build took 15 min 44 s with 4.2 of 24 cores busy on ... |
+| 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again in the Mournhold test build of 58d58089 (2026-11-18): the image step's early phases ran one after another on 1 to 3 cores for about 4 minutes (the stall watcher: 1.0 of 24 cores for 5 min): torch 6.6 s, player view 15.0 s, world ... |
+| 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again in the Mournhold module test build of 104174ce (2026-11-18, resumed from the run before): the image step went through its 1348 CHIM region frame maps one after another on 1 of 24 planned cores for over 5 minutes. |
+| 2026-11-18 22:06 +0200 | v0.0.67-dev3 | seen again | - | - | - | - | - | Seen again on the v0.0.67-dev3 line test build: the image step ran on 9.1 of 24 planned cores for 5 min; the builder's own underuse warning gave 4.3 of 24 cores for 176 s with 1291 units queued and 23 running in the finalize phase (held by ... |
+| 2026-11-19 03:25 +0200 | v0.0.67-dev3 | seen again | - | - | - | - | - | Seen again on a test build of the v0.0.67-dev3 line: the image step's actor record check ran on one core for about six minutes while the other cores sat idle. |
+| 2026-11-19 09:41 +0200 | v0.0.67-dev3 | seen again | - | - | - | - | - | Seen again on the v0.0.67-dev3 build: the image step ran on one core for about six minutes while the other cores sat idle. |
+| 2026-11-19 10:07 +0200 | v0.0.67-dev3 | seen again | - | - | - | - | - | The v0.0.67-dev3 image stage ran under half of its cores three times while units were queued (11 minutes 22 seconds at an average of 4.6 of 24 cores). |
+| 2026-11-19 16:41 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen again in the v0.0.67 release build: the image step ran on one core for over six minutes while 23 stayed idle. |
+| 2026-11-20 13:48 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen again in the v0.0.67 respin build: the image step ran its phase after the room batches on one of 24 cores for more than six minutes. |
+| 2026-11-20 13:50 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen again in the v0.0.67 release build: the image step's room actor bake ran on one of 24 cores for more than six minutes. |
+| 2026-11-22 12:09 +0200 | v0.0.68-dev7 | seen again | - | - | - | - | - | Seen again on v0.0.68-dev7: the image step's late checks ran one after another on about one of 24 cores for over five minutes. |
+| 2026-11-22 20:51 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Seen again in the v0.0.68-dev8 build: the image step ran on one or two of 24 cores for minutes at a time (the actor ground check, the finalize phase, the room heap check measuring every room in turn); over its last six builds it averaged ... |
+| 2026-11-24 16:24 +0200 | v0.0.68 | seen again | - | - | - | - | - | The v0.0.68 release build's image step again ran most of its 19 minutes on about 4 of 24 cores, its finishing part over 10 minutes of it. |
+| 2026-11-28 19:13 +0200 | v0.0.69 | seen again | - | - | - | - | - | Seen again in the v0.0.69 release build: the image step took 14 min 33 s at 5.8 of 24 cores; its finalize section ran 11 min 5 s at 4.4 cores, the layout plan and the partitions 55 s and 48 s at 1.3 cores, the room actor bake 1 min 50 s at ... |
+| 2026-11-28 21:50 +0200 | v0.0.70-dev1 | seen again | - | - | - | - | - | Seen again in the v0.0.70-dev1 build: the image stage ran on one core for about five minutes before its parallel work started. |
+| 2026-11-29 02:24 +0200 | v0.0.70-dev2 | seen again | - | - | - | - | - | Seen again in the v0.0.70-dev2 build: the image stage ran on about a third of its cores for six minutes. |
+| 2026-11-30 15:51 +0200 | v0.0.71-dev1 | seen again | - | - | - | - | - | Seen again in the v0.0.71-dev1 build: the image step ran on about half its cores for five minutes. |
+| 2026-12-01 05:06 +0200 | v0.0.71-dev3 | seen again | - | - | - | - | - | In the v0.0.71-dev3 build the image stage ran on under two of its 24 cores for six minutes. |
+| 2026-12-01 18:16 +0200 | v0.0.71-dev5 | seen again | - | - | - | - | - | Seen again in the v0.0.71-dev5 build: the image step ran on about 7 of 24 cores for 6 minutes, its player-parts table on 1.4 cores. |
+| 2026-12-02 01:23 +0200 | v0.0.71-dev6 | seen again | - | - | - | - | - | Seen again in the v0.0.71-dev6 build: the image step ran on about 6 of 24 cores for 6 minutes. |
+| 2026-12-02 23:56 +0200 | v0.0.71 | seen again | - | - | - | - | - | On the v0.0.71 release build that reuses the seventh snapshot, the image step ran on 5 of its 24 cores for six minutes. |
+| 2026-12-03 11:47 +0200 | v0.0.71 | seen again | - | - | - | - | - | On the v0.0.71 release build from scratch, the image step ran on 6 of its 24 cores for six minutes during its per-map memory check. |
+| 2026-12-04 19:25 +0200 | v0.0.72-dev3 | seen again | - | - | - | - | - | The early image steps ran one after another again (world UI alone took 22 seconds on one core), keeping the image step on about 7 of 24 cores for six minutes. |
+| 2026-12-04 22:36 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | The image stage of a development snapshot build that changed only the version ran on about one of its 24 planned cores for six minutes while it reused the first-person parts. |
+| 2026-12-05 09:28 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | Seen again in the v0.0.72-dev4 build: 746.5 s for the image step at an average of 5.75 cores. |
+| unknown | v0.0.48 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 7 November 2026, time not recorded | v0.0.62-dev1 | Came back between v0.0.48 (commit not recorded) and v0.0.62-dev1 (commit not recorded) | not recorded | Seen again in the v0.0.62-dev1 build: the image stage ran on 6.3 of 24 cores for 81 s with 4 units queued and none running, so the scheduler left work waiting (tracker BUILD-IMAGE-QUEUE-STALL-62). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -281,6 +344,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-ACTOR-CENSUS-ALLOW-LATE-69](BUILD-ACTOR-CENSUS-ALLOW-LATE-69.md): A wrong allowance of the placed actor census stops a build only in its last stage, after the world stages
 - [BUILD-ACTOR-LIBRARY-SHARE-RACE-67](BUILD-ACTOR-LIBRARY-SHARE-RACE-67.md): The actor library stage's two pools wrote their worker share through one temporary file name: a write found its file gone
 - [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running
+- [BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72](BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72.md): The actor library waits for world stages that only replay cached work, because its reused town stages wait for other stages to rewrite their files
 - [BUILD-AGA-AT-TEXT-LIMIT-60](BUILD-AGA-AT-TEXT-LIMIT-60.md): tools/build_aga.py is 7 bytes under the release text size limit: the next change to it fails the gate unless a stage is split out
 - [BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68](BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68.md): A scene palette change re-bakes every Balmora interior room and resident although about half the rooms and all residents come out byte for byte the same
 - [BUILD-BODY-BAKE-SLOWER-44](BUILD-BODY-BAKE-SLOWER-44.md): The image step's player body bake ran 42 % slower than its baseline with the same 40 bodies
@@ -379,6 +443,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)
 - [BUILD-PLAYER-VIEW-UNITS-REKEYED-66](BUILD-PLAYER-VIEW-UNITS-REKEYED-66.md): The layer-view unit keys re-keyed every player view unit: the first dev2 build baked all 80 again
@@ -411,6 +476,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-REUSE-STOP-WHOLE-STAGE-64](BUILD-REUSE-STOP-WHOLE-STAGE-64.md): The reuse preflight lets a long stage run again in full without a stop when its key changed
 - [BUILD-REUSE-TMP-UNDECLARED-33](BUILD-REUSE-TMP-UNDECLARED-33.md): A stage that runs while a reused stage is copied becomes non-reusable
 - [BUILD-REUSE-VERIFY-DISK-48](BUILD-REUSE-VERIFY-DISK-48.md): Reusing the chim stage reads and hashes all 9.35 GB of its outputs again: 78 s at 1.7 of 11 cores, counted as an underused stage
+- [BUILD-REUSE-VERIFY-UNDER-CORES-72](BUILD-REUSE-VERIFY-UNDER-CORES-72.md): Taking over a large reused stage checks its 12.7 GB of stored files on 8 threads and about 1.5 cores, holding the build for about 5 minutes
 - [BUILD-ROOM-ACTOR-KEY-SWITCH-64](BUILD-ROOM-ACTOR-KEY-SWITCH-64.md): The image step fitted all 2,342 room residents again: the room-actor cache key moved and the reuse preflight did not see that cache
 - [BUILD-ROOM-BATCHES-UNDERUSED-54](BUILD-ROOM-BATCHES-UNDERUSED-54.md): The chim-room-batches stage ran 43.5 minutes at 9 of 24 cores in the v0.0.54-dev2 full build
 - [BUILD-ROOM-MODELS-WHOLE-PACKS-70](BUILD-ROOM-MODELS-WHOLE-PACKS-70.md): The builder takes a CHIM room's models out of whole packs: one pass over a full image's rooms reads about 300 GB for a few megabytes
@@ -464,6 +530,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [GC-RUN-WALK-ONE-CORE-68](GC-RUN-WALK-ONE-CORE-68.md): The garbage collector walks the run folders one after another on one core (about six minutes on a large build volume)
 - [GUARD-TORCH-SCRATCH-SERIAL-67](GUARD-TORCH-SCRATCH-SERIAL-67.md): From scratch, the guard torch step bakes the six boat guard models one after another only to skip every one of them
 - [HARVEST-CHIM-COVERAGE-ONE-AREA-48](HARVEST-CHIM-COVERAGE-ONE-AREA-48.md): The image step harvest coverage check failed on every CHIM world of one area (every MiniWind sandbox of one town)
+- [HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72](HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72.md): The build cannot bake the Heart of Lorkhan when its table runs at 24 frames a second: its idle is longer than a group can take
 - [IMAGE-BIGGER-THAN-ORIGINAL-62](IMAGE-BIGGER-THAN-ORIGINAL-62.md): The game image (3,022 MB in v0.0.62) is bigger than the original game data it is made from (1.93 GB)
 - [IMAGE-FORMAT-EFFECTS-AWE-66](IMAGE-FORMAT-EFFECTS-AWE-66.md): The image step's format check did not know the active-effect icon file, and stopped the build at its end
 - [IMAGE-GUARD-TORCHES-SLOW-66](IMAGE-GUARD-TORCHES-SLOW-66.md): The image step's torch guards bake took 3.4 times as long, and the step ran on under half its cores

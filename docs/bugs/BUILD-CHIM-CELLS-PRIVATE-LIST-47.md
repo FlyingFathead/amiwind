@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 11 times; something has to be done
+## Reported 11 times before the fix
 
 - Reported with v0.0.36 at 2026-10-11 (time not recorded): Built with the coastline selection of the v0.0.36-dev5 tracker file, kept outside the source tree
 - Reported with v0.0.38 at 2026-10-13 (time not recorded): Built with the full selection of 310 cells (CSV), kept outside the source tree
@@ -22,14 +22,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 11 October 2026, in v0.0.36 |
+| Status | Fixed, since 25 October 2026, in v0.0.51 |
+| Last checked | 24 October 2026 02:05 UTC, in v0.0.48-rc1, a report |
+| Status reason | Fixed in v0.0.47; no check of the fix is recorded. |
+| Filed | By someone not recorded, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
+| Closed | By someone not recorded, on 25 October 2026, time not recorded, in v0.0.51; the maintainer's approval not recorded; fixed |
 | Where | tools/build.py --chim-regions default; the release build commands |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 October 2026, in v0.0.36 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.47 |
 | Severity | high: The public builder never built the CHIM exterior of a release: GitHub users got the legacy region maps. |
 | Family | Builder breaks and reproducibility (`builder-from-scratch`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_21_v0.0.47-dev2_dev2-try3_c20bc0d8 |
 | From commit | source c20bc0d, engine c20bc0d, CHIM world c20bc0d |
@@ -41,6 +48,25 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-11 | v0.0.36 | noticed | 2026_10_21_v0.0.47-dev2_dev2-try3_c20bc0d8 | - | - | - | audit | - |
+| 2026-10-11 | v0.0.36 | seen again | - | - | - | - | - | Built with the coastline selection of the v0.0.36-dev5 tracker file, kept outside the source tree |
+| 2026-10-13 | v0.0.38 | seen again | - | - | - | - | - | Built with the full selection of 310 cells (CSV), kept outside the source tree |
+| 2026-10-14 | v0.0.39-rc1 | seen again | - | - | - | - | - | Built with the same 310-cell CSV, kept outside the source tree |
+| 2026-10-16 | v0.0.41 | seen again | - | - | - | - | - | Built with the dev5 regional cell list, kept outside the source tree |
+| 2026-10-17 | v0.0.42 | seen again | - | - | - | - | - | Built with the release cell list without 98 seabed cells, kept outside the source tree |
+| 2026-10-19 | v0.0.43 | seen again | - | - | - | - | - | Built with CHIMport batch 5 (1,394 cells), kept outside the source tree |
+| 2026-10-19 | v0.0.44 | seen again | - | - | - | - | - | Built with CHIMport batch 5 (1,394 cells), kept outside the source tree |
+| 2026-10-20 | v0.0.45 | seen again | - | - | - | - | - | Built with CHIMport batch 5 (1,394 cells), kept outside the source tree |
+| 2026-10-20 | v0.0.46 | seen again | - | - | - | - | - | Built with CHIMport batch 5 (1,394 cells), kept outside the source tree |
+| 2026-10-21 | v0.0.47-dev3 | filed | - | - | - | - | someone not recorded | - |
+| 2026-10-21 | v0.0.47-dev2 | seen again | - | - | - | - | - | Built with CHIMport batch 5 (1,394 cells), kept outside the source tree; found while checking the dev2 build options |
+| 2026-10-24 05:05 +0300 | v0.0.48-rc1 | seen again | - | - | - | - | - | PERSISTING: the rc1 image was built with the private batch5 cell list (same 1348 CHIM cells as the in-tree default); the release guard refuses it |
+| 2026-10-25 | v0.0.51 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -65,7 +91,7 @@ _Last updated with AmiWind v0.0.47-dev2 (21 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 11 times; something has to be done](#persisting-reported-11-times-something-has-to-be-done)
+- [Reported 11 times before the fix](#reported-11-times-before-the-fix)
 - [Timeline](#timeline)
 - [Symptom](#symptom)
 - [Where](#where)
@@ -148,6 +174,7 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 
 - [ACTOR-AUDIT-APPENDED-TABLES-66](ACTOR-AUDIT-APPENDED-TABLES-66.md): The actor record audit read a creature's animation table appended to the humanoid table as a plain one, so the skeletons, goblins, dremora and others counted as playing no animation
 - [ACTOR-AUDIT-ORDER-32](ACTOR-AUDIT-ORDER-32.md): The actor audit lists Canonical owner omits errors in set order
+- [ACTOR-VERDICT-RING-CACHE-GROWS-72](ACTOR-VERDICT-RING-CACHE-GROWS-72.md): The actor verdict keeps the original's cut sections for every candidate it judges, so a run that judges many candidates of one model grows by about 0.9 GiB per judgement until it runs out of memory
 - AW25-08 (no report page): Area build aborted on exterior window assets reused indoors
 - AW25-09 (no report page): Image stage rejected the world/journal receipt after terrain
 - [BUILD-ACTOR-CONTACT-CALL-32](BUILD-ACTOR-CONTACT-CALL-32.md): Builder actor-contact stage calls convert() with the wrong arguments since v0.0.27
@@ -170,6 +197,7 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 - [BUILD-LAVA-TERRAIN-BUDGET-38](BUILD-LAVA-TERRAIN-BUDGET-38.md): Detailed lava terrain exceeds region storage budget
 - [BUILD-LAYER-DATA-MWAD-SHADOWED-64](BUILD-LAYER-DATA-MWAD-SHADOWED-64.md): The Bloodmoon layer data stage stops with mwad is not a package in a MiniWind build
 - [BUILD-LIGHT-THREADS-32](BUILD-LIGHT-THREADS-32.md): ericw light is not byte-reproducible with more than one thread
+- [BUILD-MEMNEED-STALE-HISTORY-72](BUILD-MEMNEED-STALE-HISTORY-72.md): The first-minute memory check takes the largest figure a build folder ever measured, so after the outdoor world stage's memory fix it still reports about 25 GiB for it and a low-memory mode
 - [BUILD-MERGED-MASTER-IN-CHECKOUT-66](BUILD-MERGED-MASTER-IN-CHECKOUT-66.md): The merged master of the selected game files is written into the source checkout's out folder also when --workspace names another folder; with a read-only checkout the build stops at its room grounding check before the first stage
 - [BUILD-MINIWIND-SEYDA-COMPILE-42](BUILD-MINIWIND-SEYDA-COMPILE-42.md): A CHIM MiniWind of another town stops at its bsp stage: it compiles the whole Seyda Neen town, which exceeds the BSP29 node limit
 - BUILD-MINIWIND-SEYDA-KELP-INDEX-54 (no report page): A Seyda Neen MiniWind can never pass: the chim-town-seyda stage stops because the kelp additions need the original scenery index, which a MiniWind plan does not build

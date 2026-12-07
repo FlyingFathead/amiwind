@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 13 November 2026, in v0.0.65 |
+| Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
+| Last checked | 13 November 2026, in v0.0.65, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.65 (6 releases); the last look: first noticed, 13 November 2026. |
+| Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | Not closed |
 | Where | Builder: the actor tables (only Wander packages are compiled, id1/npc-ambient.lut) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.65 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.65 (last seen) |
 | Severity | medium: actors that should walk a route or follow someone stand where they are placed; 158 records |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | v0.0.65 |
 | From commit | source 20c6b9c, engine 20c6b9c, CHIM world 20c6b9c |
 | CHIM engine version | CHIM 0.2.2, engine 20c6b9c, world format unknown |

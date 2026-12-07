@@ -100,6 +100,35 @@ def everywhere_in_rooms():
     return value
 
 
+def room_plate_meshes(path=None):
+    """{source path in lower case} of config/collision-room-plates.json (aw-collision-room-plates-1): the meshes whose
+    collision in a room is the authored plates of their own collision triangles (room_plates). The path is named here,
+    not as a module constant: no import-time change for the modules that import this one (BUILD-ROOM-ACTOR-REKEY-67)."""
+    path = Path(path) if path else Path(__file__).resolve().parents[2] / 'config/collision-room-plates.json'
+    data = json.loads(path.read_text(encoding='utf-8'))
+    if data.get('format') != 'aw-collision-room-plates-1' or not isinstance(data.get('meshes'), dict):
+        raise ValueError('%s: format aw-collision-room-plates-1 with a meshes table expected' % path.name)
+    meshes = frozenset(k.replace(chr(92), '/').casefold() for k in data['meshes'])
+    if not all(m.startswith('meshes/') and m.endswith('.nif') for m in meshes):
+        raise ValueError('%s: every row is a mesh source path (meshes/....nif)' % path.name)
+    return meshes
+
+
+def room_plates(source, profile, meshes):
+    """PROFILE of the mesh SOURCE placed in a room, with hollow_collision when MESHES (room_plate_meshes) lists it: its
+    collision is the authored plates of its own collision triangles (mesh_geometry.shell_collision_parts) with the
+    room's hollow bevels (room_hollow_bevels), as the room's own meshes/i/ meshes have it and as Morrowind collides
+    (the triangles themselves: OpenMW components/nifbullet/bulletnifloader.cpp). Its drawn mesh is unchanged. The convex
+    conversion (mesh_geometry.collision_parts) splits a piece only where a source triangle's centre lies inside its
+    hull, so the hull of a shell (a passage, a socket, an arch) fills the space the triangles leave open: the Dwemer
+    entrance around the Heart's sphere and around the chamber's revolving drum closed both ways out
+    (FIRST-KILL-SPHERES-STILL-BLOCK-72). Any other mesh, a mesh without collision and a mover part keep PROFILE.
+    Only the listed meshes' units and the rooms that place them re-key (the mesh unit key is the profile)."""
+    if profile.get('collision_none') or source.replace(chr(92), '/').casefold() not in meshes:
+        return profile
+    return dict(profile, hollow_collision=True)
+
+
 def room_visual_profiles(models, used, profiles, recipe=None, everywhere=True, document=None, method2=None):
     """The visual recipes (config/visual-recipes.json) and the hand-made meshes (method 2, config/model-method-2.json)
     on a room's mesh profiles, in place on PROFILES {source: profile} for the models USED (indices into MODELS, the
@@ -335,6 +364,7 @@ def room_input(work, pal_bytes, qbsp, jobs, cache, timer, collision_cache, harve
     used = sorted({r['model_index'] for r in selected})
     # SETTINGS: one type of a room with types (room_types); else the room's own settings (only listed rooms get any)
     rooms = settings or room_settings(work.name)
+    plate_meshes = room_plate_meshes()
     for mi in used:
         model = index['models'][mi]
         if model.get('_mover_part'):
@@ -344,6 +374,9 @@ def room_input(work, pal_bytes, qbsp, jobs, cache, timer, collision_cache, harve
             profiles[model['source']] = {}
             continue
         profiles.setdefault(model['source'], rock_profile(model['source'], model['triangles']))
+        # the meshes of config/collision-room-plates.json collide in a room with their authored triangles as plates
+        # (room_plates; FIRST-KILL-SPHERES-STILL-BLOCK-72: the Dwemer entrance's convex pieces closed the Heart's way out)
+        profiles[model['source']] = room_plates(model['source'], profiles[model['source']], plate_meshes)
         if model['source'] in flatten:
             profiles[model['source']] = {**profiles[model['source']], 'flatten': flatten[model['source']]}
         if model['source'].replace(chr(92), '/').lower() in rooms.get('merge_faces', ()):

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Unknown (stale), in v0.0.36 (date not recorded) |
+| Last checked | 9 October 2026, in v0.0.33-dev, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.33-dev (38 releases); the last look: first noticed, 9 October 2026. |
+| Filed | By the developer, on 9 October 2026, time not recorded, in v0.0.33 |
+| Closed | Not closed |
 | Where | NPC companion test: flood fill of 8 x 8 step cells (128 units) around the follower |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev (last seen) |
 | Severity | low: Debug feature; the follower catches up by the stuck teleport, as designed for the prototype. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 
 <!-- END GENERATED FACTS -->
 

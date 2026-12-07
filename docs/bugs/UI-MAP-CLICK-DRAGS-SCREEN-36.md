@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.36-dev5 at 2026-10-11 14:31 +0300: maintainer: clicking in the map (M) drags AmigaDOS into view
 - Reported with v0.0.36-dev5 at 2026-10-11 14:33 +0300: maintainer: right+left click combos reach the AmigaDOS screen behind the game
@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 11 October 2026, in v0.0.36-dev5 |
+| Status | Fixed, since 11 October 2026, in v0.0.36 |
+| Last checked | 11 October 2026 11:33 UTC, in v0.0.36-dev5, a report |
+| Status reason | Fixed in v0.0.36; no check of the fix is recorded. |
+| Filed | By the maintainer, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36; the maintainer's approval not recorded; fixed |
 | Where | Engine: the game screen (vid_amiga.c) and the input handler (sys_amiga.c) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 October 2026, in v0.0.36-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.36 |
 | Severity | high: The game screen slides away mid-play and the AmigaDOS screen behind it takes clicks |
 | Family | Console, keyboard and mouse input (`console-input`) |
+| Feature | Menus and options (`menus-options`) |
 | Playtest version | v0.0.36-dev5 |
 | From commit | source 6c29a23, engine 6c29a23, CHIM world 6c29a23 |
 | CHIM engine version | CHIM 0.1.0, engine 6c29a23, world format 0.7 |
@@ -32,6 +39,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-11 | v0.0.36-dev5 | noticed | v0.0.36-dev5 | - | - | - | maintainer | - |
+| 2026-10-11 | v0.0.36 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| 2026-10-11 14:31 +0300 | v0.0.36-dev5 | seen again | - | - | - | - | - | maintainer: clicking in the map (M) drags AmigaDOS into view |
+| 2026-10-11 14:33 +0300 | v0.0.36-dev5 | seen again | - | - | - | - | - | maintainer: right+left click combos reach the AmigaDOS screen behind the game |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

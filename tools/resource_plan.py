@@ -445,6 +445,28 @@ def read_history(workspace):
     return out
 
 
+def history_rows(workspace, scopes=None, newest=HISTORY_ROWS):
+    """{stage: [measurement, ...]} of WORKSPACE's history (read_history), each with its 'scope' (the row's own, else
+    its run's: run_scope, looked up once per run and kept in SCOPES, {run: scope}): the NEWEST rows of each stage and
+    scope (None: every row), newest last within a scope. The plan's history rule (gather); the first minute's memory
+    check takes the same rows (tools/memory_need.py own_rows, BUILD-MEMNEED-STALE-HISTORY-72)."""
+    scopes = {} if scopes is None else scopes
+    out = {}
+    for name, rows in read_history(workspace).items():
+        by_scope = {}
+        for row in rows:
+            run = row.get('run')
+            if row.get('scope'):
+                scope = run_scope(run, row.get('scope'))
+            else:
+                if run not in scopes:
+                    scopes[run] = run_scope(run)
+                scope = scopes[run]
+            by_scope.setdefault(scope, []).append(dict(row, scope=scope))
+        out[name] = [row for kept in by_scope.values() for row in (kept if newest is None else kept[-newest:])]
+    return out
+
+
 def reference_rows(reference):
     """{stage: measurement} of the reference build's measured stage peaks (REFERENCE: config/build-memory.json as
     tools/build_failure.py reference_memory reads it): its largest process, its peak and the workers it ran, scope
@@ -592,16 +614,8 @@ def gather(reuse_from=None, workspace=None, extra_runs=(), scope=None, stair_wal
             if stored:
                 stair = (stored[0], stored[1], 'estimated from the stored frame size of %s' % run.name)
                 break
-    for name, rows in read_history(workspace).items():
-        newest = {}
-        for row in rows:
-            run = row.get('run')
-            if run not in scopes:
-                scopes[run] = run_scope(run)
-            row = dict(row, scope=run_scope(run, row.get('scope')) if row.get('scope') else scopes[run])
-            newest.setdefault(row['scope'], []).append(row)
-        for kept in newest.values():
-            stages.setdefault(name, []).extend(kept[-HISTORY_ROWS:])
+    for name, rows in history_rows(workspace, scopes).items():
+        stages.setdefault(name, []).extend(rows)
     used = None
     if scope == 'full' and reference is not False and not isinstance(reference, dict):
         from build_failure import reference_memory     # the one reader of config/build-memory.json

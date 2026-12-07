@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Unknown (stale), since 17 October 2026, in v0.0.42 |
+| Last checked | 13 October 2026, in v0.0.39-rc2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.39-rc2 (32 releases); the last look: a sighting, 13 October 2026. |
+| Filed | By the developer, on 9 October 2026, time not recorded, in v0.0.33 |
+| Closed | Not closed |
 | Where | CHIM frame map of Seyda Neen (tools/chim/frame_map.py) and the engine's CHIM zone (chim_world.c) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev, v0.0.39-rc1 (last seen) |
 | Severity | high: Below the 2 MiB Hunk-gap safety, a larger load or a later allocation can run the Hunk out on Seyda Neen. |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | CHIM | Performance ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source edd200f, engine edd200f, CHIM world unknown |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-09 | v0.0.33 | filed | - | - | - | - | the developer | - |
+| 2026-10-09 | v0.0.33-dev | noticed | source | - | - | - | developer | - |
+| 2026-10-13 | v0.0.39-rc2 | seen again | - | - | - | - | - | Scoped corrected-engine diagnostic repeats existing gap warnings: initial gap2091392B; post-reload stable2113264B but first-presented peak1586032B. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

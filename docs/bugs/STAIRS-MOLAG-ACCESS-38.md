@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 13 October 2026, in v0.0.38-dev2 |
+| Status | Unknown (stale), in v0.0.41 (date not recorded) |
+| Last checked | 13 October 2026, in v0.0.38-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.38-dev2 (33 releases); the last look: first noticed, 13 October 2026. |
+| Filed | By the maintainer, on 13 October 2026, time not recorded, in v0.0.38 |
+| Closed | Not closed |
 | Where | Tel Uvirith exterior (10,1): raised walkway step and stairs to doors |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 October 2026, in v0.0.38-dev2 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.38-dev2 (last seen) |
 | Severity | high: Normal walking is blocked at walkway and door access points. |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 | CHIM | Stairs and collision on CHIM worlds ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | MiniWind v0.0.38-dev2 diagnostic Tel Uvirith |
 | From commit | source unknown, engine unknown, CHIM world unknown |

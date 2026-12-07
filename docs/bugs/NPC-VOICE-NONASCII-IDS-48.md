@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 23 October 2026, in v0.0.48-dev2 |
+| Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
+| Last checked | 31 October 2026 11:40 UTC, in v0.0.57, a report |
+| Status reason | Not seen or checked since v0.0.57 (14 releases); the last look: a sighting, 31 October 2026. |
+| Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.48 |
+| Closed | Not closed |
 | Where | tools/greeting_lut.py plan_npcs (non-ASCII record ids skipped); engine aw_glut.c id lookup |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 October 2026, in v0.0.48-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.48-dev2 (last seen) |
 | Severity | medium: Two NPCs can neither greet, bark nor be talked to: left out of both the voice and the dialogue table |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Voices (`voices`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 370064d |
 | CHIM engine version | none: legacy engine |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-23 | v0.0.48-dev2 | noticed | source | - | - | - | build | - |
+| 2026-10-24 | v0.0.48 | filed | - | - | - | - | a build check | - |
+| 2026-10-31 13:40 +0200 | v0.0.57 | seen again | - | - | - | - | - | v0.0.57 release image audit: the same two NPCs (atulg gro-largum, yatur gro-shak, accented ids) are also left out of the dialogue table (dialogue-table.json left_out, 'non-ASCII record id'), so they cannot be talked to at all, not only ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

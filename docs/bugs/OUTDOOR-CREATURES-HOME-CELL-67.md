@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 17 November 2026, in v0.0.66 |
+| Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
+| Last checked | 17 November 2026, in v0.0.66, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.66 (5 releases); the last look: first noticed, 17 November 2026. |
+| Filed | By the developer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
+| Closed | Not closed |
 | Where | The open world: the cell of the region frame the game loads (after a teleport, a load, a door out of a room or a town, a level change) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.66 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.66 (last seen) |
 | Severity | high: the levelled creatures are about nine in ten of the wild's creatures, and the cell the player stands in has none of them until its frame leaves the window and joins again |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | v0.0.66 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

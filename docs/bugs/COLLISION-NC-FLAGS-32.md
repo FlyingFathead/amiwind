@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 5 times; something has to be done
+## Reported 5 times before the fix
 
 - Reported with v0.0.43-dev2 at 2026-10-18 18:42 +0300: maintainer: four red editormarker meshes drawn under a bridge in the West Gash (cells -9,14 and -10,13; refs 481808, 481815; placements 263124, 256282)
 - Reported with v0.0.43-dev2 at 2026-10-18 18:45 +0300: maintainer: editor markers in Khuul too; decided: ignored by default wherever placed, filtered out before any rendering
@@ -16,20 +16,40 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 8 October 2026, in v0.0.32-dev |
+| Status | Fixed, since 24 October 2026, in v0.0.48 |
+| Last checked | 18 October 2026 17:51 UTC, in v0.0.43-dev2, a report |
+| Status reason | Fixed in v0.0.48-dev2; no check of the fix is recorded. |
+| Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | By someone not recorded, on 24 October 2026, time not recorded, in v0.0.48; the maintainer's approval not recorded; fixed |
 | Where | Mesh converters (prepare_scenery.py collision flags) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.48-dev2 |
 | Severity | medium: Banners, rugs, hooks and waterfalls are solid where Morrowind lets the player pass. |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.32-dev1 | filed | - | - | - | - | someone not recorded | - |
+| 2026-10-08 | v0.0.32-dev | noticed | - | - | - | - | audit | - |
+| 2026-10-18 18:42 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: four red editormarker meshes drawn under a bridge in the West Gash (cells -9,14 and -10,13; refs 481808, 481815; placements 263124, 256282) |
+| 2026-10-18 18:45 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: editor markers in Khuul too; decided: ignored by default wherever placed, filtered out before any rendering |
+| 2026-10-18 19:20 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | Recorded 18 October 2026: the maintainer saw red editor-marker shapes under the West Gash bridges (cells -9,14, -10,13, -10,14) and in a Khuul longboat. |
+| 2026-10-18 20:27 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: another red editor marker in Vivec Hlaalu canton by the dock (cell 2,-11, local -2255 1067 141); the pick hits the dock ex_v_dock_01 |
+| 2026-10-18 20:51 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: another editormarker under a pier/bridge, cell 2,-9 (CHIM placement 25089, ref 474259); fixed in the line (ee7be41), hidden from the next build |
+| 2026-10-24 | v0.0.48 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -48,7 +68,7 @@ _Last updated with AmiWind v0.0.48-dev2 (22 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
+- [Reported 5 times before the fix](#reported-5-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 22 October 2026](#status-22-october-2026)
 - [Symptom](#symptom)

@@ -4,20 +4,35 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | unknown, in v0.0.29-dev4 |
+| Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
+| Last checked | 18 October 2026 15:26 UTC, in v0.0.43-dev2, a report |
+| Status reason | Not seen or checked since v0.0.43-dev2 (28 releases); the last look: a sighting, 18 October 2026. |
+| Filed | By the developer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | Outdoor cell/sub-cell crossing, read-ahead buffer |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | unknown, in v0.0.29-dev4 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.29-dev4 (last seen) |
 | Severity | medium: Crossing pauses and the prefetched buffer is lost; a performance fault. |
 | Family | Loading and disk reads (`disk-loading`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-18 18:26 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: crossing between heavy CHIM cells gives a noticeable hiccup; the first presentation of the next frame map loads in the main loop (prefetch work in progress) |
+| unknown | unknown | filed | - | - | - | - | the developer | - |
+| unknown | v0.0.29-dev4 | noticed | - | - | - | - | developer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

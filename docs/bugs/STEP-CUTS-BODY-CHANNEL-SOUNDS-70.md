@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 29 November 2026, in v0.0.70-dev4 |
+| Status | Open, since 29 November 2026, in v0.0.70-dev4 |
+| Last checked | 29 November 2026, in v0.0.70-dev4, a report (time not recorded) |
+| Status reason | Fixed in source in v0.0.70-dev5 (28778c21), 29 November 2026; not in a release yet. |
+| Filed | By someone not recorded, on 29 November 2026, time not recorded, in v0.0.70-dev5 |
+| Closed | Not closed |
 | Where | Everywhere: the player walking with his footsteps on (load doors, landings, water), every NPC and creature that walks (its landing and drowning) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 29 November 2026, in v0.0.70-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.70-dev4 (last seen) |
 | Severity | low: A sound already playing ends early when the same actor takes a step; nothing is blocked |
 | Family | Music and sound (`audio`) |
+| Feature | Sound effects (`sound-effects`) |
 | Playtest version | v0.0.70-dev4 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

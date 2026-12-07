@@ -1,10 +1,13 @@
 # Large rooms (FOG-300-DEFAULT-57, INTERIOR-FAR-BLANK-MANOR-56): interiors that
 # fade into their cell's fog colour (dark grey when the record has none) at the
-# player's draw distance and draw nothing past it (aw_fog 1, the default; 0 or 2
-# turns it off). One room per line: map name [cap in local units, 100..4096].
-# Every room with a side of at least 1024 local units, from the converted size:
-# tools/large_rooms.py AREA_WORK --write (the room build stops on a large room
-# that is missing here). 410 rooms.
+# player's indoor fog distance and draw nothing past it (aw_fog 1, the default; 0
+# or 2 turns it off). One room per line: map name [cap [floor]], local units,
+# 100..4096: the cap is the farthest the room draws, the floor the distance it
+# draws to at least whatever the player's setting (never past the cap; a floor
+# needs the cap written, 4096 = no cap of its own; the player's setting above the
+# floor still wins). Every room with a side of at least 1024 local units, from the
+# converted size: tools/large_rooms.py AREA_WORK --write (keeps the caps and
+# floors; the room build stops on a large room that is missing here). 410 rooms.
 ri008fb40031
 ri01010cd4a0
 ri01022f4a66
@@ -400,7 +403,7 @@ rif8c3ba382f
 rif95422f053
 rif974b2ebc7
 rifa2657cbe9
-rifa4ef181ed
+rifa4ef181ed 4096 900
 rifac83f2a4a
 rifc38ab1f07
 rifcccfc05ae

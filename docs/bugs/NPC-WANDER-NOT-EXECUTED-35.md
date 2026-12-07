@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 10 October 2026, in v0.0.35 |
+| Status | Fixed, since 28 November 2026, in v0.0.70-dev1 |
+| Last checked | 28 November 2026, in v0.0.69, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872), 28 November 2026. |
+| Filed | By the maintainer, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1; the maintainer's approval not recorded; fixed (df12e8e) |
 | Where | NPC AI: authored AI packages (Wander) and the cells' path grids |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.35 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.69-dev6 |
@@ -29,6 +35,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.69-dev6 (df12e8ef) | 2026-11-26 | gate 13340 | Residents and guards with a moving package walk their routes also away from the player: none stands at its placement because its ground is not loaded |
 | shipped | the v0.0.69-dev6 build | v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c) | 2026-11-27 | the delivered build holds df12e8ef9 (git merge-base --is-ancestor) | the fix that lets residents walk where the ground is not loaded reached a numbered build |
 | confirmed in play | a scripted play session | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | the census minutes of Balmora and Seyda Neen on the release image with its own engine at 32 MB Fast: every resident whose wander package tried to walk walked (Balmora 9 of 9, Seyda Neen 8 of 8, against 3 of 12 and 5 of 9 on the v0.0.69-dev5 image), and 12 of 13 and 9 of 10 residents with a moving package were away from their placements when the player came back | the residents run their wander packages and walk, as in the original |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-10 | v0.0.35 | noticed | source | - | - | - | maintainer | - |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-26 17:56 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | Seen again in v0.0.69-dev5 in Seyda Neen: most residents and guards stand still, and one resident who does walk moves forward and jumps back repeatedly. |
+| 2026-11-28 | v0.0.70-dev1 | fixed | df12e8e | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

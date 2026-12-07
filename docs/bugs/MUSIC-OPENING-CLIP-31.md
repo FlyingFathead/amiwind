@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 October 2026, in v0.0.31-dev3 |
+| Status | Unknown (stale), in v0.0.34 (date not recorded) |
+| Last checked | 7 October 2026, in v0.0.31-dev3, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.31-dev3 (40 releases); the last look: first noticed, 7 October 2026. |
+| Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.31 |
+| Closed | Not closed |
 | Where | opening scene load, music resume (engine music code) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 October 2026, in v0.0.31-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.31-dev3 (last seen) |
 | Severity | low: A short clip of the title track plays during the load. |
 | Family | Music and sound (`audio`) |
+| Feature | Music (`music`) |
 | Playtest version | v0.0.31-dev3 |
 | From commit | source and engine unknown |
 | CHIM engine version | none: legacy engine |
@@ -31,6 +38,23 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.42-dev1 (17 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Status: 7 October 2026](#status-7-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 7 October 2026
 

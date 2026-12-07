@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 19 November 2026, in v0.0.67-dev3 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 20 November 2026 11:23 UTC, in v0.0.67, a report |
+| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a sighting, 20 November 2026. Its last fix step: fixed in source, v0.0.67 (e502f689), 19 November 2026. |
+| Filed | By a build check, on 20 November 2026, time not recorded, in v0.0.67 |
+| Closed | Not closed |
 | Where | Mournhold, Temple Courtyard |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 19 November 2026, in v0.0.67-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev3 (last seen) |
 | Severity | high: A level 50 attacker in the courtyard kills a new character that arrives in Mournhold, long before the quest that should bring him. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Tribunal and Bloodmoon (`expansions`) |
 | Playtest version | v0.0.67-dev3 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -29,6 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67 (e502f689) | 2026-11-19 | gate 11902 | A fight of the map left no longer passes to the actors of the next map, and the level 50 Gaenor stays out of the world and out of fights until his quest stage; fixed in source, the in-game check follows |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-19 | v0.0.67-dev3 | noticed | v0.0.67-dev3 | - | - | - | test | - |
+| 2026-11-20 | v0.0.67 | filed | - | - | - | - | a build check | - |
+| 2026-11-20 13:23 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen in play on the release image 2b086671 on 19 November 2026: on a new game the beggar in the Temple courtyard does not attack and his dialogue opens. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

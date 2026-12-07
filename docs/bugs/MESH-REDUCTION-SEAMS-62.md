@@ -21,14 +21,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 November 2026, in v0.0.62-dev1 |
+| Status | Open, since 7 November 2026, in v0.0.62-dev1 |
+| Last checked | 4 December 2026 13:52 UTC, in v0.0.72-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev1. |
+| Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
+| Closed | Not closed |
 | Where | Actor model reduction (tools/npc_geometry.py bake, tools/creature_library.py checked_bake) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.62-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.62-dev1 (last seen) |
 | Severity | high: Visible gaps at joints and between plates, and stick-thin limbs, on NPCs and creatures alike. |
 | Family | Mesh converter geometry (`converter-geometry`) |
+| Feature | Placed objects (`world-objects`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 6558cb0 |
 | CHIM engine version | none: legacy engine |
@@ -39,6 +46,23 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-07 | v0.0.62-dev1 | noticed | source | - | - | - | maintainer | - |
+| 2026-11-09 | v0.0.62 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-20 15:55 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen again on the v0.0.67 release image: in the NPC gallery the first character has his head detached from his body, and a named tame guar has its surface torn open. |
+| 2026-11-20 16:00 +0200 | v0.0.67 | seen again | - | - | - | - | - | More characters of the NPC gallery show gaps and openings between body parts, and thin arms and hands whose width does not match the original. |
+| 2026-11-20 16:04 +0200 | v0.0.67 | seen again | - | - | - | - | - | Thin arms and hands of reduced character models again show up in the gallery; the reduced parts are to keep the outer measures of the original (the width, circumference or volume of each limb). |
+| 2026-11-20 16:09 +0200 | v0.0.67 | seen again | - | - | - | - | - | Another creature of the gallery, a Dagoth ash vampire, is drawn with its parts torn apart and its surface scattered. |
+| 2026-12-04 11:00 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Measured on a v0.0.72-dev1 build against the v0.0.67 rows: 12 creature and character models of the library and 19 room residents are worse (more open edges, a larger share of open joins, or thinner limbs). |
+| 2026-12-04 14:45 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev1 in Seyda Neen: the Imperial Guards' legs stand apart from the body, with open gaps at the knees and hips where the parts of the reduced body should meet. |
+| 2026-12-04 15:06 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev1 in Khuul: a Redoran guard's reduced armoured body falls apart, with very thin hands, an open gap across the waist and shoulder plates detached from the body. |
+| 2026-12-04 15:09 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev1 in a Khuul tradehouse: an ordinary townsperson's forearms and hands are reduced to thin sticks below the sleeves. |
+| 2026-12-04 15:30 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev1 in a Khuul shack: the woman who lives there has open gaps between the pieces of her arm, and her legs are reduced to thin sticks. |
+| 2026-12-04 15:52 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev1 on the player in third person: with a common robe worn, the hands and forearms show through the robe's sleeves. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -55,6 +79,15 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04 15:52 +0200: seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 on the player in third person: with a common robe worn, the hands and forearms show through the robe's sleeves.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 10 times; something has to be done](#persisting-reported-10-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -118,6 +151,7 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [NPC-WAIST-GEOMETRY-69](NPC-WAIST-GEOMETRY-69.md): Sugar-Lips Habasi's hip and waist are drawn as a stiff flat many-sided plate instead of the body and clothing shape
 - [PRISON-SHIP-TABLE-DARK-TRIANGLE-67](PRISON-SHIP-TABLE-DARK-TRIANGLE-67.md): A large dark triangle lies across the table in the prison ship hold
 - [REDUCE-FALLBACK-UNLOCKS-SEAMS-72](REDUCE-FALLBACK-UNLOCKS-SEAMS-72.md): When the protected seams of an actor model part exceed its face budget, some fallback paths of the reduction drop the seam locks and retry, and the later checks only warn, accept a recorded failure or allow an override
+- [REDUCE-TWO-SIDED-SHEET-KEPT-WHOLE-72](REDUCE-TWO-SIDED-SHEET-KEPT-WHOLE-72.md): Coupled actor reduction: a part whose triangles are all repeated with the opposite winding is never reduced, so the black bear's head keeps its 2,568 faces and the body is cut from 970 faces to 104
 - [ROOM-EFFECT-MODEL-NO-TRIANGLES-66](ROOM-EFFECT-MODEL-NO-TRIANGLES-66.md): A summoning effect model without drawn triangles refused the whole Dome of Sotha Sil room
 - [ROUTED-HULL-NODE-ORDER-33](ROUTED-HULL-NODE-ORDER-33.md): A routed standing hull can start above nodes it reaches; the engine stops with "SV_RecursiveHullCheck: bad node number"
 - [SEAM-AUDIT-IGNORES-RIM-TEARS-54](SEAM-AUDIT-IGNORES-RIM-TEARS-54.md): The seam audit reports meshes with torn rims as ok
@@ -129,6 +163,8 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [TOOL-ALIAS-FRAMES-33](TOOL-ALIAS-FRAMES-33.md): The alias model writer refuses more than 32 frames
 - [TOOL-SIMPLIFY-MANIFOLD-32](TOOL-SIMPLIFY-MANIFOLD-32.md): Mesh reduction can return open or non-manifold meshes
 - [TOWN-PAVEMENT-WEDGE-62](TOWN-PAVEMENT-WEDGE-62.md): A wedge of pavement sticks up from the street in Suran, the same kind of fault as once seen in Balmora
+- [VERDICT-EMBEDDED-LIMB-BODY-RING-72](VERDICT-EMBEDDED-LIMB-BODY-RING-72.md): The actor verdict's width and depth at a cut measure the body's ring, not the limb's, where the limb's faces are a patch of one closed skin
+- [VERDICT-RATIO-ROUNDED-BEFORE-LINE-72](VERDICT-RATIO-ROUNDED-BEFORE-LINE-72.md): Actor geometry verdict: a part kept at 79.96 to 79.99 % of the original's width or depth passes the 80 % line, because the share is rounded to three decimals before the comparison
 - [WEREWOLF-HEAD-NOT-REDUCED-68](WEREWOLF-HEAD-NOT-REDUCED-68.md): The outer-measures reduction leaves the werewolf's head whole at every target and reports that as a pass
 
 Related bugs in other categories:

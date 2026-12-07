@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 29 October 2026, in v0.0.56 |
+| Status | Unknown (stale), since 3 November 2026, in v0.0.59 |
+| Last checked | 29 October 2026, in v0.0.56, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.56 (15 releases); the last look: first noticed, 29 October 2026. |
+| Filed | By the maintainer, on 31 October 2026, time not recorded, in v0.0.57 |
+| Closed | Not closed |
 | Where | Urshilaku, Zainab and Ahemmusa Camps; central Ald'ruhn |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 29 October 2026, in v0.0.56 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.56 (last seen) |
 | Severity | medium: the slowest outdoor places on slower machines; the game plays, but the frame rate drops with a few yurts in view |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | 2026_10_29_v0.0.56_full-final_b213657 |
 | From commit | source b213657, engine b213657, CHIM world b213657 |
 | CHIM engine version | CHIM 0.2.2, engine b213657, world format 0.11 |

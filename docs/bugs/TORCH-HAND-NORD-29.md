@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 6 October 2026, in v0.0.29-dev4 |
+| Status | Unknown (stale), in v0.0.32 (date not recorded) |
+| Last checked | 6 October 2026, in v0.0.29-dev4, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.29-dev4 (42 releases); the last look: first noticed, 6 October 2026. |
+| Filed | By the maintainer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | First-person left hand and torch grip (Nord) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 6 October 2026, in v0.0.29-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.29-dev4 (last seen) |
 | Severity | medium: Visible detached-looking grip fragment; the game stays playable. |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | Lights that can be carried (`carried-lights`) |
 
 <!-- END GENERATED FACTS -->
 

@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.67 at 2026-11-20 15:22 +0200: The empty frame appeared again in the opening, at the clerk's desk of the Census and Excise Office, near the end of the first conversation. It had been reported before.
 - Reported with v0.0.69-dev5 at 2026-11-26 17:55 +0200: Seen again in v0.0.69-dev5: after the duties choice the journal hint still shows an empty rectangle in front of the key name.
@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 17 November 2026, in v0.0.66 |
+| Status | Fixed, since 27 November 2026, in v0.0.69-dev6 |
+| Last checked | 27 November 2026, in v0.0.69-dev6, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.69-dev6 (317c49c0c), 27 November 2026. |
+| Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
+| Closed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6; the maintainer's approval not recorded; fixed (687262d) |
 | Where | Census and Excise Office, talking to the clerk Sellus Gravius when the journal is updated for the first time: the hint Your journal keeps your quests (config/tutorial-texts.json, the once row for the journal notice; aw_dialwin.c, the journal-updated notice) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.66 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.69-dev6 |
 | Severity | low: cosmetic: a frame without text shows for a moment |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
+| Feature | Journal and quests (`journal-quests`) |
 | Playtest version | 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0 |
 | From commit | source ad5e9a0, engine ad5e9a0, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine ad5e9a0, world format unknown |
@@ -41,6 +48,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | the v0.0.69-dev6 snapshot build | v0.0.69-dev6 (317c49c0c) | 2026-11-27 | the dev6 build and its delivery | the fix 687262d49 (gate 13360) is in the delivered dev6 image |
 | confirmed in play | a scripted play session | v0.0.69-dev6 (317c49c0c) | 2026-11-27 | FS-UAE at 32 MB Fast: the census office, the duties topic, stills at 1 to 8 s after the journal hint and a 10 s clip | the hint shows over the dialogue and goes; no empty box is drawn after it |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-17 | v0.0.66 | noticed | 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0 | - | - | - | maintainer | - |
+| 2026-11-18 | v0.0.67-dev2 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-20 15:22 +0200 | v0.0.67 | seen again | - | - | - | - | - | The empty frame appeared again in the opening, at the clerk's desk of the Census and Excise Office, near the end of the first conversation. |
+| 2026-11-26 17:55 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | Seen again in v0.0.69-dev5: after the duties choice the journal hint still shows an empty rectangle in front of the key name. |
+| 2026-11-27 | v0.0.69-dev6 | fixed | 687262d | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-17: reported in v0.0.66
@@ -55,7 +72,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -157,6 +174,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [MAP-RIGHT-DRAG-29](MAP-RIGHT-DRAG-29.md): Advertised right-drag does not pan teleport map
 - [MAP-SPOTS-28](MAP-SPOTS-28.md): In-game map screen has white/yellow spots
 - [MAP-WORLD-TAB-BLANK-67](MAP-WORLD-TAB-BLANK-67.md): The World tab of the in-game map draws no land: only the player arrow and the place markers show on a blank background
+- [MENU-LOGO-LINE-THROUGH-32](MENU-LOGO-LINE-THROUGH-32.md): In the options menu a horizontal line is drawn at the AmiWind logo; a divider belongs underneath the logo or not at all
 - [MENU-PALETTE-RED-CAST-68](MENU-PALETTE-RED-CAST-68.md): The map screen, the inventory and the item icons have a red cast since the scene palette change for ice and snow
 - [MSGBOX-NO-CURSOR-62](MSGBOX-NO-CURSOR-62.md): The death message box shows no mouse cursor
 - [NAMED-ACTIVATOR-FOCUS-66](NAMED-ACTIVATOR-FOCUS-66.md): Named objects such as beds and shrines show no name when looked at
@@ -175,6 +193,8 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - QUICKSAVE-NO-PROFILE-SILENT-57 (no report page): Quicksave says nothing when no character profile is chosen (a game started from the console with map), while quickload says why
 - [RACE-MENU-OK-HIGHLIGHT-65](RACE-MENU-OK-HIGHLIGHT-65.md): The OK box of the character windows shows no highlight when the keys reach it
 - RAM-WARNING-BOX-52 (no report page): Requested: under 32 MB of Fast RAM a WARNING message box for a few seconds before the AmiWind logo
+- [REST-ENEMIES-MESSAGE-WORDING-72](REST-ENEMIES-MESSAGE-WORDING-72.md): The message that refuses a rest with enemies near reads as one run-on sentence; the original's exact wording and punctuation are not yet compared
+- [ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72](ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72.md): In Akulakhan's Chamber a rope bridge shows its name when looked at, although nothing can be done with it; whether the original shows it is not yet checked
 - [SHIP-PROMPTS-WORLD-NOT-HELD-72](SHIP-PROMPTS-WORLD-NOT-HELD-72.md): The world keeps running behind the name window and the guard's movement box on the prison ship
 - [SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72](SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72.md): In a shrine's blessing box two button labels are wider than their buttons and run over the frames beside them
 - [SIGNPOST-NAMES-MISSING-65](SIGNPOST-NAMES-MISSING-65.md): Signposts do not show what they read when the player looks at them

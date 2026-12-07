@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Open, since 18 November 2026, in v0.0.67-dev2 |
+| Last checked | 3 December 2026, in v0.0.71, in play, the fault not seen (time not recorded) |
+| Status reason | Fixed in source in v0.0.71 (5fadedf2), 4 December 2026; not in a release yet. |
+| Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | the Heart Chamber (Akulakhan's Chamber), reached with a debug teleport; punching a dreamer worker in third-person view; after a teleport on to Ald'ruhn, punches in third-person view work again, so it is tied to that chamber or to the player's state after arriving there |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | medium: hand-to-hand fighting in third-person view fails in the final chamber of the main quest |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
+| Feature | The fight in the chamber of the Heart (`quest-main-ending-chamber-fight`) |
 | Playtest version | v0.0.67-dev2 |
 | From commit | source 0d6f7ab, engine 0d6f7ab, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine 0d6f7ab, world format 0.11 |

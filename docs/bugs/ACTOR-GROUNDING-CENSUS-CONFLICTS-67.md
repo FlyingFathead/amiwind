@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 17 November 2026, in v0.0.67-dev1 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 17 November 2026 12:56 UTC, in v0.0.67-dev1, a report |
+| Status reason | Not seen or checked since v0.0.67-dev1 (4 releases); the last look: a sighting, 17 November 2026. |
+| Filed | By the developer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
+| Closed | Not closed |
 | Where | tools/actor_grounding_census.py census against config/actor_grounding.json, base game exterior cells |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.67-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev1 (last seen) |
 | Severity | low: a report line of a measuring tool; the build places these people as the table says |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 4a56675 |
 | CHIM engine version | none: legacy engine |
@@ -21,6 +28,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-17 | v0.0.67-dev1 | noticed | source | - | - | - | developer | - |
+| 2026-11-17 14:56 +0200 | v0.0.67-dev1 | seen again | - | - | - | - | - | With Mournhold's districts presented as exterior cells the census reaches the Plaza's fountain spray (`meshes/x/ex_mh_pav_water_spray.nif`), a sixth effect model it cannot read as support: the same behaviour on a model newly reached, not a ... |
+| 2026-11-18 | v0.0.67-dev2 | filed | - | - | - | - | the developer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 12 October 2026, in v0.0.38-dev2 |
+| Status | Unknown (stale), since 17 October 2026, in v0.0.42 |
+| Last checked | 13 October 2026, in v0.0.39-rc1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.39-rc1 (32 releases); the last look: a sighting, 13 October 2026. |
+| Filed | By the maintainer, on 13 October 2026, time not recorded, in v0.0.38 |
+| Closed | Not closed |
 | Where | Third-person player body and equipment |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 12 October 2026, in v0.0.38-dev2 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.38-dev2 (last seen) |
 | Severity | medium: Visible player equipment and ready-state feedback are missing. |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | The player's body and gear (`player-body`) |
 | Playtest version | v0.0.38-dev2 |
 | From commit | source c2eaa5a, engine c2eaa5a, CHIM world c2eaa5a |
 | CHIM engine version | CHIM 0.2.0, engine c2eaa5a, world format unknown |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-12 | v0.0.38-dev2 | noticed | v0.0.38-dev2 | - | - | - | maintainer | - |
+| 2026-10-13 | v0.0.38 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-13 | v0.0.39-rc1 | seen again | - | - | - | - | - | Maintainer confirms RC1 fight-ready posture is good and must be preserved. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

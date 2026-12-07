@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 11 October 2026, in v0.0.36-dev3 |
+| Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
+| Last checked | 20 October 2026 20:29 UTC, in v0.0.46, a report |
+| Status reason | Not seen or checked since v0.0.46 (25 releases); the last look: a sighting, 20 October 2026. |
+| Filed | By a build check, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | Not closed |
 | Where | engine/aga/Makefile WARN_FLAGS; engine/aga/src (printf-like functions, aw_ui.c, sv_move.c, ...) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 October 2026, in v0.0.36-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.36-dev3, v0.0.46 (last seen) |
 | Severity | medium: uninitialised, shadowed and unused code can hide real faults that the gate cannot see |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | v0.0.36-dev3 |
 | From commit | source 3b5e7a9, engine 3b5e7a9, CHIM world 3b5e7a9 |
 | CHIM engine version | CHIM 0.1.0, engine 3b5e7a9, world format 0.7 |
@@ -30,6 +37,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-11 02:12 +0300 | v0.0.36-dev3 | seen again | - | - | - | - | - | diagnostic engine build of c8bf614 with -Wextra -Wuninitialized -Wmaybe-uninitialized -Wmissing-field-initializers -Wshadow -Wunused: 482 distinct warnings |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | a build check | - |
+| 2026-10-11 | v0.0.36-dev3 | noticed | v0.0.36-dev3 | - | - | - | test | - |
+| 2026-10-20 23:29 +0300 | v0.0.46 | seen again | - | - | - | - | - | outside review of v0.0.46 (registered 2026-10-20 20:29 UTC): gate still -Wall -Wno-unused; 451 warnings at -Wall -Wextra, 35 printf mismatches |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -243,6 +259,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

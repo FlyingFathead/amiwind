@@ -4,16 +4,25 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 7 November 2026, in v0.0.62-dev1 |
+| Status | Open, since 10 November 2026, in v0.0.64-dev3 |
+| Last checked | 28 November 2026, in v0.0.69, in play, the fault not seen (time not recorded) |
+| Status reason | The fix shipped in v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872), 28 November 2026; not confirmed in play yet. Came back 1 time; last between v0.0.62-dev1 and v0.0.64-dev3. |
+| Filed | By a build check, on 7 November 2026, time not recorded, in v0.0.62-dev1 |
+| Closed | Not closed |
+| Reopened | &bull; 10 November 2026, time not recorded, version v0.0.64-dev3 |
 | Where | scripted FS-UAE sessions, Seyda Neen MiniWind, after a long console frame |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.62-dev1 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.64-dev3 (last seen) |
 | Severity | high: Regressed in v0.0.64-dev3 (was medium): a frozen game in play, or a session that cannot finish its check |
 | Family | Loading and disk reads (`disk-loading`) |
+| Feature | The Toolkit and the project's tools (`tooling`) |
 | Deferred by the maintainer | 2026-12-02: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage) |
-| Came back (regression) | in v0.0.64-dev3 (fixed in v0.0.62-dev1 before) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.62-dev1 (commit not recorded) and v0.0.64-dev3 (commit not recorded) |
 | Playtest version | MiniWind v0.0.62-dev1 seyda-enabledraw2 7bb679e |
 | From commit | source 7bb679e, engine 7bb679e, CHIM world 7bb679e |
 | CHIM engine version | CHIM 0.2.2, engine 7bb679e, world format 0.11 |
@@ -31,6 +40,21 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | confirmed in play | twenty scripted play sessions | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | on the release image with its own engine at 32 MB Fast, twenty Seyda Neen sessions: ten with the edict listings, the actor list, the sweep and the script status, and ten more with the dialogue result scripts read from the files as well; all twenty ran to the end, the frame counter never stopped and the game clock kept moving after every listing | the check the entry names (ten sessions with the edict prints and the dialogue result scripts, none stopping) passes; its fix version after the regression is still to be named |
 | shipped | the v0.0.69 release build | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | the release image, which carries every change since the stall came back in v0.0.64-dev3, ran the entry's own check twenty times at 32 MB Fast (the edict listings, the actor list, the sweep, the script status and the dialogue result scripts read from the files) and none stopped | v0.0.69 is the first build on which the entry's own check is recorded passing; the change that ended the stall after its return in v0.0.64-dev3 is not named, so the fix version is the build where the check first passed |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-07 | v0.0.62-dev1 | filed | - | - | - | - | a build check | - |
+| 2026-11-07 | v0.0.62-dev1 | noticed | MiniWind v0.0.62-dev1 seyda-enabledraw2 7bb679e | - | - | - | test | - |
+| 2026-11-10 | v0.0.64-dev3 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.62-dev1 (commit not recorded) and v0.0.64-dev3 (commit not recorded). |
+| unknown | v0.0.62-dev1 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 10 November 2026, time not recorded | v0.0.64-dev3 | Came back between v0.0.62-dev1 (commit not recorded) and v0.0.64-dev3 (commit not recorded) | not recorded | Seen again once in a scripted Akulakhan Chamber MiniWind session (commit 86c595a5, FS-UAE JIT, 32 MB Fast): after the room load failed and the console teleport back to Balmora, a 1,448 ms frame, then the game stopped at the console picture ... |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-07: reported in v0.0.62-dev1
@@ -44,6 +68,23 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.62-dev1 (7 November 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Status: 7 November 2026](#status-7-november-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 7 November 2026
 

@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 20 November 2026, in v0.0.68-dev1 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 20 November 2026 19:20 UTC, in v0.0.68-dev1, a report |
+| Status reason | Not seen or checked since v0.0.68-dev1 (3 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.68-dev8 (26490365), 23 November 2026. |
+| Filed | By the developer, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
+| Closed | Not closed |
 | Where | CHIM import of Solstheim cells -25,26, -27,26 and -26,27: the memory ring check (chim heap gate) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 20 November 2026, in v0.0.68-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev1 (last seen) |
 | Severity | high: the cells cannot go into a game image: the ring would not fit the memory the game requires, even measured alone |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | CHIM import run of the v0.0.68-dev1 line, Solstheim run 1 |
 | From commit | source 0c482ce, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.5 |
@@ -39,6 +46,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev8 (26490365) | 2026-11-22 | gate 12521 | The Mortrag Glacier's nine cells fit 32 MB with method E, the Solstheim module's shipped default set, and are built by the module |
 | shipped | the v0.0.68-dev8 build | v0.0.68-dev8 (26490365) | 2026-11-23 | the delivered build holds the commit (the planning item's shipped list) | the fix is in a numbered build; not yet confirmed by a play check |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-20 | v0.0.68-dev1 | noticed | CHIM import run of the v0.0.68-dev1 line, Solstheim run 1 | - | - | - | developer | - |
+| 2026-11-20 18:27 +0200 | v0.0.68-dev1 | seen again | - | - | - | - | - | A third ice coast cell, -26,25, passes the memory check but its ring measured alone is more than twice the budget: ice chunks and iceberg shards again. |
+| 2026-11-20 21:20 +0200 | v0.0.68-dev1 | seen again | - | - | - | - | - | Measured as built (each cell as the frame a build installs, with its neighbours' edge), the glacier's eight neighbouring cells need 39 to 57 MB of memory ring against 6.2 MB: the glacier's icebergs reach into each of their frames. |
+| 2026-11-21 | v0.0.68-dev3 | filed | - | - | - | - | the developer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

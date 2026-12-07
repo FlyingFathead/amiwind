@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 23 October 2026, in v0.0.48-dev2 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 22 November 2026 22:46 UTC, in v0.0.68-dev8, a report |
+| Status reason | Not seen or checked since v0.0.68-dev8 (3 releases); the last look: a sighting, 22 November 2026. |
+| Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
+| Closed | Not closed |
 | Where | tools/audit_walkability.py Scene.trace on the vpi000 collision |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 October 2026, in v0.0.48-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.48-dev2 (last seen) |
 | Severity | low: the image checks use short traces, which are not affected there; an offline probe fails |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | Wander, idle and travel (`npc-ai`) |
 | Playtest version | 2026_10_23_v0.0.48-dev2_dev2-try10_96f4928a |
 | From commit | source 96f4928, engine 96f4928, CHIM world 96f4928 |
 | CHIM engine version | CHIM 0.2.1, engine 96f4928, world format 0.12 |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-23 | v0.0.48-dev2 | noticed | 2026_10_23_v0.0.48-dev2_dev2-try10_96f4928a | - | - | - | developer | - |
+| 2026-10-24 | v0.0.48 | filed | - | - | - | - | the developer | - |
+| 2026-11-23 00:46 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Also outdoors: in a district of Mournhold, most probe traces through a fountain near the ladder to Bamz-Amschend end at the guard (506 of 676); the door check takes such a trace as a spot it cannot use and goes on. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -154,6 +169,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 26 November 2026, in v0.0.69-dev5 |
+| Status | Open, since 26 November 2026, in v0.0.69-dev5 |
+| Last checked | 27 November 2026 04:56 UTC, in v0.0.69-dev5, a report |
+| Status reason | Seen within the last 3 releases: last seen 27 November 2026, in v0.0.69-dev5. |
+| Filed | By the developer, on 26 November 2026, time not recorded, in v0.0.69-dev5 |
+| Closed | Not closed |
 | Where | the item tags of skeletal actors (tools/skeletal_actor.py skeletal_tag, tools/npc_library.py), every actor whose weapon is a bow |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev5 (last seen) |
 | Severity | low: A bow is drawn on the wrong hand while its owner shoots; the rules of the shot are not affected. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-26 | v0.0.69-dev5 | filed | - | - | - | - | the developer | - |
+| 2026-11-26 | v0.0.69-dev5 | noticed | v0.0.69-dev5 | - | - | - | developer | - |
+| 2026-11-27 06:56 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | Checked on the original skeleton files and the built tables: none holds a left weapon bone, and the original then attaches a bow to the ordinary weapon bone. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

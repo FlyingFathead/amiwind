@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 22 November 2026, in v0.0.68-dev6 |
+| Status | Open, since 22 November 2026, in v0.0.68-dev6 |
+| Last checked | 4 December 2026 14:01 UTC, in v0.0.72-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev1. |
+| Filed | By the developer, on 23 November 2026, time not recorded, in v0.0.68-dev8 |
+| Closed | Not closed |
 | Where | engine see-through pass (engine/aga/src/d_fence.c), CHIM outdoor placements; seen in the Solstheim forest frame -23,20 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 22 November 2026, in v0.0.68-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev6 (last seen) |
 | Severity | medium: every outdoor see-through face is drawn wrong (solid or not at all); it blocks the picture-plane trees for Solstheim |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Placed objects (`world-objects`) |
 | Playtest version | v0.0.68-dev6 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -32,6 +39,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-22 | v0.0.68-dev6 | noticed | v0.0.68-dev6 | - | - | - | developer | - |
+| 2026-11-23 | v0.0.68-dev8 | filed | - | - | - | - | the developer | - |
+| 2026-12-01 02:43 +0200 | v0.0.71-dev2 | seen again | - | - | - | - | - | Also in the rooms: every see-through face of a room's placed models is drawn from the world origin and so not drawn at all (953 of 1,326 rooms in the v0.0.71-dev2 build); seen as hammocks without their cloth. |
+| 2026-12-04 16:01 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev1 on Solstheim: the holly bushes of the Hirstaang Forest show solid black sheets around their leaves where the leaf cards should be see-through. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -95,6 +111,7 @@ Family: Rendering cost and visibility (`render-performance`). Read the visibilit
 Related bugs in other categories:
 
 - [BARROW-ICE-CORPSE-NOT-DRAWN-72](BARROW-ICE-CORPSE-NOT-DRAWN-72.md): In the Solstheim barrows a body that the original encases in translucent ice lies in the open without its ice
+- [FENCE-LIST-FULL-ROOM-FACES-SOLID-72](FENCE-LIST-FULL-ROOM-FACES-SOLID-72.md): In rooms with more than 384 see-through faces in view, the faces past the engine's per-frame list are drawn solid, their holes black: a Vivec Canalworks waterfall sheet shows as a black panel
 - [ROOM-DECAL-ALPHA-62](ROOM-DECAL-ALPHA-62.md): A cobweb compiled into a room is drawn as a solid dark sheet instead of see-through
 
 <!-- END GENERATED CATEGORY -->

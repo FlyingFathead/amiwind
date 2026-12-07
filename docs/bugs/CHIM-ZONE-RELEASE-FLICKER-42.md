@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 17 October 2026, in v0.0.42-dev1 |
+| Status | Unknown (stale), since 20 October 2026, in v0.0.45 |
+| Last checked | 17 October 2026 09:22 UTC, in v0.0.42-dev1, a report |
+| Status reason | Not seen or checked since v0.0.42-dev1 (29 releases); the last look: a sighting, 17 October 2026. |
+| Filed | By the maintainer, on 17 October 2026, time not recorded, in v0.0.42 |
+| Closed | Not closed |
 | Where | CHIM streaming, full model zone: Ebonheart (vivec_city, cell 2,-13) and Khuul (vf0271, cell -9,17) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 October 2026, in v0.0.42-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.41, v0.0.42-dev1 (last seen) |
 | Severity | high: Buildings pop at fixed poses, a statue floats, and CHIM work stalls 50-530 ms every two seconds in two towns |
 | Family | CHIM world streamer (`chim-streamer`) |
+| Feature | Releases, kits and deliveries (`release`) |
 | CHIM | Engine streaming and memory ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | v0.0.42-dev1 (full-dev1-proof) |
 | From commit | source 5e043ad, engine 5e043ad, CHIM world 5e043ad |
@@ -33,6 +40,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-17 | v0.0.42 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-17 | v0.0.42-dev1 | noticed | v0.0.42-dev1 (full-dev1-proof) | - | - | - | maintainer | - |
+| 2026-10-17 11:59 +0300 | v0.0.42-dev1 | seen again | - | - | - | - | - | maintainer: building outlines pop while standing still, Ebonheart at dusk |
+| 2026-10-17 12:02 +0300 | v0.0.42-dev1 | seen again | - | - | - | - | - | maintainer: Ebonheart statue floating; zone full in the same frame (the floating statue itself is MESH-EBONHEART-DRAGON-PEDESTAL-42) |
+| 2026-10-17 12:22 +0300 | v0.0.42-dev1 | seen again | - | - | - | - | - | maintainer: Khuul, chunks 64/65 zone full, low frame rate |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -320,6 +337,7 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 - [IMAGE-ROOM-MAPS-SKIP-PASSES-48](IMAGE-ROOM-MAPS-SKIP-PASSES-48.md): CHIM rooms were installed before the image passes that write a room worldspawn, so CHIM room maps would miss interior sky, hand metadata and cell numbers
 - [OCEAN-APRON-EXPANSION-HEIGHTLESS-68](OCEAN-APRON-EXPANSION-HEIGHTLESS-68.md): The world build stops on an expansion land record without heights next to the open sea
 - [OUTDOOR-DISABLE-NOT-HIDDEN-68](OUTDOOR-DISABLE-NOT-HIDDEN-68.md): Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light
+- [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md): In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full
 - [WORLD-REGION-NAMES-VF-ONLY-64](WORLD-REGION-NAMES-VF-ONLY-64.md): The open-world region directory accepts only Vvardenfell region names
 - [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): The in-game world map covers Vvardenfell only
 

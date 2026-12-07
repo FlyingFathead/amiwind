@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 25 October 2026, in v0.0.52-dev1 |
+| Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
+| Last checked | 27 October 2026 14:41 UTC, in v0.0.54-dev1, a report |
+| Status reason | Not seen or checked since v0.0.54-dev1 (17 releases); the last look: a sighting, 27 October 2026. |
+| Filed | By a build check, on 26 October 2026, time not recorded, in v0.0.52 |
+| Closed | Not closed |
 | Where | tools/skeletal_actor.py build_table; engine/aga/src/aw_skel_load.c (one malloc per table) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 25 October 2026, in v0.0.52-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.52-dev1 (last seen) |
 | Severity | medium: Every humanoid shares it, but 4.3 MB is a quarter of the 16 MB baseline |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | Animation (`animation`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | v0.0.52-dev-source-7173c817 |
 | From commit | source 7173c81, engine 7173c81, CHIM world 7173c81 |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-25 | v0.0.52-dev1 | noticed | v0.0.52-dev-source-7173c817 | - | - | - | test | - |
+| 2026-10-26 | v0.0.52 | filed | - | - | - | - | a build check | - |
+| 2026-10-27 16:41 +0200 | v0.0.54-dev1 | seen again | - | - | - | - | - | PERSISTING with a symptom (27 October 2026, v0.0.53 final at 16 MB): in Balmora the console shows Animation table: no memory for 654324 bytes (largest free block 105616) and the humanoid table file is missing, so skeletal NPCs stand in ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

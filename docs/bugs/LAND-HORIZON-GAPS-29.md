@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 5 October 2026, in v0.0.29-dev2 |
+| Status | Closed, since 20 October 2026, in v0.0.46 |
+| Last checked | 5 October 2026, in v0.0.29-dev2, a report (time not recorded) |
+| Status reason | Not recorded when it was closed. |
+| Filed | By the maintainer, on a date not recorded, in a version not recorded |
+| Closed | By someone not recorded, on 20 October 2026, time not recorded, in v0.0.46; the maintainer's approval not recorded; explanation not recorded |
 | Where | Bitter Coast, distant resident ground beyond the forward-distance gate |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 5 October 2026, in v0.0.29-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.29-dev2 (last seen) |
@@ -82,6 +88,7 @@ terrain. Verify coverage and occlusion separately from optional cloud styling.
 
 Family: Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`). Far-plane fog, the skyline fill, distant sprites and resident ground. See [families](README.md#families).
 
+- [CHAMBER-FOG-HIDES-AKULAKHAN-72](CHAMBER-FOG-HIDES-AKULAKHAN-72.md): Akulakhan's Chamber: at the default indoor fog distance the giant and the rope bridge are not drawn from the entrance; only the red fog shows until within about 300 units
 - [CHIM-BRIDGE-POP-PIECES-44](CHIM-BRIDGE-POP-PIECES-44.md): Bridges pop into view piece by piece as the player approaches (Balmora)
 - [CHIM-STAR-TREES-POP-64](CHIM-STAR-TREES-POP-64.md): Star trees (crossed-plane crowns) pop in and out of view while the camera moves
 - [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): Roads and paths on the ground look blocky: each texture square is drawn with hard edges instead of blending into its neighbours

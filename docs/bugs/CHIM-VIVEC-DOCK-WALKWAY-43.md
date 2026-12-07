@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 18 October 2026, in v0.0.43-dev2 |
+| Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
+| Last checked | 18 October 2026 17:44 UTC, in v0.0.43-dev2, a report |
+| Status reason | Not seen or checked since v0.0.43-dev2 (28 releases); the last look: a sighting, 18 October 2026. |
+| Filed | By the maintainer, on 18 October 2026, time not recorded, in v0.0.43-dev3 |
+| Closed | Not closed |
 | Where | Vivec, Hlaalu canton dock, cell 2,-11 (local -2198 1067 164); ex_v_dock_01 (ref 278930) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 October 2026, in v0.0.43-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.43-dev2 (last seen) |
 | Severity | medium: a walkway in Vivec cannot be climbed; the player is stuck at the spot |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 | CHIM | Stairs and collision on CHIM worlds ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_18_v0.0.43-dev2_full-batch3_b55a5ce |
 | From commit | source b55a5ce, engine b55a5ce, CHIM world b55a5ce |
@@ -33,6 +40,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-18 | v0.0.43-dev3 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-18 | v0.0.43-dev2 | noticed | 2026_10_18_v0.0.43-dev2_full-batch3_b55a5ce | - | - | - | maintainer | - |
+| 2026-10-18 20:29 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer, third person: the player sinks into the dock walkway up to the knees; the collision surface sits below the drawn planks, so the next edge is a step too high |
+| 2026-10-18 20:30 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: likely every walkway of this kind (copied or similar meshes); sweep island-wide: every placement of the dock/walkway meshes, collision top against drawn top |
+| 2026-10-18 20:44 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: another stuck spot on a wooden stair/walkway by the Vivec Arena canton (cell 4,-11, global 33216 -89297 727, local 112 715 181); same family |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

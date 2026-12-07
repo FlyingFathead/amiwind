@@ -369,7 +369,13 @@ SMOKE_SPRITE_CUTS = (40, 90, 140, 190)
 
 
 def smoke_sprite(data_files, palette, texture=SMOKE_SPRITE_TEXTURE):
-    """The smoke puff sprite (IDSP bytes) from the user's own particle texture, or None when it cannot be read."""
+    """The smoke puff sprite (IDSP bytes) from the user's own particle texture, or None when it cannot be read.
+
+    SMOKE_SPRITE_CUTS are shares (out of 255) of the texture's OWN most opaque texel after the resize, not alphas
+    (PUFF-FRAMES-PAST-TEXTURE-ALPHA-72): the game's puff textures top out well below 255 (tx_alpha_steam00 at 68,
+    tx_smokealpha00a at 119, measured on the game data 7 December 2026), so fixed cuts left the steam's frames 2 to 4 and
+    the smoke's 3 and 4 without a texel, and a puff vanished part way up its rise (the steam after a quarter of it, under
+    the lava pot of Berandas' steam). A texture that reaches 255 gets the very frames of before."""
     from PIL import Image
     _, files = _sources(data_files)
     image = None
@@ -391,8 +397,10 @@ def smoke_sprite(data_files, palette, texture=SMOKE_SPRITE_TEXTURE):
     # nearest palette colours of the visible texels; index 255 stays the transparent one
     indices = image.convert('RGB').quantize(palette=pal, dither=Image.Dither.NONE).tobytes()
     alpha = image.tobytes()[3::4]
+    top = max(alpha) if alpha else 0           # the texture's own most opaque texel: the cuts are shares of it
     raw = struct.pack('<4siifiiifi', b'IDSP', 1, 2, size * 0.5, size, size, SMOKE_SPRITE_FRAMES, 0.0, 0)
-    for cut in SMOKE_SPRITE_CUTS[:SMOKE_SPRITE_FRAMES]:
+    for share in SMOKE_SPRITE_CUTS[:SMOKE_SPRITE_FRAMES]:
+        cut = share * top / 255.0
         pixels = bytes(i if a > cut and i != 255 else 255 for i, a in zip(indices, alpha))
         raw += struct.pack('<5i', 0, -size // 2, size // 2, size, size) + pixels
     return raw

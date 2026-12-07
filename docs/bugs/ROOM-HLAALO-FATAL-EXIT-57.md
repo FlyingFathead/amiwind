@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 30 October 2026, in v0.0.57-dev1 |
+| Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
+| Last checked | 31 October 2026, in v0.0.57, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.57 (14 releases); the last look: a sighting, 31 October 2026. |
+| Filed | By the developer, on 31 October 2026, time not recorded, in v0.0.57 |
+| Closed | Not closed |
 | Where | Balmora MiniWind, room bmhlaalo (Balmora, Hlaalo Manor) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 30 October 2026, in v0.0.57-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.57-dev1 (last seen) |
 | Severity | medium: the room loads through its door on the v0.0.57 release image; only the console map load ended the game (dev1 MiniWind) |
 | Family | Loading and disk reads (`disk-loading`) |
+| Feature | Interiors (`interiors`) |
 | Playtest version | 2026_10_30_v0.0.57-dev1_miniwind-balmora-mwscript_27d1257 |
 | From commit | source 27d1257, engine 27d1257, CHIM world 27d1257 |
 | CHIM engine version | CHIM 0.2.2, engine 27d1257, world format unknown |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-30 | v0.0.57-dev1 | noticed | 2026_10_30_v0.0.57-dev1_miniwind-balmora-mwscript_27d1257 | - | - | - | developer | - |
+| 2026-10-31 | v0.0.57 | filed | - | - | - | - | the developer | - |
+| 2026-10-31 | v0.0.57 | seen again | - | - | - | - | - | The door path works on the v0.0.57 release image (7ff625e5, FS-UAE, 32 MB Fast): from Balmora through the upper door (reference 32822, locked: passed with dbg god on, then use) the room bmhlaalo loads (Scene ready: bmhlaalo, 812 ms ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

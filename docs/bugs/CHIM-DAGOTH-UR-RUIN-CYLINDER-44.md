@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## Reported 4 times before the fix
 
 - Reported with v0.0.44-dev1 at 2026-10-19 15:17 +0300: third screenshot, global 20178 71745 17371: curved swept sheets around the crater; maintainer suspects animated graphics layers
 - Reported with v0.0.44-dev1 at 2026-10-19 15:18 +0300: the inspect pick cannot select the sheets: no collision, which fits an effect layer rather than a ruin piece
@@ -15,14 +15,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 19 October 2026, in v0.0.44-dev1 |
+| Status | Fixed, since 10 November 2026, in v0.0.63 |
+| Last checked | 7 November 2026 17:20 UTC, in v0.0.62-dev1, a report |
+| Status reason | Fixed in v0.0.63; no check of the fix is recorded. |
+| Filed | By the maintainer, on 20 October 2026, time not recorded, in v0.0.45 |
+| Closed | By someone not recorded, on 10 November 2026, time not recorded, in v0.0.63; the maintainer's approval not recorded; fixed |
 | Where | Dagoth Ur, cell 2,8: CHIM placement 174155, x/ex_dwrv_ruin20 tilted copy, ref 210906 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 19 October 2026, in v0.0.44-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.63 |
 | Severity | medium: a large wrong shape at a key place of the main quest |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Placed objects (`world-objects`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_19_v0.0.44-dev1_full-batch5-try6_793d7c14 |
 | From commit | source 793d7c1, engine 793d7c1, CHIM world 793d7c1 |
@@ -35,6 +42,18 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-19 | v0.0.44-dev1 | noticed | 2026_10_19_v0.0.44-dev1_full-batch5-try6_793d7c14 | - | - | - | maintainer | - |
+| 2026-10-19 15:17 +0300 | v0.0.44-dev1 | seen again | - | - | - | - | - | third screenshot, global 20178 71745 17371: curved swept sheets around the crater; maintainer suspects animated graphics layers |
+| 2026-10-19 15:18 +0300 | v0.0.44-dev1 | seen again | - | - | - | - | - | the inspect pick cannot select the sheets: no collision, which fits an effect layer rather than a ruin piece |
+| 2026-10-19 15:20 +0300 | v0.0.44-dev1 | seen again | - | - | - | - | - | maintainer, from modding and playing the original through: a graphics layer meant to be something else, like a whirlwind (animated ash swirl) |
+| 2026-10-20 | v0.0.45 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-07 19:20 +0200 | v0.0.62-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.62-dev1: the blight-cloud whirlwind at Dagoth Ur is drawn as a big solid brown shape. |
+| 2026-11-10 | v0.0.63 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-19: reported in v0.0.44-dev1
@@ -46,6 +65,24 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.62 (8 November 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Reported 4 times before the fix](#reported-4-times-before-the-fix)
+- [Timeline](#timeline)
+- [Status: 8 November 2026](#status-8-november-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 8 November 2026
 

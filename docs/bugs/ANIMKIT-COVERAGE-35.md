@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 5 times; something has to be done
+## Reported 5 times before the fix
 
 - Reported with v0.0.39-rc1 at 2026-10-13 (time not recorded): Repeated maintainer report: Seyda Neen guards and other NPCs chase without running animation.
 - Reported with v0.0.39-rc1 at 2026-10-13 (time not recorded): Exact RC1 reload loses registered movers while damage continues. Source reset and real mover regression pass focused checks; repaired target/native/image pending.
@@ -16,14 +16,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 10 October 2026, in v0.0.35 |
+| Status | Fixed, since 31 October 2026, in v0.0.57 |
+| Last checked | 30 October 2026 13:34 UTC, in v0.0.57-dev2, a report |
+| Status reason | Fixed in v0.0.57; no check of the fix is recorded. |
+| Filed | By the maintainer, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | By someone not recorded, on 31 October 2026, time not recorded, in v0.0.57; the maintainer's approval not recorded; fixed |
 | Where | animation kit profile assignment (react standing vs full movers), Seyda Neen residents |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.35 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.57 |
 | Severity | high: Any resident who turns hostile or follows looks broken; the kit is meant to cover every NPC |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Animation (`animation`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source 3cbe85a, engine 3cbe85a, CHIM world 3cbe85a |
 | CHIM engine version | CHIM 0.1.0, engine 3cbe85a, world format 0.5 |
@@ -33,6 +40,19 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-10 | v0.0.35 | noticed | source | - | - | - | maintainer | - |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-13 | v0.0.39-rc1 | seen again | - | - | - | - | - | Repeated maintainer report: Seyda Neen guards and other NPCs chase without running animation. |
+| 2026-10-13 | v0.0.39-rc1 | seen again | - | - | - | - | - | Exact RC1 reload loses registered movers while damage continues. |
+| 2026-10-13 | v0.0.39-rc2 | seen again | - | - | - | - | - | Scoped native reload now activates full guard mover and changing chase/attack poses with health damage. |
+| 2026-10-13 | v0.0.39-rc2 | seen again | - | - | - | - | - | Original group availability confirmed; full NPC mapping includes swim/idle while player move profile excludes them. |
+| 2026-10-30 15:34 +0200 | v0.0.57-dev2 | seen again | - | - | - | - | - | Settlement sweeps of v0.0.57-dev1/dev2 (full images 2a4027c, d725e23): 6 actor models (a_1dcc5b3c7087, a_58e45a4e1b26, a_709cdbfab122, a_7344d695fce0, a_793d9337b532, a_92f05fa2ec5b) logged Animation layout invalid, idle only, 52 times ... |
+| 2026-10-31 | v0.0.57 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -53,7 +73,7 @@ _Last updated with AmiWind v0.0.42-dev1 (17 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
+- [Reported 5 times before the fix](#reported-5-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 10 October 2026](#status-10-october-2026)
 - [Symptom](#symptom)

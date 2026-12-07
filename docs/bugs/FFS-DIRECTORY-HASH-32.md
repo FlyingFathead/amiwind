@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 8 October 2026, in v0.0.32-dev |
+| Status | Unknown (stale), in v0.0.35 (date not recorded) |
+| Last checked | 8 October 2026, in v0.0.32-dev, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.32-dev (39 releases); the last look: first noticed, 8 October 2026. |
+| Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | Not closed |
 | Where | Flat maps/ directory in the disk layout (tools/build_aga.py) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.32-dev (last seen) |
 | Severity | medium: Crowded directory adds about 20 ms per map load in the emulator. |
 | Family | Disk images, partitions and launchers (`disk-image-layout`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 
 <!-- END GENERATED FACTS -->
 

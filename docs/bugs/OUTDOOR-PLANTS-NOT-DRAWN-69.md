@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 27 November 2026, in v0.0.69-dev7 |
+| Status | Fixed, since 28 November 2026, in v0.0.70-dev1 |
+| Last checked | 28 November 2026, in v0.0.69-dev8, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.69-dev8 (2aa7b52aa), 28 November 2026. |
+| Filed | By the maintainer, on 27 November 2026, time not recorded, in v0.0.69-dev7 |
+| Closed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1; the maintainer's approval not recorded; fixed (f93d442) |
 | Where | Seyda Neen and around it (seen on the Draggle-Tail plants north of the town and the hollow treestump); outdoor organic containers |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 November 2026, in v0.0.69-dev7 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.69-dev8 |
 | Severity | high: plants and a quest stash are invisible in the world |
 | Family | Harvestable plants (`harvest`) |
+| Feature | Plants, ores and other harvested containers (`organic-containers`) |
 | Playtest version | v0.0.69-dev7 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

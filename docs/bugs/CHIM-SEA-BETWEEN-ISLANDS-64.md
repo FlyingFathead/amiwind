@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## Reported 4 times before the fix
 
 - Reported with v0.0.64-dev4 at 2026-11-11 (time not recorded): Counted on the original data: Bloodmoon.esm holds 173 exterior cells, 18 of them cells Morrowind.esm also has and 155 new; of the new ones 144 have land with heights, 6 a land record without heights (seabed) and 5 no land record (open water). Solstheim spans cells x -29 to -16, y 14 to 28. Next to its land lie 59 cells that are land in neither file: 4 are water cells of Bloodmoon.esm and 55 have no cell record. Between the islands (the rectangle x -29 to -8, y 6 to 28) 214 of 506 cells have no record in either file. OpenMW makes such a cell on first use as an empty exterior cell with water and no land (apps/openmw/mwworld/worldmodel.cpp, createExteriorCell), so in the original game the sea between the islands is open everywhere. Vvardenfell on CHIM uses its records plus 5 open-sea cells; the same model for Solstheim is its 6 seabed and 5 water records plus generated cells for the recordless sea the player can reach.
 - Reported with v0.0.68-dev6 at 2026-11-22 10:46 +0200: Seen again in v0.0.68-dev6: besides the nine glacier cells, eleven Solstheim cells are in no frame of the build: six seabed cells with a land record, three sea cells holding six placed horkers, and two empty sea cells; the cell set the build takes from the tracker reference leaves them out.
@@ -15,14 +15,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 10 November 2026, in v0.0.64-dev2 |
+| Status | Fixed, since 5 December 2026, in v0.0.72-dev4 |
+| Last checked | 5 December 2026, in v0.0.72-dev4, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev4 (1d7ed40), 5 December 2026. |
+| Filed | By a build check, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
+| Closed | By someone not recorded, on 5 December 2026, time not recorded, in v0.0.72-dev4; the maintainer's approval not recorded; fixed (5e77e12) |
 | Where | config/chim-cells.json; tools/chim_cell_list.py |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 November 2026, in v0.0.64-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.68 |
 | Severity | medium: the islands cannot be reached from each other over the sea |
 | Family | CHIM world streamer (`chim-streamer`) |
+| Feature | Player movement (`movement`) |
 | CHIM | Engine streaming and memory ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_11_10_v0.0.64-dev2_miniwind-solstheim |
 | From commit | source 21b15b2, engine 21b15b2, CHIM world 21b15b2 |
@@ -43,6 +50,18 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.68 (ac711cc, build 2026_11_24_v0.0.68_full-v0.0.68-from-scratch-try2_ac711cc) | 2026-11-24 | the delivered build's commit holds the fix commit 5e77e121 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | an emulator session at 32 MB Fast RAM: a teleport to the open sea north-west of Vvardenfell on the way to Solstheim (cell -16, 14), then a 360 degree pan | The sea between the islands is built: the frame of cell -16, 14 loads with its sea floor and its creatures (a dreugh and a slaughterfish attack), and the pan shows the water and the sea floor around the player. |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-10 | v0.0.64-dev3 | filed | - | - | - | - | a build check | - |
+| 2026-11-10 | v0.0.64-dev2 | noticed | 2026_11_10_v0.0.64-dev2_miniwind-solstheim | - | - | - | build | - |
+| 2026-11-11 | v0.0.64-dev4 | seen again | - | - | - | - | - | Counted on the original data: Bloodmoon.esm holds 173 exterior cells, 18 of them cells Morrowind.esm also has and 155 new; of the new ones 144 have land with heights, 6 a land record without heights (seabed) and 5 no land record (open ... |
+| 2026-11-22 10:46 +0200 | v0.0.68-dev6 | seen again | - | - | - | - | - | Seen again in v0.0.68-dev6: besides the nine glacier cells, eleven Solstheim cells are in no frame of the build: six seabed cells with a land record, three sea cells holding six placed horkers, and two empty sea cells; the cell set the ... |
+| 2026-11-24 08:16 +0200 | v0.0.68-dev12 | seen again | - | - | - | - | - | Solstheim cannot be reached by swimming, walking on water or jumping from Vvardenfell: the open sea between the islands is not built, so the world ends at Vvardenfell's sea ring; only the boat from Khuul reaches the island. |
+| 2026-11-24 08:49 +0200 | v0.0.68-dev12 | seen again | - | - | - | - | - | Measured in v0.0.68-dev12: inside the box of the original world map (cells x -29 to 23, y -19 to 28), 982 open-sea cells without any record are not built, 542 around Vvardenfell and 440 in the area Bloodmoon adds, so the edge of the world ... |
+| 2026-12-05 | v0.0.72-dev4 | fixed | 5e77e12 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-10: reported in v0.0.64-dev2
@@ -59,7 +78,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [Reported 4 times before the fix](#reported-4-times-before-the-fix)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -200,6 +219,7 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 - [IMAGE-ROOM-MAPS-SKIP-PASSES-48](IMAGE-ROOM-MAPS-SKIP-PASSES-48.md): CHIM rooms were installed before the image passes that write a room worldspawn, so CHIM room maps would miss interior sky, hand metadata and cell numbers
 - [OCEAN-APRON-EXPANSION-HEIGHTLESS-68](OCEAN-APRON-EXPANSION-HEIGHTLESS-68.md): The world build stops on an expansion land record without heights next to the open sea
 - [OUTDOOR-DISABLE-NOT-HIDDEN-68](OUTDOOR-DISABLE-NOT-HIDDEN-68.md): Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light
+- [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md): In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full
 - [WORLD-REGION-NAMES-VF-ONLY-64](WORLD-REGION-NAMES-VF-ONLY-64.md): The open-world region directory accepts only Vvardenfell region names
 - [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): The in-game world map covers Vvardenfell only
 

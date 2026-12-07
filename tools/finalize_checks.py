@@ -78,6 +78,13 @@ CHECKS = {
     'write_oil': {'early': 'hot-oil-layers',
                   'why': 'the first-minute check composes the pool mesh\'s layers from the game data; the room maps\' '
                          'oil texture checksums need the rooms this image has just installed'},
+    # the palette sets per area (tools/palette_sets.py install, PALETTE-PER-AREA-72): the config, the ramp files and
+    # the stores are tried in the first minute on the checkout
+    'install_palette_sets': {'early': 'palette-sets',
+                             'why': 'the first-minute check reads the config, every set\'s ramp files and the stores '
+                                    'it names; the ramp entries against the image\'s own palette, the frame maps\' '
+                                    'marks and the rooms\' rows need the palette, maps and tables this image has just '
+                                    'written'},
 }
 
 WORK = frozenset('''
@@ -99,6 +106,7 @@ WORK = frozenset('''
     disk_layout_settings pack_world_volumes add_chim_volume planned_mib plan_drives planned_partition
     write_boot_partition compact_layout hash_files assemble_drives combat_summary miniwind_start digest
     stage_excluded_content miniwind_receipt write_configs print_outputs write_world_coverage
+    palette_sets_text
 '''.split())
 
 CHECK_WORDS = ('require_', 'check_', 'verify_', 'validate_', 'audit_')

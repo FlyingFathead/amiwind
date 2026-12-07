@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 26 November 2026, in v0.0.69-dev5 |
+| Status | Closed, since 27 November 2026, in v0.0.69-dev6 |
+| Last checked | 26 November 2026, in v0.0.69-dev5, a report (time not recorded) |
+| Status reason | Not recorded when it was closed. |
+| Filed | By the maintainer, on 26 November 2026, time not recorded, in v0.0.69-dev5 |
+| Closed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6; the maintainer's approval not recorded; explanation not recorded |
 | Where | Census and Excise Office, Seyda Neen, the second building (the opening) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev5 (last seen) |
 | Severity | medium: In the opening the player looks for him where he used to stand; the officer who finishes the opening is easy to miss. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 26 October 2026, in v0.0.52-dev1 |
+| Status | Unknown (stale), since 29 October 2026, in v0.0.55 |
+| Last checked | 26 October 2026, in v0.0.52-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.52-dev1 (19 releases); the last look: first noticed, 26 October 2026. |
+| Filed | By a build check, on 26 October 2026, time not recorded, in v0.0.52 |
+| Closed | Not closed |
 | Where | tools/*heap*.py, tools/npc_anim.py alias_bytes, the resident budget, the room and frame heap gates |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 October 2026, in v0.0.52-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.52-dev1 (last seen) |
 | Severity | medium: An estimate that misses the block runs about 22 KB low per actor; one that misses the tables, 0.6 MB per table in use |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | Animation (`animation`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_26_v0.0.52-dev1_dev1-try5_fbd3c9af |
 | From commit | source fbd3c9a, engine fbd3c9a, CHIM world fbd3c9a |

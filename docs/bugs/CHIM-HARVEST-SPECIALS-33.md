@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 9 October 2026, in v0.0.33-rc1 |
+| Status | Unknown (stale), in v0.0.36 (date not recorded) |
+| Last checked | 9 October 2026, in v0.0.33-rc1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.33-rc1 (38 releases); the last look: first noticed, 9 October 2026. |
+| Filed | By a build check, on 9 October 2026, time not recorded, in v0.0.33 |
+| Closed | Not closed |
 | Where | image step save fingerprint (build_aga.py) and aw_harvest_runtime.c naming |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-rc1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-rc1 (last seen) |
 | Severity | medium: 17 harvestable plants on the intro docks are not pickable in v0.0.33; the rc1 image step stopped on it first |
 | Family | Harvestable plants (`harvest`) |
+| Feature | Plants, ores and other harvested containers (`organic-containers`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | v0.0.33-rc1 image-reuse build (rc1b-27058ec) |
 | From commit | source 27058ec, engine 27058ec, CHIM world 27058ec |

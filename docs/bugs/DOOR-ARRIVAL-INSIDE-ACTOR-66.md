@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 15 November 2026, in v0.0.66-dev5 |
+| Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
+| Last checked | 15 November 2026, in v0.0.66-dev9, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.66-dev9 (5 releases); the last look: a sighting, 15 November 2026. Its last fix step: shipped, v0.0.66 (ad5e9a0, build 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0), 5 December 2026. |
+| Filed | By a build check, on 16 November 2026, time not recorded, in v0.0.66-dev10 |
+| Closed | Not closed |
 | Where | Seyda Neen, the street door of the census office (113833) and its arrival point |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 15 November 2026, in v0.0.66-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.66-dev5, v0.0.66-dev7 (last seen) |
 | Severity | medium: the player is left inside the guard after a crime; whether the player can walk out is not yet seen |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | 2026_11_15_v0.0.66-dev5_full-v0.0.66-dev5_18eb63f |
 | From commit | source and engine 18eb63f |
 | CHIM engine version | none: legacy engine |
@@ -39,6 +46,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.66-dev9 (1604c6f79) | 2026-12-05 | gate 10922 passed on 803f83cd, which holds it | Overlapping bodies walk apart, and an arrival steps off an actor standing on the arrival point. |
 | shipped | a numbered build | v0.0.66 (ad5e9a0, build 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0) | 2026-12-05 | the fix commit 1604c6f79 is an ancestor of the delivered v0.0.66 build head ad5e9a0 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.66-dev9 (803f83c), with no delivery record | The delivered v0.0.66 build holds the fix; it stays open until an arrival onto an actor is seen in play. |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-15 | v0.0.66-dev5 | noticed | 2026_11_15_v0.0.66-dev5_full-v0.0.66-dev5_18eb63f | - | - | - | test | - |
+| 2026-11-15 | v0.0.66-dev7 | seen again | - | - | - | - | - | Seen on the v0.0.66-dev7 image (FS-UAE at 32 MB Fast, JIT): the guard (128967) at 268 44 39 by the arrival point 266 36 55 after the return; "player is stuck." 3,498 times until part A ended. |
+| 2026-11-15 | v0.0.66-dev9 | seen again | - | - | - | - | - | Looked for on the v0.0.66-dev9 image (FS-UAE at 32 MB Fast, JIT): no "player is stuck." line in either part of the opening journey and no "Arrival:" line after step 6, because no actor stood on the street door's arrival point; the case was ... |
+| 2026-11-16 | v0.0.66-dev10 | filed | - | - | - | - | a build check | - |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-15: reported in v0.0.66-dev5
@@ -50,6 +66,24 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.66-dev10 (15 November 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Status: 15 November 2026](#status-15-november-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 15 November 2026
 

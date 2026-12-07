@@ -4,20 +4,35 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 8 October 2026, in v0.0.32-dev |
+| Status | Open, since 8 October 2026, in v0.0.32-dev |
+| Last checked | 26 November 2026 21:39 UTC, in v0.0.69-dev5, a report |
+| Status reason | Seen within the last 3 releases: last seen 26 November 2026, in v0.0.69-dev5. |
+| Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | Not closed |
 | Where | FS-UAE benchmark profile (JIT, unlimited CPU speed) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.32-dev (last seen) |
 | Severity | low: Measurement-method issue: figures are relative to a host-speed emulator. |
 | Family | Emulator measurement method (`benchmark-method`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.32-dev1 | filed | - | - | - | - | someone not recorded | - |
+| 2026-10-08 | v0.0.32-dev | noticed | - | - | - | - | review | - |
+| 2026-11-26 23:39 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | Seen again in v0.0.69-dev5: two emulator sessions run at the same time share the processor, and the frame rate of one followed the processor share it received (frame times up to 1.7 times longer at the same spot), while the same comparison ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

@@ -18,14 +18,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 15 November 2026, in v0.0.66-dev4 |
+| Status | Open, since 15 November 2026, in v0.0.66-dev4 |
+| Last checked | 28 November 2026 08:02 UTC, in v0.0.69-dev9, a report |
+| Status reason | Fixed in source in v0.0.70-dev7 (05fd989d3, branch v0.0.70-imageserial, gate 14570), 29 November 2026; not in a release yet. |
+| Filed | By a build check, on 16 November 2026, time not recorded, in v0.0.66-dev10 |
+| Closed | Not closed |
 | Where | the image step: the CHIM room actor bake (reading the cached room resident fits) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 15 November 2026, in v0.0.66-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.66-dev4, v0.0.66-dev5, v0.0.67-dev1 (last seen) |
 | Severity | low: about two minutes of one-core time in every image step; the result is right |
 | Family | Build speed (`build-speed`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_11_15_v0.0.66-dev5_full-v0.0.66-dev5_18eb63f |
 | From commit | source 18eb63f, engine unknown, CHIM world unknown |
@@ -43,6 +50,20 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev7 (05fd989d3, branch v0.0.70-imageserial, gate 14570) | 2026-11-29 | tests/test_image_serial_passes.py; the old and the new bake inputs and work lists compared on the v0.0.70-dev6 full build's own room maps | The cached room actor bake no longer takes each room's models out of whole packs (193.4 GB for its 835 rooms in the v0.0.70-dev6 build) and no longer looks up the town table twice per resident on one core (2 x 2,614 lookups of about 6 ms): the models are read by range and the residents are keyed once, on the step's workers. On the dev6 build's own files the unit inputs of all 2,594 placements and the bake's fit and write lists are byte for byte the old code's. Expected: the 113.8 s step at 1.25 cores takes about 15 s; the next full build's profile confirms it. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-15 | v0.0.66-dev4 | noticed | 2026_11_15_v0.0.66-dev5_full-v0.0.66-dev5_18eb63f | - | - | - | build | - |
+| 2026-11-15 | v0.0.66-dev5 | seen again | - | - | - | - | - | Seen again in the v0.0.66-dev5 build: "[2594/2594] cached, 0 to fit", done in 2m01s at 1.2 cores, its heartbeats at 1.0 cores with no output for 90 s. |
+| 2026-11-16 | v0.0.66-dev10 | filed | - | - | - | - | a build check | - |
+| 2026-11-17 13:59 +0200 | v0.0.67-dev1 | seen again | - | - | - | - | - | Seen again in the v0.0.67-dev1 build (run 2026_11_17_v0.0.67-dev1_full-v0.0.67-dev1_6458e88, commit 6458e88): the CHIM room actor bake took 2 min 3 s at 1.2 cores. |
+| 2026-11-21 01:02 +0200 | v0.0.68-dev2 | seen again | - | - | - | - | - | Seen again in the v0.0.68-dev2 build: the room actor bake took about two minutes on one core |
+| 2026-11-22 00:48 +0200 | v0.0.68-dev5 | seen again | - | - | - | - | - | Seen again in the v0.0.68-dev5 build: the image step's room actor bake took 1 minute 55 seconds on about one core. |
+| 2026-11-24 04:57 +0200 | v0.0.68-dev12 | seen again | - | - | - | - | - | The image step's room actor bake ran on one core again for about two minutes with every room resident cached. |
+| 2026-11-28 03:42 +0200 | v0.0.69-dev8 | seen again | - | - | - | - | - | Seen again on v0.0.69-dev8: the room actor bake took about two minutes on one core. |
+| 2026-11-28 10:02 +0200 | v0.0.69-dev9 | seen again | - | - | - | - | - | Seen again in a development build: with all 2,594 room residents taken from the cache and none to fit, the room resident step still took two minutes on about one core, which with the image step's other one-core steps left most cores idle ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -136,6 +157,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-ACTOR-CENSUS-ALLOW-LATE-69](BUILD-ACTOR-CENSUS-ALLOW-LATE-69.md): A wrong allowance of the placed actor census stops a build only in its last stage, after the world stages
 - [BUILD-ACTOR-LIBRARY-SHARE-RACE-67](BUILD-ACTOR-LIBRARY-SHARE-RACE-67.md): The actor library stage's two pools wrote their worker share through one temporary file name: a write found its file gone
 - [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running
+- [BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72](BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72.md): The actor library waits for world stages that only replay cached work, because its reused town stages wait for other stages to rewrite their files
 - [BUILD-AGA-AT-TEXT-LIMIT-60](BUILD-AGA-AT-TEXT-LIMIT-60.md): tools/build_aga.py is 7 bytes under the release text size limit: the next change to it fails the gate unless a stage is split out
 - [BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68](BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68.md): A scene palette change re-bakes every Balmora interior room and resident although about half the rooms and all residents come out byte for byte the same
 - [BUILD-BODY-BAKE-SLOWER-44](BUILD-BODY-BAKE-SLOWER-44.md): The image step's player body bake ran 42 % slower than its baseline with the same 40 bodies
@@ -235,6 +257,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)
 - [BUILD-PLAYER-VIEW-UNITS-REKEYED-66](BUILD-PLAYER-VIEW-UNITS-REKEYED-66.md): The layer-view unit keys re-keyed every player view unit: the first dev2 build baked all 80 again
@@ -267,6 +290,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-REUSE-STOP-WHOLE-STAGE-64](BUILD-REUSE-STOP-WHOLE-STAGE-64.md): The reuse preflight lets a long stage run again in full without a stop when its key changed
 - [BUILD-REUSE-TMP-UNDECLARED-33](BUILD-REUSE-TMP-UNDECLARED-33.md): A stage that runs while a reused stage is copied becomes non-reusable
 - [BUILD-REUSE-VERIFY-DISK-48](BUILD-REUSE-VERIFY-DISK-48.md): Reusing the chim stage reads and hashes all 9.35 GB of its outputs again: 78 s at 1.7 of 11 cores, counted as an underused stage
+- [BUILD-REUSE-VERIFY-UNDER-CORES-72](BUILD-REUSE-VERIFY-UNDER-CORES-72.md): Taking over a large reused stage checks its 12.7 GB of stored files on 8 threads and about 1.5 cores, holding the build for about 5 minutes
 - [BUILD-ROOM-ACTOR-KEY-SWITCH-64](BUILD-ROOM-ACTOR-KEY-SWITCH-64.md): The image step fitted all 2,342 room residents again: the room-actor cache key moved and the reuse preflight did not see that cache
 - [BUILD-ROOM-BATCHES-UNDERUSED-54](BUILD-ROOM-BATCHES-UNDERUSED-54.md): The chim-room-batches stage ran 43.5 minutes at 9 of 24 cores in the v0.0.54-dev2 full build
 - [BUILD-ROOM-MODELS-WHOLE-PACKS-70](BUILD-ROOM-MODELS-WHOLE-PACKS-70.md): The builder takes a CHIM room's models out of whole packs: one pass over a full image's rooms reads about 300 GB for a few megabytes
@@ -320,6 +344,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [GC-RUN-WALK-ONE-CORE-68](GC-RUN-WALK-ONE-CORE-68.md): The garbage collector walks the run folders one after another on one core (about six minutes on a large build volume)
 - [GUARD-TORCH-SCRATCH-SERIAL-67](GUARD-TORCH-SCRATCH-SERIAL-67.md): From scratch, the guard torch step bakes the six boat guard models one after another only to skip every one of them
 - [HARVEST-CHIM-COVERAGE-ONE-AREA-48](HARVEST-CHIM-COVERAGE-ONE-AREA-48.md): The image step harvest coverage check failed on every CHIM world of one area (every MiniWind sandbox of one town)
+- [HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72](HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72.md): The build cannot bake the Heart of Lorkhan when its table runs at 24 frames a second: its idle is longer than a group can take
 - [IMAGE-BIGGER-THAN-ORIGINAL-62](IMAGE-BIGGER-THAN-ORIGINAL-62.md): The game image (3,022 MB in v0.0.62) is bigger than the original game data it is made from (1.93 GB)
 - [IMAGE-FORMAT-EFFECTS-AWE-66](IMAGE-FORMAT-EFFECTS-AWE-66.md): The image step's format check did not know the active-effect icon file, and stopped the build at its end
 - [IMAGE-GUARD-TORCHES-SLOW-66](IMAGE-GUARD-TORCHES-SLOW-66.md): The image step's torch guards bake took 3.4 times as long, and the step ran on under half its cores

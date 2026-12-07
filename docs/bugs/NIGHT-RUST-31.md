@@ -4,15 +4,23 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 October 2026, in an unknown version |
+| Status | Fixed, since 28 October 2026, in v0.0.54 |
+| Last checked | 25 October 2026 14:28 UTC, in v0.0.51, a report |
+| Status reason | Fixed in v0.0.54-dev1; no check of the fix is recorded. |
+| Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.31 |
+| Closed | By someone not recorded, on 28 October 2026, time not recorded, in v0.0.54; the maintainer's approval not recorded; fixed |
+| Reopened | &bull; 25 October 2026, 14:28 UTC, version v0.0.51 |
 | Where | Night remap tables (engine R_SkyNearest), dark walls and ground |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 October 2026, in an unknown version |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.54-dev1 |
 | Severity | high: Regressed in v0.0.51 (was medium): Rust-red speckle on dark surfaces at night. |
 | Family | Lighting, lamps and night (`lighting-night`) |
-| Came back (regression) | in v0.0.51 (fixed in v0.0.50 before) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.50 (commit not recorded) and v0.0.51 (commit not recorded) |
 
 <!-- END GENERATED FACTS -->
 
@@ -20,11 +28,27 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-07 | unknown | noticed | - | - | - | - | maintainer | - |
+| 2026-10-08 | v0.0.31 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-25T14:28Z | v0.0.51 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.50 (commit not recorded) and v0.0.51 (commit not recorded). |
+| 2026-10-28 | v0.0.54 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| unknown | v0.0.50 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 25 October 2026, 14:28 UTC | v0.0.51 | Came back between v0.0.50 (commit not recorded) and v0.0.51 (commit not recorded) | not recorded | Maintainer: red specks by a lantern on a Vivec St. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-07: reported
 - 2026-10-07: BALMORA-LAMPS-DIM-31, NIGHT-RUST-31, EMISSIVE-UNSHIPPED-31: causes measured: Balmora lamps: exterior lamps are never baked into light, the lamp glass is not emissive in the shipped maps (only bmtemple has an emissive texture), and the ...
-- 2026-10-25 16:28 +0200: came back in v0.0.51 (fixed in v0.0.50 before): Maintainer: red specks by a lantern on a Vivec St.
+- 2026-10-25T14:28Z: came back in v0.0.51 (fixed in v0.0.50 before): Maintainer: red specks by a lantern on a Vivec St.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -150,6 +174,7 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 - [OPENING-BRIGHT-31](OPENING-BRIGHT-31.md): The prison ship hold is brighter than the original
 - [OPENING-JIUB-LANTERN-32](OPENING-JIUB-LANTERN-32.md): The lantern above Jiub gives no warm light and hides its candle
 - RED-MOUNTAIN-MENACE-54 (no report page): Requested: the Red Mountain region, near and inside the Ghostfence, darker, redder and more menacing, from the game's own region and weather data
+- [RED-TINT-FLOOR-ALL-ROOMS-72](RED-TINT-FLOOR-ALL-ROOMS-72.md): The red placement tint's floor applies in every room with red-lit surfaces, while it is meant for Akulakhan's Chamber only
 - [SKY-MIDNIGHT-29](SKY-MIDNIGHT-29.md): Dense clouds still hide the midnight sky
 - [SKY-REDMOUNTAIN-BLUE-44](SKY-REDMOUNTAIN-BLUE-44.md): Inside the Ghostfence at Red Mountain the sky and horizon are clear blue instead of the region's red ash weather
 - [SKY-STAR-TWINKLE-LATE-42](SKY-STAR-TWINKLE-LATE-42.md): Star twinkle seen only late at night: before the midnight clearing the night clouds hide the few twinkling stars

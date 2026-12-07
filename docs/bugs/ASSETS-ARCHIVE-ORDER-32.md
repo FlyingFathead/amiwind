@@ -4,20 +4,35 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 8 October 2026, in v0.0.32-dev |
+| Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
+| Last checked | 11 November 2026 18:45 UTC, in v0.0.64, a report |
+| Status reason | Not seen or checked since v0.0.64 (7 releases); the last look: a sighting, 11 November 2026. |
+| Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | Not closed |
 | Where | asset readers (tools/npc_geometry.py and scenery readers) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.32-dev (last seen) |
 | Severity | high: Readers ignore expansion archives: wrong textures, and on Steam 1,611 meshes cannot be resolved. |
 | Family | Morrowind editions, archives and inputs (`game-data-editions`) |
+| Feature | Tribunal and Bloodmoon (`expansions`) |
 
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.32-dev1 | filed | - | - | - | - | someone not recorded | - |
+| 2026-10-08 | v0.0.32-dev | noticed | - | - | - | - | audit | - |
+| 2026-11-11 20:45 +0200 | v0.0.64 | seen again | - | - | - | - | - | Persisting: the interior room converter (tools/chim_room_batches.py, prepare_scenery.export_refs, the plant and lava readers) still opens Morrowind.bsa alone, so the expansion room batches 41-50 of config/room-batches.json cannot read ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 4 December 2026, in v0.0.72-dev1 |
+| Status | Fixed, since 6 December 2026, in v0.0.72-dev6 |
+| Last checked | 6 December 2026, in v0.0.72-dev6, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev6 (03147db0a, run 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db), 6 December 2026. |
+| Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
+| Closed | By someone not recorded, on 6 December 2026, time not recorded, in v0.0.72-dev6; the maintainer's approval not recorded; fixed (4296f11) |
 | Where | Akulakhan's Chamber, the end fight, after Dagoth Ur is killed |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 4 December 2026, in v0.0.72-dev1 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev1 (last seen) |
+| Persists in | fixed in v0.0.72-dev5 |
 | Severity | medium: The end of the main quest behaves unlike the original: the Heart acts as an attacker |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | The Heart of Lorkhan (`quest-main-ending-heart`) |
 | Playtest version | v0.0.72-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -30,6 +37,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev5 (4296f11e, after v0.0.72-dev4) | 2026-12-04 | gate 15620 | A creature that cannot fight, such as the Heart of Lorkhan, no longer swings, makes attack sounds or counts as hostile after it is struck; it still takes the blows |
 | shipped | a numbered build | v0.0.72-dev5 (ea483f8, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8) | 2026-12-05 | the fix commit 4296f11ec is an ancestor of the delivered v0.0.72-dev5 build head ea483f8a5 (git merge-base --is-ancestor, checked 2026-12-05); the build passed and only its performance guard failed | The delivered v0.0.72-dev5 build holds the fix; it stays open until the ending is played on it, more than once. |
+| confirmed in play | an in-game session | v0.0.72-dev6 (03147db0a, run 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db) | 2026-12-06 | 2 journeys: tests/sessions/endgame_full.txt steps 7 to 9, run1 and run2 on the dev6 image, without the vanish mode: the Heart of Lorkhan is engaged as an actor that cannot fight and only takes the blows; after Dagoth Ur's death by the end script the player stood at local -24 320 449 in Akulakhan's Chamber (map rifa4ef181ed, facing north, tilt 33) | No attack of the Heart appears in either run, and after his death the player was not moved (run1 held the place through the whole collapse clip); the sound itself was not listened to. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | v0.0.72-dev3 | filed | - | - | - | - | the maintainer | - |
+| 2026-12-04 | v0.0.72-dev1 | noticed | v0.0.72-dev1 | - | - | - | maintainer | - |
+| 2026-12-04 17:25 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | The Heart of Lorkhan loses health under ordinary blows and, at zero, disappears but can still be searched as an empty body; in the original its health is held by its script and it is removed by the ending ritual. |
+| 2026-12-06 | v0.0.72-dev6 | fixed | 4296f11 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -37,6 +54,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev5 (4296f11e, after v0.0.72-dev4); gate 15620: A creature that cannot fight, such as the Heart of Lorkhan, no longer swings, makes attack sounds or counts as hostile after it is struck; it still takes the blows
 - 2026-12-04 17:25 +0200: seen again in v0.0.72-dev1: The Heart of Lorkhan loses health under ordinary blows and, at zero, disappears but can still be searched as an empty body; in the original its health is held by its script and it is removed by the ending ritual.
 - 2026-12-05: shipped: a numbered build, v0.0.72-dev5 (ea483f8, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the fix commit 4296f11ec is an ancestor of the delivered v0.0.72-dev5 build head ea483f8a5 (git merge-base --is-ancestor, checked 2026-12-05); the build passed and only its performance guard failed: The delivered v0.0.72-dev5 build holds the fix; it stays open until the ending is played on it, more than once.
+- 2026-12-06: confirmed in play: an in-game session, v0.0.72-dev6 (03147db0a, run 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db); 2 journeys: tests/sessions/endgame_full.txt steps 7 to 9, run1 and run2 on the dev6 image, without the vanish mode: the Heart of Lorkhan is engaged as an actor that cannot fight and only takes the blows; after Dagoth Ur's death by the end script the player stood at local -24 320 449 in Akulakhan's Chamber (map rifa4ef181ed, facing north, tilt 33): No attack of the Heart appears in either run, and after his death the player was not moved (run1 held the place through the whole collapse clip); the sound itself was not listened to.
 
 <!-- END GENERATED TIMELINE -->
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 6 November 2026, in v0.0.61-dev2 |
+| Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
+| Last checked | 7 November 2026 01:39 UTC, in v0.0.61, a report |
+| Status reason | Not seen or checked since v0.0.61 (10 releases); the last look: a sighting, 7 November 2026. |
+| Filed | By a build check, on 7 November 2026, time not recorded, in v0.0.61 |
+| Closed | Not closed |
 | Where | Combat: fight starts (Arrille's Tradehouse, a theft seen by its residents) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 6 November 2026, in v0.0.61-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.61-dev2 (last seen) |
 | Severity | medium: one frame of about 0.64 s on FS-UAE at 32 MB Fast when four residents turn on the player; a frame in play should stay under 0.5 s |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | v0.0.61-dev2 MiniWind seyda (branch v0.0.61-crime) |
 | From commit | source 844545e, engine 28d167f, CHIM world 844545e |
 | CHIM engine version | CHIM 0.2.2, engine 28d167f, world format unknown |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-06 | v0.0.61-dev2 | noticed | v0.0.61-dev2 MiniWind seyda (branch v0.0.61-crime) | - | - | - | test | - |
+| 2026-11-07 | v0.0.61 | filed | - | - | - | - | a build check | - |
+| 2026-11-07 03:39 +0200 | v0.0.61 | seen again | - | - | - | - | - | Release image: the seen theft in Arrille's Tradehouse with four residents starting to fight cost 1,135 ms in the crime step and held a 2,003 ms frame (550 ms in two other sessions). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

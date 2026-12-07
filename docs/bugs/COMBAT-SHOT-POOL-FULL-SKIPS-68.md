@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 22 November 2026, in v0.0.68-dev6 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 22 November 2026, in v0.0.68-dev6, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.68-dev6 (3 releases); the last look: first noticed, 22 November 2026. |
+| Filed | By a build check, on 23 November 2026, time not recorded, in v0.0.68-dev8 |
+| Closed | Not closed |
 | Where | engine: the fighters' shots in flight (`engine/aga/src/aw_combat.c`), a pool of sixteen |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 22 November 2026, in v0.0.68-dev6 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev6 (last seen) |
 | Severity | low: only with more than sixteen shots in the air at once; then an archer's swing sends no arrow |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | v0.0.68-dev6 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

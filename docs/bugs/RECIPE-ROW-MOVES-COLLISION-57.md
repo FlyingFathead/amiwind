@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 30 October 2026, in v0.0.57-dev4 |
+| Status | Fixed, since 31 October 2026, in v0.0.57 |
+| Last checked | 30 October 2026, in v0.0.57-dev4, a report (time not recorded) |
+| Status reason | Fixed in v0.0.57-dev4; no check of the fix is recorded. |
+| Filed | By a build check, on 31 October 2026, time not recorded, in v0.0.57 |
+| Closed | By someone not recorded, on 31 October 2026, time not recorded, in v0.0.57; the maintainer's approval not recorded; fixed |
 | Where | config/visual-recipes.json everywhere recipe, ex_de_ship; the converter's visible-tread rule |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 30 October 2026, in v0.0.57-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.57-dev4 |
@@ -20,6 +26,23 @@
 <!-- END GENERATED FACTS -->
 
 _Last updated with AmiWind v0.0.57-dev4 (30 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Status: 30 October 2026](#status-30-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Related](#related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 30 October 2026
 

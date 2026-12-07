@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 5 December 2026, in v0.0.72-dev4 |
+| Status | Open, since 5 December 2026, in v0.0.72-dev4 |
+| Last checked | 5 December 2026 06:28 UTC, in v0.0.72-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 5 December 2026, in v0.0.72-dev4. |
+| Filed | By a build check, on 5 December 2026, time not recorded, in v0.0.72-dev4 |
+| Closed | Not closed |
 | Where | tools/outer_reduce.py (needed_bake, reduce) and tools/skeletal_actor.py (methods 5 and 6 of tools/seam_methods.py) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 5 December 2026, in v0.0.72-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.72-dev4 (last seen) |
 | Severity | medium: the seam repair the methods are for does not reach these armoured and clothed people yet |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Placed objects (`world-objects`) |
 | Playtest version | v0.0.72-dev4 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | v0.0.72-dev4 | filed | - | - | - | - | a build check | - |
+| 2026-12-05 | v0.0.72-dev4 | noticed | v0.0.72-dev4 | - | - | - | test | - |
+| 2026-12-05 08:28 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | With the wider method 6 search and method 5's kept shape tag, the Redoran guard passes by method 6 at 1,724 triangles; the Imperial Guard and Ondi still keep today's model; with the new clearance rule Fargoth's collar fails at every count ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

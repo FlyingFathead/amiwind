@@ -299,7 +299,12 @@ def read_region_weather(raw):
 
 
 INTERIOR_FOG_ROW = 20          # 16-byte map name, fog RGB, density x 255 (interior-fog.awf)
+INTERIOR_FOG_ROW2 = 24         # AWF2: the AWF1 row, the room's flags byte, its palette set, 2 reserved bytes
 INTERIOR_FOG_MAX = 8192        # rows the engine scans at most
+INTERIOR_FLAG_RED_FLOOR = 1    # AWF2 flags bit 0: the red placement tint keeps its floor in the room
+INTERIOR_FLAGS_KNOWN = INTERIOR_FLAG_RED_FLOOR   # every other flag bit is reserved and 0
+INTERIOR_SET_BYTE = 21         # AWF2 byte 21: the room's palette set, 0 the shared one (PALETTE-PER-AREA-72)
+PALETTE_SET_MAX = 255          # set indices 1..255 (gfx/palsetNNN.aps, tools/palette_sets.py)
 
 
 def interior_maps(root=None):
@@ -318,16 +323,71 @@ def interior_maps(root=None):
     return maps
 
 
-def interior_fog(raw, root=None):
-    """interior-fog.awf (AWF1, INTERIOR-FOG-UNUSED-51): the fog of every interior cell with a fog density above 0,
-    by the map name the engine loads it under (interior_maps; a cell no list names: its batch room name). Header
-    'AWF1' <I> rows; per row (sorted by map name) 16 bytes map name (NUL padded), the cell's AMBI fog colour RGB and
-    its fog density x 255 (clamped 0..1). The engine reads the row of the room it loads; rule from OpenMW file
-    apps/openmw/mwrender/fogmanager.cpp (read, not copied): fog from viewing distance x (1 - density) to the viewing
-    distance, none at density 0."""
+def red_tint_floor_rooms(root=None):
+    """The cell names (casefolded) of config/red-tint-floor-rooms.json (RED-TINT-FLOOR-ALL-ROOMS-72): the rooms where
+    the engine keeps the red placement tint's floor (r_sky.c R_RedTintFloor, aw_red_tint_floor). The list is
+    the only place a room is named; the engine reads only the flag interior_fog writes into the room's row."""
+    root = Path(root) if root else Path(__file__).resolve().parents[1]
+    data = json.loads((root/'config'/'red-tint-floor-rooms.json').read_text(encoding='utf-8'))
+    rooms = data.get('rooms') if isinstance(data, dict) else None
+    if not isinstance(data, dict) or data.get('format') != 1 or not isinstance(rooms, list) \
+            or not all(isinstance(room, str) and room.strip() == room and room for room in rooms):
+        raise ValueError('config/red-tint-floor-rooms.json: format 1 with a list of cell names expected')
+    names = [room.casefold() for room in rooms]
+    if len(set(names)) != len(names):
+        raise ValueError('config/red-tint-floor-rooms.json names a room twice')
+    return set(names)
+
+
+def palette_set_rooms(root=None):
+    """{cell name casefolded: set index} of the room sets of config/palette-sets.json (PALETTE-PER-AREA-72): the rooms
+    whose row carries their set's index at byte 21 (aw_fog.c AW_RoomPaletteSet). Only the rooms and their indices are
+    read here; the sets themselves (their palettes, tables and flags) are tools/palette_sets.py's, which checks the
+    whole file at the image step. A room in two sets is an error."""
+    root = Path(root) if root else Path(__file__).resolve().parents[1]
+    data = json.loads((root/'config'/'palette-sets.json').read_text(encoding='utf-8'))
+    sets = data.get('sets') if isinstance(data, dict) else None
+    if not isinstance(data, dict) or data.get('format') != 1 or not isinstance(sets, list):
+        raise ValueError('config/palette-sets.json: format 1 with a list of sets expected')
+    out = {}
+    for entry in sets:
+        index = entry.get('index') if isinstance(entry, dict) else None
+        rooms = entry.get('rooms', []) if isinstance(entry, dict) else None
+        if not isinstance(index, int) or isinstance(index, bool) or not 1 <= index <= PALETTE_SET_MAX \
+                or not isinstance(rooms, list) \
+                or not all(isinstance(room, str) and room.strip() == room and room for room in rooms):
+            raise ValueError('config/palette-sets.json: each set needs an index 1..%d and a list of room names'
+                             % PALETTE_SET_MAX)
+        for room in rooms:
+            if room.casefold() in out:
+                raise ValueError('config/palette-sets.json names the room %s in two sets' % room)
+            out[room.casefold()] = index
+    return out
+
+
+def interior_fog(raw, root=None, floor_rooms=None, set_rooms=None):
+    """interior-fog.awf (AWF2; AWF1 before v0.0.72, INTERIOR-FOG-UNUSED-51): the fog of every interior cell with a
+    fog density above 0, by the map name the engine loads it under (interior_maps; a cell no list names: its batch
+    room name), and the room's own values. Header 'AWF2' <I> rows; per row (sorted by map name) 16 bytes map name (NUL
+    padded), the cell's AMBI fog colour RGB, its fog density x 255 (clamped 0..1), a flags byte, the room's palette
+    set and 2 reserved bytes (24 bytes; AWF1 rows end after the density, 20 bytes, and the engine still reads them).
+    Flag bits 1-7 and the 2 bytes after the set are reserved and written 0 (read_interior_fog refuses anything else).
+    Flag 1 (bit 0): the red placement tint keeps its floor in this room (RED-TINT-FLOOR-ALL-ROOMS-72): every interior
+    cell FLOOR_ROOMS names (cell names; None: red_tint_floor_rooms, the config list) gets the flag. Byte 21: the
+    palette set the room shows (PALETTE-PER-AREA-72; 0 the shared one): every interior cell SET_ROOMS names ({cell
+    name: index}; None: palette_set_rooms, the config's room sets) gets its index. A room with a flag or a set gets a
+    row at density 0 too (no fog then). A listed room the master does not hold as an interior cell is an error (a
+    master with no interior cell at all, a test's, marks nothing). The engine reads the row of the room it loads;
+    rule from OpenMW file apps/openmw/mwrender/fogmanager.cpp (read, not copied): fog from viewing distance x
+    (1 - density) to the viewing distance, none at density 0."""
     from room_batches import room_map
     maps = interior_maps(root)
-    rows = {}
+    wanted = red_tint_floor_rooms(root) if floor_rooms is None else {room.casefold() for room in floor_rooms}
+    sets = palette_set_rooms(root) if set_rooms is None else {room.casefold(): index for room, index in set_rooms.items()}
+    if any(not isinstance(index, int) or isinstance(index, bool) or not 1 <= index <= PALETTE_SET_MAX
+           for index in sets.values()):
+        raise ValueError('A palette set index is not 1..%d' % PALETTE_SET_MAX)
+    rows, found, found_sets, interiors = {}, set(), set(), 0
     for tag, flags, payload in records(raw):
         if tag != 'CELL': continue
         fields = {}
@@ -336,32 +396,61 @@ def interior_fog(raw, root=None):
             fields[key] = value
         if 'DELE' in fields or len(fields.get('DATA', b'')) != 12: continue
         if not struct.unpack_from('<I', fields['DATA'])[0] & 1: continue
-        ambi = bytes(fields.get('AMBI', b''))
-        if len(ambi) != 16: continue
-        density = struct.unpack_from('<f', ambi, 12)[0]
-        if not density > 0: continue
+        interiors += 1
         cell = string(fields.get('NAME', b''))
+        floor = cell.casefold() in wanted
+        if floor:
+            found.add(cell.casefold())
+        palette_set = sets.get(cell.casefold(), 0)
+        if palette_set:
+            found_sets.add(cell.casefold())
+        own = floor or palette_set > 0           # the room's own values: a row whatever its fog
+        ambi = bytes(fields.get('AMBI', b''))
+        if len(ambi) != 16 and not own: continue
+        density = struct.unpack_from('<f', ambi, 12)[0] if len(ambi) == 16 else 0.0
+        if not density > 0:
+            if not own: continue
+            density = 0.0
         name = maps.get(cell.casefold()) or room_map(cell)
         encoded = name.encode('ascii')
         if not encoded or len(encoded) > 15:
             raise ValueError('Interior map name does not fit 15 bytes: ' + name)
-        rows[encoded] = ambi[8:11] + bytes([max(0, min(255, int(round(min(density, 1.0) * 255))))])
+        colour = ambi[8:11] if len(ambi) == 16 else bytes(3)
+        rows[encoded] = colour + bytes([max(0, min(255, int(round(min(density, 1.0) * 255)))),
+                                        INTERIOR_FLAG_RED_FLOOR if floor else 0, palette_set]) \
+            + bytes(INTERIOR_FOG_ROW2 - INTERIOR_SET_BYTE - 1)
+    missing = sorted(wanted - found)
+    if missing and interiors:
+        raise ValueError('Red tint floor room is not an interior cell of the master: ' + ', '.join(missing))
+    missing = sorted(set(sets) - found_sets)
+    if missing and interiors:
+        raise ValueError('Palette set room is not an interior cell of the master: ' + ', '.join(missing))
     if len(rows) > INTERIOR_FOG_MAX:
         raise ValueError('Interior fog table exceeds runtime bounds: %d rows' % len(rows))
-    return b'AWF1' + struct.pack('<I', len(rows)) + b''.join(n.ljust(16, b'\0') + rows[n] for n in sorted(rows))
+    return b'AWF2' + struct.pack('<I', len(rows)) + b''.join(n.ljust(16, b'\0') + rows[n] for n in sorted(rows))
 
 
-def read_interior_fog(raw):
-    """Parse an AWF1 file: {map name: ((r, g, b), density 0..1)}."""
-    if raw[:4] != b'AWF1':
+def read_interior_fog(raw, flags=False):
+    """Parse an AWF2 or AWF1 file: {map name: ((r, g, b), density 0..1)}; FLAGS: {map name: ((r, g, b), density
+    0..1, flags, palette set)} (AWF1: flags 0, set 0). An AWF2 row with a reserved flag bit set or a reserved byte
+    (22, 23) not 0 is refused: they are kept 0 for a later per-room value (interior_fog). Byte 21 is the room's
+    palette set (PALETTE-PER-AREA-72)."""
+    size = {b'AWF1': INTERIOR_FOG_ROW, b'AWF2': INTERIOR_FOG_ROW2}.get(bytes(raw[:4]))
+    if size is None:
         raise ValueError('Not an interior fog file')
     count = struct.unpack_from('<I', raw, 4)[0]
-    if len(raw) != 8 + INTERIOR_FOG_ROW*count:
+    if len(raw) != 8 + size*count:
         raise ValueError('Interior fog file has the wrong shape')
     out = {}
     for i in range(count):
-        row = raw[8+INTERIOR_FOG_ROW*i:8+INTERIOR_FOG_ROW*(i+1)]
-        out[row[:16].rstrip(b'\0').decode('ascii')] = (tuple(row[16:19]), row[19]/255)
+        row = raw[8+size*i:8+size*(i+1)]
+        name = row[:16].rstrip(b'\0').decode('ascii')
+        if size == INTERIOR_FOG_ROW2 and (row[20] & ~INTERIOR_FLAGS_KNOWN
+                                          or any(row[INTERIOR_SET_BYTE + 1:INTERIOR_FOG_ROW2])):
+            raise ValueError('Interior fog row %s: a reserved flag bit or byte is not 0' % name)
+        look = (tuple(row[16:19]), row[19]/255)
+        own = (row[20], row[INTERIOR_SET_BYTE]) if size == INTERIOR_FOG_ROW2 else (0, 0)
+        out[name] = look + own if flags else look
     return out
 
 
@@ -741,14 +830,20 @@ def prepare(data_files,survey,scene,world_map=None,lava_pools=None,colours=None)
     for name in OPTIONAL_WORLD_UI_FILES:
         if (dest/name).exists():(dest/name).unlink()
     if puff is not None:(dest/'smoke.spr').write_bytes(puff)
+    fog=interior_fog(master)
     for name,raw in [('map.awm',worldmap),('journal.awj',index),('entries.dat',blob),('quests.awq',labels),
                      ('region-names.awn',region_names(master)),('region-weather.aww',region_weather(master,looks,hours)),
-                     ('interior-fog.awf',interior_fog(master)),('smoke.aws',smoke)]:
+                     ('interior-fog.awf',fog),('smoke.aws',smoke)]:
         (dest/name).write_bytes(raw)
+    own=read_interior_fog(fog,flags=True)
     receipt={'format':'AmiWind world UI 1','master_sha256':report['master_sha256'],
              'palette_sha256':hashlib.sha256(palette).hexdigest(),'journal_quests':quests,
              'journal_entries':(len(index)-8)//JOURNAL_ROW,'journal_text_bytes':len(blob),'map_bytes':len(worldmap),
              'region_weather':dict(weather_info,hours=hours),
+             # the rooms whose row carries the red tint floor flag (config/red-tint-floor-rooms.json)
+             'red_tint_floor_rooms':sorted(n for n,row in own.items() if row[2]&INTERIOR_FLAG_RED_FLOOR),
+             # the rooms whose row names a palette set (config/palette-sets.json, PALETTE-PER-AREA-72): {map: set}
+             'palette_set_rooms':{n:row[3] for n,row in sorted(own.items()) if row[3]},
              'smoke':{'rows':smoke_report['rows'],'by_kind':smoke_report['by_kind']},
              'files':{name:hashlib.sha256((dest/name).read_bytes()).hexdigest() for name in WORLD_UI_FILES+OPTIONAL_WORLD_UI_FILES
                       if name in WORLD_UI_FILES or (dest/name).exists()}}

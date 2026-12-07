@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 4 October 2026, in v0.0.28 |
+| Status | Unknown (stale), in v0.0.31 (date not recorded) |
+| Last checked | 4 October 2026, in v0.0.28, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.28 (43 releases); the last look: first noticed, 4 October 2026. |
+| Filed | By the maintainer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | Night sky star layer (dbg starsky) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 4 October 2026, in v0.0.28 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.28 (last seen) |
 | Severity | medium: Stars drew as large diamond patches over the original night artwork. |
 | Family | Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`) |
+| Feature | Day, night and sky (`day-night`) |
 
 <!-- END GENERATED FACTS -->
 
@@ -33,6 +40,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Family: Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`). Far-plane fog, the skyline fill, distant sprites and resident ground. See [families](README.md#families).
 
+- [CHAMBER-FOG-HIDES-AKULAKHAN-72](CHAMBER-FOG-HIDES-AKULAKHAN-72.md): Akulakhan's Chamber: at the default indoor fog distance the giant and the rope bridge are not drawn from the entrance; only the red fog shows until within about 300 units
 - [CHIM-BRIDGE-POP-PIECES-44](CHIM-BRIDGE-POP-PIECES-44.md): Bridges pop into view piece by piece as the player approaches (Balmora)
 - [CHIM-STAR-TREES-POP-64](CHIM-STAR-TREES-POP-64.md): Star trees (crossed-plane crowns) pop in and out of view while the camera moves
 - [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): Roads and paths on the ground look blocky: each texture square is drawn with hard edges instead of blending into its neighbours

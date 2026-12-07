@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 10 November 2026, in v0.0.63 |
+| Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
+| Last checked | 16 November 2026 08:34 UTC, in v0.0.66-dev10, a report |
+| Status reason | Not seen or checked since v0.0.66-dev10 (5 releases); the last look: a sighting, 16 November 2026. |
+| Filed | By a build check, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
+| Closed | Not closed |
 | Where | the Andrano tomb room load, FS-UAE at 32 MB Fast |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 November 2026, in v0.0.63 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.63, v0.0.66-dev10 (last seen) |
 | Severity | low: one slow load under host load; the load finished |
 | Family | Loading and disk reads (`disk-loading`) |
+| Feature | Interiors (`interiors`) |
 | Playtest version | v0.0.63 |
 | From commit | source and engine e1fd058 |
 | CHIM engine version | none: legacy engine |
@@ -30,6 +37,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-10 | v0.0.64-dev3 | filed | - | - | - | - | a build check | - |
+| 2026-11-10 | v0.0.63 | noticed | v0.0.63 | - | - | - | test | - |
+| 2026-11-16 09:47 +0200 | v0.0.66-dev10 | seen again | - | - | - | - | - | Seen again (the endgame session ENDGAME-HEART-SESSION-66, run1 on the v0.0.66-dev10 image): loading Akulakhan's Chamber took one frame of 41,930 ms (disk 40,917 ms; 86 files, the store chunks chimi/p00 to p07 among them), FS-UAE 32 MB ... |
+| 2026-11-16 10:34 +0200 | v0.0.66-dev10 | seen again | - | - | - | - | - | the endgame session ENDGAME-HEART-SESSION-66, run2 on the v0.0.66-dev10 image: Akulakhan's Chamber again in one frame of 41,212 ms (disk 39,001 ms), and Dagoth Ur, Facility Cavern after it in one frame of 19,284 ms (disk 18,637 ms). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

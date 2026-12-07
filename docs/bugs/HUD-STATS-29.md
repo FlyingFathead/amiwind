@@ -17,14 +17,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | unknown |
-| First noticed | unknown, in v0.0.29-dev |
+| Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
+| Last checked | 7 November 2026 01:39 UTC, in v0.0.61, a report |
+| Status reason | Not seen or checked since v0.0.61 (10 releases); the last look: a sighting, 7 November 2026. |
+| Filed | By someone not recorded, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | HUD resource bars and planned actual weapon/fists and selected spell/enchantment boxes |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | unknown, in v0.0.29-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | unknown |
 | Severity | low: Bars show a healthy character as partly depleted; cosmetic. |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
+| Feature | HUD and messages (`hud`) |
 | Waiting on | Lacks dependency: magic (spells, active effects, magic menu) |
 
 <!-- END GENERATED FACTS -->
@@ -32,6 +39,19 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-14 | v0.0.40-dev1 | seen again | - | - | - | - | - | Original HUD reference requires actual weapon/fists and selected spell/enchantment boxes with applicable condition/charge indicators; no off-hand guess. |
+| 2026-10-14 | v0.0.40-dev1 | seen again | - | - | - | - | - | Opening HUD timing queried. |
+| 2026-10-14 | v0.0.40-dev2 | seen again | - | - | - | - | - | Dev2 source restores staged HUD channels and paper-pickup fighting. |
+| 2026-10-14 | v0.0.40-dev2 | seen again | - | - | - | - | - | Original and candidate show paper pickup enabling fists before the hall guard; reading alone does not. |
+| 2026-10-17 01:58 +0300 | v0.0.42-dev1 | seen again | - | - | - | - | - | owner: the weapon and magic boxes at the bottom of the HUD are still placeholders (fist, dash) and look bad |
+| 2026-11-07 03:39 +0200 | v0.0.61 | seen again | - | - | - | - | - | Release image: in a game started from the map menu the player's sheet reads health 100 of a maximum of 55 (aw_magicfx spell list and the combat report "You: health 100/55"), in three sessions. |
+| unknown | unknown | filed | - | - | - | - | someone not recorded | - |
+| unknown | v0.0.29-dev | noticed | - | - | - | - | - | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -449,6 +469,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [MAP-RIGHT-DRAG-29](MAP-RIGHT-DRAG-29.md): Advertised right-drag does not pan teleport map
 - [MAP-SPOTS-28](MAP-SPOTS-28.md): In-game map screen has white/yellow spots
 - [MAP-WORLD-TAB-BLANK-67](MAP-WORLD-TAB-BLANK-67.md): The World tab of the in-game map draws no land: only the player arrow and the place markers show on a blank background
+- [MENU-LOGO-LINE-THROUGH-32](MENU-LOGO-LINE-THROUGH-32.md): In the options menu a horizontal line is drawn at the AmiWind logo; a divider belongs underneath the logo or not at all
 - [MENU-PALETTE-RED-CAST-68](MENU-PALETTE-RED-CAST-68.md): The map screen, the inventory and the item icons have a red cast since the scene palette change for ice and snow
 - [MSGBOX-NO-CURSOR-62](MSGBOX-NO-CURSOR-62.md): The death message box shows no mouse cursor
 - [NAMED-ACTIVATOR-FOCUS-66](NAMED-ACTIVATOR-FOCUS-66.md): Named objects such as beds and shrines show no name when looked at
@@ -467,6 +488,8 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - QUICKSAVE-NO-PROFILE-SILENT-57 (no report page): Quicksave says nothing when no character profile is chosen (a game started from the console with map), while quickload says why
 - [RACE-MENU-OK-HIGHLIGHT-65](RACE-MENU-OK-HIGHLIGHT-65.md): The OK box of the character windows shows no highlight when the keys reach it
 - RAM-WARNING-BOX-52 (no report page): Requested: under 32 MB of Fast RAM a WARNING message box for a few seconds before the AmiWind logo
+- [REST-ENEMIES-MESSAGE-WORDING-72](REST-ENEMIES-MESSAGE-WORDING-72.md): The message that refuses a rest with enemies near reads as one run-on sentence; the original's exact wording and punctuation are not yet compared
+- [ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72](ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72.md): In Akulakhan's Chamber a rope bridge shows its name when looked at, although nothing can be done with it; whether the original shows it is not yet checked
 - [SHIP-PROMPTS-WORLD-NOT-HELD-72](SHIP-PROMPTS-WORLD-NOT-HELD-72.md): The world keeps running behind the name window and the guard's movement box on the prison ship
 - [SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72](SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72.md): In a shrine's blessing box two button labels are wider than their buttons and run over the frames beside them
 - [SIGNPOST-NAMES-MISSING-65](SIGNPOST-NAMES-MISSING-65.md): Signposts do not show what they read when the player looks at them

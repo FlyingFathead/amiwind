@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 29 November 2026, in v0.0.70-dev5 |
+| Status | Open, since 29 November 2026, in v0.0.70-dev5 |
+| Last checked | 29 November 2026, in v0.0.70-dev5, a report (time not recorded) |
+| Status reason | Seen within the last 3 releases: last seen 29 November 2026, in v0.0.70-dev5. |
+| Filed | By the maintainer, on 29 November 2026, time not recorded, in v0.0.70-dev7 |
+| Closed | Not closed |
 | Where | The emulator recording tool used for gameplay clips (clips with sound) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 29 November 2026, in v0.0.70-dev5 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.70-dev5 (last seen) |
 | Severity | low: Evidence clips sound damaged although the game's sound is fine; it misleads whoever judges the sound |
 | Family | Emulator measurement method (`benchmark-method`) |
+| Feature | Sound effects (`sound-effects`) |
 | Playtest version | v0.0.70-dev5 test 8febe63 |
 | From commit | source 8febe63, engine 8febe63, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine 8febe63, world format unknown |

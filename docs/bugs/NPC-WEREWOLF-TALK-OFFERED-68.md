@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 23 November 2026, in v0.0.68-dev9 |
+| Status | Fixed, since 27 November 2026, in v0.0.69-dev7 |
+| Last checked | 23 November 2026, in v0.0.68, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.68 (a test image of the dev11 line holding the commit), 23 November 2026. |
+| Filed | By a build check, on 23 November 2026, time not recorded, in v0.0.68-dev11 |
+| Closed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev7; the maintainer's approval not recorded; fixed (94b09b5) |
 | Where | the focus line and the use key on a character in werewolf form (Bloodmoon) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 November 2026, in v0.0.68-dev9 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.68 |
 | Severity | medium: a conversation is offered that the original never allows; the werewolf hunts are scripted around it |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Tribunal and Bloodmoon (`expansions`) |
 | Playtest version | v0.0.68-dev10 line test build |
 | From commit | source a8e44a2, engine a8e44a2, CHIM world a8e44a2 |
 | CHIM engine version | CHIM 0.2.2, engine a8e44a2, world format 0.11 |

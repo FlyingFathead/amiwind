@@ -15,14 +15,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 13 October 2026, in v0.0.39-rc1 |
+| Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
+| Last checked | 7 November 2026 10:13 UTC, in v0.0.62-dev1, a report |
+| Status reason | Not seen or checked since v0.0.62-dev1 (9 releases); the last look: a sighting, 7 November 2026. |
+| Filed | By the maintainer, on 14 October 2026, time not recorded, in v0.0.39 |
+| Closed | Not closed |
 | Where | Player body: Nord leg geometry and pose |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 October 2026, in v0.0.39-rc1 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.39-rc1 (last seen) |
 | Severity | high: The maintainer reports a major character-body shape regression. |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | Wander, idle and travel (`npc-ai`) |
 | Playtest version | v0.0.39-rc1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine unknown, world format unknown |
@@ -34,6 +41,17 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-13 | v0.0.39-rc1 | noticed | v0.0.39-rc1 | - | - | - | maintainer | - |
+| 2026-10-13 | v0.0.39-rc1 | seen again | - | - | - | - | - | Source candidate: two male bodies retain full8/6 gait plus punch within512 KiB;83 affected tests pass. |
+| 2026-10-13 | v0.0.39-rc2 | seen again | - | - | - | - | - | All 20 bodies pass binary checks. |
+| 2026-10-14 | v0.0.39 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-07 | v0.0.61 | seen again | - | - | - | - | - | Seen again on the v0.0.61 release image: the legs of Jiub are stick-thin, like pegs, and the same body shape is on other characters (tracker NPC-BODY-REGRESSION-62). |
+| 2026-11-07 12:13 +0200 | v0.0.62-dev1 | seen again | - | - | - | - | - | Seen again on an NPC: Jiub on the prison ship has stick-thin legs. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

@@ -217,6 +217,67 @@ class FeatureTree(unittest.TestCase):
         doc['children'].append(dict(part))
         self.assertEqual([p for p in C.problems(doc, bugs) if plays['key'] in p], [])
 
+    def test_a_counted_row_reads_partial_while_an_open_fault_names_it(self):
+        """A row the progress tracker counts (a land's open land or rooms) is computed: an open register entry that names
+        it (or a part of it) in its feature field makes it partial, with the entry in its bugs and one line in its
+        missing; closed again, the row is what the tracker alone gives; every other row is unchanged."""
+        base = C.tracker_records(self.bugs, self.doc)
+        row = next((k for k, r in base.items() if r['source']['tracker'] == 'progress' and r['state'] == 'plays'
+                    and not C.open_by_row(self.bugs, self.doc).get(k)), None)
+        if row is None:
+            self.skipTest('no counted row plays today')
+        bugs = copy.deepcopy(self.bugs)
+        bugs['ROW-TEST-ENTRY-72'] = {'id': 'ROW-TEST-ENTRY-72', 'state': 'open', 'feature': row}
+        got = C.tracker_records(bugs, self.doc)
+        self.assertEqual(got[row]['state'], 'partial')
+        self.assertEqual(got[row]['bugs'], ['ROW-TEST-ENTRY-72'])
+        self.assertEqual(got[row]['missing'], '1 open fault found in play (ROW-TEST-ENTRY-72).')
+        self.assertEqual({k: v for k, v in got.items() if k != row}, {k: v for k, v in base.items() if k != row})
+        # the data measured with it passes the check: no "plays while open", the ids of missing are in its bugs
+        doc = copy.deepcopy(self.doc)
+        rec = next(f for f in doc['features'] if f['key'] == row)
+        rec.update({k: got[row][k] for k in ('state', 'missing', 'bugs')})
+        self.assertEqual([p for p in C.problems(doc, bugs) if row in p], [])
+        # the stored row still saying plays is refused, twice over
+        found = C.problems(copy.deepcopy(self.doc), bugs)
+        self.assertTrue(any(row in p and 'not what its tracker gives' in p for p in found), found[:5])
+        self.assertTrue(any(row in p and 'rolled up from its links is open' in p for p in found), found[:5])
+        # closed (or no longer open): the row plays again, byte for byte what the tracker gives
+        for state in ('fixed', 'closed'):
+            bugs['ROW-TEST-ENTRY-72']['state'] = state
+            self.assertEqual(C.tracker_records(bugs, self.doc), base)
+        # an entry on a part of the row counts on the row
+        doc = copy.deepcopy(self.doc)
+        doc['children'].append({'key': row + '-step', 'parent': row, 'name': 'A step', 'about': 'One step of it.'})
+        bugs['ROW-TEST-ENTRY-72'].update(state='open', feature=row + '-step')
+        self.assertEqual(C.tracker_records(bugs, doc)[row]['state'], 'partial')
+        self.assertEqual(C.tracker_records(bugs, None)[row], base[row])     # without the tree only the row's own key
+
+    def test_a_counted_rows_fault_line_names_six_and_counts_the_rest(self):
+        ids = ['ROW-TEST-%d-72' % n for n in range(1, 9)]
+        self.assertEqual(C.faults_line(ids), '8 open faults found in play (ROW-TEST-1-72, ROW-TEST-2-72, ROW-TEST-3-72, '
+                                             'ROW-TEST-4-72, ROW-TEST-5-72, ROW-TEST-6-72 and 2 more)')
+        bugs = {'A-1': {'state': 'open', 'feature': 'x'}, 'B-1': {'state': 'fixed', 'feature': 'x'},
+                'C-1': {'state': 'open'}}
+        self.assertEqual(C.open_by_row(bugs), {'x': ['A-1']})
+
+    def test_the_first_line_keeps_every_space_in_the_game_while_a_fault_holds_a_land_row(self):
+        """ROADMAP-HEADLINE-SPACES-DROPPED-ON-FAULT-72: the first line's lead (every space of the three masters is in
+        the game) comes from the counted spaces, never from the rows' states: an open fault that holds a land row at
+        partial leaves the lead in place; a land row short of its total takes it away."""
+        doc = copy.deepcopy(self.doc)
+        lands = [f for f in doc['features'] if f['source']['tracker'] == 'progress']
+        self.assertTrue(lands)
+        for f in lands:
+            f.update(state='plays', bugs=[], measured={'ready': 10, 'total': 10})
+        lead = 'every one of the %s spaces of Vvardenfell, Mournhold and Solstheim is in the game' % (
+            '{:,}'.format(10 * len(lands)))
+        self.assertIn(lead, C.headline(doc))
+        lands[0].update(state='partial', bugs=['ROW-TEST-ENTRY-72'])        # an open fault found in play holds it back
+        self.assertIn(lead, C.headline(doc))
+        lands[0].update(measured={'ready': 9, 'total': 10})                 # one space not in the game
+        self.assertNotIn('spaces of Vvardenfell', C.headline(doc))
+
     def test_the_roadmap_shows_the_parts_and_the_tree_command_lists_them(self):
         road = C.ROADMAP.read_text(encoding='utf-8')
         names = {c['key']: c['name'] for c in C.children(self.doc)}

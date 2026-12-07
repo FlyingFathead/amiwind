@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 22 November 2026, in v0.0.68-dev6 |
+| Status | Open, since 22 November 2026, in v0.0.68-dev6 |
+| Last checked | 4 December 2026 22:53 UTC, in v0.0.72-dev4, a report |
+| Status reason | The fix shipped in v0.0.68-dev7 (be16eec5), 23 November 2026; not confirmed in play yet. |
+| Filed | By the developer, on 22 November 2026, time not recorded, in v0.0.68-dev7 |
+| Closed | Not closed |
 | Where | Seyda Neen, the pier at the prison ship's plank (the opening journey's first step) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 22 November 2026, in v0.0.68-dev6 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev6 (last seen) |
 | Severity | medium: the opening journey stops in its first step in most runs, so its later checks are not reached; whether a player can meet it is not checked |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | v0.0.68-dev6 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -38,6 +45,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev7 (be16eec5) | 2026-11-22 | gate 12481 | Switching noclip off now keeps that spot as the one the stuck check falls back to, so a box touching the world there is lifted clear in place; the opening journey's flight to the plank went through and the journey passed all 50 checks. |
 | shipped | the v0.0.68-dev7 build | v0.0.68-dev7 (be16eec5) | 2026-11-23 | the delivered build holds the commit (the planning item's shipped list) | the fix is in a numbered build; not yet confirmed by a play check |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-22 | v0.0.68-dev7 | filed | - | - | - | - | the developer | - |
+| 2026-11-22 | v0.0.68-dev6 | noticed | v0.0.68-dev6 | - | - | - | developer | - |
+| 2026-11-22 08:01 +0200 | v0.0.68-dev6 | seen again | - | - | - | - | - | Counted over the night's runs: the first step's flight failed in 6 of 11 runs, the player left walking into the town's walls by the start point with the free-flight mode off. |
+| 2026-12-05 00:53 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | Seen again on v0.0.72-dev4 in two runs of the opening walk to the plank: the flight's walk ended a few units short against the plank's side; once switching flying off left the player stuck in place, once it was refused because the player ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -145,6 +161,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOOR-USE-GOES-TO-ACTOR-66](JOURNEY-DOOR-USE-GOES-TO-ACTOR-66.md): The opening journey's use key at the census street door went to the body of the guard killed a step before, or to a message box still showing, and the step then waited for a load it had never asked for

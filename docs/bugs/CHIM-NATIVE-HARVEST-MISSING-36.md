@@ -4,15 +4,23 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 10 October 2026, in v0.0.36-dev1 |
+| Status | Fixed, since 31 October 2026, in v0.0.57 |
+| Last checked | 27 October 2026 13:33 UTC, in v0.0.54-dev1, a report |
+| Status reason | Fixed in v0.0.57; no check of the fix is recorded. |
+| Filed | By a build check, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | By someone not recorded, on 31 October 2026, time not recorded, in v0.0.57; the maintainer's approval not recorded; fixed |
+| Reopened | &bull; 27 October 2026, 13:33 UTC, version v0.0.54-dev1 |
 | Where | tools/harvest_build.py plan_rows: CHIM-native harvest planned only for Seyda Neen and Balmora |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.36-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.57 |
 | Severity | high: Every CHIM town beyond Seyda Neen and Balmora has no pickable plants (regression, found in v0.0.54-dev1). |
 | Family | Harvestable plants (`harvest`) |
-| Came back (regression) | in v0.0.54-dev1 (fixed in v0.0.41 before) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.41 (commit not recorded) and v0.0.54-dev1 (commit not recorded) |
 | CHIM | Engine streaming and memory ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source be5d6d3, engine be5d6d3, CHIM world be5d6d3 |
@@ -24,10 +32,26 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-10 | v0.0.36-dev1 | noticed | source | - | - | - | build | - |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | a build check | - |
+| 2026-10-27T13:33Z | v0.0.54-dev1 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.41 (commit not recorded) and v0.0.54-dev1 (commit not recorded). |
+| 2026-10-31 | v0.0.57 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| unknown | v0.0.41 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 27 October 2026, 13:33 UTC | v0.0.54-dev1 | Came back between v0.0.41 (commit not recorded) and v0.0.54-dev1 (commit not recorded) | not recorded | Found by the combat playground MiniWind of v0.0.54-dev1: harvest_build.plan_rows uses runtime_towns()[:2] and the engine's AW_HarvestFollow follows only those, so a CHIM town made from the game data (Vivec and every other) has no pickable ... |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-10: reported in v0.0.36-dev1
-- 2026-10-27 15:33 +0200: came back in v0.0.54-dev1 (fixed in v0.0.41 before): Found by the combat playground MiniWind of v0.0.54-dev1: harvest_build.plan_rows uses runtime_towns()[:2] and the engine's AW_HarvestFollow follows only those, so a CHIM town made from the game data (Vivec and every other) has no pickable ...
+- 2026-10-27T13:33Z: came back in v0.0.54-dev1 (fixed in v0.0.41 before): Found by the combat playground MiniWind of v0.0.54-dev1: harvest_build.plan_rows uses runtime_towns()[:2] and the engine's AW_HarvestFollow follows only those, so a CHIM town made from the game data (Vivec and every other) has no pickable ...
 
 <!-- END GENERATED TIMELINE -->
 

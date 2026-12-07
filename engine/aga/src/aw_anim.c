@@ -114,7 +114,7 @@ int AW_AnimParse(aw_anim_t *a,const char *p,int numframes) {
         }
         n++;
         if(n<3 || !word_end(p))return 0;
-        if(v[0]<0 || v[1]<1 || v[0]+v[1]>numframes || !(v[2]>0 && v[2]<5) || v[1]>64)return 0;
+        if(v[0]<0 || v[1]<1 || v[0]+v[1]>numframes || !(v[2]>0 && v[2]<5) || v[1]>AW_ANIM_GROUP_FRAMES)return 0;
         /* Integers first, then one store per field through a pointer: the 68040 build (gcc -O1, FPU)
          * stored every (short) float conversion into group 0 (measured in FS-UAE: idle base 11, hit 0,
          * death 0 for "idle:0 hit:8 death:11"; host builds were right). */
@@ -186,8 +186,10 @@ int AW_AnimAdvance(const aw_anim_t *a,aw_anim_play_t *p,int group,float dt,float
         while(p->phase>=count)p->phase-=count;
         after=(int)p->phase;
         if(crossed){
+            /* the mask has 32 bits (the 68k's unsigned long): a group past 32 frames enters no bit for frames 32 and
+             * on, never a shift by 32 or more (undefined; HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72) */
             if(steps>=count)*crossed=count>=32?0xffffffffUL:(1UL<<count)-1;
-            else while(steps-->0){before=(before+1)%count;*crossed|=1UL<<before;}
+            else while(steps-->0){before=(before+1)%count;if(before<32)*crossed|=1UL<<before;}
         }
         p->index=(unsigned char)after;
     }

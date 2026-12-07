@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 10 November 2026, in v0.0.64-dev2 |
+| Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
+| Last checked | 10 November 2026 17:13 UTC, in v0.0.64-dev3, a report |
+| Status reason | Not seen or checked since v0.0.64-dev3 (7 releases); the last look: a sighting, 10 November 2026. |
+| Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64-dev4 |
+| Closed | Not closed |
 | Where | the engine's map change from a CHIM town into a CHIM room (chim_world.c room load, the CHIM cache) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 November 2026, in v0.0.64-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.64-dev2 (last seen) |
 | Severity | high: Every large room reached from a town may fail to load at the 32 MB requirement |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | MiniWind v0.0.64-dev2 akulakhan-chamber try3 |
 | From commit | source 8b67157, engine 8b67157, CHIM world 8b67157 |
 | CHIM engine version | CHIM 0.2.2, engine 8b67157, world format unknown |
@@ -31,6 +38,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-10 | v0.0.64-dev2 | noticed | MiniWind v0.0.64-dev2 akulakhan-chamber try3 | - | - | - | test | - |
+| 2026-11-10 17:17 +0200 | v0.0.64-dev3 | seen again | - | - | - | - | - | Fast RAM outside the Hunk, measured (session console.log of MiniWind v0.0.64-dev3 akulakhan-chamber census6 (73e5aeb6), FS-UAE 32 MB Fast): about 6 MiB free after the boot's 6 MiB CHIM bank; Balmora after its actors 4,346,264 (about 1.7 MB ... |
+| 2026-11-10 19:13 +0200 | v0.0.64-dev3 | seen again | - | - | - | - | - | Census (MiniWind akulakhan-chamber census7): nothing among the engine's checked allocations of 4 KiB or more is kept per area: the same 24 blocks (4,520 KiB) in Balmora, after the failed chamber load, inside a small room and back. |
+| 2026-11-11 | v0.0.64-dev4 | filed | - | - | - | - | a build check | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

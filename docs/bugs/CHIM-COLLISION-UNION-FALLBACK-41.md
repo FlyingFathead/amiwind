@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 16 October 2026, in v0.0.41-dev3 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 20 November 2026 21:43 UTC, in v0.0.68-dev1, a report |
+| Status reason | Not seen or checked since v0.0.68-dev1 (3 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.68-dev3 (9a91382c3, build 2026_11_21_v0.0.68-dev3_full-dev3_9a91382), 21 November 2026. |
+| Filed | By the maintainer, on 16 October 2026, time not recorded, in v0.0.41 |
+| Closed | Not closed |
 | Where | CHIM region frames near Hla Oad: (-8,-5) (-8,-4) (-7,-5) (-7,-4) (-6,-4) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 16 October 2026, in v0.0.41-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.48-rc1 (last seen) |
 | Severity | high: five ring-3 cells stay out of CHIM; any cell with large irregular ruins can hit it |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | Player movement (`movement`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_16_v0.0.41-dev3_full-rings0123-r3_b00e9c4 |
 | From commit | source b00e9c4, engine b00e9c4, CHIM world b00e9c4 |
@@ -39,6 +46,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev3 (cdc1d3da5) | 2026-11-21 | gate 12055 | Daedric ruin collision falls back to raw piece chains and puts Hla Oad's frames over the CHIM memory budget |
 | shipped | the v0.0.68-dev3 snapshot build | v0.0.68-dev3 (9a91382c3, build 2026_11_21_v0.0.68-dev3_full-dev3_9a91382) | 2026-11-21 | the delivered build holds the commit (gate 12300) | Daedric ruin collision falls back to raw piece chains and puts Hla Oad's frames over the CHIM memory budget |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-16 | v0.0.41 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-16 | v0.0.41-dev3 | noticed | 2026_10_16_v0.0.41-dev3_full-rings0123-r3_b00e9c4 | - | - | - | maintainer | - |
+| 2026-11-20 22:26 +0200 | v0.0.68-dev1 | seen again | - | - | - | - | - | On Solstheim, 27 of 57 stored copies of an iceberg shard keep their raw collision piece chain because the collision compiler standard format cannot number the more than 32,767 nodes their union needs; compiled in its larger format they ... |
+| 2026-11-20 23:43 +0200 | v0.0.68-dev1 | seen again | - | - | - | - | - | Two base-game meshes, a Vivec canton piece and the Mournhold temple, also keep their raw collision piece chain because the compiler refuses their union, most likely on the same format limit; a parasol tree keeps it for a small ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 October 2026, in v0.0.31-dev2 |
+| Status | Unknown (stale), in v0.0.34 (date not recorded) |
+| Last checked | 7 October 2026, in v0.0.31-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.31-dev2 (40 releases); the last look: first noticed, 7 October 2026. |
+| Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.31 |
+| Closed | Not closed |
 | Where | Startup logo video and title music (aw_movie.c, aw_menu.c) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 October 2026, in v0.0.31-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.31-dev2 (last seen) |
 | Severity | medium: Title music crackles under the startup logo on WinUAE. |
 | Family | Music and sound (`audio`) |
+| Feature | Sound effects (`sound-effects`) |
 | Playtest version | v0.0.31-dev2 |
 | From commit | source and engine unknown |
 | CHIM engine version | none: legacy engine |
@@ -32,6 +39,23 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.42-dev1 (17 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Status: 7 October 2026](#status-7-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 7 October 2026
 

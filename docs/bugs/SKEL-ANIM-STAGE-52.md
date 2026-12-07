@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 25 October 2026, in v0.0.52-dev1 |
+| Status | Unknown (stale), since 29 October 2026, in v0.0.55 |
+| Last checked | 25 October 2026, in v0.0.52-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.52-dev1 (19 releases); the last look: first noticed, 25 October 2026. |
+| Filed | By the maintainer, on 26 October 2026, time not recorded, in v0.0.52 |
+| Closed | Not closed |
 | Where | tools/build.py --miniwind-animkit (the animation kit sandbox) and dbg animkit |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 25 October 2026, in v0.0.52-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.52-dev1 (last seen) |
 | Severity | high: The acceptance test of v0.0.52 Skeletons Of Society |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Animation (`animation`) |
 | Playtest version | v0.0.52-dev-source-7173c817 |
 | From commit | source 7173c81, engine 7173c81, CHIM world 7173c81 |
 | CHIM engine version | CHIM 0.2.2, engine 7173c81, world format 0.13 |

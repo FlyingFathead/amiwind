@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 16 October 2026, in v0.0.41-dev5 |
+| Status | Fixed, since 17 October 2026, in v0.0.42-dev1 |
+| Last checked | 16 October 2026, in v0.0.41-dev5, a report (time not recorded) |
+| Status reason | Fixed in v0.0.41; no check of the fix is recorded. |
+| Filed | By a build check, on 16 October 2026, time not recorded, in v0.0.41 |
+| Closed | By someone not recorded, on 17 October 2026, time not recorded, in v0.0.42-dev1; the maintainer's approval not recorded; fixed |
 | Where | Vos (11,14): ex_vivec_b_wb_01 ref 177306 meets ex_velothi_temple_01 ref 177289 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 16 October 2026, in v0.0.41-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.41 |
@@ -23,6 +29,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-11 | v0.0.36 | seen again | - | - | - | - | - | Vos (11,14) stair_walk failed in the CHIMport run chimport-x-036 |
+| 2026-10-16 | v0.0.41 | filed | - | - | - | - | a build check | - |
+| 2026-10-16 | v0.0.41-dev5 | noticed | 2026_10_16_v0.0.41-dev5_full-regional-bc-ac_c2aaf80 | - | - | - | build | - |
+| 2026-10-17 | v0.0.42-dev1 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

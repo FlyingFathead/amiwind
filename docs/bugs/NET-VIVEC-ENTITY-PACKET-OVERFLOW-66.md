@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 15 November 2026, in v0.0.66-dev7 |
+| Status | Fixed, since 5 December 2026, in v0.0.72-dev4 |
+| Last checked | 5 December 2026, in v0.0.72-dev4, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev4 (1d7ed40), 5 December 2026. |
+| Filed | By a build check, on 16 November 2026, time not recorded, in v0.0.66-dev10 |
+| Closed | By someone not recorded, on 5 December 2026, time not recorded, in v0.0.72-dev4; the maintainer's approval not recorded; fixed (5fadedf) |
 | Where | engine/aga/src/sv_main.c SV_WriteEntitiesToClient; maps/vivec_city-chim.chim (the delivery's area hops console) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 15 November 2026, in v0.0.66-dev7 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.72-dev1 |
 | Severity | critical: in a full frame the message ran past its buffer and the game stopped on the loading screen (the v0.0.66 release, outdoors); the highest entity numbers, the joined creatures and residents, were left out of every full frame |
 | Family | Engine table limits (`engine-limits`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | 2026_11_15_v0.0.66-dev7_full-v0.0.66-dev7_a33bba9 |
 | From commit | source and engine a33bba9 |
 | CHIM engine version | none: legacy engine |
@@ -30,6 +37,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-03 | gate 15001 | the item that carried the fix is finished |
 | shipped | a numbered build | v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557) | 2026-12-03 | the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | an emulator session at 32 MB Fast RAM: a teleport to Vivec, a sweep of the loaded area and a 360 degree pan of the debug camera, the network counters read twice over about 70 seconds | No packet overflow line in the whole stay: 2,912 frames with no update waiting and none unsent, the fullest frame 2,010 bytes (6 percent of the room) for 168 entities in sight. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-15 | v0.0.66-dev7 | noticed | 2026_11_15_v0.0.66-dev7_full-v0.0.66-dev7_a33bba9 | - | - | - | build | - |
+| 2026-11-16 | v0.0.66-dev10 | filed | - | - | - | - | a build check | - |
+| 2026-11-17 | v0.0.66 | seen again | - | - | - | - | - | Seen in the v0.0.66 release outdoors, by the maintainer: the Bitter Coast, cell -2,-8 (global -13677 -61720 604), no door used; about 30 "packet overflow" lines, then "SZ_GetSpace: overflow" and "CL_ParseServerMessage: Illegible server ... |
+| 2026-12-05 | v0.0.72-dev4 | fixed | 5fadedf | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -75,6 +91,7 @@ Family: Engine table limits (`engine-limits`). Fixed engine tables (models, enti
 - [ENTITY-DIAGNOSTIC-009](ENTITY-DIAGNOSTIC-009.md): Entity-exhaustion warning reports the high-water count as live slots
 - [ENTITY-EXHAUSTION-007](ENTITY-EXHAUSTION-007.md): Entity slot exhaustion terminated the game with Sys_Error
 - [ERICW-TEXINFO-SIGNED-31](ERICW-TEXINFO-SIGNED-31.md): ericw vis crashes and ericw light leaves faces unlit above texinfo 32,767
+- [FENCE-LIST-FULL-ROOM-FACES-SOLID-72](FENCE-LIST-FULL-ROOM-FACES-SOLID-72.md): In rooms with more than 384 see-through faces in view, the faces past the engine's per-frame list are drawn solid, their holes black: a Vivec Canalworks waterfall sheet shows as a black panel
 - [FLAMES-CAP-31](FLAMES-CAP-31.md): Static flames above 128 per map are silently dropped
 - [FLORA-ENTITY-001](FLORA-ENTITY-001.md): Dense vegetation exceeds the per-map entity reserve
 - [FLORA-RESERVE-002](FLORA-RESERVE-002.md): Two world flora maps exceed storage and clipnode reserves
@@ -91,6 +108,7 @@ Family: Engine table limits (`engine-limits`). Fixed engine tables (models, enti
 - [MWVM-INSTANCES-256-66](MWVM-INSTANCES-256-66.md): At most 256 scripted objects run per loaded map: a map with more leaves the rest without their scripts
 - [MWVM-PARKING-STORE-SMALL-66](MWVM-PARKING-STORE-SMALL-66.md): The store that keeps script values of unloaded maps holds 2,304 objects and 8,192 values: with the expansions the game has about 3,278 scripted objects with about 11,000 values
 - [MWVM-PLACE-COPIES-FOUR-66](MWVM-PLACE-COPIES-FOUR-66.md): The script engine plans 4 live copies per scripted Place row in one map, and a fifth copy is refused
+- [REDUCE-CEILING-GL-HEADER-LIMIT-72](REDUCE-CEILING-GL-HEADER-LIMIT-72.md): The actor model reduction's upper search limit of 2,048 triangles, described as the engine's limit, comes from a renderer header the engine does not build; the engine allows any triangle count on at most 2,000 stored vertices
 - [RENDER-SURFACE-OVERFLOW-SILENT-36](RENDER-SURFACE-OVERFLOW-SILENT-36.md): Faces past r_maxsurfs (12,288) or edges past r_maxedges (24,576) are dropped without a warning: Vivec views send up to 37,112 placement faces
 - [RENDER-VISEDICTS-OVERFLOW-32](RENDER-VISEDICTS-OVERFLOW-32.md): Entities beyond MAX_VISEDICTS (1,112) are dropped silently
 - [SAVE-ACTOR-ROWS-256-66](SAVE-ACTOR-ROWS-256-66.md): The save keeps at most 256 saved actor rows: at the 256th row the capture stops and the rest of that place's NPCs (their greetings, place and health) are left out of the save without a word; only NPCs were looked at

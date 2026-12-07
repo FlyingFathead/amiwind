@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 11 November 2026, in v0.0.64 |
+| Status | Fixed, since 4 December 2026, in v0.0.72-dev2 |
+| Last checked | 3 December 2026, in v0.0.71, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884), 3 December 2026. |
+| Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
+| Closed | By someone not recorded, on 4 December 2026, time not recorded, in v0.0.72-dev2; the maintainer's approval not recorded; fixed (f6147af) |
 | Where | The opening hint box on the prison ship (aw_intro.c), framed text boxes (aw_ui.c) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 November 2026, in v0.0.64 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.67-dev3 |
 | Severity | low: Cosmetic: the text is readable, the box looks cramped; seen in several boxes before. |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
+| Feature | HUD and messages (`hud`) |
 | Playtest version | v0.0.64 release (ffdf7d97) |
 | From commit | source ffdf7d9, engine ffdf7d9, CHIM world ffdf7d9 |
 | CHIM engine version | CHIM 0.2.2, engine ffdf7d9, world format 0.11 |
@@ -30,6 +37,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 | the delivered build's commit holds the fix commit f6147af6 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | confirmed in play | a play check on the v0.0.71 release image | v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884) | 2026-12-03 | two scripted sessions without warp at 32 MB Fast: the prison ship's hatch hint, raised by the player's own walk into its trigger in the hold, and the failed-load box, raised by a forced load failure from the console; in both the text has room above and below and the OK button stands clear of the frame's bottom edge | text boxes keep room around their text and their buttons, the prison ship's opening hint included |
 | fixed in source | a gated commit | v0.0.67-dev3 (f6147af6) | 2026-12-04 | gate 11384 | text boxes keep room around their text and buttons on the shared layout; seen in play on the v0.0.71 release image |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-11 | v0.0.64 | noticed | v0.0.64 release (ffdf7d97) | - | - | - | maintainer | - |
+| 2026-11-12 | v0.0.65 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-17 | v0.0.66 | seen again | - | - | - | - | - | Seen again on the v0.0.66 release: the info boxes (To equip the dagger, Choose your active magic, Press Ready Magic) keep the OK button against the bottom edge of the frame; the dagger box also keeps its last text line close to the button. |
+| 2026-12-04 | v0.0.72-dev2 | fixed | f6147af | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -167,6 +183,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [MAP-RIGHT-DRAG-29](MAP-RIGHT-DRAG-29.md): Advertised right-drag does not pan teleport map
 - [MAP-SPOTS-28](MAP-SPOTS-28.md): In-game map screen has white/yellow spots
 - [MAP-WORLD-TAB-BLANK-67](MAP-WORLD-TAB-BLANK-67.md): The World tab of the in-game map draws no land: only the player arrow and the place markers show on a blank background
+- [MENU-LOGO-LINE-THROUGH-32](MENU-LOGO-LINE-THROUGH-32.md): In the options menu a horizontal line is drawn at the AmiWind logo; a divider belongs underneath the logo or not at all
 - [MENU-PALETTE-RED-CAST-68](MENU-PALETTE-RED-CAST-68.md): The map screen, the inventory and the item icons have a red cast since the scene palette change for ice and snow
 - [MSGBOX-NO-CURSOR-62](MSGBOX-NO-CURSOR-62.md): The death message box shows no mouse cursor
 - [NAMED-ACTIVATOR-FOCUS-66](NAMED-ACTIVATOR-FOCUS-66.md): Named objects such as beds and shrines show no name when looked at
@@ -185,6 +202,8 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - QUICKSAVE-NO-PROFILE-SILENT-57 (no report page): Quicksave says nothing when no character profile is chosen (a game started from the console with map), while quickload says why
 - [RACE-MENU-OK-HIGHLIGHT-65](RACE-MENU-OK-HIGHLIGHT-65.md): The OK box of the character windows shows no highlight when the keys reach it
 - RAM-WARNING-BOX-52 (no report page): Requested: under 32 MB of Fast RAM a WARNING message box for a few seconds before the AmiWind logo
+- [REST-ENEMIES-MESSAGE-WORDING-72](REST-ENEMIES-MESSAGE-WORDING-72.md): The message that refuses a rest with enemies near reads as one run-on sentence; the original's exact wording and punctuation are not yet compared
+- [ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72](ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72.md): In Akulakhan's Chamber a rope bridge shows its name when looked at, although nothing can be done with it; whether the original shows it is not yet checked
 - [SHIP-PROMPTS-WORLD-NOT-HELD-72](SHIP-PROMPTS-WORLD-NOT-HELD-72.md): The world keeps running behind the name window and the guard's movement box on the prison ship
 - [SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72](SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72.md): In a shrine's blessing box two button labels are wider than their buttons and run over the frames beside them
 - [SIGNPOST-NAMES-MISSING-65](SIGNPOST-NAMES-MISSING-65.md): Signposts do not show what they read when the player looks at them

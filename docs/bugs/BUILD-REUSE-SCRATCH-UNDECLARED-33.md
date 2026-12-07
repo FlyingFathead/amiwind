@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.33-rc1 at 2026-10-09 (time not recorded): BUILD-REUSE-SCRATCH-UNDECLARED-33: needless rebuilds
 - Reported with v0.0.36-dev3 at 2026-10-11 00:43 +0300: optimizer pass cache reused 13 of 2,658 maps
@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 9 October 2026, in v0.0.33-rc1 |
+| Status | Fixed, since 9 October 2026, in v0.0.33 |
+| Last checked | 10 October 2026 21:43 UTC, in v0.0.36-dev3, a report |
+| Status reason | Fixed in v0.0.33; no check of the fix is recorded. |
+| Filed | By the developer, on 9 October 2026, time not recorded, in v0.0.33 |
+| Closed | By someone not recorded, on 9 October 2026, time not recorded, in v0.0.33; the maintainer's approval not recorded; fixed |
 | Where | Stage output recorder (tools/build_cache.py RUN_PRIVATE, Recorder.after) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-rc1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.33 |
 | Severity | high: Every reuse of a run made since the scratch folder: the first stages and every stage after them run again (about 1,427 s of conversion in the rc1c rerun). |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | v0.0.33-rc1 builds rc1b and rc1c |
 | From commit | source a266a40, engine a266a40, CHIM world a266a40 |
 | CHIM engine version | CHIM 0.1.0, engine a266a40, world format 0.5 |
@@ -30,6 +37,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-09 | v0.0.33 | filed | - | - | - | - | the developer | - |
+| 2026-10-09 | v0.0.33-rc1 | noticed | v0.0.33-rc1 builds rc1b and rc1c | - | - | - | developer | - |
+| 2026-10-09 | v0.0.33-rc1 | seen again | - | - | - | - | - | BUILD-REUSE-SCRATCH-UNDECLARED-33: needless rebuilds |
+| 2026-10-09 | v0.0.33 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| 2026-10-11 00:43 +0300 | v0.0.36-dev3 | seen again | - | - | - | - | - | optimizer pass cache reused 13 of 2,658 maps |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -46,7 +63,7 @@ _Last updated with AmiWind v0.0.41-dev5 (16 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 9 October 2026](#status-9-october-2026)
 - [Symptom](#symptom)
@@ -185,6 +202,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [BUILD-OUTPUTS-NOT-REPRODUCIBLE-33](BUILD-OUTPUTS-NOT-REPRODUCIBLE-33.md): A stage that runs again never matches its old outputs (tool logs, timings, run paths), so every stage after it is rebuilt
 - [BUILD-PASS-KEY-OVERBROAD-36](BUILD-PASS-KEY-OVERBROAD-36.md): Image-pass and unit cache keys changed with code no pass runs: a new function in a shared module and edits to the cache's own key code rekeyed every character head preview twice (Vivec stage A try2 and try3: 275 of 275 recomputed)
 - [BUILD-PASS-KEY-RULE-NO-CARRYOVER-36](BUILD-PASS-KEY-RULE-NO-CARRYOVER-36.md): A pass key rule change carried no entries written by older trees: dev4 recomputed 2,372 optimizer maps and the exterior sky maps with code and outputs identical to dev3
+- [BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72](BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72.md): The player-view stage writes an outer-hull folder outside its declared paths, so a later build cannot reuse its stored output
 - [BUILD-POOL-APPLY-READ-MISS-35](BUILD-POOL-APPLY-READ-MISS-35.md): In a pool-mode build every reused stage was refused as the next reuse source: the reuse step's read of tools/storage_pool.py counted as a stage input
 - [BUILD-POOL-ARG-UNFINGERPRINTED-35](BUILD-POOL-ARG-UNFINGERPRINTED-35.md): The balmora stage was never reusable once the shared storage pool grew past 512 MiB: its --npc-model-pool folder was hashed as an input
 - [BUILD-POOL-READONLY-SCENE-WRITE-35](BUILD-POOL-READONLY-SCENE-WRITE-35.md): A pool-mode resume failed in 17 s: npcs could not rewrite its copy of seyda.bsp (copytree kept the pool's read-only mode)

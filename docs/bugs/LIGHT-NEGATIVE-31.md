@@ -4,20 +4,35 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 7 October 2026, in v0.0.31-dev |
+| Status | Open, since 7 October 2026, in v0.0.31-dev |
+| Last checked | 4 December 2026 02:26 UTC, in v0.0.72-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev1. |
+| Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.31 |
+| Closed | Not closed |
 | Where | interior light bake (tools/interior_lighting.py), Census office fireplace |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 October 2026, in v0.0.31-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.31-dev (last seen) |
 | Severity | medium: Darkening lights bake as bright white; visible lighting error with limited reach. |
 | Family | Lighting, lamps and night (`lighting-night`) |
+| Feature | Interiors (`interiors`) |
 
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-07 | v0.0.31-dev | noticed | - | - | - | - | developer | - |
+| 2026-10-08 | v0.0.31 | filed | - | - | - | - | the developer | - |
+| 2026-12-04 04:26 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Still in v0.0.72-dev1, island-wide: 322 darkening lights in 142 rooms are in their rooms' light bakes, which add them as white light instead of taking light away (the Telvanni towers of Tel Aruhn, Tel Branora and Sadrith Mora have the ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -27,6 +42,23 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.45 (19 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Status: 7 October 2026](#status-7-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 7 October 2026
 
@@ -121,6 +153,7 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 - [OPENING-BRIGHT-31](OPENING-BRIGHT-31.md): The prison ship hold is brighter than the original
 - [OPENING-JIUB-LANTERN-32](OPENING-JIUB-LANTERN-32.md): The lantern above Jiub gives no warm light and hides its candle
 - RED-MOUNTAIN-MENACE-54 (no report page): Requested: the Red Mountain region, near and inside the Ghostfence, darker, redder and more menacing, from the game's own region and weather data
+- [RED-TINT-FLOOR-ALL-ROOMS-72](RED-TINT-FLOOR-ALL-ROOMS-72.md): The red placement tint's floor applies in every room with red-lit surfaces, while it is meant for Akulakhan's Chamber only
 - [SKY-MIDNIGHT-29](SKY-MIDNIGHT-29.md): Dense clouds still hide the midnight sky
 - [SKY-REDMOUNTAIN-BLUE-44](SKY-REDMOUNTAIN-BLUE-44.md): Inside the Ghostfence at Red Mountain the sky and horizon are clear blue instead of the region's red ash weather
 - [SKY-STAR-TWINKLE-LATE-42](SKY-STAR-TWINKLE-LATE-42.md): Star twinkle seen only late at night: before the midnight clearing the night clouds hide the few twinkling stars

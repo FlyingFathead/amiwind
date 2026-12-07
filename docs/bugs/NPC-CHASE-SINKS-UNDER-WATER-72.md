@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 5 December 2026, in v0.0.72-dev4 |
+| Status | Open, since 5 December 2026, in v0.0.72-dev4 |
+| Last checked | 5 December 2026, in v0.0.72-dev4, a report (time not recorded) |
+| Status reason | Seen within the last 3 releases: last seen 5 December 2026, in v0.0.72-dev4. |
+| Filed | By a build check, on 5 December 2026, time not recorded, in v0.0.72-dev4 |
+| Closed | Not closed |
 | Where | the sea off Seyda Neen; any person who follows the player into deep water |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 5 December 2026, in v0.0.72-dev4 |
 | Reproduction | once |
 | Duplicate of | no |
 | Persists in | v0.0.72-dev4 (last seen) |
 | Severity | medium: people do not swim as in the original: a chase into water ends with the pursuer under the surface and fleeing |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Water and lava (`water-lava`) |
 | Playtest version | v0.0.72-dev4 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

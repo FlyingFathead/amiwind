@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 20 November 2026, in v0.0.67 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 20 November 2026, in v0.0.67, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: first noticed, 20 November 2026. |
+| Filed | By a build check, on 20 November 2026, time not recorded, in v0.0.68-dev1 |
+| Closed | Not closed |
 | Where | The engine's room arrival search; sunken ships, underwater grottos and old sewers of the expansions |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 20 November 2026, in v0.0.67 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67 (last seen) |
 | Severity | high: the player cannot be set down in those rooms by door or teleport |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | a test session on the v0.0.67 line |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine unknown, world format unknown |

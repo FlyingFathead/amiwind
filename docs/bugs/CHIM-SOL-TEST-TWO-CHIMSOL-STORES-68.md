@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 21 November 2026, in v0.0.68-dev3 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 21 November 2026 07:08 UTC, in v0.0.68-dev3, a report |
+| Status reason | Not seen or checked since v0.0.68-dev3 (3 releases); the last look: a sighting, 21 November 2026. Its last fix step: shipped, v0.0.68-dev8 (08793a6, build 2026_11_22_v0.0.68-dev8_full-v0.0.68-dev8_08793a6), 5 December 2026. |
+| Filed | By a build check, on 21 November 2026, time not recorded, in v0.0.68-dev4 |
+| Closed | Not closed |
 | Where | the build's --chim-sol-test route (tools/build.py) and the Solstheim build module (tools/bloodmoon_solstheim_module.py) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 21 November 2026, in v0.0.68-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev3 (last seen) |
 | Severity | medium: the glacier comparison's test images cannot be built until it is fixed; no shipped image uses the route |
 | Family | Builder breaks and reproducibility (`builder-from-scratch`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | v0.0.68-dev3 glacier compare test image E |
 | From commit | source 8b5069b, engine 8b5069b, CHIM world 8b5069b |
@@ -32,6 +39,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.68 (411cdf2d0) | 2026-11-21 | gate 12327 | The Solstheim test image's store is named apart from the Solstheim build module's store, so the two no longer collide in the image step; the glacier test images built with it |
 | shipped | a numbered build | v0.0.68-dev8 (08793a6, build 2026_11_22_v0.0.68-dev8_full-v0.0.68-dev8_08793a6) | 2026-12-05 | the fix commits 8b46aae0 and 411cdf2d0 are ancestors of the delivered v0.0.68-dev8 build head 08793a6 (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding both is v0.0.68-dev4 (9b63c3c), with no delivery record; the dev8 build passed and only its performance guard failed | The delivered v0.0.68-dev8 build holds the fix; no test or build record confirming it was found. |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-21 | v0.0.68-dev4 | filed | - | - | - | - | a build check | - |
+| 2026-11-21 | v0.0.68-dev3 | noticed | v0.0.68-dev3 glacier compare test image E | - | - | - | build | - |
+| 2026-11-21 09:08 +0200 | v0.0.68-dev3 | seen again | - | - | - | - | - | The plan check of a Solstheim test image stopped on the check that every finished expansion cell is built; that check now accepts the test image alone, on a development version. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-21: reported in v0.0.68-dev3
@@ -51,6 +66,7 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 
 - [ACTOR-AUDIT-APPENDED-TABLES-66](ACTOR-AUDIT-APPENDED-TABLES-66.md): The actor record audit read a creature's animation table appended to the humanoid table as a plain one, so the skeletons, goblins, dremora and others counted as playing no animation
 - [ACTOR-AUDIT-ORDER-32](ACTOR-AUDIT-ORDER-32.md): The actor audit lists Canonical owner omits errors in set order
+- [ACTOR-VERDICT-RING-CACHE-GROWS-72](ACTOR-VERDICT-RING-CACHE-GROWS-72.md): The actor verdict keeps the original's cut sections for every candidate it judges, so a run that judges many candidates of one model grows by about 0.9 GiB per judgement until it runs out of memory
 - AW25-08 (no report page): Area build aborted on exterior window assets reused indoors
 - AW25-09 (no report page): Image stage rejected the world/journal receipt after terrain
 - [BUILD-ACTOR-CONTACT-CALL-32](BUILD-ACTOR-CONTACT-CALL-32.md): Builder actor-contact stage calls convert() with the wrong arguments since v0.0.27
@@ -74,6 +90,7 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 - [BUILD-LAVA-TERRAIN-BUDGET-38](BUILD-LAVA-TERRAIN-BUDGET-38.md): Detailed lava terrain exceeds region storage budget
 - [BUILD-LAYER-DATA-MWAD-SHADOWED-64](BUILD-LAYER-DATA-MWAD-SHADOWED-64.md): The Bloodmoon layer data stage stops with mwad is not a package in a MiniWind build
 - [BUILD-LIGHT-THREADS-32](BUILD-LIGHT-THREADS-32.md): ericw light is not byte-reproducible with more than one thread
+- [BUILD-MEMNEED-STALE-HISTORY-72](BUILD-MEMNEED-STALE-HISTORY-72.md): The first-minute memory check takes the largest figure a build folder ever measured, so after the outdoor world stage's memory fix it still reports about 25 GiB for it and a low-memory mode
 - [BUILD-MERGED-MASTER-IN-CHECKOUT-66](BUILD-MERGED-MASTER-IN-CHECKOUT-66.md): The merged master of the selected game files is written into the source checkout's out folder also when --workspace names another folder; with a read-only checkout the build stops at its room grounding check before the first stage
 - [BUILD-MINIWIND-SEYDA-COMPILE-42](BUILD-MINIWIND-SEYDA-COMPILE-42.md): A CHIM MiniWind of another town stops at its bsp stage: it compiles the whole Seyda Neen town, which exceeds the BSP29 node limit
 - BUILD-MINIWIND-SEYDA-KELP-INDEX-54 (no report page): A Seyda Neen MiniWind can never pass: the chim-town-seyda stage stops because the kelp additions need the original scenery index, which a MiniWind plan does not build

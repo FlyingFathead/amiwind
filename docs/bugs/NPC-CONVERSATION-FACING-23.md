@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 29 September 2026, in v0.0.23-dev2 |
+| Status | Open, since 29 September 2026, in v0.0.23-dev2 |
+| Last checked | 4 December 2026 12:32 UTC, in v0.0.72-dev1, a report |
+| Status reason | Fixed in source in v0.0.72-dev3 (61d8c31e, after v0.0.72-dev2), 4 December 2026; not in a release yet. |
+| Filed | By the maintainer, on 17 November 2026, time not recorded, in v0.0.66 |
+| Closed | Not closed |
 | Where | actors: conversation start |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 29 September 2026, in v0.0.23-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.23-dev2 (last seen) |
 | Severity | low: a missing behaviour of the original |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Wander, idle and travel (`npc-ai`) |
 
 <!-- END GENERATED FACTS -->
 
@@ -33,6 +40,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev3 (61d8c31e, after v0.0.72-dev2) | 2026-12-04 | gate 15401 | An opening speaker turns toward the player while its line plays (900 degrees a second), not only at its start; a walker keeps the walk's facing, the dock guard at his post his slow turn; a script's spoken line gives a standing speaker the greeting turn. No breaking commit: the turn at the line's start dates from v0.0.19. The test fails without the turn; work commit 7a0f48862. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-09-29 | v0.0.23-dev2 | noticed | - | - | - | - | maintainer | - |
+| 2026-11-17 | v0.0.66 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-26 17:53 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | Seen again in the opening of v0.0.69-dev5: the Redguard guard on the ship deck does not turn to face the player while he speaks, and the guard in the hold turns toward the player slowly. |
+| 2026-12-04 14:32 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev1: the guard on the prison ship deck does not turn to face the player while he speaks, where earlier versions had him face the player. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 21 October 2026, in v0.0.47-dev1 |
+| Status | Open, since 21 October 2026, in v0.0.47-dev1 |
+| Last checked | 30 November 2026 10:00 UTC, in v0.0.70-dev7, a report |
+| Status reason | Fixed in source in v0.0.72-dev5 (b556dee9, after v0.0.72-dev4), 5 December 2026; not in a release yet. |
+| Filed | By the maintainer, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
+| Closed | Not closed |
 | Where | Every sprite (billboard) tree with harvest plants beside it; first seen near Seyda Neen |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 21 October 2026, in v0.0.47-dev1 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.55 (last seen) |
 | Severity | high: maintainer, 29 Oct: billboard trees are unacceptable here; mushrooms grow right next to trees and picking beside a flat tree is really bad |
 | Family | Harvestable plants (`harvest`) |
+| Feature | Plants, ores and other harvested containers (`organic-containers`) |
 | CHIM | Rendering and visibility ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_21_v0.0.47-dev1_dev1-try2_4a2d42b9 |
 | From commit | source 4a2d42b, engine 4a2d42b, CHIM world 4a2d42b |
@@ -38,6 +45,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev5 (b556dee9, after v0.0.72-dev4) | 2026-12-05 | gate 15762 | The aim for picking a plant passes through the collision of sprite trees (collision-only models with a flora name), so a plant beside or behind such a tree can be picked; walls, drawn models, doors and walking are unchanged. Checked in Seyda Neen: on the same spot and view line the old engine aims at nothing and the fixed one picks the luminous russula behind the tree. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-21 | v0.0.47-dev3 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-21 | v0.0.47-dev1 | noticed | 2026_10_21_v0.0.47-dev1_dev1-try2_4a2d42b9 | - | - | - | maintainer | - |
+| 2026-11-17 | v0.0.66 | seen again | - | - | - | - | - | Seen again on the v0.0.66 release (Bitter Coast, Seyda Neen region): with the reduced tree model (the mesh flora_bc_tree_08 variants, drawn as a solid low trunk) the bracket fungi that grow from the side of the tree are not seen where the ... |
+| 2026-11-30 12:00 +0200 | v0.0.70-dev7 | seen again | - | - | - | - | - | Seen again on the v0.0.70-dev7 image: luminous russulas growing right beside a sprite tree often cannot be picked, because the tree's flat picture takes the aim before the mushroom. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

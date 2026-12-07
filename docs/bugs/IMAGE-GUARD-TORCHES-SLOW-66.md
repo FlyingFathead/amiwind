@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.66-dev2 at 2026-11-14 22:22 +0200: The v0.0.66-dev2 build with Tribunal and Bloodmoon selected (source 70a33a5): the guard torches section took 16 min 47 s on 4.3 of 24 cores and made 0 models (6 guards skipped, 0 from the pass cache, 0 by a skip verdict of the unit cache), so every restart of the image step pays it again; the image step's finalize ran 25 min 31 s on 5.5 cores.
 - Reported with v0.0.68-dev5 at 2026-11-22 04:40 +0200: Seen again on a Solstheim glacier test build of v0.0.68-dev5: the torch check took 1,011 s for the same 6 units at about 4.4 cores, against the 336 s on record; a v0.0.65 release candidate build took 1,042 s. The 336 s record has not been matched since, so it may come from a run that did less work.
 - Reported with v0.0.69-dev7 at 2026-11-27 17:04 +0200: Seen again in the v0.0.69-dev7 build: the image step ran on under half of its cores for six minutes, while the torch guards themselves came from the cache.
+- Reported with v0.0.72-dev6 at 2026-12-06 16:36 +0200: Seen again in v0.0.72-dev6: the image step baked its six guard-torch models on six of 24 cores for over five minutes.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,14 +15,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 13 November 2026, in v0.0.65 |
+| Status | Open, since 13 November 2026, in v0.0.65 |
+| Last checked | 6 December 2026 14:36 UTC, in v0.0.72-dev6, a report |
+| Status reason | Fixed in source in v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6), 6 December 2026; not in a release yet. |
+| Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | Not closed |
 | Where | The image step of the v0.0.66-dev1 build: the guard torches section and the step as a whole |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.65 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.65 (last seen) |
 | Severity | medium: about 13 minutes added to every build that redoes the image step |
 | Family | Build speed (`build-speed`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | v0.0.66-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -34,19 +42,38 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6) | 2026-12-06 | gate 16600 | Each candidate bake of a torch guard (one reducer and one face budget) is a work unit of its own on the section's workers, judged in the order of the serial loop so the result is the same, so the section can use more cores than it has guards; the build time is measured by the next build. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-13 | v0.0.65 | noticed | v0.0.66-dev1 | - | - | - | build | - |
+| 2026-11-14 22:22 +0200 | v0.0.66-dev2 | seen again | - | - | - | - | - | The v0.0.66-dev2 build with Tribunal and Bloodmoon selected (source 70a33a5): the guard torches section took 16 min 47 s on 4.3 of 24 cores and made 0 models (6 guards skipped, 0 from the pass cache, 0 by a skip verdict of the unit cache) ... |
+| 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | a build check | - |
+| 2026-11-22 04:40 +0200 | v0.0.68-dev5 | seen again | - | - | - | - | - | Seen again on a Solstheim glacier test build of v0.0.68-dev5: the torch check took 1,011 s for the same 6 units at about 4.4 cores, against the 336 s on record; a v0.0.65 release candidate build took 1,042 s. |
+| 2026-11-27 17:04 +0200 | v0.0.69-dev7 | seen again | - | - | - | - | - | Seen again in the v0.0.69-dev7 build: the image step ran on under half of its cores for six minutes, while the torch guards themselves came from the cache. |
+| 2026-12-06 16:36 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev6: the image step baked its six guard-torch models on six of 24 cores for over five minutes. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-13: reported in v0.0.65
 - 2026-11-14 22:22 +0200: seen again in v0.0.66-dev2: The v0.0.66-dev2 build with Tribunal and Bloodmoon selected (source 70a33a5): the guard torches section took 16 min 47 s on 4.3 of 24 cores and made 0 models (6 guards skipped, 0 from the pass cache, 0 by a skip verdict of the unit cache) ...
 - 2026-11-22 04:40 +0200: seen again in v0.0.68-dev5: Seen again on a Solstheim glacier test build of v0.0.68-dev5: the torch check took 1,011 s for the same 6 units at about 4.4 cores, against the 336 s on record; a v0.0.65 release candidate build took 1,042 s.
 - 2026-11-27 17:04 +0200: seen again in v0.0.69-dev7: Seen again in the v0.0.69-dev7 build: the image step ran on under half of its cores for six minutes, while the torch guards themselves came from the cache.
+- 2026-12-06: fixed in source: a gated commit, v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6); gate 16600: Each candidate bake of a torch guard (one reducer and one face budget) is a work unit of its own on the section's workers, judged in the order of the serial loop so the result is the same, so the section can use more cores than it has ...
+- 2026-12-06 16:36 +0200: seen again in v0.0.72-dev6: Seen again in v0.0.72-dev6: the image step baked its six guard-torch models on six of 24 cores for over five minutes.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -67,6 +94,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-ACTOR-CENSUS-ALLOW-LATE-69](BUILD-ACTOR-CENSUS-ALLOW-LATE-69.md): A wrong allowance of the placed actor census stops a build only in its last stage, after the world stages
 - [BUILD-ACTOR-LIBRARY-SHARE-RACE-67](BUILD-ACTOR-LIBRARY-SHARE-RACE-67.md): The actor library stage's two pools wrote their worker share through one temporary file name: a write found its file gone
 - [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running
+- [BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72](BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72.md): The actor library waits for world stages that only replay cached work, because its reused town stages wait for other stages to rewrite their files
 - [BUILD-AGA-AT-TEXT-LIMIT-60](BUILD-AGA-AT-TEXT-LIMIT-60.md): tools/build_aga.py is 7 bytes under the release text size limit: the next change to it fails the gate unless a stage is split out
 - [BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68](BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68.md): A scene palette change re-bakes every Balmora interior room and resident although about half the rooms and all residents come out byte for byte the same
 - [BUILD-BODY-BAKE-SLOWER-44](BUILD-BODY-BAKE-SLOWER-44.md): The image step's player body bake ran 42 % slower than its baseline with the same 40 bodies
@@ -166,6 +194,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)
 - [BUILD-PLAYER-VIEW-UNITS-REKEYED-66](BUILD-PLAYER-VIEW-UNITS-REKEYED-66.md): The layer-view unit keys re-keyed every player view unit: the first dev2 build baked all 80 again
@@ -198,6 +227,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-REUSE-STOP-WHOLE-STAGE-64](BUILD-REUSE-STOP-WHOLE-STAGE-64.md): The reuse preflight lets a long stage run again in full without a stop when its key changed
 - [BUILD-REUSE-TMP-UNDECLARED-33](BUILD-REUSE-TMP-UNDECLARED-33.md): A stage that runs while a reused stage is copied becomes non-reusable
 - [BUILD-REUSE-VERIFY-DISK-48](BUILD-REUSE-VERIFY-DISK-48.md): Reusing the chim stage reads and hashes all 9.35 GB of its outputs again: 78 s at 1.7 of 11 cores, counted as an underused stage
+- [BUILD-REUSE-VERIFY-UNDER-CORES-72](BUILD-REUSE-VERIFY-UNDER-CORES-72.md): Taking over a large reused stage checks its 12.7 GB of stored files on 8 threads and about 1.5 cores, holding the build for about 5 minutes
 - [BUILD-ROOM-ACTOR-KEY-SWITCH-64](BUILD-ROOM-ACTOR-KEY-SWITCH-64.md): The image step fitted all 2,342 room residents again: the room-actor cache key moved and the reuse preflight did not see that cache
 - [BUILD-ROOM-BATCHES-UNDERUSED-54](BUILD-ROOM-BATCHES-UNDERUSED-54.md): The chim-room-batches stage ran 43.5 minutes at 9 of 24 cores in the v0.0.54-dev2 full build
 - [BUILD-ROOM-MODELS-WHOLE-PACKS-70](BUILD-ROOM-MODELS-WHOLE-PACKS-70.md): The builder takes a CHIM room's models out of whole packs: one pass over a full image's rooms reads about 300 GB for a few megabytes
@@ -251,6 +281,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [GC-RUN-WALK-ONE-CORE-68](GC-RUN-WALK-ONE-CORE-68.md): The garbage collector walks the run folders one after another on one core (about six minutes on a large build volume)
 - [GUARD-TORCH-SCRATCH-SERIAL-67](GUARD-TORCH-SCRATCH-SERIAL-67.md): From scratch, the guard torch step bakes the six boat guard models one after another only to skip every one of them
 - [HARVEST-CHIM-COVERAGE-ONE-AREA-48](HARVEST-CHIM-COVERAGE-ONE-AREA-48.md): The image step harvest coverage check failed on every CHIM world of one area (every MiniWind sandbox of one town)
+- [HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72](HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72.md): The build cannot bake the Heart of Lorkhan when its table runs at 24 frames a second: its idle is longer than a group can take
 - [IMAGE-BIGGER-THAN-ORIGINAL-62](IMAGE-BIGGER-THAN-ORIGINAL-62.md): The game image (3,022 MB in v0.0.62) is bigger than the original game data it is made from (1.93 GB)
 - [IMAGE-FORMAT-EFFECTS-AWE-66](IMAGE-FORMAT-EFFECTS-AWE-66.md): The image step's format check did not know the active-effect icon file, and stopped the build at its end
 - [IMAGE-ROOM-ACTOR-BAKE-REFIT-66](IMAGE-ROOM-ACTOR-BAKE-REFIT-66.md): The image step's CHIM room actor bake fitted all 2,594 room residents again in the v0.0.66-dev3 build, where the v0.0.66-dev2 run had every one of them cached

@@ -13,20 +13,36 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 6 October 2026, in v0.0.29-rc1 |
+| Status | Unknown (stale), since 28 October 2026, in v0.0.54 |
+| Last checked | 25 October 2026 01:53 UTC, in v0.0.51-dev2, a report |
+| Status reason | Not seen or checked since v0.0.51-dev2 (20 releases); the last look: a sighting, 25 October 2026. |
+| Filed | By the maintainer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | Music mixer during heavy loads (ship hull to deck, entering Census office) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 6 October 2026, in v0.0.29-rc1 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.29-rc1, v0.0.29-rc2, v0.0.30-rc1 (last seen) |
 | Severity | high: The music never crackling through loads is the project s golden standard (the maintainer, 24 October 2026); the opening is the first thing every player hears |
 | Family | Music and sound (`audio`) |
+| Feature | Sound effects (`sound-effects`) |
 
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-06 | v0.0.29-rc1 | noticed | - | - | - | - | maintainer | - |
+| 2026-10-25 01:16 +0300 | v0.0.51-dev1 | seen again | - | - | - | - | - | v0.0.51-dev1 image, FS-UAE 32 MB, same five loads: longest gaps 44-121 ms after the first load (319 ms), 0 late in every load; the first load printed 'music ran dry 1 times'. |
+| 2026-10-25 03:53 +0200 | v0.0.51-dev2 | seen again | - | - | - | - | - | dev2, FS-UAE 32 MB: first load of a session 310 ms, music ran dry 3 times (311 ms, 2 on the chamber run; dev1 319 ms, 1); later loads 39-129 ms, 0 late |
+| unknown | unknown | filed | - | - | - | - | the maintainer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

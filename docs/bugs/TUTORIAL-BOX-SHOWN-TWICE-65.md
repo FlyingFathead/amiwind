@@ -4,15 +4,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 12 November 2026, in v0.0.65-rc3 |
+| Status | Fixed, since 30 November 2026, in v0.0.70 |
+| Last checked | 30 November 2026, in v0.0.70-dev7, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.70-dev7 (3be4af7f, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7), 30 November 2026. |
+| Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
+| Closed | By someone not recorded, on 30 November 2026, time not recorded, in v0.0.70; the maintainer's approval not recorded; fixed (d392438) |
+| Reopened | &bull; 17 November 2026, time not recorded, version v0.0.66 |
 | Where | Census and Excise Office: the stats and inventory boxes after the review and the papers |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 12 November 2026, in v0.0.65-rc3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.70-dev2 |
 | Severity | medium: Regressed in v0.0.66 (was low): a repeated box to close; nothing is blocked |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
-| Came back (regression) | in v0.0.66 (fixed in v0.0.65 before) |
+| Feature | HUD and messages (`hud`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.65 (commit not recorded) and v0.0.66 (commit not recorded) |
 | Playtest version | v0.0.65-rc3 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -32,6 +41,23 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.70-dev2 (d3924383) | 2026-11-28 | gate 13962 | after the ring the hint box no longer repeats the magic box's key lines, and the ready-magic box names the bound key (R) |
 | shipped | a development build | v0.0.70-dev2 (c08e01c5, build 2026_11_29_v0.0.70-dev2_full-v0.0.70-dev2_c08e01c) | 2026-11-29 | the fix commit bad3b7ac1 (merged by d3924383) is an ancestor of the delivered v0.0.70-dev2 head c08e01c5 and not of the v0.0.70-dev1 head e4940a47 (git merge-base --is-ancestor) | the ring's magic menu box is shown once, its hint is not shown a second time, and the third box names the ready-magic key, in the delivered v0.0.70-dev2 build |
 | confirmed in play | the opening journey | v0.0.70-dev7 (3be4af7f, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7) | 2026-11-30 | the delivered v0.0.70-dev7 image's opening journey (part A, step 4, FS-UAE at 32 MB Fast; 50 of 50 checks passed): after the ring is taken from the barrel the console shows the magic menu box once with its own key, the hint box after it is not shown, and the third box names the ready-magic key; the stats and inventory hints are not shown a second time either | the tutorial boxes after the papers are shown once each, as in the original |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-12 | v0.0.65 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-12 | v0.0.65-rc3 | noticed | v0.0.65-rc3 | - | - | - | maintainer | - |
+| 2026-11-17 | v0.0.66 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.65 (commit not recorded) and v0.0.66 (commit not recorded). |
+| 2026-11-28 18:03 +0200 | v0.0.69 | seen again | - | - | - | - | - | Seen again in all fifteen opening journeys from v0.0.68-dev8 to v0.0.69: the magic menu hint comes as two boxes in a row, the second repeating the first. |
+| 2026-11-30 | v0.0.70 | fixed | d392438 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| unknown | v0.0.65 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 17 November 2026, time not recorded | v0.0.66 | Came back between v0.0.65 (commit not recorded) and v0.0.66 (commit not recorded) | not recorded | The v0.0.65 fix hid the second hint after the stats box and the inventory box only. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -140,6 +166,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [MAP-RIGHT-DRAG-29](MAP-RIGHT-DRAG-29.md): Advertised right-drag does not pan teleport map
 - [MAP-SPOTS-28](MAP-SPOTS-28.md): In-game map screen has white/yellow spots
 - [MAP-WORLD-TAB-BLANK-67](MAP-WORLD-TAB-BLANK-67.md): The World tab of the in-game map draws no land: only the player arrow and the place markers show on a blank background
+- [MENU-LOGO-LINE-THROUGH-32](MENU-LOGO-LINE-THROUGH-32.md): In the options menu a horizontal line is drawn at the AmiWind logo; a divider belongs underneath the logo or not at all
 - [MENU-PALETTE-RED-CAST-68](MENU-PALETTE-RED-CAST-68.md): The map screen, the inventory and the item icons have a red cast since the scene palette change for ice and snow
 - [MSGBOX-NO-CURSOR-62](MSGBOX-NO-CURSOR-62.md): The death message box shows no mouse cursor
 - [NAMED-ACTIVATOR-FOCUS-66](NAMED-ACTIVATOR-FOCUS-66.md): Named objects such as beds and shrines show no name when looked at
@@ -158,6 +185,8 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - QUICKSAVE-NO-PROFILE-SILENT-57 (no report page): Quicksave says nothing when no character profile is chosen (a game started from the console with map), while quickload says why
 - [RACE-MENU-OK-HIGHLIGHT-65](RACE-MENU-OK-HIGHLIGHT-65.md): The OK box of the character windows shows no highlight when the keys reach it
 - RAM-WARNING-BOX-52 (no report page): Requested: under 32 MB of Fast RAM a WARNING message box for a few seconds before the AmiWind logo
+- [REST-ENEMIES-MESSAGE-WORDING-72](REST-ENEMIES-MESSAGE-WORDING-72.md): The message that refuses a rest with enemies near reads as one run-on sentence; the original's exact wording and punctuation are not yet compared
+- [ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72](ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72.md): In Akulakhan's Chamber a rope bridge shows its name when looked at, although nothing can be done with it; whether the original shows it is not yet checked
 - [SHIP-PROMPTS-WORLD-NOT-HELD-72](SHIP-PROMPTS-WORLD-NOT-HELD-72.md): The world keeps running behind the name window and the guard's movement box on the prison ship
 - [SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72](SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72.md): In a shrine's blessing box two button labels are wider than their buttons and run over the frames beside them
 - [SIGNPOST-NAMES-MISSING-65](SIGNPOST-NAMES-MISSING-65.md): Signposts do not show what they read when the player looks at them

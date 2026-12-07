@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 11 October 2026, in v0.0.36-dev3 |
+| Status | Unknown (stale), since 14 October 2026, in v0.0.39 |
+| Last checked | 11 October 2026 04:47 UTC, in v0.0.36-dev4, a report |
+| Status reason | Not seen or checked since v0.0.36-dev4 (35 releases); the last look: a sighting, 11 October 2026. |
+| Filed | By a build check, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | Not closed |
 | Where | CHIM Vivec Arena frame (stage A), engine hunk at first presentation |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 October 2026, in v0.0.36-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.36-dev3 (last seen) |
 | Severity | medium: the engine warns of hunk-gap safety under 2 MiB at the Arena (gap 1,996,832 B); stage B puts all of Vivec in one frame |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | AmiWind's extras: the arena, DemoWind and the other additions of our own (`extras`) |
 | CHIM | Engine streaming and memory ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | MiniWind v0.0.36-dev3 |
 | From commit | source 61a1ea0, engine 61a1ea0, CHIM world 61a1ea0 |
@@ -24,6 +31,14 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | a build check | - |
+| 2026-10-11 | v0.0.36-dev3 | noticed | MiniWind v0.0.36-dev3 | - | - | - | test | - |
+| 2026-10-11 07:47 +0300 | v0.0.36-dev4 | seen again | - | - | - | - | - | PERSISTING: whole-city frame gap 1,917,312; stated hunk rest 1,613,920 vs measured 1,701,072, high 108,384 not in the rule |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-11: reported in v0.0.36-dev3
@@ -33,6 +48,23 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.43 (19 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Status: 11 October 2026](#status-11-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 11 October 2026
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 25 October 2026, in v0.0.51-dev2 |
+| Status | Unknown (stale), since 28 October 2026, in v0.0.54 |
+| Last checked | 25 October 2026, in v0.0.51-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.51-dev2 (20 releases); the last look: first noticed, 25 October 2026. |
+| Filed | By a build check, on 25 October 2026, time not recorded, in v0.0.51 |
+| Closed | Not closed |
 | Where | engine/aga/src/pr_edict.c ED_ParseEdict (the CHIM frame map fire rows) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 25 October 2026, in v0.0.51-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.51-dev2 (last seen) |
 | Severity | low: Console noise on every load with fires; the light itself is read by the engine and works |
 | Family | Lighting, lamps and night (`lighting-night`) |
+| Feature | World effects (`world-effects`) |
 | CHIM | Rendering and visibility ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_25_v0.0.51-dev2_dev2_804c2d01 |
 | From commit | source 804c2d0, engine 804c2d0, CHIM world 804c2d0 |
@@ -65,6 +72,7 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 - [OPENING-BRIGHT-31](OPENING-BRIGHT-31.md): The prison ship hold is brighter than the original
 - [OPENING-JIUB-LANTERN-32](OPENING-JIUB-LANTERN-32.md): The lantern above Jiub gives no warm light and hides its candle
 - RED-MOUNTAIN-MENACE-54 (no report page): Requested: the Red Mountain region, near and inside the Ghostfence, darker, redder and more menacing, from the game's own region and weather data
+- [RED-TINT-FLOOR-ALL-ROOMS-72](RED-TINT-FLOOR-ALL-ROOMS-72.md): The red placement tint's floor applies in every room with red-lit surfaces, while it is meant for Akulakhan's Chamber only
 - [SKY-MIDNIGHT-29](SKY-MIDNIGHT-29.md): Dense clouds still hide the midnight sky
 - [SKY-REDMOUNTAIN-BLUE-44](SKY-REDMOUNTAIN-BLUE-44.md): Inside the Ghostfence at Red Mountain the sky and horizon are clear blue instead of the region's red ash weather
 - [SKY-STAR-TWINKLE-LATE-42](SKY-STAR-TWINKLE-LATE-42.md): Star twinkle seen only late at night: before the midnight clearing the night clouds hide the few twinkling stars

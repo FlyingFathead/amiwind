@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 1 December 2026, in v0.0.71-dev2 |
+| Status | Open, since 1 December 2026, in v0.0.71-dev2 |
+| Last checked | 1 December 2026 07:39 UTC, in v0.0.71-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 1 December 2026, in v0.0.71-dev4. |
+| Filed | By the developer, on 1 December 2026, time not recorded, in v0.0.71-dev4 |
+| Closed | Not closed |
 | Where | the player-view stage: the third-person hand parts of two gauntlets at the hand's triangle cap |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 1 December 2026, in v0.0.71-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.71-dev2 (last seen) |
 | Severity | low: a thin line of background can show at one wrist of three race and gauntlet pairs in third person |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | The player's body and gear (`player-body`) |
 | Playtest version | v0.0.71-dev2 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -31,6 +38,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-01 | v0.0.71-dev4 | filed | - | - | - | - | the developer | - |
+| 2026-12-01 | v0.0.71-dev2 | noticed | v0.0.71-dev2 | - | - | - | developer | - |
+| 2026-12-01 09:09 +0200 | v0.0.71-dev4 | seen again | - | - | - | - | - | The v0.0.71-dev4 build stopped in its third-person parts stage: its new check found 34 glove and gauntlet hands more than 2 units off the arm, where the measurement before the build found 3. |
+| 2026-12-01 09:39 +0200 | v0.0.71-dev4 | seen again | - | - | - | - | - | With the base game's two expansions the same holds for six more gauntlet hand parts, each one shape of 448 to 646 triangles: the Dark Brotherhood gauntlets stand up to 3.5 units off some races' forearms, the Ice Armor gauntlets up to 2.7 ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

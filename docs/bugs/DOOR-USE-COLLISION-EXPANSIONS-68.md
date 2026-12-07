@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 21 November 2026, in v0.0.68-dev4 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 22 November 2026 23:38 UTC, in v0.0.68-dev8, a report |
+| Status reason | Not seen or checked since v0.0.68-dev8 (3 releases); the last look: a sighting, 22 November 2026. |
+| Filed | By a build check, on 22 November 2026, time not recorded, in v0.0.68-dev6 |
+| Closed | Not closed |
 | Where | Solstheim: seven ice cave doors, Castle Karstaag's Throne Room door, Glenschul's Tomb, Rimhull's trapdoor, two Raven Rock houses (Factor's Estate, Uryn Maren's House); Mournhold: the ladder to Bamz-Amschend, Hearthfire Hall |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 21 November 2026, in v0.0.68-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev4 (last seen) |
 | Severity | high: a player may not be able to enter these 13 places from outdoors; not yet tried in play |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | v0.0.68-dev4 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -32,6 +39,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-21 | v0.0.68-dev4 | noticed | v0.0.68-dev4 | - | - | - | build | - |
+| 2026-11-22 | v0.0.68-dev6 | filed | - | - | - | - | a build check | - |
+| 2026-11-23 01:03 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Measured again on the v0.0.68-dev8 frames: nothing in the converted collision fills these thresholds. |
+| 2026-11-23 01:38 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Walked up to in play on the v0.0.68-dev8 image: the five ice caves and the Caverns of Karstaag were entered from the floor their way out leads onto, and left the known list. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

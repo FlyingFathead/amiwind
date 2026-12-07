@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: first noticed, 18 November 2026. Its last fix step: fixed in source, v0.0.71 (5fadedf2), 4 December 2026. |
+| Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | engine/aga/src aw_inventory.c AW_ContainerCommand, the aim helper |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | low: A debug helper for in-game checks; play is not affected |
 | Family | Debug commands and remote control (`debug-commands`) |
+| Feature | The Toolkit and the project's tools (`tooling`) |
 | Playtest version | 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab |
 | From commit | source 0d6f7ab, engine 0d6f7ab, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine 0d6f7ab, world format unknown |
@@ -29,6 +36,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67 (01f39f4b) | 2026-11-18 | gate 11500; tests/aga_activate_rules_test.c, tests/test_activate.py | aw_placed container aim puts the eye 24 units from the container's point (aw_activate_rules.c AW_AimEye) on a side with a clear line to it, looks at the point, asks the use test with that view and says Aimed at only when it takes that container, else which row it takes instead. |
+| shipped | the v0.0.71 release build | v0.0.71 (5fadedf28, the release tagged v0.0.71) | 2026-12-03 | the shipped v0.0.71 release is the tree of the integration head 5fadedf28 (gate 15001), which the entry's step of 2026-12-04 records as holding the fix 01f39f4b; the v0.0.67 release notes already list it as fixed in source | A shipped release holds the fix; it stays open until it is seen in play. |
 | fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-04 | gate 15001 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
@@ -36,6 +44,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18: v0.0.67-dev2: Measured from the v0.0.67-dev2 build's room records: from the helper's stand points the view ray meets the placement box of the Heavy Dwemer Chest in Bamz-Amschend, Hall of Wails at 36.3 and of the Basket in Mournhold Temple: Basement at ...
 - 2026-11-18: fixed in source: a gated commit, v0.0.67 (01f39f4b); gate 11500; tests/aga_activate_rules_test.c, tests/test_activate.py: aw_placed container aim puts the eye 24 units from the container's point (aw_activate_rules.c AW_AimEye) on a side with a clear line to it, looks at the point, asks the use test with that view and says Aimed at only when it takes that ...
+- 2026-12-03: shipped: the v0.0.71 release build, v0.0.71 (5fadedf28, the release tagged v0.0.71); the shipped v0.0.71 release is the tree of the integration head 5fadedf28 (gate 15001), which the entry's step of 2026-12-04 records as holding the fix 01f39f4b; the v0.0.67 release notes already list it as fixed in source: A shipped release holds the fix; it stays open until it is seen in play.
 - 2026-12-04: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
@@ -46,6 +55,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Family: Debug commands and remote control (`debug-commands`). dbg commands, teleports, debug map loads and the remote console. See [families](README.md#families).
 
+- [ACTOR-SCENE-FEET-OUT-OF-FRAME-52](ACTOR-SCENE-FEET-OUT-OF-FRAME-52.md): In a rendered actor scene the actors are cut off at the bottom of the frame from the first frame on; the camera needs to tilt down
 - [AW-20260928-14](AW-20260928-14.md): Master debug toggle omits coordinates
 - [COMPANION-PICK-RMB-33](COMPANION-PICK-RMB-33.md): The right mouse button does not pick a companion: "MOUSE3 is unbound"
 - [CONSOLE-CATALOGUE-MISSES-COMMANDS-72](CONSOLE-CATALOGUE-MISSES-COMMANDS-72.md): The console command catalogue, which feeds the in-game help and the console commands page, leaves out 46 of the engine's commands and 187 of its settings
@@ -55,6 +65,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [CONSOLE-GETPOS-SCRATCH-ORIGIN-66](CONSOLE-GETPOS-SCRATCH-ORIGIN-66.md): The console's GetPos on an actor answers a point near 0 instead of where the actor stands (dagoth_ur_2->getpos y read -0.43 while he stood at y 3700)
 - [CONSOLE-SHOWVARS-SCRATCH-INSTANCE-66](CONSOLE-SHOWVARS-SCRATCH-INSTANCE-66.md): The console's ShowVars on a reference prints the console's own empty instance, not the reference's script (heart_akulakhan->sv: script 0, 0 locals)
 - [CONSOLE-TP-ROOM-NAME-63](CONSOLE-TP-ROOM-NAME-63.md): The console teleport to a room map name stays in the current town instead of entering the room
+- [DBG-AW-NEREVARINE-HANDS-EMPTY-72](DBG-AW-NEREVARINE-HANDS-EMPTY-72.md): The endgame debug start leaves Sunder and the tower shield in the pack: they are put on before the player's body has loaded again after the race change
 - [DBG-CAM-ORBIT-FAR-TARGET-68](DBG-CAM-ORBIT-FAR-TARGET-68.md): The debug orbit camera refuses a placed model farther than a few hundred units away although it fills the crosshair: it looks for its centre only in the collision near the player
 - [DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68](DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68.md): `dbg combat calm` ends the fights but leaves the actors marked as hostile, so they still refuse to talk
 - [DBG-CONTAINER-AIM-NO-SPOT-59](DBG-CONTAINER-AIM-NO-SPOT-59.md): aw_placed container aim finds no standing spot the room collision accepts in Arrille's Tradehouse

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 17 October 2026, in v0.0.42-dev1 |
+| Status | Unknown (stale), since 20 October 2026, in v0.0.45 |
+| Last checked | 17 October 2026, in v0.0.42-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.42-dev1 (29 releases); the last look: first noticed, 17 October 2026. |
+| Filed | By the maintainer, on 17 October 2026, time not recorded, in v0.0.42 |
+| Closed | Not closed |
 | Where | r_sky.c R_NightPixel twinkle; midnight clearing window; night sky star roles |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 October 2026, in v0.0.42-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.42-dev1 (last seen) |
 | Severity | low: Minor visual: the stars do twinkle, but only a few of them and only once the midnight clearing has opened the sky; no gameplay effect |
 | Family | Lighting, lamps and night (`lighting-night`) |
+| Feature | Day, night and sky (`day-night`) |
 | Playtest version | 2026_10_17_v0.0.42-dev1_full-dev1-proof_5e043ad |
 | From commit | source 5e043ad, engine 5e043ad, CHIM world 5e043ad |
 | CHIM engine version | CHIM 0.2.1, engine 5e043ad, world format 0.7 |
@@ -171,6 +178,7 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 - [OPENING-BRIGHT-31](OPENING-BRIGHT-31.md): The prison ship hold is brighter than the original
 - [OPENING-JIUB-LANTERN-32](OPENING-JIUB-LANTERN-32.md): The lantern above Jiub gives no warm light and hides its candle
 - RED-MOUNTAIN-MENACE-54 (no report page): Requested: the Red Mountain region, near and inside the Ghostfence, darker, redder and more menacing, from the game's own region and weather data
+- [RED-TINT-FLOOR-ALL-ROOMS-72](RED-TINT-FLOOR-ALL-ROOMS-72.md): The red placement tint's floor applies in every room with red-lit surfaces, while it is meant for Akulakhan's Chamber only
 - [SKY-MIDNIGHT-29](SKY-MIDNIGHT-29.md): Dense clouds still hide the midnight sky
 - [SKY-REDMOUNTAIN-BLUE-44](SKY-REDMOUNTAIN-BLUE-44.md): Inside the Ghostfence at Red Mountain the sky and horizon are clear blue instead of the region's red ash weather
 - [TAKEN-LIGHT-BAKED-LIGHT-61](TAKEN-LIGHT-BAKED-LIGHT-61.md): A taken candle or lamp leaves its own light baked into the room around it

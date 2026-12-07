@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 1 December 2026, in v0.0.71-dev5 |
+| Status | Open, since 1 December 2026, in v0.0.71-dev5 |
+| Last checked | 1 December 2026, in v0.0.71-dev5, a report (time not recorded) |
+| Status reason | Seen within the last 3 releases: last seen 1 December 2026, in v0.0.71-dev5. |
+| Filed | By someone not recorded, on 1 December 2026, time not recorded, in v0.0.71-dev6 |
+| Closed | Not closed |
 | Where | Fights: a hit recovery of a creature on its own animation table |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 1 December 2026, in v0.0.71-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.71-dev5 (last seen) |
 | Severity | low: a visible jump of the creature's body at the end of some hit recoveries |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Animation (`animation`) |
 | Playtest version | v0.0.71-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

@@ -17,14 +17,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 1 October 2026, in v0.0.25 |
+| Status | Unknown (stale), since 14 October 2026, in v0.0.39 |
+| Last checked | 11 October 2026 10:38 UTC, in v0.0.36-dev5, a report |
+| Status reason | Not seen or checked since v0.0.36-dev5 (35 releases); the last look: a sighting, 11 October 2026. |
+| Filed | By the maintainer, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | Not closed |
 | Where | engine sys_amiga.c Sys_Error and Sys_Quit, the input.device handler AW_InputGuardInit |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 1 October 2026, in v0.0.25 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.36-dev5 (last seen) |
 | Severity | high: After a crash the shell is unusable until a reboot; the player cannot restart the game by typing |
 | Family | Boot and engine start-up (`boot-startup`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 | Playtest version | v0.0.36-dev5 |
 | From commit | source 6c29a23, engine 6c29a23, CHIM world 6c29a23 |
 | CHIM engine version | CHIM 0.1.0, engine 6c29a23, world format 0.7 |
@@ -36,6 +43,19 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-01 | v0.0.25 | noticed | v0.0.36-dev5 | - | - | - | maintainer | - |
+| 2026-10-01 | v0.0.25 | seen again | - | - | - | - | - | earlier entry AW25-05 (v0.0.25): console typed only capitals and shifted digits; stuck Shift suspected, never reproduced natively |
+| 2026-10-05 12:07 +0300 | v0.0.29-dev1 | seen again | - | - | - | - | - | earlier entry CONSOLE-CAPS-29 (v0.0.29-dev1, FS-UAE): Caps Lock appears stuck in the F10 console |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-11 13:12 +0300 | v0.0.36-dev5 | seen again | - | - | - | - | - | maintainer, dev5 playtest build, FS-UAE JIT: after the efrag crash the shell typed amiwind as AIWDID (capitals, M and N missing) |
+| 2026-10-11 13:35 +0300 | v0.0.36-dev5 | seen again | - | - | - | - | - | maintainer, after the Balmora crash: AMIWIND arrives (M and N too) but all in capitals, no Shift or Caps Lock pressed |
+| 2026-10-11 13:36 +0300 | v0.0.36-dev5 | seen again | - | - | - | - | - | maintainer, AmiWind restarted without a reboot: in the main menu the cursor keys move the mouse pointer (a latched Amiga qualifier) |
+| 2026-10-11 13:38 +0300 | v0.0.36-dev5 | seen again | - | - | - | - | - | maintainer, same restarted run: console typed 1234567890 as !@#$%^&*() (a latched Shift inside the new run) |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

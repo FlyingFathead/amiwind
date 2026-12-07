@@ -4,14 +4,22 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 6 November 2026, in v0.0.61-dev2 |
+| Status | Fixed, since 7 November 2026, in v0.0.62-dev1 |
+| Last checked | 6 November 2026, in v0.0.61-dev2, a report (time not recorded) |
+| Status reason | Fixed in v0.0.61; no check of the fix is recorded. |
+| Filed | By someone not recorded, on 7 November 2026, time not recorded, in v0.0.61 |
+| Closed | By someone not recorded, on 7 November 2026, time not recorded, in v0.0.62-dev1; the maintainer's approval not recorded; fixed |
 | Where | engine held light (torch and hand models) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 6 November 2026, in v0.0.61-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.61 |
 | Severity | medium: every held light other than a torch looks and lights wrong; nothing breaks |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | Lights that can be carried (`carried-lights`) |
+| Regression guard | look book [HELD-LIGHT-IN-HAND](../lookbook/HELD-LIGHT-IN-HAND.md) ([regression markers](../LOOKBOOK.md#regression-markers)) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine afa644d |
 | CHIM engine version | none: legacy engine |

@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 27 October 2026, in v0.0.54-dev1 |
+| Status | Fixed, since 28 November 2026, in v0.0.70-dev1 |
+| Last checked | 28 November 2026, in v0.0.69, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872), 28 November 2026. |
+| Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.54 |
+| Closed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1; the maintainer's approval not recorded; fixed (df12e8e) |
 | Where | resident walking: the step trace against the CHIM frame collision (Seyda Neen) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 October 2026, in v0.0.54-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.69-dev6 |
@@ -30,6 +36,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.69-dev6 (df12e8ef) | 2026-11-26 | gate 13340 | Residents walk their routes where the collision does not hold the ground (away from the player) and stand on the floor again once it is held; an actor step into a too-steep face slides along it as the player does |
 | shipped | the v0.0.69-dev6 build | v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c) | 2026-11-27 | the delivered build holds df12e8ef9 (git merge-base --is-ancestor) | the walk step fix reached a numbered build |
 | confirmed in play | a scripted play session | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | in Seyda Neen on the release image 66 resident walks with none ended stuck (63 of 83 on the v0.0.69-dev5 image), and over the census minutes no step refused for want of a floor (Balmora 0 and Seyda Neen 0, against 1125 and 1066 on the v0.0.69-dev5 image) | the residents' walks are no longer stopped by the frame collision |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-27 | v0.0.54-dev1 | noticed | 2026_10_27_v0.0.54-dev1_miniwind-seyda-ambient_55625e2f | - | - | - | test | - |
+| 2026-10-28 | v0.0.54 | filed | - | - | - | - | a build check | - |
+| 2026-11-07 19:00 +0200 | v0.0.62-dev1 | seen again | - | - | - | - | - | Seen in the v0.0.62-dev1 summon test build: a background Seyda Neen resident glitches badly while walking (the stuck-movement retry is the earlier fault, AMBIENT-UNSTUCK-FLOOD-61). |
+| 2026-11-28 | v0.0.70-dev1 | fixed | df12e8e | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

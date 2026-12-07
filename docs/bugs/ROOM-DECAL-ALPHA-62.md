@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 November 2026, in v0.0.61 |
+| Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
+| Last checked | 7 November 2026 15:50 UTC, in v0.0.62-dev1, a report |
+| Status reason | Not seen or checked since v0.0.62-dev1 (9 releases); the last look: a sighting, 7 November 2026. Its last fix step: fixed in source, v0.0.64-dev4 (05e60666), 3 December 2026. |
+| Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
+| Closed | Not closed |
 | Where | Room conversion: see-through textures of meshes built into rooms (Andrano Ancestral Tomb) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.61 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.61 (last seen) |
 | Severity | medium: cobwebs and other see-through surfaces look wrong in rooms; the rest of the room works |
 | Family | Town and interior import (`town-import`) |
+| Feature | Interiors (`interiors`) |
 | Playtest version | v0.0.61 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format unknown |
@@ -30,6 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | shipped | a numbered build | v0.0.65-dev1 (ad080ce, build 2026_11_11_v0.0.65-dev1_full-v0.0.65-dev1-try2_ad080ce) | 2026-11-11 | the delivered build's commit holds the fix commit 05e60666 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | fixed in source | a gated commit | v0.0.64-dev4 (05e60666) | 2026-12-03 | gate 9762 | the item that carried the fix is finished |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-07 | v0.0.61 | noticed | v0.0.61 | - | - | - | maintainer | - |
+| 2026-11-07 17:50 +0200 | v0.0.62-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.62-dev1: the cobweb in the Andrano Ancestral Tomb is still drawn as an opaque plane with no transparency. |
+| 2026-11-09 | v0.0.62 | filed | - | - | - | - | the maintainer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

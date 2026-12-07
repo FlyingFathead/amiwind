@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 27 November 2026, in v0.0.69-dev5 |
+| Status | Open, since 27 November 2026, in v0.0.69-dev5 |
+| Last checked | 27 November 2026, in v0.0.69-dev5, a report (time not recorded) |
+| Status reason | Seen within the last 3 releases: last seen 27 November 2026, in v0.0.69-dev5. |
+| Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | Not closed |
 | Where | the build's memory model for 32 MB of Fast RAM (the frame-map heap gate, the traversal check between stores and rooms, the rooms' gates); the figure for what the system and the engine take before the heap is a measurement from v0.0.50 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev5 (last seen) |
 | Severity | high: the checks can pass frames that do not fit the cache bank the game really has: the Solstheim frames are within 90 KB of their budget by the model and over it with a bank one MiB smaller |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

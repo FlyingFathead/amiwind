@@ -21,14 +21,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 9 October 2026, in v0.0.32 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 18 November 2026 02:24 UTC, in v0.0.67-dev2, a report |
+| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: a sighting, 18 November 2026. |
+| Filed | By someone not recorded, on 10 October 2026, time not recorded, in v0.0.34 |
+| Closed | Not closed |
 | Where | town flora/rock profiles, open-world rock scenery, arrival ship (static_lod reduction) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.32 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.32 (last seen) |
 | Severity | medium: Open seams on 49 reduced meshes (13,448 placements); visible where the reduced mesh is drawn |
 | Family | Mesh converter geometry (`converter-geometry`) |
+| Feature | Placed objects (`world-objects`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 9582693 |
 | CHIM engine version | none: legacy engine |
@@ -38,6 +45,23 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-09 | v0.0.32 | noticed | source | - | - | - | audit | - |
+| 2026-10-09 | v0.0.33 | seen again | - | - | - | - | - | found by the island-wide seam audit: 49 reduced meshes tear their seams |
+| 2026-10-10 | v0.0.34 | filed | - | - | - | - | someone not recorded | - |
+| 2026-10-11 03:36 +0300 | v0.0.36-dev3 | seen again | - | - | - | - | - | measured as visible holes: 39 of 150 open-world rocks at 64 triangles show the sky through on more than 5 of 100 pixels, worst 48 (terrain_ashland_rock_01) |
+| 2026-10-18 19:03 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: Ashlands rocks still open underneath (cell -4,12, func_wall model *52, source ref 283924); the same rocks he mentioned earlier, which should not be open |
+| 2026-10-18 19:04 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: another open rock, cell -4,13 (func_wall model *44, ref 245627); fixed in some map spots but not in others |
+| 2026-10-18 19:06 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | open rocks at -4,12/-4,13 are on classic region maps in dev2 (not CHIM); one step into CHIM cell -5,13 the same rocks are closed; dev3 has all three on CHIM |
+| 2026-10-18 19:20 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: two long spikes hang from a rock/terrain face in Balmora (cell -3,-3, global -20051 -19320 80, local 107 -1758 20); Balmora is a CHIM town frame |
+| 2026-10-18 19:21 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: the Balmora spikes may be the overpass poking through the rocks; wants its ends hidden inside the rocks |
+| 2026-10-20 02:30 +0300 | v0.0.45 | seen again | - | - | - | - | - | v0.0.45 seam audit: 42 reduced meshes above 2 percent seam tear (worst flora_bc_tree_01 80.8 percent) |
+| 2026-10-27 16:58 +0200 | v0.0.54-dev1 | seen again | - | - | - | - | - | PERSISTING, one class cause with CHIM-ROCKS-OPEN-SHELLS-43 (27 October 2026): 651 of 666 reduced mesh spaces are reduced without lock_boundaries; 136 have half or more of their rim torn (26,198 placements). |
+| 2026-11-18 04:24 +0200 | v0.0.67-dev2 | seen again | - | - | - | - | - | Measured again by the model census (tools/model_census.py) on the v0.0.67-dev2 line, with the seam gate beside the seam audit: 334 model and space pairs whose method in use reduces the model do not keep it intact, every one of them flora ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -224,6 +248,7 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [NPC-WAIST-GEOMETRY-69](NPC-WAIST-GEOMETRY-69.md): Sugar-Lips Habasi's hip and waist are drawn as a stiff flat many-sided plate instead of the body and clothing shape
 - [PRISON-SHIP-TABLE-DARK-TRIANGLE-67](PRISON-SHIP-TABLE-DARK-TRIANGLE-67.md): A large dark triangle lies across the table in the prison ship hold
 - [REDUCE-FALLBACK-UNLOCKS-SEAMS-72](REDUCE-FALLBACK-UNLOCKS-SEAMS-72.md): When the protected seams of an actor model part exceed its face budget, some fallback paths of the reduction drop the seam locks and retry, and the later checks only warn, accept a recorded failure or allow an override
+- [REDUCE-TWO-SIDED-SHEET-KEPT-WHOLE-72](REDUCE-TWO-SIDED-SHEET-KEPT-WHOLE-72.md): Coupled actor reduction: a part whose triangles are all repeated with the opposite winding is never reduced, so the black bear's head keeps its 2,568 faces and the body is cut from 970 faces to 104
 - [ROOM-EFFECT-MODEL-NO-TRIANGLES-66](ROOM-EFFECT-MODEL-NO-TRIANGLES-66.md): A summoning effect model without drawn triangles refused the whole Dome of Sotha Sil room
 - [ROUTED-HULL-NODE-ORDER-33](ROUTED-HULL-NODE-ORDER-33.md): A routed standing hull can start above nodes it reaches; the engine stops with "SV_RecursiveHullCheck: bad node number"
 - [SEAM-AUDIT-IGNORES-RIM-TEARS-54](SEAM-AUDIT-IGNORES-RIM-TEARS-54.md): The seam audit reports meshes with torn rims as ok
@@ -235,6 +260,8 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [TOOL-ALIAS-FRAMES-33](TOOL-ALIAS-FRAMES-33.md): The alias model writer refuses more than 32 frames
 - [TOOL-SIMPLIFY-MANIFOLD-32](TOOL-SIMPLIFY-MANIFOLD-32.md): Mesh reduction can return open or non-manifold meshes
 - [TOWN-PAVEMENT-WEDGE-62](TOWN-PAVEMENT-WEDGE-62.md): A wedge of pavement sticks up from the street in Suran, the same kind of fault as once seen in Balmora
+- [VERDICT-EMBEDDED-LIMB-BODY-RING-72](VERDICT-EMBEDDED-LIMB-BODY-RING-72.md): The actor verdict's width and depth at a cut measure the body's ring, not the limb's, where the limb's faces are a patch of one closed skin
+- [VERDICT-RATIO-ROUNDED-BEFORE-LINE-72](VERDICT-RATIO-ROUNDED-BEFORE-LINE-72.md): Actor geometry verdict: a part kept at 79.96 to 79.99 % of the original's width or depth passes the 80 % line, because the share is rounded to three decimals before the comparison
 - [WEREWOLF-HEAD-NOT-REDUCED-68](WEREWOLF-HEAD-NOT-REDUCED-68.md): The outer-measures reduction leaves the werewolf's head whole at every target and reports that as a pass
 
 Related bugs in other categories:

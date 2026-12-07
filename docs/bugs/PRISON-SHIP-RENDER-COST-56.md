@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 29 October 2026, in v0.0.56-dev1 |
+| Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
+| Last checked | 13 November 2026 01:45 UTC, in v0.0.65, a report |
+| Status reason | Not seen or checked since v0.0.65 (6 releases); the last look: a sighting, 13 November 2026. |
+| Filed | By the maintainer, on 30 October 2026, time not recorded, in v0.0.56 |
+| Closed | Not closed |
 | Where | The opening: the prison ship's hold |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 29 October 2026, in v0.0.56-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.56-dev1 (last seen) |
 | Severity | medium: the first room of every new game is the slowest place the maintainer has seen; it plays, but badly on slower machines |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Character creation (`chargen`) |
 | Playtest version | 2026_10_29_v0.0.56-dev1_full-dev1-arenapit_5406920 |
 | From commit | source 5406920, engine 5406920, CHIM world 5406920 |
 | CHIM engine version | CHIM 0.2.2, engine 5406920, world format 0.11 |
@@ -31,6 +38,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-29 | v0.0.56-dev1 | noticed | 2026_10_29_v0.0.56-dev1_full-dev1-arenapit_5406920 | - | - | - | maintainer | - |
+| 2026-10-30 | v0.0.56 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-31 20:10 +0000 | v0.0.58-dev2 | seen again | - | - | - | - | - | Still slow in Seyda Neen on the Pi 4B stick (2.0 GHz, 32 MB Fast): about 4-5 fps with the Halloween bench scene, while the DoomAttack timedemo on the same stick runs at about 57-60 fps. |
+| 2026-11-13 03:45 +0200 | v0.0.65 | seen again | - | - | - | - | - | measured on the v0.0.65 release map: 26,628 drawn faces, the worst view from the start 23,386 tested (shell 7,997, hammocks 7,504, barrels 3,458); the hammocks' small closed rings and knots drawn as boxes (--room-small-parts) and the shell ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

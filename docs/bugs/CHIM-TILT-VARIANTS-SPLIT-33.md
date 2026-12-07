@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
+| Last checked | 20 October 2026 17:20 UTC, in v0.0.46, a report |
+| Status reason | Not seen or checked since v0.0.46 (25 releases); the last look: a sighting, 20 October 2026. |
+| Filed | By the developer, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | Not closed |
 | Where | Shared variant key (prepare_mesh_bsp._instance_key); CHIM placements store yaw only |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev (last seen) |
 | Severity | high: Ring memory and disk: 22 tilted coda flowers cost 476 KB in the Vivec Temple ring instead of one shared model; island-wide 50,108 placements. |
 | Family | CHIM world streamer (`chim-streamer`) |
+| Feature | Vvardenfell exteriors (`exterior-world`) |
 | CHIM | World format ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source 6a6305f, engine 6a6305f, CHIM world unknown |
@@ -33,6 +40,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-09 | v0.0.33-dev | noticed | source | - | - | - | developer | - |
+| 2026-10-09 | v0.0.33 | seen again | - | - | - | - | - | First: found in the v0.0.33 development line, 39,103 extra model variants on the base island (placements store yaw only) |
+| 2026-10-10 | v0.0.35 | filed | - | - | - | - | the developer | - |
+| 2026-10-19 23:10 +0300 | v0.0.45 | seen again | - | - | - | - | - | v0.0.45 world: 33,426 stored models from 1,400 meshes; 91 % of model bytes are extra copies |
+| 2026-10-20 20:20 +0300 | v0.0.46 | seen again | - | - | - | - | - | v0.0.46 world: 32,714 models from 1,400 meshes, 736 MB (56 % of frame segments); one per mesh about 57 MB; scale-only variants 4,661 (95 MB) split too |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -283,6 +300,7 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 - [IMAGE-ROOM-MAPS-SKIP-PASSES-48](IMAGE-ROOM-MAPS-SKIP-PASSES-48.md): CHIM rooms were installed before the image passes that write a room worldspawn, so CHIM room maps would miss interior sky, hand metadata and cell numbers
 - [OCEAN-APRON-EXPANSION-HEIGHTLESS-68](OCEAN-APRON-EXPANSION-HEIGHTLESS-68.md): The world build stops on an expansion land record without heights next to the open sea
 - [OUTDOOR-DISABLE-NOT-HIDDEN-68](OUTDOOR-DISABLE-NOT-HIDDEN-68.md): Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light
+- [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md): In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full
 - [WORLD-REGION-NAMES-VF-ONLY-64](WORLD-REGION-NAMES-VF-ONLY-64.md): The open-world region directory accepts only Vvardenfell region names
 - [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): The in-game world map covers Vvardenfell only
 

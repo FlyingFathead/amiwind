@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 22 October 2026, in v0.0.48-dev2 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 21 November 2026 01:45 UTC, in v0.0.68-dev3, a report |
+| Status reason | Not seen or checked since v0.0.68-dev3 (3 releases); the last look: a sighting, 21 November 2026. |
+| Filed | By someone not recorded, on 24 October 2026, time not recorded, in v0.0.48 |
+| Closed | Not closed |
 | Where | tools/stair_mesh.py collision_pieces_mesh; config/stair-check-known.json |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 22 October 2026, in v0.0.48-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.48-dev2 (last seen) |
 | Severity | medium: These flights keep method 0's collision, which the check does not prove climbable; nothing is walked any more to prove it |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 | CHIM | Stairs and collision on CHIM worlds ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_21_v0.0.47_clean-public_791771f7 |
 | From commit | source 791771f, engine 791771f, CHIM world 791771f |
@@ -33,6 +40,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-22 | v0.0.48-dev2 | noticed | 2026_10_21_v0.0.47_clean-public_791771f7 | - | - | - | audit | - |
+| 2026-10-23 | v0.0.48-dev2 | seen again | - | - | - | - | - | verify run hull-surface-measure_ff378d73: stair check stops on flora_tree_gl_06 (method 0) and ex_t_slavemarket (method 1), not on the known list; blocks the release CHIM stage |
+| 2026-10-24 | v0.0.48 | filed | - | - | - | - | someone not recorded | - |
+| 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Mournhold's districts, converted by the build's own region path as eleven presented exterior cells (a measurement run, 19 models with flights): two more models keep method 0's collision: the bazaar cart ... |
+| 2026-11-21 03:45 +0200 | v0.0.68-dev3 | seen again | - | - | - | - | - | Nine more Solstheim meshes (a door, a steam machine, two barrow tombs, three colony buildings, the colony pier and a bridge) join the list of meshes whose stairs keep their original collision for now. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

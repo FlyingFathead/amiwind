@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 27 November 2026, in v0.0.69-dev6 |
+| Status | Open, since 27 November 2026, in v0.0.69-dev6 |
+| Last checked | 27 November 2026 21:35 UTC, in v0.0.69-dev7, a report |
+| Status reason | Fixed in source in v0.0.69-dev9 (381a2f19), 28 November 2026; not in a release yet. |
+| Filed | By a build check, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | Not closed |
 | Where | The debug combat playground (Vivec Arena): ranged fighters placed by dbgmode combat |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 November 2026, in v0.0.69-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev6 (last seen) |
 | Severity | medium: ranged combat cannot be checked in the playground: every ranged fighter falls back to hand to hand at once |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | AmiWind's extras: the arena, DemoWind and the other additions of our own (`extras`) |
 | Playtest version | v0.0.69-dev6 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -29,6 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.69-dev9 (381a2f19) | 2026-11-28 | gate 13801 | Ranged fighters shoot the rounds their records carry, the combat playground's too; out of rounds they take up their best melee weapon by the original's rating, or put the weapon away and fight hand to hand (a creature with its own attacks); rounds taken or given during a fight are counted, so an added round brings the bow back |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-27 | v0.0.69-dev6 | filed | - | - | - | - | a build check | - |
+| 2026-11-27 | v0.0.69-dev6 | noticed | v0.0.69-dev6 | - | - | - | test | - |
+| 2026-11-27 23:35 +0200 | v0.0.69-dev7 | seen again | - | - | - | - | - | Seen again on v0.0.69-dev7: the arena's ranged fighters still start with no rounds, and once out of rounds they strike with the bow or crossbow still in their hand instead of putting it away for a melee weapon or their fists. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

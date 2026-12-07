@@ -16,7 +16,10 @@ Usage:
                          --severity S --severity-reason TEXT --family KEY
                          [--found-date YYYY-MM-DD] [--reproduction R] [--related ID...]
                          [--status TEXT] [--tag T...] [--chim PART] [build options]
-                                add an open bug (its report page is made by the tool, from the entry)
+                         [--map JSON] [--coordinates JSON] [--clicked-on JSON] [--feature KEY]
+                                add an open bug (its report page is made by the tool, from the entry);
+                                --feature names its row of docs/complete-game.json, required for an entry
+                                filed on or after FEATURE_REQUIRED_FROM
   bug_register.py set ID [--state open|fixed|closed] [--fixed-in V] [--status TEXT]
                          [--owner-accepted V|none] [--tag T...] [any fact option of add]
                          [--duplicate-of ID] [--persists-in V...] [--chim PART] [build options]
@@ -28,9 +31,40 @@ Build options (the build a bug was found in, docs/bugs/README.md "Found in build
   --build-name N --source-commit C --engine-commit C --world-commit C|none
   --chim-version V|none --chim-format F|none --unknown-reason TEXT --build-note TEXT
                                 set or override single values ("unknown" needs a reason)
-  bug_register.py report ID --version V --at "YYYY-MM-DD HH:MM +ZZZZ" [--note TEXT]
-                                add a report line (found or reported again); two or more make the bug
-                                PERSISTING (heading on its page, own section in the register and tracker)
+  bug_register.py set ID --state fixed|closed --role ROLE --approved yes|no|not-asked [--closed-in V]
+                         [--commit SHA] [--gate N] [--reason KIND [--reason-of ID]] [--reason-note T]
+                                the Closed record (docs/bugs/README.md "Status"): who closed it (a role),
+                                when (UTC, now), the version, the maintainer's approval and the explanation
+                                (fixed; or not-a-bug, duplicate, superseded, outdated)
+  bug_register.py set ID --reason cannot-reproduce|not-enough-information|reported-not-reproduced
+                         --reason-at AT --reason-version V [--reason-note T]   the judgement of an open bug
+  bug_register.py set ID [--map JSON] [--coordinates JSON] [--clicked-on JSON]
+                                the place, as the debug HUD shows it; "Clicked on" is the target clicked in
+                                the debug HUD (insert if applicable / available)
+  bug_register.py reopen ID --version V --at AT --role ROLE [--seen-in BUILD] [--commit SHA] [--what T]
+                         [--map JSON] [--coordinates JSON] [--clicked-on JSON] [--by CAUSE] [--note T]
+                                a fixed or closed bug came back: the next reopening is appended (its window
+                                from the closing to the commit it was seen at) and the Closed record moves
+                                into the closed history; nothing is ever rewritten
+  bug_register.py regressions [--json]
+                                every entry that came back, each reopening with its window and the entry's
+                                regression guard (or "no guard")
+  bug_register.py append-only --base REF [--git "CMD"]
+                                refuse a reopening or a closed-history record of REF that was changed or
+                                removed (both lists only grow)
+  bug_register.py report ID --version V --at "YYYY-MM-DD HH:MM +ZZZZ" [--note TEXT] [--build NAME]
+                         [--who WHO] [--map JSON] [--coordinates JSON] [--clicked-on JSON]
+                                add a report line (found or reported again; where, by whom); two or more
+                                make an open bug PERSISTING (heading on its page, own section in the
+                                register and tracker); a fixed or closed page says "Reported N times before"
+  bug_register.py checked ID --at AT --version V --how "in play"|"a test"|"a build"|"a report" --seen yes|no
+                                the newest look at the fault (the Last checked row)
+  bug_register.py backfill-since [--git "CMD"] [--no-history]
+                                fill the Filed record of every entry and the Closed record of every fixed and
+                                closed one from its own data and the register's git history ("not recorded"
+                                where they have none), turn the old regressions lists into reopenings, and
+                                write every regression guard from the look book and the REGRESSION markers;
+                                idempotent; prints what it wrote and the counts
   bug_register.py backfill FILE [--overwrite] [--pages]
                                 merge facts from a JSON list of records (same keys as
                                 bugs.json) into the register: fills missing facts only
@@ -40,6 +74,12 @@ Build options (the build a bug was found in, docs/bugs/README.md "Found in build
                                 link two entries both ways as a probable variant of the same fault
                                 or as possibly related (also inside one family); both pages show it
                                 under "Possibly related"; linking again changes the kind and reason
+  bug_register.py set ID --feature KEY|none
+                                the row of docs/complete-game.json it belongs to (a feature, a part or an
+                                outside part), shown in the Feature row under Family
+  bug_register.py feature --from FILE
+                                link many entries at once: FILE is a JSON object {"ID": "KEY", ...}; an
+                                unknown ID or a key that names no row refuses the whole file
   bug_register.py lock --hold [--max-seconds N] | lock --status
                                 hold the register lock of this checkout until standard input
                                 closes (prints "LOCKED <token>"; a command run with that token in
@@ -51,12 +91,14 @@ archives are written by compare-and-swap (the file read is checked again just be
 through a temporary file that is moved into place.
 
 Schema (docs/bugs/bugs.schema.json): a list of objects, one per bug, unique "id"; "state" is
-open, fixed (a correction shipped in "fixed_in" with verification) or closed (not a bug,
-duplicate or superseded; say why in "status"). Bugs found from v0.0.30 on (ID suffix 30 or
+open, fixed (a correction shipped in "fixed_in" with verification) or closed (not a bug, a
+duplicate, superseded or outdated); every entry carries its "filed" record, a fixed or closed one its
+"closed" record; "closed_history" and "reopenings" only grow. Bugs found from v0.0.30 on (ID suffix 30 or
 higher) must carry every fact field (FACTS). Families: docs/bugs/families.json. Rules and the
 report template: docs/bugs/README.md.
 """
 import argparse
+import collections
 import datetime
 import errno
 import hashlib
@@ -146,8 +188,18 @@ FIELDS = {'id': str, 'title': str, 'state': str, 'fixed_in': (str, type(None)),
 # Facts every bug found from v0.0.30 on must carry (project requirement, 9 October 2026).
 FACTS = ('reported_by', 'found_date', 'found_in', 'where', 'reproduction', 'duplicate_of', 'persists_in',
          'severity', 'severity_reason', 'family', 'related')
-OPTIONAL = ('tags', 'chim', 'build', 'reports', 'platform', 'platform_reason', 'waiting_on', 'deferred', 'regressions',
-            'fix_commit', 'fixed_date', 'todo', 'closure', 'history', 'links')
+OPTIONAL = ('tags', 'chim', 'build', 'reports', 'platform', 'platform_reason', 'waiting_on', 'deferred',
+            'fix_commit', 'fixed_date', 'todo', 'closure', 'history', 'links',
+            # REGISTER-STATUS-SINCE-NOT-SHOWN-72, REGISTER-COORDINATES-ROW-72, REGISTER-REGRESSIONS-UNIFIED-72 (5 December
+            # 2026): the Filed and Closed records, the closed history and the reopenings (the old regressions lists),
+            # an open bug's judgement, the last check, the place, the regression guard
+            'filed', 'closed', 'closed_history', 'reopenings', 'status_reason', 'last_checked', 'map', 'coordinates',
+            'clicked_on', 'guard',
+            # TRACKER-FEATURE-LINKING-72 (5 December 2026): the row of docs/complete-game.json the entry belongs to
+            'feature',
+            # the old regressions list: kept by every write (never dropped), refused by the check until backfill-since
+            # has turned it into reopenings
+            'regressions')
 # POSSIBLY RELATED (TRACK-POSSIBLY-RELATED-LINKS-69, 26 November 2026): "links" {OTHER-ID: {"kind": "variant" |
 # "related", "why": one line}} names entries that are probably the same fault seen another way ("variant") or that may
 # share its cause ("related"), also inside one family, where "related" is refused because the family list already
@@ -242,6 +294,138 @@ DEV_LINE_RE = re.compile(r'^v\d+\.\d+\.\d+-dev$')
 MONTHS = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
           'November', 'December')
 ORDER = {'open': 0, 'fixed': 1, 'closed': 2}
+
+# THE STATUS ROWS (REGISTER-STATUS-SINCE-NOT-SHOWN-72, decided for the project on 5 December 2026): three rows head every
+# report page's facts table, and Status and Last checked are columns of docs/BUGS.md; all are generated from typed
+# fields only, never from the free-text status:
+#   Status         Open | Fixed | Closed | Unknown (kind), since D, in V. The stored state stays open, fixed or closed
+#                  (every tool reads it); an Unknown entry is an open one and counts as open everywhere, never as
+#                  closed. Unknown always names its kind (UNKNOWN_WORDS; plain "Unknown" is never shown): Unknown
+#                  (stale) for an open entry with no sighting and no check in the last STALE_RELEASES releases, Unknown
+#                  (cannot reproduce) and Unknown (not enough information) for a judged one. A newer sighting or check
+#                  makes it Open again; a closing makes it Fixed or Closed. Derived when the pages are rendered, never
+#                  stored or typed.
+#   Last checked   the newest look at it: the date and the UTC time ("time not recorded" for a date alone), the version
+#                  and how (in play, a test, a build, a report); "Not checked since it was reported" when there is none.
+#   Status reason  a kind of REASON_KINDS, then one line of detail.
+#   Filed          who filed it (a role), when (UTC) and in which version: the "filed" record of every entry.
+#   Closed         who closed it, when, in which version, whether the maintainer approved it and the explanation (fixed,
+#                  not a bug, a duplicate of X, superseded by X, outdated, not recorded): the "closed" record of a fixed
+#                  or closed entry. Fixed and Closed in the Status row are "since" this record.
+#   Reopened       one line per reopening, oldest first (only when there is one).
+# THE FILING AND THE CLOSING ARE TWO RECORDS, AND THE CLOSINGS AND REOPENINGS ONLY GROW (5 December 2026): a reopen
+# appends the next entry of "reopenings" (when, version, who, seen in, the closing it reopens, the regression window from
+# that closing's commit to the commit it was seen at, where, what) and moves the "closed" record into "closed_history" in
+# the same write; neither list is ever edited (bug_register.py append-only). A record written at the change carries the
+# UTC time (YYYY-MM-DDTHH:MMZ), the role and the version; an old one backfilled from the data carries a date alone ("time
+# not recorded") or "unknown", and "not-recorded" for who. The maintainer's approval is yes, no, not-asked; its private
+# reference stays in the private trackers, never here. An open entry may carry a judged status_reason
+# (reported-not-reproduced, cannot-reproduce, not-enough-information) with its date and version, and last_checked, a
+# look at the game that did or did not see the fault. Unknown is for open entries only. The labels are kept here once
+# ("Last checked" decided for the project the same day).
+STATUS_LABEL, CHECKED_LABEL, REASON_LABEL = 'Status', 'Last checked', 'Status reason'
+FILED_LABEL, CLOSED_LABEL, REOPENED_LABEL = 'Filed', 'Closed', 'Reopened'
+STATUS_ROWS = (STATUS_LABEL, CHECKED_LABEL, REASON_LABEL, FILED_LABEL, CLOSED_LABEL)
+STALE_RELEASES = 3
+# THE ONE RULE FOR A STALE OPEN ENTRY (no sighting and no check in the last STALE_RELEASES releases): its Status shows
+# Unknown (True) or Open with the staleness in its Last checked and Status reason rows (False). Derived when the pages
+# are rendered, never stored: changing it costs one render (bug_register.py render), no backfill.
+STALE_IS_UNKNOWN = True
+NOT_RECORDED = 'not-recorded'
+ROLES = (('maintainer', 'the maintainer'), ('developer', 'the developer'), ('worker', 'a worker'),
+         ('build-check', 'a build check'), ('tester', 'a tester'))
+ROLE_KEYS = tuple(k for k, _ in ROLES)
+APPROVALS = (('yes', 'approved by the maintainer'), ('no', 'not approved by the maintainer yet'),
+             ('not-asked', 'the maintainer was not asked'), (NOT_RECORDED, 'the maintainer\'s approval not recorded'))
+APPROVAL_KEYS = tuple(k for k, _ in APPROVALS if k != NOT_RECORDED)
+# the explanation of a closing: a fixed entry's is "fixed"; a closed one's one of the rest
+CLOSE_KINDS = (('fixed', 'fixed'), ('not-a-bug', 'not a bug'), ('duplicate', 'a duplicate'), ('superseded', 'superseded'),
+               ('outdated', 'outdated, what it was about was replaced or removed'), (NOT_RECORDED, 'not recorded'))
+CLOSE_KIND_KEYS = tuple(k for k, _ in CLOSE_KINDS)
+FILED_KEYS = {'by', 'at', 'version', 'source'}
+CLOSED_KEYS = {'by', 'at', 'version', 'approved', 'why', 'commit', 'gate', 'source'}
+WHY_KEYS = {'kind', 'of', 'note'}
+REOPEN_KEYS = {'n', 'at', 'version', 'by', 'seen_in', 'was', 'closing', 'window', 'map', 'coordinates', 'clicked_on',
+               'what', 'cause', 'source'}
+REOPEN_WAS = ('fixed', 'closed', 'closed internally')
+WINDOW_KEYS = ('closed_version', 'closed_commit', 'seen_version', 'seen_commit')
+# where a backfilled record's values came from (bug_register.py backfill-since); a record written at the change has none
+RECORD_SOURCES = ('register history', 'closure step', 'report facts', 'regressions list', 'history line')
+UTC_AT_RE = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$')
+COMMIT_IN_RE = re.compile(r'\(([0-9a-f]{7,40})\b')
+# reported_by -> the role that filed it (a review, an audit or an unknown reporter names no role)
+REPORTER_ROLE = {'owner': 'maintainer', 'developer': 'developer', 'test': 'build-check', 'build': 'build-check',
+                 'ci': 'build-check'}
+# kind: (group, the label the pages show). Groups: open, fix (a fix on its way or done), closed, unknown.
+REASON_KINDS = {'seen-in-newest': ('open', 'seen in a recent build'),
+                'reported-not-reproduced': ('open', 'reported, not reproduced at the last check'),
+                'came-back': ('open', 'came back after its fix'),
+                'fixed-in-source': ('fix', 'fixed in source, not in a release yet'),
+                'fixed-shipped': ('fix', 'the fix shipped, not confirmed in play yet'),
+                'fixed-confirmed': ('fix', 'the fix is confirmed'),
+                'not-a-bug': ('closed', 'not a bug'),
+                'duplicate': ('closed', 'a duplicate'),
+                'superseded': ('closed', 'superseded'),
+                'outdated': ('closed', 'outdated: what it was about was replaced or removed'),
+                'not-recorded': ('closed', 'not recorded when it was closed'),
+                'stale': ('unknown' if STALE_IS_UNKNOWN else 'open',
+                          'not seen or checked in the last %d releases' % STALE_RELEASES),
+                'cannot-reproduce': ('unknown', 'cannot be reproduced'),
+                'not-enough-information': ('unknown', 'not enough information to check it')}
+CLOSED_KINDS = tuple(k for k, (g, _) in REASON_KINDS.items() if g == 'closed')
+# THE STATUS WORD OF AN UNKNOWN ENTRY NAMES ITS KIND (decided for the project, 5 December 2026); the register's counts
+# and tables keep the stale ones apart from the judged ones (status_group)
+UNKNOWN_WORDS = {'stale': 'Unknown (stale)', 'cannot-reproduce': 'Unknown (cannot reproduce)',
+                 'not-enough-information': 'Unknown (not enough information)'}
+# an open entry stores only a judgement (with its date and version); every other kind is derived from the typed data
+JUDGED_KINDS = ('reported-not-reproduced', 'cannot-reproduce', 'not-enough-information')
+REASON_OF_KINDS = ('duplicate', 'superseded')          # "of" names the original, or what replaced it
+REASON_KEYS = {'kind', 'note', 'at', 'version'}            # a judgement of an open entry (JUDGED_KINDS)
+SINCE_UNKNOWN = 'unknown'
+CHECK_HOWS = ('in play', 'a test', 'a build', 'a report')
+CHECK_KEYS = {'at', 'version', 'how', 'seen', 'note'}
+# a confirmed closure step is a look at the game in which the fault was not seen
+CHECK_STAGES = {'confirmed in play': 'in play', 'confirmed by the maintainer': 'in play',
+                'confirmed by a tester': 'in play', 'confirmed by a build': 'a build', 'confirmed by a test': 'a test'}
+# the release dates the Status row counts with: the release notes' own date lines (docs/releases/notes/RELEASE-v*.md);
+# a new release note can turn an open entry Unknown, so a release renders the register (bug_register.py render)
+NOTES_DIR = ROOT / 'docs' / 'releases' / 'notes'
+NOTE_NAME_RE = re.compile(r'^RELEASE-(v\d+\.\d+\.\d+(?:-[a-z]+\d*)?)\.md$')
+NOTE_DATE_LINE_RE = re.compile(r'^(?:Release|Development snapshot|Release candidate)\b')
+FINAL_RE = re.compile(r'^v\d+\.\d+\.\d+$')
+# THE PLACE (REGISTER-COORDINATES-ROW-72, 5 December 2026): "map" is the map the engine loaded (its internal id, interior
+# or exterior, the game it comes from, its file), "coordinates" what the debug HUD (`dbg hud on`) shows: the global and
+# local position, the compass heading and the pitch of the camera (P:), the cell, the region, the object aimed at, and
+# where the numbers came from. Both are optional and typed; the page shows "not recorded" without them, never a guess.
+MAP_KEYS = {'id', 'type', 'game', 'file'}
+MAP_TYPES = ('interior', 'exterior')
+MAP_GAMES = (('base', 'the base game'), ('tribunal', 'Tribunal'), ('bloodmoon', 'Bloodmoon'))
+MAP_ID_RE = re.compile(r'^[a-z0-9_][a-z0-9_-]{0,63}$')
+MAP_FILE_RE = re.compile(r'^[A-Za-z0-9_][A-Za-z0-9_./-]{0,199}$')
+COORD_KEYS = {'global_xyz', 'local_xyz', 'heading', 'pitch', 'cell', 'region', 'aim', 'source'}
+COORD_SOURCES = (('hud', 'a picture\'s debug HUD'), ('console', 'the console'), ('save', 'a save'),
+                 ('session', 'a session report'), ('journey', 'a journey report'))
+AIM_KEYS = {'name', 'record', 'ref'}
+# WHAT WAS LEFT-CLICKED IN `dbg hud on` MODE (the maintainer's decision, 5 December 2026: "insert if applicable /
+# available"): the HUD pins the clicked target (engine aw_inspect.c: the PINNED line, its class and name, the source
+# record id and reference, the model, its placement). "clicked_on" is optional and typed, on the entry and on each
+# sighting and return; every field of it is optional, and it is never required.
+CLICKED_KEYS = {'record', 'name', 'ref', 'entity', 'model', 'position', 'lines'}
+CLICKED_LINES_MAX, CLICKED_LINE_LEN = 10, 128
+OPTIONAL_PLACE = 'insert if applicable / available'
+# a register tool whose add takes the place (--map, --coordinates, --clicked-on): the intake reads this marker
+ADD_TAKES_PLACE = True
+COMPASS =('N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW')       # the HUD's compass letters (engine aw_hud.c)
+# A sighting (a report line) may say where and by whom it was seen (REGISTER-REGRESSIONS-UNIFIED-72).
+REPORT_KEYS = {'version', 'at', 'note', 'build', 'map', 'coordinates', 'clicked_on', 'who'}
+SIGHTING_WHO = ('maintainer', 'tester', 'developer', 'journey', 'session', 'build', 'gate', 'test', 'review', 'audit', 'ci',
+                'unknown')
+# THE REGRESSION GUARD (REGISTER-REGRESSIONS-UNIFIED-72): "guard" names what keeps an entry from coming back, its look book
+# pages (tests/lookbook/pages.json) and the tests its REGRESSION markers in the code name; both ways: a page or marker
+# naming the entry is on its guard, and its guard names nothing else (guard_problems; backfill-since keeps them equal).
+GUARD_KEYS = {'lookbook', 'tests'}
+LOOKBOOK_PAGE_RE = re.compile(r'^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$')
+GUARD_TEST_RE = re.compile(r'^tests/test[a-z0-9_]*\.py(?:::[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)?$')
 
 # ONE WRITER AT A TIME, NEVER FROM AN OLD COPY (REGISTER-CONCURRENT-WRITE-LOST-67, 26 November 2026). Two commands that
 # each loaded bugs.json, changed it and wrote it back lost the earlier command's change whenever several jobs filed into
@@ -876,14 +1060,29 @@ def ensure_pages(bugs, pages=None):
     return made
 
 
+def list_layout(text):
+    """(indent, line ending) of a JSON list file as its own text shows them: the indent is the white space before its
+    first element line (one space when it has none), the line ending CRLF when the text holds one. A rewrite of
+    tools/release-files.json keeps both, so a page added is one added line (REGISTER-LIST-PAGES-REINDENT-72: the list
+    in the one-space form, written back with an indent of two, changed all of its 6,777 lines and blocked a merge)."""
+    newline = '\r\n' if '\r\n' in text else '\n'
+    for line in text.split(newline)[1:]:
+        body = line.lstrip(' \t')
+        if body and not body.startswith(']'):
+            return line[:len(line) - len(body)] or ' ', newline
+    return ' ', newline
+
+
 def list_pages(bugs, root=None):
     """List every report page in tools/release-files.json (the gate stages only that list), each in its sorted place
-    inside the run of docs/bugs/<ID>.md lines. Returns the paths added."""
+    inside the run of docs/bugs/<ID>.md lines, in the file's own indent and line ending (list_layout). Returns the
+    paths added."""
     root = ROOT if root is None else root
     listing = root / 'tools' / 'release-files.json'
     if not listing.is_file():
         return []
-    files = json.loads(listing.read_text(encoding='utf-8'))
+    text = listing.read_bytes().decode('utf-8')
+    files = json.loads(text)
     have = set(files)
     added = []
     for path in sorted('docs/' + b['report'] for b in bugs if isinstance(b, dict) and b.get('report')):
@@ -897,7 +1096,9 @@ def list_pages(bugs, root=None):
         have.add(path)
         added.append(path)
     if added:
-        write_file(listing, json.dumps(files, indent=2) + '\n', root=root)
+        indent, newline = list_layout(text)
+        body = json.dumps(files, indent=indent)
+        write_file(listing, (body.replace('\n', newline) if newline != '\n' else body) + newline, root=root)
     return added
 
 
@@ -954,7 +1155,9 @@ def image_problems(bugs, pages=None, images=None, media=None):
     return errors
 
 
-def validate(bugs, families=None):
+def validate(bugs, families=None, features=None):
+    """Every problem of the register. FEATURES is the {key: name} of the rows of docs/complete-game.json (default read
+    from the checkout: feature_rows())."""
     errors = []
     if not isinstance(bugs, list):
         return ['bugs.json must be a list']
@@ -962,6 +1165,8 @@ def validate(bugs, families=None):
         families = {f['key'] for f in load_families()}
     elif not isinstance(families, set):
         families = {f['key'] for f in families}
+    if features is None:
+        features = feature_rows()
     ids = {b.get('id') for b in bugs if isinstance(b, dict)}
     seen = set()
     by_id = {}
@@ -981,9 +1186,19 @@ def validate(bugs, families=None):
                 errors.append('%s: reports must be a non-empty list' % where)
             else:
                 for r in reports:
-                    if not isinstance(r, dict) or set(r) - {'version', 'at', 'note'} or not {'version', 'at'} <= set(r)                             or not REPORT_VERSION_RE.match(str(r.get('version')))                             or not REPORT_AT_RE.match(str(r.get('at')))                             or ('note' in r and not _line_ok(r['note'], 200000)):
+                    if not isinstance(r, dict) or set(r) - REPORT_KEYS or not {'version', 'at'} <= set(r) \
+                            or not REPORT_VERSION_RE.match(str(r.get('version'))) \
+                            or not REPORT_AT_RE.match(str(r.get('at'))) \
+                            or ('note' in r and not _line_ok(r['note'], 200000)) \
+                            or ('build' in r and not _line_ok(r['build'], 200)) \
+                            or ('who' in r and r['who'] not in SIGHTING_WHO):
                         errors.append('%s: each report needs version (vX.Y.Z[-devN]) and at (YYYY-MM-DD HH:MM +ZZZZ, '
-                                      'or a date alone), optional one-line note' % where)
+                                      'or a date alone), optional one-line note and build, who (one of %s), map, '
+                                      'coordinates and clicked_on' % (where, ', '.join(SIGHTING_WHO)))
+                        break
+                    bad = [p for k, check in PLACE_CHECKS if k in r for p in place_problems(k, r[k], check)]
+                    if bad:
+                        errors += ['%s: report of %s: %s' % (where, r['at'], p) for p in bad]
                         break
                 ats = [str(r.get('at')) for r in reports if isinstance(r, dict)]
                 if ats != sorted(ats):
@@ -1035,10 +1250,14 @@ def validate(bugs, families=None):
         errors += validate_build(b, where)
         errors += validate_platform(b, where)
         errors += validate_waiting(b, where)
-        errors += validate_regressions(b, where)
+        errors += validate_reopenings(b, where)
         errors += validate_closure(b, where)
         errors += validate_history(b, where)
         errors += validate_links(b, ids, where)
+        errors += validate_status(b, ids, where)
+        errors += validate_place(b, where)
+        errors += validate_guard(b, where)
+        errors += validate_feature(b, features, where)
     for b in by_id.values():
         for other_id, lk in (b.get('links') or {}).items() if isinstance(b.get('links'), dict) else ():
             other = by_id.get(other_id)
@@ -1124,6 +1343,541 @@ def links_section(b, by_id):
     return out + ['']
 
 
+# ------------------------------------------------------------------------------------------------- the since fields
+def _date_ok(d):
+    """A real calendar date YYYY-MM-DD."""
+    if not isinstance(d, str) or not DATE_RE.match(d):
+        return False
+    try:
+        datetime.date.fromisoformat(d)
+        return True
+    except ValueError:
+        return False
+
+
+def _at_ok(at):
+    """A report time: YYYY-MM-DD HH:MM +ZZZZ, or a date alone (REPORT_AT_RE), on a real date."""
+    return isinstance(at, str) and bool(REPORT_AT_RE.match(at)) and _date_ok(at[:10])
+
+
+def _record_at_ok(at):
+    """A record's time: YYYY-MM-DDTHH:MMZ (UTC, written at the change), a date alone (time not recorded) or unknown."""
+    return isinstance(at, str) and (bool(UTC_AT_RE.match(at)) and _date_ok(at[:10]) or _date_ok(at)
+                                    or at == SINCE_UNKNOWN)
+
+
+def _record_version_ok(v):
+    return isinstance(v, str) and (v == SINCE_UNKNOWN or bool(REPORT_VERSION_RE.match(v)))
+
+
+def _commit_ok(c):
+    return isinstance(c, str) and (c == SINCE_UNKNOWN or bool(FIX_COMMIT_RE.match(c)))
+
+
+def _timed(at):
+    return isinstance(at, str) and bool(UTC_AT_RE.match(at))
+
+
+def _at_change(r):
+    """Written by the tool at the change: the UTC time and no backfill source."""
+    return _timed(r.get('at')) and 'source' not in r
+
+
+def validate_record(kind, r, ids, where, me=None):
+    """A "filed" or "closed" record (a closed_history entry without its n). One written at the change (its at carries the
+    UTC time) names the role, the version and, for a closing, the maintainer's approval; one backfilled from older data
+    may say not-recorded for who and unknown for when and the version."""
+    keys = FILED_KEYS if kind == 'filed' else CLOSED_KEYS
+    need = {'by', 'at', 'version'} | ({'approved', 'why'} if kind == 'closed' else set())
+    if not isinstance(r, dict) or set(r) - keys or need - set(r):
+        return ['%s: %s is {%s; optional %s}' % (where, kind, ', '.join(sorted(need)), ', '.join(sorted(keys - need)))]
+    errors = []
+    if r['by'] not in ROLE_KEYS + (NOT_RECORDED,):
+        errors.append('%s: %s by is a role, one of %s (or %s in a backfilled record)' % (
+            where, kind, ', '.join(ROLE_KEYS), NOT_RECORDED))
+    if not _record_at_ok(r['at']):
+        errors.append('%s: %s at is YYYY-MM-DDTHH:MMZ (UTC), a date YYYY-MM-DD (time not recorded) or unknown'
+                      % (where, kind))
+    if not _record_version_ok(r['version']):
+        errors.append('%s: %s version is a version like v0.0.72-dev5, or unknown' % (where, kind))
+    if 'source' in r and r['source'] not in RECORD_SOURCES:
+        errors.append('%s: %s source is one of %s' % (where, kind, ', '.join(RECORD_SOURCES)))
+    if _at_change(r) and (r['by'] == NOT_RECORDED or r['version'] == SINCE_UNKNOWN):
+        errors.append('%s: a %s record written at the change (its at has the UTC time) names the role and the version'
+                      % (where, kind))
+    if kind != 'closed':
+        return errors
+    if r['approved'] not in APPROVAL_KEYS + (NOT_RECORDED,):
+        errors.append('%s: closed approved is one of %s' % (where, ', '.join(APPROVAL_KEYS)))
+    elif _at_change(r) and r['approved'] == NOT_RECORDED:
+        errors.append('%s: a closing written at the change says whether the maintainer approved it (%s)'
+                      % (where, ', '.join(APPROVAL_KEYS)))
+    elif r['by'] == 'maintainer' and r['approved'] != 'yes':
+        errors.append('%s: a closing by the maintainer is approved by him: approved yes' % where)
+    w = r['why']
+    if not isinstance(w, dict) or set(w) - WHY_KEYS or w.get('kind') not in CLOSE_KIND_KEYS:
+        errors.append('%s: closed why is {"kind": %s, "of": ID for a duplicate or a superseded one, optional one-line '
+                      '"note"}' % (where, ' | '.join(CLOSE_KIND_KEYS)))
+    else:
+        of = w.get('of')
+        if w['kind'] in REASON_OF_KINDS:
+            if w['kind'] == 'duplicate' and of is None:
+                errors.append('%s: a duplicate names its original in why "of"' % where)
+            elif of is not None and (not isinstance(of, str) or of not in ids or of == me):
+                errors.append('%s: why "of" must name another registered ID' % where)
+        elif 'of' in w:
+            errors.append('%s: only a duplicate or a superseded closing names "of"' % where)
+        if 'note' in w and not _line_ok(w['note'], 600):
+            errors.append('%s: why note must be one line without | (600 characters at most)' % where)
+    if 'commit' in r and not (isinstance(r['commit'], str) and FIX_COMMIT_RE.match(r['commit'])):
+        errors.append('%s: closed commit is a git commit id of 7 to 40 lowercase hex characters' % where)
+    if 'gate' in r and not (isinstance(r['gate'], int) and not isinstance(r['gate'], bool) and r['gate'] > 0):
+        errors.append('%s: closed gate is the number of the gate that passed the fix' % where)
+    return errors
+
+
+def validate_status(b, ids, where):
+    """The Filed record (every entry), the Closed record (fixed and closed entries; never on an open one), the closed
+    history (numbered 1, 2, 3 ...), an open entry's judgement and last_checked (REGISTER-STATUS-SINCE-NOT-SHOWN-72)."""
+    errors = []
+    st = b.get('state')
+    if 'filed' not in b:
+        errors.append('%s: every entry carries its filed record {by, at, version} (tools/bug_register.py backfill-since '
+                      'fills it from the data, "not recorded" where it has none)' % where)
+    else:
+        errors += validate_record('filed', b['filed'], ids, where, b.get('id'))
+    if st in ('fixed', 'closed'):
+        if 'closed' not in b:
+            errors.append('%s: a %s entry carries its closed record {by, at, version, approved, why} (set --state %s '
+                          '--role ROLE --approved yes|no|not-asked; backfill-since for an old one)' % (where, st, st))
+        else:
+            errs = validate_record('closed', b['closed'], ids, where, b.get('id'))
+            errors += errs
+            if not errs:
+                why = b['closed']['why']
+                if st == 'fixed' and why['kind'] != 'fixed':
+                    errors.append('%s: the explanation of a fixed entry\'s closing is "fixed"' % where)
+                elif st == 'closed' and why['kind'] == 'fixed':
+                    errors.append('%s: a closed entry was not fixed (a fix is the state fixed): its explanation is one '
+                                  'of %s' % (where, ', '.join(k for k in CLOSE_KIND_KEYS if k != 'fixed')))
+                if st == 'closed' and b.get('duplicate_of') and (why['kind'] != 'duplicate'
+                                                                  or why.get('of') != b['duplicate_of']):
+                    errors.append('%s: a closed duplicate (duplicate_of %s) has the explanation duplicate of %s' % (
+                        where, b['duplicate_of'], b['duplicate_of']))
+                rs = b.get('reopenings') if isinstance(b.get('reopenings'), list) else []
+                last = rs[-1].get('at') if rs and isinstance(rs[-1], dict) else None
+                at = b['closed']['at']
+                if last and at != SINCE_UNKNOWN and last != SINCE_UNKNOWN and (
+                        _utc(at)[:10] < _utc(last)[:10] if not (_timed(at) and _timed(last)) else _utc(at) < _utc(last)):
+                    errors.append('%s: the entry came back on %s after this closing (%s): it is open until it is closed '
+                                  'again' % (where, last, at))
+    elif 'closed' in b:
+        errors.append('%s: only a fixed or closed entry has a closed record (a reopen moves it into closed_history)'
+                      % where)
+    hist = b.get('closed_history')
+    if hist is not None:
+        if not isinstance(hist, list) or not hist:
+            errors.append('%s: closed_history must be a non-empty list' % where)
+        else:
+            for i, h in enumerate(hist, 1):
+                if not isinstance(h, dict) or h.get('n') != i:
+                    errors.append('%s: closed_history is numbered n = 1, 2, 3 ... in order, with no gap' % where)
+                    break
+                errors += validate_record('closed', {k: v for k, v in h.items() if k != 'n'}, ids,
+                                          '%s closed_history %d' % (where, i), b.get('id'))
+    sr = b.get('status_reason')
+    if sr is not None:
+        if st != 'open':
+            errors.append('%s: only an open entry stores a status_reason (a judgement); a closing\'s explanation is in '
+                          'its closed record' % where)
+        elif not isinstance(sr, dict) or set(sr) - REASON_KEYS or sr.get('kind') not in JUDGED_KINDS:
+            errors.append('%s: status_reason is {"kind": %s, "at", "version", optional one-line "note"}' % (
+                where, ' | '.join(JUDGED_KINDS)))
+        elif not (_at_ok(sr.get('at')) and REPORT_VERSION_RE.match(str(sr.get('version')))):
+            errors.append('%s: a judged status_reason (%s) carries "at" (YYYY-MM-DD, or with HH:MM +ZZZZ) and "version"'
+                          % (where, sr['kind']))
+        elif 'note' in sr and not _line_ok(sr['note'], 600):
+            errors.append('%s: status_reason note must be one line without | (600 characters at most)' % where)
+    lc = b.get('last_checked')
+    if lc is not None and not (isinstance(lc, dict) and not set(lc) - CHECK_KEYS
+                               and {'at', 'version', 'how', 'seen'} <= set(lc) and _at_ok(lc['at'])
+                               and REPORT_VERSION_RE.match(str(lc['version'])) and lc['how'] in CHECK_HOWS
+                               and isinstance(lc['seen'], bool) and ('note' not in lc or _line_ok(lc['note'], 600))):
+        errors.append('%s: last_checked is {"at": YYYY-MM-DD[ HH:MM +ZZZZ], "version", "how": %s, "seen": true or '
+                      'false, optional one-line "note"}' % (where, ' | '.join(CHECK_HOWS)))
+    return errors
+
+
+# ---------------------------------------------------------------------------------------------------------- the place
+def _number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and abs(v) != float('inf')
+
+
+def _whole(v, low, high):
+    return isinstance(v, int) and not isinstance(v, bool) and low <= v <= high
+
+
+def _cell_ok(text, limit):
+    return _line_ok(text, limit) and '`' not in text
+
+
+def map_problems(m):
+    """The map the engine loaded: {"id", optional "type", "game", "file"}; [] when well formed."""
+    if not isinstance(m, dict) or 'id' not in m or set(m) - MAP_KEYS:
+        return ['the map is {"id": the map id the engine loaded, optional "type" (%s), "game" (%s), "file"}' % (
+            ' | '.join(MAP_TYPES), ' | '.join(k for k, _ in MAP_GAMES))]
+    out = []
+    if not isinstance(m['id'], str) or not MAP_ID_RE.match(m['id']):
+        out.append('the map id %r is the internal id the engine loaded (lowercase letters, digits, _ and -: seyda, '
+                   'ri71c3339d8b); its name belongs in "where"' % (m['id'],))
+    if 'type' in m and m['type'] not in MAP_TYPES:
+        out.append('the map type is one of %s' % ', '.join(MAP_TYPES))
+    if 'game' in m and m['game'] not in dict(MAP_GAMES):
+        out.append('the map game is one of %s' % ', '.join(k for k, _ in MAP_GAMES))
+    if 'file' in m and not (isinstance(m['file'], str) and MAP_FILE_RE.match(m['file'])):
+        out.append('the map file is a path of letters, digits, _ . / and -')
+    return out
+
+
+def coordinates_problems(c):
+    """What the debug HUD shows: {"source", and any of global_xyz, local_xyz, heading, pitch, cell, region, aim}."""
+    if not isinstance(c, dict) or set(c) - COORD_KEYS or c.get('source') not in dict(COORD_SOURCES) or len(c) < 2:
+        return ['the coordinates are {"source": %s, and at least one of %s}' % (
+            ' | '.join(k for k, _ in COORD_SOURCES), ', '.join(sorted(COORD_KEYS - {'source'})))]
+    out = []
+    for k in ('global_xyz', 'local_xyz'):
+        if k in c and not (isinstance(c[k], list) and len(c[k]) == 3 and all(_number(v) for v in c[k])):
+            out.append('%s is [x, y, z], three numbers' % k)
+    if 'heading' in c and not _whole(c['heading'], 0, 359):
+        out.append('heading is the compass heading the HUD shows, a whole number 0 to 359')
+    if 'pitch' in c and not _whole(c['pitch'], -90, 90):
+        out.append('pitch is the tilt the HUD shows (P:), a whole number -90 to 90')
+    for k in ('cell', 'region'):
+        if k in c and not _cell_ok(c[k], 200):
+            out.append('%s is one line without | or `' % k)
+    if 'aim' in c:
+        a = c['aim']
+        if not isinstance(a, dict) or not a or set(a) - AIM_KEYS \
+                or ('name' in a and not _cell_ok(a['name'], 120)) or ('record' in a and not _cell_ok(a['record'], 64)) \
+                or ('ref' in a and not (_whole(a['ref'], 0, 2 ** 31) or _cell_ok(a['ref'], 40))):
+            out.append('aim is {"name": the game name, "record": the record id, "ref": the reference}, one or more')
+    return out
+
+
+def clicked_on_problems(k):
+    """What was left-clicked in dbg hud on mode: {"record", "name", "ref", "entity", "model", "position", "lines"}, any of
+    them (insert if applicable / available); [] when well formed."""
+    if not isinstance(k, dict) or not k or set(k) - CLICKED_KEYS:
+        return ['clicked_on is {%s}, one or more (%s)' % (', '.join(sorted(CLICKED_KEYS)), OPTIONAL_PLACE)]
+    out = []
+    if 'record' in k and not _cell_ok(k['record'], 64):
+        out.append('clicked_on record is the record id the HUD names (one line, 64 characters at most)')
+    if 'name' in k and not _cell_ok(k['name'], 120):
+        out.append('clicked_on name is the game name (one line, 120 characters at most)')
+    if 'ref' in k and not (_whole(k['ref'], 0, 2 ** 31) or _cell_ok(k['ref'], 40)):
+        out.append('clicked_on ref is the reference number (a whole number, or one line of 40 characters at most)')
+    for f, n in (('entity', 120), ('model', 200)):
+        if f in k and not _cell_ok(k[f], n):
+            out.append('clicked_on %s is one line without | or ` (%d characters at most)' % (f, n))
+    if 'position' in k and not (isinstance(k['position'], list) and len(k['position']) == 3
+                                and all(_number(v) for v in k['position'])):
+        out.append('clicked_on position is [x, y, z], three numbers')
+    if 'lines' in k and not (isinstance(k['lines'], list) and 0 < len(k['lines']) <= CLICKED_LINES_MAX
+                             and all(_cell_ok(x, CLICKED_LINE_LEN) and x.isprintable() for x in k['lines'])):
+        out.append('clicked_on lines are the pinned lines as the HUD shows them: %d at most, each one line of %d '
+                   'characters at most, without | or `' % (CLICKED_LINES_MAX, CLICKED_LINE_LEN))
+    return out
+
+
+# the place blocks of an entry, a sighting and a return, and their checks
+PLACE_CHECKS = (('map', map_problems), ('coordinates', coordinates_problems), ('clicked_on', clicked_on_problems))
+
+
+def place_problems(what, value, check):
+    return ['%s: %s' % (what, p) for p in check(value)]
+
+
+def validate_place(b, where):
+    return ['%s: %s' % (where, p) for k, check in PLACE_CHECKS if k in b for p in place_problems(k, b[k], check)]
+
+
+def _number_text(v):
+    return str(v)
+
+
+def map_text(m):
+    """'`seyda` (exterior, the base game)'; '`r1` (interior, Tribunal; map file `maps/r1.chim`)'."""
+    bits = [m[k] if k == 'type' else dict(MAP_GAMES)[m[k]] for k in ('type', 'game') if m.get(k)]
+    tail = ', '.join(bits)
+    if m.get('file'):
+        tail += ('; ' if tail else '') + 'map file `%s`' % m['file']
+    return '`%s`' % m['id'] + (' (%s)' % tail if tail else '')
+
+
+def aim_text(a):
+    inner = ['`%s`' % a['record']] if a.get('name') and a.get('record') else []
+    head = a.get('name') or ('`%s`' % a['record'] if a.get('record') else '')
+    if 'ref' in a:
+        inner.append('reference %s' % a['ref'])
+    if not head:
+        return ', '.join(inner)
+    return head + (' (%s)' % ', '.join(inner) if inner else '')
+
+
+def coordinates_text(c):
+    """The HUD's numbers in one line: global, local, facing and tilt, cell, region, the object aimed at, the source."""
+    parts = []
+    for k, label in (('global_xyz', 'global'), ('local_xyz', 'local')):
+        if k in c:
+            parts.append('%s %s' % (label, ' '.join(_number_text(v) for v in c[k])))
+    cam = []
+    if 'heading' in c:
+        cam.append('facing %s %03d' % (COMPASS[((c['heading'] + 22) // 45) & 7], c['heading']))
+    if 'pitch' in c:
+        cam.append('tilt P:%d' % c['pitch'])
+    if cam:
+        parts.append(', '.join(cam))
+    if 'cell' in c:
+        parts.append('cell %s' % c['cell'])
+    if 'region' in c:
+        parts.append(c['region'])
+    if 'aim' in c:
+        parts.append('aimed at %s' % aim_text(c['aim']))
+    parts.append('from %s' % dict(COORD_SOURCES)[c['source']])
+    return '; '.join(parts)
+
+
+def clicked_head(k):
+    """The record id and the game name of a clicked_on block, then its reference: '`furn_de_table_01`, Table, reference
+    39'."""
+    bits = (['`%s`' % k['record']] if k.get('record') else []) + ([k['name']] if k.get('name') else [])
+    if 'ref' in k:
+        bits.append('reference %s' % k['ref'])
+    return ', '.join(bits)
+
+
+def clicked_text(k, lines=True):
+    """The Clicked on row: the record id and the game name lead, then the reference, the entity, the model, the position
+    and (LINES) the pinned lines as the HUD shows them."""
+    parts = [clicked_head(k)] if clicked_head(k) else []
+    if k.get('entity'):
+        parts.append('entity %s' % k['entity'])
+    if k.get('model'):
+        parts.append('model `%s`' % k['model'])
+    if 'position' in k:
+        parts.append('position %s' % ' '.join(_number_text(v) for v in k['position']))
+    if lines and k.get('lines'):
+        parts.append('pinned lines: %s' % '<br>'.join('`%s`' % x for x in k['lines']))
+    return '; '.join(parts)
+
+
+# ------------------------------------------------------------------------------------------------ the regression guard
+def validate_guard(b, where):
+    """guard: {"lookbook": [page ids], "tests": ["tests/test_x.py[::Class.test]"]}, each list sorted and non-empty."""
+    if 'guard' not in b:
+        return []
+    g = b['guard']
+    ok = isinstance(g, dict) and g and not set(g) - GUARD_KEYS \
+        and all(isinstance(g[k], list) and g[k] and all(isinstance(x, str) for x in g[k]) and g[k] == sorted(set(g[k]))
+                for k in g) \
+        and all(LOOKBOOK_PAGE_RE.match(p) for p in g.get('lookbook', [])) \
+        and all(GUARD_TEST_RE.match(t) for t in g.get('tests', []))
+    if ok:
+        return []
+    return ['%s: guard is {"lookbook": [look book page ids], "tests": ["tests/test_<name>.py[::Class.test]"]}, each '
+            'list sorted and non-empty (tools/bug_register.py backfill-since writes it from tests/lookbook/pages.json '
+            'and the REGRESSION markers)' % where]
+
+
+# --------------------------------------------------------------------------------------------------------- the feature row
+# THE FEATURE ROW (TRACKER-FEATURE-LINKING-72, 5 December 2026): "feature" names the one row of docs/complete-game.json
+# the entry belongs to: a feature's key, a part's key ("children": the parts followed on their own, such as the main
+# quest's ending) or an outside part's key, the keys tools/complete_game.py row_keys gives. One per entry. validate
+# refuses a value that names no row, and an entry filed on or after FEATURE_REQUIRED_FROM (the UTC date the field
+# landed) without one; older entries are linked by the batch, `feature --from FILE`. The page shows it in the Feature
+# row, under Family: the row's name and its key.
+FEATURE_RE = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
+FEATURE_MAX = 48
+FEATURE_REQUIRED_FROM = '2026-12-06'
+FEATURE_GROUPS = ('features', 'children', 'outside')
+COMPLETE_GAME = ROOT / 'docs' / 'complete-game.json'
+FEATURE_LABEL = 'Feature'
+_FEATURE_ROWS = {}
+_DATE_START_RE = re.compile(r'^\d{4}-\d{2}-\d{2}')
+
+
+def feature_rows(path=None):
+    """{key: name} of every row of docs/complete-game.json a register entry may name (the features, their parts and the
+    outside parts, in that order: complete_game.py row_keys), or None when the file cannot be read (an unread row list
+    passes nothing)."""
+    path = Path(path or COMPLETE_GAME)
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    key = (str(path), st.st_mtime_ns, st.st_size)
+    if key not in _FEATURE_ROWS:
+        try:
+            doc = json.loads(path.read_text(encoding='utf-8'))
+            rows = {}
+            for group in FEATURE_GROUPS:
+                for r in doc.get(group) or []:
+                    rows[r['key']] = r.get('name') or r['key']
+            _FEATURE_ROWS[key] = rows
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            _FEATURE_ROWS[key] = None
+    return _FEATURE_ROWS[key]
+
+
+def feature_required(b):
+    """True for an entry FILED BY THE TOOL (`add`) on or after FEATURE_REQUIRED_FROM: its Filed record was written at the
+    change (a UTC time, no backfill source) on or after that UTC date. A record backfill-since derived from the history
+    carries its source and is never required: an entry the tool of an older checkout filed after that date gets its
+    Filed record with the install of this tool, and the batch links it; requiring it would refuse every write of the
+    register until then."""
+    filed = b.get('filed')
+    return isinstance(filed, dict) and _at_change(filed) and str(filed['at'])[:10] >= FEATURE_REQUIRED_FROM
+
+
+def validate_feature(b, rows, where):
+    """feature: one key of docs/complete-game.json (lowercase words joined by '-', at most FEATURE_MAX characters) that
+    names a row; required for an entry filed on or after FEATURE_REQUIRED_FROM."""
+    if 'feature' not in b:
+        if feature_required(b):
+            return ['%s: filed %s without a feature: every entry filed on or after %s names its row of '
+                    'docs/complete-game.json (add or set --feature KEY, or feature --from FILE)'
+                    % (where, b['filed'].get('at'), FEATURE_REQUIRED_FROM)]
+        return []
+    v = b['feature']
+    if not isinstance(v, str) or len(v) > FEATURE_MAX or not FEATURE_RE.match(v):
+        return ['%s: feature must be one key of docs/complete-game.json (lowercase letters and digits in words joined by '
+                '-, at most %d characters), not %r' % (where, FEATURE_MAX, v)]
+    if rows is None:
+        return ['%s: feature %s is unchecked: docs/complete-game.json cannot be read (an unread row is never a pass)'
+                % (where, v)]
+    if v not in rows:
+        return ['%s: feature %s names no row of docs/complete-game.json (a feature, a part or an outside part: '
+                'tools/complete_game.py areas lists them)' % (where, v)]
+    return []
+
+
+def feature_text(key, rows=None):
+    """The Feature row: the row's name and its key; the key alone when the rows cannot be read."""
+    rows = feature_rows() if rows is None else rows
+    name = (rows or {}).get(key)
+    return '%s (`%s`)' % (name, key) if name else '`%s`' % key
+
+
+def link_features(by_id, plan, rows=None):
+    """The batch `feature --from FILE`: PLAN {ID: KEY} sets each entry's feature. All or nothing: a plan that is not
+    such an object, an unknown ID, a key that is not a row key or names no row raises ValueError before anything is
+    set. Returns the line that says what was done."""
+    rows = feature_rows() if rows is None else rows
+    if not isinstance(plan, dict) or not plan or \
+            not all(isinstance(k, str) and isinstance(v, str) for k, v in plan.items()):
+        raise ValueError('feature --from FILE: the file holds one JSON object {"ID": "KEY", ...} with at least one '
+                         'entry; nothing written')
+    if rows is None:
+        raise ValueError('feature: docs/complete-game.json cannot be read, so no key can be checked; nothing written')
+    bad = ['%s: no such register entry' % i for i in sorted(plan) if i not in by_id]
+    for i, k in sorted(plan.items()):
+        if len(k) > FEATURE_MAX or not FEATURE_RE.match(k):
+            bad.append('%s: %r is not a row key (lowercase words joined by -, at most %d characters)'
+                       % (i, k, FEATURE_MAX))
+        elif k not in rows:
+            bad.append('%s: %s names no row of docs/complete-game.json' % (i, k))
+    if bad:
+        raise ValueError('feature: refused, nothing written (%d problem%s):\n%s' % (
+            len(bad), '' if len(bad) == 1 else 's', '\n'.join(bad)))
+    moved = linked = 0
+    for i, k in sorted(plan.items()):
+        old = by_id[i].get('feature')
+        if old != k:
+            moved += old is not None
+            linked += old is None
+            by_id[i]['feature'] = k
+    return 'feature: %d entries named: %d linked, %d moved to another row, %d already on their row' % (
+        len(plan), linked, moved, len(plan) - linked - moved)
+
+
+def load_guard_sources(root=ROOT):
+    """The look book pages (tests/lookbook/pages.json) and the REGRESSION markers in the code (tools/lookbook.py)."""
+    import lookbook
+    book = Path(root) / lookbook.BOOK
+    pages = json.loads(book.read_text(encoding='utf-8')).get('pages', []) if book.is_file() else []
+    return pages, lookbook.scan_regressions(root)
+
+
+def guard_lists(pages, markers):
+    """{entry: {"lookbook": [...], "tests": [...]}} as the pages and the markers name the entries."""
+    want = {}
+    for p in pages:
+        for e in p.get('register') or []:
+            want.setdefault(e, {}).setdefault('lookbook', set()).add(p['id'])
+    for m in markers:
+        test = m['test'] + ('::%s' % m['test_name'] if m.get('test_name') else '')
+        want.setdefault(m['entry'], {}).setdefault('tests', set()).add(test)
+    return {e: {k: sorted(v) for k, v in sorted(d.items())} for e, d in want.items()}
+
+
+def _guard_sources(pages, markers):
+    if pages is None or markers is None:
+        p, m = load_guard_sources()
+        pages = p if pages is None else pages
+        markers = m if markers is None else markers
+    return pages, markers
+
+
+def guard_problems(bugs, pages=None, markers=None):
+    """Both ways: a look book page or a REGRESSION marker naming an entry is on its guard, and its guard names nothing
+    else. [] when the register and the code agree."""
+    pages, markers = _guard_sources(pages, markers)
+    want = guard_lists(pages, markers)
+    page_ids = {p.get('id') for p in pages}
+    out = []
+    for b in bugs:
+        have = b.get('guard') if isinstance(b.get('guard'), dict) else {}
+        w = want.get(b['id'], {})
+        for x in sorted(set(w.get('lookbook', [])) - set(have.get('lookbook', []))):
+            out.append('%s: the look book page %s names it, but its guard does not (tools/bug_register.py backfill-since)'
+                       % (b['id'], x))
+        for x in sorted(set(w.get('tests', [])) - set(have.get('tests', []))):
+            out.append('%s: a REGRESSION marker names it with the test %s, but its guard does not (tools/bug_register.py '
+                       'backfill-since)' % (b['id'], x))
+        for x in sorted(set(have.get('lookbook', [])) - set(w.get('lookbook', []))):
+            out.append('%s: its guard names the look book page %s, %s' % (
+                b['id'], x, 'which tests/lookbook/pages.json does not have' if x not in page_ids
+                else 'which does not name it in its register list'))
+        for x in sorted(set(have.get('tests', [])) - set(w.get('tests', []))):
+            out.append('%s: its guard names the test %s, but no REGRESSION marker of the entry names it' % (b['id'], x))
+    return out
+
+
+def sync_guards(bugs, pages=None, markers=None):
+    """Write every entry's guard from the look book pages and the REGRESSION markers; returns the changed ids."""
+    pages, markers = _guard_sources(pages, markers)
+    want = guard_lists(pages, markers)
+    changed = []
+    for b in bugs:
+        w = want.get(b['id'])
+        if w and b.get('guard') != w:
+            b['guard'] = w
+            changed.append(b['id'])
+        elif not w and 'guard' in b:
+            del b['guard']
+            changed.append(b['id'])
+    return changed
+
+
+def guard_text(g):
+    parts = []
+    if g.get('lookbook'):
+        parts.append('look book %s' % ', '.join('[%s](../lookbook/%s.md)' % (p, p) for p in g['lookbook']))
+    if g.get('tests'):
+        parts.append('%s %s' % ('test' if len(g['tests']) == 1 else 'tests', ', '.join('`%s`' % t for t in g['tests'])))
+    return '; '.join(parts) + ' ([regression markers](../LOOKBOOK.md#regression-markers))'
+
+
 def validate_waiting(b, where):
     """waiting_on: "Lacks dependency: <system>"; deferred: "YYYY-MM-DD: reason"; one line each, open bugs only."""
     errors = []
@@ -1174,8 +1928,11 @@ def long_persisting(bugs, todo_text=None, version=None):
     the reason is why that is not a failure: waiting on a missing dependency, deferred by the maintainer, or on the
     given TODO list."""
     out = []
-    for b in sorted(bugs, key=lambda b: (not b.get('regressions'), -len(releases_of(b)), b['id'])):
-        if b.get('state') != 'open' or len(releases_of(b)) < LONG_PERSISTING and not b.get('regressions'):
+
+    def back(b):   # came back after a fixed or closed state (a return of an entry closed internally is not counted here)
+        return any(isinstance(r, dict) and r.get('was') in ('fixed', 'closed') for r in b.get('reopenings') or [])
+    for b in sorted(bugs, key=lambda b: (not back(b), -len(releases_of(b)), b['id'])):
+        if b.get('state') != 'open' or len(releases_of(b)) < LONG_PERSISTING and not back(b):
             continue
         if b.get('waiting_on'):
             reason = b['waiting_on']
@@ -1216,29 +1973,94 @@ def closest(bugs, title, limit=5, states=('open',)):
 SAME_TITLE = 0.6
 # A closed bug that comes back is reopened, never registered again (REGISTER-REGRESSION-HANDLER-52, the maintainer,
 # 25 October 2026: "so as to NOT open up old bugs as new ones if it's something that has been closed but has been
-# regressed"): each return is one entry in its regressions list, and the bug goes one severity step up.
-REGRESSION_KEYS = {'version', 'at', 'was', 'fixed_in', 'by', 'note'}
+# regressed"): each return is the next entry of its reopenings (the old regressions list, REGISTER-REGRESSIONS-UNIFIED-72),
+# its Closed record moves into its closed history, and the bug goes one severity step up. Both lists only grow.
+REOPEN_NEED = {'n', 'at', 'version', 'by', 'seen_in', 'was', 'closing', 'window', 'what'}
 
 
-def validate_regressions(b, where):
-    """regressions: a time-ordered list of {version, at, was: fixed|closed, fixed_in, optional by and note}."""
-    regs = b.get('regressions')
-    if regs is None:
+def validate_reopenings(b, where):
+    """reopenings: numbered 1, 2, 3 ... with no gap, in time order; each {n, at, version, by, seen_in, was, closing (the
+    n of the closed_history entry it reopens, or null), window {closed_version, closed_commit, seen_version,
+    seen_commit}, what; optional map, coordinates, cause, source}."""
+    if 'regressions' in b:
+        return ['%s: the old regressions list is now "reopenings": run tools/bug_register.py backfill-since, which turns '
+                'it into reopenings and keeps every record' % where]
+    rs = b.get('reopenings')
+    if rs is None:
         return []
-    if not isinstance(regs, list) or not regs:
-        return ['%s: regressions must be a non-empty list' % where]
-    for r in regs:
-        if not isinstance(r, dict) or set(r) - REGRESSION_KEYS or not {'version', 'at', 'was', 'fixed_in'} <= set(r) \
-                or not REPORT_VERSION_RE.match(str(r.get('version'))) or not REPORT_AT_RE.match(str(r.get('at'))) \
-                or r.get('was') not in ('fixed', 'closed') \
-                or not (r.get('fixed_in') is None or VERSION_RE.match(str(r.get('fixed_in')))) \
-                or any(k in r and not _line_ok(r[k], 200000) for k in ('by', 'note')):
-            return ['%s: each regression needs version, at, was (fixed or closed) and fixed_in (or null), optional '
-                    'one-line by and note' % where]
-    ats = [str(r['at']) for r in regs]
-    if ats != sorted(ats):
-        return ['%s: regressions must be in time order' % where]
-    return []
+    if not isinstance(rs, list) or not rs:
+        return ['%s: reopenings must be a non-empty list' % where]
+    hist = b.get('closed_history') if isinstance(b.get('closed_history'), list) else []
+    errors = []
+    for i, r in enumerate(rs, 1):
+        w = '%s reopening %d' % (where, i)
+        if not isinstance(r, dict) or set(r) - REOPEN_KEYS or REOPEN_NEED - set(r):
+            return ['%s: a reopening is {%s; optional %s}' % (w, ', '.join(sorted(REOPEN_NEED)),
+                                                               ', '.join(sorted(REOPEN_KEYS - REOPEN_NEED)))]
+        if r['n'] != i:
+            return ['%s: reopenings are numbered n = 1, 2, 3 ... in order, with no gap' % where]
+        if not _record_at_ok(r['at']) or r['at'] == SINCE_UNKNOWN:
+            errors.append('%s: at is YYYY-MM-DDTHH:MMZ (UTC) or a date YYYY-MM-DD (time not recorded)' % w)
+        if not REPORT_VERSION_RE.match(str(r['version'])):
+            errors.append('%s: version is the version it came back in' % w)
+        if r['by'] not in ROLE_KEYS + (NOT_RECORDED,):
+            errors.append('%s: by is a role, one of %s' % (w, ', '.join(ROLE_KEYS)))
+        elif _at_change(r) and r['by'] == NOT_RECORDED:
+            errors.append('%s: a reopening written at the change names the role' % w)
+        if not _line_ok(r['seen_in'], 300):
+            errors.append('%s: seen_in is the build or the commit it was seen in, one line' % w)
+        if r['was'] not in REOPEN_WAS:
+            errors.append('%s: was is one of %s' % (w, ', '.join(REOPEN_WAS)))
+        c = r['closing']
+        if c is not None and not (isinstance(c, int) and not isinstance(c, bool) and 1 <= c <= len(hist)):
+            errors.append('%s: closing is the n of the closed_history entry it reopens, or null' % w)
+            c = None
+        if r['was'] == 'closed internally' and r['closing'] is not None:
+            errors.append('%s: an entry closed internally had no closing to name' % w)
+        win = r['window']
+        if not isinstance(win, dict) or set(win) != set(WINDOW_KEYS) \
+                or not all(_record_version_ok(win[k]) for k in ('closed_version', 'seen_version')) \
+                or not all(_commit_ok(win[k]) for k in ('closed_commit', 'seen_commit')):
+            errors.append('%s: window is {%s}: versions and commits, or unknown' % (w, ', '.join(WINDOW_KEYS)))
+        elif win['seen_version'] != r['version']:
+            errors.append('%s: the window ends at the version it came back in (%s)' % (w, r['version']))
+        elif c is not None and isinstance(hist[c - 1], dict) and hist[c - 1].get('version') not in (None, SINCE_UNKNOWN) \
+                and win['closed_version'] != hist[c - 1]['version']:
+            errors.append('%s: the window starts at the version of the closing it reopens (%s)'
+                          % (w, hist[c - 1]['version']))
+        if not _line_ok(r['what'], 200000):
+            errors.append('%s: what is one line: what was seen' % w)
+        if 'cause' in r and not _line_ok(r['cause'], 300):
+            errors.append('%s: cause is one line: the change that brought it back' % w)
+        if 'source' in r and r['source'] not in RECORD_SOURCES:
+            errors.append('%s: source is one of %s' % (w, ', '.join(RECORD_SOURCES)))
+        errors += validate_place(r, w)
+    ats = [_utc(r['at']) for r in rs if isinstance(r.get('at'), str)]
+    if [a[:10] for a in ats] != sorted(a[:10] for a in ats):
+        errors.append('%s: reopenings must be in time order' % where)
+    return errors
+
+
+def append_only_problems(old_bugs, new_bugs):
+    """The closed history and the reopenings only grow: every record of OLD_BUGS is in NEW_BUGS unchanged, at its place."""
+    new = {b['id']: b for b in new_bugs if isinstance(b, dict) and 'id' in b}
+    out = []
+    for o in old_bugs:
+        if not isinstance(o, dict):
+            continue
+        for key in ('closed_history', 'reopenings'):
+            before = o.get(key) if isinstance(o.get(key), list) else []
+            if not before:
+                continue
+            n = new.get(o.get('id'))
+            after = n.get(key) if n is not None and isinstance(n.get(key), list) else []
+            for i, rec in enumerate(before):
+                if i >= len(after):
+                    out.append('%s: %s %d was removed' % (o['id'], key, i + 1))
+                elif after[i] != rec:
+                    out.append('%s: %s %d was changed (a record is never edited; a new event is appended)'
+                               % (o['id'], key, i + 1))
+    return out
 
 
 def fixed_series(b):
@@ -1380,35 +2202,131 @@ REOPENS_CLOSED_INTERNALLY = True
 FIX_STEP_STAGES = ('fixed in source', 'shipped')
 
 
-def reopen(b, version, at, by=None, note=None):
-    """Reopen a fixed or closed bug as a regression: one entry in regressions, state open, one severity step up.
+def now_utc():
+    """The UTC time of now, as the records keep it: YYYY-MM-DDTHH:MMZ."""
+    return datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
+
+
+def utc_at(at):
+    """A time as the records keep it: 'YYYY-MM-DD HH:MM +ZZZZ' becomes 'YYYY-MM-DDTHH:MMZ'; a date alone or a UTC time
+    stays as it is."""
+    if isinstance(at, str) and len(at) > 10 and not UTC_AT_RE.match(at):
+        u = _utc(at)
+        if len(u) == 16:
+            return '%sT%sZ' % (u[:10], u[11:16])
+    return at
+
+
+def fix_commit_of(b):
+    """The commit of the entry's fix: fix_commit, else the commit its last fixed-in-source step names; or None."""
+    if b.get('fix_commit'):
+        return b['fix_commit']
+    for s in reversed(steps_of(b, 'fixed in source')):
+        m = COMMIT_IN_RE.search(str(s.get('where')))
+        if m:
+            return m.group(1)
+    return None
+
+
+def checkout_version():
+    """The version of this checkout's VERSION file ('v0.0.72-dev5'), or 'unknown'. The intake passes the version of the
+    work (its working-version record) instead: a register worktree's VERSION can be releases behind."""
+    vfile = ROOT / 'VERSION'
+    v = vfile.read_text(encoding='utf-8').strip() if vfile.is_file() else ''
+    return 'v' + v.lstrip('v') if v else SINCE_UNKNOWN
+
+
+def closed_record(b, role, approved, version, why, commit=None, gate=None, state=None):
+    """THE CLOSED RECORD, written at the change to fixed or closed and never typed (REGISTER-STATUS-SINCE-NOT-SHOWN-72):
+    who closes it (ROLE), now in UTC, the version (default the checkout's), the maintainer's APPROVED, the explanation
+    WHY {kind, of?, note?}, the commit (a fixed entry's default: its fix commit) and the gate. STATE is the state it
+    changes to (default the entry's). The one writer of the record: `set` and the intake's batch of closure steps
+    both call it. A ValueError names what is wrong, and the entry is untouched then."""
+    state = state or b.get('state')
+    if state not in ('fixed', 'closed'):
+        raise ValueError('%s: a Closed record is written at a change to fixed or closed' % b.get('id'))
+    if role not in ROLE_KEYS:
+        raise ValueError('%s: who closes it is a role, one of %s' % (b.get('id'), ', '.join(ROLE_KEYS)))
+    if approved not in APPROVAL_KEYS:
+        raise ValueError('%s: the maintainer\'s approval is one of %s' % (b.get('id'), ', '.join(APPROVAL_KEYS)))
+    why = dict(why or {})
+    kind = why.get('kind')
+    if state == 'fixed' and kind != 'fixed':
+        raise ValueError('%s: a fixed entry\'s explanation is "fixed"' % b.get('id'))
+    if state == 'closed' and (kind not in CLOSE_KIND_KEYS or kind in ('fixed', NOT_RECORDED)):
+        raise ValueError('%s: a closing\'s explanation is one of %s' % (b.get('id'), ', '.join(
+            k for k in CLOSE_KIND_KEYS if k not in ('fixed', NOT_RECORDED))))
+    if gate is not None and not (isinstance(gate, int) and not isinstance(gate, bool) and gate > 0):
+        raise ValueError('%s: the gate is the number of the gate that passed it' % b.get('id'))
+    rec = {'by': role, 'at': now_utc(), 'version': version or checkout_version(), 'approved': approved, 'why': why}
+    commit = commit or (fix_commit_of(b) if state == 'fixed' else None)
+    if commit:
+        rec['commit'] = commit
+    if gate:
+        rec['gate'] = gate
+    b['closed'] = rec
+    b.pop('status_reason', None)
+    return rec
+
+
+def _reopening(b, version, at, role, seen_in, commit, what, cause, place, was, closing, closed_version, closed_commit):
+    entry = {'n': len(b.get('reopenings') or []) + 1, 'at': utc_at(at), 'version': version, 'by': role or NOT_RECORDED,
+             'seen_in': seen_in or commit or 'not recorded', 'was': was, 'closing': closing,
+             'window': {'closed_version': closed_version or SINCE_UNKNOWN, 'closed_commit': closed_commit or SINCE_UNKNOWN,
+                        'seen_version': version, 'seen_commit': commit or SINCE_UNKNOWN},
+             'what': ' '.join(str(what or 'Came back in %s.' % version).split())}
+    if cause:
+        entry['cause'] = cause
+    for k, _ in PLACE_CHECKS:
+        if (place or {}).get(k):
+            entry[k] = place[k]
+    b['reopenings'] = list(b.get('reopenings') or []) + [entry]
+    return entry
+
+
+def reopen(b, version, at, by=None, note=None, role=None, seen_in=None, commit=None, what=None, place=None):
+    """Reopen a fixed or closed bug that came back: the next entry of its reopenings (when, version, who, seen in, the
+    closing it reopens, the regression window from that closing's version and commit to the commit it was seen at,
+    where, what; BY is the change that brought it back, when known), its Closed record moved into its closed history in
+    the same write, state open, one severity step up. Nothing is rewritten: both lists only grow.
     An OPEN bug with the closure steps of a fix (closed internally) came back the same way: its steps move into its
-    history, a dated history line says it came back, its status says so, one severity step up; the regressions list
-    (whose records are of fixed or closed bugs) is not written for it, and the sighting itself is a report."""
+    history, a dated history line and a report record the return, and its reopening names no closing."""
     if b['state'] == 'open' and any(isinstance(s, dict) and s.get('stage') in FIX_STEP_STAGES
                                     for s in b.get('closure') or []):
-        return reopen_closed_internally(b, version, at, by, note)
+        return reopen_closed_internally(b, version, at, by, note, role, seen_in, commit, what, place)
     if b['state'] not in ('fixed', 'closed'):
         raise ValueError('%s is %s: only a fixed or closed bug, or an open one with the closure steps of a fix, can come '
                          'back' % (b['id'], b['state']))
-    entry = {'version': version, 'at': at, 'was': b['state'], 'fixed_in': b.get('fixed_in')}
-    if by:
-        entry['by'] = by
-    if note:
-        entry['note'] = note
-    b['regressions'] = sorted((b.get('regressions') or []) + [entry], key=lambda r: r['at'])
+    closed = b.pop('closed', None)
+    closing, cv, cc = None, None, None
+    if isinstance(closed, dict):
+        hist = list(b.get('closed_history') or [])
+        hist.append(dict(closed, n=len(hist) + 1))
+        b['closed_history'] = hist
+        closing, cv, cc = len(hist), closed.get('version'), closed.get('commit')
+    if cv in (None, SINCE_UNKNOWN):
+        cv = b.get('fixed_in')
+    entry = _reopening(b, version, at, role, seen_in, commit, what or note, by, place, b['state'], closing, cv,
+                       cc or fix_commit_of(b))
     before = 'fixed in %s' % b['fixed_in'] if b.get('fixed_in') else b['state']
     b['status'] = 'REGRESSED in %s (%s before)%s. Before: %s' % (version, before, ': ' + note if note else '',
                                                                  b['status'])
     b['state'], b['fixed_in'], b['owner_accepted'] = 'open', None, None
-    for k in ('fix_commit', 'fixed_date', 'todo'):
-        b.pop(k, None)                      # the fix record belongs to the fix that did not hold
+    for k in ('fix_commit', 'fixed_date', 'todo', 'status_reason'):
+        b.pop(k, None)                      # the fix record belongs to the state it left (the closing keeps its commit)
     # the closure steps of the fix that did not hold stay as history (closed is never gone: the timeline keeps them)
     for s in b.pop('closure', None) or []:
         line = {'at': s['when'], 'note': 'Before the regression: %s, %s (%s; %s: %s)' % (
             s['stage'], s['where'], s['who'], s['how'], s['why'])}
         if line not in (b.get('history') or []):
             b['history'] = sorted((b.get('history') or []) + [line], key=lambda h: str(h['at']))
+    _raise_severity(b, version)
+    if has_facts(b):
+        b['persists_in'] = [version]
+    return entry
+
+
+def _raise_severity(b, version):
     if b.get('severity') in SEVERITIES:
         raised = SEVERITIES[max(SEVERITIES.index(b['severity']) - 1, 0)]
         if raised != b['severity']:
@@ -1416,25 +2334,21 @@ def reopen(b, version, at, by=None, note=None):
             # the field's limit is 160 characters (check above): a long earlier reason is cut, never refused
             b['severity_reason'] = r if len(r) <= 160 else r[:157].rstrip() + '...'
             b['severity'] = raised
-    if has_facts(b):
-        b['persists_in'] = [version]
-    return entry
 
 
-def reopen_closed_internally(b, version, at, by=None, note=None):
+def reopen_closed_internally(b, version, at, by=None, note=None, role=None, seen_in=None, commit=None, what=None,
+                             place=None):
     """`reopen` of an OPEN bug that carries the closure steps of a fix (fixed in source, shipped): seen again in a build
     that holds the fix, the fix did not hold. The steps move into the history ("Before the regression: ..."), so they
     are never read as the current fix again (closure_stage, closed_internally and the set --state fixed ratchet read
-    only `closure`), a history line and a report record the return, the status says it, one severity step up. The
-    returned record is the regression's facts; the regressions list keeps fixed or closed bugs only, so it is not
-    written. Returns {version, at, was: 'open, closed internally', fixed_in: None, ...}."""
+    only `closure`), a history line and a report record the return, the status says it, one severity step up, and the
+    next reopening (was "closed internally", no closing; its window starts at the fix's version and commit)."""
     steps = [s for s in b.get('closure') or [] if isinstance(s, dict)]
-    fixes = sorted({str(s.get('where', '')).split(' ')[0] for s in steps if s.get('stage') in FIX_STEP_STAGES} - {''})
-    entry = {'version': version, 'at': at, 'was': 'open, closed internally', 'fixed_in': None}
-    if by:
-        entry['by'] = by
-    if note:
-        entry['note'] = note
+    fix_steps = [s for s in steps if s.get('stage') in FIX_STEP_STAGES]
+    fixes = sorted({str(s.get('where', '')).split(' ')[0] for s in fix_steps} - {''})
+    cv = _where_version(fix_steps[-1].get('where')) if fix_steps else None
+    entry = _reopening(b, version, at, role, seen_in, commit, what or note, by, place, 'closed internally', None, cv,
+                       fix_commit_of(b))
     for s in b.pop('closure', None) or []:
         line = {'at': s['when'], 'note': 'Before the regression: %s, %s (%s; %s: %s)' % (
             s['stage'], s['where'], s['who'], s['how'], s['why'])}
@@ -1450,26 +2364,43 @@ def reopen_closed_internally(b, version, at, by=None, note=None):
         report['note'] = note
     if report not in (b.get('reports') or []):
         b['reports'] = sorted((b.get('reports') or []) + [report], key=lambda r: r['at'])
-    for k in ('fix_commit', 'fixed_date', 'todo'):
+    for k in ('fix_commit', 'fixed_date', 'todo', 'status_reason'):
         b.pop(k, None)                      # the fix record belongs to the fix that did not hold
     b['status'] = 'REGRESSED in %s (closed internally before: %s)%s. Before: %s' % (
         version, ', '.join(fixes) or 'its closure steps', ': ' + note if note else '', b.get('status') or '')
-    if b.get('severity') in SEVERITIES:
-        raised = SEVERITIES[max(SEVERITIES.index(b['severity']) - 1, 0)]
-        if raised != b['severity']:
-            r = 'Regressed in %s (was %s): %s' % (version, b['severity'], b.get('severity_reason'))
-            b['severity_reason'] = r if len(r) <= 160 else r[:157].rstrip() + '...'
-            b['severity'] = raised
+    _raise_severity(b, version)
     if has_facts(b):
         b['persists_in'] = [version]
     return entry
 
 
+def _before_text(r):
+    cv = (r.get('window') or {}).get('closed_version')
+    cv = cv if cv and cv != SINCE_UNKNOWN else None
+    if r.get('was') == 'fixed':
+        return 'fixed in %s before' % cv if cv else 'fixed before'
+    if r.get('was') == 'closed internally':
+        return 'closed internally in %s before' % cv if cv else 'closed internally before'
+    return '%s before' % r.get('was')
+
+
 def came_back(b):
     """'in v0.0.52 (fixed in v0.0.45 before)' for each return of a bug, or None."""
-    regs = b.get('regressions') or []
-    return '; '.join('in %s (%s before)' % (r['version'], 'fixed in %s' % r['fixed_in'] if r['fixed_in'] else r['was'])
-                     for r in regs) or None
+    rs = [r for r in b.get('reopenings') or [] if isinstance(r, dict)]
+    return '; '.join('in %s (%s)' % (r['version'], _before_text(r)) for r in rs) or None
+
+
+def _point(version, commit):
+    v = version if version and version != SINCE_UNKNOWN else 'a version not recorded'
+    c = short(commit) if commit and commit != SINCE_UNKNOWN else 'commit not recorded'
+    return '%s (%s)' % (v, c)
+
+
+def window_text(r):
+    """'Came back between v0.0.46 (036b90a7) and v0.0.52 (abc12345)': the cause lies between the two commits."""
+    w = r.get('window') or {}
+    return 'Came back between %s and %s' % (_point(w.get('closed_version'), w.get('closed_commit')),
+                                           _point(w.get('seen_version'), w.get('seen_commit')))
 
 
 def report_lines(b):
@@ -1482,17 +2413,30 @@ def report_lines(b):
     return out
 
 
-def is_persisting(b):
+def reported_often(b):
+    """Reported PERSISTING_MIN times or more, whatever its state (the page lists its reports under the title)."""
     return len(b.get('reports') or []) >= PERSISTING_MIN
 
 
+def is_persisting(b):
+    """PERSISTING is for open bugs only (REGISTER-STATUS-SINCE-NOT-SHOWN-72, 5 December 2026: the banner headed 70 fixed
+    or closed pages, and the register's list opened with a closed bug)."""
+    return b.get('state') == 'open' and reported_often(b)
+
+
 def persisting(bugs):
-    """Persisting bugs, most reports first."""
+    """Persisting bugs (open, reported two or more times), most reports first."""
     return sorted((b for b in bugs if is_persisting(b)), key=lambda b: (-len(b['reports']), b['id']))
 
 
 def persisting_heading(b):
-    return 'PERSISTING: reported %d times; something has to be done' % len(b['reports'])
+    """The heading of the reports block: PERSISTING on an open bug; on a resolved one how often it was reported before."""
+    n = len(b['reports'])
+    if b.get('state') == 'fixed':
+        return 'Reported %d times before the fix' % n
+    if b.get('state') == 'closed':
+        return 'Reported %d times before it was closed' % n
+    return 'PERSISTING: reported %d times; something has to be done' % n
 
 
 def persisting_block(b):
@@ -1541,29 +2485,465 @@ def persists_text(b):
     return p
 
 
-def facts_table(b, by_id, families):
-    fam = families.get(b.get('family'))
-    dup = b.get('duplicate_of')
-    rows = [('Reported by', REPORTER_SHOWN.get(b.get('reported_by', 'unknown'), b.get('reported_by', 'unknown'))),
-            ('First noticed', first_noticed(b)),
-            ('Where', b.get('where', 'unknown')),
-            ('Reproduction', b.get('reproduction', 'unknown')),
-            ('Duplicate of', page_link(by_id[dup]) if dup else 'no'),
-            ('Persists in', persists_text(b)),
-            ('Severity', '%s: %s' % (b['severity'], b['severity_reason']) if b.get('severity') else 'unknown'),
-            ('Family', '%s (`%s`)' % (fam['title'], fam['key']) if fam else 'unknown')]
+# ------------------------------------------------------------------------------------------------- the status rows
+_RELEASES = {}
+
+
+def releases(notes=None):
+    """{"dates": {version: YYYY-MM-DD or None}, "finals": [the final releases, oldest first]} from the release notes
+    (docs/releases/notes/RELEASE-v*.md): a note's date is its "Release, D Month YYYY" (or "Development snapshot",
+    "Release candidate") line, else the first date in its first lines. Read once per notes folder."""
+    notes = Path(notes) if notes else NOTES_DIR
+    key = str(notes)
+    if key not in _RELEASES:
+        dates = {}
+        if notes.is_dir():
+            for p in sorted(notes.iterdir()):
+                m = NOTE_NAME_RE.match(p.name)
+                if not m:
+                    continue
+                head = p.read_text(encoding='utf-8', errors='replace').split('\n')[:12]
+                found = [DATE_TEXT_RE.search(x) for x in head if NOTE_DATE_LINE_RE.match(x)]
+                found = [x for x in found if x] or [x for x in (DATE_TEXT_RE.search(y) for y in head) if x]
+                date = None
+                if found:
+                    d = found[0]
+                    date = '%s-%02d-%02d' % (d.group(3), MONTHS.index(d.group(2)) + 1, int(d.group(1)))
+                    date = date if _date_ok(date) else None
+                dates[m.group(1)] = date
+        finals = sorted((v for v in dates if FINAL_RE.match(v)), key=_version_key)
+        _RELEASES[key] = {'dates': dates, 'finals': finals}
+    return _RELEASES[key]
+
+
+def _utc(at):
+    """A sortable UTC form of a report or record time ('YYYY-MM-DD HH:MM' or the date alone); '' for none."""
+    if not at or at == SINCE_UNKNOWN:
+        return ''
+    if UTC_AT_RE.match(at):
+        return '%s %s' % (at[:10], at[11:16])
+    if len(at) > 10:
+        try:
+            dt = datetime.datetime.strptime(at, '%Y-%m-%d %H:%M %z').astimezone(datetime.timezone.utc)
+            return dt.strftime('%Y-%m-%d %H:%M')
+        except ValueError:
+            return at[:10]
+    return at
+
+
+def _where_version(where):
+    m = re.match(r'^(v\d+\.\d+\.\d+(?:-[a-z]+\d*)?)', str(where or ''))
+    return m.group(1) if m else None
+
+
+def looks(b):
+    """Every dated look at the entry's fault, oldest first: [{at, version, how, seen, kind}]. A look is the first notice,
+    a sighting (report), a return (reopening), a confirmed closure step (a check that did not see it) or last_checked."""
+    out = []
+    d, v = b.get('found_date'), b.get('found_in')
+    d = d if d and d != 'unknown' else None
+    v = v if v and v != 'unknown' else None
+    if d or v:
+        out.append({'at': d, 'version': v, 'how': 'a report', 'seen': True, 'kind': 'noticed'})
+    for r in b.get('reports') or []:
+        if isinstance(r, dict):
+            out.append({'at': r.get('at'), 'version': r.get('version'), 'how': 'a report', 'seen': True,
+                        'kind': 'seen again'})
+    for r in b.get('reopenings') or []:
+        if isinstance(r, dict):
+            out.append({'at': r.get('at'), 'version': r.get('version'), 'how': 'a report', 'seen': True,
+                        'kind': 'came back'})
+    for s in steps_of(b):
+        if s.get('stage') in CHECK_STAGES:
+            out.append({'at': str(s.get('when') or '') or None, 'version': _where_version(s.get('where')),
+                        'how': CHECK_STAGES[s['stage']], 'seen': False, 'kind': s['stage']})
+    lc = b.get('last_checked')
+    if isinstance(lc, dict):
+        out.append({'at': lc.get('at'), 'version': lc.get('version'), 'how': lc.get('how'), 'seen': lc.get('seen'),
+                    'kind': 'checked'})
+    return sorted(out, key=lambda x: (_utc(x['at']), _version_key(x['version'])))
+
+
+def _later_releases(look, rel):
+    """The final releases after a look: of a later release line than its version (a look in v0.0.58-dev3 counts for
+    v0.0.58), else released after its date."""
+    if look and look.get('version') and _version_key(look['version']) != (-1,):
+        line = _version_key(look['version'])[:3]
+        return [r for r in rel['finals'] if _version_key(r)[:3] > line]
+    if look and look.get('at'):
+        day = look['at'][:10]
+        return [r for r in rel['finals'] if rel['dates'].get(r) and rel['dates'][r] > day]
+    return list(rel['finals'])
+
+
+def releases_without_look(b, rel=None):
+    """The final releases since the entry's newest look at its fault (all of them when it has none)."""
+    rel = rel or releases()
+    ls = looks(b)
+    return min((_later_releases(x, rel) for x in ls), key=len) if ls else list(rel['finals'])
+
+
+LOOK_WORDS = {'noticed': 'first noticed', 'seen again': 'a sighting', 'came back': 'a return', 'checked': 'a check'}
+
+
+def look_word(x):
+    """What a look was: first noticed, a sighting, a return, a confirmation (its stage), a check (how)."""
+    kind = x.get('kind')
+    if kind in CHECK_STAGES:
+        return 'a confirmation (%s)' % kind
+    if kind == 'checked':
+        return 'a check (%s)' % (x.get('how') or 'how not recorded')
+    return LOOK_WORDS.get(kind, kind or 'a look')
+
+
+def stale_since(b, rel=None):
+    """(date, version) of the release from which on an entry had no look for STALE_RELEASES releases, or None."""
+    rel = rel or releases()
+    later = releases_without_look(b, rel)
+    if len(later) < STALE_RELEASES:
+        return None
+    r = later[STALE_RELEASES - 1]
+    return rel['dates'].get(r), r
+
+
+def _judged(b):
+    """The stored judgement of an open entry, while no sighting is newer than it; else None."""
+    sr = b.get('status_reason') if isinstance(b.get('status_reason'), dict) else {}
+    if sr.get('kind') not in JUDGED_KINDS:
+        return None
+    newest_seen = max((_utc(x['at']) for x in looks(b) if x['seen'] is True and x['kind'] != 'checked'), default='')
+    return sr if _utc(sr.get('at')) >= newest_seen else None
+
+
+def _closed(b):
+    return b['closed'] if isinstance(b.get('closed'), dict) else {}
+
+
+def reason_kind(b, rel=None):
+    """The entry's status reason kind (REASON_KINDS), from its typed data: a closed entry's explanation (its Closed
+    record); a fixed one's closure steps; an open one's stored judgement while no sighting is newer, else stale (no look
+    in the last STALE_RELEASES releases), else the fix on its way (shipped, fixed in source), its return, its last
+    check."""
+    st = b.get('state')
+    if st == 'closed':
+        kind = (_closed(b).get('why') or {}).get('kind')
+        return kind if REASON_KINDS.get(kind, ('',))[0] == 'closed' else NOT_RECORDED
+    if st == 'fixed':
+        return 'fixed-confirmed' if confirmed(b) or b.get('owner_accepted') else 'fixed-shipped'
+    judged = _judged(b)
+    if judged and judged['kind'] != 'reported-not-reproduced':
+        return judged['kind']
+    if stale_since(b, rel):
+        return 'stale'
+    if judged:
+        return judged['kind']
+    if steps_of(b, 'shipped'):
+        return 'fixed-shipped'
+    if steps_of(b, 'fixed in source'):
+        return 'fixed-in-source'
+    if b.get('reopenings'):
+        return 'came-back'
+    ls = looks(b)
+    if ls and ls[-1]['seen'] is False:
+        return 'reported-not-reproduced'
+    return 'seen-in-newest'
+
+
+def status_since(b, rel=None):
+    """(word, date, version) of the Status row: Open | Fixed | Closed | Unknown (its kind), since the date, in the
+    version (a fixed or closed entry since its Closed record). Plain "Unknown" is never the word."""
+    st = b.get('state')
+    if st in ('fixed', 'closed'):
+        c = _closed(b)
+        return st.capitalize(), (str(c.get('at') or '')[:10] or None), c.get('version')
+    kind = reason_kind(b, rel)
+    if REASON_KINDS[kind][0] == 'unknown':
+        if kind == 'stale':
+            d, v = stale_since(b, rel)
+        else:
+            sr = b['status_reason']
+            d, v = str(sr.get('at') or '')[:10] or None, sr.get('version')
+        return UNKNOWN_WORDS[kind], d, v
+    rs = [r for r in b.get('reopenings') or [] if isinstance(r, dict)]
+    if rs:
+        return 'Open', _utc(rs[-1].get('at'))[:10] or None, rs[-1].get('version')
+    return 'Open', b.get('found_date'), b.get('found_in')
+
+
+STATUS_GROUPS = ('open', 'unknown-stale', 'unknown-judged', 'fixed', 'closed')
+
+
+def status_group(b, rel=None):
+    """The group of the register's counts and tables: open, unknown-stale, unknown-judged (both are open entries,
+    shown Unknown), fixed or closed. Derived from the typed data when the register is rendered, never stored."""
+    st = b.get('state')
+    if st != 'open':
+        return st
+    kind = reason_kind(b, rel)
+    if REASON_KINDS[kind][0] != 'unknown':
+        return 'open'
+    return 'unknown-stale' if kind == 'stale' else 'unknown-judged'
+
+
+def _known(x):
+    return x if x and x != SINCE_UNKNOWN else None
+
+
+def when_in(d, v):
+    """'5 December 2026, in v0.0.72-dev5', with what is not recorded said so."""
+    d, v = _known(d), _known(v)
+    if d and v:
+        return '%s, in %s' % (human_date(d[:10]), v)
+    if v:
+        return 'in %s (date not recorded)' % v
+    if d:
+        return '%s (version not recorded)' % human_date(d[:10])
+    return 'date and version not recorded'
+
+
+def status_text(b, rel=None):
+    """The Status row and column: 'Open, since 12 October 2026, in v0.0.38-dev2'."""
+    word, d, v = status_since(b, rel)
+    d, v = _known(d), _known(v)
+    if d and v:
+        return '%s, since %s, in %s' % (word, human_date(d), v)
+    if v:
+        return '%s, in %s (date not recorded)' % (word, v)
+    if d:
+        return '%s, since %s (version not recorded)' % (word, human_date(d))
+    return '%s (date and version not recorded)' % word
+
+
+def look_text(x):
+    """'<day month year> <HH:MM> UTC, in v0.0.72-dev5, in play'; a date alone ends '(time not recorded)'."""
+    at = x.get('at')
+    if at and len(at) > 10:
+        when = '%s %s UTC' % (human_date(_utc(at)[:10]), _utc(at)[11:16])
+    else:
+        when = human_date(at) if at else 'date not recorded'
+    text = '%s, in %s, %s' % (when, x.get('version') or 'an unknown version', x.get('how'))
+    if x.get('seen') is False:
+        text += ', the fault not seen'
+    if at and len(at) == 10:
+        text += ' (time not recorded)'
+    return text
+
+
+def last_checked_text(b):
+    """The Last checked row and column: the newest look at the fault."""
+    ls = looks(b)
+    return look_text(ls[-1]) if ls else 'Not checked since it was reported'
+
+
+def _id_ref(i, by_id):
+    x = (by_id or {}).get(i)
+    return page_link(x) if x else '`%s`' % i
+
+
+def _last_window(b):
+    rs = [r for r in b.get('reopenings') or [] if isinstance(r, dict)]
+    if not rs:
+        return ''
+    w = rs[-1].get('window') or {}
+    a = _known(w.get('closed_version')) or 'a version not recorded'
+    return '; last between %s and %s' % (a, rs[-1].get('version'))
+
+
+def reason_text(b, by_id=None, rel=None):
+    """The Status reason row: what the kind says, with its dates and versions from the typed data, then its note."""
+    kind = reason_kind(b, rel)
+    sr = b.get('status_reason') if isinstance(b.get('status_reason'), dict) else {}
+    why = _closed(b).get('why') or {}
+    ls = looks(b)
+    last = ls[-1] if ls else {}
+    n = len(b.get('reopenings') or [])
+    if kind == 'seen-in-newest':
+        line = 'Seen within the last %d releases: last seen %s.' % (STALE_RELEASES, when_in(last.get('at'),
+                                                                                         last.get('version')))
+    elif kind == 'reported-not-reproduced':
+        judged = _judged(b)
+        line = ('Reported, not reproduced (judged %s).' % when_in(judged.get('at'), judged.get('version')) if judged
+                else 'Reported, not seen at the last check: %s.' % look_text(last))
+    elif kind == 'came-back':
+        line = 'Came back (reopened %d time%s%s).' % (n, '' if n == 1 else 's', _last_window(b))
+    elif kind == 'fixed-in-source':
+        s = steps_of(b, 'fixed in source')[-1]
+        line = 'Fixed in source in %s, %s; not in a release yet.' % (s['where'], human_date(str(s['when'])[:10]))
+    elif kind == 'fixed-shipped':
+        shipped = steps_of(b, 'shipped')
+        if shipped:
+            line = 'The fix shipped in %s, %s; not confirmed in play yet.' % (shipped[-1]['where'],
+                                                                             human_date(str(shipped[-1]['when'])[:10]))
+        else:
+            line = 'Fixed in %s; no check of the fix is recorded.' % (b.get('fixed_in') or 'an unknown version')
+    elif kind == 'fixed-confirmed':
+        checks = [s for s in steps_of(b) if s.get('stage') in CONFIRMED_STAGES]
+        if checks:
+            c = checks[-1]
+            line = 'The fix is confirmed: %s, %s, %s.' % (c['stage'], c['where'], human_date(str(c['when'])[:10]))
+        else:
+            line = 'The fix is confirmed: accepted by the maintainer in %s.' % b.get('owner_accepted')
+    elif kind == 'not-a-bug':
+        line = 'Closed: not a bug.'
+    elif kind == 'duplicate':
+        of = why.get('of') or b.get('duplicate_of')
+        line = 'Closed: a duplicate of %s.' % _id_ref(of, by_id) if of else 'Closed: a duplicate.'
+    elif kind == 'superseded':
+        line = 'Closed: superseded by %s.' % _id_ref(why['of'], by_id) if why.get('of') else 'Closed: superseded.'
+    elif kind == 'outdated':
+        line = 'Closed: outdated, what it was about was replaced or removed.'
+    elif kind == NOT_RECORDED:
+        line = 'Not recorded when it was closed.'
+    elif kind == 'stale':
+        # "Not seen or checked since <version> (<n> releases); the last look: <what>, <date>." (5 December 2026)
+        n_rel = len(releases_without_look(b, rel))
+        since = (_known(last.get('version')) or (human_date(_utc(last['at'])[:10]) if _known(last.get('at')) else None)
+                 if last else None) or 'it was reported'
+        line = 'Not seen or checked since %s (%d release%s); the last look: %s.' % (
+            since, n_rel, '' if n_rel == 1 else 's', '%s, %s' % (
+                look_word(last), human_date(_utc(last['at'])[:10]) if _known(last.get('at')) else 'date not recorded')
+            if last else 'none recorded')
+        fix = [s for s in steps_of(b) if s.get('stage') in FIX_STEP_STAGES]
+        if fix:
+            line += ' Its last fix step: %s, %s, %s.' % (fix[-1]['stage'], fix[-1]['where'],
+                                                          human_date(str(fix[-1]['when'])[:10]))
+    elif kind == 'cannot-reproduce':
+        line = 'Cannot be reproduced (judged %s).' % when_in(sr.get('at'), sr.get('version'))
+    else:
+        line = 'Not enough information to check it (judged %s).' % when_in(sr.get('at'), sr.get('version'))
+    if kind in JUDGED_KINDS and sr.get('note'):
+        line += ' ' + sr['note']
+    elif b.get('state') == 'closed' and why.get('note'):
+        line += ' ' + why['note']
+    if n and kind != 'came-back' and b.get('state') == 'open':
+        line += ' Came back %d time%s%s.' % (n, '' if n == 1 else 's', _last_window(b))
+    return line
+
+
+def role_text(by):
+    return dict(ROLES).get(by, 'someone not recorded')
+
+
+def record_when(at):
+    """'on <day month year> at <HH:MM> UTC'; 'on <day month year>, time not recorded'; 'on a date not recorded'."""
+    if isinstance(at, str) and UTC_AT_RE.match(at):
+        return 'on %s at %s UTC' % (human_date(at[:10]), at[11:16])
+    if _known(at):
+        u = _utc(at)
+        if len(u) == 16:
+            return 'on %s at %s UTC' % (human_date(u[:10]), u[11:16])
+        return 'on %s, time not recorded' % human_date(at[:10])
+    return 'on a date not recorded'
+
+
+def _record_head(r):
+    v = _known(r.get('version'))
+    return 'By %s, %s, %s' % (role_text(r.get('by')), record_when(r.get('at')),
+                              'in %s' % v if v else 'in a version not recorded')
+
+
+def filed_text(b):
+    """The Filed row: 'By the maintainer, on <the date> at <the UTC time>, in v0.0.68-dev7'."""
+    f = b.get('filed')
+    return _record_head(f) if isinstance(f, dict) else 'Not recorded'
+
+
+def why_text(why, by_id=None):
+    kind = (why or {}).get('kind')
+    of = (why or {}).get('of')
+    if kind == 'duplicate' and of:
+        text = 'a duplicate of %s' % _id_ref(of, by_id)
+    elif kind == 'superseded' and of:
+        text = 'superseded by %s' % _id_ref(of, by_id)
+    elif kind == NOT_RECORDED:
+        text = 'explanation not recorded'
+    else:
+        text = dict(CLOSE_KINDS).get(kind, 'explanation not recorded')
+    return text + (': %s' % why['note'] if (why or {}).get('note') else '')
+
+
+def closing_text(c, by_id=None):
+    """One closing: 'By the developer, on <the date and UTC time>, in v0.0.72-dev5; approved by the maintainer; fixed:
+    the leg joins are closed (abc1234, gate 16170)'."""
+    parts = [_record_head(c)]
+    if c.get('by') != 'maintainer':
+        parts.append(dict(APPROVALS).get(c.get('approved'), dict(APPROVALS)[NOT_RECORDED]))
+    tail = [short(c['commit'])] if c.get('commit') else []
+    if c.get('gate'):
+        tail.append('gate %d' % c['gate'])
+    parts.append(why_text(c.get('why'), by_id) + (' (%s)' % ', '.join(tail) if tail else ''))
+    return '; '.join(parts)
+
+
+def closed_text(b, by_id=None):
+    """The Closed row: the Closed record of a fixed or closed entry; 'Not closed' for an open one."""
+    if b.get('state') not in ('fixed', 'closed'):
+        return 'Not closed'
+    c = _closed(b)
+    return closing_text(c, by_id) if c else 'Not recorded'
+
+
+def reopening_when(at):
+    if isinstance(at, str) and UTC_AT_RE.match(at):
+        return '%s, %s UTC' % (human_date(at[:10]), at[11:16])
+    if _known(at):
+        u = _utc(at)
+        return ('%s, %s UTC' % (human_date(u[:10]), u[11:16]) if len(u) == 16
+                else '%s, time not recorded' % human_date(at[:10]))
+    return 'date not recorded'
+
+
+def reopened_text(b):
+    """The Reopened row: one line per reopening, oldest first, joined with <br> (a table cell takes no list)."""
+    return '<br>'.join('&bull; %s, version %s' % (reopening_when(r.get('at')), r.get('version'))
+                       for r in b.get('reopenings') or [] if isinstance(r, dict))
+
+
+def status_rows(b, by_id=None, rel=None):
+    rel = rel or releases()
+    return [(STATUS_LABEL, status_text(b, rel)), (CHECKED_LABEL, last_checked_text(b)),
+            (REASON_LABEL, reason_text(b, by_id, rel)), (FILED_LABEL, filed_text(b)), (CLOSED_LABEL, closed_text(b, by_id))]
+
+
+def facts_table(b, by_id, families, rel=None):
+    """The page's facts table: the status rows first (every page), the Reopened row when it came back, then the facts
+    (bugs found from v0.0.30 on) with the map and the coordinates directly under Where, then the optional rows."""
+    rows = status_rows(b, by_id, rel)
+    if b.get('reopenings'):
+        rows.append((REOPENED_LABEL, reopened_text(b)))
+    if has_facts(b):
+        fam = families.get(b.get('family'))
+        dup = b.get('duplicate_of')
+        rows += [('Where', b.get('where', 'unknown')),
+                 ('Map', map_text(b['map']) if isinstance(b.get('map'), dict) else 'not recorded'),
+                 ('Coordinates', coordinates_text(b['coordinates']) if isinstance(b.get('coordinates'), dict)
+                  else 'not recorded')]
+        # what was left-clicked in dbg hud on mode: a row only when it was recorded (insert if applicable / available)
+        if isinstance(b.get('clicked_on'), dict) and b['clicked_on']:
+            rows.append(('Clicked on', clicked_text(b['clicked_on'])))
+        rows += [('First noticed', first_noticed(b)),
+                 ('Reproduction', b.get('reproduction', 'unknown')),
+                 ('Duplicate of', (page_link(by_id[dup]) if dup in by_id else '`%s`' % dup) if dup else 'no'),
+                 ('Persists in', persists_text(b)),
+                 ('Severity', '%s: %s' % (b['severity'], b['severity_reason']) if b.get('severity') else 'unknown'),
+                 ('Family', '%s (`%s`)' % (fam['title'], fam['key']) if fam else 'unknown')]
+    # the row of docs/complete-game.json it belongs to, next to Family (TRACKER-FEATURE-LINKING-72)
+    if b.get('feature'):
+        rows.append((FEATURE_LABEL, feature_text(b['feature'])))
     if b.get('fix_commit'):
         rows.append(('Fix commit', '`%s`' % b['fix_commit']))
-    if b.get('fixed_date'):
-        rows.append(('Fixed on', b['fixed_date']))
     if b.get('todo'):
         rows.append(('Planning item', '`%s`' % b['todo']))
     if b.get('waiting_on'):
         rows.append(('Waiting on', b['waiting_on']))
     if b.get('deferred'):
         rows.append(('Deferred by the maintainer', b['deferred']))
-    if came_back(b):
-        rows.append(('Came back (regression)', came_back(b)))
+    if isinstance(b.get('guard'), dict) and b['guard']:
+        rows.append(('Regression guard', guard_text(b['guard'])))
+    elif b.get('reopenings'):
+        rows.append(('Regression guard', 'No guard recorded: no look book page and no REGRESSION marker names it'))
+    if b.get('reopenings'):
+        rows.append(('Regression window', '<br>'.join(window_text(r) for r in b['reopenings'] if isinstance(r, dict))))
     if is_chim(b):
         rows.append(('CHIM', '%s ([CHIM Engine tracker](CHIM_TRACKER.md))' % dict(CHIM_PARTS)[b['chim']]))
     rows += build_rows(b)
@@ -1605,10 +2985,9 @@ def events(b):
         out.append((r['at'], 'seen again', 'seen again in %s%s' % (r['version'], ': ' + note if note else '')))
     for h in b.get('history') or []:
         out.append((h['at'], 'history', ('%s: ' % h['version'] if h.get('version') else '') + first_sentence(h['note'])))
-    for r in b.get('regressions') or []:
-        before = 'fixed in %s' % r['fixed_in'] if r.get('fixed_in') else r['was']
-        out.append((r['at'], 'came back', 'came back in %s (%s before)%s' % (
-            r['version'], before, ': ' + first_sentence(r['note']) if r.get('note') else '')))
+    for r in b.get('reopenings') or []:
+        out.append((r['at'], 'came back', 'came back in %s (%s): %s' % (
+            r['version'], _before_text(r), first_sentence(r.get('what')))))
     for s in steps_of(b):
         out.append((str(s['when']), s['stage'], '%s: %s, %s; %s: %s' % (s['stage'], s['who'], s['where'], s['how'],
                                                                       first_sentence(s['why']))))
@@ -1621,14 +3000,88 @@ def events(b):
     return sorted(out, key=lambda e: e[0])
 
 
-def timeline_block(b):
-    """The page's generated timeline: the closure steps as a table, then every dated event as one line."""
+SIGHTING_HEAD = '| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |'
+SIGHTING_COLUMNS = ('at', 'version', 'kind', 'build', 'map', 'coordinates', 'clicked_on', 'who', 'note')
+REOPENED_HEAD = '| n | When | Version | Window | Where | What |'
+
+
+def sightings(b, by_id=None):
+    """Each cycle of the entry, oldest first (REGISTER-REGRESSIONS-UNIFIED-72): filed, the first notice, each report
+    (seen again), each closing (the closed history, then the Closed record) and each return (came back), as rows {at,
+    version, kind, build, map, coordinates, clicked_on, who, note} of display text ('-' for what a row does not
+    record)."""
+    rows = []
+
+    def row(at, version, kind, build=None, m=None, c=None, who=None, note=None, k=None):
+        rows.append({'at': at if _known(at) else 'unknown', 'version': _known(version) or 'unknown', 'kind': kind,
+                     'build': build or '-', 'map': map_text(m) if isinstance(m, dict) else '-',
+                     'coordinates': coordinates_text(c) if isinstance(c, dict) else '-',
+                     'clicked_on': (clicked_text(k, lines=False) or '-') if isinstance(k, dict) and k else '-',
+                     'who': who or '-', 'note': first_sentence(note) if note else '-'})
+    f = b.get('filed')
+    if isinstance(f, dict):
+        row(f.get('at'), f.get('version'), 'filed', who=role_text(f.get('by')))
+    d, v = _known(b.get('found_date')), _known(b.get('found_in'))
+    if d or v:
+        build = b.get('build') if isinstance(b.get('build'), dict) else {}
+        who = b.get('reported_by')
+        row(d, v, 'noticed', build.get('name'), b.get('map'), b.get('coordinates'),
+            REPORTER_SHOWN.get(who, who) if who and who != 'unknown' else None, k=b.get('clicked_on'))
+    for r in b.get('reports') or []:
+        if isinstance(r, dict):
+            row(r.get('at'), r.get('version'), 'seen again', r.get('build'), r.get('map'), r.get('coordinates'),
+                r.get('who'), r.get('note'), k=r.get('clicked_on'))
+    closings = [c for c in b.get('closed_history') or [] if isinstance(c, dict)]
+    if b.get('state') in ('fixed', 'closed') and _closed(b):
+        closings.append(_closed(b))
+    for c in closings:
+        kind = 'fixed' if (c.get('why') or {}).get('kind') == 'fixed' else 'closed'
+        row(c.get('at'), c.get('version'), kind, short(c['commit']) if c.get('commit') else None, who=role_text(
+            c.get('by')), note='%s; %s' % (why_text(c.get('why'), by_id), dict(APPROVALS).get(c.get('approved'), '-')))
+    for r in b.get('reopenings') or []:
+        if isinstance(r, dict):
+            row(r.get('at'), r.get('version'), 'came back', r.get('seen_in'), r.get('map'), r.get('coordinates'),
+                role_text(r.get('by')), '%s. %s' % (window_text(r), r.get('what')), k=r.get('clicked_on'))
+    return sorted(rows, key=lambda x: (x['at'] == 'unknown', _utc(x['at'])))
+
+
+def reopened_rows(b):
+    """The Reopened table: one row per reopening (n, when, version, window, where, what)."""
+    out = []
+    for r in b.get('reopenings') or []:
+        if not isinstance(r, dict):
+            continue
+        where = [map_text(r['map'])] if isinstance(r.get('map'), dict) else []
+        if isinstance(r.get('coordinates'), dict):
+            where.append(coordinates_text(r['coordinates']))
+        if isinstance(r.get('clicked_on'), dict) and r['clicked_on']:
+            where.append('clicked on %s' % clicked_text(r['clicked_on'], lines=False))
+        out.append('| %s | %s | %s | %s | %s | %s |' % (r['n'], reopening_when(r.get('at')), r.get('version'),
+                                                        window_text(r), '; '.join(where) or 'not recorded',
+                                                        first_sentence(r.get('what'))))
+    return out
+
+
+def timeline_block(b, by_id=None):
+    """The page's generated timeline: the closure steps as a table, the sightings and the reopenings as tables, then
+    every dated event as one line."""
     out = [TIMELINE_BEGIN, '', '## Timeline', '']
     steps = steps_of(b)
     if steps:
         out += ['Closure steps (how this bug was closed, [the schema](README.md#closure)):', '',
                 '| Stage | Who | Where | When | How | Why |', '| --- | --- | --- | --- | --- | --- |']
         out += ['| %s |' % ' | '.join(str(s[k]) for k in STEP_KEYS) for s in steps]
+        out.append('')
+    if b.get('reports') or b.get('reopenings'):
+        out += ['Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD '
+                'showed it and what was clicked on):', '', SIGHTING_HEAD,
+                '|' + ' --- |' * len(SIGHTING_COLUMNS)]
+        out += ['| %s |' % ' | '.join(s[k] for k in SIGHTING_COLUMNS) for s in sightings(b, by_id)]
+        out.append('')
+    if b.get('reopenings'):
+        out += ['Reopened, oldest first (each return, with its regression window: the cause lies between the closing\'s '
+                'commit and the commit it was seen at):', '', REOPENED_HEAD, '| --- | --- | --- | --- | --- | --- |']
+        out += reopened_rows(b)
         out.append('')
     evs = events(b)
     if evs:
@@ -1927,7 +3380,7 @@ def with_contents_lists(pages):
     return out
 
 
-def rendered_page(text, b, bugs, by_id, families):
+def rendered_page(text, b, bugs, by_id, families, rel=None):
     lines = text.rstrip('\n').split('\n')
     lines, _ = _strip_block(lines, FACTS_BEGIN, FACTS_END)
     lines, _ = _strip_block(lines, CAT_BEGIN, CAT_END)
@@ -1942,13 +3395,13 @@ def rendered_page(text, b, bugs, by_id, families):
     while body and not body[0].strip():
         body.pop(0)
     out = [lines[0]]
-    if is_persisting(b):
+    if reported_often(b):
         out += ['', persisting_block(b)]
-    if has_facts(b):
-        out += ['', facts_table(b, by_id, families)]
+    # every page carries the status rows (REGISTER-STATUS-SINCE-NOT-SHOWN-72); the facts with them from v0.0.30 on
+    out += ['', facts_table(b, by_id, families, rel)]
     # the timeline (closure steps and dated events) sits under the facts, before the hand-written report (16 November 2026)
-    if steps_of(b) or b.get('history') or b.get('reports') or b.get('regressions'):
-        out += ['', timeline_block(b)]
+    if steps_of(b) or b.get('history') or b.get('reports') or b.get('reopenings'):
+        out += ['', timeline_block(b, by_id)]
     out += [''] + body if body else []
     if b.get('family') in families:
         out += ['', category_section(b, bugs, by_id, families)]
@@ -1984,32 +3437,55 @@ def _found_key(b):
     return (d if d and d != 'unknown' else '', _version_key(b.get('found_in')))
 
 
-SECTIONS = (('open', 'Open', 'Open bugs, most recently noticed first.',
+# the register's tables by status group (status_group): the open entries split three ways, Open, Unknown (stale) and
+# Unknown (judged); all three are open bugs (the stored state), counted as open by every check, never as closed
+SECTIONS = (('open', 'Open', ('Open bugs seen or checked within the last %d releases, most recently noticed first.'
+                              % STALE_RELEASES) if STALE_IS_UNKNOWN else
+                             ('Open bugs, most recently noticed first. One nobody has seen or checked in the last %d '
+                              'releases says so in its Last checked and Status reason.' % STALE_RELEASES),
+             lambda b: (_found_key(b), b['id']), True),
+            ('unknown-stale', 'Unknown (stale)', 'Open bugs nobody has seen or checked in the last %d releases, most '
+                                                 'recently noticed first: still open, never counted as closed. Each '
+                                                 'page names the last look; a sighting or a check makes it Open '
+                                                 'again.' % STALE_RELEASES,
+             lambda b: (_found_key(b), b['id']), True),
+            ('unknown-judged', 'Unknown (judged)', 'Open bugs judged as not reproducible or lacking the information to '
+                                                   'check them, most recently noticed first: still open, never counted '
+                                                   'as closed. A newer sighting makes one Open again.',
              lambda b: (_found_key(b), b['id']), True),
             ('fixed', 'Fixed', 'Fixed bugs by the version that fixed them, newest first (fixed = shipped in that numbered '
                                 'build and confirmed; the State column shows the closure stage reached when the steps are '
                                 'recorded).',
              lambda b: (_version_key(b.get('fixed_in')), b['id']), True),
-            ('closed', 'Closed', 'Closed without a fix: not a bug, a duplicate or superseded; the status says which.',
+            ('closed', 'Closed', 'Closed without a fix: not a bug, a duplicate, superseded or outdated; the Status '
+                                 'reason row of its page says which.',
              lambda b: b['id'], False))
 
 
 def table(bugs):
-    """The tracker's tables: Open (most recent first), Fixed (by fixed_in, newest first), Closed (16 November 2026;
-    before that one mixed list of every bug)."""
+    """The tracker's tables: Open, Unknown (stale) and Unknown (judged) (the open bugs by status_group, 5 December
+    2026), Fixed (by fixed_in, newest first), Closed (16 November 2026; before that one mixed list of every bug)."""
     out = persisting_section(bugs)
-    out += ['### All bugs', '', 'Three tables: the open bugs, the fixed ones and the closed ones. Each row links the bug\'s '
-            'report page.', '']
-    head = ['| ID | Issue | Severity | Found in | State | Fixed in | Maintainer accepted | Waiting on | Status |',
-            '| --- | --- | --- | --- | --- | --- | --- | --- | --- |']
+    out += ['### All bugs', '', 'Five tables: the open bugs in three (Open, Unknown (stale), Unknown (judged)), the fixed '
+            'ones and the closed ones. Each row links the bug\'s report page.', '']
+    # the Status and Last checked columns are the pages' first two rows (REGISTER-STATUS-SINCE-NOT-SHOWN-72); the
+    # free-text status is the Notes column
+    head = ['| ID | Issue | %s | %s | Severity | Found in | State | Fixed in | Maintainer accepted | Waiting on | Notes |'
+            % (STATUS_LABEL, CHECKED_LABEL),
+            '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
+    rel = releases()
+    group = {b['id']: status_group(b, rel) for b in bugs}
     for state, title, lead, key, newest_first in SECTIONS:
-        rows = sorted((b for b in bugs if b['state'] == state), key=key, reverse=newest_first)
+        rows = sorted((b for b in bugs if group[b['id']] == state), key=key, reverse=newest_first)
+        if state == 'unknown-stale' and not STALE_IS_UNKNOWN:
+            continue                    # a stale entry is shown Open under the other rule: no such table
         out += ['#### %s (%d)' % (title, len(rows)), '', lead, ''] + head
         for b in rows:
             waiting = b.get('waiting_on', '')[len(WAITING_PREFIX):] or ('deferred' if b.get('deferred') else '-')
-            out.append('| %s | %s | %s | %s | %s | %s | %s | %s | %s |' % (
-                link(b), b['title'], b.get('severity', '-'), found_in_cell(b), state_cell(b), b['fixed_in'] or '-',
-                b['owner_accepted'] or '-', waiting, status_cell(b)))
+            out.append('| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |' % (
+                link(b), b['title'], status_text(b, rel), last_checked_text(b), b.get('severity', '-'),
+                found_in_cell(b), state_cell(b), b['fixed_in'] or '-', b['owner_accepted'] or '-', waiting,
+                status_cell(b)))
         out.append('')
     out += events_section(bugs)
     for tag in TAGS:
@@ -2059,9 +3535,19 @@ def rendered(text, bugs, families=None):
     text = with_generated_line(text, doc_toc.generated_line('docs/bugs/bugs.json'))
     a = text.index(BEGIN) + len(BEGIN)
     b = text.index(END)
-    counts = {s: sum(1 for x in bugs if x['state'] == s) for s in STATES}
-    summary = '\n\n%d bugs: %d open, %d fixed, %d closed.\n\n' % (len(bugs), counts['open'], counts['fixed'], counts['closed'])
+    summary = '\n\n%s\n\n' % counts_line(bugs)
     return text[:a] + summary + table(bugs) + family_groups(bugs, families) + '\n' + text[b:]
+
+
+def counts_line(bugs, rel=None):
+    """'N bugs: X open (Open a, Unknown (stale) b, Unknown (judged) c), F fixed, C closed.': the open ones by status
+    group, which add up to the open count (an Unknown entry is open, never closed)."""
+    rel = rel or releases()
+    counts = {s: sum(1 for x in bugs if x['state'] == s) for s in STATES}
+    groups = collections.Counter(status_group(x, rel) for x in bugs if x['state'] == 'open')
+    return '%d bugs: %d open (Open %d, Unknown (stale) %d, Unknown (judged) %d), %d fixed, %d closed.' % (
+        len(bugs), counts['open'], groups['open'], groups['unknown-stale'], groups['unknown-judged'], counts['fixed'],
+        counts['closed'])
 
 
 def families_table(bugs, families):
@@ -2101,10 +3587,11 @@ def outputs(bugs, families):
     by_id = {b['id']: b for b in bugs}
     out = {REGISTER: rendered(REGISTER.read_text(encoding='utf-8'), bugs, families),
            README: rendered_readme(README.read_text(encoding='utf-8'), bugs, families)}
+    rel = releases()
     for b in bugs:
         if b['report']:
             path = REGISTER.parent / b['report']
-            out[path] = rendered_page(path.read_text(encoding='utf-8'), b, bugs, by_id, fam)
+            out[path] = rendered_page(path.read_text(encoding='utf-8'), b, bugs, by_id, fam, rel)
     out[CHIM_TRACKER] = chim_tracker(bugs, '', chim_version())
     return out
 
@@ -2236,6 +3723,293 @@ def backfill(bugs, records, overwrite=False, pages=False):
     return written
 
 
+# BACKFILL-SINCE (REGISTER-STATUS-SINCE-NOT-SHOWN-72, 5 December 2026): the Filed record of every entry, the Closed
+# record of every fixed and closed one and the reopenings of every entry that came back, from the entry's own data and
+# the register's git history, never by hand and never guessed:
+#   filed   who: the role of its reported_by (the maintainer, the developer, a build check; a review, an audit or an
+#           unknown reporter names none: not-recorded); when and the version: the first register snapshot that holds it
+#           (a date: the time is not recorded), unknown when it is in the oldest snapshot read already.
+#   closed  when and the version: the first snapshot from which on, to the newest, it is in its state, else its last
+#           confirmed closure step (a fixed entry), else unknown; who: not-recorded (no data names who set the state);
+#           approved: yes when the maintainer accepted the fix (owner_accepted) or confirmed it, else not-recorded; the
+#           explanation: fixed, a duplicate of its duplicate_of, else not-recorded; the commit of the fix.
+#   reopenings  the old regressions list, one reopening each (its closing as a closed-history record with the version
+#           the fix was in), and the returns of entries closed internally from their history lines.
+# An existing record is never overwritten, so a second run changes nothing.
+def _steady_since(snapshots, bug_id, want):
+    """(date, version) of the first snapshot from which on to the newest the entry is WANT (state, fixed_in); None
+    when the newest does not show it so; 'before' when every snapshot shows it so (before the history read)."""
+    first = None
+    for i in range(len(snapshots) - 1, -1, -1):
+        got = snapshots[i][2].get(bug_id)
+        if got is None or got[0] != want[0] or (want[1] is not None and got[1] != want[1]):
+            break
+        first = i
+    if first is None:
+        return None
+    if first == 0:
+        return 'before'
+    return snapshots[first][0], snapshots[first][1]
+
+
+def _first_seen(snapshots, bug_id):
+    """(date, version) of the first snapshot that holds the entry; 'before' when the oldest holds it; None when none."""
+    for i, (day, version, entries) in enumerate(snapshots):
+        if bug_id in entries:
+            return 'before' if i == 0 else (day, version)
+    return None
+
+
+def filer_role(reported_by):
+    r = str(reported_by or '')
+    return 'build-check' if r.startswith('gate:') else REPORTER_ROLE.get(r, NOT_RECORDED)
+
+
+_BEFORE_RE = re.compile(r'^Before the regression: (fixed in source|shipped), (v\d+\.\d+\.\d+(?:-[a-z]+\d*)?)')
+_CAME_BACK_RE = re.compile(r'^Came back in (v\d+\.\d+\.\d+(?:-[a-z]+\d*)?) after its fix')
+
+
+def _fix_before(b, at):
+    """(version, commit) of the last fix step that the history keeps from before AT ("Before the regression: ...")."""
+    best = (None, None)
+    for h in b.get('history') or []:
+        m = _BEFORE_RE.match(str(h.get('note')))
+        if m and _utc(str(h.get('at')))[:10] <= _utc(str(at))[:10]:
+            c = COMMIT_IN_RE.search(h['note'][m.end():m.end() + 60])
+            best = (m.group(2), c.group(1) if c else None)
+    return best
+
+
+def backfill_since(bugs, snapshots, version_dates=None):
+    """Fill the Filed and Closed records and turn the regressions lists into reopenings (see above). SNAPSHOTS: the
+    register's history, oldest first, [(date, version, {id: (state, fixed_in)})]. Returns {id: {field: value}} of what
+    was written. VERSION_DATES is not used for a record (a release date is not the date of a change)."""
+    changed = {}
+
+    def put(b, **kv):
+        for k, v in kv.items():
+            if b.get(k) != v:
+                b[k] = v
+                changed.setdefault(b['id'], {})[k] = v
+
+    for b in bugs:
+        if 'filed' not in b:
+            seen = _first_seen(snapshots, b['id'])
+            rec = {'by': filer_role(b.get('reported_by')), 'at': SINCE_UNKNOWN, 'version': SINCE_UNKNOWN}
+            if seen not in (None, 'before'):
+                rec.update(at=seen[0], version=seen[1], source='register history')
+            elif rec['by'] != NOT_RECORDED:
+                rec['source'] = 'report facts'
+            put(b, filed=rec)
+        if 'regressions' in b and 'reopenings' not in b:
+            hist = list(b.get('closed_history') or [])
+            rs = []
+            for r in b['regressions']:
+                cv, cc = _fix_before(b, r.get('at'))
+                cv = r.get('fixed_in') or cv
+                hist.append({'n': len(hist) + 1, 'by': NOT_RECORDED, 'at': SINCE_UNKNOWN, 'version': cv or SINCE_UNKNOWN,
+                             'approved': NOT_RECORDED,
+                             'why': {'kind': 'fixed' if r.get('was') == 'fixed' else NOT_RECORDED},
+                             'source': 'regressions list'})
+                if cc:
+                    hist[-1]['commit'] = cc
+                e = {'n': len(rs) + 1, 'at': utc_at(r['at']), 'version': r['version'], 'by': NOT_RECORDED,
+                     'seen_in': 'not recorded', 'was': r.get('was') if r.get('was') in REOPEN_WAS else 'closed',
+                     'closing': len(hist),
+                     'window': {'closed_version': cv or SINCE_UNKNOWN, 'closed_commit': cc or SINCE_UNKNOWN,
+                                'seen_version': r['version'], 'seen_commit': SINCE_UNKNOWN},
+                     'what': ' '.join(str(r.get('note') or 'Came back in %s.' % r['version']).split()),
+                     'source': 'regressions list'}
+                if r.get('by'):
+                    e['cause'] = ' '.join(str(r['by']).split())
+                rs.append(e)
+            b.pop('regressions')
+            changed.setdefault(b['id'], {})['regressions'] = 'moved into reopenings'
+            put(b, closed_history=hist, reopenings=rs)
+        if 'reopenings' not in b:
+            backs = [h for h in b.get('history') or [] if _CAME_BACK_RE.match(str(h.get('note')))]
+            if backs:
+                rs = []
+                for h in backs:
+                    v = _CAME_BACK_RE.match(h['note']).group(1)
+                    cv, cc = _fix_before(b, h['at'])
+                    rs.append({'n': len(rs) + 1, 'at': utc_at(h['at']), 'version': v, 'by': NOT_RECORDED,
+                               'seen_in': 'not recorded', 'was': 'closed internally', 'closing': None,
+                               'window': {'closed_version': cv or SINCE_UNKNOWN, 'closed_commit': cc or SINCE_UNKNOWN,
+                                          'seen_version': v, 'seen_commit': SINCE_UNKNOWN},
+                               'what': ' '.join(h['note'].split()), 'source': 'history line'})
+                put(b, reopenings=rs)
+        if b.get('state') in ('fixed', 'closed') and 'closed' not in b:
+            st = b['state']
+            rec = {'by': NOT_RECORDED, 'at': SINCE_UNKNOWN, 'version': SINCE_UNKNOWN, 'approved': NOT_RECORDED}
+            hist = _steady_since(snapshots, b['id'], (st, b.get('fixed_in') if st == 'fixed' else None))
+            checks = [s for s in steps_of(b) if s.get('stage') in CONFIRMED_STAGES]
+            if hist not in (None, 'before'):
+                rec.update(at=hist[0], version=hist[1], source='register history')
+            elif hist is None and st == 'fixed' and checks:
+                rec.update(at=str(checks[-1]['when'])[:10],
+                           version=_where_version(checks[-1]['where']) or SINCE_UNKNOWN, source='closure step')
+            if b.get('owner_accepted') or any(s['stage'] == 'confirmed by the maintainer' for s in checks):
+                rec['approved'] = 'yes'
+            dup = b.get('duplicate_of')
+            rec['why'] = ({'kind': 'fixed'} if st == 'fixed' else {'kind': 'duplicate', 'of': dup} if dup
+                          else {'kind': NOT_RECORDED})
+            if st == 'fixed' and fix_commit_of(b):
+                rec['commit'] = fix_commit_of(b)
+            put(b, closed=rec)
+    return changed
+
+
+def git_snapshots(git, log=None):
+    """The register's history from git, oldest first: [(date, version, {id: (state, fixed_in)})], one per first-parent
+    commit that changed docs/bugs/bugs.json or an archive file. GIT is the command prefix as a list (["git", "-C",
+    ROOT], or the container's awgit.sh with the worktree); every object is read with one `cat-file --batch`."""
+    import subprocess
+    paths = ['docs/bugs/bugs.json', 'docs/bugs/archive']
+    out = subprocess.run(git + ['log', '--first-parent', '--format=%H %cs', '--'] + paths, check=True,
+                         stdout=subprocess.PIPE).stdout.decode('utf-8')
+    commits = [line.split() for line in out.splitlines() if line.strip()][::-1]
+    snaps = []
+    for n, (sha, day) in enumerate(commits, 1):
+        tree = subprocess.run(git + ['ls-tree', '-r', '--name-only', sha, '--', 'VERSION'] + paths, check=True,
+                              stdout=subprocess.PIPE).stdout.decode('utf-8').split()
+        names = [t for t in tree if t == 'VERSION' or t == paths[0] or (t.startswith(paths[1] + '/')
+                                                                         and t.endswith('.json'))]
+        batch = subprocess.run(git + ['cat-file', '--batch'], check=True, stdout=subprocess.PIPE,
+                               input=''.join('%s:%s\n' % (sha, t) for t in names).encode('utf-8')).stdout
+        version, entries, pos = None, {}, 0
+        for name in names:
+            header_end = batch.index(b'\n', pos)
+            size = int(batch[pos:header_end].split()[2])
+            body = batch[header_end + 1:header_end + 1 + size]
+            pos = header_end + 1 + size + 1
+            if name == 'VERSION':
+                version = 'v' + body.decode('utf-8').strip().lstrip('v')
+                continue
+            try:
+                data = json.loads(body.decode('utf-8'))
+            except ValueError:
+                continue
+            for x in data.get('bugs', []) if isinstance(data, dict) else data:
+                if isinstance(x, dict) and x.get('id'):
+                    entries[x['id']] = (x.get('state'), x.get('fixed_in'))
+        snaps.append((day, version or 'unknown', entries))
+        if log and (n % 25 == 0 or n == len(commits)):
+            log('backfill-since: read %d of %d register snapshots' % (n, len(commits)))
+    return snaps
+
+
+def backfill_since_report(bugs, by_id, changed, guards, snaps, rel=None):
+    """What backfill-since wrote, and the counts: the Filed and Closed records by who and by where their date came from,
+    the approvals and explanations, the reopenings, the status reason kinds by state and the open entries shown
+    Unknown."""
+    import collections
+    rel = rel or releases()
+    print('backfill-since: %d register snapshots read (%s)' % (
+        len(snaps), '%s %s to %s %s' % (snaps[0][0], snaps[0][1], snaps[-1][0], snaps[-1][1]) if snaps else 'none'))
+    for i in sorted(changed):
+        print('  %s: %s' % (i, '; '.join('%s=%s' % (k, json.dumps(v, ensure_ascii=False))
+                                         for k, v in sorted(changed[i].items()))))
+    print('backfill-since: %d entries got a Filed or Closed record or reopenings' % len(changed))
+    for i in guards:
+        print('  %s: guard=%s' % (i, json.dumps(by_id[i].get('guard'), ensure_ascii=False) if i in by_id else 'removed'))
+    print('backfill-since: %d regression guards written or removed' % len(guards))
+
+    def count(title, values):
+        c = collections.Counter(values)
+        print('%s: %s' % (title, ', '.join('%s %d' % x for x in c.most_common()) or 'none'))
+    filed = [b['filed'] for b in bugs if isinstance(b.get('filed'), dict)]
+    closed = [b['closed'] for b in bugs if isinstance(b.get('closed'), dict)]
+
+    def when(r):
+        return ('date and time' if _timed(r.get('at')) else 'date, time not recorded' if _known(r.get('at'))
+                else 'not recorded')
+    count('filed by (%d)' % len(filed), (r['by'] for r in filed))
+    count('filed when', (when(r) for r in filed))
+    count('filed source', (r.get('source', 'written at the change' if _known(r.get('at')) else 'none')
+                           for r in filed))
+    count('closed by (%d)' % len(closed), (r['by'] for r in closed))
+    count('closed when', (when(r) for r in closed))
+    count('closed source', (r.get('source', 'written at the change' if _known(r.get('at')) else 'none')
+                            for r in closed))
+    count('closed approved', (r['approved'] for r in closed))
+    count('closed explanation', ((r.get('why') or {}).get('kind') for r in closed))
+    rs = [r for b in bugs for r in b.get('reopenings') or [] if isinstance(r, dict)]
+    count('reopenings (%d, of %d entries)' % (len(rs), sum(1 for b in bugs if b.get('reopenings'))),
+          (r['was'] for r in rs))
+    count('reopening windows', ('both commits' if _known(r['window']['closed_commit']) and
+                                _known(r['window']['seen_commit']) else 'closing commit only'
+                                if _known(r['window']['closed_commit']) else 'versions only'
+                                if _known(r['window']['closed_version']) else 'not recorded' for r in rs))
+    kinds = collections.Counter((b['state'], reason_kind(b, rel)) for b in bugs)
+    for st in STATES:
+        row = sorted(((k, n) for (s, k), n in kinds.items() if s == st), key=lambda x: -x[1])
+        print('status reason kinds, %s (%d): %s' % (st, sum(n for _, n in row), ', '.join('%s %d' % x for x in row)))
+    shown = collections.Counter(status_since(b, rel)[0] for b in bugs)
+    words = ('Open',) + tuple(UNKNOWN_WORDS.values()) + ('Fixed', 'Closed')
+    unknown = sum(shown[w] for w in UNKNOWN_WORDS.values())
+    print('status shown: %s; open entries shown Unknown: %d of %d (stale %d, judged %d)' % (
+        ', '.join('%s %d' % (w, shown[w]) for w in words), unknown, sum(1 for b in bugs if b['state'] == 'open'),
+        shown[UNKNOWN_WORDS['stale']], unknown - shown[UNKNOWN_WORDS['stale']]))
+    print(counts_line(bugs, rel))
+
+
+def regressions_list(bugs):
+    """Every entry that came back (REGISTER-REGRESSIONS-UNIFIED-72): [{id, title, state, page, reopenings: [{n, at,
+    version, was, window, window_text, what}], guard (or None)}], the open ones first."""
+    out = []
+    for b in bugs:
+        rs = [r for r in b.get('reopenings') or [] if isinstance(r, dict)]
+        if not rs:
+            continue
+        out.append({'id': b['id'], 'title': b['title'], 'state': b['state'], 'page': b.get('report'),
+                    'reopenings': [{'n': r.get('n'), 'at': r.get('at'), 'version': r.get('version'), 'was': r.get('was'),
+                                    'window': r.get('window'), 'window_text': window_text(r), 'what': r.get('what')}
+                                   for r in rs],
+                    'guard': b['guard'] if isinstance(b.get('guard'), dict) and b['guard'] else None})
+    return sorted(out, key=lambda x: (x['state'] != 'open', x['id']))
+
+
+def regressions_text(rows):
+    lines = []
+    for x in rows:
+        g = x['guard']
+        guard = '; '.join('%s %s' % (k, ', '.join(v)) for k, v in sorted(g.items())) if g else 'no guard'
+        n = len(x['reopenings'])
+        lines.append('%s (%s, came back %d time%s; guard: %s): %s' % (x['id'], x['state'], n, '' if n == 1 else 's',
+                                                                       guard, x['title']))
+        for r in x['reopenings']:
+            lines.append('  %s. %s, %s: %s' % (r['n'], r['at'], r['version'], r['window_text']))
+    lines.append('%d entries came back, %d reopenings, %d entries without a guard' % (
+        len(rows), sum(len(x['reopenings']) for x in rows), sum(1 for x in rows if not x['guard'])))
+    return lines
+
+
+def git_register_at(git, rev):
+    """The register at the git revision REV (bugs.json and the archive files) as one list of entries."""
+    import subprocess
+    paths = ['docs/bugs/bugs.json', 'docs/bugs/archive']
+    tree = subprocess.run(git + ['ls-tree', '-r', '--name-only', rev, '--'] + paths, check=True,
+                          stdout=subprocess.PIPE).stdout.decode('utf-8').split()
+    out = []
+    for name in tree:
+        if name != paths[0] and not (name.startswith(paths[1] + '/') and name.endswith('.json')):
+            continue
+        body = subprocess.run(git + ['show', '%s:%s' % (rev, name)], check=True, stdout=subprocess.PIPE).stdout
+        data = json.loads(body.decode('utf-8'))
+        out += [x for x in (data.get('bugs', []) if isinstance(data, dict) else data) if isinstance(x, dict)]
+    return out
+
+
+def git_tag_dates(git):
+    """{tag: YYYY-MM-DD} of the version tags (vX.Y.Z...), the date of the tag or its commit."""
+    import subprocess
+    out = subprocess.run(git + ['for-each-ref', '--format=%(refname:short) %(creatordate:short)', 'refs/tags'],
+                         check=True, stdout=subprocess.PIPE).stdout.decode('utf-8')
+    return {t: d for t, d in (line.split()[:2] for line in out.splitlines() if len(line.split()) >= 2)
+            if VERSION_RE.match(t) and _date_ok(d)}
+
+
 def _order(b):
     """Keys in schema order: the register fields, the facts, then the optional tags, chim and build."""
     out = {k: b[k] for k in list(FIELDS) + list(FACTS) + list(OPTIONAL) if k in b}
@@ -2308,6 +4082,18 @@ def read_receipt(path):
     return build_from_receipt(receipt, manifest)
 
 
+def place_args(x, map_help, clear):
+    """The place options of a command (REGISTER-COORDINATES-ROW-72): --map, --coordinates and --clicked-on, JSON; CLEAR:
+    "none" clears one (set)."""
+    tail = ' ("none" clears it)' if clear else ''
+    x.add_argument('--map', help='JSON {"id", "type", "game", "file"}: %s%s' % (map_help, tail))
+    x.add_argument('--coordinates', help='JSON {"source", "global_xyz", "local_xyz", "heading", "pitch", "cell", "region", '
+                                         '"aim"}: what the debug HUD showed (local_xyz, heading, pitch, region: %s)%s'
+                                         % (OPTIONAL_PLACE, tail))
+    x.add_argument('--clicked-on', help='JSON {"record", "name", "ref", "entity", "model", "position", "lines"}: what '
+                                        'was left-clicked in dbg hud on mode (%s)%s' % (OPTIONAL_PLACE, tail))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest='cmd', required=True)
@@ -2316,6 +4102,31 @@ def main(argv=None):
     rp.add_argument('id'); rp.add_argument('--version', required=True)
     rp.add_argument('--at', required=True, help='YYYY-MM-DD HH:MM +ZZZZ (host clock), or a date alone')
     rp.add_argument('--note')
+    # a sighting says where and by whom (REGISTER-REGRESSIONS-UNIFIED-72): the build, the map and the HUD's numbers
+    rp.add_argument('--build', help='the build it was seen in (its name)')
+    rp.add_argument('--who', choices=SIGHTING_WHO)
+    place_args(rp, 'the map the engine loaded', clear=False)
+    ck = sub.add_parser('checked', help='record the newest look at the fault (the Last checked row): in play, a test, a '
+                                        'build or a report, and whether the fault was seen')
+    ck.add_argument('id'); ck.add_argument('--at', required=True, help='YYYY-MM-DD HH:MM +ZZZZ, or a date alone')
+    ck.add_argument('--version', required=True); ck.add_argument('--how', required=True, choices=CHECK_HOWS)
+    ck.add_argument('--seen', required=True, choices=('yes', 'no'), help='was the fault seen at this check')
+    ck.add_argument('--note')
+    rg = sub.add_parser('regressions', help='every entry that came back: each reopening with its regression window, '
+                                            'and the entry\'s regression guard (or no guard)')
+    rg.add_argument('--json', action='store_true', help='print JSON instead of text')
+    ao = sub.add_parser('append-only', help='refuse a reopening or closed-history record of the register at REF that '
+                                            'was changed or removed here')
+    ao.add_argument('--base', required=True, help='the git revision to compare with (the merge base)')
+    ao.add_argument('--git', help='the git command prefix, one string (default "git -C <checkout>")')
+    bs = sub.add_parser('backfill-since', help='fill the Filed record of every entry and the Closed record of every '
+                                               'fixed and closed one from its own data and the register\'s git history, '
+                                               'turn the regressions lists into reopenings, and write every regression '
+                                               'guard from the look book and the REGRESSION markers; prints what it '
+                                               'changed and the counts')
+    bs.add_argument('--git', help='the git command prefix, one string (default "git -C <checkout>"; a wrapper that '
+                                  'sets the git folder of a linked worktree works too)')
+    bs.add_argument('--no-history', action='store_true', help='do not read the register\'s git history')
     st = sub.add_parser('step', help='add a closure step: how the bug was fixed, shipped or confirmed (docs/bugs/README.md '
                                      '"Closure")')
     st.add_argument('id'); st.add_argument('--stage', required=True, choices=STAGES)
@@ -2354,6 +4165,13 @@ def main(argv=None):
         x.add_argument('--waiting-on', help='the system the fix needs: "%s<system>" ("none" clears it)'
                                             % WAITING_PREFIX)
         x.add_argument('--deferred', help='the maintainer\'s written deferral: "YYYY-MM-DD: reason" ("none" clears it)')
+        x.add_argument('--feature', help='the row of docs/complete-game.json it belongs to (a feature, a part or an '
+                                         'outside part; tools/complete_game.py areas); required for an entry filed '
+                                         'on or after %s ("none" clears it)' % FEATURE_REQUIRED_FROM)
+    fe = sub.add_parser('feature', help='link entries to their rows of docs/complete-game.json in one write')
+    fe.add_argument('--from', dest='from_file', required=True, type=Path,
+                    help='a JSON object {"ID": "KEY", ...}; an unknown ID or a key that names no row refuses the whole '
+                         'file, nothing written')
     a = sub.add_parser('add'); a.add_argument('id'); a.add_argument('--title', required=True)
     a.add_argument('--found', required=True); a.add_argument('--status')
     a.add_argument('--not-duplicate', action='store_true',
@@ -2367,6 +4185,14 @@ def main(argv=None):
     ro.add_argument('--at', required=True, help='YYYY-MM-DD HH:MM +ZZZZ (host clock), or a date alone')
     ro.add_argument('--by', help='the change that brought it back (a commit or bug ID), when known')
     ro.add_argument('--note')
+    ro.add_argument('--role', required=True, choices=ROLE_KEYS, help='who reopens it (a role, never a name)')
+    ro.add_argument('--seen-in', help='the build it was seen in (its name), or the commit')
+    ro.add_argument('--commit', help='the commit it was seen at: the end of the regression window')
+    ro.add_argument('--what', help='one line: what was seen (default the note)')
+    place_args(ro, 'the map it was seen on', clear=False)
+    a.add_argument('--role', choices=ROLE_KEYS, help='who files it (a role; default the role of --reported-by)')
+    a.add_argument('--filed-in', help='the version it is filed in (default --found)')
+    place_args(a, 'the map it was noticed on', clear=False)
     a.add_argument('--tag', action='append', choices=TAGS, default=[])
     facts_args(a, True)
     pp = sub.add_parser('persisting', help='open bugs seen in %d releases or more, and why each is not fixed yet'
@@ -2380,6 +4206,23 @@ def main(argv=None):
     s.add_argument('--todo', help='the planning item that carried the fix (fixed bugs only)')
     s.add_argument('--tag', action='append', choices=TAGS, default=[])
     s.add_argument('--found-in'); s.add_argument('--duplicate-of'); s.add_argument('--persists-in', nargs='+')
+    # THE CLOSED RECORD (REGISTER-STATUS-SINCE-NOT-SHOWN-72): --state fixed or closed writes it, the UTC time of now, the
+    # version (--closed-in, else the checkout's VERSION), who (--role), the maintainer's approval (--approved), the
+    # explanation (fixed; a closed one --reason, a duplicate with --duplicate-of; --reason-note one line), the commit and
+    # the gate. A closing is never typed afterwards: a reopen moves it into the closed history.
+    s.add_argument('--role', choices=ROLE_KEYS, help='who sets it fixed or closed (a role, never a name)')
+    s.add_argument('--approved', choices=APPROVAL_KEYS, help='did the maintainer approve the closing')
+    s.add_argument('--closed-in', help='the version it is fixed or closed in (default the checkout\'s VERSION)')
+    s.add_argument('--commit', help='the commit of the fix or the closing (default fix_commit)')
+    s.add_argument('--gate', type=int, help='the gate that passed it')
+    s.add_argument('--reason', choices=tuple(k for k in CLOSE_KIND_KEYS if k not in ('fixed', NOT_RECORDED))
+                   + JUDGED_KINDS + ('none',),
+                   help='the explanation of a closing, or the judgement of an open bug ("none" clears a judgement)')
+    s.add_argument('--reason-of', help='the original of a duplicate, or what superseded it')
+    s.add_argument('--reason-note', help='one line beside the explanation or the judgement')
+    s.add_argument('--reason-at', help='when an open bug was judged (YYYY-MM-DD[ HH:MM +ZZZZ])')
+    s.add_argument('--reason-version', help='the version an open bug was judged in')
+    place_args(s, 'the map it was noticed on', clear=True)
     facts_args(s, False)
     ln = sub.add_parser('link', help='link two entries both ways: a probable variant of the same fault, or possibly '
                                      'related (also inside one family)')
@@ -2396,9 +4239,9 @@ def main(argv=None):
     args = p.parse_args(argv)
     if args.cmd == 'lock':
         return lock_command(args)
-    if args.cmd == 'persisting':
-        return run_command(args)
-    command = ' '.join([args.cmd] + ([args.id] if getattr(args, 'id', None) else []))
+    if args.cmd in ('persisting', 'regressions', 'append-only'):
+        return run_command(args)            # read only
+    command =' '.join([args.cmd] + ([args.id] if getattr(args, 'id', None) else []))
     try:
         with RegisterLock(command=command) as lock:
             if lock.unavailable and args.cmd != 'check':
@@ -2470,6 +4313,22 @@ def run_command(args):
     expect = dict(_READ)
     families = load_families()
     by_id = {b['id']: b for b in bugs}
+    if args.cmd == 'regressions':
+        rows = regressions_list(bugs)
+        if args.json:
+            print(json.dumps(rows, indent=1, ensure_ascii=False))
+        else:
+            for line in regressions_text(rows):
+                print(line)
+        return 0
+    if args.cmd == 'append-only':
+        import shlex
+        git = shlex.split(args.git) if args.git else ['git', '-C', str(ROOT)]
+        problems = append_only_problems(git_register_at(git, args.base), bugs)
+        for p in problems:
+            print('REFUSED: ' + p)
+        print('append-only against %s: %d problem%s' % (args.base, len(problems), '' if len(problems) == 1 else 's'))
+        return 1 if problems else 0
     if args.cmd == 'persisting':
         # PERSISTING MUST MEAN SCHEDULED (the maintainer, 24 October 2026): BUILD-ENGINE-SOURCE-KEY-BROAD-36 was seen
         # in five releases and never repaired. Read only.
@@ -2481,7 +4340,7 @@ def run_command(args):
             expired = deferral_expired(b, version) if reason is None else None
             print('%-44s %-8s %s releases (%s)%s: %s' % (
                 b['id'], b.get('severity') or '-', len(releases_of(b)), ', '.join(releases_of(b)),
-                ', REGRESSION: came back %s' % came_back(b) if b.get('regressions') else '',
+                ', REGRESSION: came back %s' % came_back(b) if b.get('reopenings') else '',
                 reason or 'NOT SCHEDULED' + (' (deferral to %s expired: re-triage)' % expired if expired else '')))
         missing = [b['id'] for b, reason in rows if reason is None]
         print('%d open bugs seen in %d releases or more or come back, %d without a reason of record%s' % (
@@ -2515,7 +4374,7 @@ def run_command(args):
                 b.pop('platform_reason', None)
         if args.platform_reason is not None:
             b['platform_reason'] = args.platform_reason
-        for opt in ('waiting_on', 'deferred'):
+        for opt in ('waiting_on', 'deferred', 'feature'):
             value = getattr(args, opt, None)
             if value == 'none':
                 b.pop(opt, None)
@@ -2544,6 +4403,79 @@ def run_command(args):
                 not any(m.get(k) == 'unknown' for k in BUILD_KEYS[:6]):
             del m['unknown_reason']
         b['build'] = m
+
+    def place_arg(opt):
+        """The JSON of --map, --coordinates or --clicked-on, 'none', or None when not given."""
+        text = getattr(args, opt, None)
+        if text is None or text == 'none':
+            return text
+        try:
+            return json.loads(text)
+        except ValueError as exc:
+            raise SystemExit('--%s: not JSON (%s)' % (opt.replace('_', '-'), exc))
+
+    def given_place():
+        """The place blocks given on the command line (map, coordinates, clicked_on), 'none' ones left out."""
+        return {k: v for k, v in ((k, place_arg(k)) for k, _ in PLACE_CHECKS) if v not in (None, 'none')}
+
+    def apply_place(b):
+        for opt, _ in PLACE_CHECKS:
+            v = place_arg(opt)
+            if v == 'none':
+                b.pop(opt, None)
+            elif v is not None:
+                b[opt] = v
+
+    def apply_since(b, old):
+        """The status records of a set: the judgement of an open entry; on a change to fixed or closed the Closed record
+        (the UTC time of now, the version, the role, the approval, the explanation, the commit and the gate)."""
+        if b['state'] == 'open':
+            given = {k: getattr(args, o) for o, k in (('reason_note', 'note'), ('reason_at', 'at'),
+                                                        ('reason_version', 'version')) if getattr(args, o, None)}
+            if args.reason == 'none':
+                b.pop('status_reason', None)
+            elif args.reason in JUDGED_KINDS or (given and b.get('status_reason')):
+                sr = dict(b.get('status_reason') or {})
+                if args.reason and args.reason != sr.get('kind'):
+                    sr = {'kind': args.reason}
+                sr.update(given)
+                b['status_reason'] = sr
+            elif args.reason:
+                raise SystemExit('--reason %s is the explanation of a closing: with --state closed' % args.reason)
+            elif args.role or args.approved:
+                raise SystemExit('--role and --approved belong to a closing: with --state fixed or closed')
+            return
+        if old == b['state'] and 'closed' in b:
+            if args.role or args.approved or args.reason or args.closed_in or args.gate:
+                raise SystemExit('%s is %s already: its Closed record is never typed again (a reopen keeps it in the '
+                                 'closed history)' % (b['id'], b['state']))
+            return
+        if old in ('fixed', 'closed') and old != b['state']:
+            raise SystemExit('%s is %s: a change to %s goes through a reopen (bug_register.py reopen), which keeps its '
+                             'Closed record' % (b['id'], old, b['state']))
+        if not args.role or not args.approved:
+            raise SystemExit('--state %s writes the Closed record: name who closes it (--role %s) and whether the '
+                             'maintainer approved it (--approved %s)' % (b['state'], '|'.join(ROLE_KEYS),
+                                                                        '|'.join(APPROVAL_KEYS)))
+        if b['state'] == 'fixed':
+            if args.reason:
+                raise SystemExit('--reason names the explanation of a closed entry; a fixed one\'s is "fixed"')
+            why = {'kind': 'fixed'}
+        else:
+            kind = args.reason or ('duplicate' if b.get('duplicate_of') else None)
+            if kind is None:
+                raise SystemExit('--state closed: name the explanation, --reason %s' % '|'.join(
+                    k for k in CLOSE_KIND_KEYS if k not in ('fixed', NOT_RECORDED)))
+            why = {'kind': kind}
+            of = args.reason_of or (b.get('duplicate_of') if kind == 'duplicate' else None)
+            if of:
+                why['of'] = of
+        if args.reason_note:
+            why['note'] = ' '.join(args.reason_note.split())
+        try:
+            closed_record(b, args.role, args.approved, args.closed_in, why, commit=args.commit, gate=args.gate)
+        except ValueError as exc:
+            raise SystemExit(str(exc))
 
     if args.cmd == 'add':
         if args.id in by_id:
@@ -2578,15 +4510,24 @@ def run_command(args):
              'found_in': args.found, 'where': args.where, 'reproduction': args.reproduction or 'unknown',
              'duplicate_of': None, 'persists_in': [args.found], 'severity': args.severity,
              'severity_reason': args.severity_reason, 'family': args.family, 'related': []}
+        # THE FILED RECORD, written here and never typed (REGISTER-STATUS-SINCE-NOT-SHOWN-72): the role, now in UTC, the
+        # version it is filed in
+        role = args.role or filer_role(args.reported_by)
+        if role == NOT_RECORDED:
+            raise SystemExit('add: name who files it, --role %s (reported_by %s names no role)' % (
+                '|'.join(ROLE_KEYS), args.reported_by))
+        b['filed'] = {'by': role, 'at': now_utc(), 'version': args.filed_in or args.found}
         bugs.append(b)
         by_id[b['id']] = b
         apply_facts(b)
+        apply_place(b)          # the place read off the HUD (REGISTER-COORDINATES-ROW-72), when given
         if args.tag:
             b['tags'] = sorted(set(args.tag))
     elif args.cmd == 'set':
         b = by_id.get(args.id)
         if b is None:
             raise SystemExit('unknown ID: ' + args.id)
+        old = b['state']
         if args.state:
             b['state'] = args.state
             if args.state != 'fixed':
@@ -2609,6 +4550,8 @@ def run_command(args):
         if args.tag:
             b['tags'] = sorted(set(b.get('tags', [])) | set(args.tag))
         apply_facts(b)
+        apply_place(b)
+        apply_since(b, old)
         if b['state'] == 'fixed' and has_facts(b):
             b['persists_in'] = 'fixed in %s' % b['fixed_in']
         page = 'bugs/%s.md' % b['id']
@@ -2621,9 +4564,32 @@ def run_command(args):
         entry = {'version': args.version, 'at': args.at}
         if args.note:
             entry['note'] = args.note
+        for opt in ('build', 'who'):
+            if getattr(args, opt, None):
+                entry[opt] = getattr(args, opt)
+        entry.update(given_place())
         if entry in (b.get('reports') or []):
             raise SystemExit('report already recorded')
         b['reports'] = sorted((b.get('reports') or []) + [entry], key=lambda r: r['at'])
+    elif args.cmd == 'checked':
+        b = by_id.get(args.id)
+        if b is None:
+            raise SystemExit('unknown ID: ' + args.id)
+        look = {'at': args.at, 'version': args.version, 'how': args.how, 'seen': args.seen == 'yes'}
+        if args.note:
+            look['note'] = args.note
+        before = b.get('last_checked') if isinstance(b.get('last_checked'), dict) else None
+        if before and _utc(before.get('at')) > _utc(args.at):
+            raise SystemExit('%s was last checked later (%s): last_checked keeps the newest look' % (
+                b['id'], before.get('at')))
+        b['last_checked'] = look
+    elif args.cmd == 'backfill-since':
+        import shlex
+        git = shlex.split(args.git) if args.git else ['git', '-C', str(ROOT)]
+        snaps = [] if args.no_history else git_snapshots(git, log=lambda m: print(m, file=sys.stderr))
+        changed = backfill_since(bugs, snaps)
+        guards = sync_guards(bugs) if (ROOT / 'tests' / 'lookbook' / 'pages.json').is_file() else []
+        backfill_since_report(bugs, by_id, changed, guards, snaps)
     elif args.cmd in ('step', 'note'):
         b = by_id.get(args.id)
         if b is None:
@@ -2643,13 +4609,15 @@ def run_command(args):
         b = by_id.get(args.id)
         if b is None:
             raise SystemExit('unknown ID: ' + args.id)
+        place = given_place()
         try:
-            entry = reopen(b, args.version, args.at, args.by, args.note)
+            entry = reopen(b, args.version, args.at, args.by, args.note, role=args.role, seen_in=args.seen_in,
+                           commit=args.commit, what=args.what, place=place)
         except ValueError as exc:
             raise SystemExit(str(exc))
-        print('REGRESSION: %s came back in %s (%s before), now open, severity %s' % (
-            b['id'], entry['version'], 'fixed in %s' % entry['fixed_in'] if entry['fixed_in'] else entry['was'],
-            b.get('severity') or 'unknown'))
+        print('REGRESSION: %s came back in %s (%s), now open, severity %s; reopening %d: %s' % (
+            b['id'], entry['version'], _before_text(entry), b.get('severity') or 'unknown', entry['n'],
+            window_text(entry)))
     elif args.cmd == 'link':
         try:
             link_entries(by_id, args.id, args.other, args.kind, args.why)
@@ -2659,6 +4627,15 @@ def run_command(args):
     elif args.cmd == 'backfill':
         records = json.loads(Path(args.file).read_text(encoding='utf-8'))
         print('backfill: %d values written' % backfill(bugs, records, args.overwrite, args.pages))
+    elif args.cmd == 'feature':
+        try:
+            plan = json.loads(args.from_file.read_text(encoding='utf-8'))
+        except (OSError, ValueError) as exc:
+            raise SystemExit('feature --from %s: cannot be read (%s); nothing written' % (args.from_file, exc))
+        try:
+            print(link_features(by_id, plan))
+        except ValueError as exc:
+            raise SystemExit(str(exc))
     if args.cmd in ('add', 'render'):
         marked = mark_chim(bugs)
         for x in marked:
@@ -2679,6 +4656,13 @@ def run_command(args):
             print('every register entry has its report page, made by the tool, every page has its entry, and every '
                   'page is listed in tools/release-files.json; %d problems:' % len(missing), file=sys.stderr)
             print('\n'.join(missing), file=sys.stderr)
+            return 1
+        # the regression guards, both ways (REGISTER-REGRESSIONS-UNIFIED-72)
+        guards = guard_problems(bugs) if (ROOT / 'tests' / 'lookbook' / 'pages.json').is_file() else []
+        if guards:
+            print('the regression guards of the register and the look book pages and REGRESSION markers differ; %d '
+                  'problems (tools/bug_register.py backfill-since writes them):' % len(guards), file=sys.stderr)
+            print('\n'.join(guards), file=sys.stderr)
             return 1
     else:
         # nothing is written from a register that changed after it was read (compare-and-swap)
@@ -2707,7 +4691,8 @@ def run_command(args):
         print('bug register ok: %d bugs (%d live, %d archived), %d with report pages' % (
             len(bugs), len(live), len(old), sum(1 for b in bugs if b['report'])))
         return 0
-    if args.cmd in ('add', 'set', 'backfill', 'report', 'reopen', 'render', 'step', 'note', 'link'):
+    if args.cmd in ('add', 'set', 'backfill', 'report', 'reopen', 'render', 'step', 'note', 'link', 'checked',
+                    'backfill-since', 'feature'):
         save(bugs, expect=expect)
     changed = 0
     for path, text in new.items():

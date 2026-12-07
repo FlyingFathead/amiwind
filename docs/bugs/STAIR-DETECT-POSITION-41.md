@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 16 October 2026, in v0.0.41 |
+| Status | Unknown (stale), since 19 October 2026, in v0.0.44 |
+| Last checked | 16 October 2026, in v0.0.41, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.41 (30 releases); the last look: first noticed, 16 October 2026. |
+| Filed | By a build check, on 17 October 2026, time not recorded, in v0.0.42-dev1 |
+| Closed | Not closed |
 | Where | tools/stair_walk.py candidates (edge bins by rounded offset, tolerances) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 16 October 2026, in v0.0.41 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.41 (last seen) |
 | Severity | low: 107 of 869,846 places on the v0.0.41 world, 2 of them flight steps (one spiral ramp); the frame that owns the cell walks what its own coordinates find |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 | CHIM | Stairs and collision on CHIM worlds ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_16_v0.0.41_release_ce7ace6 |
 | From commit | source ce7ace6, engine ce7ace6, CHIM world ce7ace6 |

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 23 November 2026, in v0.0.68-dev9 |
+| Status | Open, since 23 November 2026, in v0.0.68-dev9 |
+| Last checked | 27 November 2026 05:04 UTC, in v0.0.69-dev5, a report |
+| Status reason | Seen within the last 3 releases: last seen 27 November 2026, in v0.0.69-dev5. |
+| Filed | By the developer, on 23 November 2026, time not recorded, in v0.0.68-dev11 |
+| Closed | Not closed |
 | Where | Combat: the damage of a silver weapon on a werewolf, the swing and hit sounds of a werewolf, the aggression check against a werewolf |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 November 2026, in v0.0.68-dev9 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev9 (last seen) |
 | Severity | low: fights with werewolves take longer with silver weapons than in the original, sound like fist fights, and fewer characters attack a werewolf on sight |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source 8175519, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine unknown, world format unknown |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-23 | v0.0.68-dev11 | filed | - | - | - | - | the developer | - |
+| 2026-11-23 | v0.0.68-dev9 | noticed | source | - | - | - | developer | - |
+| 2026-11-27 07:04 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | Still so in the source of v0.0.69: a silver weapon does no extra damage to a werewolf; the weapon's silver flag is not carried into the fight. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

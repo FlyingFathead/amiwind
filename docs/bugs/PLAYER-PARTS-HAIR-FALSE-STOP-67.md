@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 19 November 2026, in v0.0.67-dev2 |
+| Status | Open, since 19 November 2026, in v0.0.67-dev2 |
+| Last checked | 5 December 2026, in v0.0.72-dev5, a test, the fault not seen (time not recorded) |
+| Status reason | The fix shipped in v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557), 3 December 2026; not confirmed in play yet. |
+| Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | the image step's player-view stage with the expansion layers selected: tools/prepare_player_parts.py foreign_skin_parts and own_skin_mesh (tools/player_own_skin.py) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 19 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | high: the build of the per-race hands image stopped in player-view after 16 s, so no image with the per-race hands could be built; no effect on the game |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | The player's body and gear (`player-body`) |
 | Playtest version | 2026_11_19_v0.0.67-dev2_full-hands-image2_fc987e3 |
 | From commit | source fc987e3, engine fc987e3, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine fc987e3, world format 0.11 |

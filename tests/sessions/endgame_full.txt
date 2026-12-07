@@ -268,9 +268,12 @@ cmd dbg vanish off
 wait 1
 
 step 5 Akulakhan's Chamber: it loads at 32 MB Fast with the Heart, Dagoth Ur's second form and the dreamer workers
+# the chamber's load is long at 32 MB Fast (v0.0.72-dev5: 71 s in run1, 167 s in run2, 158 s of it on the disk; the
+# console's "Scene ready: rifa4ef181ed, N ms" line says how long): the wait outlasts it, so a slow load is read from
+# that line and never taken for a teleport that did not happen
 cmd dbg tp heartchamber
-waitfor map 150 rifa4ef181ed
-waitfor screen 60 game
+waitfor map 300 rifa4ef181ed
+waitfor screen 120 game
 wait 8
 boxes
 probe chamber_map state map
@@ -296,7 +299,9 @@ probe heart_distance heart_akulakhan->getdistance player
 probe heart_fight chim actors fight
 wait 4
 probe list_near chim actors list
-expect has stand Unstuck: 0 946
+# the stand found a clear spot near the asked one (v0.0.72-dev5: 0 946 -44; dev6: 0 962 -17, 16 nearer the Heart and
+# 27 higher); how near the Heart is read from the Heart's own distance below
+expect has stand Unstuck: 0 9
 expect heart_distance < 500
 expect has heart_fight ref 197602
 expect fighting 262014 in list_near
@@ -406,6 +411,9 @@ probe status_struck aw_mwscript_status
 pick plays_struck status_struck after ; PlayGroup
 pick misses_struck status_struck before with no skeletal actor or group
 pick placed_struck status_struck after PlayGroup on placed objects:
+pick tracks_struck status_struck after PlayGroup on animated objects:
+pick track_objects status_struck after this room:
+pick track_booms_struck status_struck after parts;
 pick weather_struck status_struck after region weather by scripts:
 expect dagoth_capped == 200
 expect alive 262014 in list_destroyed
@@ -418,15 +426,43 @@ cmd aw_mwscript_status call setglobal HeartDestroyed 1
 wait 2
 
 step 9 back by the entrance, within reach of the detector: the end script advances the quest, kills Dagoth Ur, ends the blight, allows teleporting, rewards the player, and Akulakhan and the bridge collapse
-# the view over the chamber's drop toward the bridge and Akulakhan while the detector starts the end script
+# the player stands by the entrance, within reach of the detector there, and the end script starts (Dagoth Ur's death
+# line). The chamber's draw distance (300 map units, the large-room fog; the chamber has no cap of its own) hides the
+# bridge (445 units below the entrance) and Akulakhan from there, so the clip then follows the collapse in noclip from
+# places within that distance: above the bridge looking down at it, then over the Heart's place looking north, then from
+# the west looking east, where a part of Akulakhan moves into view about 20 s after the start (a probe on the
+# v0.0.72-dev6 image, 2026-12-06), then over the Heart's place again for the end. The trigger itself is walked, not
+# flown: noclip only after the death line.
+mark
 rec f-collapse
 cmd noclip
 cmd aw_view -24 320 480 90 35
 wait 1
 cmd dbg unstuck
-wait 12
+saw 20 dagoth_ur_2 is dead
+cmd noclip
+cmd aw_view -1 420 60 270 25
+# Akulakhan's Death1 runs 26.6 s and the bridge's 4 s (docs/chim/INTERIOR_STORE.md "Animated objects"): the clip
+# holds the whole collapse
+wait 5
+shot f9-bridge-at-5s
+cmd aw_view 0 750 -50 90 0
+wait 4
+shot f9-heart-place-at-10s
+cmd aw_view -250 950 -100 0 -10
+wait 14
+shot f9-west-at-25s
+wait 4
+cmd aw_view 0 750 -50 90 0
+wait 4
+shot f9-heart-place-after
 boxes
 recstop
+# back by the entrance on foot for the reads below and the pan
+cmd aw_view -24 320 480 90 35
+wait 1
+cmd dbg unstuck
+wait 1
 probe blight_end aw_mwscript_status call getglobal DestroyBlight
 probe quest_end getjournalindex C3_DestroyDagoth
 probe dagoth_end dagoth_ur_2->gethealth
@@ -437,6 +473,11 @@ pick rep_end standing_end after reputation
 probe status_end aw_mwscript_status
 pick misses_end status_end before with no skeletal actor or group
 pick placed_end status_end after PlayGroup on placed objects:
+pick tracks_end status_end after PlayGroup on animated objects:
+pick track_booms_end status_end after parts;
+# the dead bodies (DEAD-BODY-FALLS-72): how many fell; read for the record (whether Dagoth Ur's body stands on the
+# bridge when it turns is not read from the data)
+pick bodies_fell status_end after tracked,
 pick weather_end status_end after region weather by scripts:
 expect blight_end == -1
 expect quest_end == 20
@@ -446,10 +487,14 @@ expect dead 262014 in list_end
 expect rep_end == rep_start+10
 expect weather_end == weather_struck+2
 expect lacks status_end off now: teleporting
-# the collapse: the end script's Death1 on Akulakhan and the bridge (activators: the placed objects' pose table), both
-# found and played (collapse72's work; known gap until it lands)
+# the collapse: the end script's Death1 on Akulakhan and the bridge, both played as the room's animated objects (the
+# room's track file, aw_trackplay.c; v0.0.72-dev6): the chamber holds two of them, both Death1 calls are theirs (none
+# missed), and their sound keys sound (endboom1 to endboom4 on Akulakhan, ropebridge on the bridge). Known gap until
+# the collapse is seen in play (the clip f-collapse.mp4 is the evidence; the counts say the plays started)
+expect track_objects == 2
 expect known ENDGAME-CHAMBER-COLLAPSE-63 misses_end == misses_struck
-expect known ENDGAME-CHAMBER-COLLAPSE-63 placed_end == placed_struck+2
+expect known ENDGAME-CHAMBER-COLLAPSE-63 tracks_end == tracks_struck+2
+expect known ENDGAME-CHAMBER-COLLAPSE-63 track_booms_end >= track_booms_struck+5
 shot f9-after-the-end-script
 mark
 cmd dbg vanish on
@@ -473,13 +518,37 @@ probe inner_b_before akula_door01->getangle z
 probe status_crank_before aw_mwscript_status
 pick turns_crank_before status_crank_before after ; Rotate
 pick used_crank_before status_crank_before after uses taken by OnActivate
+# the inner doors are a revolving drum round local -21.75 256.5 (Akula_innerdoors): closed it covers the north half,
+# the crank turns it for 9 s (open from 9 s to 20 s: it covers the south half), then it turns back until 29 s. The way
+# out, as in the original: into the drum's middle while it stands open, stay there while it turns back, then south to
+# the chamber's door. North of the drum first while it turns (its sphere reaches about 30 units round its centre); the
+# open angle is read at 9 s and the walk in starts at once (v0.0.72-dev6 run1 read four answers first and started the
+# walk 23 s after the crank, into the closing doors: "player is stuck."; the converted Dwemer entrance round the drum
+# closed its middle until FIRST-KILL-SPHERES-STILL-BLOCK-72, config/collision-room-plates.json)
+probe y_crank player->getpos y
 rec f-crank
 key e
-wait 10
+probe walk_north aw_view walk -24 300
+wait 5
+cmd aw_view walk off
+wait 4
+probe inner_a_open akula_door00->getangle z
+probe walk_drum aw_view walk -22 256
+wait 3
+cmd aw_view walk off
+probe y_mid player->getpos y
+probe here_mid state local
+# in the middle while the drum turns back round it (20 s to 29 s after the crank)
+wait 17
+probe inner_a_back akula_door00->getangle z
+probe walk_out aw_view walk -24 236
+wait 5
+cmd aw_view walk off
+probe y_out player->getpos y
+probe here_exit state local
 probe status_crank aw_mwscript_status
 pick turns_crank status_crank after ; Rotate
 pick used_crank status_crank after uses taken by OnActivate
-probe inner_a_open akula_door00->getangle z
 probe inner_b_open akula_door01->getangle z
 # the crank is used once (its script reads OnActivate), turns itself and both inner doors every frame for 9 s (the
 # first 90 degrees round, Rotate Z -10 a second; the second the other way)
@@ -487,16 +556,13 @@ expect used_crank == used_crank_before+1
 expect turns_crank >= turns_crank_before+3
 expect inner_a_open <= inner_a_before-80
 expect inner_a_open >= inner_a_before-100
-# through the opened inner doors (they close again from 20 s after the crank): the walk ends past them, looking down
-probe y_crank player->getpos y
-probe walk_out aw_view walk -30 236
-wait 8
-cmd aw_view walk off
-probe y_out player->getpos y
-probe here_exit state local
+# and turns back to where it stood (the second 9 s of its script)
+expect inner_a_back >= inner_a_before-10
+expect inner_a_back <= inner_a_before+10
 face -45.75 224 450
 wait 1
 recstop
+# through the drum: the walk ends past it, at the chamber's door to the cavern
 expect has walk_out Walk to: reached
 expect y_out <= y_crank-960
 # the chamber's door to the cavern: from within the use key's reach in front of it when the walk did not get there
@@ -586,15 +652,27 @@ expect lacks azring_aim aimed row -1
 expect azring_count == 1
 shot f11-ring
 
-step 12 the cell door from the Facility Cavern into Akulakhan's Chamber is usable (last: a wrong aim stops the run here)
+step 12 the cell door from the Facility Cavern into Akulakhan's Chamber is usable on foot: walked in as far as the turned spheres let the player, used from there (last: a wrong aim stops the run here)
+# a load door takes the focus only while the player walks (aw_scene.c door_along): v0.0.72-dev6 run1 stood him in
+# noclip at 1196 944 and E did nothing. From where the spheres stop the walk (x 1155) the doors are within the load
+# doors' reach looking east (probe1, v0.0.72-dev6: "Akulakhan's Chamber" and its use key shown there)
 cmd noclip
-cmd aw_view 1196 944 3545 0 30
+cmd aw_view 1140 969 3560 0 0
+wait 1
+probe door_stand dbg unstuck
 wait 2
-face 1208 944 3538
-aimed 258101 10
+probe door_walk aw_view walk 1196 969
+wait 6
+cmd aw_view walk off
+probe here_door state local
+cmd aw_aim 0.0 0.0
+wait 2
+probe door_aim aw_placed aim
+expect has door_aim focus the load door
 key e
-waitfor map 60 rifa4ef181ed
-waitfor screen 60 game
+# the chamber's load is long at 32 MB Fast (step 5)
+waitfor map 300 rifa4ef181ed
+waitfor screen 120 game
 wait 4
 boxes
 probe door_map state map

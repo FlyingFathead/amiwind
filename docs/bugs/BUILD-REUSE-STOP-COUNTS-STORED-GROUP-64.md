@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## Reported 4 times before the fix
 
 - Reported with v0.0.66-dev3 at 2026-11-15 01:54 +0200: Seen again on the v0.0.66-dev3 line: the unit check stopped world-scenery (2064 of 2064) and world-flora (1931 of 1931) as baking again, while neither converts a region (every region is a CHIM cell). Their stage keys moved only by the table of earlier unit keys; they are taken through PROVEN_EQUAL_SOURCES (BUILD-STAGE-KEY-EQUAL-EDITS-66), so the stop does not come up, but the count itself is unchanged.
 - Reported with v0.0.66-dev3 at 2026-11-15 06:12 +0200: Seen again on the v0.0.66-dev3 line: the unit check of c0ab8f11 against the stopped v0.0.66-dev3 try2 run planned 46 of 48 stages for reuse, world-scenery and world-flora among them, yet stopped both for the 2,064 and 1,931 stored units of their caches: a stage that does not run is counted as baking again.
@@ -15,18 +15,26 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 10 November 2026, in v0.0.64-dev3 |
+| Status | Fixed, since 20 November 2026, in v0.0.67 |
+| Last checked | 19 November 2026, in v0.0.67-dev3, a build, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a build, v0.0.67-dev3 (a375b13f), 19 November 2026. |
+| Filed | By someone not recorded, on 11 November 2026, time not recorded, in v0.0.64-dev4 |
+| Closed | By someone not recorded, on 20 November 2026, time not recorded, in v0.0.67; the maintainer's approval not recorded; fixed (c534a39) |
+| Reopened | &bull; 18 November 2026, time not recorded, version v0.0.67-dev2 |
 | Where | the builder's reuse report (stage unit counts), world-flora stage |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 November 2026, in v0.0.64-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.67-dev3 |
 | Severity | high: Regressed in v0.0.67-dev2 (was medium): a wrong count hides which stages really rebuilt and sends the reuse review after work that never ran; the build outpu... |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Fix commit | `c534a39c` |
-| Fixed on | 2026-11-18 |
 | Planning item | `BUILD-REUSE-STOP-STORED-GROUP-FIX-66` |
-| Came back (regression) | in v0.0.67-dev2 (fixed in v0.0.66-dev8 before) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.66-dev8 (commit not recorded) and v0.0.67-dev2 (commit not recorded) |
 | Playtest version | 2026_11_10_v0.0.64-dev3_full-v0.0.64-dev3_bf2743f |
 | From commit | source bf2743f, engine bf2743f, CHIM world bf2743f |
 | CHIM engine version | CHIM unknown, engine bf2743f, world format unknown |
@@ -48,6 +56,26 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a development build | v0.0.67-dev3 (a375b13f) | 2026-11-19 | the fix commit c534a39c (tools/reuse_all.py) is an ancestor of the delivered dev3 head a375b13f and not of the dev2 head | the dev3 build holds the stop that takes its limit from this build's exterior checklist when the terrain stage runs again |
 | confirmed by a test | a test module | v0.0.67-dev3 (a375b13f) | 2026-11-19 | tests/test_reuse_all.py (the case of a terrain stage that runs again and the cases that still count in full) and tests/test_exterior_layer_cells.py, run by gate 11450 on a375b13f | a builder-only fix, so no play check applies: the tests fail on the earlier counting and pass on the fix |
 | confirmed by a build | a development build | v0.0.67-dev3 (a375b13f) | 2026-11-19 | the check of the dev3 build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13: "Reuse check (--check): passed (no reuse stop)", world terrain, world scenery and world flora planned as reused from the earlier build with no allowance | the stop did not come back on the build that holds the fix (that build's terrain stage was reused, so the test above carries the case of a terrain stage that runs again) |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-10 | v0.0.64-dev3 | noticed | 2026_11_10_v0.0.64-dev3_full-v0.0.64-dev3_bf2743f | - | - | - | review | - |
+| 2026-11-11 | v0.0.64-dev4 | filed | - | - | - | - | someone not recorded | - |
+| 2026-11-15 01:54 +0200 | v0.0.66-dev3 | seen again | - | - | - | - | - | Seen again on the v0.0.66-dev3 line: the unit check stopped world-scenery (2064 of 2064) and world-flora (1931 of 1931) as baking again, while neither converts a region (every region is a CHIM cell). |
+| 2026-11-15 06:12 +0200 | v0.0.66-dev3 | seen again | - | - | - | - | - | Seen again on the v0.0.66-dev3 line: the unit check of c0ab8f11 against the stopped v0.0.66-dev3 try2 run planned 46 of 48 stages for reuse, world-scenery and world-flora among them, yet stopped both for the 2,064 and 1,931 stored units of ... |
+| 2026-11-15 12:29 +0200 | v0.0.66-dev5 | seen again | - | - | - | - | - | Seen again on the v0.0.66-dev5 line: the unit check of 18eb63f1 stopped world-scenery (2,064 of 2,064) and world-flora (1,931 of 1,931) as baking again, while neither stage converts a region; the stored group of older key forms was counted. |
+| 2026-11-15 14:23 +0200 | v0.0.66-dev6 | seen again | - | - | - | - | - | Seen again on the v0.0.66-dev6 line: the unit check of 00dfab13 stopped world-scenery (2,064 of 2,064) and world-flora (1,931 of 1,931) although the first repair was in it. |
+| 2026-11-18 | v0.0.67-dev2 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.66-dev8 (commit not recorded) and v0.0.67-dev2 (commit not recorded). |
+| 2026-11-20 | v0.0.67 | fixed | c534a39 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| unknown | v0.0.66-dev8 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 18 November 2026, time not recorded | v0.0.67-dev2 | Came back between v0.0.66-dev8 (commit not recorded) and v0.0.67-dev2 (commit not recorded) | not recorded | Seen again in the check of a build that holds Mournhold's districts: their eleven rows in the region directory make the world terrain stage run again, so its receipt could not be read, and the plan counted all 2,064 stored world scenery ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -72,7 +100,7 @@ _Last updated with AmiWind v0.0.66-dev8 (15 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [Reported 4 times before the fix](#reported-4-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 15 November 2026](#status-15-november-2026)
 - [Symptom](#symptom)
@@ -209,6 +237,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [BUILD-OUTPUTS-NOT-REPRODUCIBLE-33](BUILD-OUTPUTS-NOT-REPRODUCIBLE-33.md): A stage that runs again never matches its old outputs (tool logs, timings, run paths), so every stage after it is rebuilt
 - [BUILD-PASS-KEY-OVERBROAD-36](BUILD-PASS-KEY-OVERBROAD-36.md): Image-pass and unit cache keys changed with code no pass runs: a new function in a shared module and edits to the cache's own key code rekeyed every character head preview twice (Vivec stage A try2 and try3: 275 of 275 recomputed)
 - [BUILD-PASS-KEY-RULE-NO-CARRYOVER-36](BUILD-PASS-KEY-RULE-NO-CARRYOVER-36.md): A pass key rule change carried no entries written by older trees: dev4 recomputed 2,372 optimizer maps and the exterior sky maps with code and outputs identical to dev3
+- [BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72](BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72.md): The player-view stage writes an outer-hull folder outside its declared paths, so a later build cannot reuse its stored output
 - [BUILD-POOL-APPLY-READ-MISS-35](BUILD-POOL-APPLY-READ-MISS-35.md): In a pool-mode build every reused stage was refused as the next reuse source: the reuse step's read of tools/storage_pool.py counted as a stage input
 - [BUILD-POOL-ARG-UNFINGERPRINTED-35](BUILD-POOL-ARG-UNFINGERPRINTED-35.md): The balmora stage was never reusable once the shared storage pool grew past 512 MiB: its --npc-model-pool folder was hashed as an input
 - [BUILD-POOL-READONLY-SCENE-WRITE-35](BUILD-POOL-READONLY-SCENE-WRITE-35.md): A pool-mode resume failed in 17 s: npcs could not rewrite its copy of seyda.bsp (copytree kept the pool's read-only mode)

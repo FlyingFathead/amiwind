@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 10 October 2026, in v0.0.36-dev |
+| Status | Unknown (stale), since 14 October 2026, in v0.0.39 |
+| Last checked | 10 October 2026, in v0.0.36-dev, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.36-dev (35 releases); the last look: first noticed, 10 October 2026. |
+| Filed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | Not closed |
 | Where | engine: CHIM streaming, sound and voice loads, model reloads, autosave, lamps |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.36-dev |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.36-dev (last seen) |
 | Severity | high: Any DOS request whose reply never comes freezes the game, as the music read did |
 | Family | Loading and disk reads (`disk-loading`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source c8bf614, engine c8bf614, CHIM world c8bf614 |
 | CHIM engine version | CHIM 0.1.0, engine c8bf614, world format 0.7 |

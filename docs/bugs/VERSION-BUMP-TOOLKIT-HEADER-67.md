@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 17 November 2026, in v0.0.67-dev1 |
+| Status | Open, since 17 November 2026, in v0.0.67-dev1 |
+| Last checked | 4 December 2026 02:07 UTC, in v0.0.72-dev1, a report |
+| Status reason | The fix shipped in v0.0.72-dev2 (15f8132, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132), 5 December 2026; not confirmed in play yet. |
+| Filed | By someone not recorded, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
+| Closed | Not closed |
 | Where | tools/version_bump.py; tools/toolkit_version.py; tools/previous-release.json; tools/size-baseline.json; the gate's checks before staging |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.67-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev1 (last seen) |
 | Severity | medium: a gated version commit fails its own delivery after the build |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The Toolkit and the project's tools (`tooling`) |
 | Playtest version | 2026_11_17_v0.0.67-dev1_full-v0.0.67-dev1_6458e88 |
 | From commit | source and engine 6458e88 |
 | CHIM engine version | none: legacy engine |
@@ -40,6 +47,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev2 (fdbd745a, after v0.0.72-dev1) | 2026-12-04 | gate 15183 | the version step moves the previous-release pin, the size baseline, the size test's pinned line and the Toolkit header and own version together; the checks before a gate refuse a tree whose pins are not connected to the newest published release below its version; tests/test_release_pins.py checks the pins from the files alone |
 | shipped | a numbered build | v0.0.72-dev2 (15f8132, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132) | 2026-12-05 | the fix commit fdbd745a is an ancestor of the delivered v0.0.72-dev2 build head 15f8132 (git merge-base --is-ancestor, checked 2026-12-05); the master builder passed that build | The delivered v0.0.72-dev2 build holds the fix; it stays open until a check confirms that the version bump moves the Toolkit line. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-17 | v0.0.67-dev1 | noticed | 2026_11_17_v0.0.67-dev1_full-v0.0.67-dev1_6458e88 | - | - | - | review | - |
+| 2026-11-18 | v0.0.67-dev2 | filed | - | - | - | - | someone not recorded | - |
+| 2026-11-20 16:56 +0200 | v0.0.68-dev1 | seen again | - | - | - | - | - | Seen again when v0.0.68 opened: the Toolkit header, the previous-release pin and the size baseline were left at v0.0.67's predecessor and were each caught late, one before the build and two at delivery. |
+| 2026-11-25 12:43 +0200 | v0.0.69-dev1 | seen again | - | - | - | - | - | Opening v0.0.69, the Toolkit header and the previous-release and size-baseline pins were again left on the old release; the checks caught it late, at the Toolkit check and the delivery smoke. |
+| 2026-12-04 04:07 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again at the v0.0.72 opening: the Toolkit header, the previous-release pin and the size baseline all stayed at the old release and each stopped the dev delivery in turn. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -204,6 +221,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

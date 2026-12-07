@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 7 November 2026, in v0.0.62-dev1 |
+| Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
+| Last checked | 7 November 2026, in v0.0.62-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.62-dev1 (9 releases); the last look: first noticed, 7 November 2026. |
+| Filed | By the developer, on 9 November 2026, time not recorded, in v0.0.62 |
+| Closed | Not closed |
 | Where | aw_mwhost.c summon_spawn: the first summon of a session in the Seyda Neen MiniWind |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.62-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.62-dev1 (last seen) |
 | Severity | low: One long frame per summon of a creature kind not loaded yet; over the 500 ms play limit |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Spawning by script (`spawning`) |
 | Playtest version | 2026_11_07_v0.0.62-dev1_miniwind-seyda-summon_5101308 |
 | From commit | source and engine 5101308 |
 | CHIM engine version | none: legacy engine |

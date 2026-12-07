@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 13 November 2026, in v0.0.65 |
+| Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
+| Last checked | 13 November 2026, in v0.0.65, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.65 (6 releases); the last look: first noticed, 13 November 2026. |
+| Filed | By the developer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | Not closed |
 | Where | Seyda Neen (the opening): Fargoth and the Imperial guard of the opening scene |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.65 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.65 (last seen) |
 | Severity | medium: Without a layout the engine plays every frame of the model as its idle: no walk, run, attack, hit or death group when either one moves or fights. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | 2026_11_12_v0.0.65_full-v0.0.65-release_20c6b9c |
 | From commit | source and engine 20c6b9c |
 | CHIM engine version | none: legacy engine |

@@ -4,16 +4,22 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 13 November 2026, in v0.0.66-dev2 |
+| Status | Fixed, since 17 November 2026, in v0.0.66 |
+| Last checked | 15 November 2026, in v0.0.66-dev3, a build, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a build, v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1, 15 November 2026. |
+| Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | By someone not recorded, on 17 November 2026, time not recorded, in v0.0.66; the maintainer's approval not recorded; fixed (c3f89b5) |
 | Where | src/mwad/input_check.py (only Morrowind.esm and Morrowind.bsa are required) and config/input-reference (no expansion entries) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.66-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.66-dev3 |
 | Severity | high: The expansions are on by default: a missing expansion file is skipped without a message and a different one only warns, so a build can run on wrong or missing game data. |
 | Family | Morrowind editions, archives and inputs (`game-data-editions`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Fix commit | `c3f89b5d` |
-| Fixed on | 2026-11-13 |
 | Planning item | `DLC-INPUT-CHECKSUMS-66` |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | v0.0.66-dev2 |

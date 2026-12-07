@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 31 October 2026, in v0.0.57-dev4 |
+| Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
+| Last checked | 31 October 2026, in v0.0.57-dev4, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.57-dev4 (14 releases); the last look: first noticed, 31 October 2026. |
+| Filed | By the maintainer, on 31 October 2026, time not recorded, in v0.0.57 |
+| Closed | Not closed |
 | Where | engine combat aggro and the dialogue window (DIALOGUE-57) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 31 October 2026, in v0.0.57-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.57-dev4 (last seen) |
 | Severity | medium: NPCs never turn hostile from a falling disposition or a successful taunt, which the original does |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Dialogue (`dialogue`) |
 | Playtest version | MiniWind v0.0.57-dev4 (dialogue branch) |
 | From commit | source and engine 2a6f016 |
 | CHIM engine version | none: legacy engine |

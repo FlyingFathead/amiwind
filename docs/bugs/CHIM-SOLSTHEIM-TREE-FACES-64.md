@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 10 November 2026, in v0.0.64-dev1 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 22 November 2026 11:50 UTC, in v0.0.68-dev7, a report |
+| Status reason | Not seen or checked since v0.0.68-dev7 (3 releases); the last look: a sighting, 22 November 2026. |
+| Filed | By a build check, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
+| Closed | Not closed |
 | Where | the Solstheim forests; tools/chim (tree models), docs/WORLD_TREE_SPRITES.md (tree type 2) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 November 2026, in v0.0.64-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.64-dev1 (last seen) |
 | Severity | high: frame time in the forests, which are most of Solstheim |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Tribunal and Bloodmoon (`expansions`) |
 | CHIM | Performance ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_11_10_v0.0.64-dev1_chim-sol-test_m23p20 |
 | From commit | source 25fc5de, engine unknown, CHIM world 25fc5de |
@@ -24,6 +31,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-10 | v0.0.64-dev3 | filed | - | - | - | - | a build check | - |
+| 2026-11-10 | v0.0.64-dev1 | noticed | 2026_11_10_v0.0.64-dev1_chim-sol-test_m23p20 | - | - | - | build | - |
+| 2026-11-22 13:50 +0200 | v0.0.68-dev7 | seen again | - | - | - | - | - | Seen again on v0.0.68-dev7 on the Pi 4B: in the dense spruce forest of the Brodir Grove region the frame rate drops to about 8 frames a second. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

@@ -108,6 +108,58 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(R.KINDS, E.KINDS)
 
 
+SPARKLES = 'i\\active_dag_port10.NIF'
+
+
+class SparkleTests(unittest.TestCase):
+    """FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72: 'dagoth ur death sparkles' (Dagoth Ur, Facility Cavern, reference 262018,
+    model i\\active_dag_port10.NIF: two particle systems and an untextured 12-triangle box). Its id names no effect, so
+    the room converter keeps it as scenery (the box) and, before this, no room row drew its particles: the rooms read
+    effects only from the converter's omitted rows."""
+
+    def test_the_converter_keeps_it_so_the_rooms_read_it_from_the_scenery(self):
+        from mwad.interior import omission_reason
+        self.assertIsNone(omission_reason(ref(262018, 'dagoth ur death sparkles', SPARKLES)))
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / 'ri_facility_cavern'
+            (work / 'source').mkdir(parents=True)
+            (work / 'conversion.json').write_text(json.dumps({'cell': 'Dagoth Ur, Facility Cavern', 'omitted': [
+                {'reference': 40, 'id': 'ex_waterfall_mist_s_01', 'reason': R.EFFECT_RULE}]}), encoding='utf-8')
+            (work / 'source' / 'scenery-index.json').write_text(json.dumps({'references': [
+                ref(262018, 'dagoth ur death sparkles', SPARKLES, 4492.41, 3879.29, 14340.05, model_index=3),
+                ref(262019, 'in_dagoth_bridge', 'i\\in_dagoth_bridge.nif', model_index=4)]}), encoding='utf-8')
+            # fails before: the omitted rows alone ([40])
+            self.assertEqual(R.effect_numbers(work), [40, 262018])
+            self.assertEqual(R.model_numbers(work), [262018])
+            # a room whose export names none of the models is not parsed (and gives none)
+            (work / 'source' / 'scenery-index.json').write_text(json.dumps({'references': [
+                ref(5, 'in_dagoth_bridge', 'i\\in_dagoth_bridge.nif')]}), encoding='utf-8')
+            self.assertEqual(R.effect_numbers(work), [40])
+
+    def test_its_kind_is_chosen_by_its_model(self):
+        # fails before: kind_of had no model, and the id and the textures (tx_alpha_heart00, tx_flare) name no kind
+        self.assertIsNone(R.kind_of('dagoth ur death sparkles', ['tx_alpha_heart00', 'tx_flare']))
+        self.assertEqual(R.kind_of('dagoth ur death sparkles', ['tx_alpha_heart00', 'tx_flare'], SPARKLES), 'sparkle')
+        self.assertEqual(E.kind_of('dagoth ur death sparkles', [{'texture': 'tx_alpha_heart00'}], SPARKLES), 'sparkle')
+        self.assertEqual(R.MODEL_KINDS, E.MODEL_KINDS)
+        self.assertEqual(R.KINDS['sparkle'], 6)
+        self.assertIn(('sparkle', 'i/active_dag_port10.nif', 'plume'), E.DESIGNS)
+
+    def test_its_row_is_one_plume_at_its_placement(self):
+        sparkles = ref(262018, 'dagoth ur death sparkles', SPARKLES, 4492.41, 3879.29, 14340.05)
+        points = {SPARKLES: [('spray', (0.0, 0.0, -64.0)), ('spray', (0.0, 0.0, -128.0))]}
+        textures = {SPARKLES: ['tx_alpha_heart00', 'tx_flare']}
+        effects = {'ri_facility_cavern': {'offset': [0.0, 0.0, 0.0], 'refs': [sparkles]}}
+        with mock.patch.object(R, 'model_points', return_value=(points, textures)):
+            rows, report = R.room_rows(Path('data'), effects)
+        self.assertEqual(len(rows['ri_facility_cavern']), 1)
+        row = rows['ri_facility_cavern'][0]
+        self.assertEqual((row['kind'], row['reference']), ('sparkle', 262018))
+        self.assertEqual(row['origin'], [round(4492.41 * 0.25, 3), round(3879.29 * 0.25, 3), round(14340.05 * 0.25, 3)])
+        self.assertEqual(report['not_drawn'], [])
+        self.assertEqual(R.entity_rows([row])[0]['_aw_efx'].split()[0], '6')
+
+
 class RowTests(unittest.TestCase):
     def test_a_plume_is_one_row_at_its_placement(self):
         # the mist: one row at the placement's origin, in the room's frame (less its recentring, a quarter), turned

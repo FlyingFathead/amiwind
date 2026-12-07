@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 29 September 2026, in v0.0.23-dev2 |
+| Status | Unknown (stale), in v0.0.26 (date not recorded) |
+| Last checked | 29 September 2026, in v0.0.23-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.23-dev2 (48 releases); the last look: first noticed, 29 September 2026. |
+| Filed | By the maintainer, on 17 November 2026, time not recorded, in v0.0.66 |
+| Closed | Not closed |
 | Where | Seyda Neen: Vodunius Nuccius' house |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 29 September 2026, in v0.0.23-dev2 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.23-dev2 (last seen) |
 | Severity | medium: holes in a town building |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Placed objects (`world-objects`) |
 
 <!-- END GENERATED FACTS -->
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 23 October 2026, in v0.0.48-dev2 |
+| Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
+| Last checked | 23 October 2026, in v0.0.48-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.48-dev2 (23 releases); the last look: first noticed, 23 October 2026. |
+| Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
+| Closed | Not closed |
 | Where | engine/aga/src/aw_opening.c (the hall door story rule) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 October 2026, in v0.0.48-dev2 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.48-dev2 (last seen) |
 | Severity | low: the door works; only its swing side may differ |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source 79cd66e, engine 79cd66e, CHIM world 79cd66e |
 | CHIM engine version | CHIM 0.2.1, engine 79cd66e, world format 0.12 |

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 31 October 2026, in v0.0.57-dev4 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 23 November 2026 20:14 UTC, in v0.0.68-dev11, a report |
+| Status reason | Not seen or checked since v0.0.68-dev11 (3 releases); the last look: a sighting, 23 November 2026. Its last fix step: fixed in source, v0.0.68-dev12 (dd344b5f), 24 November 2026. |
+| Filed | By the maintainer, on 31 October 2026, time not recorded, in v0.0.57 |
+| Closed | Not closed |
 | Where | engine/aga/src/aw_dialwin.c (DIALOGUE-57 step 3 window) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 31 October 2026, in v0.0.57-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.57-dev4 (last seen) |
 | Severity | medium: the conversation works, but disposition, persuasion and the services the original offers there are missing |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Dialogue (`dialogue`) |
 | Playtest version | MiniWind v0.0.57-dev4 (dialogue branch) |
 | From commit | source and engine 2a6f016 |
 | CHIM engine version | none: legacy engine |
@@ -29,6 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev12 (dd344b5f) | 2026-11-24 | gate 12964 | The talk window laid out as the original: the title bar with the speaker's name in the game's header font and a thin line under it; the disposition bar; Persuasion and the person's services in their own block, a divider row, then the topics; confirmed by the maintainer on the stills of the dev11 image |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-31 | v0.0.57 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-31 | v0.0.57-dev4 | noticed | MiniWind v0.0.57-dev4 (dialogue branch) | - | - | - | maintainer | - |
+| 2026-11-23 22:14 +0200 | v0.0.68-dev11 | seen again | - | - | - | - | - | The talk window's right column gets the original's order: the disposition bar on top, Persuasion and the person's services in their own block, a divider line, then the topics, and Goodbye at the bottom. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 November 2026, in v0.0.62-dev1 |
+| Status | Fixed, since 10 November 2026, in v0.0.63 |
+| Last checked | 7 November 2026, in v0.0.62-dev1, a report (time not recorded) |
+| Status reason | Fixed in v0.0.63; no check of the fix is recorded. |
+| Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
+| Closed | By someone not recorded, on 10 November 2026, time not recorded, in v0.0.63; the maintainer's approval not recorded; fixed |
 | Where | Engine: the combat layer (aw_combat.c) and the script host (aw_mwhost.c host_combat) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.62-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.63 |
 | Severity | medium: five quest answers in the masters start a fight between two characters; nothing happens |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | v0.0.62-crime |
 | From commit | source and engine 272eef3 |
 | CHIM engine version | none: legacy engine |

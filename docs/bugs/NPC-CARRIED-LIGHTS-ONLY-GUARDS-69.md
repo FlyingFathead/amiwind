@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 27 November 2026, in v0.0.69-dev5 |
+| Status | Open, since 27 November 2026, in v0.0.69-dev5 |
+| Last checked | 27 November 2026 20:55 UTC, in v0.0.69-dev7, a report |
+| Status reason | Fixed in source in v0.0.69-dev9 (bf0cd9a8), 28 November 2026; not in a release yet. |
+| Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | Not closed |
 | Where | people with a carried light in their inventory, at night and in dark interiors |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev5 (last seen) |
 | Severity | medium: 37 of 47 light carriers never show their light |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source 6bbf562, engine 6bbf562, CHIM world 6bbf562 |
 | CHIM engine version | CHIM 0.2.2, engine 6bbf562, world format 0.11 |
@@ -28,6 +35,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.69-dev9 (bf0cd9a8) | 2026-11-28 | gate 13781 | Every actor whose record carries a carriable light holds it lit at night and puts it away by day, as the original: indoors in dark rooms where sleeping is allowed, in an ash storm, the shield first in a fight, out in water; the dynamic lights of carried lights are a named budget (dbg guardtorch budget N, default 2, at most 5). |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-27 | v0.0.69-dev6 | filed | - | - | - | - | someone not recorded | - |
+| 2026-11-27 | v0.0.69-dev5 | noticed | v0.0.69-dev5 | - | - | - | audit | - |
+| 2026-11-27 22:55 +0200 | v0.0.69-dev7 | seen again | - | - | - | - | - | Seen again on v0.0.69-dev7: a resident who carries a torch, such as Fargoth on his night walk in Seyda Neen, does not light it at night as the original's people do. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

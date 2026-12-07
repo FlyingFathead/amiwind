@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 18 October 2026, in v0.0.43-dev2 |
+| Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
+| Last checked | 18 October 2026 14:29 UTC, in v0.0.43-dev2, a report |
+| Status reason | Not seen or checked since v0.0.43-dev2 (28 releases); the last look: a sighting, 18 October 2026. |
+| Filed | By the maintainer, on 18 October 2026, time not recorded, in v0.0.43-dev3 |
+| Closed | Not closed |
 | Where | Red Mountain, cell 2,9 (global 20558 76479 3361); new on CHIM in v0.0.43-dev2 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 October 2026, in v0.0.43-dev2 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.43-dev2 (last seen) |
 | Severity | medium: the summit cannot be walked; the player is stuck inside solid until noclip or dbg unstuck |
 | Family | CHIM world streamer (`chim-streamer`) |
+| Feature | Day, night and sky (`day-night`) |
 | CHIM | Engine streaming and memory ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_18_v0.0.43-dev2_full-batch3_b55a5ce |
 | From commit | source b55a5ce, engine b55a5ce, CHIM world b55a5ce |
@@ -33,6 +40,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-18 | v0.0.43-dev3 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-18 | v0.0.43-dev2 | noticed | 2026_10_18_v0.0.43-dev2_full-batch3_b55a5ce | - | - | - | maintainer | - |
+| 2026-10-18 17:17 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: a map teleport to Odrosal (cell 3,7, Z 8110) also ended inside solid; he sees through his own head walking there |
+| 2026-10-18 17:27 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: fell through the terrain at cell 2,7 (global Z 8624); all reports are high on Red Mountain: check terrain heights |
+| 2026-10-18 17:29 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: clipped through climbing at cell 2,6, global 21585 56988 8271 (local Z 2067), frame map vf1189 |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -295,6 +312,7 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 - [IMAGE-ROOM-MAPS-SKIP-PASSES-48](IMAGE-ROOM-MAPS-SKIP-PASSES-48.md): CHIM rooms were installed before the image passes that write a room worldspawn, so CHIM room maps would miss interior sky, hand metadata and cell numbers
 - [OCEAN-APRON-EXPANSION-HEIGHTLESS-68](OCEAN-APRON-EXPANSION-HEIGHTLESS-68.md): The world build stops on an expansion land record without heights next to the open sea
 - [OUTDOOR-DISABLE-NOT-HIDDEN-68](OUTDOOR-DISABLE-NOT-HIDDEN-68.md): Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light
+- [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md): In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full
 - [WORLD-REGION-NAMES-VF-ONLY-64](WORLD-REGION-NAMES-VF-ONLY-64.md): The open-world region directory accepts only Vvardenfell region names
 - [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): The in-game world map covers Vvardenfell only
 

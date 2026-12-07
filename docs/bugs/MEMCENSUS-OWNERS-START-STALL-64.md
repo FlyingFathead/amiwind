@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 10 November 2026, in v0.0.64-dev3 |
+| Status | Fixed, since 11 November 2026, in v0.0.64-dev4 |
+| Last checked | 10 November 2026, in v0.0.64-dev3, a report (time not recorded) |
+| Status reason | Fixed in v0.0.64-dev3; no check of the fix is recorded. |
+| Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64-dev4 |
+| Closed | By someone not recorded, on 11 November 2026, time not recorded, in v0.0.64-dev4; the maintainer's approval not recorded; fixed |
 | Where | engine/aga/src/aw_tryalloc.c (the count behind aw_memcensus owners), a development branch only |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 November 2026, in v0.0.64-dev3 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.64-dev3 |
 | Severity | medium: A measuring engine that does not start; it never reached a shipped build |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | The Toolkit and the project's tools (`tooling`) |
 | Playtest version | MiniWind v0.0.64-dev3 akulakhan-chamber census2 |
 | From commit | source 1ca396e, engine 1ca396e, CHIM world 1ca396e |
 | CHIM engine version | CHIM 0.2.2, engine 1ca396e, world format unknown |

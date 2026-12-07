@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 4 December 2026, in v0.0.72-dev1 |
+| Status | Open, since 4 December 2026, in v0.0.72-dev1 |
+| Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
+| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev1. |
+| Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
+| Closed | Not closed |
 | Where | Solstheim, the Hirstaang Forest, holly bushes |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 4 December 2026, in v0.0.72-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.72-dev1 (last seen) |
 | Severity | low: Harvesting works both ways; the two ways are inconsistent for the same plant |
 | Family | Harvestable plants (`harvest`) |
+| Feature | Plants, ores and other harvested containers (`organic-containers`) |
 | Playtest version | v0.0.72-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

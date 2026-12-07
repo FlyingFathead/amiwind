@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 30 October 2026, in v0.0.57-dev3 |
+| Status | Fixed, since 31 October 2026, in v0.0.57 |
+| Last checked | 30 October 2026, in v0.0.57-dev3, a report (time not recorded) |
+| Status reason | Fixed in v0.0.57; no check of the fix is recorded. |
+| Filed | By a build check, on 31 October 2026, time not recorded, in v0.0.57 |
+| Closed | By someone not recorded, on 31 October 2026, time not recorded, in v0.0.57; the maintainer's approval not recorded; fixed |
 | Where | Seyda Neen start street looking north (local 16 44 60, cell -2,-9): aw_fog.c colour fog vs the sky |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 30 October 2026, in v0.0.57-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.57 |

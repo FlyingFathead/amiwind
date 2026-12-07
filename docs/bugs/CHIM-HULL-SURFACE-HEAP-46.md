@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 20 October 2026, in v0.0.46-dev1 |
+| Status | Fixed, since 21 October 2026, in v0.0.47-dev3 |
+| Last checked | 20 October 2026, in v0.0.46-dev1, a report (time not recorded) |
+| Status reason | The fix is confirmed: accepted by the maintainer in v0.0.46-dev1. |
+| Filed | By a build check, on 20 October 2026, time not recorded, in v0.0.46 |
+| Closed | By someone not recorded, on 21 October 2026, time not recorded, in v0.0.47-dev3; approved by the maintainer; fixed |
 | Where | CHIM heap gate, v0.0.46-dev1: x+17 y+04, x-07 y-04, x-08 y-04, x-11 y+15, x+09 y+02, x+18 y+04 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 20 October 2026, in v0.0.46-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.46 |

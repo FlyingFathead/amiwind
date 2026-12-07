@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 29 November 2026, in v0.0.70-dev4 |
+| Status | Open, since 29 November 2026, in v0.0.70-dev4 |
+| Last checked | 29 November 2026, in v0.0.70-dev5, in play, the fault not seen (time not recorded) |
+| Status reason | Fixed in source in v0.0.70-dev5 (4d9f4f6e), 29 November 2026; not in a release yet. |
+| Filed | By the maintainer, on 29 November 2026, time not recorded, in v0.0.70-dev5 |
+| Closed | Not closed |
 | Where | The silt striders at the ports and every other placed activator whose record names a sound |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 29 November 2026, in v0.0.70-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.70-dev4 (last seen) |
 | Severity | low: A part of the world's sound is missing; nothing is blocked |
 | Family | Music and sound (`audio`) |
+| Feature | Sound effects (`sound-effects`) |
 | Playtest version | v0.0.70-dev3 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

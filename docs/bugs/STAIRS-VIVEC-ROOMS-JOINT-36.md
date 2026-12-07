@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## Reported 3 times before the fix
 
 - Reported with v0.0.36-dev4 at 2026-10-11 08:37 +0300: found: whole-city Vivec with rooms try2 3734cf5, 6 flight steps in vdi012, voi025, vri000
 - Reported with v0.0.36-dev5 at 2026-10-11 09:41 +0300: PERSISTING: whole-city Vivec with rooms f6e08fe (dev5), accepted by ID for the dev MiniWind: same 6 flight steps
@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 11 October 2026, in v0.0.36-dev4 |
+| Status | Fixed, since 11 October 2026, in v0.0.36 |
+| Last checked | 11 October 2026 06:56 UTC, in v0.0.36-dev5, a report |
+| Status reason | Fixed in v0.0.36; no check of the fix is recorded. |
+| Filed | By the developer, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36; the maintainer's approval not recorded; fixed |
 | Where | Vivec rooms vdi012, voi025, vri000: stair piece joints (room converter collision) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 October 2026, in v0.0.36-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.36 |
 | Severity | medium: Flights the player climbs in the original block at the joint step; the rooms cannot pass the image stair gate without accepting them |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 | Playtest version | MiniWind v0.0.36-dev4 (vivec-city-chim) |
 | From commit | source 3734cf5, engine 3734cf5, CHIM world 3734cf5 |
 | CHIM engine version | CHIM 0.1.0, engine 3734cf5, world format 0.5 |
@@ -32,6 +39,17 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | the developer | - |
+| 2026-10-11 | v0.0.36-dev4 | noticed | MiniWind v0.0.36-dev4 (vivec-city-chim) | - | - | - | developer | - |
+| 2026-10-11 | v0.0.36 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| 2026-10-11 08:37 +0300 | v0.0.36-dev4 | seen again | - | - | - | - | - | found: whole-city Vivec with rooms try2 3734cf5, 6 flight steps in vdi012, voi025, vri000 |
+| 2026-10-11 09:41 +0300 | v0.0.36-dev5 | seen again | - | - | - | - | - | PERSISTING: whole-city Vivec with rooms f6e08fe (dev5), accepted by ID for the dev MiniWind: same 6 flight steps |
+| 2026-10-11 09:56 +0300 | v0.0.36-dev5 | seen again | - | - | - | - | - | maintainer order: fix for rc1 |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -48,7 +66,7 @@ _Last updated with AmiWind v0.0.43-dev3 (18 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Reported 3 times before the fix](#reported-3-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 11 October 2026](#status-11-october-2026)
 - [Symptom](#symptom)

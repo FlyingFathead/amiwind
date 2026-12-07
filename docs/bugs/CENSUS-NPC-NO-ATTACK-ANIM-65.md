@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 11 November 2026, in v0.0.65-dev1 |
+| Status | Fixed, since 12 November 2026, in v0.0.65 |
+| Last checked | 11 November 2026, in v0.0.65-dev1, a report (time not recorded) |
+| Status reason | Fixed in v0.0.65; no check of the fix is recorded. |
+| Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
+| Closed | By someone not recorded, on 12 November 2026, time not recorded, in v0.0.65; the maintainer's approval not recorded; fixed |
 | Where | Seyda Neen census office, the prison ship and the dock (the opening's characters) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 November 2026, in v0.0.65-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.65 |
 | Severity | medium: Attacking one of the opening's characters starts a fight in which they hit back while standing or walking: no attack, hit or death animation. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 713996e |
 | CHIM engine version | none: legacy engine |

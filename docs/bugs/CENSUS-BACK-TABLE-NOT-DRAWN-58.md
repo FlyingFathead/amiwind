@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 1 November 2026, in v0.0.58-dev3 |
+| Status | Unknown (stale), since 6 November 2026, in v0.0.61 |
+| Last checked | 1 November 2026, in v0.0.58-dev3, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.58-dev3 (13 releases); the last look: first noticed, 1 November 2026. |
+| Filed | By the maintainer, on 1 November 2026, time not recorded, in v0.0.58 |
+| Closed | Not closed |
 | Where | Census and Excise Office back room: table furn_com_rm_table_04, reference 119574 (map census) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 1 November 2026, in v0.0.58-dev3 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.58-dev3 (last seen) |
 | Severity | medium: A missing piece of furniture in the opening's room; the dagger's place looks empty |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Interiors (`interiors`) |
 | Playtest version | 2026_11_01_v0.0.58-dev3_full-v0.0.58-test_6679573 |
 | From commit | source 6679573, engine 6679573, CHIM world 6679573 |
 | CHIM engine version | CHIM unknown, engine 6679573, world format unknown |

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 5 October 2026, in an unknown version |
+| Status | Unknown (stale), since 15 October 2026, in v0.0.40 |
+| Last checked | 5 October 2026, in an unknown version, a report (time not recorded) |
+| Status reason | Not seen or checked since 5 October 2026 (33 releases); the last look: first noticed, 5 October 2026. |
+| Filed | By the maintainer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | first-person torch grip and hand (idle and run) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 5 October 2026, in an unknown version |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | unknown |
 | Severity | medium: The torch-side hand and grip break up in first person, worst while running, a visible fault in constant view. |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | Lights that can be carried (`carried-lights`) |
 
 <!-- END GENERATED FACTS -->
 

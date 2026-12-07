@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 9 November 2026, in v0.0.63 |
+| Status | Unknown (stale), since 16 November 2026, in v0.0.66 |
+| Last checked | 9 November 2026, in v0.0.63, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.63 (8 releases); the last look: first noticed, 9 November 2026. |
+| Filed | By the developer, on 10 November 2026, time not recorded, in v0.0.63 |
+| Closed | Not closed |
 | Where | Akulakhan's Chamber (the Heart Chamber), room models |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 November 2026, in v0.0.63 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.63 (last seen) |
 | Severity | medium: a heavy room loads slowly and draws slowly; the room already stopped loads before |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | The fight in the chamber of the Heart (`quest-main-ending-chamber-fight`) |
 | Playtest version | v0.0.63 |
 | From commit | source and engine a84fbd8 |
 | CHIM engine version | none: legacy engine |

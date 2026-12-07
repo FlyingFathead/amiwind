@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 24 October 2026, in v0.0.50 |
+| Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
+| Last checked | 3 November 2026 05:01 UTC, in v0.0.59-dev5, a report |
+| Status reason | Not seen or checked since v0.0.59-dev5 (12 releases); the last look: a sighting, 3 November 2026. |
+| Filed | By a build check, on 25 October 2026, time not recorded, in v0.0.51 |
+| Closed | Not closed |
 | Where | engine/aga/src/chim/chim_zone.h CHIM_AUTO_FIRST; Chim_MemoryStart at start-up |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 24 October 2026, in v0.0.50 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.50 (last seen) |
 | Severity | high: At the 32 MB minimum Akulakhan's Chamber (10.1 MiB of models) cannot load and Seyda Neen's zone fills, chunks retry |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | CHIM | Engine streaming and memory ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_24_v0.0.50_final_ffb87463 |
 | From commit | source ffb8746, engine ffb8746, CHIM world ffb8746 |
@@ -33,6 +40,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-24 | v0.0.50 | noticed | 2026_10_24_v0.0.50_final_ffb87463 | - | - | - | test | - |
+| 2026-10-25 | v0.0.51 | filed | - | - | - | - | a build check | - |
+| 2026-11-03 05:17 +0200 | v0.0.59-dev5 | seen again | - | - | - | - | - | Gate boot smoke at 32 MB Fast failed on CHIM zone full 174 and 99 times (gates 6201, 6202) while the same engine passed with none in gates 6200 and 6203: the zone budget at 32 MB sits close enough to its limit that it fails only some of ... |
+| 2026-11-03 05:52 +0200 | v0.0.59-dev5 | seen again | - | - | - | - | - | Third intermittent gate-smoke failure on CHIM zone full at 32 MB (gate 6222, 71 times, on the chimtail branch right after merging 2c6c590c); the unchanged rerun passed. |
+| 2026-11-03 07:01 +0200 | v0.0.59-dev5 | seen again | - | - | - | - | - | Correction: the gate-smoke CHIM zone full failures reported here earlier today (gates 6201, 6202, 6222) were not this bug. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

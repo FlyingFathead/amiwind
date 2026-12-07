@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 7 November 2026, in v0.0.62-dev1 |
+| Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
+| Last checked | 7 November 2026, in v0.0.62-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.62-dev1 (9 releases); the last look: first noticed, 7 November 2026. |
+| Filed | By the developer, on 9 November 2026, time not recorded, in v0.0.62 |
+| Closed | Not closed |
 | Where | aw_combat.c: every fighter fights the player; summoned creatures (aw_mwhost.c summons) only follow |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.62-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.62-dev1 (last seen) |
 | Severity | medium: A summoned creature stands by while the player is attacked; in the original it attacks the player's foes and they attack it |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | v0.0.62-dev1 source |
 | From commit | source and engine 06382e8 |
 | CHIM engine version | none: legacy engine |

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 26 November 2026, in v0.0.69-dev5 |
+| Status | Open, since 26 November 2026, in v0.0.69-dev5 |
+| Last checked | 26 November 2026, in v0.0.69-dev5, a report (time not recorded) |
+| Status reason | The fix shipped in v0.0.69-dev7 (e7a15c7, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7), 5 December 2026; not confirmed in play yet. |
+| Filed | By the developer, on 26 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | Not closed |
 | Where | engine/aga/src/aw_items.c (the item tag tables: 64 a level, not given back while the island stays loaded) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev5 (last seen) |
 | Severity | medium: Appearance only, but for every armed actor met late in a long session: fights look bare-handed and guards carry no torch at night; the rules are unaffected. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

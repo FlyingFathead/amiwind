@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Unknown (stale), in v0.0.36 (date not recorded) |
+| Last checked | 9 October 2026, in v0.0.33-dev, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.33-dev (38 releases); the last look: first noticed, 9 October 2026. |
+| Filed | By the maintainer, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | Not closed |
 | Where | engine frame time on a slow CPU: CHIM Balmora exterior (placements, host frame) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev (last seen) |
 | Severity | low: Not a CHIM regression: CHIM is 1.5-2.6x faster than legacy on the slow preset; about 1 frame per second either way (relative). |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | CHIM | Performance ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | CHIM Preview 1 |
 | From commit | source 0f467e4, engine 0d8bf4f, CHIM world unknown |

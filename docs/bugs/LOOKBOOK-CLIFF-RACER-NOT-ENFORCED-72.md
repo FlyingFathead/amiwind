@@ -4,14 +4,22 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 5 December 2026, in v0.0.72-dev5 |
+| Status | Open, since 5 December 2026, in v0.0.72-dev5 |
+| Last checked | 7 December 2026, in v0.0.72-dev7, a build, the fault not seen (time not recorded) |
+| Status reason | Reported, not seen at the last check: 7 December 2026, in v0.0.72-dev7, a build, the fault not seen (time not recorded). |
+| Filed | By the maintainer, on 5 December 2026, time not recorded, in v0.0.72-dev5 |
+| Closed | Not closed |
 | Where | the builder, the creature library bake and the look-book checks |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 5 December 2026, in v0.0.72-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.72-dev5 (last seen) |
 | Severity | high: the cliff racer has already regressed once after its fix (wings apart from the body, holes); nothing stops the next regression before it reaches players |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | The Toolkit and the project's tools (`tooling`) |
+| Regression guard | look book [CLIFF-RACER-WHOLE](../lookbook/CLIFF-RACER-WHOLE.md) ([regression markers](../LOOKBOOK.md#regression-markers)) |
 | Playtest version | 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8 |
 | From commit | source ea483f8, engine ea483f8, CHIM world ea483f8 |
 | CHIM engine version | CHIM unknown, engine ea483f8, world format unknown |
@@ -19,6 +27,23 @@
 | Platform or emulator | not in game (a builder fault: the missing guard, read in the look-book page and the source) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed by a build | the v0.0.72-dev7 build and a test build | v0.0.72-dev7 (6d65849f9; test build bcb4af54a) | 2026-12-07 | build log: the whole-model check after the actor library stage | In a test build, the racer was deliberately baked reduced: 474 of 965 triangles, 60 open edges, two pieces. The whole-model check stopped that build. The same version with the intact racer passed. Part widths and depths in animation poses are not measured by this check yet. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-05: reported in v0.0.72-dev5
+- 2026-12-07: confirmed by a build: the v0.0.72-dev7 build and a test build, v0.0.72-dev7 (6d65849f9; test build bcb4af54a); build log: the whole-model check after the actor library stage: In a test build, the racer was deliberately baked reduced: 474 of 965 triangles, 60 open edges, two pieces.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

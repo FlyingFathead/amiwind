@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 8 October 2026, in v0.0.32-dev3 |
+| Status | Unknown (stale), in v0.0.35 (date not recorded) |
+| Last checked | 8 October 2026, in v0.0.32-dev3, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.32-dev3 (39 releases); the last look: first noticed, 8 October 2026. |
+| Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.32 |
+| Closed | Not closed |
 | Where | Vivec Arena preview, Telvanni side, seen from LOCAL 1185 -59 117 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev3 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.32-dev3, v0.0.32 (last seen) |
 | Severity | low: Visual. |
 | Family | Vivec preview frame and its joins to the world (`vivec-frame-edge`) |
+| Feature | AmiWind's extras: the arena, DemoWind and the other additions of our own (`extras`) |
 | Playtest version | v0.0.32-dev3 |
 | From commit | source and engine 91a7eeb |
 | CHIM engine version | none: legacy engine |

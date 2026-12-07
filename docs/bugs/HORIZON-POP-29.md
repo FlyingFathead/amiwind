@@ -4,20 +4,34 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | unknown |
+| Status | Unknown (stale), since 21 October 2026, in v0.0.47 |
+| Last checked | 19 October 2026 15:32 UTC, in v0.0.44, a report |
+| Status reason | Not seen or checked since v0.0.44 (27 releases); the last look: a sighting, 19 October 2026. |
+| Filed | By the maintainer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | Ashlands horizon, distant outlines while turning |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | unknown |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.29-dev3 (last seen) |
 | Severity | medium: Distant scenery pops or breaks up while turning; gaps and popping remain open. |
 | Family | Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`) |
+| Feature | Vvardenfell exteriors (`exterior-world`) |
 
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-19 18:32 +0300 | v0.0.44 | seen again | - | - | - | - | - | maintainer: a hillside you can first see through and then cannot; a bridge obviously cut; still a visual glitch |
+| unknown | unknown | filed | - | - | - | - | the maintainer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -34,6 +48,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Family: Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`). Far-plane fog, the skyline fill, distant sprites and resident ground. See [families](README.md#families).
 
+- [CHAMBER-FOG-HIDES-AKULAKHAN-72](CHAMBER-FOG-HIDES-AKULAKHAN-72.md): Akulakhan's Chamber: at the default indoor fog distance the giant and the rope bridge are not drawn from the entrance; only the red fog shows until within about 300 units
 - [CHIM-BRIDGE-POP-PIECES-44](CHIM-BRIDGE-POP-PIECES-44.md): Bridges pop into view piece by piece as the player approaches (Balmora)
 - [CHIM-STAR-TREES-POP-64](CHIM-STAR-TREES-POP-64.md): Star trees (crossed-plane crowns) pop in and out of view while the camera moves
 - [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): Roads and paths on the ground look blocky: each texture square is drawn with hard edges instead of blending into its neighbours

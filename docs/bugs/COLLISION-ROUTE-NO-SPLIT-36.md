@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 10 October 2026, in v0.0.36-dev1 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 20 November 2026 19:44 UTC, in v0.0.68-dev1, a report |
+| Status reason | Not seen or checked since v0.0.68-dev1 (3 releases); the last look: a sighting, 20 November 2026. |
+| Filed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | Not closed |
 | Where | tools/routed_hull.py nested routing of placed models; CHIMport hull audit |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.36-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.36-dev1 (last seen) |
 | Severity | medium: Keeps coastal cells hull-pending; each trace near these plants walks a 300-clipnode chain on a slow 68040 |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 | CHIM | Stairs and collision on CHIM worlds ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source fccb6e2, engine fccb6e2, CHIM world fccb6e2 |
@@ -32,6 +39,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-10 | v0.0.36-dev1 | noticed | source | - | - | - | audit | - |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | someone not recorded | - |
+| 2026-11-17 | v0.0.67-dev1 | seen again | - | - | - | - | - | Seen in Mournhold's Temple courtyard presented as an exterior cell (cell 4,-30): the standing hull of the model `r/azura` stays one chain 484 clipnodes deep, the only model of the eleven district cells over the hull-chain limit; the cell ... |
+| 2026-11-20 18:32 +0200 | v0.0.68-dev1 | seen again | - | - | - | - | - | Solstheim, measured on 142 converted cells: 78 stay hull-pending on five meshes, four Solstheim rocks and one tree branch, 272 to 355 clipnodes deep. |
+| 2026-11-20 21:44 +0200 | v0.0.68-dev1 | seen again | - | - | - | - | - | terrain_rock_bm_65 is another Solstheim rock the router cannot split: its walkable surface plates make each piece's chain 345 to 351 clipnodes deep. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

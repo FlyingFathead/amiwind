@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 10 October 2026, in v0.0.34 |
+| Status | Unknown (stale), since 17 October 2026, in v0.0.42 |
+| Last checked | 13 October 2026, in v0.0.39-rc2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.39-rc2 (32 releases); the last look: a sighting, 13 October 2026. |
+| Filed | By the maintainer, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | Not closed |
 | Where | Builder default --npc-anim idle; engine walk/run selection (aw_anim.c) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.34 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.34, v0.0.39-rc1 (last seen) |
 | Severity | high: Player-visible in every town: followers and fighters slide or walk while they should run |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Animation (`animation`) |
 | Playtest version | v0.0.34 release |
 | From commit | source 70b04e2, engine 70b04e2, CHIM world 70b04e2 |
 | CHIM engine version | CHIM 0.1.0, engine 70b04e2, world format 0.5 |
@@ -31,6 +38,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-10 | v0.0.35 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-10 | v0.0.34 | noticed | v0.0.34 release | - | - | - | maintainer | - |
+| 2026-10-13 | v0.0.39-rc1 | seen again | - | - | - | - | - | Repeated maintainer report: Seyda Neen guards and other NPCs chase without running animation. |
+| 2026-10-13 | v0.0.39-rc1 | seen again | - | - | - | - | - | Exact RC1 reload loses registered movers while damage continues. |
+| 2026-10-13 | v0.0.39-rc2 | seen again | - | - | - | - | - | Scoped native reload now activates full guard mover and changing chase/attack poses with health damage. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

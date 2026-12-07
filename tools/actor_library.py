@@ -234,9 +234,14 @@ def town_residents(run):
 
 
 def town_cast(run):
-    """(record ids, reference numbers) the CHIM town stages of RUN place (their residents.json models and cast)."""
+    """(record ids, reference numbers) the CHIM town stages of RUN place (their residents.json models and cast). In the
+    actor library stage the scheduler started before the towns had passed (build_parallel.EARLY_READS,
+    BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72), their files are the stored copies in the folder its variable names,
+    laid out as the run; the scheduler keeps that stage's result only when the towns then write the same files."""
+    from build_parallel import EARLY_READS
+    early = os.environ.get(EARLY_READS['actor-library']['env'])
     ids, refs = set(), set()
-    for path in sorted(Path(run).glob('chim-town-*/residents.json')):
+    for path in sorted(Path(early or run).glob('chim-town-*/residents.json')):
         doc = json.loads(path.read_text(encoding='utf-8'))
         ids |= {k.casefold() for k in doc.get('models', {})}
         refs |= {int(c['number']) for c in doc.get('cast', []) if 'number' in c}
@@ -380,6 +385,7 @@ class NpcAllowance:
         from build_parallel import ALLOWANCE_ENV
         self.env, self.source = ALLOWANCE_ENV, os.environ.get(ALLOWANCE_ENV)
         self.creature_jobs, self.done, self.path, self.thread = creature_jobs, False, None, None
+        self.closed = False
         import threading
         self.lock = threading.Lock()
 
@@ -400,8 +406,11 @@ class NpcAllowance:
     def write(self):
         # one writer at a time: the half-second loop and the creatures' done callback both write, each from its own
         # thread; through one temporary name the second replace found the file gone
-        # (BUILD-ACTOR-LIBRARY-SHARE-RACE-67: "exception calling callback ... FileNotFoundError")
+        # (BUILD-ACTOR-LIBRARY-SHARE-RACE-67: "exception calling callback ... FileNotFoundError"); once the stage has
+        # left the with block the file is gone for good: a write after that does nothing (see __exit__)
         with self.lock:
+            if self.closed:
+                return
             v = self.value()
             if v is not None:
                 tmp = self.temporary()
@@ -434,12 +443,18 @@ class NpcAllowance:
         if self.thread:
             self.stop.set()
             self.thread.join()
-            os.environ[self.env] = self.source
-            for p in (self.path, self.temporary()):
-                try:
-                    p.unlink()
-                except OSError:
-                    pass
+            # under the writers' lock: concurrent.futures runs a done callback AFTER it has woken result()'s waiter,
+            # so main() can leave the with block while the creatures' callback is between its write and its replace;
+            # removing the files without the lock made that replace find its temporary gone (BUILD-ACTOR-LIBRARY-
+            # SHARE-RACE-67, seen again in v0.0.72-dev7 with the writers' lock in place)
+            with self.lock:
+                self.closed = True
+                os.environ[self.env] = self.source
+                for p in (self.path, self.temporary()):
+                    try:
+                        p.unlink()
+                    except OSError:
+                        pass
         return False
 
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 6 November 2026, in v0.0.61-dev2 |
+| Status | Fixed, since 7 November 2026, in v0.0.62-dev1 |
+| Last checked | 6 November 2026, in v0.0.61-dev2, a report (time not recorded) |
+| Status reason | Fixed in v0.0.61; no check of the fix is recorded. |
+| Filed | By a build check, on 7 November 2026, time not recorded, in v0.0.61 |
+| Closed | By someone not recorded, on 7 November 2026, time not recorded, in v0.0.62-dev1; the maintainer's approval not recorded; fixed |
 | Where | Engine: creature animation in a fight, the ancestor ghost model (progs/c_a7b84d8bf8c0.mdl) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 6 November 2026, in v0.0.61-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.61 |
 | Severity | medium: a console line every frame of the fight on the slow machine, and the poses asked for are not the model's |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | v0.0.61-dev2 |
 | From commit | source afa644d, engine afa644d, CHIM world afa644d |
 | CHIM engine version | CHIM 0.2.2, engine afa644d, world format unknown |

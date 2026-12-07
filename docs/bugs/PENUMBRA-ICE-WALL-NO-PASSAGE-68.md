@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 23 November 2026, in v0.0.68-dev9 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 23 November 2026, in v0.0.68-dev9, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.68-dev9 (3 releases); the last look: first noticed, 23 November 2026. |
+| Filed | By a build check, on 23 November 2026, time not recorded, in v0.0.68-dev11 |
+| Closed | Not closed |
 | Where | Solstheim, Halls of Penumbra: the ice wall after the flaming eye is thrown (Bloodmoon) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 November 2026, in v0.0.68-dev9 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev9 (last seen) |
 | Severity | low: the light is freed and the quest goes on without the chamber; the chamber behind the broken wall cannot be entered |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Other usable things: a sound, a message, a choice or a quest step (`usable-objects`) |
 | Playtest version | v0.0.68-dev10 line test build |
 | From commit | source a8e44a2, engine a8e44a2, CHIM world a8e44a2 |
 | CHIM engine version | CHIM 0.2.2, engine a8e44a2, world format 0.11 |

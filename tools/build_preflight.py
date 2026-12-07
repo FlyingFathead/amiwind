@@ -379,6 +379,10 @@ EARLY_CHECKS = [
     # expansion's records fails here, with every other failing reader, before the first stage
     # (tools/table_reader_check.py; nothing to do with the base game alone)
     ('table-readers', 'inputs', 'table_reader_check:table_readers'),
+    # every creature model with a table rate of its own (tools/creature_tables.py RATES: the Heart of Lorkhan at 24
+    # frames a second) baked to its table, turn check and layout from the selected game files, as the room residents'
+    # stages bake it: a rate that cannot bake stops the build here, not in those stages (HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72)
+    ('creature-table-rates', 'inputs', 'creature_tables:rates_early'),
     # right after a module's world stage has passed: its real frame maps, installed into a scratch folder with the
     # image's own code, against the image's last per-map checks (the engine's tables, the sky, the map names and the
     # rows file, the door check's job table, the effect links' reader): minutes into a build, not in its last step
@@ -424,6 +428,10 @@ EARLY_CHECKS = [
     # turns them into id1/world/oil.awo, from the game data alone (tools/oil_surface.py, OIL-POOL-SURFACE-LOOK-72);
     # the room maps' checksums need the installed rooms
     ('hot-oil-layers', 'inputs', 'oil_surface:early_layers'),
+    # the palette sets per area (config/palette-sets.json, PALETTE-PER-AREA-72): the config, every set's ramp files and
+    # the stores it names, as the image step's last part reads them (tools/palette_sets.py early); the ramp entries
+    # against the image's own palette and the frame maps' marks need the image
+    ('palette-sets', 'inputs', 'palette_sets:early'),
     # every CHIM frame map the image step writes names the shared exterior sky, as open_world_worldspawn writes it
     # (tools/frame_sky_check.py): the frame maps exist only from the image step on
     ('frame-map-sky', AFTER + 'image', 'frame_sky_check:frame_map_sky_after'),

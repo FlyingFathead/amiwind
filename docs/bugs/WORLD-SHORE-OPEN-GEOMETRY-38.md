@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 12 October 2026, in v0.0.38-dev2 |
+| Status | Unknown (stale), in v0.0.41 (date not recorded) |
+| Last checked | 12 October 2026, in v0.0.38-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.38-dev2 (33 releases); the last look: first noticed, 12 October 2026. |
+| Filed | By the maintainer, on 13 October 2026, time not recorded, in v0.0.38 |
+| Closed | Not closed |
 | Where | Shoreline cells 6,16 and 6,15; exact HUD poses in report |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 12 October 2026, in v0.0.38-dev2 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.38-dev2 (last seen) |
 | Severity | high: Maintainer-visible world or movement defect requiring location-specific reproduction. |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Vvardenfell exteriors (`exterior-world`) |
 | Playtest version | v0.0.38-dev2 (visible screenshot label) |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine unknown, world format unknown |

@@ -972,7 +972,7 @@ def regression_entries(root=ROOT):
     status, and a fix (fixed or closed, a fixed_in, a fix_commit, or a closure step of a fix)."""
     out = []
     for b in register_entries(root).values():
-        regressed = bool(b.get('regressions')) or bool(re.search(r'\bregress', '%s %s' % (b.get('title', ''),
+        regressed = bool(b.get('reopenings') or b.get('regressions')) or bool(re.search(r'\bregress', '%s %s' % (b.get('title', ''),
                                                                                        b.get('status', '')), re.I))
         closure = [s for c in b.get('closure') or [] for s in (c if isinstance(c, list) else [c]) if isinstance(s, dict)]
         fixed = b.get('state') in ('fixed', 'closed') or bool(b.get('fixed_in')) or bool(b.get('fix_commit')) or \
@@ -1078,9 +1078,11 @@ def render_page(page, blocks, entries, version, root=ROOT):
         events = []
         for h in b.get('history') or []:
             events.append((str(h.get('at', '')), str(h.get('note', ''))))
-        for r in b.get('regressions') or []:
+        for r in b.get('reopenings') or b.get('regressions') or []:     # reopenings: the regressions list since v0.0.72
+            w = r.get('window') if isinstance(r.get('window'), dict) else {}
             events.append((str(r.get('at', '')), 'regressed on %s (was %s in %s): %s' % (
-                r.get('version', '?'), r.get('was', '?'), r.get('fixed_in', '?'), r.get('note', ''))))
+                r.get('version', '?'), r.get('was', '?'), w.get('closed_version', r.get('fixed_in', '?')),
+                r.get('what', r.get('note', '')))))
         for r in b.get('reports') or []:
             events.append((str(r.get('at', '')), 'seen again on %s: %s' % (r.get('version', '?'), r.get('note', ''))))
         for c in b.get('closure') or []:

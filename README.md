@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.72-dev6 (5 December 2026)._
+_Last updated with AmiWind v0.0.72-dev7 (6 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -57,12 +57,18 @@ headlines:
 
 ## Current development version
 
-The development line is **v0.0.72-dev6**, the sixth snapshot of v0.0.72 (title to come), opened after the release.
-It carries the player's jump, air movement, fall and Levitate by the original's rules, the Heart chamber's dark red
-kept instead of turning brown, `dbg aw nerevarine` (a fully equipped character at the end of the main quest), and a
-builder stop on the cliff racer's model; the creature and NPC models are the same as in dev5 and their outer
-measurements are not enforced in this snapshot ([its notes](docs/releases/notes/RELEASE-v0.0.72-dev6.md)).
-The fifth snapshot ([its notes](docs/releases/notes/RELEASE-v0.0.72-dev5.md)) carried the fixes of the end of the main
+The development line is **v0.0.72-dev7**, the seventh snapshot of v0.0.72 (title to come), opened after the release.
+It carries the dark red of Akulakhan's Chamber kept in that chamber only (every other red-lit room keeps its plain red
+light), the first step of per-area palette sets (the engine reads an area's set on the first frame of a map; both sets
+use the shared palette for now, so nothing looks different yet), Akulakhan drawn from the ledge of his chamber, fixes
+to the end of the main quest (the debug start waits for the player's body, the way out through the turning spheres is
+open, the longer animation groups and the Heart of Lorkhan's own rate), faster and more reusable build steps, and a
+bug register that shows each entry's status, since when, and the part of the game it belongs to
+([its notes](docs/releases/notes/RELEASE-v0.0.72-dev7.md)). The sixth snapshot
+([its notes](docs/releases/notes/RELEASE-v0.0.72-dev6.md)) carried the player's jump, air movement, fall and Levitate by
+the original's rules, `dbg aw nerevarine` (a fully equipped character at the end of the main quest), and a builder stop
+on the cliff racer's model; the creature and NPC models are the same as in dev5 and their outer measurements are not
+enforced in this line yet. The fifth snapshot ([its notes](docs/releases/notes/RELEASE-v0.0.72-dev5.md)) carried the fixes of the end of the main
 quest (the game no longer stops when Dagoth Ur is struck down, he stays in the Facility Cavern after a reset in play,
 and the Heart of Lorkhan no longer fights), nine room actors the build had left out, the original's five kinds of
 effect (waterfall mist, water spray, steam, smoke and bubbles) drawn where the original places them, the item
@@ -77,7 +83,7 @@ as drifting, rippled layers, and the actor reduction methods compared in the gal
 snapshot is in the [changelog](docs/CHANGELOG.md) and its notes in `docs/releases/notes/`
 ([the roadmap](docs/ROADMAP.md)). None of it has been seen in a played game on the snapshot's image yet, except lava and
 god mode, checked in play on dev1. The emulator presets are
-`AmiWind-v0.0.72-dev6-FS-UAE.fs-uae` and `AmiWind-v0.0.72-dev6-WinUAE.uae`, both with 32 MB of Fast RAM.
+`AmiWind-v0.0.72-dev7-FS-UAE.fs-uae` and `AmiWind-v0.0.72-dev7-WinUAE.uae`, both with 32 MB of Fast RAM.
 
 ## Earlier releases
 
@@ -149,7 +155,7 @@ With the framework in place, the next work is playing it through:
   emulator.
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
-**The next version, v0.0.72 (in development as v0.0.72-dev6),** carries the expansions on to their finished content, taking the open entries of v0.0.71's list first, the game rules first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
+**The next version, v0.0.72 (in development as v0.0.72-dev7),** carries the expansions on to their finished content, taking the open entries of v0.0.71's list first, the game rules first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
 quests), with each feature's state, the way it follows and its open work, is the
 [road to a feature-complete game](docs/ROADMAP.md#the-road-to-a-feature-complete-game) at the top of the roadmap, which
 is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
@@ -199,8 +205,8 @@ finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
 The emulator presets of this version are
-[`AmiWind-v0.0.72-dev6-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.72-dev6-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.72-dev6-WinUAE.uae`](resources/emulators/AmiWind-v0.0.72-dev6-WinUAE.uae); both start with 32 MB of Fast
+[`AmiWind-v0.0.72-dev7-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.72-dev7-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.72-dev7-WinUAE.uae`](resources/emulators/AmiWind-v0.0.72-dev7-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement (the newest release's are `AmiWind-v0.0.71-FS-UAE.fs-uae` and `AmiWind-v0.0.71-WinUAE.uae`). The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).

@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 19 November 2026, in v0.0.67-dev3 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 20 November 2026 11:55 UTC, in v0.0.67, a report |
+| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a sighting, 20 November 2026. Its last fix step: fixed in source, v0.0.67 (791ec8df), 19 November 2026. |
+| Filed | By a build check, on 20 November 2026, time not recorded, in v0.0.67 |
+| Closed | Not closed |
 | Where | Mournhold, Plaza Brindisi Dorom (the Plaza's east frame) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 19 November 2026, in v0.0.67-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev3 (last seen) |
 | Severity | high: Fabricants that belong to a later quest are in the city from the start and one is ready to attack on sight: a player arriving in the Plaza can be attacked long before the quest, and the quest's own scene loses its surprise. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Tribunal and Bloodmoon (`expansions`) |
 | Playtest version | v0.0.67-dev3 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -38,6 +45,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67 (e502f689) | 2026-11-19 | gate 11902 | A person or creature that its script keeps out of the world no longer starts or joins a fight; fixed in source, the in-game check follows |
 | fixed in source | a gated commit | v0.0.67 (791ec8df) | 2026-11-19 | gate 11940 | Every load of a map hides what the scripts disabled: seen in play on the v0.0.67 respin image in the Plaza and Seyda Neen after a teleport inside the map, a quickload and a change of place |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-19 | v0.0.67-dev3 | noticed | v0.0.67-dev3 | - | - | - | test | - |
+| 2026-11-19 19:10 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen again on the v0.0.67 release image after the fight fix: on the first arrival in Plaza Brindisi Dorom the four fabricants are hidden and peaceful, but a teleport inside the Plaza, which loads the same map again, draws all four (they do ... |
+| 2026-11-20 | v0.0.67 | filed | - | - | - | - | a build check | - |
+| 2026-11-20 13:55 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen in play on the respin image 1246c42 on 19 November 2026: after a teleport inside the map the hidden fabricants stay hidden. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

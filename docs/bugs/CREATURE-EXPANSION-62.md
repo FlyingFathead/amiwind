@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 7 November 2026, in v0.0.61 |
+| Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
+| Last checked | 7 November 2026, in v0.0.61, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.61 (10 releases); the last look: first noticed, 7 November 2026. |
+| Filed | By the developer, on 7 November 2026, time not recorded, in v0.0.62-dev1 |
+| Closed | Not closed |
 | Where | Creature records of Tribunal.esm (63) and Bloodmoon.esm (73), their placements and lists |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.61 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.61 (last seen) |
 | Severity | low: Only in the expansion areas, which the build does not convert yet |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | v0.0.61 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

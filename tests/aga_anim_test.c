@@ -29,6 +29,37 @@ static void opening_layout(void) {
     assert(!a.g[AW_ANIM_ATTACK].present);     /* the attack comes from the mover's own layout */
 }
 
+/* HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72: a group takes up to AW_ANIM_GROUP_FRAMES (255, its unsigned char count) frames,
+ * one more is refused (the Heart of Lorkhan at 24 frames a second: idle 102, death 103). Stepping a group past 32
+ * frames never shifts the 32-bit crossed mask by 32 or more (undefined on the 68k; a 64-bit host set bit 40 before):
+ * frames 32 and on enter no bit, frames below keep theirs, and an event at offset 32 or more does not play. */
+static void long_groups(void) {
+    aw_anim_t a;aw_anim_play_t p;unsigned long crossed;int i,f;
+    assert(AW_ANIM_GROUP_FRAMES==255);
+    assert(AW_AnimParse(&a,"idle:0:102:0.125 death:102:103:0.125",205));
+    assert(a.g[AW_ANIM_IDLE].count==102 && a.g[AW_ANIM_DEATH].base==102 && a.g[AW_ANIM_DEATH].count==103);
+    assert(AW_AnimParse(&a,"idle:0:255:0.125",255) && a.g[AW_ANIM_IDLE].count==255);
+    assert(!AW_AnimParse(&a,"idle:0:256:0.125",256) && !a.from_layout && a.g[AW_ANIM_IDLE].count==8);
+    assert(!AW_AnimParse(&a,"idle:0:8:0.125 death:8:256:0.125",264) && !a.from_layout);
+    assert(AW_AnimParse(&a,"idle:0:102:0.125 death:102:103:0.125 @idle:3:left @idle:40:right",205));
+    memset(&p,0,sizeof(p));p.group=255;heard[0]=heard[1]=0;
+    f=AW_AnimAdvance(&a,&p,AW_ANIM_IDLE,0,1,&crossed);assert(f==0 && crossed==1);
+    for(i=1;i<102;i++){
+        f=AW_AnimAdvance(&a,&p,AW_ANIM_IDLE,.125f,1,&crossed);
+        assert(f==i && p.index==i);
+        assert(crossed==(i<32?1UL<<i:0UL));
+        assert(!(crossed>>31>>1));                   /* never a bit past the 32 the 68k holds */
+        AW_AnimEvents(&a,AW_ANIM_IDLE,crossed,emit,NULL);
+    }
+    assert(heard[0]==1 && heard[1]==0);              /* the event at frame 40 is past the mask: not played */
+    f=AW_AnimAdvance(&a,&p,AW_ANIM_IDLE,.125f,1,&crossed);assert(f==0 && crossed==1);   /* the loop wraps */
+    f=AW_AnimAdvance(&a,&p,AW_ANIM_IDLE,.125f*102,1,&crossed);assert(f==0 && crossed==0xffffffffUL);
+    f=AW_AnimAdvance(&a,&p,AW_ANIM_IDLE,.125f*50,1,&crossed);   /* 50 frames from 0: bits 1..31, none past */
+    assert(f==50 && crossed==0xfffffffeUL);
+    f=AW_AnimAdvance(&a,&p,AW_ANIM_DEATH,0,1,&crossed);assert(f==102 && !AW_AnimDone(&a,&p));
+    f=AW_AnimAdvance(&a,&p,AW_ANIM_DEATH,100,1,&crossed);assert(f==204 && AW_AnimDone(&a,&p) && p.index==102);
+}
+
 static void player_jump(void) {
     aw_anim_t a;aw_anim_air_t s;int i;
     memset(&s,0,sizeof(s));
@@ -188,6 +219,7 @@ int main(void) {
     assert(AW_AnimParse(&a,"idle:0:8:0.3",8));
     f=AW_AnimAdvance(&a,&p,AW_ANIM_RUN,.1f,1,&crossed);assert(f==0 && p.group==AW_ANIM_IDLE);
     player_jump();
+    long_groups();
     opening_layout();
     player_ready();
     puts("aga_anim_test: ok");

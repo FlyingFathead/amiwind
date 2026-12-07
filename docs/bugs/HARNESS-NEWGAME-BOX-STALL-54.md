@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 28 October 2026, in v0.0.54-dev1 |
+| Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
+| Last checked | 28 October 2026, in v0.0.54-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.54-dev1 (17 releases); the last look: first noticed, 28 October 2026. |
+| Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.54 |
+| Closed | Not closed |
 | Where | the scripted FS-UAE probe (key timing at the New Game box) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 28 October 2026, in v0.0.54-dev1 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.54-dev1 (last seen) |
 | Severity | low: A flaky test harness, the rerun passed. |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | Character creation (`chargen`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine dea1bef |
 | CHIM engine version | none: legacy engine |
@@ -98,6 +105,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [GATE-SUITE-WRITABLE-32](GATE-SUITE-WRITABLE-32.md): The test suite needs a writable source copy and an executable /tmp; the documented command does not say so
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

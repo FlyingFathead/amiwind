@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Fixed, since 4 December 2026, in v0.0.72-dev2 |
+| Last checked | 1 December 2026, in v0.0.67-dev2, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.67-dev2 (f1a962c2; c1a11300) and every build since, 1 December 2026. |
+| Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | By someone not recorded, on 4 December 2026, time not recorded, in v0.0.72-dev2; approved by the maintainer; fixed (f1a962c) |
 | Where | first-person view, the bare hands with no gloves worn (a Nord man in the report; several races and sexes by measurement) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.67-dev3 |
 | Severity | medium: the player's own hands look wrong in first person in every scene |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | The player's body and gear (`player-body`) |
 | Playtest version | v0.0.67-dev2 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

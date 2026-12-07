@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 5 November 2026, in v0.0.61-dev1 |
+| Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
+| Last checked | 5 November 2026 18:50 UTC, in v0.0.61-dev1, a report |
+| Status reason | Not seen or checked since v0.0.61-dev1 (10 releases); the last look: a sighting, 5 November 2026. Its last fix step: shipped, v0.0.62-dev1 build 2026_11_07_v0.0.62-dev1_full-v0.0.62-dev1_089421b, 7 November 2026. |
+| Filed | By the maintainer, on 5 November 2026, time not recorded, in v0.0.61-dev1 |
+| Closed | Not closed |
 | Where | Samarys Ancestral Tomb (interior 740, local -228 253 16) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 5 November 2026, in v0.0.61-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.61-dev1 (last seen) |
 | Severity | high: tombs are empty of their enemies, a large part of the game |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | v0.0.61-dev1 |
 | From commit | source 374d59b, engine 374d59b, CHIM world 374d59b |
 | CHIM engine version | CHIM 0.2.2, engine 374d59b, world format unknown |
@@ -30,6 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.62-dev1 (3ca3d610) | 2026-11-07 | gate 8240 passed on 3ca3d610 | the room stages write the levelled creature points (4a5778d0, in v0.0.61-dev2) and place every creature a converted room holds |
 | shipped | a numbered build | v0.0.62-dev1 build 2026_11_07_v0.0.62-dev1_full-v0.0.62-dev1_089421b | 2026-11-07 | the delivered build | the build holds 3ca3d610 |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-05 | v0.0.61-dev1 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-05 | v0.0.61-dev1 | noticed | v0.0.61-dev1 | - | - | - | maintainer | - |
+| 2026-11-05 20:50 +0200 | v0.0.61-dev1 | seen again | - | - | - | - | - | Cause found from the build records of v0.0.61-dev1: the room stage leaves every levelled creature reference of a room out and writes no entity for it; the placed creatures are left out by the default --interior-creatures listed. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

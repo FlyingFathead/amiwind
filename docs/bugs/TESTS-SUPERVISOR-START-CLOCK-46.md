@@ -4,15 +4,23 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 20 October 2026, in v0.0.46-dev1 |
+| Status | Fixed, since 31 October 2026, in v0.0.57 |
+| Last checked | 30 October 2026 17:43 UTC, in v0.0.57-dev3, a report |
+| Status reason | Fixed in v0.0.57; no check of the fix is recorded. |
+| Filed | By the developer, on 20 October 2026, time not recorded, in v0.0.46 |
+| Closed | By someone not recorded, on 31 October 2026, time not recorded, in v0.0.57; the maintainer's approval not recorded; fixed |
+| Reopened | &bull; 30 October 2026, 17:43 UTC, version v0.0.57-dev3 |
 | Where | tests/test_build_stage_supervisor.py LargestFirst.test_completed_map_submits_by_cost |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 20 October 2026, in v0.0.46-dev1 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.57 |
 | Severity | medium: Regressed in v0.0.57-dev3 (was low): A gate failed on a correct change; no build was affected |
 | Family | Gates, CI and tests (`tests-ci`) |
-| Came back (regression) | in v0.0.57-dev3 (fixed in v0.0.46 before) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.46 (commit not recorded) and v0.0.57-dev3 (commit not recorded) |
 | Playtest version | v0.0.46-dev1 |
 | From commit | source b6204d3, engine b6204d3, CHIM world b6204d3 |
 | CHIM engine version | CHIM 0.2.1, engine b6204d3, world format 0.5 |
@@ -24,10 +32,26 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-20 | v0.0.46 | filed | - | - | - | - | the developer | - |
+| 2026-10-20 | v0.0.46-dev1 | noticed | v0.0.46-dev1 | - | - | - | developer | - |
+| 2026-10-30T17:43Z | v0.0.57-dev3 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.46 (commit not recorded) and v0.0.57-dev3 (commit not recorded). |
+| 2026-10-31 | v0.0.57 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| unknown | v0.0.46 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 30 October 2026, 17:43 UTC | v0.0.57-dev3 | Came back between v0.0.46 (commit not recorded) and v0.0.57-dev3 (commit not recorded) | not recorded | gate 4757 (branch v0.0.57-tppicker, a change of teleport names only) failed on LargestFirst.test_completed_map_submits_by_cost; the identical rerun, gate 4758, passed: the test is timing-sensitive again on a loaded machine |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-20: reported in v0.0.46-dev1
-- 2026-10-30 19:43 +0200: came back in v0.0.57-dev3 (fixed in v0.0.46 before): gate 4757 (branch v0.0.57-tppicker, a change of teleport names only) failed on LargestFirst.test_completed_map_submits_by_cost; the identical rerun, gate 4758, passed: the test is timing-sensitive again on a loaded machine
+- 2026-10-30T17:43Z: came back in v0.0.57-dev3 (fixed in v0.0.46 before): gate 4757 (branch v0.0.57-tppicker, a change of teleport names only) failed on LargestFirst.test_completed_map_submits_by_cost; the identical rerun, gate 4758, passed: the test is timing-sensitive again on a loaded machine
 
 <!-- END GENERATED TIMELINE -->
 
@@ -175,6 +199,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

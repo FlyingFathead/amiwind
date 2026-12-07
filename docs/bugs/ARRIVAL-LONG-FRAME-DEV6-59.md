@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 3 November 2026, in v0.0.59-dev6 |
+| Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
+| Last checked | 3 November 2026 13:52 UTC, in v0.0.59-dev6, a report |
+| Status reason | Not seen or checked since v0.0.59-dev6 (12 releases); the last look: a sighting, 3 November 2026. |
+| Filed | By a build check, on 4 November 2026, time not recorded, in v0.0.59 |
+| Closed | Not closed |
 | Where | engine/aga aw_view.c player parts at arrival; tools/engine_smoke.py stall check |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 3 November 2026, in v0.0.59-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.59-dev6 (last seen) |
 | Severity | high: The game stands still for 13 to 15 s right after arriving; the dev6 test sessions and boot smokes failed on it as a disk stall |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | 2026_11_03_v0.0.59-dev6_full-v0.0.59-dev6_7973537 |
 | From commit | source 7973537, engine 7973537, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine 7973537, world format unknown |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-03 | v0.0.59-dev6 | noticed | 2026_11_03_v0.0.59-dev6_full-v0.0.59-dev6_7973537 | - | - | - | test | - |
+| 2026-11-03 13:52 +0000 | v0.0.59-dev6 | seen again | - | - | - | - | - | The new frame wait counters (docs/performance/FRAME-WAITS.md) on the dev6 image without the kept player body: of the 12.75 s arrival frame, 9.86 s were spent inside file calls (lookups, opens, reads and seeks), not in drawing (c2p 0.4 ms). |
+| 2026-11-04 | v0.0.59 | filed | - | - | - | - | a build check | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -126,6 +141,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [MAP-RIGHT-DRAG-29](MAP-RIGHT-DRAG-29.md): Advertised right-drag does not pan teleport map
 - [MAP-SPOTS-28](MAP-SPOTS-28.md): In-game map screen has white/yellow spots
 - [MAP-WORLD-TAB-BLANK-67](MAP-WORLD-TAB-BLANK-67.md): The World tab of the in-game map draws no land: only the player arrow and the place markers show on a blank background
+- [MENU-LOGO-LINE-THROUGH-32](MENU-LOGO-LINE-THROUGH-32.md): In the options menu a horizontal line is drawn at the AmiWind logo; a divider belongs underneath the logo or not at all
 - [MENU-PALETTE-RED-CAST-68](MENU-PALETTE-RED-CAST-68.md): The map screen, the inventory and the item icons have a red cast since the scene palette change for ice and snow
 - [MSGBOX-NO-CURSOR-62](MSGBOX-NO-CURSOR-62.md): The death message box shows no mouse cursor
 - [NAMED-ACTIVATOR-FOCUS-66](NAMED-ACTIVATOR-FOCUS-66.md): Named objects such as beds and shrines show no name when looked at
@@ -144,6 +160,8 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - QUICKSAVE-NO-PROFILE-SILENT-57 (no report page): Quicksave says nothing when no character profile is chosen (a game started from the console with map), while quickload says why
 - [RACE-MENU-OK-HIGHLIGHT-65](RACE-MENU-OK-HIGHLIGHT-65.md): The OK box of the character windows shows no highlight when the keys reach it
 - RAM-WARNING-BOX-52 (no report page): Requested: under 32 MB of Fast RAM a WARNING message box for a few seconds before the AmiWind logo
+- [REST-ENEMIES-MESSAGE-WORDING-72](REST-ENEMIES-MESSAGE-WORDING-72.md): The message that refuses a rest with enemies near reads as one run-on sentence; the original's exact wording and punctuation are not yet compared
+- [ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72](ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72.md): In Akulakhan's Chamber a rope bridge shows its name when looked at, although nothing can be done with it; whether the original shows it is not yet checked
 - [SHIP-PROMPTS-WORLD-NOT-HELD-72](SHIP-PROMPTS-WORLD-NOT-HELD-72.md): The world keeps running behind the name window and the guard's movement box on the prison ship
 - [SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72](SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72.md): In a shrine's blessing box two button labels are wider than their buttons and run over the frames beside them
 - [SIGNPOST-NAMES-MISSING-65](SIGNPOST-NAMES-MISSING-65.md): Signposts do not show what they read when the player looks at them

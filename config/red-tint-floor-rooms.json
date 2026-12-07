@@ -1,0 +1,6 @@
+{
+ "format": 1,
+ "about": "Rooms whose red placement light tint keeps a least share of its hue on every light row (the engine's aw_red_tint_floor, a percent; 0 is the plain light table). Each room is named by its cell name in the master. The builder flags the room's own row of world/interior-fog.awf (tools/prepare_world_ui.interior_fog), and the engine reads the flag when it loads the room. In every other room the red tint uses the plain light rows. A room with a palette set of its own may keep the floor through its set's flag instead (config/palette-sets.json, red_tint_floor).",
+ "decided": "v0.0.72: the floor is kept for Akulakhan's Chamber only. Measured over every room with red-tinted placements, the floor made the colour worse than the red ramp alone in 54 rooms. In the chamber it brought the mean error against the original's lit colour from 10.10 (the ramp alone) to 9.21. Since the chamber's own palette set (config/palette-sets.json), the floor is a property of that set, so this list is empty; the room flag stays for a room without a set of its own.",
+ "rooms": []
+}

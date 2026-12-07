@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 6 November 2026, in v0.0.61-dev2 |
+| Status | Fixed, since 7 November 2026, in v0.0.62-dev1 |
+| Last checked | 6 November 2026, in v0.0.61-dev2, a report (time not recorded) |
+| Status reason | Fixed in v0.0.61; no check of the fix is recorded. |
+| Filed | By a build check, on 7 November 2026, time not recorded, in v0.0.61 |
+| Closed | By someone not recorded, on 7 November 2026, time not recorded, in v0.0.62-dev1; the maintainer's approval not recorded; fixed |
 | Where | walking residents: a failed step inside solid (aw_walk.c AW_ActorStep, sv_phys.c SV_CheckStuck) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 6 November 2026, in v0.0.61-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.61 |
 | Severity | low: console spam with developer messages on and possibly frame time on the slow machine |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | v0.0.61-dev2 |
 | From commit | source afa644d, engine afa644d, CHIM world afa644d |
 | CHIM engine version | CHIM 0.2.2, engine afa644d, world format unknown |

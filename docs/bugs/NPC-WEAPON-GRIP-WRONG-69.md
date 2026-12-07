@@ -4,16 +4,22 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 26 November 2026, in v0.0.69-dev5 |
+| Status | Fixed, since 28 November 2026, in v0.0.70-dev1 |
+| Last checked | 26 November 2026, in v0.0.69-dev6, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.69-dev6 line (83c50a2d8, gate 13240), its engine on the v0.0.69-dev5 image, 26 November 2026. |
+| Filed | By the maintainer, on 26 November 2026, time not recorded, in v0.0.69-dev5 |
+| Closed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1; approved by the maintainer; fixed (83c50a2) |
 | Where | NPC combat, for example the South Wall Cornerclub, Balmora |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.69-dev6 |
 | Severity | high: Every armed NPC fight shows it; the weapon visibly floats apart from the hands. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Weapons (`melee-ranged`) |
 | Fix commit | `83c50a2d8` |
-| Fixed on | 2026-12-04 |
 | Planning item | `NPC-WEAPON-GRIP-WRONG-69` |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |

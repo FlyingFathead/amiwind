@@ -6,6 +6,7 @@ docs/BUGS.md is generated from it; every report page has a tracker row; links re
 including heading anchors. The hand-written bug journal was merged into the entries on
 16 November 2026 (their reports, history and closure steps) and the journal files removed.
 """
+import datetime
 import json
 from pathlib import Path
 import re
@@ -71,8 +72,28 @@ def bug(**kw):
     b = dict(id='TEST-BUG-32', title='t', state='open', fixed_in=None, owner_accepted=None, status='s', report=None)
     b.update(FACTS)
     b['build'] = dict(LEGACY_BUILD)
+    b['filed'] = dict(FILED)
     b.update(kw)
     return b
+
+
+# The Filed and Closed records (REGISTER-STATUS-SINCE-NOT-SHOWN-72, 5 December 2026): who filed the entry, when (UTC)
+# and in which version; for a fixed or closed one who closed it, when, in which version, the maintainer's approval and
+# the explanation.
+FILED = {'by': 'maintainer', 'at': '2026-10-09T08:00Z', 'version': 'v0.0.32-dev3'}
+FIXED_SINCE = dict(closed={'by': 'developer', 'at': '2026-10-08T10:00Z', 'version': 'v0.0.34', 'approved': 'yes',
+                           'why': {'kind': 'fixed'}})
+CLOSED_SINCE = dict(closed={'by': 'developer', 'at': '2026-10-09T09:30Z', 'version': 'v0.0.32-dev3',
+                            'approved': 'not-asked', 'why': {'kind': 'not-a-bug'}})
+DUPLICATE_SINCE = dict(closed=dict(CLOSED_SINCE['closed'], why={'kind': 'duplicate', 'of': 'TEST-ORIG-32'}))
+# A place read off the debug HUD of a v0.0.72-dev5 picture (Seyda Neen, Bitter Coast Region).
+MAP = dict(id='seyda', type='exterior', game='base')
+COORDS = dict(global_xyz=[-10198, -71534, 221], local_xyz=[266, 36, 55], heading=45, pitch=-5, cell='-2,-9',
+              region='Bitter Coast Region', aim=dict(name='Table', record='furn_de_table_01', ref='39'), source='hud')
+# What was left-clicked in the debug HUD's inspect mode, with its pinned lines (insert if applicable / available).
+CLICKED = dict(record='furn_de_table_01', name='Table', ref=39, entity='e1207', model='meshes/f/furn_de_table_01.nif',
+               position=[266, 36, 55.5], lines=['ent e1207 obj furn_de_table_01 ref 39',
+                                                'model meshes/f/furn_de_table_01.nif pos 266 36 55.5'])
 
 
 class BugTrackerTest(unittest.TestCase):
@@ -135,9 +156,10 @@ class BugTrackerTest(unittest.TestCase):
                     how='tests.test_x', why='the check passes')
         shipped = dict(step, stage='shipped', where='v0.0.66-dev2 (3988c6e4)', when='2026-11-15')
         seen = dict(step, stage='confirmed in play', where='v0.0.66-dev5 (abc1234)', when='2026-11-15', how='journey step 3')
-        old = bug(id='TEST-OLD-32', state='fixed', fixed_in='v0.0.40', persists_in='fixed in v0.0.40')
+        old = bug(id='TEST-OLD-32', state='fixed', fixed_in='v0.0.40', persists_in='fixed in v0.0.40', **FIXED_SINCE)
         self.assertEqual(bug_register.validate([old]), [])
-        new = bug(id='TEST-NEW-66', state='fixed', fixed_in='v0.0.66-dev2', persists_in='fixed in v0.0.66-dev2')
+        new = bug(id='TEST-NEW-66', state='fixed', fixed_in='v0.0.66-dev2', persists_in='fixed in v0.0.66-dev2',
+                  fixed_date='2026-11-13', **FIXED_SINCE)
         self.assertTrue(any('"shipped" closure step' in e for e in bug_register.validate([new])))
         self.assertTrue(any('"confirmed ..." closure step' in e for e in bug_register.validate([dict(new, closure=[step, shipped])])))
         self.assertEqual(bug_register.validate([dict(new, closure=[step, shipped, seen])]), [])
@@ -195,7 +217,8 @@ class BugTrackerTest(unittest.TestCase):
         # in source stays open until a numbered build ships it (docs/bugs/README.md).
         self.assertEqual([b['id'] for b in bug_register.load()
                           if any(b[k] and bug_register.DEV_LINE_RE.match(b[k]) for k in ('fixed_in', 'owner_accepted'))], [])
-        base = bug(id='TEST-DEV-32', state='fixed', fixed_in='v0.0.32-dev', persists_in='fixed in v0.0.32-dev')
+        base = bug(id='TEST-DEV-32', state='fixed', fixed_in='v0.0.32-dev', persists_in='fixed in v0.0.32-dev',
+                   **FIXED_SINCE)
         self.assertTrue(bug_register.validate([base]))
         self.assertTrue(bug_register.validate([dict(base, fixed_in='v0.0.31-dev2', owner_accepted='v0.0.32-dev')]))
         self.assertEqual(bug_register.validate([dict(base, fixed_in='v0.0.31-dev2',
@@ -204,7 +227,7 @@ class BugTrackerTest(unittest.TestCase):
 
     def test_fix_record_fields(self):
         # TRACKER-DONE-VIEW-66: a fixed bug may carry the fix commit, the fix date and the planning item
-        base = bug(id='TEST-FIXREC-32', state='fixed', fixed_in='v0.0.31', persists_in='fixed in v0.0.31')
+        base = bug(id='TEST-FIXREC-32', state='fixed', fixed_in='v0.0.31', persists_in='fixed in v0.0.31', **FIXED_SINCE)
         full = dict(base, fix_commit='abcdef0123', fixed_date='2026-11-13', todo='SOME-ITEM-66')
         self.assertEqual(bug_register.validate([full]), [])
         for field, wrong in (('fix_commit', 'XYZ'), ('fix_commit', 'abc'), ('fixed_date', '13 Nov'), ('todo', 'lower-case')):
@@ -214,8 +237,11 @@ class BugTrackerTest(unittest.TestCase):
         # the fields survive the register's round trip and are shown on the bug page's fact table
         self.assertEqual(json.loads(bug_register.live_text([full]))[0]['fix_commit'], 'abcdef0123')
         table = bug_register.facts_table(full, {}, {})
-        for row in ('| Fix commit | `abcdef0123` |', '| Fixed on | 2026-11-13 |', '| Planning item | `SOME-ITEM-66` |'):
+        # the Status row is since the Closed record (REGISTER-STATUS-SINCE-NOT-SHOWN-72); the "Fixed on" row is gone
+        for row in ('| Fix commit | `abcdef0123` |', '| Status | Fixed, since 8 October 2026, in v0.0.34 |',
+                    '| Planning item | `SOME-ITEM-66` |'):
             self.assertIn(row, table)
+        self.assertNotIn('Fixed on', table)
         self.assertNotIn('Fix commit', bug_register.facts_table(base, {}, {}))
         # a fix that did not hold takes its record with it
         back = dict(full)
@@ -265,13 +291,14 @@ class BugTrackerTest(unittest.TestCase):
         for good in (dict(reported_by='gate:stair-walk'), dict(found_date='unknown', found_in='unknown'),
                      dict(found_in='v0.0.32-dev'), dict(persists_in='unknown'),
                      dict(persists_in=['v0.0.31', 'v0.0.32-dev3']), dict(reproduction='once'),
-                     dict(state='fixed', fixed_in='v0.0.31', persists_in='fixed in v0.0.31')):
+                     dict(state='fixed', fixed_in='v0.0.31', persists_in='fixed in v0.0.31', **FIXED_SINCE)):
             self.assertEqual(bug_register.validate([bug(**good)]), [], good)
         self.assertTrue(bug_register.validate([bug(state='fixed', fixed_in='v0.0.31', persists_in=['v0.0.31'])]))
 
     def test_duplicate_of_names_a_registered_bug_and_closes_it(self):
         orig = bug(id='TEST-ORIG-32')
-        self.assertEqual(bug_register.validate([orig, bug(state='closed', duplicate_of='TEST-ORIG-32')]), [])
+        self.assertEqual(bug_register.validate([orig, bug(state='closed', duplicate_of='TEST-ORIG-32',
+                                                          **DUPLICATE_SINCE)]), [])
         self.assertTrue(bug_register.validate([orig, bug(duplicate_of='TEST-ORIG-32')]), 'open duplicate passed')
         self.assertTrue(bug_register.validate([bug(state='closed', duplicate_of='TEST-NONE-32')]))
         self.assertTrue(bug_register.validate([bug(state='closed', duplicate_of='TEST-BUG-32')]))
@@ -322,18 +349,26 @@ class BugTrackerTest(unittest.TestCase):
             self.assertEqual(under[0], bug_register.FACTS_BEGIN, '%s: fact table must sit under the title' % b['id'])
             rows = bug_register.parse_fact_table(text)
             build = b.get('build') or {}
-            expected = ['Fact', 'Reported by', 'First noticed', 'Where', 'Reproduction', 'Duplicate of', 'Persists in',
-                        'Severity', 'Family']
-            # the fix rows the register writes right after Family (bug_register fact_rows: fix commit, fixed date, the
-            # planning item); the first fixed entry with a report page to carry them was BUILD-HDF-BUFFERS-32 in
-            # v0.0.66-dev7, and this test did not know them
+            # the status rows head every facts table (REGISTER-STATUS-SINCE-NOT-SHOWN-72); the place rows sit directly
+            # under Where, "not recorded" when the entry has none (REGISTER-COORDINATES-ROW-72)
+            # (Status, Last checked, Status reason, Filed, Closed; Reopened when it came back; the Filed row replaced
+            # Reported by)
+            # "Clicked on" follows Coordinates only when the entry has a clicked target (insert if applicable / available)
+            expected = ['Fact'] + list(bug_register.STATUS_ROWS) + (['Reopened'] if b.get('reopenings') else []) + [
+                'Where', 'Map', 'Coordinates'] + (['Clicked on'] if b.get('clicked_on') else []) + [
+                'First noticed', 'Reproduction', 'Duplicate of', 'Persists in', 'Severity', 'Family']
+            # the row of docs/complete-game.json it belongs to, next to Family (TRACKER-FEATURE-LINKING-72)
+            expected += ['Feature'] if b.get('feature') else []
+            # the fix rows the register writes right after Family (bug_register fact_rows: fix commit, the planning
+            # item); the first fixed entry with a report page to carry them was BUILD-HDF-BUFFERS-32 in v0.0.66-dev7,
+            # and this test did not know them; the fix date is the Status row's since
             expected += ['Fix commit'] if b.get('fix_commit') else []
-            expected += ['Fixed on'] if b.get('fixed_date') else []
             expected += ['Planning item'] if b.get('todo') else []
             # the optional rows the register writes after Family (bug_register fact_rows; TEST-FACT-ROWS-WAITING-51)
             expected += ['Waiting on'] if b.get('waiting_on') else []
             expected += ['Deferred by the maintainer'] if b.get('deferred') else []
-            expected += ['Came back (regression)'] if b.get('regressions') else []
+            expected += ['Regression guard'] if b.get('guard') or b.get('reopenings') else []
+            expected += ['Regression window'] if b.get('reopenings') else []
             expected += ['CHIM'] if 'chim' in b else []
             if build:
                 expected += ['Playtest version', 'From commit', 'CHIM engine version']
@@ -359,7 +394,9 @@ class BugTrackerTest(unittest.TestCase):
                 '## Status: 8 October 2026\n\nOpen.\n\n## Prevention\n\nNone.\n')
         once = bug_register.rendered_page(hand, a, [a, b], by_id, families)
         self.assertEqual(bug_register.rendered_page(once, a, [a, b], by_id, families), once)
-        self.assertEqual(once.count('| Reported by |'), 1)
+        # the Filed row replaced Reported by (REGISTER-STATUS-SINCE-NOT-SHOWN-72): the hand table's row is gone
+        self.assertEqual(once.count('| Filed |'), 1)
+        self.assertNotIn('| Reported by |', once)
         self.assertNotIn('| Severity | high |', once)
         self.assertIn('| First noticed | 8 October 2026, in v0.0.32-dev3 |', once)
         self.assertIn('- [TEST-B-32](TEST-B-32.md): Second', once)
@@ -409,7 +446,8 @@ class BugTrackerTest(unittest.TestCase):
 
     def test_register_shows_severity_found_in_and_families(self):
         text = REGISTER.read_text(encoding='utf-8')
-        self.assertIn('| ID | Issue | Severity | Found in | State |', text)
+        # the Status and Last checked columns are the pages' first rows (REGISTER-STATUS-SINCE-NOT-SHOWN-72)
+        self.assertIn('| ID | Issue | Status | Last checked | Severity | Found in | State |', text)
         self.assertIn('### Bugs by family', text)
         readme = (DOCS / 'bugs' / 'README.md').read_text(encoding='utf-8')
         bugs = bug_register.load()
@@ -638,21 +676,63 @@ class BugTrackerTest(unittest.TestCase):
         section = text.split('### Persisting, not resolved')[1].split('### All bugs')[0]
         counts = [len(b['reports']) for b in bug_register.persisting(bugs)]
         self.assertEqual(counts, sorted(counts, reverse=True))
+        # PERSISTING IS FOR OPEN BUGS ONLY (REGISTER-STATUS-SINCE-NOT-SHOWN-72, 5 December 2026: the banner headed 70
+        # fixed or closed pages and the list's first line was a closed bug): a resolved bug reported two or more times
+        # says how often it was reported before the fix, or before it was closed, and is not on the list
         for b in bugs:
-            if len(b.get('reports') or []) >= 2:
+            many = len(b.get('reports') or []) >= 2
+            if many and b['state'] == 'open':
                 self.assertIn('[%s](' % b['id'], section, '%s has 2+ reports but is not in the persisting section' % b['id'])
-                if b['report']:
-                    page = (DOCS / b['report']).read_text(encoding='utf-8')
-                    self.assertIn('PERSISTING: reported %d times; something has to be done' % len(b['reports']), page)
-                    for line in bug_register.report_lines(b):
-                        self.assertIn(line, page)
             else:
-                self.assertNotIn('[%s](' % b['id'], section)
+                self.assertNotIn('[%s](' % b['id'], section, '%s is %s: not persisting' % (b['id'], b['state']))
+            if many and b['report']:
+                page = (DOCS / b['report']).read_text(encoding='utf-8')
+                persisting = 'PERSISTING: reported %d times; something has to be done' % len(b['reports'])
+                if b['state'] == 'open':
+                    self.assertIn(persisting, page)
+                else:
+                    # the heading, not the word: the block's own marker comment and a report's note may say it
+                    self.assertNotIn('PERSISTING: reported', page, b['id'])
+                    self.assertIn('Reported %d times before %s' % (len(b['reports']), 'the fix' if b['state'] == 'fixed'
+                                                                   else 'it was closed'), page, b['id'])
+                for line in bug_register.report_lines(b):
+                    self.assertIn(line, page)
         tracker = (DOCS / 'bugs' / 'CHIM_TRACKER.md').read_text(encoding='utf-8')
+        listed = tracker.split('## Latest changes')[0]
         for b in bugs:
             if 'chim' in b and len(b.get('reports') or []) >= 2:
-                self.assertIn('Persisting, not resolved', tracker)
-                self.assertIn('[%s](' % b['id'], tracker.split('## Latest changes')[0])
+                if b['state'] == 'open':
+                    self.assertIn('Persisting, not resolved', tracker)
+                    self.assertIn('[%s](' % b['id'], listed)
+                else:
+                    self.assertNotIn('[%s](' % b['id'], listed, '%s is %s: not persisting' % (b['id'], b['state']))
+
+    def test_persisting_banner_and_list_are_for_open_bugs_only(self):
+        families = {f['key']: f for f in bug_register.load_families()}
+        two = [{'version': 'v0.0.32', 'at': '2026-10-08'}, {'version': 'v0.0.33', 'at': '2026-10-09 10:00 +0300'}]
+        still = bug(id='TEST-OPEN-32', reports=two, report='bugs/TEST-OPEN-32.md')
+        fixed = bug(id='TEST-FIXED-32', state='fixed', fixed_in='v0.0.34', persists_in='fixed in v0.0.34', reports=two,
+                    report='bugs/TEST-FIXED-32.md', **FIXED_SINCE)
+        closed = bug(id='TEST-CLOSED-32', state='closed', reports=two, report='bugs/TEST-CLOSED-32.md', **CLOSED_SINCE)
+        bugs = [still, fixed, closed]
+        by_id = {b['id']: b for b in bugs}
+        self.assertEqual([b['id'] for b in bug_register.persisting(bugs)], ['TEST-OPEN-32'])
+        self.assertTrue(bug_register.is_persisting(still))
+        self.assertFalse(bug_register.is_persisting(fixed) or bug_register.is_persisting(closed))
+        section = '\n'.join(bug_register.persisting_section(bugs))
+        self.assertIn('TEST-OPEN-32', section)
+        self.assertNotIn('TEST-FIXED-32', section)
+        self.assertNotIn('TEST-CLOSED-32', section)
+        for b, heading in ((still, 'PERSISTING: reported 2 times; something has to be done'),
+                           (fixed, 'Reported 2 times before the fix'), (closed, 'Reported 2 times before it was closed')):
+            page = bug_register.rendered_page('# %s: t\n' % b['id'], b, bugs, by_id, families)
+            self.assertIn('## ' + heading, page, b['id'])
+            # the heading, not the word: the block's own marker comment says it on every page that lists reports
+            self.assertEqual('PERSISTING: reported' in page, b['state'] == 'open', b['id'])
+            self.assertIn('- Reported with v0.0.33 at 2026-10-09 10:00 +0300', page)
+            # the reports block sits under the title, before the facts, as before
+            self.assertLess(page.index(heading), page.index(bug_register.FACTS_BEGIN))
+        self.assertNotIn('TEST-FIXED-32', bug_register.table(bugs).split('### All bugs')[0])
 
     def test_chim_ids_must_carry_their_part(self):
         chim = bug(id='CHIM-TEST-33', family='chim-streamer', build=dict(CHIM_BUILD))
@@ -861,6 +941,638 @@ class BugTrackerTest(unittest.TestCase):
         # a place on the release TODO list still counts
         rows = {b['id']: r for b, r in bug_register.long_persisting(bugs, '- [ ] NOW-01 re-triage', '0.0.53')}
         self.assertEqual(rows['NOW-01'], 'on the release TODO list')
+
+    # REGISTER-STATUS-SINCE-NOT-SHOWN-72 (5 December 2026): the filing and the closing are two typed records of the entry
+    # (who as a role, when in UTC, the version; a closing also the maintainer's approval and the explanation), never only
+    # a sentence in its free-text status.
+    def test_filed_and_closed_records_are_typed_and_required(self):
+        orig = bug(id='TEST-ORIG-32')
+        fixed = bug(id='TEST-FIX-32', state='fixed', fixed_in='v0.0.34', persists_in='fixed in v0.0.34', **FIXED_SINCE)
+        closed = bug(id='TEST-CLOSE-32', state='closed', **CLOSED_SINCE)
+        self.assertEqual(bug_register.validate([orig, fixed, closed]), [])
+
+        def refused(b, word, others=(orig,)):
+            errors = bug_register.validate(list(others) + [b])
+            self.assertTrue(any(word in e for e in errors), '%s passed: %r' % (word, errors))
+        # every entry carries its Filed record; a fixed or closed one its Closed record, an open one none
+        refused({k: v for k, v in orig.items() if k != 'filed'}, 'filed record')
+        refused({k: v for k, v in fixed.items() if k != 'closed'}, 'closed record')
+        refused({k: v for k, v in closed.items() if k != 'closed'}, 'closed record')
+        refused(dict(orig, id='TEST-OPENED-32', **CLOSED_SINCE), 'only a fixed or closed entry')
+        c = CLOSED_SINCE['closed']
+        for key in ('by', 'at', 'version', 'approved', 'why'):
+            refused(dict(closed, closed={k: v for k, v in c.items() if k != key}), 'closed is {')
+        for key, wrong in (('by', 'Somebody'), ('at', '9 October 2026'), ('at', '2026-10-09 09:30'), ('version', '0.0.32'),
+                           ('approved', 'maybe'), ('why', {'kind': 'wontfix'}), ('why', 'not-a-bug'),
+                           ('commit', 'XYZ'), ('gate', 0), ('colour', 'red')):
+            refused(dict(closed, closed=dict(c, **{key: wrong})), 'closed')
+        refused(dict(closed, closed=dict(c, why={'kind': 'not-a-bug', 'note': 'a | b'})), 'why note')
+        for key, wrong in (('by', 'owner'), ('at', 'yesterday'), ('version', 'dev5'), ('colour', 'red')):
+            refused(dict(orig, filed=dict(FILED, **{key: wrong})), 'filed')
+        # written at the change (the UTC time, no backfill source): the role, the version and the approval are named
+        refused(dict(orig, filed=dict(FILED, by='not-recorded')), 'names the role')
+        refused(dict(closed, closed=dict(c, approved='not-recorded')), 'approved')
+        refused(dict(closed, closed=dict(c, version='unknown')), 'names the role and the version')
+        # a backfilled one may say not recorded
+        old = {'by': 'not-recorded', 'at': 'unknown', 'version': 'unknown', 'approved': 'not-recorded',
+               'why': {'kind': 'not-recorded'}}
+        self.assertEqual(bug_register.validate([dict(closed, closed=old)]), [])
+        self.assertEqual(bug_register.validate([dict(orig, filed=dict(FILED, by='not-recorded', at='2026-10-09',
+                                                                      source='register history'))]), [])
+        refused(dict(orig, filed=dict(FILED, source='a guess')), 'source')
+        # a closing by the maintainer is his approval
+        refused(dict(closed, closed=dict(c, by='maintainer', approved='no')), 'approved yes')
+        # the explanation: fixed for a fixed entry, one of the rest for a closed one; a duplicate names its original
+        refused(dict(fixed, closed=dict(c, why={'kind': 'not-a-bug'})), '"fixed"')
+        refused(dict(closed, closed=dict(c, why={'kind': 'fixed'})), 'was not fixed')
+        refused(dict(closed, closed=dict(c, why={'kind': 'duplicate'})), 'duplicate')
+        refused(dict(closed, duplicate_of='TEST-ORIG-32'), 'duplicate')
+        refused(dict(closed, closed=dict(c, why={'kind': 'not-a-bug', 'of': 'TEST-ORIG-32'})), 'names "of"')
+        self.assertEqual(bug_register.validate([orig, dict(closed, duplicate_of='TEST-ORIG-32', **DUPLICATE_SINCE)]), [])
+        refused(dict(closed, duplicate_of='TEST-ORIG-32', closed=dict(c, why={'kind': 'duplicate', 'of': 'TEST-FIX-32'})),
+                'duplicate_of', (orig, fixed))
+        self.assertEqual(bug_register.validate([orig, dict(closed, closed=dict(c, why={'kind': 'superseded',
+                                                                                         'of': 'TEST-ORIG-32'}))]), [])
+        for kind in ('superseded', 'outdated', 'not-recorded'):
+            self.assertEqual(bug_register.validate([dict(closed, closed=dict(c, why={'kind': kind}))]), [], kind)
+        refused(dict(closed, closed=dict(c, why={'kind': 'superseded', 'of': 'TEST-NONE-32'})), 'another registered ID')
+        # an open entry stores only a judgement; a fixed or closed one none (its explanation is in the Closed record)
+        judged = {'kind': 'cannot-reproduce', 'at': '2026-12-05 16:00 +0200', 'version': 'v0.0.72-dev5',
+                  'note': 'three journeys past the table drew it'}
+        self.assertEqual(bug_register.validate([dict(orig, status_reason=judged)]), [])
+        refused(dict(orig, status_reason={'kind': 'cannot-reproduce'}), 'judged')
+        refused(dict(orig, status_reason={'kind': 'seen-in-newest'}), 'status_reason')
+        refused(dict(closed, status_reason=judged), 'only an open entry')
+        refused(dict(fixed, status_reason={'kind': 'fixed-confirmed'}), 'only an open entry')
+        # the last look at the fault, typed
+        look = {'at': '2026-12-05 16:00 +0200', 'version': 'v0.0.72-dev5', 'how': 'in play', 'seen': False}
+        self.assertEqual(bug_register.validate([dict(orig, last_checked=look)]), [])
+        for wrong in (dict(look, how='glanced'), dict(look, seen='no'), dict(look, at='5 December'), {'at': look['at']},
+                      dict(look, note='a | b'), dict(look, by='x')):
+            refused(dict(orig, last_checked=wrong), 'last_checked')
+        # the old regressions list is refused until backfill-since has turned it into reopenings
+        refused(dict(orig, regressions=[{'version': 'v0.0.52', 'at': '2026-10-26', 'was': 'fixed',
+                                         'fixed_in': 'v0.0.45'}]), 'backfill-since')
+        # every entry of the register carries its Filed record, every fixed and closed one its Closed record
+        reg = bug_register.load()
+        self.assertEqual([b['id'] for b in reg if 'filed' not in b], [])
+        self.assertEqual([b['id'] for b in reg if b['state'] in ('fixed', 'closed') and 'closed' not in b], [])
+        self.assertEqual([b['id'] for b in reg if 'regressions' in b], [])
+
+    # The status rows (REGISTER-STATUS-SINCE-NOT-SHOWN-72, decided 5 December 2026): Status, Last checked, Status reason,
+    # Filed and Closed head every page's facts table, generated from typed fields only; Status and Last checked are the
+    # register tables' columns too.
+    def test_status_rows_come_from_typed_fields_only(self):
+        rel = {'dates': {'v0.0.58': '2026-11-02', 'v0.0.59': '2026-11-04', 'v0.0.60': '2026-11-05',
+                         'v0.0.61': '2026-11-07', 'v0.0.58-dev3': '2026-11-01'},
+               'finals': ['v0.0.58', 'v0.0.59', 'v0.0.60', 'v0.0.61']}
+        self.assertEqual(bug_register.STATUS_ROWS, ('Status', 'Last checked', 'Status reason', 'Filed', 'Closed'))
+
+        def rows(b, by_id=None):
+            return dict(bug_register.status_rows(b, by_id or {}, rel))
+        # the census table: reported once in v0.0.58-dev3, never looked at again: Unknown from the third release on
+        census = bug(id='TEST-TABLE-58', found_date='2026-11-01', found_in='v0.0.58-dev3', persists_in=['v0.0.58-dev3'])
+        r = rows(census)
+        # one rule, bug_register.STALE_IS_UNKNOWN: Unknown since the third release without a look, or Open as reported
+        # the Status cell names the kind of Unknown; plain "Unknown" never appears (5 December 2026)
+        self.assertEqual(r['Status'], 'Unknown (stale), since 7 November 2026, in v0.0.61'
+                         if bug_register.STALE_IS_UNKNOWN else 'Open, since 1 November 2026, in v0.0.58-dev3')
+        self.assertEqual(r['Last checked'], '1 November 2026, in v0.0.58-dev3, a report (time not recorded)')
+        # the stale reason names the version of the last look, the releases since and what the last look was
+        self.assertEqual(r['Status reason'], 'Not seen or checked since v0.0.58-dev3 (3 releases); the last look: '
+                                             'first noticed, 1 November 2026.')
+        self.assertEqual(bug_register.status_group(census, rel),
+                         'unknown-stale' if bug_register.STALE_IS_UNKNOWN else 'open')
+        # derived when the register is rendered, never stored: the entry keeps state open and no status_reason
+        self.assertEqual((census['state'], 'status_reason' in census), ('open', False))
+        self.assertEqual(r['Filed'], 'By the maintainer, on 9 October 2026 at 08:00 UTC, in v0.0.32-dev3')
+        self.assertEqual(r['Closed'], 'Not closed')
+        self.assertEqual(bug_register.reason_kind(census, rel), 'stale')
+        # two releases later it is still Open; a sighting in a later line makes a stale one Open again
+        fresh = dict(census, found_in='v0.0.59-dev1', found_date='2026-11-03')
+        self.assertEqual(rows(fresh)['Status'], 'Open, since 3 November 2026, in v0.0.59-dev1')
+        self.assertEqual(bug_register.reason_kind(fresh, rel), 'seen-in-newest')
+        again = dict(census, reports=[{'version': 'v0.0.61', 'at': '2026-11-08 10:15 +0200'}])
+        self.assertEqual(rows(again)['Status'], 'Open, since 1 November 2026, in v0.0.58-dev3')
+        self.assertEqual(rows(again)['Last checked'], '8 November 2026 08:15 UTC, in v0.0.61, a report')
+        self.assertEqual(bug_register.status_group(again, rel), 'open')
+        # a judged open entry is Unknown since the judgement, until a newer sighting
+        judged = dict(fresh, status_reason={'kind': 'cannot-reproduce', 'at': '2026-11-06', 'version': 'v0.0.60',
+                                            'note': 'Three walks past it drew it.'})
+        r = rows(judged)
+        self.assertEqual(r['Status'], 'Unknown (cannot reproduce), since 6 November 2026, in v0.0.60')
+        self.assertEqual(bug_register.status_group(judged, rel), 'unknown-judged')
+        little = dict(fresh, status_reason={'kind': 'not-enough-information', 'at': '2026-11-06',
+                                            'version': 'v0.0.60'})
+        self.assertEqual(rows(little)['Status'], 'Unknown (not enough information), since 6 November 2026, in v0.0.60')
+        self.assertEqual(rows(little)['Status reason'],
+                         'Not enough information to check it (judged 6 November 2026, in v0.0.60).')
+        self.assertEqual(bug_register.status_group(little, rel), 'unknown-judged')
+        for x in (census, judged, little):
+            self.assertNotEqual(rows(x)['Status'].split(',')[0], 'Unknown')
+        self.assertEqual(r['Status reason'], 'Cannot be reproduced (judged 6 November 2026, in v0.0.60). Three walks '
+                                             'past it drew it.')
+        seen = dict(judged, reports=[{'version': 'v0.0.61', 'at': '2026-11-08'}])
+        self.assertEqual(rows(seen)['Status'], 'Open, since 3 November 2026, in v0.0.59-dev1')
+        # a check that did not see it
+        checked = dict(fresh, last_checked={'at': '2026-11-06 12:00 +0200', 'version': 'v0.0.60', 'how': 'in play',
+                                            'seen': False})
+        self.assertEqual(rows(checked)['Last checked'],
+                         '6 November 2026 10:00 UTC, in v0.0.60, in play, the fault not seen')
+        self.assertEqual(bug_register.reason_kind(checked, rel), 'reported-not-reproduced')
+        # a fix on its way, open
+        step = dict(stage='fixed in source', who='a gated commit', where='v0.0.61-dev2 (529b5854, gate 15600)',
+                    when='2026-11-06', how='gate 15600', why='the table is drawn')
+        self.assertEqual(rows(dict(fresh, closure=[step]))['Status reason'],
+                         'Fixed in source in v0.0.61-dev2 (529b5854, gate 15600), 6 November 2026; not in a release yet.')
+        # fixed and closed: since their Closed record, which the Closed row shows
+        shipped = dict(step, stage='shipped', where='v0.0.61 (abc1234)', when='2026-11-07')
+        played = dict(step, stage='confirmed in play', where='v0.0.61 (abc1234)', when='2026-11-08')
+        closing = {'by': 'developer', 'at': '2026-11-08T12:03Z', 'version': 'v0.0.61', 'approved': 'yes',
+                   'why': {'kind': 'fixed', 'note': 'the leg joins are closed'}, 'commit': '529b5854', 'gate': 15600}
+        fixed = bug(id='TEST-FIXED-58', state='fixed', fixed_in='v0.0.61', persists_in='fixed in v0.0.61',
+                    closure=[step, shipped, played], closed=closing)
+        r = rows(fixed)
+        self.assertEqual(r['Status'], 'Fixed, since 8 November 2026, in v0.0.61')
+        self.assertEqual(r['Last checked'], '8 November 2026, in v0.0.61, in play, the fault not seen (time not recorded)')
+        self.assertEqual(r['Status reason'], 'The fix is confirmed: confirmed in play, v0.0.61 (abc1234), 8 November 2026.')
+        self.assertEqual(r['Closed'], 'By the developer, on 8 November 2026 at 12:03 UTC, in v0.0.61; approved by the '
+                                      'maintainer; fixed: the leg joins are closed (529b585, gate 15600)')
+        self.assertEqual(rows(dict(fixed, closed=dict(closing, approved='no')))['Closed'].split('; ')[1],
+                         'not approved by the maintainer yet')
+        self.assertEqual(rows(dict(fixed, closed=dict(closing, approved='not-asked')))['Closed'].split('; ')[1],
+                         'the maintainer was not asked')
+        self.assertEqual(rows(dict(fixed, closed=dict(closing, by='maintainer')))['Closed'],
+                         'By the maintainer, on 8 November 2026 at 12:03 UTC, in v0.0.61; fixed: the leg joins are '
+                         'closed (529b585, gate 15600)')
+        unknown = {'by': 'not-recorded', 'at': 'unknown', 'version': 'unknown', 'approved': 'not-recorded',
+                   'why': {'kind': 'fixed'}}
+        r = rows(dict(fixed, closed=unknown, closure=[]))
+        self.assertEqual(r['Status'], 'Fixed (date and version not recorded)')
+        self.assertEqual(r['Closed'], 'By someone not recorded, on a date not recorded, in a version not recorded; the '
+                                      'maintainer\'s approval not recorded; fixed')
+        self.assertEqual(rows(dict(fixed, closed=dict(unknown, version='v0.0.61')))['Status'],
+                         'Fixed, in v0.0.61 (date not recorded)')
+        orig = bug(id='TEST-ORIG-32', report='bugs/TEST-ORIG-32.md')
+        dup = bug(id='TEST-DUP-32', state='closed', duplicate_of='TEST-ORIG-32', **DUPLICATE_SINCE)
+        r = rows(dup, {'TEST-ORIG-32': orig})
+        self.assertEqual(r['Status'], 'Closed, since 9 October 2026, in v0.0.32-dev3')
+        self.assertEqual(r['Status reason'], 'Closed: a duplicate of [TEST-ORIG-32](TEST-ORIG-32.md).')
+        self.assertTrue(r['Closed'].endswith('the maintainer was not asked; a duplicate of [TEST-ORIG-32](TEST-ORIG-32.md)'),
+                        r['Closed'])
+        lost = dict(dup, duplicate_of=None, closed=dict(unknown, why={'kind': 'not-recorded'}))
+        self.assertEqual(rows(lost)['Status'], 'Closed (date and version not recorded)')
+        self.assertEqual(rows(lost)['Status reason'], 'Not recorded when it was closed.')
+        self.assertTrue(rows(lost)['Closed'].endswith('; explanation not recorded'), rows(lost)['Closed'])
+        self.assertEqual(rows(dict(census, filed={'by': 'not-recorded', 'at': '2026-10-07', 'version': 'v0.0.30',
+                                                  'source': 'register history'}))['Filed'],
+                         'By someone not recorded, on 7 October 2026, time not recorded, in v0.0.30')
+        # never from the free-text status
+        self.assertEqual(rows(dict(census, status='Fixed long ago, closed, whatever')), rows(census))
+        # the register's tables carry Status and Last checked
+        table = bug_register.table([census, fixed])
+        self.assertIn('| Status | Last checked |', table)
+        self.assertIn(bug_register.status_text(fixed), table)
+        self.assertIn(bug_register.last_checked_text(fixed), table)
+        # the page: the status rows first, on a page without the facts too
+        old = {k: v for k, v in bug(id='OLD-BUG-29', state='fixed', fixed_in='v0.0.29', report='bugs/OLD-BUG-29.md',
+                                    **FIXED_SINCE).items() if k not in bug_register.FACTS}
+        page = bug_register.rendered_page('# OLD-BUG-29: t\n', old, [old], {'OLD-BUG-29': old}, {}, rel)
+        self.assertEqual(list(bug_register.parse_fact_table(page))[:6], ['Fact'] + list(bug_register.STATUS_ROWS))
+        # every page of the register shows them
+        for b in bug_register.load():
+            if b['report']:
+                text = (DOCS / b['report']).read_text(encoding='utf-8')
+                self.assertEqual(list(bug_register.parse_fact_table(text))[1:6], list(bug_register.STATUS_ROWS), b['id'])
+        # the counts keep the Unknown kinds apart, inside the open count (an Unknown entry is open, never closed)
+        judged = dict(fresh, id='TEST-JUDGED-58', status_reason={'kind': 'cannot-reproduce', 'at': '2026-11-06',
+                                                                 'version': 'v0.0.60'})
+        again = dict(census, id='TEST-AGAIN-58', reports=[{'version': 'v0.0.61', 'at': '2026-11-08'}])
+        closed = bug(id='TEST-SHUT-58', state='closed', **CLOSED_SINCE)
+        group = [census, again, judged, fixed, closed]
+        self.assertEqual([bug_register.status_group(x, rel) for x in group],
+                         ['unknown-stale' if bug_register.STALE_IS_UNKNOWN else 'open', 'open', 'unknown-judged',
+                          'fixed', 'closed'])
+        self.assertEqual(bug_register.counts_line(group, rel),
+                         '5 bugs: 3 open (Open %d, Unknown (stale) %d, Unknown (judged) 1), 1 fixed, 1 closed.'
+                         % ((1, 1) if bug_register.STALE_IS_UNKNOWN else (2, 0)))
+        self.assertEqual(bug_register.STATUS_GROUPS, ('open', 'unknown-stale', 'unknown-judged', 'fixed', 'closed'))
+        self.assertEqual(sorted(bug_register.UNKNOWN_WORDS.values()),
+                         ['Unknown (cannot reproduce)', 'Unknown (not enough information)', 'Unknown (stale)'])
+        # the register table carries the kind in the Status column, never a plain "Unknown"
+        table = bug_register.table([census, judged])
+        self.assertNotIn('| Unknown, ', table)
+        self.assertIn('| Unknown (cannot reproduce), since 6 November 2026, in v0.0.60 |', table)
+
+    # THE CLOSED RECORD has one writer (REGISTER-STATUS-SINCE-NOT-SHOWN-72): who (a role), now in UTC, the version, the
+    # maintainer's approval and the explanation; anything missing or wrong is refused and the entry stays untouched
+    def test_closed_record_is_written_by_the_tool_and_refuses_what_is_wrong(self):
+        b = bug(id='TEST-CLOSE-58', fix_commit='529b5854')
+        rec = bug_register.closed_record(b, 'developer', 'yes', 'v0.0.72-dev5', {'kind': 'fixed'}, gate=16162,
+                                         state='fixed')
+        self.assertEqual(sorted(rec), ['approved', 'at', 'by', 'commit', 'gate', 'version', 'why'])
+        self.assertTrue(bug_register.UTC_AT_RE.match(rec['at']), rec['at'])
+        self.assertEqual((rec['by'], rec['version'], rec['approved'], rec['commit'], rec['gate']),
+                         ('developer', 'v0.0.72-dev5', 'yes', '529b5854', 16162))
+        self.assertIs(b['closed'], rec)
+        judged = bug(id='TEST-CLOSE2-58', status_reason={'kind': 'cannot-reproduce', 'at': '2026-11-06',
+                                                         'version': 'v0.0.60'})
+        bug_register.closed_record(judged, 'maintainer', 'not-asked', 'v0.0.72', {'kind': 'outdated'}, state='closed')
+        self.assertNotIn('status_reason', judged)
+        for args, kw in ((('Somebody', 'yes', 'v1', {'kind': 'fixed'}), {'state': 'fixed'}),
+                         (('developer', 'maybe', 'v1', {'kind': 'fixed'}), {'state': 'fixed'}),
+                         (('developer', 'yes', 'v1', {'kind': 'outdated'}), {'state': 'fixed'}),
+                         (('developer', 'yes', 'v1', {'kind': 'fixed'}), {'state': 'closed'}),
+                         (('developer', 'yes', 'v1', {'kind': 'not-recorded'}), {'state': 'closed'}),
+                         (('developer', 'yes', 'v1', {'kind': 'fixed'}), {'state': 'open'}),
+                         (('developer', 'yes', 'v1', {'kind': 'fixed'}), {'state': 'fixed', 'gate': '16162'}),
+                         (('developer', 'yes', 'v1', {'kind': 'fixed'}), {'state': 'fixed', 'gate': 0})):
+            untouched = bug(id='TEST-CLOSE3-58')
+            with self.assertRaises(ValueError, msg=repr((args, kw))):
+                bug_register.closed_record(untouched, *args, **kw)
+            self.assertNotIn('closed', untouched)
+
+    def test_backfill_since_derives_from_the_entry_and_is_idempotent(self):
+        # bug_register.py backfill-since: the Filed and Closed records from the entry's own data and the register's own
+        # history; "not recorded" where neither has it, never guessed; never an existing record overwritten; the old
+        # regressions lists become reopenings; run twice, the second run changes nothing
+        step = dict(stage='fixed in source', who='a gated commit', where='v0.0.66-dev2 (505a6332)', when='2026-11-13',
+                    how='gate 1', why='the check passes')
+        shipped = dict(step, stage='shipped', where='v0.0.66-dev2 (3988c6e4)', when='2026-11-15 10:00 +0200')
+        seen = dict(step, stage='confirmed by the maintainer', where='v0.0.66-dev3 (3988c6e4)', when='2026-11-16')
+
+        def bare(**kw):
+            b = bug(**kw)
+            b.pop('filed')
+            return b
+
+        def fixed(i, fixed_in='v0.0.40', **kw):
+            return bare(id='TEST-F%d-32' % i, state='fixed', fixed_in=fixed_in, persists_in='fixed in ' + fixed_in, **kw)
+        kept = dict(FIXED_SINCE['closed'])
+        bugs = [bare(id='TEST-ORIG-32', reported_by='review'),                   # a review names no role
+                fixed(1, 'v0.0.66-dev2', closure=[step, shipped, seen]),          # its last confirmed step
+                fixed(3),                                                         # the register's history
+                fixed(5, 'v0.0.42', reported_by='gate:stair-walk'),               # before the history: not recorded
+                fixed(6, closed=kept),                                            # kept
+                bare(id='TEST-C1-32', state='closed', duplicate_of='TEST-ORIG-32'),  # the history, a duplicate
+                bare(id='TEST-C2-32', state='closed'),                            # before the history: not recorded
+                bare(id='TEST-R1-32', reported_by='developer',
+                     regressions=[{'version': 'v0.0.52', 'at': '2026-10-26 10:00 +0200', 'was': 'fixed',
+                                   'fixed_in': 'v0.0.45', 'by': 'abc1234', 'note': 'holes again'}],
+                     history=[{'at': '2026-10-20', 'note': 'Before the regression: fixed in source, v0.0.45 '
+                                                           '(036b90a7; a gated commit; gate 1: x)'}])]
+        everyone = {'TEST-F3-32': ('open', None), 'TEST-C1-32': ('open', None), 'TEST-C2-32': ('closed', None),
+                    'TEST-F5-32': ('fixed', 'v0.0.42'), 'TEST-ORIG-32': ('open', None)}
+        snapshots = [('2026-10-07', 'v0.0.30', dict(everyone)),
+                     ('2026-10-10', 'v0.0.33-dev1', dict(everyone, **{'TEST-F3-32': ('fixed', 'v0.0.39'),
+                                                                      'TEST-C1-32': ('closed', None),
+                                                                      'TEST-R1-32': ('open', None)})),
+                     ('2026-10-12', 'v0.0.38', dict(everyone, **{'TEST-F3-32': ('fixed', 'v0.0.40'),
+                                                                 'TEST-C1-32': ('closed', None),
+                                                                 'TEST-R1-32': ('open', None)}))]
+        changed = bug_register.backfill_since(bugs, snapshots)
+        by_id = {b['id']: b for b in bugs}
+        nr, unk = 'not-recorded', 'unknown'
+        # filed: the role of reported_by; when and the version from the first snapshot that holds it, unknown when the
+        # oldest snapshot read holds it already
+        self.assertEqual(by_id['TEST-ORIG-32']['filed'], {'by': nr, 'at': unk, 'version': unk})
+        self.assertEqual(by_id['TEST-F3-32']['filed'], {'by': 'maintainer', 'at': unk, 'version': unk,
+                                                        'source': 'report facts'})
+        self.assertEqual(by_id['TEST-F5-32']['filed']['by'], 'build-check')
+        self.assertEqual(by_id['TEST-R1-32']['filed'], {'by': 'developer', 'at': '2026-10-10', 'version': 'v0.0.33-dev1',
+                                                        'source': 'register history'})
+        # closed: the history (fixed in v0.0.39 first, then in v0.0.40: in its state since the third snapshot); else the
+        # last confirmed step; who is never guessed; the maintainer's confirmation is his approval; the fix's commit
+        self.assertEqual(by_id['TEST-F1-32']['closed'], {'by': nr, 'at': '2026-11-16', 'version': 'v0.0.66-dev3',
+                                                         'approved': 'yes', 'why': {'kind': 'fixed'},
+                                                         'commit': '505a6332', 'source': 'closure step'})
+        self.assertEqual(by_id['TEST-F3-32']['closed'], {'by': nr, 'at': '2026-10-12', 'version': 'v0.0.38',
+                                                         'approved': nr, 'why': {'kind': 'fixed'},
+                                                         'source': 'register history'})
+        self.assertEqual(by_id['TEST-F5-32']['closed'], {'by': nr, 'at': unk, 'version': unk, 'approved': nr,
+                                                         'why': {'kind': 'fixed'}})
+        self.assertEqual(by_id['TEST-F6-32']['closed'], kept)
+        self.assertEqual(by_id['TEST-C1-32']['closed'], {'by': nr, 'at': '2026-10-10', 'version': 'v0.0.33-dev1',
+                                                         'approved': nr, 'why': {'kind': 'duplicate', 'of': 'TEST-ORIG-32'},
+                                                         'source': 'register history'})
+        # closed before the history read, no explanation recorded: it stays Closed, "not recorded when it was closed"
+        self.assertEqual(by_id['TEST-C2-32']['closed']['why'], {'kind': nr})
+        self.assertEqual(bug_register.status_since(by_id['TEST-C2-32'])[0], 'Closed')
+        # the regressions list became a reopening, the closing it reopens a closed-history record
+        r1 = by_id['TEST-R1-32']
+        self.assertNotIn('regressions', r1)
+        self.assertEqual(r1['closed_history'], [{'n': 1, 'by': nr, 'at': unk, 'version': 'v0.0.45', 'approved': nr,
+                                                 'why': {'kind': 'fixed'}, 'source': 'regressions list',
+                                                 'commit': '036b90a7'}])
+        self.assertEqual(r1['reopenings'], [{
+            'n': 1, 'at': '2026-10-26T08:00Z', 'version': 'v0.0.52', 'by': nr, 'seen_in': 'not recorded', 'was': 'fixed',
+            'closing': 1, 'window': {'closed_version': 'v0.0.45', 'closed_commit': '036b90a7', 'seen_version': 'v0.0.52',
+                                     'seen_commit': unk},
+            'what': 'holes again', 'source': 'regressions list', 'cause': 'abc1234'}])
+        self.assertEqual(bug_register.validate(bugs), [])
+        self.assertEqual(sorted(changed), sorted(by_id))
+        self.assertEqual(bug_register.backfill_since(bugs, snapshots), {}, 'a second run changed something')
+        source = (ROOT / 'tools' / 'bug_register.py').read_text(encoding='utf-8')
+        self.assertIn("add_parser('backfill-since'", source)
+
+    # A reopening is appended and the closing it reopens kept (REGISTER-REGRESSIONS-UNIFIED-72, 5 December 2026): each
+    # cycle (filed, closed, came back, closed again) stays on the page with its regression window, and neither list is
+    # ever rewritten.
+    def test_reopened_twice_keeps_every_closing_and_its_window(self):
+        rel = {'dates': {}, 'finals': ['v0.0.46', 'v0.0.52', 'v0.0.55', 'v0.0.58']}
+        first = {'by': 'developer', 'at': '2026-10-20T12:03Z', 'version': 'v0.0.46', 'approved': 'yes',
+                 'why': {'kind': 'fixed'}, 'commit': '036b90a7', 'gate': 100}
+        b = bug(id='TEST-BACK-46', state='fixed', fixed_in='v0.0.46', persists_in='fixed in v0.0.46', closed=dict(first))
+        self.assertEqual(bug_register.validate([b]), [])
+        place = {'map': dict(MAP), 'coordinates': dict(COORDS)}
+        e1 = bug_register.reopen(b, 'v0.0.52', '2026-10-25', by='a1b2c3d', role='tester', seen_in='v0.0.52',
+                                 commit='abc12345', what='the holes are back', place=place)
+        self.assertEqual(e1, {'n': 1, 'at': '2026-10-25', 'version': 'v0.0.52', 'by': 'tester', 'seen_in': 'v0.0.52',
+                              'was': 'fixed', 'closing': 1,
+                              'window': {'closed_version': 'v0.0.46', 'closed_commit': '036b90a7',
+                                         'seen_version': 'v0.0.52', 'seen_commit': 'abc12345'},
+                              'what': 'the holes are back', 'cause': 'a1b2c3d', 'map': MAP, 'coordinates': COORDS})
+        self.assertEqual((b['state'], b['fixed_in'], 'closed' in b, b['severity']), ('open', None, False, 'high'))
+        self.assertEqual(b['closed_history'], [dict(first, n=1)])
+        self.assertEqual(bug_register.validate([b]), [])
+        r = dict(bug_register.status_rows(b, {}, rel))
+        self.assertEqual(r['Status'], 'Open, since 25 October 2026, in v0.0.52')
+        self.assertEqual(r['Status reason'], 'Came back (reopened 1 time; last between v0.0.46 and v0.0.52).')
+        self.assertEqual(r['Closed'], 'Not closed')
+        # closed again, and back again: the first reopening and the first closing stay as they were
+        second = dict(first, at='2026-11-02T09:00Z', version='v0.0.55', commit='def45678', gate=200)
+        b.update(state='fixed', fixed_in='v0.0.55', persists_in='fixed in v0.0.55', closed=dict(second))
+        self.assertEqual(bug_register.validate([b]), [])
+        before = json.loads(json.dumps(b))
+        bug_register.reopen(b, 'v0.0.58', '2026-11-04 14:03 +0200', role='maintainer', commit='0123abcd')
+        self.assertEqual([x['n'] for x in b['reopenings']], [1, 2])
+        self.assertEqual(b['reopenings'][0], before['reopenings'][0])
+        self.assertEqual(b['closed_history'], before['closed_history'] + [dict(second, n=2)])
+        self.assertEqual(b['reopenings'][1]['at'], '2026-11-04T12:03Z')
+        self.assertEqual(b['reopenings'][1]['seen_in'], '0123abcd')
+        self.assertEqual(b['reopenings'][1]['window'], {'closed_version': 'v0.0.55', 'closed_commit': 'def45678',
+                                                        'seen_version': 'v0.0.58', 'seen_commit': '0123abcd'})
+        self.assertEqual(bug_register.validate([b]), [])
+        self.assertEqual(bug_register.append_only_problems([before], [b]), [])
+        rows = bug_register.parse_fact_table(bug_register.facts_table(b, {b['id']: b}, {}, rel))
+        self.assertEqual(list(rows)[1:7], ['Status', 'Last checked', 'Status reason', 'Filed', 'Closed', 'Reopened'])
+        self.assertEqual(rows['Reopened'], '&bull; 25 October 2026, time not recorded, version v0.0.52<br>'
+                                           '&bull; 4 November 2026, 12:03 UTC, version v0.0.58')
+        self.assertEqual(rows['Status reason'], 'Came back (reopened 2 times; last between v0.0.55 and v0.0.58).')
+        self.assertEqual(rows['Regression guard'], 'No guard recorded: no look book page and no REGRESSION marker '
+                                                   'names it')
+        self.assertEqual(rows['Regression window'], 'Came back between v0.0.46 (036b90a) and v0.0.52 (abc1234)<br>'
+                                                    'Came back between v0.0.55 (def4567) and v0.0.58 (0123abc)')
+        self.assertNotIn('Reopened', bug_register.parse_fact_table(bug_register.facts_table(bug(), {}, {}, rel)))
+        block = bug_register.timeline_block(b)
+        self.assertIn(bug_register.REOPENED_HEAD, block)
+        self.assertIn('| 2 | 4 November 2026, 12:03 UTC | v0.0.58 | Came back between v0.0.55 (def4567) and v0.0.58 '
+                      '(0123abc) | not recorded | Came back in v0.0.58. |', block)
+        self.assertEqual([s['kind'] for s in bug_register.sightings(b)],
+                         ['noticed', 'filed', 'fixed', 'came back', 'fixed', 'came back'])
+        # the regressions command lists it with its windows and its guard (none)
+        listed = bug_register.regressions_list([b, bug(id='TEST-NEVER-32')])
+        self.assertEqual([x['id'] for x in listed], ['TEST-BACK-46'])
+        self.assertIsNone(listed[0]['guard'])
+        self.assertEqual([x['window_text'] for x in listed[0]['reopenings']],
+                         ['Came back between v0.0.46 (036b90a) and v0.0.52 (abc1234)',
+                          'Came back between v0.0.55 (def4567) and v0.0.58 (0123abc)'])
+        self.assertTrue(bug_register.regressions_text(listed)[0].startswith(
+            'TEST-BACK-46 (open, came back 2 times; guard: no guard)'))
+        # append only: a rewrite or a removal of reopening 1 or of a closing is refused against the earlier register
+        old = [json.loads(json.dumps(b))]
+        rewritten = json.loads(json.dumps(b))
+        rewritten['reopenings'][0]['what'] = 'something else'
+        self.assertEqual(bug_register.append_only_problems(old, [rewritten]),
+                         ['TEST-BACK-46: reopenings 1 was changed (a record is never edited; a new event is appended)'])
+        gone = json.loads(json.dumps(b))
+        gone['closed_history'] = gone['closed_history'][1:]
+        self.assertIn('TEST-BACK-46: closed_history 2 was removed', bug_register.append_only_problems(old, [gone]))
+        self.assertTrue(bug_register.append_only_problems(old, []))
+        # numbered with no gap, the closing it names, the window from that closing, a role, a what
+        r2 = b['reopenings'][1]
+        for wrong in (dict(r2, n=3), dict(r2, closing=5), dict(r2, window=dict(r2['window'], closed_version='v0.0.50')),
+                      dict(r2, window=dict(r2['window'], seen_version='v0.0.57')), dict(r2, by='Somebody'),
+                      dict(r2, was='gone'), {k: v for k, v in r2.items() if k != 'what'}):
+            self.assertTrue(bug_register.validate([dict(b, reopenings=[b['reopenings'][0], wrong])]), wrong)
+        # a closing older than the last return is refused: the entry is open until it is closed again
+        early = dict(b, state='fixed', fixed_in='v0.0.58', persists_in='fixed in v0.0.58',
+                     closed=dict(second, at='2026-11-01T09:00Z'))
+        self.assertTrue(any('came back on' in e for e in bug_register.validate([early])))
+        # the command line: reopen names who saw it, set --state fixed or closed names who closed it and the approval
+        source = (ROOT / 'tools' / 'bug_register.py').read_text(encoding='utf-8')
+        for name in ("add_parser('regressions'", "add_parser('append-only'"):
+            self.assertIn(name, source)
+        with self.assertRaises(SystemExit):
+            bug_register.main(['reopen', 'TEST-BACK-46', '--version', 'v0.0.58', '--at', '2026-11-04'])
+
+    # REGISTER-COORDINATES-ROW-72 (5 December 2026): the place a bug was seen, read off the debug HUD, as typed fields:
+    # the map the engine loaded (its id, interior or exterior, the game it comes from) and the coordinates (global and
+    # local position, the camera's heading and tilt, the cell, the region, the object aimed at, where the numbers came from)
+    def test_map_and_coordinates_are_typed_and_shown_under_where(self):
+        good = bug(map=dict(MAP), coordinates=dict(COORDS))
+        self.assertEqual(bug_register.validate([good]), [])
+        for ok in (dict(MAP, type='interior', game='tribunal', id='ri71c3339d8b'), dict(MAP, game='bloodmoon'),
+                   dict(MAP, file='maps/seyda.chim'), dict(id='seyda')):
+            self.assertEqual(bug_register.validate([bug(map=ok)]), [], ok)
+        for bad in (dict(MAP, type='inside'), dict(MAP, game='morrowind2'), dict(MAP, id='Seyda Neen'), dict(MAP, id=''),
+                    dict(MAP, name='Seyda Neen'), {}, 'seyda', dict(MAP, file='a|b')):
+            self.assertTrue(bug_register.validate([bug(map=bad)]), 'bad map passed: %r' % (bad,))
+        interior = {k: v for k, v in COORDS.items() if k not in ('global_xyz', 'region')}
+        for ok in (interior, dict(source='console', local_xyz=[1.5, -2, 3]), dict(source='session', cell='Seyda Neen, '
+                                                                                  'Census and Excise Office', pitch=30)):
+            self.assertEqual(bug_register.validate([bug(coordinates=ok)]), [], ok)
+        for bad in (dict(COORDS, global_xyz=[1, 2]), dict(COORDS, local_xyz=['a', 2, 3]), dict(COORDS, local_xyz=[1, True, 3]),
+                    dict(COORDS, heading=360), dict(COORDS, heading=-1), dict(COORDS, heading=4.5), dict(COORDS, pitch=91),
+                    dict(COORDS, source='a guess'), {k: v for k, v in COORDS.items() if k != 'source'},
+                    dict(COORDS, x=1), dict(COORDS, cell='a|b'), dict(COORDS, region='two\nlines'),
+                    dict(source='hud'), dict(COORDS, aim={}), dict(COORDS, aim=dict(name='Table', owner='x')), []):
+            self.assertTrue(bug_register.validate([bug(coordinates=bad)]), 'bad coordinates passed: %r' % (bad,))
+        rows = bug_register.parse_fact_table(bug_register.facts_table(good, {}, {}))
+        names = list(rows)
+        self.assertEqual(names[names.index('Where') + 1:names.index('Where') + 3], ['Map', 'Coordinates'])
+        self.assertEqual(rows['Map'], '`seyda` (exterior, the base game)')
+        self.assertEqual(rows['Coordinates'], 'global -10198 -71534 221; local 266 36 55; facing NE 045, tilt P:-5; '
+                                              'cell -2,-9; Bitter Coast Region; aimed at Table (`furn_de_table_01`, '
+                                              'reference 39); from a picture\'s debug HUD')
+        bare = bug_register.parse_fact_table(bug_register.facts_table(bug(), {}, {}))
+        self.assertEqual((bare['Map'], bare['Coordinates']), ('not recorded', 'not recorded'))
+        self.assertEqual(bug_register.map_text(dict(MAP, type='interior', game='tribunal', file='maps/r1.chim')),
+                         '`seyda` (interior, Tribunal; map file `maps/r1.chim`)')
+
+    # REGISTER-COORDINATES-ROW-72 (5 December 2026): what was left-clicked in the debug HUD's inspect mode is typed too,
+    # "clicked_on", on the entry and on each sighting and return; it is not always there (insert if applicable /
+    # available), and an entry without it stays valid. The row follows Coordinates; the record id and the game name lead.
+    def test_clicked_on_is_typed_optional_and_shown_after_coordinates(self):
+        good = bug(map=dict(MAP), coordinates=dict(COORDS), clicked_on=dict(CLICKED))
+        self.assertEqual(bug_register.validate([good]), [])
+        self.assertEqual(bug_register.validate([bug(map=dict(MAP), coordinates=dict(COORDS))]), [])
+        for ok in (dict(record='furn_de_table_01'), dict(name='Fargoth'), dict(ref='39'), dict(entity='e4'),
+                   dict(position=[1.5, -2, 3]), dict(lines=['one pinned line'])):
+            self.assertEqual(bug_register.validate([bug(clicked_on=ok)]), [], ok)
+        for bad in ({}, 'Table', [], dict(CLICKED, owner='x'), dict(CLICKED, record='a|b'), dict(CLICKED, ref=-1),
+                    dict(CLICKED, ref=True), dict(CLICKED, name='two\nlines'), dict(CLICKED, model='a`b'),
+                    dict(CLICKED, position=[1, 2]), dict(CLICKED, position=[1, 'b', 3]), dict(CLICKED, lines=[]),
+                    dict(CLICKED, lines='one'), dict(CLICKED, lines=['a\tb']), dict(CLICKED, lines=['x'] * 11),
+                    dict(CLICKED, lines=['x' * 129])):
+            self.assertTrue(bug_register.validate([bug(clicked_on=bad)]), 'bad clicked_on passed: %r' % (bad,))
+        rows = bug_register.parse_fact_table(bug_register.facts_table(good, {}, {}))
+        names = list(rows)
+        self.assertEqual(names[names.index('Where') + 1:names.index('Where') + 4], ['Map', 'Coordinates', 'Clicked on'])
+        self.assertEqual(rows['Clicked on'], '`furn_de_table_01`, Table, reference 39; entity e1207; model '
+                                             '`meshes/f/furn_de_table_01.nif`; position 266 36 55.5; pinned lines: '
+                                             '`ent e1207 obj furn_de_table_01 ref 39`<br>'
+                                             '`model meshes/f/furn_de_table_01.nif pos 266 36 55.5`')
+        self.assertNotIn('Clicked on', bug_register.parse_fact_table(bug_register.facts_table(bug(), {}, {})))
+        # a sighting and a return carry it too; one without it stays valid and shows "-" in the column
+        with_k = {'version': 'v0.0.72-dev5', 'at': '2026-12-05 15:00 +0200', 'who': 'maintainer', 'map': dict(MAP),
+                  'coordinates': dict(COORDS), 'clicked_on': dict(CLICKED)}
+        without = {'version': 'v0.0.72-dev5', 'at': '2026-12-05 15:30 +0200', 'who': 'journey'}
+        b = bug(found_date='2026-11-29', found_in='v0.0.70', persists_in=['v0.0.70', 'v0.0.72-dev5'],
+                reports=[with_k, without], platform='FS-UAE 3.1.66, JIT')
+        self.assertEqual(bug_register.validate([b]), [])
+        self.assertTrue(bug_register.validate([dict(b, reports=[dict(with_k, clicked_on={}), without])]))
+        self.assertEqual(bug_register.SIGHTING_COLUMNS.index('clicked_on'),
+                         bug_register.SIGHTING_COLUMNS.index('coordinates') + 1)
+        self.assertIn('| Clicked on |', bug_register.SIGHTING_HEAD)
+        seen = [r for r in bug_register.sightings(b) if r['kind'] == 'seen again']
+        self.assertEqual([r['clicked_on'] for r in seen],
+                         ['`furn_de_table_01`, Table, reference 39; entity e1207; model '
+                          '`meshes/f/furn_de_table_01.nif`; position 266 36 55.5', '-'])
+        block = bug_register.timeline_block(b)
+        self.assertIn('position 266 36 55.5 | maintainer | - |', block)
+        self.assertIn('| v0.0.72-dev5 | seen again | - | - | - | - | journey | - |', block)
+
+    # TRACKER-FEATURE-LINKING-72 (5 December 2026): "feature" names the one row of docs/complete-game.json an entry belongs
+    # to (a feature, a part or an outside part, complete_game.py row_keys); a key that names no row is refused, an entry
+    # filed on or after FEATURE_REQUIRED_FROM must carry one, the page shows it next to Family, and the batch links many
+    # entries at once, all or nothing.
+    def test_feature_names_one_row_of_the_complete_game(self):
+        doc = json.loads((DOCS / 'complete-game.json').read_text(encoding='utf-8'))
+        rows = bug_register.feature_rows()
+        self.assertEqual(list(rows), [r['key'] for g in ('features', 'children', 'outside') for r in doc.get(g) or []])
+        import complete_game
+        if hasattr(complete_game, 'row_keys'):
+            self.assertEqual(list(rows), complete_game.row_keys(complete_game.load()))
+        self.assertTrue(all(len(k) <= bug_register.FEATURE_MAX and bug_register.FEATURE_RE.match(k) for k in rows))
+        feature, outside = doc['features'][0]['key'], doc['outside'][0]['key']
+        for key in (feature, outside):
+            self.assertEqual(bug_register.validate([bug(feature=key)]), [], key)
+        for bad in ('', 'Tooling', 'no row', 'quest--main', '-tooling', 'tooling-', 'x' * 49, 12, None, [outside],
+                    'not-a-row-of-the-game'):
+            self.assertTrue(bug_register.validate([bug(feature=bad)]), 'bad feature passed: %r' % (bad,))
+        # an unread row list passes nothing
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIsNone(bug_register.feature_rows(Path(tmp) / 'missing.json'))
+            broken = Path(tmp) / 'broken.json'
+            broken.write_text('{"features": [{"name": "no key"}]}', encoding='utf-8')
+            self.assertIsNone(bug_register.feature_rows(broken))
+        self.assertIn('unchecked', ' '.join(bug_register.validate_feature(bug(feature=outside), None, 'X')))
+        # the ratchet, by the Filed record's UTC date
+        day = datetime.date.fromisoformat(bug_register.FEATURE_REQUIRED_FROM)
+        on = dict(FILED, at=day.isoformat() + 'T00:00Z')
+        before = dict(FILED, at=(day - datetime.timedelta(days=1)).isoformat() + 'T23:59Z')
+        self.assertEqual(bug_register.validate([bug(filed=before)]), [])
+        self.assertTrue(any('without a feature' in e for e in bug_register.validate([bug(filed=on)])))
+        self.assertEqual(bug_register.validate([bug(filed=on, feature=outside)]), [])
+        # only a Filed record the tool wrote at the filing (a UTC time, no backfill source) is held to it: a record
+        # backfill-since derived from the history after that day is not (the old tool filed it; the batch links it)
+        backfilled = dict(on, source='register history')
+        self.assertEqual([bug_register.feature_required(x) for x in (
+            {}, {'filed': {'at': 'unknown'}}, {'filed': dict(before)}, {'filed': {'at': day.isoformat()}}, {'filed': on},
+            {'filed': backfilled})],
+            [False, False, False, False, True, False])
+        self.assertEqual(bug_register.validate([bug(filed=backfilled)]), [])
+        # the row, next to Family; none without a feature
+        table = bug_register.parse_fact_table(bug_register.facts_table(bug(feature=outside), {}, {}))
+        names = list(table)
+        self.assertEqual(names[names.index('Family') + 1], 'Feature')
+        self.assertEqual(table['Feature'], '%s (`%s`)' % (rows[outside], outside))
+        self.assertNotIn('Feature', bug_register.parse_fact_table(bug_register.facts_table(bug(), {}, {})))
+        # the batch: all or nothing
+        a, b = bug(id='TEST-FEAT-A-72'), bug(id='TEST-FEAT-B-72', feature=outside)
+        by_id = {a['id']: a, b['id']: b}
+        for plan in ({}, [], {a['id']: 3}, {a['id']: feature, 'TEST-NOT-THERE-72': feature},
+                     {a['id']: feature, b['id']: 'not-a-row-of-the-game'}, {a['id']: 'Bad Key'}):
+            with self.assertRaises(ValueError):
+                bug_register.link_features(by_id, plan)
+            self.assertNotIn('feature', a, 'a refused batch wrote: %r' % (plan,))
+            self.assertEqual(b['feature'], outside, 'a refused batch wrote: %r' % (plan,))
+        self.assertEqual(bug_register.link_features(by_id, {a['id']: feature, b['id']: feature}),
+                         'feature: 2 entries named: 1 linked, 1 moved to another row, 0 already on their row')
+        self.assertEqual((a['feature'], b['feature']), (feature, feature))
+        self.assertIn('2 already on their row', bug_register.link_features(by_id, {a['id']: feature, b['id']: feature}))
+        with self.assertRaises(ValueError):          # a row list without that key
+            bug_register.link_features(by_id, {a['id']: outside}, rows={})
+
+    # REGISTER-REGRESSIONS-UNIFIED-72 (5 December 2026): every sighting is typed (version, date, build, place, who) and the
+    # page lists them in order: noticed, seen again, fixed, came back.
+    def test_sightings_are_typed_and_listed_in_order(self):
+        seen = [{'version': 'v0.0.70', 'at': '2026-11-30 10:00 +0200', 'build': 'v0.0.70', 'who': 'maintainer',
+                 'map': dict(MAP), 'coordinates': dict(COORDS), 'note': 'still there'},
+                {'version': 'v0.0.72-dev5', 'at': '2026-12-05 15:00 +0200', 'who': 'journey'}]
+        closing = {'n': 1, 'by': 'developer', 'at': '2026-12-01T10:00Z', 'version': 'v0.0.71', 'approved': 'yes',
+                   'why': {'kind': 'fixed'}, 'commit': '036b90a7'}
+        back = {'n': 1, 'at': '2026-12-05T14:00Z', 'version': 'v0.0.72-dev5', 'by': 'maintainer', 'seen_in': 'v0.0.72-dev5',
+                'was': 'fixed', 'closing': 1, 'window': {'closed_version': 'v0.0.71', 'closed_commit': '036b90a7',
+                                                         'seen_version': 'v0.0.72-dev5', 'seen_commit': 'unknown'},
+                'what': 'The table is gone again.', 'map': dict(MAP)}
+        # found after the platform rule began: the entry names the platform it was seen on
+        b = bug(found_date='2026-11-29', found_in='v0.0.70', persists_in=['v0.0.70', 'v0.0.72-dev5'], reports=seen,
+                filed=dict(FILED, at='2026-11-29T09:00Z', version='v0.0.70'), closed_history=[closing], reopenings=[back],
+                platform='FS-UAE 3.1.66, JIT')
+        self.assertEqual(bug_register.validate([b]), [])
+        for bad in (dict(seen[0], who='Somebody'), dict(seen[0], map=dict(MAP, type='inside')),
+                    dict(seen[0], coordinates=dict(COORDS, heading=400)), dict(seen[0], build='a|b'),
+                    dict(seen[0], place='here')):
+            self.assertTrue(bug_register.validate([dict(b, reports=[bad, seen[1]])]), 'bad sighting passed: %r' % (bad,))
+        rows = bug_register.sightings(b)
+        self.assertEqual([r['kind'] for r in rows], ['noticed', 'filed', 'seen again', 'fixed', 'seen again', 'came back'])
+        self.assertEqual(rows[2]['map'], '`seyda` (exterior, the base game)')
+        self.assertEqual((rows[3]['build'], rows[3]['who'], rows[3]['note']),
+                         ('036b90a', 'the developer', 'fixed; approved by the maintainer'))
+        self.assertEqual((rows[5]['build'], rows[5]['who'], rows[5]['map']),
+                         ('v0.0.72-dev5', 'the maintainer', '`seyda` (exterior, the base game)'))
+        block = bug_register.timeline_block(b)
+        self.assertIn('Sightings, oldest first', block)
+        self.assertIn(bug_register.SIGHTING_HEAD, block)
+        self.assertIn('| 2026-11-30 10:00 +0200 | v0.0.70 | seen again | v0.0.70 | `seyda` (exterior, the base game) | '
+                      'global -10198 -71534 221', block)
+        self.assertLess(block.index('Sightings, oldest first'), block.index('Reopened, oldest first'))
+        self.assertLess(block.index('Reopened, oldest first'), block.index('Dated events'))
+
+    # REGISTER-REGRESSIONS-UNIFIED-72: an entry names what guards it against coming back (its look book page, the test a
+    # REGRESSION marker in the code names), checked both ways against tests/lookbook/pages.json and the markers
+    def test_regression_guard_is_typed_and_checked_both_ways(self):
+        guard = {'lookbook': ['HELD-LIGHT-IN-HAND'], 'tests': ['tests/test_fp_held_item.py::OnePlacement.test_x']}
+        self.assertEqual(bug_register.validate([bug(guard=guard)]), [])
+        for bad in ({}, {'lookbook': 'HELD-LIGHT-IN-HAND'}, {'lookbook': []}, {'tests': ['nottests/x.py']},
+                    {'tests': ['tests/test_b.py', 'tests/test_a.py']}, {'lookbook': ['lower-case']}, {'pages': ['X-Y']}):
+            self.assertTrue(bug_register.validate([bug(guard=bad)]), 'bad guard passed: %r' % (bad,))
+        pages = [{'id': 'HELD-LIGHT-IN-HAND', 'register': ['TEST-A-32']}, {'id': 'ROBE-WORN', 'register': []}]
+        markers = [{'entry': 'TEST-A-32', 'test': 'tests/test_fp_held_item.py', 'test_name': 'OnePlacement.test_x'},
+                   {'entry': 'TEST-A-32', 'test': 'tests/test_fp_held_item.py', 'test_name': 'OnePlacement.test_x'}]
+        a = bug(id='TEST-A-32', guard=guard)
+        self.assertEqual(bug_register.guard_problems([a], pages, markers), [])
+        for wrong, word in ((dict(a, guard=None), 'HELD-LIGHT-IN-HAND'),                 # the page names it, not the entry
+                            (dict(a, guard={'lookbook': ['HELD-LIGHT-IN-HAND']}), 'test_fp_held_item'),  # the marker
+                            (dict(a, guard=dict(guard, lookbook=['ROBE-WORN'])), 'ROBE-WORN'),  # the page does not
+                            (dict(a, guard=dict(guard, tests=guard['tests'] + ['tests/test_z.py'])), 'test_z'),  # no marker
+                            (dict(a, guard=dict(guard, lookbook=['NO-SUCH-PAGE'])), 'NO-SUCH-PAGE')):
+            if wrong.get('guard') is None:
+                wrong = {k: v for k, v in wrong.items() if k != 'guard'}
+            problems = bug_register.guard_problems([wrong], pages, markers)
+            self.assertTrue(any(word in p for p in problems), (word, problems))
+        bare = bug(id='TEST-A-32')
+        self.assertEqual(bug_register.sync_guards([bare], pages, markers), ['TEST-A-32'])
+        self.assertEqual(bare['guard'], guard)
+        self.assertEqual(bug_register.sync_guards([bare], pages, markers), [], 'not idempotent')
+        row = bug_register.parse_fact_table(bug_register.facts_table(bare, {}, {}))['Regression guard']
+        self.assertIn('[HELD-LIGHT-IN-HAND](../lookbook/HELD-LIGHT-IN-HAND.md)', row)
+        self.assertIn('`tests/test_fp_held_item.py::OnePlacement.test_x`', row)
+        self.assertIn('(../LOOKBOOK.md#regression-markers)', row)
+        # the register and the code agree today
+        self.assertEqual(bug_register.guard_problems(bug_register.load()), [])
 
     def test_frozen_trackers_are_marked(self):
         for p in FROZEN:

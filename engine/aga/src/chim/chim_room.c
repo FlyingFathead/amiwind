@@ -459,10 +459,15 @@ static void SightForget (void);	/* below, with the sight clip */
  * and tracks (ENDGAME-CHAMBER-COLLAPSE-63), handed over before its placements are read; NULL, 0 when it has none and
  * when it goes. Declared here and there, not in chim.h. */
 void (*chim_room_track)(const unsigned char *data, long bytes);
+/* d_fence.c (D_FenceInit sets it to D_FenceRelease; FENCE-LIST-FULL-ROOM-FACES-SOLID-72): the see-through list the room
+ * grew goes with the room, before the next one loads (RoomLoad starts here). Declared here and there, not in chim.h. */
+void (*chim_room_end_hook)(void);
 
 void ChimRoom_End (void)
 {
 	int i;
+	if (chim_room_end_hook)
+		chim_room_end_hook ();
 	if (chim_room_track)
 		chim_room_track (NULL, 0);
 	if (room.track.data)

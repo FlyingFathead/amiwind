@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 24 November 2026, in v0.0.68-dev12 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 24 November 2026, in v0.0.68-dev12, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.68-dev12 (3 releases); the last look: first noticed, 24 November 2026. Its last fix step: shipped, v0.0.68 (ac711cc, build 2026_11_24_v0.0.68_full-v0.0.68-from-scratch-try2_ac711cc), 24 November 2026. |
+| Filed | By the developer, on 24 November 2026, time not recorded, in v0.0.68 |
+| Closed | Not closed |
 | Where | the engine's room loader (CHIM rooms), the failed-load box |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 24 November 2026, in v0.0.68-dev12 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev12 (last seen) |
 | Severity | medium: the box does not say that memory ran out or how much was missing, so the player cannot tell why the room did not load |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | found in source |
 | From commit | source and engine 8201462 |
 | CHIM engine version | none: legacy engine |

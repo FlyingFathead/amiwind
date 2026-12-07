@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 13 November 2026, in v0.0.65 |
+| Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
+| Last checked | 13 November 2026 13:04 UTC, in v0.0.66-dev1, a report |
+| Status reason | Not seen or checked since v0.0.66-dev1 (5 releases); the last look: a sighting, 13 November 2026. |
+| Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | Not closed |
 | Where | Engine: the essential death message (engine/aga/src/aw_combat.c, aw_actorstate.c, aw_mwhost.c) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.65 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.65 (last seen) |
 | Severity | low: an essential character killed by a spell, a fall or a script gave no message, where the original shows sKilledEssential on any death |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Death and bodies (`death-corpses`) |
 | Playtest version | unknown |
 | From commit | source df43141, engine df43141, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine df43141, world format unknown |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-13 | v0.0.65 | noticed | unknown | - | - | - | maintainer | - |
+| 2026-11-13 15:04 +0200 | v0.0.66-dev1 | seen again | - | - | - | - | - | Seen again in the code: a saved death laid down again (a room's or a town map's body on a later visit) went through the same path as a new death, so an essential character's message came back on every visit after the first. |
+| 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | the maintainer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

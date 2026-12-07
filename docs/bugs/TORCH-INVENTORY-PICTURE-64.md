@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 11 November 2026, in v0.0.64 |
+| Status | Fixed, since 5 December 2026, in v0.0.72-dev4 |
+| Last checked | 5 December 2026, in v0.0.72-dev4, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev4 (1d7ed40), 5 December 2026. |
+| Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
+| Closed | By someone not recorded, on 5 December 2026, time not recorded, in v0.0.72-dev4; the maintainer's approval not recorded; fixed (5fadedf) |
 | Where | Inventory picture and first person after an unequip (aw_torch.c) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 November 2026, in v0.0.64 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.72-dev1 |
 | Severity | medium: The picture contradicts the equipment; the torch seems still held. |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | Lights that can be carried (`carried-lights`) |
 | Playtest version | v0.0.64 release (ffdf7d97) |
 | From commit | source ffdf7d9, engine ffdf7d9, CHIM world ffdf7d9 |
 | CHIM engine version | CHIM 0.2.2, engine ffdf7d9, world format 0.11 |

@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 29 September 2026, in v0.0.23-dev3 |
+| Status | Fixed, since 17 November 2026, in v0.0.66 |
+| Last checked | 29 September 2026, in v0.0.23-dev3, a report (time not recorded) |
+| Status reason | Fixed in v0.0.23-dev4; no check of the fix is recorded. |
+| Filed | By the maintainer, on 17 November 2026, time not recorded, in v0.0.66 |
+| Closed | By someone not recorded, on 17 November 2026, time not recorded, in v0.0.66; the maintainer's approval not recorded; fixed |
 | Where | renderer: sprite depth test against the negative-depth background |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 29 September 2026, in v0.0.23-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.23-dev4 |

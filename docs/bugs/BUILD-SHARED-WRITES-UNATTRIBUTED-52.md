@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## Reported 3 times before the fix
 
 - Reported with v0.0.63-dev2 at 2026-11-09 10:21 +0200: Seen again in the reuse plan of v0.0.63-dev2 against 2026_11_09_v0.0.63-dev1_full-v0.0.63-dev1_dc356e3: chim-town-seyda and chim-town-vivec_city both refused, because both changed intro-scene/id1/sound/env/lava_layer.wav and 10 more shared files while running side by side; both towns rebuild again.
 - Reported with v0.0.63-dev2 at 2026-11-09 11:28 +0200: Cause found in the v0.0.63-dev1 records: the two towns did not write the 11 files. world-terrain wrote the lava loop sound and world-ui the 10 world files while both towns ran beside them. The records were judged pair by pair in name order, so the two towns were compared before the world stages had taken their files back, and both towns were refused. Fixed: every pair that the traces can attribute is settled first, a record refused only for such files is reusable when read again, and the files two stages write are listed and kept from growing by a test (config/shared-writes.json, 50 files left for one owner each). The reuse plan of v0.0.63-dev2 against the dev1 build now reuses both towns: 41 of 47 stages, 0 unexpected.
@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 26 October 2026, in v0.0.52-dev1 |
+| Status | Fixed, since 4 December 2026, in v0.0.72-dev2 |
+| Last checked | 3 December 2026, in v0.0.71, a build, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a build, v0.0.71 (0978884), 3 December 2026. |
+| Filed | By a build check, on 26 October 2026, time not recorded, in v0.0.52 |
+| Closed | By someone not recorded, on 4 December 2026, time not recorded, in v0.0.72-dev2; the maintainer's approval not recorded; fixed (5fadedf) |
 | Where | the town stages (resident items folder) and the two room stages (door audio) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 October 2026, in v0.0.52-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.72-dev1 |
 | Severity | medium: Five stages, the three towns and both room stages, rebuild in every resumed build: tens of minutes each time |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_26_v0.0.52-dev1_dev1-try8_9d4c05f7 |
 | From commit | source 9d4c05f, engine 9d4c05f, CHIM world 9d4c05f |
@@ -42,6 +49,17 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-03 | gate 15001 | the item that carried the fix is finished |
 | shipped | a numbered build | v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557) | 2026-12-03 | the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-26 | v0.0.52 | filed | - | - | - | - | a build check | - |
+| 2026-10-26 | v0.0.52-dev1 | noticed | 2026_10_26_v0.0.52-dev1_dev1-try8_9d4c05f7 | - | - | - | test | - |
+| 2026-11-09 10:21 +0200 | v0.0.63-dev2 | seen again | - | - | - | - | - | Seen again in the reuse plan of v0.0.63-dev2 against 2026_11_09_v0.0.63-dev1_full-v0.0.63-dev1_dc356e3: chim-town-seyda and chim-town-vivec_city both refused, because both changed intro-scene/id1/sound/env/lava_layer.wav and 10 more shared ... |
+| 2026-11-09 11:28 +0200 | v0.0.63-dev2 | seen again | - | - | - | - | - | Cause found in the v0.0.63-dev1 records: the two towns did not write the 11 files. |
+| 2026-11-09 11:43 +0200 | v0.0.63-dev1 | seen again | - | - | - | - | - | The reuse plan of the next build against the v0.0.63-dev1 run refuses the records of chim-town-seyda and chim-town-vivec_city: both changed intro-scene/id1/sound/env/lava_layer.wav and ten more files while running side by side, so both ... |
+| 2026-12-04 | v0.0.72-dev2 | fixed | 5fadedf | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-26: reported in v0.0.52-dev1
@@ -59,7 +77,7 @@ _Last updated with AmiWind v0.0.63-dev2 (9 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Reported 3 times before the fix](#reported-3-times-before-the-fix)
 - [Timeline](#timeline)
 - [What happens](#what-happens)
 - [Seen](#seen)
@@ -199,6 +217,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [BUILD-OUTPUTS-NOT-REPRODUCIBLE-33](BUILD-OUTPUTS-NOT-REPRODUCIBLE-33.md): A stage that runs again never matches its old outputs (tool logs, timings, run paths), so every stage after it is rebuilt
 - [BUILD-PASS-KEY-OVERBROAD-36](BUILD-PASS-KEY-OVERBROAD-36.md): Image-pass and unit cache keys changed with code no pass runs: a new function in a shared module and edits to the cache's own key code rekeyed every character head preview twice (Vivec stage A try2 and try3: 275 of 275 recomputed)
 - [BUILD-PASS-KEY-RULE-NO-CARRYOVER-36](BUILD-PASS-KEY-RULE-NO-CARRYOVER-36.md): A pass key rule change carried no entries written by older trees: dev4 recomputed 2,372 optimizer maps and the exterior sky maps with code and outputs identical to dev3
+- [BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72](BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72.md): The player-view stage writes an outer-hull folder outside its declared paths, so a later build cannot reuse its stored output
 - [BUILD-POOL-APPLY-READ-MISS-35](BUILD-POOL-APPLY-READ-MISS-35.md): In a pool-mode build every reused stage was refused as the next reuse source: the reuse step's read of tools/storage_pool.py counted as a stage input
 - [BUILD-POOL-ARG-UNFINGERPRINTED-35](BUILD-POOL-ARG-UNFINGERPRINTED-35.md): The balmora stage was never reusable once the shared storage pool grew past 512 MiB: its --npc-model-pool folder was hashed as an input
 - [BUILD-POOL-READONLY-SCENE-WRITE-35](BUILD-POOL-READONLY-SCENE-WRITE-35.md): A pool-mode resume failed in 17 s: npcs could not rewrite its copy of seyda.bsp (copytree kept the pool's read-only mode)

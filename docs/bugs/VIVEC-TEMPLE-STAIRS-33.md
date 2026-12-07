@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## Reported 3 times before the fix
 
 - Reported with v0.0.36-dev4 at 2026-10-11 05:32 +0300: PERSISTING: whole-city frame vivec_city fails the stair gate on the same refs 428484, 428530, 484457, 484458 (11 of 18 failed flight steps)
 - Reported with v0.0.36-dev5 at 2026-10-11 09:41 +0300: PERSISTING: whole-city Vivec with rooms f6e08fe (dev5), accepted by ID for the dev MiniWind: same refs 428484, 428530, 484457, 484458 (11 flight steps)
@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Fixed, since 11 October 2026, in v0.0.36 |
+| Last checked | 11 October 2026 06:56 UTC, in v0.0.36-dev5, a report |
+| Status reason | Fixed in v0.0.36; no check of the fix is recorded. |
+| Filed | By the developer, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36; the maintainer's approval not recorded; fixed |
 | Where | Vivec Temple frame (vivec_temple): ex_v_palace_steps_01, ex_vivec_hfq_01, ex_vivec_hfq_04 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.36 |
 | Severity | medium: Flights the player climbs in the original are blocked; the Temple frame cannot pass its stair gate until repaired. |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 | CHIM | Stairs and collision on CHIM worlds ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source 2a5bd0e, engine 2a5bd0e, CHIM world 2a5bd0e |
@@ -33,6 +40,17 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-09 | v0.0.33-dev | noticed | source | - | - | - | developer | - |
+| 2026-10-10 | v0.0.35 | filed | - | - | - | - | the developer | - |
+| 2026-10-11 | v0.0.36 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| 2026-10-11 05:32 +0300 | v0.0.36-dev4 | seen again | - | - | - | - | - | PERSISTING: whole-city frame vivec_city fails the stair gate on the same refs 428484, 428530, 484457, 484458 (11 of 18 failed flight steps) |
+| 2026-10-11 09:41 +0300 | v0.0.36-dev5 | seen again | - | - | - | - | - | PERSISTING: whole-city Vivec with rooms f6e08fe (dev5), accepted by ID for the dev MiniWind: same refs 428484, 428530, 484457, 484458 (11 flight steps) |
+| 2026-10-11 09:56 +0300 | v0.0.36-dev5 | seen again | - | - | - | - | - | maintainer order: fix for rc1 |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -49,7 +67,7 @@ _Last updated with AmiWind v0.0.43-dev3 (18 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Reported 3 times before the fix](#reported-3-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 9 October 2026](#status-9-october-2026)
 - [Symptom](#symptom)

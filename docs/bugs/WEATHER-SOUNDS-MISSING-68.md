@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 28 November 2026, in v0.0.68-dev10 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 28 November 2026, in v0.0.68-dev10, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.68-dev10 (3 releases); the last look: first noticed, 28 November 2026. Its last fix step: fixed in source, v0.0.70-dev4 (b2a9d08a), 29 November 2026. |
+| Filed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1 |
+| Closed | Not closed |
 | Where | the engine's weather and sound; the builder stages no weather sound |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 28 November 2026, in v0.0.68-dev10 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev10 (last seen) |
 | Severity | low: a missing part of the original's atmosphere outdoors; play is not stopped |
 | Family | Music and sound (`audio`) |
+| Feature | Weather (`weather`) |
 | Playtest version | v0.0.69 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

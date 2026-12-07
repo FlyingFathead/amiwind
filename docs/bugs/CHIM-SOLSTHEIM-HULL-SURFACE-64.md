@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 10 November 2026, in v0.0.64-dev1 |
+| Status | Fixed, since 10 November 2026, in v0.0.64-dev3 |
+| Last checked | 10 November 2026, in v0.0.64-dev1, a report (time not recorded) |
+| Status reason | Fixed in v0.0.64-dev2; no check of the fix is recorded. |
+| Filed | By a build check, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
+| Closed | By someone not recorded, on 10 November 2026, time not recorded, in v0.0.64-dev3; the maintainer's approval not recorded; fixed |
 | Where | tools/chim/build.py hull_surface_gate; config/collision-hull-surface.json |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 November 2026, in v0.0.64-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.64-dev2 |
 | Severity | medium: blocks every Solstheim frame build; the fix is table rows |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Tribunal and Bloodmoon (`expansions`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_11_10_v0.0.64-dev1_chim-sol-test_m23p20 |
 | From commit | source 25fc5de, engine unknown, CHIM world 25fc5de |

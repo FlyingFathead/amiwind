@@ -24,14 +24,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 31 October 2026, in v0.0.57-dev5 |
+| Status | Open, since 31 October 2026, in v0.0.57-dev5 |
+| Last checked | 5 December 2026 00:01 UTC, in v0.0.72-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 5 December 2026, in v0.0.72-dev4. |
+| Filed | By a build check, on 31 October 2026, time not recorded, in v0.0.57 |
+| Closed | Not closed |
 | Where | perf guard (build_resident rows of the chim-town stages) on a loaded machine |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 31 October 2026, in v0.0.57-dev5 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.57 (last seen) |
 | Severity | medium: a false perf-guard failure on a build whose code did not change; it can hold a delivery |
 | Family | Build speed (`build-speed`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | v0.0.57-dev5 full build 095612e9 |
 | From commit | source 095612e, engine 095612e, CHIM world 095612e |
 | CHIM engine version | CHIM 0.2.2, engine 095612e, world format unknown |
@@ -43,6 +50,26 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-31 | v0.0.57 | filed | - | - | - | - | a build check | - |
+| 2026-10-31 | v0.0.57-dev5 | noticed | v0.0.57-dev5 full build 095612e9 | - | - | - | build | - |
+| 2026-10-31 03:46 +0200 | v0.0.57 | seen again | - | - | - | - | - | v0.0.57 release image run 2026_10_31_v0.0.57_full-v0.0.57-release_7ff625e: every stage passed, the perf guard failed the same two: chim-town-balmora build_resident 86 s, was 52 s (+65 %); chim-town-vivec_city 98 s, was 62 s (+57 %), same ... |
+| 2026-10-31 16:50 +0200 | v0.0.58-dev1 | seen again | - | - | - | - | - | v0.0.58-dev1 build 2026_10_31_v0.0.58-dev1_full-v0.0.58-dev1_3d610fa: every stage passed, the perf guard failed the same two: chim-town-balmora build_resident 101 s, was 52 s (+93 %); chim-town-vivec_city 118 s, was 62 s (+89 %), same ... |
+| 2026-11-01 | v0.0.59-dev1 | seen again | - | - | - | - | - | Seen again on the v0.0.59-dev1 full build: the same two resident sections failed the performance check (chim-town-balmora wall time 107 s against 52 s with the same 15 units; chim-town-vivec_city CPU per unit 35.3 s against 7.1 s with the ... |
+| 2026-11-01 04:34 +0200 | v0.0.58-dev3 | seen again | - | - | - | - | - | Seen again in the v0.0.58 test image build of 6679573 (2026-11-01): the perf guard failed chim-town-vivec_city parallel map build_resident at 32.9 s CPU per unit against a 7.1 s baseline with the same 39 units, while a gate ran beside the ... |
+| 2026-11-02 | v0.0.59-dev5 | seen again | - | - | - | - | - | PERSISTING on a quiet machine: v0.0.59-dev5 (f08583e0) chim-town-vivec_city build_resident 26.3 s CPU per unit against the baseline 7.1 s (+268 %, the same 39 units); dev4 26.6 s, so dev4 to dev5 unchanged. |
+| 2026-11-02 | v0.0.59-dev5 | seen again | - | - | - | - | - | Cause found (quiet machine): since skeletal actors became the default, every worker process builds the shared animation table again, about 18 s of CPU per table (the beast table too); a Vivec resident bake itself is 3 to 6 s. |
+| 2026-11-06 | v0.0.61-dev2 | seen again | - | - | - | - | - | Seen again in the v0.0.61-dev2 full build: chim-town-vivec_city, parallel map build_resident, 11.9 s of CPU per unit against 7.1 s (+66 %) with the same 39 units, at 7.34 cores against the baseline 5.90; the only perf guard failure of the ... |
+| 2026-11-10 16:37 +0200 | v0.0.64-dev3 | seen again | - | - | - | - | - | Seen again on the v0.0.64-dev3 full build 2026_11_10_v0.0.64-dev3_full-v0.0.64-dev3_bf2743f (commit bf2743fa): every stage passed, the perf guard failed the same two build_resident sections. |
+| 2026-11-11 01:51 +0200 | v0.0.64-dev4 | seen again | - | - | - | - | - | v0.0.64-dev4 full build: chim-town-vivec_city build_resident took 146.1 s against 7.1 s before with the same 39 units, compared by CPU time per unit, so not a busy machine. |
+| 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again in the v0.0.67-dev2 build of 0d6f7ab7: the perf guard failed chim-town-balmora build_resident (15 units, 100.3 s of CPU per unit against 18.1 s, on 9.0 cores) and chim-town-vivec_city build_resident (39 units, 122.5 s against ... |
+| 2026-11-18 22:20 +0200 | v0.0.67-dev3 | seen again | - | - | - | - | - | Seen again on the v0.0.67-dev3 line test build: the perf guard failed chim-town-balmora build_resident (15 units, 392 s wall against 52 s, 5.96 cores) and chim-town-vivec_city build_resident (39 units, 136.3 s CPU per unit against 7.1 s ... |
+| 2026-12-04 19:41 +0200 | v0.0.72-dev3 | seen again | - | - | - | - | - | The perf guard again failed the Vivec City town residents step (39 residents at about 144 seconds of processor time each against a recorded 7 seconds); the build's outputs were valid and delivery continued. |
+| 2026-12-05 02:01 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | Seen again on a development build: the resident bake of the Balmora town stage ran 286 s against a baseline of 52 s with the same units, while other work shared the machine; the image itself was complete. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -147,6 +174,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-ACTOR-CENSUS-ALLOW-LATE-69](BUILD-ACTOR-CENSUS-ALLOW-LATE-69.md): A wrong allowance of the placed actor census stops a build only in its last stage, after the world stages
 - [BUILD-ACTOR-LIBRARY-SHARE-RACE-67](BUILD-ACTOR-LIBRARY-SHARE-RACE-67.md): The actor library stage's two pools wrote their worker share through one temporary file name: a write found its file gone
 - [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running
+- [BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72](BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72.md): The actor library waits for world stages that only replay cached work, because its reused town stages wait for other stages to rewrite their files
 - [BUILD-AGA-AT-TEXT-LIMIT-60](BUILD-AGA-AT-TEXT-LIMIT-60.md): tools/build_aga.py is 7 bytes under the release text size limit: the next change to it fails the gate unless a stage is split out
 - [BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68](BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68.md): A scene palette change re-bakes every Balmora interior room and resident although about half the rooms and all residents come out byte for byte the same
 - [BUILD-BODY-BAKE-SLOWER-44](BUILD-BODY-BAKE-SLOWER-44.md): The image step's player body bake ran 42 % slower than its baseline with the same 40 bodies
@@ -246,6 +274,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)
 - [BUILD-PLAYER-VIEW-UNITS-REKEYED-66](BUILD-PLAYER-VIEW-UNITS-REKEYED-66.md): The layer-view unit keys re-keyed every player view unit: the first dev2 build baked all 80 again
@@ -278,6 +307,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-REUSE-STOP-WHOLE-STAGE-64](BUILD-REUSE-STOP-WHOLE-STAGE-64.md): The reuse preflight lets a long stage run again in full without a stop when its key changed
 - [BUILD-REUSE-TMP-UNDECLARED-33](BUILD-REUSE-TMP-UNDECLARED-33.md): A stage that runs while a reused stage is copied becomes non-reusable
 - [BUILD-REUSE-VERIFY-DISK-48](BUILD-REUSE-VERIFY-DISK-48.md): Reusing the chim stage reads and hashes all 9.35 GB of its outputs again: 78 s at 1.7 of 11 cores, counted as an underused stage
+- [BUILD-REUSE-VERIFY-UNDER-CORES-72](BUILD-REUSE-VERIFY-UNDER-CORES-72.md): Taking over a large reused stage checks its 12.7 GB of stored files on 8 threads and about 1.5 cores, holding the build for about 5 minutes
 - [BUILD-ROOM-ACTOR-KEY-SWITCH-64](BUILD-ROOM-ACTOR-KEY-SWITCH-64.md): The image step fitted all 2,342 room residents again: the room-actor cache key moved and the reuse preflight did not see that cache
 - [BUILD-ROOM-BATCHES-UNDERUSED-54](BUILD-ROOM-BATCHES-UNDERUSED-54.md): The chim-room-batches stage ran 43.5 minutes at 9 of 24 cores in the v0.0.54-dev2 full build
 - [BUILD-ROOM-MODELS-WHOLE-PACKS-70](BUILD-ROOM-MODELS-WHOLE-PACKS-70.md): The builder takes a CHIM room's models out of whole packs: one pass over a full image's rooms reads about 300 GB for a few megabytes
@@ -331,6 +361,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [GC-RUN-WALK-ONE-CORE-68](GC-RUN-WALK-ONE-CORE-68.md): The garbage collector walks the run folders one after another on one core (about six minutes on a large build volume)
 - [GUARD-TORCH-SCRATCH-SERIAL-67](GUARD-TORCH-SCRATCH-SERIAL-67.md): From scratch, the guard torch step bakes the six boat guard models one after another only to skip every one of them
 - [HARVEST-CHIM-COVERAGE-ONE-AREA-48](HARVEST-CHIM-COVERAGE-ONE-AREA-48.md): The image step harvest coverage check failed on every CHIM world of one area (every MiniWind sandbox of one town)
+- [HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72](HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72.md): The build cannot bake the Heart of Lorkhan when its table runs at 24 frames a second: its idle is longer than a group can take
 - [IMAGE-BIGGER-THAN-ORIGINAL-62](IMAGE-BIGGER-THAN-ORIGINAL-62.md): The game image (3,022 MB in v0.0.62) is bigger than the original game data it is made from (1.93 GB)
 - [IMAGE-FORMAT-EFFECTS-AWE-66](IMAGE-FORMAT-EFFECTS-AWE-66.md): The image step's format check did not know the active-effect icon file, and stopped the build at its end
 - [IMAGE-GUARD-TORCHES-SLOW-66](IMAGE-GUARD-TORCHES-SLOW-66.md): The image step's torch guards bake took 3.4 times as long, and the step ran on under half its cores

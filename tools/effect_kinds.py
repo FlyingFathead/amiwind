@@ -19,6 +19,11 @@ The three looks (engine aw_efx.h AW_EFX_PLUME .. AW_EFX_RISING):
   RISING  bubbles: the system's live bubbles, each rising its life and growing as the original's (grow over 6.67 s,
           longer than the 4.33 s life: a bubble never reaches its full size), one small sprite each.
 
+The sparkle (kind 6, FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72) is a plume chosen by its model (MODEL_KINDS), whose
+systems pulse: births only in an emit window of a looping controller, each particle pulled toward a point. A steady
+snapshot cannot show that, so its frames are moments of one cycle (bake_cycle: CYCLES frames at their rate, the
+particles' paths integrated with the point gravities).
+
     python3 tools/effect_kinds.py measure --data-files DIR [--json OUT]
     python3 tools/effect_kinds.py table --data-files DIR --palette LMP --out FILE [--json OUT]
 
@@ -61,9 +66,22 @@ MEASURED = re.compile(EFFECT_ACTIVATOR.pattern[:-1] + '|spray|smoke)')
 
 # The kinds (engine aw_efx.h AW_EFX_MIST .. AW_EFX_BUBBLES). The kind of a model is the activator's own word first, then
 # its particle texture's (particle_emitters.kind_of): a waterfall's mist is mist.
-KINDS = {'mist': 1, 'spray': 2, 'steam': 3, 'smoke': 4, 'bubbles': 5}
+KINDS = {'mist': 1, 'spray': 2, 'steam': 3, 'smoke': 4, 'bubbles': 5, 'sparkle': 6}
 ID_KINDS = (('bubble', 'bubbles'), ('mist', 'mist'), ('spray', 'spray'), ('steam', 'steam'), ('smoke', 'smoke'))
 LOOKS = {'plume': 1, 'puffs': 2, 'rising': 3}
+# The kinds chosen by MODEL before the id's word (FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72): an activator whose id names
+# no effect, so the room converter keeps it as scenery (its 12-triangle box), and whose particles nothing else draws.
+# i/active_dag_port10.nif is 'dagoth ur death sparkles' in Dagoth Ur, Facility Cavern (one placement): two
+# NiRotatingParticles systems 64 units apart, each pulled toward the other's emitter by a point gravity (force 450),
+# 75 births a second for the first 1.667 s of a 3.333 s cycle, life 3.333 s, additive tx_alpha_heart00 and tx_flare
+# (read from the masters 5 December 2026). tools/chim/room_effects.py MODEL_KINDS is the same map.
+MODEL_KINDS = {'i/active_dag_port10.nif': 'sparkle'}
+# The kinds baked over their systems' own cycle (bake_cycle), not as a steady state: frames over one cycle, their rate
+# and the frames' longer side in texels (10 frames at 3 a second: the sparkle's 3.333 s cycle exactly; 40 texels, a
+# 25 x 40 frame for its 139 x 221 unit stream: 10 KB of the table's resident 64 KB for its one placement, where the
+# plumes' 64 made 38 x 61 frames and 23 KB, measured on the game data 5 December 2026).
+CYCLES = {'sparkle': (10, 3, 40)}
+CYCLE_STEP = 1 / 60              # the cycle's integration step (seconds)
 
 # The design of each kind: the model it is made from (the kind's most placed model of that look; the water spray's
 # only one), and its look. One design per kind; every placement of the kind is drawn with it.
@@ -73,6 +91,7 @@ DESIGNS = (
     ('steam', 'x/ex_volcano_steam.nif', 'puffs'),         # 217 placed
     ('smoke', 'chimney_smoke02.nif', 'puffs'),            # the smoke table's chimneys (tx_smokealpha00a: smoke.spr)
     ('bubbles', 'f/active_bubbles00.nif', 'rising'),      # 94 placed, all in rooms
+    ('sparkle', 'i/active_dag_port10.nif', 'plume'),      # 1 placed: Dagoth Ur, Facility Cavern (MODEL_KINDS)
 )
 PUFFS = 3                        # the smoke's puffs a emitter (engine aw_atmos.c SMOKE_PUFFS)
 PLUME_FPS = 5                    # the plume's frames a second (the glow's, aw_atmos.c GLOW_FPS)
@@ -125,9 +144,13 @@ CELL = 8192.0
 EFX_CONFIG = ('aw_efx 1', 'aw_efx_rule 1', 'aw_efx_range 2048', 'aw_efx_pixels 6000')
 
 
-def kind_of(object_id, systems):
-    """The effect kind of an activator by its id, else by the first of its particle systems' textures that names a kind
-    (a bubble texture is the bubbles kind); None for neither. tools/chim/room_effects.py kind_of is the same rule."""
+def kind_of(object_id, systems, model=None):
+    """The effect kind of an activator by its MODEL (MODEL_KINDS), else its id, else by the first of its particle
+    systems' textures that names a kind (a bubble texture is the bubbles kind); None for none.
+    tools/chim/room_effects.py kind_of is the same rule."""
+    by_model = MODEL_KINDS.get((model or '').replace('\\', '/').casefold())
+    if by_model:
+        return by_model
     low = (object_id or '').casefold()
     for word, kind in ID_KINDS:
         if word in low:
@@ -215,9 +238,11 @@ def measure(data_files):
                 continue
             object_id = ref.get('id', '').casefold()
             obj = objects.get(object_id)
-            if not obj or obj['type'] != 'ACTI' or not MEASURED.search(object_id):
+            if not obj or obj['type'] != 'ACTI':
                 continue
             model = obj['model'].replace('\\', '/').casefold()
+            if not MEASURED.search(object_id) and model not in MODEL_KINDS:
+                continue
             placed[model][side] += 1
             ids[model].add(object_id)
     models, by_kind = [], defaultdict(Counter)
@@ -230,9 +255,9 @@ def measure(data_files):
             entry['triangles'], entry['shapes'] = drawn_triangles(raw, N)
             entry['nif_bytes'] = len(raw)
             entry['systems'] = [system_numbers(s) for s in systems]
-            entry['kind'] = kind_of(entry['ids'][0], systems) if entry['ids'] else None
+            entry['kind'] = kind_of(entry['ids'][0], systems, model) if entry['ids'] else None
         else:
-            entry['kind'] = kind_of(entry['ids'][0], []) if entry['ids'] else None
+            entry['kind'] = kind_of(entry['ids'][0], [], model) if entry['ids'] else None
         models.append(entry)
         key = entry['kind'] or ('drawn model' if entry.get('triangles') else 'other')
         by_kind[key]['models'] += 1
@@ -249,12 +274,21 @@ def bake_plume(systems, textures, palette, seed):
     ghostfence_effects.bake, with every system of the model in one picture, each particle in its own system's texture,
     seen along the narrowest horizontal axis, its coverage dithered (the 8-bit view has no blending). An additive
     system is covered like the others (the mist and the spray are not additive)."""
-    import numpy as np
-    from PIL import Image
-    from ghostfence_effects import (BAYER4, GLOW_FRAMES, GLOW_SNAPSHOTS, GLOW_SPRITE_SIZE, _nearest, snapshot)
+    from ghostfence_effects import GLOW_FRAMES, GLOW_SNAPSHOTS, snapshot
     snaps = [[[(p, r, c, k) for k, sy in enumerate(systems)
                for p, r, c in snapshot(sy, random.Random(seed * 1000 + k * 100 + f * 10 + s))]
               for s in range(GLOW_SNAPSHOTS)] for f in range(GLOW_FRAMES)]
+    return plume_picture(snaps, textures, palette)
+
+
+def plume_picture(snaps, textures, palette, side=None):
+    """bake_plume's picture of SNAPS ([frame][snapshot][(position, radius, rgba, system)], GLOW_SNAPSHOTS snapshots a
+    frame, each a share of the frame's cover) as bake_plume returns it, SIDE texels along its longer side
+    (GLOW_SPRITE_SIZE when None)."""
+    import numpy as np
+    from PIL import Image
+    from ghostfence_effects import BAYER4, GLOW_SNAPSHOTS, GLOW_SPRITE_SIZE, _nearest
+    GLOW_SPRITE_SIZE = side or GLOW_SPRITE_SIZE     # noqa: N806 (the glow's name, this picture's side)
     allp = np.array([p for frame in snaps for snap in frame for p, _, _, _ in snap])
     radius = max(r for frame in snaps for snap in frame for _, r, _, _ in snap)
     flat = allp[:, :2] - allp[:, :2].mean(axis=0)
@@ -312,6 +346,128 @@ def bake_plume(systems, textures, palette, seed):
     cut = [(int(xb - xa), int(yb - ya), f[ya:yb, xa:xb].tobytes()) for f in frames]
     return {'frames': cut, 'centre': [float(v) for v in centre], 'width': float(du * (xb - xa)),
             'height': float(dz * (yb - ya)), 'visible': visible, 'particles': len(snaps[0][0])}
+
+
+def cycle_numbers(raw, N):
+    """[{...}] of every particle system of a NIF in tools/ghostfence_effects.py particle_systems' order (a controller
+    with its emitter and its particles node reached from a root): what the steady-state snapshot leaves out, read from
+    the controller and its modifiers: 'cycle' (the controller's start and stop time: its time loops over them, OpenMW
+    nifosg controller.cpp, flags 0x8 active, cycle type 0 loop), 'emit' (its emit start and stop time: births only in that
+    window of each cycle) and 'points' [(force, (x, y, z) in the particles node's frame)] of its point gravities
+    (NiGravity type 1: OpenMW particle.cpp GravityAffector, the velocity changes by the unit vector toward the point x
+    force x 1.6 x dt, whatever the distance)."""
+    data = N.Data()
+    data.read(io.BytesIO(raw))
+    reached = set()
+
+    def walk(node):
+        if node is None or id(node) in reached or not isinstance(node, N.NiAVObject):
+            return
+        reached.add(id(node))
+        for child in getattr(node, 'children', None) or []:
+            walk(child)
+    for root in data.roots:
+        walk(root)
+    out = []
+    for block in data.blocks:
+        if type(block).__name__ != 'NiParticleSystemController':
+            continue
+        if block.emitter is None or block.target is None or id(block.emitter) not in reached or \
+                id(block.target) not in reached:
+            continue
+        points, modifier = [], block.particle_extra
+        while modifier is not None:
+            if type(modifier).__name__ == 'NiGravity' and int(modifier.type) != 0:
+                points.append((float(modifier.force), _vec3(modifier.position)))
+            modifier = modifier.next_modifier
+        out.append({'cycle': (float(block.start_time), float(block.stop_time)),
+                    'emit': (float(block.emit_start_time), float(block.emit_stop_time)), 'points': points})
+    return out
+
+
+def _vec3(v):
+    return (float(v.x), float(v.y), float(v.z))
+
+
+def cycle_paths(system, extra, rng, step=CYCLE_STEP):
+    """One cycle of SYSTEM's particles (ghostfence_effects.particle_systems) with EXTRA (cycle_numbers): [(birth time,
+    life, positions [steps x 3] every STEP seconds from the birth, model frame)], each particle born at the system's
+    birth rate within the emit window of the cycle, thrown as the snapshot throws it (direction within the cones,
+    speed, the start box), moved by the winds and pulled toward each point gravity (the point in the particles node's
+    frame, model frame through its matrix), integrated every STEP (OpenMW moves a particle by its velocity each frame)."""
+    import numpy as np
+    from ghostfence_effects import GRAVITY_GAIN
+    emitter, particles = system['emitter'], system['particles']
+    start, stop = extra['emit']
+    period = extra['cycle'][1] - extra['cycle'][0]
+    births = int(math.floor(max(0.0, min(stop, extra['cycle'][1]) - start) * system['rate'] + 1e-6))
+    wind = np.zeros(3)
+    for force, direction in system['winds']:
+        d = np.array(direction) @ particles[:3, :3]
+        n = float(np.linalg.norm(d))
+        if n > 0:
+            wind += d / n * force * GRAVITY_GAIN
+    points = [(force * GRAVITY_GAIN, np.append(np.array(p), 1.0) @ particles) for force, p in extra['points']]
+    vdir, vang = system['vertical']
+    hdir, hang = system['horizontal']
+    low, high = system['speed'] - system['speed_random'] / 2, system['speed'] + system['speed_random'] / 2
+    out = []
+    for i in range(births):
+        birth = start + i / system['rate']
+        life = max(1e-3, system['lifetime'] + system['lifetime_random'] * rng.random())
+        h = hdir + hang * (2 * rng.random() - 1)
+        v = vdir + vang * (2 * rng.random() - 1)
+        direction = np.array((math.sin(v) * math.cos(h), math.sin(v) * math.sin(h), math.cos(v))) @ emitter[:3, :3]
+        velocity = direction * (low + (high - low) * rng.random())
+        position = emitter[3, :3] + np.array([(rng.random() - 0.5) * d for d in system['box']]) @ emitter[:3, :3]
+        path = []
+        for _ in range(int(math.ceil(min(life, 3 * period) / step)) + 1):
+            path.append(position.copy())
+            pull = wind.copy()
+            for force, at in points:
+                d = at[:3] - position
+                n = float(np.linalg.norm(d))
+                if n > 1e-6:
+                    pull += d / n * force
+            velocity = velocity + pull * step
+            position = position + velocity * step
+        out.append((birth, life, np.array(path)))
+    return out
+
+
+def bake_cycle(systems, extras, textures, palette, seed, frames, period, side=None):
+    """The plume of a model whose systems pulse (an emit window within a looping controller, point gravities: the
+    sparkle) as FRAMES moments of one cycle of PERIOD seconds, each moment's picture the share of GLOW_SNAPSHOTS
+    instants across its own span (as bake_plume's frames): every particle alive at the instant, from this cycle or the
+    two before (a life can outlast its cycle), at its age's place, size (grow and fade) and colour; bake_plume's
+    picture otherwise (plume_picture)."""
+    from ghostfence_effects import GLOW_SNAPSHOTS, colour_at
+    paths = [cycle_paths(sy, ex, random.Random(seed * 1000 + k * 100)) for k, (sy, ex) in enumerate(zip(systems, extras))]
+    snaps = []
+    for f in range(frames):
+        frame = []
+        for s in range(GLOW_SNAPSHOTS):
+            t = (f + (s + 0.5) / GLOW_SNAPSHOTS) * period / frames
+            snap = []
+            for k, (sy, born) in enumerate(zip(systems, paths)):
+                for birth, life, path in born:
+                    for back in range(3):
+                        age = t - birth + back * period
+                        if not 0 <= age < life:
+                            continue
+                        size = sy['size']
+                        if sy['grow'] > 0 and age < sy['grow']:
+                            size *= age / sy['grow']
+                        if sy['fade'] > 0 and life - age < sy['fade']:
+                            size *= (life - age) / sy['fade']
+                        if size > 0:
+                            snap.append((path[min(len(path) - 1, int(age / CYCLE_STEP))], size,
+                                         colour_at(sy['colours'], age / life), k))
+            frame.append(snap)
+        snaps.append(frame)
+    out = plume_picture(snaps, textures, palette, side)
+    out['period'] = period
+    return out
 
 
 def sprite_frames(raw):
@@ -373,7 +529,19 @@ def design(kind, model, look, raw, N, files, data_files, palette):
          'additive': bool(first['additive']), 'rate': first['rate'], 'life': first['lifetime'],
          'rise': first['speed'] * first['lifetime'], 'grow': first['grow'], 'direction': emitter_direction(first),
          'centre': [0.0, 0.0, 0.0], 'systems': len(systems), 'fps': 0}
-    if look == 'plume':
+    if look == 'plume' and kind in CYCLES:
+        count, fps, side = CYCLES[kind]
+        extras = cycle_numbers(raw, N)
+        if len(extras) != len(systems):
+            return None
+        cycle = extras[0]['cycle']
+        b = bake_cycle(systems, extras, [_texture_rgba(files, s['texture']) for s in systems], palette, KINDS[kind],
+                       count, cycle[1] - cycle[0], side)
+        frames = b['frames']
+        d.update(width=b['width'], height=b['height'], centre=b['centre'], count=1, fps=fps,
+                 visible_texels=b['visible'], particles=b['particles'], period=b['period'],
+                 point_gravities=sum(len(e['points']) for e in extras), emit=list(extras[0]['emit']))
+    elif look == 'plume':
         b = bake_plume(systems, [_texture_rgba(files, s['texture']) for s in systems], palette, KINDS[kind])
         frames = b['frames']
         d.update(width=b['width'], height=b['height'], centre=b['centre'], count=1, fps=PLUME_FPS,

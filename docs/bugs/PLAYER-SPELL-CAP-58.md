@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 31 October 2026, in v0.0.58-dev1 |
+| Status | Unknown (stale), since 6 November 2026, in v0.0.61 |
+| Last checked | 31 October 2026, in v0.0.58-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.58-dev1 (13 releases); the last look: first noticed, 31 October 2026. |
+| Filed | By the maintainer, on 31 October 2026, time not recorded, in v0.0.58-dev2 |
+| Closed | Not closed |
 | Where | aw_actorstate.h AW_ACTOR_SPELLS (8 per actor record) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 31 October 2026, in v0.0.58-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.58-dev1 (last seen) |
 | Severity | medium: the original lets the player buy any number of spells |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Spell effects (`spell-effects`) |
 | Playtest version | gate 5030 |
 | From commit | source 511b041, engine 511b041, CHIM world 511b041 |
 | CHIM engine version | CHIM 0.2.2, engine 511b041, world format unknown |

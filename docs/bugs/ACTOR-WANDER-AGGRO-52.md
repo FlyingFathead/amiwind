@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## Reported 3 times before the fix
 
 - Reported with v0.0.54-dev1 at 2026-10-27 17:17 +0200: PERSISTING (27 October 2026, the NPC docs audit): NPCs and creatures still do not wander, idle and aggro by their own record variables.
 - Reported with v0.0.56 at 2026-10-30 03:19 +0200: Seen again in v0.0.56: mud crabs do nothing; hostile creatures do not aggro at their fight distance
@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 26 October 2026, in v0.0.52-dev1 |
+| Status | Fixed, since 10 November 2026, in v0.0.63 |
+| Last checked | 7 November 2026 16:05 UTC, in v0.0.62-dev1, a report |
+| Status reason | Fixed in v0.0.63; no check of the fix is recorded. |
+| Filed | By the maintainer, on 26 October 2026, time not recorded, in v0.0.52 |
+| Closed | By someone not recorded, on 10 November 2026, time not recorded, in v0.0.63; the maintainer's approval not recorded; fixed |
 | Where | tools (the per-actor record), engine aw_combat.c, aw_anim.c, aw_npcpath.c |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 October 2026, in v0.0.52-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.63 |
 | Severity | high: Without it nobody attacks on sight (hostile creatures, Dagoth Ur) and every NPC idles the same way |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Wander, idle and travel (`npc-ai`) |
 | Playtest version | v0.0.52-dev-source-cdb66e02 |
 | From commit | source cdb66e0, engine cdb66e0, CHIM world cdb66e0 |
 | CHIM engine version | CHIM 0.2.2, engine cdb66e0, world format 0.13 |
@@ -32,6 +39,17 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-26 | v0.0.52 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-26 | v0.0.52-dev1 | noticed | v0.0.52-dev-source-cdb66e02 | - | - | - | maintainer | - |
+| 2026-10-27 17:17 +0200 | v0.0.54-dev1 | seen again | - | - | - | - | - | PERSISTING (27 October 2026, the NPC docs audit): NPCs and creatures still do not wander, idle and aggro by their own record variables. |
+| 2026-10-30 03:19 +0200 | v0.0.56 | seen again | - | - | - | - | - | Seen again in v0.0.56: mud crabs do nothing; hostile creatures do not aggro at their fight distance |
+| 2026-11-07 18:05 +0200 | v0.0.62-dev1 | seen again | - | - | - | - | - | Seen in v0.0.62-dev1: in the Andrano Ancestral Tomb an ancestor ghost appears (room creatures are new in this build) but never attacks or reacts to the player. |
+| 2026-11-10 | v0.0.63 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -47,7 +65,7 @@ _Last updated with AmiWind v0.0.57-dev1 (30 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Reported 3 times before the fix](#reported-3-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 30 October 2026](#status-30-october-2026)
 - [Symptom](#symptom)

@@ -3,6 +3,102 @@
   "title": "AmiWind bug register",
   "description": "docs/bugs/bugs.json: one object per bug. docs/BUGS.md, the fact table and category section of every report page and the families table in docs/bugs/README.md are generated from it by tools/bug_register.py; tests/test_bug_tracker.py enforces these rules, including that bugs found from v0.0.30 on (ID suffix 30 or higher) carry every fact field, that duplicate_of and related name registered IDs, and that related links go both ways and stay outside the family. Optional chim (CHIM part) and build (the build it was found in) are checked by the same test; CHIM bugs are listed on docs/bugs/CHIM_TRACKER.md.",
   "type": "array",
+  "$defs": {
+    "map": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "description": "The map the engine loaded, as the debug HUD (dbg hud on) shows it; its name belongs in where.",
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9_][a-z0-9_-]{0,63}$", "description": "The internal map id (seyda, ri71c3339d8b)."},
+        "type": {"enum": ["interior", "exterior"]},
+        "game": {"enum": ["base", "tribunal", "bloodmoon"], "description": "The base game, Tribunal or Bloodmoon."},
+        "file": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./-]{0,199}$", "description": "The map file."}
+      }
+    },
+    "coordinates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source"],
+      "minProperties": 2,
+      "description": "What exactly was looked at, as the debug HUD shows it; never guessed (the page says not recorded without it).",
+      "properties": {
+        "global_xyz": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+        "local_xyz": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}, "description": "The position inside the cell. Insert if applicable / available."},
+        "heading": {"type": "integer", "minimum": 0, "maximum": 359, "description": "The camera's compass heading (yaw). Insert if applicable / available."},
+        "pitch": {"type": "integer", "minimum": -90, "maximum": 90, "description": "The camera's tilt (P:). Insert if applicable / available."},
+        "cell": {"type": "string", "description": "The exterior cell (x,y) or the interior."},
+        "region": {"type": "string", "description": "The region the HUD names. Insert if applicable / available."},
+        "aim": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "description": "The object aimed at: its game name, record id and reference.",
+          "properties": {"name": {"type": "string"}, "record": {"type": "string"}, "ref": {"type": ["string", "integer"]}}
+        },
+        "source": {"enum": ["hud", "console", "save", "session", "journey"], "description": "Where the numbers came from: a picture's debug HUD, the console, a save, a session report, a journey report."}
+      }
+    },
+    "clicked_on": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What was left-clicked in the debug HUD's inspect mode, with its pinned lines copied whole. Insert if applicable / available: not always there, never invented. The Clicked on row follows Coordinates (the record id and the game name lead, then the reference, the entity, the model and the position) and the Sightings table has a Clicked on column.",
+      "properties": {
+        "record": {"type": "string", "maxLength": 64, "description": "The record (object) id."},
+        "name": {"type": "string", "maxLength": 120, "description": "The game name."},
+        "ref": {"type": ["string", "integer"], "description": "The reference number."},
+        "entity": {"type": "string", "maxLength": 120, "description": "The entity id."},
+        "model": {"type": "string", "maxLength": 200, "description": "The model."},
+        "position": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}, "description": "Its position, x y z."},
+        "lines": {"type": "array", "minItems": 1, "maxItems": 10, "items": {"type": "string", "maxLength": 128}, "description": "The pinned inspect lines as the HUD shows them, one line each, without | or `."}
+      }
+    },
+    "role": {
+      "enum": ["maintainer", "developer", "worker", "build-check", "tester", "not-recorded"],
+      "description": "Who, as a role, never a name: the maintainer, the developer, a worker, a build check, a tester; not-recorded only in a record filled from older data."
+    },
+    "record_at": {
+      "type": "string",
+      "pattern": "^(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}Z|\\d{4}-\\d{2}-\\d{2}|unknown)$",
+      "description": "When, in UTC: YYYY-MM-DDTHH:MMZ, written by the tool at the change; a date alone (time not recorded) or unknown only in a record filled from older data."
+    },
+    "record_version": {
+      "type": "string",
+      "pattern": "^(v\\d+\\.\\d+\\.\\d+(-[a-z]+\\d*)?|unknown)$"
+    },
+    "record_source": {
+      "enum": ["register history", "closure step", "report facts", "regressions list", "history line"],
+      "description": "Only in a record filled by tools/bug_register.py backfill-since: where its values came from."
+    },
+    "closing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["by", "at", "version", "approved", "why"],
+      "description": "One closing: who closed the entry, when, in which version, whether the maintainer approved it and why. Written by the tool at the change (set --state fixed or closed); a closing by the maintainer is approved by him.",
+      "properties": {
+        "n": {"type": "integer", "minimum": 1, "description": "closed_history only: the number of the closing, 1, 2, 3 ..."},
+        "by": {"$ref": "#/$defs/role"},
+        "at": {"$ref": "#/$defs/record_at"},
+        "version": {"$ref": "#/$defs/record_version"},
+        "approved": {"enum": ["yes", "no", "not-asked", "not-recorded"], "description": "Whether the maintainer approved the closing; not-recorded only in a record filled from older data."},
+        "why": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "description": "The explanation: fixed (the state fixed), or for the state closed not-a-bug, duplicate (of names the original), superseded (of may name what replaced it), outdated, not-recorded.",
+          "properties": {
+            "kind": {"enum": ["fixed", "not-a-bug", "duplicate", "superseded", "outdated", "not-recorded"]},
+            "of": {"type": "string", "description": "duplicate (required) or superseded: a registered ID."},
+            "note": {"type": "string", "maxLength": 600, "description": "One line beside the kind."}
+          }
+        },
+        "commit": {"type": "string", "pattern": "^[0-9a-f]{7,40}$", "description": "The commit of the fix."},
+        "gate": {"type": "integer", "minimum": 1, "description": "The gate that passed the fix."},
+        "source": {"$ref": "#/$defs/record_source"}
+      }
+    }
+  },
   "items": {
     "type": "object",
     "additionalProperties": false,
@@ -13,7 +109,8 @@
       "fixed_in",
       "owner_accepted",
       "status",
-      "report"
+      "report",
+      "filed"
     ],
     "properties": {
       "id": {
@@ -30,7 +127,129 @@
           "fixed",
           "closed"
         ],
-        "description": "fixed = a correction shipped in fixed_in with supporting verification; closed = not a bug, duplicate or superseded (say which in status)."
+        "description": "fixed = a correction shipped in fixed_in with supporting verification; closed = not a bug, a duplicate, superseded or outdated. Both since their closed record. The pages show Open, Fixed, Closed, or for an open bug one of Unknown (stale) (not seen or checked in the last 3 releases), Unknown (cannot reproduce) and Unknown (not enough information) (judged); an Unknown bug is open, never closed, derived when the register is rendered and never stored, and the next sighting makes it Open again: docs/bugs/README.md \"Status\"."
+      },
+      "filed": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["by", "at", "version"],
+        "description": "Every entry: who filed it, when and in which version, written by the tool when the entry is added (tools/bug_register.py add; backfill-since for the entries older than the record).",
+        "properties": {
+          "by": {"$ref": "#/$defs/role"},
+          "at": {"$ref": "#/$defs/record_at"},
+          "version": {"$ref": "#/$defs/record_version"},
+          "source": {"$ref": "#/$defs/record_source"}
+        }
+      },
+      "closed": {
+        "$ref": "#/$defs/closing",
+        "description": "Fixed and closed bugs only, required: the closing that put the entry in its state (the Closed row). A reopen moves it into closed_history."
+      },
+      "closed_history": {
+        "type": "array",
+        "minItems": 1,
+        "items": {"$ref": "#/$defs/closing"},
+        "description": "Every earlier closing of an entry that came back, numbered n = 1, 2, 3 ...; append-only: a record is never changed or removed (tools/bug_register.py append-only checks a change against an earlier register)."
+      },
+      "reopenings": {
+        "type": "array",
+        "minItems": 1,
+        "description": "Each time the bug came back after it was fixed or closed (or after the closure steps of a fix, closed internally), numbered n = 1, 2, 3 ... in time order; appended only by tools/bug_register.py reopen; append-only. The page shows a Reopened row, the Regression window row and the Reopened table.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["n", "at", "version", "by", "seen_in", "was", "closing", "window", "what"],
+          "properties": {
+            "n": {"type": "integer", "minimum": 1},
+            "at": {"type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}Z|\\d{4}-\\d{2}-\\d{2})$", "description": "When it was seen again, in UTC; a date alone when the time is not recorded."},
+            "version": {"type": "string", "pattern": "^v\\d+\\.\\d+\\.\\d+(-[a-z]+\\d*)?$", "description": "The version it came back in."},
+            "by": {"$ref": "#/$defs/role"},
+            "seen_in": {"type": "string", "maxLength": 300, "description": "The build or the commit it was seen in."},
+            "was": {"enum": ["fixed", "closed", "closed internally"]},
+            "closing": {"type": ["integer", "null"], "minimum": 1, "description": "The n of the closed_history entry it reopens; null for an entry closed internally or a closing not recorded."},
+            "window": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["closed_version", "closed_commit", "seen_version", "seen_commit"],
+              "description": "The regression window: the cause lies between the closing's commit and the commit it was seen at.",
+              "properties": {
+                "closed_version": {"$ref": "#/$defs/record_version"},
+                "closed_commit": {"type": "string", "pattern": "^([0-9a-f]{7,40}|unknown)$"},
+                "seen_version": {"$ref": "#/$defs/record_version"},
+                "seen_commit": {"type": "string", "pattern": "^([0-9a-f]{7,40}|unknown)$"}
+              }
+            },
+            "what": {"type": "string", "description": "One line: what was seen."},
+            "cause": {"type": "string", "maxLength": 300, "description": "The change that brought it back, when known."},
+            "map": {"$ref": "#/$defs/map"},
+            "coordinates": {"$ref": "#/$defs/coordinates"},
+            "clicked_on": {"$ref": "#/$defs/clicked_on"},
+            "source": {"$ref": "#/$defs/record_source"}
+          }
+        }
+      },
+      "fixed_date": {
+        "type": "string",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+        "description": "Fixed bugs only, optional: the date of the fix commit (the Status row is since the closed record)."
+      },
+      "status_reason": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "at", "version"],
+        "description": "Open bugs only: a judgement, with when and in which version; every other reason is derived from the entry's sightings, checks, closure steps and its closed record.",
+        "properties": {
+          "kind": {"enum": ["reported-not-reproduced", "cannot-reproduce", "not-enough-information"]},
+          "note": {"type": "string", "maxLength": 600, "description": "One line beside the kind."},
+          "at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2} [+-]\\d{4})?$"},
+          "version": {"type": "string", "pattern": "^v\\d+\\.\\d+\\.\\d+(-[a-z]+\\d*)?$"}
+        }
+      },
+      "last_checked": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["at", "version", "how", "seen"],
+        "description": "The newest look at the fault that is not a sighting or a closure step (tools/bug_register.py checked); the Last checked row shows the newest of all looks.",
+        "properties": {
+          "at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2} [+-]\\d{4})?$"},
+          "version": {"type": "string", "pattern": "^v\\d+\\.\\d+\\.\\d+(-[a-z]+\\d*)?$"},
+          "how": {"enum": ["in play", "a test", "a build", "a report"]},
+          "seen": {"type": "boolean", "description": "Whether the fault was seen at this look."},
+          "note": {"type": "string", "maxLength": 600}
+        }
+      },
+      "map": {"$ref": "#/$defs/map"},
+      "coordinates": {"$ref": "#/$defs/coordinates"},
+      "clicked_on": {"$ref": "#/$defs/clicked_on"},
+      "guard": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "description": "What keeps the bug from coming back: the look book pages (tests/lookbook/pages.json) and the tests the REGRESSION markers in the code name; checked both ways and written by tools/bug_register.py backfill-since.",
+        "properties": {
+          "lookbook": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$"}},
+          "tests": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^tests/test[a-z0-9_]*\\.py(::[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?)?$"}}
+        }
+      },
+      "reports": {
+        "type": "array",
+        "minItems": 1,
+        "description": "Each sighting after the first notice (tools/bug_register.py report), in time order; two or more make an open bug persisting.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version", "at"],
+          "properties": {
+            "version": {"type": "string", "pattern": "^v\\d+\\.\\d+\\.\\d+(-[a-z]+\\d*)?$"},
+            "at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2} [+-]\\d{4})?$"},
+            "note": {"type": "string"},
+            "build": {"type": "string", "maxLength": 200},
+            "who": {"enum": ["maintainer", "tester", "developer", "journey", "session", "build", "gate", "test", "review", "audit", "ci", "unknown"]},
+            "map": {"$ref": "#/$defs/map"},
+            "coordinates": {"$ref": "#/$defs/coordinates"},
+            "clicked_on": {"$ref": "#/$defs/clicked_on"}
+          }
+        }
       },
       "fixed_in": {
         "type": [
@@ -130,6 +349,12 @@
         "type": "string",
         "description": "A key from docs/bugs/families.json."
       },
+      "feature": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "maxLength": 48,
+        "description": "The one row of docs/complete-game.json the entry belongs to: a feature's key, a part's key (children) or an outside part's key (tools/complete_game.py areas lists them); tools/bug_register.py refuses a key that names no row. Required for every entry filed on or after 2026-12-06 (FEATURE_REQUIRED_FROM in tools/bug_register.py); written with add or set --feature KEY, or for many entries with feature --from FILE. Shown in the Feature row under Family."
+      },
       "related": {
         "type": "array",
         "uniqueItems": true,
@@ -202,24 +427,6 @@
             "at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2} [+-]\\d{4})?$"},
             "version": {"type": "string", "pattern": "^v\\d+\\.\\d+\\.\\d+(-[a-z]+\\d*)?$"},
             "note": {"type": "string"}
-          }
-        }
-      },
-      "regressions": {
-        "type": "array",
-        "minItems": 1,
-        "description": "Each time the bug came back after it was fixed or closed (tools/bug_register.py reopen), in time order.",
-        "items": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["version", "at", "was", "fixed_in"],
-          "properties": {
-            "version": {"type": "string", "pattern": "^v\\d+\\.\\d+\\.\\d+(-[a-z]+\\d*)?$"},
-            "at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2} [+-]\\d{4})?$"},
-            "was": {"enum": ["fixed", "closed"]},
-            "fixed_in": {"type": ["string", "null"]},
-            "by": {"type": "string", "maxLength": 200, "description": "The change that brought it back, when known."},
-            "note": {"type": "string", "maxLength": 200}
           }
         }
       },

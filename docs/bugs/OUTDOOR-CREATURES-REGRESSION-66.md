@@ -13,16 +13,25 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 13 November 2026, in v0.0.65 |
+| Status | Open, since 30 November 2026, in v0.0.70-dev7 |
+| Last checked | 30 November 2026 10:07 UTC, in v0.0.70-dev7, a report |
+| Status reason | Fixed in source in v0.0.71-dev2 (c21a2cbd), 4 December 2026; not in a release yet. Came back 1 time; last between v0.0.67-dev2 and v0.0.70-dev7. |
+| Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | Not closed |
+| Reopened | &bull; 30 November 2026, 10:07 UTC, version v0.0.70-dev7 |
 | Where | The whole island outdoors (the Bitter Coast, the waters, the roads) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.65 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.70-dev7 (last seen) |
 | Severity | critical: the island has no wildlife: no creatures to fight, a core part of the game gone |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Creatures (`creatures`) |
 | Deferred by the maintainer | 2026-12-02: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage) |
-| Came back (regression) | in v0.0.70-dev7 (fixed in v0.0.67-dev2 before) |
+| Regression guard | test `tests/test_aw_actors_native.py::ActorsNativeTests.test_home_cell_joins_its_levelled_points` ([regression markers](../LOOKBOOK.md#regression-markers)) |
+| Regression window | Came back between v0.0.67-dev2 (0d6f7ab) and v0.0.70-dev7 (commit not recorded) |
 | Playtest version | v0.0.65 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -41,6 +50,23 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.71-dev2 (c21a2cbd) | 2026-12-04 | gate 14794 | the item that carried the fix is finished |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-13 | v0.0.65 | noticed | v0.0.65 | - | - | - | maintainer | - |
+| 2026-11-13 15:09 +0200 | v0.0.66-dev1 | seen again | - | - | - | - | - | the actor spec check on the v0.0.66-dev1 build (source 7130bd0, before the town join): the town maps place 0 of 4 creatures and 0 of 112 levelled creature points of their cells |
+| 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-17 19:42 +0200 | v0.0.66 | seen again | - | - | - | - | - | seen again in play on the v0.0.66 release: no outdoor creatures at all; v0.0.67-dev1 has the same engine |
+| 2026-11-30T10:07Z | v0.0.70-dev7 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.67-dev2 (0d6f7ab) and v0.0.70-dev7 (commit not recorded). |
+| unknown | v0.0.67-dev2 | fixed | 0d6f7ab | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 30 November 2026, 10:07 UTC | v0.0.70-dev7 | Came back between v0.0.67-dev2 (0d6f7ab) and v0.0.70-dev7 (commit not recorded) | not recorded | Reported again on the v0.0.70-dev7 image: while roaming outdoors no wandering creatures were met; to be measured with a creature count near the places visited. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-13: reported in v0.0.65
@@ -51,7 +77,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-17 19:42 +0200: seen again in v0.0.66: seen again in play on the v0.0.66 release: no outdoor creatures at all; v0.0.67-dev1 has the same engine
 - 2026-11-18: Before the regression: shipped, v0.0.67-dev2 (0d6f7ab7, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab) (the v0.0.67-dev2 build; the delivered build holds 635f6a10c (the arrival cell joins its levelled creatures, a new map drops ...
 - 2026-11-28: Before the regression: confirmed in play, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) (the maintainer's playtest and the opening journeys; in the v0.0.67 release playtest of 2026-11-20 the maintainer fought ...
-- 2026-11-30 12:07 +0200: came back in v0.0.70-dev7 (fixed in v0.0.67-dev2 before): Reported again on the v0.0.70-dev7 image: while roaming outdoors no wandering creatures were met; to be measured with a creature count near the places visited.
+- 2026-11-30T10:07Z: came back in v0.0.70-dev7 (fixed in v0.0.67-dev2 before): Reported again on the v0.0.70-dev7 image: while roaming outdoors no wandering creatures were met; to be measured with a creature count near the places visited.
 - 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
 - 2026-12-04: fixed in source: a gated commit, v0.0.71-dev2 (c21a2cbd); gate 14794: the item that carried the fix is finished
 

@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## Reported 3 times before the fix
 
 - Reported with v0.0.66-dev12 at 2026-11-16 (time not recorded): Seen again in the v0.0.66-dev12 opening journey (ac37e80b), step 9 of part B: the use key went to Fargoth standing in front of the door in 13 tries; seen in the dev10 journey, passed once in dev11.
 - Reported with v0.0.66-dev10 at 2026-11-16 01:50 +0200: Seen again in the v0.0.66-dev10 opening journey (FS-UAE at 32 MB Fast, JIT), part B step 9: Fargoth (128964) stood at 227 62 38 by the census office's street door (113833, its reference at 247 11), and 12 of the 13 aims at the door went to him ("use goes to the actor"); the step failed.
@@ -14,15 +14,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 15 November 2026, in v0.0.66-dev7 |
+| Status | Fixed, since 28 November 2026, in v0.0.70-dev1 |
+| Last checked | 28 November 2026, in v0.0.69, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872), 28 November 2026. |
+| Filed | By a build check, on 16 November 2026, time not recorded, in v0.0.66-dev10 |
+| Closed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1; the maintainer's approval not recorded; fixed (3e7308b) |
+| Reopened | &bull; 16 November 2026, time not recorded, version v0.0.66-dev12 |
 | Where | the residents' Wander packages (engine/aga/src/aw_ambient.c); seen at the Seyda Neen census office's street door |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 15 November 2026, in v0.0.66-dev7 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.67-dev3 |
 | Severity | medium: Regressed in v0.0.66-dev12 (was low): a resident can stand on a door's arrival point or in front of a door; since DOOR-ARRIVAL-INSIDE-ACTOR-66 it no longer t... |
 | Family | Actors and NPCs (`actors-npc`) |
-| Came back (regression) | in v0.0.66-dev12 (fixed in v0.0.66-dev11 before) |
+| Feature | Wander, idle and travel (`npc-ai`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.66-dev11 (commit not recorded) and v0.0.66-dev12 (commit not recorded) |
 | Playtest version | 2026_11_15_v0.0.66-dev7_full-v0.0.66-dev7_a33bba9 |
 | From commit | source and engine a33bba9 |
 | CHIM engine version | none: legacy engine |
@@ -41,6 +50,25 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | confirmed by a test | the opening journey | v0.0.67-dev2 image with the engine of 2d772eb7 (gate 11463) | 2026-11-18 | tests/sessions/journey_opening.txt, both parts in FS-UAE at 32 MB Fast, warp off, with that engine; and two sessions from the v0.0.67-dev2 journey's quicksave, on that image's own engine and on the engine of gate 11462 | the journey passed 46 of 46 checks: after the game's own quicksave was loaded, step 9 went through the census office's street door (the census map, the package carried, no save held back), with no resident standing at the door (Fargoth was at 143 93); from the quicksave, the old engine kept Fargoth by the door for 90 seconds and the use key went to him in 5 of 8 aims, the fixed one left him at his saved spot 160 units away. One journey of the two the closure rule wants for this bug |
 | shipped | the v0.0.67-dev3 build | v0.0.67-dev3 (a375b13f, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 | the delivered build holds 3e7308b99 (git merge-base --is-ancestor), which the v0.0.67-dev2 build 0d6f7ab7 does not | the fix that keeps a loaded wanderer's routes at its placement reached a numbered build |
 | confirmed in play | the opening journeys | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | journey step 9 of all 15 delivered builds from v0.0.68-dev8 to v0.0.69: after the game's own quicksave is loaded, the use key aimed at the census office's street door (113833) goes to the door on the first aim in 13 runs and the fourth in two, with no actor in the way in any run; Fargoth stands away from the door in every run | a loaded wanderer keeps its destinations where the game data has them, so no resident stands at the door; the journey's step 9 guards it until its look book page is written |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-15 | v0.0.66-dev7 | noticed | 2026_11_15_v0.0.66-dev7_full-v0.0.66-dev7_a33bba9 | - | - | - | test | - |
+| 2026-11-16 01:50 +0200 | v0.0.66-dev10 | seen again | - | - | - | - | - | Seen again in the v0.0.66-dev10 opening journey (FS-UAE at 32 MB Fast, JIT), part B step 9: Fargoth (128964) stood at 227 62 38 by the census office's street door (113833, its reference at 247 11), and 12 of the 13 aims at the door went to ... |
+| 2026-11-16 | v0.0.66-dev10 | filed | - | - | - | - | a build check | - |
+| 2026-11-16 | v0.0.66-dev12 | seen again | - | - | - | - | - | Seen again in the v0.0.66-dev12 opening journey (ac37e80b), step 9 of part B: the use key went to Fargoth standing in front of the door in 13 tries; seen in the dev10 journey, passed once in dev11. |
+| 2026-11-16 | v0.0.66-dev12 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.66-dev11 (commit not recorded) and v0.0.66-dev12 (commit not recorded). |
+| 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again in the v0.0.67-dev2 delivery's opening journey (the build of 0d6f7ab7, 32 MB Fast, warp off): part B stopped in step 9, after the game's own quicksave was loaded: the census office's street door (`113833`) was aimed at 13 times ... |
+| 2026-11-28 | v0.0.70-dev1 | fixed | 3e7308b | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| unknown | v0.0.66-dev11 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 16 November 2026, time not recorded | v0.0.66-dev12 | Came back between v0.0.66-dev11 (commit not recorded) and v0.0.66-dev12 (commit not recorded) | not recorded | The v0.0.66-dev12 opening journey (ac37e80b) stopped part B in step 9 as the dev10 journey had: the use key aimed at the door 113833 went to the actor Fargoth standing in front of it (focus row 164) in 13 tries around pitch 9.9 and yaw ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -67,7 +95,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Reported 3 times before the fix](#reported-3-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 18 November 2026](#status-18-november-2026)
 - [Symptom](#symptom)

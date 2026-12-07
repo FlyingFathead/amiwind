@@ -14,20 +14,37 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 5 October 2026, in v0.0.29-dev1 |
+| Status | Unknown (stale), since 21 October 2026, in v0.0.47 |
+| Last checked | 19 October 2026 12:01 UTC, in v0.0.44-dev1, a report |
+| Status reason | Not seen or checked since v0.0.44-dev1 (27 releases); the last look: a sighting, 19 October 2026. |
+| Filed | By the maintainer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | exterior rocks beside structures near global -21794,-17467,545 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 5 October 2026, in v0.0.29-dev1 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.29-dev1 (last seen) |
 | Severity | high: Player reportedly stuck on rocks in normal play; cause and collision not yet established. |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Trapped doors and containers (`door-traps`) |
 
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-05 | v0.0.29-dev1 | noticed | - | - | - | - | maintainer | - |
+| 2026-10-18 17:03 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: stuck on a rock, CHIM placement 89952, terrain_rocks_wg_01 (scaled), source ref 475844, cell -1,2, global -7617 17684 1259 |
+| 2026-10-18 17:05 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: a second stuck-on-a-rock spot in the same playtest |
+| 2026-10-19 15:01 +0300 | v0.0.44-dev1 | seen again | - | - | - | - | - | maintainer: stuck on a rock again, West Gash cell -2,-1 (global -11842 -3885 614), CHIM placement 85930, mesh f/terrain_rocks_wg_01 tilted copy (model 8849), source ref 362864 |
+| unknown | unknown | filed | - | - | - | - | the maintainer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

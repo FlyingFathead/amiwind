@@ -4,15 +4,23 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 23 October 2026, in v0.0.48-dev2 |
+| Status | Fixed, since 31 October 2026, in v0.0.57 |
+| Last checked | 27 October 2026 23:48 UTC, in v0.0.54-dev1, a report |
+| Status reason | Fixed in v0.0.57; no check of the fix is recorded. |
+| Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.48 |
+| Closed | By someone not recorded, on 31 October 2026, time not recorded, in v0.0.57; the maintainer's approval not recorded; fixed |
+| Reopened | &bull; 27 October 2026, 23:48 UTC, version v0.0.54-dev1 |
 | Where | tools/check_actor_ground.py model_frames and the actor stages that call it |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 October 2026, in v0.0.48-dev2 |
 | Reproduction | once |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.57 |
 | Severity | high: Regressed in v0.0.54-dev1 (was medium): a builder stop; not reproducible on the release line |
 | Family | Builder breaks and reproducibility (`builder-from-scratch`) |
-| Came back (regression) | in v0.0.54-dev1 (closed before) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between a version not recorded (commit not recorded) and v0.0.54-dev1 (commit not recorded) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 408ed09 |
 | CHIM engine version | none: legacy engine |
@@ -24,11 +32,27 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-23 | v0.0.48-dev2 | noticed | source | - | - | - | build | - |
+| 2026-10-24 | v0.0.48 | filed | - | - | - | - | a build check | - |
+| 2026-10-27T23:48Z | v0.0.54-dev1 | came back | not recorded | - | - | - | someone not recorded | Came back between a version not recorded (commit not recorded) and v0.0.54-dev1 (commit not recorded). |
+| 2026-10-31 | v0.0.57 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| unknown | unknown | closed | - | - | - | - | someone not recorded | explanation not recorded; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 27 October 2026, 23:48 UTC | v0.0.54-dev1 | Came back between a version not recorded (commit not recorded) and v0.0.54-dev1 (commit not recorded) | not recorded | tools/check_actor_ground.py model_frames refused actor models over 1,999 vertices once whole-hair skeletal residents went up to 3,072. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-23: reported in v0.0.48-dev2
 - 2026-10-23: CHIM-32MB-SAVE-ENTRY-48 fixed; BUILD-ACTOR-MODEL-UNSUPPORTED-48 closed, ACTOR-MODEL-ERROR-UNNAMED-48 registered: CHIM-32MB-SAVE-ENTRY-48: on 16 MB of Fast RAM (or Extra RAM off) a save, a start or a console jump into a room or frame marked ...
-- 2026-10-28 01:48 +0200: came back in v0.0.54-dev1 (closed before): tools/check_actor_ground.py model_frames refused actor models over 1,999 vertices once whole-hair skeletal residents went up to 3,072.
+- 2026-10-27T23:48Z: came back in v0.0.54-dev1 (closed before): tools/check_actor_ground.py model_frames refused actor models over 1,999 vertices once whole-hair skeletal residents went up to 3,072.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -115,6 +139,7 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 
 - [ACTOR-AUDIT-APPENDED-TABLES-66](ACTOR-AUDIT-APPENDED-TABLES-66.md): The actor record audit read a creature's animation table appended to the humanoid table as a plain one, so the skeletons, goblins, dremora and others counted as playing no animation
 - [ACTOR-AUDIT-ORDER-32](ACTOR-AUDIT-ORDER-32.md): The actor audit lists Canonical owner omits errors in set order
+- [ACTOR-VERDICT-RING-CACHE-GROWS-72](ACTOR-VERDICT-RING-CACHE-GROWS-72.md): The actor verdict keeps the original's cut sections for every candidate it judges, so a run that judges many candidates of one model grows by about 0.9 GiB per judgement until it runs out of memory
 - AW25-08 (no report page): Area build aborted on exterior window assets reused indoors
 - AW25-09 (no report page): Image stage rejected the world/journal receipt after terrain
 - [BUILD-ACTOR-CONTACT-CALL-32](BUILD-ACTOR-CONTACT-CALL-32.md): Builder actor-contact stage calls convert() with the wrong arguments since v0.0.27
@@ -137,6 +162,7 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 - [BUILD-LAVA-TERRAIN-BUDGET-38](BUILD-LAVA-TERRAIN-BUDGET-38.md): Detailed lava terrain exceeds region storage budget
 - [BUILD-LAYER-DATA-MWAD-SHADOWED-64](BUILD-LAYER-DATA-MWAD-SHADOWED-64.md): The Bloodmoon layer data stage stops with mwad is not a package in a MiniWind build
 - [BUILD-LIGHT-THREADS-32](BUILD-LIGHT-THREADS-32.md): ericw light is not byte-reproducible with more than one thread
+- [BUILD-MEMNEED-STALE-HISTORY-72](BUILD-MEMNEED-STALE-HISTORY-72.md): The first-minute memory check takes the largest figure a build folder ever measured, so after the outdoor world stage's memory fix it still reports about 25 GiB for it and a low-memory mode
 - [BUILD-MERGED-MASTER-IN-CHECKOUT-66](BUILD-MERGED-MASTER-IN-CHECKOUT-66.md): The merged master of the selected game files is written into the source checkout's out folder also when --workspace names another folder; with a read-only checkout the build stops at its room grounding check before the first stage
 - [BUILD-MINIWIND-SEYDA-COMPILE-42](BUILD-MINIWIND-SEYDA-COMPILE-42.md): A CHIM MiniWind of another town stops at its bsp stage: it compiles the whole Seyda Neen town, which exceeds the BSP29 node limit
 - BUILD-MINIWIND-SEYDA-KELP-INDEX-54 (no report page): A Seyda Neen MiniWind can never pass: the chim-town-seyda stage stops because the kelp additions need the original scenery index, which a MiniWind plan does not build

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 8 October 2026, in v0.0.32-dev3 |
+| Status | Unknown (stale), since 21 October 2026, in v0.0.47 |
+| Last checked | 19 October 2026 15:28 UTC, in v0.0.44, a report |
+| Status reason | Not seen or checked since v0.0.44 (27 releases); the last look: a sighting, 19 October 2026. |
+| Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.32 |
+| Closed | Not closed |
 | Where | Vivec Arena preview, from a canton top; pose not recorded |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev3 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.32-dev3, v0.0.32 (last seen) |
 | Severity | low: Visual. |
 | Family | Vivec preview frame and its joins to the world (`vivec-frame-edge`) |
+| Feature | Vvardenfell exteriors (`exterior-world`) |
 | Playtest version | v0.0.32-dev3 |
 | From commit | source and engine 91a7eeb |
 | CHIM engine version | none: legacy engine |
@@ -21,6 +28,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.32 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-08 | v0.0.32-dev3 | noticed | v0.0.32-dev3 | - | - | - | maintainer | - |
+| 2026-10-19 18:28 +0300 | v0.0.44 | seen again | - | - | - | - | - | maintainer: distant views still break up, Vivec bridges cut in the middle; idea: a very low-poly world proxy drawn in the distance; later to-do |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 23 November 2026, in v0.0.68-dev8 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 23 November 2026, in v0.0.68-dev8, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.68-dev8 (3 releases); the last look: first noticed, 23 November 2026. Its last fix step: shipped, v0.0.68 (648e09983 in the released tree ac711ccd2, kit 001), 24 November 2026. |
+| Filed | By the developer, on 23 November 2026, time not recorded, in v0.0.68-dev11 |
+| Closed | Not closed |
 | Where | Combat: the fighters' weapon and spell choice for a character in werewolf form |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 November 2026, in v0.0.68-dev8 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev8 (last seen) |
 | Severity | medium: the Skaal hunt, the ceremony, the maze and the wild hunt fight with the wrong damage, reach and spells |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source e6535d8, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine unknown, world format unknown |

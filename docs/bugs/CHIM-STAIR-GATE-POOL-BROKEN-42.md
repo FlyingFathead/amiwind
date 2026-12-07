@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 17 October 2026, in v0.0.42-dev1 |
+| Status | Fixed, since 21 October 2026, in v0.0.47-dev3 |
+| Last checked | 17 October 2026, in v0.0.42-dev1, a report (time not recorded) |
+| Status reason | Fixed in v0.0.42; no check of the fix is recorded. |
+| Filed | By a build check, on 17 October 2026, time not recorded, in v0.0.42-dev1 |
+| Closed | By someone not recorded, on 21 October 2026, time not recorded, in v0.0.47-dev3; the maintainer's approval not recorded; fixed |
 | Where | tools/chim/collision.py stair_gate (chim stage) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 October 2026, in v0.0.42-dev1 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.42 |

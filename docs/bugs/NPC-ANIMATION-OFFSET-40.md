@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 15 October 2026, in v0.0.40-dev2 |
+| Status | Unknown (stale), since 19 October 2026, in v0.0.43 |
+| Last checked | 15 October 2026, in v0.0.40-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.40-dev2 (31 releases); the last look: first noticed, 15 October 2026. |
+| Filed | By a build check, on 15 October 2026, time not recorded, in v0.0.40 |
+| Closed | Not closed |
 | Where | Offline actor mesh conversion: npc_geometry._bake vertex transfer |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 15 October 2026, in v0.0.40-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.40-dev2 (last seen) |
 | Severity | high: A correctly rotating source limb can become distorted in converted animation frames. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Animation (`animation`) |
 | Playtest version | mutable v0.0.40-dev2 source |
 | From commit | source 407795c, engine unknown |
 | CHIM engine version | none: legacy engine |

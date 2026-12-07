@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## Reported 4 times before the fix
 
 - Reported with v0.0.36-dev5 at 2026-10-11 11:33 +0300: README shots session, whole-city Vivec MiniWind, FS-UAE interpreter: noclip view past the frame edge
 - Reported with v0.0.36-dev5 at 2026-10-11 13:09 +0300: maintainer, dev5 playtest build 6c29a23, FS-UAE JIT, normal play: Seyda Neen near the shack, backing off from a hostile NPC
@@ -15,14 +15,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 11 October 2026, in v0.0.36-dev5 |
+| Status | Fixed, since 11 October 2026, in v0.0.36 |
+| Last checked | 11 October 2026 10:32 UTC, in v0.0.36-dev5, a report |
+| Status reason | Fixed in v0.0.36; no check of the fix is recorded. |
+| Filed | By the developer, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36; the maintainer's approval not recorded; fixed |
 | Where | engine cl_main.c CL_RelinkEntities (cause); r_efrag.c R_StoreEfrags, R_RemoveEfrags |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 October 2026, in v0.0.36-dev5 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.36 |
 | Severity | critical: Ends the game in normal play of a shipped playtest (Seyda Neen); blocks v0.0.36-rc1 |
 | Family | CHIM world streamer (`chim-streamer`) |
+| Feature | Vvardenfell exteriors (`exterior-world`) |
 | CHIM | Engine streaming and memory ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | v0.0.36-dev5 |
 | From commit | source 6c29a23, engine 6c29a23, CHIM world 6c29a23 |
@@ -35,6 +42,18 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | the developer | - |
+| 2026-10-11 | v0.0.36-dev5 | noticed | v0.0.36-dev5 | - | - | - | developer | - |
+| 2026-10-11 | v0.0.36 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| 2026-10-11 11:33 +0300 | v0.0.36-dev5 | seen again | - | - | - | - | - | README shots session, whole-city Vivec MiniWind, FS-UAE interpreter: noclip view past the frame edge |
+| 2026-10-11 13:09 +0300 | v0.0.36-dev5 | seen again | - | - | - | - | - | maintainer, dev5 playtest build 6c29a23, FS-UAE JIT, normal play: Seyda Neen near the shack, backing off from a hostile NPC |
+| 2026-10-11 13:19 +0300 | v0.0.36-dev5 | seen again | - | - | - | - | - | maintainer, dev5 playtest build, FS-UAE: frozen frame during combat in Seyda Neen, punch sound and music looping (a hang; same corruption suspected, not proven) |
+| 2026-10-11 13:32 +0300 | v0.0.36-dev5 | seen again | - | - | - | - | - | maintainer, dev5 playtest build, FS-UAE: same message outside Balmora by the bridge with the pylon, player idle, the vanity camera orbiting |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -52,7 +71,7 @@ _Last updated with AmiWind v0.0.56 (30 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [Reported 4 times before the fix](#reported-4-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 11 October 2026](#status-11-october-2026)
 - [Symptom](#symptom)
@@ -314,6 +333,7 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 - [IMAGE-ROOM-MAPS-SKIP-PASSES-48](IMAGE-ROOM-MAPS-SKIP-PASSES-48.md): CHIM rooms were installed before the image passes that write a room worldspawn, so CHIM room maps would miss interior sky, hand metadata and cell numbers
 - [OCEAN-APRON-EXPANSION-HEIGHTLESS-68](OCEAN-APRON-EXPANSION-HEIGHTLESS-68.md): The world build stops on an expansion land record without heights next to the open sea
 - [OUTDOOR-DISABLE-NOT-HIDDEN-68](OUTDOOR-DISABLE-NOT-HIDDEN-68.md): Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light
+- [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md): In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full
 - [WORLD-REGION-NAMES-VF-ONLY-64](WORLD-REGION-NAMES-VF-ONLY-64.md): The open-world region directory accepts only Vvardenfell region names
 - [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): The in-game world map covers Vvardenfell only
 

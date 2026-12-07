@@ -109,6 +109,9 @@ WEAK void (*aw_combat_actor_died)(struct edict_s *e);
 WEAK int AW_CombatSlotState(edict_t *e,float *health){(void)e;if(health)*health=0;return 0;}
 /* The sky haze level (aw_fog.c, FOG-SKY-UNFOGGED-57): fixtures linking r_sky.c without aw_fog.c see no haze. */
 WEAK int AW_SkyHazeNow(void) {return 0;}
+/* The room's red tint floor flag (aw_fog.c, RED-TINT-FLOOR-ALL-ROOMS-72): fixtures linking r_sky.c without aw_fog.c are
+ * in no listed room, so the red tint uses the plain light rows. */
+WEAK int AW_RoomRedTintFloor(void) {return 0;}
 /* The scripts' moon colour (aw_story.c, MWSCRIPT-GAPS-63): fixtures linking r_sky.c without it see a white Secunda. */
 WEAK int AW_MoonRed(void) {return 0;}
 /* The weather's land light (WEATHER-AMBIENT-SUN-UNUSED-51): never reached without a weather (key 0). */

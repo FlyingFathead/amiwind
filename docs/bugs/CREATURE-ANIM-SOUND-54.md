@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 27 October 2026, in v0.0.54-dev1 |
+| Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
+| Last checked | 31 October 2026 12:42 UTC, in v0.0.57, a report |
+| Status reason | Not seen or checked since v0.0.57 (14 releases); the last look: a sighting, 31 October 2026. |
+| Filed | By the developer, on 28 October 2026, time not recorded, in v0.0.54 |
+| Closed | Not closed |
 | Where | creature actors: sound generators of the animation data |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 October 2026, in v0.0.54-dev1 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.54-dev1 (last seen) |
 | Severity | low: Creatures are silent. |
 | Family | Music and sound (`audio`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine be93bf6 |
 | CHIM engine version | none: legacy engine |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-27 | v0.0.54-dev1 | noticed | source | - | - | - | developer | - |
+| 2026-10-28 | v0.0.54 | filed | - | - | - | - | the developer | - |
+| 2026-10-31 12:42 +0000 | v0.0.57 | seen again | - | - | - | - | - | PERSISTING in v0.0.57: AW_GlutCreatureSound (aw_glut.c) has no caller in normal play, so no creature ever moans, roars, screams, lands or steps with its sound generators; only the combat playground's sounds mode plays them. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

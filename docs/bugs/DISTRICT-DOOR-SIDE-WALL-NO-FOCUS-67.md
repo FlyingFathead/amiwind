@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Closed, since 19 November 2026, in v0.0.67-dev3 |
+| Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
+| Status reason | Not recorded when it was closed. |
+| Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | By someone not recorded, on 19 November 2026, time not recorded, in v0.0.67-dev3; the maintainer's approval not recorded; explanation not recorded |
 | Where | Mournhold, Royal Palace: Courtyard: the door to the Legion Depot (reference 4211016) and the door to the Guards' Quarters (4211022), both in walls that run north to south |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | high: two of the courtyard's six doors do not open from the courtyard; the rooms behind them are reached only by their other doors |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | 2026_11_18_v0.0.67-dev2_full-mournhold-module-test3_104174c |
 | From commit | source and engine 104174c |
 | CHIM engine version | none: legacy engine |

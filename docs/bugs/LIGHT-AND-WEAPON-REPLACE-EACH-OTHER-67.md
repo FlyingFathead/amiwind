@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 20 November 2026, in v0.0.67 |
+| Status | Fixed, since 21 November 2026, in v0.0.68-dev4 |
+| Last checked | 20 November 2026, in v0.0.68-dev1, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.68-dev1 image with the engine of 2ebc34562, 20 November 2026. |
+| Filed | By the maintainer, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
+| Closed | By someone not recorded, on 21 November 2026, time not recorded, in v0.0.68-dev4; the maintainer's approval not recorded; fixed (2ebc345) |
 | Where | The held-item logic (the light in the left hand, the weapon in the right), the first-person hands, the third-person held models and the inventory's character preview |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 20 November 2026, in v0.0.67 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.68-dev2 |
 | Severity | high: the player loses the hands or the held light from view, and the equipped view no longer shows what is worn |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | v0.0.67 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

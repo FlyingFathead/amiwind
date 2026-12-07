@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 30 September 2026, in v0.0.24-rc1 |
+| Status | Unknown (stale), since 3 October 2026, in v0.0.27 |
+| Last checked | 30 September 2026, in v0.0.24-rc1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.24-rc1 (47 releases); the last look: first noticed, 30 September 2026. |
+| Filed | By the maintainer, on 17 November 2026, time not recorded, in v0.0.66 |
+| Closed | Not closed |
 | Where | Seyda Neen: stairs10 at -685,+619,141 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 30 September 2026, in v0.0.24-rc1 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.24-rc1 (last seen) |
 | Severity | medium: a stair the player can get stuck on |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 
 <!-- END GENERATED FACTS -->
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 5 October 2026, in v0.0.29-dev2 |
+| Status | Unknown (stale), in v0.0.32 (date not recorded) |
+| Last checked | 5 October 2026, in v0.0.29-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.29-dev2 (42 releases); the last look: first noticed, 5 October 2026. |
+| Filed | By the developer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | engine mixer (snd_dma.c, snd_mix.c) after long DMA gaps |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 5 October 2026, in v0.0.29-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.29-dev2 (last seen) |
 | Severity | medium: Playback clock loses wraps after long gaps; not a cure for all crackle, no crash. |
 | Family | Music and sound (`audio`) |
+| Feature | Sound effects (`sound-effects`) |
 
 <!-- END GENERATED FACTS -->
 

@@ -46,7 +46,8 @@ byte *COM_LoadHunkFile(char *p){return fog_colours;}
 static const char *saved_config;
 int COM_FOpenFile(char *name,FILE **f){
  if(!strcmp(name,"world/large-rooms.txt")){           /* FOG-300-DEFAULT-57: one large room, capped at 450 */
-  static const char rooms[]="# large rooms\nrie242a8d69e 450\nrimanor\n";
+  /* CHAMBER-FOG-HIDES-AKULAKHAN-72: two rooms with a floor, one of them above its cap */
+  static const char rooms[]="# large rooms\nrie242a8d69e 450\nrimanor\nrifloor 4096 1100\nrifloorcap 600 900\n";
   *f=tmpfile();fputs(rooms,*f);rewind(*f);return (int)strlen(rooms);
  }
  assert(!strcmp(name,"config.cfg"));
@@ -150,6 +151,27 @@ static void fog_exact_tests(void){
   assert(AW_LargeRoomDistance()==450 && !AW_ModelVisible(at,10) && AW_ModelVisible(near_at,10));
   strcpy(sv.name,"rimanor");AW_CullBegin();assert(AW_LargeRoomDistance()==700);
   strcpy(sv.name,"rimano");AW_CullBegin();assert(!AW_LargeRoomDistance() && AW_ModelVisible(far_at,10));
+  /* a room's floor (CHAMBER-FOG-HIDES-AKULAKHAN-72, "map cap floor"): the room draws at least to its floor whatever the
+   * indoor setting, the setting above it still wins, never past the cap or LARGE_ROOM_MAX; the far plane and the face
+   * cut follow it; a room without the field keeps today's distance; the room fog switch still turns it off */
+  {vec3_t near_floor={1050,0,0},past_floor={1200,0,0};
+   strcpy(sv.name,"rifloor");Cvar_SetValue("aw_fog_distance_interior",300);AW_CullBegin();
+   assert(AW_LargeRoomDistance()==1100 && AW_ModelVisible(near_floor,10) && !AW_ModelVisible(past_floor,10));
+   assert(point_far(1050,0,50)==AW_FAR_DRAW && point_far(1200,0,50)==AW_FAR_SKIP && point_far(1200,0,-50)==AW_FAR_SKIP);
+   Cvar_SetValue("aw_fog_distance_interior",100);AW_CullBegin();assert(AW_LargeRoomDistance()==1100);
+   Cvar_SetValue("aw_fog_distance_interior",1100);AW_CullBegin();assert(AW_LargeRoomDistance()==1100);
+   Cvar_SetValue("aw_fog_distance_interior",2000);AW_CullBegin();
+   assert(AW_LargeRoomDistance()==2000 && AW_ModelVisible(past_floor,10) && point_far(1200,0,50)==AW_FAR_DRAW);
+   Cvar_SetValue("aw_fog_distance_interior",5000);AW_CullBegin();assert(AW_LargeRoomDistance()==4096);
+   strcpy(sv.name,"rifloorcap");Cvar_SetValue("aw_fog_distance_interior",300);AW_CullBegin();
+   assert(AW_LargeRoomDistance()==600);
+   Cvar_SetValue("aw_fog_distance_interior",2000);AW_CullBegin();assert(AW_LargeRoomDistance()==600);
+   Cvar_SetValue("aw_fog_distance_interior",300);
+   strcpy(sv.name,"rie242a8d69e");AW_CullBegin();assert(AW_LargeRoomDistance()==300);
+   strcpy(sv.name,"rimanor");AW_CullBegin();assert(AW_LargeRoomDistance()==300);
+   strcpy(sv.name,"rifloor");Cvar_SetValue("aw_fog_large_rooms",0);AW_CullBegin();
+   assert(!AW_LargeRoomDistance() && AW_ModelVisible(far_at,10));
+   Cvar_SetValue("aw_fog_large_rooms",1);Cvar_SetValue("aw_fog_distance_interior",700);}
   strcpy(sv.name,"rie242a8d69e");Cvar_SetValue("aw_fog",0);AW_CullBegin();
   assert(!AW_LargeRoomDistance() && AW_ModelVisible(far_at,10));Cvar_SetValue("aw_fog",1);}
   inside=0;assert(!AW_LargeRoomDistance());

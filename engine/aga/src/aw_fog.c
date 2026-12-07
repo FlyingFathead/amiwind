@@ -279,6 +279,10 @@ static void cycle_distance(void) {
 }
 void AW_FogInit(void) { Cvar_RegisterVariable(&aw_land_fill);Cvar_RegisterVariable(&aw_terrain_horizon);Cvar_RegisterVariable(&aw_skyline_fill);Cvar_RegisterVariable(&aw_sky_haze);Cvar_RegisterVariable(&aw_horizon_defaults);Cmd_AddCommand("aw_horizon_migrate",horizon_migrate);Cmd_AddCommand("aw_horizon_stats",AW_HorizonReport);Cvar_RegisterVariable(&aw_fog);Cvar_RegisterVariable(&aw_fog_large_rooms);Cvar_RegisterVariable(&aw_fog_distance_interior);Cvar_RegisterVariable(&aw_cull);Cmd_AddCommand("aw_fog_distance",distance_command);Cmd_AddCommand("aw_viewdistance_cycle",cycle_distance);colours=COM_LoadHunkFile("gfx/fog.lmp");
     Cvar_RegisterVariable(&aw_drawdistance_auto);Cvar_RegisterVariable(&aw_fog_region_trial);draw_update(NULL,1); }
+/* The fog table in use (gfx/fog.lmp, 16 x 256): a palette set (aw_palset.c, PALETTE-PER-AREA-72) reads its own into
+ * this same buffer, so the fog pass and every ramp built from it follow the set without a second table. */
+unsigned char *AW_FogColourTable(void);
+unsigned char *AW_FogColourTable(void) { return colours; }
 /* Fill inverse-depth bands with 15 integer divisions, not 32767 floating-point
  * divisions on each live adjustment. Same 40%-to-100% linear fog profile. */
 void AW_FogDepths(byte *table,int distance) {
@@ -320,32 +324,67 @@ void AW_FogDepthsScaled(byte *table,int distance,int scale) {
  * original units (1,792 local). The row is read once per room from disk (no
  * table in memory); the colour ramp (r_sky.c) and the depth table are rebuilt
  * only when the room's fog differs. aw_fog 1 (default): exterior and interior
- * fog; 2: exterior fog only (interiors as before); 0: none. */
+ * fog; 2: exterior fog only (interiors as before); 0: none.
+ * AWF2 (v0.0.72, RED-TINT-FLOOR-ALL-ROOMS-72): 24-byte rows, the AWF1 row and
+ * the room's own record: byte 20 the room's flags, byte 21 the room's palette
+ * set, bytes 22-23 reserved. Flag 1 (bit 0) = the red placement tint keeps its
+ * floor in this room (AW_RoomRedTintFloor; the rooms are listed in
+ * config/red-tint-floor-rooms.json, never named here). Byte 21
+ * (PALETTE-PER-AREA-72) = the palette set this room shows, 0 the shared one
+ * (AW_RoomPaletteSet, aw_palset.c; the sets are config/palette-sets.json,
+ * written by tools/palette_sets.py at the image stage). Flag bits 1-7 and
+ * bytes 22-23 are reserved and written 0 in this format (the builder's reader
+ * refuses anything else). The engine reads bit 0 and byte 21 only. A flagged
+ * room or one with a set has a row at density 0 too (no fog). An AWF1 table (an
+ * older world) still reads, flags 0, set 0. */
 #define INTERIOR_FOG_PATH "world/interior-fog.awf"
 #define INTERIOR_FOG_ROW 20
+#define INTERIOR_FOG_ROW2 24
+#define INTERIOR_FLAG_RED_FLOOR 1
 #define INTERIOR_FOG_VIEW 1792
 static char interior_fog_map[16];
-static int interior_fog_loaded,interior_fog_found,interior_fog_rgb[3],interior_fog_density,interior_depth_key=-1;
+static int interior_fog_loaded,interior_fog_found,interior_fog_rgb[3],interior_fog_density,interior_fog_flags,
+    interior_fog_set,interior_depth_key=-1;
 static void interior_fog_load(void) {
-    FILE *f=NULL;unsigned char row[INTERIOR_FOG_ROW],head[8];long count,i;int size;
+    FILE *f=NULL;unsigned char row[INTERIOR_FOG_ROW2],head[8];long count,i;int size,stride;
     if(interior_fog_loaded && !strncmp(interior_fog_map,sv.name,sizeof interior_fog_map))return;
     Q_strcpy_bounded(interior_fog_map,sv.name,sizeof interior_fog_map);
-    interior_fog_loaded=1;interior_fog_found=0;
+    interior_fog_loaded=1;interior_fog_found=0;interior_fog_flags=0;interior_fog_set=0;
     size=COM_FOpenFile(INTERIOR_FOG_PATH,&f);
     if(!f)return;
-    if(size<8 || fread(head,1,8,f)!=8 || memcmp(head,"AWF1",4)){fclose(f);return;}
+    if(size<8 || fread(head,1,8,f)!=8){fclose(f);return;}
+    stride=!memcmp(head,"AWF2",4)?INTERIOR_FOG_ROW2:!memcmp(head,"AWF1",4)?INTERIOR_FOG_ROW:0;
     count=(long)head[4]|((long)head[5]<<8)|((long)head[6]<<16)|((long)head[7]<<24);
-    if(count<0 || count>8192 || 8+count*INTERIOR_FOG_ROW!=size){fclose(f);return;}
+    if(!stride || count<0 || count>8192 || 8+count*stride!=size){fclose(f);return;}
     for(i=0;i<count;i++){
-        if(fread(row,1,INTERIOR_FOG_ROW,f)!=INTERIOR_FOG_ROW)break;
+        if(fread(row,1,stride,f)!=(size_t)stride)break;
         row[15]=0;
         if(!strcmp((const char *)row,interior_fog_map)){
             interior_fog_rgb[0]=row[16];interior_fog_rgb[1]=row[17];interior_fog_rgb[2]=row[18];
             interior_fog_density=row[19];interior_fog_found=interior_fog_density>0;
+            interior_fog_flags=stride==INTERIOR_FOG_ROW2?row[20]:0;
+            interior_fog_set=stride==INTERIOR_FOG_ROW2?row[21]:0;
             break;
         }
     }
     fclose(f);
+}
+/* The room's palette set (PALETTE-PER-AREA-72): byte 21 of its AWF2 row in an interior, else 0 (the shared set).
+ * Read with the room's fog row, once per room; aw_palset.c asks every frame (a name compare while the room stays). */
+int AW_RoomPaletteSet(void);
+int AW_RoomPaletteSet(void) {
+    if(!sv.active || !AW_Interior())return 0;
+    interior_fog_load();
+    return interior_fog_set;
+}
+/* The red tint floor's room flag (RED-TINT-FLOOR-ALL-ROOMS-72): 1 in an interior whose fog row carries flag 1, else
+ * 0. Read with the room's fog row, once per room, whatever aw_fog is; r_sky.c R_RedTintFloor asks every frame (a name
+ * compare while the room stays the same). */
+int AW_RoomRedTintFloor(void);
+int AW_RoomRedTintFloor(void) {
+    if(!sv.active || !AW_Interior())return 0;
+    interior_fog_load();
+    return (interior_fog_flags&INTERIOR_FLAG_RED_FLOOR)!=0;
 }
 /* Large rooms (FOG-300-DEFAULT-57, INTERIOR-FAR-BLANK-MANOR-56): rooms listed
  * in world/large-rooms.txt ("map [cap]", # comments; config/large-rooms.txt,
@@ -357,12 +396,17 @@ static void interior_fog_load(void) {
 #define LARGE_ROOM_GREY 40
 #define LARGE_ROOM_MAX 4096            /* the view distance cap, as the fog distance's */
 static char large_room_map[16];
-static int large_room_loaded,large_room_cap;
+/* The room's floor (CHAMBER-FOG-HIDES-AKULAKHAN-72): "map cap floor", the distance this room draws to at least,
+ * whatever the player's indoor setting, never past its cap (a floor needs the cap written; LARGE_ROOM_MAX = no cap
+ * of its own). The player's setting above the floor still wins: the floor is a minimum. A line without it (every
+ * other room) reads floor 0, and the room behaves as before. Akulakhan's Chamber: its giant stands 450 to 900 units
+ * from the ledge, past the default 300; its floor is 900, measured. */
+static int large_room_loaded,large_room_cap,large_room_floor;
 static void large_room_load(void) {
-    FILE *f=NULL;char line[96],*p;int cap,n;
+    FILE *f=NULL;char line[96],*p;int cap,least,n;
     if(large_room_loaded && !strncmp(large_room_map,sv.name,sizeof large_room_map))return;
     Q_strcpy_bounded(large_room_map,sv.name,sizeof large_room_map);
-    large_room_loaded=1;large_room_cap=0;
+    large_room_loaded=1;large_room_cap=0;large_room_floor=0;
     if(COM_FOpenFile(LARGE_ROOMS_PATH,&f)<0 || !f)return;
     n=(int)strlen(large_room_map);
     while(n && fgets(line,sizeof line,f)){
@@ -371,13 +415,18 @@ static void large_room_load(void) {
         if(*p!=' ' && *p!='\t' && *p!='\n' && *p!='\r' && *p)continue;
         while(*p==' ' || *p=='\t')p++;
         cap=0;while(*p>='0' && *p<='9' && cap<100000)cap=cap*10+*p++-'0';
+        while(*p>='0' && *p<='9')p++;                  /* an overlong cap's rest is not read as the floor */
+        while(*p==' ' || *p=='\t')p++;
+        least=0;while(*p>='0' && *p<='9' && least<100000)least=least*10+*p++-'0';
         if(!cap || cap>LARGE_ROOM_MAX)cap=LARGE_ROOM_MAX;
         large_room_cap=cap<100?100:cap;
+        large_room_floor=least<100?0:least>large_room_cap?large_room_cap:least;   /* never past the cap */
         break;
     }
     fclose(f);
 }
-/* The large room's fog and draw distance here, 0 when this is not one (or fog is off). */
+/* The large room's fog and draw distance here, 0 when this is not one (or fog is off): the player's indoor distance,
+ * at least the room's floor, at most its cap. */
 int AW_LargeRoomDistance(void) {
     int d;
     if(!sv.active || !AW_Interior() || !aw_fog.value || aw_fog.value>=2 || !aw_fog_large_rooms.value)return 0;
@@ -385,6 +434,7 @@ int AW_LargeRoomDistance(void) {
     if(!large_room_cap)return 0;
     d=aw_fog_distance_interior.value>=100?(int)aw_fog_distance_interior.value:100;   /* indoors: its own distance */
     if(d>LARGE_ROOM_MAX)d=LARGE_ROOM_MAX;
+    if(d<large_room_floor)d=large_room_floor;
     return d<large_room_cap?d:large_room_cap;
 }
 /* Fog levels 1..15 linear from start to end (local units); nearer than start: none. */

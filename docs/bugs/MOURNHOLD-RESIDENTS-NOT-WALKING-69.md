@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 26 November 2026, in v0.0.69-dev5 |
+| Status | Open, since 26 November 2026, in v0.0.69-dev5 |
+| Last checked | 26 November 2026, in v0.0.69-dev5, a report (time not recorded) |
+| Status reason | Seen within the last 3 releases: last seen 26 November 2026, in v0.0.69-dev5. |
+| Filed | By a build check, on 26 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | Not closed |
 | Where | Mournhold's districts (Godsreach, the Great Bazaar, Plaza Brindisi Dorom) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev5 (last seen) |
 | Severity | medium: the city's people may stand still where the original lets them walk |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Tribunal and Bloodmoon (`expansions`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source 6bbf562, engine 6bbf562, CHIM world 6bbf562 |
 | CHIM engine version | CHIM 0.2.2, engine 6bbf562, world format 0.11 |

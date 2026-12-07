@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Open, since 18 November 2026, in v0.0.67-dev2 |
+| Last checked | 27 November 2026 19:50 UTC, in v0.0.69-dev7, a report |
+| Status reason | Seen within the last 3 releases: last seen 27 November 2026, in v0.0.69-dev7. |
+| Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | Adanumuran (a cave), a nix-hound (source ref 350848, model progs/c_0c237b100ae8_k.mdl) in a fight with the player; the combat line reads "chop, swing", a weapon attack type, where a creature has creature attacks |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | high: a common creature looks and moves wrongly in every fight with it; to measure whether other creatures use the same moves |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | v0.0.67-dev2 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -32,6 +39,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-18 | v0.0.67-dev2 | noticed | v0.0.67-dev2 | - | - | - | maintainer | - |
+| 2026-11-19 | v0.0.67-dev3 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-20 13:33 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen on the release image 2b086671 on 19 November 2026: the attack of a nix-hound feels the same as a person's; a closer look in the combat test arena follows. |
+| 2026-11-27 21:50 +0200 | v0.0.69-dev7 | seen again | - | - | - | - | - | Found by data in v0.0.69-dev7: 26 of the 30 creature models on the humanoid skeleton belong to creatures with no two-legged flag (goblins, Almalexia, ash creatures, daedroths, nix-hounds). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

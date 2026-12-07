@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 9 October 2026, in v0.0.33-rc1 |
+| Status | Closed, since 21 October 2026, in v0.0.47-dev3 |
+| Last checked | 9 October 2026, in v0.0.33-rc1, a report (time not recorded) |
+| Status reason | Closed: a duplicate of [NPC-NO-RUN-ANIM-35](NPC-NO-RUN-ANIM-35.md). |
+| Filed | By the maintainer, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | By someone not recorded, on 21 October 2026, time not recorded, in v0.0.47-dev3; the maintainer's approval not recorded; a duplicate of [NPC-NO-RUN-ANIM-35](NPC-NO-RUN-ANIM-35.md) |
 | Where | resident models (idle-only default profile); aw_companion.c animate; aw_npcpath.c |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-rc1 |
 | Reproduction | always |
 | Duplicate of | [NPC-NO-RUN-ANIM-35](NPC-NO-RUN-ANIM-35.md) |
 | Persists in | v0.0.33-rc1 (last seen) |

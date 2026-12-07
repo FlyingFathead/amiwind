@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 10 October 2026, in v0.0.36-dev3 |
+| Status | Unknown (stale), since 14 October 2026, in v0.0.39 |
+| Last checked | 10 October 2026, in v0.0.36-dev3, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.36-dev3 (35 releases); the last look: first noticed, 10 October 2026. |
+| Filed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | Not closed |
 | Where | engine/aga/Makefile: USE_ASM_SPANS=0, no upstream .s files in engine/aga/src |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.36-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.36-dev3 (last seen) |
 | Severity | high: possible performance loss, narrowed 10 Oct 2026: upstream's default build runs only its turbulent span and chunky-to-planar assembly, at -O1 |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 3b5e7a9 |
 | CHIM engine version | none: legacy engine |

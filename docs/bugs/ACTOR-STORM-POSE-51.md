@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 25 October 2026, in v0.0.51 |
+| Status | Fixed, since 5 December 2026, in v0.0.72-dev4 |
+| Last checked | 5 December 2026, in v0.0.72-dev4, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev4 (1d7ed40), 5 December 2026. |
+| Filed | By the maintainer, on 25 October 2026, time not recorded, in v0.0.51 |
+| Closed | By someone not recorded, on 5 December 2026, time not recorded, in v0.0.72-dev4; the maintainer's approval not recorded; fixed (621bd4c) |
 | Where | engine/aga/src/aw_animkit_rules.c (idlestorm unmapped); the actor animation baker; weather state |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 25 October 2026, in v0.0.51 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.70-dev7 |
@@ -31,6 +37,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.70-dev7 (3be4af7, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7) | 2026-11-30 | the delivered build's commit holds the fix commit 621bd4ce (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | fixed in source | a gated commit | v0.0.70-dev7 (621bd4ce) | 2026-12-04 | gate 14550 | the item that carried the fix is finished |
 | confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | two emulator sessions at 32 MB Fast RAM in Ald'ruhn with an ash storm forced, the wind from the north-east: the player's body in third person facing into the wind, and a summoned copy of a resident facing into the wind, each filmed by a debug camera orbit (the resident for 36 seconds at about 127 units) | The player's body and the resident raise the right hand to the eyes while they face into the wind in the ash storm |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-25 | v0.0.51 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-25 | v0.0.51 | noticed | source | - | - | - | maintainer | - |
+| 2026-11-22 10:01 +0200 | v0.0.68-dev6 | seen again | - | - | - | - | - | Asked again: the eye-shielding pose belongs to blizzards on Solstheim too, for every person and the player, as it does in ash and blight storms. |
+| 2026-12-05 | v0.0.72-dev4 | fixed | 621bd4c | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

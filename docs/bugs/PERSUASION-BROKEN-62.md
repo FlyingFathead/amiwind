@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 November 2026, in v0.0.62-dev1 |
+| Status | Fixed, since 24 November 2026, in v0.0.68-dev12 |
+| Last checked | 23 November 2026 20:12 UTC, in v0.0.68-dev11, a report |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.68-dev11, 23 November 2026. |
+| Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
+| Closed | By someone not recorded, on 24 November 2026, time not recorded, in v0.0.68-dev12; the maintainer's approval not recorded; fixed (5f8bc26) |
 | Where | Dialogue window, Persuasion page (seen with Tolvise Othralen in Seyda Neen) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.62-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.62 |
 | Severity | high: A whole dialogue feature (Admire, Intimidate, Taunt and the bribes) does not work |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
+| Feature | Dialogue (`dialogue`) |
 | Playtest version | 2026_11_07_v0.0.62-dev1 |
 | From commit | source 089421b, engine 089421b, CHIM world 089421b |
 | CHIM engine version | CHIM 0.2.2, engine 089421b, world format unknown |
@@ -31,6 +38,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.62-dev1 (5f8bc26f) | 2026-11-23 | gate 9440 | Persuasion rows got their own list codes (v0.0.62); seen working in play on v0.0.68-dev11: Admire, Intimidate, Taunt and the three bribes each answer and move the disposition, and repeated taunts make the person attack |
 | shipped | the v0.0.62 build | v0.0.62 (5f8bc26f) | 2026-11-23 | the delivered build holds the commit (the planning item's shipped list) | the fix is in a numbered build |
 | confirmed in play | a play session | v0.0.68-dev11 | 2026-11-23 | FS-UAE session persuade3 (32 MB Fast) | Admire, Intimidate, Taunt and the three bribes each answered with their line and moved the disposition; the 40th Taunt made the person attack |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-07 | v0.0.62-dev1 | noticed | 2026_11_07_v0.0.62-dev1 | - | - | - | maintainer | - |
+| 2026-11-09 | v0.0.62 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-23 22:12 +0200 | v0.0.68-dev11 | seen again | - | - | - | - | - | Persuasion is to be checked again in play on the current build: Taunt repeated until the person attacks was seen working in an earlier playtest. |
+| 2026-11-24 | v0.0.68-dev12 | fixed | 5f8bc26 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -138,6 +154,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [DBG-SUPERSPEED-62](DBG-SUPERSPEED-62.md): A bare dbg superspeed does not toggle it, and stamina drains while it is on
 - [DBG-WEREWOLF-CHANGES-COUNTS-CALLS-68](DBG-WEREWOLF-CHANGES-COUNTS-CALLS-68.md): The debug werewolf status line counts every werewolf call of a script as a change of form, so a script calling it each frame makes the number climb by thousands
 - [DBG-WEREWOLF-STATUS-ARMS-MISREAD-68](DBG-WEREWOLF-STATUS-ARMS-MISREAD-68.md): The werewolf status printed an empty first-person arms set as the player's own, which read as the wrong arms drawn
+- [DEAD-BODY-FALLS-72](DEAD-BODY-FALLS-72.md): A dead body stays where its death played even when the ground under it goes away (it hangs in the air)
 - [DEBUG-MAP-SAVE-VALIDATION-32](DEBUG-MAP-SAVE-VALIDATION-32.md): After a debug map load of an open-world map the autosave fails validation; two of three also report Interior spawn blocked
 - [DIALOGUE-ADDON-TOPICS-NOT-PLAYABLE-67](DIALOGUE-ADDON-TOPICS-NOT-PLAYABLE-67.md): Missing: the Tribunal and Bloodmoon dialogue (topics, answers, changes to Morrowind) cannot be played: their speakers and places are not all in the game
 - [DIALOGUE-AGGRO-62](DIALOGUE-AGGRO-62.md): A robber whose answer ends in a threat does nothing once the talk closes
@@ -184,6 +201,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [FARGOTH-STASH-STUMP-69](FARGOTH-STASH-STUMP-69.md): Fargoth's hiding place, the hollow treestump in Seyda Neen, is drawn but cannot be opened, so the stash of the quest cannot be found
 - [FIGHT-STANCE-KEY-IGNORED-WHILE-RUNNING-67](FIGHT-STANCE-KEY-IGNORED-WHILE-RUNNING-67.md): While the run key is held, the key that readies the fight stance does nothing
 - [FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72](FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72.md): When Dagoth Ur's first form dies in the Facility Cavern, the death sparkles his script enables and plays do not appear
+- [FIRST-KILL-SPHERES-STILL-BLOCK-72](FIRST-KILL-SPHERES-STILL-BLOCK-72.md): After Dagoth Ur's first form dies, the two spherical doors turn open but still block the player: the Heart Ring behind them cannot be reached or taken
 - [FOCUS-EYE-INSIDE-ACTOR-BOX-68](FOCUS-EYE-INSIDE-ACTOR-BOX-68.md): The use key goes to a creature instead of the door under the crosshair when the player stands inside the creature's use box: the Unmarked Shipwreck's trapdoor cannot be used while a dreugh is near
 - [GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67](GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67.md): A script reading the player's angle on the z axis gets a value 90 degrees off the view
 - [GETEFFECT-TABLE-84-OF-143-68](GETEFFECT-TABLE-84-OF-143-68.md): GetEffect knew 84 of the game's 143 magic effects, three of them by another name than their game setting id
@@ -362,6 +380,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SAVE-TELEPORT-CHECKPOINT-38](SAVE-TELEPORT-CHECKPOINT-38.md): Successful teleport needs a safe destination checkpoint
 - [SAY-NO-ENTITY-SILENT-70](SAY-NO-ENTITY-SILENT-70.md): A script's spoken line from a door or other object drawn without an entity of its own is neither heard nor shown
 - [SCRIPT-ENABLED-ACTOR-NOT-DRAWN-62](SCRIPT-ENABLED-ACTOR-NOT-DRAWN-62.md): An actor a script enables in a loaded area is not drawn: the falling mage near Seyda Neen falls and dies unseen, his body searchable but invisible
+- [SCRIPT-GAINS-PAST-QUEUE-LOST-72](SCRIPT-GAINS-PAST-QUEUE-LOST-72.md): Items the player gains past the eighth in one frame do not start their scripts until the next area change: after the endgame debug start Keening's and Sunder's scripts never write their journal entry
 - [SCRIPT-LOOP-SOUND-DISABLED-OBJECT-61](SCRIPT-LOOP-SOUND-DISABLED-OBJECT-61.md): A looping script sound keeps playing after a script disables its object
 - [SCRIPTED-EVENT-FALLING-MAGE-61](SCRIPTED-EVENT-FALLING-MAGE-61.md): The falling mage north of Seyda Neen does not fall: he is in the world from the start and his scripted fall does not run
 - [SCRIPTED-EVENT-PAST-DRAW-DISTANCE-62](SCRIPTED-EVENT-PAST-DRAW-DISTANCE-62.md): The falling mage near Seyda Neen plays out past the default draw distance: on his platform and for most of his fall he is too far up to be drawn from anywhere the player can stand when his event starts
@@ -405,6 +424,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [WEREWOLF-BODY-NOT-DRAWN-63](WEREWOLF-BODY-NOT-DRAWN-63.md): A player turned into a werewolf by a script keeps his own body: the werewolf model is not drawn
 - [WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69](WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69.md): In werewolf form the player can still take items, open containers, read books and use activators, the view keeps his own eye height with no werewolf overlay or field of view, the HUD shows no werewolf icon, and the game's werewolf lines are not in the image
 - [WEREWOLF-KILLS-NOT-RESET-69](WEREWOLF-KILLS-NOT-RESET-69.md): The werewolf's kill count does not start again at zero when the player changes into the werewolf, so a script that asks for this night's kills reads every kill since the first change
+- [WEREWOLF-ROBE-STATS-ONLY-SPEED-70](WEREWOLF-ROBE-STATS-ONLY-SPEED-70.md): Wearing the werewolf robe given by the debug command raises only Speed in the statistics window; what the original gives for wearing it is not yet checked
 - [WEREWOLF-RUN-SPEED-63](WEREWOLF-RUN-SPEED-63.md): A player in werewolf form runs at his normal run speed: the werewolf run multiplier is not applied
 - [WEREWOLF-SET-KEPT-WITH-TORCH-68](WEREWOLF-SET-KEPT-WITH-TORCH-68.md): With a torch carried, taking the werewolf robe off by hand kept the werewolf's body and arms in memory until the torch was put away
 - [WEREWOLF-STATS-FORTIFY-ON-TOP-69](WEREWOLF-STATS-FORTIFY-ON-TOP-69.md): In werewolf form a fortified attribute stays fortified on top of the werewolf's value: with a birthsign's Speed bonus the werewolf's Speed read 115 where the game's settings give 90

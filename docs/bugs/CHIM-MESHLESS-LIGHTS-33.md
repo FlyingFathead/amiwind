@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
+| Last checked | 22 October 2026 23:03 UTC, in v0.0.48-dev2, a report |
+| Status reason | Not seen or checked since v0.0.48-dev2 (23 releases); the last look: a sighting, 22 October 2026. |
+| Filed | By the developer, on 9 October 2026, time not recorded, in v0.0.33 |
+| Closed | Not closed |
 | Where | CHIM frames (tools/chim/): no light entities or lightmaps; tools/light_sources.py |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev, v0.0.48-dev2 (last seen) |
 | Severity | medium: No exterior light without a mesh gives static light on CHIM: only the nearest 2 of the night lamp table light, at night; darkeners give none |
 | Family | Lighting, lamps and night (`lighting-night`) |
+| Feature | World effects (`world-effects`) |
 | CHIM | Rendering and visibility ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source e27128a, engine e27128a, CHIM world unknown |
@@ -32,6 +39,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-09 | v0.0.33 | filed | - | - | - | - | the developer | - |
+| 2026-10-09 | v0.0.33-dev | noticed | source | - | - | - | developer | - |
+| 2026-10-09 | v0.0.33-dev | seen again | - | - | - | - | - | Found by CHIMport: 2,284 exterior lights without a mesh give no light in a CHIM frame. |
+| 2026-10-23 02:03 +0300 | v0.0.48-dev2 | seen again | - | - | - | - | - | Maintainer, 23 October 2026: CHIM exteriors still miss lights. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -158,6 +174,7 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 - [OPENING-BRIGHT-31](OPENING-BRIGHT-31.md): The prison ship hold is brighter than the original
 - [OPENING-JIUB-LANTERN-32](OPENING-JIUB-LANTERN-32.md): The lantern above Jiub gives no warm light and hides its candle
 - RED-MOUNTAIN-MENACE-54 (no report page): Requested: the Red Mountain region, near and inside the Ghostfence, darker, redder and more menacing, from the game's own region and weather data
+- [RED-TINT-FLOOR-ALL-ROOMS-72](RED-TINT-FLOOR-ALL-ROOMS-72.md): The red placement tint's floor applies in every room with red-lit surfaces, while it is meant for Akulakhan's Chamber only
 - [SKY-MIDNIGHT-29](SKY-MIDNIGHT-29.md): Dense clouds still hide the midnight sky
 - [SKY-REDMOUNTAIN-BLUE-44](SKY-REDMOUNTAIN-BLUE-44.md): Inside the Ghostfence at Red Mountain the sky and horizon are clear blue instead of the region's red ash weather
 - [SKY-STAR-TWINKLE-LATE-42](SKY-STAR-TWINKLE-LATE-42.md): Star twinkle seen only late at night: before the midnight clearing the night clouds hide the few twinkling stars

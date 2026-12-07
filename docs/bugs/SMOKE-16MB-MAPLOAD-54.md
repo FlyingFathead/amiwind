@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 28 October 2026, in v0.0.54-dev2 |
+| Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
+| Last checked | 28 October 2026, in v0.0.54-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.54-dev2 (17 releases); the last look: first noticed, 28 October 2026. |
+| Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.54 |
+| Closed | Not closed |
 | Where | FS-UAE boot smoke, JIT, 16 MB Fast RAM: dbg tp -21800 -12300 after boot |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 28 October 2026, in v0.0.54-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.54-dev2 (last seen) |
 | Severity | low: Below the 32 MB Fast RAM requirement (README); at 32 MB the same smoke passes. |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | 2026_10_28_v0.0.54-dev2_full-dev2-try2_80988f2 |
 | From commit | source 80988f2, engine 80988f2, CHIM world 80988f2 |
 | CHIM engine version | CHIM 0.2.2, engine 80988f2, world format 0.13 |

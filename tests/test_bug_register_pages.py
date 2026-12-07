@@ -84,6 +84,39 @@ class PageTests(unittest.TestCase):
             self.assertEqual(R.unshipped_pages(bugs, root), [])
             self.assertEqual(R.list_pages(bugs, root), [], 'a second run listed again')
 
+    def test_list_pages_keeps_the_lists_own_indent_and_line_ending(self):
+        """REGISTER-LIST-PAGES-REINDENT-72: the list in the one-space form was written back with an indent of two, so
+        one page added changed all 6,777 lines and blocked a merge. A page added is one added line, in any form."""
+        start = ['README.md', 'docs/bugs/A-1.md', 'docs/bugs/C-3.md', 'tools/y.py']
+        after = ['README.md', 'docs/bugs/A-1.md', 'docs/bugs/B-2.md', 'docs/bugs/C-3.md', 'tools/y.py']
+        bugs = [entry('B-2', report='bugs/B-2.md'), entry('A-1', report='bugs/A-1.md')]
+        for indent, newline in ((1, '\n'), (2, '\n'), ('\t', '\n'), (1, '\r\n')):
+            with self.subTest(indent=indent, newline=newline), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / 'tools').mkdir()
+                listing = root / 'tools' / 'release-files.json'
+                old = json.dumps(start, indent=indent).replace('\n', newline) + newline
+                listing.write_bytes(old.encode('utf-8'))
+                self.assertEqual(R.list_pages(bugs, root), ['docs/bugs/B-2.md'])
+                new = listing.read_bytes().decode('utf-8')
+                self.assertEqual(new, json.dumps(after, indent=indent).replace('\n', newline) + newline)
+                old_lines, new_lines = old.split(newline), new.split(newline)
+                self.assertEqual(len(new_lines), len(old_lines) + 1)
+                added = [i for i, line in enumerate(new_lines) if line not in old_lines]
+                self.assertEqual(len(added), 1, 'more than the one page line changed')
+                self.assertEqual(new_lines[:added[0]] + new_lines[added[0] + 1:], old_lines)
+        self.assertEqual(R.list_layout('[\n "a",\n "b"\n]\n'), (' ', '\n'))
+        self.assertEqual(R.list_layout('[\r\n  "a"\r\n]\r\n'), ('  ', '\r\n'))
+        self.assertEqual(R.list_layout('[]\n'), (' ', '\n'))
+
+    def test_the_repositorys_own_list_is_written_back_byte_for_byte(self):
+        """The list's own form is what list_pages writes: its text, read and dumped again in its own layout, is the same
+        bytes, so a page added there is one added line (REGISTER-LIST-PAGES-REINDENT-72)."""
+        text = (ROOT / 'tools' / 'release-files.json').read_bytes().decode('utf-8')
+        indent, newline = R.list_layout(text)
+        body = json.dumps(json.loads(text), indent=indent)
+        self.assertEqual((body.replace('\n', newline) if newline != '\n' else body) + newline, text)
+
     def test_the_commands_wire_it_in(self):
         source = (ROOT / 'tools' / 'bug_register.py').read_text(encoding='utf-8')
         self.assertIn('made = ensure_pages(bugs)', source)

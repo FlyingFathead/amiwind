@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## Reported 4 times before the fix
 
 - Reported with v0.0.36-dev4 at 2026-10-11 06:52 +0300: dev4 full (d050b6f): 0 of 274 frames reused, 274 walked (3 min 57 s, 11.2 cores)
 - Reported with v0.0.36-dev5 at 2026-10-11 09:48 +0300: coast divided-cells test (1eb3172): 15 of 275 reused, 260 walked (5 min 50 s, 6.5 cores)
@@ -15,14 +15,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 10 October 2026, in v0.0.36-dev3 |
+| Status | Fixed, since 11 October 2026, in v0.0.36 |
+| Last checked | 16 October 2026 10:17 UTC, in v0.0.41-dev5, a report |
+| Status reason | The fix shipped in v0.0.36-dev5, 11 October 2026; not confirmed in play yet. |
+| Filed | By the developer, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36; the maintainer's approval not recorded; fixed |
 | Where | tools/chim/collision.py stair_gate: no reuse of unchanged frames |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.36-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.36-dev5 |
 | Severity | high: About 69 of the 108 minutes of the dev3 chim stage, mostly on 2 of 24 cores, redone on every build |
 | Family | CHIM world streamer (`chim-streamer`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | v0.0.36-dev3 |
 | From commit | source 5184581, engine 5184581, CHIM world 5184581 |
@@ -39,6 +46,18 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | shipped | a development build | v0.0.36-dev5 | 2026-10-11 | the bug journal entry of 2026-10-11: BUILD-CHIM-STAIR-WALK-UNCACHED-36 fixed | BUILD-CHIM-STAIR-WALK-UNCACHED-36 is fixed in v0.0.36-dev5 (3d2499e). |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-10 | v0.0.36-dev3 | noticed | v0.0.36-dev3 | - | - | - | developer | - |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | the developer | - |
+| 2026-10-11 | v0.0.36 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| 2026-10-11 06:52 +0300 | v0.0.36-dev4 | seen again | - | - | - | - | - | dev4 full (d050b6f): 0 of 274 frames reused, 274 walked (3 min 57 s, 11.2 cores) |
+| 2026-10-11 09:48 +0300 | v0.0.36-dev5 | seen again | - | - | - | - | - | coast divided-cells test (1eb3172): 15 of 275 reused, 260 walked (5 min 50 s, 6.5 cores) |
+| 2026-10-11 11:17 +0300 | v0.0.36-dev5 | seen again | - | - | - | - | - | coast2 whole coastline (eaef12e): 0 of 330 reused, 330 walked (13 min 18 s, 3.6 of 24 cores) |
+| 2026-10-16 13:17 +0300 | v0.0.41-dev5 | seen again | - | - | - | - | - | 0 of 726 frame walks reused: 604 walker code changed, 122 new frames |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -61,7 +80,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [Reported 4 times before the fix](#reported-4-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 11 October 2026 (persisting)](#status-11-october-2026-persisting)
 - [Status: 10 October 2026](#status-10-october-2026)
@@ -346,6 +365,7 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 - [IMAGE-ROOM-MAPS-SKIP-PASSES-48](IMAGE-ROOM-MAPS-SKIP-PASSES-48.md): CHIM rooms were installed before the image passes that write a room worldspawn, so CHIM room maps would miss interior sky, hand metadata and cell numbers
 - [OCEAN-APRON-EXPANSION-HEIGHTLESS-68](OCEAN-APRON-EXPANSION-HEIGHTLESS-68.md): The world build stops on an expansion land record without heights next to the open sea
 - [OUTDOOR-DISABLE-NOT-HIDDEN-68](OUTDOOR-DISABLE-NOT-HIDDEN-68.md): Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light
+- [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md): In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full
 - [WORLD-REGION-NAMES-VF-ONLY-64](WORLD-REGION-NAMES-VF-ONLY-64.md): The open-world region directory accepts only Vvardenfell region names
 - [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): The in-game world map covers Vvardenfell only
 

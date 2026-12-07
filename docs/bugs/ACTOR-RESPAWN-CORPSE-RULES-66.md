@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 13 November 2026, in v0.0.65 |
+| Status | Fixed, since 5 December 2026, in v0.0.72-dev4 |
+| Last checked | 5 December 2026, in v0.0.72-dev4, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev4 (1d7ed40), 5 December 2026. |
+| Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | By someone not recorded, on 5 December 2026, time not recorded, in v0.0.72-dev4; the maintainer's approval not recorded; fixed (8e26c17) |
 | Where | Engine: the actors' world change list (engine/aga/src/aw_actors.c, aw_ledger.c) and the identity table (tools/prepare_focus.py) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.65 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.66-dev2 |
 | Severity | medium: a killed ordinary NPC's body stayed where it fell forever, where the original clears it after fCorpseClearDelay (72 game hours) unless the record is Persistent |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Death and bodies (`death-corpses`) |
 | Playtest version | unknown |
 | From commit | source df43141, engine df43141, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine df43141, world format unknown |

@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 November 2026, in v0.0.62-dev1 |
+| Status | Open, since 7 November 2026, in v0.0.62-dev1 |
+| Last checked | 4 December 2026 08:37 UTC, in v0.0.72-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev2. |
+| Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
+| Closed | Not closed |
 | Where | Actor bodies after a take, a steal or Take All from their inventory |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.62-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.62-dev1 (last seen) |
 | Severity | medium: The drawn body no longer matches what the actor carries; the original redraws it from what is left |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Death and bodies (`death-corpses`) |
 | Playtest version | 2026_11_07_v0.0.62-dev1_full-v0.0.62-dev1_089421b |
 | From commit | source and engine 089421b |
 | CHIM engine version | none: legacy engine |
@@ -31,6 +38,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-07 | v0.0.62-dev1 | noticed | 2026_11_07_v0.0.62-dev1_full-v0.0.62-dev1_089421b | - | - | - | maintainer | - |
+| 2026-11-09 | v0.0.62 | filed | - | - | - | - | the maintainer | - |
+| 2026-12-04 08:24 +0200 | v0.0.72-dev2 | seen again | - | - | - | - | - | Measured over every placed person with the v0.0.72-dev2 rules: after a take of worn clothing or armour, 2245 of 3628 placed persons are redrawn without it. |
+| 2026-12-04 10:37 +0200 | v0.0.72-dev2 | seen again | - | - | - | - | - | A check of every placed person finds each body redrawn after a take, the heavily dressed bodies over the model face limit and the people of the character creation included; not yet seen in a build. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

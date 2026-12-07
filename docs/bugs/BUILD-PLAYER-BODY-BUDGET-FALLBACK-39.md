@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 13 October 2026, in v0.0.39-dev1 |
+| Status | Unknown (stale), since 19 October 2026, in v0.0.43 |
+| Last checked | 15 October 2026, in v0.0.40-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.40-dev2 (31 releases); the last look: a sighting, 15 October 2026. |
+| Filed | By someone not recorded, on 14 October 2026, time not recorded, in v0.0.39 |
+| Closed | Not closed |
 | Where | Player-body converter mesh and animation byte-budget selection |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 October 2026, in v0.0.39-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.39-dev1, v0.0.40-dev1, v0.0.40-dev2 (last seen) |
 | Severity | medium: A recoverable model-budget overflow can abort conversion instead of using an existing smaller mesh budget. |
 | Family | Builder breaks and reproducibility (`builder-from-scratch`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine ec8c27d |
 | CHIM engine version | none: legacy engine |
@@ -32,6 +39,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-13 | v0.0.39-dev1 | noticed | source | - | - | - | review | - |
+| 2026-10-13 | v0.0.39-rc2 | seen again | - | - | - | - | - | RC2 all-body run fails Breton female:480 exceeds alias budget;384/320/256 trip leg guard. |
+| 2026-10-13 | v0.0.39-rc2 | seen again | - | - | - | - | - | RC2 body checks pass 20/20: 16 prior pairs reused, four female models newly baked below 512 KiB. |
+| 2026-10-14 | v0.0.39 | filed | - | - | - | - | someone not recorded | - |
+| 2026-10-15 | v0.0.40-dev2 | seen again | - | - | - | - | - | Fresh Argonian fit stopped at105frames. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -230,6 +247,7 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 
 - [ACTOR-AUDIT-APPENDED-TABLES-66](ACTOR-AUDIT-APPENDED-TABLES-66.md): The actor record audit read a creature's animation table appended to the humanoid table as a plain one, so the skeletons, goblins, dremora and others counted as playing no animation
 - [ACTOR-AUDIT-ORDER-32](ACTOR-AUDIT-ORDER-32.md): The actor audit lists Canonical owner omits errors in set order
+- [ACTOR-VERDICT-RING-CACHE-GROWS-72](ACTOR-VERDICT-RING-CACHE-GROWS-72.md): The actor verdict keeps the original's cut sections for every candidate it judges, so a run that judges many candidates of one model grows by about 0.9 GiB per judgement until it runs out of memory
 - AW25-08 (no report page): Area build aborted on exterior window assets reused indoors
 - AW25-09 (no report page): Image stage rejected the world/journal receipt after terrain
 - [BUILD-ACTOR-CONTACT-CALL-32](BUILD-ACTOR-CONTACT-CALL-32.md): Builder actor-contact stage calls convert() with the wrong arguments since v0.0.27
@@ -253,6 +271,7 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 - [BUILD-LAVA-TERRAIN-BUDGET-38](BUILD-LAVA-TERRAIN-BUDGET-38.md): Detailed lava terrain exceeds region storage budget
 - [BUILD-LAYER-DATA-MWAD-SHADOWED-64](BUILD-LAYER-DATA-MWAD-SHADOWED-64.md): The Bloodmoon layer data stage stops with mwad is not a package in a MiniWind build
 - [BUILD-LIGHT-THREADS-32](BUILD-LIGHT-THREADS-32.md): ericw light is not byte-reproducible with more than one thread
+- [BUILD-MEMNEED-STALE-HISTORY-72](BUILD-MEMNEED-STALE-HISTORY-72.md): The first-minute memory check takes the largest figure a build folder ever measured, so after the outdoor world stage's memory fix it still reports about 25 GiB for it and a low-memory mode
 - [BUILD-MERGED-MASTER-IN-CHECKOUT-66](BUILD-MERGED-MASTER-IN-CHECKOUT-66.md): The merged master of the selected game files is written into the source checkout's out folder also when --workspace names another folder; with a read-only checkout the build stops at its room grounding check before the first stage
 - [BUILD-MINIWIND-SEYDA-COMPILE-42](BUILD-MINIWIND-SEYDA-COMPILE-42.md): A CHIM MiniWind of another town stops at its bsp stage: it compiles the whole Seyda Neen town, which exceeds the BSP29 node limit
 - BUILD-MINIWIND-SEYDA-KELP-INDEX-54 (no report page): A Seyda Neen MiniWind can never pass: the chim-town-seyda stage stops because the kelp additions need the original scenery index, which a MiniWind plan does not build

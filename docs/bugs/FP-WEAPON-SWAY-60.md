@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.61-dev1 at 2026-11-05 21:32 +0200: Decision of the maintainer after playing v0.0.61-dev1: the held weapon's sway in first person is kept as it is; with a melee weapon it reads as a deliberately lively, slightly cartoonish style rather than a fault. The original keeps the hands still and moves them only on an attack. A switch for a still-hands view is planned: a debug command, a saved setting and a row in the Options menu, with the sway on by default. The sway's cost per frame on a 68040 is to be measured; if it proves heavy on slower machines, the still-hands view also serves as the lighter choice.
 - Reported with v0.0.61-dev1 at 2026-11-05 22:37 +0200: Decided: the held weapon's sway becomes a setting with two styles, chosen in the Options menu, the debug menu and the console and kept with the settings. Style 1, AmiWind groove, is today's sway and the default; style 2, Morrowind stiff, keeps the hands still and moves them only on an attack, as the original does. The sway costs a few sine and cosine calculations per frame and no extra drawing; its cost on a 68040 is to be measured.
@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 5 November 2026, in v0.0.61-dev1 |
+| Status | Fixed, since 7 November 2026, in v0.0.61 |
+| Last checked | 5 November 2026 20:37 UTC, in v0.0.61-dev1, a report |
+| Status reason | The fix shipped in v0.0.61-dev2, 6 November 2026; not confirmed in play yet. |
+| Filed | By the maintainer, on 5 November 2026, time not recorded, in v0.0.61-dev1 |
+| Closed | By someone not recorded, on 7 November 2026, time not recorded, in v0.0.61; the maintainer's approval not recorded; fixed |
 | Where | Engine: first-person weapon bob |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 5 November 2026, in v0.0.61-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.61-dev2 |
 | Severity | low: a visual difference from the original; nothing breaks |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | v0.0.61-dev1 |
 | From commit | source 374d59b, engine 374d59b, CHIM world 374d59b |
 | CHIM engine version | CHIM 0.2.2, engine 374d59b, world format unknown |
@@ -39,6 +46,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | shipped | a development build | v0.0.61-dev2 | 2026-11-06 | the bug journal entry of 2026-11-06: The v0.0.61-dev2 image checked in game; CONTAINER-STRIP-OPEN-MANY-KINDS-61 and CREATURE-COMBAT-FRAMES-MISSING-61 registered | Set fixed in v0.0.61-dev2: CHARGEN-INVENTORY-LOCKED-60, CHARGEN-NO-STARTING-CLOTHES-60, SERVICE-REFUSAL-UNCLOTHED-60, FP-WEAPON-SWAY-60, HELD-BLADE-EDGE-ON-61, CARRIED-RECORDS-SEARCH-PER-KIND-61, INVENTORY-OPEN-COST-MANY-KINDS-61, TAKEN-LIGHT-OUTDOORS-NOT-TAKEN-61, MUSIC-DEATH-TRACK-RANDOM-60, BLANK-PAPER-READ-60, COLLECT-CAPACITY-REJECTED-60 and TOMB-MUSIC-OVER-AMBIENT-60. |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-05 | v0.0.61-dev1 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-05 | v0.0.61-dev1 | noticed | v0.0.61-dev1 | - | - | - | maintainer | - |
+| 2026-11-05 21:32 +0200 | v0.0.61-dev1 | seen again | - | - | - | - | - | Decision of the maintainer after playing v0.0.61-dev1: the held weapon's sway in first person is kept as it is; with a melee weapon it reads as a deliberately lively, slightly cartoonish style rather than a fault. |
+| 2026-11-05 22:37 +0200 | v0.0.61-dev1 | seen again | - | - | - | - | - | Decided: the held weapon's sway becomes a setting with two styles, chosen in the Options menu, the debug menu and the console and kept with the settings. |
+| 2026-11-07 | v0.0.61 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-05: reported in v0.0.61-dev1
@@ -50,6 +67,24 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
+- [Timeline](#timeline)
+- [Status: 5 November 2026](#status-5-november-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 5 November 2026
 

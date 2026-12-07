@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 17 November 2026, in v0.0.67-dev1 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 20 November 2026 23:38 UTC, in v0.0.68-dev2, a report |
+| Status reason | Not seen or checked since v0.0.68-dev2 (3 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.68-dev8 (26490365), 23 November 2026. |
+| Filed | By the developer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
+| Closed | Not closed |
 | Where | tools/hull_surface_survey.py on Solstheim's exterior cells: meshes/x/bm_ex_iceberg.nif and meshes/x/bm_ex_iceberg_collapsed.nif (one placement each) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.67-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev1 (last seen) |
 | Severity | high: the cells that place them (the Mortrag Glacier, where the main quest of Bloodmoon ends) cannot be converted until these two models have a collision form that fits |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 4eaf8e4 |
 | CHIM engine version | none: legacy engine |
@@ -28,6 +35,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev8 (26490365) | 2026-11-22 | gate 12521 | The glacier cell -26,26 and its eight neighbours convert with method E, the icebergs' collision as their own method C pieces and tiles, every audit passed, and the Solstheim module builds them |
 | shipped | the v0.0.68-dev8 build | v0.0.68-dev8 (26490365) | 2026-11-23 | the delivered build holds the commit (the planning item's shipped list) | the fix is in a numbered build; not yet confirmed by a play check |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-17 | v0.0.67-dev1 | noticed | source | - | - | - | developer | - |
+| 2026-11-18 | v0.0.67-dev2 | filed | - | - | - | - | the developer | - |
+| 2026-11-21 01:38 +0200 | v0.0.68-dev2 | seen again | - | - | - | - | - | Measured again with the ice shards collision compiled and the frame edge rule in place: the glacier cell and its eight neighbours still exceed the 32 MB memory limit, by 0.25 to 10.4 MB at their peaks; the ice shard copies are about half ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

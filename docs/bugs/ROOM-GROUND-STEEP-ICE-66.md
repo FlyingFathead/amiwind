@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 14 November 2026, in v0.0.66-dev2 |
+| Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
+| Last checked | 14 November 2026, in v0.0.66-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.66-dev2 (5 releases); the last look: first noticed, 14 November 2026. |
+| Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | Not closed |
 | Where | Solstheim, Mortrag Glacier: Inner Ring; the image stage's actor ground check |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 14 November 2026, in v0.0.66-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.66-dev2 (last seen) |
 | Severity | low: one creature of a room of an expansion not yet played; it stopped the build until classed |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 7a18e29 |
 | CHIM engine version | none: legacy engine |

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 27 November 2026, in v0.0.69-dev7 |
+| Status | Open, since 27 November 2026, in v0.0.69-dev7 |
+| Last checked | 27 November 2026, in v0.0.69-dev7, a report (time not recorded) |
+| Status reason | Fixed in source in v0.0.70-dev5 (1ddcc6e3), 29 November 2026; not in a release yet. |
+| Filed | By the maintainer, on 27 November 2026, time not recorded, in v0.0.69-dev7 |
+| Closed | Not closed |
 | Where | creature combat: the skeletons, dremora, golden saints, liches, goblins and Almalexia with a weapon; seen with the skeleton champion |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 November 2026, in v0.0.69-dev7 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev7 (last seen) |
 | Severity | high: every armed creature's attack looks wrong |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | v0.0.69-dev7 |
 | From commit | source e7a15c7, engine e7a15c7, CHIM world e7a15c7 |
 | CHIM engine version | CHIM 0.2.2, engine e7a15c7, world format 0.11 |

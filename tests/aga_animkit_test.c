@@ -50,6 +50,18 @@ static int sim_send(sim_slot_t *tab,int n,int actors,int fighters,unsigned long 
 
 int main(void) {
     aw_animkit_cmd_t c;aw_anim_t a;float rate;int i,wired=0;
+    /* A scripted group that does not loop holds its last frame (OpenMW isLoopingAnimation and updateAnimQueue;
+       HEART-OF-LORKHAN-LOOK-62): the Heart's death1 holds, its idle2 loops (a loop start key), a walk loops by its
+       name with the weapon short-group suffix cut, a NULL name holds. */
+    assert(AW_AnimKitScriptHolds("death1",0)==1);
+    assert(AW_AnimKitScriptHolds("idle2",1)==0);
+    assert(AW_AnimKitScriptHolds("idle2",0)==0);
+    assert(AW_AnimKitScriptHolds("Idle",0)==0);
+    assert(AW_AnimKitScriptHolds("walkforward1h",0)==0);
+    assert(AW_AnimKitScriptHolds("runforwardcrossbow",0)==0);
+    assert(AW_AnimKitScriptHolds("knockout",0)==1);
+    assert(AW_AnimKitScriptHolds("death1",1)==0);
+    assert(AW_AnimKitScriptHolds(NULL,0)==1);
     assert(parse("aw_animkit",NULL,NULL,&c) && c.kind==AW_ANIMKIT_STATUS);
     assert(parse("aw_animkit","on",NULL,&c) && c.kind==AW_ANIMKIT_ON);
     assert(parse("aw_animkit","OFF",NULL,&c) && c.kind==AW_ANIMKIT_OFF);

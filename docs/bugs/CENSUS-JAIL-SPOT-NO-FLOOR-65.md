@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 12 November 2026, in v0.0.65-rc3 |
+| Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
+| Last checked | 12 November 2026, in v0.0.65-rc3, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.65-rc3 (6 releases); the last look: first noticed, 12 November 2026. |
+| Filed | By the developer, on 12 November 2026, time not recorded, in v0.0.65 |
+| Closed | Not closed |
 | Where | Census and Excise Office, the prison marker's destination (office map -17 85) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 12 November 2026, in v0.0.65-rc3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.65-rc3 (last seen) |
 | Severity | high: a player jailed in Seyda Neen would be placed over the void |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
+| Feature | Crime and the law (`crime`) |
 | Playtest version | v0.0.65-rc3 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

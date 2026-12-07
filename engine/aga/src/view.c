@@ -123,17 +123,20 @@ cvar_t	cl_crossy = {"cl_crossy", "0", false};
 /* The player's crosshair (aw_photo.c: aw_crosshair_colour / aw_crosshair_shape).
  * Classic + Cross is Quake's '+' character exactly as before v0.0.48 (centre at
  * x+3, y+3 of its 8x8 cell); the rest are a few Draw_Fill spans in one palette
- * entry, found once per colour/palette change (no per-frame search). */
+ * entry, found once per colour/palette change (no per-frame search).
+ * v_palette_serial (PALETTE-PER-AREA-72): aw_palset.c counts it up when a palette set writes another shown palette
+ * into host_basepal (the pointer stays), so these picks and the shown palette follow. */
+int v_palette_serial;
 static int V_CrosshairColour (int value)
 {
-    static int cached_value = -1, cached_index;
+    static int cached_value = -1, cached_index, cached_serial;
     static byte *cached_palette;
     const unsigned char *rgb;
     int i, first, last, bank, d, best, r, g, b;
 
     if (value <= 0 || !host_basepal)
         return 254;
-    if (value == cached_value && host_basepal == cached_palette)
+    if (value == cached_value && host_basepal == cached_palette && v_palette_serial == cached_serial)
         return cached_index;
     rgb = AW_CrosshairColourRGB (value);
     /* Yellow, green and blue: the reserved status-bar bank 225..253 when the
@@ -160,6 +163,7 @@ static int V_CrosshairColour (int value)
     }
     cached_value = value;
     cached_palette = host_basepal;
+    cached_serial = v_palette_serial;
     return cached_index;
 }
 
@@ -172,12 +176,12 @@ int aw_crosshair_owned_cue = 0;	/* off: the original's and OpenMW's default ("sh
 static int V_CrosshairOwnedColour (void)
 {
     static byte *cached_palette;
-    static int cached_index = 254;
+    static int cached_index = 254, cached_serial;
     int i, d, best = 2147483647, r, g, b;
 
     if (!host_basepal)
         return 254;
-    if (host_basepal == cached_palette)
+    if (host_basepal == cached_palette && v_palette_serial == cached_serial)
         return cached_index;
     for (i = 0; i < 255; i++)
     {
@@ -186,6 +190,7 @@ static int V_CrosshairOwnedColour (void)
         if (d < best) { best = d; cached_index = i; }
     }
     cached_palette = host_basepal;
+    cached_serial = v_palette_serial;
     return cached_index;
 }
 
@@ -927,6 +932,7 @@ void V_UpdatePalette (void)
     static byte *previous_palette;
     static qboolean previous_menu;
     static qboolean frozen_palette;
+    static int previous_serial;
     byte	pal[768];
     int		r,g,b;
     qboolean force;
@@ -969,6 +975,8 @@ void V_UpdatePalette (void)
     if(frozen_palette){force=true;frozen_palette=false;}
     menupal=AW_MoviePalette();if(!menupal)menupal=AW_UIMenuPalette();basepal=menupal?menupal:host_basepal;
     if(basepal!=previous_palette){force=true;previous_palette=basepal;}
+    /* a palette set wrote another palette into host_basepal (aw_palset.c, PALETTE-PER-AREA-72): same pointer, new colours */
+    if(v_palette_serial!=previous_serial){force=true;previous_serial=v_palette_serial;}
     /* A death prompt uses host_basepal itself: pointer identity alone cannot
      * detect entering/leaving the unshifted UI palette. */
     if((menupal!=NULL)!=previous_menu){force=true;previous_menu=menupal!=NULL;}

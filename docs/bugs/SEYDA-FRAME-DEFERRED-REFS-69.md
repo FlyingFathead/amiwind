@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 26 November 2026, in v0.0.69-dev5 |
+| Status | Open, since 26 November 2026, in v0.0.69-dev5 |
+| Last checked | 4 December 2026 00:25 UTC, in v0.0.72-dev1, a report |
+| Status reason | Fixed in source in v0.0.72-dev3 (30bfe2049), 4 December 2026; not in a release yet. |
+| Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | Not closed |
 | Where | Seyda Neen and the roads around it, cells (-3,-8) to (0,-10): the frame's source list of the original's references (tools/chim/seyda.py), 1,150 left out of the frame, 829 of them drawn by no piece, entity or placed item |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev5 (last seen) |
 | Severity | medium: the first town of the game lacks props and signs the original shows; whether each is truly missing needs a look in play |
 | Family | Town and interior import (`town-import`) |
+| Feature | Interiors (`interiors`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -29,6 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev3 (30bfe2049) | 2026-12-04 | tests/test_chim_seyda.py and tests/test_seyda_frame_town.py (fail on the code before); the builder's early check on the v0.0.72-dev1 inputs: 1,448 predicted placements equal the town's 1,448; gate 15243 | Seyda Neen's frame takes back the 65 objects of its owned cells it left out: the 8 lantern hooks and 8 dock ropes the exterior dressing rule dropped, and the 12 lights and 37 activators (road and inn signs, the lookout chime, floating wreck pieces, chimney smoke) its scene selection never kept; each declared in the frame's parity record and bound to its rule |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-26 | v0.0.69-dev5 | noticed | v0.0.69-dev5 | - | - | - | audit | - |
+| 2026-11-27 | v0.0.69-dev6 | filed | - | - | - | - | someone not recorded | - |
+| 2026-12-04 02:25 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | A whole-world count of the build finds Seyda Neen and its roads still without 65 of the original's objects: 27 signs, 8 lantern hooks, 8 ropes, 3 chimney smokes, 6 floating wreck pieces, the lookout, 8 lanterns, 2 log piles, a fire and the ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

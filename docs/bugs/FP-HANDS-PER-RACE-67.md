@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Fixed, since 4 December 2026, in v0.0.72-dev2 |
+| Last checked | 1 December 2026, in v0.0.67-dev2, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.67-dev2 (f1a962c2; c1a11300) and every build since, 1 December 2026. |
+| Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | By someone not recorded, on 4 December 2026, time not recorded, in v0.0.72-dev2; approved by the maintainer; fixed (2492377) |
 | Where | first-person view, the bare hands (no gloves worn): the four race and sex choices named, and the colour step where the hand meets the wrist for several more |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.67-dev3 |
 | Severity | high: the player's own hands look like another race's in every scene for four of the twenty race and sex choices, and a steep colour step shows at the wrist for several more |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | The player's body and gear (`player-body`) |
 | Playtest version | v0.0.67-dev2 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

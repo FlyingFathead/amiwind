@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 16 November 2026, in v0.0.66-dev12 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 18 November 2026 16:11 UTC, in v0.0.67-dev2, a report |
+| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: a sighting, 18 November 2026. |
+| Filed | By a build check, on 17 November 2026, time not recorded, in v0.0.66 |
+| Closed | Not closed |
 | Where | src/mwad/masters.py master_path (the merged master's default folder is out/scratch/merged-masters/ of the source tree), first reached by tools/build_preflight.py room_grounding_problems through tools/actor_grounding_census.py room_problems |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 16 November 2026, in v0.0.66-dev12 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.66-dev12 (last seen) |
 | Severity | low: Only a build from a read-only source checkout meets it (a build started with the checkout mounted read-only in a container stopped with a read-only file system error naming the checkout's out folder); a writable checkout gets the merged master written inside it, outside the workspace. |
 | Family | Builder breaks and reproducibility (`builder-from-scratch`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | v0.0.66-dev12 |
 | From commit | source 505a633, engine 505a633, CHIM world 505a633 |
 | CHIM engine version | CHIM 0.2.2, engine 505a633, world format unknown |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-16 | v0.0.66-dev12 | noticed | v0.0.66-dev12 | - | - | - | build | - |
+| 2026-11-17 | v0.0.66 | filed | - | - | - | - | a build check | - |
+| 2026-11-18 18:11 +0200 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again: tools/build.py --check of the v0.0.67-dev3 source line with the source tree mounted read-only stopped in its build preflight with a read-only file system error on the checkout's out/scratch/merged-masters ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -39,6 +54,7 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 
 - [ACTOR-AUDIT-APPENDED-TABLES-66](ACTOR-AUDIT-APPENDED-TABLES-66.md): The actor record audit read a creature's animation table appended to the humanoid table as a plain one, so the skeletons, goblins, dremora and others counted as playing no animation
 - [ACTOR-AUDIT-ORDER-32](ACTOR-AUDIT-ORDER-32.md): The actor audit lists Canonical owner omits errors in set order
+- [ACTOR-VERDICT-RING-CACHE-GROWS-72](ACTOR-VERDICT-RING-CACHE-GROWS-72.md): The actor verdict keeps the original's cut sections for every candidate it judges, so a run that judges many candidates of one model grows by about 0.9 GiB per judgement until it runs out of memory
 - AW25-08 (no report page): Area build aborted on exterior window assets reused indoors
 - AW25-09 (no report page): Image stage rejected the world/journal receipt after terrain
 - [BUILD-ACTOR-CONTACT-CALL-32](BUILD-ACTOR-CONTACT-CALL-32.md): Builder actor-contact stage calls convert() with the wrong arguments since v0.0.27
@@ -62,6 +78,7 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 - [BUILD-LAVA-TERRAIN-BUDGET-38](BUILD-LAVA-TERRAIN-BUDGET-38.md): Detailed lava terrain exceeds region storage budget
 - [BUILD-LAYER-DATA-MWAD-SHADOWED-64](BUILD-LAYER-DATA-MWAD-SHADOWED-64.md): The Bloodmoon layer data stage stops with mwad is not a package in a MiniWind build
 - [BUILD-LIGHT-THREADS-32](BUILD-LIGHT-THREADS-32.md): ericw light is not byte-reproducible with more than one thread
+- [BUILD-MEMNEED-STALE-HISTORY-72](BUILD-MEMNEED-STALE-HISTORY-72.md): The first-minute memory check takes the largest figure a build folder ever measured, so after the outdoor world stage's memory fix it still reports about 25 GiB for it and a low-memory mode
 - [BUILD-MINIWIND-SEYDA-COMPILE-42](BUILD-MINIWIND-SEYDA-COMPILE-42.md): A CHIM MiniWind of another town stops at its bsp stage: it compiles the whole Seyda Neen town, which exceeds the BSP29 node limit
 - BUILD-MINIWIND-SEYDA-KELP-INDEX-54 (no report page): A Seyda Neen MiniWind can never pass: the chim-town-seyda stage stops because the kelp additions need the original scenery index, which a MiniWind plan does not build
 - [BUILD-MODULE-STORE-CHECK-RACE-69](BUILD-MODULE-STORE-CHECK-RACE-69.md): The check after one expansion world stage read another expansion stage that was still being written and stopped the build

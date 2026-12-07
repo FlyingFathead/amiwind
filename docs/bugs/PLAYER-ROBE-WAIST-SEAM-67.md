@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Open, since 18 November 2026, in v0.0.67-dev2 |
+| Last checked | 4 December 2026 14:32 UTC, in v0.0.72-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev1. |
+| Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | the player body in third person with a common robe worn: a cut at the waist between the upper part and the skirt; likely the same for dresses and every robe or dress kind of clothing that covers the body from the legs to the upper torso |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | medium: a visible gap on the player's own body whenever a robe or dress is worn |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Placed objects (`world-objects`) |
 | Playtest version | v0.0.67-dev2 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-18 | v0.0.67-dev2 | noticed | v0.0.67-dev2 | - | - | - | maintainer | - |
+| 2026-11-19 | v0.0.67-dev3 | filed | - | - | - | - | the maintainer | - |
+| 2026-12-04 16:32 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev1 on Solstheim: in third person a common robe shows a sharp ring around the right arm where the sleeve meets the robe, likely for every common robe. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

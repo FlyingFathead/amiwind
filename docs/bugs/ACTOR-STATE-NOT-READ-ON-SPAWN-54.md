@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 27 October 2026, in v0.0.54-dev1 |
+| Status | Fixed, since 5 December 2026, in v0.0.72-dev4 |
+| Last checked | 5 December 2026, in v0.0.72-dev4, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev4 (1d7ed40), 5 December 2026. |
+| Filed | By someone not recorded, on 28 October 2026, time not recorded, in v0.0.54 |
+| Closed | By someone not recorded, on 5 December 2026, time not recorded, in v0.0.72-dev4; the maintainer's approval not recorded; fixed (bad1818) |
 | Where | engine actor spawn and the actor record |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 October 2026, in v0.0.54-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.66-dev2 |
@@ -30,6 +36,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.66-dev2 (375d628, build 2026_11_13_v0.0.66-dev2_full_375d628) | 2026-11-13 | the delivered build's commit holds the fix commit bad18181 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | fixed in source | a gated commit | v0.0.66-dev2 (bad18181) | 2026-12-03 | gate 10171 | the item that carried the fix is finished |
 | confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | an emulator session at 32 MB Fast RAM in Seyda Neen: Erene Llenim killed under an orbit of the debug camera, the Census and Excise Office entered and left, her place orbited and panned again | The killed person stays dead after a room: the console says she is dead again and lying, and the clips show her body on the ground where she fell, before and after the room. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-27 | v0.0.54-dev1 | noticed | source | - | - | - | audit | - |
+| 2026-10-28 | v0.0.54 | filed | - | - | - | - | someone not recorded | - |
+| 2026-11-13 01:14 +0200 | v0.0.65 | seen again | - | - | - | - | - | Seen in play on the Pi: a Balmora guard and Nedhelas, killed outdoors, were alive again after entering any interior and coming back out. |
+| 2026-12-05 | v0.0.72-dev4 | fixed | bad1818 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 19 October 2026, in v0.0.44-dev1 |
+| Status | Unknown (stale), since 21 October 2026, in v0.0.47 |
+| Last checked | 19 October 2026, in v0.0.44-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.44-dev1 (27 releases); the last look: first noticed, 19 October 2026. |
+| Filed | By the maintainer, on 20 October 2026, time not recorded, in v0.0.45 |
+| Closed | Not closed |
 | Where | the sea, diving under the waves (screenshot 19 October 2026) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 19 October 2026, in v0.0.44-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.44-dev1 (last seen) |
 | Severity | low: a visual break; no effect on play |
 | Family | Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`) |
+| Feature | Water and lava (`water-lava`) |
 | Playtest version | 2026_10_19_v0.0.44-dev1_full-batch5-try6_793d7c14 |
 | From commit | source 793d7c1, engine 793d7c1, CHIM world 793d7c1 |
 | CHIM engine version | CHIM 0.2.1, engine 793d7c1, world format 0.7 |
@@ -66,6 +73,7 @@ To do: an underwater pose in the visual check set.
 
 Family: Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`). Far-plane fog, the skyline fill, distant sprites and resident ground. See [families](README.md#families).
 
+- [CHAMBER-FOG-HIDES-AKULAKHAN-72](CHAMBER-FOG-HIDES-AKULAKHAN-72.md): Akulakhan's Chamber: at the default indoor fog distance the giant and the rope bridge are not drawn from the entrance; only the red fog shows until within about 300 units
 - [CHIM-BRIDGE-POP-PIECES-44](CHIM-BRIDGE-POP-PIECES-44.md): Bridges pop into view piece by piece as the player approaches (Balmora)
 - [CHIM-STAR-TREES-POP-64](CHIM-STAR-TREES-POP-64.md): Star trees (crossed-plane crowns) pop in and out of view while the camera moves
 - [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): Roads and paths on the ground look blocky: each texture square is drawn with hard edges instead of blending into its neighbours

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 4 December 2026, in v0.0.72-dev1 |
+| Status | Fixed, since 6 December 2026, in v0.0.72-dev6 |
+| Last checked | 6 December 2026, in v0.0.72-dev6, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev6 (03147db0a, run 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db), 6 December 2026. |
+| Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
+| Closed | By someone not recorded, on 6 December 2026, time not recorded, in v0.0.72-dev6; the maintainer's approval not recorded; fixed (529b585) |
 | Where | Red Mountain, Dagoth Ur, Facility Cavern: the first fight with Dagoth Ur; the drawing of moving brush models |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 4 December 2026, in v0.0.72-dev1 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev1 (last seen) |
+| Persists in | fixed in v0.0.72-dev5 |
 | Severity | critical: The game stops at the step of the main quest that opens the way to its end |
 | Family | Mesh converter geometry (`converter-geometry`) |
+| Feature | The first meeting with Dagoth Ur (`quest-main-ending-first-meeting`) |
 | Playtest version | v0.0.72-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -30,12 +37,18 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev5 (529b5854, after v0.0.72-dev4) | 2026-12-04 | gate 15600 | A model face with no edges is left out of the drawing and named once on the console, instead of stopping the game with a crash |
 | shipped | a numbered build | v0.0.72-dev5 (ea483f8, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8) | 2026-12-05 | the fix commit 529b58544 is an ancestor of the delivered v0.0.72-dev5 build head ea483f8a5 (git merge-base --is-ancestor, checked 2026-12-05); the build passed and only its performance guard failed | The delivered v0.0.72-dev5 build holds the fix; it stays open until the cavern is played on it, more than once. |
+| shipped | the v0.0.72-dev5 snapshot build | v0.0.72-dev5 (ea483f8, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8) | 2026-12-05 | the fix 529b58544 is an ancestor of the build's source; the snapshot was pushed (GitHub main d5e877cf6) | the brush model reader leaves out a face without edges instead of stopping the game |
+| confirmed in play | an in-game session | v0.0.72-dev6 (03147db0a, run 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db) | 2026-12-06 | tests/sessions/endgame_full.txt step 3 on the delivered image: Dagoth Ur's first form killed by three Sunder blows in the Facility Cavern (map ri71c3339d8b, local 1120 969 3546, facing east, tilt 39) | Both spherical doors turned 45 degrees after his death and the game ran on in the cavern through the next steps, with no stop on a brush model without edges. |
+| confirmed in play | an in-game session | v0.0.72-dev6 (03147db0a, run 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db) | 2026-12-06 | 2 journeys: tests/sessions/endgame_full.txt step 3, run1 and run2 on the dev6 image (the second run of the same kill, the session of v0.0.72-endplay): three Sunder blows kill Dagoth Ur's first form at local 981 985 3544 in the Facility Cavern (map ri71c3339d8b), the spherical doors turn 45 degrees each way, the game runs on in the cavern | Both runs passed every check of the first kill with the game still in the cavern afterwards, and neither console has a no-edges line. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-04: reported in v0.0.72-dev1
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev5 (529b5854, after v0.0.72-dev4); gate 15600: A model face with no edges is left out of the drawing and named once on the console, instead of stopping the game with a crash
 - 2026-12-05: shipped: a numbered build, v0.0.72-dev5 (ea483f8, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the fix commit 529b58544 is an ancestor of the delivered v0.0.72-dev5 build head ea483f8a5 (git merge-base --is-ancestor, checked 2026-12-05); the build passed and only its performance guard failed: The delivered v0.0.72-dev5 build holds the fix; it stays open until the cavern is played on it, more than once.
+- 2026-12-05: shipped: the v0.0.72-dev5 snapshot build, v0.0.72-dev5 (ea483f8, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the fix 529b58544 is an ancestor of the build's source; the snapshot was pushed (GitHub main d5e877cf6): the brush model reader leaves out a face without edges instead of stopping the game
+- 2026-12-06: confirmed in play: an in-game session, v0.0.72-dev6 (03147db0a, run 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db); tests/sessions/endgame_full.txt step 3 on the delivered image: Dagoth Ur's first form killed by three Sunder blows in the Facility Cavern (map ri71c3339d8b, local 1120 969 3546, facing east, tilt 39): Both spherical doors turned 45 degrees after his death and the game ran on in the cavern through the next steps, with no stop on a brush model without edges.
+- 2026-12-06: confirmed in play: an in-game session, v0.0.72-dev6 (03147db0a, run 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db); 2 journeys: tests/sessions/endgame_full.txt step 3, run1 and run2 on the dev6 image (the second run of the same kill, the session of v0.0.72-endplay): three Sunder blows kill Dagoth Ur's first form at local 981 985 3544 in the Facility Cavern (map ri71c3339d8b), the spherical doors turn 45 degrees each way, the game runs on in the cavern: Both runs passed every check of the first kill with the game still in the cavern afterwards, and neither console has a no-edges line.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -101,6 +114,7 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [NPC-WAIST-GEOMETRY-69](NPC-WAIST-GEOMETRY-69.md): Sugar-Lips Habasi's hip and waist are drawn as a stiff flat many-sided plate instead of the body and clothing shape
 - [PRISON-SHIP-TABLE-DARK-TRIANGLE-67](PRISON-SHIP-TABLE-DARK-TRIANGLE-67.md): A large dark triangle lies across the table in the prison ship hold
 - [REDUCE-FALLBACK-UNLOCKS-SEAMS-72](REDUCE-FALLBACK-UNLOCKS-SEAMS-72.md): When the protected seams of an actor model part exceed its face budget, some fallback paths of the reduction drop the seam locks and retry, and the later checks only warn, accept a recorded failure or allow an override
+- [REDUCE-TWO-SIDED-SHEET-KEPT-WHOLE-72](REDUCE-TWO-SIDED-SHEET-KEPT-WHOLE-72.md): Coupled actor reduction: a part whose triangles are all repeated with the opposite winding is never reduced, so the black bear's head keeps its 2,568 faces and the body is cut from 970 faces to 104
 - [ROOM-EFFECT-MODEL-NO-TRIANGLES-66](ROOM-EFFECT-MODEL-NO-TRIANGLES-66.md): A summoning effect model without drawn triangles refused the whole Dome of Sotha Sil room
 - [ROUTED-HULL-NODE-ORDER-33](ROUTED-HULL-NODE-ORDER-33.md): A routed standing hull can start above nodes it reaches; the engine stops with "SV_RecursiveHullCheck: bad node number"
 - [SEAM-AUDIT-IGNORES-RIM-TEARS-54](SEAM-AUDIT-IGNORES-RIM-TEARS-54.md): The seam audit reports meshes with torn rims as ok
@@ -112,6 +126,8 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [TOOL-ALIAS-FRAMES-33](TOOL-ALIAS-FRAMES-33.md): The alias model writer refuses more than 32 frames
 - [TOOL-SIMPLIFY-MANIFOLD-32](TOOL-SIMPLIFY-MANIFOLD-32.md): Mesh reduction can return open or non-manifold meshes
 - [TOWN-PAVEMENT-WEDGE-62](TOWN-PAVEMENT-WEDGE-62.md): A wedge of pavement sticks up from the street in Suran, the same kind of fault as once seen in Balmora
+- [VERDICT-EMBEDDED-LIMB-BODY-RING-72](VERDICT-EMBEDDED-LIMB-BODY-RING-72.md): The actor verdict's width and depth at a cut measure the body's ring, not the limb's, where the limb's faces are a patch of one closed skin
+- [VERDICT-RATIO-ROUNDED-BEFORE-LINE-72](VERDICT-RATIO-ROUNDED-BEFORE-LINE-72.md): Actor geometry verdict: a part kept at 79.96 to 79.99 % of the original's width or depth passes the 80 % line, because the share is rounded to three decimals before the comparison
 - [WEREWOLF-HEAD-NOT-REDUCED-68](WEREWOLF-HEAD-NOT-REDUCED-68.md): The outer-measures reduction leaves the werewolf's head whole at every target and reports that as a pass
 
 <!-- END GENERATED CATEGORY -->

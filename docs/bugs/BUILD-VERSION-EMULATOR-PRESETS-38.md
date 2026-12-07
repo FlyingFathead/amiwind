@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 12 October 2026, in v0.0.38-dev1 |
+| Status | Unknown (stale), since 3 November 2026, in v0.0.59 |
+| Last checked | 30 October 2026 01:16 UTC, in v0.0.56, a report |
+| Status reason | Not seen or checked since v0.0.56 (15 releases); the last look: a sighting, 30 October 2026. |
+| Filed | By a build check, on 13 October 2026, time not recorded, in v0.0.38 |
+| Closed | Not closed |
 | Where | resources/emulators and tools/run_fs_uae.py |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 12 October 2026, in v0.0.38-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.38-dev1, v0.0.40-dev1 (last seen) |
 | Severity | low: Stops validation before a playtest build; no shipped gameplay affected |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | lava-sandbox-candidate |
 | From commit | source de1359e, engine de1359e, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.0, engine de1359e, world format 0.7 |
@@ -34,6 +41,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-12 | v0.0.38-dev1 | noticed | lava-sandbox-candidate | - | - | - | test | - |
+| 2026-10-13 | v0.0.38 | filed | - | - | - | - | a build check | - |
+| 2026-10-14 | v0.0.40-dev1 | seen again | - | - | - | - | - | BUILD-VERSION-EMULATOR-PRESETS-38: v0.0.40-dev1 recurrence |
+| 2026-10-25 21:19 +0200 | v0.0.52-dev1 | seen again | - | - | - | - | - | Bump to 0.0.52-dev1 without presets, notes, generated pages: gates 3923, 3924 failed; pregate missed it |
+| 2026-10-30 03:16 +0200 | v0.0.56 | seen again | - | - | - | - | - | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -183,6 +200,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 5 times; something has to be done
+## Reported 5 times before the fix
 
 - Reported with v0.0.39-rc1 at 2026-10-13 (time not recorded): Source candidate: two male bodies retain full8/6 gait plus punch within512 KiB;83 affected tests pass. Target/native/visual/all-appearance/RC2-package acceptance pending.
 - Reported with v0.0.39-rc2 at 2026-10-13 (time not recorded): All 20 body pairs pass binary checks with gait/punch declarations; 33 guard checks pass, earlier 83 retained. Visible punch, seams and native/package/maintainer acceptance pending.
@@ -16,14 +16,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 13 October 2026, in v0.0.39-rc1 |
+| Status | Fixed, since 21 November 2026, in v0.0.68-dev4 |
+| Last checked | 20 November 2026 13:29 UTC, in v0.0.67, a report |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.68-dev1 image with the engine of 054bdc006, 20 November 2026. |
+| Filed | By the maintainer, on 14 October 2026, time not recorded, in v0.0.39 |
+| Closed | By someone not recorded, on 21 November 2026, time not recorded, in v0.0.68-dev4; the maintainer's approval not recorded; fixed (054bdc0) |
 | Where | Gameplay/combat: third-person player with fists readied |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 October 2026, in v0.0.39-rc1 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.68-dev2 |
 | Severity | critical: The maintainer stopped release because basic third-person combat has no visible punch animation. |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | v0.0.39-rc1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine unknown, world format unknown |
@@ -44,6 +51,19 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.68-dev2 (054bdc006) | 2026-11-20 | gate 12221 | Third-person punches have no visible player-body attack animation |
 | confirmed in play | an emulator session | v0.0.68-dev1 image with the engine of 054bdc006 | 2026-11-20 | a journey session at 32 MB Fast, its stills and console log | Third-person punches have no visible player-body attack animation |
 | shipped | the v0.0.68-dev2 snapshot build | v0.0.68-dev2 (ef709f6be, build 2026_11_21_v0.0.68-dev2_full-dev2_ef709f6) | 2026-11-21 | the delivered build holds the commit (gate 12133) | Third-person fists draw, punch and lower with the original's hand-to-hand animations. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-13 | v0.0.39-rc1 | noticed | v0.0.39-rc1 | - | - | - | maintainer | - |
+| 2026-10-13 | v0.0.39-rc1 | seen again | - | - | - | - | - | Source candidate: two male bodies retain full8/6 gait plus punch within512 KiB;83 affected tests pass. |
+| 2026-10-13 | v0.0.39-rc2 | seen again | - | - | - | - | - | All 20 body pairs pass binary checks with gait/punch declarations; 33 guard checks pass, earlier 83 retained. |
+| 2026-10-13 | v0.0.39-rc2 | seen again | - | - | - | - | - | Scoped Nord male/Orc female candidate footage shows torso/arm punch motion and ready movement. |
+| 2026-10-14 | v0.0.39 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-14 | v0.0.39-rc2 | seen again | - | - | - | - | - | Maintainer repeats no third-person punch from physical LMB in RC2. |
+| 2026-11-20 15:29 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen again on the v0.0.67 release image: in third person the attack swing is heard but the player's body does not move; the attack animation works in first person. |
+| 2026-11-21 | v0.0.68-dev4 | fixed | 054bdc0 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -70,7 +90,7 @@ _Last updated with AmiWind v0.0.42-dev1 (17 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
+- [Reported 5 times before the fix](#reported-5-times-before-the-fix)
 - [Timeline](#timeline)
 - [Symptom](#symptom)
 - [Where](#where)

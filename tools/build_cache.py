@@ -175,7 +175,10 @@ IGNORED_ENV = {'AMIWIND_BUILD_JOBS', 'AMIWIND_FINGERPRINT_JOBS','AMIWIND_INPUTS_
                'AMIWIND_MEMORY_CHECK',
                # where the CHIM world stage holds its frames (tools/chim/frame_store.py, BUILD-CHIM-MAIN-MEMORY-46):
                # disk, intern or memory write the same world files
-               'AMIWIND_CHIM_FRAMES', 'AMIWIND_CHIM_VALIDATE_FRAMES'}
+               'AMIWIND_CHIM_FRAMES', 'AMIWIND_CHIM_VALIDATE_FRAMES',
+               # the folder of an early reader's copies (build_parallel.EARLY_READS, BUILD-ACTOR-LIBRARY-WAITS-REUSED-
+               # TOWNS-72): the scheduler keeps that stage's result only when they are the bytes its dependencies write
+               'AMIWIND_EARLY_INPUTS'}
 SEPARATORS = '/' + os.sep
 EXTERNAL_DIRECTORY_LIMIT = 512 * 1024 ** 2
 SKIP_DIRECTORIES = {'.git', '__pycache__', 'out', 'tests', 'node_modules'}
@@ -617,7 +620,18 @@ RUN_PRIVATE = {'logs', 'profile', 'scratch', 'build-state.json', 'build-state.tm
                'build-profile.json.tmp', 'build-summary.json', 'build-summary.tmp',
                # the scheduler's live summary and supervisor (tools/build_digest.py, tools/stage_watch.py), written
                # while stages run; never a stage's output
-               'build-summary.md', 'build-summary.md.tmp', 'underused.jsonl'}
+               'build-summary.md', 'build-summary.md.tmp', 'underused.jsonl',
+               # the progress display (tools/build_progress.py PROGRESS_NAME and its temporary, written and renamed
+               # by the builder's own process while stages run): the temporary, seen by a stage that started before
+               # it, refused that stage's record (v0.0.70-dev6, bloodmoon-solstheim-sea)
+               'build-progress.json', 'build-progress.json.tmp',
+               # the builder's checks right after a stage (tools/build_preflight.py EARLY_CHECKS, phase after:STAGE)
+               # run in the builder's own process while other stages run: the outer-hull verdicts
+               # (tools/actor_hull_check.py ROWS, RUN/outer-hull/<stage>.json), written after chim-room-batches, were
+               # counted as an output of the player-view stage running beside it and refused its record in
+               # v0.0.72-dev5 and dev6 (BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72). A new top-level entry of such a
+               # check goes here (tests/test_build_cache.py runs every after:STAGE check beside a recorded stage)
+               'outer-hull'}
 TEMPORARY_SUFFIX = '.amiwind-reuse-tmp'
 
 
@@ -3446,11 +3460,103 @@ def snapshot(run, roots):
     return files, directories
 
 
+# Many files hashed in worker processes (BUILD-REUSE-VERIFY-UNDER-CORES-72). Threads of one Python process hashing many
+# small files (a stage's files are mostly tens of KiB) take turns at the interpreter for every open, read and update:
+# the v0.0.72-dev6 reuse of the chim stage (205,966 files, 12.7 GB) ran its checks on about 1.5 of 24 cores for about
+# 5 minutes, and more threads did not help. Measured on 30,000 of those files (1.87 GB, in the page cache, read from the
+# build volume) in a 24-core build container: one thread 3.6 s, 8 threads 11.2 s, 24 threads 13.7 s (about 1.6 cores
+# busy, most of it kernel time), 8 worker processes 0.68 s, 24 processes 0.71 s; the digests are the same. Large sets
+# are therefore hashed by worker processes (forked: nothing is imported again, no new interpreter starts). The proof
+# is unchanged: every byte of every file is read and its SHA-256 compared, in whichever process.
+# AMIWIND_HASH_PROCESSES=N: N processes; 0: the threads of before (hash_files: at most 8; plan_reuse: verify_threads).
+HASH_PROCESSES_ENV = 'AMIWIND_HASH_PROCESSES'
+HASH_PROCESSES_MAX = 32
+HASH_PROCESS_MIN_FILES = 1000    # fewer files are hashed as before (no processes started for a handful)
+HASH_CHUNK = 64                  # files per task of a worker process
+
+
+def _fork_context():
+    """The multiprocessing 'fork' context, or None where there is none (Windows)."""
+    import multiprocessing
+    try:
+        return multiprocessing.get_context('fork')
+    except ValueError:
+        return None
+
+
+def hash_processes(files):
+    """Worker processes that hash FILES files: 0 (the threads of before) for fewer than HASH_PROCESS_MIN_FILES files,
+    without fork, or with AMIWIND_HASH_PROCESSES=0; else AMIWIND_HASH_PROCESSES when set, or the cores this process may
+    use (its CPU affinity capped by a container's CPU quota) up to HASH_PROCESSES_MAX; at most one per HASH_CHUNK
+    files."""
+    value = os.environ.get(HASH_PROCESSES_ENV, '').strip()
+    try:
+        wanted = int(value) if value else None
+    except ValueError:
+        wanted = None
+    if wanted == 0 or files < HASH_PROCESS_MIN_FILES or _fork_context() is None:
+        return 0
+    if wanted is None:
+        from fingerprint_prefetch import usable_cores
+        wanted = min(HASH_PROCESSES_MAX, usable_cores())
+    return max(1, min(wanted, -(-files // HASH_CHUNK)))
+
+
+def _digest_chunk(paths):
+    """A worker process's task: [the SHA-256 of each of PATHS, or the OSError reading it raised]."""
+    out = []
+    for path in paths:
+        try:
+            out.append(sha256_file(path))
+        except OSError as exc:
+            out.append(exc)
+    return out
+
+
+def _in_processes(function, tasks, processes):
+    """[FUNCTION(task)] of TASKS in order, on PROCESSES forked worker processes (FUNCTION returns its own errors as
+    values), or None when the worker processes themselves failed (one could not start or died): the caller then does
+    the work in this process, as before. The objects of this process are kept out of the collector while the workers
+    run (gc.freeze), so the workers copy no page of them."""
+    import gc
+    from concurrent.futures import ProcessPoolExecutor
+    gc.freeze()
+    try:
+        with ProcessPoolExecutor(max_workers=processes, mp_context=_fork_context()) as pool:
+            return list(pool.map(function, tasks))
+    except Exception as exc:  # noqa: BLE001 - the pool itself failed, not a task (tasks return their errors)
+        print(f'[warning] {processes} worker processes failed ({type(exc).__name__}: {exc}); '
+              'doing the work in this process instead.', flush=True)
+        return None
+    finally:
+        gc.unfreeze()
+
+
+def digest_paths(paths, processes):
+    """[SHA-256 hex digest, or the OSError reading it raised] of each of PATHS, in order, on PROCESSES worker processes,
+    HASH_CHUNK files per task; None when the worker processes failed (_in_processes). Every file is read whole: the
+    digests are sha256_file's."""
+    paths = [str(path) for path in paths]
+    tasks = [paths[at:at + HASH_CHUNK] for at in range(0, len(paths), HASH_CHUNK)]
+    found = _in_processes(_digest_chunk, tasks, processes)
+    return None if found is None else [digest for chunk in found for digest in chunk]
+
+
 def hash_files(run, paths, workers=None):
-    workers = workers or min(8, os.cpu_count() or 1)
+    """{relative path: SHA-256} of PATHS under RUN; a file that cannot be read raises its OSError. WORKERS: that many
+    threads; by default worker processes for a large set (hash_processes), else at most 8 threads."""
     run = Path(run)
     if not paths:
         return {}
+    paths = list(paths)
+    processes = 0 if workers else hash_processes(len(paths))
+    digests = digest_paths([run / relative for relative in paths], processes) if processes else None
+    if digests is not None:
+        for digest in digests:
+            if isinstance(digest, OSError):
+                raise digest
+        return dict(zip(paths, digests))
+    workers = workers or min(8, os.cpu_count() or 1)
     with ThreadPoolExecutor(max_workers=workers) as pool:
         return dict(zip(paths, pool.map(lambda relative: sha256_file(run / relative), paths)))
 
@@ -4451,6 +4557,11 @@ class Recorder:
             except OSError:
                 reasons.append('read build diagnostics written by other stages, which are not stage inputs: '
                                + ', '.join(foreign[:3]))
+        held = entry.get('early_held') if isinstance(entry, dict) else None
+        if held:
+            # an early start (build_parallel.EARLY_READS): not reusable until the scheduler confirms the files it
+            # started on (release); a build that stops before that leaves it not reusable
+            reasons.append(EARLY_HELD_REASON + ', '.join(held))
         manifest = {'schema': MANIFEST_SCHEMA, 'stage': name, 'status': 'complete',
                     'fingerprint': (self.cache.get('fingerprints') or {}).get(name),
                     'roots': state['roots'], 'window': state['window'], 'inputs': state['inputs'],
@@ -4481,6 +4592,35 @@ class Recorder:
             except Exception as exc:  # noqa: BLE001
                 print(f'[warning] {name}: not captured for the prerendered store: {exc}', flush=True)
         return manifest
+
+    def release(self, name):
+        """NAME's held record (EARLY_HELD_REASON) once the scheduler has confirmed the files it started on: the reason
+        dropped, reusable again when nothing else holds it, written, and captured for the prerendered store."""
+        manifest = self.manifests.get(name)
+        if not manifest:
+            return None
+        reasons = [reason for reason in manifest['reasons'] if not str(reason).startswith(EARLY_HELD_REASON)]
+        if reasons == manifest['reasons']:
+            return manifest
+        manifest.update(reasons=reasons, reusable=not reasons)
+        self._write(name, manifest)
+        if self.store is not None:
+            self.store.skipped.pop(name, None)
+            try:
+                self.store.capture(name, manifest)
+            except Exception as exc:  # noqa: BLE001
+                print(f'[warning] {name}: not captured for the prerendered store: {exc}', flush=True)
+        return manifest
+
+    def forget(self, name, folder):
+        """NAME's held record when the stage runs again (its early files differed): moved to FOLDER as manifest.json and
+        left out of this run's records."""
+        self.manifests.pop(name, None)
+        self.writes.pop(name, None)
+        self.native.pop(name, None)
+        path = self.folder / f'{name}.json'
+        if path.is_file():
+            os.replace(path, Path(folder) / 'manifest.json')
 
     def _keep_ran(self, name):
         """A reused stage: keep its original output record in this run (RAN_FOLDER), so early cutoff and the
@@ -4741,17 +4881,40 @@ def resettle(manifest, folder):
                 resettled='refused only for files a third stage wrote beside it (BUILD-SHARED-WRITES-UNATTRIBUTED-52)')
 
 
-SCRATCH_ONLY_REASON = 'created run-folder entries outside every declared stage path: scratch'
+UNDECLARED_REASON = 'created run-folder entries outside every declared stage path: '
+UNDECLARED_SHOWN = 5        # Recorder.after names at most this many entries in the reason
+SCRATCH_ONLY_REASON = UNDECLARED_REASON + 'scratch'
+
+
+def run_private_only(reasons):
+    """The run-private entries (RUN_PRIVATE) REASONS names, when its ONLY reason is undeclared run-folder entries and
+    every entry it names is run-private now; None otherwise (another reason, another entry, or a list cut at
+    UNDECLARED_SHOWN that may have held more)."""
+    if len(reasons or ()) != 1 or not str(reasons[0]).startswith(UNDECLARED_REASON):
+        return None
+    entries = str(reasons[0])[len(UNDECLARED_REASON):].split(', ')
+    if len(entries) >= UNDECLARED_SHOWN or not all(entry in RUN_PRIVATE for entry in entries):
+        return None
+    return entries
 
 
 def requalify(manifest):
-    """A manifest recorded before BUILD-REUSE-SCRATCH-UNDECLARED-33 whose ONLY reason not to be reused was the
-    builder's scratch folder (now run-private) is reusable: its files, hashes and fingerprint are recorded as for
-    any other stage, and the scratch folder never held outputs. The fingerprint and same-output checks apply as
-    usual. Any other reason, alone or with this one, still refuses reuse."""
-    if not manifest.get('reusable') and manifest.get('reasons') == [SCRATCH_ONLY_REASON]:
+    """A manifest recorded before an entry became run-private whose ONLY reason not to be reused was such entries is
+    reusable: the builder's scratch folder (BUILD-REUSE-SCRATCH-UNDECLARED-33), the outer-hull verdicts and the
+    progress display's files (BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72). Its files, hashes and fingerprint are
+    recorded as for any other stage (the snapshot covers only the stage's declared paths, never these entries), and
+    those entries never held a stage's outputs. The fingerprint and same-output checks apply as usual. Any other
+    reason, alone or with this one, still refuses reuse."""
+    if manifest.get('reusable'):
+        return manifest
+    entries = run_private_only(manifest.get('reasons'))
+    if entries == ['scratch']:
         manifest = dict(manifest, reusable=True, reasons=[],
                         requalified='recorded non-reusable only for the scratch folder (BUILD-REUSE-SCRATCH-UNDECLARED-33)')
+    elif entries:
+        manifest = dict(manifest, reusable=True, reasons=[],
+                        requalified='recorded non-reusable only for run-private entries (%s) the builder wrote beside '
+                                    'it (BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72)' % ', '.join(entries))
     return manifest
 
 
@@ -4952,8 +5115,14 @@ def plan_reuse(steps, fingerprints, dependencies, components, problems, old_run,
                 return sha256_file(old_run / path)
             except OSError:
                 return None
-        with ThreadPoolExecutor(max_workers=verify_threads()) as pool:
-            verified.update(zip(pending, pool.map(check, pending)))
+        processes = hash_processes(len(pending))
+        # many files: worker processes, not threads of this process (BUILD-REUSE-VERIFY-UNDER-CORES-72)
+        digests = digest_paths([old_run / path for path in pending], processes) if processes else None
+        if digests is not None:
+            verified.update(zip(pending, (None if isinstance(digest, OSError) else digest for digest in digests)))
+        else:
+            with ThreadPoolExecutor(max_workers=verify_threads()) as pool:
+                verified.update(zip(pending, pool.map(check, pending)))
         damaged = False
         for name in sorted(candidates):
             if name in skip_verify:
@@ -5408,26 +5577,98 @@ def apply_threads(files):
     return max(1, min(wanted, files // 64 + 1))
 
 
+def apply_workers(files):
+    """(count, 'process' or 'thread') that stage a reused stage's FILES files (BUILD-REUSE-VERIFY-UNDER-CORES-72):
+    worker processes (hash_processes) unless AMIWIND_APPLY_THREADS is set or hash_processes gives none; then
+    apply_threads threads, the method before."""
+    if not os.environ.get(APPLY_THREADS_ENV, '').strip():
+        processes = hash_processes(files)
+        if processes:
+            return processes, 'process'
+    return apply_threads(files), 'thread'
+
+
+# How a pooled file is checked when it is staged (BUILD-REUSE-VERIFY-UNDER-CORES-72). 'once' (default): the pool
+# object is linked and the placed link's bytes are hashed and compared with the recorded SHA-256; only when the object
+# is missing or that check fails is it pooled again from the old run's file (storage_pool.ensure) and the new link
+# checked again. 'twice' (the method before): storage_pool.ensure hashes the pool object first, then the placed link
+# (the same file) is hashed again. Either way no file is placed without its bytes matching the record; 'once' reads
+# each intact pooled file one time instead of two (measured on 30,000 chim files: 31.2 s -> 18.9 s on 8 threads).
+APPLY_POOL_CHECK_ENV = 'AMIWIND_APPLY_POOL_CHECK'
+
+
+def _stage_one(relative, info, run, old, pool, link):
+    """(temporary, target) of one file of a reused stage, its bytes checked against the record (_copy_verified)."""
+    target = run / relative
+    source = old / relative
+    if pool and link:
+        if os.environ.get(APPLY_POOL_CHECK_ENV, '').strip() != 'twice':
+            try:
+                import storage_pool
+                return _copy_verified(storage_pool.object_path(pool, info['sha256']), target, info['sha256'],
+                                      info['mode'], link), target
+            except (ImportError, OSError, ValueError):
+                pass      # missing or damaged: pooled again from the old run's file below, then checked again
+        source = _pooled(pool, source, info['sha256'])
+    return _copy_verified(source, target, info['sha256'], info['mode'], link), target
+
+
+def _stage_task(task):
+    """A worker process's task in _stage_files: (GROUPS, RUN, OLD, POOL, LINK), GROUPS [[(relative, info)]] staged in
+    order. ([(relative, temporary, target)] made, the OSError or ValueError that stopped it or None)."""
+    groups, run, old, pool, link = task
+    made = []
+    try:
+        for group in groups:
+            for relative, info in group:
+                made.append((relative,) + _stage_one(relative, info, run, old, pool, link))
+    except (OSError, ValueError) as exc:
+        return made, exc
+    return made, None
+
+
 def _stage_files(items, run, old, pool, link):
     """[(temporary, target)] for ITEMS [(relative, info)] in their order. Files with the same SHA-256 are staged
-    one after another by the same thread (the storage pool object they share is made once); different contents
-    side by side. On any failure every temporary made is listed on the raised error (`staged`)."""
+    one after another by the same worker (the storage pool object they share is made once); different contents
+    side by side, in worker processes or threads (apply_workers). On any failure every temporary made is listed on
+    the raised error (`staged`)."""
     groups = {}
     for relative, info in items:
         groups.setdefault(info['sha256'], []).append((relative, info))
     made, lock = {}, threading.Lock()
+    count, kind = apply_workers(len(items))
+    failure = None
+    if kind == 'process':
+        tasks, current, size = [], [], 0
+        for group in groups.values():
+            current.append(group)
+            size += len(group)
+            if size >= HASH_CHUNK:
+                tasks.append((current, run, old, pool, link))
+                current, size = [], 0
+        if current:
+            tasks.append((current, run, old, pool, link))
+        results = _in_processes(_stage_task, tasks, count)
+        if results is not None:
+            for done, error in results:
+                for relative, temporary, target in done:
+                    made[relative] = (temporary, target)
+                failure = failure or error
+            staged = [made[relative] for relative, _ in items if relative in made]
+            if failure is not None:
+                error = _StagingError(str(failure))
+                error.staged = staged
+                raise error from failure
+            return staged
+        # the worker processes failed: every file is staged again by threads (each temporary is made anew)
+        count = apply_threads(len(items))
 
     def stage(group):
         for relative, info in group:
-            target = run / relative
-            source = old / relative
-            if pool and link:
-                source = _pooled(pool, source, info['sha256'])
-            temporary = _copy_verified(source, target, info['sha256'], info['mode'], link)
+            staged_one = _stage_one(relative, info, run, old, pool, link)
             with lock:
-                made[relative] = (temporary, target)
-    threads = apply_threads(len(items))
-    failure = None
+                made[relative] = staged_one
+    threads = count
     if threads == 1:
         try:
             for group in groups.values():
@@ -5590,6 +5831,10 @@ def planned_manifest(run, stage):
 # files are still exactly what it wrote, so they can be compared (BUILD-RESUME-OUTPUTS-DIFFER-35). Attribution
 # problems (concurrent writers, undeclared run-folder entries) make the record itself unreliable.
 TRACE_ONLY_REASONS = ('read ', 'ran ')
+# A stage the scheduler started early on stored copies of files of dependencies that had not passed yet
+# (build_parallel.EARLY_READS): its record is held until they pass with the same files (Recorder.release). Not a trace
+# reason: a record still held is no complete record of a stage that may be compared or reused.
+EARLY_HELD_REASON = 'held: started early on stored copies of the files of '
 
 
 def outputs_recorded(manifest):
@@ -5736,8 +5981,10 @@ def apply_stage(run, stage, command):
         os.symlink(target, path)
     size = sum(info['size'] for info in plan['files'].values())
     origin = f"prerendered {plan['prerendered']}" if plan.get('prerendered') else str(old)
+    workers, kind = apply_workers(len(plan['files']))
+    unit = 'process(es)' if kind == 'process' else 'thread(s)'
     print(f"Reused stage {stage} from {origin} (fingerprint {plan['fingerprint']}): {len(plan['files'])} files, "
-          f"{size:,} bytes on {apply_threads(len(plan['files']))} thread(s), every SHA-256 verified "
+          f"{size:,} bytes on {workers} {unit}, every SHA-256 verified "
           f"({'links to the storage pool, read-only' if pool and link else 'hard links, read-only' if link else 'copies'}); "
           f"{plan.get('skipped_later_replaced', 0)} files are replaced by later reused stages.", flush=True)
     return 0

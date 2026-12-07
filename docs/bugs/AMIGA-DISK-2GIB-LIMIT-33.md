@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Closed, since 9 October 2026, in v0.0.33 |
+| Last checked | 9 October 2026, in v0.0.33-dev, a report (time not recorded) |
+| Status reason | Not recorded when it was closed. |
+| Filed | By the maintainer, on 9 October 2026, time not recorded, in v0.0.33 |
+| Closed | By someone not recorded, on 9 October 2026, time not recorded, in v0.0.33; the maintainer's approval not recorded; explanation not recorded |
 | Where | Builder disk layout: partition order and start offsets on each drive image |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev (last seen) |

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Unknown (stale), in v0.0.36 (date not recorded) |
+| Last checked | 9 October 2026, in v0.0.33-dev, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.33-dev (38 releases); the last look: first noticed, 9 October 2026. |
+| Filed | By a build check, on 9 October 2026, time not recorded, in v0.0.33 |
+| Closed | Not closed |
 | Where | CHIM collision traces: chunk terrain and placement standing hulls |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev (last seen) |
 | Severity | medium: Seyda Neen p90 trace 3,040 clipnode visits vs median 171 (offline); paid by player movement and every NPC step and probe on a slow 68040. |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | CHIM | Stairs and collision on CHIM worlds ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source fd9e007, engine fd9e007, CHIM world unknown |

@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.66-dev2 at 2026-11-13 20:08 +0000: PERSISTING: 24 tools read the merged master (with the expansions) but open only Morrowind.bsa, so a model or texture only an expansion archive holds is missing: actor_grounding_census, actor_units_seed, import_town, nif_root_audit, npc_library, npc_lod, prepare_alchemy, prepare_area, prepare_block_view, prepare_character, prepare_combat, prepare_doors, prepare_door_audio, prepare_gallery, prepare_harvest_room, prepare_inventory, prepare_levelup, prepare_reading, prepare_tree_sprites, prepare_world_regions, prepare_world_ui, skeleton_preview, surface_flatten, town_interiors.
 - Reported with v0.0.66-dev1 at 2026-11-14 00:11 +0000: Seen in v0.0.66-dev1: the dialogue table holds the base game only (2,675 NPC rows against 3,041 in the merged game files; the Mournhold transport topic is absent) and so does the entity tracker. The dev2 source gives the merged game files to both: recheck on the dev2 build.
@@ -13,16 +13,22 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 13 November 2026, in v0.0.66-dev2 |
+| Status | Fixed, since 15 November 2026, in v0.0.66-dev4 |
+| Last checked | 14 November 2026 00:11 UTC, in v0.0.66-dev1, a report |
+| Status reason | The fix is confirmed: confirmed by a build, v0.0.66-dev2 build 2026_11_14_v0.0.66-dev2_full-v0.0.66-dev2_3988c6e, 14 November 2026. |
+| Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | By someone not recorded, on 15 November 2026, time not recorded, in v0.0.66-dev4; the maintainer's approval not recorded; fixed (d6abf61) |
 | Where | builder: focus stage (tools/prepare_focus.py), the tables keyed by room number |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.66-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.66-dev2 |
 | Severity | high: stops every build with the expansions selected before its world stages |
 | Family | Builder breaks and reproducibility (`builder-from-scratch`) |
+| Feature | Tribunal and Bloodmoon (`expansions`) |
 | Fix commit | `d6abf612` |
-| Fixed on | 2026-11-13 |
 | Planning item | `EXPANSION-BASE-ONLY-TABLES-66` |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine ef8b970 |
@@ -42,6 +48,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.66-dev2 build 2026_11_14_v0.0.66-dev2_full-v0.0.66-dev2_3988c6e | 2026-11-14 | the delivered build | the build holds d6abf612 |
 | confirmed by a build | a numbered build | v0.0.66-dev2 build 2026_11_14_v0.0.66-dev2_full-v0.0.66-dev2_3988c6e | 2026-11-14 | the dev2 build log | with the expansions selected the focus stage passed, where the run of ef8b9700 had stopped on a Bloodmoon activator without a box; a builder fix, no play check applies |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-13 | v0.0.66-dev2 | noticed | source | - | - | - | build | - |
+| 2026-11-13 20:08 +0000 | v0.0.66-dev2 | seen again | - | - | - | - | - | PERSISTING: 24 tools read the merged master (with the expansions) but open only Morrowind.bsa, so a model or texture only an expansion archive holds is missing: actor_grounding_census, actor_units_seed, import_town, nif_root_audit ... |
+| 2026-11-14 00:11 +0000 | v0.0.66-dev1 | seen again | - | - | - | - | - | Seen in v0.0.66-dev1: the dialogue table holds the base game only (2,675 NPC rows against 3,041 in the merged game files; the Mournhold transport topic is absent) and so does the entity tracker. |
+| 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | a build check | - |
+| 2026-11-15 | v0.0.66-dev4 | fixed | d6abf61 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-13: reported in v0.0.66-dev2
@@ -58,7 +74,7 @@ _Last updated with AmiWind v0.0.66-dev2 (14 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 14 November 2026](#status-14-november-2026)
 - [Symptom](#symptom)
@@ -120,6 +136,7 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 
 - [ACTOR-AUDIT-APPENDED-TABLES-66](ACTOR-AUDIT-APPENDED-TABLES-66.md): The actor record audit read a creature's animation table appended to the humanoid table as a plain one, so the skeletons, goblins, dremora and others counted as playing no animation
 - [ACTOR-AUDIT-ORDER-32](ACTOR-AUDIT-ORDER-32.md): The actor audit lists Canonical owner omits errors in set order
+- [ACTOR-VERDICT-RING-CACHE-GROWS-72](ACTOR-VERDICT-RING-CACHE-GROWS-72.md): The actor verdict keeps the original's cut sections for every candidate it judges, so a run that judges many candidates of one model grows by about 0.9 GiB per judgement until it runs out of memory
 - AW25-08 (no report page): Area build aborted on exterior window assets reused indoors
 - AW25-09 (no report page): Image stage rejected the world/journal receipt after terrain
 - [BUILD-ACTOR-CONTACT-CALL-32](BUILD-ACTOR-CONTACT-CALL-32.md): Builder actor-contact stage calls convert() with the wrong arguments since v0.0.27
@@ -143,6 +160,7 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 - [BUILD-LAVA-TERRAIN-BUDGET-38](BUILD-LAVA-TERRAIN-BUDGET-38.md): Detailed lava terrain exceeds region storage budget
 - [BUILD-LAYER-DATA-MWAD-SHADOWED-64](BUILD-LAYER-DATA-MWAD-SHADOWED-64.md): The Bloodmoon layer data stage stops with mwad is not a package in a MiniWind build
 - [BUILD-LIGHT-THREADS-32](BUILD-LIGHT-THREADS-32.md): ericw light is not byte-reproducible with more than one thread
+- [BUILD-MEMNEED-STALE-HISTORY-72](BUILD-MEMNEED-STALE-HISTORY-72.md): The first-minute memory check takes the largest figure a build folder ever measured, so after the outdoor world stage's memory fix it still reports about 25 GiB for it and a low-memory mode
 - [BUILD-MERGED-MASTER-IN-CHECKOUT-66](BUILD-MERGED-MASTER-IN-CHECKOUT-66.md): The merged master of the selected game files is written into the source checkout's out folder also when --workspace names another folder; with a read-only checkout the build stops at its room grounding check before the first stage
 - [BUILD-MINIWIND-SEYDA-COMPILE-42](BUILD-MINIWIND-SEYDA-COMPILE-42.md): A CHIM MiniWind of another town stops at its bsp stage: it compiles the whole Seyda Neen town, which exceeds the BSP29 node limit
 - BUILD-MINIWIND-SEYDA-KELP-INDEX-54 (no report page): A Seyda Neen MiniWind can never pass: the chim-town-seyda stage stops because the kelp additions need the original scenery index, which a MiniWind plan does not build

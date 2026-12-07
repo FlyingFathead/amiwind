@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 27 November 2026, in v0.0.69-dev7 |
+| Status | Open, since 27 November 2026, in v0.0.69-dev7 |
+| Last checked | 27 November 2026, in v0.0.69-dev7, a report (time not recorded) |
+| Status reason | Seen within the last 3 releases: last seen 27 November 2026, in v0.0.69-dev7. |
+| Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev7 |
+| Closed | Not closed |
 | Where | The console's original-game command route |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 November 2026, in v0.0.69-dev7 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev7 (last seen) |
 | Severity | low: A check or a tester cannot set a quest variable or the time of day by the original's console line; a debug command does the same. |
 | Family | Console, keyboard and mouse input (`console-input`) |
+| Feature | MWScript functions (`mwscript-functions`) |
 | Playtest version | v0.0.69-dev7 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

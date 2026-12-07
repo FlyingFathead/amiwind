@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 October 2026, in v0.0.31-dev3 |
+| Status | Unknown (stale), in v0.0.34 (date not recorded) |
+| Last checked | 7 October 2026, in v0.0.31-dev3, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.31-dev3 (40 releases); the last look: first noticed, 7 October 2026. |
+| Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.31 |
+| Closed | Not closed |
 | Where | Seyda Neen slope between a rock and a building |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 October 2026, in v0.0.31-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.31-dev3 (last seen) |
 | Severity | medium: An invisible obstacle stops the walk toward an NPC; cause unknown. |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 | Playtest version | v0.0.31-dev3 |
 | From commit | source and engine unknown |
 | CHIM engine version | none: legacy engine |

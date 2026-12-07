@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 31 October 2026, in v0.0.58-dev2 |
+| Status | Unknown (stale), since 6 November 2026, in v0.0.61 |
+| Last checked | 31 October 2026, in v0.0.58-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.58-dev2 (13 releases); the last look: first noticed, 31 October 2026. |
+| Filed | By the developer, on 1 November 2026, time not recorded, in v0.0.58 |
+| Closed | Not closed |
 | Where | converted netch bull model (creature library bake) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 31 October 2026, in v0.0.58-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.58-dev2 (last seen) |
 | Severity | medium: A visible gap in a common creature's leg; every netch bull is the same shared model |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 19eec87 |
 | CHIM engine version | none: legacy engine |

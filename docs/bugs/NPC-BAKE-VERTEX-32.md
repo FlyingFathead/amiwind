@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 8 October 2026, in v0.0.32-dev |
+| Status | Unknown (stale), in v0.0.35 (date not recorded) |
+| Last checked | 8 October 2026, in v0.0.32-dev, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.32-dev (39 releases); the last look: first noticed, 8 October 2026. |
+| Filed | By a build check, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | Not closed |
 | Where | NPC model baker and exterior residents, including Seyda Neen |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.32-dev, v0.0.40-dev2 (last seen) |
 | Severity | critical: Original-data exterior resident conversion stops, blocking the complete dev2 playable. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 
 <!-- END GENERATED FACTS -->
 

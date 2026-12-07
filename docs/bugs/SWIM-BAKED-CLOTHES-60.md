@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 5 November 2026, in v0.0.61-dev1 |
+| Status | Fixed, since 7 November 2026, in v0.0.62-dev1 |
+| Last checked | 5 November 2026, in v0.0.61-dev1, a report (time not recorded) |
+| Status reason | Fixed in v0.0.61; no check of the fix is recorded. |
+| Filed | By the maintainer, on 5 November 2026, time not recorded, in v0.0.61-dev1 |
+| Closed | By someone not recorded, on 7 November 2026, time not recorded, in v0.0.62-dev1; the maintainer's approval not recorded; fixed |
 | Where | Engine: the third-person swim animation (a baked whole body) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 5 November 2026, in v0.0.61-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.61 |
 | Severity | low: the swim pose ignores the worn gear; part of moving the player body onto the shared skeleton |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Water and lava (`water-lava`) |
 | Playtest version | v0.0.61-dev1 |
 | From commit | source 374d59b, engine 374d59b, CHIM world 374d59b |
 | CHIM engine version | CHIM 0.2.2, engine 374d59b, world format unknown |

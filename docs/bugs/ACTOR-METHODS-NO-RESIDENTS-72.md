@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 5 December 2026, in v0.0.72-dev4 |
+| Status | Open, since 5 December 2026, in v0.0.72-dev4 |
+| Last checked | 5 December 2026, in v0.0.72-dev4, a report (time not recorded) |
+| Status reason | Fixed in source in v0.0.72-dev5 (d6dca691, after v0.0.72-dev4), 5 December 2026; not in a release yet. |
+| Filed | By a build check, on 5 December 2026, time not recorded, in v0.0.72-dev4 |
+| Closed | Not closed |
 | Where | tools/actor_methods.py (the test-build actor-methods stage) and the NPC gallery |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 5 December 2026, in v0.0.72-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.72-dev4 (last seen) |
 | Severity | medium: an A/B of the reduction methods compares nothing for those actors, and a session that waits for the method's line stops there |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | v0.0.72-dev4 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

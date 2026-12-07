@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | gate:chim-stairs |
-| First noticed | 15 October 2026, in v0.0.40-dev2 |
+| Status | Fixed, since 17 October 2026, in v0.0.42-dev1 |
+| Last checked | 15 October 2026, in v0.0.40-dev2, a report (time not recorded) |
+| Status reason | Fixed in v0.0.40; no check of the fix is recorded. |
+| Filed | By a build check, on 15 October 2026, time not recorded, in v0.0.40 |
+| Closed | By someone not recorded, on 17 October 2026, time not recorded, in v0.0.42-dev1; the maintainer's approval not recorded; fixed |
 | Where | Expanded Seyda CHIM frame: original references 3322 and 3324 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 15 October 2026, in v0.0.40-dev2 |
 | Reproduction | once |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.40 |

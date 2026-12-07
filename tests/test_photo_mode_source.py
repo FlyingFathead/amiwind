@@ -101,9 +101,12 @@ class PhotoModeSourceTests(unittest.TestCase):
         # The pick crosshair (dbg companion pick) keeps its own red cross and its white "picking" one.
         self.assertRegex(view, r"if \(pick == 1\)\s*Draw_Character \(x, y, '\+'\);")
         self.assertIn('Draw_Fill(x,y+3,8,2,red);Draw_Fill(x+3,y,2,8,red);', source('aw_companion.c'))
-        # No per-frame palette search: the entry is cached per colour and palette.
+        # No per-frame palette search: the entry is cached per colour and palette; a palette set switch rewrites the
+        # palette in place (PALETTE-PER-AREA-72), so its serial is part of the key and the entry follows the switch.
         colour = body(view, 'static int V_CrosshairColour')
-        self.assertIn('if (value == cached_value && host_basepal == cached_palette)', colour)
+        self.assertIn('if (value == cached_value && host_basepal == cached_palette && v_palette_serial == cached_serial)',
+                      colour)
+        self.assertIn('cached_serial = v_palette_serial;', colour)
 
     def test_options_pages_and_full_screen(self):
         menu = source('aw_menu.c')

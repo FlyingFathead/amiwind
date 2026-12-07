@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 18 October 2026, in v0.0.43-dev2 |
+| Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
+| Last checked | 18 October 2026, in v0.0.43-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.43-dev2 (28 releases); the last look: first noticed, 18 October 2026. |
+| Filed | By the developer, on 20 October 2026, time not recorded, in v0.0.45 |
+| Closed | Not closed |
 | Where | chim_world.c MapBegin/ReadIndex, chim_chunks.c ChimChunks_Begin and the ring prime, every map change |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 October 2026, in v0.0.43-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.43-dev2 (last seen) |
 | Severity | high: A pause of 0.3 to 1.1 s at every cell border outdoors (each exterior cell is its own frame map); the cost grows with the number of CHIM frames in the world |
 | Family | Loading and disk reads (`disk-loading`) |
+| Feature | Vvardenfell exteriors (`exterior-world`) |
 | CHIM | Engine streaming and memory ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_18_v0.0.43-dev2_full-batch3_b55a5ce |
 | From commit | source b55a5ce, engine b55a5ce, CHIM world b55a5ce |

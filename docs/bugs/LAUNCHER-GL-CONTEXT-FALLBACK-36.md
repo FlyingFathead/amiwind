@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 10 October 2026, in v0.0.35 |
+| Status | Unknown (stale), in v0.0.38 (date not recorded) |
+| Last checked | 10 October 2026, in v0.0.35, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.35 (36 releases); the last look: first noticed, 10 October 2026. |
+| Filed | By the maintainer, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | Not closed |
 | Where | tools/AmiWind-FS-UAE-launcher.py and the package's RUN-FS-UAE.sh (Linux) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.35 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.35 (last seen) |
 | Severity | low: The game does not start until the player finds the cause; a known fallback exists (Mesa software OpenGL) |
 | Family | Boot and engine start-up (`boot-startup`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 3cbe85a |
 | CHIM engine version | none: legacy engine |

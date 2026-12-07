@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 6 October 2026, in v0.0.29-rc1 |
+| Status | Unknown (stale), in v0.0.32 (date not recorded) |
+| Last checked | 6 October 2026, in v0.0.29-rc1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.29-rc1 (42 releases); the last look: first noticed, 6 October 2026. |
+| Filed | By the maintainer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | first-person hands, idle-to-punch transition |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 6 October 2026, in v0.0.29-rc1 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.29-rc1, v0.0.29 (last seen) |
 | Severity | low: Hands briefly disappear for a moment when the punch starts; cosmetic and short-lived. |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | Weapons (`melee-ranged`) |
 
 <!-- END GENERATED FACTS -->
 

@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 31 October 2026, in v0.0.57-dev4 |
+| Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
+| Last checked | 7 November 2026 14:37 UTC, in v0.0.62-dev1, a report |
+| Status reason | Not seen or checked since v0.0.62-dev1 (9 releases); the last look: a sighting, 7 November 2026. |
+| Filed | By the maintainer, on 31 October 2026, time not recorded, in v0.0.57 |
+| Closed | Not closed |
 | Where | tools/dialogue_lut.py link spans, engine/aga/src/aw_dialwin.c drawing (DIALOGUE-57) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 31 October 2026, in v0.0.57-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.57-dev4 (last seen) |
 | Severity | medium: the topics an answer names cannot be asked from the text, and explicit link markers would show in the text |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Dialogue (`dialogue`) |
 | Playtest version | MiniWind v0.0.57-dev4 (dialogue branch) |
 | From commit | source and engine 2a6f016 |
 | CHIM engine version | none: legacy engine |
@@ -33,6 +40,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-31 | v0.0.57 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-31 | v0.0.57-dev4 | noticed | MiniWind v0.0.57-dev4 (dialogue branch) | - | - | - | maintainer | - |
+| 2026-10-31 | v0.0.57-dev4 | seen again | - | - | - | - | - | First report: topic names in an answer are plain text; links are requested. |
+| 2026-11-07 | v0.0.61 | seen again | - | - | - | - | - | Seen again on the v0.0.61 release image: the blue words are drawn but clicking them does nothing (DIALOGUE-LINKS-62). |
+| 2026-11-07 16:37 +0200 | v0.0.62-dev1 | seen again | - | - | - | - | - | DIALOGUE-LINKS-62: a topic link in the conversation text works once, then clicks stop; fixed on v0.0.62-dlgclick. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

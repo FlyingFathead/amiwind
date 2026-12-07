@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 24 November 2026, in v0.0.68 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 24 November 2026, in v0.0.68, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.68 (3 releases); the last look: first noticed, 24 November 2026. |
+| Filed | By a build check, on 24 November 2026, time not recorded, in v0.0.68 |
+| Closed | Not closed |
 | Where | the builder's CHIM world stage (ocean terrain) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 24 November 2026, in v0.0.68 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68 (last seen) |
 | Severity | high: the release build stops in its world stage |
 | Family | CHIM world streamer (`chim-streamer`) |
+| Feature | Tribunal and Bloodmoon (`expansions`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | v0.0.68 |
 | From commit | source d56bc13, engine d56bc13, CHIM world d56bc13 |
@@ -155,6 +162,7 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 - [IMAGE-ROOM-MAPS-OPTIMIZER-RECEIPT-48](IMAGE-ROOM-MAPS-OPTIMIZER-RECEIPT-48.md): A CHIM rooms build stops at the map optimizer check: the room maps are staged but not in the optimizer receipt
 - [IMAGE-ROOM-MAPS-SKIP-PASSES-48](IMAGE-ROOM-MAPS-SKIP-PASSES-48.md): CHIM rooms were installed before the image passes that write a room worldspawn, so CHIM room maps would miss interior sky, hand metadata and cell numbers
 - [OUTDOOR-DISABLE-NOT-HIDDEN-68](OUTDOOR-DISABLE-NOT-HIDDEN-68.md): Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light
+- [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md): In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full
 - [WORLD-REGION-NAMES-VF-ONLY-64](WORLD-REGION-NAMES-VF-ONLY-64.md): The open-world region directory accepts only Vvardenfell region names
 - [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): The in-game world map covers Vvardenfell only
 

@@ -73,7 +73,8 @@ int AW_EfxDesignOfKind(const aw_efx_table_t *t,int kind)
 
 const char *AW_EfxKindName(int kind)
 {
-    static const char *const names[AW_EFX_KINDS+1]={"none","mist","water spray","steam","smoke","bubbles"};
+    static const char *const names[AW_EFX_KINDS+1]={"none","mist","water spray","steam","smoke","bubbles",
+                                                         "sparkle"};
     return kind>=0 && kind<=AW_EFX_KINDS?names[kind]:"?";
 }
 const char *AW_EfxLookName(int look)

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 16 November 2026, in v0.0.66-dev10 |
+| Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
+| Last checked | 16 November 2026 08:34 UTC, in v0.0.66-dev10, a report |
+| Status reason | Not seen or checked since v0.0.66-dev10 (5 releases); the last look: a sighting, 16 November 2026. |
+| Filed | By a build check, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
+| Closed | Not closed |
 | Where | the console's MWScript lines on a reference with an entity (aw_mwhost.c console_begin, host_position) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 16 November 2026, in v0.0.66-dev10 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.66-dev10 (last seen) |
 | Severity | low: a console and test read only; the scripts read positions on their own instances |
 | Family | Debug commands and remote control (`debug-commands`) |
+| Feature | MWScript functions (`mwscript-functions`) |
 | Playtest version | 2026_11_16_v0.0.66-dev10_full-v0.0.66-dev10_f446092 |
 | From commit | source and engine f446092 |
 | CHIM engine version | none: legacy engine |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-16 | v0.0.66-dev11 | filed | - | - | - | - | a build check | - |
+| 2026-11-16 | v0.0.66-dev10 | noticed | 2026_11_16_v0.0.66-dev10_full-v0.0.66-dev10_f446092 | - | - | - | test | - |
+| 2026-11-16 10:34 +0200 | v0.0.66-dev10 | seen again | - | - | - | - | - | Seen again (the endgame session ENDGAME-HEART-SESSION-66, run2 on the v0.0.66-dev10 image): dagoth_ur_2->getpos y read -0.428955 again. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -36,6 +51,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Family: Debug commands and remote control (`debug-commands`). dbg commands, teleports, debug map loads and the remote console. See [families](README.md#families).
 
+- [ACTOR-SCENE-FEET-OUT-OF-FRAME-52](ACTOR-SCENE-FEET-OUT-OF-FRAME-52.md): In a rendered actor scene the actors are cut off at the bottom of the frame from the first frame on; the camera needs to tilt down
 - [AW-20260928-14](AW-20260928-14.md): Master debug toggle omits coordinates
 - [COMPANION-PICK-RMB-33](COMPANION-PICK-RMB-33.md): The right mouse button does not pick a companion: "MOUSE3 is unbound"
 - [CONSOLE-CATALOGUE-MISSES-COMMANDS-72](CONSOLE-CATALOGUE-MISSES-COMMANDS-72.md): The console command catalogue, which feeds the in-game help and the console commands page, leaves out 46 of the engine's commands and 187 of its settings
@@ -44,6 +60,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [CONSOLE-EQUIP-SKIPS-ONPCEQUIP-66](CONSOLE-EQUIP-SKIPS-ONPCEQUIP-66.md): The original's console Equip on the player wears the item without its script's OnPCEquip: Wraithguard equipped with player->equip leaves wraithguardEquipped at 0
 - [CONSOLE-SHOWVARS-SCRATCH-INSTANCE-66](CONSOLE-SHOWVARS-SCRATCH-INSTANCE-66.md): The console's ShowVars on a reference prints the console's own empty instance, not the reference's script (heart_akulakhan->sv: script 0, 0 locals)
 - [CONSOLE-TP-ROOM-NAME-63](CONSOLE-TP-ROOM-NAME-63.md): The console teleport to a room map name stays in the current town instead of entering the room
+- [DBG-AW-NEREVARINE-HANDS-EMPTY-72](DBG-AW-NEREVARINE-HANDS-EMPTY-72.md): The endgame debug start leaves Sunder and the tower shield in the pack: they are put on before the player's body has loaded again after the race change
 - [DBG-CAM-ORBIT-FAR-TARGET-68](DBG-CAM-ORBIT-FAR-TARGET-68.md): The debug orbit camera refuses a placed model farther than a few hundred units away although it fills the crosshair: it looks for its centre only in the collision near the player
 - [DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68](DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68.md): `dbg combat calm` ends the fights but leaves the actors marked as hostile, so they still refuse to talk
 - [DBG-CONTAINER-AIM-NO-SPOT-59](DBG-CONTAINER-AIM-NO-SPOT-59.md): aw_placed container aim finds no standing spot the room collision accepts in Arrille's Tradehouse

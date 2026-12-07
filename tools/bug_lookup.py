@@ -95,8 +95,8 @@ def main(argv=None):
         return 0 if found else 1
     for bug in shown:
         title = bug.get('title') or ''
-        back = ' [came back %d time%s]' % (len(bug['regressions']), '' if len(bug['regressions']) == 1 else 's') \
-            if bug.get('regressions') else ''
+        returns = bug.get('reopenings') or bug.get('regressions') or []    # reopenings: the regressions list since v0.0.72
+        back = ' [came back %d time%s]' % (len(returns), '' if len(returns) == 1 else 's') if returns else ''
         print('%-44s %-6s %-8s %-14s %s%s' % (bug.get('id'), bug.get('state'), bug.get('severity') or '-',
                                               bug.get('found_in') or '-',
                                               title if len(title) <= 90 else title[:87] + '...', back))

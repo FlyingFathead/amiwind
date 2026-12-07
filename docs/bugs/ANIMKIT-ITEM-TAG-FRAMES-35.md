@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 10 October 2026, in v0.0.35-dev1 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: a sighting, 18 November 2026. Its last fix step: fixed in source, v0.0.69-dev6 (7ca2e014), 27 November 2026. |
+| Filed | By a build check, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | Not closed |
 | Where | tools/prepare_area.py, tools/npc_items.py, engine/aga/src/aw_items.c |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.35-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.35-dev1 (last seen) |
 | Severity | medium: Carried weapons and shields (NPC-WEAPON-MESH-33) silently not drawn for every kit resident; no gate compared tag rows with model frames |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | v0.0.35-dev1 MiniWind animkit companion run c2b7a3e |
 | From commit | source c2b7a3e, engine c2b7a3e, CHIM world c2b7a3e |
 | CHIM engine version | CHIM 0.1.0, engine c2b7a3e, world format 0.5 |
@@ -27,6 +34,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.69-dev6 (7ca2e014) | 2026-11-27 | gate 13380 | A skeletal mover's item tag is read at spawn with the tag's own frame count and checked against the model when it is worn, so the tags refused at every Seyda Neen load are kept. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-10 | v0.0.35 | filed | - | - | - | - | a build check | - |
+| 2026-10-10 | v0.0.35-dev1 | noticed | v0.0.35-dev1 MiniWind animkit companion run c2b7a3e | - | - | - | build | - |
+| 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again with the v0.0.67-dev2 engine (8aa02cf3) on the v0.0.67-dev1 image: every load of Seyda Neen prints the invalid item tags line for two resident models (`progs/n_795b72e8da35d80f.tag`, `progs/n_67bdae9dfda6bc38.tag`), so their ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

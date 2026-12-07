@@ -33,6 +33,12 @@
    "note": "CenterOnExterior (MW-CONSOLE-COMMANDS-62): the centre of an original Morrowind cell in original coordinates (half the cell's 8,192), handed to dbg tp, not a map-space position against the coordinate range"
   },
   {
+   "file": "engine/aga/src/aw_palset.c",
+   "contains": "#define PALSET_FOG 4096",
+   "class": "unrelated",
+   "note": "the bytes of a palette set's fog table (16 x 256, PALETTE-PER-AREA-72), a file and buffer size, not a position"
+  },
+  {
    "file": "engine/aga/src/sv_main.c",
    "contains": "static cvar_t aw_net_send = {\"aw_net_send\", \"4096\", true};",
    "class": "unrelated",

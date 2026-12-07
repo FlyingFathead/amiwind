@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 27 November 2026, in v0.0.69-dev7 |
+| Status | Open, since 27 November 2026, in v0.0.69-dev7 |
+| Last checked | 27 November 2026, in v0.0.69-dev7, a report (time not recorded) |
+| Status reason | Fixed in source in v0.0.70-dev5 (1ddcc6e3), 29 November 2026; not in a release yet. |
+| Filed | By the maintainer, on 27 November 2026, time not recorded, in v0.0.69-dev7 |
+| Closed | Not closed |
 | Where | Every armed creature with a shield (seen on the skeleton champion in the combat playground); the creature held-item tags |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 November 2026, in v0.0.69-dev7 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev7 (last seen) |
 | Severity | high: armed creatures fight with the shield as their weapon, a visible break from the original in every such fight |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | v0.0.69-dev7 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

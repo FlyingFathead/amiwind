@@ -129,7 +129,7 @@ SRCS = \
 	aw_music.c aw_aread.c aw_log.c aw_recorder.c \
 	aw_profile.c aw_render_ranges.c aw_fpu_status.c aw_photo.c aw_talk.c aw_miniwind.c aw_quickchar.c aw_testbox.c \
 	aw_platform.c aw_objpose.c aw_track.c aw_trackplay.c \
-	aw_fog.c aw_horizon.c \
+	aw_fog.c aw_horizon.c aw_palset.c \
 	chase.c \
 	cl_demo.c \
 	cl_input.c \

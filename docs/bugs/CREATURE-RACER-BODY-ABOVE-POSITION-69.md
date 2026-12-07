@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 28 November 2026, in v0.0.69 |
+| Status | Open, since 28 November 2026, in v0.0.69 |
+| Last checked | 28 November 2026, in v0.0.69, a report (time not recorded) |
+| Status reason | Fixed in source in v0.0.70-dev2 (f4f224c8), 28 November 2026; not in a release yet. |
+| Filed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1 |
+| Closed | Not closed |
 | Where | the cliff racer models (all three cliff racer records share one mesh); seen in the combat playground of the Arena Pit |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 28 November 2026, in v0.0.69 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69 (last seen) |
 | Severity | medium: the player aims at and fights a racer whose body is drawn far above the point that is hit |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | v0.0.69 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

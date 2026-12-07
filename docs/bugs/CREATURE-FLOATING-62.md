@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 November 2026, in v0.0.62-dev1 |
+| Status | Fixed, since 10 November 2026, in v0.0.63 |
+| Last checked | 7 November 2026, in v0.0.62-dev1, a report (time not recorded) |
+| Status reason | Fixed in v0.0.63; no check of the fix is recorded. |
+| Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
+| Closed | By someone not recorded, on 10 November 2026, time not recorded, in v0.0.63; the maintainer's approval not recorded; fixed |
 | Where | engine aw_scene.c AW_NPCFloor (the spawn grounding of actors without a baked ground point) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.62-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.63 |
 | Severity | medium: a creature hangs in the air instead of standing on the ground |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | v0.0.62-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format unknown |

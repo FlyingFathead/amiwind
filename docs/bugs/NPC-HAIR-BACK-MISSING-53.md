@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 27 October 2026, in v0.0.53 |
+| Status | Fixed, since 28 October 2026, in v0.0.54 |
+| Last checked | 27 October 2026 14:14 UTC, in v0.0.54-dev1, a report |
+| Status reason | Fixed in v0.0.54; no check of the fix is recorded. |
+| Filed | By the maintainer, on 28 October 2026, time not recorded, in v0.0.54 |
+| Closed | By someone not recorded, on 28 October 2026, time not recorded, in v0.0.54; the maintainer's approval not recorded; fixed |
 | Where | The Suran dancers on the shared skeleton, as cast in the Halloween scene (Balmora platform) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 October 2026, in v0.0.53 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.54 |
@@ -23,6 +29,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-27 | v0.0.53 | noticed | 2026_10_27_v0.0.53-dev3_halloween_dagoth_platform_69a640f6 | - | - | - | maintainer | - |
+| 2026-10-27 16:14 +0200 | v0.0.54-dev1 | seen again | - | - | - | - | - | The universal hair check (run 1, 27 October 2026) found 245 head and hair pairings, mostly Dark Elf men with the styles hair_17, hair_21, hair_26 and hair_04, whose outfits push the resident model over the 480 budget so it drops to the 384 ... |
+| 2026-10-28 | v0.0.54 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-28 | v0.0.54 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before it was closed
 
 - Reported with v0.0.32-dev1 at 2026-10-08 (time not recorded): WORLD-THIRD-PARTITION-32: the world image needs more partitions
 - Reported with v0.0.36-dev3 at 2026-10-11 00:43 +0300: two disks and three world partitions; the target is one HDF
@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 8 October 2026, in v0.0.32-dev1 |
+| Status | Closed, since 20 October 2026, in v0.0.46 |
+| Last checked | 10 October 2026 21:43 UTC, in v0.0.36-dev3, a report |
+| Status reason | Not recorded when it was closed. |
+| Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | By someone not recorded, on 20 October 2026, time not recorded, in v0.0.46; the maintainer's approval not recorded; explanation not recorded |
 | Where | World disk layout and launchers (fourth partition DW2) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.32-dev1 (last seen) |
 | Severity | medium: Launchers and emulator setups were only used with three partitions; WinUAE untested. |
 | Family | Disk images, partitions and launchers (`disk-image-layout`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 | Playtest version | v0.0.32-dev1 |
 | From commit | source and engine 978475d |
 | CHIM engine version | none: legacy engine |
@@ -30,6 +37,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.32-dev1 | filed | - | - | - | - | the developer | - |
+| 2026-10-08 | v0.0.32-dev1 | noticed | v0.0.32-dev1 | - | - | - | developer | - |
+| 2026-10-08 | v0.0.32-dev1 | seen again | - | - | - | - | - | WORLD-THIRD-PARTITION-32: the world image needs more partitions |
+| 2026-10-11 00:43 +0300 | v0.0.36-dev3 | seen again | - | - | - | - | - | two disks and three world partitions; the target is one HDF |
+| 2026-10-20 | v0.0.46 | closed | - | - | - | - | someone not recorded | explanation not recorded; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

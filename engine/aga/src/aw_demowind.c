@@ -58,6 +58,7 @@ byte R_SkyNearest(int r,int g,int b);	/* r_sky.c */
 #define DW_STEPS 8
 #define DW_AVG 32
 #define DW_EFFECTS 14
+#define DW_EFX_KINDS 5			/* effects 10 .. 14: the effect kinds 1 .. 5 (aw_efx.h; the sparkle, 6, is a room's alone) */
 #define DW_CURTAIN_RIPPLE 2		/* effect 3 */
 #define DW_CURTAIN_LAYERS 3		/* effect 4 */
 #define DW_STORM 4			/* effects 5 .. 9: the storm sprites' looks 1 .. 5 */
@@ -102,10 +103,10 @@ static const char *dw_names[DW_EFFECTS]={"PLAIN SKY (CLEAR WEATHER)","RED MOUNTA
  * draws of the kind), and the backdrops (our own: a wet rock wall, a plaza at dusk, the Red Mountain's ground, a dusk
  * sky, deep water) */
 static const float dw_efx_dist[DW_STEPS]={24,40,64,96,144,224,352,560};
-static const int dw_efx_emitters[AW_EFX_KINDS]={6,6,4,4,4};
-static const int dw_efx_dark[AW_EFX_KINDS][3]={{14,22,26},{44,50,72},{38,22,18},{40,40,58},{6,18,28}};
-static const int dw_efx_light[AW_EFX_KINDS][3]={{64,80,84},{136,126,116},{112,74,56},{128,110,104},{28,66,78}};
-static const char *const dw_efx_tags[AW_EFX_KINDS]={"MST","SPR","STM","SMK","BUB"};
+static const int dw_efx_emitters[DW_EFX_KINDS]={6,6,4,4,4};
+static const int dw_efx_dark[DW_EFX_KINDS][3]={{14,22,26},{44,50,72},{38,22,18},{40,40,58},{6,18,28}};
+static const int dw_efx_light[DW_EFX_KINDS][3]={{64,80,84},{136,126,116},{112,74,56},{128,110,104},{28,66,78}};
+static const char *const dw_efx_tags[DW_EFX_KINDS]={"MST","SPR","STM","SMK","BUB"};
 static const char *dw_storms[AW_STORMFX_KINDS]={"ASH STORM: GREY-BROWN","BLIGHT STORM: RED-BROWN",
     "BLIZZARD: WHITE AND BLUE"};
 /* the storm backdrops (our own): the ramp from dark to light the gradient and the noise are drawn in */
@@ -516,7 +517,7 @@ static void dw_efx_frame(void)
     sprintf(line,"THINNED %lu  LEFT OUT %lu  WRITTEN %lu PX",c.thinned,c.over,c.pixels);Draw_String(4,y,line);y+=10;
     /* every kind measured so far at this distance, milliseconds a frame */
     line[0]=0;
-    for(k=0;k<AW_EFX_KINDS;k++)
+    for(k=0;k<DW_EFX_KINDS;k++)
         if(dw.efx_avg[k][step]>0)sprintf(line+strlen(line),"%s %.2f ",dw_efx_tags[k],dw.efx_avg[k][step]);
     if(line[0]){Draw_String(4,y,line);y+=10;}
     sprintf(line,"%lu BYTES  DESIGNS %lu  LOAD %.2f MS",dw_bytes(),dw_efx_bytes(),dw.efx_load_ms);Draw_String(4,y,line);
@@ -624,11 +625,11 @@ static void dw_command(void)
     else if(!Q_strcasecmp((char *)a,"efx") && Cmd_Argc()<=3){
         int kind=Cmd_Argc()==3?atoi(Cmd_Argv(2)):dw.effect>=DW_EFX?dw.effect-DW_EFX+1:1;
         if(kind<1)kind=1;
-        if(kind>AW_EFX_KINDS)kind=AW_EFX_KINDS;
+        if(kind>DW_EFX_KINDS)kind=DW_EFX_KINDS;
         dw_select(DW_EFX+kind-1,dw.step);
     }
     else Con_Printf("Usage: dbg demowind [on / off / next / prev / effect 1-%d / dist 0-%d / storm 0-2 / efx 1-%d / status]\n",
-                    DW_EFFECTS,DW_STEPS-1,AW_EFX_KINDS);
+                    DW_EFFECTS,DW_STEPS-1,DW_EFX_KINDS);
 }
 
 void AW_DemoWindInit(void) {Cmd_AddCommand("aw_demowind",dw_command);}

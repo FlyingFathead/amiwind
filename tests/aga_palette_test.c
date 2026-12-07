@@ -26,6 +26,7 @@ void V_SetContentsColor(int);
 void V_ParseDamage(void);
 void V_UpdatePalette(void);
 extern cvar_t v_gamma;
+extern int v_palette_serial;
 /* THUNDER-FLASH-NOT-DRAWN-70: the weather's flash and a magic shell's tint, as aw_weathersnd.c and aw_magic.c give them */
 extern int (*aw_view_flash)(int rgb[3],int *percent);
 extern int (*aw_view_tint)(int rgb[3],int *percent);
@@ -100,7 +101,16 @@ int main(void) {
  aw_view_tint=test_shell;V_UpdatePalette();assert(output[2]>output[0]);aw_view_tint=NULL;   /* the shell's blue tint */
  flash_now=36;V_UpdatePalette();assert(output[0]==128+(36*127>>8));                       /* a far strike: 145 */
  flash_now=0;V_UpdatePalette();assert(output[0]==128);                                   /* the flash gone */
- aw_view_flash=NULL;
- puts("blue water, red damage, blood-red lava, combined shifts, fading and surfacing, the lightning flash passed");
+ aw_view_flash=NULL;V_UpdatePalette();
+ /* PALETTE-PER-AREA-72: a palette set reads another palette into host_basepal (the pointer stays) and counts
+  * v_palette_serial up (aw_palset.c): the shown palette follows on the next update, once. Colours written without the
+  * count show no shift; a set read while the loading screen holds its frame shows when the frame is released. */
+ previous_shifts=shifts;memset(base,100,sizeof(base));V_UpdatePalette();assert(shifts==previous_shifts && output[0]==128);
+ v_palette_serial++;V_UpdatePalette();V_UpdatePalette();
+ assert(shifts==previous_shifts+1 && output[0]==100 && output[1]==100 && output[2]==100);
+ frozen=1;memset(base,128,sizeof(base));v_palette_serial++;V_UpdatePalette();assert(shifts==previous_shifts+1 && output[0]==100);
+ frozen=0;V_UpdatePalette();V_UpdatePalette();assert(shifts==previous_shifts+2 && output[0]==128 && output[2]==128);
+ puts("blue water, red damage, blood-red lava, combined shifts, fading and surfacing, the lightning flash, a palette set's "
+      "palette passed");
  return 0;
 }

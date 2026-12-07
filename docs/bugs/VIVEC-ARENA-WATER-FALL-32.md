@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 8 October 2026, in v0.0.32-dev3 |
+| Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
+| Last checked | 18 October 2026 17:26 UTC, in v0.0.43-dev2, a report |
+| Status reason | Not seen or checked since v0.0.43-dev2 (28 releases); the last look: a sighting, 18 October 2026. |
+| Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.32 |
+| Closed | Not closed |
 | Where | Vivec Arena preview, east of the Arena canton: LOCAL 1374 165 -212 and LOCAL 1076 -150 65 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.32-dev3, v0.0.32 (last seen) |
 | Severity | medium: The player can fall out of the area. |
 | Family | Vivec preview frame and its joins to the world (`vivec-frame-edge`) |
+| Feature | AmiWind's extras: the arena, DemoWind and the other additions of our own (`extras`) |
 | Playtest version | v0.0.32-dev3 |
 | From commit | source and engine 91a7eeb |
 | CHIM engine version | none: legacy engine |
@@ -22,6 +29,14 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.32 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-08 | v0.0.32-dev3 | noticed | v0.0.32-dev3 | - | - | - | maintainer | - |
+| 2026-10-18 20:26 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: from the St. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-08: reported in v0.0.32-dev3
@@ -31,6 +46,24 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.43-dev3 (18 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Status: 18 October 2026](#status-18-october-2026)
+- [Status: 8 October 2026](#status-8-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 18 October 2026
 

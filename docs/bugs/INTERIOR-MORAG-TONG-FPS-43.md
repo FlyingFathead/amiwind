@@ -15,14 +15,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 18 October 2026, in v0.0.43-dev2 |
+| Status | Unknown (stale), since 21 October 2026, in v0.0.47 |
+| Last checked | 19 October 2026 10:28 UTC, in v0.0.44-dev1, a report |
+| Status reason | Not seen or checked since v0.0.44-dev1 (27 releases); the last look: a sighting, 19 October 2026. |
+| Filed | By the maintainer, on 19 October 2026, time not recorded, in v0.0.43 |
+| Closed | Not closed |
 | Where | Morag Tong Guild interior (Angahran's room); the large plant in the middle of the room is a suspect |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 October 2026, in v0.0.43-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.43-dev2 (last seen) |
 | Severity | medium: an interior the player must visit is barely playable; no crash |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | 2026_10_18_v0.0.43-dev2_full-batch3_b55a5ce |
 | From commit | source b55a5ce, engine b55a5ce, CHIM world b55a5ce |
 | CHIM engine version | CHIM 0.2.1, engine b55a5ce, world format 0.7 |
@@ -33,6 +40,17 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-18 | v0.0.43-dev2 | noticed | 2026_10_18_v0.0.43-dev2_full-batch3_b55a5ce | - | - | - | maintainer | - |
+| 2026-10-18 17:56 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer pinned the suspect: the big planter tree in the middle, entity 93, func_wall, source ref 378691, model *90 (local 130 -5 18) |
+| 2026-10-18 17:57 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer pinned a second suspect: a wooden table, entity 6, func_wall, source ref 65016, model *4 (local 7 125 20): feels extremely heavy in polygons |
+| 2026-10-18 20:12 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: Vivec Redoran Plaza is a frame-rate killer too; the planter plants (func_wall model *79, ref 466735) should probably be sprites |
+| 2026-10-19 | v0.0.43 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-19 13:28 +0300 | v0.0.44-dev1 | seen again | - | - | - | - | - | image step stopped: the Balmora Mages Guild plant sprite was placed but not installed (only Vivec's room installer copied sprites); fixed for every installer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

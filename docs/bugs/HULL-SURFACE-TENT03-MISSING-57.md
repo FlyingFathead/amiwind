@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 30 October 2026, in v0.0.57-dev1 |
+| Status | Closed, since 31 October 2026, in v0.0.57 |
+| Last checked | 30 October 2026, in v0.0.57-dev1, a report (time not recorded) |
+| Status reason | Closed: a duplicate of [RECIPE-ROW-MOVES-COLLISION-57](RECIPE-ROW-MOVES-COLLISION-57.md). |
+| Filed | By a build check, on 31 October 2026, time not recorded, in v0.0.57 |
+| Closed | By someone not recorded, on 31 October 2026, time not recorded, in v0.0.57; the maintainer's approval not recorded; a duplicate of [RECIPE-ROW-MOVES-COLLISION-57](RECIPE-ROW-MOVES-COLLISION-57.md) |
 | Where | ex_ashl_tent_03 in the Ashlander camps; config/collision-hull-surface.json |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 30 October 2026, in v0.0.57-dev1 |
 | Reproduction | always |
 | Duplicate of | [RECIPE-ROW-MOVES-COLLISION-57](RECIPE-ROW-MOVES-COLLISION-57.md) |
 | Persists in | v0.0.57-dev1 (last seen) |

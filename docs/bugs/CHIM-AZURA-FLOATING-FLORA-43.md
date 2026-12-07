@@ -18,14 +18,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 18 October 2026, in v0.0.43-dev2 |
+| Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
+| Last checked | 18 October 2026 17:25 UTC, in v0.0.43-dev2, a report |
+| Status reason | Not seen or checked since v0.0.43-dev2 (28 releases); the last look: a sighting, 18 October 2026. |
+| Filed | By the maintainer, on 19 October 2026, time not recorded, in v0.0.43 |
+| Closed | Not closed |
 | Where | Azura's Coast, cell 16,7 (global 133593 61273 267, local -393 -41 66, looking up) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 October 2026, in v0.0.43-dev2 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.43-dev2 (last seen) |
 | Severity | low: a visual break in the open world; no effect on play |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Plants, ores and other harvested containers (`organic-containers`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_18_v0.0.43-dev2_full-batch3_b55a5ce |
 | From commit | source b55a5ce, engine b55a5ce, CHIM world b55a5ce |
@@ -37,6 +44,20 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-18 | v0.0.43-dev2 | noticed | 2026_10_18_v0.0.43-dev2_full-batch3_b55a5ce | - | - | - | maintainer | - |
+| 2026-10-18 18:10 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: second spot, cell 16,9 (global 136878 75700 373, frame map vf2303): leaf cards and twig lines in a tree-crown pattern, no trunk drawn |
+| 2026-10-18 18:12 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer pinned it: CHIM placement 379487, mesh f/flora_tree_ac_01@s1.85 (model 12410), source ref 137320, cell 16,9; a repeating pattern |
+| 2026-10-18 18:14 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: third spot, cell 18,5, leaf cards under a giant mushroom (pick: f/flora_emp_parasol_02@s1.84, ref 133286); the leaves themselves are not pickable |
+| 2026-10-18 18:15 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: fourth spot, cell 19,4 under a parasol (f/flora_emp_parasol_02@s1.58); it is the same plant repeating, not the mushroom |
+| 2026-10-18 18:22 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer found a WORKING copy of the same tree: cell 18,5, f/flora_tree_ac_01@s1.54 (model 12430), ref 133288; compare with the broken @s1.85 (model 12410) |
+| 2026-10-18 19:46 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: a broken rock on CHIM, Bitter Coast cell -4,-6: f/terrain_rocks_ai_02@s1 (model 1750, ref 476548), a rock that takes the flora reducer profile |
+| 2026-10-18 20:25 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | correction: terrain_rocks_ai_02 (Bitter Coast -4,-6) is not on the flora path and not reduced (393 of 396 faces); its open edges match the one-sided NIF: OpenMW A/B needed |
+| 2026-10-19 | v0.0.43 | filed | - | - | - | - | the maintainer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

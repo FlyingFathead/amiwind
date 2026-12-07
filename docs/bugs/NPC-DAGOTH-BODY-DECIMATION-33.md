@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Unknown (stale), in v0.0.36 (date not recorded) |
+| Last checked | 9 October 2026, in v0.0.33-dev, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.33-dev (38 releases); the last look: first noticed, 9 October 2026. |
+| Filed | By the maintainer, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | Not closed |
 | Where | Gallery model of r/dagothr.nif (dagoth_ur_1, dagoth_ur_2) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev (last seen) |
 | Severity | medium: One model loses 1,351 of 2,254 triangles; the maintainer wants it whole; needs a format or engine choice. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 
 <!-- END GENERATED FACTS -->
 

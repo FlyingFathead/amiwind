@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 29 November 2026, in v0.0.70-dev2 |
+| Status | Open, since 29 November 2026, in v0.0.70-dev2 |
+| Last checked | 29 November 2026, in v0.0.70-dev2, a report (time not recorded) |
+| Status reason | Seen within the last 3 releases: last seen 29 November 2026, in v0.0.70-dev2. |
+| Filed | By a build check, on 29 November 2026, time not recorded, in v0.0.70-dev4 |
+| Closed | Not closed |
 | Where | The player's hands in first and third person, with a lockpick or probe equipped |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 29 November 2026, in v0.0.70-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.70-dev2 (last seen) |
 | Severity | low: The pick and the probe work; only the look of the hand and its swing is wrong |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | Keys, lockpicks, probes and repair tools (`keys-tools`) |
 | Playtest version | v0.0.70-dev3 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

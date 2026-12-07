@@ -4,15 +4,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 26 November 2026, in v0.0.69-dev5 |
+| Status | Open, since 4 December 2026, in v0.0.72-dev2 |
+| Last checked | 4 December 2026 07:19 UTC, in v0.0.72-dev2, a report |
+| Status reason | Fixed in source in v0.0.72-dev2 (86acc38e0, the merge of 3f64e16b0 into the dev2 line), 4 December 2026; not in a release yet. Came back 1 time; last between v0.0.69-dev6 and v0.0.72-dev2. |
+| Filed | By the maintainer, on 26 November 2026, time not recorded, in v0.0.69-dev5 |
+| Closed | Not closed |
+| Reopened | &bull; 4 December 2026, 07:19 UTC, version v0.0.72-dev2 |
 | Where | Census and Excise Office, Seyda Neen (the opening) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.72-dev2 (last seen) |
 | Severity | high: Regressed in v0.0.72-dev2 (was medium): A regression in the opening: the first character the player talks to at length speaks with a still face; other voiced... |
 | Family | Actors and NPCs (`actors-npc`) |
-| Came back (regression) | in v0.0.72-dev2 (fixed in v0.0.69-dev6 before) |
+| Feature | Dialogue (`dialogue`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.69-dev6 (317c49c) and v0.0.72-dev2 (commit not recorded) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -32,6 +41,21 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.72-dev3 (3f64e16b0, the gated head of v0.0.72-npcsplit, not merged yet) | 2026-12-04 | tests/aga_talkpack_test.c and tests/aga_npc_face_test.c in gate 15280 | a body drawn from parts in place of a speaker is known by the entity it is drawn for and moves its mouth with that entity's voice; the test fails on 15eb91e11 |
 | fixed in source | a gated commit | v0.0.72-dev2 (86acc38e0, the merge of 3f64e16b0 into the dev2 line) | 2026-12-04 | gate 15280 on 3f64e16b0; tests/aga_talkpack_test.c (a composed copy of a speaker moves its mouth with the voice) fails on the code before | the fix is merged into the dev2 line, so it ships in v0.0.72-dev2, not dev3 as the earlier step said |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-26 | v0.0.69-dev5 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-26 | v0.0.69-dev5 | noticed | v0.0.69-dev5 | - | - | - | maintainer | - |
+| 2026-12-04T07:19Z | v0.0.72-dev2 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.69-dev6 (317c49c) and v0.0.72-dev2 (commit not recorded). |
+| unknown | v0.0.69-dev6 | fixed | 317c49c | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 4 December 2026, 07:19 UTC | v0.0.72-dev2 | Came back between v0.0.69-dev6 (317c49c) and v0.0.72-dev2 (commit not recorded) | not recorded | Under the body method that redraws a character from its parts after an item is taken, the redrawn character's mouth no longer moved with its voice: the talk shapes were applied only to the character's own model, not to the body drawn in ... |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-26: reported in v0.0.69-dev5
@@ -40,7 +64,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-28: Before the regression: confirmed in play, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) (a scripted play session; the opening in the census office on the release image with its own engine at 32 MB Fast: while ...
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev3 (3f64e16b0, the gated head of v0.0.72-npcsplit, not merged yet); tests/aga_talkpack_test.c and tests/aga_npc_face_test.c in gate 15280: a body drawn from parts in place of a speaker is known by the entity it is drawn for and moves its mouth with that entity's voice; the test fails on 15eb91e11
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev2 (86acc38e0, the merge of 3f64e16b0 into the dev2 line); gate 15280 on 3f64e16b0; tests/aga_talkpack_test.c (a composed copy of a speaker moves its mouth with the voice) fails on the code before: the fix is merged into the dev2 line, so it ships in v0.0.72-dev2, not dev3 as the earlier step said
-- 2026-12-04 09:19 +0200: came back in v0.0.72-dev2 (fixed in v0.0.69-dev6 before): Under the body method that redraws a character from its parts after an item is taken, the redrawn character's mouth no longer moved with its voice: the talk shapes were applied only to the character's own model, not to the body drawn in ...
+- 2026-12-04T07:19Z: came back in v0.0.72-dev2 (fixed in v0.0.69-dev6 before): Under the body method that redraws a character from its parts after an item is taken, the redrawn character's mouth no longer moved with its voice: the talk shapes were applied only to the character's own model, not to the body drawn in ...
 
 <!-- END GENERATED TIMELINE -->
 

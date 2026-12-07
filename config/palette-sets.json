@@ -1,0 +1,27 @@
+{
+ "format": 1,
+ "about": "Palette sets per area (docs/PALETTE_PER_AREA.md). A set is a shown palette, a light table (colormap) and a fog table that the engine reads into the buffers in use when the player enters its area (engine/aga/src/aw_palset.c), so only one set is resident at a time. Set 0 is the shared one (gfx/palette.lmp, colormap.lmp, fog.lmp) and needs no entry. Each set here is written into the image as gfx/palsetNNN.aps (tools/palette_sets.py). An exterior area names its set by its CHIM stores: every frame map of those stores carries the worldspawn key _chim_palette. A room names its set by its cell name in the master: its row of world/interior-fog.awf carries the index at byte 21 (tools/prepare_world_ui.py interior_fog). Kinds: whole, the area's textures are quantized onto the set's palette (stores only); tables, the textures stay on the shared palette and only the shown palette and the light and fog tables are the set's. palette: shared is the only source built so far (the set's palette, light table and fog table are the image's shared ones), so every set looks as the shared palette does. ramps: the ramp files whose entries the set must carry; the image step refuses a set whose palette lacks one of them. red_tint_floor: the red placement tint keeps its floor in the set's area (the set's flag bit 0; engine aw_red_tint_floor).",
+ "decided": "v0.0.72: the first two sets. Solstheim's land and sea (stores chimsol and chimsea) carry the ice ramp in a set of their own, and Akulakhan's Chamber carries the dark red ramp in light tables of its own, with the red tint floor as its set's property; the red treatment is for that chamber only. Both use the shared palette for now, so neither looks different yet; a palette fitted to each area is a later step.",
+ "sets": [
+  {
+   "index": 1,
+   "name": "Solstheim",
+   "kind": "whole",
+   "stores": ["chimsol", "chimsea"],
+   "rooms": [],
+   "palette": "shared",
+   "ramps": ["config/scene-palette-ramp.json"],
+   "red_tint_floor": false
+  },
+  {
+   "index": 2,
+   "name": "Akulakhan's Chamber",
+   "kind": "tables",
+   "stores": [],
+   "rooms": ["Akulakhan's Chamber"],
+   "palette": "shared",
+   "ramps": ["config/scene-palette-red-ramp.json"],
+   "red_tint_floor": true
+  }
+ ]
+}

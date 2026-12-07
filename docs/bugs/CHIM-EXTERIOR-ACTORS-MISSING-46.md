@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 5 times; something has to be done
+## Reported 5 times before the fix
 
 - Reported with v0.0.48-dev2 at 2026-10-22 (time not recorded): the maintainer: outdoors NPCs only in Seyda Neen, Balmora and Vivec
 - Reported with v0.0.54-dev1 at 2026-10-27 15:58 +0200: Still no outdoor creature in the v0.0.54-dev1 MiniWinds. The maintainer asked, 27 October 2026, about the in-game creatures: none is seen anywhere in game (wild guars, cliff racers, slaughterfish and the rest). The image carries all 5,981 exterior creature references and the frames place 317 direct ones; the 4,853 levelled ones are rolled at run time. Taken by the creatures worker, who is diagnosing the run time cause in game.
@@ -16,14 +16,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 20 October 2026, in v0.0.46 |
+| Status | Fixed, since 28 November 2026, in v0.0.70-dev1 |
+| Last checked | 28 November 2026, in v0.0.69, a build, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a build, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872), 28 November 2026. |
+| Filed | By the maintainer, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
+| Closed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1; the maintainer's approval not recorded; fixed (d3dc249) |
 | Where | CHIM region frames (1,348); town frames place their residents |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 20 October 2026, in v0.0.46 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.66-dev2 |
 | Severity | high: the open world is empty of people and creatures; gameplay outdoors is missing |
 | Family | CHIM world streamer (`chim-streamer`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | v0.0.46 release |
 | From commit | source a3fb9b7, engine a3fb9b7, CHIM world a3fb9b7 |
@@ -47,6 +54,19 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | confirmed in play | the maintainer's playtest and the opening journeys | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | in the v0.0.67 release playtest of 2026-11-20 the maintainer fought mudcrabs on the Ascadian Isles shore (cell 0,-6) and was chased by a slaughterfish in the sea; journey step 5 of all 15 delivered builds from v0.0.68-dev8 to v0.0.69 counts 53 creatures alive at Seyda Neen; the v0.0.69 release build's actor spec check places every outdoor reference: region cells 329 creatures, 4974 levelled points and 534 NPCs, town cells 4, 112 and 35, water 131 and 1236 | the outdoor NPCs and creatures of the original are placed and met in play |
 | confirmed by a build | the v0.0.69 release build | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | the image step's actor spec check counts what the game can spawn and passed: region cells 329 of 329 placed creatures, 4974 of 4974 levelled points and 534 of 534 NPCs, town cells 4, 112 and 35, water 131 and 1236, the actor table and the creatures on in the shipped settings | every outdoor actor reference of the original is placed in the shipped image; the town join of v0.0.66-dev2 is the entry's own fix |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-20 | v0.0.46 | noticed | v0.0.46 release | - | - | - | maintainer | - |
+| 2026-10-21 | v0.0.47-dev3 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-22 | v0.0.48-dev2 | seen again | - | - | - | - | - | the maintainer: outdoors NPCs only in Seyda Neen, Balmora and Vivec |
+| 2026-10-27 15:58 +0200 | v0.0.54-dev1 | seen again | - | - | - | - | - | Still no outdoor creature in the v0.0.54-dev1 MiniWinds. |
+| 2026-10-27 16:30 +0200 | v0.0.54-dev1 | seen again | - | - | - | - | - | Cause found 27 October 2026 by the creatures worker: the actor table setting was dropped silently at game start (CHIM-ACTOR-TABLE-OFF-IN-GAME-47), so only 317 direct creature rows appeared outdoors and the 5,082 levelled references were ... |
+| 2026-11-07 | v0.0.61 | seen again | - | - | - | - | - | Seen again on the v0.0.61 release image: no worms, wild guars or mudcrabs are seen in the wilderness. |
+| 2026-11-13 10:28 +0200 | v0.0.65 | seen again | - | - | - | - | - | Seen again with v0.0.65: no mudcrabs or slaughterfish around Seyda Neen. |
+| 2026-11-28 | v0.0.70-dev1 | fixed | d3dc249 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-20: reported in v0.0.46
@@ -69,7 +89,7 @@ _Last updated with AmiWind v0.0.48-dev2 (22 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
+- [Reported 5 times before the fix](#reported-5-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 22 October 2026](#status-22-october-2026)
 - [Symptom](#symptom)
@@ -344,6 +364,7 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 - [IMAGE-ROOM-MAPS-SKIP-PASSES-48](IMAGE-ROOM-MAPS-SKIP-PASSES-48.md): CHIM rooms were installed before the image passes that write a room worldspawn, so CHIM room maps would miss interior sky, hand metadata and cell numbers
 - [OCEAN-APRON-EXPANSION-HEIGHTLESS-68](OCEAN-APRON-EXPANSION-HEIGHTLESS-68.md): The world build stops on an expansion land record without heights next to the open sea
 - [OUTDOOR-DISABLE-NOT-HIDDEN-68](OUTDOOR-DISABLE-NOT-HIDDEN-68.md): Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light
+- [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md): In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full
 - [WORLD-REGION-NAMES-VF-ONLY-64](WORLD-REGION-NAMES-VF-ONLY-64.md): The open-world region directory accepts only Vvardenfell region names
 - [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): The in-game world map covers Vvardenfell only
 

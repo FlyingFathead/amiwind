@@ -15,14 +15,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 27 October 2026, in v0.0.53 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 17 November 2026 14:38 UTC, in v0.0.67-dev1, a report |
+| Status reason | Not seen or checked since v0.0.67-dev1 (4 releases); the last look: a sighting, 17 November 2026. |
+| Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.54 |
+| Closed | Not closed |
 | Where | Akulakhan's Chamber (the Heart Chamber), entered at 32 MB of Fast RAM |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 October 2026, in v0.0.53 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.53 (last seen) |
 | Severity | medium: A slow room load at the required memory size; the room does load. |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | The fight in the chamber of the Heart (`quest-main-ending-chamber-fight`) |
 | Playtest version | 2026_10_27_v0.0.53_final_45f4c426 |
 | From commit | source 45f4c42, engine 45f4c42, CHIM world 45f4c42 |
 | CHIM engine version | CHIM 0.2.2, engine 45f4c42, world format 0.13 |
@@ -33,6 +40,17 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-27 | v0.0.53 | noticed | 2026_10_27_v0.0.53_final_45f4c426 | - | - | - | test | - |
+| 2026-10-28 | v0.0.54 | filed | - | - | - | - | a build check | - |
+| 2026-11-10 11:48 +0200 | v0.0.64-dev2 | seen again | - | - | - | - | - | MiniWind akulakhan-chamber (2026_11_10_v0.0.64-dev2_miniwind-akulakhan-chamber-try3_8b67157), FS-UAE 32 MB Fast: dbg tp heartchamber from Balmora fails: the room's models need about 18,130 KiB, the zone and banks give 14,787 KiB after ... |
+| 2026-11-10 12:13 +0200 | v0.0.64-dev2 | seen again | - | - | - | - | - | Byte measurement of the room's 148 store models (18,579,456 bytes): planes 42.4 %, visibility 17.9 %, clipnodes 13.8 %, surfaces 9.3 %, texinfo 7.4 %, vertices and edges 3.2 %; textures 210,688 bytes. |
+| 2026-11-16 09:47 +0200 | v0.0.66-dev10 | seen again | - | - | - | - | - | Checked in play (the endgame session ENDGAME-HEART-SESSION-66, run1 on the v0.0.66-dev10 image): the default room type loads at 32 MB Fast from Seyda Neen, 41 s, 1,943 KiB free inside (largest block 1,402 KiB). |
+| 2026-11-17 16:38 +0200 | v0.0.67-dev1 | seen again | - | - | - | - | - | the chamber's room record (type 3) draws 45,562 faces; about 5,700 of them come from models converted heavier than their source (in_dagoth_scaffold00 three times at 1,599 faces from 360 triangles, the three in_dagoth_plate pieces at ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

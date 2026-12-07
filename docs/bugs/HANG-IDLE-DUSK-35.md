@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 10 October 2026, in v0.0.35 |
+| Status | Unknown (stale), in v0.0.38 (date not recorded) |
+| Last checked | 10 October 2026, in v0.0.35, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.35 (36 releases); the last look: first noticed, 10 October 2026. |
+| Filed | By the maintainer, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | Not closed |
 | Where | engine/aga/src/aw_music.c refill(): synchronous music read in the main loop |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.35 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.35 (last seen) |
 | Severity | high: The session is lost (emulator restart); it has happened several times on FS-UAE |
 | Family | Loading and disk reads (`disk-loading`) |
+| Feature | Day, night and sky (`day-night`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source 3cbe85a, engine 3cbe85a, CHIM world 3cbe85a |
 | CHIM engine version | CHIM 0.1.0, engine 3cbe85a, world format 0.5 |

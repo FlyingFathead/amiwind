@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 26 October 2026, in v0.0.52-dev1 |
+| Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
+| Last checked | 16 November 2026 07:47 UTC, in v0.0.66-dev10, a report |
+| Status reason | Not seen or checked since v0.0.66-dev10 (5 releases); the last look: a sighting, 16 November 2026. |
+| Filed | By a build check, on 26 October 2026, time not recorded, in v0.0.52 |
+| Closed | Not closed |
 | Where | config/interior_creatures.json; tools/creature_residents.py bake_task |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 October 2026, in v0.0.52-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.52-dev1 (last seen) |
 | Severity | critical: The final room of the main quest has neither its god nor the Heart; also missing in v0.0.51 |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | The fight in the chamber of the Heart (`quest-main-ending-chamber-fight`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_26_v0.0.52-dev1_dev1-try13_b1c72d1b |
 | From commit | source b1c72d1, engine b1c72d1, CHIM world b1c72d1 |
@@ -32,6 +39,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-26 | v0.0.52 | filed | - | - | - | - | a build check | - |
+| 2026-10-26 | v0.0.52-dev1 | noticed | 2026_10_26_v0.0.52-dev1_dev1-try13_b1c72d1b | - | - | - | test | - |
+| 2026-10-26 14:10 +0200 | v0.0.52-dev3 | seen again | - | - | - | - | - | dev3 in game: Dagoth Ur stands in front of Akulakhan at 32 MB, all 148 room models loaded; the Heart not made out in the stills yet (to check) |
+| 2026-10-27 16:08 +0200 | v0.0.54-dev1 | seen again | - | - | - | - | - | Kept open. Evidence so far: Dagoth Ur works as a scene actor (the maintainer, 27 October 2026: he was dancing on a rooftop in Balmora, the v0.0.53 Halloween scene), and the v0.0.53 final's records place him and the Heart of Lorkhan as ... |
+| 2026-11-16 09:47 +0200 | v0.0.66-dev10 | seen again | - | - | - | - | - | In game (the endgame session ENDGAME-HEART-SESSION-66, run1 on the v0.0.66-dev10 image): both are in Akulakhan's Chamber, the Heart of Lorkhan (197602) at -3 968 -67 and Dagoth Ur (262014), fighting the player from the arrival on; his ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

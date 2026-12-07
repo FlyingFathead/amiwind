@@ -223,6 +223,28 @@ def audit_payload(id1, removed_maps=()):
         frames(rel)
         return skeletal_of[rel]
 
+    def layout_of(rel, text, intro=False, dead=False):
+        # of_model, but a skeletal actor's group on its shared table may run to 255 frames, the engine's
+        # AW_ANIM_GROUP_FRAMES (aw_anim.h: an unsigned char count; creature_tables.LAYOUT_MAX): the Heart of Lorkhan's
+        # table at 24 frames a second has a 102-frame idle and a 103-frame death (HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72).
+        # Checked here, in the payload's check alone: of_model keeps MAX_GROUP_FRAMES for every other layout, so the
+        # stages that read alias layouts through it (the towns, the actor contact) keep their build keys.
+        table_group_frames = 255
+        if not skeletal(rel) or text is None:
+            return of_model(frames(rel), text, intro, dead, skeletal(rel))
+        total = frames(rel)
+        if not 1 <= total <= MAX_TABLE_FRAMES:
+            raise ValueError('Actor model frame count outside 1..%d' % MAX_TABLE_FRAMES)
+        groups, mover = parse(text)
+        if 'idle' not in groups:
+            raise ValueError('Animation kit layout without an idle group')
+        for name, (base, count) in groups.items():
+            if base < 0 or count < 1 or base + count > total:
+                raise ValueError('Animation kit %s group outside the model frames' % name)
+            if count > table_group_frames:
+                raise ValueError('Animation kit %s group exceeds %d frames' % (name, table_group_frames))
+        return Layout('kit', total, groups, mover)
+
     # every map, CHIM frame maps (x.chim) included: town frames place the residents (tools/map_files.py)
     from map_files import map_files
     for path in map_files(id1 / 'maps'):
@@ -241,7 +263,7 @@ def audit_payload(id1, removed_maps=()):
             continue
         for intro, idles, dead, own in sorted(intros):
             try:
-                layout = of_model(frames(model), layout_text(id1 / p), intro, dead, skeletal(model))
+                layout = layout_of(model, layout_text(id1 / p), intro, dead)
                 if idles and skeletal(model) and own != (0, 0):
                     # its own idle span (world.qc aw_npc_idle loops aw_idle_base .. + aw_idle_count; Dagoth Ur's idle
                     # at 30:8 of his table, DAGOTH-IDLE-BASE-CHECK-66): it must lie inside the model's table frames
@@ -269,7 +291,7 @@ def audit_payload(id1, removed_maps=()):
             continue
         layouts += 1
         try:
-            layout = of_model(frames(rel), anm.read_text(encoding='ascii'), skeletal=skeletal(rel))
+            layout = layout_of(rel, anm.read_text(encoding='ascii'))
             if layout.mover:
                 mover = Path(layout.mover)
                 if mover.is_absolute() or '..' in mover.parts or not (id1 / mover).is_file():

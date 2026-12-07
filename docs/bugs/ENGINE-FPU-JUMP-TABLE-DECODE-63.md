@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 9 November 2026, in v0.0.63-dev1 |
+| Status | Fixed, since 9 November 2026, in v0.0.63-dev2 |
+| Last checked | 9 November 2026, in v0.0.63-dev1, a report (time not recorded) |
+| Status reason | Fixed in v0.0.63-dev2; no check of the fix is recorded. |
+| Filed | By a build check, on 9 November 2026, time not recorded, in v0.0.63-dev2 |
+| Closed | By someone not recorded, on 9 November 2026, time not recorded, in v0.0.63-dev2; the maintainer's approval not recorded; fixed |
 | Where | the engine build (tools/check_fpu_unimplemented.py) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 November 2026, in v0.0.63-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.63-dev2 |
 | Severity | medium: a false failure stops the engine build; no game effect |
 | Family | FPU and CPU behaviour (68040/68060) (`fpu-cpu`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 9e68706 |
 | CHIM engine version | none: legacy engine |

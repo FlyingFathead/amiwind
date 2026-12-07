@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 1 December 2026, in v0.0.71-dev2 |
+| Status | Open, since 1 December 2026, in v0.0.71-dev2 |
+| Last checked | 1 December 2026, in v0.0.71-dev5, in play, the fault not seen (time not recorded) |
+| Status reason | Fixed in source in v0.0.71-dev5 (686a9ff0, after v0.0.71-dev4), 1 December 2026; not in a release yet. |
+| Filed | By a build check, on 1 December 2026, time not recorded, in v0.0.71-dev3 |
+| Closed | Not closed |
 | Where | Seyda Neen and Balmora, the player in werewolf form (BecomeWerewolf) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 1 December 2026, in v0.0.71-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.71-dev2 (last seen) |
 | Severity | medium: the werewolf form has none of its town consequences: no fights, no flight, no bounty, and talk where the original refuses it |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | v0.0.71-dev2 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

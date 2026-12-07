@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.61 at 2026-11-07 (time not recorded): Seen on the v0.0.61 release image: the guard turns on the spot at the start and blocks the route.
 - Reported with v0.0.62-dev1 at 2026-11-07 16:22 +0200: The intro guard still glitches at the start in v0.0.62-dev1: he turns on the spot and blocks the route. The correction is on branch v0.0.62-guardwalk and is not in this build.
@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 November 2026, in v0.0.61 |
+| Status | Fixed, since 5 December 2026, in v0.0.72-dev4 |
+| Last checked | 5 December 2026, in v0.0.72-dev4, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev4 (1d7ed40), 5 December 2026. |
+| Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
+| Closed | By someone not recorded, on 5 December 2026, time not recorded, in v0.0.72-dev4; the maintainer's approval not recorded; fixed (3c7bbe2) |
 | Where | Seyda Neen opening: the guard in front of the Census and Excise Office door |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.61 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.70-dev6 |
 | Severity | high: the player cannot enter the first building head on; earlier versions had the guard stand to the side of the door |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Wander, idle and travel (`npc-ai`) |
 | Playtest version | v0.0.61 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format unknown |
@@ -41,6 +48,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.70-dev6 (3c7bbe2e) | 2026-12-03 | gate 14440 | the item that carried the fix is finished |
 | confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | a new game from the menu after a played one, 32 MB Fast: after the race menu on the plank the dock guard walked from 586 -353 off the pier to his post beside the census office door at 286 -213 (dbg opening dock: his route done, 331 units from the post, then 1), facing his way (clip op3-dock-guard-walk); the player then walked with flying off from the pier to the office door and reached it; the clip of that walk (op3c-walk-to-office-door) shows him standing beside the door against the wall, off the route | the guard walks to the side of the door and stays there, out of the player's way |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-07 | v0.0.61 | noticed | v0.0.61 | - | - | - | maintainer | - |
+| 2026-11-07 | v0.0.61 | seen again | - | - | - | - | - | Seen on the v0.0.61 release image: the guard turns on the spot at the start and blocks the route. |
+| 2026-11-07 16:22 +0200 | v0.0.62-dev1 | seen again | - | - | - | - | - | The intro guard still glitches at the start in v0.0.62-dev1: he turns on the spot and blocks the route. |
+| 2026-11-09 | v0.0.62 | filed | - | - | - | - | the maintainer | - |
+| 2026-12-05 | v0.0.72-dev4 | fixed | 3c7bbe2 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-07: reported in v0.0.61
@@ -57,7 +74,7 @@ _Last updated with AmiWind v0.0.62-dev1 (7 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 7 November 2026](#status-7-november-2026)
 - [Symptom](#symptom)

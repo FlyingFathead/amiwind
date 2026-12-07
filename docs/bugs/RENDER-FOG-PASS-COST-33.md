@@ -4,20 +4,35 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
+| Last checked | 30 October 2026 16:55 UTC, in v0.0.57-dev3, a report |
+| Status reason | Not seen or checked since v0.0.57-dev3 (14 releases); the last look: a sighting, 30 October 2026. |
+| Filed | By the developer, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | Not closed |
 | Where | engine aw_fog.c AW_FogDraw and r_sky.c R_DayNightSkyPixel, every exterior frame |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev (last seen) |
 | Severity | medium: About 10-15 percent of an exterior frame at 49.7 MHz (cycle-exact emulation, relative); up to 75 percent of a world-only view. |
 | Family | Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`) |
+| Feature | Menus and options (`menus-options`) |
 
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-09 | v0.0.33-dev | noticed | - | - | - | - | developer | - |
+| 2026-10-10 | v0.0.35 | filed | - | - | - | - | the developer | - |
+| 2026-10-30 18:55 +0200 | v0.0.57-dev3 | seen again | - | - | - | - | - | Raspberry Pi 4B, Amiberry JIT, 32 MB Fast, HUD fps, 4 headings per spot: fog off vs fog on at distance 300: Balmora +3 %, Ald-ruhn +4 %, Suran +8 % (the fog pass about 3 to 8 % of the frame), Vivec -8 % (fog on faster there); 300 vs 540 ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -82,6 +97,7 @@ A timer for the post pass in the renderer counters.
 
 Family: Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`). Far-plane fog, the skyline fill, distant sprites and resident ground. See [families](README.md#families).
 
+- [CHAMBER-FOG-HIDES-AKULAKHAN-72](CHAMBER-FOG-HIDES-AKULAKHAN-72.md): Akulakhan's Chamber: at the default indoor fog distance the giant and the rope bridge are not drawn from the entrance; only the red fog shows until within about 300 units
 - [CHIM-BRIDGE-POP-PIECES-44](CHIM-BRIDGE-POP-PIECES-44.md): Bridges pop into view piece by piece as the player approaches (Balmora)
 - [CHIM-STAR-TREES-POP-64](CHIM-STAR-TREES-POP-64.md): Star trees (crossed-plane crowns) pop in and out of view while the camera moves
 - [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): Roads and paths on the ground look blocky: each texture square is drawn with hard edges instead of blending into its neighbours

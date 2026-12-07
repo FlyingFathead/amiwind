@@ -31,14 +31,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 11 October 2026, in v0.0.36-dev3 |
+| Status | Open, since 11 October 2026, in v0.0.36-dev3 |
+| Last checked | 4 December 2026 16:51 UTC, in v0.0.72-dev3, a report |
+| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev3. |
+| Filed | By the maintainer, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | Not closed |
 | Where | tools/chim/validate.py validate, chim/heap.py ring_peak, chim/zone_sim.py walk |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 October 2026, in v0.0.36-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.36-dev3, v0.0.49-dev1, v0.0.50-dev1 (last seen) |
 | Severity | high: About 10 minutes of one-core work in every chim stage of the coast build, on 24 held workers, redone on every build |
 | Family | Build speed (`build-speed`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Deferred by the maintainer | 2026-11-03: accepted for v0.0.59 as an exception: about 2.5 min of one-core CHIM work per full build (96 s terrain records), builder speed only; terrain records onto the pool in v0.0.60 |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | v0.0.36-dev3 |
@@ -50,6 +57,33 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-11 01:43 +0300 | v0.0.36-dev3 | seen again | - | - | - | - | - | maintainer via the Monitor: chim 19.0-29.1 min on about 1 core in the 270-frame coast build; validation 8 min, heap gate and zone walk 1 min each (file times) |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-11 | v0.0.36-dev3 | noticed | v0.0.36-dev3 | - | - | - | maintainer | - |
+| 2026-10-11 10:20 +0300 | v0.0.36-dev4 | seen again | - | - | - | - | - | perf guard seed: CHIM heap gate 295 s on 0.94 of 12 cores in the dev4 whole-city Vivec MiniWind (e7a8e82); the chim-speed repair has not reached the line |
+| 2026-10-16 | v0.0.41-dev5 | seen again | - | - | - | - | - | dev5, 726 frames: validation on 1 core for over half of its 6 min, heap gate 2.9 cores, zone walk 1 core between frames (fixlist B1-B4) |
+| 2026-10-20 14:48 +0300 | v0.0.46-dev1 | seen again | - | - | - | - | - | dev1 try 2: validation 8m at 13.6 cores; zone walk 1.0-5.3 of 24 cores for 60-125 s with up to 1351 units queued (many 1-3 s units: batch per worker); stats 1m41s at 1.2 cores |
+| 2026-10-23 | v0.0.48-dev2 | seen again | - | - | - | - | - | dev2 try8: CHIM validation 468 s on 2.1 of 13.8 cores; cause: the world read decoded each chunk's terrain record again in the parent |
+| 2026-10-24 11:40 +0300 | v0.0.49-dev1 | seen again | - | - | - | - | - | PERSISTING: CHIM validation on 5.45 of 23 cores for 1 min 50 s (perf guard FIX-NOW), and the CHIM world pack on 1 core for 1 min 41 s |
+| 2026-10-25 | v0.0.51-dev1 | seen again | - | - | - | - | - | dev1 perf guard FIX-NOW: CHIM validation 121 s on 4.99 of 22 usable cores with independent frames (the only failed section; the stages passed) |
+| 2026-10-25 09:25 +0200 | v0.0.51-dev3 | seen again | - | - | - | - | - | dev3 build summary: chim ran under half its cores with units queued (1 time); the CHIM world was rebuilt for the interior sunlight |
+| 2026-10-26 14:00 +0200 | v0.0.52-dev3 | seen again | - | - | - | - | - | PERSISTING: dev3 perf guard FIX-NOW: CHIM validation 107s on 5.60 of 23 cores (independent frames); the waiver expired 2026-10-14 |
+| 2026-10-27 17:10 +0200 | v0.0.54-dev1 | seen again | - | - | - | - | - | PERSISTING (27 October 2026): the CHIM zone walk gate ran 100 s on 0.83 of 7 usable cores in the combat playground MiniWind (run 155a523); its waiver expired on 14 October 2026. |
+| 2026-10-27 17:51 +0200 | v0.0.53-dev3 | seen again | - | - | - | - | - | PERSISTING (27 October 2026, the persisting worker): the v0.0.53-dev3 validation took 2 min 15 s on 4.86 of 13 cores, and the world pack took 2 min 58 s on 0.99 of a core. |
+| 2026-10-28 01:48 +0200 | v0.0.54-dev1 | seen again | - | - | - | - | - | PERSISTING (27 October 2026 evening): the CHIM zone walk gate ran 77 s on 0.96 of 7 cores; its waiver had expired on 14 October 2026, so the perf guard failed a MiniWind. |
+| 2026-10-28 04:51 +0200 | v0.0.54-dev2 | seen again | - | - | - | - | - | The builder's detector: chim ran on 7.4 of 24 cores for 150 s with 1351 units queued and 0 running, between the far-terrain and cut-group phases; chim's end 166 s on one core. |
+| 2026-11-02 02:43 +0200 | v0.0.59-dev3 | seen again | - | - | - | - | - | Seen again in 2026_11_02_v0.0.59-dev3_full-v0.0.59-dev3_0ce2752: the chim stage ran 17m38s at 15.1 of 23.5 cores, under half its cores with units queued twice, longest 3m31s. |
+| 2026-11-07 | v0.0.62-dev1 | seen again | - | - | - | - | - | Seen again in the v0.0.62-dev1 build: the CHIM validation ran 298 s on 3.49 of 24 cores; its waiver expired on 2026-11-03. |
+| 2026-11-09 15:12 +0200 | v0.0.63-dev3 | seen again | - | - | - | - | - | Seen again in the v0.0.63-dev3 build (run 2026_11_09_v0.0.63-dev3_full-v0.0.63-dev3-try2_6e68096), the first full CHIM world rebuild since the waiver expired on 3 November: the perf guard stopped the build's perf check on "CHIM validation ... |
+| 2026-11-11 01:51 +0200 | v0.0.64-dev4 | seen again | - | - | - | - | - | v0.0.64-dev4 full build: the CHIM validation ran 269 s on about 3 cores while the units around it ran wide; the waiver for this entry ended on 2026-11-03, so the perf guard counted it. |
+| 2026-11-23 06:54 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Seen again: in a build that had to rebuild the CHIM world stage, its packing and validation ran slower and on fewer cores than in the build before. |
+| 2026-12-03 23:10 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | The full world build still packs its frames on one core for about four minutes (terrain records about 107 s). |
+| 2026-12-04 18:51 +0200 | v0.0.72-dev3 | seen again | - | - | - | - | - | Seen again in the v0.0.72-dev3 build: the pack step of the world stage spent about 100 s writing the terrain records on one core and about 55 s on the texture ids, so the stage ran well under its cores for about five minutes. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -304,6 +338,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-ACTOR-CENSUS-ALLOW-LATE-69](BUILD-ACTOR-CENSUS-ALLOW-LATE-69.md): A wrong allowance of the placed actor census stops a build only in its last stage, after the world stages
 - [BUILD-ACTOR-LIBRARY-SHARE-RACE-67](BUILD-ACTOR-LIBRARY-SHARE-RACE-67.md): The actor library stage's two pools wrote their worker share through one temporary file name: a write found its file gone
 - [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running
+- [BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72](BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72.md): The actor library waits for world stages that only replay cached work, because its reused town stages wait for other stages to rewrite their files
 - [BUILD-AGA-AT-TEXT-LIMIT-60](BUILD-AGA-AT-TEXT-LIMIT-60.md): tools/build_aga.py is 7 bytes under the release text size limit: the next change to it fails the gate unless a stage is split out
 - [BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68](BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68.md): A scene palette change re-bakes every Balmora interior room and resident although about half the rooms and all residents come out byte for byte the same
 - [BUILD-BODY-BAKE-SLOWER-44](BUILD-BODY-BAKE-SLOWER-44.md): The image step's player body bake ran 42 % slower than its baseline with the same 40 bodies
@@ -402,6 +437,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)
 - [BUILD-PLAYER-VIEW-UNITS-REKEYED-66](BUILD-PLAYER-VIEW-UNITS-REKEYED-66.md): The layer-view unit keys re-keyed every player view unit: the first dev2 build baked all 80 again
@@ -434,6 +470,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-REUSE-STOP-WHOLE-STAGE-64](BUILD-REUSE-STOP-WHOLE-STAGE-64.md): The reuse preflight lets a long stage run again in full without a stop when its key changed
 - [BUILD-REUSE-TMP-UNDECLARED-33](BUILD-REUSE-TMP-UNDECLARED-33.md): A stage that runs while a reused stage is copied becomes non-reusable
 - [BUILD-REUSE-VERIFY-DISK-48](BUILD-REUSE-VERIFY-DISK-48.md): Reusing the chim stage reads and hashes all 9.35 GB of its outputs again: 78 s at 1.7 of 11 cores, counted as an underused stage
+- [BUILD-REUSE-VERIFY-UNDER-CORES-72](BUILD-REUSE-VERIFY-UNDER-CORES-72.md): Taking over a large reused stage checks its 12.7 GB of stored files on 8 threads and about 1.5 cores, holding the build for about 5 minutes
 - [BUILD-ROOM-ACTOR-KEY-SWITCH-64](BUILD-ROOM-ACTOR-KEY-SWITCH-64.md): The image step fitted all 2,342 room residents again: the room-actor cache key moved and the reuse preflight did not see that cache
 - [BUILD-ROOM-BATCHES-UNDERUSED-54](BUILD-ROOM-BATCHES-UNDERUSED-54.md): The chim-room-batches stage ran 43.5 minutes at 9 of 24 cores in the v0.0.54-dev2 full build
 - [BUILD-ROOM-MODELS-WHOLE-PACKS-70](BUILD-ROOM-MODELS-WHOLE-PACKS-70.md): The builder takes a CHIM room's models out of whole packs: one pass over a full image's rooms reads about 300 GB for a few megabytes
@@ -487,6 +524,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [GC-RUN-WALK-ONE-CORE-68](GC-RUN-WALK-ONE-CORE-68.md): The garbage collector walks the run folders one after another on one core (about six minutes on a large build volume)
 - [GUARD-TORCH-SCRATCH-SERIAL-67](GUARD-TORCH-SCRATCH-SERIAL-67.md): From scratch, the guard torch step bakes the six boat guard models one after another only to skip every one of them
 - [HARVEST-CHIM-COVERAGE-ONE-AREA-48](HARVEST-CHIM-COVERAGE-ONE-AREA-48.md): The image step harvest coverage check failed on every CHIM world of one area (every MiniWind sandbox of one town)
+- [HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72](HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72.md): The build cannot bake the Heart of Lorkhan when its table runs at 24 frames a second: its idle is longer than a group can take
 - [IMAGE-BIGGER-THAN-ORIGINAL-62](IMAGE-BIGGER-THAN-ORIGINAL-62.md): The game image (3,022 MB in v0.0.62) is bigger than the original game data it is made from (1.93 GB)
 - [IMAGE-FORMAT-EFFECTS-AWE-66](IMAGE-FORMAT-EFFECTS-AWE-66.md): The image step's format check did not know the active-effect icon file, and stopped the build at its end
 - [IMAGE-GUARD-TORCHES-SLOW-66](IMAGE-GUARD-TORCHES-SLOW-66.md): The image step's torch guards bake took 3.4 times as long, and the step ran on under half its cores

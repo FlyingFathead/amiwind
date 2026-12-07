@@ -13,14 +13,22 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 30 November 2026, in v0.0.70-dev7 |
+| Status | Open, since 30 November 2026, in v0.0.70-dev7 |
+| Last checked | 1 December 2026 00:40 UTC, in v0.0.71-dev2, a report |
+| Status reason | Fixed in source in v0.0.71-dev3 (c8f15ac81, after v0.0.71-dev2), 1 December 2026; not in a release yet. |
+| Filed | By the maintainer, on 30 November 2026, time not recorded, in v0.0.71-dev1 |
+| Closed | Not closed |
 | Where | Ascadian Isles, outdoors, the assassin of the night attack after resting |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 30 November 2026, in v0.0.70-dev7 |
 | Reproduction | once |
 | Duplicate of | no |
 | Persists in | v0.0.70-dev7 (last seen) |
 | Severity | medium: the body is hard to see and to aim at for the search, and it looks broken |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Death and bodies (`death-corpses`) |
+| Regression guard | test `tests/test_corpse_rest.py` ([regression markers](../LOOKBOOK.md#regression-markers)) |
 | Playtest version | v0.0.70-dev7 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -40,6 +48,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.71-dev2 (28f47fa8c, gate 14813) | 2026-11-30 | tests/test_corpse_rest.py with tests/aga_corpse_rest_test.c, and tests/aga_combat_test.c through tests/test_combat.py (gate 14813). The death root's place is walked over the world from where the actor fell and the body set on the ground there (aw_corpse_rest_rules.c, aw_corpse_rest.c, aw_combat.c body_rest, aw_animkit.c AW_AnimKitDeathPose); dbg combat bodyrest off is the earlier method. The rule as OpenMW plays it: mwmechanics/character.cpp 918-920 and 2753-2756, mwmechanics/actors.cpp 1731-1732, mwphysics/physicssystem.cpp 672-676, mwphysics/movementsolver.cpp 379-409 and 430-443. | A dead body lies on the ground where its death's fall takes it: on a slope rising 7.4 units over the 22 the humanoid death falls back the body rests 10.4 over where the actor fell, where before its drawn root lay 7.4 under the ground; a wall stops it, a ledge drops it, water ends its move. Not yet seen in play. |
 | fixed in source | a gated commit | v0.0.71-dev3 (c8f15ac81, after v0.0.71-dev2) | 2026-12-01 | gate 14796 | A rested body takes its height from the ground under its drawn root, not from its box's uphill corner (aw_corpse_rest_rules.c, a regression marker, tests/test_corpse_rest.py); not yet seen in play |
 | confirmed in play | a play session | v0.0.71-dev3 (c8f15ac81; build 2026_12_01_v0.0.71-dev3_full-v0.0.71-dev3_823b45b) | 2026-12-01 | a scripted session on the dev3 image, FS-UAE JIT 32 MB, first-person stills, aw_placed body look per body with dbg combat bodyrest off then on | Every body rests on the ground under its drawn root: the assassin on the slope lowest point -0.53 (off -5.72, the body under the ground), an alit spawned on the slope -0.63 (stopped short on a rock, origin +0.25), Terenu Uveran on the Ulummusa floor -0.74 (off -3.37), Fargoth +0.22 (off -1.20); 4 bodies in 2 places outdoors and 1 room. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-30 | v0.0.71-dev1 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-30 | v0.0.70-dev7 | noticed | v0.0.70-dev7 | - | - | - | maintainer | - |
+| 2026-11-30 13:18 +0200 | v0.0.70-dev7 | seen again | - | - | - | - | - | Seen a second time the same day, indoors this time: a body in the Ulummusa mine also lay partly under the floor, so it is not only outdoor terrain. |
+| 2026-12-01 02:40 +0200 | v0.0.71-dev2 | seen again | - | - | - | - | - | On the v0.0.71-dev2 build a body killed on a slope that rises about 7 units over the 22 its death falls back now lies 6 to 12 units over the ground instead of 8 under it: the rest lifts it too far. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

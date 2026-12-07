@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Closed, since 19 November 2026, in v0.0.67-dev3 |
+| Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
+| Status reason | Closed: a duplicate of [MOURNHOLD-BAZAAR-UNDER-WATER-67](MOURNHOLD-BAZAAR-UNDER-WATER-67.md). |
+| Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | By someone not recorded, on 19 November 2026, time not recorded, in v0.0.67-dev3; the maintainer's approval not recorded; a duplicate of [MOURNHOLD-BAZAAR-UNDER-WATER-67](MOURNHOLD-BAZAAR-UNDER-WATER-67.md) |
 | Where | dbg tp greatbazaar (the arrival of the gate from Plaza Brindisi Dorom) in the Great Bazaar's frame; the engine's arrival search (aw_scene.c) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | [MOURNHOLD-BAZAAR-UNDER-WATER-67](MOURNHOLD-BAZAAR-UNDER-WATER-67.md) |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | high: the player arrives under the Great Bazaar and under water (the screen is blue, the breath bar runs); the same point is where the gate from the Plaza puts a player, not yet tried through the gate itself |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | 2026_11_18_v0.0.67-dev2_full-mournhold-module-test3_104174c |
 | From commit | source and engine 104174c |
 | CHIM engine version | none: legacy engine |

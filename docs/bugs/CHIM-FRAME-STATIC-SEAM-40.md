@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | gate:adjacent-frame |
-| First noticed | 15 October 2026, in v0.0.40-dev2 |
+| Status | Unknown (stale), since 19 October 2026, in v0.0.43 |
+| Last checked | 15 October 2026, in v0.0.40-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.40-dev2 (31 releases); the last look: first noticed, 15 October 2026. |
+| Filed | By a build check, on 15 October 2026, time not recorded, in v0.0.41-dev1 |
+| Closed | Not closed |
 | Where | Whole-world Seyda original-reference binding: opening barrel 172851 missing CELL |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 15 October 2026, in v0.0.40-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.40-dev2, v0.0.40, v0.0.41 (last seen) |
 | Severity | critical: Required adjacent-cell collision acceptance fails within the actual crossing band. |
 | Family | World storage and duplication (`world-storage`) |
+| Feature | Placed objects (`world-objects`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source unknown, engine unknown, CHIM world unknown |

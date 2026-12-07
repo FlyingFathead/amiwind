@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 13 November 2026, in v0.0.65 |
+| Status | Fixed, since 5 December 2026, in v0.0.72-dev4 |
+| Last checked | 5 December 2026, in v0.0.72-dev4, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev4 (1d7ed40), 5 December 2026. |
+| Filed | By the developer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | By someone not recorded, on 5 December 2026, time not recorded, in v0.0.72-dev4; the maintainer's approval not recorded; fixed (f3bef9d) |
 | Where | every creature of the actor library (the outdoor world, the towns, the tombs and caves) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.65 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.66-dev2 |
 | Severity | high: Fights look wrong for most creatures: 168 creature records (785 placed references) have no knockdown, 38 (123 references) no spell cast, and the 22 two-legged ones (77 references: skeletons, dremora) none of the weapon, block, sneak or swim groups their original files give them. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | 2026_11_12_v0.0.65_full-v0.0.65-release_20c6b9c |
 | From commit | source and engine 20c6b9c |
 | CHIM engine version | none: legacy engine |

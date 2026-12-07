@@ -1077,14 +1077,22 @@ int (*aw_object_drawn)(unsigned reference);
  * scripts run, set on the item's script: the placement just taken keeps its own instance, a carried item without one
  * gets the carried instance (aw_mwvm.c AW_MwvmPcAdd). Cost: one hash per gain, a binary search of the PADD rows. */
 #define PCADD_QUEUE 8
-static uint32_t pcadd_queue[PCADD_QUEUE],last_taken;static int npcadd;static unsigned long pcadd_placed,pcadd_carried;
+/* SCRIPT-GAINS-PAST-QUEUE-LOST-72: a gain past the queue (one script's run giving more than PCADD_QUEUE items, as the
+ * debug start's 29 do) is not dropped: pcadd_flush starts every carried kind's script (carried_sync, as at a map
+ * change), so the item's script runs while carried; only its OnPCAdd 1 is not set. Before, its script did not run until
+ * the next map change: on the v0.0.72-dev6 image Keening's and Sunder's never ran after 'dbg aw nerevarine' (their
+ * journal C0_Act_C stayed 0). */
+static uint32_t pcadd_queue[PCADD_QUEUE],last_taken;static int npcadd,pcadd_past;
+static unsigned long pcadd_placed,pcadd_carried,pcadd_overflows;
 static void item_added(const char *id,int32_t count){
     (void)count;
-    if(!mwscript.value || !resident || npcadd>=PCADD_QUEUE)return;
+    if(!mwscript.value || !resident)return;
+    if(npcadd>=PCADD_QUEUE){pcadd_past=1;return;}
     pcadd_queue[npcadd++]=AW_MwvmTextHash(id,(int)strlen(id));
 }
 static int census_script(int script);
 static void held_recheck(int script);
+static void carried_sync(void);
 static void pcadd_flush(void){
     int i,script,slot,r;
     for(i=0;i<npcadd;i++){
@@ -1095,6 +1103,7 @@ static void pcadd_flush(void){
             if(r==1)pcadd_placed++;else pcadd_carried++;}
     }
     npcadd=0;last_taken=0;
+    if(pcadd_past){pcadd_past=0;pcadd_overflows++;carried_sync();}   /* SCRIPT-GAINS-PAST-QUEUE-LOST-72 */
 }
 /* MWSCRIPT-UNPLACED-ATTACH-62 (OpenMW 0.51 runs the script of every item in the player's inventory, and an item's
  * script ends with the item there): the last of an item leaving the inventory is queued (8 a frame, as the gains) and
@@ -5682,9 +5691,10 @@ static const aw_glut_live_t live={live_journal,live_dead,live_item,live_rank,liv
 static int new_game_pending,new_game_started;static unsigned long new_games;
 static int after_census_row=-1;   /* DBG-HORS-AFTER-CENSUS-67 (AW_MwscriptAfterCensus): New Game drops a pending one */
 /* DBG-AW-ENDGAME-START-72 (AW_MwscriptEndgameStart): the script asked for, and the ticks left to wait for its items
- * before the gear goes on (0: nothing to put on); New Game drops both */
-static int endgame_row=-1,endgame_wait;
-static void new_game_hook(void){new_game_pending=1;new_game_started=0;after_census_row=-1;endgame_row=-1;endgame_wait=0;}
+ * before the gear goes on (0: nothing to put on), and the ticks waited for the player's body (endgame_start); New Game
+ * drops them */
+static int endgame_row=-1,endgame_wait,endgame_body;
+static void new_game_hook(void){new_game_pending=1;new_game_started=0;after_census_row=-1;endgame_body=0;endgame_row=-1;endgame_wait=0;}
 static int load(void){
     FILE *f=NULL;int length,i,n;unsigned char head[16];uint32_t wanted;char name[64];long base;
     if(resident || load_failed)return resident!=NULL;
@@ -6182,9 +6192,15 @@ static const char *const endgame_wear[]={"wraithguard","sunder","moon_and_star",
     "orcish_towershield"};
 #define ENDGAME_WEAR ((int)(sizeof(endgame_wear)/sizeof(endgame_wear[0])))
 #define ENDGAME_WAIT_TICKS 200   /* the script's items are given in its first run; a slow first run is waited for */
+/* the hands take a weapon or a shield only once the player's body is assembled (aw_inventory.c AW_InventoryCanEquip:
+ * AW_ViewEquipmentReady). New Game's reset and Hors's race release the body's parts, and they load over the frames after
+ * the script's first run: on the v0.0.72-dev6 image the gear went on in that tick, Sunder and the tower shield were
+ * refused, and the body was assembled two frames later. The gear waits for the body, this many ticks at most; after
+ * that it goes on as far as it can, and the refusals are printed */
+#define ENDGAME_BODY_TICKS 600
 int AW_MwscriptEndgameStart(void){
     int s;char name[64];
-    endgame_row=-1;endgame_wait=0;
+    endgame_row=-1;endgame_wait=0;endgame_body=0;
     if(!load())return 0;
     for(s=0;s<AW_MwvmScriptCount();s++){
         read_string(AW_MwvmScriptName(s),name,sizeof(name));
@@ -6218,7 +6234,11 @@ static void endgame_start(void){
     if(endgame_wait<=0)return;
     for(i=carried=0;i<ENDGAME_WEAR;i++)carried+=endgame_carried(endgame_wear[i],&item);
     if(carried<ENDGAME_WEAR && --endgame_wait>0)return;   /* not all of them given yet */
-    endgame_wait=0;
+    if(!AW_ViewEquipmentReady() && ++endgame_body<ENDGAME_BODY_TICKS){endgame_wait=1;return;}   /* the body first */
+    if(endgame_body>=ENDGAME_BODY_TICKS)
+        Con_Printf("dbg aw nerevarine: the player's body not ready after %d ticks; a weapon or shield may be refused.\n",
+                   endgame_body);
+    endgame_wait=0;endgame_body=0;
     AW_CombatEquipmentStore();
     for(i=worn=0;i<ENDGAME_WEAR;i++){
         if(endgame_put_on(endgame_wear[i]))worn++;
@@ -6674,9 +6694,10 @@ static void status_counts(void){
                 "OnActivate %lu, Activate %lu; OnPCAdd set %lu on a taken placement, %lu on a carried item\n",
                 disabled,locks,object_count,OBJECTS,objects_hidden,objects_full,intercepted,activated,
                 pcadd_placed,pcadd_carried);
-     Con_Printf("carried item scripts: %lu started, %lu stopped, %lu inventory checks; levelled actors' scripts: %lu "
-                "attached, %lu refused; PlayBink %lu played, %lu absent\n",carried_started,carried_stopped,
-                carried_syncs,levelled_attached,levelled_refused,binks,binks_missed);
+     Con_Printf("carried item scripts: %lu started, %lu stopped, %lu inventory checks (%lu after more gains in a frame "
+                "than the queue holds); levelled actors' scripts: %lu attached, %lu refused; PlayBink %lu played, %lu "
+                "absent\n",carried_started,carried_stopped,carried_syncs,pcadd_overflows,levelled_attached,
+                levelled_refused,binks,binks_missed);
      Con_Printf("held item scripts: %d attached on this map (at most %d), %lu attached, %lu no longer held, %lu over "
                 "the limit\n",held_attached_now,HELD_MAX,held_attached,held_absent,held_over);
      Con_Printf("HitOnMe: %lu weapon blows kept (%d of %d rows held, %d bytes), %lu by NPCs not kept; %lu reads, %lu "
@@ -8956,6 +8977,33 @@ static int console_music_row(const char *path){
     int k,n=AW_MwvmMusicCount();char s[128];
     for(k=0;k<n;k++)if(read_string(AW_MwvmMusicName(k),s,sizeof(s)) && same_id(s,path))return k;
     return -1;
+}
+/* HEART-OF-LORKHAN-LOOK-62 (aw_animkit.c over_sounds): an actor's animation 'sound: ID' key, played once at E (rule from
+ * OpenMW 0.53 character.cpp handleTextKey: playSound3D of the SOUN record ID at the actor, at volume 1 with the record's
+ * own volume and hearing distance; read, not copied), as a script's one-shot PlaySound3D plays (host_sound). The row is
+ * found by its id among the SNDS rows (the sounds the game's scripts name and the actors' animation keys the compiler
+ * interns: tools/mwscript/objectsound.py ACTOR_KEY_SOUNDS), the last few found kept (a key plays at a group's start, in
+ * a frame). 0: no such row or no converted file. Declared here and in aw_animkit.c (aw_mwhost.h is keyed by the script
+ * stage). */
+#define KEY_SOUNDS 8
+static struct {char id[32];int row;} key_sound[KEY_SOUNDS];
+static int key_sound_next;
+int AW_MwscriptKeySound(edict_t *e,const char *id);
+int AW_MwscriptKeySound(edict_t *e,const char *id){
+    unsigned char hash[8];int centis,vol,near_units,far_units,row=-1,k;sfx_t *s;float gain,attenuation;
+    if(!e || e->free || !id || !*id || strlen(id)>=sizeof(key_sound[0].id) || !AW_MwvmScriptCount())return 0;
+    for(k=0;k<KEY_SOUNDS;k++)if(key_sound[k].id[0] && same_id(key_sound[k].id,id)){row=key_sound[k].row;break;}
+    if(k==KEY_SOUNDS){
+        row=console_sound_row(id);
+        strcpy(key_sound[key_sound_next].id,id);key_sound[key_sound_next].row=row;
+        key_sound_next=(key_sound_next+1)%KEY_SOUNDS;
+    }
+    if(row<0 || !AW_MwvmSound(row,hash,&centis,&vol,&near_units,&far_units) || !(s=pool_sound(hash)))return 0;
+    gain=vol/255.0f;
+    if(gain>1)gain=1;
+    attenuation=far_units<=0?0:1000.0f/((float)far_units*0.25f);
+    S_StartSound(NUM_FOR_EDICT(e),CHAN_SCRIPT,s,e->v.origin,gain,attenuation);
+    return 1;
 }
 static void console_sound(int k,int who,edict_t *e,int command,const aw_mwcon_line_t *l,char *answer,int capacity){
     const char *name=AW_MwConsoleCommandName(command,NULL);int row,i,track,playing,entity;float gain=1,pitch=1;

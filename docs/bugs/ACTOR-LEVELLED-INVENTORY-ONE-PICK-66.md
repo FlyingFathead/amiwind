@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 13 November 2026, in v0.0.65 |
+| Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
+| Last checked | 13 November 2026, in v0.0.65, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.65 (6 releases); the last look: first noticed, 13 November 2026. |
+| Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | Not closed |
 | Where | Builder: the actor table and the combat sheets (tools/mwscript/actors.py _carried, prepare_combat.resolve) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.65 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.65 (last seen) |
 | Severity | low: every guard or bandit of a kind carries the same item where the original varies it; 1,271 records |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Spawning by script (`spawning`) |
 | Playtest version | v0.0.65 |
 | From commit | source 20c6b9c, engine 20c6b9c, CHIM world 20c6b9c |
 | CHIM engine version | CHIM 0.2.2, engine 20c6b9c, world format unknown |

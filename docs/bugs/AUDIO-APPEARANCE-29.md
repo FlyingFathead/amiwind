@@ -4,20 +4,34 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | unknown |
+| Status | Unknown (stale), in v0.0.32 (date not recorded) |
+| Last checked | 6 October 2026, in v0.0.29-rc2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.29-rc2 (42 releases); the last look: a sighting, 6 October 2026. |
+| Filed | By the maintainer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | music on entering character race and head selection |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | unknown |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.29-rc2, v0.0.30-rc1 (last seen) |
 | Severity | medium: Music pauses and clicks at a normal early-game screen; WinUAE only so far. |
 | Family | Music and sound (`audio`) |
+| Feature | Sound effects (`sound-effects`) |
 
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-06 | v0.0.29-rc2 | seen again | - | - | - | - | - | Latest v0.0.29-rc2 playtest report: AUDIO-APPEARANCE-29 is reopened: the current WinUAE playtest reports background-music pauses on entering the rotating character race-selection screen. |
+| unknown | unknown | filed | - | - | - | - | the maintainer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

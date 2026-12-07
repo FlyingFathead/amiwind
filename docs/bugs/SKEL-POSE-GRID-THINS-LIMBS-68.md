@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 20 November 2026, in v0.0.67 |
+| Status | Open, since 20 November 2026, in v0.0.67 |
+| Last checked | 5 December 2026 15:30 UTC, in v0.0.72-dev5, a report |
+| Status reason | Seen within the last 3 releases: last seen 5 December 2026, in v0.0.72-dev5. |
+| Filed | By someone not recorded, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
+| Closed | Not closed |
 | Where | the skeletal model writer (tools/skeletal_actor.py, the pose box of the rest frame) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 20 November 2026, in v0.0.67 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67 (last seen) |
 | Severity | medium: Forearms and other narrow limbs lose a measurable share of their thickness on screen even when the reduced model keeps it. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Animation (`animation`) |
 | Playtest version | v0.0.67 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-20 | v0.0.67 | noticed | v0.0.67 | - | - | - | audit | - |
+| 2026-11-21 | v0.0.68-dev3 | filed | - | - | - | - | someone not recorded | - |
+| 2026-12-05 17:30 +0200 | v0.0.72-dev5 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev5 on the unreduced models as drawn: the cliff racer's grid (0.41, 0.88 and 0.44 units per step) collapses a tail fin's tip in one pose and thins the bottom beak's tip from 0.47 x 0.23 to 0.36 x 0.09 units, while ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

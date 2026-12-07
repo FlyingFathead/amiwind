@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 20 October 2026, in v0.0.46-dev1 |
+| Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
+| Last checked | 28 October 2026 10:38 UTC, in v0.0.54, a report |
+| Status reason | Not seen or checked since v0.0.54 (17 releases); the last look: a sighting, 28 October 2026. |
+| Filed | By the maintainer, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
+| Closed | Not closed |
 | Where | the Ghostfence curtain around Red Mountain, e.g. beside Ghostgate (cell 2,4) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 20 October 2026, in v0.0.46-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.46-dev1 (last seen) |
 | Severity | medium: a landmark of the main quest loses its moving curtain; the fence reads as a still wall |
 | Family | Mesh converter geometry (`converter-geometry`) |
+| Feature | World effects (`world-effects`) |
 | CHIM | Rendering and visibility ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_20_v0.0.46-dev1_dev1-try2_e86b1704 |
 | From commit | source e86b170, engine e86b170, CHIM world e86b170 |
@@ -24,6 +31,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-20 | v0.0.46-dev1 | noticed | 2026_10_20_v0.0.46-dev1_dev1-try2_e86b1704 | - | - | - | maintainer | - |
+| 2026-10-21 | v0.0.47-dev3 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-28 12:38 +0200 | v0.0.54 | seen again | - | - | - | - | - | The maintainer: the Ghostfence is animated now, but with the same Quake texture animation, not the original's own; the target is the original's animation. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -225,6 +240,7 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [NPC-WAIST-GEOMETRY-69](NPC-WAIST-GEOMETRY-69.md): Sugar-Lips Habasi's hip and waist are drawn as a stiff flat many-sided plate instead of the body and clothing shape
 - [PRISON-SHIP-TABLE-DARK-TRIANGLE-67](PRISON-SHIP-TABLE-DARK-TRIANGLE-67.md): A large dark triangle lies across the table in the prison ship hold
 - [REDUCE-FALLBACK-UNLOCKS-SEAMS-72](REDUCE-FALLBACK-UNLOCKS-SEAMS-72.md): When the protected seams of an actor model part exceed its face budget, some fallback paths of the reduction drop the seam locks and retry, and the later checks only warn, accept a recorded failure or allow an override
+- [REDUCE-TWO-SIDED-SHEET-KEPT-WHOLE-72](REDUCE-TWO-SIDED-SHEET-KEPT-WHOLE-72.md): Coupled actor reduction: a part whose triangles are all repeated with the opposite winding is never reduced, so the black bear's head keeps its 2,568 faces and the body is cut from 970 faces to 104
 - [ROOM-EFFECT-MODEL-NO-TRIANGLES-66](ROOM-EFFECT-MODEL-NO-TRIANGLES-66.md): A summoning effect model without drawn triangles refused the whole Dome of Sotha Sil room
 - [ROUTED-HULL-NODE-ORDER-33](ROUTED-HULL-NODE-ORDER-33.md): A routed standing hull can start above nodes it reaches; the engine stops with "SV_RecursiveHullCheck: bad node number"
 - [SEAM-AUDIT-IGNORES-RIM-TEARS-54](SEAM-AUDIT-IGNORES-RIM-TEARS-54.md): The seam audit reports meshes with torn rims as ok
@@ -236,6 +252,8 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [TOOL-ALIAS-FRAMES-33](TOOL-ALIAS-FRAMES-33.md): The alias model writer refuses more than 32 frames
 - [TOOL-SIMPLIFY-MANIFOLD-32](TOOL-SIMPLIFY-MANIFOLD-32.md): Mesh reduction can return open or non-manifold meshes
 - [TOWN-PAVEMENT-WEDGE-62](TOWN-PAVEMENT-WEDGE-62.md): A wedge of pavement sticks up from the street in Suran, the same kind of fault as once seen in Balmora
+- [VERDICT-EMBEDDED-LIMB-BODY-RING-72](VERDICT-EMBEDDED-LIMB-BODY-RING-72.md): The actor verdict's width and depth at a cut measure the body's ring, not the limb's, where the limb's faces are a patch of one closed skin
+- [VERDICT-RATIO-ROUNDED-BEFORE-LINE-72](VERDICT-RATIO-ROUNDED-BEFORE-LINE-72.md): Actor geometry verdict: a part kept at 79.96 to 79.99 % of the original's width or depth passes the 80 % line, because the share is rounded to three decimals before the comparison
 - [WEREWOLF-HEAD-NOT-REDUCED-68](WEREWOLF-HEAD-NOT-REDUCED-68.md): The outer-measures reduction leaves the werewolf's head whole at every target and reports that as a pass
 
 Related bugs in other categories:

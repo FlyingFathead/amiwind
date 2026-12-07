@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.64-dev3 at 2026-11-10 16:37 +0200: Seen again on the v0.0.64-dev3 full build 2026_11_10_v0.0.64-dev3_full-v0.0.64-dev3_bf2743f (commit bf2743fa): after a change to tools/mesh_tables.py the world-flora stage took 0 of 1931 units from the cache and baked all 1931 again, the keys of the resident and room stages changed with the same edit, and chim-interiors rebuilt after changes to the room converter files. The unit keys still cover whole tool files, so an edit that does not change a unit's output re-keys it.
 - Reported with v0.0.67-dev2 at 2026-11-18 23:31 +0200: Seen again on the build check of the per-race first-person hands (f1a962c2, reuse from the v0.0.67-dev3 line test build of a411ea0): area, balmora-interiors, chim-room-batches and chim-rooms-vivec_city would have baked again all 2,323 stored residents, the guard torches all 6 verdicts and the player view all 100 bodies. Read unit by unit: the bake-reach digests went f8a636c6 -> 49e44fae (resident-bake), 82456386 -> 2d4c12b3 (guard-torch-skip) and 8f0e5928 -> 6bedf786 (player-view) by one unit alone, the import-time code of tools/prepare_hands.py, which these bakes import for its stance tables: f1a962c2 wrote the first-person own-mesh rule (its switch and two name patterns, and the module they need) at the top of that module. No reached unit names them, so no output changes: a unit key still counts a whole module's import-time code.
+- Reported with v0.0.72-dev7 at 2026-12-07 05:03 +0200: Seen again on a v0.0.72-dev7 line test build (fa831c05): one creature's entry in config/gallery_model_quality.json was changed, and the build check then wanted to redo every stored resident (2,324 units in each of four room and area stages) and every player-view unit (587 first-person parts, 100 bodies). The line head's check against the same earlier run reused those stages, so the profile file counts whole in those keys. Not yet confirmed unit by unit.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -13,14 +14,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 9 November 2026, in v0.0.63-dev1 |
+| Status | Open, since 7 December 2026, in v0.0.72-dev7 |
+| Last checked | 7 December 2026 03:03 UTC, in v0.0.72-dev7, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.64-dev4 and v0.0.72-dev7). |
+| Filed | By the developer, on 9 November 2026, time not recorded, in v0.0.63-dev1 |
+| Closed | Not closed |
+| Reopened | &bull; 7 December 2026, 03:03 UTC, version v0.0.72-dev7 |
 | Where | resident and room unit caches (tools/prepare_area.py, tools/chim_room_batches.py) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 November 2026, in v0.0.63-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.63-dev1 (last seen) |
-| Severity | high: every edit anywhere in the room tools threw away about 2.7 hours of finished resident bakes and every room unit; the dev1 build was stopped after 10 minutes |
+| Persists in | v0.0.72-dev7 (last seen) |
+| Severity | critical: Regressed in v0.0.72-dev7 (was high): every edit anywhere in the room tools threw away about 2.7 hours of finished resident bakes and every room unit; the de... |
 | Family | Build speed (`build-speed`) |
+| Feature | The builder, its caches and the gates (`builder`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.64-dev4 (3c6f31a) and v0.0.72-dev7 (commit not recorded) |
 | Playtest version | 2026_11_09_v0.0.63-dev1_full-v0.0.63-dev1_747d286 |
 | From commit | source 747d286, engine 747d286, CHIM world 747d286 |
 | CHIM engine version | CHIM 0.2.2, engine 747d286, world format unknown |
@@ -33,25 +44,36 @@
 
 ## Timeline
 
-Closure steps (how this bug was closed, [the schema](README.md#closure)):
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
-| Stage | Who | Where | When | How | Why |
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-09 | v0.0.63-dev1 | filed | - | - | - | - | the developer | - |
+| 2026-11-09 | v0.0.63-dev1 | noticed | 2026_11_09_v0.0.63-dev1_full-v0.0.63-dev1_747d286 | - | - | - | developer | - |
+| 2026-11-10 16:37 +0200 | v0.0.64-dev3 | seen again | - | - | - | - | - | Seen again on the v0.0.64-dev3 full build 2026_11_10_v0.0.64-dev3_full-v0.0.64-dev3_bf2743f (commit bf2743fa): after a change to tools/mesh_tables.py the world-flora stage took 0 of 1931 units from the cache and baked all 1931 again, the ... |
+| 2026-11-18 23:31 +0200 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again on the build check of the per-race first-person hands (f1a962c2, reuse from the v0.0.67-dev3 line test build of a411ea0): area, balmora-interiors, chim-room-batches and chim-rooms-vivec_city would have baked again all 2,323 ... |
+| 2026-12-07 05:03 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | Seen again on a v0.0.72-dev7 line test build (fa831c05): one creature's entry in config/gallery_model_quality.json was changed, and the build check then wanted to redo every stored resident (2,324 units in each of four room and area ... |
+| 2026-12-07T03:03Z | v0.0.72-dev7 | came back | not recorded | - | - | - | the developer | Came back between v0.0.64-dev4 (3c6f31a) and v0.0.72-dev7 (commit not recorded). |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.63-dev1 (dc356e39) | 2026-11-09 | gate 9928 passed on dc356e39 | the resident and room unit caches are keyed on the code that makes a unit |
-| shipped | a numbered build | v0.0.63-dev1 build 2026_11_09_v0.0.63-dev1_full-v0.0.63-dev1_dc356e3 | 2026-11-09 | the delivered build | the build holds dc356e39; it took all 935 rooms and 1,769 residents from the unit caches |
-| fixed in source | a merged commit | v0.0.64-dev4 (3c6f31aa) | 2026-11-10 | merged into the v0.0.64-dev4 line before its build | the world flora and scenery region units are keyed on the region code, not the whole tool file |
-| shipped | a numbered build | v0.0.64-dev4 build 2026_11_10_v0.0.64-dev4_full-v0.0.64-dev4-try2_dbe3869 | 2026-11-10 | the delivered build | the build holds 3c6f31aa |
+| 1 | 7 December 2026, 03:03 UTC | v0.0.72-dev7 | Came back between v0.0.64-dev4 (3c6f31a) and v0.0.72-dev7 (commit not recorded) | not recorded | Seen again on a v0.0.72-dev7 line test build (fa831c05): one creature's entry in config/gallery_model_quality.json was changed, and the build check then wanted to redo every stored resident (2,324 units in each of four room and area ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-09: reported in v0.0.63-dev1
-- 2026-11-09: fixed in source: a gated commit, v0.0.63-dev1 (dc356e39); gate 9928 passed on dc356e39: the resident and room unit caches are keyed on the code that makes a unit
-- 2026-11-09: shipped: a numbered build, v0.0.63-dev1 build 2026_11_09_v0.0.63-dev1_full-v0.0.63-dev1_dc356e3; the delivered build: the build holds dc356e39; it took all 935 rooms and 1,769 residents from the unit caches
-- 2026-11-10: fixed in source: a merged commit, v0.0.64-dev4 (3c6f31aa); merged into the v0.0.64-dev4 line before its build: the world flora and scenery region units are keyed on the region code, not the whole tool file
-- 2026-11-10: shipped: a numbered build, v0.0.64-dev4 build 2026_11_10_v0.0.64-dev4_full-v0.0.64-dev4-try2_dbe3869; the delivered build: the build holds 3c6f31aa
+- 2026-11-09: Before the regression: fixed in source, v0.0.63-dev1 (dc356e39) (a gated commit; gate 9928 passed on dc356e39: the resident and room unit caches are keyed on the code that makes a unit)
+- 2026-11-09: Before the regression: shipped, v0.0.63-dev1 build 2026_11_09_v0.0.63-dev1_full-v0.0.63-dev1_dc356e3 (a numbered build; the delivered build: the build holds dc356e39; it took all 935 rooms and 1,769 residents from the unit caches)
+- 2026-11-10: Before the regression: fixed in source, v0.0.64-dev4 (3c6f31aa) (a merged commit; merged into the v0.0.64-dev4 line before its build: the world flora and scenery region units are keyed on the region code, not the whole tool file)
+- 2026-11-10: Before the regression: shipped, v0.0.64-dev4 build 2026_11_10_v0.0.64-dev4_full-v0.0.64-dev4-try2_dbe3869 (a numbered build; the delivered build: the build holds 3c6f31aa)
 - 2026-11-10 16:37 +0200: seen again in v0.0.64-dev3: Seen again on the v0.0.64-dev3 full build 2026_11_10_v0.0.64-dev3_full-v0.0.64-dev3_bf2743f (commit bf2743fa): after a change to tools/mesh_tables.py the world-flora stage took 0 of 1931 units from the cache and baked all 1931 again, the ...
 - 2026-11-18 23:31 +0200: seen again in v0.0.67-dev2: Seen again on the build check of the per-race first-person hands (f1a962c2, reuse from the v0.0.67-dev3 line test build of a411ea0): area, balmora-interiors, chim-room-batches and chim-rooms-vivec_city would have baked again all 2,323 ...
 - 2026-11-18 23:56 +0200: v0.0.67-dev2: Fixed for the per-race hands on branch v0.0.67-fpfist (gated with the change): the own-mesh rule moved into tools/player_own_skin.py, imported only inside the functions that use it (prepare_hands.appearance_parts, the player parts' ...
+- 2026-12-07 05:03 +0200: seen again in v0.0.72-dev7: Seen again on a v0.0.72-dev7 line test build (fa831c05): one creature's entry in config/gallery_model_quality.json was changed, and the build check then wanted to redo every stored resident (2,324 units in each of four room and area ...
+- 2026-12-07 05:03 +0200: v0.0.72-dev7: Came back in v0.0.72-dev7 after its fix (v0.0.63-dev1, v0.0.64-dev4, closed internally) did not hold: Seen again on a v0.0.72-dev7 line test build (fa831c05): one creature's entry in config/gallery_model_quality.json was changed, and the ...
+- 2026-12-07T03:03Z: came back in v0.0.72-dev7 (closed internally in v0.0.64-dev4 before): Seen again on a v0.0.72-dev7 line test build (fa831c05): one creature's entry in config/gallery_model_quality.json was changed, and the build check then wanted to redo every stored resident (2,324 units in each of four room and area ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -60,7 +82,7 @@ _Last updated with AmiWind v0.0.67-dev2 (19 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 19 November 2026](#status-19-november-2026)
 - [Symptom](#symptom)
@@ -159,6 +181,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-ACTOR-CENSUS-ALLOW-LATE-69](BUILD-ACTOR-CENSUS-ALLOW-LATE-69.md): A wrong allowance of the placed actor census stops a build only in its last stage, after the world stages
 - [BUILD-ACTOR-LIBRARY-SHARE-RACE-67](BUILD-ACTOR-LIBRARY-SHARE-RACE-67.md): The actor library stage's two pools wrote their worker share through one temporary file name: a write found its file gone
 - [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running
+- [BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72](BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72.md): The actor library waits for world stages that only replay cached work, because its reused town stages wait for other stages to rewrite their files
 - [BUILD-AGA-AT-TEXT-LIMIT-60](BUILD-AGA-AT-TEXT-LIMIT-60.md): tools/build_aga.py is 7 bytes under the release text size limit: the next change to it fails the gate unless a stage is split out
 - [BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68](BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68.md): A scene palette change re-bakes every Balmora interior room and resident although about half the rooms and all residents come out byte for byte the same
 - [BUILD-BODY-BAKE-SLOWER-44](BUILD-BODY-BAKE-SLOWER-44.md): The image step's player body bake ran 42 % slower than its baseline with the same 40 bodies
@@ -258,6 +281,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)
 - [BUILD-PLAYER-VIEW-UNITS-REKEYED-66](BUILD-PLAYER-VIEW-UNITS-REKEYED-66.md): The layer-view unit keys re-keyed every player view unit: the first dev2 build baked all 80 again
@@ -290,6 +314,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-REUSE-STOP-WHOLE-STAGE-64](BUILD-REUSE-STOP-WHOLE-STAGE-64.md): The reuse preflight lets a long stage run again in full without a stop when its key changed
 - [BUILD-REUSE-TMP-UNDECLARED-33](BUILD-REUSE-TMP-UNDECLARED-33.md): A stage that runs while a reused stage is copied becomes non-reusable
 - [BUILD-REUSE-VERIFY-DISK-48](BUILD-REUSE-VERIFY-DISK-48.md): Reusing the chim stage reads and hashes all 9.35 GB of its outputs again: 78 s at 1.7 of 11 cores, counted as an underused stage
+- [BUILD-REUSE-VERIFY-UNDER-CORES-72](BUILD-REUSE-VERIFY-UNDER-CORES-72.md): Taking over a large reused stage checks its 12.7 GB of stored files on 8 threads and about 1.5 cores, holding the build for about 5 minutes
 - [BUILD-ROOM-ACTOR-KEY-SWITCH-64](BUILD-ROOM-ACTOR-KEY-SWITCH-64.md): The image step fitted all 2,342 room residents again: the room-actor cache key moved and the reuse preflight did not see that cache
 - [BUILD-ROOM-BATCHES-UNDERUSED-54](BUILD-ROOM-BATCHES-UNDERUSED-54.md): The chim-room-batches stage ran 43.5 minutes at 9 of 24 cores in the v0.0.54-dev2 full build
 - [BUILD-ROOM-MODELS-WHOLE-PACKS-70](BUILD-ROOM-MODELS-WHOLE-PACKS-70.md): The builder takes a CHIM room's models out of whole packs: one pass over a full image's rooms reads about 300 GB for a few megabytes
@@ -343,6 +368,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [GC-RUN-WALK-ONE-CORE-68](GC-RUN-WALK-ONE-CORE-68.md): The garbage collector walks the run folders one after another on one core (about six minutes on a large build volume)
 - [GUARD-TORCH-SCRATCH-SERIAL-67](GUARD-TORCH-SCRATCH-SERIAL-67.md): From scratch, the guard torch step bakes the six boat guard models one after another only to skip every one of them
 - [HARVEST-CHIM-COVERAGE-ONE-AREA-48](HARVEST-CHIM-COVERAGE-ONE-AREA-48.md): The image step harvest coverage check failed on every CHIM world of one area (every MiniWind sandbox of one town)
+- [HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72](HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72.md): The build cannot bake the Heart of Lorkhan when its table runs at 24 frames a second: its idle is longer than a group can take
 - [IMAGE-BIGGER-THAN-ORIGINAL-62](IMAGE-BIGGER-THAN-ORIGINAL-62.md): The game image (3,022 MB in v0.0.62) is bigger than the original game data it is made from (1.93 GB)
 - [IMAGE-FORMAT-EFFECTS-AWE-66](IMAGE-FORMAT-EFFECTS-AWE-66.md): The image step's format check did not know the active-effect icon file, and stopped the build at its end
 - [IMAGE-GUARD-TORCHES-SLOW-66](IMAGE-GUARD-TORCHES-SLOW-66.md): The image step's torch guards bake took 3.4 times as long, and the step ran on under half its cores

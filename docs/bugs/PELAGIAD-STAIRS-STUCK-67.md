@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 20 November 2026, in v0.0.67 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 20 November 2026, in v0.0.67, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: first noticed, 20 November 2026. |
+| Filed | By the maintainer, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
+| Closed | Not closed |
 | Where | Pelagiad, a stairway of the imperial wall stairs model (CHIM placement 79073) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 20 November 2026, in v0.0.67 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67 (last seen) |
 | Severity | medium: the player cannot climb the stairs |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 | Playtest version | v0.0.67 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 13 November 2026, in v0.0.65 |
+| Status | Open, since 13 November 2026, in v0.0.65 |
+| Last checked | 4 December 2026 13:49 UTC, in v0.0.72-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev1. |
+| Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | Not closed |
 | Where | Any fight the player escapes from (seen in Seyda Neen) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.65 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.65 (last seen) |
 | Severity | low: the battle music lasts long after an escape; it does end |
 | Family | Music and sound (`audio`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | v0.0.65 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -32,6 +39,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-13 | v0.0.65 | noticed | v0.0.65 | - | - | - | maintainer | - |
+| 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-20 17:24 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen again in v0.0.67 on the Ascadian Isles shore: the battle music stayed on after the fight because a slaughterfish in the sea stayed hostile without reaching the player; a far debug teleport did not end it, a door did. |
+| 2026-12-04 15:49 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev1 on Solstheim: the battle music plays for minutes while two hostile wolves stand still at a distance, reporting that they cannot reach the player. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

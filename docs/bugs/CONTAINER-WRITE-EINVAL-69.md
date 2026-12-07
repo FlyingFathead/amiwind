@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 26 November 2026, in v0.0.69-dev5 |
+| Status | Open, since 26 November 2026, in v0.0.69-dev5 |
+| Last checked | 4 December 2026 09:40 UTC, in v0.0.72-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev2. |
+| Filed | By a build check, on 26 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | Not closed |
 | Where | the build container's mounted source tree, tools/docs_index.py write |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | once |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev5 (last seen) |
 | Severity | low: a release step stops once and has to be run again |
 | Family | Loading and disk reads (`disk-loading`) |
+| Feature | Containers (`containers`) |
 | Playtest version | v0.0.69-dev6 line |
 | From commit | source fd2014f, engine fd2014f, CHIM world fd2014f |
 | CHIM engine version | CHIM 0.2.2, engine fd2014f, world format unknown |
@@ -31,6 +38,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-26 | v0.0.69-dev6 | filed | - | - | - | - | a build check | - |
+| 2026-11-26 | v0.0.69-dev5 | noticed | v0.0.69-dev6 line | - | - | - | build | - |
+| 2026-11-27 12:57 +0200 | v0.0.69-dev7 | seen again | - | - | - | - | - | Seen again while copying the bug register into the next snapshot: page writes failed with an invalid-argument error and succeeded on later tries; the copy now retries and the register check runs after it. |
+| 2026-12-04 11:40 +0200 | v0.0.72-dev2 | seen again | - | - | - | - | - | Seen again on the v0.0.72-dev2 line: the MWScript features page render failed once with the invalid-argument error when writing its JSON file and succeeded on the second try. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 21 November 2026 06:13 UTC, in v0.0.68-dev3, a report |
+| Status reason | Not seen or checked since v0.0.68-dev3 (3 releases); the last look: a sighting, 21 November 2026. Its last fix step: fixed in source, v0.0.67-dev2 (tools/door_engine_check.py job_lines, tools/expansion_preflight.py module_frame_maps), 18 November 2026. |
+| Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | tools/door_engine_check.py neighbour_walks and job_lines, called by the image step's last part (tools/build_aga.py write_door_check) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | high: a build with Mournhold's districts stopped in the image step's last part, 1 h 34 min after it started and 26 min 49 s into the image step, with every stage before it done |
 | Family | Town and interior import (`town-import`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 58d5808 |
 | CHIM engine version | none: legacy engine |
@@ -28,6 +35,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | developer | v0.0.67-dev2 (tools/door_engine_check.py job_lines, tools/expansion_preflight.py module_frame_maps) | 2026-11-18 14:05 +0200 | a door in a frame outside the walked directory gets a row with its reason; the first-minute check builds the image's last tables from the module's frame map names; tests/test_presented_data_stage.py holds both, and the fault as the build met it | a table the image builds last must be tried on a new kind of map before the stages run |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-18 | v0.0.67-dev2 | noticed | source | - | - | - | build | - |
+| 2026-11-19 | v0.0.67-dev3 | filed | - | - | - | - | a build check | - |
+| 2026-11-21 08:13 +0200 | v0.0.68-dev3 | seen again | - | - | - | - | - | Seen again in v0.0.68-dev3: with Solstheim's cells in the image the door audit reports all 95 Solstheim entrances and Mournhold's 28 as not usable, because it runs before the expansions' stores and frame maps are installed and the engine ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

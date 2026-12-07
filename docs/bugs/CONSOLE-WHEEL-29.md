@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 5 October 2026, in v0.0.29-dev1 |
+| Status | Unknown (stale), in v0.0.32 (date not recorded) |
+| Last checked | 5 October 2026, in v0.0.29-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.29-dev1 (42 releases); the last look: first noticed, 5 October 2026. |
+| Filed | By the maintainer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | Debug console mouse wheel scrolling (FS-UAE, WinUAE) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 5 October 2026, in v0.0.29-dev1 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.29-dev1, v0.0.29-rc1 (last seen) |
 | Severity | low: Wheel ticks print unbound-key notices and break scrolling. |
 | Family | Console, keyboard and mouse input (`console-input`) |
+| Feature | MWScript functions (`mwscript-functions`) |
 
 <!-- END GENERATED FACTS -->
 

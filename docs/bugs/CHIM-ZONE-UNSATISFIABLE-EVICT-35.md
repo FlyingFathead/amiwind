@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 10 October 2026, in v0.0.35 |
+| Status | Unknown (stale), in v0.0.38 (date not recorded) |
+| Last checked | 10 October 2026, in v0.0.35, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.35 (36 releases); the last look: first noticed, 10 October 2026. |
+| Filed | By someone not recorded, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | Not closed |
 | Where | CHIM engine chim_zone.c ChimZone_Alloc |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.35 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.35 (last seen) |
 | Severity | medium: A request larger than any unlocked run empties the model cache for nothing and causes reloads. |
 | Family | CHIM world streamer (`chim-streamer`) |
+| Feature | Vvardenfell exteriors (`exterior-world`) |
 | CHIM | Performance ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | source review (no build) |
 | From commit | source 0dd2086, engine 0dd2086, CHIM world 0dd2086 |
@@ -209,6 +216,7 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 - [IMAGE-ROOM-MAPS-SKIP-PASSES-48](IMAGE-ROOM-MAPS-SKIP-PASSES-48.md): CHIM rooms were installed before the image passes that write a room worldspawn, so CHIM room maps would miss interior sky, hand metadata and cell numbers
 - [OCEAN-APRON-EXPANSION-HEIGHTLESS-68](OCEAN-APRON-EXPANSION-HEIGHTLESS-68.md): The world build stops on an expansion land record without heights next to the open sea
 - [OUTDOOR-DISABLE-NOT-HIDDEN-68](OUTDOOR-DISABLE-NOT-HIDDEN-68.md): Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light
+- [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md): In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full
 - [WORLD-REGION-NAMES-VF-ONLY-64](WORLD-REGION-NAMES-VF-ONLY-64.md): The open-world region directory accepts only Vvardenfell region names
 - [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): The in-game world map covers Vvardenfell only
 

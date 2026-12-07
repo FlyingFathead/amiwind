@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 24 November 2026, in v0.0.68 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 24 November 2026, in v0.0.68, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.68 (3 releases); the last look: first noticed, 24 November 2026. |
+| Filed | By a build check, on 24 November 2026, time not recorded, in v0.0.68 |
+| Closed | Not closed |
 | Where | the builder's image step (the door check) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 24 November 2026, in v0.0.68 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68 (last seen) |
 | Severity | high: the release build stops at its door check; the doors themselves work in the game |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | v0.0.68 |
 | From commit | source 9f853fc, engine 9f853fc, CHIM world 9f853fc |
 | CHIM engine version | CHIM 0.2.2, engine 9f853fc, world format unknown |

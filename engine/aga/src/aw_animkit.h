@@ -47,6 +47,14 @@ int AW_AnimKitParse(int argc,const char **argv,aw_animkit_cmd_t *out);
  * second: *t (seconds into the group) advanced by dt; a loop wraps, a one-shot holds the last frame and sets *done
  * (may be NULL). Returns the table frame. Pure (host-tested). */
 int AW_AnimKitSpanFrame(unsigned first,unsigned last,float rate,float *t,float dt,int loop,int *done);
+/* HEART-OF-LORKHAN-LOOK-62: 1 when a group MWScript's PlayGroup or LoopGroup plays stays on its last frame once its
+ * plays are done, 0 when the actor goes back to what its state plays. Rule from OpenMW 0.53 apps/openmw/mwmechanics/
+ * character.cpp (read, not copied): updateAnimQueue leaves a scripted group that does not loop in place ("will stick
+ * around forever"), and isLoopingAnimation calls a group looping when it has a "loop start" key (HAS_LOOP_START) or its
+ * name, a weapon's short group cut off its end, is a movement, turn, swim, run, sneak, torch, idle (idle, idle2 to
+ * idle9, idlesneak, idlestorm, idleswim), jump or inventory group of its list. The Heart of Lorkhan's death1 holds (it
+ * shrinks and is hidden: it must not come back on its idle). Pure (host-tested). */
+int AW_AnimKitScriptHolds(const char *group,int has_loop_start);
 /* ACTOR-KNOCKOUT-NO-GET-UP-69: one frame of a knockout group FROM..TO (table frames) with its inner loop LFROM..LTO
  * ("loop start" .. "loop stop"; out of order or outside the group: none) at RATE frames a second, *T the seconds into
  * the part played, *INNER 1 once in the loop. While OUT it plays from the start into the loop and round it (no loop:

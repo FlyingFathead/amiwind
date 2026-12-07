@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 26 October 2026, in v0.0.50 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 24 November 2026 12:26 UTC, in v0.0.68-dev12, a report |
+| Status reason | Not seen or checked since v0.0.68-dev12 (3 releases); the last look: a sighting, 24 November 2026. |
+| Filed | By the maintainer, on 26 October 2026, time not recorded, in v0.0.52 |
+| Closed | Not closed |
 | Where | engine/aga/src/vid_amiga.c: VID_Init mode choice, VID_Update (#if 0) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 October 2026, in v0.0.50 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.50 (last seen) |
 | Severity | medium: Any Amiga or emulator with cybergraphics.library gets the RTG screen at its slowest; AGA machines without it are not touched |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | 2026_10_25_v0.0.51_final_d74cc652 |
 | From commit | source 3c0c6c8, engine 3c0c6c8, CHIM world 3c0c6c8 |
 | CHIM engine version | CHIM 0.2.2, engine 3c0c6c8, world format 0.12 |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-26 | v0.0.52 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-26 | v0.0.50 | noticed | 2026_10_25_v0.0.51_final_d74cc652 | - | - | - | maintainer | - |
+| 2026-11-24 14:26 +0200 | v0.0.68-dev12 | seen again | - | - | - | - | - | A tester ran the game on a machine with an RTG graphics card: with AGA also present and a suitable screen mode it runs unchanged, at the same frame rate as on AGA; a change to the start-up check lets a machine without AGA start it (that ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

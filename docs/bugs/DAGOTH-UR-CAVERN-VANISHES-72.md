@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 4 December 2026, in v0.0.72-dev1 |
+| Status | Fixed, since 6 December 2026, in v0.0.72-dev6 |
+| Last checked | 6 December 2026, in v0.0.72-dev6, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev6 (03147db0a, run 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db), 6 December 2026. |
+| Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
+| Closed | By someone not recorded, on 6 December 2026, time not recorded, in v0.0.72-dev6; the maintainer's approval not recorded; fixed (45ab9f3) |
 | Where | Red Mountain, Dagoth Ur, Facility Cavern: the first meeting with Dagoth Ur |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 4 December 2026, in v0.0.72-dev1 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev1 (last seen) |
+| Persists in | fixed in v0.0.72-dev5 |
 | Severity | high: His death opens the doors to Akulakhan's Chamber; while he is gone the end of the main quest cannot be reached by playing |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | The first meeting with Dagoth Ur (`quest-main-ending-first-meeting`) |
 | Playtest version | v0.0.72-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -30,6 +37,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev5 (45ab9f37, after v0.0.72-dev4) | 2026-12-04 | gate 15640 | A game reset during play no longer carries the last game's killed actors into the new game, so Dagoth Ur stands and stays in the Facility Cavern after his greeting |
 | shipped | a numbered build | v0.0.72-dev5 (ea483f8, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8) | 2026-12-05 | the fix commit 45ab9f37d is an ancestor of the delivered v0.0.72-dev5 build head ea483f8a5 (git merge-base --is-ancestor, checked 2026-12-05); the build passed and only its performance guard failed | The delivered v0.0.72-dev5 build holds the fix; it stays open until the cavern meeting is played on it, more than once. |
+| confirmed in play | an in-game session | v0.0.72-dev6 (03147db0a, run 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db) | 2026-12-06 | 2 journeys: tests/sessions/endgame_full.txt steps 2 and 3, run1 and run2 on the dev6 image, without the vanish mode: after his greeting Dagoth Ur's first form (ref 258093) is listed alive at local 966 988 3527 in the Facility Cavern (map ri71c3339d8b) and takes the three blows of the fight | He stays in the cavern after the greeting and is fought there in both runs; talking to him a second time was not tried. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | v0.0.72-dev3 | filed | - | - | - | - | the maintainer | - |
+| 2026-12-04 | v0.0.72-dev1 | noticed | v0.0.72-dev1 | - | - | - | maintainer | - |
+| 2026-12-04 17:45 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again with the three artifacts carried: the prepared greeting plays and he disappears the same way. |
+| 2026-12-06 | v0.0.72-dev6 | fixed | 45ab9f3 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -37,6 +54,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev5 (45ab9f37, after v0.0.72-dev4); gate 15640: A game reset during play no longer carries the last game's killed actors into the new game, so Dagoth Ur stands and stays in the Facility Cavern after his greeting
 - 2026-12-04 17:45 +0200: seen again in v0.0.72-dev1: Seen again with the three artifacts carried: the prepared greeting plays and he disappears the same way.
 - 2026-12-05: shipped: a numbered build, v0.0.72-dev5 (ea483f8, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the fix commit 45ab9f37d is an ancestor of the delivered v0.0.72-dev5 build head ea483f8a5 (git merge-base --is-ancestor, checked 2026-12-05); the build passed and only its performance guard failed: The delivered v0.0.72-dev5 build holds the fix; it stays open until the cavern meeting is played on it, more than once.
+- 2026-12-06: confirmed in play: an in-game session, v0.0.72-dev6 (03147db0a, run 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db); 2 journeys: tests/sessions/endgame_full.txt steps 2 and 3, run1 and run2 on the dev6 image, without the vanish mode: after his greeting Dagoth Ur's first form (ref 258093) is listed alive at local 966 988 3527 in the Facility Cavern (map ri71c3339d8b) and takes the three blows of the fight: He stays in the cavern after the greeting and is fought there in both runs; talking to him a second time was not tried.
 
 <!-- END GENERATED TIMELINE -->
 

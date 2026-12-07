@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 22 November 2026, in v0.0.68-dev8 |
+| Status | Closed, since 23 November 2026, in v0.0.68-dev11 |
+| Last checked | 22 November 2026, in v0.0.68-dev8, a report (time not recorded) |
+| Status reason | Not recorded when it was closed. |
+| Filed | By the developer, on 23 November 2026, time not recorded, in v0.0.68-dev11 |
+| Closed | By someone not recorded, on 23 November 2026, time not recorded, in v0.0.68-dev11; the maintainer's approval not recorded; explanation not recorded |
 | Where | the offline collision tracer of the builder's checks (tools/audit_walkability.py), Mournhold's district beside the ladder down to Bamz-Amschend |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 22 November 2026, in v0.0.68-dev8 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev8 (last seen) |
 | Severity | low: a builder check that traces through the fountain stops or takes minutes; nothing in the game changes |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Wander, idle and travel (`npc-ai`) |
 | Playtest version | v0.0.68-dev8 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

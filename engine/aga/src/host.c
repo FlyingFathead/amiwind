@@ -950,6 +950,8 @@ Host_Init
 /* LOAD-STALL-SESSIONS-59: long work inside one frame calls S_ExtraUpdate; the remote state file
  * follows it (ticks advance, realtime stands), so a test session tells it from a dead engine. */
 extern void (*S_ExtraUpdateHook)(void);
+/* PALETTE-PER-AREA-72: the palette sets' setting, status command and hooks (aw_palset.c), after R_Init's tables */
+void AW_PaletteSetInit (void);
 static void Host_RemoteBusy (void) {AW_RemoteBusy (Sys_FloatTime ());}
 /* REST-CUT-TOO-OFTEN-67 (docs/RESTING.md "The roll"): the game's random streams start from the machine's clock, once a
  * boot, at the end of Host_Init (the timer is open, the boot's file loads have put their timing into the E-clock) and
@@ -1046,6 +1048,7 @@ void Host_Init (quakeparms_t *parms)
         Draw_Init ();
         SCR_Init ();
         R_Init ();
+        AW_PaletteSetInit ();
 #ifndef	_WIN32
     // on Win32, sound initialization has to come before video initialization, so we
     // can put up a popup if the sound hardware is in use

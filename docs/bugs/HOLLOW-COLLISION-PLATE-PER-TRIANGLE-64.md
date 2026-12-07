@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 10 November 2026, in v0.0.64-dev3 |
+| Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
+| Last checked | 13 November 2026 01:45 UTC, in v0.0.65, a report |
+| Status reason | Not seen or checked since v0.0.65 (6 releases); the last look: a sighting, 13 November 2026. |
+| Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64 |
+| Closed | Not closed |
 | Where | tools/mesh_geometry.py shell_collision_parts (hollow_collision); prepare_mesh_bsp._prepare_model |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 November 2026, in v0.0.64-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.64-dev3 (last seen) |
 | Severity | high: Most of the Heart Chamber's 18.6 MB of store models is this collision; the room cannot load at 32 MB |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | Player movement (`movement`) |
 | Playtest version | v0.0.63 release room batches |
 | From commit | source 84bc6f5, engine 84bc6f5, CHIM world 84bc6f5 |
 | CHIM engine version | CHIM 0.2.2, engine 84bc6f5, world format unknown |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-10 | v0.0.64-dev3 | noticed | v0.0.63 release room batches | - | - | - | test | - |
+| 2026-11-11 | v0.0.64 | filed | - | - | - | - | a build check | - |
+| 2026-11-13 03:45 +0200 | v0.0.65 | seen again | - | - | - | - | - | the prison ship hold (a classic room map) still had exact standing bevels on all 1,205 plates of its shell (its stairs rule): 28,873 of 29,182 clipnodes; the rooms' rule (exact on the walkable plates only) brings them to 17,745 and the ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

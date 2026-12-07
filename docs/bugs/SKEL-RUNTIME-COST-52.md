@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 25 October 2026, in v0.0.52-dev1 |
+| Status | Unknown (stale), since 29 October 2026, in v0.0.55 |
+| Last checked | 25 October 2026, in v0.0.52-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.52-dev1 (19 releases); the last look: first noticed, 25 October 2026. |
+| Filed | By a build check, on 26 October 2026, time not recorded, in v0.0.52 |
+| Closed | Not closed |
 | Where | engine/aga/src/r_alias.c R_AliasSkelFrame, aw_skel.c AW_SkelPoseVerts |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 25 October 2026, in v0.0.52-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.52-dev1 (last seen) |
 | Severity | high: An actor costing several ms a frame on a 68040 makes a town with skeletons unplayable |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Animation (`animation`) |
 | CHIM | Performance ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | v0.0.52-dev-source-92f2e8ac |
 | From commit | source 92f2e8a, engine 92f2e8a, CHIM world 92f2e8a |

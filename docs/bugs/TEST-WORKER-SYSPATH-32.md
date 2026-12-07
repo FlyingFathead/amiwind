@@ -4,18 +4,25 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 8 October 2026, in v0.0.32-dev |
+| Status | Fixed, since 17 November 2026, in v0.0.66 |
+| Last checked | 16 November 2026 10:32 UTC, in v0.0.66-dev11, a report |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.66-dev11 (gate 10943 on d6489f49), 16 November 2026. |
+| Filed | By a build check, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | By someone not recorded, on 17 November 2026, time not recorded, in v0.0.66; the maintainer's approval not recorded; fixed (b9b121f) |
+| Reopened | &bull; 16 November 2026, 10:32 UTC, version v0.0.66-dev11 |
 | Where | pool workers and test import path (tools/mwad.py vs src/mwad) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.66-dev11 |
 | Severity | high: Regressed in v0.0.66-dev11 (was medium): A test worker can import different code from the parent, which could hide regressions. |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Fix commit | `b9b121f1` |
-| Fixed on | 2026-11-16 |
 | Planning item | `REGISTER-STALE-SWEEP-66` |
-| Came back (regression) | in v0.0.66-dev11 (fixed in v0.0.35 before) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.35 (commit not recorded) and v0.0.66-dev11 (commit not recorded) |
 
 <!-- END GENERATED FACTS -->
 
@@ -31,6 +38,22 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | the v0.0.66-dev11 release build | v0.0.66-dev11 (26ed570f, build 2026_11_16_v0.0.66-dev11_full) | 2026-11-16 | the delivered dev11 build holds the commit | a numbered build carries the fix |
 | confirmed by a test | the gate's test suite | v0.0.66-dev11 (gate 10943 on d6489f49) | 2026-11-16 | tests.test_run_tests.DiscoveryTests passed in gate 10943 (8,031 tests, 0 failures) and in every gate since | a test-only fix: the discoveries agree, no play check applies; the shadowing itself remains possible while a module in tools has the package's name (a new module puts src first, the preamble says so) |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.32-dev1 | filed | - | - | - | - | a build check | - |
+| 2026-10-08 | v0.0.32-dev | noticed | - | - | - | - | test | - |
+| 2026-11-16T10:32Z | v0.0.66-dev11 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.35 (commit not recorded) and v0.0.66-dev11 (commit not recorded). |
+| 2026-11-17 | v0.0.66 | fixed | b9b121f | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| unknown | v0.0.35 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 16 November 2026, 10:32 UTC | v0.0.66-dev11 | Came back between v0.0.35 (commit not recorded) and v0.0.66-dev11 (commit not recorded) | not recorded | Seen again by gate 10940 on the v0.0.66-dev11 line: the suite's parallel discovery could not import test_actor_ground ("No module named mwad.cli; mwad is not a package"), so 27 tests were missing against the serial loader and ... |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-08: reported in v0.0.32-dev
@@ -40,7 +63,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-16: fixed in source: a gated commit, v0.0.66-dev11 (b9b121f1); the two new native test modules put src before tools on sys.path; tests.test_run_tests.DiscoveryTests compares the parallel and serial discoveries: the suite's discovery imports the mwad package for every module again; both discoveries list the same 8,029 tests
 - 2026-11-16: shipped: the v0.0.66-dev11 release build, v0.0.66-dev11 (26ed570f, build 2026_11_16_v0.0.66-dev11_full); the delivered dev11 build holds the commit: a numbered build carries the fix
 - 2026-11-16: confirmed by a test: the gate's test suite, v0.0.66-dev11 (gate 10943 on d6489f49); tests.test_run_tests.DiscoveryTests passed in gate 10943 (8,031 tests, 0 failures) and in every gate since: a test-only fix: the discoveries agree, no play check applies; the shadowing itself remains possible while a module in tools has the package's name (a new module puts src first, the preamble says so)
-- 2026-11-16 10:32 +0000: came back in v0.0.66-dev11 (fixed in v0.0.35 before): Seen again by gate 10940 on the v0.0.66-dev11 line: the suite's parallel discovery could not import test_actor_ground ("No module named mwad.cli; mwad is not a package"), so 27 tests were missing against the serial loader and ...
+- 2026-11-16T10:32Z: came back in v0.0.66-dev11 (fixed in v0.0.35 before): Seen again by gate 10940 on the v0.0.66-dev11 line: the suite's parallel discovery could not import test_actor_ground ("No module named mwad.cli; mwad is not a package"), so 27 tests were missing against the serial loader and ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -200,6 +223,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

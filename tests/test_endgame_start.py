@@ -248,6 +248,42 @@ class Engine(unittest.TestCase):
         self.assertIn('if(new_game_pending)return;', start[:start.index('\n}\n')])
         self.assertIn('endgame_row=-1;endgame_wait=0;}', host)                       # New Game drops it
 
+    def test_the_gear_waits_for_the_player_s_body(self):
+        # v0.0.72-dev6: the gear went on in the tick the script's items arrived, before the body's parts were loaded
+        # again after Hors's race; AW_InventoryCanEquip refuses a weapon or a shield until AW_ViewEquipmentReady, so
+        # Sunder and the tower shield were "not put on" (9 of 11 worn) and the body was assembled two frames later
+        inventory = (SRC / 'aw_inventory.c').read_text(encoding='utf-8')
+        can = inventory[inventory.index('int AW_InventoryCanEquip(const aw_inventory_item_t *item){'):]
+        self.assertIn('return AW_ViewEquipmentReady();', can[:can.index('\n}\n')])
+        host = (SRC / 'aw_mwhost.c').read_text(encoding='utf-8')
+        start = host[host.index('static void endgame_start(void)'):]
+        start = start[:start.index('\n}\n')]
+        wait = 'if(!AW_ViewEquipmentReady() && ++endgame_body<ENDGAME_BODY_TICKS){endgame_wait=1;return;}'
+        self.assertIn(wait, start)
+        self.assertLess(start.index('carried<ENDGAME_WEAR'), start.index(wait))
+        self.assertLess(start.index(wait), start.index('AW_CombatEquipmentStore();'))
+        self.assertLess(start.index(wait), start.index('endgame_put_on(endgame_wear[i])'))
+        self.assertIn('#define ENDGAME_BODY_TICKS 600', host)
+        self.assertIn('endgame_body=0;endgame_row=-1;endgame_wait=0;}', host)       # New Game drops the wait too
+
+    def test_gains_past_the_queue_still_run_their_scripts(self):
+        # SCRIPT-GAINS-PAST-QUEUE-LOST-72: the debug start's script gives 29 items in one run; the gains past the
+        # 8 the OnPCAdd queue holds were dropped, so Keening's and Sunder's carried scripts (ouch_keening, ouch_sunder,
+        # which write C0_Act_C) never started before the next map change
+        host = (SRC / 'aw_mwhost.c').read_text(encoding='utf-8')
+        added = host[host.index('static void item_added(const char *id,int32_t count){'):]
+        added = added[:added.index('\n}\n')]
+        self.assertNotIn('npcadd>=PCADD_QUEUE)return;', added)
+        self.assertIn('if(npcadd>=PCADD_QUEUE){pcadd_past=1;return;}', added)
+        flush = host[host.index('static void pcadd_flush(void){'):]
+        flush = flush[:flush.index('\n}\n')]
+        self.assertIn('if(pcadd_past){pcadd_past=0;pcadd_overflows++;carried_sync();}', flush)
+        self.assertLess(flush.index('npcadd=0;last_taken=0;'), flush.index('carried_sync();'))
+        sync = host[host.index('static void carried_sync(void){'):]
+        sync = sync[:sync.index('\n}\n')]
+        self.assertIn('AW_MwvmScriptAttached(script))continue;', sync)            # a running one is not doubled
+        self.assertIn('pcadd_overflows', host[host.index('carried item scripts: %lu started'):][:400])
+
     def test_the_sheet_follows_the_debug_commands_rules(self):
         text = (SRC / 'aw_levelup.c').read_text(encoding='utf-8')
         sheet = text[text.index('int AW_LevelupEndgame(int level)'):]
@@ -275,11 +311,97 @@ class Engine(unittest.TestCase):
             self.assertFalse(any(word in l for l in lines), word)
         walk = lines[lines.index('aimed 257763 10'):]
         self.assertEqual(walk[1:3], ['key e', 'waitfor map 90 ri71c3339d8b'])
-        self.assertIn('expect alive 258093 in list_cavern', path.read_text(encoding='utf-8'))
+        text = path.read_text(encoding='utf-8')
+        self.assertIn('expect alive 258093 in list_cavern', text)
+        # the kept index of B5_RedoranHort after its 70, 50, 60 is 70 (a lower Journal only dates its entry); the
+        # v0.0.72-dev6 session wanted 60
+        self.assertIn('expect j_redoran == 70', text)
+        self.assertNotIn('expect j_redoran == 60', text)
+        # god mode against the Lower Facility's ash vampire, off only for the four seconds of Wraithguard's check, read
+        # in the first chamber after the door
+        self.assertLess(lines.index('cmd dbg aw nerevarine'), lines.index('cmd dbg god on'))
+        check = lines.index('cmd dbg god off')
+        self.assertLess(lines.index('waitfor map 90 ri71c3339d8b'), check)
+        self.assertEqual(lines[check + 1:check + 2], ['wait 4'])
+        self.assertTrue(any(l == 'cmd dbg god on' for l in lines[check:]))
 
     def test_the_console_routes_it(self):
         rows = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8').splitlines()
         self.assertTrue(any(r.split('|')[1:3] == ['aw nerevarine', 'aw_debug_nerevarine'] for r in rows if '|' in r))
+
+
+class FullSession(unittest.TestCase):
+    """tests/sessions/endgame_full.txt as the v0.0.72-dev6 run showed it must be: the session's own faults, not the game's.
+    Step 9 recorded the entrance floor while the bridge and Akulakhan lie past the chamber's draw distance from there;
+    step 10 started the walk out 23 s after the crank, into the inner doors turning back; step 12 used the cavern's cell
+    door in noclip, where no load door takes the focus (aw_scene.c door_along: walking only)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.path = ROOT / 'tests' / 'sessions' / 'endgame_full.txt'
+        cls.steps, current = {}, None
+        for raw in cls.path.read_text(encoding='utf-8').splitlines():
+            line = raw.strip()
+            if not line or line.startswith('#'):
+                continue
+            if line.startswith('step '):
+                current = cls.steps.setdefault(int(line.split()[1]), [])
+            elif current is not None:
+                current.append(line)
+
+    def test_it_parses(self):
+        import journey_smoke as js
+        self.assertEqual(js.main(['check', str(self.path)]), 0)
+
+    def test_the_end_is_walked_into_and_the_collapse_followed_within_the_draw_distance(self):
+        end = self.steps[9]
+        trigger = end.index('cmd dbg unstuck')
+        seen = end.index('saw 20 dagoth_ur_2 is dead')
+        self.assertLess(end.index('mark'), trigger)
+        self.assertLess(trigger, seen)
+        self.assertNotIn('cmd noclip', end[trigger:seen])                       # the detector's trigger is walked
+        self.assertEqual(end[seen + 1], 'cmd noclip')
+        views = [l for l in end[seen:end.index('recstop')] if l.startswith('cmd aw_view ')]
+        self.assertIn('cmd aw_view -1 420 60 270 25', views)                    # above the bridge, looking down at it
+        self.assertIn('cmd aw_view -250 950 -100 0 -10', views)                 # a part of Akulakhan moves in here
+        self.assertNotIn('cmd aw_view -24 320 480 90 35', views)                # the entrance floor
+        self.assertGreaterEqual(sum(int(l.split()[1]) for l in end[seen:end.index('recstop')]
+                                    if l.startswith('wait ')), 27)              # Akulakhan's Death1, 26.6 s
+
+    def test_the_walk_out_goes_through_the_revolving_drum_as_in_the_original(self):
+        # Akula_innerdoors: the drum covers the north half closed and the south half open (9 s to 20 s after the
+        # crank), then turns back until 29 s: in to its middle while it stands open, out south once it has turned back
+        crank = self.steps[10]
+        use = crank.index('key e')
+        north = crank.index('probe walk_north aw_view walk -24 300')
+        open_read = crank.index('probe inner_a_open akula_door00->getangle z')
+        walk_in = crank.index('probe walk_drum aw_view walk -22 256')
+        back = crank.index('probe inner_a_back akula_door00->getangle z')
+        walk_out = crank.index('probe walk_out aw_view walk -24 236')
+        self.assertEqual(north, use + 1)
+        self.assertLess(north, open_read)
+        self.assertEqual(walk_in, open_read + 1)                 # the walk in starts at once after the open read
+        self.assertLess(walk_in, back)
+        self.assertEqual(walk_out, back + 1)
+
+        def waited(a, b):
+            return sum(int(l.split()[1]) for l in crank[a:b] if l.startswith('wait '))
+        # open by 9 s, still open (before 20 s) when the walk in ends, turned back (29 s) before the walk out
+        self.assertGreaterEqual(waited(use, open_read), 9)
+        self.assertLess(waited(use, walk_in) + 3, 20)
+        self.assertGreaterEqual(waited(use, back), 29)
+        self.assertIn('expect inner_a_back >= inner_a_before-10', crank)
+        self.assertIn('expect has walk_out Walk to: reached', crank)
+        self.assertNotIn('probe walk_out aw_view walk -30 236', crank)        # the dev6 walk straight through
+
+    def test_the_cell_door_is_used_on_foot(self):
+        door = self.steps[12]
+        before = door[:door.index('key e')]
+        self.assertEqual(before.count('cmd noclip'), 1)
+        stand = before.index('probe door_stand dbg unstuck')
+        self.assertLess(before.index('cmd noclip'), stand)
+        self.assertLess(stand, before.index('probe door_walk aw_view walk 1196 969'))
+        self.assertIn('expect has door_aim focus the load door', before)
 
 
 if __name__ == '__main__':

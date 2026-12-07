@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Closed, since 9 October 2026, in v0.0.33 |
+| Last checked | 9 October 2026, in v0.0.33-dev, a report (time not recorded) |
+| Status reason | Closed: a duplicate of [BUILD-CHIM-HULL-RING-33](BUILD-CHIM-HULL-RING-33.md). |
+| Filed | By a build check, on 9 October 2026, time not recorded, in v0.0.33 |
+| Closed | By someone not recorded, on 9 October 2026, time not recorded, in v0.0.33; the maintainer's approval not recorded; a duplicate of [BUILD-CHIM-HULL-RING-33](BUILD-CHIM-HULL-RING-33.md) |
 | Where | CHIM heap gate (tools/chim/heap.py), Balmora frame x-03 y-02 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | [BUILD-CHIM-HULL-RING-33](BUILD-CHIM-HULL-RING-33.md) |
 | Persists in | v0.0.33-dev (last seen) |

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 10 October 2026, in v0.0.36-dev3 |
+| Status | Unknown (stale), since 14 October 2026, in v0.0.39 |
+| Last checked | 10 October 2026, in v0.0.36-dev3, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.36-dev3 (35 releases); the last look: first noticed, 10 October 2026. |
+| Filed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | Not closed |
 | Where | engine/aga/src/d_scan_68k.s and d_scan_68k_nofpu.s (upstream AmiQuake 9c62d90), D_DrawSpans8 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.36-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.36-dev3 (last seen) |
 | Severity | low: not linked by the default or the upstream engine profile; only --engine-asm spans with d_subdiv16 0 would run it |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine e35345a |
 | CHIM engine version | none: legacy engine |

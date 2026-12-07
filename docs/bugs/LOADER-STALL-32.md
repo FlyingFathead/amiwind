@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 8 October 2026, in v0.0.32-dev |
+| Status | Unknown (stale), in v0.0.35 (date not recorded) |
+| Last checked | 8 October 2026, in v0.0.32-dev, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.32-dev (39 releases); the last look: first noticed, 8 October 2026. |
+| Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | Not closed |
 | Where | Map loader slice loader (engine model.c), Mages Guild load |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev |
 | Reproduction | once |
 | Duplicate of | no |
 | Persists in | v0.0.32-dev (last seen) |
 | Severity | critical: A load stalled on the Loading screen in 1 of 7 runs; not reproduced since. |
 | Family | Loading and disk reads (`disk-loading`) |
+| Feature | The Toolkit and the project's tools (`tooling`) |
 
 <!-- END GENERATED FACTS -->
 

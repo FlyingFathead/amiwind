@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 23 October 2026, in v0.0.48-dev2 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 21 November 2026 03:24 UTC, in v0.0.68-dev3, a report |
+| Status reason | Not seen or checked since v0.0.68-dev3 (3 releases); the last look: a sighting, 21 November 2026. Its last fix step: shipped, v0.0.68-dev3 (9a91382c3, build 2026_11_21_v0.0.68-dev3_full-dev3_9a91382), 21 November 2026. |
+| Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.48 |
+| Closed | Not closed |
 | Where | tools/layout_plan.py plan_compact and tools/payload_preflight.py check_disk_layout |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 October 2026, in v0.0.48-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.48-dev2 (last seen) |
 | Severity | critical: the v0.0.48 release build cannot make its image: every build with the default v0.0.48 content stops in the image step |
 | Family | Disk images, partitions and launchers (`disk-image-layout`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_23_v0.0.48-dev2_dev2-try8_0754e9bc |
 | From commit | source 0754e9b, engine 0754e9b, CHIM world 0754e9b |
@@ -40,6 +47,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.68-dev3 (9a91382c3) | 2026-11-21 | gate 12300 | The image step plans the disk layout again from the staged files when the boot payload outgrew the early plan, instead of stopping |
 | fixed in source | a gated commit | v0.0.68 (a38d62384) | 2026-11-21 | gate 12011 | The image step's payload preflight counts the expansions' stores and frame maps the image installs, so the early layout plan holds them and shows the true drive count in its first minute |
 | shipped | the v0.0.68-dev3 snapshot build | v0.0.68-dev3 (9a91382c3, build 2026_11_21_v0.0.68-dev3_full-dev3_9a91382) | 2026-11-21 | the delivered build holds the commit (gate 12300) | The v0.0.68-dev3 image was laid out over the boot partition and a world volume with the Solstheim store |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-23 | v0.0.48-dev2 | noticed | 2026_10_23_v0.0.48-dev2_dev2-try8_0754e9bc | - | - | - | build | - |
+| 2026-10-23 08:10 +0300 | v0.0.48-dev2 | seen again | - | - | - | - | - | dev2 build try8 stopped in the image step payload preflight: boot payload 2751137598 bytes needs a 2778 MiB partition |
+| 2026-10-24 | v0.0.48 | filed | - | - | - | - | a build check | - |
+| 2026-11-21 05:24 +0200 | v0.0.68-dev3 | seen again | - | - | - | - | - | Seen again in the v0.0.68-dev3 build: the image stopped because the boot payload grew past one partition after its early layout plan; the image step now plans the layout again from the staged files. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

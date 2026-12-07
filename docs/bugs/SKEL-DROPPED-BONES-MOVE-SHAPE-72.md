@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 5 December 2026, in v0.0.72-dev5 |
+| Status | Open, since 5 December 2026, in v0.0.72-dev5 |
+| Last checked | 5 December 2026, in v0.0.72-dev5, a report (time not recorded) |
+| Status reason | Seen within the last 3 releases: last seen 5 December 2026, in v0.0.72-dev5. |
+| Filed | By someone not recorded, on 5 December 2026, time not recorded, in v0.0.72-dev6 |
+| Closed | Not closed |
 | Where | the skeletal actor bake: the creature table's bone merge and the people's shared table, measured on the built models against the game's source meshes posed on their own skeletons |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 5 December 2026, in v0.0.72-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.72-dev5 (last seen) |
 | Severity | medium: In attacks and other strong poses the guar's hips and a person's lower back do not bend as in the original; the body is drawn up to 7 units off its own shape. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Animation (`animation`) |
 | Playtest version | v0.0.72-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

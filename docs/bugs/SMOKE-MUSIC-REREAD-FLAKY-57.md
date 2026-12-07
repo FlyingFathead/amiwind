@@ -17,14 +17,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 30 October 2026, in v0.0.57-dev3 |
+| Status | Unknown (stale), since 6 November 2026, in v0.0.61 |
+| Last checked | 31 October 2026 15:10 UTC, in v0.0.58, a report |
+| Status reason | Not seen or checked since v0.0.58 (13 releases); the last look: a sighting, 31 October 2026. |
+| Filed | By a build check, on 31 October 2026, time not recorded, in v0.0.57 |
+| Closed | Not closed |
 | Where | boot smoke, music off/on step |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 30 October 2026, in v0.0.57-dev3 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | v0.0.57-dev3 (last seen) |
 | Severity | medium: Stops a delivery or gate on a passing build; two sightings today (gate 4692, dev3 delivery smoke), both on a loaded machine |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | v0.0.57-dev3 |
 | From commit | source 8297a0b, engine 8297a0b, CHIM world 8297a0b |
 | CHIM engine version | CHIM 0.2.2, engine 8297a0b, world format unknown |
@@ -35,6 +42,19 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-30 | v0.0.57-dev3 | noticed | v0.0.57-dev3 | - | - | - | test | - |
+| 2026-10-30 | v0.0.57-dev4 | seen again | - | - | - | - | - | Seen twice more on the alive branch: gate 4692 (dbg music off not confirmed) and gate 4698 (music not reading in seyda); the same engine passed the smoke in gates 4693 and 4697 on reruns, with three other gates running. |
+| 2026-10-30 21:33 +0200 | v0.0.57-dev4 | seen again | - | - | - | - | - | Gates 4838, 4842 and 4845 (worker v057-walk, engine-only and register changes): the smoke failed on the music reads (after dbg music on, or not reading in seyda: reads empty) and passed on the rerun of the same commit (4839, 4843, 4846). |
+| 2026-10-31 | v0.0.57 | filed | - | - | - | - | a build check | - |
+| 2026-10-31 | v0.0.58-dev1 | seen again | - | - | - | - | - | Gate 5037 (7a41518b, actor-table and save code only): music did not read again after dbg music on (reads 40 -> 40); rerun as gate 5038. |
+| 2026-10-31 | v0.0.58-dev1 | seen again | - | - | - | - | - | Gate 5044 (543f900f, a merge of the dev line): music did not read again after dbg music on (reads 40 -> 40); rerun as gate 5045. |
+| 2026-10-31 15:02 +0000 | v0.0.58 | seen again | - | - | - | - | - | Gate 5092 (head 70baa6b5, branch v0.0.58-voices, docs, a builder pool size and a register status over integration/latest 3d9da4c1): every part passed except the smoke, 'music did not read again after dbg music on (reads 40 -> 40)'; nothing ... |
+| 2026-10-31 15:10 +0000 | v0.0.58 | seen again | - | - | - | - | - | Gate 5093 (head 96f19656, branch v0.0.58-voices; no engine file differs from integration/latest 3d9da4c1, which passed gate 5015): every part passed except the smoke, this time 'music not reading in seyda (reads -> )', empty reads; the ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -180,6 +200,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

@@ -4,20 +4,35 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 9 October 2026, in v0.0.34-dev |
+| Status | Unknown (stale), since 21 October 2026, in v0.0.47 |
+| Last checked | 19 October 2026 12:42 UTC, in v0.0.44-dev1, a report |
+| Status reason | Not seen or checked since v0.0.44-dev1 (27 releases); the last look: a sighting, 19 October 2026. |
+| Filed | By someone not recorded, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | Not closed |
 | Where | NPC bake skin tiles (tools/npc_geometry.py _bake), raised-limit models |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.34-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.34-dev (last seen) |
 | Severity | medium: Near NPC bodies would look blurrier up close than far away; caught before any build shipped it. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-09 | v0.0.34-dev | noticed | - | - | - | - | review | - |
+| 2026-10-10 | v0.0.35 | filed | - | - | - | - | someone not recorded | - |
+| 2026-10-19 15:42 +0300 | v0.0.44-dev1 | seen again | - | - | - | - | - | maintainer, Balmora street at night: the Hlaalu guard outside looks bad up close; armour and helmet a blotchy texel mush, face unreadable (in-game close-up check of the v0.0.35 fix fails) |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

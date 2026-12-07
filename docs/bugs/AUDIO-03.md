@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | unknown, in v0.0.29 |
+| Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
+| Last checked | 31 October 2026, in v0.0.57-dev5, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.57-dev5 (14 releases); the last look: a sighting, 31 October 2026. |
+| Filed | By the maintainer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | Opening: post-movie load into the Jiub ship scene (WinUAE) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | unknown, in v0.0.29 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.29, v0.0.30-rc1, v0.0.31-dev2 (last seen) |
 | Severity | medium: Audible crackle at one scene change; the game continues. |
 | Family | Music and sound (`audio`) |
+| Feature | Sound effects (`sound-effects`) |
 | Waiting on | Lacks dependency: the maintainer's WinUAE listening check (the fix c93ffae is in since v0.0.31) |
 | Deferred by the maintainer | 2026-10-29: to v0.0.57, the maintainer (desktop chat 2026-10-29, on the six expired v0.0.56 deferrals): approved, the six bugs are deferred to v0.0.57. |
 
@@ -20,6 +27,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-31 | v0.0.57-dev5 | seen again | - | - | - | - | - | Supporting reading only (FS-UAE, not the WinUAE judgement): v0.0.57-dev5 full image, 32 MB Fast, audio on, aw_new_game: the load from the intro movie into the prison ship read longest mixer gap 63 ms with the mix 1486 ms ahead, 0 late ... |
+| unknown | unknown | filed | - | - | - | - | the maintainer | - |
+| unknown | v0.0.29 | noticed | - | - | - | - | maintainer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

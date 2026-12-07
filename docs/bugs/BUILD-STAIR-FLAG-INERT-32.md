@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 8 October 2026, in v0.0.32 |
+| Status | Fixed, since 17 October 2026, in v0.0.42-dev1 |
+| Last checked | 8 October 2026, in v0.0.32, a report (time not recorded) |
+| Status reason | Fixed in v0.0.33; no check of the fix is recorded. |
+| Filed | By someone not recorded, on 9 October 2026, time not recorded, in v0.0.33 |
+| Closed | By someone not recorded, on 17 October 2026, time not recorded, in v0.0.42-dev1; the maintainer's approval not recorded; fixed |
 | Where | follow_original_stair_rules (config/build-defaults.json, tools/build.py); no converter read it |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.33 |
@@ -30,6 +36,23 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.43-dev3 (18 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Status: 8 October 2026](#status-8-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 8 October 2026
 

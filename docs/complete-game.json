@@ -97,7 +97,7 @@
    "key": "vvardenfell-rooms",
    "area": "worlds",
    "name": "Vvardenfell: every room, cave and ruin",
-   "state": "plays",
+   "state": "partial",
    "way": [
     "amiwind",
     "original"
@@ -107,8 +107,10 @@
     "ref": "vvardenfell/rooms"
    },
    "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.71 (09788840) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
-   "missing": "",
-   "bugs": [],
+   "missing": "1 open fault found in play (ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72).",
+   "bugs": [
+    "ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72"
+   ],
    "measured": {
     "ready": 1131,
     "total": 1131

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 7 October 2026, in v0.0.31-dev5 |
+| Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
+| Last checked | 18 October 2026 16:52 UTC, in v0.0.43-dev2, a report |
+| Status reason | Not seen or checked since v0.0.43-dev2 (28 releases); the last look: a sighting, 18 October 2026. |
+| Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.31 |
+| Closed | Not closed |
 | Where | Town and interior maps: func_wall models ignored by vis |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 October 2026, in v0.0.31-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.31-dev5 (last seen) |
 | Severity | medium: Most of a town stays potentially visible; low frame rates in Balmora and Seyda Neen. |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Interiors (`interiors`) |
 | Playtest version | v0.0.31-dev5 |
 | From commit | source and engine unknown |
 | CHIM engine version | none: legacy engine |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-07 | v0.0.31-dev5 | noticed | v0.0.31-dev5 | - | - | - | audit | - |
+| 2026-10-08 | v0.0.31 | filed | - | - | - | - | someone not recorded | - |
+| 2026-10-18 19:52 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | measured: 183 of 197 interiors are one vis leaf (14 have two): every room model is drawn every frame (Morag Tong 34,801 faces, 122 models) |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

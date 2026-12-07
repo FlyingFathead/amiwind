@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 12 November 2026, in v0.0.65-rc3 |
+| Status | Fixed, since 12 November 2026, in v0.0.65 |
+| Last checked | 12 November 2026, in v0.0.65-rc3, a report (time not recorded) |
+| Status reason | Fixed in v0.0.65; no check of the fix is recorded. |
+| Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
+| Closed | By someone not recorded, on 12 November 2026, time not recorded, in v0.0.65; the maintainer's approval not recorded; fixed |
 | Where | Seyda Neen, by the Census and Excise Office (the opening's town map) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 12 November 2026, in v0.0.65-rc3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.65 |
 | Severity | high: the player falls into the void below the office and has to load a save |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | v0.0.65-rc3 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 3 December 2026, in v0.0.71 |
+| Status | Open, since 3 December 2026, in v0.0.71 |
+| Last checked | 3 December 2026, in v0.0.71, a report (time not recorded) |
+| Status reason | Fixed in source in v0.0.72-dev1 (556d6fc7d), 4 December 2026; not in a release yet. |
+| Filed | By the developer, on 4 December 2026, time not recorded, in v0.0.72-dev1 |
+| Closed | Not closed |
 | Where | the residents' recipe tables written by the build (tools/npc_recipes.py), used by the residents drawn from parts |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 3 December 2026, in v0.0.71 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.71 (last seen) |
 | Severity | medium: a stripped body would show another face and hair than its own; no effect while the residents are drawn whole (the default) |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | v0.0.71 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

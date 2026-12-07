@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 8 October 2026, in v0.0.32-dev1 |
+| Status | Unknown (stale), in v0.0.35 (date not recorded) |
+| Last checked | 8 October 2026, in v0.0.32-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.32-dev1 (39 releases); the last look: first noticed, 8 October 2026. |
+| Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | Not closed |
 | Where | Convex collision proxies (tools/mesh_geometry.py, collision_parts) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.32-dev1 (last seen) |
 | Severity | high: Hulls lose up to 107 units of surface and close space. |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 | Playtest version | v0.0.32-dev1 |
 | From commit | source and engine 978475d |
 | CHIM engine version | none: legacy engine |

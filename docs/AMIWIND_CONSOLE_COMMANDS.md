@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.72-dev6._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.72-dev7._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -126,7 +126,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg draw distance` | `dbg drawdistance`, `dbg fog distance` | [100..4096 local units / auto; default auto] the outdoor fog/draw distance: a number is your own value everywhere (Fog distance auto off), auto = each region's own default (300 most places); no argument says which, and what limits it here |
 | `dbg fog` | - | on/off or 1/0 (default on: exterior and interior fog; the console value 2 = exterior fog only, interiors without their cell fog as before) |
 | `dbg fog auto` | - | [on/off or 1/0] fog distance auto (saved; default on; also Options > Video > Fog distance auto): each region uses its own default from id1/world/region-draw.txt (300 most places); off = your own fog distance everywhere; the location fog still only shortens it |
-| `dbg fog indoors` | - | [100..4096 local units] the indoor fog distance, its own value (saved; default 300; also Options > Video > Fog distance indoors): where a large room's fog is full and its drawing stops; aw_fog_distance stays the outdoor one |
+| `dbg fog indoors` | - | [100..4096 local units] the indoor fog distance, its own value (saved; default 300; also Options > Video > Fog distance indoors): where a large room's fog is full and its drawing stops (a room with its own floor in id1/world/large-rooms.txt, Akulakhan's Chamber, draws at least that far); aw_fog_distance stays the outdoor one |
 | `dbg fog large rooms` | - | [on/off or 1/0] fog in large rooms (saved; default on; also Options > Video > Fog in large rooms): rooms at least 1,024 units across fade into their fog at the indoor fog distance and draw nothing past it; off = they draw as small rooms |
 | `dbg fog location` | `dbg foglocation` | 1/0 places in id1/world/fog-locations.txt (the HUD title's place or region, or the map) set their own day/night fog distance (Ald'ruhn 300, Balmora 300 day, 250 night; default 1 on) |
 | `dbg fog region trial` | - | [on/off or 1/0] the region table's trial rows (saved; default off): on = Solstheim's regions take 540 with fog distance auto, the distance still being measured before it becomes the default; off = 300 there as everywhere |
@@ -212,7 +212,9 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg nightsky` | - | on/off true/false 1/0 (night layer including moons; default on) |
 | `dbg nightskymode` | - | legacy/clear or 0/1 (midnight clear default, return by 04:00) |
 | `dbg outdoorlantern` | - | [0.25..3.0] light radius of exterior lamps and lanterns at night, relative to the torch (default 1.0) |
-| `dbg red tint floor` | - | 0..100 (default 70, saved) the least share of the red light's hue on every light row, so dim red-lit surfaces (Akulakhan's Chamber, Dagoth and Daedric rooms) stay red, not brown; 0 = the plain table |
+| `dbg palette set` | - | the palette set showing here (0 the shared one, or an area's own: a whole set or light tables only, its flags), the one this place asks for, whether switching is on, and the last switch's time and bytes read (docs/PALETTE_PER_AREA.md) |
+| `dbg palette sets` | - | 1/0 (default 1, saved) an area with a palette set of its own shows it: Solstheim's land and sea, Akulakhan's Chamber's light tables (config/palette-sets.json); 0 = the shared palette and light tables everywhere |
+| `dbg red tint floor` | - | 0..100 (default 70, saved) the least share of the red light's hue on every light row in Akulakhan's Chamber (its palette set's flag) and the rooms of config/red-tint-floor-rooms.json (none today), so dim red-lit surfaces stay red, not brown; every other room uses the plain table; 0 = the plain table there too |
 | `dbg sky` | - | on/off true/false 1/0 (sky/fog presentation; time control is separate) |
 | `dbg skyhaze` | - | 1/0 (default 1): the sky fades toward the fog colour as the draw distance gets shorter (none at 540 and beyond), so fogged buildings and sky meet in one haze; 0 = the sky as before |
 | `dbg skyline fill` | `dbg skylinefill` | 1/0 object silhouetting horizon: sky below fogged far scenery takes the fog colour; experimental and buggy (sprites need their shapes from the alpha channel); tested but subpar results, kept for future improvement (default 0: land-outline horizon) |

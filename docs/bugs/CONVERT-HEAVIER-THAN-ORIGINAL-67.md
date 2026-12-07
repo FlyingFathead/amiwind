@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 17 November 2026, in v0.0.67-dev1 |
+| Status | Open, since 17 November 2026, in v0.0.67-dev1 |
+| Last checked | 4 December 2026 17:37 UTC, in v0.0.72-dev3, a report |
+| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev3. |
+| Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
+| Closed | Not closed |
 | Where | the mesh converter's extent split (prepare_mesh_bsp, 240 texels per face); every CHIM room and frame that places such a model |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.67-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev1 (last seen) |
 | Severity | high: a conversion heavier than its source; in Akulakhan's Chamber about 5,700 of the room's 45,562 faces, where the room is already the hardest fit at 32 MB |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_11_17_v0.0.67-dev1_full-v0.0.67-dev1_6458e88 |
 | From commit | source 6458e88, engine 6458e88, CHIM world 6458e88 |
@@ -33,6 +40,15 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-17 | v0.0.67-dev1 | noticed | 2026_11_17_v0.0.67-dev1_full-v0.0.67-dev1_6458e88 | - | - | - | maintainer | - |
+| 2026-11-18 | v0.0.67-dev2 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-18 04:24 +0200 | v0.0.67-dev2 | seen again | - | - | - | - | - | Counted by the model census (tools/model_census.py) on the v0.0.67-dev2 line, through the profiles the CHIM frames and rooms start from and the method each uses: 311 models in 324 model and space pairs draw more triangles than their source ... |
+| 2026-12-04 19:37 +0200 | v0.0.72-dev3 | seen again | - | - | - | - | - | The model census of this build again lists the same 324 model and space pairs as converted heavier than the original. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-17: reported in v0.0.67-dev1
@@ -42,6 +58,21 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Status: 17 November 2026](#status-17-november-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 17 November 2026
 

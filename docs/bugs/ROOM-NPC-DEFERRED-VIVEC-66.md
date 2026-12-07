@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 13 November 2026, in v0.0.66-dev1 |
+| Status | Open, since 13 November 2026, in v0.0.66-dev1 |
+| Last checked | 4 December 2026 00:37 UTC, in v0.0.72-dev1, a report |
+| Status reason | Fixed in source in v0.0.72-dev5 (054658e7, after v0.0.72-dev4), 5 December 2026; not in a release yet. |
+| Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | Not closed |
 | Where | Vivec, Telvanni Mage (1 of 1 NPC) and Vivec, The Lizard's Head (4 of 5 NPCs); the room converter counts both as deliberately skipped (image/entity-tracker.json) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.66-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.66-dev1 (last seen) |
 | Severity | medium: two people of the original are missing from their rooms; the actor spec check allows exactly these two while this entry is open |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Interiors (`interiors`) |
 | Playtest version | v0.0.66-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -28,6 +35,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev5 (054658e7, after v0.0.72-dev4) | 2026-12-05 | gate 15681 | The Seyda Neen and Balmora town stages now write their rooms' levelled and placed creatures, and no town setting leaves a Vivec resident out; the nine room actors the build missed are placed. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-13 | v0.0.66-dev1 | noticed | v0.0.66-dev1 | - | - | - | build | - |
+| 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | a build check | - |
+| 2026-12-04 02:37 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | A whole-world count of the build finds the same two people still not placed; they are the only two of the game's 3,441 placed people not in the build. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

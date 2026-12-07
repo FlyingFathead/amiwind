@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 16 October 2026, in v0.0.41 |
+| Status | Unknown (stale), since 19 October 2026, in v0.0.44 |
+| Last checked | 16 October 2026, in v0.0.41, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.41 (30 releases); the last look: first noticed, 16 October 2026. |
+| Filed | By a build check, on 17 October 2026, time not recorded, in v0.0.42-dev1 |
+| Closed | Not closed |
 | Where | boot disk with --amiga-libs on a 68060: mmu.library refuses to run before SetPatch |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 16 October 2026, in v0.0.41 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.41 (last seen) |
 | Severity | high: a 68060 user who adds this common CPU library gets an alert instead of the game |
 | Family | FPU and CPU behaviour (68040/68060) (`fpu-cpu`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 | Playtest version | 2026_10_16_v0.0.41_release_ce7ace6 |
 | From commit | source ce7ace6, engine ce7ace6, CHIM world ce7ace6 |
 | CHIM engine version | CHIM 0.2.1, engine ce7ace6, world format 0.7 |

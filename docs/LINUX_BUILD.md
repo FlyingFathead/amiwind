@@ -1,6 +1,6 @@
 # Build AmiWind on Linux
 
-_Last updated with AmiWind v0.0.71 (3 December 2026)._
+_Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -545,10 +545,18 @@ mode, with its expected time), a stage on swap, or a stage that does not fit. Th
 there, before any work, with the figures and what to change; in a build folder that holds a passing build the stage
 may be taken back whole, so the build goes on and the resource plan, after the reuse check, stops it if the stage must
 run. `--resource-check warn` builds anyway (it will very likely stop for memory in that stage), `--resource-check off`
-skips the check. To see it without building:
+skips the check.
+
+It judges by the figures of `config/build-memory.json`, raised where the build folder's own full builds measured more
+since. Of each stage only its newest five measurements count, the resource plan's rule, and of those only the ones
+measured on a later day than the stage's figure in `config/build-memory.json`: a build of an earlier version, from
+before a stage was made to need less (the outdoor world stage's 25 GiB main process up to v0.0.71), no longer raises
+it. One `Memory: not counted:` line names the stages where the measurements left out held more
+(BUILD-MEMNEED-STALE-HISTORY-72). To see it without building (`--workspace` adds a build folder's own measurements):
 
 ```sh
 python3 tools/memory_need.py check --memory-gb 32 --swap-gb 8 --jobs 22
+python3 tools/memory_need.py check --memory-gb 32 --jobs 22 --workspace /path/to/build-folder
 ```
 
 Without `--memory-gb` and `--swap-gb` it reads the memory and swap it sees itself (the container's limit, else the
@@ -725,7 +733,7 @@ boot image's `id1/world/`, the ones the engine reads for night lighting:
 | `lamps.awl` | Every exterior lamp, torch, fire and candle of your own `Morrowind.esm`, by cell, with its colour class (AWL1) | `tools/light_sources.py lamp-table` |
 | `night-windows.txt` | Per town map, the textures of window and lamp glass that glow at night | `tools/night_windows.py` |
 | `fog-locations.txt` | Per place day and night fog distance (`dbg fog location`, on by default; the HUD title's place or region, or the map) | validated copy of `config/fog-locations.txt` |
-| `large-rooms.txt` | Large interiors that fade into fog at the draw distance and draw nothing past it | validated copy of `config/large-rooms.txt` (rooms chosen by size with `tools/large_rooms.py`) |
+| `large-rooms.txt` | Large interiors that fade into fog at the indoor fog distance and draw nothing past it; a room line may add a cap (the farthest it draws) and a floor (the distance it draws to at least, whatever the player's setting: Akulakhan's Chamber, whose giant stands past the default distance) | validated copy of `config/large-rooms.txt` (rooms chosen by size with `tools/large_rooms.py`, which keeps the caps and floors when it writes the table again) |
 
 Beside them the image step writes `region-draw.txt`: the draw distance by region that Options > Video > Fog
 distance auto uses (300 everywhere but the listed regions), from `config/region-draw-distance.json` by

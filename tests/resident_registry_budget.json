@@ -27,8 +27,8 @@
    "bytes": 1440
   },
   "growing": {
-   "count": 43,
-   "worst_bytes": 14302304
+   "count": 44,
+   "worst_bytes": 14351456
   }
  },
  "reasons": [
@@ -137,7 +137,8 @@
   "2026-11-27: PLANT-PICK-DIRECT-DEFAULT-69, the maintainer's decision of 27 November 2026 (the AmiWind plant pick is the default, the container window an option): aw_plant_pick, one saved console variable (1 by default: one press picks a plant, no window; 0 Original: its window; Options > Prefs, dbg plantpick), 24 structure bytes, 32 zone bytes, under the cvars' cap; no command, no static table",
   "2026-11-29: BLIGHT-WIND-SPRITES-68, the maintainer's request of 29 November 2026 (small cheap sprites flying almost horizontally in ash storms, blight storms and blizzards): aw_stormfx and aw_stormfx_count, two console variables not saved (the look, 2 the streaks by default; the count, 0 each look's own), 48 structure bytes, 64 zone bytes, under the cvars' cap; no command (dbg stormsprites routes through the on-disk catalogue, their cost is on dbg atmos status), no static name table; the motes (192 x 28 bytes) and the storm's 1,024 colour entries are static",
   "2026-12-03: SAVE-CHANGE-ENTRIES-FIXED-TABLES-72 (the save's fixed caps, SAVE-STATE-FIXED-CAPS-66): a saved game's change entries (feature 8: the actors alive at the save and an older save's entries) grow from the heap to a guard of 4,096 entries of 40 bytes (163,840 bytes declared), taken only while a save is written or a load waits for its spawn; they were four fixed tables of 2,048 entries for the whole game (the save's, a load's, the codec's sorted copy and the actors' carried entries: four structures of 81,964 bytes, 327,856 bytes of the 68040 build's static memory in aw_save.o, aw_save_codec.o and aw_actors.o of the v0.0.71 release's link map), so the engine's resident memory falls by that and the declared worst case rises by 163,840 bytes",
-  "2026-12-03: WORLD-OBJECT-STATE-NOT-SAVED-59 (its part that was left, SAVE-STATE-FIXED-CAPS-66): an object a script moved, turned or scaled keeps its pitch, roll and scale beside its row's place on the world change list, a pose of 16 bytes per object, growing by 16 to a guard of 1,024 (16,384 bytes declared; about 50 of the game's scripts move objects, each the same few); nothing is held until a script moves one"
+  "2026-12-03: WORLD-OBJECT-STATE-NOT-SAVED-59 (its part that was left, SAVE-STATE-FIXED-CAPS-66): an object a script moved, turned or scaled keeps its pitch, roll and scale beside its row's place on the world change list, a pose of 16 bytes per object, growing by 16 to a guard of 1,024 (16,384 bytes declared; about 50 of the game's scripts move objects, each the same few); nothing is held until a script moves one",
+  "2026-12-07: FENCE-LIST-FULL-ROOM-FACES-SOLID-72 (WORLD-OBJECT-PARITY-SWEEP-72): the see-through faces a CHIM room lists in a frame grow from the heap past the 384 of before, doubling on demand to a guard of 6,144 faces of 8 bytes (49,152 bytes declared); outdoors the list stays the fixed 384; the room's list is released when the room goes, before the next one loads; nothing is held outdoors or in a room that lists 384 or fewer. Before, a busy room's faces past the 384th were drawn solid, their see-through parts black (452 of the 1,326 rooms can list more)"
  ],
  "entries": {
   "commands": [
@@ -891,6 +892,7 @@
   ],
   "growing": [
    "NPC faction ranks (CELL-CHANGES-59)",
+   "a CHIM room's see-through faces past 384 (FENCE-LIST-FULL-ROOM-FACES-SOLID-72)",
    "actor item and spell changes (ACTOR-STATE-POOL-LIMITS-54)",
    "actor records past the first block (ACTOR-STATE-POOL-LIMITS-54)",
    "barter sold things (BARTER-SOLD-ITEM-LOST-58)",

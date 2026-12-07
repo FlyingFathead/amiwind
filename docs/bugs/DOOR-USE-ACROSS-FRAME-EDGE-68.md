@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 22 November 2026, in v0.0.68-dev8 |
+| Status | Closed, since 23 November 2026, in v0.0.68-dev11 |
+| Last checked | 22 November 2026, in v0.0.68-dev8, a report (time not recorded) |
+| Status reason | Not recorded when it was closed. |
+| Filed | By the developer, on 23 November 2026, time not recorded, in v0.0.68-dev11 |
+| Closed | By someone not recorded, on 23 November 2026, time not recorded, in v0.0.68-dev11; the maintainer's approval not recorded; explanation not recorded |
 | Where | the engine's door use (the door bank of the frame the player stands in); Mournhold's districts, the ladder down to Bamz-Amschend |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 22 November 2026, in v0.0.68-dev8 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev8 (last seen) |
 | Severity | medium: a player walking out of Bamz-Amschend cannot go straight back down the ladder; he has to step into the ladder's own frame first |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | v0.0.68-dev8 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

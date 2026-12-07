@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 8 October 2026, in v0.0.31-dev |
+| Status | Closed, since 8 October 2026, in v0.0.31 |
+| Last checked | 8 October 2026, in v0.0.31-dev, a report (time not recorded) |
+| Status reason | Closed: a duplicate of [BUILD-SEYDA-REGEN-30](BUILD-SEYDA-REGEN-30.md). |
+| Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.31 |
+| Closed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.31; the maintainer's approval not recorded; a duplicate of [BUILD-SEYDA-REGEN-30](BUILD-SEYDA-REGEN-30.md) |
 | Where | image step (tools/build_aga.py), Seyda Neen maps |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.31-dev |
 | Reproduction | always |
 | Duplicate of | [BUILD-SEYDA-REGEN-30](BUILD-SEYDA-REGEN-30.md) |
 | Persists in | v0.0.31-dev (last seen) |

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 1 October 2026, in v0.0.25-rc1 |
+| Status | Unknown (stale), since 4 October 2026, in v0.0.28 |
+| Last checked | 1 October 2026, in v0.0.25-rc1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.25-rc1 (46 releases); the last look: first noticed, 1 October 2026. |
+| Filed | By the maintainer, on 17 November 2026, time not recorded, in v0.0.66 |
+| Closed | Not closed |
 | Where | builder: the game input scan and preflight |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 1 October 2026, in v0.0.25-rc1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.25-rc1 (last seen) |
 | Severity | high: the builder refused a usable game installation |
 | Family | Morrowind editions, archives and inputs (`game-data-editions`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 
 <!-- END GENERATED FACTS -->
 

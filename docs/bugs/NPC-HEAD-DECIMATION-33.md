@@ -14,20 +14,37 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Unknown (stale), since 21 October 2026, in v0.0.47 |
+| Last checked | 19 October 2026 08:30 UTC, in v0.0.44-dev1, a report |
+| Status reason | Not seen or checked since v0.0.44-dev1 (27 releases); the last look: a sighting, 19 October 2026. |
+| Filed | By the maintainer, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | Not closed |
 | Where | Whole-model NPC bake (tools/npc_geometry.py), every humanoid head |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev, v0.0.65 (last seen) |
 | Severity | high: Every NPC face is a handful of wrong triangles; a major visual break met in normal play. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-09 | v0.0.33-dev | noticed | - | - | - | - | maintainer | - |
+| 2026-10-10 | v0.0.35 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-18 17:55 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: Angahran (Morag Tong Guild) has a dark gash/hole in the head mesh at close range; check head triangles against the original NIF |
+| 2026-10-18 17:58 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: Shannat Pansamsi (Morag Tong Guild, ref 67641, a_76b87bee3530.mdl) has a crude, flattened face |
+| 2026-10-19 11:30 +0300 | v0.0.44-dev1 | seen again | - | - | - | - | - | image step stopped on the Argonian female player body with the locked head reducer, fixed by the same fallback as the NPC bake |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

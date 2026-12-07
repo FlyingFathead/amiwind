@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 17 November 2026, in v0.0.67-dev1 |
+| Status | Closed, since 19 November 2026, in v0.0.67-dev3 |
+| Last checked | 17 November 2026, in v0.0.67-dev1, a report (time not recorded) |
+| Status reason | Not recorded when it was closed. |
+| Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
+| Closed | By someone not recorded, on 19 November 2026, time not recorded, in v0.0.67-dev3; the maintainer's approval not recorded; explanation not recorded |
 | Where | config/visual-recipes.json everywhere recipe, ratio rows; every CHIM frame and room that places their models |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.67-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev1 (last seen) |
 | Severity | medium: if true, the rows meant to lighten the heaviest models would make 70 of them heavier in every frame that places them |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Interiors (`interiors`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_11_17_v0.0.67-dev1_full-v0.0.67-dev1_6458e88 |
 | From commit | source 6458e88, engine 6458e88, CHIM world 6458e88 |

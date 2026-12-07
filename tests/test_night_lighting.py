@@ -72,9 +72,22 @@ class FormatTests(unittest.TestCase):
 
     def test_large_rooms_table_follows_the_engine(self):
         raw, rooms = NL.large_rooms_table((ROOT / 'config/large-rooms.txt').read_bytes())
-        self.assertIn(b'rie242a8d69e\n', raw)
-        self.assertIn(b'rifa4ef181ed\n', raw)          # Akulakhan's Chamber (INTERIOR-FAR-BLANK-MANOR-56)
+        self.assertIn(b'\nrie242a8d69e\n', raw)
         self.assertGreaterEqual(rooms, 300)             # every room at least 1,024 local units across
+        # Akulakhan's Chamber (INTERIOR-FAR-BLANK-MANOR-56) draws at least to its floor (CHAMBER-FOG-HIDES-AKULAKHAN-72):
+        # its giant stands 450 to 900 units from the arrival ledge. Measured on v0.0.72-dev6 from the ledge, 900 to 1500:
+        # 900 draws his head, arms and torso with no edge or surface shortage on a full turn; 1100, 1300 and 1500 each
+        # ran short of edges on the turn (up to about 20,000, 25,000 and 30,000). So the floor is 900, with no cap of its
+        # own (4096). It is the only room with a floor: every other room keeps the player's indoor distance (a new floor
+        # is a measured decision, added here with its numbers).
+        from large_rooms import fields
+        table = fields(ROOT / 'config/large-rooms.txt')
+        floors = {name: value for name, value in table.items() if len(value.split()) == 2}
+        self.assertEqual(sorted(floors), ['rifa4ef181ed'])
+        cap, floor = map(int, floors['rifa4ef181ed'].split())
+        self.assertEqual(cap, 4096)
+        self.assertEqual(floor, 900)
+        self.assertEqual({name for name, value in table.items() if value}, {'rifa4ef181ed'})
 
     def test_the_room_build_stops_on_an_unlisted_large_room(self):
         import tempfile
@@ -88,11 +101,48 @@ class FormatTests(unittest.TestCase):
             table = root / 'large.txt'
             table.write_text('# t\nrifa4ef181ed\n')
             self.assertEqual(missing_large_rooms(sorted(root.iterdir()), table), [('ribig0000000', 'ribig0000000', 2048)])
+            # a room with a cap and a floor (CHAMBER-FOG-HIDES-AKULAKHAN-72) is listed as well
+            table.write_text('# t\nrifa4ef181ed 4096 1100\nribig0000000 2000\n')
+            self.assertEqual(missing_large_rooms(sorted(root.iterdir()), table), [])
         self.assertEqual(NL.large_rooms_table(b'# c\nrie242a8d69e\nvhi017 450\n')[1], 2)
+        # the floor: the distance the room draws to at least, 100 up to its own cap (aw_fog.c large_room_load)
+        self.assertEqual(NL.large_rooms_table(b'# c\nrie242a8d69e\nrifa4ef181ed 4096 1100\nvhi017 450 450\n'
+                                              b'voi024 300 100\n')[1], 4)
         for bad in (b'', b'rie242a8d69e', b'rie242a8d69e\r\n', b'a\na\n', b'rie242a8d69e 99\n', b'r 4097\n',
-                    b'Rie242a8d69e\n', b'a234567890123456\n', b'r  300\n'):
+                    b'Rie242a8d69e\n', b'a234567890123456\n', b'r  300\n', b'r 300 99\n', b'r 300 301\n',
+                    b'r 4096 4097\n', b'r 300  300\n', b'r 300 300 300\n', b'r 300 300 \n', b'r 300\t300\n',
+                    b'r 4096 1100x\n'):
             with self.subTest(raw=bad), self.assertRaises(ValueError):
                 NL.large_rooms_table(bad)
+
+    def test_writing_the_large_rooms_table_keeps_caps_and_floors(self):
+        """tools/large_rooms.py --write lists the rooms again from their converted size and keeps the cap and floor each
+        room already has (CHAMBER-FOG-HIDES-AKULAKHAN-72); a room that leaves the table with them is said."""
+        import contextlib, io, tempfile
+        import large_rooms
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            work = root / 'area-work'
+            for name, side in (('rifa4ef181ed', 3000), ('rie242a8d69e', 2048), ('vhi017', 1500), ('rismall00000', 512)):
+                (work / name).mkdir(parents=True)
+                (work / name / 'conversion.json').write_text(json.dumps(
+                    {'map': name, 'cell': name, 'bounds': [[0, 0, 0], [side, 100, 100]]}))
+            table = root / 'large-rooms.txt'
+            table.write_text('# old\nrie242a8d69e\nrifa4ef181ed 4096 1100\nrigone000000 500 300\nvhi017 450\n')
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said):
+                self.assertEqual(large_rooms.main([str(work), '--write', str(table)]), 0)
+            raw = table.read_bytes()
+            self.assertTrue(raw.startswith(b'# Large rooms'))
+            self.assertTrue(raw.endswith(b'\nrie242a8d69e\nrifa4ef181ed 4096 1100\nvhi017 450\n'))
+            self.assertEqual(NL.large_rooms_table(raw)[1], 3)
+            self.assertEqual(large_rooms.fields(table), {'rie242a8d69e': '', 'rifa4ef181ed': '4096 1100',
+                                                         'vhi017': '450'})
+            self.assertIn('3 large rooms, 2 with a cap or floor kept', said.getvalue())
+            self.assertIn('rigone000000 left the table with its fields 500 300', said.getvalue())
+        # the project table's header is the one --write writes, so writing it again from the same rooms changes nothing
+        raw = (ROOT / 'config/large-rooms.txt').read_bytes()
+        self.assertTrue(raw.startswith((large_rooms.HEADER % (1024, len(large_rooms.listed()))).encode('ascii')))
 
     def test_lamp_table_check_follows_the_engine(self):
         from light_sources import lamp_table

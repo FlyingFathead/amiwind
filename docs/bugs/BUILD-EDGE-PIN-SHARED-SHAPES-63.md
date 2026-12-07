@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 9 November 2026, in v0.0.63-dev1 |
+| Status | Unknown (stale), since 16 November 2026, in v0.0.66 |
+| Last checked | 9 November 2026, in v0.0.63-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.63-dev1 (8 releases); the last look: first noticed, 9 November 2026. |
+| Filed | By someone not recorded, on 9 November 2026, time not recorded, in v0.0.63-dev1 |
+| Closed | Not closed |
 | Where | tools/edge_cache_heap.py, the CHIM build stages |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 November 2026, in v0.0.63-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.63-dev1 (last seen) |
 | Severity | high: would have stopped the dev1 build late in the CHIM stage |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 607bfb3 |
 | CHIM engine version | none: legacy engine |

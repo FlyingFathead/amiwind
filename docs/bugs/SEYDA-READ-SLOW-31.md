@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 7 October 2026, in v0.0.31-dev1 |
+| Status | Fixed, since 8 October 2026, in v0.0.31 |
+| Last checked | 7 October 2026, in v0.0.31-dev1, a report (time not recorded) |
+| Status reason | Fixed in v0.0.31-dev2; no check of the fix is recorded. |
+| Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.31 |
+| Closed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.31; the maintainer's approval not recorded; fixed |
 | Where | map loader file reads (Seyda Neen sub-cell crossings) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 October 2026, in v0.0.31-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.31-dev2 |

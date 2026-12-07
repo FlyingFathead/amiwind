@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 9 October 2026, in v0.0.33-dev1 |
+| Status | Unknown (stale), in v0.0.36 (date not recorded) |
+| Last checked | 9 October 2026, in v0.0.33-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.33-dev1 (38 releases); the last look: first noticed, 9 October 2026. |
+| Filed | By a build check, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | Not closed |
 | Where | Town table (tools/town_table.py): interior save IDs from AW_TOWN_INTERIOR_BASE |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev1 (last seen) |
 | Severity | low: No shipped save can hold a canton room yet; it becomes a save break once a canton ships. |
 | Family | Town and interior import (`town-import`) |
+| Feature | Interiors (`interiors`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source 8f11f40, engine 8f11f40, CHIM world 8f11f40 |
 | CHIM engine version | CHIM 0.1.0, engine 8f11f40, world format unknown |

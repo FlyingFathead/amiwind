@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 27 October 2026, in v0.0.54-dev1 |
+| Status | Fixed, since 4 November 2026, in v0.0.59 |
+| Last checked | 2 November 2026 00:25 UTC, in v0.0.59-dev3, a report |
+| Status reason | Fixed in v0.0.59; no check of the fix is recorded. |
+| Filed | By someone not recorded, on 28 October 2026, time not recorded, in v0.0.54 |
+| Closed | By someone not recorded, on 4 November 2026, time not recorded, in v0.0.59; the maintainer's approval not recorded; fixed |
 | Where | the actor record pools of the saved block |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 October 2026, in v0.0.54-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.59 |
@@ -22,6 +28,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-27 | v0.0.54-dev1 | noticed | source | - | - | - | audit | - |
+| 2026-10-28 | v0.0.54 | filed | - | - | - | - | someone not recorded | - |
+| 2026-11-02 02:25 +0200 | v0.0.59-dev3 | seen again | - | - | - | - | - | Still so in v0.0.59: past 128 changed actors a new changed record is dropped, which also drops a changed disposition; 12 item and 8 spell changes per actor. |
+| 2026-11-04 | v0.0.59 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

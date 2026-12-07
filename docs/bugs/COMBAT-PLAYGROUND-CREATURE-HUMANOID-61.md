@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 5 November 2026, in v0.0.61-dev1 |
+| Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
+| Last checked | 5 November 2026, in v0.0.61-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.61-dev1 (10 releases); the last look: first noticed, 5 November 2026. |
+| Filed | By a build check, on 6 November 2026, time not recorded, in v0.0.61-dev2 |
+| Closed | Not closed |
 | Where | Vivec Arena Pit, dbg playground group 1 cliff racer (aw_arena.c playground spawn) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 5 November 2026, in v0.0.61-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.61-dev1 (last seen) |
 | Severity | low: a test mode only; the creature fights by its own rules but the flying strike cannot be seen or tested there |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Weapons (`melee-ranged`) |
 | Playtest version | 2026_11_05_v0.0.61-dev1_full-v0.0.61-dev1_374d59b |
 | From commit | source 374d59b, engine 374d59b, CHIM world 374d59b |
 | CHIM engine version | CHIM 0.2.2, engine 374d59b, world format unknown |

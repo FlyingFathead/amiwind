@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.50 at 2026-10-24 (time not recorded): 32 MB door and town checks: 567 zone-full retries over Seyda Neen, Balmora and Vivec with no automatic bank (CHIM-AUTO-BANK-CLIFF-51); 0 with the 7 MiB bank
 - Reported with v0.0.51 at 2026-10-25 13:31 +0200: v0.0.51 final, 16 MB boot smoke: 480 zone-full lines, 345 in Seyda Neen at the start; the zone is locked by the active ring (6,714,272 of 6,720,256)
@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 8 October 2026, in v0.0.33-dev |
+| Status | Fixed, since 28 October 2026, in v0.0.54 |
+| Last checked | 25 October 2026 11:31 UTC, in v0.0.51, a report |
+| Status reason | Fixed in v0.0.51; no check of the fix is recorded. |
+| Filed | By the developer, on 9 October 2026, time not recorded, in v0.0.33 |
+| Closed | By someone not recorded, on 28 October 2026, time not recorded, in v0.0.54; the maintainer's approval not recorded; fixed |
 | Where | CHIM engine zone default (chim_world.c chim_zone_kib) and builder heap gate (chim/heap.py) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.51 |
 | Severity | medium: The active ring of Seyda Neen and Balmora's south-west corner exceeds the default CHIM zone. |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | CHIM | Performance ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source fca02e9, engine fca02e9, CHIM world unknown |
@@ -32,6 +39,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.33-dev | noticed | source | - | - | - | developer | - |
+| 2026-10-09 | v0.0.33 | filed | - | - | - | - | the developer | - |
+| 2026-10-24 | v0.0.50 | seen again | - | - | - | - | - | 32 MB door and town checks: 567 zone-full retries over Seyda Neen, Balmora and Vivec with no automatic bank (CHIM-AUTO-BANK-CLIFF-51); 0 with the 7 MiB bank |
+| 2026-10-25 13:31 +0200 | v0.0.51 | seen again | - | - | - | - | - | v0.0.51 final, 16 MB boot smoke: 480 zone-full lines, 345 in Seyda Neen at the start; the zone is locked by the active ring (6,714,272 of 6,720,256) |
+| 2026-10-28 | v0.0.54 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -49,7 +66,7 @@ _Last updated with AmiWind v0.0.43 (19 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 8 October 2026](#status-8-october-2026)
 - [Symptom](#symptom)

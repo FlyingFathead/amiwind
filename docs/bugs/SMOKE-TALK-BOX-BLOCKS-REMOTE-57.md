@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## Reported 3 times before it was closed
 
 - Reported with v0.0.57-dev5 at 2026-10-30 20:32 +0000: ForceGreeting ruled out: the 1,207 scripts run through the interpreter with the player near every actor in Ald'ruhn, Balmora and Seyda Neen called it 0 times; in game (an engine logging every ForceGreeting, 32 MB Fast, no keys, Ald'ruhn noon and midnight, Balmora) still 0 and no box. Next suspect: the older automatic hello in world.qc aw_npc_idle.
 - Reported with v0.0.58-dev6 at 2026-11-01 (time not recorded): Seen again on the v0.0.58-dev6 recheck, twice: after dbg npcs talk fargoth the session runner reports game stalled (seyda-chim, realtime frozen) as soon as the talk box opens; no greeting still could be taken.
@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | gate:4897 |
-| First noticed | 30 October 2026, in v0.0.57-dev4 |
+| Status | Closed, since 1 November 2026, in v0.0.58 |
+| Last checked | 1 November 2026 21:15 UTC, in v0.0.58, a report |
+| Status reason | Closed: a duplicate of [CHIM-SEYDA-BALMORA-LOAD-HANG-43](CHIM-SEYDA-BALMORA-LOAD-HANG-43.md). |
+| Filed | By a build check, on 31 October 2026, time not recorded, in v0.0.57 |
+| Closed | By someone not recorded, on 1 November 2026, time not recorded, in v0.0.58; the maintainer's approval not recorded; a duplicate of [CHIM-SEYDA-BALMORA-LOAD-HANG-43](CHIM-SEYDA-BALMORA-LOAD-HANG-43.md) |
 | Where | Seyda Neen arrival in the boot smoke; talk start without a key |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 30 October 2026, in v0.0.57-dev4 |
 | Reproduction | sometimes |
 | Duplicate of | [CHIM-SEYDA-BALMORA-LOAD-HANG-43](CHIM-SEYDA-BALMORA-LOAD-HANG-43.md) |
 | Persists in | v0.0.57-dev4 (last seen) |
 | Severity | medium: a false gate FAIL on a passing commit; a player could get a talk box he never asked for |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | gate smoke 4897 |
 | From commit | source 83b6ec7, engine 83b6ec7, CHIM world 83b6ec7 |
 | CHIM engine version | CHIM 0.2.2, engine 83b6ec7, world format unknown |
@@ -33,6 +40,17 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-30 | v0.0.57-dev4 | noticed | gate smoke 4897 | - | - | - | gate:4897 | - |
+| 2026-10-30 20:32 +0000 | v0.0.57-dev5 | seen again | - | - | - | - | - | ForceGreeting ruled out: the 1,207 scripts run through the interpreter with the player near every actor in Ald'ruhn, Balmora and Seyda Neen called it 0 times; in game (an engine logging every ForceGreeting, 32 MB Fast, no keys, Ald'ruhn ... |
+| 2026-10-31 | v0.0.57 | filed | - | - | - | - | a build check | - |
+| 2026-11-01 | v0.0.58-dev6 | seen again | - | - | - | - | - | Seen again on the v0.0.58-dev6 recheck, twice: after dbg npcs talk fargoth the session runner reports game stalled (seyda-chim, realtime frozen) as soon as the talk box opens; no greeting still could be taken. |
+| 2026-11-01 | v0.0.58 | closed | - | - | - | - | someone not recorded | a duplicate of [CHIM-SEYDA-BALMORA-LOAD-HANG-43](CHIM-SEYDA-BALMORA-LOAD-HANG-43.md); the maintainer's approval not recorded |
+| 2026-11-01 23:15 +0200 | v0.0.58 | seen again | - | - | - | - | - | Seen again on the v0.0.58 release image: the cause is DIALOGUE-OPEN-STALL-58, not the emulator disk stall. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -48,7 +66,7 @@ _Last updated with AmiWind v0.0.58 (1 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Reported 3 times before it was closed](#reported-3-times-before-it-was-closed)
 - [Timeline](#timeline)
 - [Status: 1 November 2026](#status-1-november-2026)
 - [Symptom](#symptom)
@@ -177,6 +195,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

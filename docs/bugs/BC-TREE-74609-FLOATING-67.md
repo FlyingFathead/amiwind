@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 19 November 2026, in v0.0.67 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 19 November 2026, in v0.0.67, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: first noticed, 19 November 2026. |
+| Filed | By the maintainer, on 20 November 2026, time not recorded, in v0.0.67 |
+| Closed | Not closed |
 | Where | Bitter Coast, cell -2,-8: CHIM placement 74609, flora_bc_tree_02 (model 7378) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 19 November 2026, in v0.0.67 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67 (last seen) |
 | Severity | low: a visible placement error on one tree; its collision is right |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Placed objects (`world-objects`) |
 | Playtest version | v0.0.67 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

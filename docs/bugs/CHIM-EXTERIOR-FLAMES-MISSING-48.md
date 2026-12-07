@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.62-dev1 at 2026-11-07 (time not recorded): Fire pits (l/furn_de_firepit_f) at Ghostgate draw no fire. The builder writes their flame rows (one per fire pit in the frame maps of cells 2,4, 2,3 and 3,4; no frame over the 128 cap, measured on the v0.0.62 release world); the engine reads flames only from the map it loaded, so a frame entered by a streamed crossing shows none of its own fires.
 - Reported with v0.0.62-dev1 at 2026-11-07 19:50 +0200: Seen again in v0.0.62-dev1: the firepit light models (l/furn_de_firepit*) show no fire, while the fireplace of the Census and Excise Office does.
@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 23 October 2026, in v0.0.47 |
+| Status | Fixed, since 10 November 2026, in v0.0.64-dev3 |
+| Last checked | 7 November 2026 17:50 UTC, in v0.0.62-dev1, a report |
+| Status reason | Fixed in v0.0.63; no check of the fix is recorded. |
+| Filed | By the maintainer, on 24 October 2026, time not recorded, in v0.0.48 |
+| Closed | By someone not recorded, on 10 November 2026, time not recorded, in v0.0.64-dev3; the maintainer's approval not recorded; fixed |
 | Where | CHIM frame maps and batch room maps: no aw_flame entities (tools/chim/frame_map.py) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 October 2026, in v0.0.47 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.63 |
 | Severity | medium: Every fire outdoors on CHIM is unlit: 719 fire emitters on 719 placements in 299 of 1,351 frames of the v0.0.47 world, and the hearths of batch rooms |
 | Family | Lighting, lamps and night (`lighting-night`) |
+| Feature | Vvardenfell exteriors (`exterior-world`) |
 | CHIM | Rendering and visibility ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | v0.0.47 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
@@ -33,6 +40,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-23 | v0.0.47 | noticed | v0.0.47 | - | - | - | maintainer | - |
+| 2026-10-24 | v0.0.48 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-07 | v0.0.62-dev1 | seen again | - | - | - | - | - | Fire pits (l/furn_de_firepit_f) at Ghostgate draw no fire. |
+| 2026-11-07 19:50 +0200 | v0.0.62-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.62-dev1: the firepit light models (l/furn_de_firepit*) show no fire, while the fireplace of the Census and Excise Office does. |
+| 2026-11-10 | v0.0.64-dev3 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -47,7 +64,7 @@ _Last updated with AmiWind v0.0.56 (30 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 23 October 2026](#status-23-october-2026)
 - [Symptom](#symptom)
@@ -187,6 +204,7 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 - [OPENING-BRIGHT-31](OPENING-BRIGHT-31.md): The prison ship hold is brighter than the original
 - [OPENING-JIUB-LANTERN-32](OPENING-JIUB-LANTERN-32.md): The lantern above Jiub gives no warm light and hides its candle
 - RED-MOUNTAIN-MENACE-54 (no report page): Requested: the Red Mountain region, near and inside the Ghostfence, darker, redder and more menacing, from the game's own region and weather data
+- [RED-TINT-FLOOR-ALL-ROOMS-72](RED-TINT-FLOOR-ALL-ROOMS-72.md): The red placement tint's floor applies in every room with red-lit surfaces, while it is meant for Akulakhan's Chamber only
 - [SKY-MIDNIGHT-29](SKY-MIDNIGHT-29.md): Dense clouds still hide the midnight sky
 - [SKY-REDMOUNTAIN-BLUE-44](SKY-REDMOUNTAIN-BLUE-44.md): Inside the Ghostfence at Red Mountain the sky and horizon are clear blue instead of the region's red ash weather
 - [SKY-STAR-TWINKLE-LATE-42](SKY-STAR-TWINKLE-LATE-42.md): Star twinkle seen only late at night: before the midnight clearing the night clouds hide the few twinkling stars

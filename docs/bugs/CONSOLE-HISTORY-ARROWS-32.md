@@ -4,15 +4,23 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 8 October 2026, in v0.0.32-dev1 |
+| Status | Fixed, since 10 November 2026, in v0.0.64-dev3 |
+| Last checked | 7 November 2026, in v0.0.61, a report (time not recorded) |
+| Status reason | Fixed in v0.0.63; no check of the fix is recorded. |
+| Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | By someone not recorded, on 10 November 2026, time not recorded, in v0.0.64-dev3; the maintainer's approval not recorded; fixed |
+| Reopened | &bull; 7 November 2026, time not recorded, version v0.0.61 |
 | Where | Console Up/Down history on the maintainer's FS-UAE (Ubuntu) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev1 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.63 |
 | Severity | medium: Regressed in v0.0.61 (was low): Console history recall seems dead for one owner setup; not reproduced. |
 | Family | Console, keyboard and mouse input (`console-input`) |
-| Came back (regression) | in v0.0.61 (fixed in v0.0.53 before) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.53 (commit not recorded) and v0.0.61 (commit not recorded) |
 | Playtest version | v0.0.32-dev1 |
 | From commit | source and engine 978475d |
 | CHIM engine version | none: legacy engine |
@@ -22,6 +30,23 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.32-dev1 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-08 | v0.0.32-dev1 | noticed | v0.0.32-dev1 | - | - | - | maintainer | - |
+| 2026-10-19 15:30 +0300 | v0.0.44-dev1 | seen again | - | - | - | - | - | maintainer: still no Up/Down console history; wants at least 10 previous commands like bash, least memory possible |
+| 2026-11-07 | v0.0.61 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.53 (commit not recorded) and v0.0.61 (commit not recorded). |
+| 2026-11-10 | v0.0.64-dev3 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| unknown | v0.0.53 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 7 November 2026, time not recorded | v0.0.61 | Came back between v0.0.53 (commit not recorded) and v0.0.61 (commit not recorded) | not recorded | Seen again on the v0.0.61 release image in FS-UAE: the arrow keys only move the mouse pointer, in every menu, the main menu included; they used to browse the menus (INVENTORY-ARROWS-SCROLL-62). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

@@ -2,13 +2,14 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 5 times; something has to be done
+## PERSISTING: reported 6 times; something has to be done
 
 - Reported with v0.0.66-dev10 at 2026-11-16 10:34 +0200: the endgame session ENDGAME-HEART-SESSION-66, run2 on the v0.0.66-dev10 image: the Heart's own part plays now: its five strikes played Idle2 to Idle5 and Death1 on its skeletal table (PlayGroup 5, none missing). The end script's two Death1 calls, on Akulakhan and the bridge, found no skeletal actor (2 missing): the collapse is still not animated.
 - Reported with v0.0.68-dev8 at 2026-11-23 09:11 +0200: The end-pose route for scripted animation groups on placed objects leaves Akulakhans Chamber as it was: Akulakhan is drawn as cut tiles in two of its room types, and the room does not fit the 32 MB minimum with the end-pose models of Akulakhan and the bridge.
 - Reported with v0.0.72-dev1 at 2026-12-04 17:14 +0200: After the Heart of Lorkhan is destroyed and Dagoth Ur is killed, the chamber's collapse does not play: Dagoth Ur does not fall into the lava and the bridge to the Heart stays.
 - Reported with v0.0.72-dev1 at 2026-12-04 17:31 +0200: After the end fight Dagoth Ur's body stays before the Heart and can be searched, and the collapse of the chamber does not play.
 - Reported with v0.0.72-dev5 at 2026-12-05 19:24 +0200: Seen again on v0.0.72-dev5 in the end of the main quest session: the end script runs, but Akulakhan and the bridge play no Death1 and the chamber does not collapse.
+- Reported with v0.0.72-dev6 at 2026-12-06 17:44 +0200: Seen on v0.0.72-dev6: when the end starts, Akulakhan and the rope bridge now play their collapse, and the movement is seen from places within the chamber's draw distance; from the entrance, where the end starts, none of it is drawn, because both lie beyond the chamber's fog distance.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -16,14 +17,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 9 November 2026, in v0.0.63 |
+| Status | Open, since 9 November 2026, in v0.0.63 |
+| Last checked | 6 December 2026 15:44 UTC, in v0.0.72-dev6, a report |
+| Status reason | Seen within the last 3 releases: last seen 6 December 2026, in v0.0.72-dev6. |
+| Filed | By the developer, on 10 November 2026, time not recorded, in v0.0.63 |
+| Closed | Not closed |
 | Where | Akulakhan's Chamber: the Heart of Lorkhan and the scripted end of the main quest |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 November 2026, in v0.0.63 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.63 (last seen) |
 | Severity | high: the main quest cannot be finished as in the original |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
+| Feature | The collapse (`quest-main-ending-collapse`) |
 | Playtest version | v0.0.63 |
 | From commit | source and engine a84fbd8 |
 | CHIM engine version | none: legacy engine |
@@ -34,6 +42,19 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-09 | v0.0.63 | noticed | v0.0.63 | - | - | - | developer | - |
+| 2026-11-10 | v0.0.63 | filed | - | - | - | - | the developer | - |
+| 2026-11-16 10:34 +0200 | v0.0.66-dev10 | seen again | - | - | - | - | - | the endgame session ENDGAME-HEART-SESSION-66, run2 on the v0.0.66-dev10 image: the Heart's own part plays now: its five strikes played Idle2 to Idle5 and Death1 on its skeletal table (PlayGroup 5, none missing). |
+| 2026-11-23 09:11 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | The end-pose route for scripted animation groups on placed objects leaves Akulakhans Chamber as it was: Akulakhan is drawn as cut tiles in two of its room types, and the room does not fit the 32 MB minimum with the end-pose models of ... |
+| 2026-12-04 17:14 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | After the Heart of Lorkhan is destroyed and Dagoth Ur is killed, the chamber's collapse does not play: Dagoth Ur does not fall into the lava and the bridge to the Heart stays. |
+| 2026-12-04 17:31 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | After the end fight Dagoth Ur's body stays before the Heart and can be searched, and the collapse of the chamber does not play. |
+| 2026-12-05 19:24 +0200 | v0.0.72-dev5 | seen again | - | - | - | - | - | Seen again on v0.0.72-dev5 in the end of the main quest session: the end script runs, but Akulakhan and the bridge play no Death1 and the chamber does not collapse. |
+| 2026-12-06 17:44 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | Seen on v0.0.72-dev6: when the end starts, Akulakhan and the rope bridge now play their collapse, and the movement is seen from places within the chamber's draw distance; from the entrance, where the end starts, none of it is drawn ... |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-09: reported in v0.0.63
@@ -42,13 +63,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04 17:14 +0200: seen again in v0.0.72-dev1: After the Heart of Lorkhan is destroyed and Dagoth Ur is killed, the chamber's collapse does not play: Dagoth Ur does not fall into the lava and the bridge to the Heart stays.
 - 2026-12-04 17:31 +0200: seen again in v0.0.72-dev1: After the end fight Dagoth Ur's body stays before the Heart and can be searched, and the collapse of the chamber does not play.
 - 2026-12-05 19:24 +0200: seen again in v0.0.72-dev5: Seen again on v0.0.72-dev5 in the end of the main quest session: the end script runs, but Akulakhan and the bridge play no Death1 and the chamber does not collapse.
+- 2026-12-06 17:44 +0200: seen again in v0.0.72-dev6: Seen on v0.0.72-dev6: when the end starts, Akulakhan and the rope bridge now play their collapse, and the movement is seen from places within the chamber's draw distance; from the entrance, where the end starts, none of it is drawn ...
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
+- [PERSISTING: reported 6 times; something has to be done](#persisting-reported-6-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)
@@ -61,7 +83,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Possibly related: [HEART-SWINGS-AFTER-DAGOTH-DEAD-72](HEART-SWINGS-AFTER-DAGOTH-DEAD-72.md) (open): After Dagoth Ur is killed, a weapon swing is heard by the Heart of Lorkhan and the player is pushed aside. Why: The Heart is run as a fighting creature, so its own scripted animations, including its destruction, may be overridden by combat, and the end of the main quest that follows the Heart's destruction does not play.
+- Possibly related: [HEART-SWINGS-AFTER-DAGOTH-DEAD-72](HEART-SWINGS-AFTER-DAGOTH-DEAD-72.md) (fixed in v0.0.72-dev5): After Dagoth Ur is killed, a weapon swing is heard by the Heart of Lorkhan and the player is pushed aside. Why: The Heart is run as a fighting creature, so its own scripted animations, including its destruction, may be overridden by combat, and the end of the main quest that follows the Heart's destruction does not play.
 
 ## Bugs in the same category
 
@@ -157,6 +179,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [DBG-SUPERSPEED-62](DBG-SUPERSPEED-62.md): A bare dbg superspeed does not toggle it, and stamina drains while it is on
 - [DBG-WEREWOLF-CHANGES-COUNTS-CALLS-68](DBG-WEREWOLF-CHANGES-COUNTS-CALLS-68.md): The debug werewolf status line counts every werewolf call of a script as a change of form, so a script calling it each frame makes the number climb by thousands
 - [DBG-WEREWOLF-STATUS-ARMS-MISREAD-68](DBG-WEREWOLF-STATUS-ARMS-MISREAD-68.md): The werewolf status printed an empty first-person arms set as the player's own, which read as the wrong arms drawn
+- [DEAD-BODY-FALLS-72](DEAD-BODY-FALLS-72.md): A dead body stays where its death played even when the ground under it goes away (it hangs in the air)
 - [DEBUG-MAP-SAVE-VALIDATION-32](DEBUG-MAP-SAVE-VALIDATION-32.md): After a debug map load of an open-world map the autosave fails validation; two of three also report Interior spawn blocked
 - [DIALOGUE-ADDON-TOPICS-NOT-PLAYABLE-67](DIALOGUE-ADDON-TOPICS-NOT-PLAYABLE-67.md): Missing: the Tribunal and Bloodmoon dialogue (topics, answers, changes to Morrowind) cannot be played: their speakers and places are not all in the game
 - [DIALOGUE-AGGRO-62](DIALOGUE-AGGRO-62.md): A robber whose answer ends in a threat does nothing once the talk closes
@@ -202,6 +225,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [FARGOTH-STASH-STUMP-69](FARGOTH-STASH-STUMP-69.md): Fargoth's hiding place, the hollow treestump in Seyda Neen, is drawn but cannot be opened, so the stash of the quest cannot be found
 - [FIGHT-STANCE-KEY-IGNORED-WHILE-RUNNING-67](FIGHT-STANCE-KEY-IGNORED-WHILE-RUNNING-67.md): While the run key is held, the key that readies the fight stance does nothing
 - [FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72](FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72.md): When Dagoth Ur's first form dies in the Facility Cavern, the death sparkles his script enables and plays do not appear
+- [FIRST-KILL-SPHERES-STILL-BLOCK-72](FIRST-KILL-SPHERES-STILL-BLOCK-72.md): After Dagoth Ur's first form dies, the two spherical doors turn open but still block the player: the Heart Ring behind them cannot be reached or taken
 - [FOCUS-EYE-INSIDE-ACTOR-BOX-68](FOCUS-EYE-INSIDE-ACTOR-BOX-68.md): The use key goes to a creature instead of the door under the crosshair when the player stands inside the creature's use box: the Unmarked Shipwreck's trapdoor cannot be used while a dreugh is near
 - [GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67](GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67.md): A script reading the player's angle on the z axis gets a value 90 degrees off the view
 - [GETEFFECT-TABLE-84-OF-143-68](GETEFFECT-TABLE-84-OF-143-68.md): GetEffect knew 84 of the game's 143 magic effects, three of them by another name than their game setting id
@@ -381,6 +405,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SAVE-TELEPORT-CHECKPOINT-38](SAVE-TELEPORT-CHECKPOINT-38.md): Successful teleport needs a safe destination checkpoint
 - [SAY-NO-ENTITY-SILENT-70](SAY-NO-ENTITY-SILENT-70.md): A script's spoken line from a door or other object drawn without an entity of its own is neither heard nor shown
 - [SCRIPT-ENABLED-ACTOR-NOT-DRAWN-62](SCRIPT-ENABLED-ACTOR-NOT-DRAWN-62.md): An actor a script enables in a loaded area is not drawn: the falling mage near Seyda Neen falls and dies unseen, his body searchable but invisible
+- [SCRIPT-GAINS-PAST-QUEUE-LOST-72](SCRIPT-GAINS-PAST-QUEUE-LOST-72.md): Items the player gains past the eighth in one frame do not start their scripts until the next area change: after the endgame debug start Keening's and Sunder's scripts never write their journal entry
 - [SCRIPT-LOOP-SOUND-DISABLED-OBJECT-61](SCRIPT-LOOP-SOUND-DISABLED-OBJECT-61.md): A looping script sound keeps playing after a script disables its object
 - [SCRIPTED-EVENT-FALLING-MAGE-61](SCRIPTED-EVENT-FALLING-MAGE-61.md): The falling mage north of Seyda Neen does not fall: he is in the world from the start and his scripted fall does not run
 - [SCRIPTED-EVENT-PAST-DRAW-DISTANCE-62](SCRIPTED-EVENT-PAST-DRAW-DISTANCE-62.md): The falling mage near Seyda Neen plays out past the default draw distance: on his platform and for most of his fall he is too far up to be drawn from anywhere the player can stand when his event starts
@@ -424,6 +449,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [WEREWOLF-BODY-NOT-DRAWN-63](WEREWOLF-BODY-NOT-DRAWN-63.md): A player turned into a werewolf by a script keeps his own body: the werewolf model is not drawn
 - [WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69](WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69.md): In werewolf form the player can still take items, open containers, read books and use activators, the view keeps his own eye height with no werewolf overlay or field of view, the HUD shows no werewolf icon, and the game's werewolf lines are not in the image
 - [WEREWOLF-KILLS-NOT-RESET-69](WEREWOLF-KILLS-NOT-RESET-69.md): The werewolf's kill count does not start again at zero when the player changes into the werewolf, so a script that asks for this night's kills reads every kill since the first change
+- [WEREWOLF-ROBE-STATS-ONLY-SPEED-70](WEREWOLF-ROBE-STATS-ONLY-SPEED-70.md): Wearing the werewolf robe given by the debug command raises only Speed in the statistics window; what the original gives for wearing it is not yet checked
 - [WEREWOLF-RUN-SPEED-63](WEREWOLF-RUN-SPEED-63.md): A player in werewolf form runs at his normal run speed: the werewolf run multiplier is not applied
 - [WEREWOLF-SET-KEPT-WITH-TORCH-68](WEREWOLF-SET-KEPT-WITH-TORCH-68.md): With a torch carried, taking the werewolf robe off by hand kept the werewolf's body and arms in memory until the torch was put away
 - [WEREWOLF-STATS-FORTIFY-ON-TOP-69](WEREWOLF-STATS-FORTIFY-ON-TOP-69.md): In werewolf form a fortified attribute stays fortified on top of the werewolf's value: with a birthsign's Speed bonus the werewolf's Speed read 115 where the game's settings give 90
@@ -434,6 +460,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 
 Related bugs in other categories:
 
+- [CENSUS-MOVER-PARTS-MISSED-72](CENSUS-MOVER-PARTS-MISSED-72.md): The world census counts Akulakhan and the rope bridge of Akulakhan's Chamber as not converted, although the room carries both as their moving parts
 - [HEART-DEATH-LIGHT-BURST-MISSING-72](HEART-DEATH-LIGHT-BURST-MISSING-72.md): The Heart of Lorkhan shrinks and vanishes without its light burst when destroyed
 
 <!-- END GENERATED CATEGORY -->

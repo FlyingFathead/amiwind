@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 17 October 2026, in v0.0.42-dev1 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 20 November 2026 11:57 UTC, in v0.0.67, a report |
+| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.62-dev1 build 2026_11_07_v0.0.62-dev1_full-v0.0.62-dev1_089421b, 7 November 2026. |
+| Filed | By the maintainer, on 20 October 2026, time not recorded, in v0.0.46 |
+| Closed | Not closed |
 | Where | resident placement: Startup script disables and journal re-enables not applied |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 October 2026, in v0.0.42-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.42-dev1, v0.0.61 (last seen) |
 | Severity | medium: Sixth House servants appear long before the main quest sends them |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | 2026_10_17_v0.0.42-dev1_full-dev1-proof_5e043ad |
 | From commit | source 5e043ad, engine 5e043ad, CHIM world 5e043ad |
 | CHIM engine version | CHIM 0.2.1, engine 5e043ad, world format 0.7 |
@@ -39,6 +46,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.62-dev1 (b998cb2d) | 2026-11-07 | gate 7722 passed on 4aee681c, which holds it | a new game runs the run-once start scripts, so Startup disables its 102 story references |
 | shipped | a numbered build | v0.0.62-dev1 build 2026_11_07_v0.0.62-dev1_full-v0.0.62-dev1_089421b | 2026-11-07 | the delivered build | the build holds b998cb2d |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-17 | v0.0.42-dev1 | noticed | 2026_10_17_v0.0.42-dev1_full-dev1-proof_5e043ad | - | - | - | maintainer | - |
+| 2026-10-20 | v0.0.46 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-07 02:34 +0200 | v0.0.61 | seen again | - | - | - | - | - | Dreamers stand on the roads from the start of a new game (the maintainer's play); cause: the global script Main never ran, so its run-once Startup never disabled them |
+| 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again with the v0.0.67-dev2 engine (8aa02cf3) on the v0.0.67-dev1 image: after a teleport inside Seyda Neen (the scene spawns again), the actor sweep names two Dreamers (`Dreamer_Talker04`, `Dreamer_Talker05`) and the Argonian of the ... |
+| 2026-11-20 13:57 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen in play on the respin image 1246c42 on 19 November 2026: people a script keeps out of the world stay hidden after a load of the map in play. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

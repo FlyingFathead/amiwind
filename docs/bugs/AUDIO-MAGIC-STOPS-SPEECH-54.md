@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 27 October 2026, in v0.0.54-dev1 |
+| Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
+| Last checked | 27 October 2026, in v0.0.54-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.54-dev1 (17 releases); the last look: first noticed, 27 October 2026. |
+| Filed | By the developer, on 28 October 2026, time not recorded, in v0.0.54 |
+| Closed | Not closed |
 | Where | engine/aga/src magic sound start; AW_SpeechStop(-1) in the speech code |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 October 2026, in v0.0.54-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.54-dev1 (last seen) |
 | Severity | medium: A spell cut off every NPC voice; other callers passing -1 still do (SPEECH-STOP-ALL-ON-MINUS1-54 of the same fault). |
 | Family | Music and sound (`audio`) |
+| Feature | Sound effects (`sound-effects`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 8af6879 |
 | CHIM engine version | none: legacy engine |

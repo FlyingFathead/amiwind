@@ -1265,20 +1265,180 @@ WORLD_STAGES = ('world-terrain', 'world-scenery', 'world-flora', 'chim', 'cell-p
 WORLD_PREFIXES = ('chim-town-', 'chim-rooms-')
 
 
+# BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72: a stage that reads only named files of some of its dependencies starts
+# before them when this build takes them from an earlier run: on copies of those files out of their reuse plan
+# (RUN/profile/reuse-plan.json: the earlier run's file, its SHA-256 checked; the folder of the copies is laid out as the
+# run). The v0.0.72-dev7 build's actor library waited 28.7 minutes for the CHIM towns, reused on the condition that the
+# CHIM world wrote the same files again, while it reads only their residents.json. Its result is HELD: it is not passed
+# (no stage after it starts), its output record is not reusable and its build-state status is 'held', until each of
+# those dependencies has passed in this build. Then the files the dependency wrote are compared with the copies the
+# stage was given: the same bytes (or absent both times) release it; any difference runs it again on the dependency's
+# own files, its first output moved aside to RUN/profile/early-superseded/<stage>-<attempt>/ (never deleted). The
+# dependencies' reuse condition is checked as before (build_cache.apply_stage). Read by the scheduler
+# (execute_parallel, early_plan) and by the reader (tools/actor_library.py town_cast: ENV names the folder of the copies).
+#   from:  the dependencies whose files may come early (a name prefix); every other dependency must have passed
+#   files: the files of each such dependency the stage reads (relative to the dependency's folder in the run)
+#   env:   the variable that names the folder of the copies, set for that stage alone
+#   out:   the stage's output folder in the run (what is moved aside when it must run again)
+#   firm_checks: the checks right after the stage (tools/build_preflight.py EARLY_CHECKS, after:<stage>) whose verdict
+#          those files cannot change: their problems stop the build on the held result at once
+#   firm_kinds: {check: model kind}: a check that judges models of several kinds (its verdicts in
+#          RUN/<rows>/<stage>.json); its problems stop the build at once when a model of that kind fails it
+# For the actor library: the creature models (creature-library.json, id1/progs/c_*) come from the master alone
+# (tools/actor_library.py plan(): the creature meshes, their scales and corpses; the towns' residents and cast choose
+# only the NPC records, tests/test_build_early_reads.py), so the whole-model and outdoor-creature checks, and the
+# outer-hull check on a creature model, judge what the towns' files cannot change. The other problems (an NPC model)
+# wait for the towns: the same files stop the build with them, other files run the stage again and judge its new output.
+EARLY_READS = {
+    'actor-library': {'from': 'chim-town-', 'files': ['residents.json'], 'env': 'AMIWIND_EARLY_INPUTS',
+                      'out': 'actor-library', 'firm_checks': ['whole-models', 'outdoor-creature-models'],
+                      'firm_kinds': {'actor-outer-hull': ['outer-hull', 'creature']}},
+}
+
+
+def after_problems(name, run, metadata=None):
+    """[problem] of the checks registered to run the moment stage NAME has passed in this build (tools/build_preflight.py
+    EARLY_CHECKS, phase after:NAME), each starting with its check's name; [] for a stage this build took from an earlier
+    run (its stored output was checked before the first stage, phase stored)."""
+    reused = ((metadata or {}).get('stage_cache') or {}).get('reused') or {}
+    if name in reused:
+        return []
+    import build_preflight
+    return build_preflight.after_stage_problems(name, run, log=lambda line: print(line, flush=True))
+
+
+def checks_failed(name, problems):
+    """The text a build stops with when the checks after NAME found PROBLEMS."""
+    return '%s passed, but the checks after it found %d problem(s):\n  %s' % (name, len(problems), '\n  '.join(problems))
+
+
 def after_stage_checks(name, run, metadata=None):
     """The checks registered to run the moment stage NAME has passed in this build (tools/build_preflight.py
     EARLY_CHECKS, phase after:NAME; BUILD-IMAGE-CHECKS-EARLY-66), on its output, before the stages after it. A stage
     this build took from an earlier run is not checked here: its stored output was checked before the first stage
     (phase stored). Raises RuntimeError naming every problem; the stage stays passed, so a build again after the fix
     takes its output and checks it before its first stage."""
+    problems = after_problems(name, run, metadata)
+    if problems:
+        raise RuntimeError(checks_failed(name, problems))
+
+
+def early_files(name, dependency):
+    """The run-relative files of DEPENDENCY that the early reader NAME reads (EARLY_READS)."""
+    return ['%s/%s' % (dependency, file) for file in EARLY_READS[name]['files']]
+
+
+def early_plan(name, dependencies, passed, run, metadata, plans):
+    """(plan, why) of starting stage NAME before some of its dependencies (EARLY_READS): plan {'waiting': [the
+    dependencies not passed yet], 'files': {run-relative file: {'source', 'sha256', 'pool'}}}, every file of every early
+    dependency: a passed one's own file in the run (its SHA-256 taken when it is copied), a reused one's stored file of
+    its reuse plan PLANS (the earlier run's, its recorded SHA-256), None for a file the dependency does not write. None
+    and the reason when NAME cannot start yet: another dependency has not passed, every early dependency has passed
+    (it is plainly ready), or one of them runs in this build (no reuse plan, or its reuse was refused: its files are
+    new). Reads only; nothing is copied (copy_early_inputs)."""
+    spec = EARLY_READS.get(name)
+    if spec is None:
+        return None, 'not an early reader'
     reused = ((metadata or {}).get('stage_cache') or {}).get('reused') or {}
     if name in reused:
-        return
-    import build_preflight
-    problems = build_preflight.after_stage_problems(name, run, log=lambda line: print(line, flush=True))
-    if problems:
-        raise RuntimeError('%s passed, but the checks after it found %d problem(s):\n  %s'
-                           % (name, len(problems), '\n  '.join(problems)))
+        # its reuse step checks the stages before it that run in this build (build_cache.apply_stage): it waits
+        return None, 'taken from an earlier run'
+    deps = list(dependencies.get(name) or ())
+    early = [d for d in deps if d.startswith(spec['from'])]
+    others = [d for d in deps if d not in early and d not in passed]
+    if others:
+        return None, 'waits for ' + ', '.join(others)
+    waiting = [d for d in early if d not in passed]
+    if not waiting:
+        return None, 'every dependency has passed'
+    fallback = Path(run) / 'profile' / 'reuse-fallback'
+    files = {}
+    for dep in early:
+        plan = None
+        if dep not in passed:
+            plan = (plans or {}).get(dep)
+            if dep not in reused or not isinstance(plan, dict) or not plan.get('from') or 'files' not in plan:
+                return None, '%s runs in this build (no reuse plan)' % dep
+            if (fallback / f'{dep}.txt').is_file():
+                return None, '%s runs again in this build (its reuse was refused)' % dep
+        for relative in early_files(name, dep):
+            if plan is None:
+                path = Path(run) / relative
+                files[relative] = {'source': str(path) if path.is_file() else None, 'sha256': None, 'pool': None}
+                continue
+            row = plan['files'].get(relative)
+            files[relative] = ({'source': None, 'sha256': None, 'pool': None} if row is None else
+                               {'source': str(Path(plan['from']) / relative), 'sha256': row['sha256'],
+                                'pool': plan.get('pool') if plan.get('mode') == 'pool' else None})
+    return {'waiting': waiting, 'files': files}, ''
+
+
+def copy_early_inputs(plan, folder):
+    """Copy the files of PLAN (early_plan) into FOLDER, laid out as the run, read-only, each one's SHA-256 checked
+    against its record (the earlier run's file, else the storage pool's object of that SHA-256); {run-relative file:
+    SHA-256, or None for a file the dependency does not write}. Raises OSError or ValueError when a copy is missing or
+    differs from its record (the stage then waits for its dependencies as before)."""
+    import build_cache
+    given = {}
+    for relative, row in sorted(plan['files'].items()):
+        if row['source'] is None:
+            given[relative] = None
+            continue
+        target = Path(folder) / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        digest = row['sha256'] or build_cache.sha256_file(row['source'])
+        sources = [Path(row['source'])]
+        if row.get('pool'):
+            import storage_pool
+            sources.append(Path(storage_pool.object_path(row['pool'], digest)))
+        for at, source in enumerate(sources):
+            try:
+                os.replace(build_cache._copy_verified(source, target, digest, 0o444, False), target)
+                break
+            except (OSError, ValueError):
+                if at == len(sources) - 1:
+                    raise
+        given[relative] = digest
+    return given
+
+
+def run_digest(run, relative):
+    """The SHA-256 of RUN/RELATIVE, or None when there is no such file."""
+    import build_cache
+    path = Path(run) / relative
+    return build_cache.sha256_file(path) if path.is_file() else None
+
+
+def firm_problems(name, run, problems):
+    """The PROBLEMS of the checks right after the held early result of NAME that the files it started on cannot change
+    (EARLY_READS firm_checks; firm_kinds: the check's verdict record names a failing or worse model of that kind):
+    they stop the build at once. A problem of any other check or model waits for the files to be confirmed."""
+    spec = EARLY_READS[name]
+    firm = []
+    for problem in problems:
+        check = problem.split(': ', 1)[0]
+        if check in spec.get('firm_checks', ()):
+            firm.append(problem)
+        elif check in spec.get('firm_kinds', {}) and firm_models(name, run, *spec['firm_kinds'][check]):
+            firm.append(problem)
+    return firm
+
+
+def firm_models(name, run, rows, kind):
+    """The models of KIND that the stop of the verdict record RUN/ROWS/<NAME>.json names (tools/actor_hull_check.py
+    judge): those worse than their baseline row, and in mode fail also those failing the check; sorted. A model that
+    fails the check in another mode is not what stops the build (the v0.0.72-dev7 record lists 77 baselined creature
+    models as failing while its stop named one worse model): it is left out, and so is everything when there is no
+    record (the problem then waits for the files to be confirmed, never the other way round)."""
+    try:
+        record = json.loads((Path(run) / rows / ('%s.json' % name)).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return []
+    models = record.get('models') or {}
+    bad = {key for key, row in models.items() if isinstance(row, dict) and row.get('verdict') == 'worse'}
+    if record.get('mode') == 'fail':
+        bad |= set(record.get('failing') or ())
+    return sorted(key for key in bad if (models.get(key) or {}).get('kind') == kind)
 
 
 def risk_first(ready, new=()):
@@ -1632,10 +1792,164 @@ def execute_parallel(steps, run, metadata, root):
             build_digest.update(run, receipt, watch, now_seconds=time.monotonic() - start)
         except Exception as exc:          # the summary never fails a build
             print('[summary] not updated: %s' % exc, flush=True)
+
+    # Early readers (EARLY_READS, BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72): {stage: its row while it is early: 'item',
+    # 'folder' of the copies, 'given' {file: SHA-256 or None}, 'waiting' (dependencies not confirmed yet), 'state'
+    # (ready, running, held, failed), 'failure' (the stop it holds), 'entry'}; NO_EARLY: stages that wait as before.
+    early, no_early, plans_read = {}, set(), []
+
+    def reuse_plans():
+        if not plans_read:
+            import build_cache
+            try:
+                plans_read.append(json.loads((run / 'profile' / build_cache.PLAN_NAME).read_text()))
+            except (OSError, ValueError):
+                plans_read.append({})
+        return plans_read[0]
+
+    def start_early(item):
+        """True when ITEM's stage may start now on stored copies of its early dependencies' files (copied here)."""
+        name = item[1][0]
+        if name not in EARLY_READS or name in no_early:
+            return False
+        if name in early:
+            return early[name]['state'] == 'ready'    # copied, not started yet (no room at that moment)
+        plan, _ = early_plan(name, dependencies, passed, run, metadata, reuse_plans())
+        if plan is None:
+            return False
+        folder = run / 'profile' / 'early-inputs' / name
+        try:
+            given = copy_early_inputs(plan, folder)
+        except (OSError, ValueError) as exc:
+            no_early.add(name)
+            print(f"Scheduler: {name} waits for {', '.join(plan['waiting'])}: their stored files are not usable "
+                  f"({exc})", flush=True)
+            return False
+        early[name] = {'item': item, 'folder': folder, 'given': given, 'waiting': set(plan['waiting']),
+                       'state': 'ready', 'failure': None, 'entry': None}
+        return True
+
+    def hold_result(name, state, code):
+        """An early stage ended while dependencies it started early on have not passed: its result is held."""
+        row, entry = early[name], state['entry']
+        waiting = ', '.join(sorted(row['waiting']))
+        if code:
+            row.update(state='failed', failure=f"{name} failed. Earlier results are retained. Read {entry['log']}; "
+                                               'use a new --name after fixing the problem.')
+            print(f'Scheduler: {name} failed on the stored files of {waiting}; the failure stops the build when they '
+                  'pass with the same files, other files run it again on them', flush=True)
+            save()
+            return
+        row['state'] = entry['status'] = 'held'
+        print(f"Completed {name} on the stored files of {waiting}: {entry['elapsed_seconds']:.1f}s; held (no stage "
+              'after it starts) until they pass with the same files', flush=True)
+        save()
+        problems = after_problems(name, run, metadata)
+        if problems:
+            firm = firm_problems(name, run, problems)
+            if firm:
+                raise RuntimeError(checks_failed(name, problems) + '\n  (%d of them cannot depend on the files of %s '
+                                   'it started on: the build stops now)' % (len(firm), waiting))
+            row['failure'] = checks_failed(name, problems)
+            print(f'Scheduler: the checks after {name} found {len(problems)} problem(s) that the files of {waiting} '
+                  'can change; they stop the build when those pass with the same files', flush=True)
+
+    def release(name):
+        """Every dependency NAME started early on has passed with the files it was given."""
+        row = early.pop(name)
+        if row['failure']:
+            raise RuntimeError(row['failure'] + f'\n  (judged once its early files were confirmed: {name} started on '
+                                                'the same files its dependencies wrote)')
+        entry = row['entry']
+        entry['status'] = 'passed'
+        entry.pop('early_held', None)
+        entry['early_released_seconds'] = round(time.monotonic() - start, 3)
+        profile.release(name)
+        passed.add(name)
+        print(f'Released {name}: the stages it started early on wrote the same files', flush=True)
+        save()
+
+    def supersede(name, reason):
+        """NAME started on files a dependency then wrote otherwise: its run ends (or its result is dropped), its output
+        and log are moved aside (RUN/profile/early-superseded/<stage>-<attempt>/, never deleted) and it waits for its
+        dependencies as before."""
+        import build_cache
+        row = early.pop(name)
+        entry, spec = row['entry'], EARLY_READS[name]
+        state = active.pop(name, None)
+        if state is not None:
+            process = state['process']
+            if process.poll() is None:
+                end_process_tree(process, force=False)
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    end_process_tree(process, force=True)
+                    process.wait()
+            drain(state)
+            state['reader'].close()
+            state['writer'].close()
+            guard.untrack(name)
+            guard.at = None
+            watch.finished(name)
+            entry.update(status='superseded', elapsed_seconds=round(time.monotonic() - state['start'], 3))
+            profile.finished(name, entry)
+        else:
+            entry['status'] = 'superseded'
+        manifest = build_cache.load_manifest(run, name) or {}
+        outside = [path for field in ('files', 'links', 'deleted') for path in (manifest.get(field) or ())
+                   if not path.startswith(spec['out'] + '/')]
+        if outside:
+            raise RuntimeError(f'{name} must run again ({reason}), but its first run changed files outside '
+                               f"{spec['out']} ({', '.join(outside[:3])}): start a new build")
+        attempt = 1 + sum(1 for e in receipt.get('early_superseded', ()) if e.get('name') == name)
+        folder = run / 'profile' / 'early-superseded' / f'{name}-{attempt}'
+        folder.mkdir(parents=True)
+        log = Path(entry['log'])
+        # its output, its log and its read trace (appended to by every process of a run: the next run starts its own)
+        reads = build_profile.reads_path(run / 'profile' / 'stages' / f'{row["item"][0]:02}-{name}.json')
+        for source in (run / spec['out'], log, reads):
+            if source.exists():
+                os.replace(source, folder / source.name)
+        profile.forget(name, folder)
+        entry.update(superseded=reason, moved_to=str(folder), log=str(folder / log.name))
+        (folder / 'early-inputs.json').write_text(json.dumps({'stage': name, 'given': row['given'], 'reason': reason},
+                                                             indent=1, sort_keys=True) + '\n', encoding='utf-8',
+                                                  newline='\n')
+        receipt['steps'].remove(entry)
+        receipt.setdefault('early_superseded', []).append(entry)
+        pending.append(row['item'])
+        pending.sort(key=lambda item: item[0])
+        no_early.add(name)
+        print(f'Scheduler: {name} runs again: {reason}; its first output is in {folder}', flush=True)
+        save()
+
+    def confirm_early(dependency):
+        """DEPENDENCY has passed: each early stage that started on stored copies of its files is compared with them."""
+        for name, row in list(early.items()):
+            if dependency not in row['waiting']:
+                continue
+            if row['state'] == 'ready':
+                # copied but not started yet: planned again (start_early), with this dependency's own files
+                early.pop(name)
+                continue
+            changed = [relative for relative in early_files(name, dependency)
+                       if run_digest(run, relative) != row['given'].get(relative)]
+            if changed:
+                supersede(name, f"{dependency} wrote {', '.join(changed)} other than the stored copy it started on")
+                continue
+            row['waiting'].discard(dependency)
+            if row['entry'] is not None:
+                row['entry']['early_waiting'] = sorted(row['waiting'])
+            print(f"Scheduler: {dependency} wrote the same {', '.join(EARLY_READS[name]['files'])} {name} started on",
+                  flush=True)
+            if not row['waiting'] and row['state'] in ('held', 'failed'):
+                release(name)
     try:
         while pending or active:
-            ready = risk_first([item for item in pending if set(dependencies[item[1][0]]) <= passed],
-                               metadata.get('resource_plan_new'))
+            ready_names = {item[1][0] for item in pending if set(dependencies[item[1][0]]) <= passed}
+            ready = risk_first([item for item in pending if item[1][0] in ready_names
+                                or (EARLY_READS and start_early(item))], metadata.get('resource_plan_new'))
             if alone_stages:
                 # BUILD-CHIM-POOL-MEMORY-THROTTLE-59: a stage the plan runs alone gets the memory without the other
                 # memory-heavy stages; they wait and run at full width after it
@@ -1711,10 +2025,23 @@ def execute_parallel(steps, run, metadata, root):
                 allowance_file = allowances / f'{number:02}-{name}'
                 allowance_file.write_text(f'{jobs}\n')
                 limits = {ALLOWANCE_ENV: str(allowance_file), BUDGET_ENV: str(budget)} if pooled_stage else {}
+                environment = dict(os.environ, **THREAD_LIMITS, **limits, **stage_environment(run),
+                                   PYTHONUNBUFFERED='1', AMIWIND_BUILD_JOBS=str(jobs))
+                for row in EARLY_READS.values():
+                    environment.pop(row['env'], None)     # the early copies: for an early reader's own run alone
+                if name in early:
+                    row = early[name]
+                    environment[EARLY_READS[name]['env']] = str(row['folder'])
+                    row.update(state='running', entry=entry)
+                    entry['early_inputs'] = {relative: digest_ and digest_[:16] for relative, digest_ in
+                                             sorted(row['given'].items())}
+                    entry['early_waiting'] = sorted(row['waiting'])
+                    print(f"Scheduler: {name} starts before {', '.join(sorted(row['waiting']))} on the stored copies "
+                          f"of their {', '.join(EARLY_READS[name]['files'])} ({row['folder']}); it is held until they "
+                          'pass with the same files (BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72)', flush=True)
                 try:
                     process = subprocess.Popen(profile.command(number, name, command, jobs), cwd=root, stdout=writer, stderr=subprocess.STDOUT,
-                        env=dict(os.environ, **THREAD_LIMITS, **limits, **stage_environment(run), PYTHONUNBUFFERED='1', AMIWIND_BUILD_JOBS=str(jobs)),
-                        start_new_session=os.name == 'posix')
+                        env=environment, start_new_session=os.name == 'posix')
                 except OSError as exc:
                     writer.close()
                     entry['status'] = 'failed'
@@ -1730,6 +2057,8 @@ def execute_parallel(steps, run, metadata, root):
                 print(f'Build [{number}/{len(steps)}]: {title}, {jobs} worker(s). Log: {log}', flush=True)
                 save()
             for name, state in list(active.items()):
+                if active.get(name) is not state:
+                    continue        # an early stage ended on the way (supersede): it waits for its dependencies again
                 drain(state)
                 code = state['process'].poll()
                 if code is None:
@@ -1748,14 +2077,23 @@ def execute_parallel(steps, run, metadata, root):
                 seen = watch.summary(name)
                 if seen:
                     state['entry']['cores'] = seen
+                held_early = name in early and early[name]['waiting']
+                if held_early and not code:
+                    # its output record is not reusable until its early files are confirmed (Recorder.after)
+                    state['entry']['early_held'] = sorted(early[name]['waiting'])
                 profile.finished(name, state['entry'])
                 save()
                 digest()
+                if held_early:
+                    hold_result(name, state, code)
+                    continue
+                early.pop(name, None)
                 if code:
                     raise RuntimeError(f"{name} failed. Earlier results are retained. Read {state['entry']['log']}; use a new --name after fixing the problem.")
                 passed.add(name)
                 print(f"Completed {name}: {state['entry']['elapsed_seconds']:.1f}s", flush=True)
                 after_stage_checks(name, run, metadata)
+                confirm_early(name)
             if not active and pending and not any(set(dependencies[n]) <= passed for _, (n, _) in pending):
                 raise ValueError('Build dependency cycle')
             if time.monotonic() - heartbeat >= 15:
@@ -1764,6 +2102,9 @@ def execute_parallel(steps, run, metadata, root):
                 heartbeat = time.monotonic()
             if active:
                 time.sleep(.1)
+        if early:
+            raise RuntimeError('Stages still held at the end of the build, their early files never confirmed: '
+                               + ', '.join(sorted(early)))
     except BaseException as exc:
         stop_children()
         receipt['status'] = 'cancelled' if isinstance(exc, KeyboardInterrupt) else 'failed'

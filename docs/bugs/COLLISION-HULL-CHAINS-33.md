@@ -14,20 +14,37 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
+| Last checked | 10 November 2026 22:49 UTC, in v0.0.64-dev4, a report |
+| Status reason | Not seen or checked since v0.0.64-dev4 (7 releases); the last look: a sighting, 10 November 2026. |
+| Filed | By the developer, on 9 October 2026, time not recorded, in v0.0.33 |
+| Closed | Not closed |
 | Where | Standing hulls of large placed models in legacy maps (prepare_mesh_bsp collider) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev (last seen) |
 | Severity | high: Every trace near such a model walks its chain: thousands of plane tests per trace on a 68040 (prison ship, census office); offline gates take tens of minutes. |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-09 | v0.0.33 | filed | - | - | - | - | the developer | - |
+| 2026-10-09 | v0.0.33-dev | noticed | - | - | - | - | developer | - |
+| 2026-10-17 12:03 +0300 | v0.0.42-dev2 | seen again | - | - | - | - | - | CHIMport run 17 Oct: 14 cells stay hull policy pending (one model over the chain limit each, depth 285-1,624), all else passing |
+| 2026-11-10 20:29 +0200 | v0.0.64-dev3 | seen again | - | - | - | - | - | Collision census of the v0.0.64-dev3 build: in_mudcave_21, in_moldcave_21, in_pycave_21 and in_lavacave_21 have 27,950 clipnodes for 1,077 faces and a deepest chain of 27,950 (the whole hull is one chain: a trace can walk every clipnode) ... |
+| 2026-11-11 00:49 +0200 | v0.0.64-dev4 | seen again | - | - | - | - | - | Measured on 10 sample models (v0.0.63 release scenery exports): as chains, the cave, arena and Vivec shell pieces have trees 27,950 to more than 32,768 clipnodes deep. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

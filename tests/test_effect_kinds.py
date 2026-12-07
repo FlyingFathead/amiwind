@@ -68,6 +68,67 @@ def five():
     return designs, frames
 
 
+def pulsing(at_z, **more):
+    """A made-up system as ghostfence_effects.particle_systems gives it: at rest at model z AT_Z, the sparkle's numbers
+    (75 births a second, life 3.333 s, size 15, grow 0.333 s, fade 0.667 s)."""
+    import numpy as np
+    emitter = np.eye(4)
+    emitter[3, 2] = at_z
+    system = {'speed': 0.0, 'speed_random': 0.0, 'vertical': (0.0, 0.0), 'horizontal': (0.0, 0.0), 'size': 15.0,
+              'rate': 75.0, 'lifetime': 3.333, 'lifetime_random': 0.0, 'box': (0.0, 0.0, 0.0), 'emitter': emitter,
+              'particles': emitter.copy(), 'winds': [], 'point_forces': 1, 'grow': 0.333, 'fade': 0.667,
+              'colours': None, 'texture': 'tx_flare', 'additive': True}
+    system.update(more)
+    return system
+
+
+class CycleTests(unittest.TestCase):
+    """The sparkle's cycle bake (FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72): births only in the emit window, the point
+    gravities' pull, the frames as moments of one cycle. The steady snapshot (bake_plume) leaves all of it out: a
+    system at rest stays at its emitter there."""
+
+    def test_births_only_in_the_emit_window(self):
+        import random
+        extra = {'cycle': (0.0, 3.333), 'emit': (0.0, 1.667), 'points': []}
+        paths = E.cycle_paths(pulsing(-64.0), extra, random.Random(1))
+        self.assertEqual(len(paths), 125)                                  # 75 a second for 1.667 s: the 125 particles
+        self.assertTrue(all(0.0 <= birth < 1.667 for birth, _, _ in paths))
+
+    def test_a_point_gravity_pulls_at_one_rate_whatever_the_distance(self):
+        import random
+        from ghostfence_effects import snapshot
+        # at rest at z -64; the point 64 below in the particles node's frame (model z -128); 450 x 1.6 = 720 a second
+        extra = {'cycle': (0.0, 3.333), 'emit': (0.0, 1.0 / 75), 'points': [(450.0, (0.0, 0.0, -64.0))]}
+        (_, _, path), = E.cycle_paths(pulsing(-64.0), extra, random.Random(1))
+        n = 15                                                             # a quarter second at 60 a second
+        self.assertAlmostEqual(float(path[n][2]), -64.0 - 720.0 * E.CYCLE_STEP ** 2 * n * (n + 1) / 2, places=3)
+        # through the point and as far past it, then back: the stream between the emitter and the point
+        zs = [float(p[2]) for p in path]
+        self.assertLess(min(zs), -180.0)
+        self.assertGreater(min(zs), -200.0)
+        self.assertLess(max(zs), -62.0)                                    # never above its emitter (the step's error)
+        # the steady snapshot has no such pull: every particle at its emitter
+        self.assertTrue(all(abs(float(p[2]) + 64.0) < 1e-6 for p, _, _ in snapshot(pulsing(-64.0), random.Random(2))))
+
+    def test_the_frames_are_moments_of_one_cycle(self):
+        # 6 births a second, not the sparkle's 75: a column with no spread across it saturates every texel of every
+        # frame at 75 (the frames all alike), so the moments could not be told apart
+        upper = pulsing(-64.0, rate=6.0)
+        lower = pulsing(-128.0, rate=6.0)
+        extras = [{'cycle': (0.0, 3.333), 'emit': (0.0, 1.667), 'points': [(450.0, (0.0, 0.0, -64.0))]},
+                  {'cycle': (0.0, 3.333), 'emit': (0.0, 1.667), 'points': [(450.0, (0.0, 0.0, 64.0))]}]
+        b = E.bake_cycle([upper, lower], extras, [None, None], GREY, 6, 10, 3.333)
+        self.assertEqual(len(b['frames']), 10)
+        self.assertEqual(len({(w, h) for w, h, _ in b['frames']}), 1)
+        w, h, _ = b['frames'][0]
+        self.assertGreater(h, w)                                           # a column between the two emitters
+        self.assertTrue(all(v > 0 for v in b['visible']))
+        self.assertNotEqual(b['frames'][0][2], b['frames'][5][2])          # the cycle moves
+        self.assertLess(b['centre'][2], -40.0)
+        self.assertGreater(b['centre'][2], -160.0)
+        self.assertEqual(b['period'], 3.333)
+
+
 class Layout(unittest.TestCase):
     def test_the_files_are_the_engines(self):
         header = code('aw_efx.h')
@@ -208,6 +269,15 @@ class Designs(unittest.TestCase):
         import numpy as np
         up = {'vertical': (0.0, 0.0), 'horizontal': (0.0, 0.0), 'emitter': np.eye(4)}
         self.assertEqual(E.emitter_direction(up), (0.0, 0.0, 1.0))
+
+    def test_the_sparkle_is_a_plume_chosen_by_its_model(self):
+        # FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72: 'dagoth ur death sparkles' names no effect; its model does
+        self.assertIsNone(E.kind_of('dagoth ur death sparkles', [{'texture': 'tx_alpha_heart00'}]))
+        self.assertEqual(E.kind_of('dagoth ur death sparkles', [], 'i\\active_dag_port10.NIF'), 'sparkle')
+        self.assertEqual(E.KINDS['sparkle'], 6)
+        frames, fps, side = E.CYCLES['sparkle']
+        self.assertAlmostEqual(frames / fps, 3.333, places=2)       # the systems' controller cycle, 0 to 3.333 s
+        self.assertLessEqual(frames * side * side, 16000)           # at most 16 KB of the table's resident 64 KB
 
     def test_without_game_data_only_the_receipt_is_written(self):
         tmp = Path(tempfile.mkdtemp(prefix='aw-effect-kinds-'))
@@ -372,7 +442,10 @@ class Wiring(unittest.TestCase):
         self.assertLess(frame.index('t1=Sys_FloatTime();'), frame.index('AW_EfxDraw('))
         self.assertIn('"DEMOWIND COST effect %d %s step %d (%d units): %.2f ms/frame (the emitters %.3f ms, the drawing "',
                       frame)
-        self.assertIn('static const int dw_efx_emitters[AW_EFX_KINDS]={6,6,4,4,4};', demo)
+        # DemoWind shows the five world kinds (effects 10 to 14); the sparkle (kind 6) is a room's alone
+        self.assertIn('#define DW_EFX_KINDS 5', demo)
+        self.assertIn('static const int dw_efx_emitters[DW_EFX_KINDS]={6,6,4,4,4};', demo)
+        self.assertIn('if(kind>DW_EFX_KINDS)kind=DW_EFX_KINDS;', demo)
         load = body('aw_demowind.c', 'static void dw_efx_load(void)')
         self.assertIn('size=COM_FOpenFile(AW_EFX_PATH,&f);', load)
         self.assertIn('spr=COM_FOpenFile(AW_EFX_FRAMES_PATH,&g);', load)

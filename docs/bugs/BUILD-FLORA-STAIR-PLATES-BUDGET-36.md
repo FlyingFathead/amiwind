@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 11 October 2026, in v0.0.36-dev5 |
+| Status | Fixed, since 17 October 2026, in v0.0.42-dev1 |
+| Last checked | 11 October 2026, in v0.0.36-dev5, a report (time not recorded) |
+| Status reason | Fixed in v0.0.36; no check of the fix is recorded. |
+| Filed | By the developer, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | By someone not recorded, on 17 October 2026, time not recorded, in v0.0.42-dev1; the maintainer's approval not recorded; fixed |
 | Where | collision_pieces on legacy open-world scenery; world-flora, map vf0779 (cell -3,-4) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 October 2026, in v0.0.36-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.36 |
@@ -20,6 +26,22 @@
 <!-- END GENERATED FACTS -->
 
 _Last updated with AmiWind v0.0.43-dev3 (18 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Status: 11 October 2026](#status-11-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 11 October 2026
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 25 October 2026, in v0.0.51-dev3 |
+| Status | Open, since 25 October 2026, in v0.0.51-dev3 |
+| Last checked | 4 December 2026 17:06 UTC, in v0.0.72-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev1. |
+| Filed | By a build check, on 25 October 2026, time not recorded, in v0.0.51 |
+| Closed | Not closed |
 | Where | tools/interior_lighting.py sun_light (luma only); engine/aga/src/r_surf.c light styles |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 25 October 2026, in v0.0.51-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.51-dev3 (last seen) |
 | Severity | medium: The final room of the main quest loses its red light; other rooms with coloured sunlight lose their tint |
 | Family | Lighting, lamps and night (`lighting-night`) |
+| Feature | Interiors (`interiors`) |
 | Playtest version | 2026_10_25_v0.0.51-dev3_dev3_f700a7bd |
 | From commit | source f700a7b, engine f700a7b, CHIM world f700a7b |
 | CHIM engine version | CHIM 0.2.2, engine f700a7b, world format 0.11 |
@@ -23,6 +30,14 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-25 | v0.0.51 | filed | - | - | - | - | a build check | - |
+| 2026-10-25 | v0.0.51-dev3 | noticed | 2026_10_25_v0.0.51-dev3_dev3_f700a7bd | - | - | - | test | - |
+| 2026-12-04 19:06 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again: Akulakhan's Chamber fades into grey instead of the cell's deep red fog and red light. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-25: reported in v0.0.51-dev3
@@ -31,6 +46,21 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.51 (25 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Status: 25 October 2026](#status-25-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [How far it reaches](#how-far-it-reaches)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 25 October 2026
 
@@ -122,6 +152,7 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 - [OPENING-BRIGHT-31](OPENING-BRIGHT-31.md): The prison ship hold is brighter than the original
 - [OPENING-JIUB-LANTERN-32](OPENING-JIUB-LANTERN-32.md): The lantern above Jiub gives no warm light and hides its candle
 - RED-MOUNTAIN-MENACE-54 (no report page): Requested: the Red Mountain region, near and inside the Ghostfence, darker, redder and more menacing, from the game's own region and weather data
+- [RED-TINT-FLOOR-ALL-ROOMS-72](RED-TINT-FLOOR-ALL-ROOMS-72.md): The red placement tint's floor applies in every room with red-lit surfaces, while it is meant for Akulakhan's Chamber only
 - [SKY-MIDNIGHT-29](SKY-MIDNIGHT-29.md): Dense clouds still hide the midnight sky
 - [SKY-REDMOUNTAIN-BLUE-44](SKY-REDMOUNTAIN-BLUE-44.md): Inside the Ghostfence at Red Mountain the sky and horizon are clear blue instead of the region's red ash weather
 - [SKY-STAR-TWINKLE-LATE-42](SKY-STAR-TWINKLE-LATE-42.md): Star twinkle seen only late at night: before the midnight clearing the night clouds hide the few twinkling stars

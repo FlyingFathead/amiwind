@@ -1,6 +1,6 @@
 # Build profile and stage reuse
 
-_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
+_Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -425,7 +425,12 @@ WARN memory plan: chim needs about 26117 MiB in its largest unit (...), more tha
 Before all this, in the build's first minute (right after the free space check),
 the memory check (`tools/memory_need.py`, BUILD-TESTER-32GB-OOM-67) compares
 the memory and swap the build has with what a whole build needs by the same
-figures, and prints one `Memory:` line with both and one `WARN memory:` line per
+figures (the build folder's history by the plan's rule above, the newest five
+of each stage; the stages' sources are not known yet in the first minute, so a
+measurement counts only when it was made on a later day than the stage's
+shipped figure, BUILD-MEMNEED-STALE-HISTORY-72, and one `Memory: not counted:`
+line names where the ones left out held more), and prints one `Memory:` line
+with both and one `WARN memory:` line per
 decision: low-memory mode (a stage on fewer workers, with its expected time on a
 first build), a stage on swap, or a stage that does not fit (a first build stops
 there, before any work; in a build folder that holds a passing build the plan
@@ -562,6 +567,14 @@ that is off leaves those parts to the image step. Among the stages ready at the 
 the scheduler starts the risky ones first (`build_parallel.RISK_FIRST`: the
 player view, the actor library); a gate test fails when a risky stage that needs
 no world stage is placed after a world stage (`tests/test_risky_stages_first.py`).
+
+Readers before the stages they read from (BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72): the actor library reads only
+the CHIM towns' `residents.json` and the census palette. When the towns are reused on the condition that the CHIM world
+writes the same files again, the library now starts right after the census on stored copies of those files
+(`build_parallel.EARLY_READS`) and its result is held (status `held` in `build-state.json`, no stage after it starts)
+until the towns pass with the same files; other files run it again, its first output moved to
+`profile/early-superseded/`. The checks after it run on the held result at once, and a creature model's stop ends the
+build then. See [a reader started on the stored files](BUILD_CACHE.md#a-reader-started-on-the-stored-files-v0072-dev7).
 
 New work first (BUILD-NEW-WORK-NOT-FIRST-66): a fixed list of risky stages did
 not cover the content that is new in a build (for example the first build with
@@ -1953,7 +1966,15 @@ textures of the chamber under their original light, mixed toward its fog, where
 the palette was more than 6 units away. The interface skips these entries too,
 and the red placement tint reaches them through its floor
 (`aw_red_tint_floor`, [the interior store](chim/INTERIOR_STORE.md)). The file is
-part of the scene stage's key, as the ice ramp's is.
+part of the scene stage's key, as the ice ramp's is. Since v0.0.72 the floor
+applies only in the rooms listed in `config/red-tint-floor-rooms.json` (empty
+today) and in a palette set's area whose flag asks for it (Akulakhan's
+Chamber's set, `config/palette-sets.json`, [palettes per area](PALETTE_PER_AREA.md)).
+The world UI step writes the flag and the set index into the rooms' rows of
+`id1/world/interior-fog.awf`; the image step writes the set files
+(`id1/gfx/palsetNNN.aps`) and marks the frame maps of a set's stores. Neither
+file is a palette input, so changing them rebuilds the world UI step and the
+image, never the scene palette.
 
 15 October 2026 source follow-up: the fresh Seyda gameplay carrier uses shared
 original intro placement and validated hand timing. The full intro retains its

@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 October 2026, in v0.0.30-dev5 |
+| Status | Fixed (date and version not recorded) |
+| Last checked | 7 October 2026, in v0.0.30-dev5, a report (time not recorded) |
+| Status reason | The fix is confirmed: accepted by the maintainer in v0.0.30-rc1. |
+| Filed | By the maintainer, on a date not recorded, in a version not recorded |
+| Closed | By someone not recorded, on a date not recorded, in a version not recorded; approved by the maintainer; fixed |
 | Where | Census and Excise Office interior map |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 October 2026, in v0.0.30-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.30-rc1 |

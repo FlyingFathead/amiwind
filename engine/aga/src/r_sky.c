@@ -351,9 +351,28 @@ static char warm_built[32];
  * surface drew the colour map's brown. 70 was measured against the original's lit colour in every room with red-tinted
  * placements, at fog 0 to 15, with and without a torch: the rooms' mean error 12.65 with the scene palette's red ramp
  * alone, 11.16 with the floor at 70 (13.83 before both). Only the red table changes; it is rebuilt in place when the
- * value changes. */
+ * value changes.
+ * ONLY IN THE LISTED ROOMS (RED-TINT-FLOOR-ALL-ROOMS-72): the floor was worse than the ramp alone in 54 of those rooms,
+ * and it was meant for Akulakhan's Chamber. The rooms are listed in config/red-tint-floor-rooms.json; the builder flags
+ * their fog rows (world/interior-fog.awf) and aw_fog.c AW_RoomRedTintFloor reads the flag of the room loaded. In every
+ * other room, and outdoors, the red table is the plain light table. The cvar stays the strength in a listed room.
+ * Entering or leaving a listed room rebuilds the red table once (R_RedTintFollow).
+ * OR A PALETTE SET WITH THE FLOOR (PALETTE-PER-AREA-72): a set's flag 1 (r_palette_flags, aw_palset.c) keeps the floor
+ * wherever that set shows; Akulakhan's Chamber has it from its own set (config/palette-sets.json), and no room is
+ * listed. With the sets switched off (aw_palette_sets 0) the chamber shows the shared tables, without the floor. */
 static cvar_t sky_red_tint_floor={"aw_red_tint_floor","70",true};
 static int red_floor_built=-1;
+int AW_RoomRedTintFloor(void);
+/* Palette sets (PALETTE-PER-AREA-72, aw_palset.c): r_palette_flags, the showing set's flags (1: the red tint's floor);
+ * r_texel_palette, the shared palette while a set of light tables only shows a palette that differs from it (the
+ * textures stay on the shared palette, so a light table takes a texel's colour from it and matches it in the shown
+ * one), NULL otherwise (the texels' palette is the shown one); r_palette_frame, set by aw_palset.c, runs at the start
+ * of every frame's sky setup (R_SetSkyFrame) and switches the set when the area asks for another. */
+#define R_PALETTE_RED_FLOOR 1
+const unsigned char *r_texel_palette;
+int r_palette_flags;
+void (*r_palette_frame)(void);
+#define R_TEXEL (r_texel_palette?r_texel_palette:(const unsigned char *)host_basepal)
 static void R_LightHueCommand(void);
 static int sky_table_daylight=256,sky_table_night=-1,sky_table_tint=-1;
 /* Sky haze (aw_fog.c AW_SkyHazeNow, FOG-SKY-UNFOGGED-57): the level folded into sky_gradient (-1 not built). */
@@ -719,9 +738,24 @@ static byte R_NightPixel(byte base,byte source,float x,float y,float z)
     return base;
 }
 
-void R_InitDayNight(void)
+/* The 4-bit/channel colour grid: each of the 4,096 cells' nearest palette entry (at start, and again when a palette set
+ * shows another palette, R_PaletteChanged). */
+static void R_SkyGrid(void)
 {
     int i,j,r,g,b,dr,dg,db,best,distance,best_distance;
+    for(i=0;i<4096;i++){
+        r=(i>>8)*17;g=((i>>4)&15)*17;b=(i&15)*17;
+        best=0;best_distance=0x7fffffff;
+        for(j=0;j<256;j++){
+            dr=r-host_basepal[3*j];dg=g-host_basepal[3*j+1];db=b-host_basepal[3*j+2];
+            distance=dr*dr+dg*dg+db*db;
+            if(distance<best_distance){best=j;best_distance=distance;}
+        }
+        sky_rgb[i]=(byte)best;
+    }
+}
+void R_InitDayNight(void)
+{
     Cvar_RegisterVariable(&sky_daynight);Cvar_RegisterVariable(&sky_type);
     Cvar_RegisterVariable(&sky_sun_enabled);Cvar_RegisterVariable(&sky_clouds);
     Cvar_RegisterVariable(&sky_cloud_speed);Cvar_RegisterVariable(&sky_cloud_type);
@@ -743,16 +777,7 @@ void R_InitDayNight(void)
     AW_AtmosInit();
     sky_bank_ready=R_SkyPaletteBank();
     if(!host_basepal)return;
-    for(i=0;i<4096;i++){
-        r=(i>>8)*17;g=((i>>4)&15)*17;b=(i&15)*17;
-        best=0;best_distance=0x7fffffff;
-        for(j=0;j<256;j++){
-            dr=r-host_basepal[3*j];dg=g-host_basepal[3*j+1];db=b-host_basepal[3*j+2];
-            distance=dr*dr+dg*dg+db*db;
-            if(distance<best_distance){best=j;best_distance=distance;}
-        }
-        sky_rgb[i]=(byte)best;
-    }
+    R_SkyGrid();
     R_SkyDarkGrid();
     sky_tints_ready=1;sky_phase_last=sky_table_phase=-2;sky_table_type=sky_made_type=-1;sky_sun_colour=-1;
     sky_table_weather=sky_made_weather=-1;
@@ -987,10 +1012,12 @@ static void R_LightHue(int *hue)
 }
 /* A light table leaning toward hue (R G B 0..255): dark rows copied from the
  * game's own colormap, brighter rows tinted and matched through the palette grid.
- * LEAST (0..1): the least hue weight on any row (the red tint's floor; 0 = none). */
+ * LEAST (0..1): the least hue weight on any row (the red tint's floor; 0 = none).
+ * The texel's colour is the texels' palette (R_TEXEL: the shown one, or the shared one under a set of light tables
+ * only, PALETTE-PER-AREA-72); the grid matches it in the shown one. */
 static void R_BuildLightTable(const int *hue,byte *table,float least)
 {
-    int level,i,k,rgb[3];float lum,t[3],b,w;const byte *plain=(const byte *)vid.colormap;
+    int level,i,k,rgb[3];float lum,t[3],b,w;const byte *plain=(const byte *)vid.colormap,*texel=R_TEXEL;
     lum=(hue[0]*299+hue[1]*587+hue[2]*114)/1000.0f;if(lum<1)lum=1;
     for(k=0;k<3;k++)t[k]=hue[k]/lum;
     for(level=0;level<64;level++){
@@ -1000,7 +1027,7 @@ static void R_BuildLightTable(const int *hue,byte *table,float least)
         if(!(w>0)){memcpy(table+level*256,plain+level*256,256);continue;}
         if(w>1)w=1;
         for(i=0;i<256;i++){
-            for(k=0;k<3;k++){rgb[k]=(int)(host_basepal[3*i+k]*b*(1+w*(t[k]-1))+.5f);if(rgb[k]>255)rgb[k]=255;if(rgb[k]<0)rgb[k]=0;}
+            for(k=0;k<3;k++){rgb[k]=(int)(texel[3*i+k]*b*(1+w*(t[k]-1))+.5f);if(rgb[k]>255)rgb[k]=255;if(rgb[k]<0)rgb[k]=0;}
             table[level*256+i]=R_SkyNearest(rgb[0],rgb[1],rgb[2]);
         }
     }
@@ -1025,6 +1052,8 @@ static int R_RedTintFloor(void)
 {
     float v=sky_red_tint_floor.value;
     if(!(v>0))return 0;                 /* 0, below, or not a number */
+    /* neither a listed room nor a palette set with the floor: the plain light rows */
+    if(!AW_RoomRedTintFloor() && !(r_palette_flags&R_PALETTE_RED_FLOOR))return 0;
     return v>100?100:(int)v;
 }
 /* Tint TINT's table into TABLE: its hue, and for the red tint (2) its floor. */
@@ -1048,7 +1077,8 @@ static void R_BuildTints(void)
     r_tint_wanted=0;
     if(built)D_FlushCaches();
 }
-/* aw_red_tint_floor changed: the red table (when built) follows it in place. 1 when rebuilt. */
+/* aw_red_tint_floor changed, or the room's floor flag did (entering or leaving a listed room): the red table (when
+ * built) follows it in place. 1 when rebuilt; nothing while both stay the same. */
 static int R_RedTintFollow(void)
 {
     if(!r_tint_colormap[2] || !host_basepal || !sky_tints_ready || !vid.colormap || red_floor_built==R_RedTintFloor())return 0;
@@ -1140,6 +1170,29 @@ const unsigned char *R_InteriorFogColours(int r,int g,int b)
     }
     interior_fog_built=key;
     return interior_fog_ramp;
+}
+/* A palette set was read into the shown palette, the colormap and the fog table (aw_palset.c, PALETTE-PER-AREA-72):
+ * what is built from them follows, as at start. PALETTE: the shown palette changed (the grids are searched again, 2 x
+ * 4,096 nearest-entry searches over 256 entries; the sky bank and the moon's red are looked up again); TABLES: the
+ * colormap, the fog table or the texels' palette changed. Either: the warm and tint light tables are rebuilt in place
+ * (no allocation), the sky and fog colour tables, the night tables and the interior fog ramp on their next use, and the
+ * surface cache is flushed. The same inputs build the same tables, so a switch to the set that shows changes no byte. */
+void R_PaletteChanged(int palette,int tables)
+{
+    int tint;
+    if(!host_basepal || (!palette && !tables))return;
+    if(palette){
+        sky_bank_ready=R_SkyPaletteBank();
+        R_SkyGrid();
+        R_SkyDarkGrid();
+        moon_red_palette=NULL;
+    }
+    sky_tints_ready=1;sky_phase_last=sky_table_phase=-2;sky_table_type=sky_made_type=-1;sky_sun_colour=-1;
+    sky_table_weather=sky_made_weather=-1;
+    interior_fog_built=-1;
+    if(warm_built[0])R_BuildWarmLight();
+    for(tint=2;tint<AW_TINTS;tint++)if(r_tint_colormap[tint])R_BuildTint(tint,r_tint_colormap[tint]);
+    D_FlushCaches();
 }
 const unsigned char *R_DayNightFogColours(void)
 {
@@ -1394,6 +1447,8 @@ void R_SetSkyFrame (void)
 	int		g, s1, s2;
 	float	temp;double environment_time;int clock_ready,clock_ms=0,clock_days=-1;
 
+    /* the area's palette set first (aw_palset.c, PALETTE-PER-AREA-72): every table below is built from the set showing */
+    if(r_palette_frame)r_palette_frame();
 	skyspeed = iskyspeed;
 	skyspeed2 = iskyspeed2;
 
@@ -1430,7 +1485,8 @@ void R_SetSkyFrame (void)
     if(sky_tints_ready && strcmp(warm_built,sky_light_hue.string)){R_BuildWarmLight();D_FlushCaches();}
     /* Placement tints drawn last frame without their table (r_surf.c) */
     if(r_tint_wanted)R_BuildTints();
-    /* The red tint's floor (aw_red_tint_floor): its table follows a changed value */
+    /* The red tint's floor (aw_red_tint_floor, in a listed room or a set with the floor only): its table follows a
+     * changed value, room or set */
     if(R_RedTintFollow())D_FlushCaches();
     /* Daylight reaches the light only where the day/night tables are in use;
      * a change rebuilds the surface cache once (quantised steps). */

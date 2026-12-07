@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 19 November 2026 20:42 UTC, in v0.0.67, a report |
+| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a sighting, 19 November 2026. |
+| Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | tools/build_aga.py write_world_doors and write_room_batch_links (the frames that hold an exterior door or arrival) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | high: the 40 doors into a district and the 28 out of one, and the jail's release marker, would have been held back in an image that holds the districts; found by reading the image step before any build ran it |
 | Family | Town and interior import (`town-import`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine c534a39 |
 | CHIM engine version | none: legacy engine |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-18 | v0.0.67-dev2 | noticed | source | - | - | - | build | - |
+| 2026-11-19 | v0.0.67-dev3 | filed | - | - | - | - | a build check | - |
+| 2026-11-19 22:42 +0200 | v0.0.67 | seen again | - | - | - | - | - | In the v0.0.67 image the door tables link the Mournhold districts and rooms both ways, but the image step checks do not yet walk the district maps, so their doors are verified in the game only. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

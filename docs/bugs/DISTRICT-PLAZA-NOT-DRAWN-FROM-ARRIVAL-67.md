@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 19 November 2026 09:26 UTC, in v0.0.67-dev3, a report |
+| Status reason | Not seen or checked since v0.0.67-dev3 (4 releases); the last look: a sighting, 19 November 2026. |
+| Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | Plaza Brindisi Dorom, the arrival in front of the palace gate (frame-local -1024 789 in the frame of cell -3,-30, exactly on the border between the Plaza's two cells), looking south |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | high: the district's first view shows none of it; seen in one run, in two stills of the same view (with and without the debug texts) |
 | Family | Town and interior import (`town-import`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | 2026_11_18_v0.0.67-dev2_full-mournhold-module-test3_104174c |
 | From commit | source and engine 104174c |
 | CHIM engine version | none: legacy engine |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-18 | v0.0.67-dev2 | noticed | 2026_11_18_v0.0.67-dev2_full-mournhold-module-test3_104174c | - | - | - | maintainer | - |
+| 2026-11-19 | v0.0.67-dev3 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-19 11:26 +0200 | v0.0.67-dev3 | seen again | - | - | - | - | - | Seen again on the third development snapshot of v0.0.67, now with the renderer's counts: from the Plaza's arrival looking south only 22 of the 24 placements its frame links are sent and nothing of the Plaza shows, with the fog off too ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

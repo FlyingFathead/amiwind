@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 11 November 2026, in v0.0.64 |
+| Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
+| Last checked | 11 November 2026, in v0.0.64, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.64 (7 releases); the last look: first noticed, 11 November 2026. Its last fix step: shipped, v0.0.65 (9bd80ee, build 2026_11_12_v0.0.65_full-v0.0.65-release-try2_9bd80ee), 5 December 2026. |
+| Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
+| Closed | Not closed |
 | Where | V with hands raised in play (aw_torch.c, aw_debug_torch.c) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 November 2026, in v0.0.64 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.64 (last seen) |
 | Severity | medium: The test light of the preview builds could not be lit the way its message describes; dark places were hard to test. |
 | Family | First-person hands and torch (`torch-hands`) |
+| Feature | The Toolkit and the project's tools (`tooling`) |
 | Playtest version | v0.0.64 release (ffdf7d97) |
 | From commit | source ffdf7d9, engine ffdf7d9, CHIM world ffdf7d9 |
 | CHIM engine version | CHIM 0.2.2, engine ffdf7d9, world format 0.11 |

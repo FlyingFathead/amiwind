@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 27 November 2026, in v0.0.69-dev7 |
+| Status | Fixed, since 28 November 2026, in v0.0.70-dev1 |
+| Last checked | 28 November 2026, in v0.0.69-dev8, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.69-dev8 (2aa7b52aa), 28 November 2026. |
+| Filed | By the maintainer, on 27 November 2026, time not recorded, in v0.0.69-dev7 |
+| Closed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1; the maintainer's approval not recorded; fixed (635db1e) |
 | Where | the plant pick outdoors (the AmiWind pick, the default): every harvestable plant drawn by the world pieces |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 November 2026, in v0.0.69-dev7 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.69-dev8 |
 | Severity | medium: an outdoor plant looks unpicked after the pick |
 | Family | Harvestable plants (`harvest`) |
+| Feature | Plants, ores and other harvested containers (`organic-containers`) |
 | Playtest version | v0.0.69-dev7 |
 | From commit | source e7a15c7, engine e7a15c7, CHIM world e7a15c7 |
 | CHIM engine version | CHIM 0.2.2, engine e7a15c7, world format 0.11 |

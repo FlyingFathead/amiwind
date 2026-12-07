@@ -4,14 +4,23 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 13 November 2026, in v0.0.65 |
+| Status | Fixed, since 6 December 2026, in v0.0.72-dev7 |
+| Last checked | 5 December 2026, in v0.0.72-dev4, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev4 (1d7ed40), 5 December 2026. |
+| Filed | By someone not recorded, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | By someone not recorded, on 6 December 2026, time not recorded, in v0.0.72-dev7; the maintainer's approval not recorded; fixed (edbbc7a) |
 | Where | Outdoor people and creatures placed from the outdoor actor table |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.65 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.65 (last seen) |
+| Persists in | fixed in v0.0.66-dev2 |
 | Severity | medium: a kill outdoors cannot be looted once the player has left the area |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Death and bodies (`death-corpses`) |
+| Fix commit | `edbbc7ad` |
+| Planning item | `OUTDOOR-DEAD-BODY-GONE-66` |
 | Playtest version | v0.0.65 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -30,6 +39,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.66-dev2 (a46a6527, edbbc7ad) | 2026-11-13 | gate 10522 passed on edbbc7ad | a joining outdoor cell's dead actor is spawned as its body, laid down and lootable, until fCorpseClearDelay |
 | shipped | a numbered build | v0.0.66-dev2 build 2026_11_14_v0.0.66-dev2_full-v0.0.66-dev2_3988c6e | 2026-11-14 | the delivered build | the build holds a46a6527 and edbbc7ad |
+| confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | an emulator session at 32 MB Fast RAM in Seyda Neen (confirm72 session A2): Erene Llenim, placed from the outdoor actor table, killed under an orbit of the debug camera, the Census and Excise Office entered and left, her place orbited and panned again | a dead actor of the outdoor table is spawned as her body on the later visit: the console says she is dead again and lying, and the clips show her body on the ground where she fell, before and after the room |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -37,6 +47,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-13: fixed in source: a gated commit, v0.0.66-dev2 (a46a6527, edbbc7ad); gate 10522 passed on edbbc7ad: a joining outdoor cell's dead actor is spawned as its body, laid down and lootable, until fCorpseClearDelay
 - 2026-11-14: shipped: a numbered build, v0.0.66-dev2 build 2026_11_14_v0.0.66-dev2_full-v0.0.66-dev2_3988c6e; the delivered build: the build holds a46a6527 and edbbc7ad
 - 2026-11-16: Marked fixed in v0.0.66 before the closure rule of 16 November 2026; open again with its fixed in source and shipped steps until a confirmation step is recorded
+- 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); an emulator session at 32 MB Fast RAM in Seyda Neen (confirm72 session A2): Erene Llenim, placed from the outdoor actor table, killed under an orbit of the debug camera, the Census and Excise Office entered and left, her place orbited and panned again: a dead actor of the outdoor table is spawned as her body on the later visit: the console says she is dead again and lying, and the clips show her body on the ground where she fell, before and after the room
 
 <!-- END GENERATED TIMELINE -->
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 2 November 2026, in v0.0.59-dev3 |
+| Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
+| Last checked | 7 November 2026 05:30 UTC, in v0.0.62-dev1, a report |
+| Status reason | Not seen or checked since v0.0.62-dev1 (9 releases); the last look: a sighting, 7 November 2026. |
+| Filed | By a build check, on 2 November 2026, time not recorded, in v0.0.59-dev4 |
+| Closed | Not closed |
 | Where | aw_sweep (engine/aga/src/aw_sweep.c) on maps/seyda-chim.chim |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 2 November 2026, in v0.0.59-dev3 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.59-dev3 (last seen) |
 | Severity | low: the 8 failures are what a MiniWind leaves out (two opening-scene guards without a model, doors to maps it does not hold); not yet checked on a full image |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | MiniWind v0.0.59-dev3 cursor dd6a785 |
 | From commit | source dd6a785, engine dd6a785, CHIM world dd6a785 |
 | CHIM engine version | CHIM 0.2.2, engine dd6a785, world format unknown |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-02 | v0.0.59-dev4 | filed | - | - | - | - | a build check | - |
+| 2026-11-02 | v0.0.59-dev3 | noticed | MiniWind v0.0.59-dev3 cursor dd6a785 | - | - | - | test | - |
+| 2026-11-07 07:30 +0200 | v0.0.62-dev1 | seen again | - | - | - | - | - | Seyda Neen MiniWind of b3bf27ea: 11 failures, 5 of them actors hidden on purpose (3 disabled by Startup, 2 by the opening), 6 doors to maps the MiniWind does not hold |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

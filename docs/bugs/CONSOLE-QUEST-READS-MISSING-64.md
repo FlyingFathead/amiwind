@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 11 November 2026, in v0.0.64-dev4 |
+| Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
+| Last checked | 11 November 2026, in v0.0.64-dev4, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.64-dev4 (7 releases); the last look: first noticed, 11 November 2026. |
+| Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64 |
+| Closed | Not closed |
 | Where | the console command table and the dbg mwscript call list |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 November 2026, in v0.0.64-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.64-dev4 (last seen) |
 | Severity | medium: Quest and faction states can be set through the scripting call route, but not read back, so the in-game checks of quest endings and expulsion cannot be measured |
 | Family | Console, keyboard and mouse input (`console-input`) |
+| Feature | MWScript functions (`mwscript-functions`) |
 | Playtest version | v0.0.64-dev4 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

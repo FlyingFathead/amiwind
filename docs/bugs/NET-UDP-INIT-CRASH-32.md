@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 8 October 2026, in v0.0.32-dev |
+| Status | Unknown (stale), in v0.0.35 (date not recorded) |
+| Last checked | 8 October 2026, in v0.0.32-dev, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.32-dev (39 releases); the last look: first noticed, 8 October 2026. |
+| Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | Not closed |
 | Where | UDP network start-up (net_amigaudp.c) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.32-dev (last seen) |
 | Severity | medium: Possible stop at boot when bsdsocket.library opens; never run. |
 | Family | Boot and engine start-up (`boot-startup`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 
 <!-- END GENERATED FACTS -->
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | unknown |
+| Status | Unknown (stale), in v0.0.19 (date not recorded) |
+| Last checked | Not checked since it was reported |
+| Status reason | Not seen or checked since it was reported (54 releases); the last look: none recorded. |
+| Filed | By the developer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | head/race, journal and map screens (world work behind modal UI) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | unknown |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | unknown |
 | Severity | medium: World work wasted behind menus and overlays; a performance cost. |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | The in-game map (`map`) |
 
 <!-- END GENERATED FACTS -->
 

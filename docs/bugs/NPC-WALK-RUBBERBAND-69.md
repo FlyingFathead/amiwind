@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.62-dev1 at 2026-11-26 19:24 +0200: An earlier sighting: on v0.0.62-dev1 (7 November 2026) a resident walking in the background of a Seyda Neen recording jumped back and forth in the same way. The fault therefore goes back at least to that build.
 - Reported with v0.0.69-dev5 at 2026-11-26 19:40 +0200: Cause found on the v0.0.69-dev5 build: the fault is in the baked walk animation, not in the movement. The shared animation table kept the root's travel in the female walk, about 100 original units a cycle, since v0.0.52, so a walking woman is drawn ahead of her position and back at it once a cycle while her position advances steadily; men play the common walk and are not affected. Three creature tables keep such travel too: the bull netch's walk (1,004 units a cycle), the slaughterfish's walk and run (384 and 768) and one mount's run (23).
@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 26 November 2026, in v0.0.69-dev5 |
+| Status | Fixed, since 28 November 2026, in v0.0.70-dev1 |
+| Last checked | 28 November 2026, in v0.0.69, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872), 28 November 2026. |
+| Filed | By the maintainer, on 26 November 2026, time not recorded, in v0.0.69-dev5 |
+| Closed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1; the maintainer's approval not recorded; fixed (cd8cb35) |
 | Where | Seyda Neen, the walking residents |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.69-dev6 |
 | Severity | high: A regression in the first town: the residents who walk keep jumping back, which looks broken to every player. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -41,6 +48,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | the v0.0.69-dev6 build | v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c) | 2026-11-27 | the delivered build holds df12e8ef9 and cd8cb3583 (git merge-base --is-ancestor) | the walk fix reached a numbered build |
 | confirmed in play | a scripted play session | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | two sessions on the release image with its own engine at 32 MB Fast, the residents sampled once a second: in Seyda Neen 66 walks with none stuck (83 walks with 63 stuck on the v0.0.69-dev5 baseline of the same script); over the census minutes of Balmora and Seyda Neen 431 walking samples of 17 residents, Indrele Rathryon 20 and Eldafire 20 among them, with no step of theirs turning back; clips of both kept | the walking residents walk on to their destinations without being set back to an earlier spot |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-26 | v0.0.69-dev5 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-26 | v0.0.69-dev5 | noticed | v0.0.69-dev5 | - | - | - | maintainer | - |
+| 2026-11-26 19:24 +0200 | v0.0.62-dev1 | seen again | - | - | - | - | - | An earlier sighting: on v0.0.62-dev1 (7 November 2026) a resident walking in the background of a Seyda Neen recording jumped back and forth in the same way. |
+| 2026-11-26 19:40 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | Cause found on the v0.0.69-dev5 build: the fault is in the baked walk animation, not in the movement. |
+| 2026-11-28 | v0.0.70-dev1 | fixed | cd8cb35 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-26: reported in v0.0.69-dev5
@@ -55,7 +72,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)

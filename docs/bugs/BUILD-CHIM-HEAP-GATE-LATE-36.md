@@ -4,15 +4,23 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 10 October 2026, in v0.0.36-dev3 |
+| Status | Fixed, since 28 October 2026, in v0.0.54 |
+| Last checked | 25 October 2026 18:42 UTC, in v0.0.52-dev1, a report |
+| Status reason | Fixed in v0.0.54-dev2; no check of the fix is recorded. |
+| Filed | By the developer, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | By someone not recorded, on 28 October 2026, time not recorded, in v0.0.54; the maintainer's approval not recorded; fixed |
+| Reopened | &bull; 25 October 2026, 18:42 UTC, version v0.0.52-dev1 |
 | Where | tools/chim_build.py --validate: gate order |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.36-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.54-dev2 |
 | Severity | critical: Regressed in v0.0.52-dev1 (was high): Hold-level class (a check that runs late): a seconds-long check ran after a 69-minute walk in a 1h48m stage |
 | Family | CHIM world streamer (`chim-streamer`) |
-| Came back (regression) | in v0.0.52-dev1 (fixed in v0.0.36 before) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.36 (commit not recorded) and v0.0.52-dev1 (commit not recorded) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | v0.0.36-dev3 |
 | From commit | source 5184581, engine 5184581, CHIM world 5184581 |
@@ -24,12 +32,28 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-10 | v0.0.36-dev3 | noticed | v0.0.36-dev3 | - | - | - | developer | - |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | the developer | - |
+| 2026-10-25T18:42Z | v0.0.52-dev1 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.36 (commit not recorded) and v0.0.52-dev1 (commit not recorded). |
+| 2026-10-28 | v0.0.54 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| unknown | v0.0.36 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 25 October 2026, 18:42 UTC | v0.0.52-dev1 | Came back between v0.0.36 (commit not recorded) and v0.0.52-dev1 (commit not recorded) | not recorded | vf0147 ring over its zone by 9,536 bytes found only by the image step's frame-map heap gate, 2.5 h in |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-10: reported in v0.0.36-dev3
 - 2026-10-10: CHIM-TOWN-HEAP-ROUTED-HULL-36; BUILD-CHIM-HEAP-GATE-LATE-36 and BUILD-CHIM-STAIR-WALK-UNCACHED-36 repaired in source: CHIM-TOWN-HEAP-ROUTED-HULL-36: the dev3 run's rings over the zone come from `--chim-terrain-hull routed` replacing the ...
 - 2026-10-10: BUILD-CHIM-HEAP-GATE-LATE-36 and BUILD-CHIM-STAIR-WALK-UNCACHED-36: BUILD-CHIM-HEAP-GATE-LATE-36: the v0.0.36-dev3 run with 270 CHIM region cells and the routed terrain hull failed its chim stage after 1 h 48 min: the heap gate, which ...
-- 2026-10-25 20:42 +0200: came back in v0.0.52-dev1 (fixed in v0.0.36 before): vf0147 ring over its zone by 9,536 bytes found only by the image step's frame-map heap gate, 2.5 h in
+- 2026-10-25T18:42Z: came back in v0.0.52-dev1 (fixed in v0.0.36 before): vf0147 ring over its zone by 9,536 bytes found only by the image step's frame-map heap gate, 2.5 h in
 
 <!-- END GENERATED TIMELINE -->
 
@@ -243,6 +267,7 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 - [IMAGE-ROOM-MAPS-SKIP-PASSES-48](IMAGE-ROOM-MAPS-SKIP-PASSES-48.md): CHIM rooms were installed before the image passes that write a room worldspawn, so CHIM room maps would miss interior sky, hand metadata and cell numbers
 - [OCEAN-APRON-EXPANSION-HEIGHTLESS-68](OCEAN-APRON-EXPANSION-HEIGHTLESS-68.md): The world build stops on an expansion land record without heights next to the open sea
 - [OUTDOOR-DISABLE-NOT-HIDDEN-68](OUTDOOR-DISABLE-NOT-HIDDEN-68.md): Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light
+- [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md): In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full
 - [WORLD-REGION-NAMES-VF-ONLY-64](WORLD-REGION-NAMES-VF-ONLY-64.md): The open-world region directory accepts only Vvardenfell region names
 - [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): The in-game world map covers Vvardenfell only
 

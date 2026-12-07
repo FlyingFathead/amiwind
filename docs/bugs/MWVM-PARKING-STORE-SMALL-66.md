@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 13 November 2026, in v0.0.66-dev2 |
+| Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
+| Last checked | 16 November 2026, in v0.0.66-dev11, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.66-dev11 (5 releases); the last look: a sighting, 16 November 2026. Its last fix step: fixed in source, v0.0.71 (5fadedf2), 4 December 2026. |
+| Filed | By someone not recorded, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | Not closed |
 | Where | engine/aga/src/aw_mwvm.h:18-19 (the locals parking store) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 November 2026, in v0.0.66-dev2 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.66-dev2 (last seen) |
 | Severity | high: Once it is full, an object's script values are lost when its map unloads, with one warning per session: quest and object state silently reset |
 | Family | Engine table limits (`engine-limits`) |
+| Feature | Inventory (`inventory`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine d76e0b9 |
 | CHIM engine version | none: legacy engine |
@@ -28,6 +35,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | shipped | the v0.0.66-dev12 snapshot build | v0.0.66-dev12 (ac37e80b, build 2026_11_16_v0.0.66-dev12_full-v0.0.66-dev12_ac37e80) | 2026-11-16 | the delivered build holds the commit; the script engine's tables are sized by the build | the store that parks the script values of unloaded maps is sized from the game files in that snapshot; the in-game check on the maps with the most scripted objects is still owed |
 | fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-04 | gate 15001 | the item that carried the fix is finished |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-13 | v0.0.66-dev2 | noticed | source | - | - | - | review | - |
+| 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | someone not recorded | - |
+| 2026-11-16 | v0.0.66-dev11 | seen again | - | - | - | - | - | counted: 3,496 objects with 10,499 values plus carried, levelled and copies; fixed in source, the store sized by the build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -68,6 +83,7 @@ Family: Engine table limits (`engine-limits`). Fixed engine tables (models, enti
 - [ENTITY-DIAGNOSTIC-009](ENTITY-DIAGNOSTIC-009.md): Entity-exhaustion warning reports the high-water count as live slots
 - [ENTITY-EXHAUSTION-007](ENTITY-EXHAUSTION-007.md): Entity slot exhaustion terminated the game with Sys_Error
 - [ERICW-TEXINFO-SIGNED-31](ERICW-TEXINFO-SIGNED-31.md): ericw vis crashes and ericw light leaves faces unlit above texinfo 32,767
+- [FENCE-LIST-FULL-ROOM-FACES-SOLID-72](FENCE-LIST-FULL-ROOM-FACES-SOLID-72.md): In rooms with more than 384 see-through faces in view, the faces past the engine's per-frame list are drawn solid, their holes black: a Vivec Canalworks waterfall sheet shows as a black panel
 - [FLAMES-CAP-31](FLAMES-CAP-31.md): Static flames above 128 per map are silently dropped
 - [FLORA-ENTITY-001](FLORA-ENTITY-001.md): Dense vegetation exceeds the per-map entity reserve
 - [FLORA-RESERVE-002](FLORA-RESERVE-002.md): Two world flora maps exceed storage and clipnode reserves
@@ -84,6 +100,7 @@ Family: Engine table limits (`engine-limits`). Fixed engine tables (models, enti
 - [MWVM-INSTANCES-256-66](MWVM-INSTANCES-256-66.md): At most 256 scripted objects run per loaded map: a map with more leaves the rest without their scripts
 - [MWVM-PLACE-COPIES-FOUR-66](MWVM-PLACE-COPIES-FOUR-66.md): The script engine plans 4 live copies per scripted Place row in one map, and a fifth copy is refused
 - [NET-VIVEC-ENTITY-PACKET-OVERFLOW-66](NET-VIVEC-ENTITY-PACKET-OVERFLOW-66.md): In Vivec the server's entity update overflows the client datagram every frame: packet overflow printed 1,938 times during one 45-second stay
+- [REDUCE-CEILING-GL-HEADER-LIMIT-72](REDUCE-CEILING-GL-HEADER-LIMIT-72.md): The actor model reduction's upper search limit of 2,048 triangles, described as the engine's limit, comes from a renderer header the engine does not build; the engine allows any triangle count on at most 2,000 stored vertices
 - [RENDER-SURFACE-OVERFLOW-SILENT-36](RENDER-SURFACE-OVERFLOW-SILENT-36.md): Faces past r_maxsurfs (12,288) or edges past r_maxedges (24,576) are dropped without a warning: Vivec views send up to 37,112 placement faces
 - [RENDER-VISEDICTS-OVERFLOW-32](RENDER-VISEDICTS-OVERFLOW-32.md): Entities beyond MAX_VISEDICTS (1,112) are dropped silently
 - [SAVE-ACTOR-ROWS-256-66](SAVE-ACTOR-ROWS-256-66.md): The save keeps at most 256 saved actor rows: at the 256th row the capture stops and the rest of that place's NPCs (their greetings, place and health) are left out of the save without a word; only NPCs were looked at

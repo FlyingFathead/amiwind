@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 31 October 2026, in v0.0.57 |
+| Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
+| Last checked | 31 October 2026, in v0.0.57, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.57 (14 releases); the last look: first noticed, 31 October 2026. |
+| Filed | By someone not recorded, on 31 October 2026, time not recorded, in v0.0.58-dev2 |
+| Closed | Not closed |
 | Where | aw_anim.c AW_VoiceSay (attack, hit, flee, idle only); no trespass or theft event |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 31 October 2026, in v0.0.57 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.57 (last seen) |
 | Severity | medium: Two of the original's voice moments are never heard: a home owner's 'get out' and a witness's thief shout |
 | Family | Music and sound (`audio`) |
+| Feature | Voices (`voices`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 21b4f28 |
 | CHIM engine version | none: legacy engine |

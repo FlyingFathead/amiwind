@@ -235,5 +235,53 @@ class PlacedOriginNative(unittest.TestCase):
                                              cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all'])
 
 
+class RoomListTests(unittest.TestCase):
+    """FENCE-LIST-FULL-ROOM-FACES-SOLID-72: the per-frame see-through list keeps 384 faces outdoors and grows on demand in
+    a CHIM room. Before, a busy room's faces past the 384th were drawn solid with their holes black (the Foreign Quarter
+    Canalworks' last waterfall sheet). The room's end releases it, before the next room loads."""
+
+    def test_the_list_grows_only_in_a_room_and_goes_with_the_room(self):
+        draw = (SRC / 'd_fence.c').read_text(encoding='utf-8')
+        self.assertIn('#define AW_FENCE_FACES\t384', draw)
+        self.assertIn('#define AW_FENCE_ROOM_FACES\t6144', draw)
+        add = draw[draw.index('int R_FenceAdd (msurface_t *surf, entity_t *ent)\n{'):]
+        add = add[:add.index('\n}\n')]
+        self.assertIn('if (fence_count >= AW_FENCE_FACES && (!ChimRoom_Active () || (fence_count >= fence_cap && '
+                      '!FenceGrow ())))\n\t\treturn 0;', add)
+        grow = draw[draw.index('static int FenceGrow (void)'):]
+        grow = grow[:grow.index('\n}\n')]
+        # the checked allocator (it says no instead of trapping), and a refusal is not tried again in that room
+        self.assertIn('AW_TryMalloc (', grow)
+        self.assertIn('fence_refused = 1;', grow)
+        init = draw[draw.index('void D_FenceInit (void)'):]
+        self.assertIn('chim_room_end_hook = D_FenceRelease;', init[:init.index('\n}\n')])
+        # the declared worst case (tools/resident_registry.py, the growing group)
+        self.assertRegex(draw, r'AW_RESIDENT_GROWS\("[^"]*FENCE-LIST-FULL-ROOM-FACES-SOLID-72[^"]*",AW_FENCE_ROOM_FACES,'
+                               r'AW_FENCE_FACE_BYTES\);')
+        room = (SRC / 'chim/chim_room.c').read_text(encoding='utf-8')
+        end = room[room.index('void ChimRoom_End (void)\n{'):]
+        end = end[:end.index('\n}\n')]
+        self.assertLess(end.index('chim_room_end_hook ();'), end.index('memset (&room, 0, sizeof(room));'))
+        # every room load starts with ChimRoom_End, so the list is released before the next room loads
+        load = room[room.index('static int RoomLoad (const char *name)\n{'):]
+        self.assertLess(load.index('ChimRoom_End ();'), load.index('ChimFormat_RoomNameValid (name)'))
+        # chim.h is the world's build key: the hook is declared in chim_room.c and d_fence.c, not there
+        self.assertNotIn('chim_room_end_hook', (SRC / 'chim/chim.h').read_text(encoding='utf-8'))
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run in Docker')
+@unittest.skipUnless(shutil.which('cc'), 'requires a C compiler')
+class RoomListNative(unittest.TestCase):
+    """The real list (tests/aga_fence_room_list_test.c): in a room 600 faces are listed and the last drawn where it
+    stands (before: the 385th on refused and drawn solid), up to 6,144; outdoors 384; a refused growth keeps the 384, is
+    said once and tried again in the next room; the room's end releases the list (malloc wrapped to count and refuse)."""
+
+    def test_a_rooms_see_through_faces_past_384_are_listed_and_drawn(self):
+        import test_aga_native_source as native
+        native.NativeSourceTests.compile_run(self, 'aga_fence_room_list_test.c', [SRC / 'd_fence.c', SRC / 'mathlib.c'],
+                                             cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all',
+                                                     '-Wl,--wrap=malloc'])
+
+
 if __name__ == '__main__':
     unittest.main()

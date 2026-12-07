@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 28 November 2026, in v0.0.69-dev8 |
+| Status | Open, since 28 November 2026, in v0.0.69-dev8 |
+| Last checked | 28 November 2026, in v0.0.69-dev8, a report (time not recorded) |
+| Status reason | Fixed in source in v0.0.69-dev9 (381a2f19), 28 November 2026; not in a release yet. |
+| Filed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.69-dev9 |
+| Closed | Not closed |
 | Where | fights of bow, crossbow and thrown fighters placed in the world |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 28 November 2026, in v0.0.69-dev8 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev8 (last seen) |
 | Severity | low: a script's or the console's change to an archer's rounds during a fight has no effect |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | v0.0.69-dev8 |
 | From commit | source 2aa7b52, engine 2aa7b52, CHIM world 2aa7b52 |
 | CHIM engine version | CHIM 0.2.2, engine 2aa7b52, world format 0.11 |

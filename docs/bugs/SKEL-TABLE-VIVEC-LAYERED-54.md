@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 27 October 2026, in v0.0.54-dev1 |
+| Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
+| Last checked | 27 October 2026, in v0.0.54-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.54-dev1 (17 releases); the last look: first noticed, 27 October 2026. |
+| Filed | By the developer, on 28 October 2026, time not recorded, in v0.0.54 |
+| Closed | Not closed |
 | Where | the skeletal animation tables of the Vivec model; table assembly in the actor build |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 October 2026, in v0.0.54-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.54-dev1 (last seen) |
 | Severity | low: About 684 KB of room RAM for one actor; the output is right. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Animation (`animation`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine be93bf6 |
 | CHIM engine version | none: legacy engine |

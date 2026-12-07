@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 29 September 2026, in v0.0.23-dev2 |
+| Status | Fixed, since 17 November 2026, in v0.0.66 |
+| Last checked | 29 September 2026, in v0.0.23-dev2, a report (time not recorded) |
+| Status reason | The fix is confirmed: accepted by the maintainer in v0.0.23-dev3. |
+| Filed | By the maintainer, on 17 November 2026, time not recorded, in v0.0.66 |
+| Closed | By someone not recorded, on 17 November 2026, time not recorded, in v0.0.66; approved by the maintainer; fixed |
 | Where | Seyda Neen: the port rock |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 29 September 2026, in v0.0.23-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.23-dev3 |

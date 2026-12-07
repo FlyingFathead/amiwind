@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 24 October 2026, in v0.0.50-dev |
+| Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
+| Last checked | 3 November 2026 12:44 UTC, in v0.0.59-dev6, a report |
+| Status reason | Not seen or checked since v0.0.59-dev6 (12 releases); the last look: a sighting, 3 November 2026. |
+| Filed | By the maintainer, on 24 October 2026, time not recorded, in v0.0.50 |
+| Closed | Not closed |
 | Where | tools/build_aga.py image finalize: layout plan and partitions, _write_layout_task (2 units) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 24 October 2026, in v0.0.50-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.50-dev (last seen) |
 | Severity | medium: Three of the 21 minutes of a version-only build on under two cores |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | 2026_10_24_v0.0.50-dev2_dev2-proof_57608fff |
 | From commit | source 57608ff, engine 57608ff, CHIM world 57608ff |
 | CHIM engine version | CHIM 0.2.2, engine 57608ff, world format 0.12 |
@@ -31,6 +38,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-24 | v0.0.50 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-24 | v0.0.50-dev | noticed | 2026_10_24_v0.0.50-dev2_dev2-proof_57608fff | - | - | - | maintainer | - |
+| 2026-10-25 09:25 +0200 | v0.0.51-dev3 | seen again | - | - | - | - | - | dev3: layout plan and partitions 1m23s at 1.53 of 24 cores, partitions 1m18s at 1.57; image under half its cores 5 times |
+| 2026-10-30 11:55 +0200 | v0.0.57-dev1 | seen again | - | - | - | - | - | v0.0.57-dev2 full build: the image layout write (_write_layout_task) ran on 2 usable cores and took 120 s with the same 2 units (was 64 s); the perf guard failed on it |
+| 2026-11-03 12:44 +0000 | v0.0.59-dev6 | seen again | - | - | - | - | - | v0.0.59-dev6 full build (2026_11_03_v0.0.59-dev6_full-v0.0.59-dev6_7973537): the perf guard failed the image's parallel layout write, 104 s for the same 2 units against 56 s before (+88 %), on 1.52 cores; two gates and emulator sessions ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -132,6 +149,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [BUILD-OUTPUTS-NOT-REPRODUCIBLE-33](BUILD-OUTPUTS-NOT-REPRODUCIBLE-33.md): A stage that runs again never matches its old outputs (tool logs, timings, run paths), so every stage after it is rebuilt
 - [BUILD-PASS-KEY-OVERBROAD-36](BUILD-PASS-KEY-OVERBROAD-36.md): Image-pass and unit cache keys changed with code no pass runs: a new function in a shared module and edits to the cache's own key code rekeyed every character head preview twice (Vivec stage A try2 and try3: 275 of 275 recomputed)
 - [BUILD-PASS-KEY-RULE-NO-CARRYOVER-36](BUILD-PASS-KEY-RULE-NO-CARRYOVER-36.md): A pass key rule change carried no entries written by older trees: dev4 recomputed 2,372 optimizer maps and the exterior sky maps with code and outputs identical to dev3
+- [BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72](BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72.md): The player-view stage writes an outer-hull folder outside its declared paths, so a later build cannot reuse its stored output
 - [BUILD-POOL-APPLY-READ-MISS-35](BUILD-POOL-APPLY-READ-MISS-35.md): In a pool-mode build every reused stage was refused as the next reuse source: the reuse step's read of tools/storage_pool.py counted as a stage input
 - [BUILD-POOL-ARG-UNFINGERPRINTED-35](BUILD-POOL-ARG-UNFINGERPRINTED-35.md): The balmora stage was never reusable once the shared storage pool grew past 512 MiB: its --npc-model-pool folder was hashed as an input
 - [BUILD-POOL-READONLY-SCENE-WRITE-35](BUILD-POOL-READONLY-SCENE-WRITE-35.md): A pool-mode resume failed in 17 s: npcs could not rewrite its copy of seyda.bsp (copytree kept the pool's read-only mode)

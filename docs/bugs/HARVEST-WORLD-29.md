@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | unknown, in v0.0.29-dev4 |
+| Status | Unknown (stale), in v0.0.32 (date not recorded) |
+| Last checked | date not recorded, in v0.0.29-dev4, a report |
+| Status reason | Not seen or checked since v0.0.29-dev4 (42 releases); the last look: first noticed, date not recorded. |
+| Filed | By the developer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | Mushroom placement and picking across world maps |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | unknown, in v0.0.29-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.29-dev4, v0.0.30-rc1 (last seen) |
 | Severity | medium: Worldwide harvest incomplete: 43 maps withheld; picking works where admitted. |
 | Family | Harvestable plants (`harvest`) |
+| Feature | Plants, ores and other harvested containers (`organic-containers`) |
 
 <!-- END GENERATED FACTS -->
 

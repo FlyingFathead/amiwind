@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 20 November 2026 11:18 UTC, in v0.0.67, a report |
+| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a sighting, 20 November 2026. |
+| Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | the gate Ex_MH_Pav_Gate_Door (reference 4219376) in the door bank of Godsreach's southern frame; the player arriving from the Plaza stands in the northern frame |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | high: the way back from Godsreach to the Plaza does not open for a player who arrived through it; the district's other gate and its house doors are not affected by this |
 | Family | Town and interior import (`town-import`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | 2026_11_18_v0.0.67-dev2_full-mournhold-module-test3_104174c |
 | From commit | source and engine 104174c |
 | CHIM engine version | none: legacy engine |
@@ -31,6 +38,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-18 | v0.0.67-dev2 | noticed | 2026_11_18_v0.0.67-dev2_full-mournhold-module-test3_104174c | - | - | - | test | - |
+| 2026-11-19 | v0.0.67-dev3 | filed | - | - | - | - | a build check | - |
+| 2026-11-19 11:35 +0200 | v0.0.67-dev3 | seen again | - | - | - | - | - | Seen again on the third development snapshot of v0.0.67: from Godsreach's arrival the gate to Plaza Brindisi Dorom, a few steps away across the district's inner cell border, cannot be used; the use key finds no door and nothing loads. |
+| 2026-11-20 13:18 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen in play on the release image 2b086671 on 19 November 2026: the gate of Godsreach to the Plaza is found by the use key and its arrival is placed on the floor. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

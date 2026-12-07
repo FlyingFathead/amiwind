@@ -1,3 +1,4 @@
+import os
 import struct
 import tempfile
 import unittest
@@ -318,6 +319,219 @@ class GuardBaseReproductionTests(unittest.TestCase):
              mock.patch.dict('os.environ', {'AMIWIND_NPC_HEAD_REDUCER': 'locked'}):
             with self.assertRaisesRegex(guard.BaseNotReproduced, 'over the alias vertex budget'):
                 guard._reproduce_base([], [], {}, b'', 2, faces, uv, original, np.ones(3), np.zeros(3), {'id': 'todd'})
+
+    def fake_bake(self, match=None, error=None, small=192):
+        """A bake whose candidate MATCH (reducer, budget) reproduces the model, ERROR raises a body check, SMALL is
+        too small for the shapes; every other candidate bakes different faces."""
+        import os
+        faces, uv, _ = self.arrays()
+        def bake(shapes, materials, textures, palette, budget, reference_frames):
+            candidate = (os.environ.get('AMIWIND_NPC_HEAD_REDUCER'), budget)
+            if candidate == error:
+                raise ValueError('NPC body check: thin limb part 6')
+            if budget == small:
+                raise ValueError('Too many separate shapes for budget')
+            if candidate == match:
+                return np.zeros((4, 3, 3)), faces, uv, None
+            return np.zeros((4, 3, 3)), faces + 1, uv, None
+        return bake
+
+    def verdicts(self, bake, order):
+        """Each candidate baked on its own (_candidate), in ORDER (candidate numbers), as the pool units finish."""
+        from unittest import mock
+        import prepare_guard_torches as guard
+        faces, uv, original = self.arrays()
+        made = {}
+        with mock.patch('npc_geometry.bake', side_effect=bake), \
+             mock.patch.dict('os.environ', {'AMIWIND_NPC_HEAD_REDUCER': 'locked'}):
+            for number in order:
+                reducer, budget = guard.candidates()[number]
+                try:
+                    made[number] = guard._candidate([], [], {}, b'', 2, faces, uv, original, np.ones(3), np.zeros(3),
+                                                    reducer, budget)
+                except Exception as error:  # noqa: BLE001 - as _try_candidate hands it back
+                    made[number] = {'error': error}
+                self.assertEqual(os.environ['AMIWIND_NPC_HEAD_REDUCER'], 'locked')
+        return made
+
+    def judged(self, bake, verdicts=None):
+        """_reproduce_base's outcome: ('match', proof) or ('error', its type and text)."""
+        from unittest import mock
+        import prepare_guard_torches as guard
+        faces, uv, original = self.arrays()
+        with mock.patch('npc_geometry.bake', side_effect=bake), \
+             mock.patch.dict('os.environ', {'AMIWIND_NPC_HEAD_REDUCER': 'locked'}):
+            try:
+                return 'match', guard._reproduce_base([], [], {}, b'', 2, faces, uv, original, np.ones(3), np.zeros(3),
+                                                      {'id': 'imperial guard'}, verdicts)[1]
+            except ValueError as error:
+                return 'error', type(error).__name__, str(error)
+
+    def test_candidates_baked_apart_judge_as_the_serial_bakes(self):
+        """IMAGE-GUARD-TORCHES-SLOW-66: the candidates of a guard bake as units of their own and finish in any order;
+        judged in candidate order they give what the bakes one after the other gave: the first match, an error only
+        when no candidate before it matched, else the same 'does not reproduce' text."""
+        import prepare_guard_torches as guard
+        import os
+        self.assertEqual(len(guard.candidates()), 10)
+        backwards = list(range(9, -1, -1))
+        for match, error in ((('default', 384), None),               # a match after nine candidates
+                             (('locked', 384), ('locked', 480)),     # an error before the match: raised
+                             (('locked', 480), ('default', 320)),    # an error after the match: never judged
+                             (None, ('default', 256)),               # no match, then an error: raised
+                             (None, None)):                          # nothing reproduces it: skipped
+            bake = self.fake_bake(match, error)
+            serial = self.judged(bake)
+            self.assertEqual(self.judged(bake, self.verdicts(bake, backwards)), serial, (match, error))
+            self.assertEqual(self.judged(bake, self.verdicts(bake, range(10))), serial, (match, error))
+        self.assertEqual(self.judged(self.fake_bake(None, None))[1], 'BaseNotReproduced')
+        self.assertIn('locked/480: faces or UV differ; locked/384', self.judged(self.fake_bake(None, None))[2])
+        self.assertEqual(self.judged(self.fake_bake(None, ('locked', 480)))[2], 'NPC body check: thin limb part 6')
+        from unittest import mock
+        with mock.patch.dict('os.environ', {'AMIWIND_NPC_HEAD_REDUCER': 'default'}):
+            self.assertEqual(guard.candidates(), [('default', b) for b in guard.BUDGETS])
+            self.assertEqual(os.environ['AMIWIND_NPC_HEAD_REDUCER'], 'default')
+
+    def plan_order(self, guards, jobs, verdict):
+        """Run a CandidatePlan to its end as the map does: every unit handed out is answered, in hand-out order.
+        Returns the units in the order they were handed out and the most out at once."""
+        from guard_candidates import CandidatePlan
+        plan = CandidatePlan(guards, 10, jobs)
+        handed, waiting, most = [], [], 0
+        waiting.extend(plan.take())
+        handed.extend(waiting)
+        while waiting and not plan.done():
+            most = max(most, len(waiting))
+            unit = waiting.pop(0)
+            plan.answer(unit[0], unit[1], verdict(*unit))
+            more = plan.take()
+            handed.extend(more)
+            waiting.extend(more)
+        return handed, most, plan
+
+    def test_candidate_plan_uses_the_cores_and_keeps_the_serial_order_on_one(self):
+        """IMAGE-GUARD-TORCHES-SLOW-66 (v0.0.72-dev6: six guards on six of 24 cores, each guard's ten candidate bakes
+        one after the other): every candidate is a unit; with one worker the order is the serial one."""
+        def verdict(guard, number):
+            if guard == 1 and number == 2:
+                return {'positions': None, 'steps': (0, 0)}
+            return {'tried': 'x'}
+        handed, most, plan = self.plan_order([0, 1, 2], 1, verdict)
+        self.assertEqual(handed, [(0, n) for n in range(10)] + [(1, 0), (1, 1), (1, 2)] + [(2, n) for n in range(10)])
+        self.assertEqual(most, 1)
+        # six guards, 24 workers: 24 units out at once, four of each guard, each guard's in candidate order
+        import guard_candidates as guard
+        first = guard.CandidatePlan(range(6), 10, 24).take()
+        self.assertEqual(len(first), 24)
+        for g in range(6):
+            self.assertEqual([n for h, n in first if h == g], [0, 1, 2, 3])
+        handed, most, plan = self.plan_order(list(range(6)), 24, verdict)
+        self.assertEqual(most, 24)
+        self.assertEqual(len(handed), len(set(handed)))
+        self.assertEqual(len([u for u in handed if u[0] != 1]), 50)
+        # guard 1 matched at its third candidate: no candidate of it handed out after that (those out already were)
+        self.assertLess(len([u for u in handed if u[0] == 1]), 10)
+        self.assertEqual(guard.decided(plan.verdicts[1], 10), 2)
+        self.assertEqual(plan.wanted(), list(range(6)))
+
+    def test_candidate_plan_fails_fast_at_the_first_guard_decided_by_an_error(self):
+        """The guards one after the other stopped at the first guard whose candidate raised: the guards after it
+        get no more units, the plan ends when every guard before it is decided, and prepare finishes only up to it."""
+        def verdict(guard, number):
+            if guard == 1 and number == 3:
+                return {'error': ValueError('NPC body check')}
+            return {'tried': 'x'}
+        handed, most, plan = self.plan_order([0, 1, 2], 1, verdict)
+        self.assertEqual(handed, [(0, n) for n in range(10)] + [(1, n) for n in range(4)])
+        self.assertEqual(plan.failing(), 1)
+        self.assertEqual(plan.wanted(), [0, 1])
+        import guard_candidates as guard
+        handed, most, plan = self.plan_order([0, 1, 2], 8, verdict)
+        self.assertTrue(plan.done())
+        self.assertEqual(plan.failing(), 1)
+        self.assertEqual(guard.decided(plan.verdicts[1], 10), 3)
+        self.assertEqual(guard.decided(plan.verdicts[0], 10), 10)
+        self.assertLess(len([u for u in handed if u[0] == 2]), 10)
+
+    def test_candidate_verdicts_runs_the_plan_on_the_map(self):
+        """prepare's candidate section on one worker (in this process): the units the plan hands out, each answered
+        by _try_candidate, the guards to finish up to the failing one."""
+        from unittest import mock
+        import prepare_guard_torches as guard
+        calls = []
+        def fake(unit):
+            calls.append(unit[:2])
+            self.assertIsNone(unit[2][6])        # no cache handle in a unit
+            return {'error': ValueError('x')} if unit[:2] == (1, 0) else {'tried': 'y'}
+        tasks = [('data', 'id1', {'base_model': 'progs/np_%d.mdl' % i}, {}, 'mesh', b'', object()) for i in range(3)]
+        with mock.patch.object(guard, '_try_candidate', fake), \
+             mock.patch.dict('os.environ', {'AMIWIND_NPC_HEAD_REDUCER': 'locked'}):
+            verdicts, finish = guard.candidate_verdicts(tasks, [0, 1, 2], 1)
+        self.assertEqual(calls, [(0, n) for n in range(10)] + [(1, 0)])
+        self.assertEqual(finish, [0, 1])
+        self.assertEqual(len(verdicts[0]), 10)
+        self.assertEqual(verdicts[2], {})
+
+    def test_a_guard_none_of_whose_candidates_reproduces_it_is_skipped_without_posing(self):
+        """_convert_guard with the verdicts made beside it: the same skip text as the bakes one after the other, and
+        no second pose (the game data is not read: this data folder does not exist)."""
+        from unittest import mock
+        import prepare_guard_torches as guard
+        bake = self.fake_bake(None, None)
+        verdicts = self.verdicts(bake, range(10))
+        with tempfile.TemporaryDirectory() as folder, \
+             mock.patch.dict('os.environ', {'AMIWIND_NPC_HEAD_REDUCER': 'locked'}):
+            (Path(folder) / 'progs').mkdir()
+            (Path(folder) / 'progs' / 'np_dock.mdl').write_bytes(b'not read as a model')
+            task = (folder + '/no-data', folder, {'base_model': 'progs/np_dock.mdl'}, {'id': 'imperial guard'},
+                    'mesh', bytes(768), None)
+            result = guard._convert_guard(task, verdicts)
+        serial = self.judged(bake)
+        self.assertEqual(serial[1], 'BaseNotReproduced')
+        self.assertEqual(result, {'skipped': serial[2], 'reused': False})
+
+    def test_the_guard_keys_cover_the_candidate_worker(self):
+        """The guard cache and the skip verdicts are keyed on the code the result comes from; the candidate units
+        run _try_candidate, so its code is in the keys, and its reach is known (not the whole file)."""
+        import prepare_guard_torches as guard
+        import build_cache
+        self.assertEqual([name for _, name in guard.guard_code()], ['_convert_guard', '_try_candidate'])
+        index = build_cache.SourceIndex()
+        for _, function in guard.guard_code():
+            value, files, uncertain = index.entry_digest(Path(guard.__file__), function)
+            self.assertFalse(uncertain, function)
+        units = index.entry_units(Path(guard.__file__), '_try_candidate')[3]
+        self.assertIn('_candidate', units.get('tools/prepare_guard_torches.py', set()))
+        # the skip verdicts' opener names that code literally, so the reuse check reads its key without running it
+        import reuse_all
+        rows = [row for row in reuse_all.unit_cache_openers(Path(guard.__file__).resolve().parents[1])
+                if row['module'] == 'tools/prepare_guard_torches.py']
+        self.assertEqual(len(rows), 1, rows)
+        self.assertEqual([(Path(script).name, name) for script, name in rows[0]['scripts']],
+                         [(Path(script).name, name) for script, name in guard.guard_code()])
+
+    def test_the_split_leaves_the_keys_of_the_other_importers_alone(self):
+        """The player-view bodies (and the inventory poses) import the guard torch module for its torch equipment, so
+        its import-time code is part of their unit keys (UNIT-KEY-WHOLE-FILE-63): the split's plan and its module
+        constants stay out of it (tools/guard_candidates.py, guard_code(), literal tables), and those keys reach none
+        of the split's code."""
+        import prepare_guard_torches as guard
+        import build_cache
+        import pass_cache
+        root = Path(guard.__file__).resolve().parents[1]
+        index = build_cache.SourceIndex(root, top_format=pass_cache.PASS_KEY_FORM)
+        top = index._module_symbols('tools/prepare_guard_torches.py')['texts'][build_cache.TOP_TEXT[pass_cache.PASS_KEY_FORM]]
+        for name in ('CandidatePlan', 'guard_code', 'BUDGETS', '_POSES', 'CANDIDATE_INPUTS', '_try_candidate'):
+            self.assertNotIn(name, top)
+        split = {'_try_candidate', '_candidate', 'candidate_verdicts', '_held_pose', 'candidates', 'guard_code',
+                 '_convert_guard', '_reproduce_base', '_finish_guard', '_cached_guard'}
+        for module, function in (('prepare_player_view.py', 'bake_unit'), ('player_inventory_pose.py', 'bake_body')):
+            python, data, uncertain, units = index.entry_units(root / 'tools' / module, function)
+            self.assertFalse(uncertain, function)
+            self.assertNotIn('tools/guard_candidates.py', set(python), function)
+            self.assertEqual(set(units.get('tools/prepare_guard_torches.py', ())) & split, set(), function)
+        python, data, uncertain, units = index.entry_units(root / 'tools' / 'prepare_player_view.py', 'bake_unit')
+        self.assertIn('_equipment', units.get('tools/prepare_guard_torches.py', ()))     # it does reach the module
 
     def test_one_step_rounding_counts_as_reproduced_more_does_not(self):
         """v0.0.44-dev1: the boat guard's rebuild was 8 of 85,050 coordinates one quantisation step off."""

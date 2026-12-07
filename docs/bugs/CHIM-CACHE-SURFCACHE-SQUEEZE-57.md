@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | gate:4723 |
-| First noticed | 30 October 2026, in v0.0.57-dev2 |
+| Status | Fixed, since 31 October 2026, in v0.0.57 |
+| Last checked | 30 October 2026, in v0.0.57-dev2, a report (time not recorded) |
+| Status reason | Fixed in v0.0.57-dev4; no check of the fix is recorded. |
+| Filed | By a build check, on 31 October 2026, time not recorded, in v0.0.57 |
+| Closed | By someone not recorded, on 31 October 2026, time not recorded, in v0.0.57; the maintainer's approval not recorded; fixed |
 | Where | engine start-up memory: vid_amiga.c surface cache, chim/chim_world.c automatic CHIM cache |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 30 October 2026, in v0.0.57-dev2 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.57-dev4 |

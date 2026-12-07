@@ -4,20 +4,35 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 6 October 2026, in v0.0.29-rc2 |
+| Status | Unknown (stale), in v0.0.36 (date not recorded) |
+| Last checked | 10 October 2026, in v0.0.33, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.33 (38 releases); the last look: a sighting, 10 October 2026. |
+| Filed | By the maintainer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | Bitter Coast cluster 266620-266622 (map vf0850 and its neighbours); aw_harvest_runtime.c target() |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 6 October 2026, in v0.0.29-rc2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.29-rc2, v0.0.33 (last seen) |
 | Severity | medium: Placed mushrooms that are drawn cannot be picked: 51 of 934 plants island-wide |
 | Family | Harvestable plants (`harvest`) |
+| Feature | Plants, ores and other harvested containers (`organic-containers`) |
 
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-06 | v0.0.29-rc2 | noticed | - | - | - | - | maintainer | - |
+| 2026-10-10 | v0.0.33 | seen again | - | - | - | - | - | HARVEST-BITTERCOAST-29 and HARVEST-PLANTS-IN-COLLISION-33: HARVEST-BITTERCOAST-29: seen again in v0.0.33 at the same Bitter Coast cluster. |
+| unknown | unknown | filed | - | - | - | - | the maintainer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

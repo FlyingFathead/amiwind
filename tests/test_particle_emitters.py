@@ -78,6 +78,62 @@ class SmokeTableTests(unittest.TestCase):
         self.assertEqual(shown, sorted(shown, reverse=True))      # each frame keeps fewer texels: the puff thins
 
 
+def _puff_frames(top, texture='tx_test_puff'):
+    """The frames smoke_sprite makes of a round puff whose alpha is TOP over its core and falls to 0 at its rim, and the
+    resized texture's (indices, alpha) beside them (the core keeps TOP after the resize)."""
+    from PIL import Image
+    import io
+    import particle_emitters as P
+    image = Image.new('RGBA', (64, 64), (200, 200, 200, 0))
+    for x in range(64):
+        for y in range(64):
+            d = ((x - 32) ** 2 + (y - 32) ** 2) ** .5
+            image.putpixel((x, y), (180, 180, 180, top if d < 6 else max(0, int(top * (1 - (d - 6) / 26)))))
+    buf = io.BytesIO(); image.save(buf, 'TGA')
+    palette = bytes(v for i in range(256) for v in (i, i, i))
+    with tempfile.TemporaryDirectory() as scratch:
+        (Path(scratch) / 'Textures').mkdir()
+        (Path(scratch) / 'Textures' / (texture + '.tga')).write_bytes(buf.getvalue())
+        raw = P.smoke_sprite(scratch, palette, texture=texture)
+    size = P.SMOKE_SPRITE_SIZE
+    small = image.resize((size, size), Image.Resampling.BOX)
+    pal = Image.new('P', (1, 1)); pal.putpalette(palette)
+    indices = small.convert('RGB').quantize(palette=pal, dither=Image.Dither.NONE).tobytes()
+    frames = [raw[36 + k * (20 + size * size) + 20:36 + (k + 1) * (20 + size * size)]
+              for k in range(P.SMOKE_SPRITE_FRAMES)]
+    return frames, indices, small.tobytes()[3::4]
+
+
+class PuffFramesTests(unittest.TestCase):
+    """PUFF-FRAMES-PAST-TEXTURE-ALPHA-72: the puff's frames thin by shares of the texture's own most opaque texel. The
+    game's steam texture tops out at alpha 68 and its smoke texture at 119; with the fixed cuts (40, 90, 140, 190) the
+    steam kept texels in its first frame only and the smoke in its first two, so a puff vanished part way up."""
+
+    def test_a_faint_texture_keeps_texels_in_every_frame_and_thins(self):
+        for top in (68, 119):
+            frames, _, alpha = _puff_frames(top)
+            self.assertEqual(max(alpha), top)
+            shown = [sum(1 for b in f if b != 255) for f in frames]
+            self.assertTrue(all(n > 0 for n in shown), 'a frame without a texel at a texture top of %d: %s' % (top, shown))
+            self.assertEqual(shown, sorted(shown, reverse=True))
+            self.assertGreater(shown[0], shown[-1])
+
+    def test_a_texture_reaching_255_keeps_the_frames_of_before(self):
+        import particle_emitters as P
+        frames, indices, alpha = _puff_frames(255)
+        self.assertEqual(max(alpha), 255)
+        for cut, got in zip(P.SMOKE_SPRITE_CUTS, frames):     # the fixed cuts of before, as alphas
+            self.assertEqual(got, bytes(i if a > cut and i != 255 else 255 for i, a in zip(indices, alpha)))
+
+    def test_the_cuts_follow_the_texture_top(self):
+        import particle_emitters as P
+        frames, indices, alpha = _puff_frames(68)
+        top = max(alpha)
+        for share, got in zip(P.SMOKE_SPRITE_CUTS, frames):
+            cut = share * top / 255.0
+            self.assertEqual(got, bytes(i if a > cut and i != 255 else 255 for i, a in zip(indices, alpha)))
+
+
 class AtmosWiringTests(unittest.TestCase):
     def test_engine_wiring(self):
         atmos = code('aw_atmos.c')

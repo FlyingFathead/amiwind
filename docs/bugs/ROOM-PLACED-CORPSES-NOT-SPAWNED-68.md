@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 21 November 2026, in v0.0.68-dev3 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 21 November 2026, in v0.0.68-dev3, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.68-dev3 (3 releases); the last look: first noticed, 21 November 2026. |
+| Filed | By someone not recorded, on 22 November 2026, time not recorded, in v0.0.68-dev6 |
+| Closed | Not closed |
 | Where | 26 rooms of the three game files, among them Mournhold Temple: Hall of Ministry, Sotha Sil, Outer Flooded Halls, Bthuand and the Sixth House bases |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 21 November 2026, in v0.0.68-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev3 (last seen) |
 | Severity | medium: 41 bodies of the original are missing from their rooms; one of them is part of a quest stage of the Crimson Plague |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Death and bodies (`death-corpses`) |
 | Playtest version | v0.0.68-dev3 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

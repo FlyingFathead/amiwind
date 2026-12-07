@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Fixed, since 17 October 2026, in v0.0.42-dev1 |
+| Last checked | 9 October 2026, in v0.0.33-dev, a report (time not recorded) |
+| Status reason | Fixed in v0.0.34; no check of the fix is recorded. |
+| Filed | By a build check, on 9 October 2026, time not recorded, in v0.0.33 |
+| Closed | By someone not recorded, on 17 October 2026, time not recorded, in v0.0.42-dev1; the maintainer's approval not recorded; fixed |
 | Where | CHIM Balmora heap gate (tools/chim/heap.py) with the strider profile of MESH-LOD-OPEN-SEAMS-33 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.34 |

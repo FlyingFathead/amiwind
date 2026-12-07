@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 7 November 2026, in v0.0.61 |
+| Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
+| Last checked | 13 November 2026, in v0.0.66-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.66-dev2 (5 releases); the last look: a sighting, 13 November 2026. |
+| Filed | By the developer, on 7 November 2026, time not recorded, in v0.0.62-dev1 |
+| Closed | Not closed |
 | Where | Organic containers placed by the expansion masters: 731 placements (Tribunal 399, Bloodmoon 332) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 November 2026, in v0.0.61 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.61 (last seen) |
 | Severity | low: Only in the expansion areas, which the build does not convert yet |
 | Family | Harvestable plants (`harvest`) |
+| Feature | Plants, ores and other harvested containers (`organic-containers`) |
 | Playtest version | v0.0.61 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -23,6 +30,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-07 | v0.0.62-dev1 | filed | - | - | - | - | the developer | - |
+| 2026-11-07 | v0.0.61 | noticed | v0.0.61 | - | - | - | developer | - |
+| 2026-11-13 | v0.0.66-dev2 | seen again | - | - | - | - | - | Persisting with both expansions selected by default: the harvest source reads the merged master, but the harvest kinds are chosen by model name (Bitter Coast mushrooms and tree fungi), so no Tribunal or Bloodmoon plant is harvestable ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

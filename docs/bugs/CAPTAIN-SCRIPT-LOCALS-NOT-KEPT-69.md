@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 27 November 2026, in v0.0.69-dev6 |
+| Status | Open, since 27 November 2026, in v0.0.69-dev6 |
+| Last checked | 27 November 2026, in v0.0.69-dev6, a report (time not recorded) |
+| Status reason | Fixed in source in v0.0.69-dev7 (652b2bfd), 27 November 2026; not in a release yet. |
+| Filed | By a build check, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
+| Closed | Not closed |
 | Where | the opening: the Census and Excise Office, the captain (Sellus Gravius) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 November 2026, in v0.0.69-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.69-dev6 (last seen) |
 | Severity | medium: Lines of the captain's conversation that depend on whether the papers were handed over cannot tell |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | MWScript functions (`mwscript-functions`) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

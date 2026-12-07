@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 20 October 2026, in v0.0.46 |
+| Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
+| Last checked | 20 October 2026, in v0.0.46, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.46 (25 releases); the last look: first noticed, 20 October 2026. |
+| Filed | By the maintainer, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
+| Closed | Not closed |
 | Where | image boot payload id1/: progs/a_*.mdl, sound/npc and sound/pool, progs/*.spr, gallery |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 20 October 2026, in v0.0.46 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.46 (last seen) |
 | Severity | low: 25,925,758 bytes of repeats; disk only, no effect in game |
 | Family | Disk images, partitions and launchers (`disk-image-layout`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | 2026_10_20_v0.0.46_release_a3fb9b74 |
 | From commit | source a3fb9b7, engine a3fb9b7, CHIM world a3fb9b7 |
 | CHIM engine version | CHIM 0.2.1, engine a3fb9b7, world format 0.7 |

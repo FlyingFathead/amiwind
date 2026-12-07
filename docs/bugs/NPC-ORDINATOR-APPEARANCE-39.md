@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 13 October 2026, in v0.0.39-rc1 |
+| Status | Unknown (stale), since 17 October 2026, in v0.0.42 |
+| Last checked | 13 October 2026, in v0.0.39-rc2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.39-rc2 (32 releases); the last look: a sighting, 13 October 2026. |
+| Filed | By the maintainer, on 14 October 2026, time not recorded, in v0.0.39 |
+| Closed | Not closed |
 | Where | Vivec, Hlaalu Waistworks; local115,97,-73, heading031, pitch24 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 13 October 2026, in v0.0.39-rc1 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.39-rc1 (last seen) |
 | Severity | high: Visible RC1 player/NPC presentation failure reported by the maintainer. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | v0.0.39-rc1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine unknown, world format unknown |
@@ -32,6 +39,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-13 | v0.0.39-rc1 | noticed | v0.0.39-rc1 | - | - | - | maintainer | - |
+| 2026-10-13 | v0.0.39-rc1 | seen again | - | - | - | - | - | Original room records and exact package/HDF mapping verified; Ordinator is Dark Elf, not Wood Elf/Fargoth. |
+| 2026-10-13 | v0.0.39-rc2 | seen again | - | - | - | - | - | Native maintainer-pose view repeats foreground elf/background armored actor; coarse bounds choose background Ord201385. |
+| 2026-10-14 | v0.0.39 | filed | - | - | - | - | the maintainer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

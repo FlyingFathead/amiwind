@@ -93,17 +93,91 @@ class WorldUIAssetsTests(unittest.TestCase):
                + cell('Some Empty Room', 1, (9, 9, 9), 0.0)
                + cell('Seyda Neen', 0, (5, 5, 5), 1.0, -2, -9)
                + cell('Very Dense', 1, (7, 8, 9), 3.0))
-        data = interior_fog(raw)
-        self.assertEqual(data[:4], b'AWF1')
+        data = interior_fog(raw, floor_rooms=(), set_rooms={})
+        self.assertEqual(data[:4], b'AWF2')
         fog = read_interior_fog(data)
         self.assertEqual(set(fog), {'census', room_map('Arkngthand, Hall of Centrifuge'), room_map('Very Dense')})
         self.assertEqual(fog['census'][0], (1, 2, 3)); self.assertAlmostEqual(fog['census'][1], 128/255)
         self.assertEqual(fog[room_map('Arkngthand, Hall of Centrifuge')][0], (200, 120, 40))
         self.assertEqual(fog[room_map('Very Dense')][1], 1.0)           # density clamped to 1
-        names = [data[8+20*i:24+20*i] for i in range(3)]
+        names = [data[8+24*i:24+24*i] for i in range(3)]
         self.assertEqual(names, sorted(names))                        # sorted by map name
         with self.assertRaisesRegex(ValueError, 'wrong shape'):
             read_interior_fog(data[:-1])
+        # RED-TINT-FLOOR-ALL-ROOMS-72: a listed room's row carries flag 1 (the red tint keeps its floor there), at
+        # density 0 too (a row without fog); every other row flag 0. The row is the engine's (aw_fog.c AWF2, 24 bytes).
+        flagged = interior_fog(raw, floor_rooms=['arkngthand, hall of centrifuge', 'Some Empty Room'], set_rooms={})
+        rows = read_interior_fog(flagged, flags=True)
+        empty = room_map('Some Empty Room')
+        self.assertEqual({name for name, row in rows.items() if row[2] & 1},
+                         {room_map('Arkngthand, Hall of Centrifuge'), empty})
+        self.assertEqual(rows[empty], ((9, 9, 9), 0.0, 1, 0))
+        self.assertEqual(rows[room_map('Arkngthand, Hall of Centrifuge')][::2], ((200, 120, 40), 1))
+        self.assertEqual(rows['census'][2], 0)
+        self.assertEqual(len(flagged), 8 + 24*4)
+        for name, row in read_interior_fog(data, flags=True).items():   # the rows of before, flag 0
+            self.assertEqual(rows[name][:2], row[:2])
+        engine = (Path(__file__).resolve().parents[1]/'engine/aga/src/aw_fog.c').read_text(encoding='utf-8')
+        self.assertIn('#define INTERIOR_FOG_ROW2 %d' % ((len(flagged) - 8)//4), engine)
+        # The row's reserved room (a later per-room value without a new format): flag bits 1-7 and bytes 22-23 are
+        # written 0, a row with any of them set is refused, and the engine reads flag bit 0 and byte 21 alone.
+        for i in range(4):
+            row = flagged[8+24*i:32+24*i]
+            self.assertIn(row[20], (0, 1)); self.assertEqual(row[21:24], bytes(3))
+        first = 8 + 24*[data[8+24*i:24+24*i].rstrip(b'\0') for i in range(3)].index(b'census')
+        for at, value in ((20, 2), (20, 0x81), (20, 0x80), (22, 0x40), (23, 0xFF), (22, 1)):
+            bad = bytearray(data); bad[first+at] = value
+            with self.assertRaisesRegex(ValueError, 'census: a reserved flag bit or byte is not 0'):
+                read_interior_fog(bytes(bad))
+        bad = bytearray(data); bad[first+20] = 1
+        self.assertEqual(read_interior_fog(bytes(bad), flags=True)['census'][2], 1)     # bit 0 alone is the floor
+        self.assertIn('return (interior_fog_flags&INTERIOR_FLAG_RED_FLOOR)!=0;', engine)
+        self.assertIn('bytes 22-23 are reserved and written 0', ' '.join(engine.replace('*', ' ').split()))
+        # PALETTE-PER-AREA-72: byte 21 is the room's palette set (0 the shared one), read by the engine from the same
+        # row (aw_fog.c AW_RoomPaletteSet); a room with a set and no fog gets a row at density 0; any value 1..255 reads
+        for value in (1, 2, 0x80, 0xFF):
+            bad = bytearray(data); bad[first+21] = value
+            self.assertEqual(read_interior_fog(bytes(bad), flags=True)['census'], ((1, 2, 3), 128/255, 0, value))
+        self.assertIn('interior_fog_set=stride==INTERIOR_FOG_ROW2?row[21]:0;', engine)
+        own = read_interior_fog(interior_fog(raw, floor_rooms=['Some Empty Room'],
+                                             set_rooms={'Some Empty Room': 3, 'seyda neen, census and excise office': 255}),
+                                flags=True)
+        self.assertEqual(own[empty], ((9, 9, 9), 0.0, 1, 3))
+        self.assertEqual(own['census'], ((1, 2, 3), 128/255, 0, 255))
+        self.assertEqual(own[room_map('Very Dense')][2:], (0, 0))
+        for name, row in read_interior_fog(data, flags=True).items():   # the fog of before, unchanged by the sets
+            self.assertEqual(own[name][:2], row[:2])
+        for wrong in (0, 256, -1, True, '2'):
+            with self.assertRaisesRegex(ValueError, 'palette set index'):
+                interior_fog(raw, floor_rooms=(), set_rooms={'Some Empty Room': wrong})
+        with self.assertRaisesRegex(ValueError, 'Palette set room is not an interior cell of the master: seyda neen'):
+            interior_fog(raw, floor_rooms=(), set_rooms={'Seyda Neen': 1})     # an exterior
+        # an older world's AWF1 table (no flags, no set) still reads, here and in the engine (aga_daynight_test.c
+        # --red-room, aga_palset_test.c)
+        old = b'AWF1' + struct.pack('<I', 1) + b'census'.ljust(16, b'\0') + bytes([1, 2, 3, 128])
+        self.assertEqual(read_interior_fog(old, flags=True), {'census': ((1, 2, 3), 128/255, 0, 0)})
+        self.assertIn('"AWF1"', engine); self.assertIn('"AWF2"', engine)
+        # a listed room the master does not hold as an interior cell is refused (a misspelt list)
+        with self.assertRaisesRegex(ValueError, 'not an interior cell of the master: no such room'):
+            interior_fog(raw, floor_rooms=['No Such Room'], set_rooms={})
+        with self.assertRaisesRegex(ValueError, 'not an interior cell of the master: seyda neen'):
+            interior_fog(raw, floor_rooms=['Seyda Neen'], set_rooms={})             # an exterior
+        # The shipped lists: since PALETTE-PER-AREA-72 Akulakhan's Chamber keeps the red floor through its palette
+        # set's flag (config/palette-sets.json), so the room list is empty and the chamber's row names set 2 with
+        # flag 0; the method of the room list stays for any later room.
+        from prepare_world_ui import palette_set_rooms, red_tint_floor_rooms
+        self.assertEqual(red_tint_floor_rooms(), set())
+        self.assertEqual(palette_set_rooms(), {"akulakhan's chamber": 2})
+        self.assertEqual(room_map("Akulakhan's Chamber"), 'rifa4ef181ed')
+        # the default lists: a master without that room refuses, one with it marks its row
+        with self.assertRaisesRegex(ValueError, "akulakhan's chamber"):
+            interior_fog(raw)
+        chamber = read_interior_fog(interior_fog(raw + cell("Akulakhan's Chamber", 1, (47, 1, 2), 1.0)), flags=True)
+        self.assertEqual(chamber['rifa4ef181ed'], ((47, 1, 2), 1.0, 0, 2))
+        self.assertEqual(sum(row[2] for row in chamber.values()), 0)
+        self.assertEqual({name: row[3] for name, row in chamber.items() if row[3]}, {'rifa4ef181ed': 2})
+        dry = read_interior_fog(interior_fog(raw + cell("Akulakhan's Chamber", 1, (0, 0, 0), 0.0)), flags=True)
+        self.assertEqual(dry['rifa4ef181ed'], ((0, 0, 0), 0.0, 0, 2))           # a set and no fog: a row at density 0
 
     def test_weather_settings_read_the_ini_and_fall_back_per_value(self):
         from prepare_world_ui import weather_settings, WEATHER_FALLBACK

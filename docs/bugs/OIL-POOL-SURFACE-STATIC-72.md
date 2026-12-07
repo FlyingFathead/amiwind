@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 4 December 2026, in v0.0.72-dev1 |
+| Status | Open, since 4 December 2026, in v0.0.72-dev1 |
+| Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
+| Status reason | Fixed in source in v0.0.72-dev3 (61d7bfc4c, after v0.0.72-dev2), 4 December 2026; not in a release yet. |
+| Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
+| Closed | Not closed |
 | Where | Sotha Sil, Dome of Udok and Sotha Sil, Central Gearworks: the hot oil pools (act_hot_oil_512); the room batch's liquid texture and the engine's liquid surface drawing |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 4 December 2026, in v0.0.72-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.72-dev1 (last seen) |
 | Severity | medium: The pools look static and flat next to the original's moving oil and crust; the damage and wading behave as in the original. |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Scripted lava pools (`lava-pools`) |
 | Playtest version | v0.0.72-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

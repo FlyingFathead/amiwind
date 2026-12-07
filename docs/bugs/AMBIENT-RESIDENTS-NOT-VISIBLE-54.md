@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 27 October 2026, in v0.0.54-dev1 |
+| Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
+| Last checked | 27 October 2026, in v0.0.54-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.54-dev1 (17 releases); the last look: first noticed, 27 October 2026. |
+| Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.54 |
+| Closed | Not closed |
 | Where | resident placement and drawing in the Seyda Neen CHIM frame |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 27 October 2026, in v0.0.54-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.54-dev1 (last seen) |
 | Severity | high: The town looks empty compared with the original. |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Residents in the world (`npc-placement`) |
 | Playtest version | 2026_10_27_v0.0.54-dev1_miniwind-seyda-ambient_55625e2f |
 | From commit | source 55625e2, engine 55625e2, CHIM world 55625e2 |
 | CHIM engine version | CHIM 0.2.2, engine 55625e2, world format 0.13 |

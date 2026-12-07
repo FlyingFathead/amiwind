@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 9 October 2026, in v0.0.33 |
+| Status | Unknown (stale), in v0.0.36 (date not recorded) |
+| Last checked | 9 October 2026, in v0.0.33, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.33 (38 releases); the last look: first noticed, 9 October 2026. |
+| Filed | By a build check, on 9 October 2026, time not recorded, in v0.0.33 |
+| Closed | Not closed |
 | Where | engine aw_region.c AW_RegionSelect / AW_RegionWorldModel |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33 (last seen) |
 | Severity | high: dbg tp balmora (or any travel to another CHIM town) between the ship and the Census office lands in an empty frame; saves made there reload into it |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | CHIM | Engine streaming and memory ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | v0.0.33 final image (final2-f583c7b) |
 | From commit | source f583c7b, engine f583c7b, CHIM world f583c7b |

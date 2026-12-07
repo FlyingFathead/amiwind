@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 24 October 2026, in v0.0.48 |
+| Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
+| Last checked | 24 October 2026, in v0.0.48, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.48 (23 releases); the last look: first noticed, 24 October 2026. |
+| Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.49 |
+| Closed | Not closed |
 | Where | docs/REAL_HARDWARE.md, docs/HARDWARE-BENCHMARK.md; the image ships no demo |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 24 October 2026, in v0.0.48 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.48 (last seen) |
 | Severity | medium: Real-machine figures (A4000 0.2 fps, A3000 RTG 0.6 to 0.7 fps) cannot be compared: each tester records their own walk |
 | Family | Emulator measurement method (`benchmark-method`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 334d2f6 |
 | CHIM engine version | none: legacy engine |

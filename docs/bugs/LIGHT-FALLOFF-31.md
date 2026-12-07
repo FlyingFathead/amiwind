@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 7 October 2026, in v0.0.31-dev2 |
+| Status | Open, since 7 October 2026, in v0.0.31-dev2 |
+| Last checked | 6 December 2026 23:20 UTC, in v0.0.72-dev6, a report |
+| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev6. |
+| Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.31 |
+| Closed | Not closed |
 | Where | Interior light bake (tools/interior_lighting.py) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 October 2026, in v0.0.31-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.31-dev2 (last seen) |
 | Severity | medium: The bake stops each light at its radius where the original fades out by twice the radius. |
 | Family | Lighting, lamps and night (`lighting-night`) |
+| Feature | World effects (`world-effects`) |
 | Playtest version | v0.0.31-dev2 |
 | From commit | source and engine unknown |
 | CHIM engine version | none: legacy engine |
@@ -23,12 +30,21 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-07 | v0.0.31-dev2 | noticed | v0.0.31-dev2 | - | - | - | maintainer | - |
+| 2026-10-08 | v0.0.31 | filed | - | - | - | - | the maintainer | - |
+| 2026-12-07 01:20 +0200 | v0.0.72-dev6 | seen again | 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db | `ri8c254946a1` (interior, the base game; map file `maps/ri8c254946a1.chim`) | local -1110 1250 -430; facing SW 222, tilt P:0; cell Berandas, Underground; from a picture's debug HUD | worldspawn / unnamed; entity 0 / collision pick | session | Seen in v0.0.72-dev6 in Berandas, Underground: the lava vents are drawn but lit at 51 and 52 against 43 for the cave wall behind them, so they read as absent; the original attenuation would give about 104 and 122 at the same points. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-07: reported in v0.0.31-dev2
 - 2026-10-07: LIGHT-FALLOFF-31 correction; LIGHTMAP-GRID-31: My measuring script read placed objects in model-local coordinates, so the claim that the opening lantern bakes no light was wrong: the map is lit around it.
 - 2026-10-07: LIGHT-FALLOFF-31 and BALMORA-LAMPS-DIM-31: OpenMW reference: OpenMW at the maintainer poses: the ship lantern in view is light_com_lantern_02_200_Boat (the _64 one is on the deck above); the original hold is very dark (luma 11-16).
 - 2026-10-07: LIGHT-FALLOFF-31: the opening lantern bakes no light: The maintainer, dev2 opening scene: the lantern hanging above the start gives no light.
+- 2026-12-07 01:20 +0200: seen again in v0.0.72-dev6: Seen in v0.0.72-dev6 in Berandas, Underground: the lava vents are drawn but lit at 51 and 52 against 43 for the cave wall behind them, so they read as absent; the original attenuation would give about 104 and 122 at the same points.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -171,6 +187,7 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 - [OPENING-BRIGHT-31](OPENING-BRIGHT-31.md): The prison ship hold is brighter than the original
 - [OPENING-JIUB-LANTERN-32](OPENING-JIUB-LANTERN-32.md): The lantern above Jiub gives no warm light and hides its candle
 - RED-MOUNTAIN-MENACE-54 (no report page): Requested: the Red Mountain region, near and inside the Ghostfence, darker, redder and more menacing, from the game's own region and weather data
+- [RED-TINT-FLOOR-ALL-ROOMS-72](RED-TINT-FLOOR-ALL-ROOMS-72.md): The red placement tint's floor applies in every room with red-lit surfaces, while it is meant for Akulakhan's Chamber only
 - [SKY-MIDNIGHT-29](SKY-MIDNIGHT-29.md): Dense clouds still hide the midnight sky
 - [SKY-REDMOUNTAIN-BLUE-44](SKY-REDMOUNTAIN-BLUE-44.md): Inside the Ghostfence at Red Mountain the sky and horizon are clear blue instead of the region's red ash weather
 - [SKY-STAR-TWINKLE-LATE-42](SKY-STAR-TWINKLE-LATE-42.md): Star twinkle seen only late at night: before the midnight clearing the night clouds hide the few twinkling stars

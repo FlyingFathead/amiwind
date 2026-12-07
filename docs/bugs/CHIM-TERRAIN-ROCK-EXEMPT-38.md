@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 12 October 2026, in v0.0.38 |
+| Status | Unknown (stale), in v0.0.41 (date not recorded) |
+| Last checked | 12 October 2026, in v0.0.38, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.38 (33 releases); the last look: first noticed, 12 October 2026. |
+| Filed | By the maintainer, on 13 October 2026, time not recorded, in v0.0.38 |
+| Closed | Not closed |
 | Where | Experimental CHIM terrain clipping |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 12 October 2026, in v0.0.38 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.38 (last seen) |
 | Severity | medium: Buried render geometry remains and expected memory savings are absent. |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Vvardenfell exteriors (`exterior-world`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | unknown |
 | From commit | source unknown, engine unknown, CHIM world unknown |

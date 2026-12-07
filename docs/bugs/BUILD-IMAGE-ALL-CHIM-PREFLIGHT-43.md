@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 18 October 2026, in v0.0.43-dev3 |
+| Status | Fixed, since 20 October 2026, in v0.0.46 |
+| Last checked | 18 October 2026, in v0.0.43-dev3, a report (time not recorded) |
+| Status reason | Fixed in v0.0.44; no check of the fix is recorded. |
+| Filed | By a build check, on 19 October 2026, time not recorded, in v0.0.43 |
+| Closed | By someone not recorded, on 20 October 2026, time not recorded, in v0.0.46; the maintainer's approval not recorded; fixed |
 | Where | tools/payload_preflight.py disk-layout check and tools/world_volumes.py partition_batches |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 October 2026, in v0.0.43-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.44 |

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 20 November 2026, in v0.0.68-dev1 |
+| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
+| Last checked | 20 November 2026, in v0.0.68-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.68-dev1 (3 releases); the last look: first noticed, 20 November 2026. |
+| Filed | By the developer, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
+| Closed | Not closed |
 | Where | the CHIM heap gate's breakdown (tools/chim/heap.py collision_bytes) and the CHIM model statistics |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 20 November 2026, in v0.0.68-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.68-dev1 (last seen) |
 | Severity | low: the totals and the gate's verdict are right; the split misleads a reduction to drawn geometry when the bytes are collision |
 | Family | Map heap and memory budget (`heap-memory`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | CHIM | Stairs and collision on CHIM worlds ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | CHIM import run of the v0.0.68-dev1 line, region shape |
 | From commit | source c998b56, engine unknown, CHIM world unknown |

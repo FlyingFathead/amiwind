@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 5 October 2026, in v0.0.29-dev1 |
+| Status | Unknown (stale), in v0.0.32 (date not recorded) |
+| Last checked | 5 October 2026, in v0.0.29-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.29-dev1 (42 releases); the last look: first noticed, 5 October 2026. |
+| Filed | By the maintainer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | Bitter Coast, near global -10940,-74750,81 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 5 October 2026, in v0.0.29-dev1 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.29-dev1 (last seen) |
 | Severity | medium: Angular coarsely textured surfaces appear near the ground; object and cause unknown. |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Plants, ores and other harvested containers (`organic-containers`) |
 
 <!-- END GENERATED FACTS -->
 

@@ -4,16 +4,22 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 15 November 2026, in v0.0.66-dev9 |
+| Status | Fixed, since 17 November 2026, in v0.0.66 |
+| Last checked | 16 November 2026, in v0.0.66-dev12, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.66-dev12 (ac37e80b) and v0.0.66-dev11 (26ed570f), 16 November 2026. |
+| Filed | By a build check, on 16 November 2026, time not recorded, in v0.0.66-dev10 |
+| Closed | By someone not recorded, on 17 November 2026, time not recorded, in v0.0.66; the maintainer's approval not recorded; fixed (c2aef5f) |
 | Where | tests/sessions/journey_opening.txt step 7 (chim actors summon, chim actors fight) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 15 November 2026, in v0.0.66-dev9 |
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.66-dev11 |
 | Severity | low: a harness fault: the step passed or failed by which resident stood nearest |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Fix commit | `c2aef5f3` |
-| Fixed on | 2026-11-16 |
 | Planning item | `JOURNEY-STEP7-FIGHTER-NEAREST-66` |
 | Playtest version | 2026_11_15_v0.0.66-dev9_full-v0.0.66-dev9_803f83c |
 | From commit | source and engine 803f83c |
@@ -34,6 +40,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.66-dev11 build 2026_11_16_v0.0.66-dev11_full-v0.0.66-dev11_26ed570 | 2026-11-16 | the delivered build | the build holds c2aef5f3 |
 | confirmed by a test | the opening journey | v0.0.66-dev11 build 2026_11_16_v0.0.66-dev11_full-v0.0.66-dev11_26ed570 | 2026-11-16 | the opening journey's step 7 | it fought a fighter named by reference and the health after the fight was below the health after the heal: all four checks passed; a test tool fix, the journey's own run shows it |
 | confirmed in play | the opening journeys | v0.0.66-dev12 (ac37e80b) and v0.0.66-dev11 (26ed570f) | 2026-11-16 | step 7 passed in the dev11 and dev12 journeys (2 journeys) | the pass repeated on the next build |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-15 | v0.0.66-dev9 | noticed | 2026_11_15_v0.0.66-dev9_full-v0.0.66-dev9_803f83c | - | - | - | test | - |
+| 2026-11-16 01:42 +0200 | v0.0.66-dev10 | seen again | - | - | - | - | - | Seen again in the v0.0.66-dev10 opening journey (FS-UAE at 32 MB Fast, JIT), part A step 7: the nearest resident copied as the fighter was Fargoth again ("chim actors summon: a copy of Fargoth (ref 900500)"), and the health read 910 after ... |
+| 2026-11-16 | v0.0.66-dev10 | filed | - | - | - | - | a build check | - |
+| 2026-11-17 | v0.0.66 | fixed | c2aef5f | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -126,6 +141,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

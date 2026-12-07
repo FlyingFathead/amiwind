@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 28 October 2026, in v0.0.54 |
+| Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
+| Last checked | 28 October 2026, in v0.0.54, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.54 (17 releases); the last look: first noticed, 28 October 2026. |
+| Filed | By the maintainer, on 28 October 2026, time not recorded, in v0.0.55-dev1 |
+| Closed | Not closed |
 | Where | a new MiniWind-like build of effects |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 28 October 2026, in v0.0.54 |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | v0.0.54 (last seen) |
 | Severity | low: A requested feature; nothing is broken. |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | AmiWind's extras: the arena, DemoWind and the other additions of our own (`extras`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine ca0e397 |
 | CHIM engine version | none: legacy engine |

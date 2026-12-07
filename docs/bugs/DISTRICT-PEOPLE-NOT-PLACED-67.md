@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 19 November 2026 20:38 UTC, in v0.0.67, a report |
+| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a sighting, 19 November 2026. |
+| Filed | By the developer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | the image step's actor tables for the districts' outdoor frames (Godsreach, the Great Bazaar, Plaza Brindisi Dorom, the Royal Palace courtyard, the Temple courtyard) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | high: the districts are empty streets: no merchants of the bazaar, no guards, none of the people the city's quests start with |
 | Family | Town and interior import (`town-import`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | 2026_11_18_v0.0.67-dev2_full-mournhold-module-test3_104174c |
 | From commit | source and engine 104174c |
 | CHIM engine version | none: legacy engine |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-18 | v0.0.67-dev2 | noticed | 2026_11_18_v0.0.67-dev2_full-mournhold-module-test3_104174c | - | - | - | developer | - |
+| 2026-11-19 | v0.0.67-dev3 | filed | - | - | - | - | the developer | - |
+| 2026-11-19 22:38 +0200 | v0.0.67 | seen again | - | - | - | - | - | In the v0.0.67 image every person and creature of the five Mournhold districts is placed in the district maps (57 of 57); the actor checks do not read the district maps, so they still report them as not placed. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

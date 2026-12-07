@@ -731,6 +731,30 @@ class ReuseTests(unittest.TestCase):
         self.assertEqual(sorted(plans), ['alpha', 'beta', 'gamma'])
         self.assertIn('old output delta/d.txt changed or missing', reasons['delta'])
 
+    @unittest.skipUnless(MANIFESTS and build_cache._fork_context() is not None, 'worker processes are forked (POSIX)')
+    def test_the_plan_is_the_same_when_worker_processes_check_the_files(self):
+        """BUILD-REUSE-VERIFY-UNDER-CORES-72 (v0.0.72-dev6: the chim stage's 205,966 files checked on about 1.5 of 24
+        cores): many files are checked in worker processes; every file is still read and its SHA-256 compared, and
+        the plan, a damaged file included, is the one a single thread makes."""
+        first, _, _ = self.build('first')
+        (first / 'delta' / 'd.txt').write_text('tampered')
+        run = self.root / 'workspace' / 'processes'
+        (run / 'profile').mkdir(parents=True)
+        index = build_cache.SourceIndex(self.repository)
+        steps = steps_for(self.repository, run, self.data)
+        fingerprints, components, problems, dependencies = build_cache.fingerprint_steps(steps, run, metadata(), index)
+        answers = {}
+        for name, environment in (('thread', {build_cache.VERIFY_THREADS_ENV: '1', build_cache.HASH_PROCESSES_ENV: '0'}),
+                                  ('processes', {build_cache.HASH_PROCESSES_ENV: '2'})):
+            with patch.dict(os.environ, environment), patch.object(build_cache, 'HASH_PROCESS_MIN_FILES', 1), \
+                    patch.object(build_cache, 'digest_paths', wraps=build_cache.digest_paths) as spy:
+                answers[name] = build_cache.plan_reuse(steps, fingerprints, dependencies, components, problems, first)
+                self.assertEqual(spy.called, name == 'processes', name)
+        self.assertEqual(answers['processes'], answers['thread'])
+        plans, reasons = answers['processes']
+        self.assertEqual(sorted(plans), ['alpha', 'beta', 'gamma'])
+        self.assertIn('old output delta/d.txt changed or missing', reasons['delta'])
+
     def test_verify_threads_follow_the_cores_this_process_may_use(self):
         import fingerprint_prefetch
         with patch.dict(os.environ, {build_cache.VERIFY_THREADS_ENV: ''}), \
@@ -956,14 +980,68 @@ class ReuseTests(unittest.TestCase):
                                       False),
                  'two-reasons': ([build_cache.SCRATCH_ONLY_REASON, 'ran 1 Python files from outside the checkout'],
                                  False),
-                 'other': (['changed x (and 0 more) while y ran; outputs cannot be attributed'], False)}
+                 'other': (['changed x (and 0 more) while y ran; outputs cannot be attributed'], False),
+                 # BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72: the records of v0.0.72-dev5 and dev6 refused only for
+                 # the outer-hull verdicts, or for the progress display's temporary (v0.0.70-dev6)
+                 'outer-hull-only': (['created run-folder entries outside every declared stage path: outer-hull'],
+                                     True),
+                 'progress-temporary': ([build_cache.UNDECLARED_REASON + 'build-progress.json.tmp'], True),
+                 'outer-hull-and-stray': ([build_cache.UNDECLARED_REASON + 'outer-hull, stray'], False),
+                 # a list cut at five names may have held a sixth that is not run-private
+                 'five-named': ([build_cache.UNDECLARED_REASON + 'build-progress.json, build-progress.json.tmp, '
+                                 'outer-hull, scratch, underused.jsonl'], False)}
         for name, (reasons, expected) in cases.items():
             (folder / f'{name}.json').write_text(json.dumps(dict(base, stage=name, reusable=False, reasons=reasons)))
             manifest = build_cache.load_manifest(run, name)
             self.assertIs(manifest['reusable'], expected, name)
             self.assertEqual(manifest['files'], base['files'])
+        self.assertIn('outer-hull', build_cache.load_manifest(run, 'outer-hull-only')['requalified'])
         (folder / 'fresh.json').write_text(json.dumps(dict(base, reusable=True, reasons=[])))
         self.assertNotIn('requalified', build_cache.load_manifest(run, 'fresh'))
+
+    def test_the_builders_own_run_entries_are_run_private(self):
+        # BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72 and BUILD-PROGRESS-TMP-REFUSES-STAGE-RECORD-70: what the builder's
+        # own process writes at the run folder's top while stages run (the outer-hull verdicts of its checks right
+        # after a stage, the progress display and its temporary) is never a stage's output
+        import actor_hull_check
+        import build_progress
+        for entry in (actor_hull_check.ROWS, build_progress.PROGRESS_NAME, build_progress.PROGRESS_NAME + '.tmp'):
+            self.assertIn(entry, build_cache.RUN_PRIVATE)
+
+    def test_checks_after_a_stage_leave_a_stage_running_beside_them_reusable(self):
+        # BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72: the outer-hull check right after chim-room-batches runs in the
+        # builder's own process and wrote RUN/outer-hull while player-view ran; player-view's record counted the new
+        # folder as its own undeclared output and was refused (v0.0.72-dev5 and dev6). Every after:STAGE check the
+        # builder has (tools/build_preflight.py EARLY_CHECKS) runs here on a run beside a recorded stage, and the
+        # progress display's temporary appears: none of it may refuse that stage's record. A check that writes a new
+        # entry at the run folder's top fails here until the entry is run-private (build_cache.RUN_PRIVATE).
+        import build_preflight
+        import build_progress
+        run = self.root / 'workspace' / 'after-checks-run'
+        data = self.root / 'workspace' / 'no-game-data'
+        data.mkdir(parents=True)
+        stages = sorted({phase[len(build_preflight.AFTER):] for _name, phase, _target in build_preflight.EARLY_CHECKS
+                         if phase.startswith(build_preflight.AFTER)})
+        self.assertIn('chim-room-batches', stages)
+        for stage in stages:
+            (run / stage).mkdir(parents=True)        # each stage's (empty) output, there before the recorded stage
+        (run / 'build-state.json').write_text(json.dumps({'data_files': str(data)}))
+        steps = [('player-view', [sys.executable, 'tools/x.py', '--out', str(run / 'player-view')])]
+        recorder = build_cache.Recorder(run, steps, {})
+        recorder.before('player-view', steps[0][1])
+        (run / 'player-view').mkdir()
+        (run / 'player-view' / 'view.json').write_text('{}')
+        logged = []
+        with patch.dict(os.environ, {'AMIWIND_DATA_FILES': str(data), 'AMIWIND_CHIM_NATIVE_TOWNS': ''}):
+            os.environ.pop('AMIWIND_ACTOR_HULL_STOP', None)
+            for stage in stages:
+                build_preflight.after_stage_problems(stage, run, log=lambda *args, **kwargs: logged.append(args))
+        (run / (build_progress.PROGRESS_NAME + '.tmp')).write_text('{}')      # the progress display mid-write
+        # the case of the fault: the check wrote its verdicts while the recorded stage ran
+        self.assertTrue((run / 'outer-hull' / 'chim-room-batches.json').is_file(), logged)
+        manifest = recorder.after('player-view', {})
+        self.assertTrue(manifest['reusable'], manifest['reasons'])
+        self.assertEqual(list(manifest['files']), ['player-view/view.json'])
 
     @unittest.skipUnless(MANIFESTS, 'the read trace runs with the stage wrapper on POSIX')
     def test_read_trace_catches_an_input_the_fingerprint_missed(self):
@@ -1237,6 +1315,117 @@ class ReuseTests(unittest.TestCase):
         self.assertEqual(roots, ['a', 'b/c'])
         self.assertEqual(build_cache.normalize_command(['p', '--out', '/w/run/x', '--jobs', '12'], Path('/w/run')),
                          ['p', '--out', '{RUN}/x', '--jobs', '{JOBS}'])
+
+
+@unittest.skipUnless(build_cache._fork_context() is not None, 'worker processes are forked (POSIX)')
+class ProcessHashingTests(unittest.TestCase):
+    """BUILD-REUSE-VERIFY-UNDER-CORES-72: a reused stage's files are hashed and staged in worker processes (threads of
+    one process took turns at the interpreter: the v0.0.72-dev6 chim reuse ran on about 1.5 of 24 cores). The same
+    digests, the same staged bytes, the same refusal of a damaged file as the threads of before."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.old = self.root / 'old'
+        self.files = {}
+        for number in range(150):
+            relative = 'stage/%02d/file-%03d.bin' % (number % 7, number)
+            content = (b'%d' % number) * (number * 37 % 5000 + 1) if number % 10 else b'same content'
+            path = self.old / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+            self.files[relative] = hashlib.sha256(content).hexdigest()
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def processes(self):
+        return patch.dict(os.environ, {build_cache.HASH_PROCESSES_ENV: '3'})
+
+    def small(self):
+        """Worker processes for this handful of files too."""
+        return patch.object(build_cache, 'HASH_PROCESS_MIN_FILES', 1)
+
+    def damage(self, blob):
+        """Replace a (read-only, hard-linked) pool object by other bytes; the earlier run's file keeps its own."""
+        other = blob.with_name('damaged')
+        other.write_bytes(b'a damaged pool object')
+        os.replace(other, blob)
+
+    def items(self):
+        return [(relative, {'sha256': digest, 'mode': 0o644}) for relative, digest in sorted(self.files.items())]
+
+    def new_run(self, name):
+        run = self.root / name
+        for relative in self.files:
+            (run / relative).parent.mkdir(parents=True, exist_ok=True)
+        return run
+
+    def test_hash_files_in_worker_processes_gives_the_digests_of_the_threads(self):
+        paths = sorted(self.files)
+        with self.processes(), self.small(), patch.object(build_cache, '_in_processes',
+                                                         wraps=build_cache._in_processes) as spy:
+            self.assertEqual(build_cache.hash_processes(len(paths)), 3)
+            found = build_cache.hash_files(self.old, paths)
+            self.assertTrue(spy.called)
+            with self.assertRaises(FileNotFoundError):
+                build_cache.hash_files(self.old, paths + ['stage/missing.bin'])
+        self.assertEqual(found, self.files)
+        self.assertEqual(build_cache.hash_files(self.old, paths, workers=4), self.files)
+        with patch.dict(os.environ, {build_cache.HASH_PROCESSES_ENV: '0'}), self.small():
+            self.assertEqual(build_cache.hash_processes(len(paths)), 0)      # the threads of before, by name
+        with patch.dict(os.environ, {build_cache.HASH_PROCESSES_ENV: ''}):
+            self.assertEqual(build_cache.hash_processes(999), 0)             # a handful: no processes started
+
+    def test_staging_in_worker_processes_places_the_bytes_the_threads_place(self):
+        staged = {}
+        for name, environment in (('threads', {build_cache.APPLY_THREADS_ENV: '4'}),
+                                  ('processes', {build_cache.APPLY_THREADS_ENV: '', build_cache.HASH_PROCESSES_ENV: '3'})):
+            run = self.new_run(name)
+            with patch.dict(os.environ, environment), self.small():
+                self.assertEqual(build_cache.apply_workers(len(self.files))[1], 'thread' if name == 'threads' else 'process')
+                pairs = build_cache._stage_files(self.items(), run, self.old, None, False)
+            self.assertEqual([target for _, target in pairs], [run / relative for relative, _ in self.items()])
+            staged[name] = [(target.relative_to(run), temporary.read_bytes()) for temporary, target in pairs]
+        self.assertEqual(staged['processes'], staged['threads'])
+        self.assertEqual({str(relative): hashlib.sha256(raw).hexdigest() for relative, raw in staged['processes']},
+                         self.files)
+
+    def test_a_damaged_file_is_refused_in_worker_processes_with_what_was_staged(self):
+        damaged = sorted(self.files)[40]
+        (self.old / damaged).write_bytes(b'damaged after it was recorded')
+        run = self.new_run('damaged')
+        with patch.dict(os.environ, {build_cache.APPLY_THREADS_ENV: ''}), self.processes(), self.small():
+            with self.assertRaisesRegex(ValueError, 'has SHA-256') as caught:
+                build_cache._stage_files(self.items(), run, self.old, None, False)
+        staged = caught.exception.staged
+        self.assertTrue(staged)
+        self.assertNotIn(run / damaged, [target for _, target in staged])
+        for temporary, target in staged:
+            self.assertTrue(temporary.is_file(), temporary)      # every temporary made is listed, for the clean-up
+        self.assertFalse((run / damaged).with_name((run / damaged).name + build_cache.TEMPORARY_SUFFIX).exists())
+
+    @unittest.skipUnless(hasattr(os, 'geteuid') and os.geteuid() != 0, 'hard links need a non-root POSIX user')
+    def test_a_damaged_pool_object_is_pooled_again_when_checked_once(self):
+        """AMIWIND_APPLY_POOL_CHECK 'once' (the default) reads an intact pooled file one time; a damaged pool object
+        fails that check and is pooled again from the earlier run's file, then checked again."""
+        import storage_pool
+        pool = self.root / 'pool'
+        relative = sorted(self.files)[3]
+        digest = self.files[relative]
+        item = [(relative, {'sha256': digest, 'mode': 0o644})]
+        with patch.dict(os.environ, {build_cache.APPLY_THREADS_ENV: '1'}):
+            first = build_cache._stage_files(item, self.new_run('first'), self.old, pool, True)
+        blob = storage_pool.object_path(pool, digest)
+        self.assertEqual(os.stat(first[0][0]).st_ino, os.stat(blob).st_ino)
+        for check in ('once', 'twice'):
+            self.damage(blob)
+            self.assertNotEqual(build_cache.sha256_file(blob), digest)
+            with patch.dict(os.environ, {build_cache.APPLY_THREADS_ENV: '1', build_cache.APPLY_POOL_CHECK_ENV: check}):
+                pairs = build_cache._stage_files(item, self.new_run('again-' + check), self.old, pool, True)
+            self.assertEqual(hashlib.sha256(pairs[0][0].read_bytes()).hexdigest(), digest, check)
+            self.assertEqual(build_cache.sha256_file(blob), digest, check)
+        self.assertEqual(build_cache.sha256_file(self.old / relative), digest)
 
 
 class StageKeyCoverageTests(unittest.TestCase):

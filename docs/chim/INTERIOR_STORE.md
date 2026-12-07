@@ -1,6 +1,6 @@
 # Interiors on CHIM: CHIM rooms on a shared store
 
-_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
+_Last updated with AmiWind v0.0.72-dev7 (6 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -183,6 +183,26 @@ levels 0, 4, 8, 12 and 15, with and without a torch: a mean error of 13.83 befor
 11.16 with the ramp and the floor at 70; the floor is worse than the ramp alone in 54 of the rooms, by at most 1.62
 (Vivec, Arena Storage, three red placements of 183). In the chamber the fog colour (47, 1, 2) now draws the ramp's
 (47, 3, 3) where it drew (32, 20, 12).
+
+Since v0.0.72 the floor applies only in the rooms listed in `config/red-tint-floor-rooms.json`, by their cell names
+(RED-TINT-FLOOR-ALL-ROOMS-72), and in the area of a palette set whose flag asks for it
+([palettes per area](../PALETTE_PER_AREA.md), `config/palette-sets.json` `red_tint_floor`). Akulakhan's Chamber,
+the one room with the floor, has light tables of its own (set 2) and keeps the floor through that set's flag, so the
+room list is empty; the list and its flag stay for a room without a set of its own. The world UI step sets flag 1
+and the set index in the rooms' rows of `id1/world/interior-fog.awf` (format AWF2, bytes 20 and 21). The engine reads
+both with the room's fog row, once per room, and never names a room itself. In every other room, and outdoors, the
+red tint uses the plain table. Entering or leaving such a room rebuilds the red table once; `aw_red_tint_floor`
+stays the strength there, and 0 turns the floor off there too. Measured the same way on the v0.0.72-dev6 build's own tables, over its 207 room records with
+red-tinted placements (204 rooms; the chamber has one record per room type):
+
+| | Floor in every room (v0.0.72-dev6) | Floor in the listed rooms | Ramp alone |
+| --- | --- | --- | --- |
+| Akulakhan's Chamber, mean error | 9.21 | 9.21 | 10.10 |
+| Records worse than with the ramp alone | 54 | 0 | - |
+| Mean error over the 207 records | 11.16 | 12.63 | 12.65 |
+
+The other rooms lose the floor's gain as well as its losses; a room is added to the list when it is measured to
+draw better with the floor.
 
 ### The interior store
 

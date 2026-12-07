@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 9 October 2026, in v0.0.33-dev |
+| Status | Unknown (stale), in v0.0.36 (date not recorded) |
+| Last checked | 9 October 2026, in v0.0.33-dev, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.33-dev (38 releases); the last look: first noticed, 9 October 2026. |
+| Filed | By the developer, on 10 October 2026, time not recorded, in v0.0.35 |
+| Closed | Not closed |
 | Where | Standing hulls of house-size and larger placed models (chains), legacy maps and CHIM worlds |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33-dev (last seen) |
 | Severity | high: Emulator-relative: a Balmora house costs 12-33 ms per movement trace on the slow preset; not yet measured on hardware. |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | Player movement (`movement`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source b5ae6ad, engine b5ae6ad, CHIM world unknown |
 | CHIM engine version | CHIM 0.1.0, engine b5ae6ad, world format 0.5 |

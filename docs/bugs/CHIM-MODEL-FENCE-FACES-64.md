@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 10 November 2026, in v0.0.64-dev2 |
+| Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
+| Last checked | 10 November 2026, in v0.0.64-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.64-dev2 (7 releases); the last look: first noticed, 10 November 2026. |
+| Filed | By the developer, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
+| Closed | Not closed |
 | Where | engine surface rendering (CHIM model variants), the Solstheim tree copies |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 November 2026, in v0.0.64-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.64-dev2 (last seen) |
 | Severity | medium: Blocks the planned form of tree type 2 for Solstheim; no shipped content is affected |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | CHIM | Rendering and visibility ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | source v0.0.64-dev2 (no build) |
 | From commit | source 8d979c3, engine 8d979c3, CHIM world unknown |

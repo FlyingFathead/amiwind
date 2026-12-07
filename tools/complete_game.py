@@ -28,7 +28,10 @@ Azura). A part names its parent (a feature or another part) and carries no state
 what is linked to it, a work item by its area and a register entry by its feature field. Every key of the tree (a
 feature, a part, an outside part) is a row a work item or a register entry may name. The check refuses a part whose
 parent is not in the tree, a loop of parents, a register entry whose feature names no row, and a feature that plays as
-the original while an open register entry is linked to it or to one of its parts.
+the original while an open register entry is linked to it or to one of its parts. A row the progress tracker counts (a
+land's open land or its rooms) is computed: it reads partial, with those entries in its bugs and one line in its
+missing, while an open register entry names it (or one of its parts) in its feature field, and plays again once they
+close; so a measure after the register changes keeps it in step (6 December 2026).
 
 The five areas: the worlds (every space of the three masters, the progress tracker), the game systems (the game
 parity tracker, docs/GAME_FEATURES.md), the scripts (the MWScript tracker), the interactive things (the interaction
@@ -309,10 +312,35 @@ def gf_way(reference):
     return way or ['original']
 
 
-def tracker_records():
-    """The records the trackers give, by key: {key: (area, name, state, way, ref, tracker, evidence, missing, bugs,
-    measured)} as dicts, from the repository's own tracker files only (measure and check both use it)."""
+def open_by_row(bugs, doc=None):
+    """{row key: [ids]}: the open register entries by the row their typed "feature" field names, in id order. With DOC
+    an entry that names a part counts on the feature the part belongs to, as tree_problems() links it."""
     out = {}
+    for i, b in sorted((bugs or {}).items()):
+        fk = b.get('feature')
+        if not fk or b.get('state') not in OPEN_BUG:
+            continue
+        out.setdefault((top_feature(doc, fk) if doc else None) or fk, []).append(i)
+    return out
+
+
+def faults_line(ids):
+    """The plain line a computed row's "missing" carries for its open faults: their count and ids (at most 6 named; every
+    id is in the row's bugs, so a generated page may show them)."""
+    named = ', '.join(ids[:6]) + (' and %d more' % (len(ids) - 6) if len(ids) > 6 else '')
+    return '%d open fault%s found in play (%s)' % (len(ids), '' if len(ids) == 1 else 's', named)
+
+
+def tracker_records(bugs=None, doc=None):
+    """The records the trackers give, by key: {key: (area, name, state, way, ref, tracker, evidence, missing, bugs,
+    measured)} as dicts, from the repository's own tracker files only (measure and check both use it).
+
+    A COMPUTED PROGRESS ROW (a land's open land or its rooms) never plays as the original while an open register entry
+    names it in its typed feature field (or a part of it, with DOC): its state is then partial, its bugs those open
+    entries and its missing says so in one line; when they close it plays again. A row no open entry names is what the
+    progress tracker alone gives. BUGS: the register by id (default docs/bugs/bugs.json)."""
+    out = {}
+    faults = open_by_row(register() if bugs is None else bugs, doc)
     progress = json.loads(PROGRESS.read_text(encoding='utf-8'))
     lands = {l['id']: l for l in progress['readiness']['lands']}
     build = progress['readiness'].get('build', 'the newest build')
@@ -328,14 +356,19 @@ def tracker_records():
                 name, what = 'Mournhold: the city districts', 'districts'
             ready, total = int(got['ready']), int(got['total'])
             state = 'plays' if ready == total else 'missing' if ready == 0 else 'partial'
-            out['%s-%s' % (land, 'land' if part == 'terrain' else 'rooms')] = dict(
+            key = '%s-%s' % (land, 'land' if part == 'terrain' else 'rooms')
+            missing = '' if ready == total else sentence('%s of %s %s not in the game yet' % (
+                '{:,}'.format(total - ready), '{:,}'.format(total), what))
+            still = faults.get(key, [])
+            if still:                       # an open fault holds a counted row back (TRACKER-FEATURE-LINKING-72)
+                state = 'partial' if state == 'plays' else state
+                missing = sentence('; '.join(x for x in (missing.rstrip('.'), faults_line(still)) if x))
+            out[key] = dict(
                 area='worlds', name=name, state=state, way=['amiwind', 'original'],
                 source={'tracker': 'progress', 'ref': '%s/%s' % (land, part)},
                 evidence='%s of %s %s in the game on CHIM in %s (the progress tracker, docs/chim/PROGRESS_TRACKER.md)'
                          % ('{:,}'.format(ready), '{:,}'.format(total), what, build),
-                missing='' if ready == total else sentence('%s of %s %s not in the game yet' % (
-                    '{:,}'.format(total - ready), '{:,}'.format(total), what)),
-                bugs=[], measured={'ready': ready, 'total': total})
+                missing=missing, bugs=list(still), measured={'ready': ready, 'total': total})
     gf = json.loads(GAME_FEATURES.read_text(encoding='utf-8'))
     for f in gf['features']:
         area = 'worlds' if f['id'] in GF_WORLDS else 'scripts' if f['area'] == 'scripts' else 'systems'
@@ -480,7 +513,7 @@ def problems(doc, bugs=None, root=ROOT):
     out += tree_problems(doc, bugs)
     for k in sorted(set(doc['todo_measured']['outside']) - set(parts)):
         out.append('todo_measured.outside: %s is not an outside part' % k)
-    derived = tracker_records()
+    derived = tracker_records(bugs, doc)
     for f in doc['features']:
         k, src = f['key'], f['source']
         for b in f['bugs']:
@@ -610,13 +643,17 @@ def cell(text):
 
 
 def headline(doc):
-    """The first line of the road: what works first, then the counts (the totals of every area together)."""
+    """The first line of the road: what works first, then the counts (the totals of every area together).
+
+    The lead (every space of the three masters is in the game) is read from the COUNTED spaces, every land row's ready
+    against its total, never from the rows' states: an open fault found in play holds a land row at partial while every
+    space is still in the game (ROADMAP-HEADLINE-SPACES-DROPPED-ON-FAULT-72)."""
     feats = doc['features']
     t = tally(feats)
     lands = [f for f in feats if f['source']['tracker'] == 'progress']
     spaces = sum(f['measured']['total'] for f in lands)
     lead = ('every one of the %s spaces of Vvardenfell, Mournhold and Solstheim is in the game, and ' % '{:,}'.format(spaces)
-            if lands and all(f['state'] == 'plays' for f in lands) else '')
+            if lands and all(f['measured']['ready'] == f['measured']['total'] for f in lands) else '')
     return ('**How complete the game is (%s):** %sof the %d features in five areas **%d play as the original**, %d are '
             'partial, %d are missing and %d are not checked in play yet.'
             % (long_date(doc['updated']), lead, len(feats), t['plays'], t['partial'], t['missing'], t['not-checked']))
@@ -871,7 +908,7 @@ def render_history(doc, text=None):
 
 def cmd_measure(args):
     doc = load()
-    derived = tracker_records()
+    derived = tracker_records(register(), doc)
     by_key = {f['key']: f for f in doc['features']}
     for k, want in derived.items():
         old = by_key.get(k)

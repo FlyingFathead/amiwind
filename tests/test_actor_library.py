@@ -163,6 +163,50 @@ class SideBySideTests(unittest.TestCase):
                     self.assertEqual(share.path.read_text().strip(), '12')   # the creatures are done: the whole share
                 self.assertFalse(temporary.exists())
 
+    def test_the_stage_exit_waits_for_a_write_in_progress_and_a_later_write_does_nothing(self):
+        # BUILD-ACTOR-LIBRARY-SHARE-RACE-67, seen again in v0.0.72-dev7 with the writers' lock in place:
+        # concurrent.futures runs a done callback after it has woken result()'s waiter, so the with block's exit
+        # removed the share file and its temporary (without the lock) while the creatures' done callback was between
+        # its write and its replace ("os.replace(tmp, self.path) FileNotFoundError ...
+        # jobs/31-actor-library.actor-npc.<pid>.tmp"); a callback after the exit wrote the file again and left it
+        import os
+        import tempfile
+        import threading
+        import time
+        from pathlib import Path
+        import actor_library
+        import build_parallel
+        real_replace = os.replace
+        with tempfile.TemporaryDirectory() as tmp:
+            allowance = Path(tmp) / '31-actor-library'
+            allowance.write_text('12')
+            midway, errors, late = threading.Event(), [], {}
+
+            def slow_replace(src, dst):
+                if late.get('thread') is threading.current_thread():
+                    midway.set()
+                    time.sleep(.3)                  # the stage's exit runs now, as it did in the build
+                return real_replace(src, dst)
+
+            def callback():
+                try:
+                    share.creatures_done()
+                except Exception as exc:            # the fault: the replace finds its temporary gone
+                    errors.append(exc)
+            with patch.dict(os.environ, {build_parallel.ALLOWANCE_ENV: str(allowance)}):
+                with patch.object(actor_library.os, 'replace', slow_replace):
+                    with actor_library.NpcAllowance(3) as share:
+                        late['thread'] = threading.Thread(target=callback)
+                        late['thread'].start()
+                        self.assertTrue(midway.wait(5))
+                    late['thread'].join()
+                    self.assertEqual(errors, [])
+                    share.creatures_done()          # a callback after the exit: nothing written
+                self.assertFalse(share.path.exists())
+                self.assertFalse(share.temporary().exists())
+                self.assertEqual(os.environ[build_parallel.ALLOWANCE_ENV], str(allowance))   # put back
+            self.assertEqual(allowance.read_text(), '12')                                       # never touched
+
     def test_outside_the_scheduler_the_split_is_as_before(self):
         import os
         import actor_library

@@ -4,9 +4,15 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 7 October 2026, in v0.0.30-dev3 |
+| Status | Fixed (date and version not recorded) |
+| Last checked | 7 October 2026, in v0.0.30-dev3, a report (time not recorded) |
+| Status reason | Fixed in v0.0.30-dev4; no check of the fix is recorded. |
+| Filed | By the developer, on a date not recorded, in a version not recorded |
+| Closed | By someone not recorded, on a date not recorded, in a version not recorded; the maintainer's approval not recorded; fixed |
 | Where | opening sequence roles on Seyda Neen region change (aw_intro.c) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 7 October 2026, in v0.0.30-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.30-dev4 |

@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 20 October 2026, in v0.0.46-dev1 |
+| Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
+| Last checked | 20 October 2026 15:11 UTC, in v0.0.46-dev1, a report |
+| Status reason | Not seen or checked since v0.0.46-dev1 (25 releases); the last look: a sighting, 20 October 2026. |
+| Filed | By the maintainer, on 20 October 2026, time not recorded, in v0.0.46 |
+| Closed | Not closed |
 | Where | collision conversion and the CHIM stair gate (mesh_geometry, chim/validate) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 20 October 2026, in v0.0.46-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.46-dev1 (last seen) |
 | Severity | medium: About 1.5 million stair walks per full build, hours of build time, and collision kept more exact than needed (+55 MB planes and nodes island-wide) |
 | Family | Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_20_v0.0.46-dev1_dev1_f5a1404a |
 | From commit | source f5a1404, engine f5a1404, CHIM world f5a1404 |
@@ -32,6 +39,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-20 | v0.0.46 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-20 | v0.0.46-dev1 | noticed | 2026_10_20_v0.0.46-dev1_dev1_f5a1404a | - | - | - | maintainer | - |
+| 2026-10-20 14:48 +0300 | v0.0.46-dev1 | seen again | - | - | - | - | - | Seen again in the v0.0.46-dev1 rebuild (try2): the CHIM stair gate walked 1196 frames again, 261,038 steps and ramps, 8 min 53 s (the first dev1 run is the first report) |
+| 2026-10-20 18:11 +0300 | v0.0.46-dev1 | seen again | - | - | - | - | - | 2026-10-20 15:11 UTC: the dev1 rebuild walked 1,198 frames and 1,553 maps again after the heap fix (BUILD-STAIR-WALK-SCOPE-KEY-46) |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

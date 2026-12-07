@@ -1,6 +1,6 @@
 # Build cache: resuming and reusing work safely
 
-_Last updated with AmiWind v0.0.71-dev5 (1 December 2026)._
+_Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -9,6 +9,7 @@ _Last updated with AmiWind v0.0.71-dev5 (1 December 2026)._
 - [Units](#units)
 - [Why reuse is safe](#why-reuse-is-safe)
 - [Early cutoff](#early-cutoff)
+  - [A reader started on the stored files (v0.0.72-dev7)](#a-reader-started-on-the-stored-files-v0072-dev7)
 - [Code keys and early cutoff in the unit caches](#code-keys-and-early-cutoff-in-the-unit-caches)
   - [The table units and the actor ground fit (v0.0.63-dev4)](#the-table-units-and-the-actor-ground-fit-v0063-dev4)
   - [Expansion rows in the measured tables (v0.0.64-dev3)](#expansion-rows-in-the-measured-tables-v0064-dev3)
@@ -89,7 +90,7 @@ A failure forces the builder to rebuild only the minimum, within safe limits:
 | Image step units | one CHIM room resident's ground fit (2,342 placements in 761 rooms) | the room map as installed (before the fit writes origins), the store models the room places, the actor's model and layout, the placement (entity, authored origin, angles), the fit code (`_fit_head`, `_fit_search`, `finish`) and its settings | `tools/actor_units.py` (`room-actor`), called by `room_actor_bake._bake`; each placement kept the moment its search settles |
 | Image step units | one actor ground fit of the map bake (every ground-mode actor of the staged maps, one unit per placement) | the bytes of the map that holds the placement, the placement (entity, authored origin, angles), the actor's model and layout, for a town map its directory of core maps and which maps it names exist, the fit code (`_fit_head`, `_fit_search`, `finish`) and the settings it reads (the search mode) | `tools/actor_grounding.py` (`actor-ground`), called by `bake_ground`; each placement kept the moment its search settles; `--rebuild-unit actor-ground:MAP:REF` fits one again |
 | Image step units | the NPC voice table (`npc-voices.lut`) and the dialogue table (`dialogue.lut`), one unit each | the masters' SHA-256 (the voice table also the sound sources and the media stage's converted lengths) and the code the bake runs (voice: `build_master`, `sound_resolver`; dialogue: `build_master`) | `tools/greeting_lut.py` (`npc-voice-table`), `tools/dialogue_lut.py` (`dialogue-table`) |
-| Image step units | one guard torch skip verdict (a guard whose base model the source bake does not reproduce) | the guard cache's own inputs and the code `_convert_guard` runs | `tools/actor_units.py` (`guard-torch-skip`), called by `prepare_guard_torches.prepare` |
+| Image step units | one guard torch skip verdict (a guard whose base model the source bake does not reproduce) | the guard cache's own inputs and the code `_convert_guard` and `_try_candidate` run (since v0.0.72-dev7 each candidate bake of a guard, one reducer and one face budget, is a work unit of its own on the section's workers; the verdicts are judged in the candidate order of the serial loop, so a guard's result is the one that loop gave) | `tools/actor_units.py` (`guard-torch-skip`), called by `prepare_guard_torches.prepare` |
 | Image step units | one arena fighter (its own fight frame groups, carried weapon and shield) | the game data (the build's input lock), the palette, the record id and stance, the code `bake_fighter` runs and the settings it reads | `tools/actor_units.py` (`arena-fighter`), called by `prepare_combat` |
 | Stage units | one room resident (stages `area`, `balmora-interiors`, the town rooms, `chim-room-batches`: its model, layouts, item models, voice and level files) | the appearance and greeting the stage resolved, the game data (the build's input lock, with the selected layers' view of what it reads), the palette, the level settings, ffmpeg by content, the code `build_resident` and `publish_resident` reach and the settings it reads | `prepare_area.populate` (`resident-bake`); each resident stored the moment its worker hands it back, all installed in identifier order |
 | Stage units | one CHIM area's source catalogue (stages `chim`, `chim-town-*`: the audit of its source cells, its scenery export, its reference catalogue, emitters, lava pools, fixed visibility and coverage) | the area's source receipt (geometry, the game files by SHA-256, the conversion's mode and code), the area's settings, the game data (the build's input lock, with the selected expansion layers), the code `import_town.collect` reaches and the settings it reads | `tools/chim/source_units.py` (`chim-area-source`), called by `chim.build.source_stage` |
@@ -264,6 +265,47 @@ pass looks the input up once under the form-1 key, verifies the entry by SHA-256
 records it under the new key, so the change of form recomputes nothing
 (BUILD-PASS-KEY-OVERBROAD-36: Vivec stage A try3 recomputed all 275 head previews after
 a new function was added to `tools/build_parallel.py`).
+
+### A reader started on the stored files (v0.0.72-dev7)
+
+A stage planned as reused "if the stages before it write the same files again" is copied only when those stages have
+run, so every stage after it waits for them too. In the v0.0.72-dev7 build the three CHIM towns were reused on that
+condition, and the actor library, which reads only their `residents.json` (which NPC records the towns place) and the
+census palette, started 26.6 minutes after the census had passed: it waited for the CHIM world and then the towns
+(BUILD-ACTOR-LIBRARY-WAITS-REUSED-TOWNS-72).
+
+A stage listed in `build_parallel.EARLY_READS` now starts as soon as its other dependencies have passed, on copies of
+the files it reads from the stages it still waits for. The copies come from their reuse plan
+(`profile/reuse-plan.json`: the earlier run's file, its SHA-256 checked against the record) and are laid out as the run
+in `profile/early-inputs/STAGE/`; the stage finds them through `AMIWIND_EARLY_INPUTS`, which is in no stage key. The
+stages it reads from are reused, or refused and run, exactly as before: their reuse condition is unchanged. Until each
+of them has passed in this build, the early stage's result is held: its status in `build-state.json` is `held`, no
+stage after it starts, and its output record is not reusable. Then:
+
+- each of them wrote the same bytes as the copy (or no such file, both times): the result is released, the stages after
+  it start and its output record becomes reusable;
+- one of them wrote other bytes (its reuse was refused and its new output differs): the early run is ended or its result
+  dropped, its output, log, read trace and output record move to `profile/early-superseded/STAGE-N/` (one folder per
+  attempt, never deleted), the reason is kept under `early_superseded` in `build-state.json`, and the stage runs again
+  after that stage, on its files; the checks after it judge the new output;
+- a copy cannot be made (the stored file is missing or does not match its record), one of those stages has no reuse plan
+  in this build, or its reuse was already refused: the stage waits for them as before.
+
+The checks registered to run right after the stage (`tools/build_preflight.py` `EARLY_CHECKS`, phase `after:STAGE`) run
+on the held result at once. A problem that the files it started on cannot change stops the build at once; any other
+problem stops it when those files are confirmed, or is judged again on the new output if they differ. No check is left
+out and none becomes a warning. For the actor library the creature models come from the game data alone
+(`tools/actor_library.py` `plan()`: the towns' files choose only which NPC records it bakes), so the whole-model and
+outdoor-creature checks, and an outer-hull stop that names a creature model, stop the build at once; a stop on an NPC
+model waits for the towns (`tests/test_build_early_reads.py`). A stage started this way must write only under its own
+folder: if it has to run again after writing elsewhere, the build stops and asks for a new build.
+
+Planned on the v0.0.72-dev7 build's own records (nothing built): the actor library starts at 125 s, when the census
+passes, instead of 1,724 s; the outer-hull stop that ended that build (a creature model) comes at about 476 s instead
+of 2,075 s; all three towns wrote the same `residents.json` as their stored copies, so the result would have been
+released at 1,723 s. The library is a memory-heavy stage: the stages the resource plan runs alone (the CHIM world and the
+Balmora interiors) wait for it as for any other, up to about 40 s in that build's timeline. The CHIM world, town and
+other world stage keys are unchanged by this; the actor library and the image take a new key once.
 
 ## Code keys and early cutoff in the unit caches
 
@@ -548,6 +590,30 @@ files not in the page cache: world terrain (5,875 files, 1.7 GB) 9.9 s -> 2.4 s,
 (3,413 files, 1.8 GB) 12.1 s -> 4.5 s; with the files cached both take about 2 s. These stages
 are applied one after another at the start of every reuse build.
 
+Since v0.0.72-dev7 a stage of 1,000 files or more is staged in worker processes instead
+(BUILD-REUSE-VERIFY-UNDER-CORES-72): threads of one Python process take turns at the
+interpreter for every open, read and hash update, so with many small files they kept about
+1.5 cores busy whatever their number (the v0.0.72-dev6 reuse of the CHIM world stage, 205,966
+files, 12.7 GB). The worker processes are forked (nothing is imported again), one per core the
+build may use, at most 32, 64 files per task; files with the same content still go one after
+another to the same worker. The proof is the same: every placed file's bytes are hashed and
+compared with the recorded SHA-256 before it is renamed into place, and one wrong file refuses
+the stage (rebuilt, or the build stops) with every temporary made listed for the clean-up. In
+pool mode the pool object is linked and the placed link checked once; only a missing or
+damaged object is pooled again from the earlier run's file and checked again
+(`AMIWIND_APPLY_POOL_CHECK=twice`: the pool object hashed first, then the link, the method
+before). Measured on a sample of 30,000 of those files (1.87 GB, read from the build volume,
+other work on the machine at the same time): 13.5-36.5 s on 8 threads, 2.7-4.4 s in worker
+processes; the build's own time is measured by the next build. `AMIWIND_APPLY_THREADS=N` keeps
+the threads (N of them); `AMIWIND_HASH_PROCESSES=N` sets the number of processes, `0` none.
+
+The builder's own files in the run folder (its logs, profile, state and summary files, the
+progress display and its temporary, the scratch folder, and the outer-hull verdicts its checks
+write right after a stage while other stages run) are no stage's output: a stage running
+beside them is still recorded as reusable (BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72). A stage
+recorded before an entry joined that list, whose only reason not to be reused was such
+entries, is taken as reusable; its files, hashes and fingerprint are checked as for any other.
+
 ### Edits proven to change no output (v0.0.66-dev3)
 
 Narrowed reuse cannot take a stage that ran the edited code, even when the edit changes nothing it makes. The
@@ -754,7 +820,11 @@ the build server's own check of the request, and the build itself
   runs on as many threads as the cores the build may use (its CPU affinity, capped by a
   container's CPU quota; at least 8, the method before, and at most 32), no longer on at most 8;
   the check waits on the disk as much as on the cores, so a container with fewer cores keeps its
-  8 reads in flight. `AMIWIND_VERIFY_THREADS=N` sets the number. The unit-cache report's
+  8 reads in flight. `AMIWIND_VERIFY_THREADS=N` sets the number. Since v0.0.72-dev7 a check of
+  1,000 files or more runs in forked worker processes instead, as the staging of a reused stage
+  does (BUILD-REUSE-VERIFY-UNDER-CORES-72): every file is still read whole and its SHA-256
+  compared; on the 30,000-file sample above the check took 13.75 s on threads and 0.89 s in
+  processes, with the same plan (`AMIWIND_HASH_PROCESSES=0`: the threads). The unit-cache report's
   key digests (one per unit cache a rebuilt stage reaches, each the code that cache's key
   hashes in this and the older key forms) are worked out on the pre-flight's worker processes,
   one cache key per task, no longer one after another; `AMIWIND_PREFLIGHT_JOBS=1` keeps them

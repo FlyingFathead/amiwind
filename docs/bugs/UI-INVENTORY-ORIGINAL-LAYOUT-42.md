@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 17 October 2026, in v0.0.42-dev1 |
+| Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
+| Last checked | 20 October 2026 17:09 UTC, in v0.0.46, a report |
+| Status reason | Not seen or checked since v0.0.46 (25 releases); the last look: a sighting, 20 October 2026. |
+| Filed | By the maintainer, on 17 October 2026, time not recorded, in v0.0.42 |
+| Closed | Not closed |
 | Where | Inventory window (aw_worldui.c inventory_draw) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 October 2026, in v0.0.42-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.42-dev1 (last seen) |
 | Severity | low: Information the original shows is missing; items are still listed. |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
+| Feature | Inventory (`inventory`) |
 | Playtest version | v0.0.42-dev1 test image (v0.0.41 image, engine 768aa94) |
 | From commit | source 768aa94, engine 768aa94, CHIM world ce7ace6 |
 | CHIM engine version | CHIM 0.2.1, engine 768aa94, world format 0.7 |
@@ -31,6 +38,15 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-17 | v0.0.42 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-17 | v0.0.42-dev1 | noticed | v0.0.42-dev1 test image (v0.0.41 image, engine 768aa94) | - | - | - | maintainer | - |
+| 2026-10-18 16:40 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: the inventory window's title shows the weapon skill (Hand-to-hand); it should just say Inventory |
+| 2026-10-20 20:09 +0300 | v0.0.46 | seen again | - | - | - | - | - | Listed under Known in this build in the v0.0.46 release notes (still open at the release). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -198,6 +214,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [MAP-RIGHT-DRAG-29](MAP-RIGHT-DRAG-29.md): Advertised right-drag does not pan teleport map
 - [MAP-SPOTS-28](MAP-SPOTS-28.md): In-game map screen has white/yellow spots
 - [MAP-WORLD-TAB-BLANK-67](MAP-WORLD-TAB-BLANK-67.md): The World tab of the in-game map draws no land: only the player arrow and the place markers show on a blank background
+- [MENU-LOGO-LINE-THROUGH-32](MENU-LOGO-LINE-THROUGH-32.md): In the options menu a horizontal line is drawn at the AmiWind logo; a divider belongs underneath the logo or not at all
 - [MENU-PALETTE-RED-CAST-68](MENU-PALETTE-RED-CAST-68.md): The map screen, the inventory and the item icons have a red cast since the scene palette change for ice and snow
 - [MSGBOX-NO-CURSOR-62](MSGBOX-NO-CURSOR-62.md): The death message box shows no mouse cursor
 - [NAMED-ACTIVATOR-FOCUS-66](NAMED-ACTIVATOR-FOCUS-66.md): Named objects such as beds and shrines show no name when looked at
@@ -216,6 +233,8 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - QUICKSAVE-NO-PROFILE-SILENT-57 (no report page): Quicksave says nothing when no character profile is chosen (a game started from the console with map), while quickload says why
 - [RACE-MENU-OK-HIGHLIGHT-65](RACE-MENU-OK-HIGHLIGHT-65.md): The OK box of the character windows shows no highlight when the keys reach it
 - RAM-WARNING-BOX-52 (no report page): Requested: under 32 MB of Fast RAM a WARNING message box for a few seconds before the AmiWind logo
+- [REST-ENEMIES-MESSAGE-WORDING-72](REST-ENEMIES-MESSAGE-WORDING-72.md): The message that refuses a rest with enemies near reads as one run-on sentence; the original's exact wording and punctuation are not yet compared
+- [ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72](ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72.md): In Akulakhan's Chamber a rope bridge shows its name when looked at, although nothing can be done with it; whether the original shows it is not yet checked
 - [SHIP-PROMPTS-WORLD-NOT-HELD-72](SHIP-PROMPTS-WORLD-NOT-HELD-72.md): The world keeps running behind the name window and the guard's movement box on the prison ship
 - [SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72](SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72.md): In a shrine's blessing box two button labels are wider than their buttons and run over the frames beside them
 - [SIGNPOST-NAMES-MISSING-65](SIGNPOST-NAMES-MISSING-65.md): Signposts do not show what they read when the player looks at them

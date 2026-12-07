@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 18 November 2026, in v0.0.67-dev2 |
+| Status | Open, since 18 November 2026, in v0.0.67-dev2 |
+| Last checked | 26 November 2026 17:52 UTC, in v0.0.69-dev5, a report |
+| Status reason | Seen within the last 3 releases: last seen 26 November 2026, in v0.0.69-dev5. |
+| Filed | By someone not recorded, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
+| Closed | Not closed |
 | Where | tools/creature_tables.py table (skeletal_actor.build_table holds the root named bip01 only) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev2 (last seen) |
 | Severity | medium: every creature of that kind is drawn less exactly; the cliff racer, the worst, was drawn torn |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Creatures (`creatures`) |
 | Playtest version | unknown |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -22,6 +29,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-18 | v0.0.67-dev2 | noticed | unknown | - | - | - | audit | - |
+| 2026-11-19 | v0.0.67-dev3 | filed | - | - | - | - | someone not recorded | - |
+| 2026-11-26 19:52 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | Still present on the v0.0.69-dev5 build: of its 92 animation tables, three creature tables keep travel in a moving group: the bull netch's walk 1,004 original units a cycle, the slaughterfish's walk 384 and its run 768, and one mount's run ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

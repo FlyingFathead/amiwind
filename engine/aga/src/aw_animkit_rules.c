@@ -118,6 +118,38 @@ int AW_AnimKitSpanFrame(unsigned first,unsigned last,float rate,float *t,float d
     if(f>=frames)f=frames-1;
     return (int)first+f;
 }
+/* HEART-OF-LORKHAN-LOOK-62 (aw_animkit.h): a scripted group holds its last frame unless it loops (OpenMW 0.53
+ * character.cpp isLoopingAnimation and updateAnimQueue; read, not copied) */
+static int lower_is(const char *a,unsigned n,const char *b) {
+    unsigned i;
+    for(i=0;i<n;i++){
+        char c=a[i];
+        if(c>='A' && c<='Z')c=(char)(c-'A'+'a');
+        if(c!=b[i])return 0;
+    }
+    return b[n]==0;
+}
+int AW_AnimKitScriptHolds(const char *group,int has_loop_start) {
+    static const char *const looping[]={"walkforward","walkback","walkleft","walkright","swimwalkforward",
+        "swimwalkback","swimwalkleft","swimwalkright","runforward","runback","runleft","runright","swimrunforward",
+        "swimrunback","swimrunleft","swimrunright","sneakforward","sneakback","sneakleft","sneakright","turnleft",
+        "turnright","swimturnleft","swimturnright","spellturnleft","spellturnright","torch","idle","idle2","idle3",
+        "idle4","idle5","idle6","idle7","idle8","idle9","idlesneak","idlestorm","idleswim","jump",
+        "inventoryhandtohand","inventoryweapononehand","inventoryweapontwohand","inventoryweapontwowide"};
+    static const char *const shorts[]={"1h","hh","spell","1s","2c","1b","2b","2w","bow","crossbow","1t"};
+    unsigned n,cut=0,i,k;
+    if(has_loop_start)return 0;
+    if(!group)return 1;
+    n=(unsigned)strlen(group);
+    /* the longest short group the name ends with ("crossbow" before "bow") */
+    for(k=0;k<sizeof shorts/sizeof *shorts;k++){
+        unsigned m=(unsigned)strlen(shorts[k]);
+        if(m>cut && m<=n && lower_is(group+n-m,m,shorts[k]))cut=m;
+    }
+    for(i=0;i<sizeof looping/sizeof *looping;i++)if(lower_is(group,n-cut,looping[i]))return 0;
+    return 1;
+}
+
 /* ACTOR-KNOCKOUT-NO-GET-UP-69 (aw_animkit.h): one frame of the knockout group. Rule from OpenMW 0.53
  * apps/openmw/mwmechanics/character.cpp refreshHitRecoilAnims 407-423 (read, not copied): the group plays from "start"
  * with its looping on while the actor is out (fatigue below 0), so it goes round "loop start" .. "loop stop"; once its

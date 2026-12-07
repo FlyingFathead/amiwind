@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 16 November 2026, in v0.0.66-dev10 |
+| Status | Open, since 16 November 2026, in v0.0.66-dev10 |
+| Last checked | 6 December 2026 14:15 UTC, in v0.0.72-dev6, a report |
+| Status reason | The fix shipped in v0.0.66-dev12 (ac37e80b, build 2026_11_16_v0.0.66-dev12_full-v0.0.66-dev12_ac37e80), 16 November 2026; not confirmed in play yet. |
+| Filed | By someone not recorded, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
+| Closed | Not closed |
 | Where | engine/aga/src/aw_combat.c start_cast (AW_ActorModCurrent with stat 1) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 16 November 2026, in v0.0.66-dev10 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.66-dev10 (last seen) |
 | Severity | medium: a fighter with spells casts without running out of magicka (OpenMW takes the cost) |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Player casting (`casting`) |
 | Playtest version | 2026_11_16_v0.0.66-dev10_full-v0.0.66-dev10_f446092 |
 | From commit | source and engine f446092 |
 | CHIM engine version | none: legacy engine |
@@ -30,11 +37,20 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.66-dev12 (f42314ab) | 2026-11-16 | gate 10959 passed on ac37e80b, which holds it; tests/aga_combat_test.c and tests/test_npc_spellcasting.py | start_cast pays the cast with the magicka stat: a fighter with magicka for two casts casts twice, not a third time |
 | shipped | the v0.0.66-dev12 snapshot build | v0.0.66-dev12 (ac37e80b, build 2026_11_16_v0.0.66-dev12_full-v0.0.66-dev12_ac37e80) | 2026-11-16 | the delivered build holds the commit (git merge-base --is-ancestor f42314ab ac37e80b); the v0.0.66 release holds it too | a numbered build carries the payment; the in-game check of a fighter paying its spell is still owed |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-16 | v0.0.66-dev11 | filed | - | - | - | - | someone not recorded | - |
+| 2026-11-16 | v0.0.66-dev10 | noticed | 2026_11_16_v0.0.66-dev10_full-v0.0.66-dev10_f446092 | - | - | - | review | - |
+| 2026-12-06 16:15 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | Seen in play on v0.0.72-dev6: in Dagoth Ur, Lower Facility (map ri504cc05f5e, local 32 -841 66, facing south, tilt 0), the ash vampire Dagoth Gilvoth cast his 63-point spell 22 times in about a minute with 500 magicka; the payment fixed in ... |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-16: reported in v0.0.66-dev10
 - 2026-11-16: fixed in source: a gated commit, v0.0.66-dev12 (f42314ab); gate 10959 passed on ac37e80b, which holds it; tests/aga_combat_test.c and tests/test_npc_spellcasting.py: start_cast pays the cast with the magicka stat: a fighter with magicka for two casts casts twice, not a third time
 - 2026-11-16: shipped: the v0.0.66-dev12 snapshot build, v0.0.66-dev12 (ac37e80b, build 2026_11_16_v0.0.66-dev12_full-v0.0.66-dev12_ac37e80); the delivered build holds the commit (git merge-base --is-ancestor f42314ab ac37e80b); the v0.0.66 release holds it too: a numbered build carries the payment; the in-game check of a fighter paying its spell is still owed
+- 2026-12-06 16:15 +0200: seen again in v0.0.72-dev6: Seen in play on v0.0.72-dev6: in Dagoth Ur, Lower Facility (map ri504cc05f5e, local 32 -841 66, facing south, tilt 0), the ash vampire Dagoth Gilvoth cast his 63-point spell 22 times in about a minute with 500 magicka; the payment fixed in ...
 
 <!-- END GENERATED TIMELINE -->
 

@@ -168,5 +168,24 @@ def scan(read, models):
     return out
 
 
-__all__ = ['ANIMATED', 'SHIPPED', 'ROW_BYTES', 'centis', 'object_sound_order', 'object_sounds',
-           'object_sound_section', 'idle_schedule', 'scan']
+# HEART-OF-LORKHAN-LOOK-62: the 'sound: ID' keys of the scripted actors' own animation groups, played when a script's
+# PlayGroup passes them (OpenMW 0.53 character.cpp handleTextKey; the engine's aw_animkit.c over_sounds finds the
+# SNDS row by its id, aw_mwhost.c AW_MwscriptKeySound). No script names these sounds, so the compiler interns them
+# here, as it does the weathers' (weathersound.py). Read from r/xheart_akulakhan.kf (5 December 2026): hearthit1 at
+# idle2's start (4.333 s), hearthit2 at idle3's (8.667 s), hearthit3 at idle4's (13.0 s), hearthit4 at idle5's (17.333 s)
+# and heartdead at death1's (21.667 s), the Heart of Lorkhan's.
+ACTOR_KEY_SOUNDS = ('hearthit1', 'hearthit2', 'hearthit3', 'hearthit4', 'heartdead')
+
+
+def actor_key_sounds(program, ids=ACTOR_KEY_SOUNDS):
+    """Intern IDS in PROGRAM's sound table (program.sound, as a script's sound is): {'sounds': [ids with a converted
+    file], 'not_mapped': [ids without]} (program.unresolved names the reason)."""
+    report = {'sounds': [], 'not_mapped': []}
+    for ident in ids:
+        index = program.sound(ident, '(an actor\'s animation key)')
+        report['sounds' if program.sounds.rows[index].get('resolved') else 'not_mapped'].append(ident)
+    return report
+
+
+__all__ = ['ANIMATED', 'SHIPPED', 'ROW_BYTES', 'ACTOR_KEY_SOUNDS', 'centis', 'object_sound_order', 'object_sounds',
+           'object_sound_section', 'idle_schedule', 'scan', 'actor_key_sounds']

@@ -14,14 +14,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 11 October 2026, in v0.0.36-dev3 |
+| Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
+| Last checked | 27 October 2026 21:25 UTC, in v0.0.54-dev1, a report |
+| Status reason | Not seen or checked since v0.0.54-dev1 (17 releases); the last look: a sighting, 27 October 2026. |
+| Filed | By a build check, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | Not closed |
 | Where | FS-UAE 3.1.66 JIT, Vivec stage A MiniWind boot smoke |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 October 2026, in v0.0.36-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.36-dev3 (last seen) |
 | Severity | low: two JIT fault-address lines per run, the game runs on; benign or not is unknown |
 | Family | Emulator measurement method (`benchmark-method`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 | Playtest version | MiniWind v0.0.36-dev3 |
 | From commit | source 61a1ea0, engine 61a1ea0, CHIM world 61a1ea0 |
 | CHIM engine version | CHIM 0.1.0, engine 61a1ea0, world format 0.5 |
@@ -32,6 +39,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | a build check | - |
+| 2026-10-11 | v0.0.36-dev3 | noticed | MiniWind v0.0.36-dev3 | - | - | - | test | - |
+| 2026-10-11 07:48 +0300 | v0.0.36-dev4 | seen again | - | - | - | - | - | PERSISTING: whole-city Vivec, JIT only: game clock stops after a noclip move to x 0, y beyond 3600; interpreter runs, no engine unmapped access |
+| 2026-10-27 17:33 +0200 | v0.0.54-dev1 | seen again | - | - | - | - | - | PERSISTING (27 October 2026): the lines JIT: Fault address is 0x80f10000 at two program counters were seen again at 128 MiB Fast in Akulakhan's Chamber (v0.0.53 final) and in the combat playground (155a523, 17:17 +0200, group of four). |
+| 2026-10-27 23:25 +0200 | v0.0.54-dev1 | seen again | - | - | - | - | - | JIT only (27 October 2026): the game clock stopped once at 128 MB after a mode chain in the combat playground (155a523), JIT on, none with the JIT off. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

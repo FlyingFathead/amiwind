@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 30 November 2026, in v0.0.70-dev7 |
+| Status | Open, since 30 November 2026, in v0.0.70-dev7 |
+| Last checked | 30 November 2026, in v0.0.70-dev7, a report (time not recorded) |
+| Status reason | Fixed in source in v0.0.71-dev2 (c21a2cbd), 4 December 2026; not in a release yet. |
+| Filed | By someone not recorded, on 30 November 2026, time not recorded, in v0.0.71-dev1 |
+| Closed | Not closed |
 | Where | engine/aga/src/aw_actors.c: the levelled roll of an outdoor cell's join (TableJoinKinds) and of a room's levelled creature (LevelledEntity) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 30 November 2026, in v0.0.70-dev7 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.70-dev7 (last seen) |
 | Severity | high: about half of the levelled creature points, the wild's main creatures, are empty for good, the same ones in every game |
 | Family | Actors and NPCs (`actors-npc`) |
+| Feature | Spawning by script (`spawning`) |
 | Playtest version | v0.0.70-dev7 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

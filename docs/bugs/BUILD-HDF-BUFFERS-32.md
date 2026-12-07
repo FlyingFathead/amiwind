@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## Reported 3 times before the fix
 
 - Reported with v0.0.66-dev5 at 2026-11-15 (time not recorded): Seen in the v0.0.66-dev5 build's image step: the buffers are set by the longest name lookup, DH0 150 (longest lookup 140 header blocks, median 25) and DW0 40 (longest 30, median 7); all 29,385 and 37,006 files fit. The load times in play are not measured yet.
 - Reported with v0.0.66-dev7 at 2026-11-15 (time not recorded): The load times in play are measured on the v0.0.66-dev6 image, which has the disk layout of v0.0.66-dev5: see IMAGE-LOADS-SLOWER-66. This replaces the v0.0.66-dev5 report's "not measured yet".
@@ -14,16 +14,22 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 8 October 2026, in v0.0.32-dev |
+| Status | Fixed, since 16 November 2026, in v0.0.66-dev10 |
+| Last checked | 15 November 2026 01:25 UTC, in v0.0.66-dev2, a report |
+| Status reason | The fix is confirmed: confirmed by a build, v0.0.66-dev5 build 2026_11_15_v0.0.66-dev5_full-v0.0.66-dev5_18eb63f, 15 November 2026. |
+| Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
+| Closed | By someone not recorded, on 16 November 2026, time not recorded, in v0.0.66-dev10; the maintainer's approval not recorded; fixed (3dfd509) |
 | Where | disk images written by the builder (partition buffers, MaxTransfer) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 8 October 2026, in v0.0.32-dev |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.66-dev5 |
 | Severity | medium: Players and benchmarks silently get different disk defaults depending on the disk type. |
 | Family | Disk images, partitions and launchers (`disk-image-layout`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Fix commit | `3dfd5095` |
-| Fixed on | 2026-11-15 |
 | Planning item | `IMAGE-LOAD-SOUND-CHAIN-66` |
 
 <!-- END GENERATED FACTS -->
@@ -40,6 +46,17 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.66-dev5 build 2026_11_15_v0.0.66-dev5_full-v0.0.66-dev5_18eb63f | 2026-11-15 | the delivered build | the build holds 3dfd5095 |
 | confirmed by a build | a numbered build | v0.0.66-dev5 build 2026_11_15_v0.0.66-dev5_full-v0.0.66-dev5_18eb63f | 2026-11-15 | the build log's image step | it set 150 buffers on the boot partition and 40 on the world partition from their longest name lookups (140 and 30 header blocks); a fix of the disk image the builder writes, no play check applies |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.32-dev1 | filed | - | - | - | - | someone not recorded | - |
+| 2026-10-08 | v0.0.32-dev | noticed | - | - | - | - | audit | - |
+| 2026-11-15 | v0.0.66-dev5 | seen again | - | - | - | - | - | Seen in the v0.0.66-dev5 build's image step: the buffers are set by the longest name lookup, DH0 150 (longest lookup 140 header blocks, median 25) and DW0 40 (longest 30, median 7); all 29,385 and 37,006 files fit. |
+| 2026-11-15 | v0.0.66-dev7 | seen again | - | - | - | - | - | The load times in play are measured on the v0.0.66-dev6 image, which has the disk layout of v0.0.66-dev5: see IMAGE-LOADS-SLOWER-66. |
+| 2026-11-15 03:25 +0200 | v0.0.66-dev2 | seen again | - | - | - | - | - | the 30 default buffers of the boot partition were too few for its name lookups once id1/sound moved to the tail of its chain: every sound lookup read all its blocks from the disk again (IMAGE-LOADS-SLOWER-66) |
+| 2026-11-16 | v0.0.66-dev10 | fixed | 3dfd509 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-08: reported in v0.0.32-dev
@@ -54,6 +71,24 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.66-dev4 (15 November 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Reported 3 times before the fix](#reported-3-times-before-the-fix)
+- [Timeline](#timeline)
+- [Status: 15 November 2026](#status-15-november-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 15 November 2026
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 10 October 2026, in v0.0.33 |
+| Status | Open, since 10 October 2026, in v0.0.33 |
+| Last checked | 26 November 2026 16:00 UTC, in v0.0.69-dev5, a report |
+| Status reason | Seen within the last 3 releases: last seen 26 November 2026, in v0.0.69-dev5. |
+| Filed | By someone not recorded, on 10 October 2026, time not recorded, in v0.0.34 |
+| Closed | Not closed |
 | Where | Converted terrain and flora/rock collision around harvest placements (Bitter Coast) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 10 October 2026, in v0.0.33 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.33 (last seen) |
 | Severity | low: No longer blocks picking (HARVEST-BITTERCOAST-29); the solids may still stop the player under tree roots and half-bury plants |
 | Family | Harvestable plants (`harvest`) |
+| Feature | Plants, ores and other harvested containers (`organic-containers`) |
 | Playtest version | AmiWind-v0.0.33 |
 | From commit | source 35720ae, engine 35720ae, CHIM world 35720ae |
 | CHIM engine version | CHIM 0.1.0, engine 35720ae, world format 0.5 |
@@ -21,6 +28,14 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-10 | v0.0.34 | filed | - | - | - | - | someone not recorded | - |
+| 2026-10-10 | v0.0.33 | noticed | AmiWind-v0.0.33 | - | - | - | audit | - |
+| 2026-11-26 18:00 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | Seen again in v0.0.69-dev5 in Seyda Neen: the bungler's bane and hypha facia mushrooms on a tree are drawn inside its trunk, out of sight. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

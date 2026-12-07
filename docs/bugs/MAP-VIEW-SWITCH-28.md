@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | unknown |
-| First noticed | unknown |
+| Status | Unknown (stale), in v0.0.19 (date not recorded) |
+| Last checked | Not checked since it was reported |
+| Status reason | Not seen or checked since it was reported (54 releases); the last look: none recorded. |
+| Filed | By someone not recorded, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | DEBUG / IN-GAME map view overlay, mouse switching |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | unknown |
 | Reproduction | unknown |
 | Duplicate of | no |
 | Persists in | unknown |
 | Severity | low: Mouse cannot switch map views; keyboard unaffected. |
 | Family | Console, keyboard and mouse input (`console-input`) |
+| Feature | The in-game map (`map`) |
 
 <!-- END GENERATED FACTS -->
 

@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 17 November 2026, in v0.0.66 |
+| Status | Fixed, since 4 December 2026, in v0.0.72-dev2 |
+| Last checked | 3 December 2026, in v0.0.71, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884), 3 December 2026. |
+| Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
+| Closed | By someone not recorded, on 4 December 2026, time not recorded, in v0.0.72-dev2; the maintainer's approval not recorded; fixed (605d6cc) |
 | Where | The opening: the prison ship hold floor, a tile near the local position 8 132 48 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.66 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.67-dev3 |
 | Severity | high: the player can get stuck in the opening, before any save can be made |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
+| Feature | Character creation (`chargen`) |
 | Playtest version | 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0 |
 | From commit | source ad5e9a0, engine ad5e9a0, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine ad5e9a0, world format unknown |
@@ -33,6 +40,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 | the delivered build's commit holds the fix commit 605d6cc5 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | confirmed in play | a play check on the v0.0.71 release image | v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884) | 2026-12-03 | a scripted session without warp at 32 MB Fast: the player placed at map-local 4 142 in the prison ship's hold facing south and walked forward with the W key; the walk stopped at 4 133 right in front of a mast drawn from floor to ceiling, its foot drawn on the deck, and a walk past its east side from 20 135 went on to 20 53 | what stops the player in the hold is drawn, as in the original |
 | fixed in source | a gated commit | v0.0.67-dev3 (605d6cc5) | 2026-12-04 | gate 11540 | the mast that stops the player in the prison ship's hold is drawn; seen in play on the v0.0.71 release image |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-17 | v0.0.66 | noticed | 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0 | - | - | - | maintainer | - |
+| 2026-11-18 | v0.0.67-dev2 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again on the v0.0.67-dev2 image: something stands out of the upper deck floor near the local position 4 133 43 and stops the player; the pick names the hold shell (source ref 391417). |
+| 2026-12-04 | v0.0.72-dev2 | fixed | 605d6cc | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

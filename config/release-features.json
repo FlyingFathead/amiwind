@@ -19,10 +19,11 @@
   },
   {
    "id": "base-graphics",
-   "description": "Palette, lighting and fog tables, console fonts and screens, texture WAD",
+   "description": "Palette, lighting and fog tables (the shared set and each area's palette set), console fonts and screens, texture WAD",
    "steps": ["scene", "image"],
    "patterns": ["id1/gfx.wad", "id1/gfx/palette.lmp", "id1/gfx/colormap.lmp", "id1/gfx/fog.lmp", "id1/gfx/conback.lmp",
-                "id1/gfx/font-retro.lmp", "id1/gfx/font-readable.lmp", "id1/gfx/pause.lmp", "id1/gfx/loading.lmp"]
+                "id1/gfx/font-retro.lmp", "id1/gfx/font-readable.lmp", "id1/gfx/pause.lmp", "id1/gfx/loading.lmp",
+                "id1/gfx/palset[0-9][0-9][0-9].aps"]
   },
   {
    "id": "ui",

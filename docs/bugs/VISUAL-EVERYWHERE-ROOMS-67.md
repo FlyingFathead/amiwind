@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | review |
-| First noticed | 17 November 2026, in v0.0.67-dev1 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 17 November 2026, in v0.0.67-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.67-dev1 (4 releases); the last look: first noticed, 17 November 2026. Its last fix step: fixed in source, v0.0.67-dev3 (3dea7133), 4 December 2026. |
+| Filed | By someone not recorded, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
+| Closed | Not closed |
 | Where | tools/chim/interior.py room_recipe; config/visual-recipes.json everywhere; config/chim-rooms.json recipe_rooms |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.67-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev1 (last seen) |
 | Severity | medium: rooms draw more faces than the outdoor world for the same models; the look is right, the cost is not |
 | Family | Rendering cost and visibility (`render-performance`) |
+| Feature | Interiors (`interiors`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 7922edc |
 | CHIM engine version | none: legacy engine |

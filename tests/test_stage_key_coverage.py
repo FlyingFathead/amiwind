@@ -279,7 +279,11 @@ class PoolSceneWriteTests(unittest.TestCase):
                 return run, json.loads((run / 'build-state.json').read_text())
 
             first, _ = run_build('first')
-            chain.write_text(chain.read_text() + '# the chain stage changed: it runs again\n')
+            # the chain stage's code changed, so it runs again. A comment alone changes no key (build_cache '<top>':
+            # comments between statements do not count), so the comment line this test used to append left the
+            # stage reusable and the test failed for a non-root user, the only user it runs for
+            # (TEST-POOL-RESUME-SHELL-CONTAINER-58).
+            chain.write_text(chain.read_text() + 'CHANGED = True\n')
             second, state = run_build('second', reuse_from=first, mode='pool')
             self.assertEqual(state['status'], 'passed')
             self.assertIn('base', state['stage_cache']['reused'])

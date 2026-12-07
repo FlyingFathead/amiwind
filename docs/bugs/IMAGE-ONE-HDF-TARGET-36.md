@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.32-dev1 at 2026-10-08 (time not recorded): WORLD-THIRD-PARTITION-32: the world image needs more partitions
 - Reported with v0.0.36-dev3 at 2026-10-11 00:43 +0300: two disks and three world partitions; the target is one HDF
@@ -13,14 +13,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 11 October 2026, in v0.0.36-dev3 |
+| Status | Fixed, since 20 October 2026, in v0.0.46 |
+| Last checked | 11 October 2026, in v0.0.36-dev3, a report (time not recorded) |
+| Status reason | Fixed in v0.0.45; no check of the fix is recorded. |
+| Filed | By the maintainer, on 11 October 2026, time not recorded, in v0.0.36 |
+| Closed | By someone not recorded, on 20 October 2026, time not recorded, in v0.0.46; the maintainer's approval not recorded; fixed |
 | Where | Image layout of v0.0.36-dev3: two files, disk 1 DH0 + DW0, disk 2 DW1 + DW2 |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 11 October 2026, in v0.0.36-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.45 |
 | Severity | medium: all four Amiga limits hold, but the target of one image is not met; the player handles two disks and three world partitions |
 | Family | Disk images, partitions and launchers (`disk-image-layout`) |
+| Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source 3b5e7a9, engine 3b5e7a9, CHIM world 3b5e7a9 |
@@ -31,6 +38,16 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.32-dev1 | seen again | - | - | - | - | - | WORLD-THIRD-PARTITION-32: the world image needs more partitions |
+| 2026-10-11 00:43 +0300 | v0.0.36-dev3 | seen again | - | - | - | - | - | two disks and three world partitions; the target is one HDF |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-11 | v0.0.36-dev3 | noticed | source | - | - | - | maintainer | - |
+| 2026-10-20 | v0.0.46 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

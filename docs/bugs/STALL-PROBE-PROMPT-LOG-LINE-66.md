@@ -4,17 +4,25 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 15 November 2026, in v0.0.66-dev7 |
+| Status | Fixed, since 17 November 2026, in v0.0.66 |
+| Last checked | 16 November 2026, in v0.0.66-dev12, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.66-dev12 (gates 10943, 10952 and 10959), 16 November 2026. |
+| Filed | By a build check, on 16 November 2026, time not recorded, in v0.0.66-dev10 |
+| Closed | By someone not recorded, on 17 November 2026, time not recorded, in v0.0.66; the maintainer's approval not recorded; fixed (549cc82) |
+| Reopened | &bull; 15 November 2026, 20:50 UTC, version v0.0.66-dev7 |
 | Where | tools/engine_smoke.py, the stall examination (stall.py): the prompt match, break_in, and the state file age |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 15 November 2026, in v0.0.66-dev7 |
 | Reproduction | once |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.66-dev10 |
 | Severity | high: Regressed in v0.0.66-dev7 (was medium): an examination of a running game paused the emulator for the rest of the session and the stop was nearly counted as t... |
 | Family | Gates, CI and tests (`tests-ci`) |
+| Feature | The Toolkit and the project's tools (`tooling`) |
 | Fix commit | `549cc826` |
-| Fixed on | 2026-11-15 |
-| Came back (regression) | in v0.0.66-dev7 (fixed in v0.0.66-dev9 before) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.66-dev9 (commit not recorded) and v0.0.66-dev7 (commit not recorded) |
 | Playtest version | 2026_11_15_v0.0.66-dev7_full-v0.0.66-dev7_a33bba9 |
 | From commit | source and engine a33bba9 |
 | CHIM engine version | none: legacy engine |
@@ -35,11 +43,27 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | confirmed by a test | a test module | v0.0.66-dev10 (f446092e) | 2026-11-16 | tests/test_engine_smoke.py in gate 10931 | the module's cases of the prompt and the resume pass on the dev10 build's commit; a test tool fix, no play check applies |
 | confirmed by a test | the gate's test suite | v0.0.66-dev12 (gates 10943, 10952 and 10959) | 2026-11-16 | tests/test_engine_smoke.py passed in gates 10931, 10943, 10952 and 10959 (4 gates) | a test-tool fix, checked by every gate since; no play check applies |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-15 | v0.0.66-dev7 | noticed | 2026_11_15_v0.0.66-dev7_full-v0.0.66-dev7_a33bba9 | - | - | - | test | - |
+| 2026-11-15T20:50Z | v0.0.66-dev7 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.66-dev9 (commit not recorded) and v0.0.66-dev7 (commit not recorded). |
+| 2026-11-16 | v0.0.66-dev10 | filed | - | - | - | - | a build check | - |
+| 2026-11-17 | v0.0.66 | fixed | 549cc82 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| unknown | v0.0.66-dev9 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 15 November 2026, 20:50 UTC | v0.0.66-dev7 | Came back between v0.0.66-dev9 (commit not recorded) and v0.0.66-dev7 (commit not recorded) | not recorded | Seen again on another path in the fourth repeat session: the baseline examination broke in, then failed with an error that went to /dev/null (the probe script discarded its standard error), and the emulator stayed paused in the debugger ... |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-15: reported in v0.0.66-dev7
 - 2026-11-15: fixed in source: a gated commit, v0.0.66-dev10 (e57c9a82, 549cc826); gate 10930 passed on 4db011b0, which holds them: a prompt followed by an emulator log line is read, and a paused emulator is always resumed with the error kept
-- 2026-11-15 22:50 +0200: came back in v0.0.66-dev7 (fixed in v0.0.66-dev9 before): Seen again on another path in the fourth repeat session: the baseline examination broke in, then failed with an error that went to /dev/null (the probe script discarded its standard error), and the emulator stayed paused in the debugger ...
+- 2026-11-15T20:50Z: came back in v0.0.66-dev7 (fixed in v0.0.66-dev9 before): Seen again on another path in the fourth repeat session: the baseline examination broke in, then failed with an error that went to /dev/null (the probe script discarded its standard error), and the emulator stayed paused in the debugger ...
 - 2026-11-16: shipped: a numbered build, v0.0.66-dev10 build 2026_11_16_v0.0.66-dev10_full-v0.0.66-dev10_f446092; the delivered build: the first build that holds e57c9a82 and 549cc826
 - 2026-11-16: confirmed by a test: a test module, v0.0.66-dev10 (f446092e); tests/test_engine_smoke.py in gate 10931: the module's cases of the prompt and the resume pass on the dev10 build's commit; a test tool fix, no play check applies
 - 2026-11-16: confirmed by a test: the gate's test suite, v0.0.66-dev12 (gates 10943, 10952 and 10959); tests/test_engine_smoke.py passed in gates 10931, 10943, 10952 and 10959 (4 gates): a test-tool fix, checked by every gate since; no play check applies
@@ -126,6 +150,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
+- [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier

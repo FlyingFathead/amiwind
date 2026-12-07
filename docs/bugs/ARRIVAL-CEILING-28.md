@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 4 October 2026, in v0.0.28 |
+| Status | Unknown (stale), in v0.0.31 (date not recorded) |
+| Last checked | 4 October 2026, in v0.0.28, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.28 (43 releases); the last look: first noticed, 4 October 2026. |
+| Filed | By the developer, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | coordinate arrivals (AW_MapPlace), dock guard and Erene routes |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 4 October 2026, in v0.0.28 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.28 (last seen) |
 | Severity | medium: Some coordinate arrivals were blocked inside the map ceiling shell and kept the previous scene. |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
+| Feature | Doors and load doors (`doors-travel`) |
 
 <!-- END GENERATED FACTS -->
 

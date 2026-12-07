@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | unknown |
-| First noticed | unknown |
+| Status | Unknown (stale), in v0.0.19 (date not recorded) |
+| Last checked | Not checked since it was reported |
+| Status reason | Not seen or checked since it was reported (54 releases); the last look: none recorded. |
+| Filed | By someone not recorded, on a date not recorded, in a version not recorded |
+| Closed | Not closed |
 | Where | free-look automatic pitch centering |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | unknown |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | unknown |
 | Severity | low: Unwanted automatic pitch centering; now default-off with legacy opt-in. |
 | Family | Console, keyboard and mouse input (`console-input`) |
+| Feature | Menus and options (`menus-options`) |
 
 <!-- END GENERATED FACTS -->
 

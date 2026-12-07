@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | audit |
-| First noticed | 17 November 2026, in v0.0.67-dev1 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 17 November 2026, in v0.0.67-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.67-dev1 (4 releases); the last look: first noticed, 17 November 2026. Its last fix step: fixed in source, v0.0.67-dev3 (6d1f09df), 4 December 2026. |
+| Filed | By someone not recorded, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
+| Closed | Not closed |
 | Where | engine/aga/src/cl_parse.c CL_ParseServerInfo (a model not found, another protocol, too many models or sounds) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.67-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev1 (last seen) |
 | Severity | high: the load never arrives and nothing goes back: the session is stranded |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
+| Feature | Doors and load doors (`doors-travel`) |
 | Playtest version | v0.0.67-dev1 line, published head 7922edcf (engine source) |
 | From commit | source and engine 7922edc |
 | CHIM engine version | none: legacy engine |

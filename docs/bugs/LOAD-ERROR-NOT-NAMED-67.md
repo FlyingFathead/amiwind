@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | maintainer |
-| First noticed | 17 November 2026, in v0.0.67-dev1 |
+| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
+| Last checked | 17 November 2026, in v0.0.67-dev1, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.67-dev1 (4 releases); the last look: first noticed, 17 November 2026. Its last fix step: fixed in source, v0.0.67-dev2 (53b3d5f4), 4 December 2026. |
+| Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
+| Closed | Not closed |
 | Where | engine/aga/src/aw_scene.c scene_command, named_place, teleport_command and AW_SceneLoadBoxText; aw_loadfail.c (the box with OK and Load Game) |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.67-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.67-dev1 (last seen) |
 | Severity | medium: the player is not told what went wrong and a test report cannot name the error |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
+| Feature | The Toolkit and the project's tools (`tooling`) |
 | Playtest version | v0.0.67-dev1 line, published head 7922edcf (engine source) |
 | From commit | source and engine 7922edc |
 | CHIM engine version | none: legacy engine |

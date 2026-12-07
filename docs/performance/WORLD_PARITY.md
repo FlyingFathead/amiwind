@@ -1,6 +1,6 @@
 # World object parity: what the game places, what the build carries
 
-_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
+_Last updated with AmiWind v0.0.72-dev7 (6 December 2026)._
 
 Every object Morrowind, Tribunal and Bloodmoon place in a room or outdoors, of every kind (statics, plants, activators,
 doors, containers, lights, items, people, creatures, levelled creatures and items), counted against what a build
@@ -19,7 +19,7 @@ Each placed object of the game is one of:
 
 | State | Means |
 | --- | --- |
-| In the build | A table of the build carries it: a piece of a CHIM world (the island, Mournhold, Solstheim, its sea), a placement of a CHIM room, a compiled room's bake, a room's liquid (a lava pool), the ground's lava liquid outdoors (a lava pool the world builder carves into the ground of every frame it reaches, [LAVA.md](../LAVA.md)), an entity of a map, the placed item list, the actor table, the door table or a harvest catalogue. An effect object outdoors is also in the build when one of the engine's effect tables draws it: the smoke table (a row of smoke or steam at its own place), the glow table (a plume baked from its own particles, by reference) or the effect placement table (the effect kinds' mist and spray, by reference, [DEMOWIND.md](../DEMOWIND.md#effect-kinds-in-the-game)). An effect object in a room is in the build by its room's effect rows (the effect kinds' rows of its room map, by reference, [the rooms' effects](../chim/INTERIOR_STORE.md#the-rooms-effects-v0072)); a waterfall sheet, a lava vent or a steam pipe is drawn by its model, so its emitter's row alone does not put it in the build. A light source with no model of its own is in the build when a light bake lights with it: its room's light bake, or the light table the game uses outdoors. |
+| In the build | A table of the build carries it: a piece of a CHIM world (the island, Mournhold, Solstheim, its sea), a placement of a CHIM room (an object the room cuts into moving parts, as Akulakhan and the rope bridge of the last chamber, by its parts: the room's track file names the object of each part), a compiled room's bake, a room's liquid (a lava pool), the ground's lava liquid outdoors (a lava pool the world builder carves into the ground of every frame it reaches, [LAVA.md](../LAVA.md)), an entity of a map, the placed item list, the actor table, the door table or a harvest catalogue. An effect object outdoors is also in the build when one of the engine's effect tables draws it: the smoke table (a row of smoke or steam at its own place), the glow table (a plume baked from its own particles, by reference) or the effect placement table (the effect kinds' mist and spray, by reference, [DEMOWIND.md](../DEMOWIND.md#effect-kinds-in-the-game)). An effect object in a room is in the build by its room's effect rows (the effect kinds' rows of its room map, by reference, [the rooms' effects](../chim/INTERIOR_STORE.md#the-rooms-effects-v0072)); a waterfall sheet, a lava vent or a steam pipe is drawn by its model, so its emitter's row alone does not put it in the build. A light source with no model of its own is in the build when a light bake lights with it: its room's light bake, or the light table the game uses outdoors. |
 | Nothing to draw | The original draws nothing of it either: an editor marker, an object with no model of a kind that is drawn by its model, or a light with no model that is off in the original. |
 | Missing | No table of the build carries it. It gets the first reason that applies: its land is not read by the build; its room is not in the build; nothing of its outdoor cell is; its actor row cannot be spawned; a room's actor or item that the room's actors or the placed item list leave out; a light with no model that no light bake uses; a lava pool no frame carves and no table carries; an effect object (one outdoors that its area keeps in its emitter table, an effect of particles only with no drawn shape, is named so: nothing draws that table yet; a room's sheet whose model the room leaves out gets the rooms' fine dressing reason, its emitter's row named); the room converter's rule (a room's small decorations: by the CHIM rooms stage's method and the room's Fast RAM class, [the rooms' fine dressing](../chim/INTERIOR_STORE.md#the-rooms-fine-dressing-v0072)); its model is converted nowhere; else carried by no table, the cause still to find. |
 | Not usable | In the build, but a narrower count finds it cannot be used as in the original (an item not taken, a container not opened), a door that leads somewhere without a row in the door table, or an effect the engine draws only with a setting the game's default configuration leaves off (the glow; the effect kinds when the configuration turns them off). |
@@ -30,7 +30,7 @@ A lava pool is any object the builder draws as molten liquid: one whose script h
 pools and Sotha Sil's hot oil), the builder's own rule ([LAVA.md](../LAVA.md)), whatever its name. The outdoor lava
 pools are counted by reference from the pool tables of the areas the world stores name, and checked by cell against the
 stores' own lava count (the sum of their frames' lava sections); the record lists the pools by cell.
-The effect objects (waterfalls, mist, steam, smoke, bubbles, particles, vents) have a table of their own: by side, what
+The effect objects (waterfalls, mist, steam, smoke, bubbles, particles, sparkles, vents) have a table of their own: by side, what
 becomes of each (drawn by its model, drawn by an effect table, kept in the emitter table, left out by the room converter)
 with its models.
 
@@ -240,3 +240,57 @@ configuration: off, the effects are counted in the build but not usable. Expecte
 outdoor effects of particles only (waterfall mist 99, Mournhold's fountain spray 6) drawn by the effect placement table;
 in the rooms, the 474 effects of particles only (waterfall mist 324, bubbles 94, steam 56) drawn by their rows and the
 371 sheets as far as their rooms carry them. Counted on the next full build.
+
+### v0.0.72-dev6 (6 December 2026)
+
+The whole-world build of v0.0.72-dev6, counted by the builder after the image (45 seconds), then counted again with one
+correction of the count itself: the last chamber's collapse cuts Akulakhan and the rope bridge into moving parts (16
+placements of the room, a part number each, and the room's track file naming the object of each part), which the count
+did not read, so it listed both as converted nowhere. It now counts an object a room cuts into parts by its parts, and it
+names the first form's death sparkles among the effect objects.
+
+| Kind | Placed | In the build | Nothing to draw | Missing | Not usable |
+| --- | --- | --- | --- | --- | --- |
+| static | 200,158 | 198,847 | 1,311 | 0 | 0 |
+| plant | 25,786 | 25,786 | 0 | 0 | 0 |
+| activator | 10,913 | 8,295 | 2,608 | 10 | 133 |
+| door | 4,747 | 4,747 | 0 | 0 | 0 |
+| container | 22,190 | 22,190 | 0 | 0 | 1 |
+| harvest plant | 19,854 | 19,854 | 0 | 0 | 0 |
+| light | 21,758 | 21,738 | 0 | 20 | 0 |
+| item | 40,010 | 40,010 | 0 | 0 | 0 |
+| person | 3,441 | 3,441 | 0 | 0 | 0 |
+| creature | 1,357 | 1,357 | 0 | 0 | 0 |
+| levelled creature | 7,478 | 7,478 | 0 | 0 | 0 |
+| all | 357,692 | 353,743 | 3,919 | 30 | 134 |
+
+Against the fourth count of v0.0.72-dev1: 6,348 fewer missing. The rooms' small decorations are carried by the budget
+method (5,590 of 5,599 decorations and effect sheets; every room keeps its Fast RAM class), the effect kinds draw the
+rooms' and the outdoor effects, and the parts of the stronghold at Uvirith's Grave, the signs and wreck pieces outdoors,
+Seyda Neen's lanterns, hooks and ropes and the rooms' nine actors are in the build.
+
+The 30 still missing:
+
+| Count | What | Why |
+| --- | --- | --- |
+| 12 | darkening lights outdoors | the light table outdoors only adds light |
+| 6 | Vivec waterfall sheets in one room of Norenen-dur (the Basilica of Divine Whispers) | the room's budget: a 16 MB room with 24,800 bytes free before any decoration, under the 32,768 bytes every dressed room keeps free; its mist is drawn |
+| 5 | light sources with no model in one cave (Addamasartus) | its room's light bake has no light at all |
+| 3 | lights in Mournhold's districts | the light table outdoors does not carry them |
+| 3 | lava vents in Dun-Ahhe | the room's budget: a 16 MB room with 55,568 bytes free with the store's growth, and a vent (970 triangles) does not fit with 32,768 bytes kept free; their smoke is drawn |
+| 1 | a summoning effect of Sotha Sil's dome | its model has no triangles to convert |
+
+The effect objects:
+
+| Side | What becomes of them | Count | Most placed |
+| --- | --- | --- | --- |
+| outdoors | drawn by their model (pieces of the world) | 247 | as before, and Seyda Neen's three chimney smokes |
+| outdoors | drawn by the smoke table | 194 | volcano steam 194 |
+| outdoors | carried by the glow table, drawn only with the glow on (not usable) | 132 | the Ghostfence's particles 132 |
+| outdoors | drawn by the effect placement table | 105 | waterfall mist 99, Mournhold's fountain spray 6 |
+| rooms | drawn by their rows | 474 | waterfall mist 324, bubbles 94, steam 56 |
+| rooms | drawn by their model | 312 | Vivec's waterfalls 289, Mournhold's indoor waterfalls 16, chimney smoke 6, a Sotha Sil steam vent |
+| rooms | drawn by their model and their rows | 57 | lava vents 42, Dwemer steam pipes 15 |
+| rooms | drawn by their model and two flames | 1 | the first form's death sparkles |
+| rooms | left out by their room's budget | 9 | Vivec's waterfalls 6, lava vents 3 (their smoke drawn) |
+| rooms | converted nowhere | 1 | the summoning effect |

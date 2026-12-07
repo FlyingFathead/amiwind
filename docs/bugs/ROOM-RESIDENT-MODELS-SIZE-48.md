@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | build |
-| First noticed | 23 October 2026, in v0.0.48-dev2 |
+| Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
+| Last checked | 23 October 2026, in v0.0.48-dev2, a report (time not recorded) |
+| Status reason | Not seen or checked since v0.0.48-dev2 (23 releases); the last look: first noticed, 23 October 2026. |
+| Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.48 |
+| Closed | Not closed |
 | Where | tools/chim_room_batches.py residents, tools/prepare_area.py resident bakes |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 23 October 2026, in v0.0.48-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.48-rc1 (last seen) |
 | Severity | medium: 1.66 GB of the image and about 180 MiB left on the one-HDF drive |
 | Family | Disk images, partitions and launchers (`disk-image-layout`) |
+| Feature | Interiors (`interiors`) |
 | Playtest version | 2026_10_23_v0.0.48-dev2_dev2-try8_0754e9bc |
 | From commit | source 0754e9b, engine 0754e9b, CHIM world 0754e9b |
 | CHIM engine version | CHIM 0.2.1, engine 0754e9b, world format 0.7 |

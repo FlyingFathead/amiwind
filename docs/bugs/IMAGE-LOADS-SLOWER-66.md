@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## Reported 3 times before the fix
 
 - Reported with v0.0.66-dev5 at 2026-11-15 (time not recorded): The v0.0.66-dev5 build's image step relinked the hard disk name lookups busiest-first: 86 of 4,559 chains on the program partition (DH0), median lookup 73 -> 25 header blocks, longest 169 -> 140, files within 30 buffers 3,613 -> 16,306 of 29,385; the buffers are 150 on DH0 and 40 on the world partition (DW0). The area load times on the v0.0.66-dev5 image are not measured yet, so the entry stays open.
 - Reported with v0.0.66-dev7 at 2026-11-15 (time not recorded): Measured on the v0.0.66-dev6 image, which has the disk layout of v0.0.66-dev5 (see the status): the sound stage of a map load is far below the v0.0.66-dev2 figures at Seyda Neen, Balmora and Vivec, and below the v0.0.66-dev1 figures except one of the two Balmora loads (147 ms against 139 ms). This replaces the v0.0.66-dev5 report's "not measured yet".
@@ -14,16 +14,22 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | test |
-| First noticed | 15 November 2026, in v0.0.66-dev2 |
+| Status | Fixed, since 16 November 2026, in v0.0.66-dev10 |
+| Last checked | 15 November 2026 07:40 UTC, in v0.0.66-dev4, a report |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.66-dev6 build 2026_11_15_v0.0.66-dev6_full-v0.0.66-dev6_629a2db, 15 November 2026. |
+| Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
+| Closed | By someone not recorded, on 16 November 2026, time not recorded, in v0.0.66-dev10; the maintainer's approval not recorded; fixed (3dfd509) |
 | Where | the v0.0.66-dev2 boot partition: the order in which the image step creates the folders and files of id1 (sound is entry 28 of its hash chain), and the partition's 30 buffers |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 15 November 2026, in v0.0.66-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.66-dev5 |
 | Severity | medium: every sound the game loads reads its whole name lookup from disk: 0.3 to 0.8 s more per area load at 32 MB Fast, and a longer pause when a sound is first played |
 | Family | Loading and disk reads (`disk-loading`) |
+| Feature | Speed and memory on the Amiga (`performance`) |
 | Fix commit | `3dfd5095` |
-| Fixed on | 2026-11-15 |
 | Planning item | `IMAGE-LOAD-SOUND-CHAIN-66` |
 | Playtest version | v0.0.66-dev2 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
@@ -45,6 +51,17 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.66-dev5 build 2026_11_15_v0.0.66-dev5_full-v0.0.66-dev5_18eb63f | 2026-11-15 | the delivered build | the build holds 3dfd5095 |
 | confirmed in play | the delivery's town hops | v0.0.66-dev6 build 2026_11_15_v0.0.66-dev6_full-v0.0.66-dev6_629a2db | 2026-11-15 | the hops' console: the sound stage of each map load (the disk layout of v0.0.66-dev5) | Seyda Neen 59 ms (v0.0.66-dev1 139, dev2 480) and Vivec 147 and 165 ms (dev1 306, dev2 1,078): the slower sound loading is gone |
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | a build check | - |
+| 2026-11-15 | v0.0.66-dev2 | noticed | v0.0.66-dev2 | - | - | - | test | - |
+| 2026-11-15 | v0.0.66-dev5 | seen again | - | - | - | - | - | The v0.0.66-dev5 build's image step relinked the hard disk name lookups busiest-first: 86 of 4,559 chains on the program partition (DH0), median lookup 73 -> 25 header blocks, longest 169 -> 140, files within 30 buffers 3,613 -> 16,306 of ... |
+| 2026-11-15 | v0.0.66-dev7 | seen again | - | - | - | - | - | Measured on the v0.0.66-dev6 image, which has the disk layout of v0.0.66-dev5 (see the status): the sound stage of a map load is far below the v0.0.66-dev2 figures at Seyda Neen, Balmora and Vivec, and below the v0.0.66-dev1 figures except ... |
+| 2026-11-15 09:40 +0200 | v0.0.66-dev4 | seen again | - | - | - | - | - | the v0.0.66-dev4 image has the same layout: id1/sound is entry 28 of 28 of its chain on the boot partition, and 370 lookups of sounds outside the pool read 34 header blocks (median), none within the 30 buffers (measured on the image, no ... |
+| 2026-11-16 | v0.0.66-dev10 | fixed | 3dfd509 | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-15: reported in v0.0.66-dev2
@@ -62,7 +79,7 @@ _Last updated with AmiWind v0.0.66-dev4 (15 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Reported 3 times before the fix](#reported-3-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 15 November 2026](#status-15-november-2026)
 - [Symptom](#symptom)

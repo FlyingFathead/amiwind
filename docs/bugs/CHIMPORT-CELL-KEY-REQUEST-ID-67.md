@@ -4,14 +4,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Reported by | developer |
-| First noticed | 17 November 2026, in v0.0.67-dev1 |
+| Status | Fixed, since 28 November 2026, in v0.0.70-dev1 |
+| Last checked | 28 November 2026, in v0.0.69, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.69 (d70955cf9, gate 13882), 28 November 2026. |
+| Filed | By the developer, on 17 November 2026, time not recorded, in v0.0.67-dev1 |
+| Closed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1; the maintainer's approval not recorded; fixed (edca36e) |
 | Where | tools/chimport.py cell_key (CELL_KEY_IGNORED_ENV) with the CHIM import route of tools/aw_service.py |
+| Map | not recorded |
+| Coordinates | not recorded |
+| First noticed | 17 November 2026, in v0.0.67-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | fixed in v0.0.67-dev1 |
 | Severity | medium: every CHIM import request through the master builder converts its cells again although their inputs did not change (not yet measured) |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
+| Feature | The builder, its caches and the gates (`builder`) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 09448a8 |
 | CHIM engine version | none: legacy engine |
@@ -30,6 +37,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.67-dev1 (edca36e0, with b8967a0a) | 2026-11-17 | gate 11078 passed on b8967a0a; tests/test_chimport_pool.py CellKey | two requests with the same cell inputs and different request ids take one cell key (before the fix the key differed by the request id), and every run fact of the cache provenance records is out of both the cell key and the stage keys |
 | shipped | the v0.0.67-dev1 build | v0.0.67-dev1 (eb5f8d8, build 2026_11_17_v0.0.67-dev1_full-v0.0.67-dev1_eb5f8d8) | 2026-11-17 | the delivered build holds edca36e0 and b8967a0a (git merge-base --is-ancestor) | the cell key fix reached a numbered build |
 | confirmed by a test | the release gate | v0.0.69 (d70955cf9, gate 13882) | 2026-11-28 | tests/test_chimport_pool.py CellKey (two requests with the same cell inputs and different request ids take one cell key) passed with the whole suite in gate 13882 (914 modules, 9596 tests, 0 failures), as in every gate since the fix | a cell converted by one request is linked whole by the next with the same inputs; a builder-only fix, no play check applies |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-17 | v0.0.67-dev1 | filed | - | - | - | - | the developer | - |
+| 2026-11-17 | v0.0.67-dev1 | noticed | source | - | - | - | developer | - |
+| 2026-11-17 | v0.0.67-dev1 | seen again | - | - | - | - | - | Confirmed on a real run: the whole-cell keys of the CHIM import run 2026_11_17_v0.0.67-dev1_sol-batch1-light-try2_256ce99 recomputed read only. |
+| 2026-11-28 | v0.0.70-dev1 | fixed | edca36e | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -94,6 +110,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [BUILD-OUTPUTS-NOT-REPRODUCIBLE-33](BUILD-OUTPUTS-NOT-REPRODUCIBLE-33.md): A stage that runs again never matches its old outputs (tool logs, timings, run paths), so every stage after it is rebuilt
 - [BUILD-PASS-KEY-OVERBROAD-36](BUILD-PASS-KEY-OVERBROAD-36.md): Image-pass and unit cache keys changed with code no pass runs: a new function in a shared module and edits to the cache's own key code rekeyed every character head preview twice (Vivec stage A try2 and try3: 275 of 275 recomputed)
 - [BUILD-PASS-KEY-RULE-NO-CARRYOVER-36](BUILD-PASS-KEY-RULE-NO-CARRYOVER-36.md): A pass key rule change carried no entries written by older trees: dev4 recomputed 2,372 optimizer maps and the exterior sky maps with code and outputs identical to dev3
+- [BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72](BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72.md): The player-view stage writes an outer-hull folder outside its declared paths, so a later build cannot reuse its stored output
 - [BUILD-POOL-APPLY-READ-MISS-35](BUILD-POOL-APPLY-READ-MISS-35.md): In a pool-mode build every reused stage was refused as the next reuse source: the reuse step's read of tools/storage_pool.py counted as a stage input
 - [BUILD-POOL-ARG-UNFINGERPRINTED-35](BUILD-POOL-ARG-UNFINGERPRINTED-35.md): The balmora stage was never reusable once the shared storage pool grew past 512 MiB: its --npc-model-pool folder was hashed as an input
 - [BUILD-POOL-READONLY-SCENE-WRITE-35](BUILD-POOL-READONLY-SCENE-WRITE-35.md): A pool-mode resume failed in 17 s: npcs could not rewrite its copy of seyda.bsp (copytree kept the pool's read-only mode)
