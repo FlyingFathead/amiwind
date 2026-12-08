@@ -103,6 +103,12 @@ typedef struct {
      * it has no evasion and cannot block, as when knocked down; the knockdown's extra damage (fCombatKODamageMult) is
      * not counted for it (+4 bytes with the padding: the sheet is 192) */
     unsigned char paralyzed;
+    /* COMBAT-SHIELD-EFFECT-NO-ARMOR-61, COMBAT-ACTOR-EFFECTS-NOT-IN-BLOWS-69 (OpenMW 0.53 files/data-mw/scripts/omw/combat/
+     * common.lua getArmorRating 114-146 and adjustDamageForArmor 167-171, mwclass/npc.cpp and creature.cpp getArmorRating;
+     * read, not copied): the magnitude of the Shield effects on it in whole points, set before each swing at it
+     * (hit_effects; 0 without an effect list), added to the armour rating a blow on it is lowered by. A creature's rating
+     * is this alone (its worn pieces do not count). In the padding: the sheet stays 192 bytes */
+    short armor_magic;
 } aw_fighter_t;
 #define AW_HIT_CLASS(f,slot) ((int)(((f)->hit_classes>>(2*(slot)))&3u))
 /* Two-handed weapon types (and hand to hand, which OpenMW's weapon table also marks
@@ -265,6 +271,23 @@ float AW_CombatWerewolfFleeMod(const aw_fighter_t *f,int enemy_werewolf,float le
 float AW_CombatFleeRatingVs(const aw_combat_ai_t *a,const aw_fighter_t *f,float distance,float were_mod);
 int AW_CombatFleeDecisionVs(const aw_combat_ai_t *a,const aw_fighter_t *f,float distance,float were_mod,float anti);
 float AW_CombatSpellAntiFlee(float chance,int ranges,float spell_mult,float range_spell_mult,int enemy_swimming);
+/* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72, the Fight and Flee effects (OpenMW 0.53 spelleffects.cpp modifyAiSetting 56-66,
+ * applyActorMagicEffect 578-615, removeMagicEffect 1024-1057; read, not copied). M: the summed magnitudes on one actor,
+ * AW_AI_FX_* order (the effects 49 to 56, then 101). Only the actor's own kind counts: a humanoid effect on a person, a
+ * creature effect on a creature; Turn Undead on an undead creature only; the player never (the caller asks for none).
+ * MOD[0] the Fight change, Frenzy - Calm; MOD[1] the Flee change, Demoralize + Turn Undead - Rally; each kind's sum as a
+ * whole number toward 0 (setModifier static_cast<int>). Returns AW_AI_FX_ANY when one counts, with AW_AI_FX_CALM when
+ * the actor's own Calm is above 0: its fight stops at every update (activespells.cpp 357-363, the classic calm, on by
+ * default) and it never starts one (combat.cpp isAggressionCapable 614-618, actors.cpp engageCombat 646-648 and
+ * 757-759). AW_CombatAiSetting: Stat<int>::getModified (stat.cpp 23-28), BASE + MOD, at least 0 when CAPPED (the actor's
+ * own reading; a script's GetFight and GetFlee read it uncapped, aiextensions.cpp 270). Pure. */
+enum {AW_AI_FX_CALM_HUMANOID,AW_AI_FX_CALM_CREATURE,AW_AI_FX_FRENZY_HUMANOID,AW_AI_FX_FRENZY_CREATURE,
+      AW_AI_FX_DEMORALIZE_HUMANOID,AW_AI_FX_DEMORALIZE_CREATURE,AW_AI_FX_RALLY_HUMANOID,AW_AI_FX_RALLY_CREATURE,
+      AW_AI_FX_TURN_UNDEAD,AW_AI_FX_COUNT};
+#define AW_AI_FX_ANY 1
+#define AW_AI_FX_CALM 2
+int AW_CombatAiEffects(const float m[AW_AI_FX_COUNT],int npc,int undead,int mod[2]);
+int AW_CombatAiSetting(int base,int mod,int capped);
 
 /* One encounter's totals (the arena's result screen). */
 typedef struct {

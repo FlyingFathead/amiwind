@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.72-dev7._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.72-dev8._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -163,6 +163,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg door` | `dbg doorlocks` | [status / list / security / pick; none: open or close the hinged door aimed at, locks ignored] hinged doors: status counts them, list prints each (reference, how far open, lock); security: the aimed door or container's lock, trap and owner, what a door's box says, the pick or probe in hand and the chance; pick: its attempt on it, as the attack's |
 | `dbg door roulette` | - | [SEED] one random interior: loads you straight into a room of this disk at the room's own start and prints which (name, map id, cell number) and the seed; the same SEED loads the same room again (random tests of interior loading) |
 | `dbg god` | `dbg godmode` | [on/off, true/false or 1/0; no argument toggles] Quake god mode (no damage of any kind: blows, lava, falls, drowning, spells and scripts; the HUD shows GOD) (not saved) |
+| `dbg jump` | - | [status] the last jump and one now (docs/PLAYER_MOVEMENT.md): getJump's terms (Acrobatics, Jump effect, load, run key, fatigue), the race's weight, the load's parts, the take-off speed up and along, and the flight measured: how far, how high, how long, where it ended |
 | `dbg map compass` | - | 1/0 the compass strip at the top of the view: north and the hot marker's direction, here / near / far (default 0, saved; docs/WORLD_MAP_AND_JOURNAL.md) |
 | `dbg map format` | - | 2 draws the v2 world map layers (default) / 1 draws a v2 map as the v1 map (terrain and settlements only) |
 | `dbg map lava` | - | 1/0 molten lava pools on the world map (M), v2 maps only (default 1, saved) |
@@ -288,8 +289,10 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg npclod` | - | [auto/0/1/2/3 / target <0..3/auto> / show on/off / bands <d0> <d1> <d2> / stats] NPC model levels (--npc-lod on builds): 0..3 forces a level on every NPC, auto = distance bands; target = the NPC under the crosshair; show labels level, triangles, KiB, distance; bands sets the edges live; stats (not saved) |
 | `dbg npcs` | - | [talk [ID]] the NPCs of the area with their positions; talk: open the dialogue window with the nearest NPC or talking creature that has topics (or record ID), turned to face it, as Talk (E) does |
 | `dbg pos` | - | - |
+| `dbg pose16` | - | [on/off, true/false or 1/0; no argument toggles] skeletal actors posed on the 16-bit grid (257 steps in each byte step: a claw or a finger keeps its width; faces: rigidhead) or on bytes (off, the default); 769 KiB of posed frames, 385 KiB when refused, bytes when both are; asked again at each map change, with a console line (not saved) |
 | `dbg probe` | - | (slow floor audit) |
 | `dbg rcount` | - | [0/1/2/3/4] once a second: renderer counts per frame (brush models, faces, clip fragments, edges, spans, surface cache, alias models) and timing split; 2 = remote state file only; 3 = 2 + brush-slot profile (walk/emit split, distance x size table, leaves per placement); 4 = 3 printed |
+| `dbg rigidhead` | - | [on/off, true/false or 1/0; no argument toggles] a person's head and hair as one rigid piece on the head bone, not rounded to the posed grid: its points keep their places in every pose (the mouth still talks); on, the default; off: the whole body from the grid, as before; 1,568 bytes; a console line at each change (not saved) |
 | `dbg save status` | - | the autosave as it stands (read only): on or off and how many are kept, how many autosaves this character has, when the next is due, what holds it back now (a fight, a menu, the air, ...), a save waiting for a script step, the last save's outcome (written, or why not), the saved actor rows and the last save's change entries |
 | `dbg savelogs` | - | write the in-memory diagnostic logs to the game folder now (also done at Exit game) |
 | `dbg sealevel` | - | on/off |

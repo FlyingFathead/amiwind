@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
 | Last checked | 7 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.72-dev7 (ccf42ecb), 7 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68), 7 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 7 December 2026 at 00:46 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | the builder: the actor-library stage and the reused town stages (chim-town-balmora, chim-town-seyda, chim-town-vivec_city) |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev7 (ccf42ecb) | 2026-12-07 | gate 16721 | The actor library starts once the census has passed, on checked copies of the reused towns' resident lists; its creature checks stop the build at once, and it is released, or run again, when each town's real list is compared; in the dev7 plan it starts at 125 s instead of 1724 s |
+| shipped | the v0.0.72-dev7 snapshot build | v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68) | 2026-12-07 13:35 +0200 | the delivered build's commit a7fbc6886 holds the fix commit ccf42ecb (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-07: reported in v0.0.72-dev7
 - 2026-12-07: fixed in source: a gated commit, v0.0.72-dev7 (ccf42ecb); gate 16721: The actor library starts once the census has passed, on checked copies of the reused towns' resident lists; its creature checks stop the build at once, and it is released, or run again, when each town's real list is compared; in the dev7 ...
+- 2026-12-07 13:35 +0200: shipped: the v0.0.72-dev7 snapshot build, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68); the delivered build's commit a7fbc6886 holds the fix commit ccf42ecb (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -290,5 +292,6 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 Related bugs in other categories:
 
 - [BUILD-REUSE-APPLY-SERIAL-49](BUILD-REUSE-APPLY-SERIAL-49.md): Reusing a stage links its cached files on about one core: 34,306 files took 1.4 minutes at the start of a version-only build
+- [TEST-EARLY-READS-TOWN-RACE-72](TEST-EARLY-READS-TOWN-RACE-72.md): A builder test of the actor library's early start fails when the town stage that runs in the build finishes before the reused one
 
 <!-- END GENERATED CATEGORY -->

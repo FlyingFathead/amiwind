@@ -426,6 +426,19 @@ static int model_triangles(model_t *m)
         return -1;
     return ((mdl_t *)((byte *)h + h->model))->numtris;
 }
+/* ENGINE-FLOAT-INT-STORE-CLOBBER-72: a label's screen place as an integer, returned in a register, never converted
+ * straight into the label table: in the -O2 engine the 68040 float-to-integer conversion stored into labels[n].y used
+ * its own FPCR scratch register as the slot's index, so the height went to the wrong place (the gate's engine step,
+ * tools/check_fpcr_store_clobber.py, refuses that code). */
+#if defined(__GNUC__)
+#define LABEL_APART __attribute__((noinline))
+#else
+#define LABEL_APART
+#endif
+static LABEL_APART int label_place(float v)
+{
+    return (int)v;
+}
 /* "L<level> <triangles>t <KiB>k" over the actor's head (dbg npclod show). */
 static void make_label(lod_track_t *t, float d)
 {
@@ -444,8 +457,8 @@ static void make_label(lod_track_t *t, float d)
     if (x < 0 || y < 0 || x > vid.width - 8 || y > vid.height - 8)
         return;
     l = &labels[label_count++];
-    l->x = (int)x;
-    l->y = (int)y;
+    l->x = label_place(x);
+    l->y = label_place(y);
     snprintf(l->text, sizeof l->text, "L%d %dt %dk %dd", t->draw, model_triangles(m),
              (row->bytes[t->draw] + 512) / 1024, (int)d);
 }

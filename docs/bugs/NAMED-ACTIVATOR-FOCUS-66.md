@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 13 November 2026, in v0.0.66-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66-dev1 (5 releases); the last look: first noticed, 13 November 2026. Its last fix step: fixed in source, v0.0.70-dev4 (a834c0a0), 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev1 (5 releases); the last look: first noticed, 13 November 2026. Its last fix step: shipped, v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213), 29 November 2026. |
 | Filed | By the developer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | Every named activator: beds, shrines, banners, bells, propylons, switches, machines |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev4 (a834c0a0) | 2026-11-29 | gate 14201 | a named object such as a bed, shrine or banner shows its name when looked at and takes the use as in the original; one behind a person leaves the person the focus; in-game check left (the bed and shrine of its session script) |
+| shipped | the v0.0.70-dev4 snapshot build | v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213) | 2026-11-29 11:35 +0200 | the delivered build's commit 2937213cd holds the fix commit a834c0a0 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-13: reported in v0.0.66-dev1
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev4 (a834c0a0); gate 14201: a named object such as a bed, shrine or banner shows its name when looked at and takes the use as in the original; one behind a person leaves the person the focus; in-game check left (the bed and shrine of its session script)
+- 2026-11-29 11:35 +0200: shipped: the v0.0.70-dev4 snapshot build, v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213); the delivered build's commit 2937213cd holds the fix commit a834c0a0 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

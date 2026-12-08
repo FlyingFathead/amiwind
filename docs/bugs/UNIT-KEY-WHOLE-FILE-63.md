@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
 | Last checked | 7 December 2026 03:03 UTC, in v0.0.72-dev7, a report |
-| Status reason | Came back (reopened 1 time; last between v0.0.64-dev4 and v0.0.72-dev7). |
+| Status reason | Fixed in source in v0.0.72-dev8 (2c417edf4), 7 December 2026; not in a release yet. Came back 1 time; last between v0.0.64-dev4 and v0.0.72-dev7. |
 | Filed | By the developer, on 9 November 2026, time not recorded, in v0.0.63-dev1 |
 | Closed | Not closed |
 | Reopened | &bull; 7 December 2026, 03:03 UTC, version v0.0.72-dev7 |
@@ -43,6 +43,12 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | the development line | v0.0.72-dev8 (2c417edf4) | 2026-12-07 | unit keys now count only what each unit reads: tests/test_row_keyed_tables.py and tests/test_entry_keyed_tables.py, plus a lookup-only proof against the v0.0.72-dev7 build's stored units (commit 8583979e8, gate 16901) | an unrelated change to a shared table or tool file no longer gives every unit a new key, so stored units are reused; a real v0.0.72-dev8 build still has to show it finds every stored unit |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -71,6 +77,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-10 16:37 +0200: seen again in v0.0.64-dev3: Seen again on the v0.0.64-dev3 full build 2026_11_10_v0.0.64-dev3_full-v0.0.64-dev3_bf2743f (commit bf2743fa): after a change to tools/mesh_tables.py the world-flora stage took 0 of 1931 units from the cache and baked all 1931 again, the ...
 - 2026-11-18 23:31 +0200: seen again in v0.0.67-dev2: Seen again on the build check of the per-race first-person hands (f1a962c2, reuse from the v0.0.67-dev3 line test build of a411ea0): area, balmora-interiors, chim-room-batches and chim-rooms-vivec_city would have baked again all 2,323 ...
 - 2026-11-18 23:56 +0200: v0.0.67-dev2: Fixed for the per-race hands on branch v0.0.67-fpfist (gated with the change): the own-mesh rule moved into tools/player_own_skin.py, imported only inside the functions that use it (prepare_hands.appearance_parts, the player parts' ...
+- 2026-12-07: fixed in source: the development line, v0.0.72-dev8 (2c417edf4); unit keys now count only what each unit reads: tests/test_row_keyed_tables.py and tests/test_entry_keyed_tables.py, plus a lookup-only proof against the v0.0.72-dev7 build's stored units (commit 8583979e8, gate 16901): an unrelated change to a shared table or tool file no longer gives every unit a new key, so stored units are reused; a real v0.0.72-dev8 build still has to show it finds every stored unit
 - 2026-12-07 05:03 +0200: seen again in v0.0.72-dev7: Seen again on a v0.0.72-dev7 line test build (fa831c05): one creature's entry in config/gallery_model_quality.json was changed, and the build check then wanted to redo every stored resident (2,324 units in each of four room and area ...
 - 2026-12-07 05:03 +0200: v0.0.72-dev7: Came back in v0.0.72-dev7 after its fix (v0.0.63-dev1, v0.0.64-dev4, closed internally) did not hold: Seen again on a v0.0.72-dev7 line test build (fa831c05): one creature's entry in config/gallery_model_quality.json was changed, and the ...
 - 2026-12-07T03:03Z: came back in v0.0.72-dev7 (closed internally in v0.0.64-dev4 before): Seen again on a v0.0.72-dev7 line test build (fa831c05): one creature's entry in config/gallery_model_quality.json was changed, and the build check then wanted to redo every stored resident (2,324 units in each of four room and area ...

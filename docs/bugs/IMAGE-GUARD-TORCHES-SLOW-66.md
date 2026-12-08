@@ -16,8 +16,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 13 November 2026, in v0.0.65 |
-| Last checked | 6 December 2026 14:36 UTC, in v0.0.72-dev6, a report |
-| Status reason | Fixed in source in v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6), 6 December 2026; not in a release yet. |
+| Last checked | 7 December 2026, in v0.0.72-dev7, a build, the fault not seen (time not recorded) |
+| Status reason | The fix shipped in v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68), 7 December 2026; not confirmed in play yet. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | The image step of the v0.0.66-dev1 build: the guard torches section and the step as a whole |
@@ -47,6 +47,8 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6) | 2026-12-06 | gate 16600 | Each candidate bake of a torch guard (one reducer and one face budget) is a work unit of its own on the section's workers, judged in the order of the serial loop so the result is the same, so the section can use more cores than it has guards; the build time is measured by the next build. |
+| confirmed by a build | the v0.0.72-dev7 build | v0.0.72-dev7 (a7fbc6886) | 2026-12-07 | the build log of run 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68, its Guard torches line | The candidate bakes ran as units of their own: 60 bakes for 6 models in 9 min 34 s on 15.5 of 24 cores, where v0.0.72-dev6 used 6 of 24. All 6 models were skipped again and none of the skips came from the kept verdicts, as expected in the first build after the change to the bake code; the next build shows whether the verdicts are kept. |
+| shipped | the v0.0.72-dev7 snapshot build | v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68) | 2026-12-07 13:35 +0200 | the delivered build's commit a7fbc6886 holds the fix commit 5c3b3079 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -67,6 +69,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-27 17:04 +0200: seen again in v0.0.69-dev7: Seen again in the v0.0.69-dev7 build: the image step ran on under half of its cores for six minutes, while the torch guards themselves came from the cache.
 - 2026-12-06: fixed in source: a gated commit, v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6); gate 16600: Each candidate bake of a torch guard (one reducer and one face budget) is a work unit of its own on the section's workers, judged in the order of the serial loop so the result is the same, so the section can use more cores than it has ...
 - 2026-12-06 16:36 +0200: seen again in v0.0.72-dev6: Seen again in v0.0.72-dev6: the image step baked its six guard-torch models on six of 24 cores for over five minutes.
+- 2026-12-07: confirmed by a build: the v0.0.72-dev7 build, v0.0.72-dev7 (a7fbc6886); the build log of run 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68, its Guard torches line: The candidate bakes ran as units of their own: 60 bakes for 6 models in 9 min 34 s on 15.5 of 24 cores, where v0.0.72-dev6 used 6 of 24.
+- 2026-12-07 13:35 +0200: shipped: the v0.0.72-dev7 snapshot build, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68); the delivered build's commit a7fbc6886 holds the fix commit 5c3b3079 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

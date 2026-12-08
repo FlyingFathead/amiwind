@@ -160,6 +160,97 @@ class SparkleTests(unittest.TestCase):
         self.assertEqual(R.entity_rows([row])[0]['_aw_efx'].split()[0], '6')
 
 
+MIST256 = 'f\\furn_mist256.nif'
+CENSER = 'l\\Light_Dae_Censer.NIF'
+POOL = 'f\\furn_moldcave_pool00.nif'
+PIPE = 'i\\in_dwrv_corr2_05.nif'
+
+
+def kept(number, ident, model, kind, x=0.0, y=0.0, z=0.0, **more):
+    return dict(ref(number, ident, model, x, y, z, **more), type=kind)
+
+
+class VariantTests(unittest.TestCase):
+    """PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72: the particles of the models the rooms keep as models (the tombs' and caves'
+    mist statics, the censer lights, the cave pools' and the Dwemer pipes' steam), which no row drew: the rooms read
+    effect rows only from the converter's omitted activators and the sparkles' model. Each is a VARIANT of its kind,
+    its rows carry the variant as a fifth number; a row of the kind's own design is the same text as before."""
+
+    def test_the_variants_are_the_effect_kinds(self):
+        self.assertEqual(R.MODEL_VARIANTS, E.MODEL_VARIANTS)
+        self.assertEqual(R.MODEL_KINDS, E.MODEL_KINDS)
+        self.assertEqual((R.variant_of(MIST256), R.variant_of(CENSER), R.variant_of(POOL), R.variant_of(PIPE)),
+                         (1, 1, 1, 3))
+        self.assertEqual((R.variant_of(MIST), R.variant_of(SPARKLES), R.variant_of(None)), (0, 0, 0))
+        self.assertEqual([R.kind_of('a lamp', (), m) for m in (MIST256, CENSER, POOL, PIPE)],
+                         ['mist', 'spray', 'steam', 'steam'])
+
+    def test_the_kept_models_are_read_from_the_scenery(self):
+        # fails before: the scenery export was read for the sparkles' model alone
+        from mwad.interior import omission_reason
+        for r in (kept(11, 'furn_mist256', MIST256, 'STAT'), kept(12, 'light_dae_censer', CENSER, 'LIGH')):
+            self.assertIsNone(omission_reason(r))                          # kept as models: scenery, not omitted rows
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / 'ri_tomb'
+            (work / 'source').mkdir(parents=True)
+            (work / 'conversion.json').write_text(json.dumps({'cell': 'A Tomb', 'omitted': []}), encoding='utf-8')
+            (work / 'source' / 'scenery-index.json').write_text(json.dumps({'references': [
+                kept(11, 'furn_mist256', MIST256, 'STAT'), kept(12, 'light_dae_censer', CENSER, 'LIGH'),
+                kept(13, 'furn_moldcave_pool00', POOL, 'STAT'), kept(14, 'in_dwrv_corr2_05', PIPE, 'STAT'),
+                kept(15, 'in_tomb_wall', 'i\\in_tomb_wall.nif', 'STAT')]}), encoding='utf-8')
+            self.assertEqual(R.model_numbers(work), [11, 12, 13, 14])
+            self.assertEqual(R.effect_numbers(work), [11, 12, 13, 14])
+
+    def test_their_rows_carry_their_variant(self):
+        points = {MIST256: [('mist', (0.0, 0.0, 40.0))], CENSER: [('spray', (k * 5.0, 0.0, 20.0)) for k in range(4)],
+                  POOL: [('steam', (0.0, 0.0, 0.0)), ('steam', (60.0, 0.0, 0.0))], MIST: [('mist', (0.0, 0.0, 50.0))]}
+        textures = {MIST256: ['tx_alpha_mist00'], CENSER: ['tx_greenglow'] * 4, POOL: ['tx_steam'] * 2,
+                    MIST: ['tx_mist.dds']}
+        effects = {'ri_tomb': {'offset': [0.0, 0.0, 0.0], 'refs': [
+            kept(11, 'furn_mist256', MIST256, 'STAT', 400.0), kept(12, 'light_dae_censer', CENSER, 'LIGH', 800.0),
+            kept(13, 'furn_moldcave_pool00', POOL, 'STAT'), ref(14, 'ex_waterfall_mist_s_01', MIST, 1200.0)]}}
+        with mock.patch.object(R, 'model_points', return_value=(points, textures)):
+            rows, report = R.room_rows(Path('data'), effects)
+        got = rows['ri_tomb']
+        # a plume (the mist, the censer's spray) one row at its placement, the steam one an emitter
+        self.assertEqual([(r['kind'], r.get('variant'), r['reference']) for r in got],
+                         [('mist', 1, 11), ('spray', 1, 12), ('steam', 1, 13), ('steam', 1, 13), ('mist', None, 14)])
+        self.assertEqual(got[1]['origin'], [200.0, 0.0, 0.0])
+        self.assertEqual(report['not_drawn'], [])
+        self.assertEqual(report['placements_by_kind'], {'mist': 2, 'spray': 1, 'steam': 1})
+        words = [e['_aw_efx'].split() for e in R.entity_rows(got)]
+        self.assertEqual([(w[0], w[1], w[3], w[4:]) for w in words],
+                         [('1', '1.0000', '1.0000', ['1']), ('2', '1.0000', '1.0000', ['1']),
+                          ('3', '1.0000', '1.0000', ['1']), ('3', '1.0000', '1.0000', ['1']),
+                          ('1', '1.0000', '1.0000', [])])
+
+    def test_a_row_of_the_kinds_own_design_is_as_before(self):
+        # the condition of the change: every row without a variant keeps its text, byte for byte
+        row = {'kind': 'steam', 'origin': [25.0, -12.5, 3.25], 'turn': [0.7071, -0.7071], 'scale': 1.25,
+               'reference': 2 << 22 | 9}
+        before = [{'classname': 'aw_efx', 'origin': '25.00 -12.50 3.25', 'aw_ref': '%d' % (2 << 22 | 9),
+                   '_aw_efx': '3 0.7071 -0.7071 1.2500'}]
+        self.assertEqual(R.entity_rows([row]), before)
+        self.assertEqual(R.entity_rows([dict(row, variant=0)]), before)
+        self.assertEqual(R.entity_rows([dict(row, variant=4)])[0]['_aw_efx'], '3 0.7071 -0.7071 1.2500 4')
+        mist = ref(30, 'ex_waterfall_mist_s_01', MIST, 1000.0, 2000.0, 300.0)
+        self.assertNotIn('variant', R.rows_of(mist, [0.0, 0.0, 0.0], [('mist', (0.0, 0.0, 0.0))], 'mist')[0])
+        self.assertNotIn('variant', R.rows_of(mist, [0.0, 0.0, 0.0], [('mist', (0.0, 0.0, 0.0))], 'mist', 0)[0])
+
+    def test_the_census_reads_the_design_as_the_engine(self):
+        # the census credits a row to the design the engine draws it with (aw_efx_world.c efx_variant: a fifth number
+        # 1 to 255 is the variant, else the kind's own); a row of four numbers is its kind, as before
+        from room_item_census import EFFECT_VARIANT_BITS, effect_row_design, effect_row_kind
+        cases = ('1 1 0 1 2', '1 1 0 1', '1 1 0 1 0', '1 1 0 1 300', '1 1 0 1 x', '3 1 0', '3 1 0 1 1.5', '3 1 0 1 255',
+                 'x 1 0 1 2')
+        self.assertEqual([effect_row_design({'_aw_efx': v}) for v in cases],
+                         [1 | 2 << 8, 1, 1, 1, 1, 0, 3 | 1 << 8, 3 | 255 << 8, 0])
+        self.assertEqual([effect_row_kind({'_aw_efx': v}) for v in cases], [1, 1, 1, 1, 1, 0, 3, 3, 0])
+        self.assertEqual(EFFECT_VARIANT_BITS, 8)
+        world = (ROOT / 'engine' / 'aga' / 'src' / 'aw_efx_world.c').read_text(encoding='utf-8')
+        self.assertIn('static int efx_variant(int n,float v) {return n>=5 && v>=1 && v<256?(int)v:0;}', world)
+
+
 class RowTests(unittest.TestCase):
     def test_a_plume_is_one_row_at_its_placement(self):
         # the mist: one row at the placement's origin, in the room's frame (less its recentring, a quarter), turned
@@ -278,6 +369,12 @@ class RoomMapTests(unittest.TestCase):
             (maps / ('fixture' + FRAME_EXT)).write_bytes(data)
             rooms, _outdoors = scan_maps(maps)
         self.assertEqual(rooms[7]['entities'], {30: ['aw_efx'], 1 << 20 | 40: ['aw_efx']})
+        # CENSUS-EFFECT-ROW-DRAWS-NOTHING-72: and each row's effect kind, as the engine reads it (aw_efx_world.c
+        # efx_room_rows: the first number of "_aw_efx"; a value it cannot read is kind 0, a row it drops)
+        self.assertEqual(rooms[7]['efx'], {30: [1], 1 << 20 | 40: [3]})
+        from room_item_census import effect_row_kind
+        self.assertEqual([effect_row_kind({'_aw_efx': v}) for v in ('5 1 0 1', '6.0 0.7071 0.7071 2', '3 1 0', 'x 1 0 1',
+                                                                   'nan 1 0 1', '')], [5, 6, 0, 0, 0, 0])
 
     def test_the_stage_hands_the_rows_to_the_image(self):
         # the CHIM rooms stage puts a room's rows on its receipt row; the image step's install passes them to room_map

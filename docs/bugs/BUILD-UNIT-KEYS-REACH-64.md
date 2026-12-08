@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 7 times; something has to be done
+## PERSISTING: reported 8 times; something has to be done
 
 - Reported with v0.0.64 at 2026-11-11 14:34 +0200: The release build: the Vivec room stage bakes its 269 room residents again after the world step (about 20 s a unit against 0.32 s reused, about 85 min at 24 cores), the same wide resident key as the room batches earlier in the same release.
 - Reported with v0.0.66-dev1 at 2026-11-13 01:41 +0200: the v0.0.66-dev1 build (base game only) baked all 1,769 room residents again (about 7 h) because the merging reader of the expansions is in every unit key, though its output for the base game alone is the base game file itself
@@ -11,6 +11,7 @@
 - Reported with v0.0.67-dev2 at 2026-11-18 06:12 +0200: the v0.0.67-dev3 line checked against the v0.0.67-dev2 build: all 2,342 room actor fits would have run again. A fit reads a room through three readers of the room conversion (tools/chim/interior.py), so its key held the whole import-time code of that module and config/chim-rooms.json, which a default value there names; the everywhere recipe in the rooms added one module line and one room setting, neither read by a fit. The fits of 40 rooms (247 placements) of the dev2 image are byte-identical with the dev2 tree, the dev3 line and the fixed tree; the readers moved unchanged into tools/chim/room_records.py and the fits stored before are found again
 - Reported with v0.0.68-dev8 at 2026-11-23 01:27 +0200: Seen on 23 November 2026 from the other side: the player parts, first-person parts and animation table caches key their tool files' import-time code only, so a change inside a bake function leaves the stored units in use, while a change to the known-missing parts list bakes every player part again.
 - Reported with v0.0.72-dev3 at 2026-12-04 17:08 +0200: The seam method test code added for the third development snapshot of v0.0.72 changes the cache keys of every actor model and resident, so a build would bake all of them again although the default method is unchanged.
+- Reported with v0.0.72-meshguard at 2026-12-07 16:34 +0200: With the actor verdict off, the creature, NPC appearance and resident unit keys and the stage keys that bake them still counted 57 of the verdict's code units, so an edit of the verdict would re-key about 2,950 bakes that never ran it. The verdict's code now enters these keys only while the verdict is on; any other value keeps it keyed.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -19,8 +20,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 November 2026, in v0.0.64-dev5 |
-| Last checked | 4 December 2026 15:08 UTC, in v0.0.72-dev3, a report |
-| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev3. |
+| Last checked | 7 December 2026 14:34 UTC, in v0.0.72-meshguard, a report |
+| Status reason | Fixed in source in v0.0.72-dev8 (2c417edf4), 7 December 2026; not in a release yet. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64 |
 | Closed | Not closed |
 | Where | unit cache keys: tools/unit_store.py, tools/actor_units.py, tools/mesh_geometry_env.py |
@@ -44,6 +45,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72-dev8 line (875fe7b87, merged as cc0dc10d4) | 2026-12-07 | gate 16782 and its tests, which fail on the earlier keys; a lookup against the v0.0.72-dev7 run | the gallery quality profile table no longer re-keys a unit or stage that reads none of it, and a creature model unit carries its own row: with one creature's row changed, only that model re-keys; three more per-model tables and two computed config reads still re-key every actor unit (open) |
+| fixed in source | the development line | v0.0.72-dev8 (2c417edf4) | 2026-12-07 | unit keys now count only what each unit reads: tests/test_row_keyed_tables.py and tests/test_entry_keyed_tables.py, plus a lookup-only proof against the v0.0.72-dev7 build's stored units (commit 8583979e8, gate 16901) | an unrelated change to a shared table or tool file no longer gives every unit a new key, so stored units are reused; a real v0.0.72-dev8 build still has to show it finds every stored unit |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -57,6 +65,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-18 06:12 +0200 | v0.0.67-dev2 | seen again | - | - | - | - | - | the v0.0.67-dev3 line checked against the v0.0.67-dev2 build: all 2,342 room actor fits would have run again. |
 | 2026-11-23 01:27 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Seen on 23 November 2026 from the other side: the player parts, first-person parts and animation table caches key their tool files' import-time code only, so a change inside a bake function leaves the stored units in use, while a change to ... |
 | 2026-12-04 17:08 +0200 | v0.0.72-dev3 | seen again | - | - | - | - | - | The seam method test code added for the third development snapshot of v0.0.72 changes the cache keys of every actor model and resident, so a build would bake all of them again although the default method is unchanged. |
+| 2026-12-07 16:34 +0200 | v0.0.72-meshguard | seen again | a5f9be1af | - | - | - | review | With the actor verdict off, the creature, NPC appearance and resident unit keys and the stage keys that bake them still counted 57 of the verdict's code units, so an edit of the verdict would re-key about 2,950 bakes that never ran it. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -69,6 +78,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-23 01:27 +0200: seen again in v0.0.68-dev8: Seen on 23 November 2026 from the other side: the player parts, first-person parts and animation table caches key their tool files' import-time code only, so a change inside a bake function leaves the stored units in use, while a change to ...
 - 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
 - 2026-12-04 17:08 +0200: seen again in v0.0.72-dev3: The seam method test code added for the third development snapshot of v0.0.72 changes the cache keys of every actor model and resident, so a build would bake all of them again although the default method is unchanged.
+- 2026-12-07: fixed in source: a gated commit, v0.0.72-dev8 line (875fe7b87, merged as cc0dc10d4); gate 16782 and its tests, which fail on the earlier keys; a lookup against the v0.0.72-dev7 run: the gallery quality profile table no longer re-keys a unit or stage that reads none of it, and a creature model unit carries its own row: with one creature's row changed, only that model re-keys; three more per-model tables and two ...
+- 2026-12-07: fixed in source: the development line, v0.0.72-dev8 (2c417edf4); unit keys now count only what each unit reads: tests/test_row_keyed_tables.py and tests/test_entry_keyed_tables.py, plus a lookup-only proof against the v0.0.72-dev7 build's stored units (commit 8583979e8, gate 16901): an unrelated change to a shared table or tool file no longer gives every unit a new key, so stored units are reused; a real v0.0.72-dev8 build still has to show it finds every stored unit
+- 2026-12-07 16:34 +0200: seen again in v0.0.72-meshguard: With the actor verdict off, the creature, NPC appearance and resident unit keys and the stage keys that bake them still counted 57 of the verdict's code units, so an edit of the verdict would re-key about 2,950 bakes that never ran it.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -77,7 +89,7 @@ _Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 7 times; something has to be done](#persisting-reported-7-times-something-has-to-be-done)
+- [PERSISTING: reported 8 times; something has to be done](#persisting-reported-8-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [What happens](#what-happens)
 - [Cause](#cause)
@@ -379,5 +391,6 @@ Related bugs in other categories:
 - [BUILD-CREATURE-KEY-REASON-TEXT-66](BUILD-CREATURE-KEY-REASON-TEXT-66.md): The creature models' unit key counts the whole interior creature list, so a reworded reason text of one row re-keyed all 97 stored models
 - [BUILD-ROOM-ACTOR-INPUT-RECORD-67](BUILD-ROOM-ACTOR-INPUT-RECORD-67.md): The room actor fit's unit inputs leave out the room record's placements: a placement moved, turned or given another store model in a room whose map and store models are unchanged would take a stale fit from the unit cache
 - [BUILD-UNIT-KEYS-LAYER-BLIND-66](BUILD-UNIT-KEYS-LAYER-BLIND-66.md): Unit cache keys do not change with the selected expansion layers: an expansions-on build would reuse base-game units
+- [UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72](UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72.md): Every creature model unit gets a new key after an edit of the engine's skeletal header, because an error message in the creature table code mentions that header by name; the creature bake never reads it
 
 <!-- END GENERATED CATEGORY -->

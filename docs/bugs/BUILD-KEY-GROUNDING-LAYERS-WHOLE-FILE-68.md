@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 20 November 2026, in v0.0.68-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev1 (3 releases); the last look: first noticed, 20 November 2026. Its last fix step: fixed in source, v0.0.68-dev2 (347dc5a9), 20 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev1 (3 releases); the last look: first noticed, 20 November 2026. Its last fix step: shipped, v0.0.68-dev2 (ef709f6be, build 2026_11_21_v0.0.68-dev2_full-dev2_ef709f6), 21 November 2026. |
 | Filed | By the developer, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
 | Closed | Not closed |
 | Where | tools/build_cache.py stage keys; config/actor_grounding_layers.json |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev2 (347dc5a9) | 2026-11-20 | gate 12048 | The expansions' grounding id file is keyed by layer rows: a person one expansion places only in its own land re-keys only the stages that read that expansion. |
+| shipped | the v0.0.68-dev2 snapshot build | v0.0.68-dev2 (ef709f6be, build 2026_11_21_v0.0.68-dev2_full-dev2_ef709f6) | 2026-11-21 02:56 +0200 | the delivered build's commit ef709f6be holds the fix commit 347dc5a9 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-20: reported in v0.0.68-dev1
 - 2026-11-20: fixed in source: a gated commit, v0.0.68-dev2 (347dc5a9); gate 12048: The expansions' grounding id file is keyed by layer rows: a person one expansion places only in its own land re-keys only the stages that read that expansion.
+- 2026-11-21 02:56 +0200: shipped: the v0.0.68-dev2 snapshot build, v0.0.68-dev2 (ef709f6be, build 2026_11_21_v0.0.68-dev2_full-dev2_ef709f6); the delivered build's commit ef709f6be holds the fix commit 347dc5a9 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -51,6 +53,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is rebuilt only when the content hash of all its inputs changes or its output is missing or damaged. Keys never under-declare (a missed input allows a wrong reuse) and should not over-declare (a file no output depends on forces rebuilds); outputs carry no wall-clock values; every changed file is credited to the stage that wrote it. See [families](README.md#families).
 
 - [ACTOR-UNITS-FRESH-BAKE-DIFFERS-72](ACTOR-UNITS-FRESH-BAKE-DIFFERS-72.md): An actor model baked fresh by the current code differs from the model the image carries from the unit cache
+- [ACTOR-UNITS-KEY-NO-BLAS-KERNEL-72](ACTOR-UNITS-KEY-NO-BLAS-KERNEL-72.md): The actor model unit caches do not record the numeric library's kernel family that baked a unit, although the bytes of a baked actor model depend on it
 - [BUILD-ACTOR-LIBRARY-MWAD-PATH-47](BUILD-ACTOR-LIBRARY-MWAD-PATH-47.md): The actor-library stage stopped at once: run as a script, tools/mwad.py hid the src/mwad package
 - [BUILD-CACHE-OWNER-FAILS-STAGE-34](BUILD-CACHE-OWNER-FAILS-STAGE-34.md): A cache entry owned by another user failed a release build four minutes in, instead of being rebuilt or caught before any stage
 - [BUILD-CACHE-PROVENANCE-41](BUILD-CACHE-PROVENANCE-41.md): Some cache entries record no time or no versions: pool keys from CHIMport have empty versions and commit, world-terrain units and stage records have no creation time or version
@@ -169,6 +172,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [READY-STAGE-REACH-BY-RULE-68](READY-STAGE-REACH-BY-RULE-68.md): A merge note stated the build stages a change re-keys from the rules, not from the planner's measured key, and a later file-list probe over-stated it
 - [REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69](REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69.md): A stage planned for reuse runs again during the build because an earlier stage it reads made a different output
 - [REUSE-STOP-OLD-GROUPS-67](REUSE-STOP-OLD-GROUPS-67.md): The strict reuse check counts the units an older version of a bake left in its cache as work the build would redo, so a one-unit table with history stops a build that would reuse it
+- [UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72](UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72.md): Every creature model unit gets a new key after an edit of the engine's skeletal header, because an error message in the creature table code mentions that header by name; the creature bake never reads it
 - [UNIT-REKEY-IMPORT-TIME-DEFS-72](UNIT-REKEY-IMPORT-TIME-DEFS-72.md): The build refused to reuse the stored area source, interior actor and actor grounding units, re-keyed by new top-level functions and configuration rows those units never use, although they would come out the same
 
 <!-- END GENERATED CATEGORY -->

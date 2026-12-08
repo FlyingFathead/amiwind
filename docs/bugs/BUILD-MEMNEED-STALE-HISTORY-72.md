@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 7 December 2026, in v0.0.72-dev6 |
+| Status | Fixed, since 7 December 2026, in v0.0.72-dev7 |
 | Last checked | 7 December 2026, in v0.0.72-dev7, a build, the fault not seen (time not recorded) |
-| Status reason | Fixed in source in v0.0.72-dev7 (526de238), 7 December 2026; not in a release yet. |
+| Status reason | The fix is confirmed: confirmed by a build, v0.0.72-dev7 (526de238c, reuse check of the dev7 build), 7 December 2026. |
 | Filed | By the developer, on 7 December 2026 at 04:10 UTC, in v0.0.72-dev7 |
-| Closed | Not closed |
+| Closed | By a worker, on 7 December 2026 at 19:00 UTC, in v0.0.72-dev7; the maintainer was not asked; fixed (526de23, gate 16740) |
 | Where | the builder: the memory check in a build's first minute (tools/memory_need.py), its warnings and the build summary |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 7 December 2026, in v0.0.72-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev6 (last seen) |
+| Persists in | fixed in v0.0.72-dev7 |
 | Severity | medium: the warnings and the stated memory need are wrong for every build folder that kept builds from before the fix: a 32 GB machine is told it is short of memory although the build now fits, while the stage scheduling itself uses the newest figures |
 | Family | Builder breaks and reproducibility (`builder-from-scratch`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -37,12 +37,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev7 (526de238) | 2026-12-07 | gate 16740 | the first-minute memory check counts only the newest measurements of a build folder taken after the shipped figures, by the resource plan's own rule |
 | confirmed by a build | build | v0.0.72-dev7 (526de238c, reuse check of the dev7 build) | 2026-12-07 | the reuse check of the dev7 build on the same build folder printed the first-minute memory lines | at 48 GiB and 24 workers it now reads OK with 37.1 GiB needed and the outdoor world stage at 6.7 GiB, where the earlier dev7 run on ccf42ecb6 asked for about 59.6 GiB and a low-memory mode; the older measurements are named as not counted |
+| confirmed by a build | build | v0.0.72-dev7 (526de238c, reuse check of the dev7 build) | 2026-12-07 | closing record: the build confirmation of 2026-12-07 (the first-minute memory lines of the reuse check on the same build folder) read against the whole entry | the first-minute check counts only the newest measurements and reads the outdoor world stage at 6.7 GiB with no low-memory mode; nothing of the entry is left open |
+| shipped | the v0.0.72-dev7 snapshot build | v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68) | 2026-12-07 13:35 +0200 | the delivered build's commit a7fbc6886 holds the fix commit 526de238 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-07: reported in v0.0.72-dev6
 - 2026-12-07: fixed in source: a gated commit, v0.0.72-dev7 (526de238); gate 16740: the first-minute memory check counts only the newest measurements of a build folder taken after the shipped figures, by the resource plan's own rule
 - 2026-12-07: confirmed by a build: build, v0.0.72-dev7 (526de238c, reuse check of the dev7 build); the reuse check of the dev7 build on the same build folder printed the first-minute memory lines: at 48 GiB and 24 workers it now reads OK with 37.1 GiB needed and the outdoor world stage at 6.7 GiB, where the earlier dev7 run on ccf42ecb6 asked for about 59.6 GiB and a low-memory mode; the older measurements are named as not counted
+- 2026-12-07: confirmed by a build: build, v0.0.72-dev7 (526de238c, reuse check of the dev7 build); closing record: the build confirmation of 2026-12-07 (the first-minute memory lines of the reuse check on the same build folder) read against the whole entry: the first-minute check counts only the newest measurements and reads the outdoor world stage at 6.7 GiB with no low-memory mode; nothing of the entry is left open
+- 2026-12-07 13:35 +0200: shipped: the v0.0.72-dev7 snapshot build, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68); the delivered build's commit a7fbc6886 holds the fix commit 526de238 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 2 December 2026, in v0.0.71-dev2 |
-| Last checked | 2 December 2026, in v0.0.71-dev6, in play, the fault not seen (time not recorded) |
-| Status reason | Fixed in source in v0.0.71-dev7 (598f3f4a, after v0.0.71-dev6), 2 December 2026; not in a release yet. |
+| Status | Fixed, since 7 December 2026, in v0.0.72-dev7 |
+| Last checked | 7 December 2026, in v0.0.71-dev6, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.71-dev6 image (3c57851c5) with the engine of 598f3f4a5 (gate 14970), 7 December 2026. |
 | Filed | By a build check, on 2 December 2026, time not recorded, in v0.0.71-dev7 |
-| Closed | Not closed |
+| Closed | By a worker, on 7 December 2026 at 19:00 UTC, in v0.0.72-dev7; the maintainer was not asked; fixed (3c57851, gate 14970) |
 | Where | the opening journey, step 7 (a fight with a summoned guard in Seyda Neen) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 2 December 2026, in v0.0.71-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.71-dev2 (last seen) |
+| Persists in | fixed in v0.0.71-dev7 |
 | Severity | medium: a regression: one check of the 50 of the opening journey fails in every build since v0.0.71-dev2; blows on the player work elsewhere |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Feature | Weapons (`melee-ranged`) |
@@ -38,12 +38,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.71-dev7 (598f3f4a, after v0.0.71-dev6) | 2026-12-02 | gate 14970 | the picker table keeps every actor's picks while in use and a fighter takes a resident's place past a full table, so the summoned guard's weapon draw ends and it strikes; not yet seen in play |
 | confirmed in play | the opening journey | v0.0.71-dev6 image (3c57851c5) with the engine of 598f3f4a5 (gate 14970) | 2026-12-02 | journey_run.py, tests/sessions/journey_opening.txt on the v0.0.71-dev6 image with --engine of gate 14970 | The journey passes 50 of 50: in step 7 the summoned guard takes health off the player again (health_fought below health_healed), where every delivery since v0.0.71-dev2 failed that check. |
+| shipped | the v0.0.71-dev7 snapshot build | v0.0.71-dev7 (ff15d75e0, build 2026_12_02_v0.0.71-dev7_full-v0.0.71-dev7_ff15d75) | 2026-12-02 14:16 +0200 | the delivered build's commit ff15d75e0 holds the fix commit 598f3f4a (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | the opening journey | v0.0.71-dev6 image (3c57851c5) with the engine of 598f3f4a5 (gate 14970) | 2026-12-07 | closing record: the journey confirmation of 2026-12-02 (50 of 50 steps) read against the whole entry | in the fight step the summoned guard takes health off the player again; nothing of the entry is left open |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-02: reported in v0.0.71-dev2
 - 2026-12-02: fixed in source: a gated commit, v0.0.71-dev7 (598f3f4a, after v0.0.71-dev6); gate 14970: the picker table keeps every actor's picks while in use and a fighter takes a resident's place past a full table, so the summoned guard's weapon draw ends and it strikes; not yet seen in play
 - 2026-12-02: confirmed in play: the opening journey, v0.0.71-dev6 image (3c57851c5) with the engine of 598f3f4a5 (gate 14970); journey_run.py, tests/sessions/journey_opening.txt on the v0.0.71-dev6 image with --engine of gate 14970: The journey passes 50 of 50: in step 7 the summoned guard takes health off the player again (health_fought below health_healed), where every delivery since v0.0.71-dev2 failed that check.
+- 2026-12-02 14:16 +0200: shipped: the v0.0.71-dev7 snapshot build, v0.0.71-dev7 (ff15d75e0, build 2026_12_02_v0.0.71-dev7_full-v0.0.71-dev7_ff15d75); the delivered build's commit ff15d75e0 holds the fix commit 598f3f4a (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-07: confirmed in play: the opening journey, v0.0.71-dev6 image (3c57851c5) with the engine of 598f3f4a5 (gate 14970); closing record: the journey confirmation of 2026-12-02 (50 of 50 steps) read against the whole entry: in the fight step the summoned guard takes health off the player again; nothing of the entry is left open
 
 <!-- END GENERATED TIMELINE -->
 
@@ -175,6 +179,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - DROP-ROOM-BRUSH-ENTITY-59 (no report page): Dropping an item in a converted room is refused: Item path or footprint obstructed
 - [DROP-STACK-ONE-ROW-PER-UNIT-59](DROP-STACK-ONE-ROW-PER-UNIT-59.md): Dropping a stack drops one piece per key press, each its own ground item, so the map's ground item limit (32) fills with single coins
 - [DROPPED-LIGHT-NO-EFFECTS-61](DROPPED-LIGHT-NO-EFFECTS-61.md): A carriable light that is dropped shows no flame and gives no light where it lies
+- [DRUM-WAIT-UNSTUCK-REPEATED-72](DRUM-WAIT-UNSTUCK-REPEATED-72.md): In Akulakhan's Chamber the player standing inside the exit drum is moved out of a solid twelve times in about 17 seconds as its inner doors turn back
 - [ENCUMBRANCE-INCOMPLETE-61](ENCUMBRANCE-INCOMPLETE-61.md): Carry weight is only half there: no burden shown, no message over the limit, Burden and Feather do nothing, and the kinds of item are capped
 - [ENDGAME-CHAMBER-COLLAPSE-63](ENDGAME-CHAMBER-COLLAPSE-63.md): The ending in the Heart Chamber cannot play: the heart cannot play its death animation and the chamber's collapse is not animated
 - [ENEMY-HEALTH-BAR-62](ENEMY-HEALTH-BAR-62.md): In a fight with a cliff racer the HUD shows no enemy health bar
@@ -211,6 +216,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ITEM-AIM-UNDER-OTHERS-69](ITEM-AIM-UNDER-OTHERS-69.md): The Iron Dagger on the Census and Excise Office table is hard to aim at: the items around and over it take the aim
 - [ITEM-NAMELESS-NO-NAME-SHOWN-69](ITEM-NAMELESS-NO-NAME-SHOWN-69.md): A takeable item whose record has no name shows an empty title when aimed at and gives no notice when taken, where OpenMW shows its record id
 - [ITEM-NAMELESS-NOT-TAKEN-69](ITEM-NAMELESS-NOT-TAKEN-69.md): Takeable items whose record has no name (the burned-out torches of the Temple Sewers West in Old Mournhold) cannot be aimed at or taken
+- [ITEM-SCRIPT-RUNS-TWICE-72](ITEM-SCRIPT-RUNS-TWICE-72.md): With Wraithguard worn, Keening can hurt the player after an area change: the worn item's script also runs a second time without its worn state
 - [ITEM-SPELL-CASTING-NO-DROP-72](ITEM-SPELL-CASTING-NO-DROP-72.md): The item "FOR SPELL CASTING" cannot be dropped from the inventory
 - JOURNAL-BOOK-32-QUESTS-59 (no report page): The journal book lists only the quests of the old 32-slot table, although every quest's stage is now kept
 - [JOURNAL-LOWER-INDEX-ENTRY-64](JOURNAL-LOWER-INDEX-ENTRY-64.md): A Journal command at or below the quest index adds no entry, no finished or restart mark and no notice
@@ -218,6 +224,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [LOADED-ITEMS-NOT-WEIGHED-61](LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load
 - [LOCKED-CONTAINERS-NEVER-OPEN-67](LOCKED-CONTAINERS-NEVER-OPEN-67.md): Locked containers never open: no key, lockpick or Open spell works on them
 - [MAGIC-SHELL-ORB-NOT-EGG-67](MAGIC-SHELL-ORB-NOT-EGG-67.md): A spell effect on the player shows the dotted orb instead of the upright egg-shaped shell, and it does not draw properly in first person
+- [MAGIC-SWIFT-SWIM-NO-EFFECT-72](MAGIC-SWIFT-SWIM-NO-EFFECT-72.md): Swift Swim lands on the player but the swim speed stays the same
 - [MAP-CHANGE-TOLD-BY-MODEL-SLOT-68](MAP-CHANGE-TOLD-BY-MODEL-SLOT-68.md): After a map change in a long session, the scripted animations, the animation pickers and the Halloween scene's model names can keep the last map's state, because they tell a new map only by its world model's slot
 - [MAP-MENU-BLOCKED-COURTYARD-65](MAP-MENU-BLOCKED-COURTYARD-65.md): In the opening the courtyard announces the map, but the map key stays blocked until the opening ends
 - [MAP-PLACES-SHOWN-UNVISITED-67](MAP-PLACES-SHOWN-UNVISITED-67.md): The map shows places the player has never visited (Pelagiad, the Moonmoth Legion fort)
@@ -380,6 +387,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SETPOS-MOVER-NO-ENTITY-68](SETPOS-MOVER-NO-ENTITY-68.md): SetPos does nothing on a scripted object drawn as a room placement without its own entity: the floating crates of Old Mournhold, Forgotten Sewer stay on the floor when the water rises
 - [SKILL-BOOKS-MISSING-62](SKILL-BOOKS-MISSING-62.md): Reading a skill book does not raise its skill: the original raises it by one on the first read
 - [SKILL-RAISE-NOT-SEEN-62](SKILL-RAISE-NOT-SEEN-62.md): In a playtest of v0.0.61 no skill was ever seen to rise: no skill-increased line and no sound in normal play
+- [SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72](SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72.md): With fights switched off for debugging, a creature hit by a damage spell strong enough to kill it stays standing
 - [SPELL-EFFECTS-TABLE-CUT-64](SPELL-EFFECTS-TABLE-CUT-64.md): Game spells cast nothing: the actor table read only the first 32 sections of the compiled scripts file
 - [STEAL-WITNESS-NO-ATTACK-69](STEAL-WITNESS-NO-ATTACK-69.md): NPCs who see the player steal shout but often do not turn hostile; the reaction differs from NPC to NPC and does not follow the original crime rule
 - [STEAL-WITNESSED-NO-CRIME-60](STEAL-WITNESSED-NO-CRIME-60.md): Taking an owned item in full view of its owner or other people has no consequence

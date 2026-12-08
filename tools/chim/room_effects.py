@@ -25,6 +25,12 @@ river's emitters is a row, a vent's smoke stands at its mouth).
 The kind of an activator: the effect kinds' own rule (tools/effect_kinds.py kind_of, the same words in the same order:
 the activator's id first, then its first emitter's particle texture; tests/test_room_effects.py holds the two equal).
 
+The kept models (PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72, v0.0.72): the statics, lights and activators that the room
+converter keeps as models of their own and whose particles nothing else drew (the mist of tombs and caves, the censers,
+the steam of the cave pools and the Dwemer machinery) are read from the room's scenery export by their model
+(MODEL_VARIANTS, as the sparkles by MODEL_KINDS) and get rows of their own, each carrying its look's variant (a fifth
+number; the engine draws that variant's design, tools/effect_kinds.py VARIANTS). The model itself stays scenery.
+
 The settings (config/room-effects.json, read here alone, so only the CHIM rooms stage keys it): sheets "dressing" (the
 default since v0.0.72-dev5) or "deferred" (left out, the method up to v0.0.72-dev4); rows "on" (the default) or "off"
 (none, as before).
@@ -62,12 +68,26 @@ ID_KINDS = (('bubble', 'bubbles'), ('mist', 'mist'), ('spray', 'spray'), ('steam
 # sparkles', Dagoth Ur, Facility Cavern, kept as its 12-triangle box and its particles drawn by nothing); the rooms
 # read them from the room's own scenery export (effect_numbers) and give them their effect row
 MODEL_KINDS = {'i/active_dag_port10.nif': 'sparkle'}
+# PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72 (v0.0.72): the statics, the lights and the activators the room converter keeps as
+# models of their own whose particles nothing else drew: their rows carry their look's VARIANT (tools/effect_kinds.py
+# VARIANTS and MODEL_VARIANTS, the same map: {model: (kind, variant)}); read from the scenery export as the sparkles are
+MODEL_VARIANTS = {
+    'f/furn_mist256.nif': ('mist', 1), 'f/furn_mist512.nif': ('mist', 2),
+    'l/light_dae_censer.nif': ('spray', 1), 'l/light_om_censure.nif': ('spray', 2),
+    'f/furn_moldcave_pool00.nif': ('steam', 1), 'f/furn_pycave_pool00.nif': ('steam', 1),
+    'f/furn_lavacave_pool00.nif': ('steam', 1), 'f/furn_mudcave_pool00.nif': ('steam', 1),
+    'f/furn_dwrv_fitting40.nif': ('steam', 2), 'i/in_dwrv_corr2_07.nif': ('steam', 3),
+    'i/in_dwrv_corr2_05.nif': ('steam', 3), 'i/in_dwrv_corr2_06.nif': ('steam', 3),
+    'f/furn_dwrv_tranny00.nif': ('steam', 3), 'f/furn_dwrv_dynamo00.nif': ('steam', 4),
+    'f/furn_dwrv_beltdrive00.nif': ('steam', 5)}
+MODEL_KINDS.update({model: kind for model, (kind, _variant) in MODEL_VARIANTS.items()})
 # the emitters a row stands for: every particle kind but the flames' own (the room maps' aw_flame rows draw those)
 EMITTER_KINDS = ('smoke', 'steam', 'spray', 'lava', 'blight', 'mist', 'bubble', 'other')
 SCALE = 0.25                     # chim.interior SCALE: local units an original unit
 ROOM_ROWS_MAX = 128              # engine aw_efx_world.c AW_EFX_ROOM_ROWS: a room's rows past it are left out, named
 CLASSNAME = 'aw_efx'             # engine/aga/qc/world.qc: removed at spawn; the engine reads the rows itself
-ROW_KEY = '_aw_efx'              # "kind cos sin scale" (an underscore key: the QuakeC loader passes it by)
+ROW_KEY = '_aw_efx'              # "kind cos sin scale [variant]" (an underscore key: the QuakeC loader passes it by);
+                                 # the variant written only when it is not 0, so every other row is as before
 
 
 def settings(path=SETTINGS):
@@ -153,10 +173,16 @@ def turn(ref):
     return (x / n, y / n) if n > 1e-6 else (1.0, 0.0)
 
 
-def rows_of(ref, offset, points, kind):
+def variant_of(model):
+    """The variant of the look a placement of MODEL is drawn with (MODEL_VARIANTS), 0 the kind's own."""
+    return MODEL_VARIANTS.get(_norm(model), (None, 0))[1]
+
+
+def rows_of(ref, offset, points, kind, variant=0):
     """The effect rows of one placement REF (its game position, rotation, scale) of a room moved by OFFSET (its
-    recentring, original units), its model's emitters POINTS ([(particle kind, model-frame point)]) and its KIND: a
-    plume one row at its origin, puffs and bubbles one per emitter. [] for no emitter or no kind."""
+    recentring, original units), its model's emitters POINTS ([(particle kind, model-frame point)]), its KIND and the
+    VARIANT of its look: a plume one row at its origin, puffs and bubbles one per emitter. [] for no emitter or no
+    kind. A row carries 'variant' only when it is not 0."""
     import numpy as np
     from prepare_scenery import reference_rotation
     if kind not in KINDS or not points:
@@ -166,8 +192,9 @@ def rows_of(ref, offset, points, kind):
     rotation = reference_rotation(ref)
     c, s = turn(ref)
     places = [position] if kind in PLUMES else [rotation @ np.array(p) * scale + position for _, p in points]
-    return [{'kind': kind, 'origin': [round((float(at[k]) - offset[k]) * SCALE, 3) for k in range(3)],
-             'turn': [round(c, 4), round(s, 4)], 'scale': round(scale, 4), 'reference': int(ref['number'])}
+    more = {'variant': int(variant)} if variant else {}
+    return [dict({'kind': kind, 'origin': [round((float(at[k]) - offset[k]) * SCALE, 3) for k in range(3)],
+                  'turn': [round(c, 4), round(s, 4)], 'scale': round(scale, 4), 'reference': int(ref['number'])}, **more)
             for at in places]
 
 
@@ -203,7 +230,7 @@ def room_rows(data_files, effects):
         rows = []
         for ref in sorted(effects[room]['refs'], key=lambda r: r['number']):
             kind = kind_of(ref.get('id'), textures.get(ref['model'], ()), ref['model'])
-            got = rows_of(ref, effects[room]['offset'], points.get(ref['model'], ()), kind)
+            got = rows_of(ref, effects[room]['offset'], points.get(ref['model'], ()), kind, variant_of(ref['model']))
             if not got:
                 none.append({'room': room, 'reference': ref['number'], 'id': ref.get('id'), 'model': ref['model'],
                              'why': 'no effect kind' if kind not in KINDS else 'no particle emitter in its model'})
@@ -225,7 +252,10 @@ def room_rows(data_files, effects):
 
 
 def entity_rows(rows):
-    """The room map entities of a room's effect ROWS (room_rows), in their order."""
+    """The room map entities of a room's effect ROWS (room_rows), in their order: a row of variant 0 as every row was
+    before variants (four numbers), another with its variant as a fifth number (an engine before v0.0.72's variants
+    reads the first four and draws the kind's own design)."""
     return [{'classname': CLASSNAME, 'origin': '%.2f %.2f %.2f' % tuple(r['origin']), 'aw_ref': '%d' % r['reference'],
-             ROW_KEY: '%d %.4f %.4f %.4f' % (KINDS[r['kind']], r['turn'][0], r['turn'][1], r['scale'])}
+             ROW_KEY: '%d %.4f %.4f %.4f' % (KINDS[r['kind']], r['turn'][0], r['turn'][1], r['scale']) +
+             (' %d' % r['variant'] if r.get('variant') else '')}
             for r in rows]

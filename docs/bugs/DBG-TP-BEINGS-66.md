@@ -80,6 +80,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-TP-NO-FLOOR-FALLBACK-63](DBG-TP-NO-FLOOR-FALLBACK-63.md): dbg tp to a spot with no floor under it falls back to the frame centre
 - [DBG-TP-ROOM-NAME-COMMA-67](DBG-TP-ROOM-NAME-COMMA-67.md): dbg tp with a room name as the place list shows it, a comma in it, is refused as an unknown debug command
 - DBG-TP-SAME-MAP-54 (no report page): dbg tp X Y finds no map for a point on a MiniWind CHIM frame
+- [DBG-TP-TOWN-STARTS-NEW-GAME-72](DBG-TP-TOWN-STARTS-NEW-GAME-72.md): In a session started without a character, a debug teleport to a town creates the quick character and starts a new game: the clock goes back to 09:00 and the day/night cycle setting is lost, while a teleport to a named place keeps the game as it is
 - [DBG-TP-WHILE-DEAD-NO-MAP-71](DBG-TP-WHILE-DEAD-NO-MAP-71.md): A debug teleport typed while the player is dead is refused with a message that no map holds the place, for places the image holds
 - DEBUG-ALIASES-29 (no report page): Discoverable video-player aliases and disk-backed help
 - [DEBUG-GOD-LOCKED-DOORS-51](DEBUG-GOD-LOCKED-DOORS-51.md): Requested: in god mode a locked door opens, with a framed notice God mode used to enter a locked door

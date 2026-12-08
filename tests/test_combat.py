@@ -121,8 +121,10 @@ class CombatSourceContractTests(unittest.TestCase):
         # ENEMY-HEALTH-BAR-62: the hit contact (the original's hit cone when the crosshair misses) is on by default too.
         self.assertIn('enum {AW_RULE_FLEE,AW_RULE_SOUNDS,AW_RULE_CONTACT,AW_RULE_SPELLS,AW_RULE_COUNT};', (SRC / 'aw_combat.h').read_text())
         self.assertRegex(code('aw_combat.c'), r'static int rules\[AW_RULE_COUNT\]=\{1,1,1,1\};')
-        # the werewolf case and a spell's anti-flee rating reach the decision
-        self.assertIn('AW_CombatFleeDecisionVs(&aw_combat_ai,&s->f,d,were,anti)', code('aw_combat.c'))
+        # the werewolf case and a spell's anti-flee rating reach the decision; since MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 it
+        # reads the sheet with the Demoralize, Rally and Turn Undead on the fighter (fl, the sheet itself without them)
+        self.assertIn('AW_CombatFleeDecisionVs(&aw_combat_ai,fl,d,were,anti)', code('aw_combat.c'))
+        self.assertIn('const aw_fighter_t *fl=&s->f;', code('aw_combat.c'))
         self.assertIn('werewolf %63s %f', code('aw_combat.c'))
 
     def test_cannot_reach_line_carries_its_numbers(self):

@@ -8,9 +8,11 @@
  * drawn in its place keys its pose by that level (above the talk pack's three) and its mouth vertex moves down with
  * it, further at each level; its lid moves with the blink; the far vertex never moves, and nothing moves at the shut
  * frame 8, nor on the person's own entity (its own model's frames do it). Before: no such person was drawn from parts,
- * and without the face nothing of the copy moves. */
+ * and without the face nothing of the copy moves. The same on the 16-bit grid (AW_TalkApplyOf16, AW_FaceTransfer16,
+ * AW_FaceApply16: the method aw_pose16 1, ACTOR-POSED-VERTS-16BIT-72), where the mouth keeps its depth. */
 #include "quakedef.h"
 #include "aw_skel.h"
+#include "aw_skel16.h"
 #include "aw_npc_face.h"
 #include <assert.h>
 int soundtime;client_state_t cl;entity_t cl_entities[MAX_EDICTS];
@@ -25,6 +27,13 @@ extern const aw_face_source_t *(*aw_talk_face_of)(const entity_t *e,float actor[
 int AW_TalkLevelOf(const entity_t *e);
 int AW_TalkApplyOf(const entity_t *e,const void *hdr,const aw_skel_block_t *block,const float world[][3][4],
                    unsigned char *out);
+int AW_TalkApplyOf16(const entity_t *e,const void *hdr,const aw_skel_block_t *block,const float world[][3][4],
+                     aw_trivertx16_t *out);
+static int absi(int v){return v<0?-v:v;}
+/* ACTOR-POSED-VERTS-16BIT-72: a vertex kept on the 16-bit grid (the same words, to one step of float rounding) */
+static int kept16(const aw_trivertx16_t *a,const aw_trivertx16_t *b){
+    return absi((int)a->v[0]-b->v[0])<=1 && absi((int)a->v[1]-b->v[1])<=1 && absi((int)a->v[2]-b->v[2])<=1;
+}
 
 #define NV_NP 4
 #define NV_BODY 3
@@ -50,6 +59,7 @@ int main(void){
     static struct {aliashdr_t h;mdl_t m;} hdr;
     unsigned char np_frames[1+AW_FACE_LEVELS][NV_NP*4],verts[NV_BODY*AW_SKEL_VERT_BYTES],normals[NV_BODY*4];
     unsigned char shut[NV_BODY*4],out[NV_BODY*4],talk[4][NV_BODY*4];
+    aw_trivertx16_t shut16[NV_BODY],out16[NV_BODY];float depth,exact;
     const unsigned char *frames[1+AW_FACE_LEVELS];aw_skel_block_t block;int i,k,l,start,before;
 
     /* the frames: the face's level of each np_ frame, and the parts' table frame each stands for (tools/npc_faces.py
@@ -97,6 +107,11 @@ int main(void){
                      block.pose_step,shut);
     assert(shut[4*MOUTH]==100 && shut[4*MOUTH+1]==100 && shut[4*MOUTH+2]==70);
     assert(shut[4*LID]==106 && shut[4*LID+2]==80 && shut[4*FAR_]==144 && shut[4*FAR_+2]==25);
+    /* the same body on the 16-bit grid: each word's nearest byte step is the byte */
+    AW_SkelPoseVerts16(verts,normals,4,NV_BODY,block.rest_scale,(const float (*)[3][4])world,block.pose_origin,
+                       block.pose_step,shut16);
+    for(i=0;i<NV_BODY;i++)for(k=0;k<3;k++)
+        assert(absi((int)shut16[i].v[k]-AW_POSE16_STEPS*(int)shut[4*i+k])<=AW_POSE16_STEPS/2+1);
     memset(&hdr,0,sizeof(hdr));
     hdr.h.model=(int)((byte *)&hdr.m-(byte *)&hdr.h);
     for(k=0;k<3;k++){hdr.m.scale[k]=body_scale[k];hdr.m.scale_origin[k]=body_origin[k];}
@@ -137,6 +152,20 @@ int main(void){
         assert(!memcmp(out+4*LID,shut+4*LID,3) && !memcmp(out+4*FAR_,shut+4*FAR_,3));
         /* the person's own entity draws its own model's talk frame: nothing lent to it; nor to another copy */
         assert(AW_TalkLevelOf(&cl_entities[7])==0 && AW_TalkLevelOf(&stray)==0);
+        /* ACTOR-POSED-VERTS-16BIT-72: the same copy on the 16-bit grid (AW_TalkApplyOf16 after AW_SkelPoseVerts16, the
+         * method aw_pose16 1), its face made from that frame (another source id: a face is kept per source): the
+         * mouth down by the np_ model's 0.5 units a level in the body's steps, 0.5 / (0.2 x 1.1) = 2.27 byte steps,
+         * to a twentieth of a byte step (the byte frame above keeps 2, 4 and 6), and within one byte step of the
+         * byte frame; x, y, the lid and the far vertex kept */
+        src.id=5;memcpy(out16,shut16,sizeof(out16));
+        assert(AW_TalkApplyOf16(&copy,&hdr,&block,(const float (*)[3][4])world,out16)==2);
+        src.id=1;
+        assert(absi((int)out16[MOUTH].v[0]-shut16[MOUTH].v[0])<=1 && absi((int)out16[MOUTH].v[1]-shut16[MOUTH].v[1])<=1);
+        assert(kept16(&out16[LID],&shut16[LID]) && kept16(&out16[FAR_],&shut16[FAR_]));
+        depth=(float)((int)shut16[MOUTH].v[2]-(int)out16[MOUTH].v[2])/AW_POSE16_STEPS;
+        exact=(float)l*.5f/(.2f*1.1f);
+        assert(depth>exact-.05f && depth<exact+.05f);
+        assert(absi((int)out16[MOUTH].v[2]-AW_POSE16_STEPS*(int)out[4*MOUTH+2])<=AW_POSE16_STEPS);
     }
     /* the levels' depths: the np_ model's 0.5, 1.0 and 1.5 units in the body's steps (0.2 x 1.1) */
     assert(shut[4*MOUTH+2]-talk[1][4*MOUTH+2]==2 && shut[4*MOUTH+2]-talk[2][4*MOUTH+2]==4 &&

@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 13 November 2026, in v0.0.66-dev2 |
-| Last checked | 5 December 2026, in v0.0.72-dev5, a test, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.66-dev3 build 2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3_c0ab8f1, 15 November 2026; not confirmed in play yet. |
+| Status | Fixed, since 7 December 2026, in v0.0.72-dev7 |
+| Last checked | 7 December 2026, in v0.0.72-dev5, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.72-dev5 line (07affb6a6, gate 16142), 7 December 2026. |
 | Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
-| Closed | Not closed |
+| Closed | By a worker, on 7 December 2026 at 19:00 UTC, in v0.0.72-dev7; the maintainer was not asked; fixed (07affb6, gate 10647) |
 | Where | tools/build.py progress writing (build-progress.json starts with the first stage); the Toolkit Monitor; aw |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 13 November 2026, in v0.0.66-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.66-dev2 (last seen) |
+| Persists in | fixed in v0.0.66-dev3 |
 | Severity | high: A build or gate can sit idle for a long time without anyone being told; the monitor does not list a running build during its start-up. |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -41,6 +41,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.67-dev1 (1725098e) | 2026-11-17 | gate 11073 passed on 586fd07f, which holds 1725098e; tests/test_build_report.py StartupWatchTests and tests/test_build_stall.py | the build writes its live numbers (phase, cores now against planned, seconds since the last line, the stall block) from its first second, before the minute-long build preflight, and the monitor's runs list carries them for every build |
 | fixed in source | a gated commit | v0.0.67-dev1 (586fd07f) | 2026-12-04 | gate 11073 | the item that carried the fix is finished |
 | confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_stall_guard.py (18 tests) passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fixes 81141f1e, 1725098e and 586fd07f | A builder fault: the tests check the master builder's stall alert; the game is not involved, so no play check applies. |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-07 | closing record: the test confirmation of 2026-12-05 (tests/test_stall_guard.py, 18 tests, and the start-up report tests of tests/test_build_report.py in the same gate 16142) read against the whole entry | both halves are covered: the build reports its numbers from its first second, before the first stage, and a stalled step raises the stall alert and is stopped with its resume command; nothing of the entry is left open |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -50,6 +51,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-17: fixed in source: a gated commit, v0.0.67-dev1 (1725098e); gate 11073 passed on 586fd07f, which holds 1725098e; tests/test_build_report.py StartupWatchTests and tests/test_build_stall.py: the build writes its live numbers (phase, cores now against planned, seconds since the last line, the stall block) from its first second, before the minute-long build preflight, and the monitor's runs list carries them for every build
 - 2026-12-04: fixed in source: a gated commit, v0.0.67-dev1 (586fd07f); gate 11073: the item that carried the fix is finished
 - 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_stall_guard.py (18 tests) passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fixes 81141f1e, 1725098e and 586fd07f: A builder fault: the tests check the master builder's stall alert; the game is not involved, so no play check applies.
+- 2026-12-07: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); closing record: the test confirmation of 2026-12-05 (tests/test_stall_guard.py, 18 tests, and the start-up report tests of tests/test_build_report.py in the same gate 16142) read against the whole entry: both halves are covered: the build reports its numbers from its first second, before the first stage, and a stalled step raises the stall alert and is stopped with its resume command; nothing of the entry is left open
 
 <!-- END GENERATED TIMELINE -->
 

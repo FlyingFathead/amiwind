@@ -84,6 +84,10 @@ float Cvar_VariableValue(char *name){int i;for(i=0;i<cvar_count;i++)if(!strcmp(c
 #ifndef AW_MOVE_UNIT_SCALE
 #define AW_MOVE_UNIT_SCALE 0.25f          /* aw_move.h */
 #endif
+/* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72: the host's Fight and Flee effects on an actor and its count of fight orders a Calm
+ * ended (aw_mwhost.c ai_effects_of, calm_orders); the fighters here carry no effect, so no order is ended by a Calm */
+static unsigned long calm_orders;
+static int ai_effects_of(const aw_actor_t *a,int mod[2]){(void)a;mod[0]=mod[1]=0;return 0;}
 #include "host_combat_slice.c"
 #ifdef AW_SLICE_ORDERS
 /* the actor record's order calls as aw_actorstate.c has them, over the records here */

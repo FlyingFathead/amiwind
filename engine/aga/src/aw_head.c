@@ -4,6 +4,7 @@
 #include "aw_character.h"
 #include "aw_tryalloc.h"
 #include "aw_skel.h"
+#include "aw_skel16.h"
 #include "aw_player_parts.h"
 #define HEAD_FACES 480
 static byte mesh[2][6+HEAD_FACES*82];
@@ -119,17 +120,25 @@ static short *inventory_depth;
 #define INVENTORY_VERTS 3072          /* r_local.h MAXALIASVERTS */
 #define INVENTORY_PARTS (AW_PARTS_MAX+3)
 static trivertx_t *inventory_posed;
+/* ACTOR-POSED-VERTS-16BIT-72: while aw_pose16 is 1 (r_alias.c) a skeletal part is posed onto the 16-bit grid here too
+ * (aw_skel16.h AW_SkelPoseVerts16), 24 KB, freed with the rest; when that block is refused the byte frame above serves */
+static aw_trivertx16_t *inventory_posed16;
+extern cvar_t aw_pose16;
 static float inventory_world[AW_SKEL_MAX_BONES][3][4];
 static const void *inventory_posed_table;static int inventory_posed_frame=-1;
 void AW_InventoryPreviewClear(void){
     free(inventory_depth);inventory_depth=NULL;free(inventory_posed);inventory_posed=NULL;
+    free(inventory_posed16);inventory_posed16=NULL;
     inventory_posed_table=NULL;inventory_posed_frame=-1;AW_ViewInventoryClear();
 }
 typedef struct {
     model_t *model;int frame;float origin[3],forward[3],right[3],up[3],scale[3];
 } inventory_part_t;
-static int inventory_alias(inventory_part_t *part,aliashdr_t **header,mdl_t **mdl,trivertx_t **verts){
+/* *WIDE: the part's frame on the 16-bit grid, or NULL (then *VERTS) */
+static int inventory_alias(inventory_part_t *part,aliashdr_t **header,mdl_t **mdl,trivertx_t **verts,
+                           aw_trivertx16_t **wide){
     aliashdr_t *h=(aliashdr_t *)Mod_Extradata(part->model);mdl_t *m;
+    *wide=NULL;
     if(!h)return 0;
     m=(mdl_t *)((byte *)h+h->model);
     if(m->numverts<1 || m->numtris<1)return 0;
@@ -137,13 +146,21 @@ static int inventory_alias(inventory_part_t *part,aliashdr_t **header,mdl_t **md
         const aw_skel_table_t *t=(const aw_skel_table_t *)h->aw_skel_table;aw_skel_block_t block;trivertx_t *rest;
         if(!t || part->frame<0 || part->frame>=t->frames || m->numverts>INVENTORY_VERTS ||
            h->frames[0].type!=ALIAS_SINGLE)return 0;
-        if(!inventory_posed && !(inventory_posed=(trivertx_t *)AW_TryMalloc(INVENTORY_VERTS*sizeof(trivertx_t))))return 0;
+        if(aw_pose16.value && !inventory_posed16)
+            inventory_posed16=(aw_trivertx16_t *)AW_TryMalloc(INVENTORY_VERTS*sizeof(aw_trivertx16_t));
+        if(!(aw_pose16.value && inventory_posed16) && !inventory_posed &&
+           !(inventory_posed=(trivertx_t *)AW_TryMalloc(INVENTORY_VERTS*sizeof(trivertx_t))))return 0;
         if(!AW_SkelBlockHead((byte *)h+h->aw_skel,AW_SKEL_BLOCK_HEAD+(long)m->numverts*AW_SKEL_VERT_BYTES,m->numverts,&block))
             return 0;
         if(inventory_posed_table!=(const void *)t || inventory_posed_frame!=part->frame){
             AW_SkelPose(t,(float)part->frame,inventory_world);inventory_posed_table=t;inventory_posed_frame=part->frame;
         }
         rest=(trivertx_t *)((byte *)h+h->frames[0].frame);
+        if(aw_pose16.value && inventory_posed16){
+            AW_SkelPoseVerts16(block.data,&rest[0].lightnormalindex,sizeof(trivertx_t),m->numverts,block.rest_scale,
+                               (const float (*)[3][4])inventory_world,block.pose_origin,block.pose_step,inventory_posed16);
+            *verts=rest;*wide=inventory_posed16;*header=h;*mdl=m;return 1;
+        }
         AW_SkelPoseVerts(block.data,&rest[0].lightnormalindex,sizeof(trivertx_t),m->numverts,block.rest_scale,
                          (const float (*)[3][4])inventory_world,block.pose_origin,block.pose_step,(unsigned char *)inventory_posed);
         *verts=inventory_posed;*header=h;*mdl=m;return 1;
@@ -155,15 +172,18 @@ static int inventory_alias(inventory_part_t *part,aliashdr_t **header,mdl_t **md
     }else *verts=(trivertx_t *)((byte *)h+h->frames[part->frame].frame);
     *header=h;*mdl=m;return 1;
 }
-static void inventory_point(const inventory_part_t *part,const mdl_t *m,const trivertx_t *v,float point[3]){
+/* vertex I of the frame V, or of W on the 16-bit grid when W is not NULL */
+static void inventory_point(const inventory_part_t *part,const mdl_t *m,const trivertx_t *v,const aw_trivertx16_t *w,
+                            int i,float point[3]){
     float local[3];int k;
-    for(k=0;k<3;k++)local[k]=(v->v[k]*m->scale[k]+m->scale_origin[k])*part->scale[k];
+    if(w)for(k=0;k<3;k++)local[k]=(w[i].v[k]*(m->scale[k]*(1.0f/AW_POSE16_STEPS))+m->scale_origin[k])*part->scale[k];
+    else for(k=0;k<3;k++)local[k]=(v[i].v[k]*m->scale[k]+m->scale_origin[k])*part->scale[k];
     for(k=0;k<3;k++)point[k]=part->origin[k]+local[0]*part->forward[k]-local[1]*part->right[k]+local[2]*part->up[k];
 }
 int AW_InventoryPreviewDraw(model_t *model,int frame,int x,int y,int width,int height,float angle){
     inventory_part_t part[INVENTORY_PARTS];model_t *gear[2],*more[AW_PARTS_MAX];
     float origins[2][3],angles[2][3],point[3],zero[3]={0,0,0},body_scale[3]={1,1,1};
-    aliashdr_t *h;mdl_t *m;trivertx_t *v;mtriangle_t *tri;stvert_t *st;
+    aliashdr_t *h;mdl_t *m;trivertx_t *v;aw_trivertx16_t *w;mtriangle_t *tri;stvert_t *st;
     maliasskindesc_t *sd;byte *skin;int i,j,k,which,count=1,n,xx,yy,x0,y0,x1,y1,ix,iy,z;
     float low[3],high[3],centre[3],points[3][3],uv[3][2],scale,cs,snv;
     float a,b,c,area,dx,dy,dz,span;
@@ -193,9 +213,9 @@ int AW_InventoryPreviewDraw(model_t *model,int frame,int x,int y,int width,int h
     if(!inventory_depth)return 0;
     for(k=0;k<3;k++){low[k]=32768;high[k]=-32768;}
     for(which=0;which<count;which++){
-        if(!inventory_alias(&part[which],&h,&m,&v))return 0;
+        if(!inventory_alias(&part[which],&h,&m,&v,&w))return 0;
         for(i=0;i<m->numverts;i++){
-            inventory_point(&part[which],m,&v[i],point);
+            inventory_point(&part[which],m,v,w,i,point);
             for(k=0;k<3;k++){if(point[k]<low[k])low[k]=point[k];if(point[k]>high[k])high[k]=point[k];}
         }
     }
@@ -206,7 +226,7 @@ int AW_InventoryPreviewDraw(model_t *model,int frame,int x,int y,int width,int h
     cs=Q_CosRad(angle);snv=Q_SinRad(angle);
     for(i=0;i<width*height;i++)inventory_depth[i]=32767;
     for(which=0;which<count;which++){
-        if(!inventory_alias(&part[which],&h,&m,&v))return 0;
+        if(!inventory_alias(&part[which],&h,&m,&v,&w))return 0;
         sd=(maliasskindesc_t *)((byte *)h+h->skindesc);
         if(sd->type==ALIAS_SKIN_GROUP){
             maliasskingroup_t *g=(maliasskingroup_t *)((byte *)h+sd->skin);sd=&g->skindescs[0];
@@ -215,7 +235,7 @@ int AW_InventoryPreviewDraw(model_t *model,int frame,int x,int y,int width,int h
         for(i=0;i<m->numtris;i++){
             for(j=0;j<3;j++){
                 int vertex=tri[i].vertindex[j];if(vertex<0 || vertex>=m->numverts)return 0;
-                inventory_point(&part[which],m,&v[vertex],point);
+                inventory_point(&part[which],m,v,w,vertex,point);
                 dx=point[0]-centre[0];dy=point[1]-centre[1];dz=point[2]-centre[2];
                 points[j][0]=width*.5f+(dx*cs-dy*snv)*scale;points[j][1]=height*.5f-dz*scale;
                 points[j][2]=(dx*snv+dy*cs)*128;

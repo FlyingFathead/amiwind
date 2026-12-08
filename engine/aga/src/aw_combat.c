@@ -1957,6 +1957,11 @@ int (*aw_combat_player_tool)(void);
  * dbg combat resistnormal N gives every target N % until "off" (not saved), so the rule can be seen before a
  * creature's abilities reach the effect list. */
 float (*aw_combat_effect_magnitude)(struct edict_s *actor,int effect);
+/* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 (aw_mwhost.c sets it; not in aw_combat.h, the CHIM world's key; NULL: none): the
+ * Fight and Flee effects on actor E now (aw_combat.h AW_CombatAiEffects): its Fight and Flee changes in MOD, the flags
+ * AW_AI_FX_*; one scan of the effect pool for an actor that carries none */
+int (*aw_combat_ai_effects)(struct edict_s *e,int mod[2]);
+static unsigned long calm_aggro,ai_flee_reads;   /* aggro refused under a Calm; flee decisions with a changed Flee */
 int (*aw_combat_player_weapon_normal)(void);
 void (*aw_combat_strike_enchant)(struct edict_s *attacker,struct edict_s *victim);
 void (*aw_combat_weapon_hit)(struct edict_s *attacker,struct edict_s *victim);
@@ -2012,9 +2017,12 @@ static short effect_rounded(edict_t *e,int effect){
 }
 static void hit_effects(edict_t *e,aw_fighter_t *f){
     short sanctuary;
-    f->attack_mod=0;f->sanctuary=f->unseen=0;f->paralyzed=0;
+    f->attack_mod=0;f->sanctuary=f->unseen=0;f->paralyzed=0;f->armor_magic=0;
     if(!e || !aw_combat_effect_magnitude)return;
     f->paralyzed=aw_combat_effect_magnitude(e,AW_EFFECT_PARALYZE)>0;   /* ACTOR-MECHANICS-USE-STATS-66 row 4 */
+    /* COMBAT-SHIELD-EFFECT-NO-ARMOR-61: a Shield adds its magnitude to the armour a blow on it is lowered by (combat/
+     * common.lua getArmorRating), the player's and every other defender's alike, read at the blow */
+    {short shield=effect_rounded(e,AW_EFFECT_SHIELD);f->armor_magic=(short)(shield>0?shield:0);}
     f->attack_mod=(short)(effect_rounded(e,AW_EFFECT_FORTIFY_ATTACK)-effect_rounded(e,AW_EFFECT_BLIND));
     sanctuary=effect_rounded(e,AW_EFFECT_SANCTUARY);
     f->sanctuary=(unsigned char)(sanctuary<0?0:sanctuary>100?100:sanctuary);   /* getEvasion: at most 100 */
@@ -3106,10 +3114,17 @@ static void think(slot_t *s,edict_t *p,float dt) {
         float were=AW_CombatWerewolfFleeMod(&s->f,s->target_num?were_of(p):aw_move_werewolf,were_level,were_flee_mod);
         float anti=spells_on && s->spell>=0?AW_CombatSpellAntiFlee(s->spell_chance,s->spell_ranges,3,5,AW_AmbientInWater(p->v.origin)):
                    AW_CombatAntiFleeRating(&aw_combat_ai,&s->f);
-        if(AW_CombatFleeDecisionVs(&aw_combat_ai,&s->f,d,were,anti)){
+        /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 (vanillaRateFlee reads the modified Flee): the sheet's Flee with the
+         * Demoralize, Rally and Turn Undead on the fighter now, at least 0 */
+        aw_fighter_t flee_sheet;const aw_fighter_t *fl=&s->f;int mod[2];
+        if(aw_combat_ai_effects && aw_combat_ai_effects(s->e,mod) && mod[1]){
+            int v=AW_CombatAiSetting(s->f.flee,mod[1],1);
+            flee_sheet=s->f;flee_sheet.flee=(unsigned char)(v>255?255:v);fl=&flee_sheet;ai_flee_reads++;
+        }
+        if(AW_CombatFleeDecisionVs(&aw_combat_ai,fl,d,were,anti)){
             totals.npc_flees++;
             if(readout.value)Con_Printf("Combat: %s flees (health %ld/%ld, Flee %ld, rating %ld over %ld)\n",s->f.name,
-                (long)s->f.health,(long)s->f.health_max,(long)s->f.flee,(long)AW_CombatFleeRatingVs(&aw_combat_ai,&s->f,d,were),
+                (long)s->f.health,(long)s->f.health_max,(long)fl->flee,(long)AW_CombatFleeRatingVs(&aw_combat_ai,fl,d,were),
                 (long)anti);
             voice(s->e,AW_VOICE_FLEE);
             set_state(s,S_FLEE,G_RUN);s->decide_at=(float)sv.time+3.0f;return;
@@ -3463,6 +3478,8 @@ int AW_CombatAggro(edict_t *e,const aw_fighter_t *sheet,const char *layout,int d
     /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72 (OpenMW 0.51 combat.cpp isAggressionCapable): an actor that cannot fight never
      * starts a fight on sight (AW_CombatCannotFight) */
     if(AW_CombatCannotFight(sheet,AW_ActorStationary(e))){passive_aggro++;return 0;}
+    /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 (isAggressionCapable 614-618): nor one under its own kind's Calm */
+    {int mod[2];if(aw_combat_ai_effects && (aw_combat_ai_effects(e,mod)&AW_AI_FX_CALM)){calm_aggro++;return 0;}}
     /* World::getLOS: eye to eye, the world only (actors do not block) */
     VectorCopy(e->v.origin,from);from[2]+=e->v.maxs[2]*.9f;
     VectorCopy(p->v.origin,to);to[2]+=p->v.view_ofs[2];
@@ -3541,6 +3558,9 @@ static void report(void) {
         "check %s\n",opening_blows,opening_unaware,aw_combat_noticed?"connected":"not connected (always noticed)");
     Con_Printf("Flee by rating: %s; aggro and flee settings %s; flees %ld\n",flee_on?"on":"off",
         ai_ok?"loaded":"missing (rebuild the image)",(long)totals.npc_flees);
+    /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 */
+    Con_Printf("Fight and Flee effects: %s; fights on sight refused under a Calm %lu, flee decisions with a changed Flee %lu\n",
+        aw_combat_ai_effects?"connected":"not connected",calm_aggro,ai_flee_reads);
     Con_Printf("Sounds: %s\n",sounds_on?"as OpenMW (dbg combat sounds on)":"one per outcome (dbg combat sounds off)");
     /* PLAZA-FABRICANTS-LIVE-AT-START-67, GAENOR-ATTACKS-AT-START-67 */
     Con_Printf("Disabled actors: %lu fights refused; server spawns %lu, old fight slots dropped %lu\n",disabled_refused,

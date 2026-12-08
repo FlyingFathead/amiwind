@@ -510,6 +510,61 @@ int main(void) {
                near(AW_CombatSpellAntiFlee(60,1,3,5,0),180));
         assert(!AW_CombatFleeDecisionVs(&a,&m,400,100,AW_CombatSpellAntiFlee(60,1<<2,3,5,0)));   /* 118 < 300: casts */
         m=mevil();
+        /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72, the Fight and Flee effects (OpenMW 0.53 spelleffects.cpp modifyAiSetting 56-66, applyActorMagicEffect
+         * 578-615; combat.cpp getFightTerm, isAggressionCapable; stat.cpp getModified; read, not copied). Fails on the code
+         * before: no rule read the effects 49-56 or 101, so a Frenzy, Calm, Demoralize, Rally or Turn Undead changed nothing.
+         * Only the actor's own kind counts: Frenzy Humanoid 50 on a person is Fight +50, on a creature nothing; Frenzy
+         * Creature the other way round. A townsperson (Fight 30, rating 50 at distance 0) frenzied by 50 rates 100 and
+         * attacks on sight; by 49, 99, and does not (the line is 100, equal attacks). Calm Humanoid 20 is Fight -20 and the
+         * calm flag; Calm 0 is no calm. Demoralize Humanoid 70 takes Mevil's Flee 30 to 100: he rates 100 and flees over his
+         * weapon's 17.77; by 69 his Flee 99 rates 0.3 x 99 + 18 = 47.7, counted as 0: he fights. Rally Humanoid 30 takes
+         * Flee 30 to 0. Turn Undead 40 is Flee +40 on an undead creature only (not a person, not another creature).
+         * Magnitudes count as whole numbers toward 0 (7.6 counts 7 either way); the actor reads base + change at least 0, a
+         * script's GetFight uncapped. */
+        {
+            float fx[AW_AI_FX_COUNT];int mod[2],k,f;
+            memset(fx,0,sizeof(fx));
+            assert(AW_CombatAiEffects(fx,1,0,mod)==0 && mod[0]==0 && mod[1]==0);           /* none */
+            fx[AW_AI_FX_FRENZY_HUMANOID]=50;
+            assert(AW_CombatAiEffects(fx,1,0,mod)==AW_AI_FX_ANY && mod[0]==50 && mod[1]==0);
+            assert(AW_CombatAiEffects(fx,0,0,mod)==0 && mod[0]==0);                         /* a creature: not its kind */
+            assert(AW_CombatFightRating(&a,AW_CombatAiSetting(30,50,1),50,0)==100);          /* attacks on sight */
+            fx[AW_AI_FX_FRENZY_HUMANOID]=49;AW_CombatAiEffects(fx,1,0,mod);
+            assert(AW_CombatFightRating(&a,AW_CombatAiSetting(30,mod[0],1),50,0)==99);       /* just under: does not */
+            memset(fx,0,sizeof(fx));fx[AW_AI_FX_FRENZY_CREATURE]=50;
+            assert(AW_CombatAiEffects(fx,1,0,mod)==0 && AW_CombatAiEffects(fx,0,0,mod)==AW_AI_FX_ANY && mod[0]==50);
+            memset(fx,0,sizeof(fx));fx[AW_AI_FX_CALM_HUMANOID]=20;
+            assert(AW_CombatAiEffects(fx,1,0,mod)==(AW_AI_FX_ANY|AW_AI_FX_CALM) && mod[0]==-20 && mod[1]==0);
+            assert(AW_CombatAiEffects(fx,0,0,mod)==0);                                       /* a creature: no calm */
+            fx[AW_AI_FX_CALM_HUMANOID]=0;fx[AW_AI_FX_CALM_CREATURE]=20;
+            assert(AW_CombatAiEffects(fx,0,0,mod)==(AW_AI_FX_ANY|AW_AI_FX_CALM) && mod[0]==-20);
+            assert(AW_CombatAiEffects(fx,1,0,mod)==0);
+            f=AW_CombatAiSetting(10,-20,1);assert(f==0 && AW_CombatAiSetting(10,-20,0)==-10);   /* the actor; a script */
+            /* Flee: Demoralize 70 then 69 on Mevil (Flee 30, whole health) at 400 units */
+            memset(fx,0,sizeof(fx));fx[AW_AI_FX_DEMORALIZE_HUMANOID]=70;
+            assert(AW_CombatAiEffects(fx,1,0,mod)==AW_AI_FX_ANY && mod[1]==70 && mod[0]==0);
+            m=mevil();m.flee=30;assert(!AW_CombatFleeDecision(&a,&m,400));
+            m.flee=(unsigned char)AW_CombatAiSetting(30,mod[1],1);
+            assert(m.flee==100 && AW_CombatFleeRating(&a,&m,400)==100 && AW_CombatFleeDecision(&a,&m,400));
+            fx[AW_AI_FX_DEMORALIZE_HUMANOID]=69;AW_CombatAiEffects(fx,1,0,mod);
+            m.flee=(unsigned char)AW_CombatAiSetting(30,mod[1],1);
+            assert(m.flee==99 && near(AW_CombatFleeRating(&a,&m,400),.3f*99+18) && !AW_CombatFleeDecision(&a,&m,400));
+            memset(fx,0,sizeof(fx));fx[AW_AI_FX_RALLY_HUMANOID]=30;
+            assert(AW_CombatAiEffects(fx,1,0,mod)==AW_AI_FX_ANY && mod[1]==-30 && AW_CombatAiSetting(30,mod[1],1)==0);
+            fx[AW_AI_FX_DEMORALIZE_HUMANOID]=50;AW_CombatAiEffects(fx,1,0,mod);assert(mod[1]==20);   /* both: summed */
+            memset(fx,0,sizeof(fx));fx[AW_AI_FX_TURN_UNDEAD]=40;
+            assert(AW_CombatAiEffects(fx,0,1,mod)==AW_AI_FX_ANY && mod[1]==40);              /* an undead creature */
+            assert(AW_CombatAiEffects(fx,0,0,mod)==0 && mod[1]==0);                         /* another creature */
+            assert(AW_CombatAiEffects(fx,1,1,mod)==0 && mod[1]==0);                         /* a person */
+            memset(fx,0,sizeof(fx));fx[AW_AI_FX_FRENZY_HUMANOID]=7.6f;fx[AW_AI_FX_CALM_HUMANOID]=.6f;
+            k=AW_CombatAiEffects(fx,1,0,mod);
+            assert(k==(AW_AI_FX_ANY|AW_AI_FX_CALM) && mod[0]==7);                            /* 7 - 0: a calm all the same */
+            printf("fight and flee effects ok: Fight 30 + Frenzy 50 rates %d, + 49 rates %d; Flee 30 + Demoralize 70 = %d "
+                   "(flees), + 69 = 99 (rating %.1f, fights); Rally 30 = 0; Turn Undead on undead only\n",
+                   AW_CombatFightRating(&a,80,50,0),AW_CombatFightRating(&a,79,50,0),AW_CombatAiSetting(30,70,1),
+                   (double)(.3f*99+18));
+            m=mevil();
+        }
     }
 
     {   /* the swing's sounds (OpenMW 0.51 character.cpp playSwishSound, combat.cpp blockMeleeAttack and
@@ -794,10 +849,38 @@ int main(void) {
      assert(b0.outcome==AW_HIT_HEALTH && near(b1.damage,b0.damage*.8f) && near(w.health,w.health_max-b1.damage));
      assert(near(b1.raw,b0.raw) && b1.knockdown==b0.knockdown);}
 
+    /* COMBAT-SHIELD-EFFECT-NO-ARMOR-61, COMBAT-ACTOR-EFFECTS-NOT-IN-BLOWS-69: a Shield's magnitude counts in the armour
+     * rating a blow is lowered by (OpenMW 0.53 combat/common.lua getArmorRating 114-146: + the Shield magnitude;
+     * adjustDamageForArmor 167-171: damage x max(damage / (damage + rating), fCombatArmorMinMult); read, not copied).
+     * Mevil Molor's sure chop (dice off, strength 1: 14 x (0.5 + 62 x 0.01) = 15.68 before armour) on a defender unarmoured
+     * and without a Shield takes it whole; with Shield 20 it takes 15.68 x 15.68 / 35.68 = 6.89, the same as a worn rating
+     * of 20; Shield 20 on a worn rating of 10 is a rating of 30 (15.68 x 15.68 / 45.68 = 5.38); a huge Shield stops at the
+     * floor fCombatArmorMinMult (0.25: 3.92); a negative magnitude counts as none. The knockdown is still weighed on the
+     * damage before armour. Before, the Shield was read for the inventory window only. */
+    {aw_fighter_t m,w0=mevil(),w;aw_swing_t b[6];aw_combat_rng_t rr;int k;
+     static const float worn[6]={0,0,20,10,0,0};static const short magic[6]={0,20,0,20,1000,-20};
+     w0.shield=0;w0.aware=1;w0.health=w0.health_max=1000;w0.attributes[AW_AGI]=255;   /* no knockdown in the way */
+     AW_CombatSeed(&rr,5);aw_combat_dice=0;
+     for(k=0;k<6;k++){
+         m=mevil();w=w0;w.armor=worn[k];w.armor_magic=magic[k];
+         AW_CombatSwing(&s,&m,&w,AW_ATTACK_CHOP,1,0,1,&rr,&b[k]);
+         assert(b[k].outcome==AW_HIT_HEALTH && near(b[k].raw,15.68f) && near(w.health,1000-b[k].damage));
+     }
+     aw_combat_dice=1;
+     printf("shield in blows ok: %.2f bare, %.2f Shield 20, %.2f worn 20, %.2f worn 10 + Shield 20, %.2f Shield 1000, "
+            "%.2f Shield -20\n",(double)b[0].damage,(double)b[1].damage,(double)b[2].damage,(double)b[3].damage,
+            (double)b[4].damage,(double)b[5].damage);
+     assert(near(b[0].damage,15.68f));
+     assert(near(b[1].damage,15.68f*15.68f/35.68f) && near(b[1].damage,b[2].damage));
+     assert(near(b[3].damage,15.68f*15.68f/45.68f));
+     assert(near(b[4].damage,15.68f*s.fCombatArmorMinMult));
+     assert(near(b[5].damage,b[0].damage));}
+
     /* a fighter sheet stays small (bytes per actor) */
     assert(sizeof(aw_fighter_t)<=192);   /* +4 since v0.0.63: the hit chance's effect terms (HIT-CHANCE-CHECK-62); +4 since
                                             v0.0.66: the load of the fatigue costs (ACTOR-MECHANICS-USE-STATS-66); +4
-                                            since v0.0.66: the paralysed flag (row 4, with its padding) */
+                                            since v0.0.66: the paralysed flag (row 4, with its padding); the Shield's
+                                            magnitude since v0.0.72 in the same padding (COMBAT-SHIELD-EFFECT-NO-ARMOR-61) */
     printf("combat rules ok: fighter %lu bytes, settings %lu bytes\n",(unsigned long)sizeof(aw_fighter_t),(unsigned long)sizeof(s));
     return 0;
 }

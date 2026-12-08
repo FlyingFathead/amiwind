@@ -82,8 +82,9 @@ From v0.0.72-dev5 the game draws the effect kinds wherever the original places t
 | Where | What | From |
 | --- | --- | --- |
 | Rooms | the waterfall mist, the bubbles, the steam of the steam activators and the Dwemer pipes, the smoke of the lava vents: one row a plume, or one an emitter of the model | the room map's effect rows ([the rooms' effects](chim/INTERIOR_STORE.md#the-rooms-effects-v0072)), read with the map: nothing is opened on room entry |
+| Rooms, from v0.0.72 | the mist statics of tombs and caves, the censer lights, the steam of the cave pools and of the Dwemer pipes and machines (models the rooms keep as scenery): each look a variant of its kind, a design of its own | the same effect rows, the variant a fifth number; DemoWind and a row without a variant draw the kind's own design |
 | Outdoors | the waterfalls' mist, the Mournhold pavilion's spray (effects of particles only) | the image's effect placement table (`id1/world/efxplace.dat`), the cells around the view, read when the view enters a cell |
-| Outdoors | the volcanoes' steam, the chimneys' smoke | their own smoke table, as before: the same puff rule, the smoke's own frames |
+| Outdoors | the volcanoes' steam, the chimneys' smoke | their own smoke table: the same puff rule, the smoke's own frames, drawn see-through in each emitter's colour by the same drawing from v0.0.72 |
 
 Each frame the 16 nearest rows in front of the view within the range emit, and a script that disables or removes an
 activator takes its effect with it. A room's waterfall sheets, lava vents and steam pipes (their models have a drawn
@@ -114,5 +115,6 @@ the sprites drawn, thinned, left out and hidden, and the pixels visited and writ
 The textures are drawn by the engine from seeded noise when DemoWind starts: our own, no picture from any game.
 A distance step bakes the new palette into the two layer tiles once, so the frame work of both effects is the same;
 the numbers on screen are measured, not estimated. DemoWind allocates about 96,000 bytes on start (the five sky tiles,
-the curtain's two, the storm sprites' 192 motes and three storms' colours), plus the effect designs as loaded (about
-25,000 bytes for the five kinds); the start line in the console gives the exact number. It frees them on Esc.
+the curtain's two, the storm sprites' 192 motes and three storms' colours), plus the effect designs as loaded (every
+design of the image's table, the variants' too: 36,724 bytes on the v0.0.72-dev7 image, before the variants); the
+start line in the console gives the exact number. It frees them on Esc.

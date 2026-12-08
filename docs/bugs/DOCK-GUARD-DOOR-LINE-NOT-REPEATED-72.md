@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 4 December 2026, in v0.0.72-dev1 |
 | Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.72-dev3 (61d8c31e, after v0.0.72-dev2), 4 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev3 (613d3e2c5, build 2026_12_04_v0.0.72-dev3_full-v0.0.72-dev3_613d3e2), 4 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | Seyda Neen, the pier at the Census and Excise Office door, in the opening after the race choice |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev3 (61d8c31e, after v0.0.72-dev2) | 2026-12-04 | gate 15401 | The dock guard's repeat line is heard at the office door again: while he stands at his post the reach also counts from the original's own point by the door (330 -200.25). It broke when his fixed walk (916b21de8, v0.0.67-dev3) began to reach his post (aa8e4a047) every time. The test fails on the old rule; the work is commit 7a0f48862. |
+| shipped | the v0.0.72-dev3 snapshot build | v0.0.72-dev3 (613d3e2c5, build 2026_12_04_v0.0.72-dev3_full-v0.0.72-dev3_613d3e2) | 2026-12-04 21:29 +0200 | the delivered build's commit 613d3e2c5 holds the fix commit 61d8c31e (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-04: reported in v0.0.72-dev1
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev3 (61d8c31e, after v0.0.72-dev2); gate 15401: The dock guard's repeat line is heard at the office door again: while he stands at his post the reach also counts from the original's own point by the door (330 -200.25).
+- 2026-12-04 21:29 +0200: shipped: the v0.0.72-dev3 snapshot build, v0.0.72-dev3 (613d3e2c5, build 2026_12_04_v0.0.72-dev3_full-v0.0.72-dev3_613d3e2); the delivered build's commit 613d3e2c5 holds the fix commit 61d8c31e (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -105,6 +107,7 @@ Family: Music and sound (`audio`). The mixer must stay fed through loads and sce
 - [REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70](REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70.md): The region's random sounds stay silent in the region the game starts in until the player leaves it and comes back
 - [SCRIPT-SOUND3D-FALLOFF-LINEAR-70](SCRIPT-SOUND3D-FALLOFF-LINEAR-70.md): A script's one-shot sound at an object fades in a straight line with distance and takes its volume byte linearly, not as in the original
 - [SOUND-MARKERS-SILENT-48](SOUND-MARKERS-SILENT-48.md): The original's sound markers are placed but silent: 2,163 in Morrowind (187 outdoors in 78 cells, 1,976 in 434 rooms), water under the Khuul pier, creaking under bridges and boats
+- [SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72](SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72.md): Casting Spark plays the Destruction school's cast, bolt and explosion sounds instead of the shock effect's own sounds
 - [STEP-CUTS-BODY-CHANNEL-SOUNDS-70](STEP-CUTS-BODY-CHANNEL-SOUNDS-70.md): A footstep cuts the other sounds on the same actor's body channel: the player's steps (when switched on) end a load door's opening or closing sound, and an NPC's or creature's steps end its own landing or drowning sound
 - [TOMB-MUSIC-OVER-AMBIENT-60](TOMB-MUSIC-OVER-AMBIENT-60.md): Ancestral tombs play the exploration music over the tomb ambience
 - [UNDERWATER-SOUND-SILENT-70](UNDERWATER-SOUND-SILENT-70.md): No underwater sound plays while the player is under water

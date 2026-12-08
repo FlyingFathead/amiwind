@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 October 2026, in v0.0.56 |
 | Last checked | 28 October 2026, in v0.0.53, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.53 (18 releases); the last look: first noticed, 28 October 2026. Its last fix step: fixed in source, v0.0.72-dev5 (3dbf7902, after v0.0.72-dev4), 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.53 (18 releases); the last look: first noticed, 28 October 2026. Its last fix step: shipped, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8), 5 December 2026. |
 | Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.54 |
 | Closed | Not closed |
 | Where | entity parse (pr_edict.c) of the aw_clip key on CHIM clip walls |
@@ -34,11 +34,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev5 (3dbf7902, after v0.0.72-dev4) | 2026-12-05 | gate 15741 | the entity parse hands the clip walls' aw_clip key to the world code (it marks the special maps' boundary walls) instead of looking it up as a game logic field, so a map load prints no unknown-field line per clip wall |
+| shipped | the v0.0.72-dev5 snapshot build | v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8) | 2026-12-05 17:18 +0200 | the delivered build's commit ea483f8a5 holds the fix commit 3dbf7902 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-28: reported in v0.0.53
 - 2026-12-05: fixed in source: a gated commit, v0.0.72-dev5 (3dbf7902, after v0.0.72-dev4); gate 15741: the entity parse hands the clip walls' aw_clip key to the world code (it marks the special maps' boundary walls) instead of looking it up as a game logic field, so a map load prints no unknown-field line per clip wall
+- 2026-12-05 17:18 +0200: shipped: the v0.0.72-dev5 snapshot build, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the delivered build's commit ea483f8a5 holds the fix commit 3dbf7902 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

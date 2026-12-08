@@ -15,12 +15,19 @@ static int line(aw_magic_table_t *t,const char *text) {
     return AW_MagicLine(t,text,why,sizeof(why));
 }
 static void read_file(const char *path) {
-    static aw_magic_table_t t;FILE *f=fopen(path,"r");char text[600],why[64];int first=1;
+    static aw_magic_table_t t;FILE *f=fopen(path,"r");char text[600],why[64],name[32],school[32];int first=1,mgef,r,g,b,flags;
     assert(f);
     while(fgets(text,sizeof(text),f)){
         text[strcspn(text,"\r\n")]=0;
         if(first){assert(AW_MagicHeader(&t,text));first=0;continue;}
         if(!AW_MagicLine(&t,text,why,sizeof(why))){fprintf(stderr,"refused: %s (%s)\n",text,why);assert(0);}
+        /* ENGINE-FLOAT-INT-STORE-CLOBBER-72: every effect's number, colour and flags as its own line writes them */
+        flags=0;
+        if(sscanf(text,"fx %31s %d %31s %d %d %d %d",name,&mgef,school,&r,&g,&b,&flags)>=6){
+            const aw_magic_effect_t *fx=&t.fx[t.effects-1];
+            assert(!strcmp(fx->name,name) && fx->mgef==mgef && fx->flags==flags && AW_MagicSchool(school)==fx->school);
+            assert(fx->rgb[0]==r && fx->rgb[1]==g && fx->rgb[2]==b);
+        }
     }
     fclose(f);
     assert(AW_MagicCheck(&t,why,sizeof(why)));
@@ -50,6 +57,12 @@ int main(int argc,char **argv) {
     assert(!line(&t,"fx shield 3 alteration 128 0 128 x"));
     assert(line(&t,"fx shield 3 alteration 128 0 128 32") && t.effects==3 &&
            (t.fx[2].flags&AW_MAGIC_CONTINUOUS_VFX) && !t.fx[0].flags);
+    /* ENGINE-FLOAT-INT-STORE-CLOBBER-72: the effect number and the flags are whole numbers, read without a float (the
+     * 68040 build stored a converted float through a clobbered register: every effect read 0 on the Amiga) */
+    assert(t.fx[0].mgef==14 && t.fx[1].mgef==16 && t.fx[2].mgef==3 && t.fx[2].flags==32);
+    assert(!line(&t,"fx drain 18.0 destruction 1 2 3") && !line(&t,"fx drain -18 destruction 1 2 3"));
+    assert(!line(&t,"fx drain 1001 destruction 1 2 3") && !line(&t,"fx drain 18 destruction 1 2 3 65536"));
+    assert(t.effects==3);
     assert(line(&t,"ph shield cast 1 - 6 0 -") && line(&t,"ph shield bubble 1.5 progs/awmx_02.spr 39.6 0 -"));
     assert(t.fx[2].phase[AW_MAGIC_BUBBLE].present && near(t.fx[2].phase[AW_MAGIC_BUBBLE].sprite_size,39.6f));
     assert(line(&t,"ph fire cast 1.033 progs/awmx_00.spr 9.4 0 aw/magic/destruction_cast.wav"));

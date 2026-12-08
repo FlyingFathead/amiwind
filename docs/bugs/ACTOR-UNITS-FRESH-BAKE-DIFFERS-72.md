@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.72-dev4 at 2026-12-05 08:30 +0200: A fresh bake of the werewolf body differs from the model the earlier build stored for it, before and after the change to the reduction code; the werewolf's units are re-baked by the next build.
 - Reported with v0.0.72-dev6 at 2026-12-07 01:56 +0200: A fresh bake of Fargoth's model for the opening area differs from the model the image carries, which an earlier build baked and later builds reused. The fresh bake gives the same bytes with the current code, with the code of the build that first baked it and on the branch under review; the stored model differs in 20,059 of 172,032 skin bytes and in the rest positions of 265 vertices on one bone. Triangles, texture coordinates and the animation table are equal; the pose box differs only in the last digits of its numbers. The shape verdict of the two is the same (1,936 and 1,935 failing rows).
+- Reported with v0.0.72-dev7 at 2026-12-07 18:59 +0200: A check rebaked a sample of actor models with the current code on a development build's own inputs: two code versions gave identical models, but 5 of 8 creature models (texture bytes; one also its frame positions), all 4 sampled NPC library models and every sampled resident differ from the models that build stored. A build that rebakes these units ships models that differ from the stored ones.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,8 +15,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 4 December 2026, in v0.0.72-dev1 |
-| Last checked | 6 December 2026 23:56 UTC, in v0.0.72-dev6, a report |
-| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev6. |
+| Last checked | 7 December 2026 16:59 UTC, in v0.0.72-dev7, a report |
+| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev7. |
 | Filed | By a build check, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | the actor-library stage and its unit caches (creature-model, npc-appearance) |
@@ -47,19 +48,21 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-04 | v0.0.72-dev1 | noticed | v0.0.72-dev1 | - | - | - | build | - |
 | 2026-12-05 08:30 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | A fresh bake of the werewolf body differs from the model the earlier build stored for it, before and after the change to the reduction code; the werewolf's units are re-baked by the next build. |
 | 2026-12-07 01:56 +0200 | v0.0.72-dev6 | seen again | 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db | - | - | - | audit | A fresh bake of Fargoth's model for the opening area differs from the model the image carries, which an earlier build baked and later builds reused. |
+| 2026-12-07 18:59 +0200 | v0.0.72-dev7 | seen again | v0.0.72-dev7 (a7fbc6886) | - | - | - | audit | A check rebaked a sample of actor models with the current code on a development build's own inputs: two code versions gave identical models, but 5 of 8 creature models (texture bytes; one also its frame positions), all 4 sampled NPC ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-04: reported in v0.0.72-dev1
 - 2026-12-05 08:30 +0200: seen again in v0.0.72-dev4: A fresh bake of the werewolf body differs from the model the earlier build stored for it, before and after the change to the reduction code; the werewolf's units are re-baked by the next build.
 - 2026-12-07 01:56 +0200: seen again in v0.0.72-dev6: A fresh bake of Fargoth's model for the opening area differs from the model the image carries, which an earlier build baked and later builds reused.
+- 2026-12-07 18:59 +0200: seen again in v0.0.72-dev7: A check rebaked a sample of actor models with the current code on a development build's own inputs: two code versions gave identical models, but 5 of 8 creature models (texture bytes; one also its frame positions), all 4 sampled NPC ...
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -71,6 +74,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is rebuilt only when the content hash of all its inputs changes or its output is missing or damaged. Keys never under-declare (a missed input allows a wrong reuse) and should not over-declare (a file no output depends on forces rebuilds); outputs carry no wall-clock values; every changed file is credited to the stage that wrote it. See [families](README.md#families).
 
+- [ACTOR-UNITS-KEY-NO-BLAS-KERNEL-72](ACTOR-UNITS-KEY-NO-BLAS-KERNEL-72.md): The actor model unit caches do not record the numeric library's kernel family that baked a unit, although the bytes of a baked actor model depend on it
 - [BUILD-ACTOR-LIBRARY-MWAD-PATH-47](BUILD-ACTOR-LIBRARY-MWAD-PATH-47.md): The actor-library stage stopped at once: run as a script, tools/mwad.py hid the src/mwad package
 - [BUILD-CACHE-OWNER-FAILS-STAGE-34](BUILD-CACHE-OWNER-FAILS-STAGE-34.md): A cache entry owned by another user failed a release build four minutes in, instead of being rebuilt or caught before any stage
 - [BUILD-CACHE-PROVENANCE-41](BUILD-CACHE-PROVENANCE-41.md): Some cache entries record no time or no versions: pool keys from CHIMport have empty versions and commit, world-terrain units and stage records have no creation time or version
@@ -190,6 +194,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [READY-STAGE-REACH-BY-RULE-68](READY-STAGE-REACH-BY-RULE-68.md): A merge note stated the build stages a change re-keys from the rules, not from the planner's measured key, and a later file-list probe over-stated it
 - [REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69](REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69.md): A stage planned for reuse runs again during the build because an earlier stage it reads made a different output
 - [REUSE-STOP-OLD-GROUPS-67](REUSE-STOP-OLD-GROUPS-67.md): The strict reuse check counts the units an older version of a bake left in its cache as work the build would redo, so a one-unit table with history stops a build that would reuse it
+- [UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72](UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72.md): Every creature model unit gets a new key after an edit of the engine's skeletal header, because an error message in the creature table code mentions that header by name; the creature bake never reads it
 - [UNIT-REKEY-IMPORT-TIME-DEFS-72](UNIT-REKEY-IMPORT-TIME-DEFS-72.md): The build refused to reuse the stored area source, interior actor and actor grounding units, re-keyed by new top-level functions and configuration rows those units never use, although they would come out the same
 
 Related bugs in other categories:

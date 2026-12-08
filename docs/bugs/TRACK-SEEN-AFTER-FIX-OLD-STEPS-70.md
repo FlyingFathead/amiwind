@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 29 November 2026, in v0.0.70-dev6 |
 | Last checked | 29 November 2026, in v0.0.70-dev6, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.70-dev7 (81c59a28, after v0.0.70-dev6), 29 November 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7), 30 November 2026; not confirmed in play yet. |
 | Filed | By someone not recorded, on 29 November 2026, time not recorded, in v0.0.70-dev7 |
 | Closed | Not closed |
 | Where | the bug register reopen command and the sighting step of the project tooling |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev7 (81c59a28, after v0.0.70-dev6) | 2026-11-29 | gate 14610 | The register reopen takes a bug that is open with the steps of its fix and moves those steps into its history. |
+| shipped | the v0.0.70-dev7 snapshot build | v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7) | 2026-11-30 04:03 +0200 | the delivered build's commit 3be4af7ff holds the fix commit 81c59a28 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-29: reported in v0.0.70-dev6
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev7 (81c59a28, after v0.0.70-dev6); gate 14610: The register reopen takes a bug that is open with the steps of its fix and moves those steps into its history.
+- 2026-11-30 04:03 +0200: shipped: the v0.0.70-dev7 snapshot build, v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7); the delivered build's commit 3be4af7ff holds the fix commit 81c59a28 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

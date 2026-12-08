@@ -23,6 +23,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "r_local.h"
 #include "aw_rcount.h"
 #include "aw_skel.h"
+#include "aw_skel16.h"
+#include "aw_rigidhead.h"
 #include "aw_tryalloc.h"
 #include "aw_items.h"
 #include "d_local.h"	// FIXME: shouldn't be needed (is needed for patch
@@ -37,6 +39,23 @@ affinetridesc_t	r_affinetridesc;
 void *			acolormap;	// FIXME: should go away
 
 trivertx_t		*r_apverts;
+/* ACTOR-POSED-VERTS-16BIT-72: a skeletal frame posed on the 16-bit grid (aw_skel16.h AW_SkelPoseVerts16, the method
+ * aw_pose16 1, below) is drawn from here instead of r_apverts; NULL for every other frame (R_AliasSetupFrame) */
+aw_trivertx16_t	*r_apverts16;
+/* NPC-FACE-POINTS-WOBBLE-IN-IDLE-72 (the method aw_rigidhead 1, aw_rigidhead.h): the frame drawn now has its head drawn
+ * as one rigid piece. R_AliasSkelFrame sets these (R_AliasRigidUse), R_AliasSetupFrame clears them. r_aprigid: the head
+ * bone's matrix of the pose, folded for the grid of r_apverts or r_apverts16 (AW_RigidHeadFold); NULL when every vertex
+ * draws from the grid. Then the head bone, the model's stored vertices, the moves of a speaking mouth or a lent face
+ * and the rest scale their offsets are converted with; r_rigid_view: aliastransform x r_aprigid (R_AliasDrawPrepared). */
+static const float		(*r_aprigid)[4];
+static int				r_aprigid_head;
+static const byte		*r_aprigid_verts;
+static aw_rigid_moves_t	r_aprigid_moves;
+static float			r_aprigid_rest = 1.0f;
+static float			r_rigid_view[3][4];
+static void R_AliasTransformFinalVertRigid (finalvert_t *fv, auxvert_t *av, int i, int *move, stvert_t *pstverts);
+static void R_AliasTransformAndProjectRigid (finalvert_t *fv, stvert_t *pstverts);
+extern cvar_t			aw_rigidhead;	/* below, with the pose cache */
 
 // TODO: these probably will go away with optimized rasterization
 mdl_t				*pmdl;
@@ -87,6 +106,9 @@ void R_AliasTransformVector (vec3_t in, vec3_t out);
 void R_AliasTransformFinalVert (finalvert_t *fv, auxvert_t *av,
     trivertx_t *pverts, stvert_t *pstverts);
 void R_AliasProjectFinalVert (finalvert_t *fv, auxvert_t *av);
+static void R_AliasTransformFinalVert16 (finalvert_t *fv, auxvert_t *av, const aw_trivertx16_t *pverts,
+    stvert_t *pstverts);
+static void R_AliasTransformAndProjectFinalVerts16 (finalvert_t *fv, stvert_t *pstverts);
 
 
 /*
@@ -223,6 +245,19 @@ qboolean R_AliasCheckBBox (void)
 // z worldspace coordinates
         basepts[0][2] = basepts[1][2] = basepts[4][2] = basepts[5][2] = (float)bmin[2];
         basepts[2][2] = basepts[3][2] = basepts[6][2] = basepts[7][2] = (float)bmax[2];
+
+        if (pahdr->aw_skel && aw_rigidhead.value)
+        {
+            /* NPC-FACE-POINTS-WOBBLE-IN-IDLE-72 (aw_rigidhead 1): a rigid head's points are not rounded to the grid, so
+             * they lie up to half a step outside the box of the rounded frame: one step more on every side keeps the
+             * trivial accept (drawing without clipping) safe. Each corner's side per axis, as set above. */
+            static const signed char side[8][3] = {
+                {-1,-1,-1}, {-1,1,-1}, {-1,1,1}, {-1,-1,1}, {1,1,-1}, {1,-1,-1}, {1,-1,1}, {1,1,1}};
+            int k;
+            for (i=0 ; i<8 ; i++)
+                for (k=0 ; k<3 ; k++)
+                    basepts[i][k] += side[i][k];
+        }
     }
 
     zclipped = false;
@@ -361,15 +396,21 @@ void R_AliasPreparePoints (void)
     auxvert_t	*av;
     mtriangle_t	*ptri;
     finalvert_t	*pfv[3];
+    int			move = 0;		/* the rigid head's cursor in its moves (R_AliasRigidView) */
 
     pstverts = (stvert_t *)((byte *)paliashdr + paliashdr->stverts);
     r_anumverts = pmdl->numverts;
     fv = pfinalverts;
     av = pauxverts;
 
-    for (i=0 ; i<r_anumverts ; i++, fv++, av++, r_apverts++, pstverts++)
+    for (i=0 ; i<r_anumverts ; i++, fv++, av++, pstverts++)
     {
-        R_AliasTransformFinalVert (fv, av, r_apverts, pstverts);
+        if (r_aprigid)			/* the head as one rigid piece (NPC-FACE-POINTS-WOBBLE-IN-IDLE-72, aw_rigidhead 1) */
+            R_AliasTransformFinalVertRigid (fv, av, i, &move, pstverts);
+        else if (r_apverts16)	/* a frame posed on the 16-bit grid (ACTOR-POSED-VERTS-16BIT-72) */
+            R_AliasTransformFinalVert16 (fv, av, &r_apverts16[i], pstverts);
+        else
+            R_AliasTransformFinalVert (fv, av, r_apverts++, pstverts);
         if (av->fv[2] < ALIAS_Z_CLIP_PLANE)
             fv->flags |= ALIAS_Z_CLIP;
         else
@@ -556,6 +597,186 @@ void R_AliasTransformFinalVert (finalvert_t *fv, auxvert_t *av,
     fv->v[4] = temp;
 }
 
+/* R_AliasTransformFinalVert for a vertex of the 16-bit grid (the transform's columns already scaled for it:
+ * R_AliasDrawPrepared) */
+static void R_AliasTransformFinalVert16 (finalvert_t *fv, auxvert_t *av, const aw_trivertx16_t *pverts,
+    stvert_t *pstverts)
+{
+    int		temp;
+    float	lightcos, *plightnormal;
+
+    av->fv[0] = DotProduct(pverts->v, aliastransform[0]) + aliastransform[0][3];
+    av->fv[1] = DotProduct(pverts->v, aliastransform[1]) + aliastransform[1][3];
+    av->fv[2] = DotProduct(pverts->v, aliastransform[2]) + aliastransform[2][3];
+
+    fv->v[2] = pstverts->s;
+    fv->v[3] = pstverts->t;
+
+    fv->flags = pstverts->onseam;
+
+    plightnormal = r_avertexnormals[pverts->lightnormalindex];
+    lightcos = DotProduct (plightnormal, r_plightvec);
+    temp = r_ambientlight;
+
+    if (lightcos < 0)
+    {
+        temp += (int)(r_shadelight * lightcos);
+        if (temp < 0)
+            temp = 0;
+    }
+
+    fv->v[4] = temp;
+}
+
+/* R_AliasTransformAndProjectFinalVerts for a frame of the 16-bit grid (r_apverts16), in C on every target */
+static void R_AliasTransformAndProjectFinalVerts16 (finalvert_t *fv, stvert_t *pstverts)
+{
+    int						i, temp;
+    float					lightcos, *plightnormal, zi;
+    const aw_trivertx16_t	*pverts = r_apverts16;
+
+    for (i=0 ; i<r_anumverts ; i++, fv++, pverts++, pstverts++)
+    {
+        zi = 1.0 / (DotProduct(pverts->v, aliastransform[2]) + aliastransform[2][3]);
+        fv->v[5] = zi;
+        fv->v[0] = ((DotProduct(pverts->v, aliastransform[0]) + aliastransform[0][3]) * zi) + aliasxcenter;
+        fv->v[1] = ((DotProduct(pverts->v, aliastransform[1]) + aliastransform[1][3]) * zi) + aliasycenter;
+
+        fv->v[2] = pstverts->s;
+        fv->v[3] = pstverts->t;
+        fv->flags = pstverts->onseam;
+
+        plightnormal = r_avertexnormals[pverts->lightnormalindex];
+        lightcos = DotProduct (plightnormal, r_plightvec);
+        temp = r_ambientlight;
+
+        if (lightcos < 0)
+        {
+            temp += (int)(r_shadelight * lightcos);
+            if (temp < 0)
+                temp = 0;
+        }
+
+        fv->v[4] = temp;
+    }
+}
+
+/* NPC-FACE-POINTS-WOBBLE-IN-IDLE-72 (aw_rigidhead 1): vertex I of the frame drawn now in view space (OUT, before the
+ * projection). A vertex on the head bone alone (V: its stored bytes) from its stored rest position through r_rigid_view,
+ * with its move when the cursor *MOVE is on it; any other from the frame's grid through aliastransform, as drawn without
+ * the method. *MOVE walks r_aprigid_moves (rising vertex order) while I rises from 0. The light normal's index (the
+ * same in the grid frame and the rest frame) in *NORMAL. */
+static void R_AliasRigidView (int i, const byte *v, int *move, float out[3], int *normal)
+{
+    const aw_rigid_moves_t	*m = &r_aprigid_moves;
+    const short				*o = NULL;
+    if (*move < m->n && m->index[*move] == i)
+        o = m->off + (long)(*move)++ * m->stride;
+    *normal = r_apverts16 ? r_apverts16[i].lightnormalindex : r_apverts[i].lightnormalindex;
+    if (AW_RigidHeadVert (v, r_aprigid_head))
+    {
+        if (o && m->bone)
+        {
+            /* the talk pack's offset, in the head bone's rest units: in the stored i16 units */
+            float off[3], k = m->unit / r_aprigid_rest;
+            off[0] = o[0] * k;
+            off[1] = o[1] * k;
+            off[2] = o[2] * k;
+            AW_RigidHeadPoint ((const float (*)[4])r_rigid_view, v, off, out);
+            return;
+        }
+        AW_RigidHeadPoint ((const float (*)[4])r_rigid_view, v, NULL, out);
+        if (o)
+        {
+            /* a lent face's offset, in the byte grid's steps (AW_POSE16_STEPS of them on the 16-bit grid, whose
+             * transform columns carry 1/AW_POSE16_STEPS: R_AliasDrawPrepared) */
+            float s = m->unit * (r_apverts16 ? (float)AW_POSE16_STEPS : 1.0f), d[3];
+            int k;
+            d[0] = o[0] * s;
+            d[1] = o[1] * s;
+            d[2] = o[2] * s;
+            for (k=0 ; k<3 ; k++)
+                out[k] += DotProduct(d, aliastransform[k]);
+        }
+        return;
+    }
+    if (r_apverts16)
+    {
+        const unsigned short *w = r_apverts16[i].v;
+        out[0] = DotProduct(w, aliastransform[0]) + aliastransform[0][3];
+        out[1] = DotProduct(w, aliastransform[1]) + aliastransform[1][3];
+        out[2] = DotProduct(w, aliastransform[2]) + aliastransform[2][3];
+        return;
+    }
+    {
+        const byte *b = r_apverts[i].v;
+        out[0] = DotProduct(b, aliastransform[0]) + aliastransform[0][3];
+        out[1] = DotProduct(b, aliastransform[1]) + aliastransform[1][3];
+        out[2] = DotProduct(b, aliastransform[2]) + aliastransform[2][3];
+    }
+}
+
+/* R_AliasTransformFinalVert for vertex I under the method aw_rigidhead 1 (the clipped path) */
+static void R_AliasTransformFinalVertRigid (finalvert_t *fv, auxvert_t *av, int i, int *move, stvert_t *pstverts)
+{
+    int		temp, normal;
+    float	lightcos, *plightnormal;
+
+    R_AliasRigidView (i, r_aprigid_verts + (long)i * AW_SKEL_VERT_BYTES, move, av->fv, &normal);
+
+    fv->v[2] = pstverts->s;
+    fv->v[3] = pstverts->t;
+
+    fv->flags = pstverts->onseam;
+
+    plightnormal = r_avertexnormals[normal];
+    lightcos = DotProduct (plightnormal, r_plightvec);
+    temp = r_ambientlight;
+
+    if (lightcos < 0)
+    {
+        temp += (int)(r_shadelight * lightcos);
+        if (temp < 0)
+            temp = 0;
+    }
+
+    fv->v[4] = temp;
+}
+
+/* R_AliasTransformAndProjectFinalVerts under the method aw_rigidhead 1 (the unclipped path), in C on every target */
+static void R_AliasTransformAndProjectRigid (finalvert_t *fv, stvert_t *pstverts)
+{
+    int			i, temp, normal, move = 0;
+    float		lightcos, *plightnormal, zi, p[3];
+    const byte	*v = r_aprigid_verts;
+
+    for (i=0 ; i<r_anumverts ; i++, fv++, pstverts++, v += AW_SKEL_VERT_BYTES)
+    {
+        R_AliasRigidView (i, v, &move, p, &normal);
+        zi = 1.0 / p[2];
+        fv->v[5] = zi;
+        fv->v[0] = (p[0] * zi) + aliasxcenter;
+        fv->v[1] = (p[1] * zi) + aliasycenter;
+
+        fv->v[2] = pstverts->s;
+        fv->v[3] = pstverts->t;
+        fv->flags = pstverts->onseam;
+
+        plightnormal = r_avertexnormals[normal];
+        lightcos = DotProduct (plightnormal, r_plightvec);
+        temp = r_ambientlight;
+
+        if (lightcos < 0)
+        {
+            temp += (int)(r_shadelight * lightcos);
+            if (temp < 0)
+                temp = 0;
+        }
+
+        fv->v[4] = temp;
+    }
+}
+
 
 #if	!id386
 #if !id68k
@@ -659,7 +880,12 @@ void R_AliasPrepareUnclippedPoints (void)
 // FIXME: just use pfinalverts directly?
     fv = pfinalverts;
 
-    R_AliasTransformAndProjectFinalVerts (fv, pstverts);
+    if (r_aprigid)				/* the head as one rigid piece (NPC-FACE-POINTS-WOBBLE-IN-IDLE-72, aw_rigidhead 1) */
+        R_AliasTransformAndProjectRigid (fv, pstverts);
+    else if (r_apverts16)		/* a frame posed on the 16-bit grid (ACTOR-POSED-VERTS-16BIT-72) */
+        R_AliasTransformAndProjectFinalVerts16 (fv, pstverts);
+    else
+        R_AliasTransformAndProjectFinalVerts (fv, pstverts);
 
     if (r_affinetridesc.drawtype)
         D_PolysetDrawFinalVerts (fv, r_anumverts);
@@ -787,14 +1013,44 @@ typedef struct {
     trivertx_t			verts[MAXALIASVERTS];
 } aw_posed_t;
 static aw_posed_t	aw_posed_kept[AW_POSE_CACHE];
-/* With Fast RAM to spare (32 MB and more) AW_POSE_CACHE_LARGE slots, asked once (AW_TryMalloc: refused at 16 MB, the
- * 8 above then serve): a resident's idle loops through 8 table frames, so three idle actors in view pose every
- * step with 8 slots and never after their first loop with 32 (SKEL-RUNTIME-COST-52: about 10 ms a pose on the
- * slow-CPU preset). Held for the session; the C library's pool is freed at exit. */
+/* With Fast RAM to spare (32 MB and more) AW_POSE_CACHE_LARGE slots (AW_TryMalloc: refused at 16 MB, the 8 above then
+ * serve): a resident's idle loops through 8 table frames, so three idle actors in view pose every step with 8 slots
+ * and never after their first loop with 32 (SKEL-RUNTIME-COST-52: about 10 ms a pose on the slow-CPU preset). Asked
+ * at the first skeletal draw after the pool was given back: at every map change (R_NewMap) and every release before
+ * a large block is sized (aw_skel_release.c), so a refusal holds until then only (R_AliasPoseGrant, below, with its
+ * console line). */
 #define AW_POSE_CACHE_LARGE	32
 static aw_posed_t	*aw_posed = aw_posed_kept;
 static int			aw_pose_slots = AW_POSE_CACHE, aw_pose_grown;
 static unsigned		aw_pose_clock;	/* counts the cache's uses (its own: no renderer state needed) */
+/* ACTOR-POSED-VERTS-16BIT-72 (ACTOR-BYTE-GRID-SMALL-PART-FLOOR-72, SKEL-POSE-GRID-THINS-LIMBS-68): the method aw_pose16
+ * 1 poses every skeletal frame onto the 16-bit grid (aw_skel16.h AW_SkelPoseVerts16: 257 steps in each step of the byte
+ * grid, in the same box), so a part narrower than one byte step (a claw, a finger, a face's features) keeps its width
+ * and depth after the posing; 0 poses onto the bytes as before (the default until both are measured in play). The
+ * models on disk are the same for both. Its pool holds AW_POSE16_CACHE slots of 24 KB (8 bytes a vertex), or
+ * AW_POSE16_CACHE_LESS when that is refused; when both are refused the byte grid serves until the pool is given back
+ * (the next map change or release, above), never for good. Changing aw_pose16 gives the pool back and asks again.
+ * Every skeletal draw of the renderer goes through one pool: actors, composed heads and bodies, the third-person
+ * player's parts and the first-person arms from parts (the inventory preview, aw_head.c, poses its own frame on the
+ * grid aw_pose16 names). Not saved: the method is chosen per session (an A/B switch). */
+cvar_t	aw_pose16 = {"aw_pose16","0",false,false,0};
+#define AW_POSE16_CACHE			32		/* 32 x 24 KB: 384 KB more than the byte grid's 32 slots */
+#define AW_POSE16_CACHE_LESS	16		/* 16 x 24 KB: about the byte grid's 32 slots' bytes */
+typedef struct {
+    const model_t		*model;
+    const aliashdr_t	*hdr;
+    int					frame;
+    int					torso;
+    unsigned			used;
+    unsigned short		box[6];		/* the posed vertices' box, in the 16-bit grid's steps */
+    aw_trivertx16_t		verts[MAXALIASVERTS];
+} aw_posed16_t;
+static aw_posed16_t	*aw_posed16;		/* NULL: the byte grid serves */
+static int			aw_pose16_slots;
+static int			aw_pose_method;		/* aw_pose16 when the pool was asked: a change asks again */
+/* exec's largest free Fast RAM block, for the grant's line (aw_fastrelease.c AW_FastLargest, set in aw_skel_release.c;
+ * NULL in host fixtures) */
+unsigned long		(*r_alias_fast_largest)(void);
 /* the table, key and layers of the bones R_AliasSkelFrame posed last (its static world); cleared with the cache, as
  * the tables are given back with it (a table loaded again at the same address is never taken for the old one) */
 static const aw_skel_table_t	*posed_table;
@@ -809,6 +1065,216 @@ int	aw_pose_hits, aw_pose_misses;	/* frames drawn from the cache and posed: for 
 int (*R_AliasTalkLevel)(const entity_t *e);
 int (*R_AliasTalkApply)(const entity_t *e, const void *hdr, const aw_skel_block_t *block, const float world[][3][4],
                         unsigned char *out);
+/* the same on a frame posed on the 16-bit grid (aw_talkpack.c AW_TalkApplyOf16) */
+int (*R_AliasTalkApply16)(const entity_t *e, const void *hdr, const aw_skel_block_t *block, const float world[][3][4],
+                          aw_trivertx16_t *out);
+
+/* NPC-FACE-POINTS-WOBBLE-IN-IDLE-72: the method aw_rigidhead 1 (aw_rigidhead.h) draws a person's head and hair as one
+ * rigid piece on the head bone, as the original attaches them: each vertex on the head bone alone from its stored rest
+ * position through the head bone's matrix of the pose, never rounded to the grid; the rest of the body from its grid
+ * frame (bytes, or the 16-bit grid of aw_pose16 1), as before. It keeps no vertices of its own: per slot of the pool in
+ * use, the head bone's matrix folded for the slot's grid (48 bytes) and the head bone (-1: the slot draws from its grid
+ * alone: no person's table, or posed before the method was on). Changing aw_rigidhead gives the pool back and asks
+ * again (R_AliasPoseGrant), so no slot is drawn under the other method. 1 IS THE DEFAULT since v0.0.72-dev8: the
+ * maintainer compared the three methods on a close view of Fargoth's face in the idle animation (session r1, the
+ * v0.0.72-dev7 image with gate 17021's engine, 2026-12-07) and accepted only this one; the byte grid and the 16-bit grid
+ * of aw_pose16 1 were rejected for the face. 0 draws the whole body from its grid, as before (an off switch, not a fix).
+ * Not saved. The default is pinned by tests/test_rigidhead_native.py (RigidHeadSourceTests). */
+cvar_t	aw_rigidhead = {"aw_rigidhead","1",false,false,0};
+#define AW_RIGID_SLOTS	32
+#if AW_POSE_CACHE > AW_RIGID_SLOTS || AW_POSE_CACHE_LARGE > AW_RIGID_SLOTS || AW_POSE16_CACHE > AW_RIGID_SLOTS
+#error "aw_rigidhead keeps one head matrix per slot: AW_RIGID_SLOTS must cover every pool"
+#endif
+static float		aw_posed_head[AW_RIGID_SLOTS][3][4];
+static signed char	aw_posed_head_bone[AW_RIGID_SLOTS];
+static int			aw_pose_rigid;		/* aw_rigidhead when the pool was asked: a change asks again */
+/* the moves of a speaking mouth or a lent face for the rigid head at TALK, the level that keyed the pose (aw_talkpack.c
+ * AW_TalkRigidOf, set in aw_debug.c; NULL in fixtures): their count, 0 none, -1 when they are not kept now (the frame
+ * then draws from its grid, which holds them) */
+int (*R_AliasTalkRigid)(const entity_t *e, const void *hdr, const aw_skel_block_t *block, int talk,
+                        aw_rigid_moves_t *out);
+
+/* The pool for the method aw_pose16 asks now, when none is held for it (above): 16-bit, AW_POSE16_CACHE then
+ * AW_POSE16_CACHE_LESS slots; else, or when both are refused, the byte grid's AW_POSE_CACHE_LARGE (refused: the
+ * AW_POSE_CACHE kept). One console line each time: the slots granted, the grid, the bytes and the largest free Fast
+ * RAM block before the ask. Printed without a screen update: it runs inside a draw. */
+static void R_AliasPoseGrant (void)
+{
+    int				want = aw_pose16.value != 0, rigid = aw_rigidhead.value != 0;
+    unsigned long	largest;
+    if (aw_pose_grown && rigid != aw_pose_rigid)
+        R_AliasPoseCacheRelease ();		/* the rigid head switched: no slot is drawn under the other method */
+    aw_pose_rigid = rigid;
+    if (aw_pose_grown && want == aw_pose_method)
+        return;
+    if (aw_pose_grown)
+        R_AliasPoseCacheRelease ();		/* the method changed: the old pool goes before the new one is asked */
+    aw_pose_grown = 1;
+    aw_pose_method = want;
+    memset (aw_posed_head_bone, -1, sizeof(aw_posed_head_bone));
+    if (rigid)
+        Con_SafePrintf ("Posed frames: a person's head and hair drawn as one rigid piece on the head bone "
+                        "(aw_rigidhead 1), %lu bytes of head matrices\n", (unsigned long)sizeof(aw_posed_head));
+    largest = r_alias_fast_largest ? r_alias_fast_largest () : 0;
+    if (want)
+    {
+        aw_pose16_slots = AW_POSE16_CACHE;
+        aw_posed16 = (aw_posed16_t *)AW_TryMalloc (AW_POSE16_CACHE * sizeof(aw_posed16_t));
+        if (!aw_posed16)
+        {
+            aw_pose16_slots = AW_POSE16_CACHE_LESS;
+            aw_posed16 = (aw_posed16_t *)AW_TryMalloc (AW_POSE16_CACHE_LESS * sizeof(aw_posed16_t));
+        }
+        if (aw_posed16)
+        {
+            memset (aw_posed16, 0, aw_pose16_slots * sizeof(aw_posed16_t));
+            Con_SafePrintf ("Posed frames: %d slots on the 16-bit grid (aw_pose16 1), %lu KiB; largest Fast RAM block "
+                            "%lu KiB before\n", aw_pose16_slots,
+                            (unsigned long)(aw_pose16_slots * sizeof(aw_posed16_t)) / 1024, largest / 1024);
+            return;
+        }
+        aw_pose16_slots = 0;
+    }
+    {
+        aw_posed_t *more = (aw_posed_t *)AW_TryMalloc (AW_POSE_CACHE_LARGE * sizeof(aw_posed_t));
+        if (more)
+        {
+            memset (more, 0, AW_POSE_CACHE_LARGE * sizeof(aw_posed_t));
+            aw_posed = more;
+            aw_pose_slots = AW_POSE_CACHE_LARGE;
+        }
+    }
+    Con_SafePrintf ("Posed frames: %s%d slots on the byte grid (aw_pose16 %d), %lu KiB; largest Fast RAM block %lu KiB "
+                    "before\n", want ? "16-bit grid refused (0 slots) until the next map change or release: " : "",
+                    aw_pose_slots, want, (unsigned long)(aw_pose_slots * sizeof(aw_posed_t)) / 1024, largest / 1024);
+}
+
+/* The bones of a pose into WORLD, for either grid. The bones of the last pose are kept: the assembled player body's
+ * parts (aw_player_parts.h) are several models on one table at one frame, so the bones are posed once for all of
+ * them, only the vertices per part. */
+static void R_AliasSkelBones (const aw_skel_table_t *table, int frame, int bones_key, int roots[AW_SKEL_LAYERS],
+                              float layers[AW_SKEL_LAYERS], float world[][3][4])
+{
+    double t0;					/* the posing's two halves timed for dbg rcount (its "kp" field) */
+    AW_RT_BEGIN(t0);
+    if (table != posed_table || bones_key != posed_key || memcmp (roots, posed_roots, sizeof(posed_roots)) ||
+        memcmp (layers, posed_layers, sizeof(posed_layers)))
+    {
+        AW_SkelPoseLayers (table, (float)frame, AW_SKEL_LAYERS, layers, roots, world);
+        posed_table = table;
+        posed_key = bones_key;
+        memcpy (posed_roots, roots, sizeof(posed_roots));
+        memcpy (posed_layers, layers, sizeof(posed_layers));
+    }
+    AW_RT_END(RT_SKELPOSE, t0);
+}
+
+/* NPC-FACE-POINTS-WOBBLE-IN-IDLE-72 (aw_rigidhead 1): slot S of the pool in use was just posed with WORLD: it keeps the
+ * head bone's matrix folded for the pool's grid (STEPS: 1 bytes, AW_POSE16_STEPS the 16-bit grid) when the method is on
+ * and the table is a person's (AW_RigidHeadBone); else it draws from its grid alone */
+static void R_AliasRigidKeep (int s, const aw_skel_table_t *table, const aw_skel_block_t *block,
+                              const float world[][3][4], float steps)
+{
+    int head = aw_rigidhead.value ? AW_RigidHeadBone (table->parent, table->bones) : -1;
+    aw_posed_head_bone[s] = (signed char)head;
+    if (head >= 0)
+        AW_RigidHeadFold (world[head], block->rest_scale, block->pose_origin, block->pose_step, steps, aw_posed_head[s]);
+}
+
+/* The frame drawn now is slot S's: its head is drawn rigid when the slot keeps a head matrix. A speaking mouth or a lent
+ * face (TALK, the pose's talk level, not 0) brings its moves (R_AliasTalkRigid); when they cannot be had now the frame
+ * draws from its grid, which holds them. */
+static void R_AliasRigidUse (int s, int talk)
+{
+    aw_skel_block_t	block;
+    int				i;
+    r_aprigid = NULL;
+    r_aprigid_moves.n = 0;
+    if (!aw_rigidhead.value || aw_posed_head_bone[s] < 0)
+        return;
+    if (talk)
+    {
+        if (!R_AliasTalkRigid || !AW_SkelBlockHead ((byte *)paliashdr + paliashdr->aw_skel,
+                                                    AW_SKEL_BLOCK_HEAD + (long)pmdl->numverts * AW_SKEL_VERT_BYTES,
+                                                    pmdl->numverts, &block) ||
+            R_AliasTalkRigid (currententity, paliashdr, &block, talk, &r_aprigid_moves) < 0)
+        {
+            r_aprigid_moves.n = 0;
+            return;
+        }
+        for (i=1 ; i<r_aprigid_moves.n ; i++)
+            if (r_aprigid_moves.index[i] <= r_aprigid_moves.index[i-1])
+            {
+                r_aprigid_moves.n = 0;		/* not in rising order: the draw's cursor could not walk them */
+                return;
+            }
+        r_aprigid_rest = block.rest_scale;
+    }
+    r_aprigid_head = aw_posed_head_bone[s];
+    r_aprigid_verts = (const byte *)paliashdr + paliashdr->aw_skel + AW_SKEL_BLOCK_HEAD;
+    r_aprigid = (const float (*)[4])aw_posed_head[s];
+}
+
+/* R_AliasSkelFrame on the 16-bit pool (aw_pose16 1): the same key, slots and counters; the frame in r_apverts16 */
+static int R_AliasSkelFrame16 (const aw_skel_table_t *table, int frame, int key, int bones_key, int talk, int torso,
+                               int roots[AW_SKEL_LAYERS], float layers[AW_SKEL_LAYERS], float world[][3][4])
+{
+    aw_skel_block_t		block;
+    trivertx_t			*rest;
+    aw_posed16_t		*slot = &aw_posed16[0];
+    int					i, k, v;
+    double				t0;
+    for (i=0 ; i<aw_pose16_slots ; i++)
+    {
+        aw_posed16_t *p = &aw_posed16[i];
+        if (p->used && p->model == currententity->model && p->hdr == paliashdr && p->frame == key && p->torso == torso)
+        {
+            p->used = ++aw_pose_clock ? aw_pose_clock : ++aw_pose_clock;
+            aw_pose_hits++;
+            r_apverts16 = p->verts;
+            if (aw_rigidhead.value)
+                R_AliasRigidUse (i, talk);
+            return 1;
+        }
+        if (p->used < slot->used)
+            slot = p;					/* the empty or least recently drawn one */
+    }
+    if (!AW_SkelBlockHead ((byte *)paliashdr + paliashdr->aw_skel,
+                           AW_SKEL_BLOCK_HEAD + (long)pmdl->numverts * AW_SKEL_VERT_BYTES, pmdl->numverts, &block))
+        return 0;
+    rest = (trivertx_t *)((byte *)paliashdr + paliashdr->frames[0].frame);
+    R_AliasSkelBones (table, frame, bones_key, roots, layers, world);
+    AW_RT_BEGIN(t0);
+    AW_SkelPoseVerts16 (block.data, &rest[0].lightnormalindex, sizeof(trivertx_t), pmdl->numverts, block.rest_scale,
+                        (const float (*)[3][4])world, block.pose_origin, block.pose_step, slot->verts);
+    if (talk && R_AliasTalkApply16)
+        R_AliasTalkApply16 (currententity, paliashdr, &block, (const float (*)[3][4])world, slot->verts);
+    if (aw_rigidhead.value)
+        R_AliasRigidKeep ((int)(slot - aw_posed16), table, &block, (const float (*)[3][4])world, (float)AW_POSE16_STEPS);
+    AW_RT_END(RT_SKELVERTS, t0);
+    slot->model = currententity->model;
+    slot->hdr = paliashdr;
+    slot->frame = key;
+    slot->torso = torso;
+    for (k=0 ; k<3 ; k++)
+        slot->box[k] = AW_POSE16_MAX, slot->box[3+k] = 0;
+    for (v=0 ; v<pmdl->numverts ; v++)
+        for (k=0 ; k<3 ; k++)
+        {
+            unsigned short w = slot->verts[v].v[k];
+            if (w < slot->box[k])
+                slot->box[k] = w;
+            if (w > slot->box[3+k])
+                slot->box[3+k] = w;
+        }
+    slot->used = ++aw_pose_clock ? aw_pose_clock : ++aw_pose_clock;
+    aw_pose_misses++;
+    r_apverts16 = slot->verts;
+    if (aw_rigidhead.value)
+        R_AliasRigidUse ((int)(slot - aw_posed16), talk);
+    return 1;
+}
+
 static int R_AliasSkelFrame (void)
 {
     static float		world[AW_SKEL_MAX_BONES][3][4];
@@ -825,17 +1291,9 @@ static int R_AliasSkelFrame (void)
     talk = R_AliasTalkLevel ? R_AliasTalkLevel (currententity) : 0;
     if (talk)
         key = key >= 0 ? key + talk * AW_TALK_KEY : key - talk * AW_TALK_KEY;
-    if (!aw_pose_grown)
-    {
-        aw_posed_t *more = (aw_posed_t *)AW_TryMalloc (AW_POSE_CACHE_LARGE * sizeof(aw_posed_t));
-        aw_pose_grown = 1;
-        if (more)
-        {
-            memset (more, 0, AW_POSE_CACHE_LARGE * sizeof(aw_posed_t));
-            aw_posed = more;
-            aw_pose_slots = AW_POSE_CACHE_LARGE;
-        }
-    }
+    R_AliasPoseGrant ();
+    if (aw_posed16)
+        return R_AliasSkelFrame16 (table, frame, key, bones_key, talk, torso, roots, layers, world);
     slot = &aw_posed[0];
     for (i=0 ; i<aw_pose_slots ; i++)
     {
@@ -845,6 +1303,8 @@ static int R_AliasSkelFrame (void)
             p->used = ++aw_pose_clock ? aw_pose_clock : ++aw_pose_clock;
             aw_pose_hits++;
             r_apverts = p->verts;
+            if (aw_rigidhead.value)
+                R_AliasRigidUse (i, talk);
             return 1;
         }
         if (p->used < slot->used)
@@ -855,25 +1315,15 @@ static int R_AliasSkelFrame (void)
         return 0;
     rest = (trivertx_t *)((byte *)paliashdr + paliashdr->frames[0].frame);
     {
-        double t0;				/* the posing's two halves timed for dbg rcount (its "kp" field) */
-        /* the bones of the last pose kept: the assembled player body's parts (aw_player_parts.h) are several models
-         * on one table at one frame, so the bones are posed once for all of them, only the vertices per part */
-        AW_RT_BEGIN(t0);
-        if (table != posed_table || bones_key != posed_key || memcmp (roots, posed_roots, sizeof(posed_roots)) ||
-            memcmp (layers, posed_layers, sizeof(posed_layers)))
-        {
-            AW_SkelPoseLayers (table, (float)frame, AW_SKEL_LAYERS, layers, roots, world);
-            posed_table = table;
-            posed_key = bones_key;
-            memcpy (posed_roots, roots, sizeof(posed_roots));
-            memcpy (posed_layers, layers, sizeof(posed_layers));
-        }
-        AW_RT_END(RT_SKELPOSE, t0);
+        double t0;				/* the vertices' half of the posing, timed for dbg rcount (its "kp" field) */
+        R_AliasSkelBones (table, frame, bones_key, roots, layers, world);
         AW_RT_BEGIN(t0);
         AW_SkelPoseVerts (block.data, &rest[0].lightnormalindex, sizeof(trivertx_t), pmdl->numverts, block.rest_scale,
                           (const float (*)[3][4])world, block.pose_origin, block.pose_step, (unsigned char *)slot->verts);
         if (talk && R_AliasTalkApply)
             R_AliasTalkApply (currententity, paliashdr, &block, (const float (*)[3][4])world, (unsigned char *)slot->verts);
+        if (aw_rigidhead.value)
+            R_AliasRigidKeep ((int)(slot - aw_posed), table, &block, (const float (*)[3][4])world, 1.0f);
         AW_RT_END(RT_SKELVERTS, t0);
     }
     slot->model = currententity->model;
@@ -898,6 +1348,8 @@ static int R_AliasSkelFrame (void)
     slot->used = ++aw_pose_clock ? aw_pose_clock : ++aw_pose_clock;
     aw_pose_misses++;
     r_apverts = slot->verts;
+    if (aw_rigidhead.value)
+        R_AliasRigidUse ((int)(slot - aw_posed), talk);
     return 1;
 }
 
@@ -911,7 +1363,15 @@ unsigned long R_AliasPoseCacheRelease (void)
         aw_posed = aw_posed_kept;
         aw_pose_slots = AW_POSE_CACHE;
     }
+    if (aw_posed16)				/* the 16-bit pool (aw_pose16 1) */
+    {
+        free (aw_posed16);
+        given += aw_pose16_slots * sizeof(aw_posed16_t);
+        aw_posed16 = NULL;
+        aw_pose16_slots = 0;
+    }
     aw_pose_grown = 0;			/* asked again at the next skeletal draw, when memory allows */
+    memset (aw_posed_head_bone, -1, sizeof(aw_posed_head_bone));	/* the rigid head's matrices go with their slots */
     posed_table = NULL;			/* the bones posed last belong to a table being given back */
     memset (aw_posed_kept, 0, sizeof(aw_posed_kept));	/* their models are flushed: no slot may match a new one */
     return given;
@@ -919,7 +1379,24 @@ unsigned long R_AliasPoseCacheRelease (void)
 
 static int AW_PoseBox (const model_t *model, const aliashdr_t *hdr, int frame, int torso, byte box[6])
 {
-    int i;
+    int i, k;
+    if (aw_posed16)
+    {
+        /* a 16-bit pose's box in the byte grid's steps, never smaller than the pose: its low corner rounded down, its
+         * high corner up (65535 is 255 steps) */
+        for (i=0 ; i<aw_pose16_slots ; i++)
+            if (aw_posed16[i].used && aw_posed16[i].model == model && aw_posed16[i].hdr == hdr &&
+                aw_posed16[i].frame == frame && aw_posed16[i].torso == torso)
+            {
+                for (k=0 ; k<3 ; k++)
+                {
+                    box[k] = (byte)(aw_posed16[i].box[k] / AW_POSE16_STEPS);
+                    box[3+k] = (byte)((aw_posed16[i].box[3+k] + AW_POSE16_STEPS - 1) / AW_POSE16_STEPS);
+                }
+                return 1;
+            }
+        return 0;
+    }
     for (i=0 ; i<aw_pose_slots ; i++)
         if (aw_posed[i].used && aw_posed[i].model == model && aw_posed[i].hdr == hdr && aw_posed[i].frame == frame &&
             aw_posed[i].torso == torso)
@@ -974,6 +1451,8 @@ void R_AliasSetupFrame (void)
     maliasgroup_t	*paliasgroup;
     float			*pintervals, fullinterval, targettime, time;
 
+    r_apverts16 = NULL;			/* set by R_AliasSkelFrame16 only */
+    r_aprigid = NULL;			/* set by R_AliasRigidUse only (aw_rigidhead 1) */
     if (paliashdr->aw_skel && R_AliasSkelFrame ())
         return;
     frame = currententity->frame;
@@ -1033,6 +1512,20 @@ static void R_AliasDrawPrepared(alight_t *plighting,finalvert_t *finalverts,auxv
     R_AliasSetUpTransform (currententity->trivial_accept);
     R_AliasSetupLighting (plighting);
     R_AliasSetupFrame ();
+    if (r_apverts16)
+    {
+        /* ACTOR-POSED-VERTS-16BIT-72: a step of the 16-bit grid is 1/AW_POSE16_STEPS of the byte grid's, so the
+         * transform's x y z columns take that factor (every scaling R_AliasSetUpTransform made is per row: they
+         * commute); the column of the origin is the same */
+        int row, column;
+        for (row = 0; row < 3; row++)
+            for (column = 0; column < 3; column++)
+                aliastransform[row][column] *= 1.0f / AW_POSE16_STEPS;
+    }
+    if (r_aprigid)
+        /* NPC-FACE-POINTS-WOBBLE-IN-IDLE-72 (aw_rigidhead 1): the head's one matrix, from its stored rest positions to
+         * view space: the transform of the frame's grid (scaled as above) over the head bone's fold for that grid */
+        AW_RigidHeadConcat ((const float (*)[4])aliastransform, r_aprigid, r_rigid_view);
 
     if (!currententity->colormap)
         Sys_Error ("R_AliasDrawModel: !currententity->colormap");

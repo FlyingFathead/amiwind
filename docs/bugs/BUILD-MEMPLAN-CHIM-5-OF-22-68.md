@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Open, since 20 November 2026, in v0.0.68-dev2 |
 | Last checked | 3 December 2026 22:27 UTC, in v0.0.72-dev1, a report |
-| Status reason | Fixed in source in v0.0.72-dev1 (38ca2ef7f), 4 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2), 4 December 2026; not confirmed in play yet. |
 | Filed | By a build check, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
 | Closed | Not closed |
 | Where | the build's memory plan, the outdoor world stage (chim) |
@@ -45,6 +45,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev1 (38ca2ef7f) | 2026-12-04 | gate 15045; tests/test_memory_plan_source_change.py; the plan's model of the outdoor world stage on the build workspace's real history, before and after | The build's memory plan counted a stage's measurements of older source: after the outdoor world stage was changed to hold 6.7 GB, a whole-world build still planned it with the 25.3 GB main process of its older runs. A measurement now counts only while the stage's source files are the ones it was measured with; when the source changed since every measurement, the plan takes the newest figure, the newest run's or the shipped reference figure when that is as new. On the workspace's real history the stage's planned main process went from 24.9 GB to 6.9 GB. |
+| shipped | the v0.0.72-dev1 snapshot build | v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2) | 2026-12-04 06:52 +0200 | the delivered build's commit d47fca208 holds the fix commit 38ca2ef7f (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -61,6 +62,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-21 16:52 +0200: seen again in v0.0.68-dev4: Seen again in a full re-bake of v0.0.68-dev4: the memory plan runs the outdoor world stage on 5 of 22 workers.
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev1 (38ca2ef7f); gate 15045; tests/test_memory_plan_source_change.py; the plan's model of the outdoor world stage on the build workspace's real history, before and after: The build's memory plan counted a stage's measurements of older source: after the outdoor world stage was changed to hold 6.7 GB, a whole-world build still planned it with the 25.3 GB main process of its older runs.
 - 2026-12-04 00:27 +0200: seen again in v0.0.72-dev1: The build's memory plan still counts the outdoor world stage's old 25 GB main process after that stage was changed to use far less, and runs it on fewer workers than it could.
+- 2026-12-04 06:52 +0200: shipped: the v0.0.72-dev1 snapshot build, v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2); the delivered build's commit d47fca208 holds the fix commit 38ca2ef7f (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

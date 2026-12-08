@@ -32,9 +32,12 @@
 #   the cell, turns (Rotate Z 30) until used, then casts "hand of azura" on the player and is taken.
 # Map-local points are the room's own (game units / 4, from the cell's references): Dagoth Ur at 966.45 987.92 3541.9, the
 # spherical doors at 1174 968 3557.5, the sparkles at 1123 970 3585, Azura at 1009 1325.5 3552, her ring at 1009.75
-# 1320.5 3569.75; in the chamber the entrance at -24 320 473, the crank at -94.5 502.3 457.5. The Facility Cavern's room
-# stands 15 units lower in z on the image (Dagoth Ur's row: 3527; aw_placed aim's "at" points carry it): the Heart Ring at
-# 1175 969 3518, the cell doors at 1208 944 3538 and 1208 992 3538, Azura's ring at about 1010 1320.5 3555. The use key's
+# 1320.5 3569.75; in the chamber the entrance at -24 320 473, the crank at -94.5 502.3 457.5. The room's items and
+# script places are drawn and aimed at these points since ROOM-SHIFT-ACTOR-ANCHOR-72 (the room's frame from the cell
+# table): the Heart Ring at 1175.5 969.2 3533.2 on the entrance floor (3533), Azura's ring at about 1010 1320.5 3570.
+# Up to v0.0.72-dev7 the engine took the frame from Dagoth Ur's grounded row (3527 against 3541.9) and drew them 14.8
+# lower (the Heart Ring at 1175 969 3518, under the floor and out of reach); the cell doors' points were 1208 944 3538
+# and 1208 992 3538 then. Dagoth Ur's own edict stays at 3527 (the map's actor, stood on the floor). The use key's
 # reach is 48 units from the eye (16 over the origin); an item is aimed within 4 units of the view line. A face turns the
 # view down for a point below the eye (the HUD's P: is positive looking down).
 part A
@@ -235,7 +238,7 @@ probe walk_in aw_view walk 1172 969
 wait 8
 cmd aw_view walk off
 probe x_inside player->getpos x
-face 1175 969 3518
+face 1175 969 3533
 wait 2
 probe ring_aim aw_placed aim
 key e
@@ -479,6 +482,17 @@ pick track_booms_end status_end after parts;
 # bridge when it turns is not read from the data)
 pick bodies_fell status_end after tracked,
 pick weather_end status_end after region weather by scripts:
+# Wraithguard is still worn: its script's global, read three times two seconds apart, stays 1, so Sunder's and
+# Keening's scripts never hurt the player (ITEM-SCRIPT-RUNS-TWICE-72: on the v0.0.72-dev7 image a second instance of
+# the worn item's script, without its worn state, ran beside its own after the area changes and the item's gain, the
+# global read 0 after the end script, and the still f9-after-the-end-script showed Keening's message box). Known gap
+# until an image carries the fix.
+probe wraith_end1 aw_mwscript_status call getglobal wraithguardEquipped
+probe wraith_end2 aw_mwscript_status call getglobal wraithguardEquipped
+probe wraith_end3 aw_mwscript_status call getglobal wraithguardEquipped
+expect known ITEM-SCRIPT-RUNS-TWICE-72 wraith_end1 == 1
+expect known ITEM-SCRIPT-RUNS-TWICE-72 wraith_end2 == 1
+expect known ITEM-SCRIPT-RUNS-TWICE-72 wraith_end3 == 1
 expect blight_end == -1
 expect quest_end == 20
 expect dagoth_end < 1
@@ -639,7 +653,7 @@ wait 1
 probe azring_stand dbg unstuck
 wait 2
 rec f-ring-of-azura
-face 1010 1320.5 3555
+face 1010 1320.5 3570
 wait 3
 probe azring_aim aw_placed aim
 key e

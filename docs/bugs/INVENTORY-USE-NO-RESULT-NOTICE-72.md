@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 5 December 2026, in v0.0.72-dev4 |
 | Last checked | 5 December 2026, in v0.0.72-dev4, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.72-dev5 (bae0a9b24), 5 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8), 5 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 5 December 2026, time not recorded, in v0.0.72-dev4 |
 | Closed | Not closed |
 | Where | the inventory window: the use key and the double-click on a potion or an ingredient |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev5 (bae0a9b24) | 2026-12-05 | gate 16040: tests/aga_inventory_ui_test.c (E, Enter, the double-click, the menu's count box and refusals) and tests/test_levelup.py | In the inventory window every way of starting an item's action (the use key, the double-click, the right button's menu, the information box's button) now acts at once on one item and a short box over the list says what was done for 3 seconds: Drank, Ate, Equipped or Unequipped with the item's name, or the refusal's own line. The double-click no longer opens the count box; the right button's menu offers Drink... or Eat... for a stack of more than one, and its OK says how many were used. Not yet seen in play. |
+| shipped | the v0.0.72-dev5 snapshot build | v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8) | 2026-12-05 17:18 +0200 | the delivered build's commit ea483f8a5 holds the fix commit bae0a9b24 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-05: reported in v0.0.72-dev4
 - 2026-12-05: fixed in source: a gated commit, v0.0.72-dev5 (bae0a9b24); gate 16040: tests/aga_inventory_ui_test.c (E, Enter, the double-click, the menu's count box and refusals) and tests/test_levelup.py: In the inventory window every way of starting an item's action (the use key, the double-click, the right button's menu, the information box's button) now acts at once on one item and a short box over the list says what was done for 3 ...
+- 2026-12-05 17:18 +0200: shipped: the v0.0.72-dev5 snapshot build, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the delivered build's commit ea483f8a5 holds the fix commit bae0a9b24 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

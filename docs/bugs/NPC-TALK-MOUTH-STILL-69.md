@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 4 December 2026, in v0.0.72-dev2 |
 | Last checked | 4 December 2026 07:19 UTC, in v0.0.72-dev2, a report |
-| Status reason | Fixed in source in v0.0.72-dev2 (86acc38e0, the merge of 3f64e16b0 into the dev2 line), 4 December 2026; not in a release yet. Came back 1 time; last between v0.0.69-dev6 and v0.0.72-dev2. |
+| Status reason | The fix shipped in v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132), 4 December 2026; not confirmed in play yet. Came back 1 time; last between v0.0.69-dev6 and v0.0.72-dev2. |
 | Filed | By the maintainer, on 26 November 2026, time not recorded, in v0.0.69-dev5 |
 | Closed | Not closed |
 | Reopened | &bull; 4 December 2026, 07:19 UTC, version v0.0.72-dev2 |
@@ -40,6 +40,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev3 (3f64e16b0, the gated head of v0.0.72-npcsplit, not merged yet) | 2026-12-04 | tests/aga_talkpack_test.c and tests/aga_npc_face_test.c in gate 15280 | a body drawn from parts in place of a speaker is known by the entity it is drawn for and moves its mouth with that entity's voice; the test fails on 15eb91e11 |
 | fixed in source | a gated commit | v0.0.72-dev2 (86acc38e0, the merge of 3f64e16b0 into the dev2 line) | 2026-12-04 | gate 15280 on 3f64e16b0; tests/aga_talkpack_test.c (a composed copy of a speaker moves its mouth with the voice) fails on the code before | the fix is merged into the dev2 line, so it ships in v0.0.72-dev2, not dev3 as the earlier step said |
+| shipped | the v0.0.72-dev2 snapshot build | v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132) | 2026-12-04 15:39 +0200 | the delivered build's commit 15f8132db holds the fix commits 3f64e16b0, 86acc38e0 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -64,6 +65,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-28: Before the regression: confirmed in play, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) (a scripted play session; the opening in the census office on the release image with its own engine at 32 MB Fast: while ...
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev3 (3f64e16b0, the gated head of v0.0.72-npcsplit, not merged yet); tests/aga_talkpack_test.c and tests/aga_npc_face_test.c in gate 15280: a body drawn from parts in place of a speaker is known by the entity it is drawn for and moves its mouth with that entity's voice; the test fails on 15eb91e11
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev2 (86acc38e0, the merge of 3f64e16b0 into the dev2 line); gate 15280 on 3f64e16b0; tests/aga_talkpack_test.c (a composed copy of a speaker moves its mouth with the voice) fails on the code before: the fix is merged into the dev2 line, so it ships in v0.0.72-dev2, not dev3 as the earlier step said
+- 2026-12-04 15:39 +0200: shipped: the v0.0.72-dev2 snapshot build, v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132); the delivered build's commit 15f8132db holds the fix commits 3f64e16b0, 86acc38e0 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-04T07:19Z: came back in v0.0.72-dev2 (fixed in v0.0.69-dev6 before): Under the body method that redraws a character from its parts after an item is taken, the redrawn character's mouth no longer moved with its voice: the talk shapes were applied only to the character's own model, not to the body drawn in ...
 
 <!-- END GENERATED TIMELINE -->
@@ -207,6 +209,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [FARGOTH-STANDING-NO-LAYOUT-66](FARGOTH-STANDING-NO-LAYOUT-66.md): Fargoth's and the opening Imperial guard's standing models carry no animation layout
 - [FP-TORCH-OUT-OF-HAND-67](FP-TORCH-OUT-OF-HAND-67.md): In first person a held torch floats away from the left hand: a regression, the torch was held in the hand before
 - [GAENOR-ATTACKS-AT-START-67](GAENOR-ATTACKS-AT-START-67.md): Two Gaenors, one of them at level 50, attack a new player in the Temple Courtyard
+- [GUARD-ORDER-DEAD-SPAWNED-TARGET-72](GUARD-ORDER-DEAD-SPAWNED-TARGET-72.md): Guards who helped kill a creature brought in by the debug spawn command start a fight against its body again every second
 - [GUARD-STUCK-FACING-WALL-70](GUARD-STUCK-FACING-WALL-70.md): A guard in Seyda Neen stands stuck facing a house wall by its door
 - [GUARD-WALK-REGRESSION-62](GUARD-WALK-REGRESSION-62.md): The guard at the start turns on the spot on his way to his post beside the door and then stands in the player's route into the Census and Excise Office
 - [GUARDS-FIGHT-EACH-OTHER-65](GUARDS-FIGHT-EACH-OTHER-65.md): Two guards who come after the player in Seyda Neen start fighting each other
@@ -223,6 +226,9 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - INVENTORY-PREVIEW-BAKED-BODY-59 (no report page): Inventory preview draws the race's baked body with its own outfit, not what the player wears
 - [LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71](LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71.md): A levelled creature point that rolled nothing never rolls again, and with the fixed roll numbers the same points stay empty in every game: about half of the wild's levelled creatures are never met
 - [LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72](LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72.md): The cliff racer's confirmed whole model is not protected by a running check, so a change to the creature bake can break it again unnoticed
+- [MAGIC-DISPEL-NO-EFFECT-72](MAGIC-DISPEL-NO-EFFECT-72.md): Dispel lands on its target but takes no spell away
+- [MAGIC-FIGHT-FLEE-EFFECTS-NONE-72](MAGIC-FIGHT-FLEE-EFFECTS-NONE-72.md): Calm, Frenzy, Demoralize, Rally and Turn Undead land on a person or creature and change nothing: a calmed enemy fights on, a frenzied one does not attack
+- [MAGIC-SHIELD-NOT-IN-FLEE-RATING-72](MAGIC-SHIELD-NOT-IN-FLEE-RATING-72.md): A fighter's Shield effect counts in the blows it takes but not in the weapon rating it weighs against fleeing, so a shielded fighter flees sooner than in the original
 - [MERCHANT-ITEM-CAP-58](MERCHANT-ITEM-CAP-58.md): An actor keeps only 12 item changes, so a merchant refuses the thirteenth kind of item sold to it
 - [MOURNHOLD-RESIDENTS-NOT-WALKING-69](MOURNHOLD-RESIDENTS-NOT-WALKING-69.md): Mournhold's district residents with a wander package are not seen walking in the residents' census
 - [MWSCRIPT-INSTANCE-TABLE-FULL-CACHE-OFF-58](MWSCRIPT-INSTANCE-TABLE-FULL-CACHE-OFF-58.md): With the CHIM cache turned off for one start, the game reports its script instance table full and then freezes with a message box up
@@ -237,7 +243,9 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [NPC-CHASE-SINKS-UNDER-WATER-72](NPC-CHASE-SINKS-UNDER-WATER-72.md): A person chasing the player into the sea goes under the surface, about 137 units below a player who walks on the water, and then gives up the chase
 - [NPC-CONVERSATION-FACING-23](NPC-CONVERSATION-FACING-23.md): NPCs do not turn to face the player in conversation
 - [NPC-DAGOTH-BODY-DECIMATION-33](NPC-DAGOTH-BODY-DECIMATION-33.md): Dagoth Ur's body is decimated; his whole model exceeds the alias ceiling
+- [NPC-FACE-POINTS-WOBBLE-IN-IDLE-72](NPC-FACE-POINTS-WOBBLE-IN-IDLE-72.md): During the idle animation the points of a character's face move against each other: the nose appears to slide across the face
 - [NPC-FEMALE-SKELETON-33](NPC-FEMALE-SKELETON-33.md): Female humans are posed on the male skeleton file (base_anim.nif), the original uses base_anim_female.nif
+- [NPC-FLAT-PANEL-BESIDE-HEAD-72](NPC-FLAT-PANEL-BESIDE-HEAD-72.md): A flat dark square panel stands out beside an Imperial woman's ear in the model gallery
 - [NPC-FOLLOW-FLOORS-33](NPC-FOLLOW-FLOORS-33.md): The test companion cannot find stairs to another floor of an interior; it is placed beside the player after 6 seconds
 - [NPC-GREETINGS-LIBRARY-MUTE-48](NPC-GREETINGS-LIBRARY-MUTE-48.md): NPCs placed by the actor library had no greeting, and every NPC said only part of its voice vocabulary
 - [NPC-HAIR-BACK-MISSING-53](NPC-HAIR-BACK-MISSING-53.md): Some Suran dancers have no hair at the back of the head
@@ -312,6 +320,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [SKEL-TABLE-VIVEC-LAYERED-54](SKEL-TABLE-VIVEC-LAYERED-54.md): Vivec's animation table is layered over the whole humanoid base table: 141 groups, 684 KB
 - [SKEL-VERTEX-LIMIT-52](SKEL-VERTEX-LIMIT-52.md): A skeletal actor with the full-detail head (about 3,000 vertices) cannot be read: the skeletal block is read only by the alias stream, which takes at most 2,000 vertices
 - [SOL-COVENTINA-NO-GROUND-CLASS-68](SOL-COVENTINA-NO-GROUND-CLASS-68.md): A Solstheim cell stops converting because one person placed outdoors there has no grounding class yet
+- [SPELL-ABSORPTION-NOT-IN-ENGINE-72](SPELL-ABSORPTION-NOT-IN-ENGINE-72.md): Spell Absorption absorbs nothing: a spell lands in full on a target that carries it, and the target gains no magicka (The Atronach's birth sign included)
 - [SUMMON-SPAWN-FRAME-62](SUMMON-SPAWN-FRAME-62.md): The frame a summoned creature appears in takes about 570 ms: its model files and the actor table are read in that frame
 - [SWEEP-SEYDA-EIGHT-FAIL-59](SWEEP-SEYDA-EIGHT-FAIL-59.md): dbg sweep reports 8 failing entities in Seyda Neen on a v0.0.59-dev3 MiniWind with the placed world items; the Census Office map reported 3 in v0.0.58 sessions
 - [SWIM-BAKED-CLOTHES-60](SWIM-BAKED-CLOTHES-60.md): Swimming in third-person view shows default clothes instead of the player's own

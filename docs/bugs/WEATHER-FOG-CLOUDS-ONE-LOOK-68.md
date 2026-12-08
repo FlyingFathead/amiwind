@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 23 November 2026, in v0.0.68-dev10, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev10 (3 releases); the last look: first noticed, 23 November 2026. Its last fix step: fixed in source, v0.0.68-dev10 (8301f8fc), 23 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev10 (3 releases); the last look: first noticed, 23 November 2026. Its last fix step: shipped, v0.0.68-dev11 (1d11f4ffd), 23 November 2026. |
 | Filed | By someone not recorded, on 23 November 2026, time not recorded, in v0.0.68-dev11 |
 | Closed | Not closed |
 | Where | engine exterior fog and sky (all weathers; Solstheim's snow and blizzards most visibly) |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev10 (8301f8fc) | 2026-11-23 | gate 12920 | Each weather fogs the land to its own depth and moves the clouds at its own speed against the clear weather's (engine; in-game proof by the session) |
+| shipped | the v0.0.68-dev11 snapshot build | v0.0.68-dev11 (1d11f4ffd) | 2026-11-23 22:00 +0200 | the delivered build's commit 1d11f4ffd holds the fix commit 8301f8fc (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-23: reported in v0.0.68-dev10
 - 2026-11-23: fixed in source: a gated commit, v0.0.68-dev10 (8301f8fc); gate 12920: Each weather fogs the land to its own depth and moves the clouds at its own speed against the clear weather's (engine; in-game proof by the session)
+- 2026-11-23 22:00 +0200: shipped: the v0.0.68-dev11 snapshot build, v0.0.68-dev11 (1d11f4ffd); the delivered build's commit 1d11f4ffd holds the fix commit 8301f8fc (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

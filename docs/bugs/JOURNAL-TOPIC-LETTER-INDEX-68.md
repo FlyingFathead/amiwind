@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 24 November 2026, in v0.0.68-dev12, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev12 (3 releases); the last look: first noticed, 24 November 2026. Its last fix step: fixed in source, v0.0.70-dev1 (b19ef84c), 28 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev12 (3 releases); the last look: first noticed, 24 November 2026. Its last fix step: shipped, v0.0.70-dev1 (e4940a47d, build 2026_11_28_v0.0.70-dev1_full-v0.0.70-dev1_e4940a4), 29 November 2026. |
 | Filed | By the maintainer, on 24 November 2026, time not recorded, in v0.0.68 |
 | Closed | Not closed |
 | Where | the journal, Topics view |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev1 (b19ef84c) | 2026-11-28 | gate 13923 | The journal's Topics open on the letters A to Z, two columns as in the original; a letter lists its topics and a topic opens its page |
+| shipped | the v0.0.70-dev1 snapshot build | v0.0.70-dev1 (e4940a47d, build 2026_11_28_v0.0.70-dev1_full-v0.0.70-dev1_e4940a4) | 2026-11-29 00:10 +0200 | the delivered build's commit e4940a47d holds the fix commit b19ef84c (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-24: reported in v0.0.68-dev12
 - 2026-11-28: fixed in source: a gated commit, v0.0.70-dev1 (b19ef84c); gate 13923: The journal's Topics open on the letters A to Z, two columns as in the original; a letter lists its topics and a topic opens its page
+- 2026-11-29 00:10 +0200: shipped: the v0.0.70-dev1 snapshot build, v0.0.70-dev1 (e4940a47d, build 2026_11_28_v0.0.70-dev1_full-v0.0.70-dev1_e4940a4); the delivered build's commit e4940a47d holds the fix commit b19ef84c (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

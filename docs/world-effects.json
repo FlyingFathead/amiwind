@@ -1,0 +1,751 @@
+{
+ "census": {
+  "version": "v0.0.72-dev7",
+  "date": "2026-12-07",
+  "switches": {
+   "glow": false,
+   "effect rows": true
+  },
+  "rows": {
+   "bubbles": {
+    "drawn": 94,
+    "drawn_outdoors": 0,
+    "drawn_rooms": 94,
+    "not_drawn": [
+     [
+      "x\\Terrain_ashmire_01.nif",
+      78
+     ],
+     [
+      "r\\heart_Akulakhan.NIF",
+      1
+     ],
+     [
+      "f\\act_BM_water_parts.NIF",
+      1
+     ]
+    ],
+    "off": 0,
+    "outdoors": 79,
+    "placed": 174,
+    "rooms": 95,
+    "routes": {
+     "effect row": 94
+    }
+   },
+   "steam": {
+    "drawn": 260,
+    "drawn_outdoors": 200,
+    "drawn_rooms": 60,
+    "not_drawn": [
+     [
+      "f\\furn_moldcave_pool00.NIF",
+      93
+     ],
+     [
+      "f\\furn_dwrv_fitting40.nif",
+      34
+     ],
+     [
+      "i\\in_dwrv_corr2_07.nif",
+      22
+     ]
+    ],
+    "off": 0,
+    "outdoors": 200,
+    "placed": 471,
+    "rooms": 271,
+    "routes": {
+     "effect row": 60,
+     "smoke table": 200
+    }
+   },
+   "smoke": {
+    "drawn": 369,
+    "drawn_outdoors": 313,
+    "drawn_rooms": 56,
+    "not_drawn": [
+     [
+      "l\\light_tikitorch00.NIF",
+      1433
+     ],
+     [
+      "l\\light_sconce10.NIF",
+      956
+     ],
+     [
+      "l\\light_sconce00.NIF",
+      701
+     ]
+    ],
+    "off": 0,
+    "outdoors": 318,
+    "placed": 5713,
+    "rooms": 5395,
+    "routes": {
+     "effect row": 56,
+     "smoke table": 313
+    }
+   },
+   "mist": {
+    "drawn": 0,
+    "drawn_outdoors": 0,
+    "drawn_rooms": 0,
+    "not_drawn": [
+     [
+      "f\\furn_mist256.NIF",
+      145
+     ],
+     [
+      "f\\furn_mist512.NIF",
+      105
+     ],
+     [
+      "r\\heart_Akulakhan.NIF",
+      1
+     ]
+    ],
+    "off": 0,
+    "outdoors": 1,
+    "placed": 251,
+    "rooms": 250,
+    "routes": {}
+   },
+   "spray": {
+    "drawn": 430,
+    "drawn_outdoors": 105,
+    "drawn_rooms": 325,
+    "not_drawn": [
+     [
+      "l\\light_dae_censer.nif",
+      64
+     ],
+     [
+      "l\\light_sotha_sparks.NIF",
+      49
+     ],
+     [
+      "i\\in_strong_portal_chamber.NIF",
+      20
+     ]
+    ],
+    "off": 0,
+    "outdoors": 105,
+    "placed": 592,
+    "rooms": 487,
+    "routes": {
+     "effect row": 325,
+     "effect table": 105
+    }
+   },
+   "sparks": {
+    "drawn": 11,
+    "drawn_outdoors": 0,
+    "drawn_rooms": 11,
+    "not_drawn": [
+     [
+      "l\\light_tikitorch00.NIF",
+      1457
+     ],
+     [
+      "l\\light_sconce00.NIF",
+      701
+     ],
+     [
+      "l\\light_DAE_brazier00.NIF",
+      363
+     ]
+    ],
+    "off": 0,
+    "outdoors": 172,
+    "placed": 3936,
+    "rooms": 3764,
+    "routes": {
+     "effect row": 11
+    }
+   },
+   "ash": {
+    "drawn": 0,
+    "drawn_outdoors": 0,
+    "drawn_rooms": 0,
+    "not_drawn": [
+     [
+      "l\\light_DAE_brazier00.NIF",
+      363
+     ],
+     [
+      "l\\Light_Fire.NIF",
+      234
+     ],
+     [
+      "l\\Light_6th_Brazier.NIF",
+      109
+     ]
+    ],
+    "off": 0,
+    "outdoors": 74,
+    "placed": 977,
+    "rooms": 903,
+    "routes": {}
+   },
+   "flames": {
+    "drawn": null,
+    "drawn_outdoors": null,
+    "drawn_rooms": null,
+    "not_drawn": [],
+    "off": 0,
+    "outdoors": 358,
+    "placed": 13606,
+    "rooms": 13248,
+    "routes": {}
+   },
+   "lava": {
+    "drawn": 0,
+    "drawn_outdoors": 0,
+    "drawn_rooms": 0,
+    "not_drawn": [
+     [
+      "x\\ex_lavacave_spout10.NIF",
+      1
+     ]
+    ],
+    "off": 0,
+    "outdoors": 0,
+    "placed": 1,
+    "rooms": 1,
+    "routes": {}
+   },
+   "blight": {
+    "drawn": 0,
+    "drawn_outdoors": 0,
+    "drawn_rooms": 0,
+    "not_drawn": [
+     [
+      "r\\AncestorGhost.NIF",
+      18
+     ],
+     [
+      "r\\AscendedSleeper.NIF",
+      13
+     ],
+     [
+      "r\\BoneLord.NIF",
+      6
+     ]
+    ],
+    "off": 0,
+    "outdoors": 1,
+    "placed": 38,
+    "rooms": 37,
+    "routes": {}
+   },
+   "other": {
+    "drawn": 0,
+    "drawn_outdoors": 0,
+    "drawn_rooms": 0,
+    "not_drawn": [
+     [
+      "r\\heart_Akulakhan.NIF",
+      1
+     ],
+     [
+      "Amalexia_summon.NIF",
+      1
+     ],
+     [
+      "f\\act_BM_wind_parts.NIF",
+      1
+     ]
+    ],
+    "off": 0,
+    "outdoors": 3,
+    "placed": 5,
+    "rooms": 2,
+    "routes": {}
+   },
+   "glow": {
+    "drawn": 0,
+    "drawn_outdoors": 0,
+    "drawn_rooms": 0,
+    "not_drawn": [
+     [
+      "x\\Ex_gg_particles_01.NIF",
+      132
+     ],
+     [
+      "f\\active_blight_large.NIF",
+      1
+     ]
+    ],
+    "off": 133,
+    "outdoors": 133,
+    "placed": 133,
+    "rooms": 0,
+    "routes": {}
+   },
+   "textures": {
+    "drawn": 2813,
+    "drawn_outdoors": 583,
+    "drawn_rooms": 2230,
+    "not_drawn": [
+     [
+      "x\\Ex_Vivec_waterfall_05.NIF",
+      2
+     ],
+     [
+      "x\\Ex_Vivec_waterfall_03.NIF",
+      2
+     ],
+     [
+      "x\\Ex_Vivec_waterfall_01.NIF",
+      2
+     ]
+    ],
+    "off": 0,
+    "outdoors": 583,
+    "placed": 2819,
+    "rooms": 2236,
+    "routes": {
+     "CHIM piece": 234,
+     "door table": 2,
+     "map entity": 1,
+     "room liquid": 358,
+     "room placement": 1871,
+     "terrain liquid": 349
+    }
+   }
+  }
+ },
+ "seen": {
+  "steam": [
+   {
+    "version": "v0.0.72-dev7",
+    "date": "2026-12-07",
+    "verdict": "drawn",
+    "how": "clip",
+    "entry": "PUFF-FRAMES-PAST-TEXTURE-ALPHA-72",
+    "what": "the steam over the lava pot in the underground of Berandas rises above the pot"
+   }
+  ]
+ },
+ "faults": {
+  "bubbles": [
+   "EFFECT-ACTIVATORS-NOT-DRAWN-72"
+  ],
+  "steam": [
+   "EFFECT-ACTIVATORS-NOT-DRAWN-72"
+  ],
+  "smoke": [
+   "EFFECT-ACTIVATORS-NOT-DRAWN-72"
+  ],
+  "mist": [
+   "EFFECT-ACTIVATORS-NOT-DRAWN-72"
+  ],
+  "spray": [
+   "EFFECT-ACTIVATORS-NOT-DRAWN-72"
+  ]
+ },
+ "history": {
+  "bubbles": [
+   {
+    "method": "room effect rows: a row for each emitter of an effect activator in a room, drawn by the bubbles design of the effect kinds",
+    "code": [
+     "tools/chim/room_effects.py",
+     "engine/aga/src/aw_efx_world.c",
+     "engine/aga/src/aw_efx_draw.c"
+    ],
+    "needle": "ROW_METHODS = ('on', 'off')",
+    "since": "v0.0.72-dev5",
+    "commit": "4701d473b",
+    "note": "the kinds' designs and rules came in 36edf4a15, first shown in DemoWind",
+    "seen": null
+   }
+  ],
+  "steam": [
+   {
+    "method": "the smoke table outdoors: a row for each emitter, its puffs drawn as solid sprites that rise and grow",
+    "code": [
+     "engine/aga/src/aw_atmos.c",
+     "tools/particle_emitters.py"
+    ],
+    "needle": "static void smoke_update(void)",
+    "since": "v0.0.54",
+    "commit": "4c80f2c4e",
+    "until": "v0.0.72-dev7",
+    "seen": null
+   },
+   {
+    "method": "the puff frames cut at shares of the particle texture's own top alpha",
+    "code": [
+     "tools/particle_emitters.py"
+    ],
+    "needle": "top = max(alpha) if alpha else 0",
+    "since": "v0.0.72-dev7",
+    "commit": "6d65849f9",
+    "note": "used by the smoke table and by the steam and smoke designs",
+    "seen": {
+     "version": "v0.0.72-dev7",
+     "date": "2026-12-07",
+     "verdict": "drawn",
+     "moving": "yes",
+     "how": "clip",
+     "entry": "PUFF-FRAMES-PAST-TEXTURE-ALPHA-72",
+     "what": "the steam over the lava pot in the underground of Berandas (reference 389686) rises above the pot; on the v0.0.72-dev6 image nothing showed above it"
+    }
+   },
+   {
+    "method": "room effect rows: a row for each emitter, drawn by the steam design of the effect kinds",
+    "code": [
+     "tools/chim/room_effects.py",
+     "engine/aga/src/aw_efx_world.c",
+     "engine/aga/src/aw_efx_draw.c"
+    ],
+    "needle": "ROW_METHODS = ('on', 'off')",
+    "since": "v0.0.72-dev5",
+    "commit": "4701d473b",
+    "seen": {
+     "version": "v0.0.72-dev7",
+     "date": "2026-12-07",
+     "verdict": "drawn",
+     "moving": "yes",
+     "how": "clip",
+     "entry": "PUFF-FRAMES-PAST-TEXTURE-ALPHA-72",
+     "what": "the steam over the lava pot in the underground of Berandas (reference 389686) rises above the pot"
+    }
+   },
+   {
+    "method": "the smoke table outdoors: a row for each emitter, its puffs drawn as particles see-through in the emitter's own colour (a steam row a third of the colour all its life), hidden behind nearer surfaces pixel by pixel",
+    "code": [
+     "engine/aga/src/aw_atmos.c",
+     "engine/aga/src/aw_efx_world.c",
+     "tools/particle_emitters.py"
+    ],
+    "needle": "e->blend=AW_EfxSeeThrough(s->rgb",
+    "since": "v0.0.72",
+    "commit": "d4674c093",
+    "seen": null
+   },
+   {
+    "method": "the steam and smoke designs' puffs drawn see-through in the design's colour, with the smoke table's see-through colours",
+    "code": [
+     "engine/aga/src/aw_efx_world.c",
+     "engine/aga/src/aw_efx_draw.c"
+    ],
+    "needle": "s[i].blend=AW_EfxSeeThrough(ds->rgb",
+    "since": "v0.0.72",
+    "commit": "d4674c093",
+    "note": "with this drawing on the v0.0.72-dev7 world, the steam over the lava pot in the underground of Berandas (reference 389686) rose see-through",
+    "seen": null
+   },
+   {
+    "method": "room effect rows of the steam variants: the cave pools and the Dwemer fittings, corridor pipes, transmission, dynamo and belt drive, each look a design of its own, chosen by the row's variant",
+    "code": [
+     "tools/effect_kinds.py",
+     "tools/chim/room_effects.py",
+     "engine/aga/src/aw_efx_rules.c",
+     "engine/aga/src/aw_efx_world.c"
+    ],
+    "needle": "MODEL_VARIANTS = {",
+    "since": "v0.0.72",
+    "commit": "79c748c50",
+    "seen": null
+   }
+  ],
+  "smoke": [
+   {
+    "method": "the smoke table outdoors: a row for each emitter, its puffs drawn as solid sprites that rise and grow",
+    "code": [
+     "engine/aga/src/aw_atmos.c",
+     "tools/particle_emitters.py"
+    ],
+    "needle": "static void smoke_update(void)",
+    "since": "v0.0.54",
+    "commit": "4c80f2c4e",
+    "until": "v0.0.72-dev7",
+    "seen": null
+   },
+   {
+    "method": "the puff frames cut at shares of the particle texture's own top alpha",
+    "code": [
+     "tools/particle_emitters.py"
+    ],
+    "needle": "top = max(alpha) if alpha else 0",
+    "since": "v0.0.72-dev7",
+    "commit": "6d65849f9",
+    "seen": null
+   },
+   {
+    "method": "room effect rows: a row for each emitter, drawn by the smoke design of the effect kinds",
+    "code": [
+     "tools/chim/room_effects.py",
+     "engine/aga/src/aw_efx_world.c",
+     "engine/aga/src/aw_efx_draw.c"
+    ],
+    "needle": "ROW_METHODS = ('on', 'off')",
+    "since": "v0.0.72-dev5",
+    "commit": "4701d473b",
+    "note": "only for activators; the smoke of torches, sconces and censers has no route",
+    "seen": null
+   },
+   {
+    "method": "the smoke table outdoors: a row for each emitter, its puffs drawn as particles see-through in the emitter's own colour (two thirds of the colour in the first half of a puff's life, a third in the second), hidden behind nearer surfaces pixel by pixel",
+    "code": [
+     "engine/aga/src/aw_atmos.c",
+     "engine/aga/src/aw_efx_world.c",
+     "tools/particle_emitters.py"
+    ],
+    "needle": "e->blend=AW_EfxSeeThrough(s->rgb",
+    "since": "v0.0.72",
+    "commit": "d4674c093",
+    "note": "with this drawing on the v0.0.72-dev7 world, the grey smoke row at Caldera was see-through and hard to tell from the sky (SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72); the levels are to be checked against the original's own smoke",
+    "seen": null
+   },
+   {
+    "method": "the steam and smoke designs' puffs drawn see-through in the design's colour, with the smoke table's see-through colours",
+    "code": [
+     "engine/aga/src/aw_efx_world.c",
+     "engine/aga/src/aw_efx_draw.c"
+    ],
+    "needle": "s[i].blend=AW_EfxSeeThrough(ds->rgb",
+    "since": "v0.0.72",
+    "commit": "d4674c093",
+    "seen": null
+   }
+  ],
+  "mist": [
+   {
+    "method": "room effect rows: a row for each mist activator in a room, drawn by the mist plume design of the effect kinds",
+    "code": [
+     "tools/chim/room_effects.py",
+     "engine/aga/src/aw_efx_world.c",
+     "engine/aga/src/aw_efx_draw.c"
+    ],
+    "needle": "ROW_METHODS = ('on', 'off')",
+    "since": "v0.0.72-dev5",
+    "commit": "4701d473b",
+    "note": "only for activators; the mist statics of tombs and caves: the variants below",
+    "seen": null
+   },
+   {
+    "method": "room effect rows of the mist variants: the mist statics of tombs and caves (furn_mist256 and furn_mist512), each a design of its own, chosen by the row's variant",
+    "code": [
+     "tools/effect_kinds.py",
+     "tools/chim/room_effects.py",
+     "engine/aga/src/aw_efx_rules.c",
+     "engine/aga/src/aw_efx_world.c"
+    ],
+    "needle": "MODEL_VARIANTS = {",
+    "since": "v0.0.72",
+    "commit": "79c748c50",
+    "seen": null
+   }
+  ],
+  "spray": [
+   {
+    "method": "room effect rows: a row for each spray or waterfall mist activator in a room, drawn by the plume designs",
+    "code": [
+     "tools/chim/room_effects.py",
+     "engine/aga/src/aw_efx_world.c",
+     "engine/aga/src/aw_efx_draw.c"
+    ],
+    "needle": "ROW_METHODS = ('on', 'off')",
+    "since": "v0.0.72-dev5",
+    "commit": "4701d473b",
+    "seen": null
+   },
+   {
+    "method": "the outdoor effect table: the waterfalls' mist and the Mournhold pavilion's spray, drawn by the plume designs",
+    "code": [
+     "tools/effect_kinds.py",
+     "engine/aga/src/aw_efx_world.c"
+    ],
+    "needle": "def place_rows(",
+    "since": "v0.0.72-dev5",
+    "commit": "4701d473b",
+    "seen": null
+   },
+   {
+    "method": "room effect rows of the spray variants: the censer lights (light_dae_censer and light_om_censure), each a design of its own, chosen by the row's variant",
+    "code": [
+     "tools/effect_kinds.py",
+     "tools/chim/room_effects.py",
+     "engine/aga/src/aw_efx_rules.c",
+     "engine/aga/src/aw_efx_world.c"
+    ],
+    "needle": "MODEL_VARIANTS = {",
+    "since": "v0.0.72",
+    "commit": "79c748c50",
+    "seen": null
+   }
+  ],
+  "sparks": [
+   {
+    "method": "room effect rows of the sparkle design: the death sparkles of Dagoth Ur's first form",
+    "code": [
+     "tools/effect_kinds.py",
+     "tools/chim/room_effects.py"
+    ],
+    "needle": "'sparkle'",
+    "since": "v0.0.72-dev7",
+    "commit": "88d669e38",
+    "note": "the sparks of torches, braziers and lava have no route",
+    "seen": null
+   }
+  ],
+  "ash": [],
+  "flames": [
+   {
+    "method": "static flames: the flame rows of the room and town maps, drawn as rising flame particles",
+    "code": [
+     "engine/aga/src/aw_guard_torch.c",
+     "tools/prepare_scenery.py"
+    ],
+    "needle": "static void flame_particle(",
+    "since": "v0.0.30",
+    "commit": "32beb85f5",
+    "seen": {
+     "version": "v0.0.62-dev1",
+     "date": "2026-11-07",
+     "verdict": "drawn",
+     "moving": "not recorded",
+     "how": "report",
+     "entry": "CHIM-EXTERIOR-FLAMES-MISSING-48",
+     "what": "the fireplace of the Census and Excise Office burns, while the outdoor fire pits showed no fire"
+    }
+   },
+   {
+    "method": "the flame rows of the CHIM frames outdoors: campfires, braziers, fire pits and flame lamps",
+    "code": [
+     "tools/chim/flames.py"
+    ],
+    "needle": "def placed_flames(",
+    "since": "v0.0.48",
+    "commit": "e2ed59d42",
+    "note": "a streamed frame's own fires since v0.0.63; no check of that fix in play is recorded",
+    "seen": null
+   }
+  ],
+  "lava": [
+   {
+    "method": "the lava pools: a warp surface, fully bright, with the lava damage and the view tint",
+    "code": [
+     "tools/lava.py"
+    ],
+    "needle": "def is_lava_texture(",
+    "since": "v0.0.35",
+    "commit": "9cad7e3ad",
+    "note": "the pools, not the puffs: the one lava spout's puffs have no route",
+    "seen": {
+     "version": "v0.0.72-dev1",
+     "date": "2026-12-04",
+     "verdict": "drawn",
+     "moving": "not recorded",
+     "how": "clip",
+     "entry": "LAVA-NO-DAMAGE-63",
+     "what": "a lava pool at Molag Amur (reference 375903) is drawn, turns the view red and kills the player within about 3 seconds"
+    }
+   }
+  ],
+  "blight": [],
+  "other": [],
+  "glow": [
+   {
+    "method": "the glow table: the Ghostfence pylons' particles and the blight cloud, drawn as glowing frames",
+    "code": [
+     "engine/aga/src/aw_atmos.c",
+     "tools/ghostfence_effects.py"
+    ],
+    "needle": "static void glow_update(void)",
+    "since": "v0.0.68-dev4",
+    "commit": "335dbb1fd",
+    "note": "off by default",
+    "seen": null
+   }
+  ],
+  "textures": [
+   {
+    "method": "a texture that scrolls in the original drawn as a Quake turbulent texture in the CHIM world outdoors",
+    "code": [
+     "tools/chim/models.py",
+     "tools/prepare_scenery.py",
+     "tools/build_parser.py"
+    ],
+    "needle": "def scrolls_turbulent(",
+    "since": "v0.0.47-dev3",
+    "commit": "b0bd00e74",
+    "note": "the default since v0.0.47; a ripple, not the original's scroll; textures over 64 x 64 and the rooms' models stay still",
+    "seen": {
+     "version": "v0.0.54",
+     "date": "2026-10-28",
+     "verdict": "wrong-look",
+     "moving": "yes",
+     "how": "report",
+     "entry": "GHOSTFENCE-NO-ANIMATION-46",
+     "what": "the Ghostfence curtain moves with the Quake ripple, not with the original's own scroll"
+    }
+   },
+   {
+    "method": "the Ghostfence curtain's own scroll, composed in the engine from its textures",
+    "code": [
+     "engine/aga/src/aw_curtain.c",
+     "tools/ghostfence_effects.py"
+    ],
+    "needle": "AW_CurtainInit",
+    "since": "v0.0.68-dev4",
+    "commit": "335dbb1fd",
+    "seen": null
+   },
+   {
+    "method": "the rooms' effect sheets carried as dressing: the waterfall sheets ex_vivec_waterfall_01, _03 and _05, in_om_waterfall, the lava vents and the Dwemer steam pipes",
+    "code": [
+     "tools/chim/room_effects.py",
+     "tools/chim/room_dressing.py"
+    ],
+    "needle": "SHEET_METHODS = ('dressing', 'deferred')",
+    "since": "v0.0.72-dev5",
+    "commit": "4701d473b",
+    "note": "the rooms stage builds its models without the texture scroll, so by the code a still texture; not yet checked in play",
+    "seen": {
+     "version": "v0.0.72-dev7",
+     "date": "2026-12-07",
+     "verdict": "drawn",
+     "moving": "not recorded",
+     "how": "still",
+     "entry": "FENCE-LIST-FULL-ROOM-FACES-SOLID-72",
+     "what": "the waterfall sheet 406752 of the Vivec Foreign Quarter Canalworks is drawn see-through; on the v0.0.72-dev6 image it was a black panel"
+    }
+   },
+   {
+    "method": "see-through faces: the holes of a sheet's texture drawn as holes",
+    "code": [
+     "engine/aga/src/d_fence.c"
+    ],
+    "needle": "D_DrawFences",
+    "since": "v0.0.64-dev3",
+    "commit": "1fc33a098",
+    "note": "the rooms' list grows with the room since v0.0.72-dev7, 6d65849f9",
+    "seen": {
+     "version": "v0.0.72-dev7",
+     "date": "2026-12-07",
+     "verdict": "drawn",
+     "moving": "not recorded",
+     "how": "still",
+     "entry": "FENCE-LIST-FULL-ROOM-FACES-SOLID-72",
+     "what": "the waterfall sheet 406752 of the Vivec Foreign Quarter Canalworks is drawn see-through"
+    }
+   },
+   {
+    "method": "the hot oil pools of Sotha Sil: the glowing oil and the crust plates, each drifting on its own, composed in the engine",
+    "code": [
+     "engine/aga/src/aw_oil.c",
+     "tools/oil_surface.py"
+    ],
+    "needle": "AW_OilInit",
+    "since": "v0.0.72-dev3",
+    "commit": "c2185bb7d",
+    "note": "shipped in v0.0.72-dev3, not checked in play yet",
+    "seen": null
+   }
+  ]
+ }
+}

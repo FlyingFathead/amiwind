@@ -56,6 +56,7 @@ from mwad.paths import copy_tree, ensure_external
 from prepare_music import playlists, unpack_stream
 from check_aga_binary import check_binary
 import check_fpu_unimplemented
+import check_fpcr_store_clobber
 from amiga_fs import check_image, check_payload_names, check_payload_host_paths
 from project_version import check_native_versions, public_version, require_private_test_version
 VERSION = public_version()   # the image shows it (BUILD-VERSION-GETATTR-TRACE-49: read here, not by project_version)
@@ -629,6 +630,19 @@ def check_town_table():
                          'run tools/town_table.py --write')
 
 
+def check_fpcr_stores(disassembly,out):
+    """ENGINE-FLOAT-INT-STORE-CLOBBER-72: fail when the engine stores a float-to-integer conversion through a register
+    the conversion's FPCR switch overwrote (tools/check_fpcr_store_clobber.py): the value lands somewhere else. The
+    result goes to out/fpcr-store-clobber.json; an acceptance condition, never a warning."""
+    result=check_fpcr_store_clobber.check(disassembly)
+    (out/'fpcr-store-clobber.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8',newline='\n')
+    if not result['passed']:
+        raise SystemExit('Engine code stores a float-to-integer conversion through a register the conversion overwrote: '+
+                         '; '.join('%s at %s (%s)'%(hit['function'],hit['address'],','.join(hit['registers']))
+                                   for hit in result['hits'][:10])+' (see fpcr-store-clobber.json)')
+    return {'passed':True,'switches':result['switches'],'report':'fpcr-store-clobber.json'}
+
+
 def check_engine_fpu(binary,map_path,sdk,out,engine_cpu='68040'):
     """ENGINE-FPU-UNIMPL-31: fail when engine code can reach an instruction its target CPU does not
     implement, outside that CPU's allowlist: the 68040's unimplemented FPU instructions
@@ -648,6 +662,7 @@ def check_engine_fpu(binary,map_path,sdk,out,engine_cpu='68040'):
     summary={'passed':True,'cpu':engine_cpu,'allowlist':allowlist.name,
              'unimplemented_instructions_in_binary':result['unimplemented_instructions'],
              'library_functions':sorted(result['functions_with_unimplemented']),'allowlist_unused':result['allowlist_unused']}
+    summary['fpcr_store_clobber']=check_fpcr_stores(disassembly,out)
     if engine_cpu=='68060':
         summary['trap_kinds']=result['trap_kinds']
     else:

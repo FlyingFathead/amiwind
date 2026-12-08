@@ -284,6 +284,50 @@ class Engine(unittest.TestCase):
         self.assertIn('AW_MwvmScriptAttached(script))continue;', sync)            # a running one is not doubled
         self.assertIn('pcadd_overflows', host[host.index('carried item scripts: %lu started'):][:400])
 
+    def test_a_worn_item_s_script_runs_once(self):
+        # ITEM-SCRIPT-RUNS-TWICE-72: an item worn this session runs its script as its own instance (OnPCEquip 1); the
+        # script's carried run (its global instance, OnPCEquip 0) also ran beside it, started by the item's gain and at
+        # every map change (carried_sync ran before carried_tick attached the worn items again), so on the
+        # v0.0.72-dev7 image Wraithguard's script wrote wraithguardEquipped 1 and 0 and Keening hurt its bearer in
+        # Akulakhan's Chamber with Wraithguard worn. OpenMW 0.51: one instance per item, OnPCEquip on its own locals.
+        host = (SRC / 'aw_mwhost.c').read_text(encoding='utf-8')
+
+        def body(head):
+            text = host[host.index(head):]
+            return text[:text.index('\n}\n')]
+        # the map change's inventory check leaves out an item with its own instance
+        sync = body('static void carried_sync(void){')
+        skip = sync.index('if(carried_owns(id))continue;')
+        self.assertLess(sync.index('AW_MwvmScriptAttached(script))continue;'), skip)
+        self.assertLess(skip, sync.index('AW_MwvmPcAdd(0,script,AW_MWVM_NO_SLOT)'))
+        owns = body('static int carried_owns(const char *id){')
+        self.assertIn('carried_key(id)', owns)
+        self.assertIn('carried_items[i].key==key', owns)
+        # a gain of a worn kind sets its OnPCAdd on that instance, and no carried run starts for it
+        flush = body('static void pcadd_flush(void){')
+        own = flush.index('if(!last_taken && carried_own_gain(pcadd_queue[i],script,slot)){pcadd_own++;continue;}')
+        self.assertLess(own, flush.index('AW_MwvmPcAdd(last_taken,script,slot)'))
+        gain = body('static int carried_own_gain(uint32_t hash,int script,int slot){')
+        self.assertIn('AW_MwvmLocalSet(carried_items[i].key,script,slot,1)', gain)
+        self.assertIn('slot!=AW_MWVM_NO_SLOT', gain)
+        # a carried run already going (an earlier gain, a save) stops once every carried item naming its script runs
+        # its own attached instance; looked at after an attach or a carried run's start, not every frame
+        single = body('static void carried_single(void){')
+        self.assertIn('if(!carried_recheck && carried_runs_seen==carried_started+pcadd_carried)return;', single)
+        self.assertIn('instance_of_reference(carried_items[i].key)<0 || carried_unowned(s))continue;', single)
+        self.assertIn('if(AW_MwvmCarriedStop(s))carried_doubles++;', single)
+        unowned = body('static int carried_unowned(int script){')
+        self.assertIn('s==script && !carried_owns(id))return 1;', unowned)
+        tick = body('static void carried_tick(const float player[3]){')
+        self.assertLess(tick.index('AW_MwvmAttach(carried_items[i].key'), tick.index('carried_recheck=1;'))
+        # in the frame: the worn items attached, the gains, the removals, then the check, then the scripts
+        frame = body('void AW_MwscriptTick(float dt){')
+        order = [frame.index(s) for s in ('carried_tick(player);', 'pcadd_flush();', 'removed_flush();',
+                                          'carried_single();', 'AW_MwvmTick(dt,player);')]
+        self.assertEqual(order, sorted(order))
+        self.assertIn('carried_doubles', host[host.index('carried item scripts: %lu started'):][:400])
+        self.assertIn('pcadd_own', host[host.index('on a taken placement, %lu on a carried item'):][:300])
+
     def test_the_sheet_follows_the_debug_commands_rules(self):
         text = (SRC / 'aw_levelup.c').read_text(encoding='utf-8')
         sheet = text[text.index('int AW_LevelupEndgame(int level)'):]
@@ -309,9 +353,37 @@ class Engine(unittest.TestCase):
         # nothing given, raised, set or moved by hand: the command alone makes the character and the place
         for word in ('dbg give', 'dbg maxstats', 'dbg setlvl', 'dbg tp', 'journal ', 'setglobal', 'aw_view', 'noclip'):
             self.assertFalse(any(word in l for l in lines), word)
-        walk = lines[lines.index('aimed 257763 10'):]
-        self.assertEqual(walk[1:3], ['key e', 'waitfor map 90 ri71c3339d8b'])
+        # the door is used through the frame's own focus, read just before E: on the v0.0.72-dev7 image the stand by the
+        # door showed "Enter: E" and the focus read "focus the load door", while the placed row (257763, its origin 22
+        # off the view line) and the inspect pick (the ash vampire behind the player) did not name it, and the old
+        # "aimed 257763" check stopped the run there
+        self.assertNotIn('aimed 257763 10', lines)
         text = path.read_text(encoding='utf-8')
+        source = [l.strip() for l in text.splitlines() if l.strip() and not l.strip().startswith('#')]
+        walk = source[source.index('probe door_aim aw_placed aim'):]
+        self.assertEqual(walk[:4], ['probe door_aim aw_placed aim', 'expect has door_aim focus the load door', 'key e',
+                                    'waitfor map 90 ri71c3339d8b'])
+        self.assertEqual(journey['probes']['door_aim']['step'], 5)
+        use = lines.index('cmd aw_placed aim')
+        self.assertLess(use, lines.index('key e'))
+        self.assertLess(lines.index('key e'), lines.index('waitfor map 90 ri71c3339d8b'))
+        # GetStrength and GetEndurance read the current values, and Sunder in the right hand carries the original's
+        # Fortify Strength 20 and Fortify Endurance 20: 120 on a sheet of 100 (the dev7 run read 120 and 120)
+        self.assertIn('expect has worn right hand: sunder', text)
+        self.assertIn('expect strength == 120', text)
+        self.assertIn('expect endurance == 120', text)
+        self.assertNotIn('expect strength == 100', text)
+        # Sunder's ouch_sunder writes C0_Act_C 15 (the dev7 runs read 15); the script host's counts are read for the
+        # record only: the v0.0.72-dev7 run start2 read 1 carried run started and 0 gains past the OnPCAdd queue, so
+        # an expectation on them judged the run, not the game
+        self.assertEqual((journey['probes']['carried']['command'], journey['probes']['carried']['step']),
+                         ('aw_mwscript_status', 4))
+        self.assertNotIn('expect carried_past', text)
+        self.assertNotIn('expect carried_started', text)
+        self.assertIn('expect tools_journal >= 15', text)
+        # Sunder's Drain Fatigue 1: start2 read 399.8 of 400
+        self.assertIn('expect fatigue >= 399', text)
+        self.assertNotIn('expect fatigue >= 400', text)
         self.assertIn('expect alive 258093 in list_cavern', text)
         # the kept index of B5_RedoranHort after its 70, 50, 60 is 70 (a lower Journal only dates its entry); the
         # v0.0.72-dev6 session wanted 60
@@ -367,6 +439,21 @@ class FullSession(unittest.TestCase):
         self.assertNotIn('cmd aw_view -24 320 480 90 35', views)                # the entrance floor
         self.assertGreaterEqual(sum(int(l.split()[1]) for l in end[seen:end.index('recstop')]
                                     if l.startswith('wait ')), 27)              # Akulakhan's Death1, 26.6 s
+
+    def test_wraithguard_s_global_is_read_after_the_end_script(self):
+        # ITEM-SCRIPT-RUNS-TWICE-72: on the v0.0.72-dev7 image the global read 0 after the end script with Wraithguard
+        # worn, and Keening's message box showed in f9-after-the-end-script; three reads, a known gap until an image
+        # carries the fix
+        end = self.steps[9]
+        reads = [l for l in end if l.startswith('probe wraith_end')]
+        self.assertEqual(reads, ['probe wraith_end%d aw_mwscript_status call getglobal wraithguardEquipped' % n
+                                 for n in (1, 2, 3)])
+        for n in (1, 2, 3):
+            self.assertIn('expect known ITEM-SCRIPT-RUNS-TWICE-72 wraith_end%d == 1' % n, end)
+        self.assertLess(end.index('recstop'), end.index('probe wraith_end1 aw_mwscript_status call getglobal '
+                                                        'wraithguardEquipped'))
+        self.assertLess(end.index('expect known ITEM-SCRIPT-RUNS-TWICE-72 wraith_end3 == 1'),
+                        end.index('shot f9-after-the-end-script'))
 
     def test_the_walk_out_goes_through_the_revolving_drum_as_in_the_original(self):
         # Akula_innerdoors: the drum covers the north half closed and the south half open (9 s to 20 s after the

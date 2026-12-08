@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 19 November 2026, in v0.0.67, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: first noticed, 19 November 2026. Its last fix step: fixed in source, v0.0.67 (4b8bd305), 19 November 2026. |
+| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: first noticed, 19 November 2026. Its last fix step: shipped, v0.0.67 (560b93333), 20 November 2026. |
 | Filed | By someone not recorded, on 20 November 2026, time not recorded, in v0.0.67 |
 | Closed | Not closed |
 | Where | the CHIM progress tracker data, the Toolkit's per-land counts and the progress tracker page |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67 (4b8bd305) | 2026-11-19 | gate 11961 | The progress tracker counts each land once with one unified ready count, Mournhold districts as open terrain only |
+| shipped | the v0.0.67 release build | v0.0.67 (560b93333) | 2026-11-20 02:57 +0200 | the delivered build's commit 560b93333 holds the fix commit 4b8bd305 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-19: reported in v0.0.67
 - 2026-11-19: fixed in source: a gated commit, v0.0.67 (4b8bd305); gate 11961: The progress tracker counts each land once with one unified ready count, Mournhold districts as open terrain only
+- 2026-11-20 02:57 +0200: shipped: the v0.0.67 release build, v0.0.67 (560b93333); the delivered build's commit 560b93333 holds the fix commit 4b8bd305 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

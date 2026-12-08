@@ -45,7 +45,15 @@ aw_character_t aw_character;
 aw_race_t aw_races[16];
 int aw_race_count;
 float (*aw_worldui_encumbrance)(float *capacity);
-void Con_Printf(char *fmt, ...) { (void)fmt; }
+/* the console's text, kept from the last reset for the jump readout's check (MAGIC-EFFECTS-PARITY-TABLE-72) */
+static char printed[4096]; static size_t printed_n;
+void Con_Printf(char *fmt, ...)
+{
+    va_list ap; int n;
+    if (printed_n + 1 >= sizeof printed) return;
+    va_start(ap, fmt); n = vsnprintf(printed + printed_n, sizeof printed - printed_n, fmt, ap); va_end(ap);
+    if (n > 0) printed_n = printed_n + (size_t)n < sizeof printed ? printed_n + (size_t)n : sizeof printed - 1;
+}
 void Con_DPrintf(char *fmt, ...) { (void)fmt; }
 void Sys_Error(char *fmt, ...) { va_list ap; va_start(ap, fmt); vprintf(fmt, ap); va_end(ap); exit(2); }
 void SV_LinkEdict(edict_t *e, qboolean touch) { (void)e; (void)touch; }
@@ -56,7 +64,8 @@ int Q_strcasecmp(char *a, char *b) { return strcasecmp(a, b); }
 static cvar_t *variables[8]; static int variable_count;
 void Cvar_RegisterVariable(cvar_t *v) { v->value = (float)atof(v->string); variables[variable_count++] = v; }
 void Cvar_SetValue(char *name, float value) { int i; for (i = 0; i < variable_count; i++) if (!strcmp(variables[i]->name, name)) variables[i]->value = value; }
-void Cmd_AddCommand(char *name, xcommand_t f) { (void)name; (void)f; }
+static xcommand_t jump_status;   /* aw_jump_status, dbg jump's command */
+void Cmd_AddCommand(char *name, xcommand_t f) { if (!strcmp(name, "aw_jump_status")) jump_status = f; }
 int Cmd_Argc(void) { return 0; }
 char *Cmd_Argv(int i) { (void)i; return ""; }
 int COM_FOpenFile(char *name, FILE **file) { (void)name; *file = NULL; return -1; }   /* no image data: the originals */
@@ -255,6 +264,31 @@ int main(void)
 
     AW_MoveInit();
     assert(AW_MoveJumpRules());                           /* aw_jump_rules 1 is the default */
+    assert(jump_status);                                  /* dbg jump's command (MAGIC-EFFECTS-PARITY-TABLE-72) */
+
+    /* 0. getJump's terms as the jump readout shows them (MAGIC-EFFECTS-PARITY-TABLE-72, AW_MoveJumpTerms): the same sums
+     * as AW_MoveJumpVelocity, term by term. At the Icarian scroll's Acrobatics 1035: skill 128 + (50/15)^4 + 3 x 985 x 4
+     * = 12,071.457, load 1.5 with nothing carried, fatigue 1.25 at full: getJump 7,753.7; half the limit carried (125 of
+     * Strength 50 x 5): load 1.0 and 5,238.8; over the limit: no jump, the terms still there. At Acrobatics 35 with a
+     * Jump of 10, running, at half fatigue: Jump 640, run x fJumpRunMultiplier (1), fatigue 1.0, air move x 0.675. */
+    {aw_move_inputs_t in; aw_move_jump_terms_t t; float skill35;
+     memset(&in, 0, sizeof in); in.acrobatics = 1035; in.strength = 50; in.fatigue = in.fatigue_max = 100; in.scale = 1;
+     AW_MoveJumpTerms(&s, &in, &t);
+     printf("jump terms at Acrobatics 1035: skill %.3f, Jump %.1f, load %.3f (%.3f), run %.2f, fatigue %.4f: getJump %.2f\n",
+            t.skill_term, t.jump_term, t.load_term, t.load, t.run_term, t.fatigue_term, t.velocity);
+     assert(t.acrobatics == 1035 && near(t.skill_term, 12071.457f, .01f) && t.jump_term == 0 && t.load == 0);
+     assert(t.load_term == 1.5f && t.run_term == 1 && t.fatigue_term == 1.25f && t.air_factor == 1);
+     assert(near(t.velocity, V1035, .05f) && t.velocity == AW_MoveJumpVelocity(&s, &in));
+     in.carried = 125; AW_MoveJumpTerms(&s, &in, &t);
+     assert(near(t.load, .5f, 1e-6f) && near(t.load_term, 1, 1e-6f) && near(t.velocity, 5238.84f, .05f));
+     assert(t.velocity == AW_MoveJumpVelocity(&s, &in));
+     in.carried = 300; AW_MoveJumpTerms(&s, &in, &t);
+     assert(t.load > 1 && t.velocity == 0 && AW_MoveJumpVelocity(&s, &in) == 0 && near(t.skill_term, 12071.457f, .01f));
+     in.carried = 0; in.acrobatics = 35; in.jump = 10; in.running = 1; in.fatigue = 50; AW_MoveJumpTerms(&s, &in, &t);
+     skill35 = 128 + (35/15.0f)*(35/15.0f)*(35/15.0f)*(35/15.0f);
+     assert(near(t.skill_term, skill35, .001f) && t.jump_term == 640 && t.run_term == s.fJumpRunMultiplier);
+     assert(near(t.fatigue_term, 1, 1e-6f) && near(t.air_factor, .675f, 1e-6f) && t.velocity == AW_MoveJumpVelocity(&s, &in));
+     assert(near(t.velocity, ((skill35 + 640)*1.5f*s.fJumpRunMultiplier + G)/3, .01f));}
 
     /* 1. The jump at Acrobatics 35 (getJump 307.6 original units/s): up 75.4 to 78.0, down again after 0.98 s, at every
      * frame rate; with OpenMW's 1/60 s step (and 0.05 s, three of them) in the 60th step, at 1.0 s. */
@@ -313,6 +347,16 @@ int main(void)
      assert(near(f.takeoff[0], share, .01f) && near(f.takeoff[2], share, .01f) && f.takeoff[1] == 0);
      assert(near(f.air_vx, share + run*.675f, .01f));
      frame(.05f, 0, 0); AW_MoveAirInertia(xy); assert(xy[0] == 0 && xy[1] == 0);   /* on the ground: no inertia */
+     /* the readout of this jump (MAGIC-EFFECTS-PARITY-TABLE-72): moving and running, the race's weight 1, the take-off
+      * velocity, and its flight measured from the take-off to the landing the next after-move step sees */
+     {aw_move_jump_record_t r; float along;
+      assert(AW_MoveJumpLast(&r) && r.moving && r.running && r.scale == 1 && r.end == AW_MOVE_JUMP_END_GROUND);
+      assert(near(r.velocity[0], share, .01f) && near(r.velocity[2], share, .01f) && near(r.terms.velocity, V35, .01f));
+      along = r.to[0] - r.from[0];
+      printf("running jump readout: %.1f orig along, top %.2f orig, %.4f s in the air (the flight's %.4f s)\n",
+             along/AW_MOVE_UNIT_SCALE, (r.peak - r.from[2])/AW_MOVE_UNIT_SCALE, r.air, f.air);
+      assert(near(r.air, f.air, 1e-3f) && near((r.peak - r.from[2])/AW_MOVE_UNIT_SCALE, f.height, .1f));
+      assert(along >= share*(f.air - .1f) && along <= (share + run)*f.air);}
      /* New Game's reset (aw_loadfail.c) clears it in the air too */
      stand(0); in_speed.state = 1; for (i = 0; i < 20; i++) frame(.05f, 120, 0); frame(.05f, 120, 1); in_speed.state = 0;
      AW_MoveAirInertia(xy); assert(xy[0] > 50); AW_MoveAirReset(); AW_MoveAirInertia(xy); assert(xy[0] == 0 && xy[1] == 0);}
@@ -347,6 +391,17 @@ int main(void)
      assert(near(f.lowest_vz, cap*AW_MOVE_UNIT_SCALE, .01f));          /* MaxFallSpeed, reached and kept */
      assert(near(f.air, air_cont, .15f));
      assert(aw_character.skills[ACRO] == 35 && rec.skill_mod[ACRO] == 0);   /* the 7 s ended in the air */
+     /* the readout (MAGIC-EFFECTS-PARITY-TABLE-72): the take-off's terms under the scroll and the flight, and dbg jump's
+      * text */
+     {aw_move_jump_record_t r;
+      assert(AW_MoveJumpLast(&r) && !r.moving && !r.running && r.scale == 1 && r.end == AW_MOVE_JUMP_END_GROUND);
+      assert(r.terms.acrobatics == 1035 && near(r.terms.skill_term, 12071.457f, .01f) && r.terms.load_term == 1.5f);
+      assert(r.terms.fatigue_term == 1.25f && near(r.terms.velocity, V1035, .05f) && r.terms.air_factor == 1);
+      assert(near(r.air, f.air, 1e-3f) && near((r.peak - r.from[2])/AW_MOVE_UNIT_SCALE, f.height, .1f));
+      printed_n = 0; printed[0] = 0; jump_status();
+      printf("dbg jump after the scroll's jump:\n%s", printed);
+      assert(strstr(printed, "getJump 7753.7 orig/s = ((skill 12071.457 + Jump 0.0) x load 1.500 x run 1.00 x fatigue 1.2500"));
+      assert(strstr(printed, "race weight 1.000") && strstr(printed, "flight: landed after") && strstr(printed, "A jump now"));}
      /* the landing: getFallDamage at Acrobatics 35 from the height fallen, the health lost at the fatigue then */
      assert(hurts == 1 && near(landed, f.height, 2));
      {aw_move_inputs_t in; AW_MovePlayerInputs(&in);

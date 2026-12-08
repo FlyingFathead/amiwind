@@ -19,7 +19,7 @@
 | --- | --- |
 | Status | Open, since 19 November 2026, in v0.0.67-dev3 |
 | Last checked | 26 November 2026 19:14 UTC, in v0.0.69-dev5, a report |
-| Status reason | Fixed in source in v0.0.69-dev6 (6c90fe4a), 26 November 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c), 27 November 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 20 November 2026, time not recorded, in v0.0.67 |
 | Closed | Not closed |
 | Where | the bug register tool (tools/bug_register.py), add and render |
@@ -49,6 +49,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.69-dev6 (6c90fe4a) | 2026-11-26 | gate 13320 | Every command of the register tool takes the register lock of its checkout and writes the register by compare-and-swap, so two writers at once keep both changes. |
+| shipped | the v0.0.69-dev6 snapshot build | v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c) | 2026-11-27 12:24 +0200 | the delivered build's commit 317c49c0c holds the fix commit 6c90fe4a (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -73,6 +74,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-22 15:10 +0200: seen again in v0.0.68-dev7: Seen again in a milder form: while another register write was running, a filing through the intake had its entry, page and render written, but its check ran between the other write and its render and found the register file stale; a render ...
 - 2026-11-26: fixed in source: a gated commit, v0.0.69-dev6 (6c90fe4a); gate 13320: Every command of the register tool takes the register lock of its checkout and writes the register by compare-and-swap, so two writers at once keep both changes.
 - 2026-11-26 21:14 +0200: seen again in v0.0.69-dev5: Two fix steps recorded within a minute of each other: the second one's register step was reported as written but was missing from the register; done again, it held.
+- 2026-11-27 12:24 +0200: shipped: the v0.0.69-dev6 snapshot build, v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c); the delivered build's commit 317c49c0c holds the fix commit 6c90fe4a (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

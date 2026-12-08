@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 26 November 2026, in v0.0.69-dev5 |
 | Last checked | 4 December 2026 00:25 UTC, in v0.0.72-dev1, a report |
-| Status reason | Fixed in source in v0.0.72-dev3 (30bfe2049), 4 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132), 4 December 2026; not confirmed in play yet. |
 | Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | Seyda Neen and the roads around it, cells (-3,-8) to (0,-10): the frame's source list of the original's references (tools/chim/seyda.py), 1,150 left out of the frame, 829 of them drawn by no piece, entity or placed item |
@@ -36,6 +36,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev3 (30bfe2049) | 2026-12-04 | tests/test_chim_seyda.py and tests/test_seyda_frame_town.py (fail on the code before); the builder's early check on the v0.0.72-dev1 inputs: 1,448 predicted placements equal the town's 1,448; gate 15243 | Seyda Neen's frame takes back the 65 objects of its owned cells it left out: the 8 lantern hooks and 8 dock ropes the exterior dressing rule dropped, and the 12 lights and 37 activators (road and inn signs, the lookout chime, floating wreck pieces, chimney smoke) its scene selection never kept; each declared in the frame's parity record and bound to its rule |
+| shipped | the v0.0.72-dev2 snapshot build | v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132) | 2026-12-04 15:39 +0200 | the delivered build's commit 15f8132db holds the fix commit 30bfe2049 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -50,6 +51,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-26: reported in v0.0.69-dev5
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev3 (30bfe2049); tests/test_chim_seyda.py and tests/test_seyda_frame_town.py (fail on the code before); the builder's early check on the v0.0.72-dev1 inputs: 1,448 predicted placements equal the town's 1,448; gate 15243: Seyda Neen's frame takes back the 65 objects of its owned cells it left out: the 8 lantern hooks and 8 dock ropes the exterior dressing rule dropped, and the 12 lights and 37 activators (road and inn signs, the lookout chime, floating ...
 - 2026-12-04 02:25 +0200: seen again in v0.0.72-dev1: A whole-world count of the build finds Seyda Neen and its roads still without 65 of the original's objects: 27 signs, 8 lantern hooks, 8 ropes, 3 chimney smokes, 6 floating wreck pieces, the lookout, 8 lanterns, 2 log piles, a fire and the ...
+- 2026-12-04 15:39 +0200: shipped: the v0.0.72-dev2 snapshot build, v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132); the delivered build's commit 15f8132db holds the fix commit 30bfe2049 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

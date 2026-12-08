@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 21 November 2026, in v0.0.68-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev3 (3 releases); the last look: first noticed, 21 November 2026. Its last fix step: fixed in source, v0.0.68 (8b5069bf5), 21 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev3 (3 releases); the last look: first noticed, 21 November 2026. Its last fix step: shipped, v0.0.68-dev4 (9b63c3c4b), 21 November 2026. |
 | Filed | By a build check, on 21 November 2026, time not recorded, in v0.0.68-dev4 |
 | Closed | Not closed |
 | Where | the build's --chim-sol-test stages (chim-sol), tools/solstheim_test_world.py |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68 (8b5069bf5) | 2026-11-21 | gate 12323 | The Solstheim glacier's test image reads its layered test folder with that folder's own master, so it no longer looks for a master the folder does not hold |
+| shipped | the v0.0.68-dev4 snapshot build | v0.0.68-dev4 (9b63c3c4b) | 2026-11-21 14:41 +0200 | the delivered build's commit 9b63c3c4b holds the fix commit 8b5069bf5 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-21: reported in v0.0.68-dev3
 - 2026-11-21: fixed in source: a gated commit, v0.0.68 (8b5069bf5); gate 12323: The Solstheim glacier's test image reads its layered test folder with that folder's own master, so it no longer looks for a master the folder does not hold
+- 2026-11-21 14:41 +0200: shipped: the v0.0.68-dev4 snapshot build, v0.0.68-dev4 (9b63c3c4b); the delivered build's commit 9b63c3c4b holds the fix commit 8b5069bf5 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

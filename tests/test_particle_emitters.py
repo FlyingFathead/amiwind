@@ -134,6 +134,96 @@ class PuffFramesTests(unittest.TestCase):
             self.assertEqual(got, bytes(i if a > cut and i != 255 else 255 for i, a in zip(indices, alpha)))
 
 
+# the colour keys of the game's emitters (read on the game data, 7 December 2026): the chimneys', the lava vents' and the
+# volcanoes' steam start black and opaque and end white and clear; the torches' and the fire pits' stay at 0.3 grey
+CHIMNEY_KEYS = [(0.0, (0.0, 0.0, 0.0, 1.0)), (0.05, (0.5, 0.5, 0.5, 0.5)), (1.0, (1.0, 1.0, 1.0, 0.0))]
+TORCH_KEYS = [(0.0, (0.3, 0.3, 0.3, 1.0)), (0.5, (0.3, 0.3, 0.3, 0.5)), (1.0, (0.3, 0.3, 0.3, 0.0))]
+
+
+class EmitterColourTests(unittest.TestCase):
+    """SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: a smoke table row carries the colour its emitter's particles show in the
+    original, its texture's alpha-weighted mean times its colour keys' over the life (each moment weighted by the keys'
+    alpha); before, the texture's mean alone, every row of a texture alike, and the engine read none of it."""
+
+    def test_the_keys_colour_weighted_by_their_alpha(self):
+        from particle_emitters import key_colour
+        self.assertEqual(key_colour([]), (1.0, 1.0, 1.0))                  # no keys: the texture's own colour
+        self.assertEqual(key_colour(None), (1.0, 1.0, 1.0))
+        for v in key_colour(TORCH_KEYS):
+            self.assertAlmostEqual(v, 0.3)
+        # the chimneys': the exact integral is (1/120 + 19/120) / (3/80 + 19/80) = 0.6061 (the opaque black start
+        # weighs more than the clear white end)
+        for v in key_colour(CHIMNEY_KEYS):
+            self.assertAlmostEqual(v, 20 / 33, places=2)
+        # keys whose alpha is 0 throughout: their plain mean
+        for v, want in zip(key_colour([(0.0, (0.2, 0.4, 0.6, 0.0)), (1.0, (0.2, 0.4, 0.6, 0.0))]), (0.2, 0.4, 0.6)):
+            self.assertAlmostEqual(v, want)
+        # one key: that colour all the life
+        for v, want in zip(key_colour([(0.0, (0.1, 0.5, 0.9, 1.0))]), (0.1, 0.5, 0.9)):
+            self.assertAlmostEqual(v, want)
+
+    def test_the_emitters_colour(self):
+        from particle_emitters import emitter_colour
+        # the game's: the chimneys' smoke texture (mean 173, 172, 173), the torches' (163, 163, 164), the steam's
+        self.assertEqual(emitter_colour((173, 172, 173), CHIMNEY_KEYS), (105, 104, 105))
+        self.assertEqual(emitter_colour((163, 163, 164), TORCH_KEYS), (49, 49, 49))
+        self.assertEqual(emitter_colour((247, 246, 247), CHIMNEY_KEYS), (150, 149, 150))
+        self.assertEqual(emitter_colour((218, 102, 0), []), (218, 102, 0))   # no keys: the texture's mean
+
+    def test_the_table_rows_carry_the_emitters_colour(self):
+        import numpy as np
+        from unittest import mock
+        import particle_emitters as P
+        smoke = {'node': 'x Emitter', 'kind': 'smoke', 'texture': 'tx_smokealpha00a', 'size': 30.0, 'rise': 200.0,
+                 'rate': 25.0, 'lifetime': 2.0, 'colours': CHIMNEY_KEYS}
+        torch = dict(smoke, texture='tx_smokealpha00', colours=TORCH_KEYS)
+        steam = dict(smoke, kind='steam', texture='tx_alpha_steam00')
+        plain = dict(smoke, colours=[])                                     # the chimneys' texture, no keys
+        points = {'meshes/a.nif': [('smoke', (0.0, 0.0, 10.0), smoke), ('smoke', (0.0, 0.0, 20.0), plain)],
+                  'meshes/b.nif': [('smoke', (0.0, 0.0, 5.0), torch), ('steam', (0.0, 0.0, 0.0), steam)]}
+        refs = [('meshes/a.nif', 0, 0, {'position': (100.0, 200.0, 300.0)}),
+                ('meshes/b.nif', 1, 0, {'position': (9000.0, 10.0, 0.0)})]
+        means = {'tx_smokealpha00a': (173, 172, 173), 'tx_smokealpha00': (163, 163, 164),
+                 'tx_alpha_steam00': (247, 246, 247)}
+        with mock.patch.object(P, '_sources', return_value=([], {m: Path(m) for m in points})), \
+                mock.patch.object(P, 'placements', return_value=({}, None)), \
+                mock.patch.object(P, '_placed_refs', return_value=refs), \
+                mock.patch.object(P, '_read', return_value=b'.' + P._PARTICLE_MARK), \
+                mock.patch.object(P, 'emitter_points', side_effect=lambda raw, N, kinds, model: points[model]), \
+                mock.patch.object(P, 'texture_colour', side_effect=lambda files, name: means[name]), \
+                mock.patch('prepare_scenery.nif_reader', return_value=None), \
+                mock.patch('prepare_scenery.reference_rotation', return_value=np.eye(3)):
+            raw, report = P.smoke_table('data')
+        got = [(r['z'], r['kind'], (r['r'], r['g'], r['b'])) for r in P.read_smoke_table(raw)]
+        self.assertEqual(got, [(310.0, 1, (105, 104, 105)), (320.0, 1, (173, 172, 173)),   # a: by cell, then place
+                               (0.0, 2, (150, 149, 150)), (5.0, 1, (49, 49, 49))])
+        self.assertEqual(report['textures'], {k: list(v) for k, v in sorted(means.items())})
+        self.assertEqual(report['colours'], [('tx_alpha_steam00', 150, 149, 150), ('tx_smokealpha00', 49, 49, 49),
+                                             ('tx_smokealpha00a', 105, 104, 105), ('tx_smokealpha00a', 173, 172, 173)])
+
+    def test_the_emitters_keys_are_read_from_the_model(self):
+        import particle_emitters as P
+
+        class Key:
+            def __init__(self, time, rgba):
+                self.time = time
+                self.value = type('C', (), dict(zip('rgba', rgba)))()
+
+        class NiParticleColorModifier:
+            def __init__(self, keys, after=None):
+                self.color_data = type('D', (), {'data': type('K', (), {'keys': keys})()})()
+                self.next_modifier = after
+
+        class NiGravity:
+            def __init__(self, after=None):
+                self.next_modifier = after
+        block = type('B', (), {'particle_extra': NiGravity(NiParticleColorModifier([Key(0.0, (0.0, 0.0, 0.0, 1.0)),
+                                                                                    Key(1.0, (1.0, 1.0, 1.0, 0.0))]))})()
+        self.assertEqual(P.colour_keys(block), [(0.0, (0.0, 0.0, 0.0, 1.0)), (1.0, (1.0, 1.0, 1.0, 0.0))])
+        self.assertEqual(P.colour_keys(type('B', (), {'particle_extra': NiGravity()})()), [])
+        self.assertEqual(P.colour_keys(object()), [])
+
+
 class AtmosWiringTests(unittest.TestCase):
     def test_engine_wiring(self):
         atmos = code('aw_atmos.c')
@@ -158,7 +248,10 @@ class AtmosWiringTests(unittest.TestCase):
         self.assertIn('Cvar_RegisterVariable(&aw_ashfall);', atmos)
         commands = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
         self.assertIn('VIDEO|ashfall|aw_ashfall|0..3 (not saved, default 0', commands)
-        self.assertIn('AW_FxSprite(smoke_model,at,s->size*0.25f*scale,frame)', atmos)
+        # SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: the puffs are the effect kinds' sprites, see-through in the row's colour
+        # (tests/test_effect_kinds.py holds the drawing), no longer opaque temporary sprite entities
+        self.assertIn('AW_EfxDraw(smoke_table,smoke_sprites,n,&v,AW_EfxWorldPixels(),&smoke_counts);', atmos)
+        self.assertNotIn('AW_FxSprite(smoke_model', atmos)
         self.assertIn('!R_SkyExterior()', atmos)
         self.assertIn('AW_AtmosUpdate ();', (SRC / 'cl_main.c').read_text(encoding='utf-8'))
         self.assertIn('AW_AtmosInit();', (SRC / 'r_sky.c').read_text(encoding='utf-8'))

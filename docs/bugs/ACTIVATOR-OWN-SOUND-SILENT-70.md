@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 29 November 2026, in v0.0.70-dev4 |
-| Last checked | 29 November 2026, in v0.0.70-dev5, in play, the fault not seen (time not recorded) |
-| Status reason | Fixed in source in v0.0.70-dev5 (4d9f4f6e), 29 November 2026; not in a release yet. |
+| Status | Fixed, since 7 December 2026, in v0.0.72-dev7 |
+| Last checked | 7 December 2026, in v0.0.70-dev5, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.70-dev5 line test build (2d4beef), 7 December 2026. |
 | Filed | By the maintainer, on 29 November 2026, time not recorded, in v0.0.70-dev5 |
-| Closed | Not closed |
+| Closed | By a worker, on 7 December 2026 at 19:00 UTC, in v0.0.72-dev7; the maintainer was not asked; fixed (2d4beef, gate 14300) |
 | Where | The silt striders at the ports and every other placed activator whose record names a sound |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 29 November 2026, in v0.0.70-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.70-dev4 (last seen) |
+| Persists in | fixed in v0.0.70-dev5 |
 | Severity | low: A part of the world's sound is missing; nothing is blocked |
 | Family | Music and sound (`audio`) |
 | Feature | Sound effects (`sound-effects`) |
@@ -37,12 +37,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev5 (4d9f4f6e) | 2026-11-29 | gate 14300 | The sound keys of an animated object's idle animation play at its place on the area sound route, so the silt striders call twice in every 26.6 seconds and the spike traps of the Clockwork City clatter, with the original's volume and falloff. |
 | confirmed in play | an emulator session | v0.0.70-dev5 line test build (2d4beef) | 2026-11-29 | the worldsounds session, FS-UAE 32 MB Fast, JIT, warp off, with sound | Seyda Neen's silt strider: its two timed sounds play every 26.6 s while the game runs (5 played in the first 30 s near it, a channel mixed), stop being heard past its range while the count goes on, and hold while the console is open; Ald'ruhn's strider plays too |
+| shipped | the v0.0.70-dev5 snapshot build | v0.0.70-dev5 (5b6f02c9e, build 2026_11_29_v0.0.70-dev5_full-v0.0.70-dev5_5b6f02c) | 2026-11-29 17:42 +0200 | the delivered build's commit 5b6f02c9e holds the fix commit 4d9f4f6e (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | an emulator session | v0.0.70-dev5 line test build (2d4beef) | 2026-12-07 | closing record: the play confirmation of 2026-11-29 (the world sounds session, 32 MB Fast, with sound) read against the whole entry | the silt striders at Seyda Neen and at Ald'ruhn call at their place with their range, on the route that plays the sound keys of an animated object's idle; nothing of the entry is left open |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-29: reported in v0.0.70-dev4
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev5 (4d9f4f6e); gate 14300: The sound keys of an animated object's idle animation play at its place on the area sound route, so the silt striders call twice in every 26.6 seconds and the spike traps of the Clockwork City clatter, with the original's volume and ...
 - 2026-11-29: confirmed in play: an emulator session, v0.0.70-dev5 line test build (2d4beef); the worldsounds session, FS-UAE 32 MB Fast, JIT, warp off, with sound: Seyda Neen's silt strider: its two timed sounds play every 26.6 s while the game runs (5 played in the first 30 s near it, a channel mixed), stop being heard past its range while the count goes on, and hold while the console is open ...
+- 2026-11-29 17:42 +0200: shipped: the v0.0.70-dev5 snapshot build, v0.0.70-dev5 (5b6f02c9e, build 2026_11_29_v0.0.70-dev5_full-v0.0.70-dev5_5b6f02c); the delivered build's commit 5b6f02c9e holds the fix commit 4d9f4f6e (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-07: confirmed in play: an emulator session, v0.0.70-dev5 line test build (2d4beef); closing record: the play confirmation of 2026-11-29 (the world sounds session, 32 MB Fast, with sound) read against the whole entry: the silt striders at Seyda Neen and at Ald'ruhn call at their place with their range, on the route that plays the sound keys of an animated object's idle; nothing of the entry is left open
 
 <!-- END GENERATED TIMELINE -->
 
@@ -107,6 +111,7 @@ Family: Music and sound (`audio`). The mixer must stay fed through loads and sce
 - [REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70](REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70.md): The region's random sounds stay silent in the region the game starts in until the player leaves it and comes back
 - [SCRIPT-SOUND3D-FALLOFF-LINEAR-70](SCRIPT-SOUND3D-FALLOFF-LINEAR-70.md): A script's one-shot sound at an object fades in a straight line with distance and takes its volume byte linearly, not as in the original
 - [SOUND-MARKERS-SILENT-48](SOUND-MARKERS-SILENT-48.md): The original's sound markers are placed but silent: 2,163 in Morrowind (187 outdoors in 78 cells, 1,976 in 434 rooms), water under the Khuul pier, creaking under bridges and boats
+- [SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72](SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72.md): Casting Spark plays the Destruction school's cast, bolt and explosion sounds instead of the shock effect's own sounds
 - [STEP-CUTS-BODY-CHANNEL-SOUNDS-70](STEP-CUTS-BODY-CHANNEL-SOUNDS-70.md): A footstep cuts the other sounds on the same actor's body channel: the player's steps (when switched on) end a load door's opening or closing sound, and an NPC's or creature's steps end its own landing or drowning sound
 - [TOMB-MUSIC-OVER-AMBIENT-60](TOMB-MUSIC-OVER-AMBIENT-60.md): Ancestral tombs play the exploration music over the tomb ambience
 - [UNDERWATER-SOUND-SILENT-70](UNDERWATER-SOUND-SILENT-70.md): No underwater sound plays while the player is under water

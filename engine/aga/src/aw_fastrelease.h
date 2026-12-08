@@ -21,5 +21,8 @@ int AW_FastReleaseRegister (const char *name, aw_fast_release_t fn);
 /* WHY names the caller on the console lines. Returns the bytes the releasers gave back. */
 unsigned long AW_FastReleaseAll (const char *why);
 int AW_FastReleasers (void);
+/* exec's largest free Fast RAM block in bytes (0 on the host): for a line that says what a grant could ask for
+ * (r_alias.c R_AliasPoseGrant, ACTOR-POSED-VERTS-16BIT-72) */
+unsigned long AW_FastLargest (void);
 
 #endif

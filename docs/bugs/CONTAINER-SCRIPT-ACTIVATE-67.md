@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Open, since 17 November 2026, in v0.0.66 |
 | Last checked | 29 November 2026 03:15 UTC, in v0.0.70-dev3, a report |
-| Status reason | Fixed in source in v0.0.70-dev4 (c1be1539), 29 November 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213), 29 November 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | 35 containers whose script reads OnActivate: 26 Stalhrim deposits of Raven Rock (colonystalhrim), two summoning chests, a cursed chest, Nuncius' stash and closet, a colony chest, the Wind bag, Hircine's and the totem chest; engine aw_inventory.c placed_use |
@@ -47,6 +47,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev7 (e5905aea) | 2026-11-22 | gate 12542 | A container and a dead body whose script reads OnActivate give their use to the script, and the script's Activate opens the container or searches the body; kept by host tests, not yet checked in play. |
 | fixed in source | a gated commit | v0.0.70-dev4 (c1be1539) | 2026-11-29 | gate 14180 | A script's Activate on an expansion container or item finds it under either form of its reference number, so the Bloodmoon containers whose script takes the use (the Stalhrim deposits, Nuncius' desk and closet, the colony chest, the Greedy Man's Bag, Hircine's and the totem chest) open when the script says; kept by host tests, not yet checked in play. |
+| shipped | the v0.0.70-dev4 snapshot build | v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213) | 2026-11-29 11:35 +0200 | the delivered build's commit 2937213cd holds the fix commits e5905aea, c1be1539 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -66,6 +67,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-22 12:16 +0200: seen again in v0.0.68-dev6: Still so in the source of v0.0.68-dev6 (read from the source, not yet proven in play).
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev4 (c1be1539); gate 14180: A script's Activate on an expansion container or item finds it under either form of its reference number, so the Bloodmoon containers whose script takes the use (the Stalhrim deposits, Nuncius' desk and closet, the colony chest, the Greedy ...
 - 2026-11-29 05:15 +0200: seen again in v0.0.70-dev3: Still so in the source of v0.0.70-dev3 for the expansion: a Bloodmoon container hands its use to its script, yet the script's own opening of it does nothing (a Stalhrim deposit stays shut with the pick in hand), as the opening looks the ...
+- 2026-11-29 11:35 +0200: shipped: the v0.0.70-dev4 snapshot build, v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213); the delivered build's commit 2937213cd holds the fix commits e5905aea, c1be1539 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -252,6 +254,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - DROP-ROOM-BRUSH-ENTITY-59 (no report page): Dropping an item in a converted room is refused: Item path or footprint obstructed
 - [DROP-STACK-ONE-ROW-PER-UNIT-59](DROP-STACK-ONE-ROW-PER-UNIT-59.md): Dropping a stack drops one piece per key press, each its own ground item, so the map's ground item limit (32) fills with single coins
 - [DROPPED-LIGHT-NO-EFFECTS-61](DROPPED-LIGHT-NO-EFFECTS-61.md): A carriable light that is dropped shows no flame and gives no light where it lies
+- [DRUM-WAIT-UNSTUCK-REPEATED-72](DRUM-WAIT-UNSTUCK-REPEATED-72.md): In Akulakhan's Chamber the player standing inside the exit drum is moved out of a solid twelve times in about 17 seconds as its inner doors turn back
 - [ENCUMBRANCE-INCOMPLETE-61](ENCUMBRANCE-INCOMPLETE-61.md): Carry weight is only half there: no burden shown, no message over the limit, Burden and Feather do nothing, and the kinds of item are capped
 - [ENDGAME-CHAMBER-COLLAPSE-63](ENDGAME-CHAMBER-COLLAPSE-63.md): The ending in the Heart Chamber cannot play: the heart cannot play its death animation and the chamber's collapse is not animated
 - [ENEMY-HEALTH-BAR-62](ENEMY-HEALTH-BAR-62.md): In a fight with a cliff racer the HUD shows no enemy health bar
@@ -288,6 +291,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ITEM-AIM-UNDER-OTHERS-69](ITEM-AIM-UNDER-OTHERS-69.md): The Iron Dagger on the Census and Excise Office table is hard to aim at: the items around and over it take the aim
 - [ITEM-NAMELESS-NO-NAME-SHOWN-69](ITEM-NAMELESS-NO-NAME-SHOWN-69.md): A takeable item whose record has no name shows an empty title when aimed at and gives no notice when taken, where OpenMW shows its record id
 - [ITEM-NAMELESS-NOT-TAKEN-69](ITEM-NAMELESS-NOT-TAKEN-69.md): Takeable items whose record has no name (the burned-out torches of the Temple Sewers West in Old Mournhold) cannot be aimed at or taken
+- [ITEM-SCRIPT-RUNS-TWICE-72](ITEM-SCRIPT-RUNS-TWICE-72.md): With Wraithguard worn, Keening can hurt the player after an area change: the worn item's script also runs a second time without its worn state
 - [ITEM-SPELL-CASTING-NO-DROP-72](ITEM-SPELL-CASTING-NO-DROP-72.md): The item "FOR SPELL CASTING" cannot be dropped from the inventory
 - JOURNAL-BOOK-32-QUESTS-59 (no report page): The journal book lists only the quests of the old 32-slot table, although every quest's stage is now kept
 - [JOURNAL-LOWER-INDEX-ENTRY-64](JOURNAL-LOWER-INDEX-ENTRY-64.md): A Journal command at or below the quest index adds no entry, no finished or restart mark and no notice
@@ -296,6 +300,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [LOADED-ITEMS-NOT-WEIGHED-61](LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load
 - [LOCKED-CONTAINERS-NEVER-OPEN-67](LOCKED-CONTAINERS-NEVER-OPEN-67.md): Locked containers never open: no key, lockpick or Open spell works on them
 - [MAGIC-SHELL-ORB-NOT-EGG-67](MAGIC-SHELL-ORB-NOT-EGG-67.md): A spell effect on the player shows the dotted orb instead of the upright egg-shaped shell, and it does not draw properly in first person
+- [MAGIC-SWIFT-SWIM-NO-EFFECT-72](MAGIC-SWIFT-SWIM-NO-EFFECT-72.md): Swift Swim lands on the player but the swim speed stays the same
 - [MAP-CHANGE-TOLD-BY-MODEL-SLOT-68](MAP-CHANGE-TOLD-BY-MODEL-SLOT-68.md): After a map change in a long session, the scripted animations, the animation pickers and the Halloween scene's model names can keep the last map's state, because they tell a new map only by its world model's slot
 - [MAP-MENU-BLOCKED-COURTYARD-65](MAP-MENU-BLOCKED-COURTYARD-65.md): In the opening the courtyard announces the map, but the map key stays blocked until the opening ends
 - [MAP-PLACES-SHOWN-UNVISITED-67](MAP-PLACES-SHOWN-UNVISITED-67.md): The map shows places the player has never visited (Pelagiad, the Moonmoth Legion fort)
@@ -458,6 +463,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SETPOS-MOVER-NO-ENTITY-68](SETPOS-MOVER-NO-ENTITY-68.md): SetPos does nothing on a scripted object drawn as a room placement without its own entity: the floating crates of Old Mournhold, Forgotten Sewer stay on the floor when the water rises
 - [SKILL-BOOKS-MISSING-62](SKILL-BOOKS-MISSING-62.md): Reading a skill book does not raise its skill: the original raises it by one on the first read
 - [SKILL-RAISE-NOT-SEEN-62](SKILL-RAISE-NOT-SEEN-62.md): In a playtest of v0.0.61 no skill was ever seen to rise: no skill-increased line and no sound in normal play
+- [SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72](SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72.md): With fights switched off for debugging, a creature hit by a damage spell strong enough to kill it stays standing
 - [SPELL-EFFECTS-TABLE-CUT-64](SPELL-EFFECTS-TABLE-CUT-64.md): Game spells cast nothing: the actor table read only the first 32 sections of the compiled scripts file
 - [STEAL-WITNESS-NO-ATTACK-69](STEAL-WITNESS-NO-ATTACK-69.md): NPCs who see the player steal shout but often do not turn hostile; the reaction differs from NPC to NPC and does not follow the original crime rule
 - [STEAL-WITNESSED-NO-CRIME-60](STEAL-WITNESSED-NO-CRIME-60.md): Taking an owned item in full view of its owner or other people has no consequence

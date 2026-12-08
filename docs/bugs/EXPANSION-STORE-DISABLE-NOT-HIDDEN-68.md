@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 23 November 2026, in v0.0.68-dev8, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev8 (3 releases); the last look: first noticed, 23 November 2026. Its last fix step: fixed in source, v0.0.68-dev8 (4974f47a), 23 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev8 (3 releases); the last look: first noticed, 23 November 2026. Its last fix step: shipped, v0.0.68-dev9 (32bffc952, build 2026_11_23_v0.0.68-dev9_full-v0.0.68-dev9_32bffc9), 23 November 2026. |
 | Filed | By a build check, on 23 November 2026, time not recorded, in v0.0.68-dev11 |
 | Closed | Not closed |
 | Where | the image step's effect links (the hide rows of the outdoor placements a script can switch off) for the stores of frames of Solstheim and Mournhold; the engine's hide by reference |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev8 (4974f47a) | 2026-11-23 | gate 12841 | The expansions' outdoor pieces a script switches off get their hide rows (matched by the stable reference id) and the engine hides them by either form of the reference; shown in play with the scripts' row form, the gate engine's run pending |
+| shipped | the v0.0.68-dev9 snapshot build | v0.0.68-dev9 (32bffc952, build 2026_11_23_v0.0.68-dev9_full-v0.0.68-dev9_32bffc9) | 2026-11-23 11:50 +0200 | the delivered build's commit 32bffc952 holds the fix commit 4974f47a (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-23: reported in v0.0.68-dev8
 - 2026-11-23: fixed in source: a gated commit, v0.0.68-dev8 (4974f47a); gate 12841: The expansions' outdoor pieces a script switches off get their hide rows (matched by the stable reference id) and the engine hides them by either form of the reference; shown in play with the scripts' row form, the gate engine's run pending
+- 2026-11-23 11:50 +0200: shipped: the v0.0.68-dev9 snapshot build, v0.0.68-dev9 (32bffc952, build 2026_11_23_v0.0.68-dev9_full-v0.0.68-dev9_32bffc9); the delivered build's commit 32bffc952 holds the fix commit 4974f47a (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

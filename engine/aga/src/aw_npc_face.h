@@ -63,5 +63,14 @@ int AW_FaceTransfer(const aw_face_source_t *src, const unsigned char *posed, int
  * through its bones with its offset added before the rounding. Returns the vertices posed again. */
 int AW_FaceApply(const aw_face_t *face, int level, const unsigned char *verts, float rest_scale,
                  const float world[][3][4], const float origin[3], const float step[3], unsigned char *out);
+/* ACTOR-POSED-VERTS-16BIT-72: the same two for a body posed on the 16-bit grid (aw_skel16.h AW_SkelPoseVerts16, the
+ * method aw_pose16 1): POSED and OUT are NV vertices of 4 unsigned shorts (x y z and the normal index's pair, the layout
+ * of aw_trivertx16_t), AW_FACE_WIDE_STEPS of them in one step of the byte grid. The face (aw_face_t, its offsets in the
+ * byte grid's steps) is the same on either grid: one made on one is applied on the other. */
+#define AW_FACE_WIDE_STEPS 257          /* aw_skel16.h AW_POSE16_STEPS */
+int AW_FaceTransfer16(const aw_face_source_t *src, const unsigned short *posed, int nv, const float scale[3],
+                      const float origin[3], const float actor[3], aw_face_t *out);
+int AW_FaceApply16(const aw_face_t *face, int level, const unsigned char *verts, float rest_scale,
+                   const float world[][3][4], const float origin[3], const float step[3], unsigned short *out);
 
 #endif

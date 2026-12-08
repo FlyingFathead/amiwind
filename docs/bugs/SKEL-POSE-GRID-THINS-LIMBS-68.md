@@ -1,12 +1,21 @@
 # SKEL-POSE-GRID-THINS-LIMBS-68: A skeletal model's rest frame is stored on a byte grid spanning every pose, which thins narrow limbs as drawn
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.72-dev5 at 2026-12-05 17:30 +0200: Seen again in v0.0.72-dev5 on the unreduced models as drawn: the cliff racer's grid (0.41, 0.88 and 0.44 units per step) collapses a tail fin's tip in one pose and thins the bottom beak's tip from 0.47 x 0.23 to 0.36 x 0.09 units, while all its joins stay closed in the twelve poses measured; the guar's front feet and a person's head pieces lose a fifth to a third of their depth or width; on a reduced person model, joins closed in the original open by up to 0.29 units.
+- Reported with v0.0.72-dev7 at 2026-12-07 16:14 +0200: Seen again in v0.0.72-dev7 across every measured actor model: each model draws its animated vertices on one grid over all its animation frames (about 0.16 to 0.31 units a step), and every creature, person and resident model has parts less than five grid steps across (fingers, hands, feet, necks, forearms, small head pieces, claws, toes, tails, teeth) that the grid cannot keep at four fifths of their width or depth even unreduced: 1,747 of 2,445 creature parts, 21,518 of 28,701 parts of the person models and 88,526 of 117,771 resident parts, measured between 10 and 90 % of each part length.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 20 November 2026, in v0.0.67 |
-| Last checked | 5 December 2026 15:30 UTC, in v0.0.72-dev5, a report |
-| Status reason | Seen within the last 3 releases: last seen 5 December 2026, in v0.0.72-dev5. |
+| Last checked | 7 December 2026 14:14 UTC, in v0.0.72-dev7, a report |
+| Status reason | Fixed in source in v0.0.72-dev8 (84cb8bea0), 7 December 2026; not in a release yet. |
 | Filed | By someone not recorded, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
 | Closed | Not closed |
 | Where | the skeletal model writer (tools/skeletal_actor.py, the pose box of the rest frame) |
@@ -31,6 +40,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72-dev8 (84cb8bea0) | 2026-12-07 | tests/test_skel_native.py SkelPose16NativeTests, gate 16961 | The engine can pose an animated model's vertices on a grid of 257 steps per byte step in the same box, behind the console setting aw_pose16, off by default; the stored model is unchanged. In a synthetic test a claw 0.12 units across (byte step 0.30 to 0.35), posed in five frames, after the encoding, cut at six places, keeps 0.992 to 0.999 of its width and depth and 0.996 to 1.003 of its section area against the source posed the same way; on the byte grid 0.000 to 2.118. Not yet measured in play; the default follows those measurements. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -38,13 +53,25 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-20 | v0.0.67 | noticed | v0.0.67 | - | - | - | audit | - |
 | 2026-11-21 | v0.0.68-dev3 | filed | - | - | - | - | someone not recorded | - |
 | 2026-12-05 17:30 +0200 | v0.0.72-dev5 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev5 on the unreduced models as drawn: the cliff racer's grid (0.41, 0.88 and 0.44 units per step) collapses a tail fin's tip in one pose and thins the bottom beak's tip from 0.47 x 0.23 to 0.36 x 0.09 units, while ... |
+| 2026-12-07 16:14 +0200 | v0.0.72-dev7 | seen again | 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68 | - | - | - | audit | Seen again in v0.0.72-dev7 across every measured actor model: each model draws its animated vertices on one grid over all its animation frames (about 0.16 to 0.31 units a step), and every creature, person and resident model has parts less ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-20: reported in v0.0.67
 - 2026-12-05 17:30 +0200: seen again in v0.0.72-dev5: Seen again in v0.0.72-dev5 on the unreduced models as drawn: the cliff racer's grid (0.41, 0.88 and 0.44 units per step) collapses a tail fin's tip in one pose and thins the bottom beak's tip from 0.47 x 0.23 to 0.36 x 0.09 units, while ...
+- 2026-12-07: fixed in source: a gated commit, v0.0.72-dev8 (84cb8bea0); tests/test_skel_native.py SkelPose16NativeTests, gate 16961: The engine can pose an animated model's vertices on a grid of 257 steps per byte step in the same box, behind the console setting aw_pose16, off by default; the stored model is unchanged.
+- 2026-12-07 16:14 +0200: seen again in v0.0.72-dev7: Seen again in v0.0.72-dev7 across every measured actor model: each model draws its animated vertices on one grid over all its animation frames (about 0.16 to 0.31 units a step), and every creature, person and resident model has parts less ...
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -185,6 +212,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [FARGOTH-STANDING-NO-LAYOUT-66](FARGOTH-STANDING-NO-LAYOUT-66.md): Fargoth's and the opening Imperial guard's standing models carry no animation layout
 - [FP-TORCH-OUT-OF-HAND-67](FP-TORCH-OUT-OF-HAND-67.md): In first person a held torch floats away from the left hand: a regression, the torch was held in the hand before
 - [GAENOR-ATTACKS-AT-START-67](GAENOR-ATTACKS-AT-START-67.md): Two Gaenors, one of them at level 50, attack a new player in the Temple Courtyard
+- [GUARD-ORDER-DEAD-SPAWNED-TARGET-72](GUARD-ORDER-DEAD-SPAWNED-TARGET-72.md): Guards who helped kill a creature brought in by the debug spawn command start a fight against its body again every second
 - [GUARD-STUCK-FACING-WALL-70](GUARD-STUCK-FACING-WALL-70.md): A guard in Seyda Neen stands stuck facing a house wall by its door
 - [GUARD-WALK-REGRESSION-62](GUARD-WALK-REGRESSION-62.md): The guard at the start turns on the spot on his way to his post beside the door and then stands in the player's route into the Census and Excise Office
 - [GUARDS-FIGHT-EACH-OTHER-65](GUARDS-FIGHT-EACH-OTHER-65.md): Two guards who come after the player in Seyda Neen start fighting each other
@@ -201,6 +229,9 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - INVENTORY-PREVIEW-BAKED-BODY-59 (no report page): Inventory preview draws the race's baked body with its own outfit, not what the player wears
 - [LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71](LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71.md): A levelled creature point that rolled nothing never rolls again, and with the fixed roll numbers the same points stay empty in every game: about half of the wild's levelled creatures are never met
 - [LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72](LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72.md): The cliff racer's confirmed whole model is not protected by a running check, so a change to the creature bake can break it again unnoticed
+- [MAGIC-DISPEL-NO-EFFECT-72](MAGIC-DISPEL-NO-EFFECT-72.md): Dispel lands on its target but takes no spell away
+- [MAGIC-FIGHT-FLEE-EFFECTS-NONE-72](MAGIC-FIGHT-FLEE-EFFECTS-NONE-72.md): Calm, Frenzy, Demoralize, Rally and Turn Undead land on a person or creature and change nothing: a calmed enemy fights on, a frenzied one does not attack
+- [MAGIC-SHIELD-NOT-IN-FLEE-RATING-72](MAGIC-SHIELD-NOT-IN-FLEE-RATING-72.md): A fighter's Shield effect counts in the blows it takes but not in the weapon rating it weighs against fleeing, so a shielded fighter flees sooner than in the original
 - [MERCHANT-ITEM-CAP-58](MERCHANT-ITEM-CAP-58.md): An actor keeps only 12 item changes, so a merchant refuses the thirteenth kind of item sold to it
 - [MOURNHOLD-RESIDENTS-NOT-WALKING-69](MOURNHOLD-RESIDENTS-NOT-WALKING-69.md): Mournhold's district residents with a wander package are not seen walking in the residents' census
 - [MWSCRIPT-INSTANCE-TABLE-FULL-CACHE-OFF-58](MWSCRIPT-INSTANCE-TABLE-FULL-CACHE-OFF-58.md): With the CHIM cache turned off for one start, the game reports its script instance table full and then freezes with a message box up
@@ -215,7 +246,9 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [NPC-CHASE-SINKS-UNDER-WATER-72](NPC-CHASE-SINKS-UNDER-WATER-72.md): A person chasing the player into the sea goes under the surface, about 137 units below a player who walks on the water, and then gives up the chase
 - [NPC-CONVERSATION-FACING-23](NPC-CONVERSATION-FACING-23.md): NPCs do not turn to face the player in conversation
 - [NPC-DAGOTH-BODY-DECIMATION-33](NPC-DAGOTH-BODY-DECIMATION-33.md): Dagoth Ur's body is decimated; his whole model exceeds the alias ceiling
+- [NPC-FACE-POINTS-WOBBLE-IN-IDLE-72](NPC-FACE-POINTS-WOBBLE-IN-IDLE-72.md): During the idle animation the points of a character's face move against each other: the nose appears to slide across the face
 - [NPC-FEMALE-SKELETON-33](NPC-FEMALE-SKELETON-33.md): Female humans are posed on the male skeleton file (base_anim.nif), the original uses base_anim_female.nif
+- [NPC-FLAT-PANEL-BESIDE-HEAD-72](NPC-FLAT-PANEL-BESIDE-HEAD-72.md): A flat dark square panel stands out beside an Imperial woman's ear in the model gallery
 - [NPC-FOLLOW-FLOORS-33](NPC-FOLLOW-FLOORS-33.md): The test companion cannot find stairs to another floor of an interior; it is placed beside the player after 6 seconds
 - [NPC-GREETINGS-LIBRARY-MUTE-48](NPC-GREETINGS-LIBRARY-MUTE-48.md): NPCs placed by the actor library had no greeting, and every NPC said only part of its voice vocabulary
 - [NPC-HAIR-BACK-MISSING-53](NPC-HAIR-BACK-MISSING-53.md): Some Suran dancers have no hair at the back of the head
@@ -290,6 +323,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [SKEL-TABLE-VIVEC-LAYERED-54](SKEL-TABLE-VIVEC-LAYERED-54.md): Vivec's animation table is layered over the whole humanoid base table: 141 groups, 684 KB
 - [SKEL-VERTEX-LIMIT-52](SKEL-VERTEX-LIMIT-52.md): A skeletal actor with the full-detail head (about 3,000 vertices) cannot be read: the skeletal block is read only by the alias stream, which takes at most 2,000 vertices
 - [SOL-COVENTINA-NO-GROUND-CLASS-68](SOL-COVENTINA-NO-GROUND-CLASS-68.md): A Solstheim cell stops converting because one person placed outdoors there has no grounding class yet
+- [SPELL-ABSORPTION-NOT-IN-ENGINE-72](SPELL-ABSORPTION-NOT-IN-ENGINE-72.md): Spell Absorption absorbs nothing: a spell lands in full on a target that carries it, and the target gains no magicka (The Atronach's birth sign included)
 - [SUMMON-SPAWN-FRAME-62](SUMMON-SPAWN-FRAME-62.md): The frame a summoned creature appears in takes about 570 ms: its model files and the actor table are read in that frame
 - [SWEEP-SEYDA-EIGHT-FAIL-59](SWEEP-SEYDA-EIGHT-FAIL-59.md): dbg sweep reports 8 failing entities in Seyda Neen on a v0.0.59-dev3 MiniWind with the placed world items; the Census Office map reported 3 in v0.0.58 sessions
 - [SWIM-BAKED-CLOTHES-60](SWIM-BAKED-CLOTHES-60.md): Swimming in third-person view shows default clothes instead of the player's own

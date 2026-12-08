@@ -64,6 +64,12 @@ static int fake_admit(unsigned reference,const char *stem,const float local[3],c
 }
 static float ray_hit;static int ray_drawn;
 static float fake_ray(int drawn,const float *eye,const float *dir){(void)eye;(void)dir;ray_drawn=drawn;return ray_hit;}
+/* FOCUS-REACH-ITEM-ORIGIN-58: a stand-in for chim_room.c ChimRoom_RayRef (where the view ray enters the quill's drawn
+ * placement box in the room, map units along the ray; -1 a miss) */
+static float room_hit;
+static float fake_room_ray(unsigned reference,const float *eye,const float *dir){
+    (void)eye;(void)dir;return reference==QUILL?room_hit:-1;
+}
 static void placed_table(unsigned reference){
     byte *row=placed_file+8+16;float v[6]={80,0,116,0,90,0};int k;unsigned long bits;
     memset(placed_file,0,sizeof(placed_file));memcpy(placed_file,"AWP1",4);put32(placed_file+4,1);
@@ -684,6 +690,42 @@ int main(void){
     assert(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !taken);
     holder_blocks=0;inner_entity=0;
     stacked=0;ref_edicts=0;view_entity=0;
+    /* FOCUS-REACH-ITEM-ORIGIN-58: the reach (48 map units) is measured to where the view ray meets the item, as OpenMW
+     * measures it to the hit point on the drawn mesh (worldimp.cpp getFocusObject, renderingmanager.cpp
+     * castCameraToViewportRay), not to the item's origin. The room draws the quill with its origin 52 units ahead, on
+     * the crosshair line, past the reach, while the ray enters its drawn placement box 44 units out: it is aimed at 44
+     * and E takes it. Fails on the code before, which refused every row whose origin lay past the reach. */
+    {float d;
+     tables();aw_room_ray=fake_room_ray;
+     put32(focus_file+8+12+8,208);room_hit=44;level(1);     /* game x 208: map 52 */
+     if(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) || strcmp(name,"Quill Pen"))
+         fprintf(stderr,"origin past the reach, near face within it: no focus\n"),assert(0);
+     d=AW_InventoryAimDistance();
+     if(!(d>43.9f && d<44.1f))fprintf(stderr,"origin past the reach: aim distance %g, not 44\n",(double)d),assert(0);
+     assert(AW_InventoryUse() && taken==1 && take_reference==(int)QUILL);
+     /* wholly past the reach (origin 60 out, its near face 54): no focus, nothing taken */
+     put32(focus_file+8+12+8,240);room_hit=54;level(1);
+     assert(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !AW_InventoryUse() && !taken);
+     /* the origin past the reach and the ray missing its box (no hit point): none, as OpenMW */
+     put32(focus_file+8+12+8,208);room_hit=-1;level(1);
+     assert(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !AW_InventoryUse() && !taken);
+     /* the ray meets the box past the origin's projection (53 against 52): the origin rule, past the reach: none */
+     room_hit=53;level(1);
+     assert(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !AW_InventoryUse() && !taken);
+     /* a wall between the eye and the near face (the sight line meets it half way): none */
+     room_hit=44;level(1);sv.num_edicts=3;view_entity=2;view_fraction=.5f;
+     assert(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !AW_InventoryUse() && !taken);
+     view_entity=0;
+     /* within the reach nothing changes (CENSUS-CRAB-PLATE-FOCUS-66): origin 20 out, the box entered at 18: aimed at 18 */
+     put32(focus_file+8+12+8,80);room_hit=18;level(1);
+     d=AW_InventoryAimDistance();
+     if(!(d>17.9f && d<18.1f))fprintf(stderr,"within the reach: aim distance %g, not 18\n",(double)d),assert(0);
+     assert(AW_InventoryUse() && taken==1 && take_reference==(int)QUILL);
+     /* within the reach, the ray missing the box: the origin test as before (20 out) */
+     room_hit=-1;level(1);
+     d=AW_InventoryAimDistance();
+     if(!(d>19.9f && d<20.1f))fprintf(stderr,"within the reach, a miss: aim distance %g, not 20\n",(double)d),assert(0);
+     aw_room_ray=NULL;room_hit=0;}
     /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (OpenMW 0.51 mwworld/class.cpp getWerewolfRefusalAction, asked by each class's
      * own use after the object's script and the Inventory window's flag): in werewolf form E takes no item, reads no
      * book, opens no container and uses no named activator, each refused once with its kind; the script's Activate on

@@ -93,8 +93,23 @@ def _texture(node):
     return ''
 
 
+def colour_keys(block):
+    """The colour keys of a NiParticleSystemController: its NiParticleColorModifier's [(time 0 to 1 of the particle's
+    life, (r, g, b, a))] (the last such modifier of its chain, as tools/ghostfence_effects.py particle_systems reads
+    them), [] when it has none."""
+    keys, modifier, seen = [], getattr(block, 'particle_extra', None), 0
+    while modifier is not None and seen < 64:
+        data = getattr(modifier, 'color_data', None)
+        if type(modifier).__name__ == 'NiParticleColorModifier' and data is not None:
+            keys = [(float(k.time), (float(k.value.r), float(k.value.g), float(k.value.b), float(k.value.a)))
+                    for k in data.data.keys]
+        modifier, seen = getattr(modifier, 'next_modifier', None), seen + 1
+    return keys
+
+
 def mesh_emitters(raw, N, mesh=''):
-    """[{node, kind, texture, size, rise, rate, lifetime}] of every NiParticleSystemController in a NIF."""
+    """[{node, kind, texture, size, rise, rate, lifetime, colours}] of every NiParticleSystemController in a NIF
+    (colours: colour_keys)."""
     data = N.Data()
     try:
         data.read(io.BytesIO(raw))
@@ -113,7 +128,7 @@ def mesh_emitters(raw, N, mesh=''):
         out.append({'node': node, 'kind': kind_of(node, texture, mesh), 'texture': texture,
                     'size': round(max(0.0, float(getattr(block, 'size', 0.0))), 2),
                     'rise': round(max(0.0, speed) * max(0.0, life), 1), 'rate': round(rate, 2),
-                    'lifetime': round(max(0.0, life), 2)})
+                    'lifetime': round(max(0.0, life), 2), 'colours': colour_keys(block)})
     return out
 
 
@@ -229,8 +244,9 @@ def sweep(data_files, jobs=1):
 
 # AWS1 (engine/aga/src/aw_smoke.c): header 'AWS1' <I> rows; rows sorted by cell (x, then y), SMOKE_ROW each:
 # <hh> exterior cell, <3f> emitter position (original units), <H> particle size, <H> rise (speed x lifetime, original
-# units), <B> birth rate x 4 a second (at most 255), <B> lifetime x 20 (seconds), <BBB> colour (the particle
-# texture's mean, alpha weighted), <B> kind (SMOKE_KINDS).
+# units), <B> birth rate x 4 a second (at most 255), <B> lifetime x 20 (seconds), <BBB> colour (emitter_colour: the
+# particle texture's mean times the colour keys' over the life, each alpha weighted; before v0.0.72 the texture's mean
+# alone, which the engine did not read), <B> kind (SMOKE_KINDS).
 SMOKE_MAGIC = b'AWS1'
 SMOKE_ROW = struct.Struct('<hh3fHHBB3BB')
 SMOKE_KINDS = {'smoke': 1, 'steam': 2}
@@ -301,6 +317,41 @@ def texture_colour(files, name):
     return SMOKE_GREY
 
 
+# SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: the colour an emitter's particles show over their life. The original draws a particle
+# as its texture's colour times its colour keys' colour, its texture's alpha times the keys' alpha (OpenMW file
+# components/nifosg/particle.cpp ParticleColorAffector, read, not copied); the chimneys' and the volcanoes' keys start
+# black and opaque and end white and clear, the torches' and the fire pits' stay at 0.3 grey. Texture and age are apart,
+# so the colour seen, weighted by what covers, is the texture's alpha-weighted mean times the keys' alpha-weighted mean.
+KEY_SAMPLES = 64
+
+
+def key_colour(keys, samples=KEY_SAMPLES):
+    """The colour keys' (r, g, b), 0 to 1, over a particle's life, each moment weighted by the keys' alpha at it (linear
+    between keys, as tools/ghostfence_effects.py colour_at); white without keys (the texture's own colour), the plain
+    mean when the keys' alpha is 0 throughout."""
+    from ghostfence_effects import colour_at
+    if not keys:
+        return (1.0, 1.0, 1.0)
+    acc, plain, weight = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], 0.0
+    for i in range(samples):
+        r, g, b, a = colour_at(keys, (i + 0.5) / samples)
+        a = max(0.0, min(1.0, a))
+        for k, v in enumerate((r, g, b)):
+            v = max(0.0, min(1.0, v))
+            acc[k] += v * a
+            plain[k] += v
+        weight += a
+    if weight > 0:
+        return tuple(v / weight for v in acc)
+    return tuple(v / samples for v in plain)
+
+
+def emitter_colour(base, keys):
+    """The (r, g, b) an emitter's puffs are drawn in: its texture's alpha-weighted mean BASE (texture_colour) times its
+    colour keys' (key_colour)."""
+    return tuple(max(0, min(255, int(round(c * f)))) for c, f in zip(base, key_colour(keys)))
+
+
 def _placed_refs(masters, objects):
     """[(model, cell x, cell y, ref)] of every exterior placement whose object has a model."""
     from mwad.audit import cell_data
@@ -330,7 +381,7 @@ def smoke_table(data_files, kinds=('smoke', 'steam')):
     masters, files = _sources(data_files)
     objects, _ = placements(masters)
     N = nif_reader()
-    points, colours = {}, {}
+    points, textures, colours = {}, {}, {}
     rows, by_kind, meshes = [], Counter(), Counter()
     for model, cx, cy, ref in _placed_refs(masters, objects):
         if model not in points:
@@ -343,11 +394,14 @@ def smoke_table(data_files, kinds=('smoke', 'steam')):
         scale = float(ref.get('scale', 1.0))
         for kind, local, e in points[model]:
             p = rotation @ np.array(local) * scale + np.array(ref['position'])
-            if e['texture'] not in colours:
-                colours[e['texture']] = texture_colour(files, e['texture'])
+            if e['texture'] not in textures:
+                textures[e['texture']] = texture_colour(files, e['texture'])
+            look = (e['texture'], tuple(e.get('colours') or ()))
+            if look not in colours:
+                colours[look] = emitter_colour(textures[e['texture']], look[1])
             rows.append((cx, cy, *(float(v) for v in p), min(65535, int(round(e['size'] * scale))),
                          min(65535, int(round(e['rise'] * scale))), min(255, int(round(e['rate'] * 4))),
-                         min(255, int(round(e['lifetime'] * 20))), *colours[e['texture']], SMOKE_KINDS[kind]))
+                         min(255, int(round(e['lifetime'] * 20))), *colours[look], SMOKE_KINDS[kind]))
             by_kind[kind] += 1
             meshes[model.rsplit('/', 1)[-1]] += 1
     if len(rows) > SMOKE_ROWS_MAX:
@@ -355,7 +409,8 @@ def smoke_table(data_files, kinds=('smoke', 'steam')):
     rows.sort(key=lambda r: (r[0], r[1], r[2], r[3], r[4]))
     raw = SMOKE_MAGIC + struct.pack('<I', len(rows)) + b''.join(SMOKE_ROW.pack(*r) for r in rows)
     return raw, {'rows': len(rows), 'by_kind': dict(by_kind), 'meshes': dict(meshes.most_common()),
-                 'textures': {k: list(v) for k, v in sorted(colours.items())}}
+                 'textures': {k: list(v) for k, v in sorted(textures.items())},
+                 'colours': sorted({(t, *rgb) for (t, _), rgb in colours.items()})}
 
 
 # The smoke puff the engine draws (world/smoke.spr, MESH-PARTICLE-EMITTERS: a plain, simple sprite): the

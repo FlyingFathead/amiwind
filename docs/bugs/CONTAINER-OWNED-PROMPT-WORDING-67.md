@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: first noticed, 18 November 2026. Its last fix step: fixed in source, v0.0.67-dev3 (6af03ce3), 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: first noticed, 18 November 2026. Its last fix step: shipped, v0.0.67-dev3 (a375b13f2, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13), 19 November 2026. |
 | Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | the line under the view for an aimed owned container (engine/aga/src/aw_inventory.c container_prompt) and the key line of the container window (aw_cstrip.c) |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev3 (6af03ce3) | 2026-11-18 | gate 11602 | aiming at an owned container says E: Open in red, its window E: Steal in red |
+| shipped | the v0.0.67-dev3 snapshot build | v0.0.67-dev3 (a375b13f2, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 11:45 +0200 | the delivered build's commit a375b13f2 holds the fix commit 6af03ce3 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18: fixed in source: a gated commit, v0.0.67-dev3 (6af03ce3); gate 11602: aiming at an owned container says E: Open in red, its window E: Steal in red
+- 2026-11-19 11:45 +0200: shipped: the v0.0.67-dev3 snapshot build, v0.0.67-dev3 (a375b13f2, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13); the delivered build's commit a375b13f2 holds the fix commit 6af03ce3 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

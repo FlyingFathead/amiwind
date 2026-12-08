@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 6 December 2026, in v0.0.72-dev6 |
-| Last checked | 6 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.72-dev7 (6d65849f), 7 December 2026; not in a release yet. |
+| Status | Fixed, since 7 December 2026, in v0.0.72-dev7 |
+| Last checked | 7 December 2026, in v0.0.72-dev7, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev7 (6d65849f9, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68), 7 December 2026. |
 | Filed | By a worker, on 6 December 2026 at 23:33 UTC, in v0.0.72-dev7 |
-| Closed | Not closed |
+| Closed | By the developer, on 7 December 2026 at 17:25 UTC, in v0.0.72-dev7; the maintainer was not asked; fixed (6d65849) |
 | Where | Vivec, Foreign Quarter Canalworks (the waterfall sheet 406752), and every room whose see-through faces in view pass the engine's per-frame list |
 | Map | `vqi006` (interior, the base game; map file `maps/vqi006.chim`) |
 | Coordinates | local 640 -255 -40; facing N 001, tilt P:23; cell Vivec, Foreign Quarter Canalworks; from a picture's debug HUD |
@@ -16,7 +16,7 @@
 | First noticed | 6 December 2026, in v0.0.72-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev6 (last seen) |
+| Persists in | fixed in v0.0.72-dev7 |
 | Severity | medium: Black panels in place of waterfalls, tapestries and banners in busy rooms |
 | Family | Engine table limits (`engine-limits`) |
 | Feature | Interiors (`interiors`) |
@@ -37,11 +37,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev7 (6d65849f) | 2026-12-07 | gate 16700 | Steam and smoke puffs keep their frames over their whole rise, and a room lists all its see-through faces instead of drawing those past 384 solid black; on the v0.0.72-dev7 line, to be seen in play on its image |
+| confirmed in play | a test session on the delivered build | v0.0.72-dev7 (6d65849f9, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68) | 2026-12-07 | Session v2 at the same eye in the Vivec Foreign Quarter Canalworks: the waterfall sheet 406752 is drawn see-through on the v0.0.72-dev7 image and as a black panel on the v0.0.72-dev6 image | The busy room's see-through faces are all listed, so none is drawn solid |
+| shipped | the v0.0.72-dev7 build | v0.0.72-dev7 (6d65849f9, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68) | 2026-12-07 | the delivered build holds the commit | v0.0.72-dev7 merged v0.0.72-parity5 (6d65849f9, gate 16700) |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-06: reported in v0.0.72-dev6
 - 2026-12-07: fixed in source: a gated commit, v0.0.72-dev7 (6d65849f); gate 16700: Steam and smoke puffs keep their frames over their whole rise, and a room lists all its see-through faces instead of drawing those past 384 solid black; on the v0.0.72-dev7 line, to be seen in play on its image
+- 2026-12-07: confirmed in play: a test session on the delivered build, v0.0.72-dev7 (6d65849f9, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68); Session v2 at the same eye in the Vivec Foreign Quarter Canalworks: the waterfall sheet 406752 is drawn see-through on the v0.0.72-dev7 image and as a black panel on the v0.0.72-dev6 image: The busy room's see-through faces are all listed, so none is drawn solid
+- 2026-12-07: shipped: the v0.0.72-dev7 build, v0.0.72-dev7 (6d65849f9, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68); the delivered build holds the commit: v0.0.72-dev7 merged v0.0.72-parity5 (6d65849f9, gate 16700)
 
 <!-- END GENERATED TIMELINE -->
 

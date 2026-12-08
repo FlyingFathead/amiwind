@@ -291,6 +291,100 @@ class Designs(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+def made_with_variants(extra):
+    """five() as made pairs (design, frames), then EXTRA [(kind, variant, look, frames)] as variants."""
+    designs, frames = five()
+    made = [(dict(d), frames[d['frame0']:d['frame0'] + d['frame_count']]) for d in designs]
+    for kind, variant, look, fr in extra:
+        made.append((dict(made_up(kind, look, 0, 3 if look == 'puffs' else 1, len(fr)), variant=variant, width=45.0,
+                          rise=75.0), fr))
+    return made
+
+
+class Variants(unittest.TestCase):
+    """PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72 (v0.0.72): the particles of models the rooms keep as models (statics, lights,
+    scenery activators) are VARIANTS of a kind, designs of their own after the kinds' own ones. A table with them leaves
+    every byte of the kinds' own designs and frames as before, so the rows without a variant, the outdoor places and
+    DemoWind draw exactly what they drew. Fails on the old builder: no variants, no lay_out, the byte unread."""
+
+    def test_the_kinds_own_designs_and_frames_keep_their_bytes(self):
+        designs, frames = five()
+        before_table, before_sprite = E.efx_bytes(designs, frames)     # the layout before v0.0.72's variants
+        plume = [(40, 20, bytes((3 * i) % 255 for i in range(800)))]
+        steam = frames[8:12]                                              # the steam's own frames: shared, not copied
+        made = made_with_variants([('mist', 1, 'plume', plume), ('steam', 1, 'puffs', steam),
+                                   ('steam', 2, 'puffs', steam)])
+        own, _ = E.lay_out(made[:5])
+        self.assertEqual(E.efx_bytes(own, frames), (before_table, before_sprite))
+        laid, all_frames = E.lay_out(made)
+        self.assertEqual(E.check_table(laid, all_frames), [])
+        table, sprite = E.efx_bytes(laid, all_frames)
+        rows = E.AWX_HEAD.size + 5 * E.AWX_DESIGN.size
+        self.assertEqual(table[E.AWX_HEAD.size:rows], before_table[E.AWX_HEAD.size:])
+        self.assertEqual(sprite[E.IDSP_HEAD.size:len(before_sprite)], before_sprite[E.IDSP_HEAD.size:])
+        self.assertEqual(len(all_frames), len(frames) + 1)                # the steam variants added no frame
+        back, got = E.read_efx_table(table, sprite)
+        self.assertEqual(got[:len(frames)], frames)
+        self.assertEqual([d['variant'] for d in back], [0, 0, 0, 0, 0, 1, 1, 2])
+        self.assertEqual([d['frame0'] for d in back], [0, 4, 8, 12, 16, 17, 8, 8])
+        self.assertEqual(back[6]['frames'], 4)
+        # two kinds' own designs whose frames are alike keep a copy each, as before (only a variant shares)
+        alike = [(d, steam if d['kind'] in ('steam', 'smoke') else fr) for d, fr in made[:5]]
+        laid, fr = E.lay_out(alike)
+        self.assertEqual([d['frame0'] for d in laid], [0, 4, 8, 12, 16])
+        self.assertEqual(len(fr), 17)
+
+    def test_the_variants_are_the_rooms_and_one_a_kind_and_number(self):
+        from chim import room_effects as R
+        self.assertEqual(E.all_designs()[:len(E.DESIGNS)], [(k, 0, m, look) for k, m, look in E.DESIGNS])
+        self.assertEqual(E.all_designs()[len(E.DESIGNS):], list(E.VARIANTS))
+        keys = [(kind, variant) for kind, variant, _, _ in E.VARIANTS]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertTrue(all(1 <= v <= 255 and kind in E.KINDS for kind, v in keys))
+        for kind, variant, model, look in E.VARIANTS:
+            self.assertEqual(E.MODEL_VARIANTS[model], (kind, variant))     # its own model draws it
+            self.assertEqual(E.MODEL_KINDS[model], kind)
+            # a plume is one row at its placement in a room, the puffs one an emitter: the look follows the kind
+            self.assertEqual(look == 'plume', kind in R.PLUMES, model)
+            self.assertIn(look, E.LOOKS)
+        self.assertTrue(set(E.MODEL_VARIANTS.values()) <= set(keys))
+        self.assertEqual(len(E.all_designs()), 15)
+        self.assertLessEqual(len(E.all_designs()), E.AWX_DESIGNS_MAX)
+        for model, (kind, _) in E.MODEL_VARIANTS.items():
+            self.assertEqual(E.kind_of('no effect named', [], model), kind)
+
+    def test_a_variant_twice_or_past_a_byte_is_refused(self):
+        made = made_with_variants([('mist', 1, 'plume', [(4, 4, bytes(16))]), ('mist', 1, 'plume', [(4, 4, bytes(16))])])
+        laid, frames = E.lay_out(made)
+        self.assertIn('two mist designs of variant 1', '; '.join(E.design_problems(laid)))
+        self.assertEqual(E.check_table(laid, frames), [])                  # the engine takes it: the builder refuses
+        laid[6]['variant'] = 256
+        self.assertIn('a mist design of variant 256', '; '.join(E.design_problems(laid)))
+        designs, frames = five()
+        self.assertEqual(E.design_problems(designs), [])
+        designs[1] = dict(designs[1], kind='mist')                         # two kinds' own designs of one kind
+        self.assertIn('two mist designs of variant 0', '; '.join(E.design_problems(designs)))
+        self.assertEqual(E.check_table(designs, frames), [])
+
+    def test_the_engine_draws_a_row_with_its_variants_design(self):
+        self.assertIn('d->variant=r[29];', body('aw_efx_rules.c', 'int AW_EfxParse('))
+        self.assertIn('t->design[i].kind==kind && t->design[i].variant==variant',
+                      body('aw_efx_rules.c', 'int AW_EfxDesignOf('))
+        self.assertIn('return AW_EfxDesignOf(t,kind,0);', body('aw_efx_rules.c', 'int AW_EfxDesignOfKind('))
+        frame = body('aw_efx_world.c', 'static void efx_frame(void)')
+        self.assertIn('AW_EfxDesignOf(efx_table,r->kind,r->variant)', frame)
+        self.assertNotIn('AW_EfxDesignOfKind', frame)
+        rows = body('aw_efx_world.c', 'static void efx_room_rows(model_t *world)')
+        self.assertIn('"%f %f %f %f %f"', rows)                            # a fifth number: the variant, when written
+        self.assertIn('r.variant=efx_variant(n,v);', rows)
+        self.assertIn('return n>=5 && v>=1 && v<256?(int)v:0;', body('aw_efx_world.c', 'static int efx_variant('))
+        self.assertIn('r.variant=row[19];', code('aw_efx_world.c'))
+        # DemoWind draws the kinds' own designs: variant 0, as before
+        demo = code('aw_demowind.c')
+        self.assertIn('AW_EfxDesignOfKind', demo)
+        self.assertNotIn('AW_EfxDesignOf(', demo)
+
+
 def acti(model):
     return {'type': 'ACTI', 'model': model}
 
@@ -412,16 +506,55 @@ class Wiring(unittest.TestCase):
         self.assertIn('    import effect_kinds\n    return effect_kinds.write(args, id1, out)', aga)
 
     def test_the_smoke_keeps_its_puffs(self):
-        # the same puffs as before (tests/aga_efx_test.c compares them with the formula this loop had, bit for bit)
-        update = body('aw_atmos.c', 'static void smoke_update(void)')
-        self.assertIn('t=AW_EfxPuffAge(realtime,s->life,p,SMOKE_PUFFS,best[j]);', update)
-        self.assertIn('frame=AW_EfxPuffFrame(t,4);', update)
-        self.assertIn('scale=1.0f+t*AW_EFX_PUFF_GROW;', update)
-        self.assertIn('at[0]=local[0];at[1]=local[1];at[2]=local[2]+t*s->rise*0.25f;', update)
-        self.assertIn('if(!AW_FxSprite(smoke_model,at,s->size*0.25f*scale,frame))return;', update)
-        self.assertNotIn('(double)(best[j]%7)*0.137', update)              # one rule, in aw_efx_rules.c
+        # the same puffs as before (tests/aga_efx_test.c compares them with the formula this loop had, bit for bit):
+        # the same age, frame, growth, rise and size; since v0.0.72 (SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72) drawn as the
+        # effect kinds' sprites, see-through in the row's colour, instead of opaque temporary sprite entities
+        draw = body('aw_atmos.c', 'static void smoke_draw(void)')
+        self.assertIn('t=AW_EfxPuffAge(realtime,s->life,p,SMOKE_PUFFS,best[j]);', draw)
+        self.assertIn('frame=AW_EfxPuffFrame(t,SMOKE_FRAMES);', draw)
+        self.assertIn('scale=1.0f+t*AW_EFX_PUFF_GROW;', draw)
+        self.assertIn('e->org[0]=local[0];e->org[1]=local[1];e->org[2]=local[2]+t*s->rise*0.25f;', draw)
+        self.assertIn('e->width=s->size*0.25f*scale;e->frame=frame;e->kind=s->faint?AW_EFX_STEAM:AW_EFX_SMOKE;', draw)
+        self.assertIn('e->blend=AW_EfxSeeThrough(s->rgb,AW_EfxPuffLevel(frame,SMOKE_FRAMES,s->faint));', draw)
+        self.assertIn('if(!e->blend){smoke_waits++;continue;}', draw)
+        self.assertIn('AW_EfxDraw(smoke_table,smoke_sprites,n,&v,AW_EfxWorldPixels(),&smoke_counts);', draw)
+        self.assertNotIn('AW_FxSprite', draw)                               # no opaque sprite entity any more
+        self.assertNotIn('smoke_update', code('aw_atmos.c'))
+        self.assertNotIn('(double)(best[j]%7)*0.137', draw)                # one rule, in aw_efx_rules.c
         self.assertIn('u=clock/life+(double)puff/puffs+(double)(seed%7)*0.137;',
                       body('aw_efx_rules.c', 'float AW_EfxPuffAge(double clock,float life,int puff,int puffs,int seed)'))
+
+    def test_the_smoke_rows_colour_and_kind_are_read(self):
+        # SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: the row's colour and kind (tools/particle_emitters.py SMOKE_ROW: <BBB> at 22,
+        # <B> at 25) were never read; a steam row is the faint one
+        from particle_emitters import SMOKE_KINDS, SMOKE_ROW
+        self.assertEqual(SMOKE_ROW.format, '<hh3fHHBB3BB')
+        read = body('aw_atmos.c', 'static void smoke_read_cell(FILE *f,long base,unsigned count,int cx,int cy)')
+        self.assertIn('s->rgb[0]=row[22];s->rgb[1]=row[23];s->rgb[2]=row[24];s->faint=row[25]==SMOKE_STEAM;', read)
+        self.assertIn('#define SMOKE_STEAM %d ' % SMOKE_KINDS['steam'], (SRC / 'aw_atmos.c').read_text(encoding='utf-8'))
+        load = body('aw_atmos.c', 'static int smoke_frames_load(void)')
+        self.assertIn('size=COM_FOpenFile(SMOKE_SPRITE,&f);', load)
+        self.assertIn('smoke_spr=AW_TryMalloc((unsigned long)size);smoke_table=AW_TryMalloc(sizeof(aw_efx_table_t));', load)
+        self.assertIn('if(smoke_state)return smoke_state>0;', load)          # read once a session
+        status = body('aw_atmos.c', 'static void smoke_status(void)\n{')       # not its declaration above atmos_status
+        self.assertIn('%lu waiting for their colour; %lu pixels visited and %lu written a frame', status)
+        self.assertIn('smoke_status();', body('aw_atmos.c', 'static void atmos_status(void)'))
+        world = body('aw_efx_world.c', 'static void efx_frame(void)')
+        self.assertIn('if(ds->look==AW_EFX_PUFFS)m=efx_see_through(ds,efx_sprites+n,m);', world)
+        see = body('aw_efx_world.c', 'const unsigned char *AW_EfxSeeThrough(const unsigned char rgb[3],int level)')
+        self.assertIn('for(k=0;k<3;k++){base=host_basepal[i*3+k];c[k]=base+(rgb[k]-base)*mix/256;}', see)
+        self.assertIn('s->table[lv][i]=(unsigned char)AW_UIColor(c[0],c[1],c[2]);', see)
+        self.assertIn('while(s->built<512 && see_spent<AW_EFX_SEE_STEPS){', see)
+        self.assertIn('if(sees[i].last<realtime && (oldest<0 || sees[i].last<sees[oldest].last))oldest=i;', see)
+        # the storm sprites' see-through levels and their palette search (aw_stormfx.c AW_StormFxColoursStep), the same
+        # numbers: that builder takes only the storms' own colours, so the puffs' colours have this cache of their own
+        storm = (SRC / 'aw_stormfx.h').read_text(encoding='utf-8')
+        efx = (SRC / 'aw_efx.h').read_text(encoding='utf-8')
+        for level in ('66', '33'):
+            value = re.search(r'#define AW_STORMFX_LEVEL_%s (\d+)' % level, storm).group(1)
+            self.assertRegex(efx, r'#define AW_EFX_SEE_%s %s\b' % (level, value))
+        self.assertIn('rgb[k]=base+(target[shade][k]-base)*mix/256;',
+                      body('aw_stormfx.c', 'int AW_StormFxColoursStep(aw_stormfx_colours_t *c,int kind,int steps)'))
 
     def test_demowind_effects_ten_to_fourteen_run_the_games_code(self):
         demo = code('aw_demowind.c')
@@ -500,6 +633,13 @@ class Wiring(unittest.TestCase):
         draw = body('r_part.c', 'void R_DrawParticles (void)')
         self.assertLess(draw.index('r_part_frames++;'), draw.index('aw_efx_draw ();'))
         self.assertLess(draw.index('aw_efx_draw ();'), draw.index('aw_stormfx_draw ();'))
+        # SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: the smoke table's puffs first, with the same view (before, the client frame
+        # put them in as temporary sprite entities)
+        self.assertIn('void (*aw_smoke_draw)(void);', part)
+        self.assertLess(draw.index('r_part_frames++;'), draw.index('aw_smoke_draw ();'))
+        self.assertLess(draw.index('aw_smoke_draw ();'), draw.index('aw_efx_draw ();'))
+        self.assertIn('aw_smoke_draw=smoke_draw;', body('aw_atmos.c', 'void AW_AtmosInit(void)'))
+        self.assertNotIn('smoke', body('aw_atmos.c', 'void AW_AtmosUpdate(void)'))
         atmos = code('aw_atmos.c')
         self.assertIn('AW_EfxWorldInit();', body('aw_atmos.c', 'void AW_AtmosInit(void)'))
         self.assertIn('AW_EfxWorldStatus();', atmos)

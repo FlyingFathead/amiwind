@@ -126,6 +126,9 @@ REASONS = {
     'tools/talk_pack.py:build': UNIFORM,   # one original head NIF each (179 parts, a few hundred vertices; 25 s in all)
     'tools/world_estimate_data.py:scan_meshes': UNIFORM,
     'tools/world_estimate_sample.py:convert_frame': 'a study tool, not a build stage',
+    # the world census's read of every placed model (one file each, its particle emitters parsed only when it names a
+    # particle controller, which the order cannot know before the read; 38 s on six workers on the v0.0.72-dev7 build)
+    'tools/world_parity.py:model_effects': UNIFORM,
     'tools/world_volumes.py:write_partitions': FEW,
     'tools/world_volumes.py:verify_combined': FEW,
 }

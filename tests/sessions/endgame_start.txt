@@ -64,7 +64,7 @@ expect start_y > -3428
 expect start_y < -3300
 shot n1-at-the-door
 
-step 2 the character: level 30, every attribute and skill 100, health, magicka and fatigue full, menus and controls on
+step 2 the character: level 30, every attribute and skill 100 (Strength and Endurance 120 with Sunder in hand), health, magicka and fatigue full, menus and controls on
 probe level player->getlevel
 probe strength player->getstrength
 probe endurance player->getendurance
@@ -77,13 +77,19 @@ probe controls_off aw_mwscript_status call getplayercontrolsdisabled
 probe fight_off aw_mwscript_status call getplayerfightingdisabled
 probe chargen aw_mwscript_status call getglobal CharGenState
 expect level == 30
-expect strength == 100
-expect endurance == 100
+# GetStrength and GetEndurance read the current values: Sunder, now in the right hand (step 4), carries the original's
+# constant effect Fortify Strength 20 and Fortify Endurance 20 (with Fortify Attack 30, Fortify Luck 20 and Drain
+# Fatigue 1; the record sunder, its enchantment; the console prints "Worn Sunder: 5 constant effects"), so a sheet of
+# 100 reads 120 there. On the v0.0.72-dev6 image Sunder stayed in the pack and these read 100.
+expect strength == 120
+expect endurance == 120
 expect blunt == 100
 expect medium == 100
 expect health == 390
 expect magicka == 100
-expect fatigue >= 400
+# Sunder's constant effect also drains fatigue by 1 (Drain Fatigue 1), and the drained point comes back over a few
+# seconds: the v0.0.72-dev7 runs read 400 (start1) and 399.8 (start2) here
+expect fatigue >= 399
 expect controls_off == 0
 expect fight_off == 0
 expect chargen == -1
@@ -123,12 +129,18 @@ probe keening_count player->getitemcount keening
 probe ring_count player->getitemcount moon_and_star
 probe health_potions player->getitemcount p_restore_health_e
 probe levitation player->getitemcount p_levitation_e
+# The tools' scripts: ouch_keening and ouch_sunder write C0_Act_C 10 and 15 (a lower index is not taken), so the
+# journal shows Sunder's; Sunder is worn, so its script runs as the worn item's own instance. The script host's counts
+# (carried runs started, gains past the OnPCAdd queue, SCRIPT-GAINS-PAST-QUEUE-LOST-72) are read for the record only:
+# on the v0.0.72-dev7 image (start2) they read 1 started and 0 gains past the queue, so that run never filled the
+# queue (why not was not checked) and they say nothing fixed about it.
+probe carried aw_mwscript_status
 expect has worn right hand: sunder
 expect has worn left hand: orcish_towershield
 expect has worn wraithguard
 expect has worn orcish_cuirass
 expect wraith_global == 1
-expect tools_journal >= 10
+expect tools_journal >= 15
 expect sunder_count == 1
 expect known CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66 keening_count == 1
 expect ring_count == 1
@@ -139,7 +151,13 @@ shot n2-equipped
 step 5 into the first chamber: the door ahead is used, the Facility Cavern loads, Dagoth Ur's first form stands in it
 walkto 32 -856 20
 face 32 -872 90
-aimed 257763 10
+# The door is a load door: the use key takes it through the frame's focus ("focus the load door", the game's own
+# answer, as endgame_full.txt step 12 reads it), not through the placed row (257763's row point is the door's origin at
+# 16 -872 72, about 22 off the view line at this stand) nor the crosshair's inspect pick (on the v0.0.72-dev7 image it
+# named Dagoth Gilvoth standing behind the player, the eye inside his frame box, while the screen showed the door's
+# "Enter: E"). So the check is the focus line; a stand where the focus is not the door fails here, before E.
+probe door_aim aw_placed aim
+expect has door_aim focus the load door
 key e
 waitfor map 90 ri71c3339d8b
 waitfor screen 60 game

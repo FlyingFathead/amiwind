@@ -1,0 +1,242 @@
+{
+ "about": "The recorded facts of the magic effect table (tools/magic_parity.py, docs/MAGIC_EFFECTS.md \"Every effect\"), by the effect's OpenMW name: tests that prove an effect (file and test name, checked to exist), sightings in play (version, date, what was seen), and parts known missing (each names an open register entry or the OpenMW place the engine lacks). The states are computed from these and from the code, never written here.",
+ "effects": {
+  "WaterBreathing": {
+   "tests": [{"file": "tests/test_breath.py", "test": "test_the_argonian_breathing_is_a_cast_spell_never_always_active"}]
+  },
+  "WaterWalking": {
+   "tests": [{"file": "tests/test_aga_native_source.py", "test": "test_water_walking_holds_the_player_on_the_surface"}],
+   "play": [{"version": "v0.0.72-dev7", "date": "2026-12-07", "seen": "cast swimming at the surface of the sea south of Seyda Neen: it landed for its 60 s, the player rose onto the water and walked about 990 units on it at a steady height; magicka 9 a cast"},
+            {"version": "v0.0.72-dev7", "date": "2026-12-07", "seen": "cast after a dive to about 245 units below the sea's level south of Seyda Neen: refused with the game's message that the effect cannot be cast right now, nothing landed, the 9 magicka paid; cast again at the surface: it landed and the player walked about 400 units on the water at a steady height"}],
+   "gaps": [{"register": "WATER-WALKING-DEEP-CAST-NOT-REFUSED-68", "missing": "the refusal deep under the water has now been seen in play; the entry waits for its closing step"}]
+  },
+  "Shield": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_any_effect_on_any_actor"},
+             {"file": "tests/aga_combat_rules_test.c", "test": "shield in blows ok"}],
+   "gaps": [
+    {"openmw": "apps/openmw/mwclass/npc.cpp getArmorRating", "missing": "a fighter's own Shield does not yet count in the weapon rating it weighs against fleeing (only in the blows it takes)"}
+   ]
+  },
+  "FireShield": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}],
+   "gaps": [{"register": "COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69", "missing": "an attacker who strikes the bearer is not burnt"}]
+  },
+  "LightningShield": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}],
+   "gaps": [{"register": "COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69", "missing": "an attacker who strikes the bearer is not shocked"}]
+  },
+  "FrostShield": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}],
+   "gaps": [{"register": "COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69", "missing": "an attacker who strikes the bearer is not frozen"}]
+  },
+  "Jump": {
+   "tests": [{"file": "tests/test_aga_native_source.py", "test": "test_jump_air_fall_and_levitate_follow_the_original"},
+             {"file": "tests/aga_jump_test.c", "test": "jump terms at Acrobatics 1035"}]
+  },
+  "Levitate": {
+   "tests": [
+    {"file": "tests/test_aga_native_source.py", "test": "test_jump_air_fall_and_levitate_follow_the_original"},
+    {"file": "tests/test_mwscript.py", "test": "test_any_effect_on_any_actor"}
+   ],
+   "play": [{"version": "v0.0.72-dev7", "date": "2026-12-07", "seen": "a cast of Levitate (10 for 30 s) in Seyda Neen: the player rose about 540 units looking up, flew about 590 units along the view in 3 s, held the height with no input (the same height read 4 s apart), sank looking down, and fell when it ended, from about 315 units with no damage; magicka 45 a cast"}]
+  },
+  "FireDamage": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_any_effect_on_any_actor"}]
+  },
+  "FrostDamage": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_any_effect_on_any_actor"}]
+  },
+  "DrainAttribute": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_any_effect_on_any_actor"}]
+  },
+  "DrainMagicka": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_fortify_drain_damage_restore_and_the_save"}]
+  },
+  "DamageAttribute": {
+   "gaps": [{"register": "COMBAT-ACTOR-EFFECTS-NOT-IN-BLOWS-69", "missing": "on another character it does not count in the blows that character deals and takes"}]
+  },
+  "DamageHealth": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_fortify_drain_damage_restore_and_the_save"}]
+  },
+  "DamageSkill": {
+   "gaps": [{"register": "COMBAT-ACTOR-EFFECTS-NOT-IN-BLOWS-69", "missing": "on another character it does not count in the blows that character deals and takes"}]
+  },
+  "WeaknessToFire": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
+  },
+  "WeaknessToFrost": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
+  },
+  "WeaknessToShock": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
+  },
+  "WeaknessToMagicka": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
+  },
+  "WeaknessToCommonDisease": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
+  },
+  "WeaknessToPoison": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
+  },
+  "WeaknessToNormalWeapons": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_weapon_resistance_magnitudes"}],
+   "gaps": [{"register": "ACTOR-WEAPON-ALWAYS-ORDINARY-69", "missing": "another character's weapon always counts as an ordinary weapon against it"}]
+  },
+  "Light": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_any_effect_on_any_actor"}]
+  },
+  "Charm": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_a_charm_on_the_speaker_counts_while_it_lasts_and_is_never_made_its_own"},
+             {"file": "tests/aga_dial_rules_test.c", "test": "Charm's magnitude added last"}]
+  },
+  "CalmHumanoid": {
+   "tests": [{"file": "tests/aga_combat_rules_test.c", "test": "fight and flee effects ok"}]
+  },
+  "CalmCreature": {
+   "tests": [{"file": "tests/aga_combat_rules_test.c", "test": "fight and flee effects ok"}]
+  },
+  "FrenzyHumanoid": {
+   "tests": [{"file": "tests/aga_combat_rules_test.c", "test": "fight and flee effects ok"}]
+  },
+  "FrenzyCreature": {
+   "tests": [{"file": "tests/aga_combat_rules_test.c", "test": "fight and flee effects ok"}]
+  },
+  "DemoralizeHumanoid": {
+   "tests": [{"file": "tests/aga_combat_rules_test.c", "test": "fight and flee effects ok"}]
+  },
+  "DemoralizeCreature": {
+   "tests": [{"file": "tests/aga_combat_rules_test.c", "test": "fight and flee effects ok"}]
+  },
+  "RallyHumanoid": {
+   "tests": [{"file": "tests/aga_combat_rules_test.c", "test": "fight and flee effects ok"}]
+  },
+  "RallyCreature": {
+   "tests": [{"file": "tests/aga_combat_rules_test.c", "test": "fight and flee effects ok"}]
+  },
+  "TurnUndead": {
+   "tests": [{"file": "tests/aga_combat_rules_test.c", "test": "fight and flee effects ok"}]
+  },
+  "Paralyze": {
+   "tests": [{"file": "tests/test_combat_thinkcap.py", "test": "test_what_a_blow_reads_is_read_before_the_blows"}]
+  },
+  "CureCommonDisease": {
+   "tests": [
+    {"file": "tests/test_script_cast.py", "test": "test_the_cures_of_a_cast"},
+    {"file": "tests/test_spell_store.py", "test": "test_cures_undo_what_the_disease_did"}
+   ]
+  },
+  "CureBlightDisease": {
+   "tests": [
+    {"file": "tests/test_script_cast.py", "test": "test_the_cures_of_a_cast"},
+    {"file": "tests/test_spell_store.py", "test": "test_corprus_saved_cure_and_removal"}
+   ]
+  },
+  "CurePoison": {
+   "tests": [{"file": "tests/test_script_cast.py", "test": "test_the_cures_of_a_cast"}]
+  },
+  "CureParalyzation": {
+   "tests": [{"file": "tests/test_script_cast.py", "test": "test_the_cures_of_a_cast"}]
+  },
+  "RemoveCurse": {
+   "tests": [{"file": "tests/test_script_cast.py", "test": "test_the_cures_of_a_cast"}]
+  },
+  "RestoreHealth": {
+   "tests": [
+    {"file": "tests/test_mwscript.py", "test": "test_fortify_drain_damage_restore_and_the_save"},
+    {"file": "tests/test_spell_store.py", "test": "test_ability_regeneration_each_second"}
+   ],
+   "play": [{"version": "v0.0.72-dev7", "date": "2026-12-07", "seen": "Hearth Heal cast with the health lowered from 40 to 20: back to 40 and not above; magicka 13 a cast"}]
+  },
+  "FortifyAttribute": {
+   "tests": [
+    {"file": "tests/test_mwscript.py", "test": "test_fortify_drain_damage_restore_and_the_save"},
+    {"file": "tests/test_mwscript.py", "test": "test_weapon_resistance_magnitudes"}
+   ],
+   "gaps": [
+    {"register": "PLAYER-FORTIFY-END-AS-DAMAGE-61", "missing": "when it ends on the player, the character sheet keeps the drop as damage"},
+    {"register": "COMBAT-ACTOR-EFFECTS-NOT-IN-BLOWS-69", "missing": "on another character it does not count in the blows that character deals and takes"}
+   ]
+  },
+  "FortifyHealth": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_fortify_drain_damage_restore_and_the_save"}]
+  },
+  "FortifySkill": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_weapon_resistance_magnitudes"}],
+   "play": [{"version": "v0.0.72-dev7", "date": "2026-12-07", "seen": "the Scroll of Icarian Flight read on the console: Acrobatics 35 to 1035 for 7 s and back to 35; a standing jump with it climbs to about 45,000 units and the landing kills, a running jump carries about 96,500 units"},
+            {"version": "v0.0.72-dev7", "date": "2026-12-07", "seen": "a cast of Fortify Alteration (10 for 60 s): Alteration read 100, then 110 with 57 s left; magicka 30 a cast"}],
+   "gaps": [{"register": "COMBAT-ACTOR-EFFECTS-NOT-IN-BLOWS-69", "missing": "on another character it does not count in the blows that character deals and takes"}]
+  },
+  "FortifyMaximumMagicka": {
+   "gaps": [{"openmw": "apps/openmw/mwmechanics/creaturestats.cpp recalculateMagicka", "missing": "only the race's and the birthsign's own count, set when the character is made; from an item, a potion or a scroll it does not raise the most magicka"}]
+  },
+  "AbsorbAttribute": {
+   "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "the caster does not gain what the target loses"}]
+  },
+  "AbsorbHealth": {
+   "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "the caster does not gain what the target loses"}]
+  },
+  "AbsorbMagicka": {
+   "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "the caster does not gain what the target loses"}]
+  },
+  "AbsorbFatigue": {
+   "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "the caster does not gain what the target loses"}]
+  },
+  "AbsorbSkill": {
+   "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "the caster does not gain what the target loses"}]
+  },
+  "ResistFire": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
+  },
+  "ResistFrost": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
+  },
+  "ResistShock": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
+  },
+  "ResistMagicka": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
+  },
+  "ResistCommonDisease": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
+  },
+  "ResistPoison": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
+  },
+  "ResistNormalWeapons": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_weapon_resistance_magnitudes"}],
+   "gaps": [{"register": "ACTOR-WEAPON-ALWAYS-ORDINARY-69", "missing": "another character's weapon always counts as an ordinary weapon against it"}]
+  },
+  "ResistParalysis": {
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
+  },
+  "SummonScamp": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonClannfear": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonDaedroth": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonDremora": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonAncestralGhost": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonSkeletalMinion": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonBonewalker": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonGreaterBonewalker": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonBonelord": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonWingedTwilight": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonHunger": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonGoldenSaint": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonFlameAtronach": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonFrostAtronach": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonStormAtronach": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonCenturionSphere": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonFabricant": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonWolf": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonBear": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonBonewolf": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonCreature04": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "SummonCreature05": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}], "gaps": [{"register": "COMBAT-SUMMON-ALLY-62", "missing": "the creature follows the player but does not fight the player's foes"}]},
+  "Corprus": {
+   "tests": [{"file": "tests/test_spell_store.py", "test": "test_corprus_worsens_a_game_day_at_a_time"}]
+  },
+  "SunDamage": {
+   "tests": [{"file": "tests/test_spell_store.py", "test": "test_vampire_sun_damage_hurts_by_the_share"}]
+  }
+ }
+}

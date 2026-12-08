@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 29 November 2026, in v0.0.70-dev4 |
 | Last checked | 29 November 2026, in v0.0.70-dev4, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.70-dev5 (28778c21), 29 November 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.70-dev5 (5b6f02c9e, build 2026_11_29_v0.0.70-dev5_full-v0.0.70-dev5_5b6f02c), 29 November 2026; not confirmed in play yet. |
 | Filed | By someone not recorded, on 29 November 2026, time not recorded, in v0.0.70-dev5 |
 | Closed | Not closed |
 | Where | Everywhere: the player walking with his footsteps on (load doors, landings, water), every NPC and creature that walks (its landing and drowning) |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev5 (28778c21) | 2026-11-29 | gate 14321 | Every actor's footsteps (the player's, the NPCs', the creatures') play on a feet channel of their own (7): a step no longer cuts a load door's closing sound, a landing or the drowning of the same actor; the player's steps look at the water only when a step is due |
+| shipped | the v0.0.70-dev5 snapshot build | v0.0.70-dev5 (5b6f02c9e, build 2026_11_29_v0.0.70-dev5_full-v0.0.70-dev5_5b6f02c) | 2026-11-29 17:42 +0200 | the delivered build's commit 5b6f02c9e holds the fix commit 28778c21 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-29: reported in v0.0.70-dev4
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev5 (28778c21); gate 14321: Every actor's footsteps (the player's, the NPCs', the creatures') play on a feet channel of their own (7): a step no longer cuts a load door's closing sound, a landing or the drowning of the same actor; the player's steps look at the water ...
+- 2026-11-29 17:42 +0200: shipped: the v0.0.70-dev5 snapshot build, v0.0.70-dev5 (5b6f02c9e, build 2026_11_29_v0.0.70-dev5_full-v0.0.70-dev5_5b6f02c); the delivered build's commit 5b6f02c9e holds the fix commit 28778c21 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -106,6 +108,7 @@ Family: Music and sound (`audio`). The mixer must stay fed through loads and sce
 - [REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70](REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70.md): The region's random sounds stay silent in the region the game starts in until the player leaves it and comes back
 - [SCRIPT-SOUND3D-FALLOFF-LINEAR-70](SCRIPT-SOUND3D-FALLOFF-LINEAR-70.md): A script's one-shot sound at an object fades in a straight line with distance and takes its volume byte linearly, not as in the original
 - [SOUND-MARKERS-SILENT-48](SOUND-MARKERS-SILENT-48.md): The original's sound markers are placed but silent: 2,163 in Morrowind (187 outdoors in 78 cells, 1,976 in 434 rooms), water under the Khuul pier, creaking under bridges and boats
+- [SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72](SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72.md): Casting Spark plays the Destruction school's cast, bolt and explosion sounds instead of the shock effect's own sounds
 - [TOMB-MUSIC-OVER-AMBIENT-60](TOMB-MUSIC-OVER-AMBIENT-60.md): Ancestral tombs play the exploration music over the tomb ambience
 - [UNDERWATER-SOUND-SILENT-70](UNDERWATER-SOUND-SILENT-70.md): No underwater sound plays while the player is under water
 - [WEATHER-SOUNDS-MISSING-68](WEATHER-SOUNDS-MISSING-68.md): The weathers have no sounds: no rain, thunderstorm, ash storm, blight storm or blizzard sound plays

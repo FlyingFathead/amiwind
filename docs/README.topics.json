@@ -161,7 +161,9 @@
         "LIGHT_SOURCES.md",
         "PALETTE_PER_AREA.md",
         "TORCH.md",
-        "TORCH_PARTICLES.md"
+        "TORCH_PARTICLES.md",
+        "WORLD_EFFECTS.md",
+        "world-effects.json"
       ]
     },
     {
@@ -194,6 +196,7 @@
         "MECHANICS_PARITY.md",
         "RESTING.md",
         "MAGIC_EFFECTS.md",
+        "magic-parity.json",
         "ALCHEMY.md",
         "INVENTORY.md",
         "HUNTER_STUDY.md",

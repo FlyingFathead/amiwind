@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.33-dev at 2026-10-09 (time not recorded): first found: stage fingerprints counted every module any imported module could import
 - Reported with v0.0.46-dev1 at 2026-10-20 14:48 +0300: v0.0.46-dev1: NPC gallery (3,551 models, 36 min) rebuilt; its key hashes the converter whole reachable source, collision code included
@@ -13,18 +13,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 9 October 2026, in v0.0.33-dev |
-| Last checked | 5 December 2026, in v0.0.72-dev5, a test, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.54 (00023b2, build 2026_10_28_v0.0.54_full-final-try2_00023b2), 5 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 7 December 2026, in v0.0.72-dev7 |
+| Last checked | 7 December 2026, in v0.0.72-dev5, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.72-dev5 line (07affb6a6, gate 16142), 7 December 2026. |
 | Filed | By the developer, on 9 October 2026, time not recorded, in v0.0.33 |
-| Closed | Not closed |
+| Closed | By a worker, on 7 December 2026 at 19:00 UTC, in v0.0.72-dev7; the maintainer was not asked; fixed (07affb6, gate 3435) |
 | Where | Stage fingerprints (tools/build_cache.py SourceIndex.closure and the folder rule for data files) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.33-dev, v0.0.46-dev1 (last seen) |
+| Persists in | fixed in v0.0.54 |
 | Severity | low: Development builds with --reuse-from rebuild stages whose code did not change (media pulled 157 modules and 569 data files, music and docs edits included). |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -42,6 +42,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.46 (658dec94f, 9051abca7) | 2026-12-05 | gate 3435 passed on 4f4e070, which holds both | The CHIM unit keys and the gallery's model key count only the code the conversion reaches, so unrelated edits no longer rebuild them. |
 | shipped | a numbered build | v0.0.54 (00023b2, build 2026_10_28_v0.0.54_full-final-try2_00023b2) | 2026-12-05 | the fix commits 658dec94f and 9051abca7 are ancestors of the delivered v0.0.54 build head 00023b2 (git merge-base --is-ancestor, checked 2026-12-05); the earliest delivered build found (build records before v0.0.54 were not checked) | The delivered v0.0.54 build holds the fix. |
 | confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_build_cache.py::FingerprintTests.test_unrelated_code_does_not_count and tests/test_code_key.py (12 tests) passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fixes 658dec94f and 9051abca7 | A builder fault: the tests check that code a stage or unit never reaches is not an input of its key; the game is not involved, so no play check applies. |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-07 | closing record: the test confirmation of 2026-12-05 (tests/test_build_cache.py fingerprint test and tests/test_code_key.py, gate 16142) read against the whole entry | the tests cover both halves of the entry, stage fingerprints and the unit and gallery keys: code a stage or unit never reaches is not an input of its key; nothing of the entry is left open |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -51,6 +52,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-09 | v0.0.33-dev | noticed | - | - | - | - | developer | - |
 | 2026-10-09 | v0.0.33-dev | seen again | - | - | - | - | - | first found: stage fingerprints counted every module any imported module could import |
 | 2026-10-20 14:48 +0300 | v0.0.46-dev1 | seen again | - | - | - | - | - | v0.0.46-dev1: NPC gallery (3,551 models, 36 min) rebuilt; its key hashes the converter whole reachable source, collision code included |
+| 2026-12-07T19:00Z | v0.0.72-dev7 | fixed | 07affb6 | - | - | - | a worker | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -61,6 +63,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-05: fixed in source: a gated commit, v0.0.46 (658dec94f, 9051abca7); gate 3435 passed on 4f4e070, which holds both: The CHIM unit keys and the gallery's model key count only the code the conversion reaches, so unrelated edits no longer rebuild them.
 - 2026-12-05: shipped: a numbered build, v0.0.54 (00023b2, build 2026_10_28_v0.0.54_full-final-try2_00023b2); the fix commits 658dec94f and 9051abca7 are ancestors of the delivered v0.0.54 build head 00023b2 (git merge-base --is-ancestor, checked 2026-12-05); the earliest delivered build found (build records before v0.0.54 were not checked): The delivered v0.0.54 build holds the fix.
 - 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_build_cache.py::FingerprintTests.test_unrelated_code_does_not_count and tests/test_code_key.py (12 tests) passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fixes 658dec94f and 9051abca7: A builder fault: the tests check that code a stage or unit never reaches is not an input of its key; the game is not involved, so no play check applies.
+- 2026-12-07: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); closing record: the test confirmation of 2026-12-05 (tests/test_build_cache.py fingerprint test and tests/test_code_key.py, gate 16142) read against the whole entry: the tests cover both halves of the entry, stage fingerprints and the unit and gallery keys: code a stage or unit never reaches is not an input of its key; nothing of the entry is left open
 
 <!-- END GENERATED TIMELINE -->
 
@@ -69,7 +72,7 @@ _Last updated with AmiWind v0.0.46 (20 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 9 October 2026](#status-9-october-2026)
 - [Symptom](#symptom)

@@ -18,6 +18,8 @@
 #include "aw_mappath.h"
 #include "aw_tryalloc.h"
 #include "aw_skel.h"         /* the talk pack's renderer hooks take a skeletal block (NPC-TALK-MOUTH-STILL-69) */
+#include "aw_skel16.h"       /* and the 16-bit posed frame (ACTOR-POSED-VERTS-16BIT-72) */
+#include "aw_rigidhead.h"    /* and the rigid head's moves (NPC-FACE-POINTS-WOBBLE-IN-IDLE-72) */
 #ifdef AMIGA
 #include <proto/dos.h>
 #endif
@@ -408,8 +410,17 @@ void AW_DebugInit(void) {
      extern int (*R_AliasTalkLevel)(const entity_t *);extern int AW_TalkLevelOf(const entity_t *);
      extern int (*R_AliasTalkApply)(const entity_t *,const void *,const aw_skel_block_t *,const float [][3][4],unsigned char *);
      extern int AW_TalkApplyOf(const entity_t *,const void *,const aw_skel_block_t *,const float [][3][4],unsigned char *);
+     /* the same on the 16-bit grid (ACTOR-POSED-VERTS-16BIT-72, aw_pose16 1) */
+     extern int (*R_AliasTalkApply16)(const entity_t *,const void *,const aw_skel_block_t *,const float [][3][4],aw_trivertx16_t *);
+     extern int AW_TalkApplyOf16(const entity_t *,const void *,const aw_skel_block_t *,const float [][3][4],aw_trivertx16_t *);
      Cvar_RegisterVariable(&aw_talk_skeletal);aw_talk_record=talk_record;aw_talk_clock=Sys_FloatTime;
-     aw_speech_talker=AW_TalkTalker;R_AliasTalkLevel=AW_TalkLevelOf;R_AliasTalkApply=AW_TalkApplyOf;}
+     aw_speech_talker=AW_TalkTalker;R_AliasTalkLevel=AW_TalkLevelOf;R_AliasTalkApply=AW_TalkApplyOf;
+     R_AliasTalkApply16=AW_TalkApplyOf16;
+     /* the moves of a speaking mouth or a lent face for the head drawn as one rigid piece (NPC-FACE-POINTS-WOBBLE-IN-IDLE-72,
+      * aw_rigidhead 1) */
+     {extern int (*R_AliasTalkRigid)(const entity_t *,const void *,const aw_skel_block_t *,int,aw_rigid_moves_t *);
+      extern int AW_TalkRigidOf(const entity_t *,const void *,const aw_skel_block_t *,int,aw_rigid_moves_t *);
+      R_AliasTalkRigid=AW_TalkRigidOf;}}
     {extern void (*aw_walkto_move)(usercmd_t *);aw_walkto_move=walkto_move;}
     Cvar_RegisterVariable(&aw_logs_live);Cmd_AddCommand("aw_logs_live_set",logs_live_command);Cmd_AddCommand("aw_savelogs",savelogs_command);Cmd_AddCommand("aw_godmode",godmode_command);
     AW_ResetRegister("god mode across maps",godmode_reset,godmode_digest);

@@ -330,7 +330,13 @@ class Tracker(unittest.TestCase):
         self.assertIn('MWSCRIPT-PLAYBINK-SKIP-FLAG-68', play['register'])
         self.assertEqual(play['checked']['MWSCRIPT-PLAYBINK-SKIP-FLAG-68'],
                          F.fix_mark(register['MWSCRIPT-PLAYBINK-SKIP-FLAG-68']))
-        self.assertTrue(play['checked']['MWSCRIPT-PLAYBINK-SKIP-FLAG-68'].startswith('fixed in source: v0.0.69-dev3'))
+        # the fix went in at v0.0.69-dev3; the row carries the entry's newest step from there on (fixed in source,
+        # then shipped, then confirmed in play), so the test reads the fix's own step from the register instead of
+        # pinning one day's newest step (the register's shipped step for v0.0.69-dev3 made the old pin fail)
+        mark = play['checked']['MWSCRIPT-PLAYBINK-SKIP-FLAG-68']
+        self.assertIn(mark.split(': ', 1)[0], ('fixed in source', 'shipped', 'confirmed in play', 'fixed'), mark)
+        self.assertTrue(any(s.get('stage') == 'fixed in source' and str(s.get('where', '')).startswith('v0.0.69-dev3')
+                            for s in register['MWSCRIPT-PLAYBINK-SKIP-FLAG-68'].get('closure') or []))
         self.assertEqual((play['effect'], play['missing']), ('full', ''))
         # the old behaviour: the row as it was (no entry named) is refused, by the entry's own id
         old = copy.deepcopy(rows)

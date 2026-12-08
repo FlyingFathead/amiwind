@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 6 December 2026, in v0.0.72-dev6 |
-| Last checked | 6 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 6 December 2026, in v0.0.72-dev6. |
+| Last checked | 7 December 2026, in v0.0.72-dev7, in play, the fault not seen (time not recorded) |
+| Status reason | Reported, not seen at the last check: 7 December 2026, in v0.0.72-dev7, in play, the fault not seen (time not recorded). |
 | Filed | By the maintainer, on 6 December 2026, time not recorded, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | every interior with red-tinted placements (207 rooms); meant for Akulakhan's Chamber (map INT 34) only; no HUD in the picture: there is no picture, the reach of a setting found in the engine code and the build's own numbers |
@@ -26,6 +26,23 @@
 | Platform or emulator | all |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed in play | a scripted session | v0.0.72-dev7 (a7fbc6886) | 2026-12-07 | session look1 parts 1 and 5 to 9 on the v0.0.72-dev7 image: dbg palette in the chamber of Akulakhan (INT 34) and on Solstheim; stills c01 to c06 (no torch), d01 to d06 (the torch raised), e01 to e03 (aw_red_tint_floor 0), f01 to f03 (aw_palette_sets 0), g01 to g03 | the tint floor is on in the chamber (flags 1) and off on Solstheim (flags 0); with it off the dark shades of the chamber are less red over the view (mean red 44.0 against 46.6, green 15.5 against 14.8), the lit floor near the player unchanged. A red-lit interior other than the chamber was not visited |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-06: reported in v0.0.72-dev6
+- 2026-12-07: confirmed in play: a scripted session, v0.0.72-dev7 (a7fbc6886); session look1 parts 1 and 5 to 9 on the v0.0.72-dev7 image: dbg palette in the chamber of Akulakhan (INT 34) and on Solstheim; stills c01 to c06 (no torch), d01 to d06 (the torch raised), e01 to e03 (aw_red_tint_floor 0), f01 to f03 (aw_palette_sets 0), g01 to g03: the tint floor is on in the chamber (flags 1) and off on Solstheim (flags 0); with it off the dark shades of the chamber are less red over the view (mean red 44.0 against 46.6, green 15.5 against 14.8), the lit floor near the player ...
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

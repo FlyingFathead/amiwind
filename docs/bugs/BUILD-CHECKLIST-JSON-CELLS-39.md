@@ -138,6 +138,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [CI-HOSTDEPS-30](CI-HOSTDEPS-30.md): Host CI job fails: scenery export needs the NIF reader for non-NIF test data
 - [CI-JOBS-UNNAMED-53](CI-JOBS-UNNAMED-53.md): The six test jobs of the v0.0.53 CI split shipped with no names, and the maintainer was not told the new job list
 - [CI-NEW-BUILDER-RULES-35](CI-NEW-BUILDER-RULES-35.md): Hosted CI failed on v0.0.35: the previous-release check refused the one-commit checkout and the run-name rule refused the Docker check's run name
+- [CI-SCHEDULED-SHARD-ONE-RED-72](CI-SCHEDULED-SHARD-ONE-RED-72.md): A scheduled CI run of the v0.0.72-dev7 snapshot failed the first test shard after nearly eleven minutes, while the push run of the same commit passed every job
 - [CI-SHARD-TOOLS-SETUP-HANG-61](CI-SHARD-TOOLS-SETUP-HANG-61.md): A CI test shard hung in its tools setup step until the 30-minute job timeout cancelled it
 - [CI-SKIPS-UNGUARDED-31](CI-SKIPS-UNGUARDED-31.md): Hosted CI does not fail on skipped tests; JavaScript test coverage unpinned
 - [CI-SOURCE-JOB-TIMEOUT-52](CI-SOURCE-JOB-TIMEOUT-52.md): The GitHub source check of v0.0.52 was cancelled at its 25-minute limit: the source-and-dry-run job outgrew it
@@ -263,6 +264,8 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [TEST-CHIM-BIG-FRAME-TIMEOUT-33](TEST-CHIM-BIG-FRAME-TIMEOUT-33.md): The Balmora-sized CHIM world test times out on a loaded machine
 - [TEST-CHIMPORT-POOL-COPY-REUSE-48](TEST-CHIMPORT-POOL-COPY-REUSE-48.md): test_chimport_pool test_copy_mode_reuses_by_verified_copy fails on the interiors branch head
 - [TEST-COST-ORDER-LOAD-33](TEST-COST-ORDER-LOAD-33.md): The scheduler cost-order test fails on a fully loaded machine (start times compared within a fraction of a second)
+- [TEST-EARLY-READS-TOWN-RACE-72](TEST-EARLY-READS-TOWN-RACE-72.md): A builder test of the actor library's early start fails when the town stage that runs in the build finishes before the reused one
+- [TEST-EARLY-READS-TOWN-RUNS-FLAKY-72](TEST-EARLY-READS-TOWN-RUNS-FLAKY-72.md): The early-reads scheduler test (a town that runs in this build keeps the library waiting) failed once in a gate on a busy machine: the library's step record named early copies of both towns, while the same commit passed the test in the gate before
 - [TEST-ENV-LEAK-HULL-33](TEST-ENV-LEAK-HULL-33.md): A sequential run of the suite fails the CHIM unit fingerprint test: an earlier in-process test leaves AMIWIND_MODEL_HULL set
 - TEST-FACT-ROWS-WAITING-51 (no report page): The register's page test did not know the optional Waiting on and Deferred fact rows: the first bug page with a waiting reason failed the gate
 - [TEST-FIXTURE-GIT-ENV-LEAK-72](TEST-FIXTURE-GIT-ENV-LEAK-72.md): A release test's scratch repository inherits the caller's git environment and can re-initialise the caller's repository

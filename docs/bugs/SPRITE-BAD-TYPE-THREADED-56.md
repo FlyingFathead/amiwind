@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.57-dev2 at 2026-10-30 14:58 +0200: FS-UAE JIT, 32 MB Fast, dev2 image d725e23: crash R_DrawSprite: Bad sprite type 1073750932 just after the Gnisis region load (first-presented), in a settlement sweep; the same teleport passed in the dev2 sweep an hour earlier, so not every time
 - Reported with v0.0.68 at 2026-11-27 00:55 +0200: Seen again on the v0.0.68 release image: right after a teleport the Water Walking cast effect left out its two sprites once, their sprite data not loaded.
+- Reported with v0.0.72-dev7 at 2026-12-07 22:33 +0200: Seen again on v0.0.72-dev7 after a cell change to the coast below Seyda Neen: one chimney smoke puff was skipped because its sprite had not been read yet. The area finished loading normally.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -13,9 +14,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
-| Last checked | 26 November 2026 22:55 UTC, in v0.0.68, a report |
-| Status reason | Not seen or checked since v0.0.68 (3 releases); the last look: a sighting, 26 November 2026. |
+| Status | Open, since 29 October 2026, in v0.0.56-dev1 |
+| Last checked | 7 December 2026 20:33 UTC, in v0.0.72-dev7, a report |
+| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev7. |
 | Filed | By the maintainer, on 30 October 2026, time not recorded, in v0.0.56 |
 | Closed | Not closed |
 | Where | Amiberry 8.5.0 on a Raspberry Pi 4 with cpu_threaded=true; dbg aw hors 0, Seyda Neen |
@@ -47,12 +48,14 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-30 | v0.0.56 | filed | - | - | - | - | the maintainer | - |
 | 2026-10-30 14:58 +0200 | v0.0.57-dev2 | seen again | - | - | - | - | - | FS-UAE JIT, 32 MB Fast, dev2 image d725e23: crash R_DrawSprite: Bad sprite type 1073750932 just after the Gnisis region load (first-presented), in a settlement sweep; the same teleport passed in the dev2 sweep an hour earlier, so not every ... |
 | 2026-11-27 00:55 +0200 | v0.0.68 | seen again | - | - | - | - | - | Seen again on the v0.0.68 release image: right after a teleport the Water Walking cast effect left out its two sprites once, their sprite data not loaded. |
+| 2026-12-07 22:33 +0200 | v0.0.72-dev7 | seen again | 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68 | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) | global -12288 -77824 56; local -256 -1536 14; facing S 180, tilt P:0; cell -2,-10; Bitter Coast Region; from a picture's debug HUD | - | session | Seen again on v0.0.72-dev7 after a cell change to the coast below Seyda Neen: one chimney smoke puff was skipped because its sprite had not been read yet. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-29: reported in v0.0.56-dev1
 - 2026-10-30 14:58 +0200: seen again in v0.0.57-dev2: FS-UAE JIT, 32 MB Fast, dev2 image d725e23: crash R_DrawSprite: Bad sprite type 1073750932 just after the Gnisis region load (first-presented), in a settlement sweep; the same teleport passed in the dev2 sweep an hour earlier, so not every ...
 - 2026-11-27 00:55 +0200: seen again in v0.0.68: Seen again on the v0.0.68 release image: right after a teleport the Water Walking cast effect left out its two sprites once, their sprite data not loaded.
+- 2026-12-07 22:33 +0200: seen again in v0.0.72-dev7: Seen again on v0.0.72-dev7 after a cell change to the coast below Seyda Neen: one chimney smoke puff was skipped because its sprite had not been read yet.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -61,7 +64,7 @@ _Last updated with AmiWind v0.0.57-dev3 (30 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 29 October 2026](#status-29-october-2026)
 - [Symptom](#symptom)

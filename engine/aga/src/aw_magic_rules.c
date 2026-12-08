@@ -86,8 +86,19 @@ static int numbers(char tok[TOKENS][TOKEN],int from,int n,float *out) {
     int i;for(i=0;i<n;i++)if(!AW_MagicNumber(tok[from+i],&out[i]))return 0;
     return 1;
 }
+/* A whole number of digits only, LO..HI, read as an integer: the effect number and the record's flags never pass
+ * through a float. ENGINE-FLOAT-INT-STORE-CLOBBER-72: the 68040 build's float-to-integer conversion stored straight
+ * into fx->mgef used its own FPCR scratch register as the store's index, so every effect number went to one wrong
+ * place and the table's effects all read 0 on the Amiga (the native build has no such sequence). */
+static int whole(const char *text,long lo,long hi,int *out) {
+    long value=0;int digits=0;
+    if(!text || !*text)return 0;
+    for(;*text>='0' && *text<='9';text++){value=value*10+(*text-'0');if(++digits>9)return 0;}
+    if(*text || value<lo || value>hi)return 0;
+    *out=(int)value;return 1;
+}
 int AW_MagicLine(aw_magic_table_t *t,const char *line,char *why,int why_size) {
-    char tok[TOKENS][TOKEN];int n,i,k,phase;float v[48];aw_magic_effect_t *fx;aw_magic_phase_t *ph;aw_magic_emitter_t *e;
+    char tok[TOKENS][TOKEN];int n,i,k,phase,mgef=0,flags=0;float v[48];aw_magic_effect_t *fx;aw_magic_phase_t *ph;aw_magic_emitter_t *e;
     if(!t){reason(why,why_size,"no table");return 0;}
     n=split(line,tok);
     if(n<0){reason(why,why_size,"line too long");return 0;}
@@ -97,17 +108,14 @@ int AW_MagicLine(aw_magic_table_t *t,const char *line,char *why,int why_size) {
         if(t->effects>=AW_MAGIC_EFFECTS){reason(why,why_size,"too many effects");return 0;}
         if((int)strlen(tok[1])>=AW_MAGIC_NAME || AW_MagicFind(t,tok[1])>=0){reason(why,why_size,"fx: bad or repeated name");return 0;}
         for(i=0;tok[1][i];i++)if(!(tok[1][i]>='a' && tok[1][i]<='z')){reason(why,why_size,"fx: name a-z only");return 0;}
-        if(!numbers(tok,2,1,v) || !numbers(tok,4,3,v+1) || v[0]<0 || v[0]>1000){reason(why,why_size,"fx: bad numbers");return 0;}
+        if(!whole(tok[2],0,1000,&mgef) || !numbers(tok,4,3,v+1)){reason(why,why_size,"fx: bad numbers");return 0;}
         if((k=AW_MagicSchool(tok[3]))<0){reason(why,why_size,"fx: unknown school");return 0;}
         for(i=1;i<4;i++)if(v[i]<0 || v[i]>255){reason(why,why_size,"fx: colour out of range");return 0;}
-        fx=&t->fx[t->effects];memset(fx,0,sizeof(*fx));
-        strcpy(fx->name,tok[1]);fx->mgef=(int)v[0];fx->school=k;
-        for(i=0;i<3;i++)fx->rgb[i]=(unsigned char)v[i+1];
         /* FLAGS: the magic effect record's flags (AW_MAGIC_CONTINUOUS_VFX); a 7-field line has none */
-        if(n==FX_FIELDS+1){
-            if(!numbers(tok,7,1,v+4) || v[4]<0 || v[4]>65535){reason(why,why_size,"fx: bad flags");return 0;}
-            fx->flags=(int)v[4];
-        }
+        if(n==FX_FIELDS+1 && !whole(tok[7],0,65535,&flags)){reason(why,why_size,"fx: bad flags");return 0;}
+        fx=&t->fx[t->effects];memset(fx,0,sizeof(*fx));
+        strcpy(fx->name,tok[1]);fx->mgef=mgef;fx->school=k;fx->flags=flags;
+        for(i=0;i<3;i++)fx->rgb[i]=(unsigned char)v[i+1];
         t->effects++;return 1;
     }
     if(!strcmp(tok[0],"ph")){

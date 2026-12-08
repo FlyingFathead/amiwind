@@ -173,7 +173,8 @@ def index_key(index):
     return B.digest_json({'schema': STORE_SCHEMA, 'root': str(Path(index.root).resolve()), 'tree': B.digest_json(tree),
                           'options': {'scope': index.scope, 'top_format': index.top_format,
                                       'chim_label_keys': index.chim_label_keys, 'narrow_headers': index.narrow_headers,
-                                      'engine_facts': index.engine_facts, 'content_keyed': index.content_keyed},
+                                      'engine_facts': index.engine_facts, 'content_keyed': index.content_keyed,
+                                      'entry_tables': getattr(index, 'entry_tables', True)},
                           'analyzer': analyzer_digest()})
 
 

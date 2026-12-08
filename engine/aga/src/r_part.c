@@ -54,6 +54,9 @@ void (*aw_stormfx_draw)(void);
 /* EFFECT-ACTIVATORS-DRAWN-72 (v0.0.72): the effect kinds the original places (mist, spray, steam, smoke, bubbles),
  * drawn after the particles with their view, before the storm sprites (aw_efx_world.c sets it; NULL: none) */
 void (*aw_efx_draw)(void);
+/* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72 (v0.0.72): the smoke table's puffs (chimneys, fires, vents, the volcanoes' steam),
+ * drawn after the particles with their view, before the effect kinds (aw_atmos.c sets it; NULL: none) */
+void (*aw_smoke_draw)(void);
 
 /*
 ===============
@@ -890,6 +893,8 @@ void R_DrawParticles (void)
 		r_part_seconds += aw_part_clock () - part_t0;
 	r_part_frames++;
 #ifndef GLQUAKE
+	if (aw_smoke_draw)
+		aw_smoke_draw ();		/* the smoke table's puffs (timed by their own status line) */
 	if (aw_efx_draw)
 		aw_efx_draw ();			/* the placed effects (timed by their own status line) */
 	if (aw_stormfx_draw)

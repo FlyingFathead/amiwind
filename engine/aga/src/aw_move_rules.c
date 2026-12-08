@@ -164,18 +164,30 @@ static double move_pow(double x,double g) {
     for(r=1,term=1,i=1;i<20;i++){term*=y/i;r+=term;}
     return r*scale;
 }
-float AW_MoveJumpVelocity(const aw_move_settings_t *s,const aw_move_inputs_t *in) {
+/* getJump (OpenMW npc.cpp), with its terms kept for the jump readout (MAGIC-EFFECTS-PARITY-TABLE-72) */
+void AW_MoveJumpTerms(const aw_move_settings_t *s,const aw_move_inputs_t *in,aw_move_jump_terms_t *t) {
     float e=AW_MoveEncumbrance(s,in),a=in->acrobatics,b=0,x;
-    if(e>1 || in->paralyzed || in->knocked || in->dead)return 0;
+    t->acrobatics=in->acrobatics;t->load=e;
+    t->air_factor=AW_MoveAirFactor(s,in->acrobatics);
     if(a>50){b=a-50;a=50;}
     x=s->fJumpAcrobaticsBase+(float)move_pow(a/15.0f,s->fJumpAcroMultiplier);
     x+=3*b*s->fJumpAcroMultiplier;
-    x+=in->jump*64;
-    x*=s->fJumpEncumbranceBase+s->fJumpEncumbranceMultiplier*(1-e);
+    t->skill_term=x;
+    t->jump_term=in->jump*64;
+    x+=t->jump_term;
+    t->load_term=s->fJumpEncumbranceBase+s->fJumpEncumbranceMultiplier*(1-e);
+    x*=t->load_term;
+    t->run_term=in->running?s->fJumpRunMultiplier:1;
     if(in->running)x*=s->fJumpRunMultiplier;
-    x*=AW_MoveFatigueTerm(s,in);
+    t->fatigue_term=AW_MoveFatigueTerm(s,in);
+    x*=t->fatigue_term;
     x+=AW_MOVE_GRAVITY;        /* minus -GravityUnits (components/misc/constants.hpp) */
-    return x/3;
+    t->velocity=e>1 || in->paralyzed || in->knocked || in->dead?0:x/3;
+}
+float AW_MoveJumpVelocity(const aw_move_settings_t *s,const aw_move_inputs_t *in) {
+    aw_move_jump_terms_t t;
+    AW_MoveJumpTerms(s,in,&t);
+    return t.velocity;
 }
 /* JUMP-LEVITATE-ICARIAN-PHYSICS-72 (aw_move.h): character.cpp 2217-2224 */
 float AW_MoveAirFactor(const aw_move_settings_t *s,float acrobatics) {

@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "aw_skel.h"
+#include "aw_skel16.h"
 
 static unsigned char *read_file (const char *path, long *size)
 {
@@ -48,6 +49,39 @@ static int verts_mode (char **argv)
 	{
 		assert (out[4*v+3] == normals[v]);
 		printf ("%d %d %d\n", out[4*v], out[4*v+1], out[4*v+2]);
+	}
+	return 0;
+}
+
+/* aga_skel_test verts16 TABLE VERTS N FRAME RESTSCALE OX OY OZ SX SY SZ: the same posing onto the 16-bit grid
+ * (AW_SkelPoseVerts16, ACTOR-POSED-VERTS-16BIT-72), one line each: the three words, the normal index, the pad. */
+static int verts16_mode (char **argv)
+{
+	long size, vsize;
+	unsigned char *data = read_file (argv[2], &size), *verts = read_file (argv[3], &vsize), *normals;
+	int n = atoi (argv[4]), v;
+	float frame = (float)atof (argv[5]), rest_scale = (float)atof (argv[6]), origin[3], scale[3];
+	aw_skel_table_t t;
+	aw_trivertx16_t *out;
+	static float world[AW_SKEL_MAX_BONES][3][4];
+	assert (sizeof(aw_trivertx16_t) == 8 && AW_POSE16_MAX == 255 * AW_POSE16_STEPS);
+	for (v=0 ; v<3 ; v++)
+	{
+		origin[v] = (float)atof (argv[7+v]);
+		scale[v] = (float)atof (argv[10+v]);
+	}
+	assert (AW_SkelParse (data, size, &t) && vsize == (long)n * AW_SKEL_VERT_BYTES);
+	normals = calloc (n, 1);
+	out = malloc (sizeof(*out) * n);
+	for (v=0 ; v<n ; v++)
+		normals[v] = (unsigned char)(v % 162);
+	memset (out, 0xA5, sizeof(*out) * n);
+	AW_SkelPose (&t, frame, world);
+	AW_SkelPoseVerts16 (verts, normals, 1, n, rest_scale, world, origin, scale, out);
+	for (v=0 ; v<n ; v++)
+	{
+		assert (out[v].lightnormalindex == normals[v] && out[v].pad == 0);
+		printf ("%d %d %d\n", out[v].v[0], out[v].v[1], out[v].v[2]);
 	}
 	return 0;
 }
@@ -225,6 +259,8 @@ int main (int argc, char **argv)
 		return tag_mode (argv);
 	if (argc == 13 && !strcmp (argv[1], "verts"))
 		return verts_mode (argv);
+	if (argc == 13 && !strcmp (argv[1], "verts16"))
+		return verts16_mode (argv);
 	if (argc == 4 && !strcmp (argv[1], "block"))
 		return block_mode (argv);
 	long size;

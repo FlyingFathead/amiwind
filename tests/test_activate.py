@@ -308,7 +308,10 @@ class ActivateSourceTests(unittest.TestCase):
         placed = body('aw_inventory.c', 'static int placed_target(void){')
         self.assertNotIn('hit>nearest', placed)
         self.assertNotIn('rank>nearest', placed)
-        self.assertEqual(placed.count('aim_takes(i,'), 7)
+        # 8 since FOCUS-REACH-ITEM-ORIGIN-58: a room item past the reach by its origin, met by the ray within it, asks
+        # the same rule at its ray hit (rank) before its sight line
+        self.assertEqual(placed.count('aim_takes(i,'), 8)
+        self.assertIn('if(!(rank<along) || !aim_takes(i,rank,best,nearest,reach,shift,eye,f))continue;', placed)
         for t in ('view_hit', 'inner_hit', 'rank'):
             self.assertIn('aim_takes(i,%s,best,nearest,reach,shift,eye,f)' % t, placed)
         self.assertEqual(placed.count('aim_takes(i,hit,best,nearest,reach,shift,eye,f)'), 4)

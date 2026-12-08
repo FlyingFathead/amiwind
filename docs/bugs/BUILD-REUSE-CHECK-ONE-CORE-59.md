@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.62-dev2 at 2026-11-07 21:34 +0200: Seen again in the v0.0.62-dev2 builds (2026_11_07_v0.0.62-dev2_full-v0.0.62-dev2_ca39212 and its -try2): the check phase "Verifying game files, containers and reference hashes" ran on one core (100 % of 1 of 24) for over 2 min 40 s each time, the machine otherwise idle.
 - Reported with v0.0.69-dev4 at 2026-11-25 23:21 +0200: Seen again on v0.0.69-dev4: the first six minutes of a reused build ran on about one core before the image step.
+- Reported with v0.0.72-dev8 at 2026-12-08 03:04 +0200: Seen again on the v0.0.72-dev8 build check: the reuse check ran on one of 24 cores for about five minutes at start-up.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,8 +15,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 3 November 2026, in v0.0.59 |
-| Last checked | 25 November 2026 21:21 UTC, in v0.0.69-dev4, a report |
-| Status reason | Seen within the last 3 releases: last seen 25 November 2026, in v0.0.69-dev4. |
+| Last checked | 8 December 2026 01:04 UTC, in v0.0.72-dev8, a report |
+| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev8. |
 | Filed | By a build check, on 4 November 2026, time not recorded, in v0.0.60-dev3 |
 | Closed | Not closed |
 | Where | tools/build.py reuse check phase (the check container, before the stages run) |
@@ -47,19 +48,21 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-04 | v0.0.60-dev3 | filed | - | - | - | - | a build check | - |
 | 2026-11-07 21:34 +0200 | v0.0.62-dev2 | seen again | - | - | - | - | - | Seen again in the v0.0.62-dev2 builds (2026_11_07_v0.0.62-dev2_full-v0.0.62-dev2_ca39212 and its -try2): the check phase "Verifying game files, containers and reference hashes" ran on one core (100 % of 1 of 24) for over 2 min 40 s each ... |
 | 2026-11-25 23:21 +0200 | v0.0.69-dev4 | seen again | - | - | - | - | - | Seen again on v0.0.69-dev4: the first six minutes of a reused build ran on about one core before the image step. |
+| 2026-12-08 03:04 +0200 | v0.0.72-dev8 | seen again | - | - | - | - | - | Seen again on the v0.0.72-dev8 build check: the reuse check ran on one of 24 cores for about five minutes at start-up. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-03: reported in v0.0.59
 - 2026-11-07 21:34 +0200: seen again in v0.0.62-dev2: Seen again in the v0.0.62-dev2 builds (2026_11_07_v0.0.62-dev2_full-v0.0.62-dev2_ca39212 and its -try2): the check phase "Verifying game files, containers and reference hashes" ran on one core (100 % of 1 of 24) for over 2 min 40 s each ...
 - 2026-11-25 23:21 +0200: seen again in v0.0.69-dev4: Seen again on v0.0.69-dev4: the first six minutes of a reused build ran on about one core before the image step.
+- 2026-12-08 03:04 +0200: seen again in v0.0.72-dev8: Seen again on the v0.0.72-dev8 build check: the reuse check ran on one of 24 cores for about five minutes at start-up.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 

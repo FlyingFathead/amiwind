@@ -190,6 +190,9 @@ R_Init
 */
 extern cvar_t aw_depthslop, aw_surface_order;
 extern cvar_t aw_emissive, aw_actor_brush_light, aw_actor_light_grid;
+extern cvar_t aw_pose16;		/* r_alias.c: the posed frames' grid (ACTOR-POSED-VERTS-16BIT-72) */
+extern cvar_t aw_rigidhead;		/* r_alias.c: a person's head drawn as one rigid piece (NPC-FACE-POINTS-WOBBLE-IN-IDLE-72) */
+unsigned long R_AliasPoseCacheRelease (void);
 void R_LightProbe_f (void);
 void R_Init (void)
 {
@@ -223,6 +226,8 @@ void R_Init (void)
 	Cvar_RegisterVariable (&aw_emissive);
 	Cvar_RegisterVariable (&aw_actor_brush_light);
 	Cvar_RegisterVariable (&aw_actor_light_grid);
+	Cvar_RegisterVariable (&aw_pose16);
+	Cvar_RegisterVariable (&aw_rigidhead);
 	Cmd_AddCommand ("aw_light_probe", R_LightProbe_f);
 	Cvar_RegisterVariable (&r_drawentities);
 	Cvar_RegisterVariable (&r_drawviewmodel);
@@ -272,6 +277,9 @@ void R_NewMap (void)
     R_SetSkyBackground(cl.worldmodel);
     AW_RenderRangesNewMap();
     R_LightGridNewMap();
+    /* ACTOR-POSED-VERTS-16BIT-72: the posed frames' pool is given back at every map change and asked again at the next
+     * skeletal draw (r_alias.c R_AliasPoseGrant, with its console line): a refusal holds until here, never for good */
+    R_AliasPoseCacheRelease ();
 
 // clear out efrags in case the level hasn't been reloaded
 // FIXME: is this one short?

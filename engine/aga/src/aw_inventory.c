@@ -4021,7 +4021,9 @@ static void focus_refresh(const edict_t *p){
  * row the map draws with a shape the ray can meet is aimed at where it meets it: an item drawn as an edict of its own
  * (a compiled room's brush item) by the view trace's first hit (view_reference), an item a CHIM room draws by where
  * the ray enters its placement box (ChimRoom_RayRef, as a room's container), a placed-list item by its model (above).
- * Cost: one point trace along the reach a call; a room ray only for the few rows that already pass the origin test. */
+ * Cost: one point trace along the reach a call; a room ray only for the few rows that already pass the origin test.
+ * FOCUS-REACH-ITEM-ORIGIN-58: that test now asks origins up to 64 units past the reach, where only a ray hit within the
+ * reach takes the row (OpenMW measures the reach to the hit point, not the object's origin). */
 /* CENSUS-CRAB-PLATE-FOCUS-66: the reference of the edict the view ray from EYE along F meets first within REACH (its
  * aw_ref; 0 for the world, nothing, or an edict without one) and in *HIT the distance to that point (map units) */
 static edict_t *view_met;   /* CENSUS-SHELF-PLATE-BAKED-67: the edict the last view trace met (NULL none, the world) */
@@ -4196,7 +4198,9 @@ static int placed_target(void){
             }
         }
         VectorAdd(row->at,shift,at);along=DotProduct(delta,f);
-        if(along<=0 || length>reach*reach)continue;
+        /* FOCUS-REACH-ITEM-ORIGIN-58: the origin up to 64 units (the longest item) past the reach is still asked here;
+         * such a row is taken only where the view ray meets it within the reach (below) */
+        if(along<=0 || length>(reach+64)*(reach+64))continue;
         side=length-along*along;
         if(side>(row->kind=='I'?16.0f:36.0f))continue;     /* close to the crosshair line (map units squared) */
         /* CENSUS-CRAB-PLATE-FOCUS-66: an item a CHIM room draws is ranked by where the view ray enters its placement
@@ -4204,6 +4208,19 @@ static int placed_target(void){
         rank=along;
         if(row->kind=='I' && !row->live && row->drawn<=0 && !focus_outdoor && aw_room_ray &&
            (hit=aw_room_ray(row->reference,eye,f))>=0 && hit<along)rank=hit;
+        /* FOCUS-REACH-ITEM-ORIGIN-58: the reach is measured to where the view ray meets the item, not to its origin.
+         * OpenMW 0.53 takes the nearest drawn mesh the camera ray hits (renderingmanager.cpp castCameraToViewportRay,
+         * the hit point) and refuses it past iMaxActivateDist (worldimp.cpp getFocusObject); a room item whose origin
+         * lies past the reach while the ray enters its drawn placement box within it (a ring on a pedestal, the near
+         * edge of a plate) was refused before. Only such a ray hit takes a row past the reach, with a clear line to
+         * that point; one the ray misses there stays out (no hit, no focus), and within the reach nothing changes */
+        if(length>reach*reach){
+            if(!(rank<along) || !aim_takes(i,rank,best,nearest,reach,shift,eye,f))continue;
+            VectorMA(eye,rank,f,at);
+            tr=SV_Move(eye,vec3_origin,vec3_origin,at,MOVE_NOMONSTERS,p);
+            if(tr.fraction<1 && (1-tr.fraction)*rank>6)continue;      /* a wall in front of the item */
+            nearest=rank;best=i;continue;
+        }
         if(!aim_takes(i,rank,best,nearest,reach,shift,eye,f))continue;
         tr=SV_Move(eye,vec3_origin,vec3_origin,at,MOVE_NOMONSTERS,p);
         if(tr.fraction<1 && (1-tr.fraction)*sqrt(length)>6)continue;      /* a wall between: not in view */
@@ -4304,7 +4321,9 @@ void AW_PlacedAimReport(void){
                    "sight %.2f (%.1f short), ray %.1f\n",i,row->kind,row->reference,row->name,at[0],at[1],at[2],row->edict,
                    row->drawn,AW_ObjectDisabled(row->reference),(float)sqrt(length),along,(float)sqrt(side>0?side:0),
                    tr.fraction,(1-tr.fraction)*(float)sqrt(length),
-                   row->drawn>0 && aw_placed_ray?aw_placed_ray(row->drawn,eye,f):-2.0f);
+                   /* FOCUS-REACH-ITEM-ORIGIN-58: a room's row too (where the ray enters its drawn placement box) */
+                   row->drawn>0 && aw_placed_ray?aw_placed_ray(row->drawn,eye,f):
+                   row->drawn<=0 && !row->live && !focus_outdoor && aw_room_ray?aw_room_ray(row->reference,eye,f):-2.0f);
         shown++;
     }
     /* FOCUS-NPC-OVERRIDES-ITEM-62: who the use key goes to, with the numbers it was chosen by (map units from the eye) */

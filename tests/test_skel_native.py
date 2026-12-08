@@ -215,6 +215,226 @@ class SkelVertsNativeTests(unittest.TestCase):
             self.assertEqual(result.stdout.split()[5:], ['-1.5', '2.25', '-8', '0.5', '0.25', '0.125'])
 
 
+# ACTOR-POSED-VERTS-16BIT-72: the 16-bit grid's steps in one byte step (engine aw_skel16.h AW_POSE16_STEPS)
+POSE16_STEPS = 257
+
+
+def claw_mesh(centre, radius, length, stations, sides):
+    """A closed tube along z, a claw narrower than one byte step: STATIONS rings of SIDES vertices from CENTRE up LENGTH,
+    a point capping each end. Returns (vertices, faces, rings: each ring's vertex ids)."""
+    angles = 2 * np.pi * np.arange(sides) / sides
+    vertices, rings = [], []
+    for s in range(stations):
+        z = centre[2] + length * s / (stations - 1)
+        rings.append(list(range(len(vertices), len(vertices) + sides)))
+        vertices += [(centre[0] + radius * np.cos(a), centre[1] + radius * np.sin(a), z) for a in angles]
+    low, high = len(vertices), len(vertices) + 1
+    vertices += [(centre[0], centre[1], centre[2] - radius), (centre[0], centre[1], centre[2] + length + radius)]
+    faces = []
+    for s in range(stations - 1):
+        for k in range(sides):
+            a, b = rings[s][k], rings[s][(k + 1) % sides]
+            c, d = rings[s + 1][k], rings[s + 1][(k + 1) % sides]
+            faces += [(a, b, d), (a, d, c)]
+    for k in range(sides):
+        faces += [(low, rings[0][(k + 1) % sides], rings[0][k]), (high, rings[-1][k], rings[-1][(k + 1) % sides])]
+    return np.array(vertices), np.array(faces), rings
+
+
+def section(points, faces, at, normal, u, w):
+    """The plane through AT (NORMAL) cut through the closed mesh POINTS / FACES: (width along U, depth along W, the
+    enclosed area of its loops), all from the cut's own contour; None when the plane misses the mesh. Every crossing
+    is keyed by its edge, so the loops chain by the mesh's topology even where decoded vertices coincide."""
+    d = (points - at) @ normal
+    side = d >= 0
+    cross, links = {}, {}
+    for tri in faces:
+        keys = []
+        for a, b in ((tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])):
+            if side[a] == side[b]:
+                continue
+            key = (min(a, b), max(a, b))
+            if key not in cross:
+                p = points[a] + d[a] / (d[a] - d[b]) * (points[b] - points[a])
+                cross[key] = np.array([p @ u, p @ w])
+            keys.append(key)
+        if keys:
+            assert len(keys) == 2, keys
+            links.setdefault(keys[0], []).append(keys[1])
+            links.setdefault(keys[1], []).append(keys[0])
+    if not cross:
+        return None
+    area, seen = 0.0, set()
+    for start in links:
+        if start in seen:
+            continue
+        assert len(links[start]) == 2, 'an open section: the mesh is not closed'
+        loop, prev, cur = [start], None, start
+        seen.add(start)
+        while True:
+            first, second = links[cur]
+            nxt = first if first != prev else second
+            if nxt == start or nxt in seen:
+                break
+            loop.append(nxt)
+            seen.add(nxt)
+            prev, cur = cur, nxt
+        xy = np.array([cross[k] for k in loop])
+        area += abs(float(np.sum(xy[:, 0] * np.roll(xy[:, 1], -1) - np.roll(xy[:, 0], -1) * xy[:, 1]))) / 2
+    xy = np.array(list(cross.values()))
+    return float(np.ptp(xy[:, 0])), float(np.ptp(xy[:, 1])), area
+
+
+def girth_line():
+    """The verdict's line (tools/npc_geometry.py GIRTH_KEEP): a part keeps this share of its source's width and depth.
+    Read from the source, never set here: the test only shows where each grid lands against it."""
+    import re
+    text = (ROOT / 'tools/npc_geometry.py').read_text(encoding='utf-8')
+    return float(re.search(r'^GIRTH_KEEP\s*=\s*([0-9.]+)', text, re.M).group(1))
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run in the Linux Docker gate')
+@unittest.skipUnless(shutil.which('cc'), 'a Linux C compiler is required')
+class SkelPose16NativeTests(unittest.TestCase):
+    """ACTOR-POSED-VERTS-16BIT-72 (ACTOR-BYTE-GRID-SMALL-PART-FLOOR-72, SKEL-POSE-GRID-THINS-LIMBS-68): the method aw_pose16
+    1 poses the same stored vertices (the model is not changed) onto a grid 257 times finer in the same box
+    (AW_SkelPoseVerts16). Synthetic shapes on the three-bone chain, no game data."""
+
+    def compile(self, scratch):
+        exe = scratch / 'skel-check'
+        compiled = subprocess.run(['cc', '-std=gnu89', '-O1', '-fsanitize=undefined', '-fno-sanitize-recover=all',
+                                   '-I' + str(SOURCE), str(ROOT / 'tests/aga_skel_test.c'),
+                                   str(SOURCE / 'aw_skel.c'), '-lm', '-o', str(exe)],
+                                  capture_output=True, text=True)
+        self.assertEqual(compiled.returncode, 0, compiled.stdout + compiled.stderr)
+        return exe
+
+    def pose(self, exe, mode, scratch, n, frame, rest_scale, origin, step):
+        result = subprocess.run([str(exe), mode, str(scratch / 'table.bin'), str(scratch / 'verts.bin'), str(n),
+                                 str(frame), '%.9g' % rest_scale, *('%.9g' % v for v in origin),
+                                 *('%.9g' % v for v in step)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return np.array([[int(v) for v in line.split()] for line in result.stdout.splitlines()])
+
+    def test_the_16_bit_frame_is_the_posing_on_a_finer_grid(self):
+        """The engine's 16-bit frame equals a mirror of the posing within one of its steps: the STORED vertices (the
+        i16 rest positions and the weight byte the model holds) skinned with the table frame the engine reads,
+        (pos - origin) / step x 257, rounded and clamped to 0..65535; and its nearest byte step is the byte frame's
+        (AW_SkelPoseVerts) from the same bytes, clamped boxes included."""
+        chain = Chain()
+        bones = S.bone_order(Chain.parents, ['fore'])
+        parents = [-1 if Chain.parents[b] is None else bones.index(Chain.parents[b]) for b in bones]
+        times = S.table_frames(0.0, 2.0, rate=10.0)
+        rot, pos = S.sample_table(chain, bones, times)
+        q, p, scale = S.quantise_table(rot, pos)
+        table = S.write_table(parents, {'idle': (0, 20)}, q, p, scale)
+        rot_q, pos_q = S.dequantise_table(q, p, scale)
+        bind = S.pose_matrices(parents, [S.local_matrix(rot_q[0, b], pos_q[0, b]) for b in range(len(bones))])
+        inverse = {i: np.linalg.inv(bind[i]) for i in range(len(bones))}
+        vertices = np.array([[1.0, 2.0, 25.0], [1.5, 2.0, 28.0], [1.0, 2.5, 15.0], [1.0, 2.0, 20.0], [0.5, 1.0, 3.0],
+                             [1.2, 2.1, 21.3], [0.9, 1.8, 11.4]])
+        weights = {0: ([4], [1.0]), 1: ([2, 3, 6], [1.0, 0.4, 0.7]), 2: ([0, 1, 3, 5, 6], [1.0, 1.0, 0.6, 1.0, 0.3])}
+        bone, second, weight, rest, rest2 = S.bind_skinned(vertices, weights, inverse)
+        blob, rest_scale = S.write_verts(bone, second, weight, rest, rest2)
+        # the mirror reads what the model stores: rest positions on the i16 scale, the second bone's weight as a byte
+        stored = np.clip(np.round(rest / rest_scale), -32767, 32767) * rest_scale
+        stored2 = np.clip(np.round(rest2 / rest_scale), -32767, 32767) * rest_scale
+        weight_byte = np.where(second >= 0, np.round(weight * 255) / 255, 0.0)
+        with tempfile.TemporaryDirectory() as scratch:
+            scratch = Path(scratch)
+            (scratch / 'table.bin').write_bytes(table)
+            (scratch / 'verts.bin').write_bytes(blob)
+            exe = self.compile(scratch)
+            # the box of SkelVertsNativeTests, then one that cuts the shape off on x (below) and on z (above)
+            clamped = set()
+            for origin, step in ((np.array([-40.0, -40.0, -10.0]), np.array([0.35, 0.35, 0.3])),
+                                 (np.array([1.0, -40.0, -10.0]), np.array([0.35, 0.35, 0.05]))):
+                for frame in (0, 7, 13, 20):
+                    words = self.pose(exe, 'verts16', scratch, len(vertices), frame, rest_scale, origin, step)
+                    byte = self.pose(exe, 'verts', scratch, len(vertices), frame, rest_scale, origin, step)
+                    world = S.pose_matrices(parents, [S.local_matrix(rot_q[frame, b], pos_q[frame, b])
+                                                      for b in range(len(bones))])
+                    posed = S.skin(stored, bone, second, weight_byte, world, stored2)
+                    want = np.clip(np.floor((posed - origin) / step * POSE16_STEPS + 0.5), 0, 65535)
+                    self.assertLessEqual(int(np.max(np.abs(words - want))), 1, (frame, origin, words, want))
+                    # the nearest byte step of each word is the byte (to the byte grid's own rounding)
+                    self.assertLessEqual(int(np.max(np.abs(words - POSE16_STEPS * byte))), POSE16_STEPS // 2 + 1,
+                                         (frame, origin, words, byte))
+                    clamped |= {'low'} if np.any(posed - origin < 0) else set()
+                    clamped |= {'high'} if np.any(want == 65535) else set()
+            self.assertEqual(clamped, {'low', 'high'})       # both clamps were exercised
+
+    def test_a_claw_narrower_than_a_byte_step_keeps_its_section_on_the_16_bit_grid(self):
+        """A claw 0.24 units across (0.69 of the byte step 0.35) on the chain's last bone, posed by the engine at five
+        table frames as the bend turns it. Measured: each cut's width and depth (along the claw's own two cross axes)
+        and the enclosed area of the cut's contour. POSED, AFTER THE ENCODING: the engine's frame decoded as the
+        renderer draws it (byte x step + origin; word x step / 257 + origin), against the source claw posed with the
+        source skeleton in floats (before any encoding: neither the table's nor the rest positions' nor the posed
+        frame's), at the same planes. The byte grid flattens the claw below the verdict's line; the 16-bit grid keeps
+        each cut's width, depth and area within 5 % of the source's."""
+        chain = Chain()
+        bones = S.bone_order(Chain.parents, ['fore'])
+        parents = [-1 if Chain.parents[b] is None else bones.index(Chain.parents[b]) for b in bones]
+        times = S.table_frames(0.0, 2.0, rate=10.0)
+        rot, pos = S.sample_table(chain, bones, times)
+        q, p, scale = S.quantise_table(rot, pos)
+        table = S.write_table(parents, {'idle': (0, 20)}, q, p, scale)
+        source = [S.pose_matrices(parents, [S.local_matrix(rot[f, b], pos[f, b]) for b in range(len(bones))])
+                  for f in range(len(times))]
+        inverse = {i: np.linalg.inv(source[0][i]) for i in range(len(bones))}
+        radius, stations = 0.12, 7
+        claw, faces, rings = claw_mesh((1.0, 2.0, 20.5), radius, 3.0, stations, 8)
+        # one vertex 45 units out on the root (not part of the claw): the rest positions' i16 scale of a whole body
+        vertices = np.vstack((claw, [[1.0, 2.0, 45.0]]))
+        weights = {2: (list(range(len(claw))), [1.0] * len(claw)), 0: ([len(claw)], [1.0])}
+        bone, second, weight, rest, rest2 = S.bind_skinned(vertices, weights, inverse)
+        blob, rest_scale = S.write_verts(bone, second, weight, rest, rest2)
+        origin, step = np.array([-40.0, -40.0, -10.0]), np.array([0.35, 0.35, 0.3])
+        line = girth_line()
+        rows = []
+        with tempfile.TemporaryDirectory() as scratch:
+            scratch = Path(scratch)
+            (scratch / 'table.bin').write_bytes(table)
+            (scratch / 'verts.bin').write_bytes(blob)
+            exe = self.compile(scratch)
+            for frame in (0, 5, 10, 15, 20):
+                ref = S.skin(rest, bone, second, weight, source[frame], rest2)
+                decoded = {'byte': self.pose(exe, 'verts', scratch, len(vertices), frame, rest_scale, origin, step)
+                           * step + origin,
+                           '16-bit': self.pose(exe, 'verts16', scratch, len(vertices), frame, rest_scale, origin, step)
+                           * (step / POSE16_STEPS) + origin}
+                centres = [ref[r].mean(axis=0) for r in rings]
+                normal = (centres[-1] - centres[0]) / np.linalg.norm(centres[-1] - centres[0])
+                u = ref[rings[0][0]] - centres[0]
+                u -= (u @ normal) * normal
+                u /= np.linalg.norm(u)
+                w = np.cross(normal, u)
+                for cut in range(stations - 1):
+                    at = (centres[cut] + centres[cut + 1]) / 2
+                    want = section(ref, faces, at, normal, u, w)
+                    self.assertIsNotNone(want)
+                    self.assertAlmostEqual(want[0], 2 * radius, places=6)
+                    for grid, points in decoded.items():
+                        got = section(points, faces, at, normal, u, w) or (0.0, 0.0, 0.0)
+                        rows.append((grid, frame, cut, got[0] / want[0], got[1] / want[1], got[2] / want[2]))
+        print('ACTOR-POSED-VERTS-16BIT-72 claw (radius %.2f, byte step %.2f %.2f %.2f; posed, after the encoding, '
+              'against the source posed before any encoding; share of the source cut kept, min-max over %d cuts):'
+              % (radius, *step, stations - 1))
+        for grid in ('byte', '16-bit'):
+            for frame in (0, 5, 10, 15, 20):
+                r = np.array([row[3:] for row in rows if row[0] == grid and row[1] == frame])
+                print('  %-6s frame %2d: width %.3f-%.3f depth %.3f-%.3f area %.3f-%.3f'
+                      % (grid, frame, r[:, 0].min(), r[:, 0].max(), r[:, 1].min(), r[:, 1].max(),
+                         r[:, 2].min(), r[:, 2].max()))
+        byte = np.array([row[3:] for row in rows if row[0] == 'byte'])
+        fine = np.array([row[3:] for row in rows if row[0] == '16-bit'])
+        # the byte grid: the claw's width or depth falls below the verdict's line (to nothing where all of a cut's
+        # corners round to one step)
+        self.assertLess(float(np.min(byte[:, :2])), line, byte)
+        # the 16-bit grid: width, depth and area of every cut in every pose within 5 % of the source's
+        self.assertLess(float(np.max(np.abs(fine - 1.0))), 0.05, rows)
+
+
 @unittest.skipIf(os.name == 'nt', 'native fixtures run in the Linux Docker gate')
 @unittest.skipUnless(shutil.which('cc'), 'a Linux C compiler is required')
 class SkelBoneTagNativeTests(unittest.TestCase):
@@ -280,6 +500,56 @@ class SkelSourceTests(unittest.TestCase):
                       'currententity->frame,', alias)
         self.assertIn('if (pahdr->aw_skel && AW_PoseBox (pmodel, pahdr, key, torso, box))', alias)
         self.assertIn('memcpy (box, aw_posed[i].box, 6);', alias)
+
+    def test_the_16_bit_grid_is_a_switch_whose_pool_is_asked_again_at_each_map_change(self):
+        # ACTOR-POSED-VERTS-16BIT-72: aw_pose16 (0 by default, not saved) poses every skeletal frame onto the 16-bit grid
+        # (SkelPose16NativeTests above). Its pool is asked at the first skeletal draw after the last release, 32 then
+        # 16 slots, else the byte grid's, with one console line each time; it is given back at every map change and
+        # every release (and when the method changes), so a refusal holds until then only, never for good.
+        alias = (SOURCE / 'r_alias.c').read_text()
+        self.assertIn('cvar_t\taw_pose16 = {"aw_pose16","0",false,false,0};', alias)
+        self.assertRegex(alias, r'#define AW_POSE16_CACHE\s+32\b')
+        self.assertRegex(alias, r'#define AW_POSE16_CACHE_LESS\s+16\b')
+        grant = alias[alias.index('static void R_AliasPoseGrant (void)'):]
+        grant = grant[:grant.index('\n}\n')]
+        self.assertIn('if (aw_pose_grown && want == aw_pose_method)', grant)
+        self.assertIn('R_AliasPoseCacheRelease ();', grant)
+        self.assertLess(grant.index('AW_TryMalloc (AW_POSE16_CACHE * sizeof(aw_posed16_t))'),
+                        grant.index('AW_TryMalloc (AW_POSE16_CACHE_LESS * sizeof(aw_posed16_t))'))
+        self.assertLess(grant.index('AW_TryMalloc (AW_POSE16_CACHE_LESS * sizeof(aw_posed16_t))'),
+                        grant.index('AW_TryMalloc (AW_POSE_CACHE_LARGE * sizeof(aw_posed_t))'))
+        self.assertIn('Con_SafePrintf ("Posed frames: %d slots on the 16-bit grid (aw_pose16 1)', grant)
+        self.assertIn('"16-bit grid refused (0 slots) until the next map change or release: "', grant)
+        self.assertNotIn('Con_Printf', grant)        # inside a draw: no screen update
+        frame = alias[alias.index('static int R_AliasSkelFrame (void)'):]
+        self.assertLess(frame.index('R_AliasPoseGrant ();'), frame.index('if (aw_posed16)'))
+        release = alias[alias.index('unsigned long R_AliasPoseCacheRelease (void)'):]
+        release = release[:release.index('return given;')]
+        self.assertIn('aw_posed16 = NULL;', release)
+        self.assertIn('aw_pose_grown = 0;', release)
+        main = (SOURCE / 'r_main.c').read_text()
+        self.assertIn('Cvar_RegisterVariable (&aw_pose16);', main)
+        newmap = main[main.index('void R_NewMap (void)'):]
+        self.assertIn('R_AliasPoseCacheRelease ();', newmap[:newmap.index('\n}\n')])
+        self.assertIn('r_alias_fast_largest = AW_FastLargest;', (SOURCE / 'aw_skel_release.c').read_text())
+        # a 16-bit frame is drawn through the transform's x y z columns scaled by 1/257 (set only for it), and culled by
+        # its box rounded outward to the byte grid's steps
+        self.assertIn('r_apverts16 = NULL;\t\t\t/* set by R_AliasSkelFrame16 only */', alias)
+        self.assertIn('aliastransform[row][column] *= 1.0f / AW_POSE16_STEPS;', alias)
+        self.assertIn('box[k] = (byte)(aw_posed16[i].box[k] / AW_POSE16_STEPS);', alias)
+        self.assertIn('box[3+k] = (byte)((aw_posed16[i].box[3+k] + AW_POSE16_STEPS - 1) / AW_POSE16_STEPS);', alias)
+        self.assertRegex((SOURCE / 'aw_skel16.h').read_text(), r'#define AW_POSE16_STEPS\s+%d\b' % POSE16_STEPS)
+        # declared in a header of its own: aw_skel.h is counted whole in the creature-model unit key (a raise message
+        # in the creature tables names it), so an edit there re-bakes every creature (UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72)
+        for name in ('AW_POSE16', 'aw_trivertx16_t', 'AW_SkelPoseVerts16'):
+            self.assertNotIn(name, (SOURCE / 'aw_skel.h').read_text())
+        # a speaking actor's mouth and a drawn-from-parts face on the same grid (tests/aga_talkpack_test.c,
+        # tests/aga_npc_face_test.c)
+        self.assertIn('R_AliasTalkApply16 (currententity, paliashdr, &block, (const float (*)[3][4])world, slot->verts);',
+                      alias)
+        self.assertIn('R_AliasTalkApply16=AW_TalkApplyOf16;', (SOURCE / 'aw_debug.c').read_text())
+        # dbg pose16 switches it from the console (config/debug-commands.txt, tests/aga_console_test.c)
+        self.assertIn('\nDIAGNOSTICS|pose16|aw_pose16|', (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8'))
 
     def test_a_room_short_of_memory_gets_the_tables_and_posed_frames_back_first(self):
         # SKEL-ROOM-AFTER-TOWN-52: at 32 MB Akulakhan's Chamber failed after Balmora (2 MiB free for its models, 4 MiB

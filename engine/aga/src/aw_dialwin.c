@@ -561,12 +561,14 @@ static void persuade(int kind){
     if(AW_MwscriptSpeakerAggro(speaker,disposition)>0)fight_started=1;
 }
 /* Goodbye (OpenMW DialogueManager::goodbyeSelected): the speaker's own disposition becomes what it was plus the
- * permanent change, clamped so the derived disposition stays within 0..100 */
+ * permanent change, clamped so the derived disposition stays within 0..100; the derived disposition at an own
+ * disposition of 0 is counted without a Charm on the speaker (goodbyeSelected subtracts its magnitude: a Charm is
+ * never made the speaker's own; DIALOGUE-DISPOSITION-CHARM-ZERO-67) */
 static void goodbye(void){
-    int zero,v;
+    int zero,v;float charm;
     if(!permanent_change && original_base==current_base)return;
     disposition_sync();             /* OpenMW goodbyeSelected: updateOriginalDisposition first */
-    facts.base=0;zero=AW_DialDisposition(&table,&facts,0);
+    charm=facts.charm;facts.base=0;facts.charm=0;zero=AW_DialDisposition(&table,&facts,0);facts.charm=charm;
     v=original_base+permanent_change;
     if(v<-zero)v=-zero;
     if(v>100-zero)v=100-zero;

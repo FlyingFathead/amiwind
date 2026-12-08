@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.71-dev4 at 2026-12-01 17:08 +0200: Seen again right after a death in Mournhold's Royal Palace reception area: the list filled up the moment the player died, as in the Ulummusa mine.
 - Reported with v0.0.72-dev4 at 2026-12-05 04:51 +0200: Seen again in Seyda Neen: the visible entity limit was reached right after a body's loot window opened, twice at the same spot.
+- Reported with v0.0.72-dev7 at 2026-12-07 15:14 +0200: In Akulakhan's Chamber on the v0.0.72-dev7 image a turn on the spot on the arrival ledge fills the list of visible objects (1112) and some objects are not drawn; the turn measured 24.95 frames a second.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,8 +15,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 1 December 2026, in v0.0.71-dev2 |
-| Last checked | 5 December 2026 02:51 UTC, in v0.0.72-dev4, a report |
-| Status reason | Seen within the last 3 releases: last seen 5 December 2026, in v0.0.72-dev4. |
+| Last checked | 7 December 2026 13:14 UTC, in v0.0.72-dev7, a report |
+| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev7. |
 | Filed | By a build check, on 1 December 2026, time not recorded, in v0.0.71-dev4 |
 | Closed | Not closed |
 | Where | Ulummusa, the player dead after a fight with the mine's people |
@@ -48,12 +49,14 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-01 | v0.0.71-dev2 | noticed | v0.0.71-dev2 | - | - | - | test | - |
 | 2026-12-01 17:08 +0200 | v0.0.71-dev4 | seen again | - | - | - | - | - | Seen again right after a death in Mournhold's Royal Palace reception area: the list filled up the moment the player died, as in the Ulummusa mine. |
 | 2026-12-05 04:51 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | Seen again in Seyda Neen: the visible entity limit was reached right after a body's loot window opened, twice at the same spot. |
+| 2026-12-07 15:14 +0200 | v0.0.72-dev7 | seen again | 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68 | `rifa4ef181ed` (interior, the base game; map file `Morrowind.esm`) | local -24 320 449; facing N 002, tilt P:-12; cell Akulakhan's Chamber; from a picture's debug HUD | - | session | In Akulakhan's Chamber on the v0.0.72-dev7 image a turn on the spot on the arrival ledge fills the list of visible objects (1112) and some objects are not drawn; the turn measured 24.95 frames a second. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-01: reported in v0.0.71-dev2
 - 2026-12-01 17:08 +0200: seen again in v0.0.71-dev4: Seen again right after a death in Mournhold's Royal Palace reception area: the list filled up the moment the player died, as in the Ulummusa mine.
 - 2026-12-05 04:51 +0200: seen again in v0.0.72-dev4: Seen again in Seyda Neen: the visible entity limit was reached right after a body's loot window opened, twice at the same spot.
+- 2026-12-07 15:14 +0200: seen again in v0.0.72-dev7: In Akulakhan's Chamber on the v0.0.72-dev7 image a turn on the spot on the arrival ledge fills the list of visible objects (1112) and some objects are not drawn; the turn measured 24.95 frames a second.
 
 <!-- END GENERATED TIMELINE -->
 

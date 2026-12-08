@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 23 November 2026 18:37 UTC, in v0.0.68-dev11, a report |
-| Status reason | Not seen or checked since v0.0.68-dev11 (3 releases); the last look: a sighting, 23 November 2026. Its last fix step: fixed in source, v0.0.68-dev12 (b9a88230), 23 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev11 (3 releases); the last look: a sighting, 23 November 2026. Its last fix step: shipped, v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c), 24 November 2026. |
 | Filed | By the maintainer, on 29 October 2026, time not recorded, in v0.0.55 |
 | Closed | Not closed |
 | Where | the build volume's shared cache; tools/build_gc.py exists but nothing runs it |
@@ -35,6 +35,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev12 (b9a88230) | 2026-11-23 | gate 12942 | The garbage collector ages the unit caches by their use logs and the entries' writers (kept when used or written within 14 days or by a kept run or the run a kept run's stage came from), reports the pool's needs, the retire order and the use-log trim, and walks the run folders on every core |
+| shipped | the v0.0.68-dev12 snapshot build | v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c) | 2026-11-24 07:07 +0200 | the delivered build's commit 968790cce holds the fix commit b9a88230 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -49,6 +50,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-28: reported in v0.0.55
 - 2026-11-23: fixed in source: a gated commit, v0.0.68-dev12 (b9a88230); gate 12942: The garbage collector ages the unit caches by their use logs and the entries' writers (kept when used or written within 14 days or by a kept run or the run a kept run's stage came from), reports the pool's needs, the retire order and the ...
 - 2026-11-23 20:37 +0200: seen again in v0.0.68-dev11: Seen again during a development delivery: the build volume reached 97 % full; the shared cache held 561 GB and nothing ages its unit entries yet.
+- 2026-11-24 07:07 +0200: shipped: the v0.0.68-dev12 snapshot build, v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c); the delivered build's commit 968790cce holds the fix commit b9a88230 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

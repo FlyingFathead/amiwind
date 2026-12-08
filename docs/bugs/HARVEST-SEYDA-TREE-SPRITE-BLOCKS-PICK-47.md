@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Open, since 21 October 2026, in v0.0.47-dev1 |
 | Last checked | 30 November 2026 10:00 UTC, in v0.0.70-dev7, a report |
-| Status reason | Fixed in source in v0.0.72-dev5 (b556dee9, after v0.0.72-dev4), 5 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8), 5 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
 | Closed | Not closed |
 | Where | Every sprite (billboard) tree with harvest plants beside it; first seen near Seyda Neen |
@@ -45,6 +45,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev5 (b556dee9, after v0.0.72-dev4) | 2026-12-05 | gate 15762 | The aim for picking a plant passes through the collision of sprite trees (collision-only models with a flora name), so a plant beside or behind such a tree can be picked; walls, drawn models, doors and walking are unchanged. Checked in Seyda Neen: on the same spot and view line the old engine aims at nothing and the fixed one picks the luminous russula behind the tree. |
+| shipped | the v0.0.72-dev5 snapshot build | v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8) | 2026-12-05 17:18 +0200 | the delivered build's commit ea483f8a5 holds the fix commit b556dee9 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -61,6 +62,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-17: seen again in v0.0.66: Seen again on the v0.0.66 release (Bitter Coast, Seyda Neen region): with the reduced tree model (the mesh flora_bc_tree_08 variants, drawn as a solid low trunk) the bracket fungi that grow from the side of the tree are not seen where the ...
 - 2026-11-30 12:00 +0200: seen again in v0.0.70-dev7: Seen again on the v0.0.70-dev7 image: luminous russulas growing right beside a sprite tree often cannot be picked, because the tree's flat picture takes the aim before the mushroom.
 - 2026-12-05: fixed in source: a gated commit, v0.0.72-dev5 (b556dee9, after v0.0.72-dev4); gate 15762: The aim for picking a plant passes through the collision of sprite trees (collision-only models with a flora name), so a plant beside or behind such a tree can be picked; walls, drawn models, doors and walking are unchanged.
+- 2026-12-05 17:18 +0200: shipped: the v0.0.72-dev5 snapshot build, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the delivered build's commit ea483f8a5 holds the fix commit b556dee9 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

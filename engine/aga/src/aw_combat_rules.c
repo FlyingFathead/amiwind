@@ -325,8 +325,9 @@ static void swing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,
      * not copied). It was the damage left after armour, so a well armoured defender was knocked down less often. */
     unarmoured=health?d:0;
     if(health && d>0){
-        /* combat/local.lua adjustDamageForArmor, at least 1 */
-        float x=d/(d+v->armor);
+        /* combat/local.lua adjustDamageForArmor, at least 1; the rating counts an active Shield (combat/common.lua
+         * getArmorRating: + its magnitude; COMBAT-SHIELD-EFFECT-NO-ARMOR-61) */
+        float x=d/(d+v->armor+(v->armor_magic>0?v->armor_magic:0));
         d*=x>s->fCombatArmorMinMult?x:s->fCombatArmorMinMult;
         if(d<1)d=1;
     }
@@ -449,6 +450,21 @@ int AW_CombatFleeDecisionVs(const aw_combat_ai_t *a,const aw_fighter_t *f,float 
 }
 int AW_CombatFleeDecision(const aw_combat_ai_t *a,const aw_fighter_t *f,float distance) {
     return AW_CombatFleeDecisionVs(a,f,distance,-1,AW_CombatAntiFleeRating(a,f));
+}
+/* the Fight and Flee effects (aw_combat.h): the own kind's slot is the humanoid one (even) for a person, the creature one
+ * (odd) for a creature */
+int AW_CombatAiEffects(const float m[AW_AI_FX_COUNT],int npc,int undead,int mod[2]) {
+    int own=npc?0:1;
+    float calm=m[AW_AI_FX_CALM_HUMANOID+own],frenzy=m[AW_AI_FX_FRENZY_HUMANOID+own];
+    float demoralize=m[AW_AI_FX_DEMORALIZE_HUMANOID+own],rally=m[AW_AI_FX_RALLY_HUMANOID+own];
+    float turn=!npc && undead?m[AW_AI_FX_TURN_UNDEAD]:0;
+    mod[0]=(int)frenzy-(int)calm;
+    mod[1]=(int)demoralize+(int)turn-(int)rally;
+    if(calm==0 && frenzy==0 && demoralize==0 && rally==0 && turn==0)return 0;
+    return AW_AI_FX_ANY|(calm>0?AW_AI_FX_CALM:0);
+}
+int AW_CombatAiSetting(int base,int mod,int capped) {
+    return capped && base+mod<0?0:base+mod;
 }
 
 /* Actors::calculateRestoration (fatigue only) */

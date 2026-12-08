@@ -47,10 +47,14 @@ The run side, the routes that carry a reference into the game, each read from th
   lamp table        a row of the image's light source table (id1/world/lamps.awl, tools/light_sources.lamp_table: the
                     engine's lights outdoors; the hybrid lighting type widens it to every class that adds light),
                     matched by cell and position
-  smoke table       an outdoor effect activator with a row of the image's smoke and steam table at its own place
-                    (id1/world/smoke.aws, tools/particle_emitters.smoke_table, the engine's mesh smoke path aw_atmos.c):
-                    the row's emitter within SMOKE_MATCH units of the placement, in its exterior cell (the steam
-                    emitters sit at their placement's origin; CENSUS-EFFECT-TABLES-MISSED-72)
+  smoke table       an outdoor placement whose model's smoke or steam emitter has a row of the image's smoke and steam
+                    table at the emitter's own place (id1/world/smoke.aws, tools/particle_emitters.smoke_table, the
+                    engine's mesh smoke path aw_atmos.c): the emitter read from the model with the builder's own reader
+                    (particle_emitters.emitter_points), placed by the reference's position, rotation and scale as the
+                    table places it, a row within SMOKE_MATCH units (CENSUS-EFFECT-ROW-DRAWS-NOTHING-72; before it, an
+                    effect activator's row at its origin, CENSUS-EFFECT-TABLES-MISSED-72). An emitter's row is not its
+                    model: a placement whose only routes draw emitters (smoke table, effect row, effect table) and whose
+                    model has a drawn shape (a sheet, any kind but an effect activator) stays missing, its rows named
   glow table        a row of the image's glow table (id1/world/glow.awg, tools/ghostfence_effects.py: the Ghostfence
                     pylons' and the blight cloud's plumes), by reference; the engine draws them only while aw_glow is on,
                     so with the image's default-game.cfg setting it 0 such a reference is in the build but not usable
@@ -64,6 +68,22 @@ The run side, the routes that carry a reference into the game, each read from th
                     place_rows: the waterfalls' mist, the Mournhold pavilion's spray), by reference; both effect routes
                     are drawn only while aw_efx is on ("drawn only with aw_efx on" when the image's default-game.cfg
                     sets it 0)
+
+An effect route carries a reference only when what the engine draws of its rows holds texels over the life a row emits
+(CENSUS-EFFECT-ROW-DRAWS-NOTHING-72): an effect row or placement by the first design of its kind in world/efx.dat (a
+plume and puffs every frame of the design, a bubble its first frame), the smoke table by world/smoke.spr's frames 0 to 3,
+the glow table by each row's frames of world/glow.spr. A route whose rows draw no texel at all carries nothing (an effect
+activator left so is missing with "its effect rows draw nothing" and why); one that draws part of the life is a usable
+gap ("draws only part of its life"). A reference in the build whose model has particle emitters (every kind but the
+flames, drawn by their own rows) that no route draws has the gap "its particle effects drawn by no route", with the
+kinds: a route that draws the object's effect by one design (an effect row or placement, a glow row) stands for all of
+them; the smoke table only for the smoke and steam it rows.
+
+The record's "world_effects" counts each kind of animated effect the original places (WORLD-EFFECTS-PARITY-TABLE-72,
+world_effects: bubbles, steam, smoke, mist, spray, sparks, ash, flames, lava, blight, other particles, the glow, the
+moving textures): the placements whose model carries it, by side, and of them the ones a route draws with the image's
+default settings, by route; the flames' drawn count and the textures' motion are stated as not counted.
+tools/world_effects.py takes it into docs/world-effects.json, the checklist of docs/WORLD_EFFECTS.md.
 
 The two light routes are the per-light table (LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72): every placed light of the masters
 with the bake that lights with it, read from the bakes' own inputs in the run (no stage writes anything new for it), in
@@ -172,6 +192,69 @@ PLACE_ROW = struct.Struct('<hh3fBbbBHI')        # tools/effect_kinds.py PLACE_RO
 SMOKE_MATCH = 2.0                               # original units: the measured steam rows sit 0.1 from their placement
 GLOW_OFF = "drawn only with aw_glow on (the image's default-game.cfg sets it off)"
 EFX_OFF = "drawn only with aw_efx on (the image's default-game.cfg sets it off)"
+# CENSUS-EFFECT-ROW-DRAWS-NOTHING-72: what each effect route draws over the life it emits, read from the image's frames
+# as the engine reads them. An effect row (a room's aw_efx entity, a row of the outdoor placement table) is drawn with
+# the first design of its kind and variant in world/efx.dat (engine aw_efx_rules.c AW_EfxDesignOf, since v0.0.72's
+# variants; before them AW_EfxDesignOfKind, the same for a row of variant 0; a row with none is skipped, efx_frame; a table the loader refuses, AW_EfxParse, draws no row), from that design's frames
+# in world/efx.spr: a plume and puffs show every frame of the design over a cycle or a life, a bubble its first frame
+# all its life (AW_EfxEmit). The smoke table's rows are drawn with world/smoke.spr, its frames 0 to 3 over a puff's
+# life (aw_atmos.c smoke_draw: AW_EfxPuffFrame(t, SMOKE_FRAMES)), none without the sprite or when the engine refuses it
+# (since v0.0.72 it reads it as the effect kinds' frames, aw_efx_rules.c AW_EfxFrames, and draws no puff from a sprite
+# past their bounds or of fewer than SMOKE_FRAMES frames: smoke_frames_load); the glow table's with world/glow.spr,
+# each row's own frames (glow_update), a row with no width or no frames skipped (glow_read_cell). A frame past a
+# Quake sprite's count is drawn as its frame 0 (r_sprite.c R_DrawSprite). A texel is any palette index but the hole.
+EFX_TABLE, EFX_SPRITE = 'world/efx.dat', 'world/efx.spr'        # tools/effect_kinds.py EFX_TABLE, EFX_SPRITE
+SMOKE_SPRITE, GLOW_SPRITE = 'world/smoke.spr', 'world/glow.spr'  # aw_atmos.c SMOKE_SPRITE, GLOW_SPRITE
+SMOKE_FRAMES = 4                                                 # aw_atmos.c SMOKE_FRAMES
+SPRITE_HOLE = 255                                                # aw_efx.h AW_EFX_HOLE
+# aw_efx.h AW_EFX_IDSP_HEAD, AW_EFX_IDSP_FRAME, AW_EFX_FRAMES_MAX, AW_EFX_SIDE_MAX, AW_EFX_BYTES_MAX (AW_EfxFrames)
+IDSP_HEAD, IDSP_FRAME, EFX_FRAMES_MAX, EFX_SIDE_MAX, EFX_BYTES_MAX = 36, 20, 128, 128, 65536
+LOOK_PLUME, LOOK_RISING = 1, 3                                   # aw_efx.h AW_EFX_PLUME, AW_EFX_RISING
+EFX_KINDS = {1: 'mist', 2: 'water spray', 3: 'steam', 4: 'smoke', 5: 'bubbles', 6: 'sparkle'}  # AW_EfxKindName
+# PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72: a row is drawn with the first design of its kind AND variant (aw_efx_rules.c
+# AW_EfxDesignOf; a room row's fifth number, an outdoor row's byte 19, a design's byte 29; 0 the kind's own design).
+# The census keys a design as kind | variant << VARIANT_BITS (room_item_census.effect_row_design): the kind alone for
+# the kind's own design, so every key before the variants is unchanged.
+VARIANT_BITS = 8
+DRAWS_ALL, DRAWS_PART, DRAWS_NONE = 'all', 'part', 'none'
+DRAWS_PART_TEXT = 'its %s draws only part of its life: %s'
+# the particle emitters of a placed model (tools/particle_emitters.py emitter_points, the builder's own reader) against
+# the effect routes: every kind but the flames, whose own rows (aw_flame) this census does not judge
+EMITTER_KINDS = ('smoke', 'fire ash', 'spark', 'steam', 'spray', 'lava', 'blight', 'mist', 'bubble', 'other')
+SMOKE_KINDS = ('smoke', 'steam')                 # particle_emitters.smoke_table: the kinds the smoke table rows
+EMITTER_ROUTES = frozenset((SMOKE_TABLE, EFFECT_ROW, EFFECT_TABLE))   # they draw a model's emitters, not its model
+WHOLE_EFFECT_ROUTES = frozenset((EFFECT_ROW, EFFECT_TABLE, GLOW_TABLE))   # one design for the object's whole effect
+EMITTERS_UNDRAWN = 'its particle effects drawn by no route: '
+# THE WORLD EFFECTS BY KIND (WORLD-EFFECTS-PARITY-TABLE-72): one row per kind of animated effect the original places,
+# (key, name, the particle_emitters kinds it counts). A placement counts in every row whose particles its model carries
+# (an effect activator whose model is not read, by its effect rows' kinds, EFX_ROW_OF); the glow table's objects (the
+# Ghostfence's pylons, the blight cloud) only in the glow's row; a model whose file names a texture controller in the
+# textures' row as well. The flames are read (the 'fire' emitters, FLAME_KINDS) but their own rows (aw_flame) are not,
+# so their drawn count is not counted (UNCOUNTED), and so is the motion of the textures.
+WORLD_EFFECTS = (
+    ('bubbles', 'Bubbles', ('bubble',)),
+    ('steam', 'Steam', ('steam',)),
+    ('smoke', 'Smoke and chimney smoke', ('smoke',)),
+    ('mist', 'Mist, fog and dust', ('mist',)),
+    ('spray', 'Waterfall and fountain spray', ('spray',)),
+    ('sparks', 'Sparks and embers', ('spark',)),
+    ('ash', 'Ash of fires and torches', ('fire ash',)),
+    ('flames', 'Flames of fires, torches and candles', ('fire',)),
+    ('lava', 'Lava puffs', ('lava',)),
+    ('blight', 'Blight clouds around creatures', ('blight',)),
+    ('other', 'Other particles', ('other',)),
+    ('glow', 'Ghostfence glow and the blight cloud', ()),
+    ('textures', 'Animated textures', ()),
+)
+FLAME_KINDS = ('fire',)
+EFX_ROW_OF = {1: 'mist', 2: 'spray', 3: 'steam', 4: 'smoke', 5: 'bubbles', 6: 'sparks'}   # EFX_KINDS by row
+TEXTURE_MARKS = (b'NiUVController', b'NiFlipController')     # a texture that scrolls or flips in the original
+UNCOUNTED = {'flames': 'the count does not read the flame rows (aw_flame) yet',
+             'textures': 'the count does not read which moving textures the build animates yet'}
+# the routes that draw an effect moving: the smoke table's puffs rise, grow and thin out over a life (aw_atmos.c
+# smoke_draw), an effect row's design moves over its life or cycles its frames (aw_efx_world.c: a plume cycles its
+# frames, puffs and rising sprites climb), the glow cycles each row's frames (aw_atmos.c glow_update)
+MOVING_ROUTES = frozenset((SMOKE_TABLE, EFFECT_ROW, EFFECT_TABLE, GLOW_TABLE))
 # an area's source stage tables in a CHIM world store (tools/import_town.py collect): the pools it turned into lava
 # liquid (lava_split) and its kept invisible marker placements (write_emitters, tools/editor_markers.py)
 AREA_POOLS, AREA_EMITTERS, STORE_RECEIPT = 'lava-pools.json', 'emitters.json', 'chim-receipt.json'
@@ -284,7 +367,8 @@ def world_refs(data_files, masters=None, places=None):
     """(masters, references, water cells, unresolved) of the masters the build reads (default: every game master in
     DATA_FILES). PLACES: the districts the build presents as exterior cells (prepare_focus.presented_places). Each
     reference: reference (stable id), master, cell, grid, interior, presented, key (the use table's: a room number or an
-    exterior key; None when the cell has neither), id, tag, kind, model, position, load_door, and 'mech' (ref_mechanics:
+    exterior key; None when the cell has neither), id, tag, kind, model, position, rotation and scale (placement_frame),
+    load_door, and 'mech' (ref_mechanics:
     its trap, lock, key, owner, rank, global, script) when it has any."""
     from cell_numbers import load_table, room_numbers
     from container_census import present_masters
@@ -335,6 +419,8 @@ def world_refs(data_files, masters=None, places=None):
                    'kind': kinds[record], 'model': model,
                    'position': [round(v, 1) for v in struct.unpack_from('<3f', ref['DATA'])] if data_ok else None,
                    'load_door': tag == 'DOOR' and 'DODT' in ref}
+            frame = placement_frame(ref)
+            row['rotation'], row['scale'] = frame['rotation_radians'], frame['scale']
             if tag == 'LIGH' and ident in lights:
                 # the light's class (light_sources.classify: off by default, a darkener, a lamp ...) and radius
                 row['light'] = {'class': lights[ident]['class'], 'radius': lights[ident]['radius']}
@@ -442,10 +528,12 @@ def effect_tables(id1):
     [emitter position]} of world/smoke.aws, 'glow': {stable id} of world/glow.awg (its rows name the placement in the
     merged master's form), 'glow_on': aw_glow of the image's default-game.cfg is not 0, 'places': {stable id} of
     world/efxplace.dat (EFFECT-ACTIVATORS-DRAWN-72 step 3, the same form), 'efx_on': aw_efx not 0 (the engine's default
-    on), 'smoke_rows', 'glow_rows', 'place_rows'}. A table the image does not have is empty."""
+    on), 'smoke_rows', 'glow_rows', 'place_rows', 'place_kinds': {stable id: [the design of each of its placement rows:
+    the effect kind | its variant << VARIANT_BITS]}, 'glow_frames': {stable id: [(width, first frame, frames) of each of its glow rows]}}. A table the image does
+    not have is empty."""
     from room_item_census import stable_of_merged
     id1 = Path(id1)
-    smoke, glow, places = {}, set(), set()
+    smoke, glow, places, place_kinds, glow_frames = {}, set(), set(), {}, {}
     raw = (id1 / SMOKE_PATH).read_bytes() if (id1 / SMOKE_PATH).is_file() else b''
     count = struct.unpack_from('<I', raw, 4)[0] if raw[:4] == b'AWS1' else 0
     for i in range(count):
@@ -453,12 +541,17 @@ def effect_tables(id1):
         smoke.setdefault((row[0], row[1]), []).append(row[2:5])
     raw = (id1 / GLOW_PATH).read_bytes() if (id1 / GLOW_PATH).is_file() else b''
     if raw[:4] == b'AWG1':
-        glow = {stable_of_merged(GLOW_ROW.unpack_from(raw, 8 + i * GLOW_ROW.size)[-1])
-                for i in range(struct.unpack_from('<I', raw, 4)[0])}
+        for i in range(struct.unpack_from('<I', raw, 4)[0]):
+            row = GLOW_ROW.unpack_from(raw, 8 + i * GLOW_ROW.size)
+            glow_frames.setdefault(stable_of_merged(row[-1]), []).append((row[5], row[8], row[9]))
+        glow = set(glow_frames)
     raw = (id1 / EFX_PLACES).read_bytes() if (id1 / EFX_PLACES).is_file() else b''
     if raw[:4] == b'AWXP':
-        places = {stable_of_merged(PLACE_ROW.unpack_from(raw, 8 + i * PLACE_ROW.size)[-1])
-                  for i in range(struct.unpack_from('<I', raw, 4)[0])}
+        for i in range(struct.unpack_from('<I', raw, 4)[0]):
+            row = PLACE_ROW.unpack_from(raw, 8 + i * PLACE_ROW.size)
+            # the design of the row: its kind and its byte 19's variant (aw_efx_world.c efx_place_cell)
+            place_kinds.setdefault(stable_of_merged(row[-1]), []).append(row[5] | row[8] << VARIANT_BITS)
+        places = set(place_kinds)
     on = {'aw_glow': True, 'aw_efx': True}
     cfg = id1 / GAME_CFG
     if cfg.is_file():
@@ -467,7 +560,8 @@ def effect_tables(id1):
             if len(words) >= 2 and words[0] in on:
                 on[words[0]] = words[1].strip('"') not in ('0', '0.0')
     return {'smoke': smoke, 'glow': glow, 'glow_on': on['aw_glow'], 'places': places, 'efx_on': on['aw_efx'],
-            'smoke_rows': count, 'glow_rows': len(glow), 'place_rows': len(places)}
+            'smoke_rows': count, 'glow_rows': len(glow), 'place_rows': len(places), 'place_kinds': place_kinds,
+            'glow_frames': glow_frames}
 
 
 def smoke_row_at(p, smoke):
@@ -477,6 +571,335 @@ def smoke_row_at(p, smoke):
     x, y, z = (float(v) for v in p['position'])
     rows = (smoke or {}).get((math.floor(x / 8192.0), math.floor(y / 8192.0)), ())
     return any(math.dist((x, y, z), row) <= SMOKE_MATCH for row in rows)
+
+
+# ---------------------------------------------------------------- what the effect routes draw (CENSUS-EFFECT-ROW-DRAWS-NOTHING-72)
+
+def sprite_texels(raw):
+    """[texels of each frame] of a Quake sprite RAW (IDSP version 1, single frames: tools/effect_kinds.py
+    sprite_frames), a texel any palette index but SPRITE_HOLE; None when RAW is no such sprite."""
+    from effect_kinds import sprite_frames
+    try:
+        return [len(px) - px.count(SPRITE_HOLE) for _w, _h, px in sprite_frames(raw)]
+    except (ValueError, struct.error):
+        return None
+
+
+def shown_verdict(texels, shown, what):
+    """(verdict, why) of the frames SHOWN over a life (frame numbers; one past the sprite's count is drawn as its frame
+    0) of WHAT, a sprite whose frames hold TEXELS texels each: DRAWS_ALL when each holds a texel, DRAWS_NONE when none
+    does, else DRAWS_PART; WHY names the frames with no texel."""
+    shown = sorted(set(shown))
+    empty = [f for f in shown if not texels or not texels[f if 0 <= f < len(texels) else 0]]
+    if not empty:
+        return DRAWS_ALL, None
+    why = "%s's frame%s %s hold%s no texel" % (what, 's' if len(empty) > 1 else '', ', '.join(map(str, empty)),
+                                                  '' if len(empty) > 1 else 's')
+    return (DRAWS_NONE if len(empty) == len(shown) else DRAWS_PART), why
+
+
+def design_name(key):
+    """The name of a design KEY (kind | variant << VARIANT_BITS): the kind's (AW_EfxKindName), and its variant when it
+    is not 0."""
+    kind, variant = key & ((1 << VARIANT_BITS) - 1), key >> VARIANT_BITS
+    return EFX_KINDS.get(kind, 'kind %d' % kind) + (' variant %d' % variant if variant else '')
+
+
+def efx_designs(id1):
+    """({design key: (verdict, why)}, why no row is drawn or None): the effect rows' designs of the image ID1 as the
+    engine takes them (aw_efx_rules.c AW_EfxParse: a table past a bound, or one design past its bounds, is refused
+    whole; AW_EfxDesignOf: the first design of a kind and variant draws its rows), keyed kind | variant <<
+    VARIANT_BITS (the kind alone for its own design), and what each shows over a life."""
+    from effect_kinds import check_table, read_efx_table
+    table, sprite = Path(id1) / EFX_TABLE, Path(id1) / EFX_SPRITE
+    if not table.is_file() or not sprite.is_file():
+        return {}, 'the image has no effect table (%s, %s)' % (EFX_TABLE, EFX_SPRITE)
+    try:
+        designs, frames = read_efx_table(table.read_bytes(), sprite.read_bytes())
+    except (ValueError, struct.error) as exc:
+        return {}, 'the engine refuses the effect table (%s)' % exc
+    problems = check_table(designs, frames)
+    for d in designs:
+        if not (d['kind'] in EFX_KINDS and LOOK_PLUME <= d['look'] <= LOOK_RISING and d['frames'] >= 1 and
+                d['frame0'] + d['frames'] <= len(frames) and d['count'] >= 1 and d['width'] > 0):
+            problems.append('a design past its bounds (kind %d)' % d['kind'])
+        elif d['look'] != LOOK_PLUME and not d['life_ms']:
+            problems.append('a design without a life (kind %d)' % d['kind'])
+    if problems:
+        return {}, 'the engine refuses the effect table (%s)' % '; '.join(problems)
+    texels = [len(px) - px.count(SPRITE_HOLE) for _w, _h, px in frames]
+    out = {}
+    for d in designs:
+        key = d['kind'] | d['variant'] << VARIANT_BITS
+        if key in out:
+            continue
+        shown = [d['frame0']] if d['look'] == LOOK_RISING else range(d['frame0'], d['frame0'] + d['frames'])
+        out[key] = shown_verdict(texels, shown, 'the %s design' % design_name(key))
+    return out, None
+
+
+def efx_frame_texels(raw):
+    """([texels of each frame], None) of a Quake sprite RAW as the engine's aw_efx_rules.c AW_EfxFrames takes it (IDSP
+    version 1, 1 to EFX_FRAMES_MAX single frames, each side 1 to EFX_SIDE_MAX, at most EFX_BYTES_MAX bytes, none past
+    the last frame), or (None, why it refuses it)."""
+    def u32(at):
+        return struct.unpack_from('<I', raw, at)[0]
+    if len(raw) < IDSP_HEAD or raw[:4] != b'IDSP' or u32(4) != 1:
+        return None, 'not the effect frames'
+    frames = u32(24)
+    if not 1 <= frames <= EFX_FRAMES_MAX or len(raw) > EFX_BYTES_MAX:
+        return None, 'effect frames past their bounds'
+    at, out = IDSP_HEAD, []
+    for _ in range(frames):
+        if len(raw) - at < IDSP_FRAME:
+            return None, 'an effect frame past its bounds'
+        kind, w, h = u32(at), u32(at + 12), u32(at + 16)
+        at += IDSP_FRAME
+        if kind != 0 or not 1 <= w <= EFX_SIDE_MAX or not 1 <= h <= EFX_SIDE_MAX or w * h > len(raw) - at:
+            return None, 'an effect frame past its bounds'
+        px = raw[at:at + w * h]
+        out.append(len(px) - px.count(SPRITE_HOLE))
+        at += w * h
+    if at != len(raw):
+        return None, 'the effect frames have trailing bytes'
+    return out, None
+
+
+def smoke_draws(raw):
+    """(verdict, why) of the smoke table's sprite RAW (None: the image has none) as the engine draws it since v0.0.72
+    (aw_atmos.c smoke_frames_load: the frames by AW_EfxFrames, at least SMOKE_FRAMES of them, else no puff at all), its
+    frames 0 to SMOKE_FRAMES - 1 over a puff's life."""
+    if raw is None:
+        return DRAWS_NONE, 'the image has no smoke sprite (%s)' % SMOKE_SPRITE
+    texels, why = efx_frame_texels(raw)
+    if texels is None:
+        return DRAWS_NONE, 'the engine refuses the smoke sprite (%s)' % why
+    if len(texels) < SMOKE_FRAMES:
+        return DRAWS_NONE, 'the smoke sprite has %d frame%s, fewer than the %d a puff needs (the engine draws no puff)' % (
+            len(texels), '' if len(texels) == 1 else 's', SMOKE_FRAMES)
+    return shown_verdict(texels, range(SMOKE_FRAMES), 'the smoke sprite')
+
+
+def effect_draws(id1):
+    """What the engine draws of the image ID1's effect routes over the life a row emits: {'efx': efx_designs, 'smoke':
+    smoke_draws of the smoke table's sprite, 'glow': [texels of each frame] of the glow's sprite, or None}."""
+    id1 = Path(id1)
+    path = id1 / SMOKE_SPRITE
+    smoke = smoke_draws(path.read_bytes() if path.is_file() else None)
+    path = id1 / GLOW_SPRITE
+    return {'efx': efx_designs(id1), 'smoke': smoke,
+            'glow': sprite_texels(path.read_bytes()) if path.is_file() else None}
+
+
+def kind_draws(kind, efx):
+    """(verdict, why) of an effect row of the design KIND (a design key: the kind alone for its own design), EFX:
+    efx_designs."""
+    kinds, why = efx
+    if why:
+        return DRAWS_NONE, why
+    if kind not in kinds:
+        return DRAWS_NONE, 'no design of its kind (%s) in the effect table' % design_name(kind)
+    return kinds[kind]
+
+
+def glow_draws(row, texels):
+    """(verdict, why) of a glow table row ROW (width, first frame, frames) drawn with the glow sprite's TEXELS."""
+    width, frame0, frames = row
+    if texels is None:
+        return DRAWS_NONE, 'the image has no glow sprite (%s)' % GLOW_SPRITE
+    if not width or not frames:
+        return DRAWS_NONE, 'its glow row has no width or no frames (the engine skips it)'
+    return shown_verdict(texels, range(frame0, frame0 + frames), 'the glow sprite')
+
+
+def combined(draws):
+    """(verdict, why) of a reference's rows DRAWS [(verdict, why)]: DRAWS_NONE when no row draws, DRAWS_ALL when every
+    row draws its whole life, else DRAWS_PART; WHY the first reason given."""
+    verdicts = {v for v, _ in draws}
+    why = next((w for v, w in draws if v != DRAWS_ALL), None)
+    if not verdicts or verdicts == {DRAWS_NONE}:
+        return DRAWS_NONE, why or 'no row'
+    return (DRAWS_ALL, None) if verdicts == {DRAWS_ALL} else (DRAWS_PART, why)
+
+
+# ---------------------------------------------------------------- the placed models' emitters
+
+def emitter_text(routes):
+    """The words of a missing reference's emitter rows that are drawn without its model (ROUTES)."""
+    return 'its emitter drawn as an effect row' if list(routes) == [EFFECT_ROW] else \
+        'its emitter drawn by the ' + ' and the '.join(sorted(routes))
+
+
+def placement_frame(ref):
+    """{'rotation_radians', 'scale'} of a CELL reference REF (its DATA's rotation, its XSCL), as
+    prepare_scenery.reference_rotation and particle_emitters.smoke_table place a model's emitters."""
+    data = ref.get('DATA', b'')
+    rotation = [round(v, 6) for v in struct.unpack_from('<3f', data, 12)] if len(data) == 24 else [0.0, 0.0, 0.0]
+    scale = struct.unpack('<f', ref['XSCL'][:4])[0] if len(ref.get('XSCL', b'')) >= 4 else 1.0
+    return {'rotation_radians': rotation, 'scale': round(float(scale), 6)}
+
+
+def _model_effects_one(task):
+    """(model, [(kind, point)], its texture moves) of one task (model, its normalised mesh path, its source), read as
+    particle_emitters.smoke_table reads a placed model: the emitters of EMITTER_KINDS and FLAME_KINDS, and whether its
+    file names a texture controller (TEXTURE_MARKS)."""
+    model, mesh, source = task
+    import particle_emitters as pe
+    raw = pe._read(source)
+    moves = any(mark in raw for mark in TEXTURE_MARKS)
+    if pe._PARTICLE_MARK not in raw:
+        return model, [], moves
+    from prepare_scenery import nif_reader
+    return model, [(kind, tuple(point)) for kind, point, _row in pe.emitter_points(
+        raw, nif_reader(), EMITTER_KINDS + FLAME_KINDS, mesh)], moves
+
+
+def model_effects(data_files, models, jobs=None):
+    """({model: [(emitter kind, (x, y, z) in the model's frame)]}, {model whose texture moves}) of the placed MODELS
+    (the records' model paths): the models that carry a particle emitter of EMITTER_KINDS or FLAME_KINDS, read from the
+    user's game data with the builder's own reader (tools/particle_emitters.py emitter_points: the emitter node's place
+    under the scenery root rule; only a model whose bytes name a particle controller is parsed), and the models whose
+    file names a texture controller, on the worker pool."""
+    from build_jobs import resolve_jobs
+    from build_parallel import ordered_map
+    from mwad.audit import normpath
+    from mwad.paths import resolve_data_files
+    import particle_emitters as pe
+    _, files = pe._sources(resolve_data_files(Path(data_files)))
+    tasks = [(m, normpath('meshes/' + m), files[normpath('meshes/' + m)]) for m in sorted({m for m in models if m})
+             if normpath('meshes/' + m) in files]
+    emitters, moving = {}, set()
+    for model, points, moves in ordered_map(_model_effects_one, tasks, resolve_jobs(jobs)):
+        if points:
+            emitters[model] = points
+        if moves:
+            moving.add(model)
+    return emitters, moving
+
+
+def model_emitters(data_files, models, jobs=None):
+    """{model: [(emitter kind, point)]} of model_effects."""
+    return model_effects(data_files, models, jobs)[0]
+
+
+def emitter_place(p, local):
+    """The original-unit place of the model-frame point LOCAL of the placement P (its position, rotation and scale), as
+    particle_emitters.smoke_table places an emitter's row."""
+    import numpy as np
+    from prepare_scenery import reference_rotation
+    rotation = reference_rotation({'rotation_radians': p.get('rotation') or [0.0, 0.0, 0.0]})
+    return tuple(float(v) for v in rotation @ np.array(local, dtype=float) * float(p.get('scale') or 1.0) +
+                 np.array([float(v) for v in p['position']]))
+
+
+def smoke_kinds_at(p, run):
+    """The emitter kinds of the outdoor placement P that the smoke table rows at their own place: its model's smoke and
+    steam emitters (RUN['model_emitters']) placed by P as particle_emitters.smoke_table places them, each with a row
+    within SMOKE_MATCH units in P's exterior cell or the cell of the emitter's place. Without the models' emitters (a
+    run read without the game data), only an effect activator that no other route carries, by a row at its own origin
+    (smoke_row_at): a row there cannot be told to be its own, so a model drawn by another route (a waterfall beside a
+    steam emitter) is not credited with it."""
+    import math
+    emitters, smoke = run.get('model_emitters'), run.get('smoke') or {}
+    if not p.get('position'):
+        return set()
+    if emitters is None:
+        return {'smoke'} if not p.get('routes') and effect_activator(p) and smoke_row_at(p, smoke) else set()
+    found = set()
+    for kind, local in emitters.get(p.get('model') or '', ()):
+        if kind not in SMOKE_KINDS or kind in found:
+            continue
+        at = emitter_place(p, local)
+        cells = {(math.floor(at[0] / 8192.0), math.floor(at[1] / 8192.0))}
+        if p.get('grid'):
+            cells.add(tuple(p['grid']))
+        if any(math.dist(at, row) <= SMOKE_MATCH for cell in cells for row in smoke.get(cell, ())):
+            found.add(kind)
+    return found
+
+
+def undrawn_emitters(p, run):
+    """The kinds of the particle emitters of P's model that no route of the build draws (sorted): none when its routes
+    hold an effect row, an effect placement or a glow row (one design stands for the object's whole effect), else every
+    kind the smoke table does not row at its place; [] without the models' emitters."""
+    emitters = run.get('model_emitters')
+    if emitters is None or set(p['routes']) & WHOLE_EFFECT_ROUTES:
+        return []
+    kinds = {k for k, _ in emitters.get(p.get('model') or '', ()) if k in EMITTER_KINDS}    # the flames: their own rows
+    return sorted(kinds - set(p.get('smoke_kinds') or ()))
+
+
+def _effect_row():
+    return {'placed': 0, 'rooms': 0, 'outdoors': 0, 'drawn': 0, 'drawn_rooms': 0, 'drawn_outdoors': 0, 'off': 0,
+            'routes': Counter(), 'not_drawn': Counter()}
+
+
+def world_effects(refs, run):
+    """The world effects by kind (WORLD-EFFECTS-PARITY-TABLE-72), from the references judge() has judged and RUN
+    (run_routes with the models' effects, model_effects): {key: {'placed', 'rooms', 'outdoors' (placements whose model
+    carries the kind), 'drawn', 'drawn_rooms', 'drawn_outdoors' (of them, the ones a route draws by default; None for a
+    kind this count does not read, UNCOUNTED), 'off' (carried by a route the image's configuration switches off),
+    'routes': {route: placements it draws}, 'not_drawn': [[model, placements]] (the most placed, at most 3)}} in
+    WORLD_EFFECTS order. None for a run read without the game data (no models' effects).
+
+    A kind of a placement is drawn when a route the image has on carries its effect: an effect row, an effect placement
+    or a glow row draws the object's whole effect (one design for it, as judge() counts it); the smoke table the smoke
+    and steam it rows at their emitters' place (smoke_kinds_at). A placement left out whose emitters' rows are drawn
+    (judge(): 'emitter_routes') counts by those rows. The textures' row counts a placement drawn when it is in the
+    build."""
+    emitters, moving = run.get('model_emitters'), run.get('model_textures')
+    if emitters is None or moving is None:
+        return None
+    facts = run.get('facts') or {}
+    glow_on, efx_on = facts.get('glow_on', True), facts.get('efx_on', True)
+    glow_refs = set(run.get('glow_refs') or ())
+    glow_models = {p.get('model') for p in refs if p['reference'] in glow_refs and p.get('model')}
+    efx_kinds = run.get('efx_kinds') or {}
+    row_of = {kind: key for key, _name, kinds in WORLD_EFFECTS for kind in kinds}
+    out = {key: _effect_row() for key, _name, _kinds in WORLD_EFFECTS}
+
+    def count(key, p, side, by):
+        row = out[key]
+        row['placed'] += 1
+        row[side] += 1
+        if by is None:
+            row['not_drawn'][p.get('model') or p['id']] += 1
+            return
+        row['drawn'] += 1
+        row['drawn_' + side] += 1
+        for route in by:
+            row['routes'][route] += 1
+
+    for p in refs:
+        model = p.get('model') or ''
+        side = 'rooms' if side_of(p) == 'interior' else 'outdoors'
+        routes = set(p['routes']) | set(p.get('emitter_routes') or ())
+        on = {r for r in routes if not (r == GLOW_TABLE and not glow_on) and
+              not (r in (EFFECT_ROW, EFFECT_TABLE) and not efx_on)}
+        if model and model in moving:
+            drawn_by = sorted(set(p['routes']) - EFFECT_ROUTES)     # the routes that draw its model (and its texture)
+            count('textures', p, side, drawn_by if p['state'] == 'in build' and drawn_by else None)
+        if p['reference'] in glow_refs or (model and model in glow_models):
+            count('glow', p, side, [GLOW_TABLE] if GLOW_TABLE in on else None)
+            out['glow']['off'] += GLOW_TABLE in routes and GLOW_TABLE not in on
+            continue
+        keys = {row_of[k] for k, _ in emitters.get(model, ()) if k in row_of} or \
+            {EFX_ROW_OF[k] for k in efx_kinds.get(p['reference'], ()) if k in EFX_ROW_OF}
+        whole = sorted(on & WHOLE_EFFECT_ROUTES)
+        smoked = {row_of[k] for k in p.get('smoke_kinds') or () if k in row_of} if SMOKE_TABLE in on else set()
+        for key in sorted(keys):
+            if key in UNCOUNTED:
+                count(key, p, side, None)
+            else:
+                count(key, p, side, whole or ([SMOKE_TABLE] if key in smoked else None))
+                out[key]['off'] += bool(routes & WHOLE_EFFECT_ROUTES and not whole and key not in smoked)
+    for key, row in out.items():
+        if key in UNCOUNTED and key != 'textures':      # the textures' drawn count is read, their motion is not
+            row['drawn'] = row['drawn_rooms'] = row['drawn_outdoors'] = None
+            row['not_drawn'] = Counter()
+        row['routes'] = dict(sorted(row['routes'].items()))
+        row['not_drawn'] = [[m, n] for m, n in row['not_drawn'].most_common(3)]
+    return out
 
 
 def position_key(position):
@@ -750,11 +1173,36 @@ def run_routes(run, jobs=None, log=None, containers=None):
     add(effects['glow'], GLOW_TABLE)
     add(effects['places'], EFFECT_TABLE)
     usable = usable_gaps(run, containers)
+    # CENSUS-EFFECT-ROW-DRAWS-NOTHING-72: an effect route carries a reference only when what the engine draws of its
+    # rows holds texels over the life a row emits: no texel = no route (said why), part of the life = a usable gap
+    draws = effect_draws(id1)
+    row_kinds = {}
+    for room in sources['rooms'].values():
+        for reference, kinds in (room.get('efx') or {}).items():
+            row_kinds.setdefault(reference, []).extend(kinds)
+    rows_by_route = (
+        (EFFECT_ROW, {r: [kind_draws(k, draws['efx']) for k in row_kinds.get(r) or [0]]
+                      for r, route in routes.items() if EFFECT_ROW in route}),
+        (EFFECT_TABLE, {r: [kind_draws(k, draws['efx']) for k in kinds] for r, kinds in effects['place_kinds'].items()}),
+        (GLOW_TABLE, {r: [glow_draws(row, draws['glow']) for row in rows] for r, rows in effects['glow_frames'].items()}))
+    dead, dead_counts = {}, Counter()
+    for route, by_ref in rows_by_route:
+        for reference, verdicts in by_ref.items():
+            verdict, why = combined(verdicts)
+            if verdict == DRAWS_PART:
+                usable.setdefault(reference, []).append(DRAWS_PART_TEXT % (route, why))
+            elif verdict == DRAWS_NONE:
+                dead.setdefault(reference, []).append('%s: %s' % (route, why))
+                dead_counts[route] += 1
+                if reference in routes:
+                    routes[reference].discard(route)
+                    if not routes[reference]:
+                        del routes[reference]
     if not effects['glow_on']:
-        for reference in effects['glow']:
+        for reference in [r for r, route in routes.items() if GLOW_TABLE in route]:
             usable.setdefault(reference, []).append(GLOW_OFF)
     if not effects['efx_on']:
-        for reference in set(effects['places']) | {r for r, route in routes.items() if EFFECT_ROW in route}:
+        for reference in [r for r, route in routes.items() if route & {EFFECT_ROW, EFFECT_TABLE}]:
             usable.setdefault(reference, []).append(EFX_OFF)
     lights = light_bakes(run, jobs)
     dressing = fine_dressing(run)
@@ -769,12 +1217,24 @@ def run_routes(run, jobs=None, log=None, containers=None):
              'emitter_rows': dict(Counter(tables['emitters'].values()).most_common()),
              'smoke_rows': effects['smoke_rows'], 'glow_rows': effects['glow_rows'], 'glow_on': effects['glow_on'],
              'effect_place_rows': effects['place_rows'], 'efx_on': effects['efx_on'],
-             'effect_row_references': sum(1 for route in routes.values() if EFFECT_ROW in route)}
+             'effect_row_references': sum(1 for route in routes.values() if EFFECT_ROW in route),
+             # what each effect route draws over a row's life (all, part, none) and the references whose rows draw nothing
+             'effect_draws': {'efx': {design_name(k): v for k, (v, _why) in sorted(draws['efx'][0].items())},
+                              'efx_why': draws['efx'][1], 'smoke': draws['smoke'][0], 'smoke_why': draws['smoke'][1],
+                              'glow_frames': None if draws['glow'] is None else len(draws['glow'])},
+             'effect_rows_dead': dict(sorted(dead_counts.items()))}
     return {'routes': routes, 'unspawnable': {r for r, ok in actors.items() if not ok},
             'masters_built': set(sources['masters_built']),
             'rooms': {n: r['kind'] for n, r in sources['rooms'].items()}, 'doors': doors,
             'usable': usable, 'liquids': interior_liquids(run, sources['rooms']), 'lights': lights,
-            'dressing': dressing, 'emitters': tables['emitters'], 'smoke': effects['smoke'], 'facts': facts}
+            'dressing': dressing, 'emitters': tables['emitters'], 'smoke': effects['smoke'],
+            'smoke_draws': draws['smoke'], 'dead_effects': dead, 'facts': facts,
+            # the kinds of each reference's effect rows and placements (their designs' kinds), the glow table's
+            # references (world_effects)
+            'efx_kinds': {r: [k & ((1 << VARIANT_BITS) - 1) for k in row_kinds.get(r, []) +
+                              effects['place_kinds'].get(r, [])]
+                          for r in set(row_kinds) | set(effects['place_kinds'])},
+            'glow_refs': set(effects['glow'])}
 
 
 DRESSING_REPORT = 'chim-interiors/fine-dressing.json'      # tools/chim/room_dressing.py REPORT, in the CHIM rooms stage
@@ -883,10 +1343,25 @@ def judge(refs, run):
         p.pop('reason', None)
         p.pop('usable', None)
         p.pop('emitter_row', None)
-        if p['routes'] == [EFFECT_ROW] and sheet_model(p):
-            # EFFECT-ACTIVATORS-DRAWN-72: a sheet's emitter row alone (a lava vent's smoke, a pipe's steam): the
-            # original draws the sheet, its model, which no route carries; it stays missing with the sheet's reason
-            p['routes'], p['emitter_row'] = [], True
+        p.pop('emitter_routes', None)
+        p.pop('smoke_kinds', None)
+        smoke_gap = None
+        if side_of(p) == 'exterior':
+            # CENSUS-EFFECT-ROW-DRAWS-NOTHING-72: the smoke table rows a model's smoke and steam emitters at their own
+            # place (particle_emitters.smoke_table); it carries them when its sprite draws over a puff's life
+            kinds = smoke_kinds_at(p, run)
+            verdict, why = run.get('smoke_draws') or (DRAWS_NONE, 'the smoke sprite was not read')
+            if kinds and verdict != DRAWS_NONE:
+                p['smoke_kinds'] = sorted(kinds)
+                p['routes'] = sorted(set(p['routes']) | {SMOKE_TABLE})
+                if verdict == DRAWS_PART:
+                    smoke_gap = DRAWS_PART_TEXT % (SMOKE_TABLE, why)
+        if p['routes'] and set(p['routes']) <= EMITTER_ROUTES and (sheet_model(p) or not effect_activator(p)):
+            # EFFECT-ACTIVATORS-DRAWN-72: an emitter's rows alone (a lava vent's smoke, a pipe's steam, a chimney's
+            # smoke): the original draws the model, which no route carries; it stays missing with the model's reason
+            p['emitter_row'] = emitter_text(p['routes'])
+            p['emitter_routes'] = p['routes']                 # its particles stay drawn (world_effects)
+            p['routes'] = []
         if p['kind'] == 'light':
             # the per-light table: the bake that lights with it, for every light; a light source with no model has no
             # other route
@@ -899,13 +1374,16 @@ def judge(refs, run):
         if not p['routes'] and side_of(p) == 'interior' and lava_pool(p) \
                 and (run.get('liquids') or {}).get(p['key'], (0, 0))[1]:
             p['routes'] = ['room liquid']
-        if not p['routes'] and side_of(p) == 'exterior' and effect_activator(p) and smoke_row_at(p, run.get('smoke')):
-            p['routes'] = [SMOKE_TABLE]
         if p['routes']:
             p['state'] = 'in build'
             gaps = list(run['usable'].get(p['reference'], ()))
             if p['load_door'] and p['reference'] not in run['doors']:
                 gaps.append('a load door with no row in the door table: it takes the player nowhere')
+            if smoke_gap and SMOKE_TABLE in p['routes']:
+                gaps.append(smoke_gap)
+            undrawn = undrawn_emitters(p, run)
+            if undrawn:
+                gaps.append(EMITTERS_UNDRAWN + ', '.join(undrawn))
             if gaps:
                 p['usable'] = gaps
             continue
@@ -915,6 +1393,8 @@ def judge(refs, run):
             continue
         p['state'] = 'missing'
         p['reason'] = missing_reason(p, run, carried_cells, carried_models, file_index)
+        if p.get('emitter_row') and not effect_activator(p):
+            p['reason'] += '; ' + p['emitter_row']
     return run['facts']
 
 
@@ -951,7 +1431,12 @@ def missing_reason(p, run, carried_cells, carried_models, file_index):
         sheet = dressing_reason(p, run) if side == 'interior' and sheet_model(p) else None
         if sheet:
             return '%s effect activator (waterfall, mist, steam, smoke, bubbles, particles): its drawn sheet, %s%s' % (
-                side, sheet.split(': ', 1)[-1], '; its emitter drawn as an effect row' if p.get('emitter_row') else '')
+                side, sheet.split(': ', 1)[-1], '; ' + p['emitter_row'] if p.get('emitter_row') else '')
+        dead = (run.get('dead_effects') or {}).get(p['reference'])
+        if dead:
+            # CENSUS-EFFECT-ROW-DRAWS-NOTHING-72: an effect route has rows of it, and what they draw holds no texel
+            return '%s effect activator (waterfall, mist, steam, smoke, bubbles, particles): its effect rows draw ' \
+                   'nothing (%s)' % (side, '; '.join(dead))
         return '%s effect activator (waterfall, mist, steam, smoke, bubbles, particles): %s' % (
             side, 'the interior converter leaves it out' if side == 'interior' and interior_rule(p) else
             "an effect emitter (particles only, no drawn shape), kept in its area's emitter table, which nothing "
@@ -1540,6 +2025,10 @@ def lines(t):
     for side, verdicts in (t.get('effects') or {}).items():
         out.append('  effect activators, %s: %s' % (side, ', '.join('%s %d' % (v, row['count'])
                                                                     for v, row in verdicts.items())))
+    draws = effect_draws_text(t)
+    if draws:
+        out.append('  effect routes over a life: ' + draws)
+    out += ['  world effects, ' + line for line in world_effects_text(t)]
     for facet, row in (t.get('mechanics') or {}).items():
         out.append('  %s: %d placed, %d carried, %d not a gap, %d gaps%s' % (
             facet, row['placed'], row['carried'], row['not a gap'], row['gaps'], ''.join(
@@ -1551,6 +2040,35 @@ def lines(t):
             out.append('    %s rooms %d: carried %d of %d, left out %d, class moved %d' % (
                 cls, c['rooms'], c['carried'], c['candidates'], c['left out'], c['class moved']))
     return out
+
+
+def world_effects_text(t):
+    """A line per kind of the record T's world effects (world_effects), [] without them."""
+    rows = t.get('world_effects') or {}
+    out = []
+    for key, name, _kinds in WORLD_EFFECTS:
+        row = rows.get(key)
+        if row is None:
+            continue
+        drawn = 'not counted (%s)' % UNCOUNTED[key] if row['drawn'] is None else '{:,}'.format(row['drawn'])
+        out.append('%s: placed %s (rooms %s, outdoors %s), drawn %s%s%s' % (
+            name, '{:,}'.format(row['placed']), '{:,}'.format(row['rooms']), '{:,}'.format(row['outdoors']), drawn,
+            ''.join('; %s %s' % (r, '{:,}'.format(n)) for r, n in row['routes'].items()),
+            '; off by default %s' % '{:,}'.format(row['off']) if row['off'] else ''))
+    return out
+
+
+def effect_draws_text(t):
+    """One line of the record T's effect draws (run_routes facts 'effect_draws', 'effect_rows_dead'), or None."""
+    run = t.get('run') or {}
+    draws = run.get('effect_draws')
+    if not draws:
+        return None
+    dead = run.get('effect_rows_dead') or {}
+    return 'effect designs %s; smoke sprite %s; glow sprite %s; references whose rows draw nothing: %s' % (
+        ', '.join('%s %s' % kv for kv in draws['efx'].items()) or 'none (%s)' % draws.get('efx_why'),
+        draws['smoke'], 'none' if draws.get('glow_frames') is None else '%d frames' % draws['glow_frames'],
+        ', '.join('%s %d' % kv for kv in dead.items()) or 'none')
 
 
 def markdown(t):
@@ -1618,6 +2136,16 @@ def markdown(t):
         for side, verdicts in effects.items():
             md += ['| %s | %s | %d | %s |' % (side, verdict, row['count'], ', '.join(
                 '%s %d' % kv for kv in list(row['models'].items())[:4])) for verdict, row in verdicts.items()]
+    draws = effect_draws_text(t)
+    if draws:
+        md += ['', 'What the engine draws of each effect route over the life a row emits (all, part or none of it, read '
+               'from the image\'s frames): %s.' % draws]
+    kinds = world_effects_text(t)
+    if kinds:
+        md += ['', '## The world effects by kind', '', 'Each kind of animated effect the original places: the placements '
+               'whose model carries it, and of them the ones a route of the build draws by default '
+               '(tools/world_effects.py takes these counts into docs/world-effects.json).', '']
+        md += ['- ' + line for line in kinds]
     mech = t.get('mechanics') or {}
     if mech:
         md += ['', '## Traps, locks, keys, owners and scripts', '',
@@ -1664,6 +2192,13 @@ def census(data_files, run, jobs=None, log=print, containers=None):
     log('  %d placed references of %s (%.1f s)' % (len(refs), ', '.join(masters), time.monotonic() - started))
     log('=== PHASE 2/3: reading the run (the CHIM worlds on the worker pool) ===')
     run_data = run_routes(run, jobs=jobs, log=lambda m: log('  ' + m), containers=containers)
+    at = time.monotonic()
+    run_data['model_emitters'], run_data['model_textures'] = model_effects(
+        data_files, {p.get('model') or '' for p in refs}, jobs)
+    run_data['facts']['models_with_emitters'] = len(run_data['model_emitters'])
+    run_data['facts']['models_with_moving_textures'] = len(run_data['model_textures'])
+    log('  %d placed models carry a particle emitter, %d a texture controller (%.1f s)' % (
+        len(run_data['model_emitters']), len(run_data['model_textures']), time.monotonic() - at))
     tables = run_mechanics(run)
     run_data['facts']['mechanics'] = mech_facts(tables)
     log('  run read (%.1f s): %s' % (time.monotonic() - started, json.dumps(run_data['facts'], sort_keys=True)))
@@ -1676,6 +2211,10 @@ def census(data_files, run, jobs=None, log=print, containers=None):
     water = water_check(water_cells_, numbers, {n: w for n, (w, _lava) in run_data['liquids'].items()})
     record = tally(masters, refs, facts, run, water, unresolved, time.monotonic() - started,
                    dressing=(run_data.get('dressing') or {}).get('summary'))
+    effects = world_effects(refs, run_data)
+    if effects is not None:
+        # WORLD-EFFECTS-PARITY-TABLE-72: the world effects by kind (tools/world_effects.py take)
+        record['world_effects'] = effects
     return record, refs
 
 

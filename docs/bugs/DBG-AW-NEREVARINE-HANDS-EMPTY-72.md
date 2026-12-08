@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 6 December 2026, in v0.0.72-dev6 |
-| Last checked | 6 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 6 December 2026, in v0.0.72-dev6. |
+| Last checked | 7 December 2026, in v0.0.72-dev7, in play, the fault not seen (time not recorded) |
+| Status reason | Reported, not seen at the last check: 7 December 2026, in v0.0.72-dev7, in play, the fault not seen (time not recorded). |
 | Filed | By a build check, on 6 December 2026, time not recorded, in v0.0.72-dev6 |
 | Closed | Not closed |
 | Where | Dagoth Ur, Lower Facility (map ri504cc05f5e, Interior, Morrowind.esm), local XYZ 32 -841 66, global XYZ N/A (interior), facing south 180, tilt 0, right after the endgame debug start |
@@ -26,6 +26,23 @@
 | Platform or emulator | FS-UAE, journey session, 32 MB Fast, JIT, deterministic=1 |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed in play | a scripted session | v0.0.72-dev7 (a7fbc6886) | 2026-12-07 | journey tests/sessions/endgame_start.txt, step 4, on the v0.0.72-dev7 image (FS-UAE, 32 MB Fast, JIT): the console reports all 11 items worn after the player body is assembled again, and the worn list has Sunder in the right hand and the tower shield in the left; the stand at the door, Dagoth Ur, Lower Facility (ri504cc05f5e, Interior, Morrowind.esm), local 29 -869 81 | the endgame debug start now ends with Sunder in the right hand and the tower shield in the left, with Wraithguard, the ring and the armour worn (on v0.0.72-dev6 they stayed in the pack: 9 of 11 worn) |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-06: reported in v0.0.72-dev6
+- 2026-12-07: confirmed in play: a scripted session, v0.0.72-dev7 (a7fbc6886); journey tests/sessions/endgame_start.txt, step 4, on the v0.0.72-dev7 image (FS-UAE, 32 MB Fast, JIT): the console reports all 11 items worn after the player body is assembled again, and the worn list has Sunder in the right hand and the tower shield in the left; the stand at the door, Dagoth Ur, Lower Facility (ri504cc05f5e, Interior, Morrowind.esm), local 29 -869 81: the endgame debug start now ends with Sunder in the right hand and the tower shield in the left, with Wraithguard, the ring and the armour worn (on v0.0.72-dev6 they stayed in the pack: 9 of 11 worn)
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -62,6 +79,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-TP-NO-FLOOR-FALLBACK-63](DBG-TP-NO-FLOOR-FALLBACK-63.md): dbg tp to a spot with no floor under it falls back to the frame centre
 - [DBG-TP-ROOM-NAME-COMMA-67](DBG-TP-ROOM-NAME-COMMA-67.md): dbg tp with a room name as the place list shows it, a comma in it, is refused as an unknown debug command
 - DBG-TP-SAME-MAP-54 (no report page): dbg tp X Y finds no map for a point on a MiniWind CHIM frame
+- [DBG-TP-TOWN-STARTS-NEW-GAME-72](DBG-TP-TOWN-STARTS-NEW-GAME-72.md): In a session started without a character, a debug teleport to a town creates the quick character and starts a new game: the clock goes back to 09:00 and the day/night cycle setting is lost, while a teleport to a named place keeps the game as it is
 - [DBG-TP-WHILE-DEAD-NO-MAP-71](DBG-TP-WHILE-DEAD-NO-MAP-71.md): A debug teleport typed while the player is dead is refused with a message that no map holds the place, for places the image holds
 - DEBUG-ALIASES-29 (no report page): Discoverable video-player aliases and disk-backed help
 - [DEBUG-GOD-LOCKED-DOORS-51](DEBUG-GOD-LOCKED-DOORS-51.md): Requested: in god mode a locked door opens, with a framed notice God mode used to enter a locked door

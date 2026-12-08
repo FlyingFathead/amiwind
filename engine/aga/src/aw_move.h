@@ -102,6 +102,21 @@ int AW_MoveStrafing(float forward,float side);
 float AW_MoveFatigueTerm(const aw_move_settings_t *s,const aw_move_inputs_t *in);
 /* Initial jump velocity, original units/s (getJump); 0 when the actor cannot jump. */
 float AW_MoveJumpVelocity(const aw_move_settings_t *s,const aw_move_inputs_t *in);
+/* MAGIC-EFFECTS-PARITY-TABLE-72 (v0.0.72): getJump's terms, for the jump readout (dbg jump) and its test: the same sums
+ * in the same order as AW_MoveJumpVelocity, which returns this VELOCITY. The terms are filled even when the actor cannot
+ * jump (VELOCITY 0). Pure. */
+typedef struct {
+    float acrobatics;     /* the Acrobatics read (with its Fortify and Drain) */
+    float skill_term;     /* fJumpAcrobaticsBase + (min(A, 50) / 15)^fJumpAcroMultiplier + 3 x max(A - 50, 0) x fJumpAcroMultiplier */
+    float jump_term;      /* the Jump effect's magnitude x 64 */
+    float load;           /* the normalized load (AW_MoveEncumbrance): over 1 = no jump */
+    float load_term;      /* fJumpEncumbranceBase + fJumpEncumbranceMultiplier x (1 - load) */
+    float run_term;       /* fJumpRunMultiplier while running, else 1 */
+    float fatigue_term;   /* AW_MoveFatigueTerm */
+    float velocity;       /* ((skill + jump) x load x run x fatigue + GravityUnits) / 3, original units/s; 0 = no jump */
+    float air_factor;     /* AW_MoveAirFactor at that Acrobatics */
+} aw_move_jump_terms_t;
+void AW_MoveJumpTerms(const aw_move_settings_t *s,const aw_move_inputs_t *in,aw_move_jump_terms_t *t);
 /* Fatigue lost per second of full movement input (running, swimming, sneaking;
  * plain walking costs nothing); 0 in godmode or above capacity. */
 float AW_MoveFatigueRate(const aw_move_settings_t *s,const aw_move_inputs_t *in);
@@ -268,4 +283,24 @@ void AW_MoveAirReset(void);
 /* what the rules did (tests/aga_jump_test.c, the status line): jumps made, the last jump's getJump (original units/s),
  * the last landing's fall height (original units), Levitate effects taken off while levitation was disabled; any NULL */
 void AW_MoveJumpStatus(unsigned long *jumps,float *last_jump,float *landed_height,unsigned long *levitate_removed);
+/* MAGIC-EFFECTS-PARITY-TABLE-72 (v0.0.72): the last jump the rules made, as dbg jump prints it (aw_jump_status), so a
+ * jump's length in play can be set against getJump's inputs: the terms at the take-off, the race's weight, the load and
+ * the fatigue, the take-off velocity, and the flight measured from where it left the ground to where it ended. */
+typedef struct {
+    aw_move_jump_terms_t terms;   /* getJump's terms at the take-off */
+    float scale;                  /* the race's weight (x the reference scale): the scale of the level part */
+    float carried,burden,feather,capacity,fatigue,fatigue_max;
+    int running,moving;           /* the run key held; a moving jump (along the last move), else straight up */
+    float velocity[3];            /* the take-off velocity, AmiWind units/s */
+    float from[3],to[3];          /* the origin at the take-off and where the flight ended, AmiWind units */
+    float peak;                   /* the highest origin z in the flight, AmiWind units */
+    float air;                    /* seconds from the take-off to the end (0 while still in the air) */
+    int end;                      /* 0 still in the air, 1 on the ground, 2 in deep water, 3 flying (Levitate) */
+} aw_move_jump_record_t;
+#define AW_MOVE_JUMP_END_AIR 0
+#define AW_MOVE_JUMP_END_GROUND 1
+#define AW_MOVE_JUMP_END_WATER 2
+#define AW_MOVE_JUMP_END_FLYING 3
+/* 0 when the rules made no jump since the start (R untouched) */
+int AW_MoveJumpLast(aw_move_jump_record_t *r);
 #endif

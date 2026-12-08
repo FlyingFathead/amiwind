@@ -561,10 +561,14 @@ def resident_unit(task, opened=None, digests=None):
     import seam_methods
     method = seam_methods.unit_inputs(appearance.get('id'), (__file__, 'build_resident'),
                                       (__file__, 'publish_resident'))
+    # the rows of the per-model tables the bake reads (_bake_resident: the face entry, seam baseline line and head
+    # floor of this appearance), when one differs from the row the keys last counted; the key leaves the tables out
+    # (build_cache.row_inputs, ROW_CARRIED)
+    from build_cache import npc_row_keys, row_inputs
     return cache, {'entry': {'name': appearance['id']}, 'format': RESIDENT_UNIT_FORMAT,
                    'appearance': digest(appearance), 'greeting': digest(greeting),
                    'palette': hashlib.sha256(palette).hexdigest(), 'lod': lod, 'ffmpeg': tool_digest(program),
-                   'game_data': game, **method}
+                   'game_data': game, **method, **row_inputs(npc_row_keys(appearance))}
 
 
 def resident_files(task, folder):

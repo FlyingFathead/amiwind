@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 23 November 2026, in v0.0.68-dev11 |
 | Last checked | 5 December 2026 12:29 UTC, in v0.0.72-dev4, a report |
-| Status reason | Fixed in source in v0.0.72-dev6 (07affb6a), 7 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev5 (07affb6a6), 5 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 24 November 2026, time not recorded, in v0.0.68-dev12 |
 | Closed | Not closed |
 | Where | README.md, the main page of the repository (its status, what works and what comes next sections) |
@@ -36,6 +36,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev12 (968790cc) | 2026-11-24 | gate 13021 | The main page is a short summary of the release line: a status without a date, the current snapshot in one paragraph, what works and what comes next checked against the bug tracker, and a test that refuses a stale status |
+| shipped | the v0.0.72-dev5 snapshot build | v0.0.72-dev5 (07affb6a6) | 2026-12-05 18:24 +0200 | the delivered build's commit 07affb6a6 holds the fix commits 968790cc, 07affb6a (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 | fixed in source | a gated commit | v0.0.72-dev6 (07affb6a) | 2026-12-07 | gate 16142 | The main page has its own Current development version section naming the snapshot in its Last updated line, and the status test refuses a page without it; on the main page since the v0.0.72-dev5 snapshot |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
@@ -51,6 +52,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-23: reported in v0.0.68-dev11
 - 2026-11-24: fixed in source: a gated commit, v0.0.68-dev12 (968790cc); gate 13021: The main page is a short summary of the release line: a status without a date, the current snapshot in one paragraph, what works and what comes next checked against the bug tracker, and a test that refuses a stale status
 - 2026-12-05 14:29 +0200: seen again in v0.0.72-dev4: The main page's status section names the newest development snapshot in its header but describes only the last release, with nothing on the development line since.
+- 2026-12-05 18:24 +0200: shipped: the v0.0.72-dev5 snapshot build, v0.0.72-dev5 (07affb6a6); the delivered build's commit 07affb6a6 holds the fix commits 968790cc, 07affb6a (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-07: fixed in source: a gated commit, v0.0.72-dev6 (07affb6a); gate 16142: The main page has its own Current development version section naming the snapshot in its Last updated line, and the status test refuses a page without it; on the main page since the v0.0.72-dev5 snapshot
 
 <!-- END GENERATED TIMELINE -->

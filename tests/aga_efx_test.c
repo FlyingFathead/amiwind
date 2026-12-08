@@ -4,8 +4,8 @@
  * shows at a moment (a plume cycling its frames, puffs rising and growing, bubbles rising), and the drawing: projected,
  * holes left, hidden behind nearer surfaces, the pixel budget to the nearest first (thinned, then left out), far to near.
  * None of this existed before (nothing drew these kinds): every check here fails on the old code, but one, which must
- * pass on both: the smoke's puffs are the same as before, number for number (the formula aw_atmos.c smoke_update had,
- * kept here as it was). */
+ * pass on both: the smoke's puffs are the same as before, number for number (the formula aw_atmos.c's smoke loop had
+ * before v0.0.72, kept here as it was). The puffs drawn see-through (SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72): see_through. */
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -111,7 +111,33 @@ static void table_rules(void)
     assert(AW_EfxParse(dat,dat_size,spr,spr_size,&table,NULL));
 }
 
-/* the smoke's puffs before v0.0.72 (aw_atmos.c smoke_update, as it was: SMOKE_PUFFS 3, four frames) */
+/* PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72: a design's variant (its byte 29, 0 in every table before it) and the design a
+ * row of a kind and variant is drawn with (AW_EfxDesignOf); the kind's own design (AW_EfxDesignOfKind, DemoWind's) is
+ * its variant 0, wherever it stands, so a table of variant-0 designs answers as before. Fails on the old code: there
+ * was no variant and no AW_EfxDesignOf. */
+static aw_efx_table_t variants;
+static void variant_rules(void)
+{
+    int k;
+    build();
+    assert(AW_EfxParse(dat,dat_size,spr,spr_size,&variants,NULL));
+    for(k=0;k<variants.designs;k++)assert(variants.design[k].variant==0);
+    assert(AW_EfxDesignOf(&variants,AW_EFX_SMOKE,0)==1 && AW_EfxDesignOf(&variants,AW_EFX_SMOKE,1)==-1);
+    assert(AW_EfxDesignOfKind(&variants,AW_EFX_MIST)==0 && AW_EfxDesignOf(NULL,AW_EFX_MIST,0)==-1);
+    /* the mist's plume made variant 2, the smoke's puffs made the mist's own design (variant 0) after it */
+    fresh();work_dat[AW_EFX_HEAD+29]=2;work_dat[AW_EFX_HEAD+AW_EFX_DESIGN]=AW_EFX_MIST;
+    assert(AW_EfxParse(work_dat,dat_size,work_spr,spr_size,&variants,NULL));
+    assert(variants.design[0].variant==2 && variants.design[1].variant==0 && variants.design[0].rate==2.5f);
+    assert(AW_EfxDesignOf(&variants,AW_EFX_MIST,2)==0 && AW_EfxDesignOf(&variants,AW_EFX_MIST,0)==1);
+    assert(AW_EfxDesignOfKind(&variants,AW_EFX_MIST)==1);              /* the kind's own, not the earlier variant */
+    assert(AW_EfxDesignOf(&variants,AW_EFX_MIST,3)==-1 && AW_EfxDesignOfKind(&variants,AW_EFX_SMOKE)==-1);
+    /* a variant alone: its rows draw it, the kind's own rows (and DemoWind) nothing */
+    fresh();work_dat[AW_EFX_HEAD+29]=255;
+    assert(AW_EfxParse(work_dat,dat_size,work_spr,spr_size,&variants,NULL));
+    assert(AW_EfxDesignOf(&variants,AW_EFX_MIST,255)==0 && AW_EfxDesignOfKind(&variants,AW_EFX_MIST)==-1);
+}
+
+/* the smoke's puffs before v0.0.72 (aw_atmos.c's smoke loop, smoke_update, as it was: SMOKE_PUFFS 3, four frames) */
 static float old_age(double realtime,float life,int p,int seed)
 {
     float t;
@@ -331,6 +357,84 @@ static void kinds_rule(void)
     }
 }
 
+/* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72 (v0.0.72): the smoke's and the steam's puffs see-through. A sprite with a table
+ * writes, where its frame has a texel, the table's entry for the colour behind it; a hole, a pixel behind a nearer
+ * surface and a pixel the screen door skips stay untouched; the night's remap is not applied over it (the colour behind
+ * is the scene, already shaded). A puff covers two thirds in the first half of its life and a third in the second, a
+ * faint one (steam) a third all its life. The smoke's own sprite (world/smoke.spr) is read as the effect kinds' frames.
+ * Before, every texel was drawn in its own colour: each check here fails on the old code. */
+static void see_through(void)
+{
+    aw_efx_view_t v;aw_efx_count_t c;aw_efx_table_t t;unsigned char see[256],night[256];int i,n;const char *why=NULL;
+    static const float at[3]={40,5,-6};
+    for(i=0;i<256;i++)see[i]=(unsigned char)(255-i);            /* the colour behind, mirrored: 10 -> 245, 20 -> 235 */
+    /* the plume's frame 0 (its left half holes) at 32 units: its 64 texels tint the 10 behind; the holes stay */
+    clear();view(&v,1);memset(&c,0,sizeof c);
+    sprites[0]=one(32,0,0,16,0);sprites[0].blend=see;
+    assert(AW_EfxDraw(&table,sprites,1,&v,AW_EFX_PIXELS,&c)==64 && count_value(245)==64 && lit()==64);
+    assert(pixels[24*W+36]==245 && pixels[24*W+27]==10);
+    assert(c.visited==128 && c.pixels==64 && c.drawn==1);       /* the same pixels visited as an opaque sprite */
+    /* the colour behind decides, pixel by pixel */
+    clear();for(i=0;i<W;i++)pixels[26*W+i]=20;
+    sprites[0]=one(32,0,0,16,0);sprites[0].blend=see;
+    AW_EfxDraw(&table,sprites,1,&v,AW_EFX_PIXELS,NULL);
+    assert(pixels[26*W+36]==235 && pixels[25*W+36]==245 && pixels[26*W+27]==20);
+    /* behind a nearer surface: untouched */
+    clear();for(i=0;i<W*H;i++)depths[i]=2000;
+    sprites[0]=one(32,0,0,16,0);sprites[0].blend=see;
+    assert(AW_EfxDraw(&table,sprites,1,&v,AW_EFX_PIXELS,NULL)==0 && lit()==0);
+    /* the night's remap: the texel's colour is not drawn, so it is not remapped */
+    for(i=0;i<256;i++)night[i]=(unsigned char)(i==245?99:i==51?98:i);
+    clear();view(&v,0);v.night=night;sprites[0]=one(32,0,0,16,0);sprites[0].blend=see;
+    AW_EfxDraw(&table,sprites,1,&v,AW_EFX_PIXELS,NULL);
+    assert(count_value(245)==64 && count_value(99)==0);
+    /* the screen door: thinned to a checker, half the texels' places tinted, the rest untouched */
+    clear();view(&v,0);memset(&c,0,sizeof c);sprites[0]=one(32,0,0,16,1);sprites[0].blend=see;
+    assert(AW_EfxDraw(&table,sprites,1,&v,64,&c)==64 && c.thinned==1 && count_value(245)==64 && lit()==64);
+    /* by the kinds' rule the same */
+    clear();memset(&c,0,sizeof c);sprites[0]=one(32,0,0,16,1);sprites[0].kind=AW_EFX_SMOKE;sprites[0].blend=see;
+    AW_EfxDrawKinds(&table,sprites,1,&v,NULL,0,&c);
+    assert(c.pixels==128 && count_value(245)==128);
+    /* a farther opaque sprite seen through a nearer see-through one: the nearer tints what the farther drew */
+    clear();sprites[0]=one(32,0,0,16,1);sprites[0].blend=see;sprites[1]=one(64,0,0,64,1);     /* 16 x 8, 32 x 16 */
+    AW_EfxDraw(&table,sprites,2,&v,AW_EFX_PIXELS,NULL);
+    assert(pixels[24*W+32]==255-51 && pixels[24*W+20]==51 && pixels[17*W+32]==51 && pixels[10*W+32]==10);
+    /* the emitters set no table: every sprite drawn in its own colour unless its caller gives one */
+    for(i=0;i<3;i++){
+        int k;
+        n=AW_EfxEmit(&table,i,at,NULL,1.0f,1.25,2,sprites,AW_EFX_SPRITES_MAX);
+        for(k=0;k<n;k++){assert(sprites[k].blend==NULL);sprites[k].blend=see;}
+        n=AW_EfxEmit(&table,i,at,NULL,1.0f,1.25,2,sprites,AW_EFX_SPRITES_MAX);
+        for(k=0;k<n;k++)assert(sprites[k].blend==NULL);
+    }
+    /* the level */
+    assert(AW_EFX_SEE_66==171 && AW_EFX_SEE_33==85);
+    assert(AW_EfxPuffLevel(0,4,0)==AW_EFX_SEE_66 && AW_EfxPuffLevel(1,4,0)==AW_EFX_SEE_66);
+    assert(AW_EfxPuffLevel(2,4,0)==AW_EFX_SEE_33 && AW_EfxPuffLevel(3,4,0)==AW_EFX_SEE_33);
+    assert(AW_EfxPuffLevel(0,4,1)==AW_EFX_SEE_33 && AW_EfxPuffLevel(1,4,1)==AW_EFX_SEE_33);
+    assert(AW_EfxPuffLevel(2,5,0)==AW_EFX_SEE_66 && AW_EfxPuffLevel(3,5,0)==AW_EFX_SEE_33);
+    /* the frames alone: the effect kinds' sprite read whole, no design */
+    memset(&t,0,sizeof t);
+    assert(AW_EfxFrames(spr,spr_size,&t,&why) && why==NULL && t.frames==7 && t.designs==0);
+    assert(t.frame[0].width==8 && t.frame[0].pixels==spr+AW_EFX_IDSP_HEAD+AW_EFX_IDSP_FRAME);
+    assert(t.frame[6].width==2 && t.frame[6].pixels[3]==70 && t.frame[5].pixels[15]==63);
+    /* refused, its frames none: every way the sprite can be wrong */
+    assert(!AW_EfxFrames(spr,spr_size,NULL,&why) && why!=NULL);
+    t.frames=5;assert(!AW_EfxFrames(NULL,0,&t,&why) && t.frames==0 && why!=NULL);
+    fresh();work_spr[0]='X';t.frames=5;assert(!AW_EfxFrames(work_spr,spr_size,&t,NULL) && t.frames==0);
+    fresh();put32(work_spr+4,2);assert(!AW_EfxFrames(work_spr,spr_size,&t,NULL));            /* another version */
+    fresh();put32(work_spr+24,0);assert(!AW_EfxFrames(work_spr,spr_size,&t,NULL));           /* no frame */
+    fresh();put32(work_spr+24,AW_EFX_FRAMES_MAX+1);assert(!AW_EfxFrames(work_spr,spr_size,&t,NULL));
+    fresh();put32(work_spr+24,8);assert(!AW_EfxFrames(work_spr,spr_size,&t,NULL));           /* past the bytes */
+    fresh();put32(work_spr+AW_EFX_IDSP_HEAD,1);assert(!AW_EfxFrames(work_spr,spr_size,&t,NULL));  /* a group */
+    fresh();put32(work_spr+AW_EFX_IDSP_HEAD+16,AW_EFX_SIDE_MAX+1);assert(!AW_EfxFrames(work_spr,spr_size,&t,NULL));
+    fresh();assert(!AW_EfxFrames(work_spr,spr_size-1,&t,NULL));                               /* the last frame cut */
+    fresh();assert(!AW_EfxFrames(work_spr,spr_size+1,&t,NULL));                               /* a trailing byte */
+    fresh();assert(!AW_EfxFrames(work_spr,AW_EFX_BYTES_MAX+1,&t,NULL));                      /* past the bytes kept */
+    fresh();put32(work_spr+24,6);                                                              /* fewer, whole */
+    assert(AW_EfxFrames(work_spr,spr_size-(AW_EFX_IDSP_FRAME+4),&t,NULL) && t.frames==6);
+}
+
 static void a_whole_emitter_drawn(void)
 {
     /* every kind of the table emitted and drawn as DemoWind and the game do it: something on the view, within bounds */
@@ -347,10 +451,12 @@ static void a_whole_emitter_drawn(void)
 int main(void)
 {
     table_rules();
+    variant_rules();
     puff_rules();
     plume_and_rising_rules();
     drawing();
     kinds_rule();
+    see_through();
     a_whole_emitter_drawn();
     printf("aga_efx_test: ok\n");
     return 0;

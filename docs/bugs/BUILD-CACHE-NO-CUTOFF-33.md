@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.33-dev1 at 2026-10-09 (time not recorded): first found: a rebuilt stage with unchanged outputs rebuilt every later stage
 - Reported with v0.0.46-dev1 at 2026-10-20 14:48 +0300: v0.0.46-dev1: one converter fix rebuilt 2,494 hull units yet 75,904 pvs and 143,647 variant units, then every later stage (2 h 33 min); see -46
@@ -13,18 +13,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 9 October 2026, in v0.0.33-dev1 |
-| Last checked | 5 December 2026, in v0.0.72-dev5, a test, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.54 (00023b2, build 2026_10_28_v0.0.54_full-final-try2_00023b2), 5 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 7 December 2026, in v0.0.72-dev7 |
+| Last checked | 7 December 2026, in v0.0.72-dev5, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.72-dev5 line (07affb6a6, gate 16142), 7 December 2026. |
 | Filed | By the developer, on 9 October 2026, time not recorded, in v0.0.33 |
-| Closed | Not closed |
+| Closed | By a worker, on 7 December 2026 at 19:00 UTC, in v0.0.72-dev7; the maintainer was not asked; fixed (07affb6, gate 3435) |
 | Where | Stage reuse planning (tools/build_cache.py, dependency fingerprints) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 9 October 2026, in v0.0.33-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.33-dev1, v0.0.46-dev1 (last seen) |
+| Persists in | fixed in v0.0.54 |
 | Severity | low: A real change to an early scene stage (intro) reruns the scene chain after it even when that stage output is identical. |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -45,6 +45,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.46 (658dec94f) | 2026-12-05 | gate 3435 passed on 4f4e070, which holds it | A CHIM unit whose outputs come out the same no longer rebuilds the units after it (early cutoff between units). |
 | shipped | a numbered build | v0.0.54 (00023b2, build 2026_10_28_v0.0.54_full-final-try2_00023b2) | 2026-12-05 | the fix commit 658dec94f is an ancestor of the delivered v0.0.54 build head 00023b2 (git merge-base --is-ancestor, checked 2026-12-05); the earliest delivered build found (build records before v0.0.54 were not checked) | The delivered v0.0.54 build holds the fix. |
 | confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_build_cache.py::ReuseTests.test_rebuilt_stage_with_unchanged_outputs_keeps_later_stages passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 658dec94f | A builder fault: the test checks that a stage whose outputs come out the same keeps the stages after it, while changed outputs still rebuild them; the game is not involved, so no play check applies. |
+| confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-07 | closing record: the test confirmation of 2026-12-05 (tests/test_build_cache.py reuse test of a rebuilt stage with unchanged outputs, gate 16142) read against the whole entry | the entry is the stage-level early cutoff, and the test shows a stage with unchanged outputs keeps the stages after it; the unit layer has its own entry; nothing of this entry is left open |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -54,6 +55,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-09 | v0.0.33-dev1 | noticed | source | - | - | - | developer | - |
 | 2026-10-09 | v0.0.33-dev1 | seen again | - | - | - | - | - | first found: a rebuilt stage with unchanged outputs rebuilt every later stage |
 | 2026-10-20 14:48 +0300 | v0.0.46-dev1 | seen again | - | - | - | - | - | v0.0.46-dev1: one converter fix rebuilt 2,494 hull units yet 75,904 pvs and 143,647 variant units, then every later stage (2 h 33 min); see -46 |
+| 2026-12-07T19:00Z | v0.0.72-dev7 | fixed | 07affb6 | - | - | - | a worker | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -64,6 +66,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-05: fixed in source: a gated commit, v0.0.46 (658dec94f); gate 3435 passed on 4f4e070, which holds it: A CHIM unit whose outputs come out the same no longer rebuilds the units after it (early cutoff between units).
 - 2026-12-05: shipped: a numbered build, v0.0.54 (00023b2, build 2026_10_28_v0.0.54_full-final-try2_00023b2); the fix commit 658dec94f is an ancestor of the delivered v0.0.54 build head 00023b2 (git merge-base --is-ancestor, checked 2026-12-05); the earliest delivered build found (build records before v0.0.54 were not checked): The delivered v0.0.54 build holds the fix.
 - 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_build_cache.py::ReuseTests.test_rebuilt_stage_with_unchanged_outputs_keeps_later_stages passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 658dec94f: A builder fault: the test checks that a stage whose outputs come out the same keeps the stages after it, while changed outputs still rebuild them; the game is not involved, so no play check applies.
+- 2026-12-07: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); closing record: the test confirmation of 2026-12-05 (tests/test_build_cache.py reuse test of a rebuilt stage with unchanged outputs, gate 16142) read against the whole entry: the entry is the stage-level early cutoff, and the test shows a stage with unchanged outputs keeps the stages after it; the unit layer has its own entry; nothing of this entry is left open
 
 <!-- END GENERATED TIMELINE -->
 
@@ -72,7 +75,7 @@ _Last updated with AmiWind v0.0.46 (20 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 9 October 2026](#status-9-october-2026)
 - [Symptom](#symptom)

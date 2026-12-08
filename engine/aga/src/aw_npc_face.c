@@ -19,6 +19,17 @@ static int byte_of(float v)
     m.f = v + 12582912.0f;
     return (int)(m.u & 0x3FFFFF);
 }
+/* the same, clamped to 0..65535: the 16-bit grid (aw_skel.c word_of) */
+static int word_of(float v)
+{
+    union {float f; unsigned int u;} m;
+    if (!(v > 0))
+        return 0;
+    if (v >= 65535)
+        return 65535;
+    m.f = v + 12582912.0f;
+    return (int)(m.u & 0x3FFFFF);
+}
 
 int AW_FaceLevel(int np_frame)
 {
@@ -84,10 +95,13 @@ int AW_FaceSource(const unsigned char *const frames[1 + AW_FACE_LEVELS], int nv,
     return out->n;
 }
 
-int AW_FaceTransfer(const aw_face_source_t *src, const unsigned char *posed, int nv, const float scale[3],
-                    const float origin[3], const float actor[3], aw_face_t *out)
+/* POSED: bytes (WIDE 0, 4 a vertex) or unsigned shorts (WIDE 1, 4 a vertex, AW_FACE_WIDE_STEPS a byte step) */
+static int face_transfer(const aw_face_source_t *src, const void *posed, int wide, int nv, const float scale[3],
+                         const float origin[3], const float actor[3], aw_face_t *out)
 {
     float lo[3], hi[3], at[3], to_body[3], r2 = AW_FACE_RADIUS * AW_FACE_RADIUS;
+    const unsigned char *pb = (const unsigned char *)posed;
+    const unsigned short *pw = (const unsigned short *)posed;
     int v, j, k, l;
     memset(out, 0, sizeof(*out));
     if (!src || src->n <= 0 || nv <= 0)
@@ -109,7 +123,8 @@ int AW_FaceTransfer(const aw_face_source_t *src, const unsigned char *posed, int
         float sum = 0, acc[AW_FACE_LEVELS][3], big = 0;
         /* the body's vertex where the np_ model is drawn: its model space at the copy's scale */
         for (k = 0; k < 3; k++) {
-            at[k] = (origin[k] + posed[4 * v + k] * scale[k]) * actor[k];
+            float step = wide ? pw[4 * v + k] * (1.0f / AW_FACE_WIDE_STEPS) : (float)pb[4 * v + k];
+            at[k] = (origin[k] + step * scale[k]) * actor[k];
             if (at[k] < lo[k] || at[k] > hi[k]) break;
         }
         if (k < 3)
@@ -152,8 +167,21 @@ int AW_FaceTransfer(const aw_face_source_t *src, const unsigned char *posed, int
     return out->n;
 }
 
-int AW_FaceApply(const aw_face_t *face, int level, const unsigned char *verts, float rest_scale,
-                 const float world[][3][4], const float origin[3], const float step[3], unsigned char *out)
+int AW_FaceTransfer(const aw_face_source_t *src, const unsigned char *posed, int nv, const float scale[3],
+                    const float origin[3], const float actor[3], aw_face_t *out)
+{
+    return face_transfer(src, posed, 0, nv, scale, origin, actor, out);
+}
+
+int AW_FaceTransfer16(const aw_face_source_t *src, const unsigned short *posed, int nv, const float scale[3],
+                      const float origin[3], const float actor[3], aw_face_t *out)
+{
+    return face_transfer(src, posed, 1, nv, scale, origin, actor, out);
+}
+
+/* OUT: bytes (WIDE 0) or unsigned shorts (WIDE 1), 4 a vertex */
+static int face_apply(const aw_face_t *face, int level, const unsigned char *verts, float rest_scale,
+                      const float world[][3][4], const float origin[3], const float step[3], void *out, int wide)
 {
     int i, k, b0, b1;
     float inv[3], a[3], b[3], in[3], unit = 1.0f / AW_FACE_OFF_UNITS, w;
@@ -164,7 +192,8 @@ int AW_FaceApply(const aw_face_t *face, int level, const unsigned char *verts, f
     for (i = 0; i < face->n; i++) {
         const unsigned char *p = verts + (long)face->index[i] * VERT_BYTES;
         const short *o = face->off[i][level - 1];
-        unsigned char *q = out + 4 * (long)face->index[i];
+        unsigned char *q = (unsigned char *)out + 4 * (long)face->index[i];
+        unsigned short *qw = (unsigned short *)out + 4 * (long)face->index[i];
         b0 = p[0];
         b1 = p[1] != NO_BONE && p[2] ? p[1] : -1;
         for (k = 0; k < 3; k++)
@@ -180,8 +209,24 @@ int AW_FaceApply(const aw_face_t *face, int level, const unsigned char *verts, f
                 a[k] += (b[k] - a[k]) * w;
             }
         }
-        for (k = 0; k < 3; k++)
-            q[k] = (unsigned char)byte_of((a[k] - origin[k]) * inv[k] + o[k] * unit);
+        if (wide)
+            for (k = 0; k < 3; k++)
+                qw[k] = (unsigned short)word_of(((a[k] - origin[k]) * inv[k] + o[k] * unit) * AW_FACE_WIDE_STEPS);
+        else
+            for (k = 0; k < 3; k++)
+                q[k] = (unsigned char)byte_of((a[k] - origin[k]) * inv[k] + o[k] * unit);
     }
     return face->n;
+}
+
+int AW_FaceApply(const aw_face_t *face, int level, const unsigned char *verts, float rest_scale,
+                 const float world[][3][4], const float origin[3], const float step[3], unsigned char *out)
+{
+    return face_apply(face, level, verts, rest_scale, world, origin, step, out, 0);
+}
+
+int AW_FaceApply16(const aw_face_t *face, int level, const unsigned char *verts, float rest_scale,
+                   const float world[][3][4], const float origin[3], const float step[3], unsigned short *out)
+{
+    return face_apply(face, level, verts, rest_scale, world, origin, step, out, 1);
 }

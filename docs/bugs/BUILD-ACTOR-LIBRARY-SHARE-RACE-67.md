@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
 | Last checked | 7 December 2026 01:18 UTC, in v0.0.72-dev7, a report |
-| Status reason | Fixed in source in v0.0.72-dev7 (5764533f), 7 December 2026; not in a release yet. Came back 1 time; last between v0.0.67-dev2 and v0.0.72-dev7. |
+| Status reason | The fix shipped in v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68), 7 December 2026; not confirmed in play yet. Came back 1 time; last between v0.0.67-dev2 and v0.0.72-dev7. |
 | Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Reopened | &bull; 7 December 2026, 01:18 UTC, version v0.0.72-dev7 |
@@ -38,6 +38,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev7 (5764533f) | 2026-12-07 | gate 16701 | The actor library stage's exit now removes the NPC pool's share file under the writers' lock and closes the share, so a finishing write in progress completes first and a later write does nothing; a new test fails on the old code with the build's error and passes |
+| shipped | the v0.0.72-dev7 snapshot build | v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68) | 2026-12-07 13:35 +0200 | the delivered build's commit a7fbc6886 holds the fix commit 5764533f (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -61,6 +62,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07: fixed in source: a gated commit, v0.0.72-dev7 (5764533f); gate 16701: The actor library stage's exit now removes the NPC pool's share file under the writers' lock and closes the share, so a finishing write in progress completes first and a later write does nothing; a new test fails on the old code with the ...
 - 2026-12-07 03:18 +0200: seen again in v0.0.72-dev7: Seen again in v0.0.72-dev7 with the earlier fix in place: the creature pool's finishing step can run after the stage has already started removing its progress file, and that removal does not wait for a write in progress.
 - 2026-12-07 03:18 +0200: v0.0.72-dev7: Came back in v0.0.72-dev7 after its fix (v0.0.67-dev2, closed internally) did not hold: Seen again in v0.0.72-dev7 with the earlier fix in place: the creature pool's finishing step can run after the stage has already started removing its ...
+- 2026-12-07 13:35 +0200: shipped: the v0.0.72-dev7 snapshot build, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68); the delivered build's commit a7fbc6886 holds the fix commit 5764533f (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-07T01:18Z: came back in v0.0.72-dev7 (closed internally in v0.0.67-dev2 before): Seen again in v0.0.72-dev7 with the earlier fix in place: the creature pool's finishing step can run after the stage has already started removing its progress file, and that removal does not wait for a write in progress.
 
 <!-- END GENERATED TIMELINE -->

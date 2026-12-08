@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
-| Last checked | 10 November 2026, in v0.0.64-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.64-dev4 (7 releases); the last look: first noticed, 10 November 2026. |
+| Status | Open, since 10 November 2026, in v0.0.64-dev4 |
+| Last checked | 7 December 2026 17:55 UTC, in v0.0.72-dev8, a report |
+| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev8. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64-dev4 |
 | Closed | Not closed |
 | Where | tools/unit_store.py LEGACY_SOURCES; tools/prepare_world_flora.py; tools/prepare_world_scenery.py |
@@ -27,6 +27,25 @@
 | Platform or emulator | not in game (a build-process finding, not seen in game) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-10 | v0.0.64-dev4 | noticed | 2026_11_10_v0.0.64-dev4_full-v0.0.64-dev4_c48aeda | - | - | - | build | - |
+| 2026-11-11 | v0.0.64-dev4 | filed | - | - | - | - | a build check | - |
+| 2026-12-07 19:55 +0200 | v0.0.72-dev8 | seen again | - | - | - | - | - | Seen again on the v0.0.72 dev8 line: under today's keys the world flora and scenery region stores find none of their 1,174 stored regions; the newest stored region dates from mid-October. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-10: reported in v0.0.64-dev4
+- 2026-12-07 19:55 +0200: seen again in v0.0.72-dev8: Seen again on the v0.0.72 dev8 line: under today's keys the world flora and scenery region stores find none of their 1,174 stored regions; the newest stored region dates from mid-October.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

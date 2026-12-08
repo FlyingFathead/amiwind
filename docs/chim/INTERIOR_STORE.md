@@ -396,6 +396,15 @@ The models were measured on the three masters (drawn triangles reached from a ro
 the other effect models, Solstheim's pipe parts among them, have no drawn shape but an untextured 12-triangle box beside
 the emitter, which is not carried.
 
+Some models the rooms keep as scenery carry particles that nothing else draws. Their references are read from the
+room's scenery export, the model stays scenery, and a row draws its particles: the death sparkles of Dagoth Ur's first
+form (chosen by its model, its id names no effect) and, from v0.0.72 (PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72), the mist
+statics of tombs and caves (`f/furn_mist256.nif`, `f/furn_mist512.nif`), the censer lights (`l/light_dae_censer.nif`,
+`l/light_om_censure.nif`) and the steam of the cave pools and of the Dwemer pipes and machines. Each of these looks is
+a variant of its kind: a design of its own in the effect table (`tools/effect_kinds.py` `VARIANTS`, after the kinds'
+own designs), and its rows carry the variant as a fifth number (`kind cos sin scale variant`). A row without one draws
+the kind's own design, as every row before; the kinds' own designs keep their bytes.
+
 Measured on the inputs of the v0.0.72-dev4 build (1,321 room works, the three masters): 845 effect placements in 101
 rooms give 556 rows (mist 324, steam 93, bubbles 94, smoke 45; no room over its 128), every one of the 101 rooms a CHIM
 room; the 311 waterfall sheets name no effect kind (neither their id nor a particle texture) and so have no row.

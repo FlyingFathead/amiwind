@@ -174,6 +174,7 @@ WORLD / TRAVEL|door roulette|aw_teleport|[SEED] one random interior: loads you s
 WORLD / TRAVEL|doorlocks|aw_hinged_door|[on/off, true/false or 1/0; no argument toggles] door and container locks (default on; not saved): on = a locked load door, hinged door or container opens only with its key or in god mode (the message box says which; else the locked sound or Locked); off = every lock ignored (lockpicks and the Open spell open them in play)
 WORLD / TRAVEL|god|aw_godmode|[on/off, true/false or 1/0; no argument toggles] Quake god mode (no damage of any kind: blows, lava, falls, drowning, spells and scripts; the HUD shows GOD) (not saved)
 WORLD / TRAVEL|godmode|aw_godmode|same as god
+WORLD / TRAVEL|jump|aw_jump_status|[status] the last jump and one now (docs/PLAYER_MOVEMENT.md): getJump's terms (Acrobatics, Jump effect, load, run key, fatigue), the race's weight, the load's parts, the take-off speed up and along, and the flight measured: how far, how high, how long, where it ended
 WORLD / TRAVEL|map compass|aw_compass|1/0 the compass strip at the top of the view: north and the hot marker's direction, here / near / far (default 0, saved; docs/WORLD_MAP_AND_JOURNAL.md)
 WORLD / TRAVEL|map format|aw_map_format|2 draws the v2 world map layers (default) / 1 draws a v2 map as the v1 map (terrain and settlements only)
 WORLD / TRAVEL|map lava|aw_map_lava|1/0 molten lava pools on the world map (M), v2 maps only (default 1, saved)
@@ -297,8 +298,10 @@ DIAGNOSTICS|npclod|aw_npclod|[auto/0/1/2/3 / target <0..3/auto> / show on/off / 
 DIAGNOSTICS|npcs|aw_npcs|[talk [ID]] the NPCs of the area with their positions; talk: open the dialogue window with the nearest NPC or talking creature that has topics (or record ID), turned to face it, as Talk (E) does
 DIAGNOSTICS|overlay|amiwind_show_debug|on/off true/false 1/0
 DIAGNOSTICS|pos|aw_pos|
+DIAGNOSTICS|pose16|aw_pose16|[on/off, true/false or 1/0; no argument toggles] skeletal actors posed on the 16-bit grid (257 steps in each byte step: a claw or a finger keeps its width; faces: rigidhead) or on bytes (off, the default); 769 KiB of posed frames, 385 KiB when refused, bytes when both are; asked again at each map change, with a console line (not saved)
 DIAGNOSTICS|probe|aw_probe|(slow floor audit)
 DIAGNOSTICS|rcount|aw_rcount|[0/1/2/3/4] once a second: renderer counts per frame (brush models, faces, clip fragments, edges, spans, surface cache, alias models) and timing split; 2 = remote state file only; 3 = 2 + brush-slot profile (walk/emit split, distance x size table, leaves per placement); 4 = 3 printed
+DIAGNOSTICS|rigidhead|aw_rigidhead|[on/off, true/false or 1/0; no argument toggles] a person's head and hair as one rigid piece on the head bone, not rounded to the posed grid: its points keep their places in every pose (the mouth still talks); on, the default; off: the whole body from the grid, as before; 1,568 bytes; a console line at each change (not saved)
 DIAGNOSTICS|save status|aw_save_status|the autosave as it stands (read only): on or off and how many are kept, how many autosaves this character has, when the next is due, what holds it back now (a fight, a menu, the air, ...), a save waiting for a script step, the last save's outcome (written, or why not), the saved actor rows and the last save's change entries
 DIAGNOSTICS|savelogs|aw_savelogs|write the in-memory diagnostic logs to the game folder now (also done at Exit game)
 DIAGNOSTICS|sealevel|amiwind_debug_sealevel|on/off

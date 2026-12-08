@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 12 November 2026, in v0.0.66-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66-dev1 (5 releases); the last look: first noticed, 12 November 2026. Its last fix step: fixed in source, v0.0.67-dev1 (2f705c56), 17 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev1 (5 releases); the last look: first noticed, 12 November 2026. Its last fix step: shipped, v0.0.67-dev2 (0d6f7ab7b, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab), 18 November 2026. |
 | Filed | By the developer, on 17 November 2026, time not recorded, in v0.0.67-dev1 |
 | Closed | Not closed |
 | Where | tools/aw_service.py submit_chimport (the result status of a chimport-region request) |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a test module | v0.0.67-dev1 (2f705c56) | 2026-11-17 | tests/test_aw_service.py: test_chimport_region_whose_cells_all_failed_is_not_passed, test_chimport_region_cells_read_from_the_run_log | a run whose cells all failed, that lost a selected cell or that names a cell outside its plan is failed, with the cells converted, not converted and without a result and the failure classes in the result |
+| shipped | the v0.0.67-dev2 snapshot build | v0.0.67-dev2 (0d6f7ab7b, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab) | 2026-11-18 04:09 +0200 | the delivered build's commit 0d6f7ab7b holds the fix commit 2f705c56 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-12: reported in v0.0.66-dev1
 - 2026-11-17: fixed in source: a test module, v0.0.67-dev1 (2f705c56); tests/test_aw_service.py: test_chimport_region_whose_cells_all_failed_is_not_passed, test_chimport_region_cells_read_from_the_run_log: a run whose cells all failed, that lost a selected cell or that names a cell outside its plan is failed, with the cells converted, not converted and without a result and the failure classes in the result
+- 2026-11-18 04:09 +0200: shipped: the v0.0.67-dev2 snapshot build, v0.0.67-dev2 (0d6f7ab7b, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab); the delivered build's commit 0d6f7ab7b holds the fix commit 2f705c56 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

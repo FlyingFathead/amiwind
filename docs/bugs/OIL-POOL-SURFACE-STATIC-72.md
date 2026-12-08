@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 4 December 2026, in v0.0.72-dev1 |
 | Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.72-dev3 (61d7bfc4c, after v0.0.72-dev2), 4 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev3 (613d3e2c5, build 2026_12_04_v0.0.72-dev3_full-v0.0.72-dev3_613d3e2), 4 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | Sotha Sil, Dome of Udok and Sotha Sil, Central Gearworks: the hot oil pools (act_hot_oil_512); the room batch's liquid texture and the engine's liquid surface drawing |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67 (61d7bfc4) | 2026-12-04 | gate 15342 | Sotha Sil's hot oil pools are drawn from the original's two drifting layers, the glowing oil and the crust plates over it, composed in the engine (aw_oil 1, the default); still to be seen on a built image |
 | fixed in source | a gated commit | v0.0.72-dev3 (61d7bfc4c, after v0.0.72-dev2) | 2026-12-04 | gate 15342 (tests/test_oil_surface.py, 17 tests that fail on the old flat surface; the early check hot-oil-layers) | the hot oil pools draw the self-lit oil layer and the crust plates over it, each with its own drift over the 48 s loop, composed at run time; this step replaces the earlier fixed-in-source step that named the register worktree's version v0.0.67 by mistake |
+| shipped | the v0.0.72-dev3 snapshot build | v0.0.72-dev3 (613d3e2c5, build 2026_12_04_v0.0.72-dev3_full-v0.0.72-dev3_613d3e2) | 2026-12-04 21:29 +0200 | the delivered build's commit 613d3e2c5 holds the fix commits 61d7bfc4, 61d7bfc4c (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-04: reported in v0.0.72-dev1
 - 2026-12-04: fixed in source: a gated commit, v0.0.67 (61d7bfc4); gate 15342: Sotha Sil's hot oil pools are drawn from the original's two drifting layers, the glowing oil and the crust plates over it, composed in the engine (aw_oil 1, the default); still to be seen on a built image
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev3 (61d7bfc4c, after v0.0.72-dev2); gate 15342 (tests/test_oil_surface.py, 17 tests that fail on the old flat surface; the early check hot-oil-layers): the hot oil pools draw the self-lit oil layer and the crust plates over it, each with its own drift over the 48 s loop, composed at run time; this step replaces the earlier fixed-in-source step that named the register worktree's version ...
+- 2026-12-04 21:29 +0200: shipped: the v0.0.72-dev3 snapshot build, v0.0.72-dev3 (613d3e2c5, build 2026_12_04_v0.0.72-dev3_full-v0.0.72-dev3_613d3e2); the delivered build's commit 613d3e2c5 holds the fix commits 61d7bfc4, 61d7bfc4c (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -76,6 +78,7 @@ Family: Object placement and in-game geometry (`placement-geometry`). Placed obj
 - [ROCK-FLORA-SURFACE-29](ROCK-FLORA-SURFACE-29.md): Angular rock-like surfaces newly appearing in Bitter Coast
 - [ROOM-EMPTY-PERSON-STANDS-HIGH-67](ROOM-EMPTY-PERSON-STANDS-HIGH-67.md): A person in a room without scenery stays at his placed height, about 80 units above the floor
 - [ROOM-GROUND-STEEP-ICE-66](ROOM-GROUND-STEEP-ICE-66.md): With Bloodmoon selected, the image stage stopped on one Hound of Hircine in the Mortrag Glacier Inner Ring: its feet stand on a steep part of the converted ice floor
+- [ROOM-SHIFT-ACTOR-ANCHOR-72](ROOM-SHIFT-ACTOR-ANCHOR-72.md): In 267 rooms the placed items, the item aim and script positions are offset by the height a scripted actor or effect was moved to, and in Vivec, Redoran Temple Shrine by 4096 units
 - SHACK-VISIBILITY-29 (no report page): Indrele Rathryon shack front walls missing
 - [SOL-SEA-INVISIBLE-BLOCKER-68](SOL-SEA-INVISIBLE-BLOCKER-68.md): An object in Solstheim's eastern waters is not drawn but still stops a player walking on the water
 - [VIVEC-CITY-FRAME-EDGE-WALLS-69](VIVEC-CITY-FRAME-EDGE-WALLS-69.md): The Vivec city map is closed by invisible walls at its edge, so a player who arrives in Vivec or Ebonheart by travel cannot leave the city on foot, swimming or levitating

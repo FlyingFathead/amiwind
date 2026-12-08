@@ -5,6 +5,7 @@ fixture with one reference per reason class; the tally, the page, the water room
 the narrower censuses' findings; the builder's report step after a passed full image (never failing a build) and its
 numbers in the build summary (tools/build_digest.py)."""
 import json
+import math
 import re
 import struct
 import sys
@@ -24,6 +25,30 @@ ROOM, BSP_ROOM, GONE_ROOM, LAVA_ROOM, DARK_ROOM = 7, 8, 9, 10, 11
 
 def light(cls, radius=128):
     return {'class': cls, 'radius': radius}
+
+
+# sprite frames (width, height, palette indexes): one with texels, one all hole (CENSUS-EFFECT-ROW-DRAWS-NOTHING-72)
+FULL, EMPTY = (2, 2, bytes([1, 2, 3, 4])), (2, 2, bytes([wp.SPRITE_HOLE] * 4))
+
+
+def efx_files(id1, designs, frames):
+    """Write an image's effect table (world/efx.dat, world/efx.spr) with the builder's writer: DESIGNS (kind, look,
+    first frame, frames[, variant]), FRAMES the sprite's."""
+    from effect_kinds import efx_bytes
+    table, sprite = efx_bytes([{'kind': d[0], 'look': d[1], 'frame0': d[2], 'frame_count': d[3], 'fps': 8,
+                                'count': 4, 'rgb': (200, 200, 200), 'additive': False, 'width': 32.0, 'height': 0.0,
+                                'centre': (0, 0, 0), 'rise': 10.0, 'life': 1.0, 'grow': 0.5, 'direction': (0, 0, 1),
+                                'rate': 2.0, 'variant': d[4] if len(d) > 4 else 0} for d in designs], frames)
+    (Path(id1) / 'world').mkdir(parents=True, exist_ok=True)
+    (Path(id1) / wp.EFX_TABLE).write_bytes(table)
+    (Path(id1) / wp.EFX_SPRITE).write_bytes(sprite)
+
+
+def sprite_file(path, frames):
+    """Write a Quake sprite of FRAMES at PATH with the glow's sprite writer (single frames, each its own size)."""
+    from ghostfence_effects import sprite_bytes
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_bytes(sprite_bytes(frames))
 
 
 def ref(reference, tag, ident, model='m\\x.nif', master='Morrowind.esm', cell='', grid=None, key=None, **more):
@@ -158,12 +183,16 @@ class JudgeTests(unittest.TestCase):
         # emitter is not; the glow table carries by reference, with the image's switch as a usable note
         refs, run = fixture()
         run['smoke'] = {(0, 0): [(1.1, 2.0, 3.0), (50.0, 2.0, 3.0)], (1, 0): [(1.0, 2.0, 3.0)]}
+        run['smoke_draws'] = (wp.DRAWS_ALL, None)
         wp.judge(refs, run)
         by = {p['reference']: p for p in refs}
         self.assertEqual((by[46]['state'], by[46]['routes']), ('in build', [wp.SMOKE_TABLE]))
         self.assertEqual(wp.effect_verdict(by[46]), 'drawn by an effect table: smoke table')
         self.assertEqual(by[31]['state'], 'missing')            # the room's bubbles at the same numbers
+        # the waterfall at the same place is drawn by its model: without the models' emitters, the row at its origin
+        # cannot be told to be its own and is not credited to it
         self.assertEqual(by[47]['routes'], ['CHIM piece'])
+        self.assertNotIn('smoke_kinds', by[47])
         far = dict(by[46], position=[10.0, 2.0, 3.0])
         self.assertFalse(wp.smoke_row_at(far, run['smoke']))
         self.assertFalse(wp.smoke_row_at(dict(by[46], position=[1.0, 2.0, 3.0]), {(1, 0): [(1.0, 2.0, 3.0)]}))
@@ -199,7 +228,8 @@ class JudgeTests(unittest.TestCase):
                                                                                  [wp.EFX_OFF]))
         self.assertEqual(wp.effect_verdict(by[52]), 'drawn by an effect table: effect table (%s)' % wp.EFX_OFF)
         effect = 'interior effect activator (waterfall, mist, steam, smoke, bubbles, particles): its drawn sheet, '
-        self.assertEqual((by[50]['state'], by[50]['routes'], by[50]['emitter_row']), ('missing', [], True))
+        self.assertEqual((by[50]['state'], by[50]['routes'], by[50]['emitter_row']),
+                         ('missing', [], 'its emitter drawn as an effect row'))
         self.assertEqual(by[50]['reason'], effect + "left out by its room's budget (a large room); its emitter drawn "
                                                     "as an effect row")
         self.assertEqual((by[51]['state'], by[51]['reason']), ('missing', effect + 'carried by the CHIM rooms stage, '
@@ -395,7 +425,8 @@ class RunReaderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             id1 = Path(tmp)
             self.assertEqual(wp.effect_tables(id1), {'smoke': {}, 'glow': set(), 'glow_on': True, 'places': set(),
-                                                     'efx_on': True, 'smoke_rows': 0, 'glow_rows': 0, 'place_rows': 0})
+                                                     'efx_on': True, 'smoke_rows': 0, 'glow_rows': 0, 'place_rows': 0,
+                                                     'place_kinds': {}, 'glow_frames': {}})
             (id1 / 'world').mkdir()
             (id1 / wp.SMOKE_PATH).write_bytes(b'AWS1' + struct.pack('<I', 2) + b''.join(
                 wp.SMOKE_ROW.pack(cx, cy, x, y, z, 64, 48, 20, 30, 200, 200, 200, 2)
@@ -414,6 +445,10 @@ class RunReaderTests(unittest.TestCase):
             self.assertEqual((got['glow'], got['glow_on'], got['smoke_rows'], got['glow_rows']),
                              ({49, 2 << 20 | 5}, False, 2, 2))
             self.assertEqual((got['places'], got['efx_on'], got['place_rows']), ({52, 2 << 20 | 6}, False, 2))
+            # CENSUS-EFFECT-ROW-DRAWS-NOTHING-72: each placement row's kind and each glow row's width and frames, the
+            # inputs of what the engine draws of them
+            self.assertEqual(got['place_kinds'], {52: [1, 1], 2 << 20 | 6: [1]})
+            self.assertEqual(got['glow_frames'], {49: [(64, 0, 8)], 2 << 20 | 5: [(64, 0, 8)]})
             (id1 / wp.GAME_CFG).write_text('aw_glow "1"\naw_efx 1\n', encoding='latin-1')
             got = wp.effect_tables(id1)
             self.assertEqual((got['glow_on'], got['efx_on']), (True, True))
@@ -432,11 +467,14 @@ class RunReaderTests(unittest.TestCase):
                    'table': 'table', 'stores': [], 'masters_built': [0],
                    'rooms': {ROOM: {'kind': 'chim', 'map': 'room7.bsp', 'record': None,
                                     'entities': {31: ['aw_efx', 'aw_efx'], 42: ['light_torch', 'aw_efx'],
-                                                 3: ['func_wall']}}}}
+                                                 3: ['func_wall']},
+                                    'efx': {31: [1, 1], 42: [3]}}}}
         with tempfile.TemporaryDirectory() as tmp:
             run = Path(tmp)
             id1 = run / ric.IMAGE_ID1
             (id1 / 'world').mkdir(parents=True)
+            # the effect table the rows are drawn with: a mist and a steam design, every frame holding texels
+            efx_files(id1, [('mist', 'plume', 0, 2), ('steam', 'puffs', 2, 1)], [FULL, FULL, FULL])
             (id1 / wp.EFX_PLACES).write_bytes(b'AWXP' + struct.pack('<I', 1) + wp.PLACE_ROW.pack(
                 0, 0, 1.0, 2.0, 3.0, 1, 127, 0, 0, 1000, 2 << 22 | 52))
             with mock.patch.object(ric, 'run_sources', return_value=sources):
@@ -504,6 +542,317 @@ class RunReaderTests(unittest.TestCase):
             self.assertIsNone(wp.build_step(Path(tmp), '/no/data', log=logged.append))
         self.assertTrue(logged[0].startswith('World parity: skipped'))
         self.assertTrue(logged[-1].startswith('World parity: not made: '))
+
+
+class EffectDrawTests(unittest.TestCase):
+    """CENSUS-EFFECT-ROW-DRAWS-NOTHING-72: an effect route carries a reference only when what the engine draws of its rows
+    holds texels over the life a row emits; the smoke table is matched at the place of the model's own emitters; the
+    particle emitters no route draws are a usable gap of their own."""
+
+    def test_what_each_effect_route_draws_over_a_life(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            id1 = Path(tmp)
+            got = wp.effect_draws(id1)
+            self.assertEqual(got, {'efx': ({}, 'the image has no effect table (world/efx.dat, world/efx.spr)'),
+                                   'smoke': (wp.DRAWS_NONE, 'the image has no smoke sprite (world/smoke.spr)'),
+                                   'glow': None})
+            self.assertEqual(wp.glow_draws((64, 0, 2), None),
+                             (wp.DRAWS_NONE, 'the image has no glow sprite (world/glow.spr)'))
+            # a plume shows every frame of its design, puffs every frame over a life, a bubble its first frame only
+            efx_files(id1, [('mist', 'plume', 0, 2), ('steam', 'puffs', 2, 2), ('bubbles', 'rising', 4, 2),
+                            ('mist', 'puffs', 3, 2)], [FULL, FULL, FULL, EMPTY, EMPTY, FULL])
+            sprite_file(id1 / wp.SMOKE_SPRITE, [FULL, FULL, EMPTY, FULL, EMPTY])
+            sprite_file(id1 / wp.GLOW_SPRITE, [FULL, EMPTY])
+            got = wp.effect_draws(id1)
+            kinds, why = got['efx']
+            self.assertIsNone(why)
+            self.assertEqual(kinds, {1: (wp.DRAWS_ALL, None),            # the first design of a kind draws its rows
+                                     3: (wp.DRAWS_PART, "the steam design's frame 3 holds no texel"),
+                                     5: (wp.DRAWS_NONE, "the bubbles design's frame 4 holds no texel")})
+            self.assertEqual(wp.kind_draws(6, got['efx']),
+                             (wp.DRAWS_NONE, 'no design of its kind (sparkle) in the effect table'))
+            self.assertEqual(wp.kind_draws(0, got['efx']),
+                             (wp.DRAWS_NONE, 'no design of its kind (kind 0) in the effect table'))
+            # the smoke table's puffs show the sprite's frames 0 to 3 (the fifth is never drawn)
+            self.assertEqual(got['smoke'], (wp.DRAWS_PART, "the smoke sprite's frame 2 holds no texel"))
+            self.assertEqual(got['glow'], [4, 0])
+            self.assertEqual(wp.glow_draws((64, 0, 1), got['glow']), (wp.DRAWS_ALL, None))
+            self.assertEqual(wp.glow_draws((64, 0, 2), got['glow']),
+                             (wp.DRAWS_PART, "the glow sprite's frame 1 holds no texel"))
+            self.assertEqual(wp.glow_draws((0, 0, 1), got['glow']),
+                             (wp.DRAWS_NONE, 'its glow row has no width or no frames (the engine skips it)'))
+            self.assertEqual(wp.glow_draws((64, 0, 0), got['glow'])[0], wp.DRAWS_NONE)
+            # a frame past the sprite's count is drawn as its frame 0
+            self.assertEqual(wp.shown_verdict([5, 0], [3], 'x'), (wp.DRAWS_ALL, None))
+            self.assertEqual(wp.shown_verdict([0, 5], [2, 3], 'x'), (wp.DRAWS_NONE, "x's frames 2, 3 hold no texel"))
+            # a design past the table's frames: the engine refuses the whole table, so no row of any kind is drawn
+            efx_files(id1, [('mist', 'plume', 0, 3)], [FULL, FULL])
+            kinds, why = wp.effect_draws(id1)['efx']
+            self.assertEqual((kinds, why), ({}, 'the engine refuses the effect table (a design past its bounds (kind 1))'))
+            self.assertEqual(wp.kind_draws(1, (kinds, why)), (wp.DRAWS_NONE, why))
+        # the rows of a reference together: none when no row draws, all when every row draws its whole life
+        self.assertEqual(wp.combined([(wp.DRAWS_NONE, 'a'), (wp.DRAWS_NONE, 'b')]), (wp.DRAWS_NONE, 'a'))
+
+    def test_a_variant_design_draws_its_own_rows(self):
+        # PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72: a design's variant (the table's byte 29) keys it with its kind, as the
+        # engine's AW_EfxDesignOf picks it; a row of the kind's own design (variant 0) is judged by the kind alone, as
+        # before, a row of a variant by that variant's design, never by the kind's own
+        with tempfile.TemporaryDirectory() as tmp:
+            id1 = Path(tmp)
+            efx_files(id1, [('mist', 'plume', 0, 2), ('mist', 'plume', 2, 1, 1), ('steam', 'puffs', 3, 1, 4)],
+                      [FULL, FULL, EMPTY, FULL])
+            got = wp.effect_draws(id1)['efx']
+            kinds, why = got
+            self.assertIsNone(why)
+            self.assertEqual(kinds, {1: (wp.DRAWS_ALL, None),
+                                     1 | 1 << wp.VARIANT_BITS: (wp.DRAWS_NONE,
+                                                                "the mist variant 1 design's frame 2 holds no texel"),
+                                     3 | 4 << wp.VARIANT_BITS: (wp.DRAWS_ALL, None)})
+            self.assertEqual(wp.kind_draws(3, got), (wp.DRAWS_NONE, 'no design of its kind (steam) in the effect table'))
+            self.assertEqual(wp.kind_draws(2 | 1 << wp.VARIANT_BITS, got),
+                             (wp.DRAWS_NONE, 'no design of its kind (water spray variant 1) in the effect table'))
+            # two designs of one kind and variant: the engine draws the first, so does the census
+            efx_files(id1, [('mist', 'plume', 0, 1), ('mist', 'plume', 1, 1)], [FULL, EMPTY])
+            self.assertEqual(wp.effect_draws(id1)['efx'], ({1: (wp.DRAWS_ALL, None)}, None))
+        from room_item_census import EFFECT_VARIANT_BITS
+        self.assertEqual(wp.VARIANT_BITS, EFFECT_VARIANT_BITS)
+        self.assertEqual((wp.design_name(1), wp.design_name(1 | 2 << 8), wp.design_name(0)), ('mist', 'mist variant 2',
+                                                                                              'kind 0'))
+
+    def test_the_smoke_sprite_as_the_engine_reads_it(self):
+        # SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: since v0.0.72 the engine reads the smoke's sprite as the effect kinds' frames
+        # (aw_efx_rules.c AW_EfxFrames) and draws no puff at all from one it refuses or of fewer than four frames
+        # (aw_atmos.c smoke_frames_load); before, a Quake sprite model drew a frame past its count as its frame 0
+        from ghostfence_effects import sprite_bytes
+        refused = 'the engine refuses the smoke sprite (%s)'
+        raw = sprite_bytes([FULL] * 4)
+        self.assertEqual(wp.smoke_draws(raw), (wp.DRAWS_ALL, None))
+        self.assertEqual(wp.smoke_draws(sprite_bytes([FULL] * 3)),
+                         (wp.DRAWS_NONE, 'the smoke sprite has 3 frames, fewer than the 4 a puff needs (the engine draws '
+                                         'no puff)'))
+        self.assertEqual(wp.smoke_draws(sprite_bytes([FULL, FULL, FULL, (129, 1, bytes(129))])),
+                         (wp.DRAWS_NONE, refused % 'an effect frame past its bounds'))
+        self.assertEqual(wp.smoke_draws(raw + b'\0'), (wp.DRAWS_NONE, refused % 'the effect frames have trailing bytes'))
+        self.assertEqual(wp.smoke_draws(raw[:-1]), (wp.DRAWS_NONE, refused % 'an effect frame past its bounds'))
+        self.assertEqual(wp.smoke_draws(b'IDSQ' + raw[4:]), (wp.DRAWS_NONE, refused % 'not the effect frames'))
+        self.assertEqual(wp.smoke_draws(None), (wp.DRAWS_NONE, 'the image has no smoke sprite (world/smoke.spr)'))
+        # four frames or more: frames 0 to 3 over a life, a fifth never drawn
+        self.assertEqual(wp.smoke_draws(sprite_bytes([FULL, FULL, FULL, EMPTY, FULL])),
+                         (wp.DRAWS_PART, "the smoke sprite's frame 3 holds no texel"))
+        self.assertEqual(wp.smoke_draws(sprite_bytes([FULL] * 4 + [EMPTY])), (wp.DRAWS_ALL, None))
+        # the bounds are the engine's
+        head = (ROOT / 'engine' / 'aga' / 'src' / 'aw_efx.h').read_text(encoding='utf-8')
+        for name, value in (('IDSP_HEAD', wp.IDSP_HEAD), ('IDSP_FRAME', wp.IDSP_FRAME), ('FRAMES_MAX', wp.EFX_FRAMES_MAX),
+                            ('SIDE_MAX', wp.EFX_SIDE_MAX), ('BYTES_MAX', wp.EFX_BYTES_MAX)):
+            self.assertRegex(head, r'#define AW_EFX_%s %d\b' % (name, value))
+        atmos = (ROOT / 'engine' / 'aga' / 'src' / 'aw_atmos.c').read_text(encoding='utf-8')
+        self.assertIn('#define SMOKE_FRAMES %d ' % wp.SMOKE_FRAMES, atmos)
+        self.assertIn('if(AW_EfxFrames(smoke_spr,(unsigned long)size,smoke_table,NULL) && smoke_table->frames>=SMOKE_FRAMES)',
+                      atmos)
+        self.assertEqual(wp.combined([(wp.DRAWS_ALL, None)] * 2), (wp.DRAWS_ALL, None))
+        self.assertEqual(wp.combined([(wp.DRAWS_ALL, None), (wp.DRAWS_NONE, 'b')]), (wp.DRAWS_PART, 'b'))
+
+    def test_an_effect_route_whose_rows_draw_nothing_carries_nothing(self):
+        from unittest import mock
+        import room_item_census as ric
+        sources = {'pieces': [], 'room_placements': {}, 'outdoors': {}, 'placed': {}, 'args': {'--none': []},
+                   'table': 'table', 'stores': [], 'masters_built': [0],
+                   'rooms': {ROOM: {'kind': 'chim', 'map': 'room7.bsp', 'record': None,
+                                    'entities': {31: ['aw_efx'], 42: ['light_torch', 'aw_efx'], 44: ['aw_efx']},
+                                    'efx': {31: [5], 42: [3], 44: [0]}}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            id1 = run / ric.IMAGE_ID1
+            efx_files(id1, [('mist', 'plume', 0, 2), ('steam', 'puffs', 2, 2), ('bubbles', 'rising', 4, 1)],
+                      [FULL, FULL, FULL, EMPTY, EMPTY])
+            sprite_file(id1 / wp.SMOKE_SPRITE, [FULL] * 4)
+            sprite_file(id1 / wp.GLOW_SPRITE, [FULL, EMPTY])
+            (id1 / wp.EFX_PLACES).write_bytes(b'AWXP' + struct.pack('<I', 2) + b''.join(
+                wp.PLACE_ROW.pack(0, 0, 1.0, 2.0, 3.0, kind, 127, 0, 0, 1000, 2 << 22 | reference)
+                for kind, reference in ((4, 52), (1, 53))))
+            (id1 / wp.GLOW_PATH).write_bytes(b'AWG1' + struct.pack('<I', 2) + b''.join(
+                wp.GLOW_ROW.pack(0, 0, 1.0, 2.0, 3.0, width, 128, 0, 0, 2, 0, reference)
+                for width, reference in ((0, 49), (64, 2 << 22 | 5))))
+            with mock.patch.object(ric, 'run_sources', return_value=sources):
+                got = wp.run_routes(run, jobs=1)
+        self.assertEqual(got['routes'], {42: {wp.EFFECT_ROW, 'map entity'}, 2 << 20 | 53: {wp.EFFECT_TABLE},
+                                         2 << 20 | 5: {wp.GLOW_TABLE}})
+        self.assertEqual(got['usable'], {
+            42: ["its effect row draws only part of its life: the steam design's frame 3 holds no texel"],
+            2 << 20 | 5: ["its glow table draws only part of its life: the glow sprite's frame 1 holds no texel"]})
+        self.assertEqual(got['dead_effects'], {
+            31: ["effect row: the bubbles design's frame 4 holds no texel"],
+            44: ['effect row: no design of its kind (kind 0) in the effect table'],
+            2 << 20 | 52: ['effect table: no design of its kind (smoke) in the effect table'],
+            49: ['glow table: its glow row has no width or no frames (the engine skips it)']})
+        self.assertEqual(got['facts']['effect_rows_dead'], {'effect row': 2, 'effect table': 1, 'glow table': 1})
+        self.assertEqual(got['facts']['effect_draws'], {'efx': {'mist': 'all', 'steam': 'part', 'bubbles': 'none'},
+                                                        'efx_why': None, 'smoke': 'all', 'smoke_why': None,
+                                                        'glow_frames': 2})
+        self.assertEqual(got['smoke_draws'], (wp.DRAWS_ALL, None))
+        text = ('effect designs mist all, steam part, bubbles none; smoke sprite all; glow sprite 2 frames; references '
+                'whose rows draw nothing: effect row 2, effect table 1, glow table 1')
+        self.assertEqual(wp.effect_draws_text({'run': got['facts']}), text)
+        self.assertIn('  effect routes over a life: ' + text, wp.lines(dict(wp.tally(['Morrowind.esm'], []),
+                                                                            run=got['facts'])))
+        # judged: the room's bubbles are missing because their rows draw nothing, said why
+        refs, run = fixture()
+        run['dead_effects'] = got['dead_effects']
+        wp.judge(refs, run)
+        by = {p['reference']: p for p in refs}
+        self.assertEqual(by[31]['reason'], "interior effect activator (waterfall, mist, steam, smoke, bubbles, "
+                                           "particles): its effect rows draw nothing (effect row: the bubbles design's "
+                                           "frame 4 holds no texel)")
+
+    def test_the_smoke_table_carries_a_model_by_its_emitters_place(self):
+        refs, run = fixture()
+        refs += [ref(54, 'STAT', 'ex_chimney_a', 'x\\chimney.nif', grid=[0, 0], position=[1000.0, 2000.0, 300.0],
+                     rotation=[0.0, 0.0, math.pi / 2]),
+                 ref(55, 'STAT', 'ex_chimney_b', 'x\\chimney.nif', grid=[0, 0], position=[3000.0, 0.0, 0.0]),
+                 ref(56, 'STAT', 'in_mist_a', 'i\\mist.nif', cell='Room A', key=ROOM),
+                 ref(57, 'STAT', 'in_mist_b', 'i\\mist.nif', cell='Room A', key=ROOM)]
+        by = {p['reference']: p for p in refs}
+        by[46].update(scale=2.0, rotation=[0.0, 0.0, 0.0])
+        run['routes'].update({54: {'CHIM piece'}, 56: {'room placement'}, 57: {'room placement', wp.EFFECT_ROW}})
+        run['model_emitters'] = {'x\\ex_volcano_steam.nif': [('steam', (0.0, 0.0, 100.0))],
+                                 'x\\chimney.nif': [('smoke', (100.0, 0.0, 0.0))],
+                                 'l\\lantern.nif': [('fire ash', (0.0, 0.0, 5.0)), ('spark', (0.0, 0.0, 5.0))],
+                                 'i\\mist.nif': [('mist', (0.0, 0.0, 0.0))]}
+        run['smoke'] = {(0, 0): [(1.0, 2.0, 3.0), (1.0, 2.0, 203.5), (1000.0, 1900.0, 300.0), (3100.0, 0.0, 0.0)]}
+        run['smoke_draws'] = (wp.DRAWS_ALL, None)
+        wp.judge(refs, run)
+        # the volcano's steam rises from (0, 0, 100) of its model, placed at scale 2: its row at (1, 2, 203)
+        self.assertEqual((by[46]['state'], by[46]['routes'], by[46]['smoke_kinds']),
+                         ('in build', [wp.SMOKE_TABLE], ['steam']))
+        self.assertNotIn('usable', by[46])
+        # the chimney turned a quarter about the vertical: its emitter at +X of the model is at -Y of the world
+        self.assertEqual([round(v, 6) for v in wp.emitter_place(by[54], (100.0, 0.0, 0.0))], [1000.0, 1900.0, 300.0])
+        self.assertEqual((by[54]['state'], by[54]['routes']), ('in build', ['CHIM piece', wp.SMOKE_TABLE]))
+        self.assertNotIn('usable', by[54])
+        # a chimney no route carries: its smoke row is not its model
+        self.assertEqual((by[55]['state'], by[55]['routes'], by[55]['emitter_row']),
+                         ('missing', [], 'its emitter drawn by the smoke table'))
+        self.assertEqual(by[55]['reason'], 'exterior static: carried by no table of the build; its emitter drawn by the '
+                                           'smoke table')
+        # a lantern's ash and sparks, a static's mist: in the build, their particles drawn by no route; an effect row
+        # draws the object's effect
+        self.assertEqual(by[42]['usable'], [wp.EMITTERS_UNDRAWN + 'fire ash, spark'])
+        self.assertEqual(by[56]['usable'], [wp.EMITTERS_UNDRAWN + 'mist'])
+        self.assertNotIn('usable', by[57])
+        # the row at the volcano's origin is not its emitter's place
+        refs, run2 = fixture()
+        by = {p['reference']: p for p in refs}
+        by[46].update(scale=2.0, rotation=[0.0, 0.0, 0.0])
+        run2.update(model_emitters=run['model_emitters'], smoke={(0, 0): [(1.0, 2.0, 3.0)]},
+                    smoke_draws=(wp.DRAWS_ALL, None))
+        wp.judge(refs, run2)
+        self.assertEqual(by[46]['state'], 'missing')
+        # a smoke sprite drawing part of a puff's life is a usable gap; one drawing none carries nothing
+        refs, run3 = fixture()
+        by = {p['reference']: p for p in refs}
+        by[46].update(scale=2.0, rotation=[0.0, 0.0, 0.0])
+        run3.update(model_emitters=run['model_emitters'], smoke=run['smoke'],
+                    smoke_draws=(wp.DRAWS_PART, "the smoke sprite's frame 3 holds no texel"))
+        wp.judge(refs, run3)
+        self.assertEqual(by[46]['usable'], ["its smoke table draws only part of its life: the smoke sprite's frame 3 "
+                                            "holds no texel"])
+        run3['smoke_draws'] = (wp.DRAWS_NONE, 'the image has no smoke sprite (world/smoke.spr)')
+        wp.judge(refs, run3)
+        self.assertEqual(by[46]['state'], 'missing')
+        # a run that read no smoke sprite credits nothing
+        del run3['smoke_draws']
+        wp.judge(refs, run3)
+        self.assertEqual(by[46]['state'], 'missing')
+
+    def test_a_placements_frame_and_the_emitter_kinds(self):
+        data = struct.pack('<6f', 1.0, 2.0, 3.0, 0.5, 0.0, 1.25)
+        self.assertEqual(wp.placement_frame({'DATA': data, 'XSCL': struct.pack('<f', 0.5)}),
+                         {'rotation_radians': [0.5, 0.0, 1.25], 'scale': 0.5})
+        self.assertEqual(wp.placement_frame({'DATA': b'short'}), {'rotation_radians': [0.0, 0.0, 0.0], 'scale': 1.0})
+        # the builder's own emitter kinds, the flames left to their own rows; the smoke table's kinds
+        import inspect
+        import particle_emitters as pe
+        self.assertEqual(set(wp.EMITTER_KINDS), {k for k, _ in pe.TEXTURE_KINDS + pe.KINDS} - {'fire'} | {'other'})
+        self.assertEqual(wp.SMOKE_KINDS, inspect.signature(pe.smoke_table).parameters['kinds'].default)
+        # a model whose bytes name no particle controller is not parsed; one that names a texture controller moves
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'plain.nif'
+            path.write_bytes(b'NetImmerse File Format, Version 4.0.0.2\nNiNode')
+            self.assertEqual(wp._model_effects_one(('m\\plain.nif', 'meshes/m/plain.nif', path)),
+                             ('m\\plain.nif', [], False))
+            for mark in wp.TEXTURE_MARKS:
+                path.write_bytes(b'NetImmerse File Format, Version 4.0.0.2\nNiNode' + mark)
+                self.assertEqual(wp._model_effects_one(('m\\fall.nif', 'meshes/m/fall.nif', path)),
+                                 ('m\\fall.nif', [], True))
+
+    def test_the_world_effects_by_kind(self):
+        # WORLD-EFFECTS-PARITY-TABLE-72: each kind of animated effect, the placements whose model carries it and the
+        # ones a route draws by default
+        refs, run = fixture()
+        refs += [ref(54, 'STAT', 'ex_chimney_a', 'x\\chimney.nif', grid=[0, 0], position=[1000.0, 2000.0, 300.0],
+                     rotation=[0.0, 0.0, math.pi / 2]),
+                 ref(55, 'STAT', 'ex_chimney_b', 'x\\chimney.nif', grid=[0, 0], position=[3000.0, 0.0, 0.0]),
+                 ref(56, 'STAT', 'in_mist_a', 'i\\mist.nif', cell='Room A', key=ROOM),
+                 ref(57, 'STAT', 'in_mist_b', 'i\\mist.nif', cell='Room A', key=ROOM),
+                 ref(58, 'ACTI', 'active_bubbles00', 'a\\bubbles.nif', cell='Room A', key=ROOM),
+                 ref(59, 'STAT', 'ex_gg_particles_01', 'x\\ex_gg_particles_01.nif', grid=[0, 0]),
+                 ref(60, 'STAT', 'ex_gg_particles_01', 'x\\ex_gg_particles_01.nif', grid=[0, 0])]
+        by = {p['reference']: p for p in refs}
+        by[46].update(scale=2.0, rotation=[0.0, 0.0, 0.0])
+        run['routes'].update({54: {'CHIM piece'}, 56: {'room placement'}, 57: {'room placement', wp.EFFECT_ROW},
+                              58: {wp.EFFECT_ROW}, 59: {wp.GLOW_TABLE}})
+        run['model_emitters'] = {'x\\ex_volcano_steam.nif': [('steam', (0.0, 0.0, 100.0))],
+                                 'x\\chimney.nif': [('smoke', (100.0, 0.0, 0.0))],
+                                 'l\\lantern.nif': [('fire', (0.0, 0.0, 5.0)), ('fire ash', (0.0, 0.0, 5.0)),
+                                                    ('spark', (0.0, 0.0, 5.0))],
+                                 'i\\mist.nif': [('mist', (0.0, 0.0, 0.0))],
+                                 'x\\ex_gg_particles_01.nif': [('other', (0.0, 0.0, 0.0))]}
+        run['model_textures'] = {'x\\ex_vivec_waterfall_01.nif', 'i\\in_lava_256.nif'}
+        run['smoke'] = {(0, 0): [(1.0, 2.0, 203.5), (1000.0, 1900.0, 300.0), (3100.0, 0.0, 0.0)]}
+        run['smoke_draws'] = (wp.DRAWS_ALL, None)
+        run['efx_kinds'] = {31: [5], 58: [5]}      # the bubbles' model is not read: their rows' kind
+        run['glow_refs'] = {59}
+        run['facts'].update(glow_on=False, efx_on=True)
+        wp.judge(refs, run)
+        got = wp.world_effects(refs, run)
+        self.assertEqual(list(got), [k for k, _n, _kinds in wp.WORLD_EFFECTS])
+
+        def row(key):
+            r = got[key]
+            return (r['placed'], r['rooms'], r['outdoors'], r['drawn'], r['drawn_rooms'], r['drawn_outdoors'],
+                    r['off'], r['routes'])
+        # the smoke table draws both chimneys' smoke at their emitters' place, the one whose model is left out too
+        self.assertEqual(by[55]['state'], 'missing')
+        self.assertEqual(row('smoke'), (2, 0, 2, 2, 0, 2, 0, {wp.SMOKE_TABLE: 2}))
+        self.assertEqual(row('steam'), (1, 0, 1, 1, 0, 1, 0, {wp.SMOKE_TABLE: 1}))
+        # a mist static drawn by its effect row, one by nothing; the bubbles by their rows' kind
+        self.assertEqual(row('mist'), (2, 2, 0, 1, 1, 0, 0, {wp.EFFECT_ROW: 1}))
+        self.assertEqual(got['mist']['not_drawn'], [['i\\mist.nif', 1]])
+        self.assertEqual(row('bubbles'), (2, 2, 0, 1, 1, 0, 0, {wp.EFFECT_ROW: 1}))
+        # the lanterns' ash and sparks are drawn by nothing; their flames are not counted
+        self.assertEqual(row('ash'), (2, 1, 1, 0, 0, 0, 0, {}))
+        self.assertEqual(row('sparks'), (2, 1, 1, 0, 0, 0, 0, {}))
+        self.assertEqual(row('flames'), (2, 1, 1, None, None, None, 0, {}))
+        self.assertEqual(got['flames']['not_drawn'], [])
+        # the glow's objects only in the glow's row, carried but off by default
+        self.assertEqual(row('glow'), (2, 0, 2, 0, 0, 0, 1, {}))
+        self.assertEqual(row('other'), (0, 0, 0, 0, 0, 0, 0, {}))
+        # a moving texture is drawn with its model: the waterfall's piece, not the lava pools no route carries
+        self.assertEqual(row('textures'), (3, 1, 2, 1, 0, 1, 0, {'CHIM piece': 1}))
+        self.assertEqual(got['textures']['not_drawn'], [['i\\in_lava_256.nif', 2]])
+        # the effect rows switched off: carried, not drawn
+        run['facts']['efx_on'] = False
+        got = wp.world_effects(refs, run)
+        self.assertEqual(row('mist'), (2, 2, 0, 0, 0, 0, 1, {}))
+        self.assertEqual(row('bubbles'), (2, 2, 0, 0, 0, 0, 1, {}))
+        # the record's lines; no count without the models' effects
+        record = {'world_effects': got}
+        self.assertIn('Smoke and chimney smoke: placed 2 (rooms 0, outdoors 2), drawn 2; smoke table 2',
+                      wp.world_effects_text(record))
+        self.assertIn('Flames of fires, torches and candles: placed 2 (rooms 1, outdoors 1), drawn not counted (%s)'
+                      % wp.UNCOUNTED['flames'], wp.world_effects_text(record))
+        del run['model_textures']
+        self.assertIsNone(wp.world_effects(refs, run))
 
 
 HINGED_TEXT = '\n'.join([

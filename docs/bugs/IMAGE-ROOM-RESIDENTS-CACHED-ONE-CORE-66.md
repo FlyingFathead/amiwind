@@ -20,7 +20,7 @@
 | --- | --- |
 | Status | Open, since 15 November 2026, in v0.0.66-dev4 |
 | Last checked | 28 November 2026 08:02 UTC, in v0.0.69-dev9, a report |
-| Status reason | Fixed in source in v0.0.70-dev7 (05fd989d3, branch v0.0.70-imageserial, gate 14570), 29 November 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7), 30 November 2026; not confirmed in play yet. |
 | Filed | By a build check, on 16 November 2026, time not recorded, in v0.0.66-dev10 |
 | Closed | Not closed |
 | Where | the image step: the CHIM room actor bake (reading the cached room resident fits) |
@@ -50,6 +50,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev7 (05fd989d3, branch v0.0.70-imageserial, gate 14570) | 2026-11-29 | tests/test_image_serial_passes.py; the old and the new bake inputs and work lists compared on the v0.0.70-dev6 full build's own room maps | The cached room actor bake no longer takes each room's models out of whole packs (193.4 GB for its 835 rooms in the v0.0.70-dev6 build) and no longer looks up the town table twice per resident on one core (2 x 2,614 lookups of about 6 ms): the models are read by range and the residents are keyed once, on the step's workers. On the dev6 build's own files the unit inputs of all 2,594 placements and the bake's fit and write lists are byte for byte the old code's. Expected: the 113.8 s step at 1.25 cores takes about 15 s; the next full build's profile confirms it. |
+| shipped | the v0.0.70-dev7 snapshot build | v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7) | 2026-11-30 04:03 +0200 | the delivered build's commit 3be4af7ff holds the fix commit 05fd989d3 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -76,6 +77,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-28 03:42 +0200: seen again in v0.0.69-dev8: Seen again on v0.0.69-dev8: the room actor bake took about two minutes on one core.
 - 2026-11-28 10:02 +0200: seen again in v0.0.69-dev9: Seen again in a development build: with all 2,594 room residents taken from the cache and none to fit, the room resident step still took two minutes on about one core, which with the image step's other one-core steps left most cores idle ...
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev7 (05fd989d3, branch v0.0.70-imageserial, gate 14570); tests/test_image_serial_passes.py; the old and the new bake inputs and work lists compared on the v0.0.70-dev6 full build's own room maps: The cached room actor bake no longer takes each room's models out of whole packs (193.4 GB for its 835 rooms in the v0.0.70-dev6 build) and no longer looks up the town table twice per resident on one core (2 x 2,614 lookups of about 6 ms) ...
+- 2026-11-30 04:03 +0200: shipped: the v0.0.70-dev7 snapshot build, v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7); the delivered build's commit 3be4af7ff holds the fix commit 05fd989d3 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

@@ -1,6 +1,6 @@
 # Modular NPCs: every body part stored once, assembled per actor
 
-_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
+_Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -22,6 +22,8 @@ _Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 - [Joint seams](#joint-seams)
 - [Runtime method C: one shared animation table, posed in the alias renderer](#runtime-method-c-one-shared-animation-table-posed-in-the-alias-renderer)
   - [Paged animation frames (v0.0.57)](#paged-animation-frames-v0057)
+  - [The posed frames' grid (v0.0.72)](#the-posed-frames-grid-v0072)
+  - [A person's head drawn as one piece (v0.0.72)](#a-persons-head-drawn-as-one-piece-v0072)
 - [Getting NPC movement right](#getting-npc-movement-right)
 - [Runtime method A: load-time composition](#runtime-method-a-load-time-composition)
 - [Runtime method B: attached parts as follower entities](#runtime-method-b-attached-parts-as-follower-entities)
@@ -555,6 +557,46 @@ WEREWOLF-TABLES-STAY-LOADED-68): its index, the frames read, its open file and t
 tables go so when the change back ends the werewolf look ([THIRD_PERSON.md](THIRD_PERSON.md), "The werewolf"). The slot
 keeps the table's name, so the next lookup loads the same file into the same slot; a table that a loaded model or an
 appended table still uses is kept.
+
+### The posed frames' grid (v0.0.72)
+
+A skeletal model is posed into a frame of Quake's vertex bytes: each axis of the model's box in 256 steps. A part
+narrower than one step (a claw, a finger, the features of a face, a thin limb of a large creature) is rounded onto one
+or two steps in every pose and loses its width and depth there, however the model was reduced
+(ACTOR-BYTE-GRID-SMALL-PART-FLOOR-72, SKEL-POSE-GRID-THINS-LIMBS-68). The method `aw_pose16 1` (`dbg pose16`;
+ACTOR-POSED-VERTS-16BIT-72) poses the same models onto a grid of 257 steps in each of those steps, in the same box
+(`aw_skel.c AW_SkelPoseVerts16`, 8 bytes a vertex instead of 4); the renderer draws it with the model's scale divided by
+257, the talking mouth and the character-creation faces are posed on it as well, and the inventory picture poses its
+own frame on the grid the setting names. The model files are the same for both methods. Its posed frames take 32
+slots of 24 KB (769 KiB), or 16 (385 KiB) when that is refused; when both are refused the byte grid serves until the
+next map change. Every pool of posed frames, on either grid, is now given back at each map change and asked for again
+at the next skeletal draw, with one console line naming the slots granted, the grid, the bytes and the largest free
+Fast RAM block before the ask. `aw_pose16 0` (the bytes) stays the default until both are measured in play; the
+setting is not saved. It is not the answer for a face: compared in play on a close view of a face in the idle
+animation, the 16-bit grid did not keep the face steady enough, and a person's head is drawn by the method below.
+
+### A person's head drawn as one piece (v0.0.72)
+
+In the original a person's head and hair are separate shapes hung on the head bone alone: they turn and move with it
+as one rigid piece, and the only motion of their own is the talk and blink morph. A skeletal model keeps that binding
+(on a shipped person 972 of the 976 head and hair vertices hang on the head bone alone), but each vertex of the posed
+frame is rounded to its own grid step, so the points of a face move against each other from one pose to the next. On
+one shipped person posed through the gallery's idle loop on the byte grid, a head point lay up to 0.21 units off its
+rigid place and moved up to 0.32 units from one frame to the next, about 8 pixels in a close view; on the 16-bit grid
+under 0.001 units; posed in floats, before the rounding, not at all (NPC-FACE-POINTS-WOBBLE-IN-IDLE-72).
+
+The method `aw_rigidhead 1` (`dbg rigidhead`; `aw_rigidhead.h`, `r_alias.c`) draws every vertex that hangs on the head
+bone alone from its stored rest position through one matrix per pose, the head bone's, never rounded to the grid; the
+rest of the body is drawn from the grid as before (bytes, or the 16-bit grid of `aw_pose16 1`), and the vertices
+shared with the neck too. A speaking mouth (the talk pack) and a face lent to a character-creation person drawn from
+parts move on the same points. It applies to the tables built on the humanoid stick (the shared humanoid table, the
+tables appended to it and the beast table); a creature's own skeleton keeps its grid. It keeps no vertices of its own:
+one matrix of 48 bytes per posed frame's slot (1,568 bytes in all), and the posing is unchanged. While it is on, the
+cull box of a posed frame is one grid step larger on every side. It is the default since v0.0.72-dev8: the maintainer
+compared the byte grid, the 16-bit grid and this method on a close view of a face in the idle animation in play, and
+only this one kept the face steady. `aw_rigidhead 0` draws the whole body from the grid as before; changing it gives
+the posed frames back and asks again, with one console line; the setting is not saved. Every method keeps a
+whole-pixel floor: the drawn points are whole pixels.
 
 ## Getting NPC movement right
 

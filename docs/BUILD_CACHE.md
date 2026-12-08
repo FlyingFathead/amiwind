@@ -17,6 +17,8 @@ _Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
   - [The merging reader and the expansion layers (v0.0.66-dev1)](#the-merging-reader-and-the-expansion-layers-v0066-dev1)
   - [The room actor fits read the room records only (v0.0.67-dev3)](#the-room-actor-fits-read-the-room-records-only-v0067-dev3)
   - [The CHIM areas' source catalogues across runs (v0.0.68 line)](#the-chim-areas-source-catalogues-across-runs-v0068-line)
+  - [The gallery quality profiles in the unit keys (v0.0.72 line)](#the-gallery-quality-profiles-in-the-unit-keys-v0072-line)
+  - [The per-model face, seam and head floor tables in the unit keys (v0.0.72 line)](#the-per-model-face-seam-and-head-floor-tables-in-the-unit-keys-v0072-line)
   - [Room residents stored as they finish (v0.0.68 line)](#room-residents-stored-as-they-finish-v0068-line)
   - [Collision defaults of v0.0.48-dev2: what rebuilds once](#collision-defaults-of-v0048-dev2-what-rebuilds-once)
 - [Narrowed reuse: what a stage really used](#narrowed-reuse-what-a-stage-really-used)
@@ -492,6 +494,81 @@ edit of the method-1 bake still re-makes them all. The rule holds only while it 
 that imports the method code or names the method file, a module that cannot be read or an uncertain reach keeps the
 whole reach in the key. Stage keys keep counting the method code. The units of v0.0.72-dev2, stored before the
 methods were merged, are found through `unit_store.LEGACY_SOURCES`. Tests: `tests/test_input_carried_code.py`.
+
+### The gallery quality profiles in the unit keys (v0.0.72 line)
+
+The gallery quality profiles (`config/gallery_model_quality.json`, one row per creature model) are read by
+`tools/prepare_gallery.py` (`quality_profiles`, `model_quality`), and of the unit caches only the bake of the creature a
+row names reads it, for that creature's own mesh. Every key whose reach imported the reader module for anything (its
+catalogue, the gallery cache's label) counted the table whole: one changed value in one row (the cliff racer's) re-keyed
+all 530 NPC appearances, all 2,324 room residents, the 587 first-person parts, the 100 player view units, the 4 arena
+fighters, the 1,056 item models and 95 of the 96 creature models stored by the v0.0.72-dev7 build (the remaining one
+is baked whole, by a route that does not read the table).
+
+The table is now an **entry-keyed table** (`build_cache.ENTRY_KEYED_TABLES`): it leaves every unit key and stage key
+whose reach holds no reader of it, and a creature model unit carries its own row in its inputs
+(`actor_units.profile_inputs`), so a changed row re-makes only that creature's model. Who reads it is decided from the
+code, never from a list of callers: the reader functions are found in the reader module (any function that reaches the
+table's file or another reader), and the table stays in a key whose reach calls one of them, imports the reader module
+whole, by `*` or by a computed name, names the table or a file pattern that can match it, names the reader's file as a
+script, or reaches a reader module that reads the table when it is imported or looks names up at run time. The labels
+(the gallery cache's converter entry) count only while their module runs no file. The creature bakes that read a row
+(`creature_library.bake_kf`, `creature_residents.bake_task`, `creature_tables.library_unit`) count as row readers only
+while each reads the row of the mesh it bakes and nothing else of the table; any other use keeps the table whole. A new
+reader anywhere in a reach therefore puts the table back into that key: a missed reader would take a stale model from
+the cache. Stage keys whose reach runs a creature bake or the gallery budget audit (the actor library and actor method
+stages, the room stages, the engine and the image) keep the table. The town stages and the script stage read a town's
+configuration file by a computed name (`import_town.return_point`, `town_config.town_interiors`); that name is now
+matched through the registry the code names (`config/towns.json`), as the whole reach's match already did, so those
+stages leave the table out too (v0.0.72-dev8 line).
+
+The keys of the units stored before the change counted the table whole. They are looked up as older forms
+(`build_cache.OLDER_UNIT_KEY_FORMS`, through `pass_cache.previous_digests`): the table as it is now, and the table's
+value when the v0.0.72-dev7 run stored them (the rule's `recorded` digest), which finds them whatever the table holds
+later. That is safe because no unit those keys reach reads the table, except the creature models, whose inputs carry
+the row whenever it differs from the row that run baked with (the rule's `recorded_rows`). Stage keys recorded with the
+table are compared without it where the new key leaves it out (`build_cache.entry_keyed_as_recorded`), and the edits of
+the lookup code itself are pairs of `build_cache.PROVEN_EQUAL_SOURCES`. Measured against the v0.0.72-dev7 run without a
+build: on the fixed code every unit that run stored is found again, and with the cliff racer's row changed only the
+racer's creature model is keyed anew. The town region cache keys the whole of `tools/import_town.py`, whose reach runs
+the creature residents' bake, so it keeps the table. Tests: `tests/test_entry_keyed_tables.py`.
+
+### The per-model face, seam and head floor tables in the unit keys (v0.0.72 line)
+
+Three more per-model tables are read through one module, `tools/model_face_overrides.py`: the face entries
+(`config/model-face-overrides.json`, the faces a named NPC or creature may add), the seam baseline
+(`config/mesh-seam-baseline.json`, the known seam failures the bake's stop compares with) and the head floors
+(`config/model-head-floors.json`, a lower head trim floor per head and hair). The module names each file in a
+module-level path constant, so every key whose reach held the module counted all three files whole: one changed row
+re-keyed every creature model, NPC appearance, room resident, arena fighter, guard torch model, player view part and
+town region unit, and 18 stage keys. A bake reads only the rows of the model it bakes, and most bakes none: a bake
+called without a model name and a body key (the skeletal route of the NPC appearances, the arena fighters, the guards,
+the player view and the first-person parts) reads no row.
+
+The three tables are now **row-keyed tables** (`build_cache.ROW_TABLES`, an entry-keyed table each, decided by
+`build_cache.row_flow`). Each row key is followed through the code: from the reader functions (a load of a table whose
+result is only looked up by a key built from the function's own parameters) through every call that hands that
+parameter on (the model name, the body key, the kind), keyword spreads, `*args`/`**kwargs` forwarding and a copy of the
+call's own arguments included. A call that leaves a row key out reads no row only where the callee reads it behind a
+test of that key. Where a row key is computed, it must be one of the declared expressions of a declared consumer
+(`build_cache.ROW_CARRIED`: the NPC appearance and the room resident read the rows of their own appearance, a creature
+model those of its own mesh), and that unit's inputs carry those rows (`build_cache.row_inputs`, through
+`actor_units.npc_inputs`, `actor_units.creature_inputs` and `prepare_area.resident_unit`). Anything the text does not
+show keeps the tables whole in that key: a row key computed anywhere else or taken from the task, a reader or its
+module handed on as a value, a table read whole, a dictionary of keywords whose keys the text cannot list, positional
+arguments by a `*` the text cannot count, a module of the reader imported by `*` or by a computed name, names looked up
+at run time, a table named outside a message, the reader module reading a table when imported. The resident asset
+pool's own key (`npc_lod.code_identity`) reads two tables whole only to key that pool, and only the pool may use it.
+
+The unit inputs carry a row only when it differs from the row the v0.0.72-dev7 run baked with
+(`build_cache.ROW_RECORDED`), and the units stored then are looked up with each table counted as its value then (the
+`recorded` form of `build_cache.OLDER_UNIT_KEY_FORMS`): every unit that run stored is found while its rows are
+unchanged, and a changed row re-makes only the units of its own model. Stage keys whose own reach bakes named actors
+(the intro, the area and room stages, the town stages, the actor library, the engine and the image) still count the
+three tables: such a stage runs again on a changed row and finds every unit but those of that model in the cache. The
+other stage keys leave them out. The town region cache keys the whole of `tools/import_town.py`, whose reach runs the
+resident bake, so it keeps the tables. Tests: `tests/test_row_keyed_tables.py` (each way of breaking the flow keeps the
+tables in the key).
 
 ### Room residents stored as they finish (v0.0.68 line)
 

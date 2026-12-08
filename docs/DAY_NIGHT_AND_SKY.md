@@ -266,6 +266,16 @@ front of the view each send up three puffs that rise their emitter's height in i
 particle simulation. `tools/particle_emitters.py sweep` lists every emitter of every placed mesh by kind (fire, fire
 ash, sparks, smoke, steam, spray, mist, bubbles, lava).
 
+From v0.0.72 the puffs are drawn see-through, each in its own emitter's colour, as the original draws its particles:
+the original multiplies the particle texture by the emitter's colour keys (black and fully there at its birth, half
+grey and half there soon after, white and gone at its end for the chimneys), so each row of the smoke table carries the
+texture's mean colour times the keys' mean, weighed by how much of the puff each key shows (a green chimney's smoke is
+green, a torch's smoke a dark grey, the steam a pale grey). A smoke puff covers two thirds of what is behind it in the
+first half of its life and one third in the second; the steam one third all its life; the levels are the storm sprites'
+own. They are drawn while the particles are, by the effect kinds' drawing (the same pixel budget, the nearest first, the
+same see-through tables), and `dbg atmos status` gives their time a frame, the puffs drawn and the pixels visited and
+written. Before, each puff was a solid sprite in the texture's own grey-blue, every row alike.
+
 The wind slows the walk (v0.0.70, [STORM-WALK-NOT-SLOWED-68](bugs/STORM-WALK-NOT-SLOWED-68.md)): outdoors in an ash
 storm, a blight storm or a blizzard, a move into the wind is slower and a move with it faster, for the player and for
 every walking actor, by the original's rule (the speed times one plus the setting `fStromWalkMult` (the game's own spelling), 0.25, times the cosine

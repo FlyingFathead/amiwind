@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 20 November 2026 23:04 UTC, in v0.0.68-dev2, a report |
-| Status reason | Not seen or checked since v0.0.68-dev2 (3 releases); the last look: a sighting, 20 November 2026. Its last fix step: fixed in source, v0.0.70-dev7 (05fd989d3, branch v0.0.70-imageserial, gate 14570), 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev2 (3 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7), 30 November 2026. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | The image step: the CHIM room heap check (tools/chim/heap.py require_room_map_heap) |
@@ -45,6 +45,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev7 (05fd989d3, branch v0.0.70-imageserial, gate 14570) | 2026-11-29 | tests/test_image_serial_passes.py and tests/test_build_jobs_workers.py; the old and the new check compared on the v0.0.70-dev6 full build's own room maps | The image step's room heap check now measures its rooms side by side on the step's workers, one room per task, the reports in room map order. On the v0.0.70-dev6 build's own files the report of all 1,321 rooms is byte for byte the one the old serial check gives (551.6 s serial against 54.8 s on 8 workers in the comparison container; the build's own run of the old check: about 61 s on one core). |
+| shipped | the v0.0.70-dev7 snapshot build | v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7) | 2026-11-30 04:03 +0200 | the delivered build's commit 3be4af7ff holds the fix commit 05fd989d3 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -61,6 +62,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-15 04:07 +0200: seen again in v0.0.66-dev3: measured again on a copy of the stopped v0.0.66-dev3 build's outputs (the image step's own code and the build's stage environment, 12 workers given): 167.8 s for 1,317 rooms, 33 marked as needing 32 MB of Fast RAM; the check takes no ...
 - 2026-11-21 01:04 +0200: seen again in v0.0.68-dev2: Seen again in the v0.0.68-dev2 build: a late part of the image step ran on one core for minutes
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev7 (05fd989d3, branch v0.0.70-imageserial, gate 14570); tests/test_image_serial_passes.py and tests/test_build_jobs_workers.py; the old and the new check compared on the v0.0.70-dev6 full build's own room maps: The image step's room heap check now measures its rooms side by side on the step's workers, one room per task, the reports in room map order.
+- 2026-11-30 04:03 +0200: shipped: the v0.0.70-dev7 snapshot build, v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7); the delivered build's commit 3be4af7ff holds the fix commit 05fd989d3 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

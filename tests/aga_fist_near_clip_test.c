@@ -12,6 +12,7 @@ qboolean r_recursiveaffinetriangles;
 static byte bank[8192],cmap[16384];
 static int calls,expected_depth;
 void Con_DPrintf(char *f,...){}
+void Con_SafePrintf(char *f,...){}	/* r_alias.c's posed frames' grant line (ACTOR-POSED-VERTS-16BIT-72) */
 void Sys_Error(char *fmt,...){abort();}
 void *Mod_Extradata(model_t *m){return bank;}
 float R_SpriteEntityScale(const entity_t *e){return 1;}

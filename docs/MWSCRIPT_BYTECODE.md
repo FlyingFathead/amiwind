@@ -583,8 +583,13 @@ At each map change (`aw_mwhost.c`): every edict whose original reference (`aw_re
 bindings (NPCs, creatures and the objects the maps keep as edicts), and on an outdoor map every scripted placement
 inside the map (sound markers and other activators the CHIM frames keep without an edict, placed by their position
 in the game data), and in a room every scripted placement of that room (the room map's stable interior number,
-worldspawn `_aw_cell_int`, matches the binding's; room maps are the game positions at a quarter scale, and a
-recentred room's shift is taken from one of its edicts). A placement in one of Mournhold's districts, which the game
+worldspawn `_aw_cell_int`, matches the binding's; room maps are the game positions at a quarter scale after the
+room's recentring, which the engine reads from the room's own row of the cell table, CELN, found by the worldspawn's
+`_aw_cell_id`: map units = game units / 4 - recentring / 4, 0 for every room but two of Vivec). The same frame places
+the room's loose items, the focus box, script positions, sound markers and the water level. Until v0.0.72 the frame
+was taken from the room's first scripted edict, which often stands where the room bake put it on the floor or where
+an effect was moved, so 268 of 1,323 rooms were off by more than one unit (ROOM-SHIFT-ACTOR-ANCHOR-72); a file
+without the cell table still uses that edict. A placement in one of Mournhold's districts, which the game
 data keeps as an interior cell and the build presents as outdoor frames, is bound with flag 16 (presented) at the
 place the presented world gives it: it keeps the room flag (every script of the district runs while it is loaded, as
 in the original's interior cell) and is placed on the district's frame when it has no edict (v0.0.68; until then none

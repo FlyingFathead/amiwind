@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 6 December 2026, in v0.0.72-dev6 |
-| Last checked | 6 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.72-dev7 (aed9950d, after v0.0.72-dev6), 6 December 2026; not in a release yet. |
+| Status | Fixed, since 7 December 2026, in v0.0.72-dev7 |
+| Last checked | 7 December 2026, in v0.0.72-dev7, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev7 (a7fbc6886), 7 December 2026. |
 | Filed | By a worker, on 6 December 2026 at 18:00 UTC, in v0.0.72-dev6 |
-| Closed | Not closed |
+| Closed | By a worker, on 7 December 2026 at 19:00 UTC, in v0.0.72-dev7; the maintainer was not asked; fixed (a7fbc68, gate 16640) |
 | Where | Akulakhan's Chamber (map rifa4ef181ed, Interior, Morrowind.esm), the arrival ledge at local XYZ -24 320 449, global XYZ N/A (interior), facing north 002, tilt 0; also side on from local -700 1080 at heights 700 to -1000, facing east 090, tilt 0; the large-room fog of this room |
 | Map | `rifa4ef181ed` (interior, the base game; map file `maps/rifa4ef181ed.chim`) |
 | Coordinates | local -24 320 449; facing N 002, tilt P:0; cell Akulakhan's Chamber; from a picture's debug HUD |
@@ -16,7 +16,7 @@
 | First noticed | 6 December 2026, in v0.0.72-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev6 (last seen) |
+| Persists in | fixed in v0.0.72-dev7 |
 | Severity | medium: On entering the final chamber the player does not see the giant at its centre, nor the bridge below, until close by; raising the indoor fog distance in the options shows more, at a frame cost not yet measured. |
 | Family | Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`) |
 | Feature | The fight in the chamber of the Heart (`quest-main-ending-chamber-fight`) |
@@ -37,11 +37,17 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev7 (aed9950d, after v0.0.72-dev6) | 2026-12-06 | gate 16640 | A large room may carry its own draw floor; Akulakhan's Chamber draws to at least 900 units, so Akulakhan shows from the ledge |
+| confirmed in play | a scripted session | v0.0.72-dev7 (a7fbc6886) | 2026-12-07 | session look1 part 2 on the v0.0.72-dev7 image: stills a01 to a03 from the arrival ledge (local -24 320 449, N 002, P -12, INT 34) and a 34-second clip of a full turn from the ledge | the head, arms and torso of Akulakhan and the rope bridge are drawn from the arrival ledge at the default fog distance. The turn on the spot there measured 24.95 frames a second with the visible entity limit (1112) reached, lower than the 30.1 the notes measured on dev6: a sighting on VISEDICT-LIMIT-ULUMMUSA-DEATH-71 |
+| confirmed in play | a scripted session | v0.0.72-dev7 (a7fbc6886) | 2026-12-07 | closing record: the play confirmation of 2026-12-07 (session look1 part 2, stills and a full turn from the arrival ledge) read against the whole entry | Akulakhan and the rope bridge are drawn from the entrance at the default indoor fog distance; the frame rate there is a separate matter; nothing of the entry is left open |
+| shipped | the v0.0.72-dev7 snapshot build | v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68) | 2026-12-07 13:35 +0200 | the delivered build's commit a7fbc6886 holds the fix commit aed9950d (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-06: reported in v0.0.72-dev6
 - 2026-12-06: fixed in source: a gated commit, v0.0.72-dev7 (aed9950d, after v0.0.72-dev6); gate 16640: A large room may carry its own draw floor; Akulakhan's Chamber draws to at least 900 units, so Akulakhan shows from the ledge
+- 2026-12-07: confirmed in play: a scripted session, v0.0.72-dev7 (a7fbc6886); session look1 part 2 on the v0.0.72-dev7 image: stills a01 to a03 from the arrival ledge (local -24 320 449, N 002, P -12, INT 34) and a 34-second clip of a full turn from the ledge: the head, arms and torso of Akulakhan and the rope bridge are drawn from the arrival ledge at the default fog distance.
+- 2026-12-07: confirmed in play: a scripted session, v0.0.72-dev7 (a7fbc6886); closing record: the play confirmation of 2026-12-07 (session look1 part 2, stills and a full turn from the arrival ledge) read against the whole entry: Akulakhan and the rope bridge are drawn from the entrance at the default indoor fog distance; the frame rate there is a separate matter; nothing of the entry is left open
+- 2026-12-07 13:35 +0200: shipped: the v0.0.72-dev7 snapshot build, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68); the delivered build's commit a7fbc6886 holds the fix commit aed9950d (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

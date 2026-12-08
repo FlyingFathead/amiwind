@@ -12,6 +12,7 @@
 #include "aw_testbox.h"
 #include "aw_weather.h"
 #include "aw_skel.h"
+#include "aw_skel16.h"
 #include "aw_torch.h"
 #define WEAK __attribute__((weak))
 WEAK int AW_QuickCharActive(void){return 0;}
@@ -247,6 +248,18 @@ WEAK int AW_SkelBlockHead(const unsigned char *b,long size,int nv,aw_skel_block_
 WEAK void AW_SkelPoseVerts(const unsigned char *verts,const unsigned char *normals,int normal_stride,int n,
     float rest_scale,const float world[][3][4],const float origin[3],const float scale[3],unsigned char *out){
     (void)verts;(void)normals;(void)normal_stride;(void)n;(void)rest_scale;(void)world;(void)origin;(void)scale;(void)out;}
+/* ACTOR-POSED-VERTS-16BIT-72: the 16-bit posing (aw_skel.c) and the method's setting (r_alias.c aw_pose16, 0) for
+ * fixtures that link aw_head.c without them; the pool's release (r_alias.c) for fixtures with r_main.c alone; the
+ * console line that does not update the screen (console.c), which the pool's grant prints inside a draw */
+WEAK void AW_SkelPoseVerts16(const unsigned char *verts,const unsigned char *normals,int normal_stride,int n,
+    float rest_scale,const float world[][3][4],const float origin[3],const float scale[3],aw_trivertx16_t *out){
+    (void)verts;(void)normals;(void)normal_stride;(void)n;(void)rest_scale;(void)world;(void)origin;(void)scale;(void)out;}
+WEAK cvar_t aw_pose16;
+/* NPC-FACE-POINTS-WOBBLE-IN-IDLE-72: the rigid head's setting (r_alias.c aw_rigidhead, default 1 there; this stub holds
+ * 0) for fixtures with r_main.c alone */
+WEAK cvar_t aw_rigidhead;
+WEAK unsigned long R_AliasPoseCacheRelease(void){return 0;}
+WEAK void Con_SafePrintf(char *fmt,...){(void)fmt;}
 WEAK int AW_InventoryPreviewDraw(model_t *model,int frame,int x,int y,int w,int h,float angle){(void)model;(void)frame;(void)x;(void)y;(void)w;(void)h;(void)angle;return 0;}
 WEAK void AW_CombatEquipmentStore(void){}
 WEAK void AW_CombatEquipmentChanged(void){}

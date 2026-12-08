@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 17 November 2026, in v0.0.66, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66 (5 releases); the last look: first noticed, 17 November 2026. Its last fix step: fixed in source, v0.0.67-dev3 (f6147af6), 17 November 2026. |
+| Status reason | Not seen or checked since v0.0.66 (5 releases); the last look: first noticed, 17 November 2026. Its last fix step: shipped, v0.0.67-dev3 (a375b13f2, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13), 19 November 2026. |
 | Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | HUD, Census and Excise Office, local position 297 -102 64, facing the clerk Sellus Gravius (source ref 172858): the name at the top right overlaps the location title, with the Enter key hint under it |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev3 (f6147af6) | 2026-11-17 | gate 11384 | one focus a frame along the view ray; one title, action line and use key follow it; not yet checked in play |
+| shipped | the v0.0.67-dev3 snapshot build | v0.0.67-dev3 (a375b13f2, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 11:45 +0200 | the delivered build's commit a375b13f2 holds the fix commit f6147af6 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-17: reported in v0.0.66
 - 2026-11-17: fixed in source: a gated commit, v0.0.67-dev3 (f6147af6); gate 11384: one focus a frame along the view ray; one title, action line and use key follow it; not yet checked in play
+- 2026-11-19 11:45 +0200: shipped: the v0.0.67-dev3 snapshot build, v0.0.67-dev3 (a375b13f2, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13); the delivered build's commit a375b13f2 holds the fix commit f6147af6 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

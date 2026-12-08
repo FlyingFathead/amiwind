@@ -27,7 +27,9 @@
  * aw_talk_skeletal 0 switches it off (the previous method: a skeletal actor's mouth stays shut), for an A/B. */
 #include "quakedef.h"
 #include "aw_skel.h"
+#include "aw_skel16.h"
 #include "aw_npc_face.h"
+#include "aw_rigidhead.h"
 #include "aw_tryalloc.h"
 
 #define AW_TALK_HEADER	20
@@ -52,9 +54,14 @@ int AW_TalkTalker(int entity,int *head);
 int AW_TalkLevel(int entity);
 int AW_TalkApply(int entity,const void *model,const void *hdr,const aw_skel_block_t *block,const float world[][3][4],
                  unsigned char *out);
+int AW_TalkApply16(int entity,const void *model,const void *hdr,const aw_skel_block_t *block,const float world[][3][4],
+                   aw_trivertx16_t *out);
 int AW_TalkLevelOf(const entity_t *e);
 int AW_TalkApplyOf(const entity_t *e,const void *hdr,const aw_skel_block_t *block,const float world[][3][4],
                    unsigned char *out);
+int AW_TalkApplyOf16(const entity_t *e,const void *hdr,const aw_skel_block_t *block,const float world[][3][4],
+                     aw_trivertx16_t *out);
+int AW_TalkRigidOf(const entity_t *e,const void *hdr,const aw_skel_block_t *block,int talk,aw_rigid_moves_t *out);
 void AW_TalkStatus(void);
 
 static int pack_state;			/* 0 not read yet, 1 read, -1 none or refused (said once) */
@@ -80,6 +87,14 @@ static int byte_of(float v){
     union {float f;unsigned int u;} m;
     if(!(v>0))return 0;
     if(v>=255)return 255;
+    m.f=v+12582912.0f;
+    return (int)(m.u&0x3FFFFF);
+}
+/* the same, clamped to 0..AW_POSE16_MAX: the 16-bit grid (aw_skel.c word_of, ACTOR-POSED-VERTS-16BIT-72) */
+static int word_of(float v){
+    union {float f;unsigned int u;} m;
+    if(!(v>0))return 0;
+    if(v>=AW_POSE16_MAX)return AW_POSE16_MAX;
     m.f=v+12582912.0f;
     return (int)(m.u&0x3FFFFF);
 }
@@ -197,27 +212,44 @@ int AW_TalkLevel(int entity) {
     if(!aw_talk_skeletal.value || (level=AW_SpeechLevel(entity,&head))<=0 || head<0)return 0;
     return level>3?3:level;
 }
-/* r_alias.c R_AliasSkelFrame, after AW_SkelPoseVerts posed the model into OUT with WORLD: its talking vertices posed
- * again with the level's offsets (the same bone matrix, origin, step and rounding). Returns the vertices moved. */
-int AW_TalkApply(int entity,const void *model,const void *hdr,const aw_skel_block_t *block,const float world[][3][4],
-                 unsigned char *out) {
+/* the talking vertices posed again (AW_TalkApply below); OUT: the byte frame (WIDE 0, 4 bytes a vertex) or the 16-bit
+ * frame (WIDE 1, aw_trivertx16_t) */
+static int talk_apply(int entity,const void *model,const void *hdr,const aw_skel_block_t *block,const float world[][3][4],
+                      void *out,int wide) {
     int head=-1,level,i,k;const talk_model_t *m;float inv[3],unit=1.0f/AW_TALK_OFF_UNITS;
     if(!aw_talk_skeletal.value || (level=AW_SpeechLevel(entity,&head))<=0 || head<0)return 0;
     if(level>3)level=3;
     if(!(m=transfer(model,hdr,head,block->data,block->verts,block->rest_scale)))return 0;
-    for(k=0;k<3;k++)inv[k]=1.0f/block->pose_step[k];
+    for(k=0;k<3;k++)inv[k]=(wide?(float)AW_POSE16_STEPS:1.0f)/block->pose_step[k];
     for(i=0;i<m->n;i++){
         const unsigned char *p=block->data+(long)m->index[i]*AW_SKEL_VERT_BYTES;
         const float (*b)[4]=world[p[0]];
         const short *o=m->off[i][level-1];
-        unsigned char *q=out+4*(long)m->index[i];
         float in[3];
         for(k=0;k<3;k++)in[k]=(float)s16(p+4+2*k)*block->rest_scale+o[k]*unit;
-        for(k=0;k<3;k++)
-            q[k]=(unsigned char)byte_of((b[k][0]*in[0]+b[k][1]*in[1]+b[k][2]*in[2]+b[k][3]-block->pose_origin[k])*inv[k]);
+        if(wide){
+            aw_trivertx16_t *q=(aw_trivertx16_t *)out+m->index[i];
+            for(k=0;k<3;k++)
+                q->v[k]=(unsigned short)word_of((b[k][0]*in[0]+b[k][1]*in[1]+b[k][2]*in[2]+b[k][3]-block->pose_origin[k])*inv[k]);
+        }else{
+            unsigned char *q=(unsigned char *)out+4*(long)m->index[i];
+            for(k=0;k<3;k++)
+                q[k]=(unsigned char)byte_of((b[k][0]*in[0]+b[k][1]*in[1]+b[k][2]*in[2]+b[k][3]-block->pose_origin[k])*inv[k]);
+        }
     }
     poses++;
     return m->n;
+}
+/* r_alias.c R_AliasSkelFrame, after AW_SkelPoseVerts posed the model into OUT with WORLD: its talking vertices posed
+ * again with the level's offsets (the same bone matrix, origin, step and rounding). Returns the vertices moved. */
+int AW_TalkApply(int entity,const void *model,const void *hdr,const aw_skel_block_t *block,const float world[][3][4],
+                 unsigned char *out) {
+    return talk_apply(entity,model,hdr,block,world,out,0);
+}
+/* the same after AW_SkelPoseVerts16 (the method aw_pose16 1, ACTOR-POSED-VERTS-16BIT-72) */
+int AW_TalkApply16(int entity,const void *model,const void *hdr,const aw_skel_block_t *block,const float world[][3][4],
+                   aw_trivertx16_t *out) {
+    return talk_apply(entity,model,hdr,block,world,out,1);
 }
 /* aw_npc_parts.c sets it: the client entity a body drawn from parts is drawn for (a copy of the entity with the
  * composed model, or the second model of a body over the face cap), NULL for any other entity; NULL in fixtures */
@@ -250,8 +282,10 @@ static int face_level(const entity_t *e,const aw_face_source_t **src,float actor
     if(!aw_talk_face_of || !aw_talk_original || !(o=aw_talk_original(e)) || !(*src=aw_talk_face_of(e,actor)))return 0;
     return AW_FaceLevel(o->frame);
 }
+/* OUT: the byte frame (WIDE 0) or the 16-bit frame (WIDE 1, aw_trivertx16_t: ACTOR-POSED-VERTS-16BIT-72); the face
+ * kept is the same on either grid (aw_npc_face.h) */
 static int face_apply(const entity_t *e,int level,const aw_face_source_t *src,const float actor[3],const void *hdr,
-                      const aw_skel_block_t *block,const float world[][3][4],unsigned char *out) {
+                      const aw_skel_block_t *block,const float world[][3][4],void *out,int wide) {
     const mdl_t *md=(const mdl_t *)((const byte *)hdr+((const aliashdr_t *)hdr)->model);
     int i,slot=0;talk_face_t *f;
     for(i=0;i<AW_TALK_FACES;i++){
@@ -260,18 +294,25 @@ static int face_apply(const entity_t *e,int level,const aw_face_source_t *src,co
            f->actor[1]==actor[1] && f->actor[2]==actor[2]){
             f->used=++clock_;
             face_poses++;
-            return AW_FaceApply(f->face,level,block->data,block->rest_scale,world,block->pose_origin,block->pose_step,out);
+            break;
         }
         if(f->used<faces[slot].used)slot=i;
     }
-    f=&faces[slot];
-    if(!f->face && !(f->face=(aw_face_t *)AW_TryMalloc(sizeof(aw_face_t))))return 0;
-    /* OUT holds the copy posed at the face frames' frame (the parts' idle group's first: AW_FaceTableFrame) */
-    AW_FaceTransfer(src,out,block->verts,md->scale,md->scale_origin,actor,f->face);
-    f->model=e->model;f->hdr=hdr;f->src=src;f->id=src->id;
-    for(i=0;i<3;i++)f->actor[i]=actor[i];
-    f->used=++clock_;face_transfers++;face_poses++;
-    return AW_FaceApply(f->face,level,block->data,block->rest_scale,world,block->pose_origin,block->pose_step,out);
+    if(i==AW_TALK_FACES){
+        f=&faces[slot];
+        if(!f->face && !(f->face=(aw_face_t *)AW_TryMalloc(sizeof(aw_face_t))))return 0;
+        /* OUT holds the copy posed at the face frames' frame (the parts' idle group's first: AW_FaceTableFrame) */
+        if(wide)AW_FaceTransfer16(src,(const unsigned short *)out,block->verts,md->scale,md->scale_origin,actor,f->face);
+        else AW_FaceTransfer(src,(const unsigned char *)out,block->verts,md->scale,md->scale_origin,actor,f->face);
+        f->model=e->model;f->hdr=hdr;f->src=src;f->id=src->id;
+        for(i=0;i<3;i++)f->actor[i]=actor[i];
+        f->used=++clock_;face_transfers++;face_poses++;
+    }
+    if(wide)
+        return AW_FaceApply16(f->face,level,block->data,block->rest_scale,world,block->pose_origin,block->pose_step,
+                              (unsigned short *)out);
+    return AW_FaceApply(f->face,level,block->data,block->rest_scale,world,block->pose_origin,block->pose_step,
+                        (unsigned char *)out);
 }
 int AW_TalkLevelOf(const entity_t *e) {
     int n=number_of(e),f;const aw_face_source_t *src;float actor[3];
@@ -281,8 +322,43 @@ int AW_TalkLevelOf(const entity_t *e) {
 int AW_TalkApplyOf(const entity_t *e,const void *hdr,const aw_skel_block_t *block,const float world[][3][4],
                    unsigned char *out) {
     int n=number_of(e),f;const aw_face_source_t *src;float actor[3];
-    if((f=face_level(e,&src,actor))>0)return face_apply(e,f,src,actor,hdr,block,world,out);
+    if((f=face_level(e,&src,actor))>0)return face_apply(e,f,src,actor,hdr,block,world,out,0);
     return n>0?AW_TalkApply(n,e->model,hdr,block,world,out):0;
+}
+/* the same on a frame posed by AW_SkelPoseVerts16 (r_alias.c R_AliasTalkApply16, the method aw_pose16 1) */
+int AW_TalkApplyOf16(const entity_t *e,const void *hdr,const aw_skel_block_t *block,const float world[][3][4],
+                     aw_trivertx16_t *out) {
+    int n=number_of(e),f;const aw_face_source_t *src;float actor[3];
+    if((f=face_level(e,&src,actor))>0)return face_apply(e,f,src,actor,hdr,block,world,out,1);
+    return n>0?AW_TalkApply16(n,e->model,hdr,block,world,out):0;
+}
+/* NPC-FACE-POINTS-WOBBLE-IN-IDLE-72 (r_alias.c R_AliasTalkRigid, the method aw_rigidhead 1): the moves the two above
+ * posed into E's frame at TALK (the level that keyed its pose: AW_TalkLevelOf), for the head drawn as one rigid piece:
+ * the talk pack's list (the head bone's rest units) or the lent face (the byte grid's steps), kept here, never copied.
+ * Returns their count, 0 when nothing moves, -1 when they are not kept now (a face given back since: the frame then
+ * draws from its grid, which holds them). */
+int AW_TalkRigidOf(const entity_t *e,const void *hdr,const aw_skel_block_t *block,int talk,aw_rigid_moves_t *out) {
+    int n,head=-1,i;const aw_face_source_t *src;float actor[3];const talk_model_t *m;
+    out->n=0;
+    if(talk>AW_TALK_FACE_KEY){
+        if(talk>AW_TALK_FACE_KEY+AW_FACE_LEVELS || !face_level(e,&src,actor))return -1;
+        for(i=0;i<AW_TALK_FACES;i++){
+            const talk_face_t *f=&faces[i];
+            if(f->face && f->model==e->model && f->hdr==hdr && f->src==src && f->id==src->id &&
+               f->actor[0]==actor[0] && f->actor[1]==actor[1] && f->actor[2]==actor[2]){
+                out->n=f->face->n;out->stride=AW_FACE_LEVELS*3;out->bone=0;out->unit=1.0f/AW_FACE_OFF_UNITS;
+                out->index=f->face->index;out->off=&f->face->off[0][talk-AW_TALK_FACE_KEY-1][0];
+                return out->n;
+            }
+        }
+        return -1;
+    }
+    if(talk<1)return 0;
+    if(!aw_talk_skeletal.value || (n=number_of(e))<=0 || AW_SpeechLevel(n,&head)<=0 || head<0)return -1;
+    if(!(m=transfer(e->model,hdr,head,block->data,block->verts,block->rest_scale)))return 0;
+    out->n=m->n;out->stride=9;out->bone=1;out->unit=1.0f/AW_TALK_OFF_UNITS;
+    out->index=m->index;out->off=&m->off[0][talk-1][0];
+    return out->n;
 }
 /* dbg speech: the pack's state, its counts and the memory it holds */
 void AW_TalkStatus(void) {

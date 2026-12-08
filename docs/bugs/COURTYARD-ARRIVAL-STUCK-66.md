@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 15 November 2026, in v0.0.66-dev2 |
 | Last checked | 28 November 2026 16:52 UTC, in v0.0.69, a report |
-| Status reason | Fixed in source in v0.0.72-dev5 (3dbf7902, after v0.0.72-dev4), 5 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8), 5 December 2026; not confirmed in play yet. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | Seyda Neen, the census courtyard (maps/sncourt-chim.chim), the arrival from door 119665 |
@@ -35,6 +35,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev5 (3dbf7902, after v0.0.72-dev4) | 2026-12-05 | gate 15741 | a special map's boundary walls hold the player alone: residents and creatures pass them and walk their own path grid routes, so no body is held in a wall; the stuck search names the body it checks (player or not) |
+| shipped | the v0.0.72-dev5 snapshot build | v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8) | 2026-12-05 17:18 +0200 | the delivered build's commit ea483f8a5 holds the fix commit 3dbf7902 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -49,6 +50,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-15: reported in v0.0.66-dev2
 - 2026-11-28 18:52 +0200: seen again in v0.0.69: Seen again in the opening journeys of the delivered builds: in 10 of the 15 from v0.0.68-dev8 to v0.0.69 the console prints between 1 and 120 player-stuck lines while the census courtyard is loaded, on the way out to it and back; the ...
 - 2026-12-05: fixed in source: a gated commit, v0.0.72-dev5 (3dbf7902, after v0.0.72-dev4); gate 15741: a special map's boundary walls hold the player alone: residents and creatures pass them and walk their own path grid routes, so no body is held in a wall; the stuck search names the body it checks (player or not)
+- 2026-12-05 17:18 +0200: shipped: the v0.0.72-dev5 snapshot build, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the delivered build's commit ea483f8a5 holds the fix commit 3dbf7902 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -82,6 +84,7 @@ Family: Object placement and in-game geometry (`placement-geometry`). Placed obj
 - [ROCK-FLORA-SURFACE-29](ROCK-FLORA-SURFACE-29.md): Angular rock-like surfaces newly appearing in Bitter Coast
 - [ROOM-EMPTY-PERSON-STANDS-HIGH-67](ROOM-EMPTY-PERSON-STANDS-HIGH-67.md): A person in a room without scenery stays at his placed height, about 80 units above the floor
 - [ROOM-GROUND-STEEP-ICE-66](ROOM-GROUND-STEEP-ICE-66.md): With Bloodmoon selected, the image stage stopped on one Hound of Hircine in the Mortrag Glacier Inner Ring: its feet stand on a steep part of the converted ice floor
+- [ROOM-SHIFT-ACTOR-ANCHOR-72](ROOM-SHIFT-ACTOR-ANCHOR-72.md): In 267 rooms the placed items, the item aim and script positions are offset by the height a scripted actor or effect was moved to, and in Vivec, Redoran Temple Shrine by 4096 units
 - SHACK-VISIBILITY-29 (no report page): Indrele Rathryon shack front walls missing
 - [SOL-SEA-INVISIBLE-BLOCKER-68](SOL-SEA-INVISIBLE-BLOCKER-68.md): An object in Solstheim's eastern waters is not drawn but still stops a player walking on the water
 - [VIVEC-CITY-FRAME-EDGE-WALLS-69](VIVEC-CITY-FRAME-EDGE-WALLS-69.md): The Vivec city map is closed by invisible walls at its edge, so a player who arrives in Vivec or Ebonheart by travel cannot leave the city on foot, swimming or levitating

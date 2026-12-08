@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.72-dev5 at 2026-12-05 19:33 +0200: Corrected reading: the sparkles' model has no Death1 group in the original either, so their PlayGroup plays nothing there too. What is missing is the sparkles themselves: the room conversion leaves particle-only activators out, so the effect is not drawn when his script enables it.
 - Reported with v0.0.72-dev6 at 2026-12-06 17:03 +0200: In v0.0.72-dev6 the spot of the death sparkles in the Facility Cavern draws two small fire flames and a small untextured box, where the original's model holds a red and a white spray of particles rising from it; the effect kind made for the sparkles was taken back out of this snapshot.
 - Reported with v0.0.72-dev6 at 2026-12-06 19:15 +0200: Seen again on v0.0.72-dev6 in a test session: at the place of the death sparkles in the Facility Cavern only two or three small orange flame sprites rise, where the original plays two dense sprays of deep red and white-grey particles; they show while the first form is still alive, and no box is seen.
+- Reported with v0.0.72-dev7 at 2026-12-07 15:49 +0200: On the v0.0.72-dev7 image a fixed grid of small pale points stands near the spherical doors while the first form is still alive; after the kill the grid looks the same and no burst was seen.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,21 +15,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 5 December 2026, in v0.0.72-dev5 |
-| Last checked | 6 December 2026 17:15 UTC, in v0.0.72-dev6, a report |
-| Status reason | Fixed in source in v0.0.72-dev7 (45793cca6, merged into the dev7 line as 4849fa1de), 6 December 2026; not in a release yet. |
+| Status | Open, since 7 December 2026, in v0.0.72-dev7 |
+| Last checked | 7 December 2026 13:49 UTC, in v0.0.72-dev7, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.72-dev7 and v0.0.72-dev7). |
 | Filed | By a build check, on 5 December 2026, time not recorded, in v0.0.72-dev6 |
 | Closed | Not closed |
+| Reopened | &bull; 7 December 2026, 13:49 UTC, version v0.0.72-dev7 |
 | Where | Dagoth Ur, Facility Cavern (map ri71c3339d8b, interior, base game): the activator dagoth ur death sparkles (reference 262018) at local 1123 970 3585 by the spherical doors; seen from local 981 985 3544, view yaw 354 pitch -9.5; the PlayGroup on placed objects in engine/aga/src/aw_mwhost.c |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 5 December 2026, in v0.0.72-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev5 (last seen) |
-| Severity | medium: the first kill's death effect is missing; his death, the body's removal and the turning doors work |
+| Persists in | v0.0.72-dev7 (last seen) |
+| Severity | high: Regressed in v0.0.72-dev7 (was medium): the first kill's death effect is missing; his death, the body's removal and the turning doors work |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Feature | The first meeting with Dagoth Ur (`quest-main-ending-first-meeting`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.72-dev7 (45793cc) and v0.0.72-dev7 (a7fbc68) |
 | Playtest version | v0.0.72-dev5 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -41,13 +45,6 @@
 
 ## Timeline
 
-Closure steps (how this bug was closed, [the schema](README.md#closure)):
-
-| Stage | Who | Where | When | How | Why |
-| --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.72-heartlook (88d669e38) | 2026-12-05 | gate 16300; tests/test_room_effects.py SparkleTests, tests/test_effect_kinds.py CycleTests | The rooms keep the particle-only activator by its model and give it an effect kind of its own, baked from the original's pulsing cycle; not yet seen in play |
-| fixed in source | a gated commit | v0.0.72-dev7 (45793cca6, merged into the dev7 line as 4849fa1de) | 2026-12-06 | gate 16562; tests/test_room_effects.py and tests/test_effect_kinds.py | The death sparkles, taken out of v0.0.72-dev6 with the Heart's death work, are applied again together with the Heart's table at 24 frames a second; not yet seen in play |
-
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -57,22 +54,33 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-05 19:33 +0200 | v0.0.72-dev5 | seen again | - | - | - | - | - | Corrected reading: the sparkles' model has no Death1 group in the original either, so their PlayGroup plays nothing there too. |
 | 2026-12-06 17:03 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | In v0.0.72-dev6 the spot of the death sparkles in the Facility Cavern draws two small fire flames and a small untextured box, where the original's model holds a red and a white spray of particles rising from it; the effect kind made for ... |
 | 2026-12-06 19:15 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | Seen again on v0.0.72-dev6 in a test session: at the place of the death sparkles in the Facility Cavern only two or three small orange flame sprites rise, where the original plays two dense sprays of deep red and white-grey particles; they ... |
+| 2026-12-07 15:49 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | On the v0.0.72-dev7 image a fixed grid of small pale points stands near the spherical doors while the first form is still alive; after the kill the grid looks the same and no burst was seen. |
+| 2026-12-07T13:49Z | v0.0.72-dev7 | came back | 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68 | `ri71c3339d8b` (interior, the base game; map file `Morrowind.esm`) | local 1146 976 3562; facing W 270, tilt P:0; cell Dagoth Ur, Facility Cavern; from a picture's debug HUD | - | a worker | Came back between v0.0.72-dev7 (45793cc) and v0.0.72-dev7 (a7fbc68). |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 7 December 2026, 13:49 UTC | v0.0.72-dev7 | Came back between v0.0.72-dev7 (45793cc) and v0.0.72-dev7 (a7fbc68) | `ri71c3339d8b` (interior, the base game; map file `Morrowind.esm`); local 1146 976 3562; facing W 270, tilt P:0; cell Dagoth Ur, Facility Cavern; from a picture's debug HUD | On the v0.0.72-dev7 image a fixed grid of small pale points stands near the spherical doors while the first form is still alive; after the kill the grid looks the same and no burst was seen. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-05: reported in v0.0.72-dev5
-- 2026-12-05: fixed in source: a gated commit, v0.0.72-heartlook (88d669e38); gate 16300; tests/test_room_effects.py SparkleTests, tests/test_effect_kinds.py CycleTests: The rooms keep the particle-only activator by its model and give it an effect kind of its own, baked from the original's pulsing cycle; not yet seen in play
+- 2026-12-05: Before the regression: fixed in source, v0.0.72-heartlook (88d669e38) (a gated commit; gate 16300; tests/test_room_effects.py SparkleTests, tests/test_effect_kinds.py CycleTests: The rooms keep the particle-only activator by its model and ...
 - 2026-12-05 19:33 +0200: seen again in v0.0.72-dev5: Corrected reading: the sparkles' model has no Death1 group in the original either, so their PlayGroup plays nothing there too.
-- 2026-12-06: fixed in source: a gated commit, v0.0.72-dev7 (45793cca6, merged into the dev7 line as 4849fa1de); gate 16562; tests/test_room_effects.py and tests/test_effect_kinds.py: The death sparkles, taken out of v0.0.72-dev6 with the Heart's death work, are applied again together with the Heart's table at 24 frames a second; not yet seen in play
+- 2026-12-06: Before the regression: fixed in source, v0.0.72-dev7 (45793cca6, merged into the dev7 line as 4849fa1de) (a gated commit; gate 16562; tests/test_room_effects.py and tests/test_effect_kinds.py: The death sparkles, taken out of v0.0.72-dev6 ...
 - 2026-12-06 17:03 +0200: seen again in v0.0.72-dev6: In v0.0.72-dev6 the spot of the death sparkles in the Facility Cavern draws two small fire flames and a small untextured box, where the original's model holds a red and a white spray of particles rising from it; the effect kind made for ...
 - 2026-12-06 19:15 +0200: seen again in v0.0.72-dev6: Seen again on v0.0.72-dev6 in a test session: at the place of the death sparkles in the Facility Cavern only two or three small orange flame sprites rise, where the original plays two dense sprays of deep red and white-grey particles; they ...
+- 2026-12-07 15:49 +0200: seen again in v0.0.72-dev7: On the v0.0.72-dev7 image a fixed grid of small pale points stands near the spherical doors while the first form is still alive; after the kill the grid looks the same and no burst was seen.
+- 2026-12-07 15:49 +0200: v0.0.72-dev7: Came back in v0.0.72-dev7 after its fix (v0.0.72-dev7, v0.0.72-heartlook, closed internally) did not hold: On the v0.0.72-dev7 image a fixed grid of small pale points stands near the spherical doors while the first form is still alive ...
+- 2026-12-07T13:49Z: came back in v0.0.72-dev7 (closed internally in v0.0.72-dev7 before): On the v0.0.72-dev7 image a fixed grid of small pale points stands near the spherical doors while the first form is still alive; after the kill the grid looks the same and no burst was seen.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)
@@ -213,6 +221,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - DROP-ROOM-BRUSH-ENTITY-59 (no report page): Dropping an item in a converted room is refused: Item path or footprint obstructed
 - [DROP-STACK-ONE-ROW-PER-UNIT-59](DROP-STACK-ONE-ROW-PER-UNIT-59.md): Dropping a stack drops one piece per key press, each its own ground item, so the map's ground item limit (32) fills with single coins
 - [DROPPED-LIGHT-NO-EFFECTS-61](DROPPED-LIGHT-NO-EFFECTS-61.md): A carriable light that is dropped shows no flame and gives no light where it lies
+- [DRUM-WAIT-UNSTUCK-REPEATED-72](DRUM-WAIT-UNSTUCK-REPEATED-72.md): In Akulakhan's Chamber the player standing inside the exit drum is moved out of a solid twelve times in about 17 seconds as its inner doors turn back
 - [ENCUMBRANCE-INCOMPLETE-61](ENCUMBRANCE-INCOMPLETE-61.md): Carry weight is only half there: no burden shown, no message over the limit, Burden and Feather do nothing, and the kinds of item are capped
 - [ENDGAME-CHAMBER-COLLAPSE-63](ENDGAME-CHAMBER-COLLAPSE-63.md): The ending in the Heart Chamber cannot play: the heart cannot play its death animation and the chamber's collapse is not animated
 - [ENEMY-HEALTH-BAR-62](ENEMY-HEALTH-BAR-62.md): In a fight with a cliff racer the HUD shows no enemy health bar
@@ -248,6 +257,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ITEM-AIM-UNDER-OTHERS-69](ITEM-AIM-UNDER-OTHERS-69.md): The Iron Dagger on the Census and Excise Office table is hard to aim at: the items around and over it take the aim
 - [ITEM-NAMELESS-NO-NAME-SHOWN-69](ITEM-NAMELESS-NO-NAME-SHOWN-69.md): A takeable item whose record has no name shows an empty title when aimed at and gives no notice when taken, where OpenMW shows its record id
 - [ITEM-NAMELESS-NOT-TAKEN-69](ITEM-NAMELESS-NOT-TAKEN-69.md): Takeable items whose record has no name (the burned-out torches of the Temple Sewers West in Old Mournhold) cannot be aimed at or taken
+- [ITEM-SCRIPT-RUNS-TWICE-72](ITEM-SCRIPT-RUNS-TWICE-72.md): With Wraithguard worn, Keening can hurt the player after an area change: the worn item's script also runs a second time without its worn state
 - [ITEM-SPELL-CASTING-NO-DROP-72](ITEM-SPELL-CASTING-NO-DROP-72.md): The item "FOR SPELL CASTING" cannot be dropped from the inventory
 - JOURNAL-BOOK-32-QUESTS-59 (no report page): The journal book lists only the quests of the old 32-slot table, although every quest's stage is now kept
 - [JOURNAL-LOWER-INDEX-ENTRY-64](JOURNAL-LOWER-INDEX-ENTRY-64.md): A Journal command at or below the quest index adds no entry, no finished or restart mark and no notice
@@ -256,6 +266,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [LOADED-ITEMS-NOT-WEIGHED-61](LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load
 - [LOCKED-CONTAINERS-NEVER-OPEN-67](LOCKED-CONTAINERS-NEVER-OPEN-67.md): Locked containers never open: no key, lockpick or Open spell works on them
 - [MAGIC-SHELL-ORB-NOT-EGG-67](MAGIC-SHELL-ORB-NOT-EGG-67.md): A spell effect on the player shows the dotted orb instead of the upright egg-shaped shell, and it does not draw properly in first person
+- [MAGIC-SWIFT-SWIM-NO-EFFECT-72](MAGIC-SWIFT-SWIM-NO-EFFECT-72.md): Swift Swim lands on the player but the swim speed stays the same
 - [MAP-CHANGE-TOLD-BY-MODEL-SLOT-68](MAP-CHANGE-TOLD-BY-MODEL-SLOT-68.md): After a map change in a long session, the scripted animations, the animation pickers and the Halloween scene's model names can keep the last map's state, because they tell a new map only by its world model's slot
 - [MAP-MENU-BLOCKED-COURTYARD-65](MAP-MENU-BLOCKED-COURTYARD-65.md): In the opening the courtyard announces the map, but the map key stays blocked until the opening ends
 - [MAP-PLACES-SHOWN-UNVISITED-67](MAP-PLACES-SHOWN-UNVISITED-67.md): The map shows places the player has never visited (Pelagiad, the Moonmoth Legion fort)
@@ -418,6 +429,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SETPOS-MOVER-NO-ENTITY-68](SETPOS-MOVER-NO-ENTITY-68.md): SetPos does nothing on a scripted object drawn as a room placement without its own entity: the floating crates of Old Mournhold, Forgotten Sewer stay on the floor when the water rises
 - [SKILL-BOOKS-MISSING-62](SKILL-BOOKS-MISSING-62.md): Reading a skill book does not raise its skill: the original raises it by one on the first read
 - [SKILL-RAISE-NOT-SEEN-62](SKILL-RAISE-NOT-SEEN-62.md): In a playtest of v0.0.61 no skill was ever seen to rise: no skill-increased line and no sound in normal play
+- [SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72](SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72.md): With fights switched off for debugging, a creature hit by a damage spell strong enough to kill it stays standing
 - [SPELL-EFFECTS-TABLE-CUT-64](SPELL-EFFECTS-TABLE-CUT-64.md): Game spells cast nothing: the actor table read only the first 32 sections of the compiled scripts file
 - [STEAL-WITNESS-NO-ATTACK-69](STEAL-WITNESS-NO-ATTACK-69.md): NPCs who see the player steal shout but often do not turn hostile; the reaction differs from NPC to NPC and does not follow the original crime rule
 - [STEAL-WITNESSED-NO-CRIME-60](STEAL-WITNESSED-NO-CRIME-60.md): Taking an owned item in full view of its owner or other people has no consequence

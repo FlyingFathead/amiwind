@@ -2,6 +2,7 @@
 #include <math.h>
 #include <string.h>
 #include "aw_skel.h"
+#include "aw_skel16.h"
 
 static unsigned U16 (const unsigned char *p) {return (unsigned)p[0] << 8 | p[1];}
 static unsigned long U32 (const unsigned char *p)
@@ -509,6 +510,74 @@ void AW_SkelPoseVerts (const unsigned char *verts, const unsigned char *normals,
 		for (k=0 ; k<3 ; k++)
 			out[k] = (unsigned char)byte_of (a[k]);
 		out[3] = normals[v * normal_stride];
+	}
+}
+
+/* v rounded to the nearest integer and clamped to 0..AW_POSE16_MAX, as byte_of (no float-to-integer conversion): the
+ * low 22 bits of v + 1.5 x 2^23 hold it exactly up to 2^22, far above 65535 */
+static int word_of (float v)
+{
+	union {float f; unsigned int u;} m;
+	if (!(v > 0))
+		return 0;
+	if (v >= AW_POSE16_MAX)
+		return AW_POSE16_MAX;
+	m.f = v + 12582912.0f;
+	return (int)(m.u & 0x3FFFFF);
+}
+
+/* AW_SkelPoseVerts onto the 16-bit grid (ACTOR-POSED-VERTS-16BIT-72): the same folded transforms, the quantisation
+ * AW_POSE16_STEPS times finer. A loop of its own, so the byte path above is unchanged. */
+void AW_SkelPoseVerts16 (const unsigned char *verts, const unsigned char *normals, int normal_stride, int n,
+	float rest_scale, const float world[][3][4], const float origin[3], const float scale[3], aw_trivertx16_t *out)
+{
+	static float folded[AW_SKEL_MAX_BONES][3][4];
+	static unsigned char ready[AW_SKEL_MAX_BONES];
+	int v, k, j;
+	float in[3], a[3], b[3], inv[3];
+	for (k=0 ; k<3 ; k++)
+		inv[k] = (float)AW_POSE16_STEPS / scale[k];
+	memset (ready, 0, sizeof(ready));
+	for (v=0 ; v<n ; v++, verts += AW_SKEL_VERT_BYTES, out++)
+	{
+		int bone[2], c;
+		bone[0] = verts[0];
+		bone[1] = verts[1] != AW_SKEL_NONE && verts[2] ? verts[1] : -1;
+		for (c=0 ; c<2 ; c++)
+		{
+			int i = bone[c];
+			if (i < 0 || ready[i])
+				continue;
+			for (k=0 ; k<3 ; k++)
+			{
+				for (j=0 ; j<3 ; j++)
+					folded[i][k][j] = world[i][k][j] * rest_scale * inv[k];
+				folded[i][k][3] = (world[i][k][3] - origin[k]) * inv[k];
+			}
+			ready[i] = 1;
+		}
+		in[0] = (float)SKEL_I16 (verts + 4); in[1] = (float)SKEL_I16 (verts + 6); in[2] = (float)SKEL_I16 (verts + 8);
+		{
+			const float (*m)[4] = folded[bone[0]];
+			a[0] = m[0][0]*in[0] + m[0][1]*in[1] + m[0][2]*in[2] + m[0][3];
+			a[1] = m[1][0]*in[0] + m[1][1]*in[1] + m[1][2]*in[2] + m[1][3];
+			a[2] = m[2][0]*in[0] + m[2][1]*in[1] + m[2][2]*in[2] + m[2][3];
+		}
+		if (bone[1] >= 0)
+		{
+			const float (*m)[4] = folded[bone[1]];
+			float w = (float)verts[2] * (1.0f / 255.0f);
+			in[0] = (float)SKEL_I16 (verts + 10); in[1] = (float)SKEL_I16 (verts + 12); in[2] = (float)SKEL_I16 (verts + 14);
+			b[0] = m[0][0]*in[0] + m[0][1]*in[1] + m[0][2]*in[2] + m[0][3];
+			b[1] = m[1][0]*in[0] + m[1][1]*in[1] + m[1][2]*in[2] + m[1][3];
+			b[2] = m[2][0]*in[0] + m[2][1]*in[1] + m[2][2]*in[2] + m[2][3];
+			for (k=0 ; k<3 ; k++)
+				a[k] += (b[k] - a[k]) * w;
+		}
+		for (k=0 ; k<3 ; k++)
+			out->v[k] = (unsigned short)word_of (a[k]);
+		out->lightnormalindex = normals[v * normal_stride];
+		out->pad = 0;
 	}
 }
 

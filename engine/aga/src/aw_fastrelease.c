@@ -50,6 +50,11 @@ int AW_FastReleasers (void)
 	return releaser_count;
 }
 
+unsigned long AW_FastLargest (void)
+{
+	return fast_free (1);
+}
+
 unsigned long AW_FastReleaseAll (const char *why)
 {
 	unsigned long total = 0, given, free_before, largest_before;

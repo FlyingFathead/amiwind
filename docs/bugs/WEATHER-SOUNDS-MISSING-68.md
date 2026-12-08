@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 28 November 2026, in v0.0.68-dev10, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev10 (3 releases); the last look: first noticed, 28 November 2026. Its last fix step: fixed in source, v0.0.70-dev4 (b2a9d08a), 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev10 (3 releases); the last look: first noticed, 28 November 2026. Its last fix step: shipped, v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213), 29 November 2026. |
 | Filed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1 |
 | Closed | Not closed |
 | Where | the engine's weather and sound; the builder stages no weather sound |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev4 (b2a9d08a) | 2026-11-29 | gate 14261 | The weathers have their sounds outdoors as in the original: the rain, the thunderstorm's heavy rain and thunder, the ash storm's, the blight storm's and the blizzard's loops, fading with the weather's change, silent in rooms, on the area sounds' route; the in-play session and its cost lines are left |
+| shipped | the v0.0.70-dev4 snapshot build | v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213) | 2026-11-29 11:35 +0200 | the delivered build's commit 2937213cd holds the fix commit b2a9d08a (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-28: reported in v0.0.68-dev10
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev4 (b2a9d08a); gate 14261: The weathers have their sounds outdoors as in the original: the rain, the thunderstorm's heavy rain and thunder, the ash storm's, the blight storm's and the blizzard's loops, fading with the weather's change, silent in rooms, on the area ...
+- 2026-11-29 11:35 +0200: shipped: the v0.0.70-dev4 snapshot build, v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213); the delivered build's commit 2937213cd holds the fix commit b2a9d08a (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -105,6 +107,7 @@ Family: Music and sound (`audio`). The mixer must stay fed through loads and sce
 - [REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70](REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70.md): The region's random sounds stay silent in the region the game starts in until the player leaves it and comes back
 - [SCRIPT-SOUND3D-FALLOFF-LINEAR-70](SCRIPT-SOUND3D-FALLOFF-LINEAR-70.md): A script's one-shot sound at an object fades in a straight line with distance and takes its volume byte linearly, not as in the original
 - [SOUND-MARKERS-SILENT-48](SOUND-MARKERS-SILENT-48.md): The original's sound markers are placed but silent: 2,163 in Morrowind (187 outdoors in 78 cells, 1,976 in 434 rooms), water under the Khuul pier, creaking under bridges and boats
+- [SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72](SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72.md): Casting Spark plays the Destruction school's cast, bolt and explosion sounds instead of the shock effect's own sounds
 - [STEP-CUTS-BODY-CHANNEL-SOUNDS-70](STEP-CUTS-BODY-CHANNEL-SOUNDS-70.md): A footstep cuts the other sounds on the same actor's body channel: the player's steps (when switched on) end a load door's opening or closing sound, and an NPC's or creature's steps end its own landing or drowning sound
 - [TOMB-MUSIC-OVER-AMBIENT-60](TOMB-MUSIC-OVER-AMBIENT-60.md): Ancestral tombs play the exploration music over the tomb ambience
 - [UNDERWATER-SOUND-SILENT-70](UNDERWATER-SOUND-SILENT-70.md): No underwater sound plays while the player is under water

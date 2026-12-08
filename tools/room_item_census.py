@@ -391,10 +391,45 @@ def read_placed_rows(raw):
     return {key: {row[0]: row[3] for row in rows} for key, rows in read_placed(raw).items()}
 
 
+EFFECT_ROW_CLASS, EFFECT_ROW_KEY = 'aw_efx', '_aw_efx'      # tools/chim/room_effects.py CLASSNAME, ROW_KEY
+
+
+def effect_row_kind(entity):
+    """The effect kind of a room map's aw_efx entity as the engine reads it (aw_efx_world.c efx_room_rows: "_aw_efx" is
+    "kind cos sin scale", the kind its first number; a value it cannot read is kind 0, a row the engine drops)."""
+    import math
+    try:
+        values = [float(w) for w in str(entity.get(EFFECT_ROW_KEY, '')).split()[:4]]
+    except ValueError:
+        return 0
+    return int(values[0]) if len(values) == 4 and math.isfinite(values[0]) else 0
+
+
+EFFECT_VARIANT_BITS = 8         # a design's key: its kind | its variant << 8 (the variant a byte, aw_efx.h)
+
+
+def effect_row_design(entity):
+    """The design a room map's aw_efx entity is drawn with, as the engine reads it (aw_efx_world.c efx_room_rows and
+    efx_variant: "kind cos sin scale [variant]"; the fifth number an integer 1 to 255 is the variant, anything else, or
+    none, the kind's own design, 0): its kind | its variant << EFFECT_VARIANT_BITS, which is the kind alone for every row
+    of four numbers (PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72); 0 for a row the engine drops (effect_row_kind)."""
+    kind = effect_row_kind(entity)
+    if not kind:
+        return 0
+    words = str(entity.get(EFFECT_ROW_KEY, '')).split()
+    try:
+        value = float(words[4]) if len(words) > 4 else 0.0
+    except ValueError:
+        value = 0.0
+    return kind | (int(value) << EFFECT_VARIANT_BITS if 1 <= value < 256 else 0)
+
+
 def scan_maps(maps_dir):
     """({room number: {'map', 'kind' ('chim' | 'bsp'), 'record' (the CHIM room's store and room, or None),
-    'entities': {reference: [classes]}}}, {reference: [(frame map, class)]}): every room map of MAPS_DIR by its
-    _aw_cell_int, and every entity of the other maps (the frame maps outdoors) that carries an aw_ref."""
+    'entities': {reference: [classes]}, 'efx': {reference: [the design of each of its aw_efx rows, effect_row_design:
+    the effect kind alone for a row of the kind's own design]}}},
+    {reference: [(frame map, class)]}): every room map of MAPS_DIR by its _aw_cell_int, and every entity of the other
+    maps (the frame maps outdoors) that carries an aw_ref."""
     from chim.frame_map import entities
     from map_files import LEGACY_EXT, MAP_EXTS, ROOM_KEY
     rooms, outdoors = {}, {}
@@ -407,7 +442,7 @@ def scan_maps(maps_dir):
             continue
         world = ents[0] if ents else {}
         number = str(world.get('_aw_cell_int', ''))
-        held = {}
+        held, kinds = {}, {}
         for e in ents[1:]:
             value = e.get('aw_ref', '')
             try:
@@ -416,12 +451,17 @@ def scan_maps(maps_dir):
                 continue
             if ref > 0:
                 held.setdefault(ref, []).append(e.get('classname', '?'))
+                if e.get('classname') == EFFECT_ROW_CLASS:
+                    kinds.setdefault(ref, []).append(effect_row_design(e))
         if number.isdigit() and int(number) > 0:
             record = (world.get('_chim_world') or 'chim', world[ROOM_KEY]) if ROOM_KEY in world else None
             room = rooms.setdefault(int(number), {'map': path.name, 'kind': 'bsp' if path.suffix == LEGACY_EXT and
-                                                  record is None else 'chim', 'record': record, 'entities': {}})
+                                                  record is None else 'chim', 'record': record, 'entities': {},
+                                                  'efx': {}})
             for ref, classes in held.items():
                 room['entities'].setdefault(ref, []).extend(classes)
+            for ref, row_kinds in kinds.items():
+                room['efx'].setdefault(ref, []).extend(row_kinds)
             continue
         for ref, classes in held.items():
             outdoors.setdefault(ref, []).extend((path.stem, c) for c in classes)

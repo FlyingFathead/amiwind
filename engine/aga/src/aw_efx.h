@@ -83,7 +83,13 @@
 
 typedef struct {
     int kind,look,frame0,frames,fps,count,additive;
-    unsigned char rgb[3];
+    /* PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72 (v0.0.72): 0 the kind's own design, else the look of the particles of a
+     * model the rooms keep as a model of their own (tools/effect_kinds.py VARIANTS: the mist statics, the censers, the
+     * kept steam), drawn where a row asks for that variant of the kind (AW_EfxDesignOf); the design row's byte 29, 0 in
+     * every table before it */
+    int variant;
+    unsigned char rgb[3];             /* the colour its particles show (tools/particle_emitters.py emitter_colour): the
+                                         steam's and the smoke's puffs are drawn see-through in it (AW_EfxSeeThrough) */
     float width,height;               /* original units: a plume's extent; a puff's or a bubble's particle size */
     float centre[3];                  /* the plume's centre from its model's origin, model frame, original units (the game
                                          turns it by the placement's turn and scales it: aw_efx_world.c) */
@@ -110,6 +116,10 @@ typedef struct {
     float width;
     int frame;                        /* an index of aw_efx_table_t.frame */
     int kind;                         /* its design's kind (AW_EfxEmit): AW_EfxDrawKinds' budget */
+    /* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: NULL, each texel drawn in its own colour (AW_EfxEmit sets it so); else a
+     * see-through table (256: the colour behind -> part of the way to the emitter's colour, AW_EFX_SEE_*), each texel
+     * of the frame drawing table[the colour behind], so the scene shows through the puff */
+    const unsigned char *blend;
     /* filled by AW_EfxDraw and AW_EfxDrawKinds */
     float zi;
     int x0,y0,x1,y1,thin;
@@ -147,15 +157,30 @@ typedef struct {
  * 1, or 0 with *WHY (may be NULL) */
 int AW_EfxParse(const unsigned char *raw,unsigned long size,const unsigned char *spr,unsigned long spr_size,
                 aw_efx_table_t *t,const char **why);
-/* the design of KIND, -1 for none */
+/* the first design of KIND and VARIANT, -1 for none (a row of a variant the table lacks draws nothing) */
+int AW_EfxDesignOf(const aw_efx_table_t *t,int kind,int variant);
+/* the kind's own design (its variant 0: AW_EfxDesignOf(T,KIND,0)), -1 for none; DemoWind draws these */
 int AW_EfxDesignOfKind(const aw_efx_table_t *t,int kind);
 const char *AW_EfxKindName(int kind);
 const char *AW_EfxLookName(int look);
 /* a puff's age (0 .. 1 of its life) at CLOCK seconds: PUFF of PUFFS, a third of a life apart, seeded by SEED (the
- * smoke's own numbers: aw_atmos.c smoke_update before v0.0.72) */
+ * smoke table's own numbers, aw_atmos.c, as its puffs had them before the rule was shared in v0.0.72) */
 float AW_EfxPuffAge(double clock,float life,int puff,int puffs,int seed);
 /* the frame of a puff of AGE among FRAMES (thinning as it rises) */
 int AW_EfxPuffFrame(float age,int frames);
+/* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: how far a puff covers the scene behind it, AW_EFX_SEE_66 or AW_EFX_SEE_33 (the
+ * storm sprites' two see-through levels, aw_stormfx.h AW_STORMFX_LEVEL_*: Quake II's 66 % and 33 %). The original's
+ * smoke and steam emitters fade their particles out over their life (read on the game data, 7 December 2026: 16 of the
+ * 21 models the smoke table rows, 526 of its 531 rows, have colour keys whose alpha falls to 0 by the end of the life),
+ * so a puff in the first half of its life (FRAME below half of FRAMES) covers two thirds and in the second half a
+ * third; a FAINT one (steam: its particle texture's most opaque texel, 68 of 255, is about half the smoke's 119) a
+ * third all its life. */
+#define AW_EFX_SEE_66 171
+#define AW_EFX_SEE_33 85
+int AW_EfxPuffLevel(int frame,int frames,int faint);
+/* the frames of a Quake sprite of single frames SPR (SIZE bytes, kept by the caller) into T (its designs none): 1, or
+ * 0 with *WHY (the effect kinds' frames are read so; the smoke's puff sprite world/smoke.spr too) */
+int AW_EfxFrames(const unsigned char *spr,unsigned long size,aw_efx_table_t *t,const char **why);
 /* the sprites of one emitter of DESIGN at AT (local units; a plume: its centre) along DIR (unit; NULL the design's), its
  * size times SCALE, at CLOCK seconds, SEED its place: at most MAX into OUT; returns how many */
 int AW_EfxEmit(const aw_efx_table_t *t,int design,const float at[3],const float dir[3],float scale,double clock,int seed,
@@ -177,6 +202,14 @@ unsigned long AW_EfxDrawKinds(const aw_efx_table_t *t,aw_efx_sprite_t *s,int n,c
 int AW_EfxWorldRule(void);                     /* aw_efx_rule: 1 AW_EfxDrawKinds (the default), 0 AW_EfxDraw */
 unsigned long AW_EfxWorldPixels(void);         /* aw_efx_pixels: the frame's budget */
 void AW_EfxWorldInit(void);                    /* the settings and the hook in R_DrawParticles (aw_atmos.c AW_AtmosInit) */
-void AW_EfxWorldStatus(void);                  /* their two lines of dbg atmos status (aw_atmos.c atmos_status) */
+void AW_EfxWorldStatus(void);                  /* their lines of dbg atmos status (aw_atmos.c atmos_status) */
+/* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: the see-through table of the colour RGB at LEVEL (AW_EFX_SEE_66 or AW_EFX_SEE_33):
+ * for each colour behind, the palette's nearest to the colour LEVEL/256 of the way to RGB (as the storm sprites'
+ * colours, aw_stormfx.c AW_StormFxColoursStep). AW_EFX_SEE_COLOURS colours are kept, the least recently used one
+ * replaced (never one used this frame); a new one is built AW_EFX_SEE_STEPS palette searches a frame, shared by every
+ * caller, and is NULL until it is ready. The smoke's puffs (aw_atmos.c) and the effect kinds' puffs use it. */
+#define AW_EFX_SEE_COLOURS 8
+#define AW_EFX_SEE_STEPS 16
+const unsigned char *AW_EfxSeeThrough(const unsigned char rgb[3],int level);
 
 #endif

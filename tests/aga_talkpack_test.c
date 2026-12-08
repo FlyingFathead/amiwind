@@ -4,9 +4,11 @@
  * one, one between the two, one on the still anchor, one far away and one on another bone: the record's head is
  * found by its id (any case), the talker hook answers, and the posed bytes of the talking vertices move by the
  * level's offsets through the bone's matrix while the others keep AW_SkelPoseVerts' bytes. Before: no skeletal
- * actor's vertex ever moved with a voice line. */
+ * actor's vertex ever moved with a voice line. The same on the 16-bit grid (AW_TalkApply16, AW_TalkApplyOf16: the
+ * method aw_pose16 1, ACTOR-POSED-VERTS-16BIT-72). */
 #include "quakedef.h"
 #include "aw_skel.h"
+#include "aw_skel16.h"
 #include <assert.h>
 client_state_t cl;entity_t cl_entities[MAX_EDICTS];
 static unsigned char pack[20+8*2+8*1+16*3];
@@ -50,6 +52,24 @@ static void vert(unsigned char *p,int bone,float x,float y,float z,float rest_sc
 }
 static const char *record_of(int entity){return entity==7?"Fargoth":NULL;}
 static unsigned char expect(float v){return (unsigned char)((v+8.0f)*16.0f+0.5f);}
+/* ACTOR-POSED-VERTS-16BIT-72: the 16-bit frame (AW_TalkApply16, after AW_SkelPoseVerts16, the method aw_pose16 1): the
+ * same vertices moved, AW_POSE16_STEPS steps in each byte step. A moved vertex's words are its byte's to half a byte
+ * step (the nearest byte step of each word is the byte); the moving vertex is at its exact place AT to a sixteenth of
+ * a byte step (the pack's rows and the model's rest positions are stored rounded); the vertices not moved keep their
+ * words. */
+int AW_TalkApply16(int entity,const void *model,const void *hdr,const aw_skel_block_t *block,const float world[][3][4],
+                   aw_trivertx16_t *out);
+int AW_TalkApplyOf16(const entity_t *e,const void *hdr,const aw_skel_block_t *block,const float world[][3][4],
+                     aw_trivertx16_t *out);
+static int absi(int v){return v<0?-v:v;}
+static void wide_check(const unsigned char *out,const aw_trivertx16_t *out16,const float at[3]){
+    int i,k;
+    for(i=0;i<5;i++)for(k=0;k<3;k++){
+        if(i>=2){assert(out16[i].v[k]==0x5555);continue;}
+        assert(absi((int)out16[i].v[k]-AW_POSE16_STEPS*(int)out[4*i+k])<=AW_POSE16_STEPS/2+1);
+        if(!i)assert(absi((int)out16[i].v[k]-(int)((at[k]+8.0f)*16.0f*AW_POSE16_STEPS+0.5f))<=AW_POSE16_STEPS/16);
+    }
+}
 int main(void){
     unsigned char *p=pack,verts[5*AW_SKEL_VERT_BYTES],out[5*4];static float world[AW_SKEL_MAX_BONES][3][4];
     aw_skel_block_t block;int i,k,head=-1;unsigned long h1=AW_TalkHash("Fargoth"),h2=AW_TalkHash("chargen class");
@@ -80,6 +100,10 @@ int main(void){
     assert(out[4]==expect(-1.0f));
     /* the still anchor, the far vertex and the other bone: not posed again (AW_SkelPoseVerts' bytes stay) */
     assert(out[8]==0x55 && out[12]==0x55 && out[16]==0x55);
+    {aw_trivertx16_t out16[5];const float at[3]={-1.0f,1.0f,2.0f};
+     memset(out16,0x55,sizeof(out16));
+     assert(AW_TalkApply16(7,(void *)1,(void *)2,&block,(const float (*)[3][4])world,out16)==2);
+     wide_check(out,out16,at);}
     /* level 0 (shut) or aw_talk_skeletal 0: nothing moves */
     level_now=0;assert(!AW_TalkLevel(7));memset(out,0x55,sizeof(out));
     assert(!AW_TalkApply(7,(void *)1,(void *)2,&block,(const float (*)[3][4])world,out) && out[0]==0x55);
@@ -93,6 +117,10 @@ int main(void){
     memset(world[4],0,sizeof(world[4]));world[4][0][1]=-1.0f;world[4][1][0]=1.0f;world[4][2][2]=1.0f;
     assert(AW_TalkApply(7,(void *)1,(void *)2,&block,(const float (*)[3][4])world,out)==2);
     assert(out[0]==expect(-1.0f) && out[1]==expect(-1.5f) && out[2]==expect(2.0f));
+    {aw_trivertx16_t out16[5];const float at[3]={-1.0f,-1.5f,2.0f};
+     memset(out16,0x55,sizeof(out16));
+     assert(AW_TalkApply16(7,(void *)1,(void *)2,&block,(const float (*)[3][4])world,out16)==2);
+     wide_check(out,out16,at);}
     /* another head for the same model is its own list; an unknown head none */
     head_now=5;assert(!AW_TalkApply(7,(void *)1,(void *)2,&block,(const float (*)[3][4])world,out));
     /* NPC-TALK-MOUTH-STILL-69 under method 2 (NPC-STRIP-ALL-72): a body drawn from parts in an entity's place (its
@@ -108,6 +136,12 @@ int main(void){
     memset(out,0x55,sizeof(out));
     assert(AW_TalkApplyOf(&copy,(void *)2,&block,(const float (*)[3][4])world,out)==2);
     assert(out[0]==expect(-1.0f) && out[4]==expect(-1.0f) && out[8]==0x55);
+    {aw_trivertx16_t out16[5];const float at[3]={-1.0f,1.0f,2.0f};
+     memset(out16,0x55,sizeof(out16));
+     assert(AW_TalkApplyOf16(&copy,(void *)2,&block,(const float (*)[3][4])world,out16)==2);
+     wide_check(out,out16,at);
+     memset(out16,0x55,sizeof(out16));
+     assert(!AW_TalkApplyOf16(&stray,(void *)2,&block,(const float (*)[3][4])world,out16) && out16[0].v[0]==0x5555);}
     level_now=3;memset(out,0x55,sizeof(out));
     assert(AW_TalkLevelOf(&copy)==3 && AW_TalkApplyOf(&copy,(void *)2,&block,(const float (*)[3][4])world,out)==2);
     assert(out[0]==expect(-1.5f));

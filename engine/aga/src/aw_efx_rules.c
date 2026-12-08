@@ -12,10 +12,38 @@ static unsigned long le32(const unsigned char *p)
 }
 static int refuse(const char **why,const char *text) {if(why)*why=text;return 0;}
 
+/* the frames: a Quake sprite (IDSP version 1) of single frames, each its own size (the effect kinds' world/efx.spr; the
+ * smoke's world/smoke.spr, whose frames share one size) */
+int AW_EfxFrames(const unsigned char *spr,unsigned long size,aw_efx_table_t *t,const char **why)
+{
+    unsigned long frames,at,i;
+    if(!t)return refuse(why,"no table");
+    t->frames=0;
+    if(!spr || size<AW_EFX_IDSP_HEAD || memcmp(spr,"IDSP",4) || le32(spr+4)!=1)return refuse(why,"not the effect frames");
+    frames=le32(spr+24);
+    if(frames<1 || frames>AW_EFX_FRAMES_MAX || size>AW_EFX_BYTES_MAX)return refuse(why,"effect frames past their bounds");
+    at=AW_EFX_IDSP_HEAD;
+    for(i=0;i<frames;i++){
+        unsigned long w,h;
+        if(size-at<AW_EFX_IDSP_FRAME)return refuse(why,"an effect frame past its bounds");
+        w=le32(spr+at+12);h=le32(spr+at+16);
+        if(le32(spr+at)!=0 || w<1 || h<1 || w>AW_EFX_SIDE_MAX || h>AW_EFX_SIDE_MAX)
+            return refuse(why,"an effect frame past its bounds");
+        at+=AW_EFX_IDSP_FRAME;
+        if(w*h>size-at)return refuse(why,"an effect frame past its bounds");
+        t->frame[i].width=(int)w;t->frame[i].height=(int)h;t->frame[i].pixels=spr+at;
+        at+=w*h;
+    }
+    if(at!=size)return refuse(why,"the effect frames have trailing bytes");
+    t->frames=(int)frames;
+    if(why)*why=NULL;
+    return 1;
+}
+
 int AW_EfxParse(const unsigned char *raw,unsigned long size,const unsigned char *spr,unsigned long spr_size,
                 aw_efx_table_t *t,const char **why)
 {
-    unsigned long designs,frames,at,i;
+    unsigned long designs,frames,i;
     if(!raw || !t)return refuse(why,"no table");
     memset(t,0,sizeof *t);
     if(size<AW_EFX_HEAD || memcmp(raw,AW_EFX_MAGIC,4))return refuse(why,"not an effect table");
@@ -26,22 +54,9 @@ int AW_EfxParse(const unsigned char *raw,unsigned long size,const unsigned char 
         return refuse(why,"effect table past its bounds");
     if(size!=AW_EFX_HEAD+designs*AW_EFX_DESIGN)return refuse(why,"effect table has the wrong size");
     if(le32(raw+12)!=spr_size)return refuse(why,"the effect frames are not the table's");
-    /* the frames: a Quake sprite (IDSP version 1) of FRAMES single frames, each its own size */
-    if(!spr || spr_size<AW_EFX_IDSP_HEAD || memcmp(spr,"IDSP",4) || le32(spr+4)!=1 || le32(spr+24)!=frames)
-        return refuse(why,"not the effect frames");
-    at=AW_EFX_IDSP_HEAD;
-    for(i=0;i<frames;i++){
-        unsigned long w,h;
-        if(spr_size-at<AW_EFX_IDSP_FRAME)return refuse(why,"an effect frame past its bounds");
-        w=le32(spr+at+12);h=le32(spr+at+16);
-        if(le32(spr+at)!=0 || w<1 || h<1 || w>AW_EFX_SIDE_MAX || h>AW_EFX_SIDE_MAX)
-            return refuse(why,"an effect frame past its bounds");
-        at+=AW_EFX_IDSP_FRAME;
-        if(w*h>spr_size-at)return refuse(why,"an effect frame past its bounds");
-        t->frame[i].width=(int)w;t->frame[i].height=(int)h;t->frame[i].pixels=spr+at;
-        at+=w*h;
-    }
-    if(at!=spr_size)return refuse(why,"the effect frames have trailing bytes");
+    /* the frames: as many as the table says */
+    if(!spr || spr_size<AW_EFX_IDSP_HEAD || le32(spr+24)!=frames)return refuse(why,"not the effect frames");
+    if(!AW_EfxFrames(spr,spr_size,t,why)){memset(t,0,sizeof *t);return 0;}
     for(i=0;i<designs;i++){
         const unsigned char *r=raw+AW_EFX_HEAD+i*AW_EFX_DESIGN;
         aw_efx_design_t *d=&t->design[i];
@@ -51,6 +66,7 @@ int AW_EfxParse(const unsigned char *raw,unsigned long size,const unsigned char 
         d->centre[0]=(float)les16(r+14);d->centre[1]=(float)les16(r+16);d->centre[2]=(float)les16(r+18);
         d->rise=(float)le16(r+20);d->life=le16(r+22)/1000.0f;d->grow=le16(r+24)/1000.0f;
         d->dir[0]=(signed char)r[26]/127.0f;d->dir[1]=(signed char)r[27]/127.0f;d->dir[2]=(signed char)r[28]/127.0f;
+        d->variant=r[29];
         d->rate=le16(r+30)/10.0f;
         if(d->kind<1 || d->kind>AW_EFX_KINDS || d->look<AW_EFX_PLUME || d->look>AW_EFX_RISING || d->frames<1 ||
            (unsigned long)(d->frame0+d->frames)>frames || d->count<1 || !(d->width>0))
@@ -63,12 +79,17 @@ int AW_EfxParse(const unsigned char *raw,unsigned long size,const unsigned char 
     return 1;
 }
 
-int AW_EfxDesignOfKind(const aw_efx_table_t *t,int kind)
+int AW_EfxDesignOf(const aw_efx_table_t *t,int kind,int variant)
 {
     int i;
     if(!t)return -1;
-    for(i=0;i<t->designs;i++)if(t->design[i].kind==kind)return i;
+    for(i=0;i<t->designs;i++)if(t->design[i].kind==kind && t->design[i].variant==variant)return i;
     return -1;
+}
+
+int AW_EfxDesignOfKind(const aw_efx_table_t *t,int kind)
+{
+    return AW_EfxDesignOf(t,kind,0);
 }
 
 const char *AW_EfxKindName(int kind)
@@ -101,6 +122,11 @@ int AW_EfxPuffFrame(float age,int frames)
     return f>frames-1?frames-1:f<0?0:f;
 }
 
+int AW_EfxPuffLevel(int frame,int frames,int faint)
+{
+    return !faint && frame*2<frames?AW_EFX_SEE_66:AW_EFX_SEE_33;
+}
+
 /* the bubbles' drift across their rise: eight ways round (cos, sin of k x 45 degrees, written out) */
 static const float drift[8][2]={{1,0},{.7071f,.7071f},{0,1},{-.7071f,.7071f},{-1,0},{-.7071f,-.7071f},{0,-1},
                                 {.7071f,-.7071f}};
@@ -117,7 +143,7 @@ int AW_EfxEmit(const aw_efx_table_t *t,int design,const float at[3],const float 
         long u=(long)(clock*d->fps);
         if(u<0)u=-u;
         out[0].org[0]=at[0];out[0].org[1]=at[1];out[0].org[2]=at[2];
-        out[0].kind=d->kind;
+        out[0].kind=d->kind;out[0].blend=NULL;
         out[0].width=d->width*AW_EFX_LOCAL*scale;
         out[0].frame=d->frame0+(int)((u+(seed&255))%d->frames);
         return 1;
@@ -143,7 +169,7 @@ int AW_EfxEmit(const aw_efx_table_t *t,int design,const float at[3],const float 
             s->org[2]=at[2]+dir[2]*age*rise;
             s->frame=d->frame0;
         }
-        s->width=w;s->kind=d->kind;
+        s->width=w;s->kind=d->kind;s->blend=NULL;
         if(w>0)n++;
     }
     return n;

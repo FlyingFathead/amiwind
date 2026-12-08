@@ -156,14 +156,15 @@ int main(void){
     n+=sprintf(settings_text+n,"moverace 1 1 breton\nmoverace 1.25 1 nord\nmoverace 1 0.95 dark elf\nsound miss combat/miss.wav");
 
     /* Registration: three variables (aw_superspeed, default off, not saved; aw_sneak_toggle, default on, saved:
-     * PLAYER-SNEAK-NOT-HELD-69; aw_jump_rules, default on, not saved: JUMP-LEVITATE-ICARIAN-PHYSICS-72) and one command. */
+     * PLAYER-SNEAK-NOT-HELD-69; aw_jump_rules, default on, not saved: JUMP-LEVITATE-ICARIAN-PHYSICS-72) and two commands
+     * (superspeed; aw_jump_status, the readout behind `dbg jump status`: MAGIC-EFFECTS-PARITY-TABLE-72). */
     AW_MoveInit();
     assert(variable_count==3 && !strcmp(variables[0]->name,"aw_superspeed") && !variables[0]->archive);
     assert(variables[0]->value==0 && !AW_MoveSuperspeed());
     assert(!strcmp(variables[1]->name,"aw_sneak_toggle") && variables[1]->archive && variables[1]->value==1);
     assert(!strcmp(variables[2]->name,"aw_jump_rules") && !variables[2]->archive && variables[2]->value==1);
     assert(AW_MoveJumpRules());
-    assert(command_count==1 && !strcmp(commands[0],"superspeed"));
+    assert(command_count==2 && !strcmp(commands[0],"superspeed") && !strcmp(commands[1],"aw_jump_status"));
     /* This fixture keeps the method before the jump rules (the game logic's jump, the fall's own Slowfall step, Quake's
      * air): aw_jump_rules 0. The rules themselves: tests/aga_jump_test.c. */
     Cvar_SetValue("aw_jump_rules",0);assert(!AW_MoveJumpRules());

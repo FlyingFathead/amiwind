@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 29 November 2026, in v0.0.70-dev4 |
 | Last checked | 29 November 2026, in v0.0.70-dev4, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.70-dev6 (75e4a7ce), 29 November 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.70-dev6 (07c03de95, build 2026_11_29_v0.0.70-dev6_full-v0.0.70-dev6_07c03de), 29 November 2026; not confirmed in play yet. |
 | Filed | By someone not recorded, on 29 November 2026, time not recorded, in v0.0.70-dev6 |
 | Closed | Not closed |
 | Where | Solstheim, a blizzard, with the falling weather on (dbg atmos 1 or 3) |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev6 (75e4a7ce) | 2026-11-29 | gate 14346 | A blizzard's snow now falls as the original's, fast and about 20 degrees off the vertical along the wind, with the falling weather on; the slow drift of before kept to compare; not yet seen in play |
+| shipped | the v0.0.70-dev6 snapshot build | v0.0.70-dev6 (07c03de95, build 2026_11_29_v0.0.70-dev6_full-v0.0.70-dev6_07c03de) | 2026-11-29 22:58 +0200 | the delivered build's commit 07c03de95 holds the fix commit 75e4a7ce (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-29: reported in v0.0.70-dev4
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev6 (75e4a7ce); gate 14346: A blizzard's snow now falls as the original's, fast and about 20 degrees off the vertical along the wind, with the falling weather on; the slow drift of before kept to compare; not yet seen in play
+- 2026-11-29 22:58 +0200: shipped: the v0.0.70-dev6 snapshot build, v0.0.70-dev6 (07c03de95, build 2026_11_29_v0.0.70-dev6_full-v0.0.70-dev6_07c03de); the delivered build's commit 07c03de95 holds the fix commit 75e4a7ce (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

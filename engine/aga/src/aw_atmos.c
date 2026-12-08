@@ -15,8 +15,8 @@
  * steam emitter of the placed meshes (world/smoke.aws, tools/particle_emitters.smoke_table: chimneys, campfires,
  * torches, braziers, steam vents) near the view puffs SMOKE_PUFFS sprites of the chimneys' own particle texture
  * (world/smoke.spr) that rise its emitter's rise in its particle lifetime, grow and thin out (the sprite's frames);
- * no particle simulation. At most SMOKE_DRAW emitters, the nearest in front, share the frame's temporary entities
- * with the beams and the magic effects.
+ * no particle simulation. At most SMOKE_DRAW emitters, the nearest in front, are drawn; since v0.0.72
+ * (SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72) see-through in each emitter's own colour, below "mesh smoke".
  *
  * aw_atmos (saved, dbg atmos): bit 1 the falling weather, bit 2 the smoke; default 2 (smoke on; the falling weather
  * off until its frame cost is measured at 32 MB on the 68040, the TODO's default-off setting first).
@@ -26,6 +26,9 @@
  * lines close dbg atmos status.
  */
 #include "quakedef.h"
+#include "r_local.h"
+#include "d_local.h"
+#include "aw_tryalloc.h"
 #include "aw_world.h"
 #include "aw_sky.h"
 #include "aw_weather.h"
@@ -217,6 +220,7 @@ static void precip_update(void)
  * at one pose, 20 s each, a status before and after each. */
 static double precip_seconds;static unsigned long precip_frames,status_part_frames,status_streak_pixels,status_drawn;
 static double status_part_seconds;static unsigned long status_spawned,status_streaks,status_precip_frames;
+static void smoke_status(void);   /* the smoke's two lines (below) */
 static void atmos_status(void)
 {
     int strength,kind=AW_WeatherFalling(&strength);
@@ -234,13 +238,25 @@ static void atmos_status(void)
                frames?(long)((r_part_seconds-status_part_seconds)*1e6/frames):0L,precip_spawned-status_spawned,
                streak_spawned-status_streaks,frames?(d_part_streak_pixels-status_streak_pixels)/frames:0UL);
     AW_StormFxStatus();    /* the storm sprites' two lines (aw_stormfx.c) */
-    AW_EfxWorldStatus();   /* the placed effect kinds' two lines (aw_efx_world.c, EFFECT-ACTIVATORS-DRAWN-72) */
+    AW_EfxWorldStatus();   /* the placed effect kinds' lines (aw_efx_world.c, EFFECT-ACTIVATORS-DRAWN-72) */
+    smoke_status();        /* the smoke's puffs: their cost (SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72) */
     status_part_frames=r_part_frames;status_part_seconds=r_part_seconds;status_streak_pixels=d_part_streak_pixels;
     status_drawn=r_part_drawn;status_spawned=precip_spawned;status_streaks=streak_spawned;
     status_precip_frames=precip_frames;precip_seconds=0;
 }
 
-/* ---- mesh smoke ---- */
+/* ---- mesh smoke ----
+ * SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72 (v0.0.72): the puffs are drawn see-through in their emitter's own colour, as the
+ * effect kinds' sprites are drawn (aw_efx_draw.c AW_EfxDraw: projected as a particle, hidden pixel by pixel behind the
+ * nearer surfaces, the frame's budget of pixels, aw_efx_pixels, to the nearest first). Each texel of a puff's frame
+ * tints the colour behind it toward the row's colour (tools/particle_emitters.py smoke_table: the emitter's particle
+ * texture's colour through its colour keys, weighted by their alpha over the life): two thirds in the first half of
+ * the puff's life, a third in the second, a steam row a third all its life (aw_efx.h AW_EfxPuffLevel), with the effect
+ * kinds' see-through tables (aw_efx_world.c AW_EfxSeeThrough); a puff whose colour is still being built is left out
+ * (counted). Before, each puff was a temporary sprite entity drawn opaque in the sprite's own grey-blue texels, every
+ * row alike. The puffs are placed as before (AW_EfxPuffAge, AW_EfxPuffFrame, the growth and the rise), now while the
+ * particles are drawn (r_part.c R_DrawParticles, the hook aw_smoke_draw) instead of in the client frame. Resident:
+ * SMOKE_CACHE rows of 32 bytes, the sprite (world/smoke.spr, about 4 KB) and its frames' table, read once. */
 #define SMOKE_ROW 26                 /* tools/particle_emitters.py SMOKE_ROW */
 #define SMOKE_CACHE 96               /* the 3 x 3 cells around the view; more are dropped (counted) */
 #define SMOKE_DRAW 4
@@ -248,10 +264,18 @@ static void atmos_status(void)
 #define SMOKE_RANGE 640.0f           /* local units */
 #define SMOKE_PATH "world/smoke.aws"
 #define SMOKE_SPRITE "world/smoke.spr"
-typedef struct {float origin[3],size,rise,life;} smoke_t;
+#define SMOKE_FRAMES 4               /* tools/particle_emitters.py SMOKE_SPRITE_FRAMES */
+#define SMOKE_STEAM 2                /* tools/particle_emitters.py SMOKE_KINDS: 1 smoke, 2 steam */
+typedef struct {float origin[3],size,rise,life;unsigned char rgb[3],faint;} smoke_t;
 static smoke_t smokes[SMOKE_CACHE];
-static int smoke_count,smoke_dropped,smoke_cell_valid,smoke_cell[2],smoke_sprite_tried;
-static model_t *smoke_model,*smoke_world;
+static int smoke_count,smoke_dropped,smoke_cell_valid,smoke_cell[2];
+static model_t *smoke_world;
+/* the puff sprite's frames, read once a session (smoke_state 1; -1 none: no puff without the user's particle texture) */
+static unsigned char *smoke_spr;static aw_efx_table_t *smoke_table;static int smoke_state;
+static aw_efx_sprite_t smoke_sprites[SMOKE_DRAW*SMOKE_PUFFS];
+/* dbg atmos status: since the last status */
+static aw_efx_count_t smoke_counts;static unsigned long smoke_frames,smoke_waits;static double smoke_seconds;
+extern void (*aw_smoke_draw)(void);  /* r_part.c: NULL, none */
 static unsigned le32(const byte *p){return (unsigned)p[0]|((unsigned)p[1]<<8)|((unsigned)p[2]<<16)|((unsigned)p[3]<<24);}
 static int le16s(const byte *p){return (int)(short)(unsigned short)(p[0]|(p[1]<<8));}
 static float lef(const byte *p){unsigned n=le32(p);float f;memcpy(&f,&n,4);return f;}
@@ -273,6 +297,7 @@ static void smoke_read_cell(FILE *f,long base,unsigned count,int cx,int cy)
         for(k=0;k<3;k++)s->origin[k]=lef(row+4+4*k);
         s->size=(float)(row[16]|(row[17]<<8));s->rise=(float)(row[18]|(row[19]<<8));s->life=row[21]/20.0f;
         if(s->life<0.25f)s->life=0.25f;
+        s->rgb[0]=row[22];s->rgb[1]=row[23];s->rgb[2]=row[24];s->faint=row[25]==SMOKE_STEAM;   /* its colour, its kind */
         if(isfinite(s->origin[0]) && isfinite(s->origin[1]) && isfinite(s->origin[2]))smoke_count++;
     }
 }
@@ -290,19 +315,37 @@ static void smoke_load(int cx,int cy)
     }
     fclose(f);
 }
-static void smoke_update(void)
+/* the puff sprite's frames (AW_EfxFrames), once a session; 0 without them (no puff is drawn) */
+static int smoke_frames_load(void)
 {
-    float view[3],global[3],local[3],at[3],d,best_d[SMOKE_DRAW],dx,dy,dz,t,scale;
-    int best[SMOKE_DRAW],found=0,i,j,p,cx,cy,frame;
-    if(cl.worldmodel!=(model_t *)smoke_world){smoke_world=cl.worldmodel;smoke_model=NULL;smoke_sprite_tried=0;smoke_cell_valid=0;}
-    if(!smoke_sprite_tried){
-        FILE *f=NULL;
-        smoke_sprite_tried=1;
-        COM_FOpenFile(SMOKE_SPRITE,&f);     /* no puff without the user's particle texture */
-        if(f){fclose(f);smoke_model=Mod_ForName(SMOKE_SPRITE,false);}
+    FILE *f=NULL;int size;
+    if(smoke_state)return smoke_state>0;
+    smoke_state=-1;
+    size=COM_FOpenFile(SMOKE_SPRITE,&f);     /* no puff without the user's particle texture */
+    if(!f)return 0;
+    if(size>=AW_EFX_IDSP_HEAD && size<=AW_EFX_BYTES_MAX){
+        smoke_spr=AW_TryMalloc((unsigned long)size);smoke_table=AW_TryMalloc(sizeof(aw_efx_table_t));
+        if(smoke_spr && smoke_table && fread(smoke_spr,1,(size_t)size,f)==(size_t)size){
+            memset(smoke_table,0,sizeof *smoke_table);
+            if(AW_EfxFrames(smoke_spr,(unsigned long)size,smoke_table,NULL) && smoke_table->frames>=SMOKE_FRAMES)
+                smoke_state=1;
+        }
     }
-    if(!smoke_model)return;
-    VectorCopy(r_refdef.vieworg,view);
+    fclose(f);
+    if(smoke_state<0){free(smoke_spr);free(smoke_table);smoke_spr=NULL;smoke_table=NULL;}
+    return smoke_state>0;
+}
+/* r_part.c R_DrawParticles, after the particles: the nearest SMOKE_DRAW emitters in front puff, drawn see-through */
+static void smoke_draw(void)
+{
+    float view[3],global[3],local[3],d,best_d[SMOKE_DRAW],dx,dy,dz,t,scale;
+    int best[SMOKE_DRAW],found=0,i,j,p,cx,cy,frame,n=0;double t0;aw_efx_view_t v;
+    if(!((int)aw_atmos.value&ATMOS_SMOKE) || cls.state!=ca_connected || !sv.active || !cl.worldmodel || !d_viewbuffer ||
+       !R_SkyExterior())return;
+    t0=Sys_FloatTime();
+    if(cl.worldmodel!=(model_t *)smoke_world){smoke_world=cl.worldmodel;smoke_cell_valid=0;}
+    if(!smoke_frames_load())return;
+    VectorCopy(r_origin,view);
     if(!AW_WorldToSource(sv.name,view,global))return;
     cx=(int)floor(global[0]/8192.0);cy=(int)floor(global[1]/8192.0);
     if(!smoke_cell_valid || cx!=smoke_cell[0] || cy!=smoke_cell[1])smoke_load(cx,cy);
@@ -319,16 +362,46 @@ static void smoke_update(void)
         smoke_t *s=&smokes[best[j]];
         if(!AW_SourceToWorld(sv.name,s->origin,local))continue;
         for(p=0;p<SMOKE_PUFFS;p++){
+            aw_efx_sprite_t *e=&smoke_sprites[n];
             /* each puff rises the emitter's rise in its lifetime, a third of a life apart, seeded by its place: the
              * puffs' rule shared with the effect kinds (aw_efx_rules.c, v0.0.72; the same numbers as before, checked by
              * tests/aga_efx_test.c against the formula this loop had) */
             t=AW_EfxPuffAge(realtime,s->life,p,SMOKE_PUFFS,best[j]);
-            frame=AW_EfxPuffFrame(t,4);
+            frame=AW_EfxPuffFrame(t,SMOKE_FRAMES);
             scale=1.0f+t*AW_EFX_PUFF_GROW;
-            at[0]=local[0];at[1]=local[1];at[2]=local[2]+t*s->rise*0.25f;
-            if(!AW_FxSprite(smoke_model,at,s->size*0.25f*scale,frame))return;   /* the frame's entities used up */
+            e->blend=AW_EfxSeeThrough(s->rgb,AW_EfxPuffLevel(frame,SMOKE_FRAMES,s->faint));
+            if(!e->blend){smoke_waits++;continue;}              /* its colour still being built: left out */
+            e->org[0]=local[0];e->org[1]=local[1];e->org[2]=local[2]+t*s->rise*0.25f;
+            e->width=s->size*0.25f*scale;e->frame=frame;e->kind=s->faint?AW_EFX_STEAM:AW_EFX_SMOKE;
+            n++;
         }
     }
+    if(n>0){
+        memset(&v,0,sizeof v);
+        v.buffer=(unsigned char *)d_viewbuffer;v.rowbytes=screenwidth;
+        v.zbuffer=d_pzbuffer;v.zwidth=(int)d_zwidth;
+        v.left=d_vrectx;v.top=d_vrecty;v.right=r_refdef.vrectright-1;v.bottom=r_refdef.vrectbottom-1;
+        VectorCopy(r_origin,v.origin);VectorCopy(r_pright,v.right_axis);VectorCopy(r_pup,v.up_axis);
+        VectorCopy(r_ppn,v.forward);
+        v.xcenter=xcenter;v.ycenter=ycenter;v.xscale=xscaleshrink;v.yscale=yscaleshrink;v.night=d_nightshade;
+        AW_EfxDraw(smoke_table,smoke_sprites,n,&v,AW_EfxWorldPixels(),&smoke_counts);
+    }
+    smoke_seconds+=Sys_FloatTime()-t0;smoke_frames++;
+}
+/* dbg atmos status: the smoke's rows here and its cost since the last status (the time a frame covers choosing the
+ * emitters, placing the puffs and drawing them; a drawn puff's cost is that time over the puffs drawn a frame) */
+static void smoke_status(void)
+{
+    unsigned long f=smoke_frames?smoke_frames:1;
+    Con_Printf("Smoke puffs (aw_atmos bit 2 %s): %d rows here, %d past %d left out; the sprite %s; see-through, in each "
+               "row's colour\n",((int)aw_atmos.value&ATMOS_SMOKE)?"on":"off",smoke_count,smoke_dropped,SMOKE_CACHE,
+               smoke_state>0?"read":smoke_state<0?"missing or refused (no puff drawn)":"not needed yet");
+    Con_Printf("Smoke puffs since the last status: %lu frames in %ld us a frame; %lu puffs, %lu drawn (%lu thinned), %lu "
+               "left out and %lu hidden, %lu waiting for their colour; %lu pixels visited and %lu written a frame\n",
+               smoke_frames,smoke_frames?(long)(smoke_seconds*1e6/smoke_frames):0L,smoke_counts.sprites/f,
+               smoke_counts.drawn/f,smoke_counts.thinned/f,smoke_counts.over/f,smoke_counts.hidden/f,smoke_waits,
+               smoke_counts.visited/f,smoke_counts.pixels/f);
+    smoke_seconds=0;smoke_frames=smoke_waits=0;memset(&smoke_counts,0,sizeof smoke_counts);
 }
 
 /* ---- the glow (GHOSTFENCE-PARTICLES-NOT-DRAWN-68) ----
@@ -437,7 +510,7 @@ void AW_AtmosUpdate(void)
         precip_update();
         precip_seconds+=Sys_FloatTime()-t0;precip_frames++;   /* dbg atmos status (WEATHER-RAIN-67) */
     }else precip_last=-1;
-    if(bits&ATMOS_SMOKE)smoke_update();
+    /* the smoke (bit 2) is drawn while the particles are (smoke_draw, the hook aw_smoke_draw) */
     if(aw_glow.value)glow_update();
 }
 void AW_AtmosInit(void)
@@ -448,6 +521,7 @@ void AW_AtmosInit(void)
     Cvar_RegisterVariable(&aw_blizzard_look);       /* BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70: the original's fall */
     Cmd_AddCommand("aw_atmos_status",atmos_status);
     aw_streak_tables=streak_ready;aw_streak_draw=D_DrawParticleStreak;aw_part_clock=Sys_FloatTime;
+    aw_smoke_draw=smoke_draw;   /* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: the smoke's puffs, drawn with the particles' view */
     AW_StormFxInit();      /* BLIGHT-WIND-SPRITES-68: aw_stormfx, aw_stormfx_count and their hook in R_DrawParticles */
     Cvar_RegisterVariable(&aw_glow);
     Cvar_RegisterVariable(&aw_glow_draw);

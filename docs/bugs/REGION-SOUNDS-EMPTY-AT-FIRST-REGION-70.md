@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 29 November 2026, in v0.0.70-dev4 |
 | Last checked | 29 November 2026, in v0.0.70-dev4, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.70-dev5 (d4b8ff25), 29 November 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.70-dev5 (5b6f02c9e, build 2026_11_29_v0.0.70-dev5_full-v0.0.70-dev5_5b6f02c), 29 November 2026; not confirmed in play yet. |
 | Filed | By a build check, on 29 November 2026, time not recorded, in v0.0.70-dev5 |
 | Closed | Not closed |
 | Where | Outdoors in the first region of a session; seen at Seyda Neen (Bitter Coast Region) |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev5 (d4b8ff25) | 2026-11-29 | gate 14400 | The region a game starts in now plays its random sounds from the start: its sound list is read again once the scripts' file has loaded, instead of staying empty until the player leaves the region and comes back. |
+| shipped | the v0.0.70-dev5 snapshot build | v0.0.70-dev5 (5b6f02c9e, build 2026_11_29_v0.0.70-dev5_full-v0.0.70-dev5_5b6f02c) | 2026-11-29 17:42 +0200 | the delivered build's commit 5b6f02c9e holds the fix commit d4b8ff25 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-29: reported in v0.0.70-dev4
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev5 (d4b8ff25); gate 14400: The region a game starts in now plays its random sounds from the start: its sound list is read again once the scripts' file has loaded, instead of staying empty until the player leaves the region and comes back.
+- 2026-11-29 17:42 +0200: shipped: the v0.0.70-dev5 snapshot build, v0.0.70-dev5 (5b6f02c9e, build 2026_11_29_v0.0.70-dev5_full-v0.0.70-dev5_5b6f02c); the delivered build's commit 5b6f02c9e holds the fix commit d4b8ff25 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -105,6 +107,7 @@ Family: Music and sound (`audio`). The mixer must stay fed through loads and sce
 - [REGION-AMBIENT-SOUNDS-SILENT-70](REGION-AMBIENT-SOUNDS-SILENT-70.md): The regions' random ambient sounds (winds, howls, rocks, rumbles) never play outdoors
 - [SCRIPT-SOUND3D-FALLOFF-LINEAR-70](SCRIPT-SOUND3D-FALLOFF-LINEAR-70.md): A script's one-shot sound at an object fades in a straight line with distance and takes its volume byte linearly, not as in the original
 - [SOUND-MARKERS-SILENT-48](SOUND-MARKERS-SILENT-48.md): The original's sound markers are placed but silent: 2,163 in Morrowind (187 outdoors in 78 cells, 1,976 in 434 rooms), water under the Khuul pier, creaking under bridges and boats
+- [SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72](SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72.md): Casting Spark plays the Destruction school's cast, bolt and explosion sounds instead of the shock effect's own sounds
 - [STEP-CUTS-BODY-CHANNEL-SOUNDS-70](STEP-CUTS-BODY-CHANNEL-SOUNDS-70.md): A footstep cuts the other sounds on the same actor's body channel: the player's steps (when switched on) end a load door's opening or closing sound, and an NPC's or creature's steps end its own landing or drowning sound
 - [TOMB-MUSIC-OVER-AMBIENT-60](TOMB-MUSIC-OVER-AMBIENT-60.md): Ancestral tombs play the exploration music over the tomb ambience
 - [UNDERWATER-SOUND-SILENT-70](UNDERWATER-SOUND-SILENT-70.md): No underwater sound plays while the player is under water

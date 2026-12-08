@@ -1,6 +1,6 @@
 # Dialogue features
 
-_Last updated with AmiWind v0.0.72-dev7 (30 November 2026)._
+_Last updated with AmiWind v0.0.72-dev8 (7 December 2026)._
 
 <!-- Generated whole by tools/dialogue_features.py render from docs/dialogue-features.json; do not edit by hand. -->
 
@@ -46,7 +46,7 @@ Start value: Detected 7.
 
 | Part | State | What | Proof | Missing | Register |
 | --- | --- | --- | --- | --- | --- |
-| Disposition and its terms | partial | The NPC's own disposition plus same race, Personality, the faction reaction by rank, the crime level, a disease, a drawn weapon and Charm, with the game's settings, as OpenMW works it out. | tests/test_dialogue_lut.py (seven cases, natively); tests/aga_dial_rules_test.c (a disease, a drawn weapon, Charm's magnitude added last). aw_mwhost.c reads a common or blight disease from the player's spells (when a conversation opens or an NPC's facts are read, never on the engage tick) and a drawn weapon from the player's hands (up, no torch). | Charm is read as 0: no magic effect can land on an NPC before player casting. Waits on: PLAYER-CASTING-59. | - |
+| Disposition and its terms | partial | The NPC's own disposition plus same race, Personality, the faction reaction by rank, the crime level, a disease, a drawn weapon and Charm, with the game's settings, as OpenMW works it out. | tests/test_dialogue_lut.py (seven cases, natively); tests/aga_dial_rules_test.c (a disease, a drawn weapon, Charm's magnitude added last). aw_mwhost.c reads a common or blight disease from the player's spells (when a conversation opens or an NPC's facts are read, never on the engage tick) and a drawn weapon from the player's hands (up, no torch). Since v0.0.72 it reads the Charm effects on the NPC while they last, and the goodbye leaves them out of the NPC's own disposition (tests/test_magic_parity.py). | A Charm on an NPC is checked by tests and not yet seen in a conversation in play. | - |
 
 ### The window
 

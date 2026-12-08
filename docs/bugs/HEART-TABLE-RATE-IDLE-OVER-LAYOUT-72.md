@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 6 December 2026, in v0.0.72-dev6 |
-| Last checked | 6 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.72-dev7 (45793cca, after v0.0.72-dev6), 6 December 2026; not in a release yet. |
+| Status | Fixed, since 7 December 2026, in v0.0.72-dev7 |
+| Last checked | 7 December 2026, in v0.0.72-dev7, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev7 (a7fbc6886), 7 December 2026. |
 | Filed | By a build check, on 6 December 2026, time not recorded, in v0.0.72-dev7 |
-| Closed | Not closed |
+| Closed | By a worker, on 7 December 2026 at 19:00 UTC, in v0.0.72-dev7; the maintainer was not asked; fixed (a7fbc68, gate 16562) |
 | Where | build stage chim-room-batches, creature residents (tools/creature_tables.py) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 6 December 2026, in v0.0.72-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev6 (last seen) |
+| Persists in | fixed in v0.0.72-dev7 |
 | Severity | high: the build stops after hours; the Heart's death look was taken out of the snapshot to let it finish |
 | Family | Build speed (`build-speed`) |
 | Feature | The Heart of Lorkhan (`quest-main-ending-heart`) |
@@ -35,11 +35,17 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev7 (45793cca, after v0.0.72-dev6) | 2026-12-06 | gate 16562 | A creature table's animation group may now run to 255 frames, the engine's own limit, so the Heart of Lorkhan's table bakes at 24 frames a second (a 102-frame idle and a 103-frame death); an early check bakes every model with a table rate of its own at the start of a build |
+| confirmed in play | a scripted session | v0.0.72-dev7 (a7fbc6886) | 2026-12-07 | session look1 part 8a: the clips i-heart-idle.mp4 (12.4 s) and i-heart-idle-west.mp4 and stills i01 and i02 beside the Heart (local -3 880 -29 and -90 968 -39, INT 34); journey endgame_full run1, console 871-880 (the inspect lines of the Heart, reference 197602) | the image carries the Heart baked at its table rate (the build no longer stops on it) and the Heart is drawn moving in its idle; the inspect line read frame 84, past the old 64-frame layout |
+| confirmed in play | a scripted session | v0.0.72-dev7 (a7fbc6886) | 2026-12-07 | closing record: the play confirmation of 2026-12-07 (session look1 part 8a beside the Heart, its idle read past frame 64) read against the whole entry | the build bakes the Heart of Lorkhan at its own table rate and the image draws it moving through its whole idle; nothing of the entry is left open |
+| shipped | the v0.0.72-dev7 snapshot build | v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68) | 2026-12-07 13:35 +0200 | the delivered build's commit a7fbc6886 holds the fix commit 45793cca (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-06: reported in v0.0.72-dev6
 - 2026-12-06: fixed in source: a gated commit, v0.0.72-dev7 (45793cca, after v0.0.72-dev6); gate 16562: A creature table's animation group may now run to 255 frames, the engine's own limit, so the Heart of Lorkhan's table bakes at 24 frames a second (a 102-frame idle and a 103-frame death); an early check bakes every model with a table rate ...
+- 2026-12-07: confirmed in play: a scripted session, v0.0.72-dev7 (a7fbc6886); session look1 part 8a: the clips i-heart-idle.mp4 (12.4 s) and i-heart-idle-west.mp4 and stills i01 and i02 beside the Heart (local -3 880 -29 and -90 968 -39, INT 34); journey endgame_full run1, console 871-880 (the inspect lines of the Heart, reference 197602): the image carries the Heart baked at its table rate (the build no longer stops on it) and the Heart is drawn moving in its idle; the inspect line read frame 84, past the old 64-frame layout
+- 2026-12-07: confirmed in play: a scripted session, v0.0.72-dev7 (a7fbc6886); closing record: the play confirmation of 2026-12-07 (session look1 part 8a beside the Heart, its idle read past frame 64) read against the whole entry: the build bakes the Heart of Lorkhan at its own table rate and the image draws it moving through its whole idle; nothing of the entry is left open
+- 2026-12-07 13:35 +0200: shipped: the v0.0.72-dev7 snapshot build, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68); the delivered build's commit a7fbc6886 holds the fix commit 45793cca (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

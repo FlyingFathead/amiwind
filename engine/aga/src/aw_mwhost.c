@@ -1083,7 +1083,7 @@ int (*aw_object_drawn)(unsigned reference);
  * the next map change: on the v0.0.72-dev6 image Keening's and Sunder's never ran after 'dbg aw nerevarine' (their
  * journal C0_Act_C stayed 0). */
 static uint32_t pcadd_queue[PCADD_QUEUE],last_taken;static int npcadd,pcadd_past;
-static unsigned long pcadd_placed,pcadd_carried,pcadd_overflows;
+static unsigned long pcadd_placed,pcadd_carried,pcadd_overflows,pcadd_own;
 static void item_added(const char *id,int32_t count){
     (void)count;
     if(!mwscript.value || !resident)return;
@@ -1093,12 +1093,16 @@ static void item_added(const char *id,int32_t count){
 static int census_script(int script);
 static void held_recheck(int script);
 static void carried_sync(void);
+static int carried_owns(const char *id);
+static int carried_own_gain(uint32_t hash,int script,int slot);
 static void pcadd_flush(void){
     int i,script,slot,r;
     for(i=0;i<npcadd;i++){
         if(!AW_MwvmPcAddRow(pcadd_queue[i],&script,&slot))continue;
         held_recheck(script);   /* taken from a container or a body: its held instance there stops */
         if(census_script(script))AW_MwvmScriptHold(script,AW_CensusLegacy());   /* the ring on the old path */
+        /* ITEM-SCRIPT-RUNS-TWICE-72: a kind worn this session takes the gain on its own instance, no carried run */
+        if(!last_taken && carried_own_gain(pcadd_queue[i],script,slot)){pcadd_own++;continue;}
         if((r=AW_MwvmPcAdd(last_taken,script,slot))!=0){
             if(r==1)pcadd_placed++;else pcadd_carried++;}
     }
@@ -1143,6 +1147,9 @@ static void carried_sync(void){
         if(AW_ITEM_ROW(&aw_state,i)->value<=0)continue;
         id=AW_ITEM_ID(&aw_state,i);
         if(!AW_MwvmPcAddRow(AW_MwvmTextHash(id,(int)strlen(id)),&script,&slot) || AW_MwvmScriptAttached(script))continue;
+        /* ITEM-SCRIPT-RUNS-TWICE-72: a worn item's own instance is detached during a map change and attached again
+         * by carried_tick after this, so the check above misses it: its script gets no carried run beside it */
+        if(carried_owns(id))continue;
         if(census_script(script))AW_MwvmScriptHold(script,AW_CensusLegacy());
         if(AW_MwvmPcAdd(0,script,AW_MWVM_NO_SLOT)==2)carried_started++;
     }
@@ -1613,16 +1620,57 @@ static float effect_magnitude_of(edict_t *e,int effect){
     return AW_EffectsMagnitude(ref,effect,AW_EFFECT_NO_ARG)+passive_of(record_of_edict(e),ref,effect);
 }
 #endif
+/* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 (aw_combat.h AW_CombatAiEffects): the Fight and Flee effects on A now, its Fight and Flee
+ * changes in MOD, the flags AW_AI_FX_*. The player has none (modifyAiSetting 59). From the effect pool: a cast, a
+ * scroll, a weapon's strike, a worn item; no always-active spell of the masters carries one of these effects
+ * (docs/MAGIC_EFFECTS.md, their sources), so no spell list is read: no file read on the aggro checks. One scan of the
+ * pool for an actor that carries no effect; the creature's record only for a Turn Undead (its type). */
+static unsigned long calm_stops,calm_joins,calm_orders;
+extern int (*aw_combat_ai_effects)(struct edict_s *e,int mod[2]);   /* aw_combat.c (a hook kept out of aw_combat.h) */
+static int ai_effects_of(const aw_actor_t *a,int mod[2]){
+    float m[AW_AI_FX_COUNT];uint32_t r;aw_actor_base_t b;int undead=0;
+    mod[0]=mod[1]=0;
+    if(!a || !(r=a->reference) || r==AW_ACTOR_PLAYER_REF || !AW_EffectsCountOn(r))return 0;
+    m[AW_AI_FX_CALM_HUMANOID]=AW_EffectsMagnitude(r,AW_EFFECT_CALM_HUMANOID,AW_EFFECT_NO_ARG);
+    m[AW_AI_FX_CALM_CREATURE]=AW_EffectsMagnitude(r,AW_EFFECT_CALM_CREATURE,AW_EFFECT_NO_ARG);
+    m[AW_AI_FX_FRENZY_HUMANOID]=AW_EffectsMagnitude(r,AW_EFFECT_FRENZY_HUMANOID,AW_EFFECT_NO_ARG);
+    m[AW_AI_FX_FRENZY_CREATURE]=AW_EffectsMagnitude(r,AW_EFFECT_FRENZY_CREATURE,AW_EFFECT_NO_ARG);
+    m[AW_AI_FX_DEMORALIZE_HUMANOID]=AW_EffectsMagnitude(r,AW_EFFECT_DEMORALIZE_HUMANOID,AW_EFFECT_NO_ARG);
+    m[AW_AI_FX_DEMORALIZE_CREATURE]=AW_EffectsMagnitude(r,AW_EFFECT_DEMORALIZE_CREATURE,AW_EFFECT_NO_ARG);
+    m[AW_AI_FX_RALLY_HUMANOID]=AW_EffectsMagnitude(r,AW_EFFECT_RALLY_HUMANOID,AW_EFFECT_NO_ARG);
+    m[AW_AI_FX_RALLY_CREATURE]=AW_EffectsMagnitude(r,AW_EFFECT_RALLY_CREATURE,AW_EFFECT_NO_ARG);
+    m[AW_AI_FX_TURN_UNDEAD]=AW_EffectsMagnitude(r,AW_EFFECT_TURN_UNDEAD,AW_EFFECT_NO_ARG);
+    if(m[AW_AI_FX_TURN_UNDEAD]!=0 && a->kind!=0 && AW_ActorBase(a->base,&b))undead=b.type==2;   /* 2: undead */
+    return AW_CombatAiEffects(m,a->kind==0,undead,mod);
+}
+/* the same for an actor's edict, never the player's; its record is not made here (an actor with an effect has one) */
+static int ai_effects_edict(edict_t *e,int mod[2]){
+    uint32_t r=e && e!=sv_player?ref_of_edict(e):0;
+    mod[0]=mod[1]=0;
+    if(!r || !AW_EffectsCountOn(r))return 0;
+    return ai_effects_of(AW_ActorGet(r,AW_ACTOR_NONE,0),mod);
+}
 /* the NPCs' and creatures' effects on the game clock: only those whose record is in the pool and whose edict is in
  * the loaded world tick (OpenMW updates the actors of the active cells); their health goes to the fight */
 static void npc_effects_tick(float dt){
-    uint32_t owners[16];int n=AW_EffectsOwners(owners,16),i;
+    uint32_t owners[16];int n=AW_EffectsOwners(owners,16),i,mod[2];
     for(i=0;i<n;i++){
         edict_t *e=fx_edict(owners[i]);aw_actor_t *a;float before;
         if(!e || !(a=AW_ActorGet(owners[i],AW_ACTOR_NONE,0)))continue;
         /* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68: a dead actor's active spells go, an always-active spell's regeneration
          * too (OpenMW 0.53 actors.cpp 1847: getActiveSpells().clear at the death), however it died */
         if(a->flags&AWL_DEAD){AW_EffectsForget(owners[i]);continue;}
+        /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 (OpenMW 0.53 activespells.cpp 357-363, the classic calm, on by default): while
+         * its own kind's Calm is on, the actor's fight stops at every update, its kept fight order with it */
+        if(ai_effects_of(a,mod)&AW_AI_FX_CALM){
+            if(a->flags&AWL_COMBAT){AW_ActorOrder(a,0);calm_orders++;AW_MwvmStateChanged();}
+            if(AW_CombatActorState(e)==1 && AW_CombatActorEnd(e)){
+                calm_stops++;
+                if(Cvar_VariableValue("aw_combat_readout"))
+                    Con_Printf("Combat: %s is calmed (Fight %d, the Calm's change %d): its fight ends\n",
+                               e->v.netname?pr_strings+e->v.netname:"an actor",(int)AW_ActorStat(a,AWA_FIGHT),mod[0]);
+            }
+        }
         before=a->dyn_cur[0];
         if(!AW_EffectsTick(a,dt))continue;
         if(a->dyn_cur[0]!=before)AW_CombatSpellHit(e,a->dyn_cur[0],0);
@@ -1851,6 +1899,12 @@ static aw_mwcell_t host_actor(int instance,int target,int verb,int stat,aw_mwcel
     if(verb==AWV_GET || verb==AWV_RATIO){
         if(verb==AWV_RATIO)out.f=AW_ActorRatio(a,stat);
         else if(stat==AWA_ONDEATH)out.i=AW_ActorOnDeath(a);
+        else if(stat==AWA_FIGHT || stat==AWA_FLEE){
+            /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72: GetFight and GetFlee read the value with the Fight and Flee effects on the
+             * actor now, uncapped (OpenMW 0.53 aiextensions.cpp OpGetAiSetting 270: getModified(false)) */
+            int mod[2];ai_effects_of(a,mod);
+            out.i=(int32_t)AW_CombatAiSetting((int)AW_ActorStat(a,stat),mod[stat==AWA_FLEE],0);
+        }
         else if(whole)out.i=(int32_t)AW_ActorStat(a,stat);
         else out.f=AW_ActorStat(a,stat);
         return out;
@@ -1986,8 +2040,11 @@ static void order_set(aw_actor_t *a,uint32_t target){if(a && target){AW_ActorOrd
  * own sheet; the one attacked takes its attacker as its order unless it holds one. 1 fighting; 0 not now (no slot for
  * it, or the combat layer said no: the order waits) or never (no fight sheet: the order ends). */
 static int fight_start(aw_actor_t *a,edict_t *e,edict_t *o,aw_actor_t *b){
-    aw_fighter_t sheet,other_sheet;eval_t *v,*w;
+    aw_fighter_t sheet,other_sheet;eval_t *v,*w;int mod[2];
     if(!a || !e || e->free || e==sv_player || (a->flags&AWL_DEAD) || (o && (!b || o==e || o->free)))return 0;
+    /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 (the classic calm, activespells.cpp 357-363): an order on one under its own kind's
+     * Calm would be stopped at the next update; it ends here instead of starting a fight for one frame */
+    if(ai_effects_of(a,mod)&AW_AI_FX_CALM){AW_ActorOrder(a,0);calm_orders++;return 0;}
     if(AW_CombatSlotsFree()<(AW_CombatFighter(e)?0:1)+(o && !AW_CombatFighter(o)?1:0))return 0;
     v=field_source(e);
     if(!v || !v->string || !AW_CombatActorLoad(pr_strings+v->string,&sheet)){AW_ActorOrder(a,0);orders_dropped++;return 0;}
@@ -3594,11 +3651,22 @@ static int start_find(edict_t *e){
     for(i=0;i<STARTS;i++)if(starts[i].map==attached_map && starts[i].entity==n && starts[i].ref)return i;
     return -1;
 }
+/* ENGINE-FLOAT-INT-STORE-CLOBBER-72: the reference of a float field as an integer, returned in a register, never
+ * converted straight into a table slot: the 68040 build's float-to-integer conversion stored into starts[i].ref used its
+ * own FPCR scratch register as the slot's index, so every kept reference went to the first slot and SetAtStart found
+ * none of the others (tools/check_fpcr_store_clobber.py refuses that code in the engine build) */
+#if defined(__GNUC__)
+#define START_APART __attribute__((noinline))
+#else
+#define START_APART
+#endif
+static START_APART uint32_t start_ref_of(float f){return (uint32_t)f;}
 static void start_keep(edict_t *e){
-    eval_t *v;int i;
+    eval_t *v;int i;uint32_t ref;
     if(e==sv_player || start_find(e)>=0 || !(v=field_ref(e)) || v->_float<=0)return;
+    ref=start_ref_of(v->_float);
     i=start_next;start_next=(start_next+1)%STARTS;
-    starts[i].ref=(uint32_t)v->_float;starts[i].entity=NUM_FOR_EDICT(e);starts[i].map=attached_map;
+    starts[i].ref=ref;starts[i].entity=NUM_FOR_EDICT(e);starts[i].map=attached_map;
     VectorCopy(e->v.origin,starts[i].origin);VectorCopy(e->v.angles,starts[i].angles);
 }
 /* WORLD-OBJECT-STATE-NOT-SAVED-59: a map's first tick puts every object a script moved, turned or scaled where its kept place
@@ -4301,6 +4369,57 @@ static void carried_add(const char *id,int script){
     carried_items[slot].key=key;carried_items[slot].script=script;
     Q_snprintf(carried_items[slot].id,sizeof(carried_items[slot].id),"%s",id);
 }
+/* ITEM-SCRIPT-RUNS-TWICE-72: an item with a row here runs its script as its own instance, never also as the script's
+ * carried run (aw_mwvm.c AW_MwvmPcAdd: the script's global instance, with values of its own). OpenMW 0.51 runs one
+ * instance per item and sets OnPCEquip on that item's own locals (mwgui/inventorywindow.cpp useItem,
+ * mwworld/inventorystore.cpp unequipSlot). Before, the item's gain and every map change (carried_sync runs before
+ * carried_tick attaches the rows again) started the carried run beside the worn item's own: Wraithguard's script wrote
+ * wraithguardEquipped 1 from its own instance and 0 from the carried run (OnPCEquip 0 there), whichever ran last, and
+ * Keening hurt its bearer in Akulakhan's Chamber with Wraithguard worn (v0.0.72-dev7). 1 when item ID has a row. */
+static int carried_owns(const char *id){
+    uint32_t key=carried_key(id);int i;
+    for(i=0;i<CARRIED_ITEMS;i++)if(carried_items[i].key==key)return 1;
+    return 0;
+}
+/* a gain of the item whose id hashes to HASH (the PADD rows' text hash) of a kind with a row here running SCRIPT: its
+ * OnPCAdd (SLOT; AW_MWVM_NO_SLOT: none) is set on that instance and no carried run starts. 1 taken. */
+static int carried_own_gain(uint32_t hash,int script,int slot){
+    int i;
+    for(i=0;i<CARRIED_ITEMS;i++){
+        const char *id=carried_items[i].id;
+        if(!carried_items[i].key || carried_items[i].script!=script)continue;
+        if(AW_MwvmTextHash(id,(int)strlen(id))!=hash)continue;
+        if(slot!=AW_MWVM_NO_SLOT && AW_MwvmLocalSet(carried_items[i].key,script,slot,1))AW_MwvmStateChanged();
+        return 1;
+    }
+    return 0;
+}
+/* 1 when a carried item without a row here names SCRIPT: the script's carried run is that item's */
+static int carried_unowned(int script){
+    int i,s,slot;
+    for(i=0;i<aw_state.items.count;i++){
+        const char *id;
+        if(AW_ITEM_ROW(&aw_state,i)->value<=0)continue;
+        id=AW_ITEM_ID(&aw_state,i);
+        if(AW_MwvmPcAddRow(AW_MwvmTextHash(id,(int)strlen(id)),&s,&slot) && s==script && !carried_owns(id))return 1;
+    }
+    return 0;
+}
+/* after the frame's gains and removals, before the scripts run: the carried run of a script whose carried items all
+ * run their own attached instances stops (its values stay); looked at only after a row's attach (a map change, a
+ * load, an equipping) or a carried run's start, never every frame */
+static unsigned long carried_doubles,carried_runs_seen;static int carried_recheck;
+static void carried_single(void){
+    int i,s;
+    if(!carried_recheck && carried_runs_seen==carried_started+pcadd_carried)return;
+    carried_recheck=0;carried_runs_seen=carried_started+pcadd_carried;
+    for(i=0;i<CARRIED_ITEMS;i++){
+        if(!carried_items[i].key)continue;
+        s=carried_items[i].script;
+        if(!AW_MwvmScriptRunning(s) || instance_of_reference(carried_items[i].key)<0 || carried_unowned(s))continue;
+        if(AW_MwvmCarriedStop(s))carried_doubles++;
+    }
+}
 /* every frame before the scripts run: each carried item's script attached (again after a map change) at the
  * player; one no longer carried leaves (its values parked) */
 static void carried_tick(const float player[3]){
@@ -4308,8 +4427,10 @@ static void carried_tick(const float player[3]){
     for(i=0;i<CARRIED_ITEMS;i++){
         if(!carried_items[i].key)continue;
         if(AW_StateGet(&aw_state,AW_ITEM,carried_items[i].id)<=0){AW_MwvmDetach(carried_items[i].key);carried_items[i].key=0;continue;}
-        if((k=instance_of_reference(carried_items[i].key))<0 &&
-           (k=AW_MwvmAttach(carried_items[i].key,carried_items[i].script,0,-1,player))<0){carried_refused++;continue;}
+        if((k=instance_of_reference(carried_items[i].key))<0){
+            if((k=AW_MwvmAttach(carried_items[i].key,carried_items[i].script,0,-1,player))<0){carried_refused++;continue;}
+            carried_recheck=1;   /* ITEM-SCRIPT-RUNS-TWICE-72: its script's carried run is looked at (carried_single) */
+        }
         AW_MwvmSetOrigin(k,player);
     }
 }
@@ -5476,12 +5597,17 @@ static int speaker_pair(const aw_glut_cond_t *c,unsigned fn,long *out){
     if(aw_character.race>=0 && aw_character.race<aw_race_count)p.player_race=aw_races[aw_character.race].id;
     if(b.race!=AW_ACTOR_NONE && read_string(b.race,race,sizeof(race)))p.speaker_race=race;
     if(fn==AW_DIAL_FN_SHOULD_ATTACK && AW_CombatAiLoaded() && svs.maxclients>0 && (player=svs.clients[0].edict)!=NULL){
-        vec3_t d;int fight=b.fight;
+        vec3_t d;int fight=b.fight,mod[2],fx=0;
         r=field_ref(e);
-        if(r && (a=AW_ActorGet((uint32_t)r->_float,row,0))!=NULL)fight=(int)AW_ActorStat(a,AWA_FIGHT);
+        if(r && (a=AW_ActorGet((uint32_t)r->_float,row,0))!=NULL){
+            /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72: getFightTerm's Fight, with the Frenzy and Calm on it now */
+            fx=ai_effects_of(a,mod);fight=AW_CombatAiSetting((int)AW_ActorStat(a,AWA_FIGHT),mod[0],1);
+        }
         VectorSubtract(e->v.origin,player->v.origin,d);
-        /* ShouldAttack is isAggressive: the werewolf's Fight in it (WEREWOLF-FORM-NO-REACTION-71) */
-        p.fight_rating=AW_CombatFightRating(&aw_combat_ai,fight,c->disposition,(float)Length(d)/AW_MOVE_UNIT_SCALE)+
+        /* ShouldAttack is isAggressive: the werewolf's Fight in it (WEREWOLF-FORM-NO-REACTION-71); never under its own
+         * kind's Calm (isAggressionCapable, MAGIC-FIGHT-FLEE-EFFECTS-NONE-72) */
+        p.fight_rating=fx&AW_AI_FX_CALM?0:
+                       AW_CombatFightRating(&aw_combat_ai,fight,c->disposition,(float)Length(d)/AW_MOVE_UNIT_SCALE)+
                        AW_CombatWerewolfFightAdd(1);
     }
     return AW_DialPairFunction(&p,fn,out);
@@ -5586,8 +5712,10 @@ static int live_global(const char *name,float *out){
  * record (the scripts' SetDisposition and ModDisposition included) when the actor table has it, else BASE; same race,
  * the player's Personality, crime level, faction ranks, a disease (a common or a blight one in the player's spells,
  * OpenMW hasCommonDisease / hasBlightDisease) and a drawn weapon (the hands up without a torch: OpenMW's draw state
- * Weapon). Charm: the magnitude of a Charm effect on the NPC; no effect can land on an NPC before player casting
- * (PLAYER-CASTING-59), so it is 0 until then. */
+ * Weapon). Charm: the summed magnitude of the Charm effects on the NPC (DIALOGUE-DISPOSITION-CHARM-ZERO-67; OpenMW 0.53
+ * mwmechanics/mechanicsmanagerimp.cpp getDerivedDisposition adds it last, read, not copied): a cast, a scroll's or an
+ * item's Charm lands in the effect pool as any effect does (AW_MwscriptLand) and counts while it lasts; it never becomes
+ * the NPC's own disposition (the goodbye leaves it out, aw_dialwin.c). It was read as 0. */
 static int standing_rank(const char *faction,int *expelled){*expelled=AW_StandingExpelled(faction);return AW_StandingRank(faction);}
 static int player_diseased=-1;   /* the last read (a disk read: never on the engage tick), -1 not read yet */
 static int disposition_diseased(int read){
@@ -5602,7 +5730,12 @@ static int disposition_weapon_drawn(void){
     /* the spell stance is not a drawn weapon (OpenMW DrawState::Spell; READY-MAGIC-SHOWS-WEAPON-65) */
     return goal && AW_HandShowsWeapon(goal->_float==1,aw_magic_readied) && !(torch && torch->_float!=0);
 }
-static float disposition_charm(unsigned long reference){(void)reference;return 0;}
+static float disposition_charm(unsigned long reference){
+    float m;
+    if(!reference || !AW_MwscriptActors())return 0;
+    m=AW_EffectsMagnitude((uint32_t)reference,AW_EFFECT_CHARM,AW_EFFECT_NO_ARG);
+    return m==m?m:0;
+}
 static int crime_set_global(const char *name,int value);   /* below, CRIME-59 */
 void AW_MwscriptDispositionFacts(const char *record,unsigned long reference,int base,const char *faction,aw_dial_facts_t *f){
     int row=-1;aw_actor_base_t b;aw_actor_t *a;char race[64];
@@ -5776,6 +5909,40 @@ static long map_cell_number(void){
     if(*key!='"')return 0;
     for(key++;*key>='0' && *key<='9' && n<100000;key++)n=n*10+(*key-'0');
     return *key=='"'?n:0;
+}
+/* ROOM-SHIFT-ACTOR-ANCHOR-72: the loaded room's cell name (worldspawn _aw_cell_id, tools/cell_numbers.py) into OUT;
+ * 1 found (whole), 0 none or longer than OUT */
+static int map_cell_name(char *out,int capacity){
+    const char *p=sv.worldmodel?sv.worldmodel->entities:NULL,*key,*end;int n=0;
+    if(capacity>0)out[0]=0;
+    if(!p || capacity<2)return 0;
+    key=strstr(p,"\"_aw_cell_id\"");end=strchr(p,'}');
+    if(!key || !end || key>end)return 0;        /* worldspawn only: the first entity */
+    key+=13;
+    while(*key==' ' || *key=='\t')key++;
+    if(*key!='"')return 0;
+    for(key++;*key && *key!='"' && *key!='\n' && n<capacity-1;key++)out[n++]=*key;
+    out[n]=0;
+    return *key=='"' && n>0;
+}
+static int console_cells(aw_mwcon_cells_t *t);
+static unsigned long frames_table,frames_edict,frames_none;
+/* ROOM-SHIFT-ACTOR-ANCHOR-72 (v0.0.72): the loaded room map's frame. A room map holds its cell's positions at a quarter
+ * scale after the room's recentring (tools/mwscript/rooms.py room_table, tools/town_interiors.py recentre_cell: two
+ * rooms of Vivec are recentred), so map units = game units / 4 + SHIFT with SHIFT = -recentring / 4, read from the
+ * room's own row of the compiled file's cell table (CELN, tools/mwscript/awms.py cell_rows: the cell the worldspawn's
+ * _aw_cell_id names, a room, of the map's number). Until then the shift was the first scripted edict's origin minus its
+ * source / 4; that edict is often an actor the room bake stood on the floor or an effect moved off its record, so the
+ * room's placed items, the focus box, GetPos, script placements and sound markers were off by that move (on the
+ * v0.0.72-dev7 image by over 1 unit in 268 of 1,323 room maps: the Heart Ring 14.8 under the Facility Cavern's floor),
+ * and Vivec, Redoran Temple Shrine (no such edict) off by its whole recentring. 1 found; 0 (SHIFT untouched): no table
+ * (an older file), no name, no such room row. */
+static int room_frame(long room,float shift[3]){
+    aw_mwcon_cells_t t;aw_mwcon_cell_t row;char name[AW_MWCON_TEXT];int i;
+    if(room<=0 || !map_cell_name(name,sizeof(name)) || !console_cells(&t) || AW_MwConsoleCellFind(&t,name,&row)!=1 ||
+       row.kind!=AW_MWCON_CELL_ROOM || row.number!=room)return 0;
+    for(i=0;i<3;i++)shift[i]=-row.offset[i]*0.25f;
+    return 1;
 }
 #define ROOM_ROWS 256
 static unsigned char room_rows[ROOM_ROWS][24];
@@ -5951,7 +6118,7 @@ static void attach_object_sounds(FILE *f,long base,int outdoors,long room,const 
     }
 }
 static void attach_map(void){
-    FILE *f=NULL;int length,i,k,nroom=0,anchored=0;long base,room;uint32_t offset,rows,bytes,r;unsigned char row[24];
+    FILE *f=NULL;int length,i,k,nroom=0,anchored=0,framed;long base,room;uint32_t offset,rows,bytes,r;unsigned char row[24];
     vec3_t local,shift;float source[3];edict_t *e;int outdoors;
     attaching=1;   /* a table the build planned running out here is a clear stop (host_full); the caller clears it */
     AW_MwvmBeginMap();held_attached_now=0;
@@ -5974,6 +6141,8 @@ static void attach_map(void){
     outdoors=AW_SourceToWorld(sv.name,source,local);
     room=outdoors?0:map_cell_number();
     shift[0]=shift[1]=shift[2]=0;
+    /* ROOM-SHIFT-ACTOR-ANCHOR-72: a room's frame from its row of the cell table; an edict anchor only without one */
+    if((framed=room_frame(room,shift))!=0)frames_table++;
     for(r=0;r<rows;r++){
         uint32_t ref;int script,flags,entity;
         if(fread(row,1,24,f)!=24)break;
@@ -5998,8 +6167,9 @@ static void attach_map(void){
             e=EDICT_NUM(entity);
             k=attach_script(ref,script,flags|AWB_INTERIOR*(!outdoors),entity,e->v.origin);
             if(k>=0)attach_edicts++;else attach_refused++;
-            /* a room placed with a shift (recentred rooms): an edict of this room tells it */
-            if(room && (flags&AWB_INTERIOR) && ((row[8]<<8)|row[9])==room && !anchored){
+            /* a room placed with a shift (recentred rooms): an edict of this room tells it, when the cell table does
+             * not (a file without CELN); the edict must stand at its source / 4 for that (ROOM-SHIFT-ACTOR-ANCHOR-72) */
+            if(room && !framed && (flags&AWB_INTERIOR) && ((row[8]<<8)|row[9])==room && !anchored){
                 for(i=0;i<3;i++)shift[i]=e->v.origin[i]-source[i]*0.25f;
                 anchored=1;
             }
@@ -6024,6 +6194,7 @@ static void attach_map(void){
     attach_object_sounds(f,base,outdoors,room,shift);   /* and the animated objects' sound keys (OSND) */
     fclose(f);
     VectorCopy(shift,room_shift);
+    if(room && !framed){if(anchored)frames_edict++;else frames_none++;}
     /* room maps are the source positions at a quarter scale (tools/prepare_quake.py SCALE), plus a room's shift */
     for(r=0;r<(uint32_t)nroom;r++){
         const unsigned char *p=room_rows[r];uint32_t ref=((uint32_t)p[0]<<24)|((uint32_t)p[1]<<16)|((uint32_t)p[2]<<8)|p[3];
@@ -6125,6 +6296,9 @@ static void join_fights(float dt){
         if(e->free || e==sv_player || !is_actor(e) || AW_CombatFighter(e) || e->v.health<0)continue;
         VectorSubtract(e->v.origin,sv_player->v.origin,d);
         if(DotProduct(d,d)>range*range)continue;
+        /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 (actors.cpp engageCombat 646-648, 757-759): one under its own kind's Calm
+         * joins no ally's fight, nor a guard a creature's */
+        {int mod[2];if(ai_effects_edict(e,mod)&AW_AI_FX_CALM){calm_joins++;continue;}}
         leader=AW_AmbientLeaderOf(e);guard=-1;why=0;
         for(j=0;j<nf && !x;j++){
             edict_t *f=fights[j].f,*t=fights[j].t;const aw_fighter_t *ff=fights[j].ff;
@@ -6602,6 +6776,7 @@ void AW_MwscriptTick(float dt){
      if(any)summons_tick();}
     pcadd_flush();   /* the items the player gained since the last frame: their scripts' OnPCAdd */
     removed_flush();   /* the items the player no longer carries: their carried scripts stop */
+    carried_single();  /* ITEM-SCRIPT-RUNS-TWICE-72: no carried run beside the worn items' own instances */
     levelled_flush();   /* the actors levelled lists gave since the last frame: their records' scripts */
     {double t0=Sys_FloatTime();
      /* AW-RECOVER's test aid (dbg hosterror script, aw_loadfail.c): an error in a step of its own just before the tick,
@@ -6632,6 +6807,9 @@ static void status_counts(void){
                "places, %lu room places, %lu not attached), %d global scripts, %d active, %d sounds\n",
                mwscript.value?"on":"off",AW_MwvmScriptCount(),resident_bytes,map_name,attached,attach_edicts,
                attach_places,attach_rooms,attach_refused,global,active,looping);
+    /* ROOM-SHIFT-ACTOR-ANCHOR-72: the loaded room's frame and where the frames came from */
+    Con_Printf("Room frame: shift %.2f %.2f %.2f (session: %lu rooms by the cell table, %lu by an edict, %lu by "
+               "neither)\n",room_shift[0],room_shift[1],room_shift[2],frames_table,frames_edict,frames_none);
     /* SOUND-MARKERS-58: the area sounds the scripts and the lights started (dbg areasounds: what is mixed) */
     {const aw_arealoop_stats_t *a=AW_AreaLoopStats();
      Con_Printf("area sounds: %d sources on this map (%d scripts' loops, %d lights), %d animated objects' sound keys; "
@@ -6691,13 +6869,13 @@ static void status_counts(void){
     {int i,disabled=0,locks=0;
      for(i=0;i<object_count;i++){disabled+=objects[i].disabled;locks+=objects[i].lock_set;}
      Con_Printf("object state: %d disabled, %d locks set (%d of %d kept; %lu hidden, %lu over the table); uses taken by "
-                "OnActivate %lu, Activate %lu; OnPCAdd set %lu on a taken placement, %lu on a carried item\n",
-                disabled,locks,object_count,OBJECTS,objects_hidden,objects_full,intercepted,activated,
-                pcadd_placed,pcadd_carried);
-     Con_Printf("carried item scripts: %lu started, %lu stopped, %lu inventory checks (%lu after more gains in a frame "
-                "than the queue holds); levelled actors' scripts: %lu attached, %lu refused; PlayBink %lu played, %lu "
-                "absent\n",carried_started,carried_stopped,carried_syncs,pcadd_overflows,levelled_attached,
-                levelled_refused,binks,binks_missed);
+                "OnActivate %lu, Activate %lu; OnPCAdd set %lu on a taken placement, %lu on a carried item, %lu on a "
+                "worn item's own\n",disabled,locks,object_count,OBJECTS,objects_hidden,objects_full,intercepted,activated,
+                pcadd_placed,pcadd_carried,pcadd_own);
+     Con_Printf("carried item scripts: %lu started, %lu stopped (%lu beside a worn item's own), %lu inventory checks (%lu "
+                "after more gains in a frame than the queue holds); levelled actors' scripts: %lu attached, %lu refused; "
+                "PlayBink %lu played, %lu absent\n",carried_started,carried_stopped,carried_doubles,carried_syncs,
+                pcadd_overflows,levelled_attached,levelled_refused,binks,binks_missed);
      Con_Printf("held item scripts: %d attached on this map (at most %d), %lu attached, %lu no longer held, %lu over "
                 "the limit\n",held_attached_now,HELD_MAX,held_attached,held_absent,held_over);
      Con_Printf("HitOnMe: %lu weapon blows kept (%d of %d rows held, %d bytes), %lu by NPCs not kept; %lu reads, %lu "
@@ -6734,6 +6912,9 @@ static void status_counts(void){
      Con_Printf("fight orders: %d on the actors' records; this session %lu kept without a fight starting, %lu taken up "
                 "later, %lu ended unfought (no fight sheet, or the target died)\n",AW_ActorOrderCount(),orders_kept,
                 orders_taken,orders_dropped);}
+    /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 */
+    Con_Printf("Calm: fights stopped %lu, fight orders ended %lu, join checks passed over %lu\n",calm_stops,calm_orders,
+               calm_joins);
     Con_Printf("player standing: crime level %d, reputation %d; calls %lu (%lu not carried out)%s; PlayGroup %lu "
                "(%lu with no skeletal actor or group); topics added %lu (of %d, %d bytes kept); cures cast %lu; spell effects "
                "landed %lu, active %d, refused %lu; ForceGreeting %lu (%lu not possible); Rotate %lu (%lu with no entity); AITravel %lu (%lu not possible); AIFollow %lu (%lu not possible); Position %lu (%lu not possible)\n",
@@ -8080,9 +8261,13 @@ static int crime_greet(edict_t *e);
 /* DIALOGUE-AGGRO-62 (quakedef.h aw_ambient_fight_now): the Fight of E's live record (a SetFight or ModFight of a script
  * or an answer lands there), -1 when it has none or is dead; never a search of the actor table on disk */
 static int ambient_fight_now(edict_t *e){
-    eval_t *r=e && e!=sv_player?field_ref(e):NULL;aw_actor_t *a;
+    eval_t *r=e && e!=sv_player?field_ref(e):NULL;aw_actor_t *a;int mod[2];
     a=r && r->_float>0?AW_ActorGet((uint32_t)r->_float,AW_ACTOR_NONE,0):NULL;
-    return a && !(a->flags&AWL_DEAD)?(int)AW_ActorStat(a,AWA_FIGHT):-1;
+    if(!a || (a->flags&AWL_DEAD))return -1;
+    /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72: the Fight the actor reads (getFightTerm: with Frenzy and Calm, at least 0); 0 under
+     * its own kind's Calm, which is never aggressive (isAggressionCapable) */
+    if(ai_effects_of(a,mod)&AW_AI_FX_CALM)return 0;
+    return AW_CombatAiSetting((int)AW_ActorStat(a,AWA_FIGHT),mod[0],1);
 }
 static int trap_cast(const char *spell);
 /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72 (host_combat's combat_cause): the script whose StartCombat orders the fight of A,
@@ -8188,6 +8373,7 @@ void AW_MwscriptInit(void){
     aw_combat_player_kill=were_kill_hook;   /* GetWerewolfKills (MWSCRIPT-GAPS-63) */
     aw_combat_weapon_hit=weapon_hit;   /* HitOnMe: the last weapon per victim (MWSCRIPT-INVENTORY-HITONME-62) */
     aw_ambient_fight_now=ambient_fight_now;   /* DIALOGUE-AGGRO-62: a bystander's raised Fight counts */
+    aw_combat_ai_effects=ai_effects_edict;    /* Calm, Frenzy, Demoralize, Rally, Turn Undead (MAGIC-FIGHT-FLEE-EFFECTS-NONE-72) */
     AW_CrimeInit();
 }
 /* the speaker of a conversation attacks when its Fight rating with the conversation's disposition reaches 100 */
@@ -8200,7 +8386,9 @@ int AW_MwscriptSpeakerAggro(edict_t *e,int disposition){
     if(!AW_CombatActorLoad(pr_strings+v->string,&sheet))return -1;
     to_fighter(a,&sheet);
     /* DIALOGUE-AGGRO-62: the Fight the actor has now (an answer's SetFight, a persuasion's change), not the sheet's */
-    {float f=AW_ActorStat(a,AWA_FIGHT);sheet.fight=(unsigned char)(f<0?0:f>100?100:f);}
+    /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72: with the Frenzy and Calm on it now (a Calm itself: AW_CombatAggro refuses) */
+    {int mod[2],f;ai_effects_of(a,mod);f=AW_CombatAiSetting((int)AW_ActorStat(a,AWA_FIGHT),mod[0],1);
+     sheet.fight=(unsigned char)(f>100?100:f);}
     AW_CombatEngageCause("its conversation");   /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: the console's word on it */
     if((got=AW_CombatAggro(e,&sheet,NULL,disposition,NULL,NULL))>0){order_set(a,AW_ACTOR_PLAYER_REF);combat_starts++;}
     AW_CombatEngageCause(NULL);

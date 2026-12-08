@@ -1,6 +1,6 @@
 # Dialogue: design (topics, conditions, choices, disposition, journal)
 
-_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
+_Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -272,8 +272,9 @@ FactionRankDifference is the player's rank in the speaker's faction (-1 when not
 toward the player as OpenMW works it out (MechanicsManager::getDerivedDisposition, our own code): the NPC's own
 (its record, with the scripts' changes) plus the same-race bonus, the player's Personality, the faction term (its
 reaction toward the player's factions, by rank) and the crime level, with the game's own settings (fDisp*) and
-faction reactions, which the table now carries. OpenMW has no reputation term; disease, a drawn weapon and Charm
-are not read yet. Every Disposition test of the conversation reads this value. Read only: persuasion comes later.
+faction reactions, which the table now carries. OpenMW has no reputation term; disease and a drawn weapon were read
+later (DIALOGUE-COMPLETE-58), and a Charm on the NPC since v0.0.72 (DIALOGUE-DISPOSITION-CHARM-ZERO-67). Every
+Disposition test of the conversation reads this value. Read only: persuasion comes later.
 
 **The right column as the original's (v0.0.68).** Since v0.0.68 the talk window's right column is laid out as the
 original's (OpenMW 0.51 DialogueWindow::updateTopicsPane and updateDisposition, our own code), in the console font:

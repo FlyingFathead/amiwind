@@ -33,10 +33,12 @@ static unsigned long AW_SkelReleaseAll (void)
 
 extern int (*aw_alias_skel_link)(aliashdr_t *h, byte *block, long size, int verts, int *frames);
 int AW_SkelLinkAlias (aliashdr_t *h, byte *block, long size, int verts, int *frames);
+extern unsigned long (*r_alias_fast_largest)(void);	/* r_alias.c: the posed frames' grant line */
 
 void AW_SkelReleaseInit (void)
 {
 	aw_alias_skel_link = AW_SkelLinkAlias;	/* model.c's generic alias loader links skeletal blocks too */
+	r_alias_fast_largest = AW_FastLargest;	/* the largest free block, named when the posed frames are asked for */
 	/* the first releaser of aw_fastrelease.c: called before a large block is sized from the free Fast RAM */
 	AW_FastReleaseRegister ("animation tables and posed frames", AW_SkelReleaseAll);
 }

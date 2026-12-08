@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.72-dev4 (4 December 2026)._
+_Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -591,8 +591,10 @@ message text the image carries.
 - **Debug menus.** `dbg weapon` lists every weapon (536 rows) and `dbg gear` every piece of gear (739 rows); each reads
   in about 75 ms and holds about 133 KB only while open.
 - **The armour rating** is shown in the inventory window as "Armor: N" under the character picture, worked out from the
-  worn pieces, their condition and the skills by the rule above; a Shield effect is added to it there, but the blows
-  that land do not yet use that part (`COMBAT-SHIELD-EFFECT-NO-ARMOR-61`).
+  worn pieces, their condition and the skills by the rule above, plus the magnitude of an active Shield effect. Since
+  v0.0.72 the blows use the Shield part too: a blow that lands on the player or on any other person or creature is
+  lowered by the worn rating plus its Shield (a creature's worn pieces do not count, its Shield does), read at each blow
+  (`COMBAT-SHIELD-EFFECT-NO-ARMOR-61`).
 - **Cliff racers** that attack the player land their strikes: on dry land beside a racer in the open world it attacked
   on sight and hit 11 of 36 swings at its 31 percent chance. Its drawn size, the fish and the pack behaviour are not
   yet seen in game.

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 6 December 2026, in v0.0.72-dev6 |
 | Last checked | 6 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.72-dev7 (a95771e5, after v0.0.72-dev6), 6 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68), 7 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 6 December 2026 at 19:37 UTC, in v0.0.72-dev6 |
 | Closed | Not closed |
 | Where | tools/complete_game.py (headline), docs/ROADMAP.md |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev7 (a95771e5, after v0.0.72-dev6) | 2026-12-06 | gate 16662 | The road's first line takes the every-space-in-the-game claim from each land row's ready and total counts, so an open fault on a room row no longer drops it. |
+| shipped | the v0.0.72-dev7 snapshot build | v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68) | 2026-12-07 13:35 +0200 | the delivered build's commit a7fbc6886 holds the fix commit a95771e5 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-06: reported in v0.0.72-dev6
 - 2026-12-06: fixed in source: a gated commit, v0.0.72-dev7 (a95771e5, after v0.0.72-dev6); gate 16662: The road's first line takes the every-space-in-the-game claim from each land row's ready and total counts, so an open fault on a room row no longer drops it.
+- 2026-12-07 13:35 +0200: shipped: the v0.0.72-dev7 snapshot build, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68); the delivered build's commit a7fbc6886 holds the fix commit a95771e5 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

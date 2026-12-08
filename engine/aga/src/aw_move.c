@@ -44,6 +44,9 @@ static double over_shown;                     /* when the over-encumbered line w
 static cvar_t jump_rules={"aw_jump_rules","1"};
 static float air_xy[2],last_dir[2];
 static unsigned long jumps_made,levitate_removed;static float jump_last;
+/* MAGIC-EFFECTS-PARITY-TABLE-72: the last jump for the readout (AW_MoveJumpLast, dbg jump); JUMP_FLYING while its flight
+ * is measured, JUMP_START the game time of the take-off */
+static aw_move_jump_record_t jump_record;static int jump_flying;static double jump_start;
 
 extern void (*aw_move_ground)(float *forwardmove,float *sidemove);
 extern int (*aw_move_water)(float forwardmove,float sidemove,float upmove,float *wishspeed);
@@ -168,7 +171,7 @@ static int levitating(edict_t *p) {
     return rules_on(p) && AW_ControlAllowed(AW_CONTROL_LEVITATION) && player_effect(p,AW_EFFECT_LEVITATE)>0;
 }
 void AW_MoveAirInertia(float xy[2]) {xy[0]=air_xy[0];xy[1]=air_xy[1];}
-void AW_MoveAirReset(void) {air_xy[0]=air_xy[1]=0;}
+void AW_MoveAirReset(void) {air_xy[0]=air_xy[1]=0;jump_flying=0;}   /* a New Game's place is not a landing */
 void AW_MovePlayerInputs(aw_move_inputs_t *in) {
     edict_t *p=sv.active && svs.clients?svs.clients[0].edict:NULL;int i;
     load_settings();
@@ -380,7 +383,7 @@ static void player_fall(edict_t *p,float seconds,int ground_now,int rules) {
  * in deep water it stays there (the swim up). The velocity becomes the air inertia (movementsolver.cpp 172-174). 1 when
  * the player jumped. */
 static int engine_jump(edict_t *p,int ground_now) {
-    aw_move_inputs_t in;float v,out[3],scale;int want;
+    aw_move_inputs_t in;aw_move_jump_terms_t terms;float v,out[3],scale;int want;
     if(!ground_now)return 0;
     air_xy[0]=air_xy[1]=0;                                  /* on the ground the inertia is 0 (movementsolver.cpp 430-431) */
     if(p->v.waterlevel>=2 && p->v.watertype!=CONTENTS_LAVA)return 0;
@@ -389,13 +392,38 @@ static int engine_jump(edict_t *p,int ground_now) {
     if(!want || levitating(p))return 0;
     AW_MovePlayerInputs(&in);
     if(in.sneaking)return 0;
-    v=AW_MoveJumpVelocity(&settings,&in);
+    AW_MoveJumpTerms(&settings,&in,&terms);v=terms.velocity;
     if(!(v>0))return 0;                                     /* over the limit, knocked down, dead */
     scale=in.scale>0?in.scale:1;
     AW_MoveJumpVector(v*AW_MOVE_UNIT_SCALE,last_factor>0?last_dir[0]:0,last_factor>0?last_dir[1]:0,out);
     p->v.velocity[0]=air_xy[0]=out[0]*scale;p->v.velocity[1]=air_xy[1]=out[1]*scale;p->v.velocity[2]=out[2];
     p->v.flags=(int)p->v.flags&~FL_ONGROUND;
     jumps_made++;jump_last=v;
+    /* MAGIC-EFFECTS-PARITY-TABLE-72: what the readout shows of this jump; its flight is measured by jump_track */
+    memset(&jump_record,0,sizeof(jump_record));
+    jump_record.terms=terms;jump_record.scale=scale;
+    jump_record.carried=in.carried;jump_record.burden=in.burden;jump_record.feather=in.feather;
+    jump_record.capacity=AW_MoveCapacity(&settings,&in);jump_record.fatigue=in.fatigue;jump_record.fatigue_max=in.fatigue_max;
+    jump_record.running=in.running!=0;jump_record.moving=last_factor>0;
+    VectorCopy(p->v.velocity,jump_record.velocity);
+    VectorCopy(p->v.origin,jump_record.from);VectorCopy(p->v.origin,jump_record.to);jump_record.peak=p->v.origin[2];
+    jump_record.end=AW_MOVE_JUMP_END_AIR;jump_flying=1;jump_start=sv.time;
+    return 1;
+}
+/* MAGIC-EFFECTS-PARITY-TABLE-72: the last jump's flight, in the after-move step before a new jump: the highest point, and
+ * where and when it ends (on the ground, in deep water, flying) */
+static void jump_track(edict_t *p,int ground_now) {
+    int end;
+    if(!jump_flying)return;
+    if(p->v.origin[2]>jump_record.peak)jump_record.peak=p->v.origin[2];
+    end=ground_now?AW_MOVE_JUMP_END_GROUND:p->v.waterlevel>=2?AW_MOVE_JUMP_END_WATER:
+        levitating(p)?AW_MOVE_JUMP_END_FLYING:AW_MOVE_JUMP_END_AIR;
+    if(end==AW_MOVE_JUMP_END_AIR)return;
+    jump_flying=0;jump_record.end=end;VectorCopy(p->v.origin,jump_record.to);jump_record.air=(float)(sv.time-jump_start);
+}
+int AW_MoveJumpLast(aw_move_jump_record_t *r) {
+    if(!jumps_made)return 0;
+    *r=jump_record;
     return 1;
 }
 /* spelleffects.cpp 965-977 (read, not copied): while the scripts disable levitation (DisableLevitation) a Levitate
@@ -430,6 +458,7 @@ static void after(float seconds) {
     ground_now=((int)p->v.flags&FL_ONGROUND)!=0;
     rules=rules_on(p);
     player_fall(p,seconds,ground_now,rules);
+    jump_track(p,ground_now);
     if(rules){
         /* JUMP-LEVITATE-ICARIAN-PHYSICS-72: the jump is made here, so it is seen in the frame it is made */
         levitation_forbidden();
@@ -526,6 +555,42 @@ static void superspeed_command(void) {
      Con_Printf(" (Speed %ld, Athletics %ld, load %ld of %ld)\n",(long)in.speed,(long)in.athletics,
                 (long)(in.carried+.5f),(long)(AW_MoveCapacity(&settings,&in)+.5f));}
 }
+/* MAGIC-EFFECTS-PARITY-TABLE-72: dbg jump [status] (aw_jump_status): the last jump the rules made and the jump now, with
+ * getJump's terms (OpenMW npc.cpp getJump: the skill, a Jump effect, the load, the run key, the fatigue), the race's
+ * weight that scales a moving jump's level part (character.cpp 2507-2508), the take-off velocity, and the flight as
+ * measured: from the take-off to where it ended, along the ground and up, in original units, and its seconds. */
+static void jump_terms_print(const aw_move_jump_terms_t *t) {
+    Con_Printf("  getJump %.1f orig/s = ((skill %.3f + Jump %.1f) x load %.3f x run %.2f x fatigue %.4f + %.1f) / 3\n",
+               t->velocity,t->skill_term,t->jump_term,t->load_term,t->run_term,t->fatigue_term,AW_MOVE_GRAVITY);
+    Con_Printf("  Acrobatics %.0f, load %.3f of the limit, air move x %.3f\n",t->acrobatics,t->load,t->air_factor);
+}
+static void jump_status_command(void) {
+    static const char *ends[]={"still in the air","landed","in deep water","flying"};
+    const aw_move_jump_record_t *r=&jump_record;aw_move_inputs_t in;aw_move_jump_terms_t now;
+    if(Cmd_Argc()>2 || (Cmd_Argc()==2 && Q_strcasecmp(Cmd_Argv(1),"status"))){
+        Con_Printf("Usage: dbg jump [status]: the last jump and the jump now, with getJump's terms\n");return;}
+    Con_Printf("Jump rules: %s; jumps made by them %lu\n",jump_rules.value?"the original's (aw_jump_rules 1)":
+               "the method before (aw_jump_rules 0)",jumps_made);
+    if(jumps_made){
+        float dx=r->to[0]-r->from[0],dy=r->to[1]-r->from[1],level=(float)sqrt((double)(dx*dx+dy*dy));
+        float along=(float)sqrt((double)(r->velocity[0]*r->velocity[0]+r->velocity[1]*r->velocity[1]));
+        float seconds=r->end==AW_MOVE_JUMP_END_AIR?(float)(sv.time-jump_start):r->air;
+        Con_Printf("The last jump (%s%s):\n",r->moving?"moving":"standing",r->running?", running":"");
+        jump_terms_print(&r->terms);
+        Con_Printf("  race weight %.3f, carried %.1f + Burden %.1f - Feather %.1f of %.1f, fatigue %.1f of %.1f\n",
+                   r->scale,r->carried,r->burden,r->feather,r->capacity,r->fatigue,r->fatigue_max);
+        Con_Printf("  take-off: up %.1f, along %.1f orig/s\n",r->velocity[2]/AW_MOVE_UNIT_SCALE,along/AW_MOVE_UNIT_SCALE);
+        Con_Printf("  flight: %s after %.2f s; %.1f along, top %.1f up, end %.1f up, orig units\n",ends[r->end],seconds,
+                   level/AW_MOVE_UNIT_SCALE,(r->peak-r->from[2])/AW_MOVE_UNIT_SCALE,(r->to[2]-r->from[2])/AW_MOVE_UNIT_SCALE);
+        Con_Printf("  from %.1f %.1f %.1f to %.1f %.1f %.1f (map units)\n",r->from[0],r->from[1],r->from[2],
+                   r->to[0],r->to[1],r->to[2]);
+    }
+    AW_MovePlayerInputs(&in);AW_MoveJumpTerms(&settings,&in,&now);
+    Con_Printf("A jump now (%s):\n",in.running?"running":"walking");
+    jump_terms_print(&now);
+    Con_Printf("  race weight %.3f, carried %.1f + Burden %.1f - Feather %.1f of %.1f, fatigue %.1f of %.1f\n",
+               in.scale>0?in.scale:1,in.carried,in.burden,in.feather,AW_MoveCapacity(&settings,&in),in.fatigue,in.fatigue_max);
+}
 extern float (*aw_worldui_encumbrance)(float *capacity);   /* aw_worldui.c: the inventory window's burden bar */
 void AW_MoveInit(void) {
     aw_worldui_encumbrance=AW_PlayerEncumbrance;
@@ -533,6 +598,7 @@ void AW_MoveInit(void) {
     Cvar_RegisterVariable(&sneak_toggle);   /* PLAYER-SNEAK-NOT-HELD-69 */
     Cvar_RegisterVariable(&jump_rules);     /* JUMP-LEVITATE-ICARIAN-PHYSICS-72 */
     Cmd_AddCommand("superspeed",superspeed_command);
+    Cmd_AddCommand("aw_jump_status",jump_status_command);   /* MAGIC-EFFECTS-PARITY-TABLE-72: dbg jump */
     aw_move_ground=ground;aw_move_water=water;aw_move_after=after;aw_view_sneak=view_sneak;
     aw_move_air=air;aw_walk_fall=walk_fall;aw_walk_levitating=walk_levitating;
     aw_walk_water_walking=water_walking;

@@ -1,6 +1,6 @@
 # Development and source packaging
 
-_Last updated with AmiWind v0.0.53 (27 October 2026)._
+_Last updated with AmiWind v0.0.72-dev7 (8 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -98,6 +98,18 @@ builder fails on any warning, so both sets stay at zero in every engine variant
 the gate builds. Printf-like engine functions carry the format attribute so
 their callers are checked; a function called from another file gets one
 prototype in a header that both sides include (`aw_links.h` for AmiWind's own).
+
+The compiled engine is checked too, not only its warnings. The 68040 build
+converts a float to an integer by switching the FPU to round toward zero
+around one move, with two scratch registers. When the converted value is
+stored straight to memory, the compiler may give one of those registers to the
+store's own address; the value then lands somewhere else. That is how every
+magic effect number of the look table read 0 on the Amiga while the native
+test passed (`ENGINE-FLOAT-INT-STORE-CLOBBER-72` in the bug register).
+`tools/check_fpcr_store_clobber.py` reads the linked engine's disassembly and
+fails the engine build on any such store (`fpcr-store-clobber.json` beside
+`fpu-unimplemented.json`); the code is rewritten so the conversion lands in a
+register (a whole-number parse, or a small function returning the value).
 
 ## Efficiency rule #1: parallelize
 

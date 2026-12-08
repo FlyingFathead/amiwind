@@ -359,6 +359,1391 @@ def whole_reach(entries, root=None):
     return code, settings, sorted(set(lines))
 
 
+# Entry-keyed tables (UNIT-KEY-WHOLE-FILE-63, BUILD-UNIT-KEYS-REACH-64): a per-model data table that only its reader
+# module loads, and whose rows only the bake of that model reads. The gallery quality profiles
+# (config/gallery_model_quality.json) are loaded by tools/prepare_gallery.py quality_profiles, a cached function whose
+# decorator makes it import-time code, so every key that imports the module for anything (npc_seam_audit's catalogue,
+# mesh_seam_check's creature_shapes) counted the whole table; and tools/gallery_cache.py names the module's file as a
+# label (CONVERTER_ENTRY, a selection's start, never run), which the reach follows as a script run into main(). One
+# changed profile (the cliff racer's) re-keyed every resident, player view part, item model and NPC appearance, which
+# never read a profile (the v0.0.72-dev7 racer check). The table now leaves a key whose reach holds no reader of it,
+# decided from the code itself, never from a list of the readers (entry_table_left): the reader module's own functions
+# that read it (they name the table, or call one that does, worked out from the module's text), and in every other
+# reached unit any import of one of them, of the module whole, by star or by a computed name, any name of the table or
+# of a folder or pattern that holds it (_match_data, unit by unit), and any naming of the reader's file as a script
+# but the declared labels, each in a module that cannot start a process or load code by name. The table stays whole
+# when the reach is uncertain, a module is broken, the reader is the script itself, the reader module looks names up at
+# run time or reads the table at import, or any one of those holds. A unit cache whose worker reads only the row of the
+# model a unit bakes keeps the table out too, when its inputs carry that row ('carried': the worker entry, the reader
+# units in its reach, each reading only READER().get(ARG) with ARG one of 'entry_args'; actor_units.profile_inputs).
+# Explicit rules, tested (tests/test_entry_keyed_tables.py).
+PROFILE_TABLE = 'config/gallery_model_quality.json'
+ENTRY_KEYED_TABLES = {
+    PROFILE_TABLE: {
+        'reader': 'tools/prepare_gallery.py',
+        'labels': frozenset({('tools/gallery_cache.py', '<top>')}),
+        'carried': {
+            ('tools/creature_library.py', '_unit'): frozenset({
+                ('tools/creature_library.py', 'bake_kf'), ('tools/creature_residents.py', 'bake_task'),
+                ('tools/creature_tables.py', 'library_unit')}),
+        },
+        'entry_args': frozenset({"normpath(app['mesh'])", 'normpath(mesh)'}),
+        # The file's SHA-256 when the keys that counted it whole were last written (the v0.0.72-dev7 run, 6d65849, the
+        # value its stage keys recorded), and the SHA-256 of each of its rows then (pass_cache.input_digest). A unit
+        # stored then is looked up with the table counted as that value (entry_tables 'recorded'); a creature model's
+        # inputs carry its row only when the row differs from that row (actor_units.profile_inputs), so a unit whose
+        # inputs carry none was made from the row it has now, whichever form stored it.
+        'recorded': '725d53a0965602f71afb8982b7967e5c7347e9a14245419694739b666c038673',
+        'recorded_rows': {
+            'r/ashvampire.nif': 'e917407a45a589444c97ca416aaa2d968f186b2d9a4f3cb9938f47970bf3f570',
+            'r/byagram.nif': 'f574deebb04ba0e631caf1b15269f741b306b624ff47216a0a4de8e371e5c2ef',
+            'r/cliffracer.nif': '11c7e1aa3d3183fd85c4b975098bde16966acb3aa95491698cb29774f938a891',
+            'r/dagothr.nif': '26335a5baaefb11ba899f2db65c5a6a0aaf83341ffc8a86a3681486aa2b75cf9',
+            'r/kwama queen.nif': '2424c505aac8c781b032e779bd61f57cd12acd6e95e0f14805c6ca23de1e25fb',
+            'r/lordvivec.nif': 'ac1819c17ef54253e806eebb8fef466b51a5ff821c77bda007b57bf4fb782797',
+        },
+    },
+}
+# The older forms of the unit and pass cache keys (pass_cache.previous_digests): on a miss each is worked out on this
+# checkout and looked up, and a hit is stored again under the current key. Each is the key options of one change of the
+# key rule, with the rules that held when its keys were written: form 1 (BUILD-PASS-KEY-OVERBROAD-36), the content-keyed
+# readers counted as code (BUILD-UNIT-KEYS-REACH-64), the entry-keyed tables counted whole (UNIT-KEY-WHOLE-FILE-63; every
+# key before it, the two above included). A unit found under one was made from the files its reach keyed then, each
+# exactly as it is now. The last form counts each entry-keyed table that a key leaves out as the value the keys last
+# counted it by (ENTRY_KEYED_TABLES 'recorded'): a unit found so was made from the code it has now and that table, which
+# no unit of its reach reads but for the rows its inputs carry (a creature model's inputs carry any row that changed
+# since, actor_units.profile_inputs), so one changed profile re-keys only the units whose own row changed, also before
+# any unit was stored under the current key. The list lives here, in a module that counts in no key, so adding a form
+# re-keys no stage.
+OLDER_UNIT_KEY_FORMS = ({'form': 1, 'entry_tables': False}, {'content_keyed': False, 'entry_tables': False},
+                        {'entry_tables': False}, {'entry_tables': 'recorded'})
+# What makes a module able to run a file or load code by name: a module holding any of them may run a script whose path
+# it names, so that naming is no label (entry_table_left).
+RUNNING_MODULES = frozenset({'subprocess', 'runpy', 'multiprocessing', 'concurrent', 'pty', 'code', 'ctypes'})
+RUNNING_NAMES = frozenset({'exec', 'eval', 'compile', '__import__'})
+RUNNING_ATTRIBUTES = frozenset({
+    'system', 'popen', 'Popen', 'startfile', 'execv', 'execve', 'execvp', 'execvpe', 'execl', 'execle', 'execlp',
+    'execlpe', 'spawnv', 'spawnve', 'spawnvp', 'spawnvpe', 'spawnl', 'spawnle', 'spawnlp', 'spawnlpe', 'posix_spawn',
+    'posix_spawnp', 'executable', 'import_module', 'spec_from_file_location', 'module_from_spec', 'exec_module',
+    'load_module', 'run_path', 'run_module', 'SourceFileLoader', 'reload'})
+# Names that look a function up at run time: a reader module holding any of them has readers no text shows.
+LOOKUP_NAMES = frozenset({'globals', 'vars', 'getattr', 'setattr', 'locals', 'exec', 'eval', 'compile', '__import__'})
+_ENTRY_TREES = {}
+
+
+def _entry_tree(raw):
+    """The parsed module text RAW (None when it does not parse), once per text."""
+    if raw not in _ENTRY_TREES:
+        try:
+            _ENTRY_TREES[raw] = ast.parse(raw)
+        except SyntaxError:
+            _ENTRY_TREES[raw] = None
+    return _ENTRY_TREES[raw]
+
+
+def _is_main_block(statement):
+    test = getattr(statement, 'test', None) if isinstance(statement, ast.If) else None
+    return (isinstance(test, ast.Compare) and isinstance(test.left, ast.Name) and test.left.id == '__name__'
+            and any(isinstance(c, ast.Constant) and c.value == '__main__' for c in test.comparators))
+
+
+def table_readers(raw, table):
+    """The names of the top-level functions and classes of the module text RAW that read TABLE (they name the file, or
+    use a name that does, transitively within the module), with '<main>' when its main block does; None when that
+    cannot be told from the text: it does not parse, it looks names up at run time (LOOKUP_NAMES), or its import-time
+    code reads the table (names it, or uses a reader: a decorator, a default value, a class body or a top statement)."""
+    tree = _entry_tree(raw)
+    if tree is None:
+        return None
+    if any(isinstance(node, ast.Name) and node.id in LOOKUP_NAMES for node in ast.walk(tree)):
+        return None
+    base = table.rsplit('/', 1)[-1]
+
+    def walk(nodes):
+        for node in nodes:
+            yield from ast.walk(node)
+
+    def names_table(nodes):
+        return any(isinstance(n, ast.Constant) and isinstance(n.value, str) and base in n.value for n in walk(nodes))
+
+    def used(nodes):
+        return {n.id for n in walk(nodes) if isinstance(n, ast.Name)} | \
+            {n.attr for n in walk(nodes) if isinstance(n, ast.Attribute)}
+    bodies, top, main = {}, [], []
+    for statement in tree.body:
+        if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            bodies[statement.name] = statement.body
+            arguments = statement.args
+            top += statement.decorator_list + arguments.defaults + [d for d in arguments.kw_defaults if d is not None]
+            top += [a.annotation for a in arguments.args + arguments.kwonlyargs + arguments.posonlyargs if a.annotation]
+            top += [statement.returns] if statement.returns else []
+        elif isinstance(statement, ast.ClassDef):
+            bodies[statement.name] = statement.body
+            top += statement.decorator_list + statement.bases + [k.value for k in statement.keywords]
+            top += [s for s in statement.body if not isinstance(s, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        elif _is_main_block(statement):
+            main.append(statement)
+        else:
+            top.append(statement)
+    reads = {name for name, body in bodies.items() if names_table(body)}
+    while True:
+        more = {name for name, body in bodies.items() if name not in reads and used(body) & reads}
+        if not more:
+            break
+        reads |= more
+    if names_table(top) or used(top) & reads:
+        return None
+    if names_table(main) or used(main) & reads:
+        reads.add('<main>')
+    return frozenset(reads)
+
+
+def runs_no_files(raw):
+    """True when the module text RAW holds nothing that starts a process or loads code by name (RUNNING_*): a script
+    path it names can then only be a label."""
+    tree = _entry_tree(raw)
+    if tree is None:
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id in RUNNING_NAMES:
+            return False
+        if isinstance(node, ast.Attribute) and node.attr in RUNNING_ATTRIBUTES:
+            return False
+        if isinstance(node, ast.Import) and any(a.name.split('.')[0] in RUNNING_MODULES for a in node.names):
+            return False
+        if isinstance(node, ast.ImportFrom) and ((node.module or '').split('.')[0] in RUNNING_MODULES
+                                                 or any(a.name in RUNNING_ATTRIBUTES | RUNNING_NAMES
+                                                        for a in node.names)):
+            return False
+    return True
+
+
+def reads_own_entry(raw, function, readers, shapes):
+    """True when the top-level function FUNCTION of the module text RAW uses the names READERS only as
+    READER().get(ARG), ARG written as one of SHAPES (the row of the model the unit bakes), and never rebinds them."""
+    tree = _entry_tree(raw)
+    node = next((s for s in (tree.body if tree is not None else ())
+                 if isinstance(s, (ast.FunctionDef, ast.AsyncFunctionDef)) and s.name == function), None)
+    if node is None:
+        return False
+    parents = {child: parent for parent in ast.walk(node) for child in ast.iter_child_nodes(parent)}
+    for sub in ast.walk(node):
+        if isinstance(sub, ast.Attribute) and sub.attr in readers:
+            return False
+        if isinstance(sub, ast.alias) and (sub.name in readers or (sub.asname or '') in readers) \
+                and (sub.asname or sub.name) != sub.name:
+            return False                            # a reader under another name, or another name as a reader's
+        if not (isinstance(sub, ast.Name) and sub.id in readers):
+            continue
+        call = parents.get(sub)
+        get = parents.get(call)
+        outer = parents.get(get)
+        if not (isinstance(sub.ctx, ast.Load) and isinstance(call, ast.Call) and call.func is sub and not call.args
+                and not call.keywords and isinstance(get, ast.Attribute) and get.value is call and get.attr == 'get'
+                and isinstance(outer, ast.Call) and outer.func is get and len(outer.args) == 1 and not outer.keywords
+                and ast.unparse(outer.args[0]) in shapes):
+            return False
+    return True
+
+
+# Row-keyed tables (BUILD-UNIT-KEYS-REACH-64, UNIT-KEY-WHOLE-FILE-63): the per-model face entries
+# (config/model-face-overrides.json), the seam ratchet's baseline (config/mesh-seam-baseline.json) and the per-body head
+# floors (config/model-head-floors.json), all read through tools/model_face_overrides.py. Its module-level path
+# constants made every key whose reach holds the module count the three files whole: one changed row re-keyed every
+# creature model, NPC appearance, resident, arena fighter, guard, player view part and town region unit and 18 stage
+# keys, while a bake reads only the rows of the model it bakes, and most of them none (a bake without model= and
+# body_key= reads no row). The tables now leave a key whose reach reads no row but those its unit's inputs carry,
+# decided from the code (row_flow): each row key is followed from the reader's row reads (a load of the table whose
+# result is looked up only by a key built from the function's own parameters) through every call that hands it on, a
+# parameter at a time (model, body_key, kind), *args/**kwargs forwarding and dict(locals()) included; a ** of a dict
+# whose keys the text shows (a display, dict(), a module constant assigned once and changed nowhere in the reach, a
+# local given keys only by keyword update(), setdefault() or a constant subscript) hands on exactly those keys, and a
+# * of a local tuple display its items; a call that leaves a row key out reads no row only where the callee reads it
+# behind a test of that key. Where a row key is computed, it must be one of the declared expressions of a declared
+# consumer of that unit cache (ROW_CARRIED), whose names that consumer never rebinds or changes, and whose unit inputs
+# carry those rows (row_inputs: only a row that differs from the row the keys last counted, 'recorded_rows', so the
+# units stored then are found). Anything the text does not show keeps the table whole: a row key computed
+# anywhere else, a reader handed on as a value (but to a function's parameter, followed there, or to
+# inspect.signature), a method or a nested function that would take a row key, a module of a reader imported by star,
+# by a computed name, used as a value, looked up through globals() or sys.modules, or named as a script, a table named
+# outside a message (print, raise), the reader reading a table at import or looking names up at run time, a worker
+# that takes the row key from its task. The asset pool key of npc_lod (ROW_KEY_ONLY) reads two tables whole only to key
+# its own pool: a pool hit needs the same whole tables, so it is the bake those inputs make. Explicit rules, tested
+# (tests/test_row_keyed_tables.py).
+FACE_TABLE = 'config/model-face-overrides.json'
+SEAM_TABLE = 'config/mesh-seam-baseline.json'
+FLOOR_TABLE = 'config/model-head-floors.json'
+ROW_TABLES = (FACE_TABLE, SEAM_TABLE, FLOOR_TABLE)
+ROW_TABLES_READER = 'tools/model_face_overrides.py'
+# Parameters that only select the kind of a row ('npc' or 'creature'): a constant string for them reads no fixed row.
+ROW_QUALIFIERS = frozenset({'kind'})
+ROW_KEY_BUILTINS = frozenset({'str', 'int', 'repr', 'format'})
+ROW_KEY_METHODS = frozenset({'strip', 'lower', 'casefold', 'replace'})
+# {unit cache worker (path, function): {consumer (path, function): the row-key expressions its inputs carry}}: the NPC
+# appearance and the resident bake read the rows of their own appearance (actor_units.npc_inputs,
+# prepare_area.resident_unit), a creature model those of its own mesh (actor_units.creature_inputs).
+ROW_CARRIED = {
+    ('tools/npc_library.py', 'bake_standing'): {
+        ('tools/npc_library.py', '_bake_standing'): frozenset({"appearance['id']", 'body_key(appearance)'})},
+    ('tools/prepare_area.py', 'build_resident'): {
+        ('tools/prepare_area.py', '_bake_resident'): frozenset({"appearance['id']", 'body_key(appearance)'})},
+    ('tools/creature_library.py', '_unit'): {
+        ('tools/creature_library.py', 'bake_kf'): frozenset({"normpath(app['mesh'])"})},
+}
+# {unit that reads a table whole only for a nested cache's own key: the only units that may use it}
+ROW_KEY_ONLY = {
+    ('tools/npc_lod.py', 'code_identity'): frozenset({('tools/npc_lod.py', '_pool')}),
+    ('tools/npc_lod.py', 'BAKE_DATA'): frozenset({('tools/npc_lod.py', 'code_identity')}),
+}
+# Units that name a reader module's file as a label, never run (each in a module that cannot start a process)
+ROW_LABELS = frozenset({('tools/gallery_cache.py', '<top>')})
+_ROW_PURE_PATH_CALLS = frozenset({'Path', 'resolve', 'absolute', 'joinpath', 'join', 'dirname', 'abspath', 'normpath'})
+_MISSING = object()
+_FORWARD = object()
+_FAILED = object()
+
+
+class _RowScope:
+    """The names of one function: parameters, defaults, local stores and single assignments, local imports."""
+
+    def __init__(self, function):
+        self.function = function
+        a = function.args
+        self.positional = [x.arg for x in a.posonlyargs + a.args]
+        self.kwonly = [x.arg for x in a.kwonlyargs]
+        self.named = set(self.positional) | set(self.kwonly)
+        self.vararg = a.vararg.arg if a.vararg else None
+        self.kwarg = a.kwarg.arg if a.kwarg else None
+        self.defaults = {}
+        positional = a.posonlyargs + a.args
+        for arg, default in zip(positional[len(positional) - len(a.defaults):], a.defaults):
+            self.defaults[arg.arg] = default
+        for arg, default in zip(a.kwonlyargs, a.kw_defaults):
+            if default is not None:
+                self.defaults[arg.arg] = default
+        self.stores, self.assigns, self.imports, self.globals = {}, {}, [], set()
+        own = set(id(x) for x in a.posonlyargs + a.args + a.kwonlyargs + [a.vararg, a.kwarg] if x is not None)
+        for node in ast.walk(function):
+            name = None
+            if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+                name = node.id
+            elif isinstance(node, ast.arg) and id(node) not in own:
+                name = node.arg
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node is not function:
+                name = node.name
+            elif isinstance(node, ast.ExceptHandler) and node.name:
+                name = node.name
+            elif isinstance(node, (ast.Import, ast.ImportFrom)):
+                self.imports.append(node)
+            elif isinstance(node, (ast.Global, ast.Nonlocal)):
+                self.globals |= set(node.names)
+            if name is not None:
+                self.stores[name] = self.stores.get(name, 0) + 1
+            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                self.assigns.setdefault(node.targets[0].id, []).append(node.value)
+
+    def position(self, name):
+        return self.positional.index(name) if name in self.positional else None
+
+    def single(self, name):
+        """The value of NAME's only assignment, or None."""
+        values = self.assigns.get(name) or []
+        return values[0] if len(values) == 1 and self.stores.get(name) == 1 and name not in self.named else None
+
+
+def _row_asserts(test, name):
+    """True when TEST is true only while NAME is truthy (NAME, NAME and ..., NAME is not None)."""
+    if isinstance(test, ast.Name):
+        return test.id == name
+    if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And):
+        return any(_row_asserts(value, name) for value in test.values)
+    return (isinstance(test, ast.Compare) and isinstance(test.left, ast.Name) and test.left.id == name
+            and len(test.ops) == 1 and isinstance(test.ops[0], ast.IsNot)
+            and isinstance(test.comparators[0], ast.Constant) and test.comparators[0].value is None)
+
+
+def _row_guard_exit(statement, name):
+    """True when STATEMENT is `if not NAME (or NAME is None): ... return/raise` with no else."""
+    if not isinstance(statement, ast.If) or statement.orelse or not statement.body \
+            or not isinstance(statement.body[-1], (ast.Return, ast.Raise)):
+        return False
+    test = statement.test
+    if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not) and isinstance(test.operand, ast.Name):
+        return test.operand.id == name
+    return (isinstance(test, ast.Compare) and isinstance(test.left, ast.Name) and test.left.id == name
+            and len(test.ops) == 1 and isinstance(test.ops[0], ast.Is)
+            and isinstance(test.comparators[0], ast.Constant) and test.comparators[0].value is None)
+
+
+def _row_guarded(function, site, name, parents):
+    """True when SITE (a node of FUNCTION) runs only while NAME is truthy."""
+    child, node = site, parents.get(site)
+    while node is not None and node is not function:
+        if isinstance(node, ast.If) and child in node.body and _row_asserts(node.test, name):
+            return True
+        if isinstance(node, ast.IfExp) and child is node.body and _row_asserts(node.test, name):
+            return True
+        if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And) and child in node.values \
+                and any(_row_asserts(v, name) for v in node.values[:node.values.index(child)]):
+            return True
+        child, node = node, parents.get(node)
+    if node is function:
+        for statement in function.body:
+            if statement is child:
+                break
+            if _row_guard_exit(statement, name):
+                return True
+    return False
+
+
+def _row_is_none(node):
+    return isinstance(node, ast.Constant) and node.value is None
+
+
+class _RowFlow:
+    """The row-flow check of the row-keyed tables (ROW_TABLES) for one reach: {table: the reason it stays, or None}.
+    Works on the module texts of the reach; see the comment above ROW_TABLES."""
+
+    def __init__(self, index, start, function, python, data, units):
+        self.index, self.start, self.function, self.data = index, start, function, set(data)
+        self.carried = ROW_CARRIED.get((start, function), {}) if function is not None else {}
+        self.fails = {}
+        self._trees, self._bindings, self._scopes, self._parents, self._constants = {}, {}, {}, {}, {}
+        self.defs = {}
+        self.walk_units = []
+        modules = sorted(set(python) | {path for path in data if path.endswith('.py')})
+        self.broken = None
+        for path in modules:
+            if not path.endswith('.py') or path not in index.files:
+                continue
+            tree = self.tree(path)
+            if tree is None:
+                self.broken = path
+                continue
+            whole = path in data or not units.get(path)
+            names = sorted(index._module_symbols(path)['units'] if whole else units[path])
+            for unit in names:
+                nodes, owner, scope_node = self._unit_ast(path, tree, unit)
+                self.walk_units.append((path, unit, nodes, owner, scope_node))
+            for statement in tree.body:
+                if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    self.defs[(path, statement.name)] = statement
+
+    # -- module texts and names
+    def tree(self, path):
+        if path not in self._trees:
+            self._trees[path] = _entry_tree(self.index._text(path)) if path in self.index.files else None
+        return self._trees[path]
+
+    @staticmethod
+    def _unit_ast(path, tree, unit):
+        """(nodes, owner (path, name) of a top-level function or None, the function node whose names apply)."""
+        top = [s for s in tree.body if not isinstance(s, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
+        if unit.startswith('<'):
+            return top, None, None
+        head, _, method = unit.partition('.')
+        for statement in tree.body:
+            if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and statement.name == head:
+                if method:
+                    found = [m for m in getattr(statement, 'body', ()) if getattr(m, 'name', None) == method]
+                    scope = found[0] if len(found) == 1 and isinstance(found[0], (ast.FunctionDef,
+                                                                                  ast.AsyncFunctionDef)) else None
+                    return found or [statement], None, scope
+                if isinstance(statement, ast.ClassDef):
+                    return [statement], None, None
+                return [statement], (path, head), statement
+        assigned = [s for s in top if any(isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store) and n.id == head
+                                          for n in ast.walk(s))]
+        return assigned or top, None, None
+
+    def parents(self, root):
+        key = id(root)
+        if key not in self._parents:
+            found = {}
+            for parent in ast.walk(root):
+                for child in ast.iter_child_nodes(parent):
+                    found[child] = parent
+            self._parents[key] = (root, found)
+        return self._parents[key][1]
+
+    def scope(self, node):
+        if node is None:
+            return None
+        if id(node) not in self._scopes:
+            self._scopes[id(node)] = (node, _RowScope(node))
+        return self._scopes[id(node)][1]
+
+    def _import_bindings(self, node, path):
+        out = []
+        folder = path.rsplit('/', 1)[0] if '/' in path else ''
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.asname:
+                    out.append((alias.asname, ('module', alias.name, None)))
+                else:
+                    out.append((alias.name.split('.')[0], ('module', alias.name.split('.')[0], None)))
+            return out
+        base = None
+        if node.level:
+            base = folder
+            for _ in range(node.level - 1):
+                base = base.rsplit('/', 1)[0] if '/' in base else ''
+        module = node.module or ''
+        for alias in node.names:
+            if alias.name == '*':
+                out.append(('*', ('star', module, base)))
+                continue
+            sub = '%s.%s' % (module, alias.name) if module else alias.name
+            if self.index._exact_module(sub, base):
+                out.append((alias.asname or alias.name, ('module', sub, base)))
+            else:
+                files = self.index._exact_module(module, base) if module else []
+                out.append((alias.asname or alias.name, ('func', frozenset((f, alias.name) for f in files))))
+        return out
+
+    def bindings(self, path):
+        """{name: [binding]} of the module-level names of PATH: ('def', target), ('func', targets),
+        ('module', name, base), ('star', name, base), ('other',)."""
+        if path not in self._bindings:
+            out = {}
+            tree = self.tree(path)
+            pending = list(tree.body) if tree is not None else []
+            while pending:
+                statement = pending.pop()
+                if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    out.setdefault(statement.name, []).append(('def', (path, statement.name)))
+                elif isinstance(statement, ast.ClassDef):
+                    out.setdefault(statement.name, []).append(('other', (path, statement.name)))
+                elif isinstance(statement, (ast.Import, ast.ImportFrom)):
+                    for name, binding in self._import_bindings(statement, path):
+                        out.setdefault(name, []).append(binding)
+                else:
+                    for node in ast.walk(statement):
+                        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+                            out.setdefault(node.id, []).append(('other', (path, node.id)))
+                    for field in ('body', 'orelse', 'finalbody', 'handlers'):
+                        pending += [s for s in getattr(statement, field, None) or () if isinstance(s, ast.stmt)]
+                        if field == 'handlers':
+                            for handler in getattr(statement, 'handlers', None) or ():
+                                pending += list(handler.body)
+            self._bindings[path] = out
+        return self._bindings[path]
+
+    def canonical(self, path, name, depth=0):
+        """The top-level functions the module-level NAME of PATH is (following re-exports)."""
+        if depth > 8 or path not in self.index.files:
+            return set()
+        out = set()
+        for binding in self.bindings(path).get(name) or ():
+            if binding[0] == 'def':
+                out.add(binding[1])
+            elif binding[0] == 'func':
+                for file, inner in binding[1]:
+                    out |= self.canonical(file, inner, depth + 1)
+            elif binding[0] == 'other' and (binding[1] in self.pathconsts or binding[1] in ROW_KEY_ONLY):
+                out.add(binding[1])
+        return out
+
+    def resolve_name(self, name, path, scope):
+        """[binding] NAME refers to in a unit of PATH with SCOPE (None: module level)."""
+        if scope is not None and name not in scope.globals:
+            if scope.stores.get(name):
+                return [('local',)]
+            local = [b for n, b in (x for node in scope.imports for x in self._import_bindings(node, path)) if n == name]
+            if local:
+                return local
+            if name in scope.named or name in (scope.vararg, scope.kwarg):
+                return [('local',)]
+        return self.bindings(path).get(name) or []
+
+    def targets(self, bindings):
+        out, modules = set(), []
+        for binding in bindings:
+            if binding[0] == 'def':
+                out.add(binding[1])
+            elif binding[0] == 'func':
+                for file, inner in binding[1]:
+                    out |= self.canonical(file, inner)
+            elif binding[0] == 'module':
+                modules.append(binding)
+            elif binding[0] == 'other' and (binding[1] in self.pathconsts or binding[1] in ROW_KEY_ONLY):
+                out.add(binding[1])
+        return out, modules
+
+    def resolve_attribute(self, node, path, scope):
+        """The targets of a module attribute chain (np.x, G.bake, a.b.f), or (set(), [])."""
+        chain, value = [], node
+        while isinstance(value, ast.Attribute):
+            chain.append(value.attr)
+            value = value.value
+        if not isinstance(value, ast.Name):
+            return set(), []
+        _, modules = self.targets(self.resolve_name(value.id, path, scope))
+        chain.reverse()
+        out, found = set(), []
+        for _, module, base in modules:
+            for index, attr in enumerate(chain):
+                sub = '%s.%s' % (module, attr)
+                if self.index._exact_module(sub, base):
+                    module = sub
+                    if index == len(chain) - 1:
+                        found.append(('module', sub, base))
+                    continue
+                if index == len(chain) - 1:
+                    for file in self.index._exact_module(module, base):
+                        out |= self.canonical(file, attr) | ({(file, attr)} if (file, attr) in self.pathconsts else set())
+                break
+        return out, found
+
+    # -- the reader module
+    def read_reader(self):
+        """Loaders {(reader, function): tables}, path constants {(reader, name): table}; failures of the reader."""
+        reader = ROW_TABLES_READER
+        self.loaders, self.pathconsts = {}, {}
+        tree = self.tree(reader)
+        if tree is None:
+            return self.fail_all('the reader module does not parse')
+        if any(isinstance(node, ast.Name) and node.id in LOOKUP_NAMES for node in ast.walk(tree)):
+            return self.fail_all('the reader module looks names up at run time')
+        docs = _docstring_ids(tree)
+        bases = {table.rsplit('/', 1)[-1]: table for table in ROW_TABLES}
+
+        def named(nodes):
+            return {bases[b] for n in nodes for c in ast.walk(n) if isinstance(c, ast.Constant)
+                    and isinstance(c.value, str) and id(c) not in docs for b in bases if b in c.value}
+        for statement in tree.body:
+            if isinstance(statement, ast.Assign) and named([statement.value]):
+                tables = named([statement.value])
+                pure = all(isinstance(c.func, ast.Name) and c.func.id in _ROW_PURE_PATH_CALLS
+                           or isinstance(c.func, ast.Attribute) and c.func.attr in _ROW_PURE_PATH_CALLS
+                           for c in ast.walk(statement.value) if isinstance(c, ast.Call))
+                if len(statement.targets) != 1 or not isinstance(statement.targets[0], ast.Name) or not pure \
+                        or len(tables) != 1:
+                    for table in tables:
+                        self.fail(table, 'the reader module reads the table at import')
+                    continue
+                self.pathconsts[(reader, statement.targets[0].id)] = next(iter(tables))
+        consts = {name: table for (_, name), table in self.pathconsts.items()}
+        for statement in tree.body:
+            if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                tables = named(statement.body) | {consts[n.id] for n in ast.walk(statement)
+                                                  if isinstance(n, ast.Name) and n.id in consts}
+                if tables:
+                    self.loaders[(reader, statement.name)] = frozenset(tables)
+                    head = statement.decorator_list + statement.args.defaults + \
+                        [d for d in statement.args.kw_defaults if d is not None]
+                    for table in named(head) | {consts[n.id] for x in head for n in ast.walk(x)
+                                                if isinstance(n, ast.Name) and n.id in consts}:
+                        self.fail(table, 'the reader module reads the table at import')
+            elif not (isinstance(statement, ast.Assign) and len(statement.targets) == 1
+                      and isinstance(statement.targets[0], ast.Name)
+                      and (reader, statement.targets[0].id) in self.pathconsts):
+                for table in named([statement]) | {consts[n.id] for n in ast.walk(statement)
+                                                   if isinstance(n, ast.Name) and n.id in consts}:
+                    self.fail(table, 'the reader module reads the table at import')
+        loaders = {name for (_, name) in self.loaders}
+        for statement in tree.body:
+            if not isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)) and not (
+                    isinstance(statement, ast.Assign) and len(statement.targets) == 1
+                    and isinstance(statement.targets[0], ast.Name)
+                    and (reader, statement.targets[0].id) in self.pathconsts):
+                if any(isinstance(n, ast.Name) and n.id in loaders for n in ast.walk(statement)):
+                    self.fail_all('the reader module calls a reader at import')
+
+    # -- failures and rows
+    def fail(self, table, reason):
+        self.fails.setdefault(table, reason)
+
+    def fail_all(self, reason, tables=ROW_TABLES):
+        for table in tables:
+            self.fail(table, reason)
+
+    def tables_of(self, target):
+        if target in self.loaders:
+            return set(self.loaders[target])
+        if target in self.pathconsts:
+            return {self.pathconsts[target]}
+        if target in ROW_KEY_ONLY:
+            return set(ROW_TABLES)
+        return {t for info in (self.rows.get(target) or {}).values() for t in info['tables']}
+
+    def gated(self, target):
+        return target in self.loaders or target in self.pathconsts or target in ROW_KEY_ONLY or bool(
+            self.rows.get(target))
+
+    def add_row(self, owner, param, info):
+        rows = self.new_rows.setdefault(owner, {})
+        old = rows.get(param)
+        if old is None:
+            rows[param] = dict(info, tables=frozenset(info['tables']))
+            return
+        rows[param] = dict(old, tables=old['tables'] | frozenset(info['tables']),
+                           guarded=old['guarded'] and info['guarded'], qualifier=old['qualifier'] and info['qualifier'],
+                           redirect=old['redirect'] or info['redirect'])
+
+    def own_info(self, scope, param, tables, guarded, redirect=False):
+        return {'tables': frozenset(tables), 'guarded': guarded, 'qualifier': param in ROW_QUALIFIERS,
+                'redirect': redirect, 'position': scope.position(param),
+                'default': scope.defaults.get(param, _MISSING)}
+
+    # -- the walk
+    def check(self):
+        self.read_reader()
+        if self.broken:
+            self.fail_all('%s does not parse' % self.broken)
+        self.rows, self.aliases = {}, {}
+        for _ in range(40):
+            self.new_rows, self.new_aliases, self.round_fails = {}, {}, {}
+            self.round_files = self.gated_files()
+            saved, self.fails = self.fails, {}
+            for unit in self.walk_units:
+                self.walk(*unit)
+            self.round_fails, self.fails = self.fails, saved
+            if self.new_rows == self.rows and self.new_aliases == self.aliases:
+                break
+            self.rows, self.aliases = self.new_rows, self.new_aliases
+        else:
+            self.fail_all('the row keys of the reach do not settle')
+        for table, reason in self.round_fails.items():
+            self.fail(table, reason)
+        if self.function is not None:
+            for table in self.tables_of((self.start, self.function)):
+                self.fail(table, '%s %s takes a row key from its task' % (self.start, self.function))
+        self.check_names()
+        return {table: self.fails.get(table) for table in ROW_TABLES}
+
+    def walk(self, path, unit, nodes, owner, scope_node):
+        if (path, unit) in ROW_KEY_ONLY:
+            return
+        if path == ROW_TABLES_READER and owner in self.loaders:
+            return
+        scope = self.scope(scope_node)
+        where = '%s %s' % (path, unit)
+        for root in nodes:
+            parents = self.parents(root)
+            for node in ast.walk(root):
+                if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+                    if owner is not None and (owner, node.id) in self.aliases:
+                        targets, modules = set(self.aliases[(owner, node.id)]), []
+                    else:
+                        targets, modules = self.targets(self.resolve_name(node.id, path, scope))
+                elif isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load):
+                    targets, modules = self.resolve_attribute(node, path, scope)
+                else:
+                    continue
+                parent = parents.get(node)
+                if modules and not (isinstance(parent, ast.Attribute) and parent.value is node):
+                    for _, module, base in modules:
+                        if set(self.index._exact_module(module, base)) & self.round_files:
+                            self.fail_all(where + ' uses a module of a row reader as a value')
+                gated = sorted(t for t in targets if self.gated(t))
+                if not gated:
+                    continue
+                for target in gated:
+                    if target in ROW_KEY_ONLY:
+                        if (path, unit) not in ROW_KEY_ONLY[target]:
+                            self.fail_all(where + ' uses %s %s' % target)
+                        continue
+                    if isinstance(parent, ast.Call) and parent.func is node:
+                        self.call(target, parent, path, scope, scope_node, owner, parents, where)
+                    elif isinstance(parent, ast.Call) and (node in parent.args or any(
+                            k.value is node for k in parent.keywords)):
+                        self.passed(target, node, parent, path, scope, where)
+                    else:
+                        self.fail_all(where + ' uses %s %s as a value' % target, self.tables_of(target))
+
+    def gated_files(self):
+        found = {ROW_TABLES_READER}
+        for group in (self.loaders, self.pathconsts, self.rows, ROW_KEY_ONLY):
+            found |= {path for path, _ in group}
+        return found
+
+    def passed(self, target, node, call, path, scope, where):
+        function = call.func
+        if (isinstance(function, ast.Name) and function.id == 'signature') or (
+                isinstance(function, ast.Attribute) and function.attr == 'signature'):
+            return
+        tables = self.tables_of(target)
+        if isinstance(function, ast.Name):
+            callees, _ = self.targets(self.resolve_name(function.id, path, scope))
+        elif isinstance(function, ast.Attribute):
+            callees, _ = self.resolve_attribute(function, path, scope)
+        else:
+            callees = set()
+        callees = {c for c in callees if c in self.defs}
+        if len(callees) != 1 or any(isinstance(a, ast.Starred) for a in call.args) or target in self.pathconsts:
+            return self.fail_all(where + ' hands %s %s on as a value' % target, tables)
+        callee = next(iter(callees))
+        inner = self.scope(self.defs[callee])
+        if node in call.args:
+            index = call.args.index(node)
+            param = inner.positional[index] if index < len(inner.positional) else None
+        else:
+            param = next(k.arg for k in call.keywords if k.value is node)
+            param = param if param in inner.named else None
+        if param is None or inner.stores.get(param):
+            return self.fail_all(where + ' hands %s %s on as a value' % target, tables)
+        self.new_aliases.setdefault((callee, param), set()).add(target)
+
+    def call(self, target, call, path, scope, function, owner, parents, where):
+        if target in self.pathconsts:
+            return self.fail(self.pathconsts[target], where + ' opens the table by its path')
+        if target in self.loaders:
+            return self.loader_call(target, call, scope, function, owner, parents, where)
+        self.bind(target, call, path, scope, function, owner, parents, where)
+
+    def key_params(self, expression, scope, seen=()):
+        """The parameters of SCOPE a row key EXPRESSION is built from (through locals assigned once), or None when it
+        holds anything else."""
+        out = set()
+        for node in ast.walk(expression):
+            if isinstance(node, ast.Name):
+                if node.id in ROW_KEY_BUILTINS and not scope.stores.get(node.id) and node.id not in scope.named:
+                    continue
+                if node.id in scope.named and not scope.stores.get(node.id):
+                    out.add(node.id)
+                    continue
+                value = scope.single(node.id)
+                if value is None or node.id in seen:
+                    return None
+                inner = self.key_params(value, scope, seen + (node.id,))
+                if inner is None:
+                    return None
+                out |= inner
+            elif isinstance(node, ast.Call):
+                if not ((isinstance(node.func, ast.Name) and node.func.id in ROW_KEY_BUILTINS)
+                        or (isinstance(node.func, ast.Attribute) and node.func.attr in ROW_KEY_METHODS)):
+                    return None
+            elif isinstance(node, ast.Attribute):
+                if node.attr not in ROW_KEY_METHODS:
+                    return None
+            elif not isinstance(node, (ast.Constant, ast.Tuple, ast.BinOp, ast.BoolOp, ast.JoinedStr,
+                                       ast.FormattedValue, ast.expr_context, ast.operator, ast.boolop)):
+                return None
+        return out
+
+    def loader_call(self, target, call, scope, function, owner, parents, where):
+        tables = self.loaders[target]
+        if owner is None or scope is None:
+            return self.fail_all(where + ' reads a table whole', tables)
+        redirect = None
+        if call.keywords or len(call.args) > 1:
+            return self.fail_all(where + ' reads a table whole', tables)
+        if call.args:
+            arg = call.args[0]
+            if not (isinstance(arg, ast.Name) and arg.id in scope.named and not scope.stores.get(arg.id)
+                    and _row_is_none(scope.defaults.get(arg.id))):
+                return self.fail_all(where + ' reads a table whole', tables)
+            redirect = arg.id
+        sites = []
+        parent = parents.get(call)
+        if isinstance(parent, ast.Attribute) and parent.value is call and parent.attr == 'get':
+            outer = parents.get(parent)
+            if not (isinstance(outer, ast.Call) and outer.func is parent and len(outer.args) == 1
+                    and not outer.keywords):
+                return self.fail_all(where + ' reads a table whole', tables)
+            sites.append((outer, outer.args[0]))
+        elif isinstance(parent, ast.Assign) and parent.value is call and len(parent.targets) == 1 \
+                and isinstance(parent.targets[0], ast.Name):
+            name = parent.targets[0].id
+            if scope.stores.get(name) != 1 or (name in scope.named and not _row_is_none(scope.defaults.get(name))):
+                return self.fail_all(where + ' reads a table whole', tables)
+            for node in ast.walk(function):
+                if not (isinstance(node, ast.Name) and node.id == name and isinstance(node.ctx, ast.Load)):
+                    continue
+                up = parents.get(node)
+                if isinstance(up, ast.Compare) and up.left is node and len(up.ops) == 1 \
+                        and isinstance(up.ops[0], (ast.Is, ast.IsNot)) and _row_is_none(up.comparators[0]):
+                    continue
+                outer = parents.get(up)
+                if isinstance(up, ast.Attribute) and up.attr == 'get' and isinstance(outer, ast.Call) \
+                        and outer.func is up and len(outer.args) == 1 and not outer.keywords:
+                    sites.append((outer, outer.args[0]))
+                    continue
+                return self.fail_all(where + ' reads a table whole', tables)
+            if name in scope.named:
+                self.add_row(owner, name, self.own_info(scope, name, tables, True, redirect=True))
+        else:
+            return self.fail_all(where + ' reads a table whole', tables)
+        if redirect:
+            self.add_row(owner, redirect, self.own_info(scope, redirect, tables, True, redirect=True))
+        for site, key in sites:
+            params = self.key_params(key, scope)
+            if not params or params <= ROW_QUALIFIERS:
+                self.fail_all(where + ' reads a row whose key is not one of its parameters', tables)
+                continue
+            for param in params:
+                self.add_row(owner, param, self.own_info(scope, param, tables,
+                                                         _row_guarded(function, site, param, parents)))
+
+    def kwargs_touched(self, function, name, params):
+        """True when FUNCTION changes or hands on its **NAME other than by spreading it into calls."""
+        parents = self.parents(function)
+        for node in ast.walk(function):
+            if not (isinstance(node, ast.Name) and node.id == name):
+                continue
+            if not isinstance(node.ctx, ast.Load):
+                return True
+            up = parents.get(node)
+            if isinstance(up, ast.keyword) and up.arg is None:
+                continue
+            if isinstance(up, ast.Attribute) and up.attr in ('get', 'items', 'keys', 'values', 'copy') \
+                    and isinstance(parents.get(up), ast.Call):
+                continue
+            if isinstance(up, ast.Attribute) and up.attr in ('pop', 'setdefault') \
+                    and isinstance(parents.get(up), ast.Call) and parents[up].func is up and parents[up].args \
+                    and isinstance(parents[up].args[0], ast.Constant) and isinstance(parents[up].args[0].value, str) \
+                    and parents[up].args[0].value not in params:
+                continue
+            if isinstance(up, ast.Subscript) and up.value is node:
+                if isinstance(up.ctx, ast.Load):
+                    continue
+                key = up.slice
+                if isinstance(key, ast.Constant) and isinstance(key.value, str) and key.value not in params:
+                    continue
+            return True
+        return False
+
+    def local_changes(self, name, scope, path, depth=0):
+        """([the values NAME is assigned], {keys it gains later}) for a local name of SCOPE's function that is only
+        assigned (whole or from the same place of a tuple), read, copied, spread, or given keys by update() with
+        keywords or a dict, setdefault() or a subscript store with a constant key; None when it is a parameter, used in
+        a nested function, handed on or changed any other way."""
+        function = scope.function
+        if name in scope.named or name in (scope.vararg, scope.kwarg) or name in scope.globals:
+            return None
+        parents = self.parents(function)
+        values, added = [], set()
+        for node in ast.walk(function):
+            if node is not function and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda,
+                                                           ast.ClassDef)):
+                if any(isinstance(n, ast.Name) and n.id == name for n in ast.walk(node)):
+                    return None
+                continue
+            if not (isinstance(node, ast.Name) and node.id == name):
+                continue
+            up = parents.get(node)
+            if isinstance(node.ctx, ast.Store):
+                if isinstance(up, ast.Assign) and any(t is node for t in up.targets):
+                    values.append(up.value)
+                    continue
+                assign = parents.get(up)
+                if isinstance(up, ast.Tuple) and isinstance(assign, ast.Assign) and any(t is up for t in assign.targets) \
+                        and isinstance(assign.value, ast.Tuple) and len(assign.value.elts) == len(up.elts) \
+                        and not any(isinstance(e, ast.Starred) for e in up.elts + assign.value.elts):
+                    values.append(assign.value.elts[[i for i, e in enumerate(up.elts) if e is node][0]])
+                    continue
+                return None
+            if not isinstance(node.ctx, ast.Load):
+                return None
+            call = parents.get(up)
+            if isinstance(up, ast.keyword) and up.arg is None:
+                continue
+            if isinstance(up, ast.Attribute) and isinstance(call, ast.Call) and call.func is up:
+                if up.attr in ('get', 'items', 'keys', 'values', 'copy', 'pop'):
+                    continue
+                if up.attr == 'setdefault' and call.args and isinstance(call.args[0], ast.Constant) \
+                        and isinstance(call.args[0].value, str):
+                    added.add(call.args[0].value)
+                    continue
+                if up.attr == 'update' and len(call.args) <= 1 and all(k.arg is not None for k in call.keywords):
+                    keys = self.known_keys(call.args[0], scope, path, depth + 1) if call.args else set()
+                    if keys is None:
+                        return None
+                    added |= keys | {k.arg for k in call.keywords}
+                    continue
+                return None
+            if isinstance(up, ast.Subscript) and up.value is node:
+                if isinstance(up.ctx, ast.Load):
+                    continue
+                if isinstance(up.slice, ast.Constant) and isinstance(up.slice.value, str):
+                    added.add(up.slice.value)
+                    continue
+                return None
+            if isinstance(up, ast.Call) and isinstance(up.func, ast.Name) and up.func.id in (
+                    'dict', 'len', 'sorted', 'list', 'tuple', 'set', 'bool') and any(a is node for a in up.args):
+                continue
+            if isinstance(up, (ast.If, ast.IfExp, ast.While)) and up.test is node or isinstance(
+                    up, (ast.BoolOp, ast.UnaryOp, ast.Compare)):
+                continue
+            return None
+        return values, added
+
+    def module_value(self, expression, path, scope, depth=0):
+        """(file, value) of the module constant EXPRESSION names (NAME or module.NAME) when that file assigns it once at
+        its top level and no module of the reach changes it; None otherwise."""
+        if isinstance(expression, ast.Name):
+            bindings = self.resolve_name(expression.id, path, scope)
+            places = set()
+            for binding in bindings:
+                if binding[0] == 'other':
+                    places.add(binding[1])
+                elif binding[0] == 'func':
+                    places |= set(binding[1])
+                else:
+                    return None
+        elif isinstance(expression, ast.Attribute) and isinstance(expression.value, ast.Name):
+            _, modules = self.targets(self.resolve_name(expression.value.id, path, scope))
+            places = {(f, expression.attr) for _, module, base in modules
+                      for f in self.index._exact_module(module, base)}
+        else:
+            return None
+        if len(places) != 1:
+            return None
+        file, name = next(iter(places))
+        return self.module_constant(file, name, depth)
+
+    def module_constant(self, file, name, depth=0):
+        key = (file, name)
+        if key in self._constants:
+            return self._constants[key]
+        self._constants[key] = None
+        tree = self.tree(file)
+        if tree is None or depth > 6:
+            return None
+        bindings = self.bindings(file).get(name) or []
+        if len(bindings) == 1 and bindings[0][0] == 'func' and len(bindings[0][1]) == 1:
+            found = self.module_constant(*next(iter(bindings[0][1])), depth=depth + 1)
+            self._constants[key] = found
+            return found
+        assigns = [s for s in tree.body if isinstance(s, ast.Assign) and len(s.targets) == 1
+                   and isinstance(s.targets[0], ast.Name) and s.targets[0].id == name]
+        stores = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == name
+                  and not isinstance(n.ctx, ast.Load)]
+        if len(assigns) != 1 or len(stores) != 1 or len(bindings) != 1:
+            return None
+        changing = ('update', 'setdefault', 'pop', 'popitem', 'clear', 'append', 'extend', 'insert', 'remove')
+        for path in {file} | {unit[0] for unit in self.walk_units}:
+            other = self.tree(path)
+            if other is None:
+                continue
+            parents = self.parents(other)
+            for node in ast.walk(other):
+                if not ((isinstance(node, ast.Name) and node.id == name and path == file)
+                        or (isinstance(node, ast.Attribute) and node.attr == name)):
+                    continue
+                up = parents.get(node)
+                if (isinstance(up, ast.Subscript) and up.value is node and not isinstance(up.ctx, ast.Load)) or (
+                        isinstance(up, ast.Attribute) and up.value is node and up.attr in changing) or (
+                        isinstance(up, ast.AugAssign)) or (
+                        isinstance(node, ast.Attribute) and not isinstance(node.ctx, ast.Load)):
+                    return None
+        self._constants[key] = (file, assigns[0].value)
+        return self._constants[key]
+
+    def known_keys(self, expression, scope, path, depth=0):
+        """The keys of the dict EXPRESSION builds, or None when they cannot be told."""
+        if depth > 6:
+            return None
+        if isinstance(expression, ast.Dict):
+            if all(isinstance(k, ast.Constant) and isinstance(k.value, str) for k in expression.keys):
+                return {k.value for k in expression.keys}
+            return None
+        if isinstance(expression, ast.IfExp):
+            left = self.known_keys(expression.body, scope, path, depth + 1)
+            right = self.known_keys(expression.orelse, scope, path, depth + 1)
+            return None if left is None or right is None else left | right
+        if isinstance(expression, ast.Name) and scope is not None and (
+                scope.stores.get(expression.id) or expression.id in scope.named
+                or expression.id in (scope.vararg, scope.kwarg)):
+            changes = self.local_changes(expression.id, scope, path, depth + 1)
+            if changes is None:
+                return None
+            values, added = changes
+            found = set(added)
+            for value in values:
+                keys = self.known_keys(value, scope, path, depth + 1)
+                if keys is None:
+                    return None
+                found |= keys
+            return found
+        if isinstance(expression, (ast.Name, ast.Attribute)):
+            constant = self.module_value(expression, path, scope)
+            return None if constant is None else self.known_keys(constant[1], None, constant[0], depth + 1)
+        if isinstance(expression, ast.Call) and isinstance(expression.func, ast.Name):
+            if expression.func.id == 'dict' and len(expression.args) <= 1 and \
+                    all(k.arg is not None for k in expression.keywords):
+                inner = self.known_keys(expression.args[0], scope, path, depth + 1) if expression.args else set()
+                return None if inner is None else inner | {k.arg for k in expression.keywords}
+            callees, _ = self.targets(self.resolve_name(expression.func.id, path, scope))
+            callees = {c for c in callees if c in self.defs}
+            if len(callees) != 1:
+                return None
+            node = self.defs[next(iter(callees))]
+            inner_scope = self.scope(node)
+            found = set()
+            for sub in ast.walk(node):
+                if isinstance(sub, (ast.Lambda,)) or (isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef))
+                                                      and sub is not node):
+                    return None
+                if isinstance(sub, ast.Return):
+                    keys = self.known_keys(sub.value, inner_scope, next(iter(callees))[0], depth + 1) \
+                        if sub.value is not None else None
+                    if keys is None:
+                        return None
+                    found |= keys
+            return found
+        return None
+
+    def spread_value(self, spread, param, scope, function, path, params):
+        """What the ** SPREAD of a call gives for PARAM: _MISSING, _FORWARD (the caller's own **kwargs), a node, or
+        _FAILED."""
+        if isinstance(spread, ast.Name) and scope is not None and spread.id == scope.kwarg:
+            if self.kwargs_touched(function, spread.id, params):
+                return _FAILED
+            return _MISSING if param in scope.named else _FORWARD
+        if isinstance(spread, ast.Call) and isinstance(spread.func, ast.Name) and spread.func.id == 'dict' \
+                and scope is not None and len(spread.args) == 1 and isinstance(spread.args[0], ast.Name) \
+                and all(k.arg is not None for k in spread.keywords):
+            changes = self.local_changes(spread.args[0].id, scope, path)
+            base = changes[0][0] if changes is not None and len(changes[0]) == 1 and not changes[1] else None
+            if isinstance(base, ast.Call) and isinstance(base.func, ast.Name) and base.func.id == 'dict' \
+                    and len(base.args) == 1 and not base.keywords and isinstance(base.args[0], ast.Call) \
+                    and isinstance(base.args[0].func, ast.Name) and base.args[0].func.id == 'locals' \
+                    and not base.args[0].args:
+                given = {k.arg: k.value for k in spread.keywords}
+                if param in given:
+                    return given[param]
+                if param in scope.named and not scope.stores.get(param):
+                    return ast.Name(id=param, ctx=ast.Load())
+                return _MISSING if not scope.stores.get(param) else _FAILED
+        keys = self.known_keys(spread, scope, path)
+        if keys is None:
+            return _FAILED
+        if param not in keys:
+            return _MISSING
+        if isinstance(spread, ast.Dict):
+            return next(v for k, v in zip(spread.keys, spread.values) if k.value == param)
+        return _FAILED
+
+    @staticmethod
+    def kept(expression, scope):
+        """True when no name EXPRESSION uses is rebound or changed in SCOPE's function (a parameter never assigned, a
+        local assigned once, neither given an item or attribute): a carried row key is the one the unit's task holds."""
+        names = {n.id for n in ast.walk(expression) if isinstance(n, ast.Name)}
+        for name in names:
+            if scope.stores.get(name, 0) > (0 if name in scope.named else 1) or name in scope.globals:
+                return False
+        for node in ast.walk(scope.function):
+            target = node.value if isinstance(node, (ast.Subscript, ast.Attribute)) and not isinstance(
+                node.ctx, ast.Load) else None
+            if isinstance(target, ast.Name) and target.id in names:
+                return False
+        return True
+
+    @staticmethod
+    def starred_args(args, scope):
+        """ARGS with every *NAME of a local tuple assigned once (a tuple display) put in its place, or None."""
+        out = []
+        for arg in args:
+            if not isinstance(arg, ast.Starred):
+                out.append(arg)
+                continue
+            value = scope.single(arg.value.id) if scope is not None and isinstance(arg.value, ast.Name) else None
+            if not isinstance(value, ast.Tuple) or any(isinstance(e, ast.Starred) for e in value.elts):
+                return None
+            out += value.elts
+        return out
+
+    def bind(self, target, call, path, scope, function, owner, parents, where):
+        rows = self.rows.get(target) or {}
+        if not rows:
+            return
+        tables = self.tables_of(target)
+        name = '%s %s' % target
+        args = call.args
+        if any(isinstance(a, ast.Starred) for a in call.args):
+            spreads = [k for k in call.keywords if k.arg is None]
+            forwards = owner is not None and len(call.args) == 1 and isinstance(call.args[0].value, ast.Name) \
+                and call.args[0].value.id == scope.vararg and not scope.positional \
+                and not scope.stores.get(scope.vararg) and len(call.keywords) == 1 and len(spreads) == 1 \
+                and isinstance(spreads[0].value, ast.Name) and spreads[0].value.id == scope.kwarg \
+                and not self.kwargs_touched(function, scope.kwarg, rows)
+            if forwards:
+                # G(*args, **kwargs) inside F(*args, ..., **kwargs): F takes G's row parameters at the same places
+                for param, info in rows.items():
+                    if param in scope.named:
+                        self.fail_all(where + ' takes %s of %s itself' % (param, name), info['tables'])
+                        continue
+                    self.add_row(owner, param, dict(info))
+                return
+            args = self.starred_args(call.args, scope)
+            if args is None:
+                if any(info['position'] is not None for info in rows.values()):
+                    return self.fail_all(where + ' spreads arguments into %s' % name, tables)
+                args = []           # no row parameter takes a place: positional arguments never reach them
+        explicit = {k.arg: k.value for k in call.keywords if k.arg is not None}
+        spreads = [k.value for k in call.keywords if k.arg is None]
+        for param, info in rows.items():
+            if param in explicit:
+                arg = explicit[param]
+            elif info['position'] is not None and info['position'] < len(args):
+                arg = args[info['position']]
+            else:
+                arg = _MISSING
+                for spread in spreads:
+                    got = self.spread_value(spread, param, scope, function, path, rows)
+                    if got is _FAILED:
+                        arg = _FAILED
+                        break
+                    if got is not _MISSING:
+                        arg = _FAILED if arg is not _MISSING else got
+                if arg is _FAILED:
+                    self.fail_all(where + ' spreads arguments into %s' % name, info['tables'])
+                    continue
+            self.take(owner, scope, function, name, param, info, arg, call, parents, where)
+
+    def take(self, owner, scope, function, name, param, info, arg, call, parents, where):
+        tables = info['tables']
+        if info['redirect']:
+            if arg is not _MISSING and not _row_is_none(arg):
+                self.fail_all(where + ' hands %s its own %s' % (name, param), tables)
+            return
+        if arg is _FORWARD:
+            if owner is None:
+                return self.fail_all(where + ' hands its **keywords on to %s' % name, tables)
+            return self.add_row(owner, param, dict(info, position=None))
+        if arg is _MISSING:
+            default = info['default']
+            if info['qualifier']:
+                ok = isinstance(default, ast.Constant) and isinstance(default.value, str)
+            else:
+                ok = info['guarded'] and _row_is_none(default)
+            if not ok:
+                self.fail_all(where + ' calls %s without %s' % (name, param), tables)
+            return
+        if _row_is_none(arg):
+            if info['qualifier'] or not info['guarded']:
+                self.fail_all(where + ' calls %s with %s None' % (name, param), tables)
+            return
+        if isinstance(arg, ast.Constant) and isinstance(arg.value, str) and info['qualifier']:
+            return
+        if owner is not None and isinstance(arg, ast.Name) and arg.id in scope.named and not scope.stores.get(arg.id):
+            guarded = info['guarded'] or _row_guarded(function, call, arg.id, parents)
+            return self.add_row(owner, arg.id, dict(self.own_info(scope, arg.id, tables, guarded),
+                                                    qualifier=info['qualifier']))
+        if owner is not None and ast.unparse(arg) in self.carried.get(owner, ()) and self.kept(arg, scope):
+            return
+        self.fail_all(where + ' hands %s a row key it computes (%s)' % (name, ast.unparse(arg)[:80]), tables)
+
+    # -- names of tables and modules
+    def check_names(self):
+        gated_files = self.gated_files()
+        for path, unit, nodes, owner, _ in self.walk_units:
+            if path == ROW_TABLES_READER or (path, unit) in ROW_KEY_ONLY:
+                continue
+            where = '%s %s' % (path, unit)
+            facts = self.index._module_symbols(path)['units'].get(unit)
+            if facts is not None:
+                named = set(self.index._unit_names_data(path, unit, facts)) & set(ROW_TABLES)
+                if named:
+                    named &= self.names_outside_messages(path, unit, nodes, facts)
+                for table in sorted(named):
+                    self.fail(table, where + ' names the table, or a folder or pattern that holds it')
+                folder = path.rsplit('/', 1)[0] if '/' in path else ''
+                for text, _ in facts.get('constants') or ():
+                    if isinstance(text, str) and text.endswith('.py') and '\n' not in text and len(text) < 200 \
+                            and any(posixpath.normpath(base + text) in gated_files
+                                    for base in ('', 'tools/', folder + '/' if folder else '')) \
+                            and not ((path, unit) in ROW_LABELS and runs_no_files(self.index._text(path))):
+                        self.fail_all(where + ' may run a row reader as a script')
+                for module in [m for m, _ in facts.get('star') or ()] + list(facts.get('dynamic_imports') or ()):
+                    if set(self.index._module_files(module, None)) & gated_files:
+                        self.fail_all(where + ' imports a module of a row reader by star or by a computed name')
+            binds_gated = path in gated_files or any(
+                self.gated(t) for name in self.bindings(path) for t in self.targets(self.bindings(path)[name])[0])
+            if binds_gated:
+                for root in nodes:
+                    for node in ast.walk(root):
+                        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                                and node.func.id in ('globals', 'vars') and not node.args) or (
+                                isinstance(node, ast.Attribute) and node.attr == 'modules'
+                                and isinstance(node.value, ast.Name) and node.value.id == 'sys'):
+                            self.fail_all(where + ' looks names of a row reader up at run time')
+
+    def names_outside_messages(self, path, unit, nodes, facts):
+        """The tables the unit names when the texts it uses only inside messages (print, raise) are left out; the
+        registries of the reach in view (a computed name under a folder resolves through them)."""
+        docs = _docstring_ids(self.tree(path))
+        every, inside = {}, {}
+        for root in nodes:
+            parents = self.parents(root)
+            for node in ast.walk(root):
+                if not (isinstance(node, ast.Constant) and isinstance(node.value, str)) or id(node) in docs:
+                    continue
+                every[node.value] = every.get(node.value, 0) + 1
+                up = parents.get(node)
+                while up is not None and up is not root:
+                    if isinstance(up, ast.Raise) or (isinstance(up, ast.Call) and isinstance(up.func, ast.Name)
+                                                     and up.func.id == 'print'):
+                        inside[node.value] = inside.get(node.value, 0) + 1
+                        break
+                    up = parents.get(up)
+                else:
+                    if isinstance(root, ast.Raise):
+                        inside[node.value] = inside.get(node.value, 0) + 1
+        constants = [(text, extra) for text, extra in facts.get('constants') or ()
+                     if not (text in inside and inside[text] == every.get(text))]
+        return set(self.index._match_data(constants, facts.get('paths') or (), context=self.data))
+
+
+def table_rows(table, root=None):
+    """{row key: row} of a row-keyed table (ROW_TABLES) as tools/model_face_overrides.py hands its rows out,
+    validated: the face entries by 'kind:model', the seam baseline lines by 'kind:model', the head floors by body
+    key ('head part id|hair part id')."""
+    import model_face_overrides as faces
+    path = (Path(root) if root else ROOT) / table
+    if table == FACE_TABLE:
+        return {'%s:%s' % key: row for key, row in faces.load(path).items()}
+    if table == SEAM_TABLE:
+        return dict(faces.load_seam_baseline(path))
+    if table == FLOOR_TABLE:
+        return dict(faces.load_head_floors(path))
+    raise KeyError(table)
+
+
+def npc_row_keys(appearance):
+    """[(table, row key)] an NPC bake of APPEARANCE reads (ROW_CARRIED: npc_library._bake_standing,
+    prepare_area._bake_resident): its face entry and seam baseline line by its record id, its head floor by its body
+    key; none without an id or a head part. An appearance whose parts are not part records has no body key here: the
+    bake's own body_key call fails on it in the same way, so no head floor row is read for it."""
+    from model_face_overrides import body_key
+    model = str((appearance or {}).get('id') or '').strip().lower()
+    try:
+        body = body_key(appearance)
+    except (AttributeError, TypeError):
+        body = None
+    return ([(FACE_TABLE, 'npc:' + model), (SEAM_TABLE, 'npc:' + model)] if model else []) + \
+        ([(FLOOR_TABLE, str(body).strip().lower())] if body else [])
+
+
+def creature_row_keys(mesh):
+    """[(table, row key)] a creature model bake of MESH reads (ROW_CARRIED: creature_library.bake_kf, the mesh
+    normalized as it passes it on): its face entry and seam baseline line; it reads no head floor."""
+    from mwad.audit import normpath
+    model = str(normpath(mesh or '')).strip().lower() if mesh else ''
+    return [(FACE_TABLE, 'creature:' + model), (SEAM_TABLE, 'creature:' + model)] if model else []
+
+
+def row_inputs(rows, root=None):
+    """What a unit's inputs carry of the row-keyed tables: {'table_rows': {table: {row key: row or None}}} for each
+    (table, row key) of ROWS whose row differs from the row the keys last counted (ENTRY_KEYED_TABLES 'recorded_rows';
+    None: no such row now), {} when none does: the inputs the unit had then, so a unit stored then is found while its
+    rows are unchanged, and only then."""
+    from pass_cache import input_digest
+    out, loaded = {}, {}
+    for table, key in rows:
+        if table not in loaded:
+            loaded[table] = table_rows(table, root)
+        row = loaded[table].get(key)
+        now = None if row is None else input_digest(row)
+        if now != ENTRY_KEYED_TABLES[table]['recorded_rows'].get(key):
+            out.setdefault(table, {})[key] = None if row is None else json.loads(json.dumps(row, sort_keys=True))
+    return {'table_rows': out} if out else {}
+
+
+# The value each row-keyed table was counted by while the keys counted it whole (the v0.0.72-dev7 run; the files are
+# unchanged since), and the SHA-256 of each of its rows then (pass_cache.input_digest of table_rows).
+ROW_RECORDED = {
+    FACE_TABLE: {'recorded': '6f4a0d4dd739d96389ded452d4faf606089bad353cecf0993cdc01e8be1f506f', 'rows': {
+        'creature:r/ascendedsleeper.nif': '6986757384e667eb0744bf49107d5a9b9bf1d1dc4fd84cfa37b8539b4dea997d',
+        'creature:r/ashslave.nif': 'c2a9d4ed2e3c9b05de0d622919234e824bce02e328469fab7e3cb9742a8241fb',
+        'creature:r/ashzombie.nif': '6c8d63910480b935ab31ee374b0dfe05233af5f590bb73897e74072928fdbe91',
+        'creature:r/byagram.nif': '5bcab00fbdd5ea89dcb6a415ddea07a5a8d8808ca8eb1464d71f90e73a025051',
+        'creature:r/clannfear.nif': '0d1873c66a551a1c0237de835473b23e0b5c4d16090630ee3fb41a25ef3e894b',
+        'creature:r/duskyalit.nif': '536fb16c47fa7676c68b7eb42ea0d40184b6859c1c4864742b6d53f70c011aec',
+        'creature:r/greatbonewalker.nif': 'a115a19b7b9d44b9b85d5148c220230a94b8b02f976ba3f771622e0874862b14',
+        'creature:r/kwama queen.nif': 'a4e7c9d838db381c071c7f4f10649c4a45b762db0fdbe6ef8deb9846c65460c1',
+        'creature:r/kwama warior.nif': '87842e32931aba31cd365590672573cb8014250025c836d3c60caceec5e2d6a4',
+        'creature:r/kwama worker.nif': '38e204c13c3d8ec60ffc4f3ac4dbca09926f86bca08431caaa4e14406a27d9d9',
+        'creature:r/scamp_fetch.nif': '33167e2db6bab0e846ee3814522d919a07032dd2999688c80cd267960acc93c9',
+        'creature:r/shalk.nif': '070e648341fbcf8c023b136341b177a6c051e0cda46d2b7d8a7e249054fc027c',
+        'creature:r/sphere_centurions.nif': '4d2cbf97bd4e463b086a8757da4c6d08cfc8daad3f902b4efab79b51d5049c92',
+        'creature:r/wingedtwilight.nif': '2d020bb54844bcd4b6710ec6ad2c0e3c093554a343245d4cb0b3094ed0459e67',
+        'npc:imperial guard': '5415b4a3b39b9b8ee19b31b70dfafed9d7f0b4b50d673538e2d67508696e6dd3',
+        'npc:nels llendo': 'bb52d8ce3cf77b8602d0b96b5eb1cab8a0e3a19ec0f7edd1ee9cc43a748f86f0',
+    }},
+    SEAM_TABLE: {'recorded': '4d397687630d88e49c57d08a7b73641963fd4addc6e16c1e200e11451faca714', 'rows': {
+        'creature:r/ancestorghost.nif': '8df88517dabdda42c157ffbfae58ca380a824124db2afe74f5743224f9dc600a',
+        'creature:r/ashghoul.nif': '4b42ef3d5f59d5407d2c016433de9fda4fe8c59f221204f6d31191dc8e526d1b',
+        'creature:r/ashvampire.nif': '21f96a1bc048dc5c77b81bc54dcbb40d72452804f8b7e6a119786632ee99d905',
+        'creature:r/atronach_fire.nif': '212d406841c742bd6afa30c7af13758ef254f553d2f06ebeb2a34931c57ca34b',
+        'creature:r/atronach_frost.nif': '63d16ca90c888208d3dbbb97a7c9729ff87a59b0cab87d410aeec7a9c4b13044',
+        'creature:r/atronach_storm.nif': 'ef244be56b45ebb47fa47c85921a9b11ebef074b1541793fb388fd45045d3e4f',
+        'creature:r/bonewalker.nif': '9874b606f2f31072e6fe26cbe7871f0f205dfba6ca2b50d8158a5d7f87ea13fd',
+        'creature:r/byagram.nif': '42c3b46b85286fad230f8f721453b87a265cd5524212795b9945e1eb7260b43b',
+        'creature:r/cavemudcrab.nif': 'e472d57461117609eea18019fafafe3255c7b540dcf7a9ce26dbd00fa2aae370',
+        'creature:r/clannfear.nif': '627729c58033d10e2333d3c7d21c1e60f37d38d19897eb90421eb8b4ac9132ca',
+        'creature:r/clannfear_daddy.nif': 'b89da9841474e23053e18707c6de9d01116228be32531040b05c2fae687815be',
+        'creature:r/corprus_stalker.nif': 'd91620712f0aa0c0d559b7a760e630d349ee99724c20bc02a61aff9e8c037bae',
+        'creature:r/daedroth.nif': '22fa905a182dd9b536d5407daaadccd58126bfa6b745a45d32e5a2aa7c5de5e6',
+        'creature:r/dremora.nif': '21f96a1bc048dc5c77b81bc54dcbb40d72452804f8b7e6a119786632ee99d905',
+        'creature:r/dreugh.nif': '56475a806ab6b49b8e64080a0e0e8513a70e2766e63782aff5b1962226f2b5f8',
+        'creature:r/duskyalit.nif': '9b79f1ec4363e04b74734007d55732cd09951a4482f0d72a124eafe5a5a72dac',
+        'creature:r/dwarvenspecter.nif': '89aafc17286ab6adfe749fa53d717927d29f181ee537fe3f80628a79a3cd4d81',
+        'creature:r/g_centurionspider.nif': '89c42d89ed227adaf5feecef037c17437a7444c4481b9bfa48c14d7812a8aee3',
+        'creature:r/golden saint.nif': 'e7072bc9d5aeffcaddae367fc128ed5295d8b68427bda46f23b6b2ba8f5cd4e2',
+        'creature:r/guar.nif': '67f9eea2833d7ce23602e7fd8be1932ba3216ae83784c3645622359bbd036cb0',
+        'creature:r/guar_white.nif': '67f9eea2833d7ce23602e7fd8be1932ba3216ae83784c3645622359bbd036cb0',
+        'creature:r/guar_withpack.nif': 'fe12517236871b2264ee70c6eb3dc8d3afa92a5e84b090cde04a3c5f346d578a',
+        'creature:r/kwama queen.nif': 'b7b363f7cd4a047bf5dc9da50397dd13e778f121a65b3bb1f6948a1315f81907',
+        'creature:r/kwama warior.nif': '421e2ed0b91b8517f51fef7e9988b0df1a564005f1637ce362dc86b28bb2b50d',
+        'creature:r/lame_corprus.nif': 'a4abd63efea38530aff314199f5c7c1d7e0506a2949a79f3f242d95667038cbb',
+        'creature:r/leastkagouti.nif': '827c48b346f2dbf7578f1650d878b57837012266f0f64aab88b4bdd39dea8a39',
+        'creature:r/minescrib.nif': '56475a806ab6b49b8e64080a0e0e8513a70e2766e63782aff5b1962226f2b5f8',
+        'creature:r/netch_betty.nif': '12d851145f102442b943ae4500981da05fedf91dbf25e2b1d4b35e2c9b295cc7',
+        'creature:r/netch_bull.nif': '25cfe2e23e5288428f38fae22cd6447e62704dc5b69dd7cd9e82d4b6002fe308',
+        'creature:r/rust rat.nif': '9b79f1ec4363e04b74734007d55732cd09951a4482f0d72a124eafe5a5a72dac',
+        'creature:r/sphere_centurions.nif': 'f6836ba81450998de758026252ca59de4b479902e3331dbfee4ef87dfb865074',
+        'creature:r/steam_centurions.nif': '1154271dd00a632a4c73f105f9506add6a33b32b8878f86b0a34569f51b4f651',
+        'creature:r/wingedtwilight.nif': '940194153da0acd506097136de136b4eb95c65fc73e8e13a7f59dfb7dbbf4cfe',
+        'npc:agarond': 'e6fc6974d90e9e828898f974a3898ce29150d282f1317aefaf1e9e1973e1649a',
+        'npc:ah-meesei': '2ae97a1040e973bbba616b36a3515aa2b017e81fb784afeeec5ca97458cbe263',
+        'npc:akish': '2b6c204cb30782cb6e479aafe7c1ff6f0993dcd1f224407a2182d40d9527d3ce',
+        'npc:an-zaw': 'dabe505c64041677640ae9a5e6643b85658700d13f33c4a85eec179bee397c0c',
+        'npc:argonian slave male': 'bb7d3b906834ba8ea5b3c96c580db4595eb62ce362de461f3b665e5c92073f23',
+        'npc:chargen boat guard 1': '99eb24fafab80bfb41159a495d5917d4c492f1c7bfd7fd9d862e36bd0df721f1',
+        'npc:chargen boat guard 2': '0a3c670f1048cfc7f827e4dd0f37d218754415025438f684bef4792e59d4a30d',
+        'npc:chargen class': '48002035174bc11bd14824b5332d261291625cdbbdda6654a4a253ddebc10726',
+        'npc:chargen dock guard': '70d4a5ad35b55d48be2cd429351cd50022c26f1b9ef4850a58daa4050ce6ab21',
+        'npc:chargen door guard': '4c84541e0cb1757ba30becbe4d1169f1d7b3aedf9a68479bbebc95d0577be7f3',
+        'npc:company guard_unique': '4c84541e0cb1757ba30becbe4d1169f1d7b3aedf9a68479bbebc95d0577be7f3',
+        'npc:dreamer guard': '353d323630acc252dbcede51be2f5ed92a044204dd758bbc8011eda07b22cb9f',
+        "npc:duke's guard": '4e9b44dff88c4aafe8d6848cbd5afced7c3fb7ae1e6e315b0d7000d4a6854937',
+        "npc:duke's guard_tomb2": '4e9b44dff88c4aafe8d6848cbd5afced7c3fb7ae1e6e315b0d7000d4a6854937',
+        'npc:hlaalu guard': '8706973001be9bf7e92f5eb3c61c725b1ef983dcd66e4ae3cc86d882c22451ed',
+        'npc:imperial guard': 'aea187a8641ace8d39ac39c7947d695777dd78c0b5e65f47792071f1b6b9dfbd',
+        'npc:imperial guard_prisoner': '66a7a8970af328f283a643f2e04328f8aab2f05e3b7877ba9da3034df61d575d',
+        'npc:nels llendo': 'adabe87d496071b7da7042c5dbdaca7f9241fcb4acd2a40c28ff2d9b4eb20d6e',
+        'npc:redguard dancer girl': '78801f253f323fd86f91af9b5a3edae983023343894ad181706505bfbde49485',
+        'npc:redoran guard female': 'cc38fce70056890f0a36cd9910b65c9bc417a2e5492b5b13d40d19ef841728d4',
+        'npc:redoran guard male': 'a1b89e71a430ef38214b73cc65e545017347f56fa715670ddad555eae8f5dfdc',
+        'npc:redoran guard sarethi4': '8c329408337aee331fae61ddd629c31ade062724e9feb61bd8d8ffeaf876a7d7',
+    }},
+    FLOOR_TABLE: {'recorded': '30af7c2736d60476ce43a1dd43151aab1750e2a0adffad99aa6e8f3f430325ff', 'rows': {
+        'b_n_dark elf_m_head_01|b_n_dark elf_m_hair_13': 'ae0d20a13c57b9fca1e13c8b54a1a47f253ffa52a457cef5513802e0d802be39',
+        'b_n_dark elf_m_head_06|b_n_dark elf_m_hair_14': 'b86eb7eba812ae20d47faeeb19828f7c01ff365469378b6972cf1c4b608322ee',
+        'b_n_high elf_f_head_04|b_n_high elf_f_hair_04': '6aaf0bc2405278b3e13da7d349419dee471ca08ff44a9688e2552c23c966a77f',
+        'b_n_high elf_m_head_03|b_n_high elf_m_hair_05': '76dbd3ad28eb49153c13d135ab41ef51ddf0fb3d4beca01fed0c654c9fd57a43',
+        'b_n_high elf_m_head_04|b_n_high elf_m_hair_05': '7786f0841240116ffd60048ae6bbcd9733b8b5beeada7e0d574cc843f5069afe',
+        'b_n_nord_f_head_01|b_n_nord_f_hair_01': '610b7d03fab6a238f82f97e0b02ac1e3ab34ebc4312ea8b849947587b44b7c65',
+        'b_n_nord_f_head_04|b_n_nord_f_hair_01': '00083dee733c0bfda66712f6f53f8dbbc8107c780e377b5b7fe95e137dbaed59',
+        'b_n_nord_m_head_02|b_n_nord_m_hair02': '5a6c46a69eacc410c311bc22367eaf6ccd2bd9aff9e9df39f05de2d4c60a0bfd',
+        'b_n_orc_f_head_02|b_n_orc_f_hair03': 'f26e2161614a63a89c6af63834a109043c07840f7bfb260ae9edae20bc01be8e',
+        'b_n_orc_f_head_02|b_n_orc_f_hair05': 'df00319b9f06277542690c249215e9ec2927b00e4c54c6f32dc2415dcca6567e',
+        'b_n_orc_f_head_03|b_n_orc_f_hair02': '26a33a0beb67afb7711bf8d9f64c4ec4d347a2d6d10c40847d83403b3a233a11',
+        'b_n_wood elf_m_head_03|b_n_wood elf_m_hair_05': 'd1763dade5f38fcae7c9ad446ccfbf93db7a6ea6f963adae015be6ce904023f8',
+        'b_v_redguard_m_head_01|b_n_redguard_m_hair_05': 'a710c09a328c8e2a5fa858b73b08228aab8253ba8d204d5b95d488b5fc477068',
+    }},
+}
+for _table in ROW_TABLES:
+    ENTRY_KEYED_TABLES[_table] = {
+        'reader': ROW_TABLES_READER, 'row_flow': True, 'labels': ROW_LABELS, 'carried': {}, 'entry_args': frozenset(),
+        'recorded': (ROW_RECORDED.get(_table) or {}).get('recorded'),
+        'recorded_rows': (ROW_RECORDED.get(_table) or {}).get('rows') or {}}
+del _table
+
+
 # Stage key edits proven to change no output (BUILD-STAGE-KEY-EQUAL-EDITS-66), the stage-key twin of
 # tools/unit_store.py LEGACY_SOURCES: {stage: {repository path: ((recorded value, this checkout's value), ...)}}. A stage
 # whose recorded key differs from this checkout's only in its sources (its dependencies may differ too, as in narrowed
@@ -452,6 +1837,73 @@ PROVEN_EQUAL_SOURCES = {
                                  'units4:6056b0a6333a805c0a73050259bec58bf074a1c89eaaedc01c8114ccb2f2f456'),),
     },
 }
+# And on the v0.0.72-dev7 line (UNIT-KEY-WHOLE-FILE-63, BUILD-UNIT-KEYS-REACH-64): the gallery quality profiles left the
+# keys whose reach reads none of them (ENTRY_KEYED_TABLES). Of tools/pass_cache.py only the lookup keying changed:
+# source_digest takes the older key forms as options, previous_digests tries each form of OLDER_UNIT_KEY_FORMS, and
+# _source_digest hands them to the source index. A unit found under any of those forms was stored from the same code;
+# its bake read no profile row, or it carries its own row in its inputs, so it is the unit a fresh bake makes, and no
+# output of these stages depends on the form that found it. Of tools/actor_units.py only the creature model inputs
+# changed: profile_inputs adds the unit's own profile row, and only when that row differs from the one the
+# v0.0.72-dev7 run baked with (ENTRY_KEYED_TABLES recorded_rows). With the table as it is, every row is as recorded, so
+# every creature unit keeps its inputs and its key, and the actor library and actor method stages make the same units.
+# Each pair is the v0.0.72-dev7 run's recorded value (6d65849) and this checkout's, measured in the container from the
+# run's recorded stage sources and this checkout's stage sources. A further edit of either file keys the stages as
+# before.
+_ENTRY_KEYED_LOOKUP_PAIRS = {
+    'tools/pass_cache.py': (
+        (('units4:171e8f755a29dc0c390ac12e166f5ad54f32baebef81c346d89b85a0e6756c71',
+          'units4:12b5cebf5974a0731c26a74a59c4fa4e79eee736f94e702abcbe5be229410cfd'), ('actor-contact',)),
+        (('units4:185993caef9496132fd1033cd172fb2ddf3133e7cca60ff34ebed0f3af7ba7ee',
+          'units4:84d3159deb8c8156f08cb517a671440bad2c01cec7b6af19aa03475d5e00b9f7'),
+         ('actor-library', 'actor-methods', 'chim-town-balmora', 'chim-town-seyda', 'chim-town-vivec_city', 'engine',
+          'image', 'mwscript', 'player-view')),
+        (('units4:ded298732d876e51c0bd891ffd8df1191392477d6b5c81f7ba2de70ace9c398d',
+          'units4:bb73167b13fc484ba66c0a738f6e90cdcbf64cf08ff65630a40e2500dd8bd6b9'),
+         ('area', 'balmora-interiors', 'chim-room-batches', 'chim-rooms-vivec_city')),
+        (('units4:d0b3dd1baaa38e1b18fa5eca3ad3a7a5694e5e9780d789f055422f09e1548efe',
+          'units4:a1cc1392e999f0c2fcc86eda003c82463fbd4aad820a823021cb50d2a42a6ad8'),
+         ('bloodmoon-solstheim', 'bloodmoon-solstheim-sea', 'character', 'chim', 'item-models', 'tribunal-mournhold')),
+        (('units4:be17f21d9d8d12cbdfd8df8149c0c7f96ab6c21e9f4f66caf8337982d2bc0350',
+          'units4:cb21e6e5cb228aad9791c0f86b06afaee6257ec53ac653a406127a48530b8ae6'), ('world-flora', 'world-scenery')),
+    ),
+    'tools/actor_units.py': (
+        (('units4:4b94c18b22f3724d2b7dcc6e4542ee999be27e1333b9d11452f3a21be06300b6',
+          'units4:f5fd9e4c4583b999362cbdf3932ccfbbb71e35b1ad36765af07f3aa40f74ac9b'), ('actor-library', 'actor-methods')),
+    ),
+}
+# And on the v0.0.72-dev8 line (BUILD-UNIT-KEYS-REACH-64): the three row-keyed tables left the keys whose reach reads no
+# row of them but those its unit's inputs carry (ROW_TABLES). Of tools/actor_units.py only the NPC appearance and creature
+# model inputs changed (npc_inputs, creature_inputs), and of tools/prepare_area.py only the resident's (resident_unit):
+# each adds the rows of the per-model tables its bake reads (row_inputs), and only a row that differs from the row the
+# v0.0.72-dev7 run baked with (ROW_RECORDED). With the tables as they are, every row is as recorded
+# (tests/test_row_keyed_tables.py CarriedRows), so every unit keeps its inputs and its key, and these stages make the same
+# units. Each pair is the v0.0.72-dev7 run's recorded value (a7fbc68) and this checkout's, measured in the container from
+# the run's recorded stage sources and this checkout's stage sources; for tools/actor_units.py also the value with the
+# profile rows alone (the dev8 line before this change), which a build of that line would have recorded.
+_ROW_KEYED_LOOKUP_PAIRS = {
+    'tools/actor_units.py': (
+        (('units4:4b94c18b22f3724d2b7dcc6e4542ee999be27e1333b9d11452f3a21be06300b6',
+          'units4:2675bb56fb603e460e67f9148122cd49bc0de0a49774f8c5284fc9b44f3cd140'), ('actor-library', 'actor-methods')),
+        (('units4:f5fd9e4c4583b999362cbdf3932ccfbbb71e35b1ad36765af07f3aa40f74ac9b',
+          'units4:2675bb56fb603e460e67f9148122cd49bc0de0a49774f8c5284fc9b44f3cd140'), ('actor-library', 'actor-methods')),
+    ),
+    'tools/prepare_area.py': (
+        (('units4:34d3730b1cf16250f899531828bf8ee4eddca72ac827e49c94ff0d6b4969a3ce',
+          'units4:82f9182ed88304f0733c9b4ad845c23ac788cc156c624812eff7e16a3d00e7a2'), ('area',)),
+        (('units4:5b46efea1001a0b84c03c93244d5aaf41bf81cda02465ee7accd6470105d4488',
+          'units4:17acf00b8c0f88b6a07f75a6548f1a62da5904a03b9cba70458359e8852a87fc'), ('balmora-interiors',)),
+        (('units4:6f3d09a16c9f2a7b234228ade75d164c25f94739f3ebbb8a805b2ffc5bf13fd5',
+          'units4:2976ce7ffe531a95471e04186eba952d39903b958ef9ef0c75f893bf8109741d'), ('chim-rooms-vivec_city',)),
+        (('units4:708df53bc0a9397b4172224afc5ef3a9a5ba670148825df01186f02774311691',
+          'units4:df132c689e9958b9ba893511e6fedb5497521c4d3cb7b266ad33b6f575b182aa'), ('chim-room-batches',)),
+    ),
+}
+for _path, _rows in list(_ENTRY_KEYED_LOOKUP_PAIRS.items()) + list(_ROW_KEYED_LOOKUP_PAIRS.items()):
+    for _pair, _stages in _rows:
+        for _stage in _stages:
+            _files = PROVEN_EQUAL_SOURCES.setdefault(_stage, {})
+            _files[_path] = tuple(_files.get(_path, ())) + (_pair,)
+del _path, _rows, _pair, _stages, _stage, _files
 
 
 def proven_equal_files(name, old_components, new_components, table=None):
@@ -958,7 +2410,7 @@ class SourceIndex:
     """
 
     def __init__(self, root=ROOT, scope=DEFAULT_SCOPE, top_format=1, chim_label_keys=False, narrow_headers=None,
-                 engine_facts=None, content_keyed=True):
+                 engine_facts=None, content_keyed=True, entry_tables=True):
         if scope not in SCOPES:
             raise ValueError(f'fingerprint scope must be one of {", ".join(SCOPES)}')
         if top_format not in TOP_FORMATS:
@@ -985,6 +2437,8 @@ class SourceIndex:
         self._keyed = {}
         # {(repository path, function): the stop of INPUT_CARRIED_CODE that holds for that entry} (input_carried)
         self._input_carried = {}
+        # {(repository path, unit): the data files its own names reach} (entry_table_left, ENTRY_KEYED_TABLES)
+        self._unit_data = {}
         # {script: AMIWIND_* names of the stage's own closure}: environment_names without the code the stage hands to
         # cache keys (stage_reads_layers, BUILD-KEY-CHIM-READS-LAYERS-VIA-UNIT-KEY-68)
         self._own_names = {}
@@ -1000,6 +2454,14 @@ class SourceIndex:
         # True: a content-keyed reader (CONTENT_KEYED_READERS) counts as its fixed text; False: the earlier form, its
         # code (pass_cache.previous_digests and comparable() look units and stages up under it)
         self.content_keyed = content_keyed
+        # True: a table of ENTRY_KEYED_TABLES leaves a key whose reach reads none of it (entry_keyed); False: the earlier
+        # form, the table counted whole wherever the reach names it; 'recorded': the earlier form with each table that
+        # leaves counted as the value the keys last counted it by (pass_cache.previous_digests looks units up under both)
+        self.entry_tables = entry_tables
+        # {script: the tables its key leaves out} (_left_tables)
+        self._entry_left = {}
+        # {(start, function, reach): {row-keyed table: why it stays, or None}} (row_flow)
+        self._row_flows = {}
         self._includes = {}
         # {(script, top format): (selection, uncertain)}, or None: each stage selection worked out once per index (a
         # pure function of the checkout; refresh forgets it), as the stage key, its older forms and the reach checks ask
@@ -1157,8 +2619,30 @@ class SourceIndex:
         return self._modules[key]
 
     def closure(self, script):
-        """(python files, data files, uncertain) for a stage script, transitively."""
-        return self._analysis(script)[:3]
+        """(python files, data files, uncertain) for a stage script, transitively; without a table no reached unit
+        reads (ENTRY_KEYED_TABLES, entry_keyed), so neither the key nor the trace check counts it."""
+        python, data, uncertain = self._analysis(script)[:3]
+        left = self._left_tables(script)
+        return python, (set(data) - left) if left else data, uncertain
+
+    def _left_tables(self, script):
+        """The tables of ENTRY_KEYED_TABLES the key of SCRIPT (run as a script) leaves out (entry_keyed), once."""
+        key = str(Path(script).resolve())
+        if key not in self._entry_left:
+            python, data, uncertain = self._analysis(script)[:3]
+            left = set()
+            if self.scope != 'modules' and not uncertain and any(table in data for table in ENTRY_KEYED_TABLES):
+                left = self.entry_keyed(script, None, python, data, self.reached_units(script) or {})
+            self._entry_left[key] = frozenset(left)
+        return self._entry_left[key]
+
+    def recorded_tables(self, tables):
+        """{table: the value the keys counted it by while it counted whole (ENTRY_KEYED_TABLES 'recorded')} for
+        TABLES a key leaves out, in the older form that looks units stored then up (entry_tables 'recorded');
+        empty in every other form."""
+        if self.entry_tables != 'recorded':
+            return {}
+        return {table: ENTRY_KEYED_TABLES[table]['recorded'] for table in tables if table in ENTRY_KEYED_TABLES}
 
     def environment_names(self, script):
         """AMIWIND_* names the stage's code can read; {ENV_ANY} when it builds names dynamically."""
@@ -1247,6 +2731,9 @@ class SourceIndex:
                 continue
             done.add((target, function))
             k_python, k_data, k_uncertain, k_names, k_units = self._keyed_units(target, function, carried)
+            if not k_uncertain and any(table in k_data for table in ENTRY_KEYED_TABLES):
+                # a table that cache key leaves out (entry_digest) is not code the stage hands to it either
+                k_data = set(k_data) - self.entry_keyed(self.root / target, function, k_python, k_data, k_units)
             python |= k_python
             for path, reached in k_units.items():
                 units[path] = set(units.get(path, ())) | set(reached)
@@ -1397,6 +2884,9 @@ class SourceIndex:
         self._reached.clear()
         self._keyed.clear()
         self._input_carried.clear()
+        self._unit_data.clear()
+        self._entry_left.clear()
+        self._row_flows.clear()
         self._own_names.clear()
         self._json_values.clear()
         if self._selections is not None:
@@ -1703,13 +3193,15 @@ class SourceIndex:
             pending.extend(self._includes[path])
         return found
 
-    def _match_data(self, constants, paths):
+    def _match_data(self, constants, paths, context=()):
         """Non-Python repository files that reached code names.
 
         A literal path (a string with '/', or the constant parts of ROOT / 'config' /
         'towns.json', Path(...), os.path.join(...)) names one file, or a whole folder
         when it ends at a folder, continues with a computed part or contains a
-        wildcard; a bare file name names every file with that name.
+        wildcard; a bare file name names every file with that name. CONTEXT: data files
+        the rest of the reach names, read as registries too (FOLDER / row['KEY'] below),
+        when one unit's names are matched alone (entry_table_left).
         """
         suffixes, folders, names = self._maps()
         data = set()
@@ -1758,7 +3250,8 @@ class SourceIndex:
         for parts, literal, key in keyed:
             candidates = folder_files(parts, literal)
             folders_seen = {path.rsplit('/', 1)[0] for path in candidates}
-            registries = sorted(path for path in data if path.endswith('.json') and path.rsplit('/', 1)[0] in folders_seen
+            registries = sorted(path for path in data | set(context) if path.endswith('.json')
+                                and path.rsplit('/', 1)[0] in folders_seen
                                 and path.rsplit('/', 1)[0].endswith(literal))
             named = set()
             for registry in registries:
@@ -1868,6 +3361,7 @@ class SourceIndex:
         if self.engine_facts and self.narrow_headers:
             import engine_facts
             selected = engine_facts.narrow(self, script, selected, C_HEADER_FOLDERS, C_HEADER_READERS)
+        selected.update(self.recorded_tables(self._left_tables(script)))
         return selected, False
 
     def previous_selections(self, script):
@@ -1891,7 +3385,8 @@ class SourceIndex:
         if self._companion is None:
             self._companion = SourceIndex(self.root, scope=self.scope, top_format=2,
                                           chim_label_keys=self.chim_label_keys, narrow_headers=self.narrow_headers,
-                                          engine_facts=self.engine_facts, content_keyed=self.content_keyed)
+                                          engine_facts=self.engine_facts, content_keyed=self.content_keyed,
+                                          entry_tables=self.entry_tables)
             self._companion._files = self.files       # the same checkout: its file hashes once
             if self._selections is not None:
                 self._companion._selections = {}      # the pre-flight's memo for both forms
@@ -2001,6 +3496,119 @@ class SourceIndex:
                 carried.add(table)
         return carried
 
+    def entry_keyed(self, script, function, python, data, units):
+        """The tables of ENTRY_KEYED_TABLES that leave the key of SCRIPT (its FUNCTION's reach; None: the script as
+        run) whose reach is PYTHON, DATA and {python file: reached UNITS} (entry_table_left); none in the earlier form
+        (entry_tables False)."""
+        if not self.entry_tables:
+            return set()
+        try:
+            start = Path(script).resolve().relative_to(self.root.resolve()).as_posix()
+        except ValueError:
+            return set()
+        return {table for table in ENTRY_KEYED_TABLES if table in data
+                and self.entry_table_left(table, start, function, python, data, units)}
+
+    def _unit_names_data(self, path, unit, facts, context=None):
+        """The data files the constants and paths of one unit name by themselves (_match_data of that unit alone: a
+        file, a folder or a pattern that holds it), once per unit. CONTEXT: the data files of the whole reach, whose
+        registries resolve a computed name under a folder as the reach's own match does (FOLDER / row['KEY']: the
+        town configs config/towns.json names, not every file of config/)."""
+        key = (path, unit)
+        if key not in self._unit_data:
+            self._unit_data[key] = frozenset(self._match_data(facts.get('constants') or (), facts.get('paths') or ()))
+        if not context or not any(isinstance(extra, tuple) for _, extra in facts.get('paths') or ()):
+            return self._unit_data[key]
+        return frozenset(self._match_data(facts.get('constants') or (), facts.get('paths') or (), context=context))
+
+    def _text(self, relative):
+        return (self.root / relative).read_text(encoding='utf-8', errors='replace')
+
+    def entry_table_left(self, table, start, function, python, data, units, why=None):
+        """True when TABLE (ENTRY_KEYED_TABLES) leaves the key of START's FUNCTION (None: START run as a script) with
+        the reach PYTHON, DATA, UNITS: no reached unit can read it but the rule's carried readers of that entry, each
+        reading only its own model's row. Fails closed: anything the text does not show keeps the table whole. WHY (a
+        list): gets the reason the table stays, when it does."""
+        why = [] if why is None else why
+
+        def keeps(reason):
+            why.append(reason)
+            return False
+        rule = ENTRY_KEYED_TABLES[table]
+        reader = rule['reader']
+        if table not in data:
+            return keeps('the reach does not name the table')
+        if reader not in self.files:
+            return keeps('no reader module %s' % reader)
+        if start == reader:
+            return keeps('the reader itself is the script')
+        if rule.get('row_flow'):
+            reason = self.row_flow(start, function, python, data, units).get(table)
+            return True if reason is None else keeps(reason)
+        reads = table_readers(self._text(reader), table)
+        if not reads:
+            return keeps('the reader module looks names up at run time, reads the table at import, or reads none')
+        allowed = rule['carried'].get((start, function), frozenset()) if function is not None else frozenset()
+        reader_module = reader.rsplit('/', 1)[-1][:-3]
+        script_names = {reader, reader.rsplit('/', 1)[-1]}
+        modules = sorted(set(python) | {path for path in data if path.endswith('.py')})
+        for path in modules:
+            if path == reader or path not in self.files:
+                continue
+            symbols = self._module_symbols(path)
+            if symbols.get('broken'):
+                return keeps('%s does not parse' % path)
+            whole = path in data or not units.get(path)
+            folder = path.rsplit('/', 1)[0] if '/' in path else ''
+            for unit in sorted(symbols['units'] if whole else units[path]):
+                facts = symbols['units'].get(unit)
+                if facts is None:
+                    continue
+                where = '%s %s' % (path, unit)
+                if table in self._unit_names_data(path, unit, facts, context=data):
+                    return keeps(where + ' names the table, or a folder or pattern that holds it')
+                if (path, unit) in allowed:
+                    if '.' in unit or not reads_own_entry(self._text(path), unit, reads, rule['entry_args']):
+                        return keeps(where + ' reads more than its own row')
+                    continue
+                for text, _ in facts.get('constants') or ():
+                    if isinstance(text, str) and text.endswith('.py') and '\n' not in text and len(text) < 200 \
+                            and any(posixpath.normpath(base + text) == reader
+                                    for base in ('', 'tools/', folder + '/' if folder else '')) \
+                            and not ((path, unit) in rule['labels'] and runs_no_files(self._text(path))):
+                        return keeps(where + ' may run the reader as a script')
+                for module, level, names in facts.get('imports') or ():
+                    base = None
+                    if level:
+                        base = folder
+                        for _ in range(level - 1):
+                            base = base.rsplit('/', 1)[0] if '/' in base else ''
+                    if reader in self._module_files(module, base) and (not names or '*' in names
+                                                                       or set(names) & reads):
+                        return keeps(where + ' imports a reader (%s)' % ', '.join(
+                            sorted(set(names or ()) & reads) or ['the module whole']))
+                    if any(reader in self._exact_module('%s.%s' % (module, n) if module else n, base)
+                           for n in names or () if n != '*'):
+                        return keeps(where + ' imports the reader module by name')
+                if any(reader in self._module_files(module, None) or module.split('.')[-1] == reader_module
+                       for module, _ in facts.get('star') or ()):
+                    return keeps(where + ' imports every name of the reader module')
+                if any(reader in self._module_files(m, None) or m.split('.')[-1] == reader_module
+                       for m in facts.get('dynamic_imports') or ()):
+                    return keeps(where + ' imports the reader module by a computed name')
+                if any(str(text) in script_names for text, _ in facts.get('paths') or ()):
+                    return keeps(where + " names the reader's file")
+        return True
+
+    def row_flow(self, start, function, python, data, units):
+        """{table of ROW_TABLES: the reason it stays in the key of START's FUNCTION (None: START run as a script) with
+        the reach PYTHON, DATA, UNITS, or None when it leaves} (_RowFlow), once per reach."""
+        key = (start, function, frozenset(python), frozenset(data))
+        found = self._row_flows.get(key)
+        if found is None:
+            found = self._row_flows[key] = _RowFlow(self, start, function, python, data, units).check()
+        return found
+
     def entry_digest(self, script, function, exclude=(), carried=True):
         """(digest, files, uncertain) of the code one function of SCRIPT can reach: the module's import-time code,
         the function, and everything they reach (scope 'units' or 'symbols'), not the script's main flow. A per-unit
@@ -2013,10 +3621,12 @@ class SourceIndex:
         if uncertain:
             selected = {path: value for path, value in files.items() if path not in exclude}
             return digest_json(selected), len(selected), True
-        # a table the unit's inputs carry by rows (ROW_CARRIED_TABLES) leaves the key while the reach reads it only so
-        carried = self.row_carried(script, function, python, data, units) if self.scope == 'units' else set()
+        # a table the unit's inputs carry by rows (ROW_CARRIED_TABLES) leaves the key while the reach reads it only so;
+        # so does a table no reached unit reads, or only the rows the unit's inputs carry (ENTRY_KEYED_TABLES)
+        left = self.entry_keyed(script, function, python, data, units) if self.scope == 'units' else set()
+        carried = (self.row_carried(script, function, python, data, units) | left) if self.scope == 'units' else set()
         units = units if self.scope == 'units' else None
-        selected = {}
+        selected = self.recorded_tables(left)
         for path in python | data:
             if path not in files or path in exclude or path in carried:
                 continue
@@ -3350,8 +4960,26 @@ def comparable(old_components, new_components, run, name):
     with this run's blanket digest, so the narrowing alone rebuilds nothing on the same data
     (BUILD-GAME-INPUT-KEY-BROAD-64). A reuse source keyed before the content-keyed readers (CONTENT_KEYED_READERS)
     holds their code digests: they are compared as that source holds them (content_keyed_as_recorded), so the change
-    of form alone rebuilds nothing (BUILD-UNIT-KEYS-REACH-64)."""
-    return content_keyed_as_recorded(old_components, _comparable_forms(old_components, new_components, run, name))
+    of form alone rebuilds nothing (BUILD-UNIT-KEYS-REACH-64). A reuse source keyed before ENTRY_KEYED_TABLES holds
+    the whole table where this checkout's reach reads none of it: compared as that source holds it
+    (entry_keyed_as_recorded)."""
+    return entry_keyed_as_recorded(old_components, content_keyed_as_recorded(
+        old_components, _comparable_forms(old_components, new_components, run, name)))
+
+
+def entry_keyed_as_recorded(old_components, new_components):
+    """NEW_COMPONENTS with the value OLD_COMPONENTS records for each table of ENTRY_KEYED_TABLES that the old record
+    keyed and this checkout's key leaves out (no reached unit reads it, entry_table_left), so a record made before the
+    rule is compared without it (UNIT-KEY-WHOLE-FILE-63). Only that table: a reach that lost it any other way changed
+    the code that named it, which still differs."""
+    old = (((old_components or {}).get('sources') or {}).get('by_file') or {})
+    new = (((new_components or {}).get('sources') or {}).get('by_file') or {})
+    swap = {path: old[path] for path in ENTRY_KEYED_TABLES if path in old and path not in new and new}
+    if not swap:
+        return new_components
+    by_file = dict(new, **swap)
+    return dict(new_components, sources=dict(new_components['sources'], by_file=by_file, digest=digest_json(by_file),
+                                             files=len(by_file)))
 
 
 def content_keyed_as_recorded(old_components, new_components):

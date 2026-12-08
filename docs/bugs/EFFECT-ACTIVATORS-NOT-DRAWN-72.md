@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.72-dev1 at 2026-12-04 09:02 +0200: Counted again with the corrected world object count: of 675 effect objects outdoors, 244 are drawn by their model (Vivec's canal waterfalls, lava vents, chimney smoke); the other 431 are effects of particles only (volcano steam 194, the Ghostfence's particles 132, waterfall mist 99, fountain spray 6), kept in their areas' emitter tables, which the engine does not read yet; 3 chimney smokes of Seyda Neen are in no table. In rooms 845 are left out by the interior converter's effect rule, among them waterfall and vent models that are drawn outdoors.
 - Reported with v0.0.72-dev6 at 2026-12-06 16:55 +0200: In the v0.0.72-dev6 build 836 of the 845 effect objects in rooms and all 105 outdoor ones are drawn. Nine sheets in two rooms stay out because those rooms have no memory left within their budget: six waterfall sheets in a Norenen-dur room and three lava vents in Dun-Ahhe; their mist and smoke are still drawn.
+- Reported with v0.0.72-dev7 at 2026-12-07 20:19 +0200: Seen again on v0.0.72-dev7: in rooms, the steam of 210 activators of Dwemer machines and pools, 20 portal chamber activators, the dust of the cave-in and rockslide activators, 6 chimney smoke activators in Mournhold houses and two Sotha Sil effect activators are kept as models while their particle effects are not drawn; only an activator whose name marks it as lava, bubbles, waterfall, mist or steam gets an effect row.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,8 +15,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 4 December 2026, in v0.0.72-dev1 |
-| Last checked | 6 December 2026 14:55 UTC, in v0.0.72-dev6, a report |
-| Status reason | Seen within the last 3 releases: last seen 6 December 2026, in v0.0.72-dev6. |
+| Last checked | 7 December 2026 18:19 UTC, in v0.0.72-dev7, a report |
+| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev7. |
 | Filed | By someone not recorded, on 4 December 2026, time not recorded, in v0.0.72-dev2 |
 | Closed | Not closed |
 | Where | the interior converter's effect rule and the exterior scenery conversion; tools/world_parity.py |
@@ -47,19 +48,21 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-04 | v0.0.72-dev1 | noticed | v0.0.72-dev1 | - | - | - | audit | - |
 | 2026-12-04 09:02 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Counted again with the corrected world object count: of 675 effect objects outdoors, 244 are drawn by their model (Vivec's canal waterfalls, lava vents, chimney smoke); the other 431 are effects of particles only (volcano steam 194, the ... |
 | 2026-12-06 16:55 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | In the v0.0.72-dev6 build 836 of the 845 effect objects in rooms and all 105 outdoor ones are drawn. |
+| 2026-12-07 20:19 +0200 | v0.0.72-dev7 | seen again | - | `ri387da53679` (interior, the base game; map file `maps/ri387da53679.chim`) | - | - | audit | Seen again on v0.0.72-dev7: in rooms, the steam of 210 activators of Dwemer machines and pools, 20 portal chamber activators, the dust of the cave-in and rockslide activators, 6 chimney smoke activators in Mournhold houses and two Sotha ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-04: reported in v0.0.72-dev1
 - 2026-12-04 09:02 +0200: seen again in v0.0.72-dev1: Counted again with the corrected world object count: of 675 effect objects outdoors, 244 are drawn by their model (Vivec's canal waterfalls, lava vents, chimney smoke); the other 431 are effects of particles only (volcano steam 194, the ...
 - 2026-12-06 16:55 +0200: seen again in v0.0.72-dev6: In the v0.0.72-dev6 build 836 of the 845 effect objects in rooms and all 105 outdoor ones are drawn.
+- 2026-12-07 20:19 +0200: seen again in v0.0.72-dev7: Seen again on v0.0.72-dev7: in rooms, the steam of 210 activators of Dwemer machines and pools, 20 portal chamber activators, the dust of the cave-in and rockslide activators, 6 chimney smoke activators in Mournhold houses and two Sotha ...
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)
@@ -122,6 +125,7 @@ Family: Content silently missing from a build (`build-content-missing`). Every o
 - [CHIM-ROOM-LAVA-UNDER-WATER-48](CHIM-ROOM-LAVA-UNDER-WATER-48.md): CHIM rooms could not hold a lava pool whose bed reaches under the water level: 3 base-game rooms set aside
 - [CHIM-ROOM-SHELL-NO-HULL-48](CHIM-ROOM-SHELL-NO-HULL-48.md): Batch CHIM rooms declared no standing hull, so the actor ground check refused all 1,910 of their residents
 - [CHIM-TRACKER-APRON-40](CHIM-TRACKER-APRON-40.md): Tracker counts town apron dependencies as complete original cells
+- [DISTRICT-SMOKE-NOT-IN-TABLE-72](DISTRICT-SMOKE-NOT-IN-TABLE-72.md): The chimney smoke of Mournhold's districts is not drawn: the smoke table reads only the exterior cells, not the districts the build presents as outdoors
 - [EXPANSION-DOORS-HELD-BACK-66](EXPANSION-DOORS-HELD-BACK-66.md): With the expansions selected, the image step would stop on 273 doors and markers that lead to places the build does not hold
 - [EXPANSION-TABLES-BASE-ONLY-66](EXPANSION-TABLES-BASE-ONLY-66.md): Some of the builder's tables read the base game only while Tribunal and Bloodmoon are selected
 - [EXTERIOR-EXPANSION-ONLY-CELLS-66](EXTERIOR-EXPANSION-ONLY-CELLS-66.md): With the expansions selected, the world scenery and world flora stages would stop on the placements of Solstheim's exterior cells
@@ -145,6 +149,8 @@ Family: Content silently missing from a build (`build-content-missing`). Every o
 - [MINIWIND-PAYLOAD-NOT-SLIM-33](MINIWIND-PAYLOAD-NOT-SLIM-33.md): MiniWind #2 was built with the full movie and voice payload
 - [MINIWIND-SOLID-BOX-ROOM-REFUSED-70](MINIWIND-SOLID-BOX-ROOM-REFUSED-70.md): A MiniWind build stops in its image step on a Mournhold solid box because the scene does not present Mournhold's districts
 - [NIGHT-WINDOWS-LOST-CHIM-36](NIGHT-WINDOWS-LOST-CHIM-36.md): Windows no longer glow at night: the night-windows table has been empty since the towns moved to CHIM
+- [OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72](OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72.md): Outdoors the bubbles of the ash mires, the sparks over lava and the Bloodmoon ritual effects are not drawn: no outdoor table carries bubbles, sparks or other particle kinds
+- [PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72](PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72.md): Indoors, statics and lights that carry a particle effect draw none of it: the mist of tombs and caves, the smoke of censers and the sparks of Sotha Sil's lamps are missing
 - [PERSON-RECIPES-BEFORE-FRAME-MAPS-72](PERSON-RECIPES-BEFORE-FRAME-MAPS-72.md): The image step stopped: the people's recipes were written before the image held the town and region maps that place them, so seven residents of the stages' tables had no recipe
 - [PLAYER-WEREWOLF-ROBE-NOT-BAKED-66](PLAYER-WEREWOLF-ROBE-NOT-BAKED-66.md): With Bloodmoon selected, the player parts stage stopped on the werewolf robe, a worn part with no player model
 - [PLAYTEST-PAYLOAD-COVERAGE-32](PLAYTEST-PAYLOAD-COVERAGE-32.md): The v0.0.32-dev1 playtest has no first-person hands and no harvest
@@ -168,6 +174,7 @@ Family: Content silently missing from a build (`build-content-missing`). Every o
 - [SOL-MODULE-CACHE-NOT-PICKLED-68](SOL-MODULE-CACHE-NOT-PICKLED-68.md): The Solstheim build module's world stage stopped at once: the shared unit cache it installs could not be handed to the converter's worker processes
 - [STAGE-READS-SELECTED-MASTERS-67](STAGE-READS-SELECTED-MASTERS-67.md): No build stage proves it read the game files the build selected, so a stage that reads only the base game goes unnoticed
 - [SWIM-SINKS-BELOW-SURFACE-68](SWIM-SINKS-BELOW-SURFACE-68.md): A swimming player sinks back below the surface after swimming up: the crossing is swum fully under water
+- [TORCH-PARTICLES-NOT-DRAWN-72](TORCH-PARTICLES-NOT-DRAWN-72.md): Torches, sconces, braziers and fire pits draw their flames but not their smoke, sparks and ash: indoors none of it, outdoors the smoke only
 - [TP-LIST-MODULE-STORE-PLACES-68](TP-LIST-MODULE-STORE-PLACES-68.md): The teleport list leaves out the Solstheim places and beings of an image that holds the island
 - [TP-LIST-UNBUILT-EXTERIORS-66](TP-LIST-UNBUILT-EXTERIORS-66.md): The teleport place list would list Solstheim places the image has no world for
 - [TREE-SCALE-001](TREE-SCALE-001.md): Non-unit-scale tree sprites omitted; bounds too conservative
@@ -178,8 +185,10 @@ Family: Content silently missing from a build (`build-content-missing`). Every o
 
 Related bugs in other categories:
 
+- [CAVERN-SHRINE-WHITE-COLUMN-72](CAVERN-SHRINE-WHITE-COLUMN-72.md): In the Facility Cavern a solid white column is drawn above the Sixth House shrine, where a blue-green steam and a mist are placed
 - [DOCS-NEXT-SNAPSHOT-LABEL-72](DOCS-NEXT-SNAPSHOT-LABEL-72.md): Pages and comments of the effect kinds named the next development snapshot (v0.0.72-dev6) as their version while the change ships in v0.0.72-dev5
 - [LAVA-NO-DAMAGE-63](LAVA-NO-DAMAGE-63.md): Lava does no damage and is not drawn in the Red Mountain lava pool
 - [ROOM-EFFECT-MODEL-NO-TRIANGLES-66](ROOM-EFFECT-MODEL-NO-TRIANGLES-66.md): A summoning effect model without drawn triangles refused the whole Dome of Sotha Sil room
+- [SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72](SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72.md): Outdoor smoke and steam puffs are drawn as opaque blue-grey blobs of one sprite, without the see-through fade of the original and without each emitter's own colour
 
 <!-- END GENERATED CATEGORY -->

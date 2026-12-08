@@ -1,6 +1,6 @@
 # Player scale, collision and camera motion
 
-_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
+_Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -172,10 +172,19 @@ does not lift him; EnableLevitation allows it again.
 flight). Superspeed, noclip and `dbg vanish` keep the method before too. The speed kept from a jump is part of the game
 state that New Game resets ([GAME_STATE_RESET.md](GAME_STATE_RESET.md)).
 
+**The readout.** `dbg jump` (or `dbg jump status`) prints the last jump the rules made and a jump from where the player
+stands now: the jump speed with each of its terms (the skill term, the Jump effect, the load, the run key and the
+fatigue, as in the rule above), the Acrobatics and the air factor, the race weight, what is carried with Burden,
+Feather and the carry limit, the take-off speed up and along, and the flight as measured: how far it went along the
+ground, how high, how long, and whether it ended on the ground, in deep water or flying. A jump's length in play can
+so be set against the inputs it was made from.
+
 `tests/aga_jump_test.c` drives the engine's own frame (the move, the jump, the game code's pre-think and the walk) over
 a synthetic floor at several frame rates and checks the numbers above, the air control at 0.675 and 1, the running
 jump, the scroll's fall held at the limit and its landing damage, Levitate along the view, and DisableLevitation;
-`aw_jump_rules 0` misses each of them.
+`aw_jump_rules 0` misses each of them. It also checks the readout's terms (the scroll's jump speed 7753.7 from its
+skill term 12,071.457, load 1.5 and fatigue 1.25; 5,238.8 with half the carry limit carried) and that the readout's
+measured flight matches the flight it drove.
 
 Not done yet: people, creatures and thrown or dropped items still fall at Quake's 800 (PHYSICS-GRAVITY-SCALE-36 stays
 open for them); a hard landing does not knock the player down

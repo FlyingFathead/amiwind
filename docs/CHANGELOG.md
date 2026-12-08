@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.72-dev7 (6 December 2026)._
+_Last updated with AmiWind v0.0.72-dev8 (8 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.72-dev8: eighth snapshot of v0.0.72, 8 December 2026](#v0072-dev8-eighth-snapshot-of-v0072-8-december-2026)
 - [v0.0.72-dev7: seventh snapshot of v0.0.72, 6 December 2026](#v0072-dev7-seventh-snapshot-of-v0072-6-december-2026)
 - [v0.0.72-dev6: sixth snapshot of v0.0.72, 5 December 2026](#v0072-dev6-sixth-snapshot-of-v0072-5-december-2026)
 - [v0.0.72-dev5: fifth snapshot of v0.0.72, 5 December 2026](#v0072-dev5-fifth-snapshot-of-v0072-5-december-2026)
@@ -253,6 +254,71 @@ _Last updated with AmiWind v0.0.72-dev7 (6 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.72-dev8: eighth snapshot of v0.0.72, 8 December 2026
+
+The eighth snapshot of v0.0.72, title to come ([release notes](releases/notes/RELEASE-v0.0.72-dev8.md)). A person's head
+drawn as one rigid piece by default, see-through smoke puffs in their emitter's colour, the effects of the kept mist
+statics, censers and steam, each spell's look following its own effect again, a table of all 143 magic effects with
+Shield and Charm counted and Calm, Frenzy, Demoralize, Rally and Turn Undead changing Fight and Flee, the placed items
+of 268 rooms back in their places, a worn item's script run once, and build units keyed by the data each one reads. Emulator presets:
+`AmiWind-v0.0.72-dev8-FS-UAE.fs-uae` and `AmiWind-v0.0.72-dev8-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+**Changed**
+
+- A person's head and hair, the vertices on the head bone alone, are drawn from their rest position through the head
+  bone's matrix instead of the rounded pose grid, so the face no longer bends in the idle animation; `aw_rigidhead`, on
+  by default, 1,568 bytes; a drawing setting of its own, not one of the build's numbered reduction methods
+  (NPC-FACE-POINTS-WOBBLE-IN-IDLE-72).
+- `aw_pose16` poses skeletal actors on a 16-bit grid; off by default, no stored model changes
+  (SKEL-POSE-GRID-THINS-LIMBS-68).
+- The smoke table's puffs are drawn see-through, tinted toward their emitter's own colour, instead of opaque grey-blue;
+  to be checked on this image (SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72).
+- The mist statics, censer lights, cave pool steam and Dwemer pipes and machines get effect rows drawn as design
+  variants of their kind; the bake's effect tables grew, measured in the bake only; DemoWind keeps its looks; not seen
+  in play yet (PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72).
+- The world census judges an effect route by what it draws, and a world effects checklist lists each kind placed against
+  drawn; a census run without the game data credits a smoke row at a placement's origin only to a placement no other
+  route carries ([the checklist](WORLD_EFFECTS.md); CENSUS-EFFECT-ROW-DRAWS-NOTHING-72).
+- Each spell shows and sounds like its own effect again (Spark no longer like Fire): the magic look table's effect
+  numbers were stored in the wrong place by the 68040 build; a script's `SetAtStart` keeps each object's own place
+  again; not seen in play yet (ENGINE-FLOAT-INT-STORE-CLOBBER-72).
+- A table of the 143 magic effects, each state computed from the game data, the engine and the evidence: works 2 (seen
+  in play), in the engine 68, partial 39, missing 34 ([every effect](MAGIC_EFFECTS.md#every-effect)). A Shield effect
+  lowers the blows its bearer takes, and a Charm on the speaker counts in its disposition while it lasts
+  (COMBAT-SHIELD-EFFECT-NO-ARMOR-61, DIALOGUE-DISPOSITION-CHARM-ZERO-67). Calm, Frenzy, Demoralize, Rally and Turn Undead
+  change the Fight and Flee of an actor of their own kind (MAGIC-FIGHT-FLEE-EFFECTS-NONE-72). None of these three seen
+  in play yet.
+- `dbg jump [status]` prints the last jump and a jump now: its terms, the take-off speed and the flight measured; not
+  used in play yet.
+- A room's placement shift comes from the room's own record, so the placed items of 268 of 1,323 room maps are back in
+  their places; seen in a scripted session with the change's engine on the v0.0.72-dev7 image
+  (ROOM-SHIFT-ACTOR-ANCHOR-72). A room item just past the reach is focused where the aim meets its drawn box within the
+  reach; not seen in play yet (FOCUS-REACH-ITEM-ORIGIN-58).
+- A worn item's script no longer runs a second time as a carried item at every map change; not seen in play yet
+  (ITEM-SCRIPT-RUNS-TWICE-72).
+- Builder: build units count only the table rows their own flow reads, and the v0.0.72-dev7 build's units are found
+  under the earlier key form (BUILD-UNIT-KEYS-REACH-64, UNIT-KEY-WHOLE-FILE-63); the 16-bit posing declarations have a
+  header of their own, so the stored creature models keep their key, while the key's own fault, a message that names
+  that header, stays open (UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72); the engine build stops on a decimal-to-whole-number
+  store through the conversion's own scratch register (ENGINE-FLOAT-INT-STORE-CLOBBER-72).
+- The bug register: the entries and steps since v0.0.72-dev7, closing records for fifteen confirmed entries, and the
+  shipped step of every fix the v0.0.72-dev7 build carries (a shipped step is not a confirmation in play). The script
+  features are measured against the v0.0.72-dev7 image: 1,066 of the original game's 1,074 scripts run, as before
+  ([the script features](MWSCRIPT_FEATURES.md)).
+- The version, the emulator presets and the Toolkit's own version follow the version.
+
+**Known**
+
+- No v0.0.72-dev8 image existed when these notes were written, so nothing of this snapshot was seen in the emulator on
+  its own image; the rigid head and the room frame were seen with their own engines on the v0.0.72-dev7 image, and
+  Levitate and Restore Health on that image.
+- The creature and NPC models and their checks are those of v0.0.72-dev7 (ACTOR-BAKE-GATE-WARN-ONLY-72); a flat dark
+  panel stands beside an Imperial woman's ear in the model gallery (NPC-FLAT-PANEL-BESIDE-HEAD-72); the black bear's
+  claws are separate pieces beside its paws, seen again on v0.0.72-dev7, and the actor mesh issue is unresolved
+  (MESH-REDUCTION-SEAMS-62).
+- The Known lists of [v0.0.72-dev7](releases/notes/RELEASE-v0.0.72-dev7.md#known-in-this-build) and the lists they
+  name stand, except what is fixed above.
 
 ## v0.0.72-dev7: seventh snapshot of v0.0.72, 6 December 2026
 

@@ -24,6 +24,10 @@ systems pulse: births only in an emit window of a looping controller, each parti
 snapshot cannot show that, so its frames are moments of one cycle (bake_cycle: CYCLES frames at their rate, the
 particles' paths integrated with the point gravities).
 
+The variants (PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72, v0.0.72): the particles of models the rooms keep as models of their
+own (the mist statics of tombs and caves, the censers, the steam of the cave pools and the Dwemer machinery) are designs
+of their own, each a variant of its kind (VARIANTS), chosen by the variant the rows carry; variant 0 is the kind's own.
+
     python3 tools/effect_kinds.py measure --data-files DIR [--json OUT]
     python3 tools/effect_kinds.py table --data-files DIR --palette LMP --out FILE [--json OUT]
 
@@ -74,8 +78,40 @@ LOOKS = {'plume': 1, 'puffs': 2, 'rising': 3}
 # i/active_dag_port10.nif is 'dagoth ur death sparkles' in Dagoth Ur, Facility Cavern (one placement): two
 # NiRotatingParticles systems 64 units apart, each pulled toward the other's emitter by a point gravity (force 450),
 # 75 births a second for the first 1.667 s of a 3.333 s cycle, life 3.333 s, additive tx_alpha_heart00 and tx_flare
-# (read from the masters 5 December 2026). tools/chim/room_effects.py MODEL_KINDS is the same map.
+# (read from the masters 5 December 2026). Every model of MODEL_VARIANTS below is chosen so too (v0.0.72).
+# tools/chim/room_effects.py MODEL_KINDS is the same map.
 MODEL_KINDS = {'i/active_dag_port10.nif': 'sparkle'}
+# PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72 (v0.0.72): the particles of models the rooms keep as models of their own (statics,
+# lights, and activators whose id names no effect, which the room converter keeps as scenery), which nothing else
+# draws. Each such look is a VARIANT of its kind: a design of its own (VARIANTS), chosen by the variant its room rows
+# carry (tools/chim/room_effects.py MODEL_VARIANTS, the same map; engine aw_efx_rules.c AW_EfxDesignOf), drawn under its
+# kind's budget. Variant 0 is the kind's own design (DESIGNS): a row without a variant, the outdoor table and DemoWind
+# draw that one, as before. (kind, variant, model, look), the systems read from the masters 7 December 2026; the kind
+# of a plume decides its rows (room_effects.PLUMES: one at the placement), so the censers, whose emitters the census
+# counts as spray (their SuperSpray emitters), are spray plumes.
+VARIANTS = (
+    ('mist', 1, 'f/furn_mist256.nif', 'plume'),       # 144 in rooms: tx_alpha_mist00, 25 alive in a 256 x 256 x 92 box
+    ('mist', 2, 'f/furn_mist512.nif', 'plume'),       # 105 in rooms: the same mist, 50 alive in a 512 x 512 x 92 box
+    ('spray', 1, 'l/light_dae_censer.nif', 'plume'),  # 64 lights in rooms: four tx_greenglow streams from the rim
+    ('spray', 2, 'l/light_om_censure.nif', 'plume'),  # 12 lights in rooms: four tx_fireglow streams, fading out
+    ('steam', 1, 'f/furn_moldcave_pool00.nif', 'puffs'),   # the four cave pools: size 45, rise 75, life 0.62 s
+    ('steam', 2, 'f/furn_dwrv_fitting40.nif', 'puffs'),    # size 20, rise 150, life 0.33 s
+    ('steam', 3, 'i/in_dwrv_corr2_07.nif', 'puffs'),       # the corridor pipes and the transmission: 40, 120, 1.33 s
+    ('steam', 4, 'f/furn_dwrv_dynamo00.nif', 'puffs'),     # 40, 60, 1.33 s
+    ('steam', 5, 'f/furn_dwrv_beltdrive00.nif', 'puffs'),  # its first emitter's: 30, 37.5, 0.83 s
+)
+# the models drawn with each variant, {model: (kind, variant)}: a model whose system has the same numbers as its
+# variant's own model shares it (the cave pools; the corridor pipes and the transmission)
+MODEL_VARIANTS = {
+    'f/furn_mist256.nif': ('mist', 1), 'f/furn_mist512.nif': ('mist', 2),
+    'l/light_dae_censer.nif': ('spray', 1), 'l/light_om_censure.nif': ('spray', 2),
+    'f/furn_moldcave_pool00.nif': ('steam', 1), 'f/furn_pycave_pool00.nif': ('steam', 1),
+    'f/furn_lavacave_pool00.nif': ('steam', 1), 'f/furn_mudcave_pool00.nif': ('steam', 1),
+    'f/furn_dwrv_fitting40.nif': ('steam', 2), 'i/in_dwrv_corr2_07.nif': ('steam', 3),
+    'i/in_dwrv_corr2_05.nif': ('steam', 3), 'i/in_dwrv_corr2_06.nif': ('steam', 3),
+    'f/furn_dwrv_tranny00.nif': ('steam', 3), 'f/furn_dwrv_dynamo00.nif': ('steam', 4),
+    'f/furn_dwrv_beltdrive00.nif': ('steam', 5)}
+MODEL_KINDS.update({model: kind for model, (kind, _variant) in MODEL_VARIANTS.items()})
 # The kinds baked over their systems' own cycle (bake_cycle), not as a steady state: frames over one cycle, their rate
 # and the frames' longer side in texels (10 frames at 3 a second: the sparkle's 3.333 s cycle exactly; 40 texels, a
 # 25 x 40 frame for its 139 x 221 unit stream: 10 KB of the table's resident 64 KB for its one placement, where the
@@ -103,11 +139,17 @@ RISING_CUT = 40                  # a bubble texel shows where its alpha passes t
 # overlay keeps off the sky bank as it does every sprite's (tools/sky_palette_overlay.py: no new format, so no re-key).
 # id1/world/efx.dat: AWX_HEAD ('AWX1', version, designs, frames, 0, the sprite's bytes), then designs x AWX_DESIGN:
 # <10B> kind, look, first frame, frames, frames a second, count (a plume 1, the puffs or the live bubbles of one
-# emitter), r, g, b (the particle texture's mean colour, alpha weighted), flags (bit 0 additive); <2H> width and height
+# emitter), r, g, b (the colour its particles show: tools/particle_emitters.py emitter_colour, the particle texture's
+# mean times the colour keys' over the life, each alpha weighted; the steam's and the smoke's puffs are drawn
+# see-through in it), flags (bit 0 additive); <2H> width and height
 # (original units: a plume's extent; a puff's or a bubble's particle size, then 0); <3h> the plume's centre from its
 # model's origin in the model frame (original units; the game turns it by the placement and scales it); <3H> rise
 # (original units over a life: speed x life), life (ms), grow (ms, 0 none); <3b> direction x 127 in the model frame;
-# <B> 0; <H> birth rate x 10 a second.
+# <B> variant (0 the kind's own design; VARIANTS: written 0 up to v0.0.72-dev7, the byte the engine did not read);
+# <H> birth rate x 10 a second. The designs: DESIGNS in their order, then VARIANTS; a variant whose frames are byte for
+# byte an earlier design's shares them (the steam variants share the steam's: one texture, one sprite), the kinds' own
+# designs are laid out as before (lay_out), so every design and frame before the variants is the same bytes as a table
+# without them.
 # id1/world/efx.spr: IDSP version 1 facing the view, every design's frames in order as single frames, each its own size
 # (the layout of tools/particle_emitters.py smoke_sprite), palette index 255 a hole.
 EFX_TABLE = 'world/efx.dat'
@@ -130,7 +172,8 @@ IDSP_FRAME = struct.Struct('<5i')
 # the rooms' effects are rows of their room maps (tools/chim/room_effects.py). id1/world/efxplace.dat: "AWXP" <I> rows,
 # rows sorted by cell (x, then y), PLACE_ROW each: <hh> exterior cell of the placement, <3f> its position (original
 # units; a district the build presents as exterior cells at its moved place, tools/presented_exterior.py moved_position),
-# <B> kind (KINDS), <bb> its turn about the vertical (cos, sin x 127: where its model's +X points), <B> 0, <H> its scale x
+# <B> kind (KINDS), <bb> its turn about the vertical (cos, sin x 127: where its model's +X points), <B> its design's
+# variant (VARIANTS; 0 the kind's own design, every row written so far; the engine reads it since v0.0.72), <H> its scale x
 # 1000, <I> its reference (the world change list's key, tools/world_barriers.py reference_key: a script's Disable hides
 # it; the census credits it). A .dat, so the image's palette overlay passes it by (no pixels, no new format).
 EFX_PLACES = 'world/efxplace.dat'
@@ -519,12 +562,14 @@ def emitter_direction(system):
 def design(kind, model, look, raw, N, files, data_files, palette):
     """(design dict, frames) of one kind from its model, None when the model has no particle system."""
     from ghostfence_effects import _texture_rgba, particle_systems
-    from particle_emitters import smoke_sprite, texture_colour
+    from particle_emitters import emitter_colour, smoke_sprite, texture_colour
     systems = particle_systems(raw, N) if raw else []
     if not systems:
         return None
     first = systems[0]
-    rgb = texture_colour(files, first['texture'])
+    # SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: the colour its puffs are drawn in (the engine's see-through tint), the texture's
+    # mean times its colour keys', as the smoke table's rows
+    rgb = emitter_colour(texture_colour(files, first['texture']), first.get('colours'))
     d = {'kind': kind, 'model': model, 'look': look, 'texture': first['texture'], 'rgb': list(rgb),
          'additive': bool(first['additive']), 'rate': first['rate'], 'life': first['lifetime'],
          'rise': first['speed'] * first['lifetime'], 'grow': first['grow'], 'direction': emitter_direction(first),
@@ -573,7 +618,7 @@ def efx_bytes(designs, frames):
             *(max(-32768, min(32767, int(round(c)))) for c in d['centre']),
             min(65535, int(round(d['rise']))), min(65535, int(round(d['life'] * 1000))),
             min(65535, int(round(d['grow'] * 1000))), *(max(-127, min(127, int(round(c * 127)))) for c in d['direction']),
-            0, min(65535, int(round(d['rate'] * 10)))))
+            int(d.get('variant', 0)), min(65535, int(round(d['rate'] * 10)))))
     from ghostfence_effects import sprite_bytes      # the glow's sprite writer: single frames, each its own size
     sprite = sprite_bytes(frames)
     table = AWX_HEAD.pack(AWX_MAGIC, AWX_VERSION, len(designs), len(frames), 0, len(sprite)) + b''.join(rows)
@@ -590,37 +635,77 @@ def check_table(designs, frames):
     for w, h, px in frames:
         if not (0 < w <= AWX_SIDE_MAX and 0 < h <= AWX_SIDE_MAX) or len(px) != w * h:
             problems.append('a frame of %d x %d (%d bytes)' % (w, h, len(px)))
-    size = (AWX_HEAD.size + len(designs) * AWX_DESIGN.size + IDSP_HEAD.size + len(frames) * IDSP_FRAME.size +
+    size =(AWX_HEAD.size + len(designs) * AWX_DESIGN.size + IDSP_HEAD.size + len(frames) * IDSP_FRAME.size +
             sum(len(f[2]) for f in frames))
     if size > AWX_BYTES_MAX:
         problems.append('%d bytes, past the budget of %d' % (size, AWX_BYTES_MAX))
     return problems
 
 
+def design_problems(designs):
+    """The builder's own rule on the designs it writes (the engine takes any, check_table): one design a kind and
+    variant (AW_EfxDesignOf draws a row with the first, so a second would never be drawn), the variant a byte. The
+    problems, [] when none."""
+    problems, seen = [], set()
+    for d in designs:
+        key = (d['kind'], d.get('variant', 0))
+        if not 0 <= key[1] <= 255:
+            problems.append('a %s design of variant %d (a byte)' % key)
+        elif key in seen:
+            problems.append('two %s designs of variant %d (the engine draws the first)' % key)
+        seen.add(key)
+    return problems
+
+
+def all_designs():
+    """[(kind, variant, model, look)]: the kinds' own designs (DESIGNS, variant 0), then the VARIANTS, in the table's
+    order."""
+    return [(kind, 0, model, look) for kind, model, look in DESIGNS] + list(VARIANTS)
+
+
+def lay_out(made):
+    """(designs, frames) of MADE [(design dict, its frames)] in their order: each design's 'frame0' and 'frame_count'.
+    A kind's own design (variant 0) gets its frames written after the earlier ones, as every table before the variants
+    (two kinds whose frames are alike keep a copy each: those bytes stay as they were); a VARIANT whose frames are byte
+    for byte an earlier design's shares those (no frame twice for it)."""
+    designs, frames, shared = [], [], {}
+    for d, fr in made:
+        key = tuple(fr)
+        if d.get('variant', 0) and key in shared:
+            d['frame0'] = shared[key]
+        else:
+            d['frame0'] = len(frames)
+            shared.setdefault(key, len(frames))
+            frames += fr
+        d['frame_count'] = len(fr)
+        designs.append(d)
+    return designs, frames
+
+
 def efx_table(data_files, palette):
-    """(world/efx.dat bytes, world/efx.spr bytes, report): the design of every kind (DESIGNS) from the user's own game
-    data."""
+    """(world/efx.dat bytes, world/efx.spr bytes, report): the design of every kind (DESIGNS) and every variant
+    (VARIANTS) from the user's own game data."""
     from particle_emitters import _sources
     from prepare_scenery import nif_reader
     N = nif_reader()
     markers = EditorMarkers(data_files, masters=GAME_MASTERS)
     _, files = _sources(data_files)
-    designs, frames, report = [], [], {'designs': [], 'missing': []}
-    for kind, model, look in DESIGNS:
+    made, report = [], {'designs': [], 'missing': []}
+    for kind, variant, model, look in all_designs():
         raw = markers.raw(model)
-        made = design(kind, model, look, raw, N, files, data_files, palette) if raw else None
-        if made is None:
-            report['missing'].append({'kind': kind, 'model': model, 'why': 'no model' if not raw else
-                                      'no particle system or texture'})
+        got = design(kind, model, look, raw, N, files, data_files, palette) if raw else None
+        if got is None:
+            report['missing'].append({'kind': kind, 'variant': variant, 'model': model,
+                                      'why': 'no model' if not raw else 'no particle system or texture'})
             continue
-        d, fr = made
-        d['frame0'], d['frame_count'] = len(frames), len(fr)
-        frames += fr
-        designs.append(d)
+        got[0]['variant'] = variant
+        made.append(got)
+    designs, frames = lay_out(made)
+    for d, fr in made:
         row = {k: _round(v, 3) for k, v in d.items()}
         row['frame_sizes'] = [[w, h] for w, h, _ in fr]
         report['designs'].append(row)
-    problems = check_table(designs, frames)
+    problems = design_problems(designs) + check_table(designs, frames)
     if problems:
         raise ValueError('effect table: ' + '; '.join(problems))
     table, sprite = efx_bytes(designs, frames)
@@ -639,7 +724,7 @@ def read_efx_table(table, sprite):
     if len(table) != AWX_HEAD.size + ndesigns * AWX_DESIGN.size or sprite_bytes != len(sprite):
         raise ValueError('Effect table has the wrong shape')
     names = ('kind', 'look', 'frame0', 'frames', 'fps', 'count', 'r', 'g', 'b', 'flags', 'width', 'height', 'cx', 'cy',
-             'cz', 'rise', 'life_ms', 'grow_ms', 'dx', 'dy', 'dz', 'zero', 'rate10')
+             'cz', 'rise', 'life_ms', 'grow_ms', 'dx', 'dy', 'dz', 'variant', 'rate10')
     designs = [dict(zip(names, AWX_DESIGN.unpack_from(table, AWX_HEAD.size + i * AWX_DESIGN.size)))
                for i in range(ndesigns)]
     frames = sprite_frames(sprite)

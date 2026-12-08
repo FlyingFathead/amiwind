@@ -81,13 +81,16 @@ def npc_inputs(appearance, key, profile, palette_sha256):
     the appearance as the bake reads it (its id names the face override and the body receipt rows), its library key
     (which holds the head and root settings) and profile, and the palette by SHA-256; with a reduction method other
     than method 1, the method and its code (seam_methods.unit_inputs: the bake's key counts the method-1 code only,
-    build_cache.INPUT_CARRIED_CODE)."""
+    build_cache.INPUT_CARRIED_CODE); and the rows of the per-model tables its bake reads (its face entry, seam baseline
+    line and head floor) when one differs from the row the keys last counted (build_cache.row_inputs)."""
     import npc_library
     import seam_methods
+    from build_cache import npc_row_keys, row_inputs
     return {'entry': {'name': str(appearance.get('id', ''))}, 'key': key, 'profile': profile,
             'appearance': json.loads(json.dumps(appearance, sort_keys=True, default=str)),
             'palette_sha256': palette_sha256,
-            **seam_methods.unit_inputs(appearance.get('id'), (npc_library.__file__, 'bake_standing'))}
+            **seam_methods.unit_inputs(appearance.get('id'), (npc_library.__file__, 'bake_standing')),
+            **row_inputs(npc_row_keys(appearance))}
 
 
 def pack_npc(result, seconds):
@@ -183,14 +186,40 @@ def creature_inputs(task, palette_sha256):
     """What one model depends on besides the game data, the bake code and the settings it reads: the method, the
     creature (id, mesh), two-legged or not, the scale and the palette by SHA-256; with a reduction method other than
     method 1 for its mesh, that method and its code (seam_methods.unit_inputs, build_cache.INPUT_CARRIED_CODE; the
-    skeletal bake asks for the mesh's method, creature_tables.model)."""
+    skeletal bake asks for the mesh's method, creature_tables.model); and for the methods that read the mesh's gallery
+    profile, its row (profile_inputs), and the rows of the per-model tables the bake reads for its mesh (its face entry
+    and seam baseline line) when one differs from the row the keys last counted (build_cache.row_inputs)."""
     import creature_library
+    import creature_whole
     import seam_methods
+    from build_cache import creature_row_keys, row_inputs
     method, _, _, app, bipedal, scale = task
     return {'entry': {'name': creature_name(task)}, 'method': method,
             'app': json.loads(json.dumps(app, sort_keys=True, default=str)), 'bipedal': bool(bipedal),
             'scale': float(scale), 'palette_sha256': palette_sha256,
-            **seam_methods.unit_inputs(app.get('mesh'), (creature_library.__file__, '_unit'))}
+            **seam_methods.unit_inputs(app.get('mesh'), (creature_library.__file__, '_unit')),
+            # the whole route's worker (creature_whole.unit) reads no profile row and no row of the per-model tables
+            **({} if method == creature_whole.METHOD else profile_inputs(app.get('mesh'))),
+            **({} if method == creature_whole.METHOD else row_inputs(creature_row_keys(app.get('mesh'))))}
+
+
+def profile_inputs(mesh):
+    """The row of config/gallery_model_quality.json a creature-model unit's bake reads (creature_library.bake_kf,
+    creature_residents.bake_task, creature_tables.library_unit, each only the row of the unit's own MESH), so the
+    unit's key holds that row and not the whole table (build_cache.ENTRY_KEYED_TABLES, UNIT-KEY-WHOLE-FILE-63):
+    {'quality_profile': the row, or None when the mesh has none} when it differs from the row the table had when the
+    keys last counted it whole (the rule's 'recorded_rows'); {} when it is that row, the inputs the unit had then, so
+    the units stored then are found while their row is unchanged and only then."""
+    from build_cache import ENTRY_KEYED_TABLES, PROFILE_TABLE
+    from mwad.audit import normpath
+    from pass_cache import input_digest
+    from prepare_gallery import quality_profiles
+    name = normpath(mesh or '')
+    profile = quality_profiles().get(name)
+    now = None if profile is None else input_digest(profile)
+    if now == ENTRY_KEYED_TABLES[PROFILE_TABLE]['recorded_rows'].get(name):
+        return {}
+    return {'quality_profile': None if profile is None else json.loads(json.dumps(profile, sort_keys=True))}
 
 
 def pack_creature(out, seconds):

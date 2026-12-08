@@ -6,7 +6,9 @@
  * rules (aw_efx.h): AW_EfxDraw gives the pixels visited to the nearest sprites first, one past them at full thinned
  * (every other pixel, then every fourth: a screen door, the 8-bit view's see-through) and past that left out;
  * AW_EfxDrawKinds gives each kind its own budget, spread over all its sprites at up to seven screen doors. Both draw
- * far to near, so a nearer one covers a farther. No engine state: the view, the table and the budget come in. */
+ * far to near, so a nearer one covers a farther. A sprite with a see-through table (SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72:
+ * the smoke's and the steam's puffs) writes, where its frame has a texel, the table's entry for the colour behind it:
+ * the same pixels visited, one more read each. No engine state: the view, the table and the budget come in. */
 #include <string.h>
 #include "aw_efx.h"
 
@@ -49,7 +51,7 @@ static unsigned long blit(const aw_efx_table_t *t,const aw_efx_sprite_t *s,const
     const aw_efx_frame_t *f=&t->frame[s->frame];
     int x,y,x0,x1,y0,y1,step,izi,fw=f->width,fh=f->height,sw=s->x1-s->x0,sh=s->y1-s->y0,rows=0,cols=0;
     long sstep,tstep,sv,tv;unsigned long written=0,seen=0;
-    unsigned char c,*row;const unsigned char *src;
+    unsigned char c,*row;const unsigned char *src,*see=s->blend;
     x0=s->x0<v->left?v->left:s->x0;x1=s->x1>v->right+1?v->right+1:s->x1;
     y0=s->y0<v->top?v->top:s->y0;y1=s->y1>v->bottom+1?v->bottom+1:s->y1;
     izi=(int)(s->zi*0x8000);
@@ -72,7 +74,9 @@ static unsigned long blit(const aw_efx_table_t *t,const aw_efx_sprite_t *s,const
             c=src[(sv>>16)<fw?(sv>>16):fw-1];
             if(c==AW_EFX_HOLE)continue;
             if(v->zbuffer && v->zbuffer[y*v->zwidth+x]>izi)continue;
-            row[x]=v->night?v->night[c]:c;
+            /* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: a see-through sprite tints the colour behind it (its table), else the
+             * texel's own colour */
+            row[x]=see?see[row[x]]:v->night?v->night[c]:c;
             written++;
         }
     }

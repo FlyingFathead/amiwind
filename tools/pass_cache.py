@@ -77,35 +77,40 @@ PASS_KEY_NEUTRAL = frozenset({'tools/pass_cache.py', 'tools/mesh_tables.py',
                               'config/collision-standing-room.json', 'config/collision-hull-surface.json'})
 
 
-def source_digest(*scripts, form=PASS_KEY_FORM, content_keyed=True):
+def source_digest(*scripts, form=PASS_KEY_FORM, **older):
     """SHA-256 of the repository sources the given pass modules read, transitively
     (computed once per process: the repository index hashes every source file). A script given as
     (path, function) counts only the code that function reaches: the pass's per-map worker.
     FORM: the key form (PASS_KEY_FORM; 1 = the keys written before BUILD-PASS-KEY-OVERBROAD-36).
-    CONTENT_KEYED: the content-keyed readers (build_cache.CONTENT_KEYED_READERS) count as their fixed text; False:
-    as their code, the keys written before BUILD-UNIT-KEYS-REACH-64."""
-    key = (form, bool(content_keyed)) + tuple((str(Path(script[0]).resolve()), script[1]) if isinstance(script, tuple)
-                                              else str(Path(script).resolve()) for script in scripts)
+    OLDER: the index options of an older key form (build_cache.OLDER_UNIT_KEY_FORMS), e.g. content_keyed=False: the
+    content-keyed readers counted as their code, the keys written before BUILD-UNIT-KEYS-REACH-64."""
+    key = (form, tuple(sorted(older.items()))) + tuple(
+        (str(Path(script[0]).resolve()), script[1]) if isinstance(script, tuple) else str(Path(script).resolve())
+        for script in scripts)
     if key not in _DIGESTS:
-        _DIGESTS[key] = _source_digest(scripts, form, content_keyed)
+        _DIGESTS[key] = _source_digest(scripts, form, older)
     return _DIGESTS[key]
 
 
 def previous_digests(*scripts):
-    """The source digests the same scripts had in older key forms (empty when they equal the current one): form 1,
-    then the readers keyed by their code (BUILD-UNIT-KEYS-REACH-64: units stored before the content-keyed readers are
-    found while the readers' code is what it was, and stored again under the current key)."""
+    """The source digests the same scripts had in older key forms (empty when they equal the current one), each form
+    of build_cache.OLDER_UNIT_KEY_FORMS in its order, worked out on this checkout: a unit stored under one is found
+    while every file its reach then keyed is what it was, and stored again under the current key. The list lives in
+    build_cache, which counts in no key, so a new form re-keys no stage that reaches this module."""
+    from build_cache import OLDER_UNIT_KEY_FORMS
     current = source_digest(*scripts)
     older = []
-    for value in (source_digest(*scripts, form=1), source_digest(*scripts, content_keyed=False)):
+    for options in OLDER_UNIT_KEY_FORMS:
+        value = source_digest(*scripts, **options)
         if value != current and value not in older:
             older.append(value)
     return tuple(older)
 
 
-def _source_digest(scripts, form=PASS_KEY_FORM, content_keyed=True):
+def _source_digest(scripts, form=PASS_KEY_FORM, older=None):
     from build_cache import SourceIndex
-    index = SourceIndex(ROOT, top_format=form, content_keyed=content_keyed)
+    older = dict(older or {})
+    index = SourceIndex(ROOT, top_format=form, **older)
     exclude = PASS_KEY_NEUTRAL if form >= 2 else ()
     parts = []
     for script in scripts:
@@ -118,7 +123,7 @@ def _source_digest(scripts, form=PASS_KEY_FORM, content_keyed=True):
             continue
         value, _, uncertain = index.digest(Path(script).resolve(), exclude)
         parts.append([str(Path(script).name), value, uncertain])
-    if form == PASS_KEY_FORM and content_keyed:
+    if form == PASS_KEY_FORM and not older:
         from build_cache import STAGE_TOP_FORMAT
         stage = SourceIndex(ROOT, top_format=STAGE_TOP_FORMAT)
         stage._files = index.files            # the same checkout: its file hashes once
@@ -170,8 +175,8 @@ def _covered_lines(index, scripts, exclude=()):
 def covered_lines(*scripts):
     """The trace lines of what the cache of these scripts keys (computed with its digest)."""
     if tuple(scripts) not in _COVERED:
-        _DIGESTS.pop((PASS_KEY_FORM, True) + tuple((str(Path(s[0]).resolve()), s[1]) if isinstance(s, tuple)
-                                              else str(Path(s).resolve()) for s in scripts), None)
+        _DIGESTS.pop((PASS_KEY_FORM, ()) + tuple((str(Path(s[0]).resolve()), s[1]) if isinstance(s, tuple)
+                                                 else str(Path(s).resolve()) for s in scripts), None)
         source_digest(*scripts)
     return _COVERED.get(tuple(scripts), [])
 

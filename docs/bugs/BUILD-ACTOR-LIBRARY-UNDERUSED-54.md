@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 14 times; something has to be done
+## PERSISTING: reported 15 times; something has to be done
 
 - Reported with v0.0.57-dev1 at 2026-10-30 11:17 +0200: v0.0.57-dev2 full build (2026_10_30_v0.0.57-dev1_full-dev2_2a4027c): actor-library again at 1.6 of 12 cores with 415 units queued and none running, the same start-up stall as the dev1 build
 - Reported with v0.0.57-dev4 at 2026-10-30 19:19 +0200: PERSISTING: dev4 full run 2026_10_30_v0.0.57-dev4_full-...-after-the-collision-fix_c53994d, actor-library at 11.78 of 24 cores with 37 units queued and 23 running (fail_watch UNDERUSED); the resource plan had already throttled it to 19 workers for memory (672 MiB each beside a 741 MiB parent), so part of this is the memory limit, part the slowest unit's tail
@@ -18,6 +18,7 @@
 - Reported with v0.0.72-dev6 at 2026-12-06 06:22 +0200: The actor methods stage again ran on about a fifth of its allowed cores for about three minutes with units queued and none running.
 - Reported with v0.0.72-dev7 at 2026-12-07 03:11 +0200: In the v0.0.72-dev7 build the actor library stage again ran on about a quarter of its 24 cores for about four minutes, with units queued and its pools running fewer than allowed.
 - Reported with v0.0.72-dev7 at 2026-12-07 05:54 +0200: Seen again in v0.0.72-dev7, in a test build that re-baked a single creature model: the actor library's surface check of 31 creature models ran on about 11 of the 24 allowed cores for over three minutes, with 31 units queued and none running, and made up most of the stage's five minutes.
+- Reported with v0.0.72-dev7 at 2026-12-07 10:49 +0200: Seen again in the v0.0.72-dev7 build: the actor methods stage ran on about 2 of its 24 allowed cores for 95 seconds with one unit queued and none in work, while it baked six creature models; the build carried on.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -26,7 +27,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 30 October 2026, in v0.0.57 |
-| Last checked | 7 December 2026 03:54 UTC, in v0.0.72-dev7, a report |
+| Last checked | 7 December 2026 08:49 UTC, in v0.0.72-dev7, a report |
 | Status reason | Came back (reopened 2 times; last between v0.0.57 and v0.0.57). |
 | Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.54 |
 | Closed | Not closed |
@@ -79,6 +80,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-06 06:22 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | The actor methods stage again ran on about a fifth of its allowed cores for about three minutes with units queued and none running. |
 | 2026-12-07 03:11 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | In the v0.0.72-dev7 build the actor library stage again ran on about a quarter of its 24 cores for about four minutes, with units queued and its pools running fewer than allowed. |
 | 2026-12-07 05:54 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev7, in a test build that re-baked a single creature model: the actor library's surface check of 31 creature models ran on about 11 of the 24 allowed cores for over three minutes, with 31 units queued and none ... |
+| 2026-12-07 10:49 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | Seen again in the v0.0.72-dev7 build: the actor methods stage ran on about 2 of its 24 allowed cores for 95 seconds with one unit queued and none in work, while it baked six creature models; the build carried on. |
 | unknown | v0.0.54-dev1 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 | unknown | v0.0.57 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
@@ -109,6 +111,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-06 06:22 +0200: seen again in v0.0.72-dev6: The actor methods stage again ran on about a fifth of its allowed cores for about three minutes with units queued and none running.
 - 2026-12-07 03:11 +0200: seen again in v0.0.72-dev7: In the v0.0.72-dev7 build the actor library stage again ran on about a quarter of its 24 cores for about four minutes, with units queued and its pools running fewer than allowed.
 - 2026-12-07 05:54 +0200: seen again in v0.0.72-dev7: Seen again in v0.0.72-dev7, in a test build that re-baked a single creature model: the actor library's surface check of 31 creature models ran on about 11 of the 24 allowed cores for over three minutes, with 31 units queued and none ...
+- 2026-12-07 10:49 +0200: seen again in v0.0.72-dev7: Seen again in the v0.0.72-dev7 build: the actor methods stage ran on about 2 of its 24 allowed cores for 95 seconds with one unit queued and none in work, while it baked six creature models; the build carried on.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -117,7 +120,7 @@ _Last updated with AmiWind v0.0.57-dev5 (30 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 14 times; something has to be done](#persisting-reported-14-times-something-has-to-be-done)
+- [PERSISTING: reported 15 times; something has to be done](#persisting-reported-15-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 30 October 2026](#status-30-october-2026)
 - [Symptom](#symptom)

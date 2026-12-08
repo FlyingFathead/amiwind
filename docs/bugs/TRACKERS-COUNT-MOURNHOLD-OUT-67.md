@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 20 November 2026 11:30 UTC, in v0.0.67, a report |
-| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a sighting, 20 November 2026. Its last fix step: fixed in source, v0.0.67 (acbc69ba), 19 November 2026. |
+| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.67 (560b93333), 20 November 2026. |
 | Filed | By the maintainer, on 20 November 2026, time not recorded, in v0.0.67 |
 | Closed | Not closed |
 | Where | the script feature tracker and the CHIM progress tracker (and the Toolkit's completion view that reads it) |
@@ -35,6 +35,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67 (acbc69ba) | 2026-11-19 | gate 11862 | The script tracker is measured against the image's own districts and rooms, and the progress tracker counts the module world beside the base world |
+| shipped | the v0.0.67 release build | v0.0.67 (560b93333) | 2026-11-20 02:57 +0200 | the delivered build's commit 560b93333 holds the fix commit acbc69ba (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -48,6 +49,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-19: reported in v0.0.67-dev3
 - 2026-11-19: fixed in source: a gated commit, v0.0.67 (acbc69ba); gate 11862: The script tracker is measured against the image's own districts and rooms, and the progress tracker counts the module world beside the base world
+- 2026-11-20 02:57 +0200: shipped: the v0.0.67 release build, v0.0.67 (560b93333); the delivered build's commit 560b93333 holds the fix commit acbc69ba (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-11-20 13:30 +0200: seen again in v0.0.67: Read back in the progress tracker on 19 November 2026 after the fix: Mournhold and its scripts count as in the game.
 
 <!-- END GENERATED TIMELINE -->

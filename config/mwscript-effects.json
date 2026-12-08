@@ -15,7 +15,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "CONTAINER-SCRIPT-ACTIVATE-67": "fixed in source: v0.0.70-dev4 (c1be1539)"
+    "CONTAINER-SCRIPT-ACTIVATE-67": "shipped: v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213)"
    }
   },
   "additem": {
@@ -122,8 +122,8 @@
    "checked": {
     "WEREWOLF-BODY-NOT-DRAWN-63": "confirmed in play: v0.0.69-dev5 (the delivered image, with the engine of a later gated commit)",
     "WEREWOLF-RUN-SPEED-63": "shipped: v0.0.69-dev8 (2aa7b52, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52)",
-    "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "fixed in source: v0.0.69-dev8 (6f9b6181)",
-    "WEREWOLF-STATS-FORTIFY-ON-TOP-69": "fixed in source: v0.0.69-dev8 (6f9b6181)",
+    "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "shipped: v0.0.69-dev8 (2aa7b52aa, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52)",
+    "WEREWOLF-STATS-FORTIFY-ON-TOP-69": "shipped: v0.0.69-dev8 (2aa7b52aa, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52)",
     "NPC-WEREWOLF-NO-MODEL-66": "confirmed in play: v0.0.72-dev4 (1d7ed40)"
    }
   },
@@ -490,7 +490,7 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-FORCEGREETING-TALK-RULES-68": "fixed in source: v0.0.68-dev8 (c76fb504)"
+    "MWSCRIPT-FORCEGREETING-TALK-RULES-68": "shipped: v0.0.68-dev9 (32bffc952, build 2026_11_23_v0.0.68-dev9_full-v0.0.68-dev9_32bffc9)"
    }
   },
   "forcerun": {
@@ -1062,7 +1062,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "fixed in source: v0.0.69-dev8 (6f9b6181)"
+    "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "shipped: v0.0.69-dev8 (2aa7b52aa, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52)"
    }
   },
   "getwillpower": {
@@ -1585,7 +1585,7 @@
    "in_play": [],
    "checked": {
     "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)",
-    "WORLD-OBJECT-STATE-NOT-SAVED-59": "fixed in source: v0.0.72-dev1 (cfe45fcea, gate 15100 on 6aeaa0891)"
+    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2)"
    }
   },
   "moveworld": {
@@ -1599,7 +1599,7 @@
    "in_play": [],
    "checked": {
     "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)",
-    "WORLD-OBJECT-STATE-NOT-SAVED-59": "fixed in source: v0.0.72-dev1 (cfe45fcea, gate 15100 on 6aeaa0891)"
+    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2)"
    }
   },
   "onactivate": {
@@ -1611,7 +1611,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "CONTAINER-SCRIPT-ACTIVATE-67": "fixed in source: v0.0.70-dev4 (c1be1539)"
+    "CONTAINER-SCRIPT-ACTIVATE-67": "shipped: v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213)"
    }
   },
   "ondeath": {
@@ -1754,7 +1754,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-PLAYBINK-SKIP-FLAG-68": "fixed in source: v0.0.69-dev3 (c7af072f)"
+    "MWSCRIPT-PLAYBINK-SKIP-FLAG-68": "shipped: v0.0.69-dev3 (c7af072fa, build 2026_11_25_v0.0.69-dev3_full-v0.0.69-dev3_c7af072)"
    }
   },
   "playgroup": {
@@ -1838,7 +1838,7 @@
    "in_play": [],
    "checked": {
     "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)",
-    "WORLD-OBJECT-STATE-NOT-SAVED-59": "fixed in source: v0.0.72-dev1 (cfe45fcea, gate 15100 on 6aeaa0891)"
+    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2)"
    }
   },
   "positioncell": {
@@ -1922,7 +1922,7 @@
    ],
    "checked": {
     "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)",
-    "WORLD-OBJECT-STATE-NOT-SAVED-59": "fixed in source: v0.0.72-dev1 (cfe45fcea, gate 15100 on 6aeaa0891)"
+    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2)"
    }
   },
   "rotateworld": {
@@ -1936,7 +1936,7 @@
    "in_play": [],
    "checked": {
     "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)",
-    "WORLD-OBJECT-STATE-NOT-SAVED-59": "fixed in source: v0.0.72-dev1 (cfe45fcea, gate 15100 on 6aeaa0891)"
+    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2)"
    }
   },
   "say": {
@@ -2010,7 +2010,7 @@
    "in_play": [],
    "checked": {
     "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)",
-    "WORLD-OBJECT-STATE-NOT-SAVED-59": "fixed in source: v0.0.72-dev1 (cfe45fcea, gate 15100 on 6aeaa0891)"
+    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2)"
    }
   },
   "setarmorer": {
@@ -2266,7 +2266,7 @@
    "checked": {
     "SETPOS-MOVER-NO-ENTITY-68": "shipped: v0.0.68-dev2 (ef709f6be, build 2026_11_21_v0.0.68-dev2_full-dev2_ef709f6)",
     "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)",
-    "WORLD-OBJECT-STATE-NOT-SAVED-59": "fixed in source: v0.0.72-dev1 (cfe45fcea, gate 15100 on 6aeaa0891)"
+    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2)"
    }
   },
   "setrestoration": {
@@ -2286,7 +2286,7 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "WORLD-OBJECT-STATE-NOT-SAVED-59": "fixed in source: v0.0.72-dev1 (cfe45fcea, gate 15100 on 6aeaa0891)"
+    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2)"
    }
   },
   "setspear": {
@@ -2383,7 +2383,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68": "fixed in source: v0.0.68-dev8 (db15e97a)",
+    "MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68": "shipped: v0.0.68-dev8 (08793a6d5, build 2026_11_22_v0.0.68-dev8_full-v0.0.68-dev8_08793a6)",
     "STARTCOMBAT-SHEET-READ-BEFORE-SLOT-68": "shipped: v0.0.68-dev8 (db15e97a)"
    }
   },
@@ -2471,7 +2471,7 @@
     }
    ],
    "checked": {
-    "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "fixed in source: v0.0.69-dev8 (6f9b6181)",
+    "WEREWOLF-TRANSFORM-RULES-PARTIAL-68": "shipped: v0.0.69-dev8 (2aa7b52aa, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52)",
     "NPC-WEREWOLF-NO-MODEL-66": "confirmed in play: v0.0.72-dev4 (1d7ed40)"
    }
   },
