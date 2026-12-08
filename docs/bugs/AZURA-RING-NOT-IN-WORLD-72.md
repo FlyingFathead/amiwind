@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 5 December 2026, in v0.0.72-dev5 |
-| Last checked | 5 December 2026 19:05 UTC, in v0.0.72-dev5, a report |
-| Status reason | Seen within the last 3 releases: last seen 5 December 2026, in v0.0.72-dev5. |
+| Last checked | 8 December 2026, in v0.0.72-dev8, in play, the fault not seen (time not recorded) |
+| Status reason | Reported, not seen at the last check: 8 December 2026, in v0.0.72-dev8, in play, the fault not seen (time not recorded). |
 | Filed | By a build check, on 5 December 2026, time not recorded, in v0.0.72-dev6 |
 | Closed | Not closed |
 | Where | Dagoth Ur, Facility Cavern (map ri71c3339d8b, interior, base game): the ring of azura (reference 481184) at local 1010 1320 3570 beside the azura spirit (425529); seen from local 1009 1290 3558, facing north, pitch 1 |
@@ -31,6 +31,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed in play | the whole-ending journey | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 | journey endgame-whole run1 at 32 MB Fast, 137 of 137 checks passed: step 16 probes ring_entered (the ring disabled before the end, 1), ring_final (enabled after the quest ends, 0), azring_aim (the aim report names the Ring of Azura, drawn, 26 units ahead, with its take prompt) and azring_count (1 after the use key); still f11-ring.png and clip f-ring-of-azura.mp4 | When Azura's spirit has ended the quest in the Facility Cavern, the Ring of Azura is there before her place: it is drawn, can be aimed at and is taken into the inventory. The new look in play the earlier correction asked for. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -43,6 +49,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-12-05: reported in v0.0.72-dev5
 - 2026-12-05 21:05 +0200: seen again in v0.0.72-dev5: Correction: the ring is placed in the room; the earlier evidence of its absence came from a test standing too far away.
+- 2026-12-08: confirmed in play: the whole-ending journey, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); journey endgame-whole run1 at 32 MB Fast, 137 of 137 checks passed: step 16 probes ring_entered (the ring disabled before the end, 1), ring_final (enabled after the quest ends, 0), azring_aim (the aim report names the Ring of Azura, drawn, 26 units ahead, with its take prompt) and azring_count (1 after the use key); still f11-ring.png and clip f-ring-of-azura.mp4: When Azura's spirit has ended the quest in the Facility Cavern, the Ring of Azura is there before her place: it is drawn, can be aimed at and is taken into the inventory.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -143,6 +150,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [DBG-WEREWOLF-STATUS-ARMS-MISREAD-68](DBG-WEREWOLF-STATUS-ARMS-MISREAD-68.md): The werewolf status printed an empty first-person arms set as the player's own, which read as the wrong arms drawn
 - [DEAD-BODY-FALLS-72](DEAD-BODY-FALLS-72.md): A dead body stays where its death played even when the ground under it goes away (it hangs in the air)
 - [DEBUG-MAP-SAVE-VALIDATION-32](DEBUG-MAP-SAVE-VALIDATION-32.md): After a debug map load of an open-world map the autosave fails validation; two of three also report Interior spawn blocked
+- [DETECT-ANIMAL-DEAD-STILL-MARKED-72](DETECT-ANIMAL-DEAD-STILL-MARKED-72.md): Detect Animal keeps marking a creature after it is killed, for the rest of the spell
 - [DIALOGUE-ADDON-TOPICS-NOT-PLAYABLE-67](DIALOGUE-ADDON-TOPICS-NOT-PLAYABLE-67.md): Missing: the Tribunal and Bloodmoon dialogue (topics, answers, changes to Morrowind) cannot be played: their speakers and places are not all in the game
 - [DIALOGUE-AGGRO-62](DIALOGUE-AGGRO-62.md): A robber whose answer ends in a threat does nothing once the talk closes
 - [DIALOGUE-ANSWER-VOICE-MISSING-67](DIALOGUE-ANSWER-VOICE-MISSING-67.md): Missing: an answer with a sound file does not play it
@@ -218,6 +226,10 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [LAVA-NO-DAMAGE-63](LAVA-NO-DAMAGE-63.md): Lava does no damage and is not drawn in the Red Mountain lava pool
 - [LOADED-ITEMS-NOT-WEIGHED-61](LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load
 - [LOCKED-CONTAINERS-NEVER-OPEN-67](LOCKED-CONTAINERS-NEVER-OPEN-67.md): Locked containers never open: no key, lockpick or Open spell works on them
+- [MAGIC-ABSORB-CASTER-GAINS-NOTHING-72](MAGIC-ABSORB-CASTER-GAINS-NOTHING-72.md): An Absorb effect takes from its target but gives the one who cast it nothing
+- [MAGIC-BOUND-ITEMS-NOT-GIVEN-72](MAGIC-BOUND-ITEMS-NOT-GIVEN-72.md): The Bound spells give no weapon or armour
+- [MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72](MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72.md): A spell cast by a person or creature keeps acting on its target after the caster dies; only an Absorb ends
+- [MAGIC-PARALYZE-DOES-NOT-HOLD-72](MAGIC-PARALYZE-DOES-NOT-HOLD-72.md): A Paralyze effect does not hold its target: the paralysed player still moves, attacks and casts, and a paralysed person or creature keeps moving and fighting
 - [MAGIC-SHELL-ORB-NOT-EGG-67](MAGIC-SHELL-ORB-NOT-EGG-67.md): A spell effect on the player shows the dotted orb instead of the upright egg-shaped shell, and it does not draw properly in first person
 - [MAGIC-SWIFT-SWIM-NO-EFFECT-72](MAGIC-SWIFT-SWIM-NO-EFFECT-72.md): Swift Swim lands on the player but the swim speed stays the same
 - [MAP-CHANGE-TOLD-BY-MODEL-SLOT-68](MAP-CHANGE-TOLD-BY-MODEL-SLOT-68.md): After a map change in a long session, the scripted animations, the animation pickers and the Halloween scene's model names can keep the last map's state, because they tell a new map only by its world model's slot
@@ -355,6 +367,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - SAVE-CHANGES-FULL-REFUSES-SAVE-59 (no report page): When the world change list is full (2,048 entries for all actors and objects), the whole save is refused and the previous one kept
 - [SAVE-CRIME-MARKS-32-ROWS-66](SAVE-CRIME-MARKS-32-ROWS-66.md): The crime marks table holds 32 NPCs, the 33rd witness takes a bystander's row, and a save keeps at most those 32
 - [SAVE-EFFECTS-BLOCK-SIZE-61](SAVE-EFFECTS-BLOCK-SIZE-61.md): Loading a save with a spell effect active loses the effects and the made spells, enchanted items, soul gems and other blocks saved after them
+- [SAVE-EFFECTS-V4-LOST-IN-OLDER-BUILD-72](SAVE-EFFECTS-V4-LOST-IN-OLDER-BUILD-72.md): A game saved while an Absorb with a caster is active loses its spell effects and every saved part after them when loaded in an earlier build
 - [SAVE-EQUIPMENT-29](SAVE-EQUIPMENT-29.md): Quickload returns with hands and torch put away
 - [SAVE-EXPORT-FAILURE-ACCEPTED-65](SAVE-EXPORT-FAILURE-ACCEPTED-65.md): A save is written as good although the changed actors or script values failed to go into it
 - [SAVE-INSIDE-SCRIPT-STEP-66](SAVE-INSIDE-SCRIPT-STEP-66.md): A save requested from the console or a menu during a running script step is taken at once instead of at a settled point

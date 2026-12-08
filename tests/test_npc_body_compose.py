@@ -1090,7 +1090,7 @@ class WiringTests(unittest.TestCase):
         self.assertIn('if(!(e=AW_ActivateActor(p,p->v.v_angle)) || AW_CombatSlotState(e,NULL)!=2)return NULL;',
                       code('aw_corpse.c'))
         self.assertIn('if((a->flags&AWL_DEAD) || AW_CombatSlotState(target,NULL)==2)return 0;',
-                      body(self.host, 'int AW_MwscriptLand('))
+                      body(self.host, 'int AW_MwscriptLandFrom('))   # AW_MwscriptLand's body since MAGIC-ABSORB-CASTER-GAINS-NOTHING-72
         # never talked to: the talk facts take aw_npc alone (aw_talk.c)
         self.assertIn('f->actor=!strcmp(pr_strings+e->v.classname,"aw_npc")', code('aw_talk.c'))
         # the report's composer and assembly are the engine's, compiled from its sources

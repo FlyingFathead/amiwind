@@ -96,6 +96,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [AW-20260928-05](AW-20260928-05.md): Dock guard misses approach interception
 - [AW-20260929-01](AW-20260929-01.md): Player passes through town NPCs
 - AW25-10 (no report page): Actor-contact failures stopped image assembly only after terrain
+- [AZURA-SPIRIT-NO-FADE-72](AZURA-SPIRIT-NO-FADE-72.md): Azura's spirit at the end of the main quest is drawn solid: she does not fade in, and after the ending video she stands for nine seconds and then disappears at once
 - [BALMORA-PEOPLE-FLOATING-65](BALMORA-PEOPLE-FLOATING-65.md): In Balmora several people stand in the air above the street, as in early versions
 - BARTER-SOLD-ITEM-LOST-58 (no report page): A thing the player sells to a merchant who does not stock it leaves the game instead of going into the merchants stock
 - [BLIZZARD-NOT-A-STORM-68](BLIZZARD-NOT-A-STORM-68.md): A blizzard was not treated as a storm: no eye-shielding pose and a fixed drift for its snow

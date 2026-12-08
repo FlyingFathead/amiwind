@@ -403,7 +403,15 @@ statics of tombs and caves (`f/furn_mist256.nif`, `f/furn_mist512.nif`), the cen
 `l/light_om_censure.nif`) and the steam of the cave pools and of the Dwemer pipes and machines. Each of these looks is
 a variant of its kind: a design of its own in the effect table (`tools/effect_kinds.py` `VARIANTS`, after the kinds'
 own designs), and its rows carry the variant as a fifth number (`kind cos sin scale variant`). A row without one draws
-the kind's own design, as every row before; the kinds' own designs keep their bytes.
+the kind's own design, as every row before; the kinds' own designs keep their bytes. The sparks of the Sotha Sil lights
+(`l/light_sotha_sparks.nif`, `l/light_sotha_sparks_hi.nif`; OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72, v0.0.72) are such
+variants of the spray whose design moves as the original's particles (thrown all round 30 degrees off straight down,
+pulled down by their winds, shrinking over their last second): their rows stand at the emitters
+(`tools/chim/room_effects.py` `MOVING`), not at the placement as the spray's plumes. So do the lava sparks of Tel
+Uvirith, Tower Dungeon (`x/ex_lavaspark03.nif`, a static; the sparkle's variant 1, also placed outdoors): thrown all
+round 72 degrees off straight down, pulled up by a wind, their additive dots drawn as glints. Their emitter draws
+`tx_lavaspark`, a spark emitter, which the rooms' rows otherwise leave out (`EMITTER_KINDS`); a model of `MOVING` reads
+its spark emitters too (`MOVING_EMITTER_KINDS`).
 
 Measured on the inputs of the v0.0.72-dev4 build (1,321 room works, the three masters): 845 effect placements in 101
 rooms give 556 rows (mist 324, steam 93, bubbles 94, smoke 45; no room over its 128), every one of the 101 rooms a CHIM

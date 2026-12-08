@@ -293,8 +293,15 @@ def emitter_points(raw, N, kinds, mesh=''):
     return out
 
 
-def texture_colour(files, name):
-    """Mean colour (alpha weighted) of a particle texture in the archives or loose files, SMOKE_GREY when none."""
+def texture_colour(files, name, clear=SMOKE_GREY):
+    """Mean colour (alpha weighted) of a particle texture in the archives or loose files, SMOKE_GREY when none can be
+    read. The first file that decodes, .dds before the named extension, is the texture, as the game looks it up (OpenMW
+    components/misc/resourcehelpers.cpp correctResourcePath: the .dds when one exists, read, not copied); CLEAR
+    (SMOKE_GREY unless given) when that file has no texel with an alpha above 0, a texture the game draws as nothing.
+    CHIMNEY-CLEAR-TEXTURE-DRAWN-GREY-72 (v0.0.72): before, a clear .dds was passed over for a .tga of the same name, so
+    Caldera's green chimney smoke (tx_poison_steam.dds: every DXT1 block a three-colour block pointing at its transparent
+    index) got the .tga's olive mean, where a reference engine shows no smoke from four sides (reference 248737,
+    8 December 2026)."""
     if not name:
         return SMOKE_GREY
     stem = name.rsplit('.', 1)[0]
@@ -312,8 +319,7 @@ def texture_colour(files, name):
         for i in range(0, len(px), 4):
             pa = px[i + 3]
             r += px[i] * pa; g += px[i + 1] * pa; b += px[i + 2] * pa; w += pa
-        if w:
-            return (r // w, g // w, b // w)
+        return (r // w, g // w, b // w) if w else clear
     return SMOKE_GREY
 
 
@@ -352,9 +358,15 @@ def emitter_colour(base, keys):
     return tuple(max(0, min(255, int(round(c * f)))) for c, f in zip(base, key_colour(keys)))
 
 
-def _placed_refs(masters, objects):
-    """[(model, cell x, cell y, ref)] of every exterior placement whose object has a model."""
+def _placed_refs(masters, objects, places=None):
+    """[(model, cell x, cell y, ref)] of every exterior placement whose object has a model, and of every placement in a
+    district the build presents as exterior cells (PLACES: tools/presented_exterior.py build_places, {folded cell name:
+    {'offset', ...}}; DISTRICT-SMOKE-NOT-IN-TABLE-72, v0.0.72): such a ref is a copy at its moved place, in the exterior
+    cell that place falls in (presented_exterior.moved_position, as effect_kinds.place_rows moves an effect's row).
+    Without PLACES the same list as before."""
     from mwad.audit import cell_data
+    from presented_exterior import moved_position
+    places = places or {}
     out = []
     for master in masters:
         for tag, _flags, payload in records(master.read_bytes()):
@@ -364,26 +376,38 @@ def _placed_refs(masters, objects):
                 cell = cell_data(list(subrecords(payload)))
             except Exception:
                 continue          # a cell the simple loader does not take (moved references): counted by nobody
+            place = None
             if cell['flags'] & 1:
-                continue
+                place = places.get((cell.get('name') or '').casefold())
+                if place is None:
+                    continue
             for ref in cell['refs']:
                 model = objects.get(ref.get('id', '').casefold())
-                if model and not ref.get('deleted') and 'position' in ref:
+                if not model or ref.get('deleted') or 'position' not in ref:
+                    continue
+                if place is None:
                     out.append((model, cell['x'], cell['y'], ref))
+                    continue
+                (cx, cy), moved = moved_position(place['offset'], *(float(v) for v in ref['position']))
+                out.append((model, cx, cy, dict(ref, position=list(moved))))
     return out
 
 
-def smoke_table(data_files, kinds=('smoke', 'steam')):
+def smoke_table(data_files, kinds=('smoke', 'steam'), places=None):
     """(AWS1 bytes, report): every exterior placement of a mesh with a smoke or steam emitter, one row per emitter
-    (MESH-PARTICLE-EMITTERS, simplest first). Only meshes whose bytes name a particle controller are parsed."""
+    (MESH-PARTICLE-EMITTERS, simplest first), and every placement in a district the build presents as exterior cells
+    (PLACES, _placed_refs: at its moved place; DISTRICT-SMOKE-NOT-IN-TABLE-72). Only meshes whose bytes name a particle
+    controller are parsed. An emitter whose particle texture has no visible texel is left out, as the original draws
+    nothing there (texture_colour's CLEAR; CHIMNEY-CLEAR-TEXTURE-DRAWN-GREY-72), and counted in the report's 'clear' by
+    model; a texture that cannot be read keeps its grey row."""
     import numpy as np
     from prepare_scenery import nif_reader, reference_rotation
     masters, files = _sources(data_files)
     objects, _ = placements(masters)
     N = nif_reader()
     points, textures, colours = {}, {}, {}
-    rows, by_kind, meshes = [], Counter(), Counter()
-    for model, cx, cy, ref in _placed_refs(masters, objects):
+    rows, by_kind, meshes, clear = [], Counter(), Counter(), Counter()
+    for model, cx, cy, ref in _placed_refs(masters, objects, places):
         if model not in points:
             source = files.get(model)
             raw = _read(source) if source is not None else b''
@@ -395,7 +419,10 @@ def smoke_table(data_files, kinds=('smoke', 'steam')):
         for kind, local, e in points[model]:
             p = rotation @ np.array(local) * scale + np.array(ref['position'])
             if e['texture'] not in textures:
-                textures[e['texture']] = texture_colour(files, e['texture'])
+                textures[e['texture']] = texture_colour(files, e['texture'], clear=None)
+            if textures[e['texture']] is None:
+                clear[model.rsplit('/', 1)[-1]] += 1
+                continue
             look = (e['texture'], tuple(e.get('colours') or ()))
             if look not in colours:
                 colours[look] = emitter_colour(textures[e['texture']], look[1])
@@ -409,7 +436,8 @@ def smoke_table(data_files, kinds=('smoke', 'steam')):
     rows.sort(key=lambda r: (r[0], r[1], r[2], r[3], r[4]))
     raw = SMOKE_MAGIC + struct.pack('<I', len(rows)) + b''.join(SMOKE_ROW.pack(*r) for r in rows)
     return raw, {'rows': len(rows), 'by_kind': dict(by_kind), 'meshes': dict(meshes.most_common()),
-                 'textures': {k: list(v) for k, v in sorted(textures.items())},
+                 'clear': dict(clear.most_common()),
+                 'textures': {k: list(v) if v is not None else None for k, v in sorted(textures.items())},
                  'colours': sorted({(t, *rgb) for (t, _), rgb in colours.items()})}
 
 

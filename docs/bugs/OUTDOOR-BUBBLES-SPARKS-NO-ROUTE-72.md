@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
 | Last checked | 7 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev7. |
+| Status reason | Fixed in source in v0.0.72-dev9 (df3b7ba7a), 8 December 2026; not in a release yet. |
 | Filed | By a worker, on 7 December 2026 at 18:13 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | Outdoors: 78 ash mire bubblers (terrain_ashmire_02 reference 246358, exterior cell 7,15, at 59835.8 127467.6 1007.7, master placement), 6 lava spark statics (ex_lavaspark03 reference 396587, cell 8,0), the Skaal ritual activators of Solstheim, the fire lake of Lake Fjalding |
@@ -26,6 +26,27 @@
 | Platform or emulator | not in game (found by reading the v0.0.72-dev7 build's outdoor effect tables against the masters' placements and the original models' particle systems) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72-dev9 (ea7e90a36) | 2026-12-08 | gate 16992 (tests/aga_efx_test.c version_two_rules, tests/test_effect_kinds.py Motion and Places) and a bake of the effect table on the game data | Part of the entry: the ash mires' bubbles (78 placements) and the rising particles of the five Solstheim ritual parts get rows of the outdoor effect table at their emitters, drawn by bubbles variants that move as the original's particles (effect table version 2: start box, pull, cone, speed spread, fade). Still open: the Sotha Sil lights' sparks, the lava sparks and the Karstaag fire sparks. Not seen in play. |
+| fixed in source | a gated commit | v0.0.72-dev9 (c9fcc860f) | 2026-12-08 | gate 16993 (tests/aga_efx_test.c version_two_rules, the ring; tests/test_effect_kinds.py Motion; tests/test_room_effects.py MovingTests) and a bake of the effect table on the game data | Part of the entry: the sparks of the Sotha Sil lights (l/light_sotha_sparks.nif, 49 in rooms, and its _hi model, 12) get one room row at each emitter, drawn by spray variants 3 and 4 that move as the original's particles: thrown all round 30 degrees off straight down, pulled down by the lights' winds, shrinking over the last 1 s of their 2.33 s life (the throw's ring flag, byte 39 of the version 2 row). The 15 designs of the version 1 table keep their first 32 bytes. Not seen in play. Still open: the lava sparks (written, not gated). |
+| fixed in source | a gated commit | v0.0.72-dev9 (df3b7ba7a) | 2026-12-08 | gate 16995 (all six parts; tests/aga_efx_test.c, test_effect_kinds.py, test_room_effects.py) and a bake on the game data | The lava sparks (ex_lavaspark03 and 01: 6 placements outdoors, one in Tel Uvirith, Tower Dungeon) get rows, thrown all round 72 and 88 degrees off their axis and pulled up by a wind. Their texture has 4,061 of 4,096 texels under alpha 16 and about 15 small dots, so a sprite cut on alpha is empty and a filled one would add about 300 times the original light; they are drawn as glints that keep each dot. Not measured in play. Still open here: the sparks of the lava rivers steam (20 placements) and of torches, braziers and fires. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-07: reported in v0.0.72-dev7
+- 2026-12-08: fixed in source: a gated commit, v0.0.72-dev9 (ea7e90a36); gate 16992 (tests/aga_efx_test.c version_two_rules, tests/test_effect_kinds.py Motion and Places) and a bake of the effect table on the game data: Part of the entry: the ash mires' bubbles (78 placements) and the rising particles of the five Solstheim ritual parts get rows of the outdoor effect table at their emitters, drawn by bubbles variants that move as the original's particles ...
+- 2026-12-08: fixed in source: a gated commit, v0.0.72-dev9 (c9fcc860f); gate 16993 (tests/aga_efx_test.c version_two_rules, the ring; tests/test_effect_kinds.py Motion; tests/test_room_effects.py MovingTests) and a bake of the effect table on the game data: Part of the entry: the sparks of the Sotha Sil lights (l/light_sotha_sparks.nif, 49 in rooms, and its _hi model, 12) get one room row at each emitter, drawn by spray variants 3 and 4 that move as the original's particles: thrown all round ...
+- 2026-12-08: fixed in source: a gated commit, v0.0.72-dev9 (df3b7ba7a); gate 16995 (all six parts; tests/aga_efx_test.c, test_effect_kinds.py, test_room_effects.py) and a bake on the game data: The lava sparks (ex_lavaspark03 and 01: 6 placements outdoors, one in Tel Uvirith, Tower Dungeon) get rows, thrown all round 72 and 88 degrees off their axis and pulled up by a wind.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -97,6 +118,7 @@ Family: Content silently missing from a build (`build-content-missing`). Every o
 - [INVISIBLE-WALLS-NOT-BUILT-68](INVISIBLE-WALLS-NOT-BUILT-68.md): Invisible walls of the game outside the opening are not built: five at Mournhold's city edges, which show "You may not leave the city this way." in the original, and one at exterior cell 15,5, so the player can walk where the original stops him
 - [JOURNAL-EXPANSION-OVERRIDES-66](JOURNAL-EXPANSION-OVERRIDES-66.md): With the expansions selected, the world UI stage stopped on a journal stage both the base game and an expansion hold
 - [LAVA-NOT-IMPLEMENTED-33](LAVA-NOT-IMPLEMENTED-33.md): Lava is drawn as plain static meshes: no liquid surface, no damage, no view tint, never tracked
+- [LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72](LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72.md): The lava river steam's sparks are not drawn: its steam shows, but the three spark emitters of its model draw nothing, outdoors and in rooms
 - [LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72](LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72.md): Light sources without a model of their own (5,127: 2,812 in 536 rooms, 2,315 outdoors in 634 cells) are named by no table of the build, so whether they light their place is not known
 - MINIWIND-EXTERIOR-CHIM-INTERIORS-52 (no report page): An exterior MiniWind stops in its image step: the image is told to install the CHIM interior store that the exterior scope does not build
 - [MINIWIND-PAYLOAD-NOT-SLIM-33](MINIWIND-PAYLOAD-NOT-SLIM-33.md): MiniWind #2 was built with the full movie and voice payload

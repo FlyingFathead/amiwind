@@ -483,6 +483,39 @@ int main(void)
       p.v.v_angle[0] = 0;
       for (i = 0, t = 0; !grounded(); i++) { frame(.05f, 0, 0); assert(i < 60); }}}
 
+    /* 7. MAGIC-PARALYZE-DOES-NOT-HOLD-72 (OpenMW 0.53 creaturestats.cpp isParalyzed, worldimp.cpp 2083 isFlying,
+     * physicssystem.cpp 673 inert, character.cpp skipAnim): a Paralyze on the levitating player takes his flight: he falls
+     * by the original's gravity and lands, the forward key held; on the floor it moves him nowhere, his speed and jump
+     * are 0; in god mode it holds nothing; when it ends he flies again. Before the change he flew and walked on under it. */
+    {float x0, z0, t = 0, expected_t; aw_move_inputs_t in;
+     stand(0); frame(.05f, 0, 0);
+     assert(AW_EffectsLand(&rec, AW_EFFECT_LEVITATE, AW_EFFECT_NO_ARG, 20, 60, AW_EFFECT_SOURCE_ITEM) == 1);
+     p.v.v_angle[0] = -90; for (i = 0; i < 3; i++) frame(.05f, 120, 0);
+     p.v.v_angle[0] = 0; for (i = 0; i < 4; i++) frame(.05f, 0, 0);
+     z0 = feet(); assert(z0 > 5 && !grounded());
+     assert(AW_EffectsLand(&rec, AW_EFFECT_PARALYZE, AW_EFFECT_NO_ARG, 1, 30, AW_EFFECT_SOURCE_ITEM) == 1);
+     AW_MovePlayerInputs(&in);
+     assert(in.paralyzed && in.levitate == 0 && AW_MoveMaxSpeed(&s, &in) == 0 && AW_MoveJumpVelocity(&s, &in) == 0);
+     x0 = p.v.origin[0];
+     while (!grounded()) { frame(.05f, 120, 0); t += .05f; assert(t < 3); }
+     expected_t = (float)sqrt(2*(z0 - EPS)/AW_MOVE_UNIT_SCALE/G);
+     printf("Paralyze while levitating: fell %.2f units in %.2f s (%.3f s by the original's gravity), %.3f along with the "
+            "forward key held\n", z0, t, expected_t, p.v.origin[0] - x0);
+     assert(t >= expected_t - .05f && t <= expected_t + .1f && near(p.v.origin[0], x0, .001f));
+     for (i = 0; i < 20; i++) frame(.05f, 120, 0);
+     assert(near(p.v.origin[0], x0, .001f) && grounded());                    /* on the floor: the key moves him nowhere */
+     frame(.05f, 0, 1); frame(.05f, 0, 0); assert(grounded() && feet() < .1f); /* and the jump key lifts him nowhere */
+     p.v.flags = (float)((int)p.v.flags | FL_GODMODE);                         /* god mode: nothing holds him */
+     AW_MovePlayerInputs(&in); assert(!in.paralyzed && in.levitate == 20 && AW_MoveMaxSpeed(&s, &in) > 0);
+     p.v.flags = (float)((int)p.v.flags & ~FL_GODMODE);
+     AW_EffectsEnd(NULL, AW_ACTOR_PLAYER_REF, AW_EFFECT_PARALYZE);
+     AW_MovePlayerInputs(&in); assert(!in.paralyzed && in.levitate == 20);
+     p.v.v_angle[0] = -90; for (i = 0; i < 3; i++) frame(.05f, 120, 0);
+     assert(feet() > 5 && !grounded());                                        /* free: he flies again */
+     AW_EffectsEnd(NULL, AW_ACTOR_PLAYER_REF, AW_EFFECT_LEVITATE);
+     p.v.v_angle[0] = 0;
+     for (i = 0; !grounded(); i++) { frame(.05f, 0, 0); assert(i < 60); }}
+
     puts("jump rules: getJump from the live Acrobatics (307.6 at 35, 7753.7 under Icarian Flight), the original's gravity "
          "in 1/60 s steps with MaxFallSpeed, the air move x 0.675 / 1, the running jump's 0.707 shares and inertia, the fall "
          "damage after the scroll, Levitate along the view without gravity, DisableLevitation; aw_jump_rules 0 misses them");

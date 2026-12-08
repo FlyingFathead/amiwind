@@ -251,6 +251,83 @@ class VariantTests(unittest.TestCase):
         self.assertIn('static int efx_variant(int n,float v) {return n>=5 && v>=1 && v<256?(int)v:0;}', world)
 
 
+SOTHA = 'l\\Light_Sotha_Sparks.NIF'
+SOTHA_HI = 'l\\light_sotha_sparks_hi.nif'
+LAVA = 'x\\Ex_LavaSpark03.nif'
+
+
+class MovingTests(unittest.TestCase):
+    """OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72 (v0.0.72): the Sotha Sil lights' sparks (the lights the rooms keep as models;
+    their emitters the census counts as spray), which no row drew. Each is a spray VARIANT whose design moves as the
+    original's particles (tools/effect_kinds.py VARIANTS, a rising look), born at the emitter: one row at each emitter
+    (MOVING), not one at the placement as the spray's plumes. Fails before: no variant, no row for these lights."""
+
+    def test_the_moving_models_are_the_effect_kinds_rising_variants(self):
+        rising = {model for model, (kind, variant) in E.MODEL_VARIANTS.items()
+                  if (kind, variant, model, 'rising') in E.VARIANTS}
+        self.assertEqual(R.MOVING, frozenset(rising))
+        self.assertEqual(R.MOVING, frozenset({'l/light_sotha_sparks.nif', 'l/light_sotha_sparks_hi.nif',
+                                              'x/ex_lavaspark03.nif'}))
+        self.assertEqual((R.variant_of(SOTHA), R.variant_of(SOTHA_HI)), (3, 4))
+        self.assertEqual(R.kind_of('light_sotha_sparks', ['vfx_firelight'], SOTHA), 'spray')
+        self.assertEqual(R.MODEL_VARIANTS, E.MODEL_VARIANTS)
+        # the lava sparks (a static in one room, Tel Uvirith, Tower Dungeon): sparkle variant 1, chosen by its model
+        self.assertEqual((R.kind_of('ex_lavaspark03', ['tx_lavaspark'], LAVA), R.variant_of(LAVA)), ('sparkle', 1))
+
+    def test_a_moving_model_reads_its_spark_emitters(self):
+        # the lava sparks' emitter draws tx_lavaspark, a 'spark' emitter, which the rooms' rows leave out (EMITTER_KINDS:
+        # the flame rows' kinds are not theirs); a model that MOVES reads its sparks too (MOVING_EMITTER_KINDS), every
+        # other model as before. Fails before: no row for the lava sparks ('no particle emitter in its model').
+        import particle_emitters
+        asked = {}
+
+        def emitter_points(raw, N, kinds, path):
+            asked[path] = kinds
+            return [(k, (1.0, 2.0, 3.0), {'texture': 'tx_lavaspark'}) for k in ('spark',) if k in kinds]
+        with mock.patch.object(particle_emitters, '_sources', return_value=(None, {'meshes/x/ex_lavaspark03.nif': 'a',
+                                                                                     'meshes/x/ex_lavaspark01.nif': 'b'})), \
+                mock.patch.object(particle_emitters, '_read', return_value=particle_emitters._PARTICLE_MARK), \
+                mock.patch.object(particle_emitters, 'emitter_points', side_effect=emitter_points), \
+                mock.patch('prepare_scenery.nif_reader', return_value=None):
+            points, textures = R.model_points(Path('data'), [LAVA, 'x\\Ex_LavaSpark01.nif'])
+        self.assertEqual(points[LAVA], [('spark', (1.0, 2.0, 3.0))])
+        self.assertEqual(points['x\\Ex_LavaSpark01.nif'], [])                 # outdoors only: not MOVING in rooms
+        self.assertEqual(asked['meshes/x/ex_lavaspark03.nif'], R.EMITTER_KINDS + ('spark',))
+        self.assertEqual(asked['meshes/x/ex_lavaspark01.nif'], R.EMITTER_KINDS)
+        self.assertNotIn('spark', R.EMITTER_KINDS)
+        lava = kept(278875, 'ex_lavaspark03', LAVA, 'STAT', 4488.4, 789.5, -1448.5)
+        effects = {'tel uvirith, tower dungeon': {'offset': [4000.0, 700.0, -1500.0], 'refs': [lava]}}
+        with mock.patch.object(R, 'model_points', return_value=(points, textures)):
+            rows, report = R.room_rows(Path('data'), effects)
+        got = rows['tel uvirith, tower dungeon']
+        self.assertEqual([(r['kind'], r.get('variant'), r['reference']) for r in got], [('sparkle', 1, 278875)])
+        self.assertEqual(report['not_drawn'], [])
+
+    def test_their_rows_stand_at_the_emitters(self):
+        # a Sotha Sil light and a censer in one room: the sparks' row at its emitter (7.3 below the light, turned a
+        # quarter), the censer's one plume at its placement as before
+        sotha = kept(1060140, 'light_sotha_sparks', SOTHA, 'LIGH', 640.0, 2176.0, 1664.0, rz=math.pi / 2)
+        censer = kept(12, 'light_dae_censer', CENSER, 'LIGH', 800.0)
+        points = {SOTHA: [('spray', (0.1, -0.1, -7.3))], CENSER: [('spray', (k * 5.0, 0.0, 20.0)) for k in range(4)]}
+        textures = {SOTHA: ['vfx_firelight'], CENSER: ['tx_greenglow'] * 4}
+        effects = {'sotha sil, chamber of sohleh': {'offset': [600.0, 2000.0, 1600.0], 'refs': [sotha, censer]}}
+        with mock.patch.object(R, 'model_points', return_value=(points, textures)):
+            rows, report = R.room_rows(Path('data'), effects)
+        got = rows['sotha sil, chamber of sohleh']
+        self.assertEqual([(r['kind'], r.get('variant'), r['reference']) for r in got],
+                         [('spray', 1, 12), ('spray', 3, 1060140)])
+        # (0.1, -0.1, -7.3) turned a quarter clockwise is (-0.1, -0.1, -7.3), then moved and less the recentring
+        want = [(640.0 - 0.1 - 600.0) * 0.25, (2176.0 - 0.1 - 2000.0) * 0.25, (1664.0 - 7.3 - 1600.0) * 0.25]
+        for a, b in zip(got[1]['origin'], want):
+            self.assertAlmostEqual(a, b, places=2)
+        self.assertEqual(got[0]['origin'], [50.0, -500.0, -400.0])
+        self.assertEqual(report['not_drawn'], [])
+        self.assertEqual(R.entity_rows([got[1]])[0]['_aw_efx'].split()[0::4], ['2', '3'])
+        # the same placement without the emitters rule: one row at the placement (the spray's plume rule)
+        plume = R.rows_of(sotha, [600.0, 2000.0, 1600.0], points[SOTHA], 'spray', 3)
+        self.assertEqual(plume[0]['origin'], [10.0, 44.0, 16.0])
+
+
 class RowTests(unittest.TestCase):
     def test_a_plume_is_one_row_at_its_placement(self):
         # the mist: one row at the placement's origin, in the room's frame (less its recentring, a quarter), turned

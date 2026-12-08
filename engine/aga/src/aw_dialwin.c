@@ -966,6 +966,7 @@ static int trades(int category,int enchanted){
     }
     return (services&bit)!=0 || (enchanted && (services&0x1000));
 }
+const char *AW_InventoryBoundLine(const char *id);   /* aw_inventory.c: a bound item's refusal line, NULL else */
 static void barter_open(int page){
     aw_dial_person_t player,npc;int fight,flee,i,n,k=0;
     if(!wares && !(wares=(aw_dial_ware_t *)AW_TryMalloc(sizeof(aw_dial_ware_t)*WARE_ROWS)))return;
@@ -975,6 +976,8 @@ static void barter_open(int page){
     for(i=0;i<n;i++){
         if(!trades(wares[i].category,wares[i].enchanted))continue;
         if(AW_WERE_ROBE_ID(wares[i].id))continue;   /* WEREWOLF-BODY-63: never sold or bought (class.cpp showsInInventory) */
+        /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72: a bound item is never offered (OpenMW 0.53 mwgui/tradeitemmodel.cpp 193-195) */
+        if(page!=4 && AW_InventoryBoundLine(wares[i].id))continue;
         wares[k]=wares[i];
         ware_price[k]=AW_DialBarterOffer(&table,wares[k].value,page==4,&player,&npc,disposition);
         Q_snprintf(ware_label[k],64,"%s (%d) - %d%s",wares[k].name,wares[k].count,ware_price[k],T(AW_DIAL_TEXT_GP,"gp"));

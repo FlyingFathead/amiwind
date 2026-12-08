@@ -1,11 +1,20 @@
 # TEST-EARLY-READS-TOWN-RUNS-FLAKY-72: The early-reads scheduler test (a town that runs in this build keeps the library waiting) failed once in a gate on a busy machine: the library's step record named early copies of both towns, while the same commit passed the test in the gate before
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.72-dev8 at 2026-12-08 02:11 +0200: The early-reads scheduler test failed once more in a gate under load, this time because the actor library started before a town that runs in the same build had ended.
+- Reported with v0.0.72-dev8 at 2026-12-08 07:20 +0200: Seen again in a gate run on a branch that does not touch the scheduler or the actor library: the subtest where a town runs in the build failed with the actor library started early on both towns' files.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
-| Last checked | 8 December 2026 00:11 UTC, in v0.0.72-dev8, a report |
+| Last checked | 8 December 2026 05:20 UTC, in v0.0.72-dev8, a report |
 | Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev8. |
 | Filed | By a worker, on 7 December 2026 at 19:59 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
@@ -38,13 +47,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-07 | v0.0.72-dev7 | noticed | none | - | - | - | developer | - |
 | 2026-12-07T19:59Z | v0.0.72-dev7 | filed | - | - | - | - | a worker | - |
 | 2026-12-08 02:11 +0200 | v0.0.72-dev8 | seen again | - | - | - | - | - | The early-reads scheduler test failed once more in a gate under load, this time because the actor library started before a town that runs in the same build had ended. |
+| 2026-12-08 07:20 +0200 | v0.0.72-dev8 | seen again | aw gate 17082 | - | - | - | gate | Seen again in a gate run on a branch that does not touch the scheduler or the actor library: the subtest where a town runs in the build failed with the actor library started early on both towns' files. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-07: reported in v0.0.72-dev7
 - 2026-12-08 02:11 +0200: seen again in v0.0.72-dev8: The early-reads scheduler test failed once more in a gate under load, this time because the actor library started before a town that runs in the same build had ended.
+- 2026-12-08 07:20 +0200: seen again in v0.0.72-dev8: Seen again in a gate run on a branch that does not touch the scheduler or the actor library: the subtest where a town runs in the build failed with the actor library started early on both towns' files.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

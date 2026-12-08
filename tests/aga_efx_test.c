@@ -91,7 +91,7 @@ static void table_rules(void)
     assert(!AW_EfxParse(NULL,0,spr,spr_size,&table,NULL));
     fresh();assert(parse_work(dat_size,spr_size));
     fresh();work_dat[3]='E';assert(!parse_work(dat_size,spr_size));                 /* AWX1 */
-    fresh();put16(work_dat+4,2);assert(!parse_work(dat_size,spr_size));             /* another version */
+    fresh();put16(work_dat+4,3);assert(!parse_work(dat_size,spr_size));             /* another version */
     fresh();put16(work_dat+6,0);assert(!parse_work(dat_size,spr_size));             /* no design */
     fresh();assert(!parse_work(dat_size-1,spr_size));                               /* the table's size */
     fresh();put32(work_dat+12,spr_size+1);assert(!parse_work(dat_size,spr_size));   /* another sprite's */
@@ -448,6 +448,210 @@ static void a_whole_emitter_drawn(void)
     }
 }
 
+/* OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72 (v0.0.72): the table's version 2, its design rows 40 bytes, the rising look's
+ * motion in bytes 32 to 39 (aw_efx.h). A version 1 table (32-byte rows) is still read, and a version 2 table whose
+ * tails are 0 reads and emits exactly as it does: every design, the same sprites at every clock and seed, turned or
+ * not (DemoWind's looks and every kind's own design unchanged). A design that moves: born in its start box turned by
+ * the placement, thrown at its speed (each particle its share of the spread faster or slower) within its cone, pulled,
+ * shrinking over its fade, never drawn back below its birth height, at most AW_EFX_RISING_MAX of one emitter. Fails on
+ * the old code: there was no version 2, no motion and no AW_EfxEmitTurned. */
+static unsigned char v1_dat[AW_EFX_HEAD+3*AW_EFX_DESIGN_V1];
+static aw_efx_table_t moved;
+static const double move_clocks[]={0,0.016,0.5,1,1.7,9.99,123.456,4000.25,86399.9};
+#define MOVE_CLOCKS ((int)(sizeof move_clocks/sizeof move_clocks[0]))
+#define MOVE_SEEDS 24
+static int move_throw;           /* byte 39 of the next moving design (AW_EFX_RING) */
+/* design 2 made a moving one: COUNT particles of width 8, RISE over LIFE_MS straight up, the motion bytes */
+static void moving(int count,unsigned rise,unsigned life_ms,int box_x,int box_y,int pull,int cone,int spread,int fade)
+{
+    unsigned char *r=work_dat+AW_EFX_HEAD+2*AW_EFX_DESIGN;
+    fresh();
+    design_row(r,AW_EFX_BUBBLES,AW_EFX_RISING,6,1,0,count,8,0,rise,life_ms,0,127);
+    r[29]=1;r[32]=(unsigned char)box_x;r[33]=(unsigned char)box_y;put16(r+34,(unsigned long)(pull&65535));
+    r[36]=(unsigned char)cone;r[37]=(unsigned char)spread;r[38]=(unsigned char)fade;r[39]=(unsigned char)move_throw;
+    assert(AW_EfxParse(work_dat,dat_size,work_spr,spr_size,&moved,NULL));
+}
+static void version_two_rules(void)
+{
+    static const float at[3]={40,5,-6},quarter[2]={0,1};
+    static aw_efx_sprite_t one_way[AW_EFX_SPRITES_MAX],other[AW_EFX_SPRITES_MAX];
+    aw_efx_table_t v1,v2;const aw_efx_design_t *d;
+    int k,c,seed,n,m,i,j,skipped=0,turned;float t,z,ez,dx,dy,lo=1e9f,hi=0,side=0,across=0;
+    build();
+    /* the same table written as version 1: each row's first 32 bytes */
+    memcpy(v1_dat,dat,AW_EFX_HEAD);put16(v1_dat+4,1);
+    for(k=0;k<3;k++)memcpy(v1_dat+AW_EFX_HEAD+k*AW_EFX_DESIGN_V1,dat+AW_EFX_HEAD+k*AW_EFX_DESIGN,AW_EFX_DESIGN_V1);
+    assert(AW_EfxParse(dat,dat_size,spr,spr_size,&v2,NULL) && AW_EfxParse(v1_dat,sizeof v1_dat,spr,spr_size,&v1,NULL));
+    assert(v1.designs==3 && v1.frames==v2.frames && !memcmp(v1.design,v2.design,sizeof v1.design));
+    for(k=0;k<3;k++)assert(!v2.design[k].moves && v2.design[k].shown==v2.design[k].life);
+    for(k=0;k<3;k++)for(c=0;c<MOVE_CLOCKS;c++)for(seed=0;seed<MOVE_SEEDS;seed++){
+        memset(one_way,0,sizeof one_way);memset(other,0,sizeof other);
+        n=AW_EfxEmit(&v1,k,at,NULL,1.5f,move_clocks[c],seed,one_way,AW_EFX_SPRITES_MAX);
+        m=AW_EfxEmitTurned(&v2,k,at,NULL,quarter,1.5f,move_clocks[c],seed,other,AW_EFX_SPRITES_MAX);
+        assert(n==m && !memcmp(one_way,other,sizeof one_way));
+    }
+    /* refused: a version past 2; a version 1 table of version 2's size, and the other way round */
+    fresh();put16(work_dat+4,3);assert(!parse_work(dat_size,spr_size));
+    fresh();put16(work_dat+4,1);assert(!parse_work(dat_size,spr_size));
+    put16(v1_dat+4,AW_EFX_VERSION);assert(!AW_EfxParse(v1_dat,sizeof v1_dat,spr,spr_size,&v1,NULL));put16(v1_dat+4,1);
+    /* motion bytes on a look that is not rising (the smoke's puffs): not read, the puffs as before */
+    fresh();work_dat[AW_EFX_HEAD+AW_EFX_DESIGN+32]=10;work_dat[AW_EFX_HEAD+AW_EFX_DESIGN+38]=200;
+    assert(AW_EfxParse(work_dat,dat_size,work_spr,spr_size,&moved,NULL) && !moved.design[1].moves);
+    assert(!memcmp(&moved.design[1],&v2.design[1],sizeof moved.design[1]));
+
+    /* the mire's kind: a box of 40 x 20 units, thrown up at 75 a second (each 12.5 % faster or slower), pulled down at
+     * 144: back at its birth height after 2 x 75 / 144 s, its shown life; 40 asked, AW_EFX_RISING_MAX at most */
+    moving(40,150,2000,10,5,-144,0,32,0);d=&moved.design[2];
+    assert(d->moves && d->box[0]==40 && d->box[1]==20 && d->pull==-144 && d->cone==0 && d->fade==0);
+    assert(absf(d->spread-32/255.0f)<1e-6f && absf(d->speed-75)<1e-4f && absf(d->shown-150/144.0f)<1e-4f);
+    for(turned=0;turned<2;turned++)for(c=0;c<MOVE_CLOCKS;c++)for(seed=0;seed<MOVE_SEEDS;seed++){
+        n=AW_EfxEmitTurned(&moved,2,at,NULL,turned?quarter:NULL,1.0f,move_clocks[c],seed,sprites,AW_EFX_SPRITES_MAX);
+        assert(n>0 && n<=AW_EFX_RISING_MAX);
+        skipped+=n<AW_EFX_RISING_MAX;
+        for(i=0;i<n;i++){
+            z=sprites[i].org[2]-at[2];dx=absf(sprites[i].org[0]-at[0]);dy=absf(sprites[i].org[1]-at[1]);
+            /* never under its birth height, never over the fastest one's top */
+            assert(z>=0 && z<=75*(1+32/255.0f)*75*(1+32/255.0f)/(2*144)*0.25f+1e-3f);
+            assert(sprites[i].width==8*0.25f && sprites[i].frame==6 && sprites[i].kind==AW_EFX_BUBBLES);
+            /* within its box: the long side along x, turned a quarter along y */
+            if(turned){assert(dx<=10*0.25f+1e-4f && dy<=20*0.25f+1e-4f);if(dy>side)side=dy;}
+            else{assert(dx<=20*0.25f+1e-4f && dy<=10*0.25f+1e-4f);if(dx>across)across=dx;}
+        }
+    }
+    assert(skipped>0 && side>2.5f && across>2.5f);       /* the slower ones fall back under before their cycle ends */
+    /* thrown against the pull, exactly: speed x t + pull x t x t / 2, not drawn once back under */
+    moving(16,150,2000,0,0,-144,0,0,0);d=&moved.design[2];skipped=0;
+    for(c=0;c<MOVE_CLOCKS;c++)for(seed=0;seed<MOVE_SEEDS;seed++){
+        n=AW_EfxEmit(&moved,2,at,NULL,1.0f,move_clocks[c],seed,sprites,AW_EFX_SPRITES_MAX);
+        for(i=j=0;i<AW_EFX_RISING_MAX;i++){
+            t=AW_EfxPuffAge(move_clocks[c],d->shown,i,16,seed)*d->shown;
+            ez=75.0f*t+0.5f*d->pull*t*t;
+            if(ez<0){skipped++;continue;}
+            assert(j<n && sprites[j].org[0]==at[0] && sprites[j].org[1]==at[1]);
+            assert(absf(sprites[j].org[2]-(at[2]+ez*0.25f))<1e-3f);
+            j++;
+        }
+        assert(j==n);
+    }
+    /* with the pull: never back, shown its whole life; scaled by the placement */
+    moving(16,150,2000,0,0,50,0,0,0);d=&moved.design[2];
+    assert(d->shown==d->life && d->life==2.0f);
+    for(c=0;c<MOVE_CLOCKS;c++)for(seed=0;seed<MOVE_SEEDS;seed++){
+        n=AW_EfxEmit(&moved,2,at,NULL,2.0f,move_clocks[c],seed,sprites,AW_EFX_SPRITES_MAX);
+        assert(n==16);
+        for(i=0;i<n;i++){
+            t=AW_EfxPuffAge(move_clocks[c],2.0f,i,16,seed)*2.0f;
+            assert(absf(sprites[i].org[2]-(at[2]+(75*t+25*t*t)*0.25f*2))<1e-3f && sprites[i].width==8*0.25f*2);
+        }
+    }
+    /* the fade over its whole life (the ritual parts'): its width (life - t) / life of its size */
+    moving(16,150,2000,0,0,0,0,0,255);
+    for(c=0;c<MOVE_CLOCKS;c++)for(seed=0;seed<MOVE_SEEDS;seed++){
+        n=AW_EfxEmit(&moved,2,at,NULL,1.0f,move_clocks[c],seed,sprites,AW_EFX_SPRITES_MAX);
+        assert(n==16);
+        for(i=0;i<n;i++){
+            t=AW_EfxPuffAge(move_clocks[c],2.0f,i,16,seed)*2.0f;
+            assert(absf(sprites[i].width-8*0.25f*(2-t)/2)<1e-4f && absf(sprites[i].org[2]-(at[2]+75*t*0.25f))<1e-3f);
+        }
+    }
+    /* the spread: each particle its own speed, the design's give or take half (60 to 180 in the ritual parts') */
+    moving(16,150,2000,0,0,0,0,128,0);
+    for(c=0;c<MOVE_CLOCKS;c++)for(seed=0;seed<MOVE_SEEDS;seed++){
+        n=AW_EfxEmit(&moved,2,at,NULL,1.0f,move_clocks[c],seed,sprites,AW_EFX_SPRITES_MAX);
+        assert(n==16);
+        for(i=0;i<n;i++){
+            t=AW_EfxPuffAge(move_clocks[c],2.0f,i,16,seed)*2.0f;
+            if(t<0.05f)continue;
+            z=(sprites[i].org[2]-at[2])/(t*0.25f);
+            assert(z>=75*(1-128/255.0f)-0.05f && z<=75*(1+128/255.0f)+0.05f);
+            if(z<lo)lo=z;
+            if(z>hi)hi=z;
+        }
+    }
+    assert(lo<50 && hi>100);
+    /* the cone: across the throw at most its sine of the speed, some of them off the vertical */
+    moving(16,150,2000,0,0,0,64,0,0);side=0;
+    for(c=0;c<MOVE_CLOCKS;c++)for(seed=0;seed<MOVE_SEEDS;seed++){
+        n=AW_EfxEmit(&moved,2,at,NULL,1.0f,move_clocks[c],seed,sprites,AW_EFX_SPRITES_MAX);
+        assert(n==16);
+        for(i=0;i<n;i++){
+            t=AW_EfxPuffAge(move_clocks[c],2.0f,i,16,seed)*2.0f;
+            if(t<0.05f)continue;
+            dx=(sprites[i].org[0]-at[0])/(t*0.25f);dy=(sprites[i].org[1]-at[1])/(t*0.25f);
+            z=dx*dx+dy*dy;
+            assert(z<=75*64/255.0f*75*64/255.0f*1.001f+1e-3f);
+            if(z>side)side=z;
+        }
+    }
+    assert(side>100);
+    /* the ring (the Sotha Sil sparks', thrown all round 30 degrees off their axis): every particle across the throw at
+     * the cone exactly (146 / 255, the tangent of 29.8 degrees), all round: every quarter, and the ways between the
+     * eighths (sixteen ways, so a ring of 16 is not 8 spokes); the ring bit alone moves nothing, and is not read on a
+     * design that does not move */
+    {
+        float ring=75*146/255.0f,r2,e2;int quarters=0,between=0;
+        move_throw=AW_EFX_RING;moving(16,150,2000,0,0,0,146,0,0);move_throw=0;
+        assert(moved.design[2].moves && moved.design[2].ring);
+        for(c=0;c<MOVE_CLOCKS;c++)for(seed=0;seed<MOVE_SEEDS;seed++){
+            n=AW_EfxEmit(&moved,2,at,NULL,1.0f,move_clocks[c],seed,sprites,AW_EFX_SPRITES_MAX);
+            assert(n==16);
+            for(i=0;i<n;i++){
+                t=AW_EfxPuffAge(move_clocks[c],2.0f,i,16,seed)*2.0f;
+                if(t<0.05f)continue;
+                dx=(sprites[i].org[0]-at[0])/(t*0.25f);dy=(sprites[i].org[1]-at[1])/(t*0.25f);
+                r2=dx*dx+dy*dy;e2=ring*ring;
+                assert(absf(r2-e2)<=2e-3f*e2 && absf(sprites[i].org[2]-(at[2]+75*t*0.25f))<1e-3f);
+                quarters|=(dx>0?1:2)<<(dy>0?0:2);
+                if(dy*dy>0.09f*e2 && dy*dy<0.2f*e2)between=1;     /* sin^2 22.5 = 0.146: not an eighth */
+            }
+        }
+        assert(quarters==15 && between);
+        move_throw=AW_EFX_RING;moving(16,150,2000,0,0,0,0,0,0);move_throw=0;
+        assert(!moved.design[2].moves && !moved.design[2].ring);
+        fresh();work_dat[AW_EFX_HEAD+2*AW_EFX_DESIGN+39]=AW_EFX_RING;
+        assert(AW_EfxParse(work_dat,dat_size,work_spr,spr_size,&moved,NULL) && !moved.design[2].ring);
+        assert(!memcmp(&moved.design[2],&v2.design[2],sizeof moved.design[2]));
+    }
+    /* the lava sparks (x/ex_lavaspark03.nif: thrown all round 72 degrees off straight down at 33.5 a second, pulled UP
+     * at 54 by a wind, life 0.533 s): a WIDE ring, byte 36 the angle (204 steps of a quarter turn / 255: 72 degrees),
+     * the rise the whole speed x life (18); every particle across at the sine of its speed, down at the cosine, and
+     * drawn its whole life, also once risen back above its birth height after 2 x 10.4 / 54 = 0.39 s: a throw down
+     * pulled up is under no mud (the cull of before, of any throw against its pull, left out every spark past then).
+     * The WIDE bit is not read on a design that does not move. */
+    {
+        float sp=18/0.533f,ring=sp*0.9510565f,r2,e2,ez;int above=0,late=0;
+        move_throw=AW_EFX_RING|AW_EFX_WIDE;moving(16,18,533,0,0,54,204,0,0);move_throw=0;
+        work_dat[AW_EFX_HEAD+2*AW_EFX_DESIGN+28]=(unsigned char)(signed char)-127;     /* straight down */
+        assert(AW_EfxParse(work_dat,dat_size,work_spr,spr_size,&moved,NULL));
+        d=&moved.design[2];
+        assert(d->moves && d->ring && d->pull==54 && d->dir[2]==-1.0f && d->shown==d->life);
+        assert(absf(d->cone-0.9510565f)<1e-5f && absf(d->along-0.3090170f)<1e-5f);
+        for(c=0;c<MOVE_CLOCKS;c++)for(seed=0;seed<MOVE_SEEDS;seed++){
+            n=AW_EfxEmit(&moved,2,at,NULL,1.0f,move_clocks[c],seed,sprites,AW_EFX_SPRITES_MAX);
+            assert(n==16);
+            for(i=0;i<n;i++){
+                t=AW_EfxPuffAge(move_clocks[c],d->shown,i,16,seed)*d->shown;
+                if(t<0.02f)continue;
+                dx=(sprites[i].org[0]-at[0])/(t*0.25f);dy=(sprites[i].org[1]-at[1])/(t*0.25f);
+                r2=dx*dx+dy*dy;e2=ring*ring;
+                assert(absf(r2-e2)<=2e-3f*e2);
+                ez=-sp*0.3090170f*t+0.5f*54*t*t;
+                assert(absf(sprites[i].org[2]-(at[2]+ez*0.25f))<1e-3f);
+                above+=sprites[i].org[2]>at[2];
+                late+=t>0.45f;
+            }
+        }
+        assert(above>0 && late>0);
+        /* the 88 degrees of x/ex_lavaspark01.nif, 249 steps (87.88 degrees): the sine and cosine within the series'
+         * 4e-6 */
+        move_throw=AW_EFX_RING|AW_EFX_WIDE;moving(16,26,600,0,0,61,249,0,0);move_throw=0;
+        assert(absf(moved.design[2].cone-0.9993171f)<1e-5f && absf(moved.design[2].along-0.0369515f)<1e-5f);
+        fresh();work_dat[AW_EFX_HEAD+2*AW_EFX_DESIGN+39]=AW_EFX_WIDE;
+        assert(AW_EfxParse(work_dat,dat_size,work_spr,spr_size,&moved,NULL));
+        assert(!memcmp(&moved.design[2],&v2.design[2],sizeof moved.design[2]));
+    }
+}
+
 int main(void)
 {
     table_rules();
@@ -458,6 +662,7 @@ int main(void)
     kinds_rule();
     see_through();
     a_whole_emitter_drawn();
+    version_two_rules();
     printf("aga_efx_test: ok\n");
     return 0;
 }

@@ -665,6 +665,16 @@ void R_DrawEntitiesOnList (void)
 					}
 				}
 
+			/* NIGHT-EYE-DETECT-NO-EFFECT-71: the player's Night Eye light on the model too, added as a local
+			 * light's (aw_sky.h r_night_eye; 0 changes nothing) */
+				if (r_night_eye > 0)
+				{
+					if (r_night_eye >= 255 - lighting.ambientlight)
+						lighting.ambientlight = 255;
+					else
+						lighting.ambientlight += r_night_eye;
+				}
+
 			/* Stay inside the alias renderer's 0..255 brightness range.
 			 * This never changes an actor without a positive local light. */
 				if (lighting.ambientlight + lighting.shadelight > 255)
@@ -801,6 +811,8 @@ void R_DrawViewModel (void)
 			r_viewlighting.ambientlight += add;
 		}
 	}
+	/* NIGHT-EYE-DETECT-NO-EFFECT-71: the player's Night Eye light on the hands, as a local light's (aw_sky.h) */
+	r_viewlighting.ambientlight += r_night_eye;
 
 // clamp lighting so it doesn't overbright as much
 	if (r_viewlighting.ambientlight > 128)

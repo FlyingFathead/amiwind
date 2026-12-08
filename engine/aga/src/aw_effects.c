@@ -8,8 +8,9 @@
 #define FL_CONSTANT 4    /* a worn item's or an ability's: lasts until taken off (AW_EffectsRemoveSource) */
 #define FL_STORE 8       /* an always-active spell's of the actor's list (OpenMW Flag_SpellStore): AW_EffectsRemoveStore */
 #define FL_BASE 16       /* with FL_STORE: an ability's (OpenMW Flag_AffectsBaseValues): it moves base values */
+#define FL_CASTER 32     /* an Absorb's: CASTER gains what the owner loses (MAGIC-ABSORB-CASTER-GAINS-NOTHING-72) */
 #define SAVED_CONSTANT 1e7f   /* the seconds left a constant effect is saved with (its source says it is one) */
-typedef struct {uint32_t owner;unsigned char used,effect,arg,flags;uint16_t source;float magnitude,left;} effect_t;
+typedef struct {uint32_t owner,caster;unsigned char used,effect,arg,flags;uint16_t source;float magnitude,left;} effect_t;
 static effect_t fx[AW_EFFECTS_MAX];
 static unsigned long refused;
 static unsigned long generation=1;   /* moves with every reset and load: the worn items' effects are set again */
@@ -29,8 +30,8 @@ unsigned long AW_EffectsRefused(void){return refused;}
 
 /* the stat blocks of the effect numbers: drain 17-21, damage 22-26, restore 74-78, fortify 79-83, each attribute,
  * health, magicka, fatigue, skill (the original's order); the damage of the elements, poison and the sun hurt health;
- * Absorb Health/Magicka/Fatigue hurt the target's (the caster's gain waits for caster-linked effects), Absorb
- * Attribute/Skill drain it (OpenMW spelleffects.cpp applyActorMagicEffect) */
+ * Absorb Health/Magicka/Fatigue hurt the target's, Absorb Attribute/Skill drain it (OpenMW spelleffects.cpp
+ * applyActorMagicEffect); the caster's half of an Absorb is caster_half below (MAGIC-ABSORB-CASTER-GAINS-NOTHING-72) */
 int AW_EffectKind(int effect,int *group){
     static const int base[4]={17,22,74,79};int kind;
     for(kind=0;kind<4;kind++)if(effect>=base[kind] && effect<=base[kind]+4){*group=effect-base[kind];return kind;}
@@ -58,6 +59,8 @@ int AW_EffectHarmful(int effect){
 /* the summoning effects (OpenMW 0.51 apps/openmw/mwmechanics/summoning.cpp isSummoningEffect): Summon Scamp 102 to
  * Summon Storm Atronach 116, Summon Centurion Sphere 134, and the expansions' 137 to 142 */
 int AW_EffectSummon(int effect){return (effect>=102 && effect<=116) || effect==134 || (effect>=137 && effect<=142);}
+/* Absorb Attribute 85, Health 86, Magicka 87, Fatigue 88, Skill 89 (OpenMW's MGEF indexes) */
+int AW_EffectAbsorb(int effect){return effect>=85 && effect<=89;}
 int AW_EffectStat(int group,int arg){
     switch(group){
     case 0:return arg>=0 && arg<8?AWA_ATTRIBUTE+arg:-1;
@@ -104,6 +107,35 @@ static void act(aw_actor_t *a,int kind,int stat,float m,int sign){
     case AW_FX_RESTORE:if(*mod<0){*mod=clamp_short(*mod+m);if(*mod>0)*mod=0;}break;   /* RestoreAttribute: the damage back */
     }
 }
+/* MAGIC-ABSORB-CASTER-GAINS-NOTHING-72 (aw_effects.h aw_effects_caster): the caster's half of an Absorb entry E whose STAT
+ * (an AWA_*) the owner A loses by M (OpenMW 0.53 spelleffects.cpp applyActorMagicEffect 872-930, the removal 1193-1207):
+ * Health, Magicka and Fatigue each second, the caster's current up by M (adjustDynamicStat: stat.cpp setCurrent 69-91,
+ * never past the maximum unless it was past it already, then kept); Attribute and Skill once, the caster's modifier up
+ * by M (fortifyAttribute, fortifySkill: a creature has no skills) and down by M at the end (SIGN -1), a dead caster's
+ * too (the removal 1195-1198 takes it back from whatever caster it finds). 1 when the caster changed, 0 when it is not
+ * there, -1 when it is dead and the step is a gain (its spells on others end: actors.cpp 1849 purgeSpellEffects). */
+aw_actor_t *(*aw_effects_caster)(uint32_t caster,int *dead);
+void (*aw_effects_caster_done)(aw_actor_t *c);
+static unsigned long caster_gains,caster_ends;
+static int caster_half(const aw_actor_t *a,const effect_t *e,int stat,float m,int sign){
+    aw_actor_t *c;int dead=0,d=dynamic(stat);short *mod;
+    if(!aw_effects_caster || !(m>0))return 0;
+    if(d>=0 && sign<0)return 0;   /* a per-second half is never undone */
+    c=aw_effects_caster(e->caster,&dead);
+    if(dead && sign>0)return -1;
+    if(!c || c==a)return 0;
+    if(d>=0){
+        float *cur=&c->dyn_cur[d],max=c->dyn_base[d],v=*cur+m;
+        if(v<=max)*cur=v;else if(*cur<max)*cur=max;
+    }else{
+        if(!(mod=mod_of(c,stat)))return 0;
+        *mod=clamp_short(*mod+sign*m);
+    }
+    if(sign>0)caster_gains++;
+    if(aw_effects_caster_done)aw_effects_caster_done(c);
+    return 1;
+}
+void AW_EffectsCasterCounts(unsigned long out[2]){out[0]=caster_gains;out[1]=caster_ends;}
 /* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68: an ability's step (OpenMW 0.53 spelleffects.cpp Flag_AffectsBaseValues, rule
  * in aw_effects.h): Fortify Attribute / Skill on the base, Damage of a dynamic on base and current (modDynamicStat: the
  * base not under 0), Damage Skill on the base (not under 0); every other kind as a cast's (act) */
@@ -126,13 +158,19 @@ static void act_base(aw_actor_t *a,int kind,int stat,float m,int sign){
     }
     act(a,kind,stat,m,sign);
 }
-static void act_entry(aw_actor_t *a,const effect_t *e,float m,int sign){
+/* one step of entry E on its owner A; -1 when it did not act because the caster of its Absorb is dead (the entry is
+ * to end: a dead actor's spells on others end, OpenMW 0.53 actors.cpp 1849); an end (SIGN -1) always undoes A's part */
+static int act_entry(aw_actor_t *a,const effect_t *e,float m,int sign){
     int group,kind=AW_EffectKind(e->effect,&group),stat=kind>=0?AW_EffectStat(group,e->arg):-1;
-    if(stat<0)return;
+    if(stat<0)return 0;
+    /* MAGIC-ABSORB-CASTER-GAINS-NOTHING-72: the caster's half first, so a dead caster's Absorb takes nothing more */
+    if((e->flags&FL_CASTER) && caster_half(a,e,stat,m,sign)<0 && sign>0)return -1;
     /* an ability's Sun Damage hurts the current health only (OpenMW 0.53 spelleffects.cpp 760-776 adjustDynamicStat:
      * not the Damage Health branch whose ability lowers the maximum, 697-722) */
     if((e->flags&FL_BASE) && e->effect!=AW_EFFECT_SUN_DAMAGE)act_base(a,kind,stat,m,sign);else act(a,kind,stat,m,sign);
+    return 0;
 }
+static int entry_stat(const effect_t *e){int group,kind=AW_EffectKind(e->effect,&group);return kind>=0?AW_EffectStat(group,e->arg):-1;}
 
 int AW_EffectsHasOn(uint32_t owner,int number){
     int i;
@@ -141,11 +179,24 @@ int AW_EffectsHasOn(uint32_t owner,int number){
     return 0;
 }
 int AW_EffectsHas(int number){return AW_EffectsHasOn(AW_ACTOR_PLAYER_REF,number);}
+int AW_EffectsEntries(uint32_t owner,int number){
+    int i,n=0;
+    for(i=0;i<AW_EFFECTS_MAX;i++)
+        if(fx[i].used && fx[i].owner==owner && fx[i].effect==number && fx[i].source!=AW_EFFECT_SOURCE_SCRIPT)n++;
+    return n;
+}
 float AW_EffectsMagnitude(uint32_t owner,int effect,int arg){
     int i;float m=0;
     for(i=0;i<AW_EFFECTS_MAX;i++)
         if(fx[i].used && fx[i].owner==owner && fx[i].effect==effect && (arg==AW_EFFECT_NO_ARG || fx[i].arg==arg))m+=fx[i].magnitude;
     return m;
+}
+/* NIGHT-EYE-DETECT-NO-EFFECT-71 (aw_effects.h): OpenMW 0.53 player.cpp 502-503 and renderingmanager.cpp 1328-1329 */
+int AW_EffectsNightEyeLight(float magnitude){
+    int m=(int)magnitude;                   /* static_cast<int> of the magnitude */
+    if(m<=0)return 0;                       /* the factor adds only when above 0 */
+    if(m>100)m=100;                         /* min(1, magnitude / 100) */
+    return (m*AW_NIGHT_EYE_LIGHT_X10+500)/1000;   /* 0.7 of full light (255) times the factor, rounded */
 }
 int AW_EffectsOwners(uint32_t *out,int max){
     int i,j,n=0;
@@ -158,7 +209,12 @@ int AW_EffectsOwners(uint32_t *out,int max){
 }
 int AW_EffectsForget(uint32_t owner){
     int i,n=0;
-    for(i=0;i<AW_EFFECTS_MAX;i++)if(fx[i].used && fx[i].owner==owner){fx[i].used=0;n++;}
+    for(i=0;i<AW_EFFECTS_MAX;i++)if(fx[i].used && fx[i].owner==owner){
+        /* MAGIC-ABSORB-CASTER-GAINS-NOTHING-72: an Absorb Attribute or Skill on it ends, so its caster's gain is undone
+         * (OpenMW 0.53 actors.cpp 1847 clears a dead actor's spells: spelleffects.cpp 1193-1207) */
+        if((fx[i].flags&FL_CASTER) && !(fx[i].flags&FL_PER_SECOND))caster_half(NULL,&fx[i],entry_stat(&fx[i]),fx[i].magnitude,-1);
+        fx[i].used=0;n++;
+    }
     return n;
 }
 int AW_EffectsRemoveSource(aw_actor_t *a,int source){
@@ -180,6 +236,30 @@ int AW_EffectsPurgeTemporary(aw_actor_t *a){
         if(!e->used || e->owner!=a->reference || (e->flags&FL_CONSTANT))continue;   /* worn and script entries stay */
         if(!(e->flags&FL_PER_SECOND) && (e->flags&FL_STAT))act_entry(a,e,e->magnitude,-1);   /* undone, as at its end */
         e->used=0;n++;
+    }
+    return n;
+}
+/* MAGIC-DISPEL-NO-EFFECT-72 (aw_effects.h) */
+int AW_EffectsDispel(aw_actor_t *a,float magnitude,int current,int (*roll)(void),int (*is_spell)(int source),
+                     int *current_gone){
+    uint16_t met[AW_EFFECTS_MAX+1];unsigned char gone[AW_EFFECTS_MAX+1];int i,j,k=0,n=0;
+    if(current_gone)*current_gone=0;
+    if(!a || !roll || !is_spell || !(magnitude>0))return 0;   /* roll0to99 < 0 never holds: nothing goes */
+    for(i=0;i<AW_EFFECTS_MAX;i++){
+        effect_t *e=&fx[i];
+        if(!e->used || e->owner!=a->reference || (e->flags&(FL_CONSTANT|FL_STORE)) || e->source>=AW_EFFECT_SOURCE_ITEM)continue;
+        for(j=0;j<k && met[j]!=e->source;j++);
+        if(j==k){   /* a spell met for the first time: its kind, then its one roll (the kind first, as the original) */
+            met[k]=e->source;gone[k]=(unsigned char)(is_spell(e->source) && (float)roll()<magnitude);k++;
+        }
+        if(!gone[j])continue;
+        if(!(e->flags&FL_PER_SECOND) && (e->flags&FL_STAT))act_entry(a,e,e->magnitude,-1);   /* undone, as at its end */
+        e->used=0;n++;
+    }
+    if(current>=0 && current<AW_EFFECT_SOURCE_ITEM){   /* the Dispel's own spell: on the list too, the last one */
+        for(j=0;j<k && met[j]!=(uint16_t)current;j++);
+        if(j==k){met[k]=(uint16_t)current;gone[k]=(unsigned char)(is_spell(current) && (float)roll()<magnitude);k++;}
+        if(current_gone)*current_gone=gone[j];
     }
     return n;
 }
@@ -264,9 +344,14 @@ static int free_slot(uint32_t owner){
     return i<AW_EFFECTS_MAX?i:-1;
 }
 int AW_EffectsLand(aw_actor_t *a,int effect,int arg,float m,float seconds,int source){
-    int i,group,kind,per_second;effect_t *e;
+    return AW_EffectsLandBy(a,effect,arg,m,seconds,source,AW_EFFECT_NO_CASTER);
+}
+int AW_EffectsLandBy(aw_actor_t *a,int effect,int arg,float m,float seconds,int source,uint32_t caster){
+    int i,group,kind,per_second,linked;effect_t *e;
     if(!a || effect<0 || effect>=AW_EFFECT_COUNT || !(m>=0) || m>1e6f)return 0;
     kind=AW_EffectKind(effect,&group);per_second=AW_EffectPerSecond(effect);
+    /* MAGIC-ABSORB-CASTER-GAINS-NOTHING-72: an Absorb another cast keeps its caster (never a worn item's own) */
+    linked=AW_EffectAbsorb(effect) && caster!=AW_EFFECT_NO_CASTER && caster!=a->reference && seconds!=AW_EFFECT_CONSTANT;
     if(kind>=0 && AW_EffectStat(group,arg)<0)return 0;   /* an attribute or skill effect without its attribute or skill */
     if(seconds==AW_EFFECT_CONSTANT){                /* a worn item's: until its source is taken off */
         if(source<AW_EFFECT_SOURCE_CONSTANT || source>=AW_EFFECT_NO_SOURCE)return 0;
@@ -280,17 +365,24 @@ int AW_EffectsLand(aw_actor_t *a,int effect,int arg,float m,float seconds,int so
         return 1;
     }
     if(!(seconds>0)){                               /* once: a per-second effect acts its whole magnitude */
-        if(per_second && kind>=0 && m>0){float l=landing(effect,a->reference,m);if(l>0)act(a,kind,AW_EffectStat(group,arg),l,1);}
+        if(per_second && kind>=0 && m>0){
+            float l=landing(effect,a->reference,m);effect_t once;
+            memset(&once,0,sizeof(once));
+            once.owner=a->reference;once.effect=(unsigned char)effect;once.arg=(unsigned char)(arg>=0 && arg<255?arg:AW_EFFECT_NO_ARG);
+            once.flags=(unsigned char)(FL_STAT|(linked?FL_CASTER:0));once.caster=caster;   /* an Absorb's caster gains it too */
+            if(l>0)act_entry(a,&once,l,1);
+        }
         return 1;
     }
     if((i=free_slot(a->reference))<0){refused++;return 0;}
     e=&fx[i];memset(e,0,sizeof(*e));
     e->used=1;e->owner=a->reference;e->effect=(unsigned char)effect;
     e->arg=(unsigned char)(arg>=0 && arg<255?arg:AW_EFFECT_NO_ARG);
-    e->flags=(unsigned char)((kind>=0?FL_STAT:0)|(per_second?FL_PER_SECOND:0));
+    e->flags=(unsigned char)((kind>=0?FL_STAT:0)|(per_second?FL_PER_SECOND:0)|(linked?FL_CASTER:0));
+    e->caster=linked?caster:AW_EFFECT_NO_CASTER;
     e->source=(uint16_t)(source>=0 && source<0xFFFF?source:AW_EFFECT_NO_SOURCE);
     e->magnitude=m;e->left=seconds>1e7f?1e7f:seconds;
-    if(!per_second)act_entry(a,e,m,1);
+    if(!per_second && act_entry(a,e,m,1)<0){e->used=0;caster_ends++;}   /* its caster is dead: it ends at once */
     return 1;
 }
 int AW_EffectsBaseModify(uint32_t owner,int effect,float delta){
@@ -332,7 +424,19 @@ int AW_EffectsTick(aw_actor_t *a,float dt){
             continue;
         }
         step=dt<e->left?dt:e->left;
-        if(e->flags&FL_PER_SECOND){if((e->flags&FL_STAT) && m>0){act_entry(a,e,m*step,1);changed=1;}}
+        /* MAGIC-ABSORB-CASTER-GAINS-NOTHING-72: an Absorb whose caster died ends (OpenMW 0.53 actors.cpp 1849
+         * purgeSpellEffects): one that acts each second takes nothing more, an Attribute or Skill one is undone */
+        if((e->flags&FL_CASTER) && !(e->flags&FL_PER_SECOND)){
+            int dead=0;
+            if(aw_effects_caster)aw_effects_caster(e->caster,&dead);
+            if(dead){act_entry(a,e,e->magnitude,-1);e->used=0;caster_ends++;changed=1;continue;}
+        }
+        if(e->flags&FL_PER_SECOND){
+            if((e->flags&FL_STAT) && m>0){
+                changed=1;
+                if(act_entry(a,e,m*step,1)<0){e->used=0;caster_ends++;continue;}
+            }
+        }
         e->left-=dt;
         if(e->left<=0){
             if(!(e->flags&FL_PER_SECOND) && (e->flags&FL_STAT))act_entry(a,e,e->magnitude,-1);
@@ -351,17 +455,27 @@ static float get32(const unsigned char *p){
     unsigned int v=(unsigned int)get_u32(p);float f;
     memcpy(&f,&v,4);return f;}
 int AW_EffectsExport(unsigned char *out,int capacity){
-    int i,n=AW_EffectsCount(),store=0,size;unsigned char *p=out;
-    for(i=0;i<AW_EFFECTS_MAX;i++)if(fx[i].used && (fx[i].flags&FL_STORE))store=1;
-    size=store?17:16;   /* version 3 only with an always-active spell's entry: else the bytes of version 2 */
+    int i,n=AW_EffectsCount(),store=0,linked=0,size;unsigned char *p=out;
+    for(i=0;i<AW_EFFECTS_MAX;i++){
+        if(fx[i].used && (fx[i].flags&FL_STORE))store=1;
+        if(fx[i].used && (fx[i].flags&FL_CASTER))linked=1;
+    }
+    /* version 4 only with an Absorb's caster (MAGIC-ABSORB-CASTER-GAINS-NOTHING-72), version 3 only with an always-active
+     * spell's entry: else the bytes of version 2 */
+    size=linked?21:store?17:16;
     if(6+size*n>capacity)return -1;
-    memcpy(p,"AWEF",4);p[4]=(unsigned char)(store?3:2);p[5]=(unsigned char)n;p+=6;
+    memcpy(p,"AWEF",4);p[4]=(unsigned char)(linked?4:store?3:2);p[5]=(unsigned char)n;p+=6;
     for(i=0;i<AW_EFFECTS_MAX;i++)if(fx[i].used){
         uint32_t o=fx[i].owner;
         *p++=(unsigned char)(o>>24);*p++=(unsigned char)(o>>16);*p++=(unsigned char)(o>>8);*p++=(unsigned char)o;
         *p++=fx[i].effect;*p++=fx[i].arg;*p++=(unsigned char)(fx[i].source>>8);*p++=(unsigned char)fx[i].source;
         p=put32(p,fx[i].magnitude);p=put32(p,fx[i].left);
-        if(store)*p++=(unsigned char)((fx[i].flags&FL_STORE)?((fx[i].flags&FL_BASE)?3:1):0);
+        if(store || linked)*p++=(unsigned char)(((fx[i].flags&FL_STORE)?((fx[i].flags&FL_BASE)?3:1):0)|
+                                                ((fx[i].flags&FL_CASTER)?4:0));
+        if(linked){
+            uint32_t c=(fx[i].flags&FL_CASTER)?fx[i].caster:AW_EFFECT_NO_CASTER;
+            *p++=(unsigned char)(c>>24);*p++=(unsigned char)(c>>16);*p++=(unsigned char)(c>>8);*p++=(unsigned char)c;
+        }
     }
     return 6+size*n;
 }
@@ -380,15 +494,15 @@ static int import_one(int i,uint32_t owner,int effect,int arg,int source,float m
 }
 int AW_EffectsBlockBytes(const unsigned char *data,unsigned long available){
     unsigned long n;
-    if(available<6 || memcmp(data,"AWEF",4) || data[4]<1 || data[4]>3)return -1;
-    n=6+(data[4]==1?10UL:data[4]==2?16UL:17UL)*data[5];
+    if(available<6 || memcmp(data,"AWEF",4) || data[4]<1 || data[4]>4)return -1;
+    n=6+(data[4]==1?10UL:data[4]==2?16UL:data[4]==3?17UL:21UL)*data[5];
     return n>available?-1:(int)n;
 }
 int AW_EffectsImport(const unsigned char *data,int bytes){
     static const int base[4]={17,22,74,79};int i,n,size;
     AW_EffectsReset();
-    if(bytes<6 || memcmp(data,"AWEF",4) || data[4]<1 || data[4]>3)return 0;
-    n=data[5];size=data[4]==1?10:data[4]==2?16:17;
+    if(bytes<6 || memcmp(data,"AWEF",4) || data[4]<1 || data[4]>4)return 0;
+    n=data[5];size=data[4]==1?10:data[4]==2?16:data[4]==3?17:21;
     if(n>AW_EFFECTS_MAX || bytes!=6+size*n)return 0;
     for(i=0;i<n;i++){
         const unsigned char *p=data+6+size*i;int ok;
@@ -400,11 +514,17 @@ int AW_EffectsImport(const unsigned char *data,int bytes){
             ok=import_one(i,AW_ACTOR_PLAYER_REF,base[kind]+group,arg,AW_EFFECT_NO_SOURCE,get32(p+2),get32(p+6));
             if(ok && !(fx[i].magnitude>0))ok=0;
         }else ok=import_one(i,get_u32(p),p[4],p[5],(p[6]<<8)|p[7],get32(p+8),get32(p+12));
-        if(ok && data[4]==3 && p[16]){   /* an always-active spell's entry: per second, never on the clock */
-            if(p[16]>3 || !(fx[i].flags&FL_STAT) || !(fx[i].flags&FL_PER_SECOND) || fx[i].source>=AW_EFFECT_SOURCE_ITEM ||
-               fx[i].left!=SAVED_CONSTANT)ok=0;
+        if(ok && data[4]>=3 && (p[16]&3)){   /* an always-active spell's entry: per second, never on the clock */
+            if(p[16]>(data[4]==3?3:7) || !(fx[i].flags&FL_STAT) || !(fx[i].flags&FL_PER_SECOND) ||
+               fx[i].source>=AW_EFFECT_SOURCE_ITEM || fx[i].left!=SAVED_CONSTANT || (p[16]&4))ok=0;
             else fx[i].flags=(unsigned char)(fx[i].flags|FL_CONSTANT|FL_STORE|((p[16]&2)?FL_BASE:0));
         }
+        if(ok && data[4]==4 && (p[16]&4)){   /* an Absorb's caster: a cast's, never a constant one's */
+            uint32_t c=get_u32(p+17);
+            if(p[16]>7 || !AW_EffectAbsorb(fx[i].effect) || (fx[i].flags&FL_CONSTANT) || c==AW_EFFECT_NO_CASTER || c==fx[i].owner)ok=0;
+            else{fx[i].flags=(unsigned char)(fx[i].flags|FL_CASTER);fx[i].caster=c;}
+        }
+        if(ok && data[4]>=3 && p[16]>(data[4]==3?3:7))ok=0;   /* a kind byte this version does not know */
         if(!ok){AW_EffectsReset();return 0;}
     }
     return 1;

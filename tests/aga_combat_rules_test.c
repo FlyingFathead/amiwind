@@ -12,6 +12,8 @@
 
 static aw_combat_settings_t s;
 static int near(float a,float b){return fabsf(a-b)<.01f;}
+/* COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69 (aw_combat_rules.c, not in aw_combat.h); weak as below */
+float AW_CombatElementalShield(const aw_fighter_t *a,float magnitude,float resistance,float mult,int roll) __attribute__((weak));
 /* ARENA-RANGED-NO-AMMO-69 (aw_combat_rules.c, not in aw_combat.h); weak, so this file also builds on the rules before
  * it and fails there by a check */
 float AW_CombatRateWeapon(const aw_combat_settings_t *s,const aw_fighter_t *actor,const aw_fighter_t *enemy,
@@ -476,6 +478,32 @@ int main(void) {
         /* flee: Mevil (steel mace, Blunt 32, armour 8.814) rates his weapon 14 x 0.32 x 2 + 8.814 = 17.77 */
         m=mevil();
         assert(near(AW_CombatAntiFleeRating(&a,&m),17.774f));
+        /* MAGIC-SHIELD-NOT-IN-FLEE-RATING-72 (weaponpriority.cpp 207 reads getArmorRating, which adds the Shield: npc.cpp
+         * 1068): under a Shield 10 his armour counts 18.814: 8.96 + 18.814 = 27.774; a value under 0 counts nothing.
+         * Fails on the code before: 17.774 with the Shield. */
+        m.armor_magic=10;assert(near(AW_CombatAntiFleeRating(&a,&m),27.774f));
+        m.armor_magic=-5;assert(near(AW_CombatAntiFleeRating(&a,&m),17.774f));
+        m.weapon=0;m.armor_magic=10;assert(AW_CombatAntiFleeRating(&a,&m)==0);   /* hand to hand still rates 0 */
+        m=mevil();
+        printf("shield in the flee rating ok: Mevil's weapon rates %.3f",(double)AW_CombatAntiFleeRating(&a,&m));
+        m.armor_magic=10;printf(", %.3f under a Shield 10\n",(double)AW_CombatAntiFleeRating(&a,&m));
+        /* COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69 (OpenMW 0.53 combat.cpp applyElementalShields 352-413): Mevil strikes
+         * a bearer of a shield of 20; his save Destruction 16 + Willpower 36 / 5 + Luck 40 / 10 = 27.2, x 1.25 at full
+         * fatigue = 34; fElementalShieldMult 0.1. Roll 10: 24 saved, 0.1 x 20 x 0.76 = 1.52; roll 50: none saved, 2; a
+         * resistance of 50: 1; of 100: 0; a weakness of 50: 3; half his fatigue: 17 - 10 = 7, 1.86; no fatigue maximum
+         * counts as full; fatigue under 0 saves nothing; no shield, nothing. Fails on the code before: no such rule. */
+        if(!AW_CombatElementalShield){printf("FAIL: no elemental shield return\n");return 1;}
+        m=mevil();
+        assert(near(AW_CombatElementalShield(&m,20,0,.1f,10),1.52f) && near(AW_CombatElementalShield(&m,20,0,.1f,50),2));
+        assert(near(AW_CombatElementalShield(&m,20,50,.1f,50),1) && near(AW_CombatElementalShield(&m,20,100,.1f,0),0));
+        assert(near(AW_CombatElementalShield(&m,20,-50,.1f,50),3) && AW_CombatElementalShield(&m,0,0,.1f,0)==0);
+        m.fatigue=m.fatigue_max/2;assert(near(AW_CombatElementalShield(&m,20,0,.1f,10),1.86f));
+        m.fatigue_max=.5f;m.fatigue=0;assert(near(AW_CombatElementalShield(&m,20,0,.1f,10),1.52f));
+        m.fatigue_max=208;m.fatigue=-5;assert(near(AW_CombatElementalShield(&m,20,0,.1f,0),2));
+        m=mevil();
+        printf("elemental shields return ok: a shield of 20 returns %.2f on Mevil at a roll of 10, %.2f at 50\n",
+               (double)AW_CombatElementalShield(&m,20,0,.1f,10),(double)AW_CombatElementalShield(&m,20,0,.1f,50));
+        m=mevil();
         m.flee=30;m.health=18.8f;                                  /* 20 % health: 0.8 x 7 + 9 + 18 at 400 = 32.6 */
         assert(near(AW_CombatFleeRating(&a,&m,400),32.6f) && !AW_CombatFleeDecision(&a,&m,400));
         m.flee=0;m.health=m.health_max;

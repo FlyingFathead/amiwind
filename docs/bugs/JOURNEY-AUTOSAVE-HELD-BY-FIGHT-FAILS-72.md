@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 6 December 2026, in v0.0.72-dev6 |
-| Last checked | 6 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 6 December 2026, in v0.0.72-dev6. |
+| Last checked | 8 December 2026 03:30 UTC, in v0.0.72-dev8, a report |
+| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev8. |
 | Filed | By a build check, on 6 December 2026, time not recorded, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | The automated opening journey test (the census office exit into Seyda Neen); found on a v0.0.72-dev6 delivery |
@@ -26,6 +26,25 @@
 | Platform or emulator | not in game (a fault of the test's judgement: the game's save rule held as designed) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-06 | v0.0.72-dev7 | filed | - | - | - | - | a build check | - |
+| 2026-12-06 | v0.0.72-dev6 | noticed | 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db | - | - | - | test | - |
+| 2026-12-08 05:30 +0200 | v0.0.72-dev8 | seen again | - | - | - | - | - | Seen again in the v0.0.72-dev8 delivery: a small slaughterfish resumed its fight on arrival in Seyda Neen, the autosave was held while it lasted and written at later map changes, and the journey test counted the held save as a failure. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-06: reported in v0.0.72-dev6
+- 2026-12-08 05:30 +0200: seen again in v0.0.72-dev8: Seen again in the v0.0.72-dev8 delivery: a small slaughterfish resumed its fight on arrival in Seyda Neen, the autosave was held while it lasted and written at later map changes, and the journey test counted the held save as a failure.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

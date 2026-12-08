@@ -22,6 +22,7 @@ extern int AW_SceneryCount(void);
 #include "aw_actorstate.h"
 #include "aw_move.h"
 #include "aw_fastrelease.h"
+#include "aw_detect.h"      /* AW_DETECT_HAS_*: Detect Key and Detect Enchantment (AW_InventoryDetect) */
 /* INVENTORY-EQUIP-KINDS-NOT-YET-67: an arrow (weapon 13 = 1 + the original type 12) or a bolt (14) row, equipped in
  * the ammunition slot as its stack (tools/prepare_inventory.py AMMO_WEAPONS) */
 #define INV_AMMO(weapon) ((weapon)==13 || (weapon)==14)
@@ -662,7 +663,8 @@ static int inv_parse_row(const byte *row,aw_inventory_item_t *out){
             if(value.category<1 || value.category>7 || value.value<0 ||
                !(value.weight>=0 && value.weight<=1000000) ||
                (value.slots&~((1U<<AW_INVENTORY_SLOTS)-1)) ||
-               (value.flags&~(127U|AW_INV_BEAST_HEAD|AW_INV_BEAST_FEET|AW_INV_TOOL)) ||
+               (value.flags&~(127U|AW_INV_BEAST_HEAD|AW_INV_BEAST_FEET|AW_INV_TOOL|AW_INV_KEY)) ||
+               ((value.flags&AW_INV_KEY) && value.category!=AW_INV_MISC) ||
                value.weapon<0 || value.weapon>14 || (INV_AMMO(value.weapon) && value.category!=AW_INV_WEAPON) ||
                value.weapon_skill<0 || value.weapon_skill>=27 ||
                !(value.reach>=0 && value.reach<=100) ||
@@ -1680,10 +1682,20 @@ static void drops_command(void){
                    aw_ledger.row[r].at==AW_AT_CELL?"cell":"scene",r<0?0L:(long)aw_ledger.row[r].where);
     }
 }
+/* MAGIC-BOUND-ITEMS-NOT-GIVEN-72: the line that refuses ID's drop when it is a bound item, NULL for any other item
+ * (aw_cast.c sets it: aw_bound.h; NULL, no item bound, in the fixtures) */
+const char *(*aw_inventory_bound_refusal)(const char *id);
+/* that line for ID, NULL when it is no bound item: the drop, the container's put, the companion's share and the sale
+ * ask it (OpenMW 0.53 mwgui/draganddrop.cpp 107-113, itemtransfer.hpp 33-36, companionwindow.cpp 85-88,
+ * tradeitemmodel.cpp 194-195); declared where it is used, aw_cstrip.c, aw_mwhost.c and aw_dialwin.c */
+const char *AW_InventoryBoundLine(const char *id);
+const char *AW_InventoryBoundLine(const char *id){return id && aw_inventory_bound_refusal?aw_inventory_bound_refusal(id):NULL;}
 int AW_InventoryDropHere(const aw_inventory_item_t *item,int32_t count){
     edict_t *p,*e;trace_t tr;vec3_t forward,right,up,eye,start,end,position,mins,maxs,low,high,swept_low,swept_high,point;
-    int model,index,j,corner,chim,ahead;float yaw;
+    int model,index,j,corner,chim,ahead;float yaw;const char *bound;
     drop_reason="Cannot drop this item here; kept.";
+    /* a summoned item never goes to the ground (OpenMW 0.53 mwgui/draganddrop.cpp 107-113: sBarterDialog12) */
+    if(item && aw_inventory_bound_refusal && (bound=aw_inventory_bound_refusal(item->id))!=NULL){drop_reason=bound;return 0;}
     if(!item || !(item->flags&AW_INV_DROP) || !sv.active || svs.maxclients!=1 ||
        !svs.clients || !(p=svs.clients[0].edict) || p->v.health<=0 ||
        p->v.movetype!=MOVETYPE_WALK || p->v.waterlevel>=2)return 0;
@@ -1965,7 +1977,10 @@ static int focus_stride=FOCUS_ROW;
  * field as a board's): its index in focus_board_axis, -1 none (a room's container: the room ray; no measured model) */
 /* picked, hidden: PLANT-PICK-DIRECT-DEFAULT-69, a plant (FOCUS_ACT_PICK) whose contents are gone: not aimed at under the
  * AmiWind pick; hidden 1 when this engine took its room placement out of the view (shown picked) */
-typedef struct {vec3_t at;float weight;int value;unsigned reference;char kind,owned,edict,live,action,name[FOCUS_NAME_LONG+1];short drawn,box;unsigned char lock,picked,hidden;} focus_row_t;
+/* detect: NIGHT-EYE-DETECT-NO-EFFECT-71, an item row's bits for Detect Key and Detect Enchantment once its record was
+ * read (FOCUS_DETECT_READ | aw_detect.h AW_DETECT_HAS_*), 0 not read yet (AW_InventoryDetect); in the struct's padding */
+#define FOCUS_DETECT_READ 0x80
+typedef struct {vec3_t at;float weight;int value;unsigned reference;char kind,owned,edict,live,action,name[FOCUS_NAME_LONG+1];short drawn,box;unsigned char lock,picked,hidden,detect;} focus_row_t;
 static focus_row_t *focus_rows;
 static int focus_count;
 static model_t *focus_world;
@@ -2060,6 +2075,7 @@ static void focus_add_row(const byte *row){
     if(row[0]!='I' && row[0]!='A' && row[0]!='D' && row[0]!='C' && row[0]!='N')return;
     r=&focus_rows[focus_count];
     r->kind=(char)row[0];r->owned=row[1]?1:0;r->edict=0;r->reference=(unsigned)focus_u32(row+4);r->picked=r->hidden=0;
+    r->detect=0;
     /* STEAL-PROMPT-58: the builder's action code (prepare_focus.py); an older file has 0: an item is taken */
     r->action=(char)(row[2]?row[2]:row[0]=='I'?FOCUS_ACT_TAKE|(row[1]?FOCUS_ACT_OWNED:0):0);
     /* CONTAINER-WINDOW-59: a container's action 1 opens it (0: organic, harvested; an older file: none) */
@@ -3128,6 +3144,8 @@ int AW_ContainerPut(unsigned reference,const char *id,int count,const char **why
     aw_inventory_item_t item;int32_t carried;
     if(why)*why="item";
     if(count<1 || !id || !AW_InventoryRead(id,&item))return 0;
+    /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72: a bound item is put in no container (OpenMW 0.53 mwgui/itemtransfer.hpp 33-36) */
+    if(AW_InventoryBoundLine(item.id)){if(why)*why="bound";return 0;}
     carried=AW_StateGet(&aw_state,AW_ITEM,item.id);
     if(carried<count){if(why)*why="carry";return 0;}
     if(!AW_ContainerChange(reference,item.id,count,0)){if(why)*why="kept";return 0;}
@@ -4660,5 +4678,85 @@ int AW_InventoryUse(void){
          AW_InventoryRefused(drop_label[i],aw_state.inventory.dropped[i].id,aw_state.inventory.dropped[i].count);return 1;}
      AW_UIPickupTaken(drop_label[i],count,3);}
     AW_CombatEquipmentChanged();ED_Free(drop_entity[i]);drop_entity[i]=NULL;return 1;
+}
+/* NIGHT-EYE-DETECT-NO-EFFECT-71 (v0.0.72): Detect Key and Detect Enchantment over the placed items, the containers and
+ * the player's drops (aw_inventory.h; the rules and the actors: aw_detect.c). An id's bits are kept once read (the
+ * records never change); a placed item's in its row (a new place reads its rows again). */
+typedef struct {char id[33];unsigned char bits;} detect_bits_t;
+static detect_bits_t *detect_kept;static int detect_kept_used,detect_kept_next;
+int AW_InventoryDetectBits(const char *id){
+    aw_inventory_item_t item;detect_bits_t *k;int i,bits;
+    if(!id || !id[0])return 0;
+    for(i=0;detect_kept && i<detect_kept_used;i++)if(!AW_InventoryCompare(detect_kept[i].id,id))return detect_kept[i].bits;
+    /* OpenMW 0.53 getEnchantment non-empty (a made item's is its own), isKey (the catalogue's key flag) */
+    bits=AW_InventoryRead(id,&item)?(item.enchantment[0]?AW_DETECT_HAS_ENCHANTMENT:0)|
+                                    ((item.flags&AW_INV_KEY)?AW_DETECT_HAS_KEY:0):0;
+    if(!detect_kept && !(detect_kept=(detect_bits_t *)AW_TryMalloc(AW_INVENTORY_DETECT_KEPT*sizeof(*detect_kept))))
+        return bits;
+    if(strlen(id)>=sizeof(detect_kept[0].id))return bits;
+    if(detect_kept_used<AW_INVENTORY_DETECT_KEPT)k=&detect_kept[detect_kept_used++];
+    else{k=&detect_kept[detect_kept_next];detect_kept_next=(detect_kept_next+1)%AW_INVENTORY_DETECT_KEPT;}
+    Q_strcpy_bounded(k->id,id,sizeof(k->id));k->bits=(unsigned char)bits;
+    return bits;
+}
+/* nearer than RANGE (engine units) to AT: the original's test (worldimp.cpp 3364-3366, at the range is out) */
+static int detect_near(const float at[3],float range,const float place[3]){
+    vec3_t d;
+    VectorSubtract(place,at,d);
+    return range>0 && DotProduct(d,d)<range*range;
+}
+int AW_InventoryDetect(const float at[3],float range,int want,
+                       void (*visit)(void *context,const float place[3],unsigned reference,int has),void *context,
+                       unsigned long seen[4]){
+    int i,j,n=0,reads=0,bits,count;float shift[3];vec3_t place;char id[FOCUS_ID+1];
+    aw_container_item_t items[AW_CONTAINER_ITEMS];
+    seen[0]=seen[1]=seen[2]=seen[3]=0;
+    if(!visit || !want || !(range>0) || !sv.active)return 0;
+    /* the place's rows, read again on a new map or cell (as aw_placed.c does every client frame, AW_PlacedRefresh) */
+    if(svs.maxclients==1 && svs.clients && svs.clients[0].edict)focus_refresh(svs.clients[0].edict);
+    if(focus_rows && focus_world==sv.worldmodel){
+        if(focus_outdoor)shift[0]=shift[1]=shift[2]=0;else AW_MwscriptRoomShift(shift);
+        for(i=0;i<focus_count;i++){
+            focus_row_t *row=&focus_rows[i];
+            if((row->kind!='I' && row->kind!='C') || row->edict)continue;   /* outside this map */
+            VectorAdd(row->at,shift,place);
+            if(!detect_near(at,range,place) || AW_ObjectDisabled(row->reference))continue;   /* a take disables it */
+            if(row->kind=='I'){
+                /* a placed item by its own record (needToAdd(ptr), worldimp.cpp 3415-3416): its id from the loaded
+                 * area's row, else focus.awf; at most AW_INVENTORY_DETECT_READS such reads a call (a place without its
+                 * area tables reads the file for each), the rest go on in the next call */
+                seen[0]++;
+                if(!(row->detect&FOCUS_DETECT_READ)){
+                    if(reads>=AW_INVENTORY_DETECT_READS){seen[3]++;continue;}
+                    reads++;
+                    row->detect=(unsigned char)(FOCUS_DETECT_READ|(placed_id(row->reference,id)?AW_InventoryDetectBits(id):0));
+                }
+                bits=row->detect&(AW_DETECT_HAS_KEY|AW_DETECT_HAS_ENCHANTMENT);
+            }else{
+                /* a container by its contents now (the data's list with the world change list's: a take, a put, a
+                 * levelled roll), worldimp.cpp 3402-3411; an unopened one by its data's list (3377-3399): the same here */
+                seen[1]++;
+                count=AW_ContainerContents(row->reference,items,AW_CONTAINER_ITEMS,NULL);
+                for(j=bits=0;j<count && (bits&want)!=want;j++)if(items[j].count>0)bits|=AW_InventoryDetectBits(items[j].id);
+            }
+            if(bits&want){visit(context,place,row->reference,bits);n++;}
+        }
+    }
+    /* what the player dropped: the world change list's drops (CELL-CHANGES-59), else the inventory's own */
+    if(aw_ledger_on){
+        for(i=0;i<map_drop_count;i++){
+            edict_t *e=map_drops[i].e;int k;
+            if(!e || e->free || !detect_near(at,range,e->v.origin))continue;
+            seen[2]++;
+            if((k=AW_LedgerFind(&aw_ledger,map_drops[i].key))<0 || !aw_ledger.row[k].extra)continue;
+            if((bits=AW_InventoryDetectBits(aw_ledger.row[k].extra->item))&want){visit(context,e->v.origin,0,bits);n++;}
+        }
+    }else for(i=0;i<AW_INVENTORY_DROPS;i++){
+        edict_t *e=drop_entity[i];
+        if(!e || e->free || aw_state.inventory.dropped[i].count<=0 || !detect_near(at,range,e->v.origin))continue;
+        seen[2]++;
+        if((bits=AW_InventoryDetectBits(aw_state.inventory.dropped[i].id))&want){visit(context,e->v.origin,0,bits);n++;}
+    }
+    return n;
 }
 #endif

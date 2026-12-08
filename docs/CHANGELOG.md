@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.72-dev8 (8 December 2026)._
+_Last updated with AmiWind v0.0.72-dev9 (8 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.72-dev9: ninth snapshot of v0.0.72, 8 December 2026](#v0072-dev9-ninth-snapshot-of-v0072-8-december-2026)
 - [v0.0.72-dev8: eighth snapshot of v0.0.72, 8 December 2026](#v0072-dev8-eighth-snapshot-of-v0072-8-december-2026)
 - [v0.0.72-dev7: seventh snapshot of v0.0.72, 6 December 2026](#v0072-dev7-seventh-snapshot-of-v0072-6-december-2026)
 - [v0.0.72-dev6: sixth snapshot of v0.0.72, 5 December 2026](#v0072-dev6-sixth-snapshot-of-v0072-5-december-2026)
@@ -254,6 +255,81 @@ _Last updated with AmiWind v0.0.72-dev8 (8 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.72-dev9: ninth snapshot of v0.0.72, 8 December 2026
+
+The ninth snapshot of v0.0.72, title to come ([release notes](releases/notes/RELEASE-v0.0.72-dev9.md)). The Bound
+spells give the player their weapon or armour and their item to any person or creature that casts them, Detect Animal,
+Detect Key and Detect Enchantment mark creatures, keys and enchanted things on the local map, Night Eye brightens the
+view, Spell Absorption, Dispel, Swift Swim, Paralyze on the player, an Absorb that gives its caster what it takes, the
+elemental shields that hurt an attacker and diseases passed on by a blow; the ash mires' bubbles, the Solstheim ritual
+parts, the Sotha Sil lights' sparks and the lava sparks move as the original's particles, and the chimneys of
+Mournhold's districts smoke. Emulator presets: `AmiWind-v0.0.72-dev9-FS-UAE.fs-uae` and
+`AmiWind-v0.0.72-dev9-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+**Changed**
+
+- The eleven Bound effects give the player their item, worn at once, one for each active effect of a kind; at the end
+  it goes and the earlier item is worn again; a bound item cannot be dropped, stored, given or sold, and the save keeps
+  the bound state. Seen in play with the change's engine on the v0.0.72-dev8 image (one Bound Dagger through a save and
+  a load).
+- A person or creature that casts a Bound effect carries one item for each active effect of the kind while it lives,
+  a bound weapon in its hand when its fight rates it best, a bound armour piece carried, not worn; each bound item is
+  looked up once per run (MAGIC-BOUND-ITEMS-NOT-GIVEN-72, BOUND-ACTORS-LOOKUP-STALL-72). Not seen in play yet.
+- Detect Animal marks the creatures in its range on the local map, inside and outdoors, and drops a killed one; `dbg
+  cast spell list` prints the marks. Seen in play with the change's engine on the v0.0.72-dev8 image (two scribs
+  marked, one mark left after a kill) (NIGHT-EYE-DETECT-NO-EFFECT-71, DETECT-ANIMAL-DEAD-STILL-MARKED-72).
+- Detect Key and Detect Enchantment mark keys in yellow and enchanted things in blue on the local map: placed items,
+  container contents, the player's drops and what people and creatures carry; the item catalogue gains a key flag, so
+  the key marks need an image of this snapshot (NIGHT-EYE-DETECT-NO-EFFECT-71). Not seen in play yet.
+- Night Eye adds light to the world's surfaces, the lit models and the hands (NIGHT-EYE-DETECT-NO-EFFECT-71); Spell
+  Absorption takes a landing effect and gives the target the spell's cost in magicka
+  (SPELL-ABSORPTION-NOT-IN-ENGINE-72); Dispel takes away whole spells (MAGIC-DISPEL-NO-EFFECT-72); Fire, Lightning and
+  Frost Shields cost an attacker health and a Shield counts in the flee rating
+  (COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69, MAGIC-SHIELD-NOT-IN-FLEE-RATING-72); Swift Swim makes the player swim
+  faster (MAGIC-SWIFT-SWIM-NO-EFFECT-72); Paralyze holds the player (MAGIC-PARALYZE-DOES-NOT-HOLD-72); an Absorb gives
+  its caster what the target loses (MAGIC-ABSORB-CASTER-GAINS-NOTHING-72); a diseased fighter's blow passes its
+  diseases on (COMBAT-BLOW-PASSES-NO-DISEASE-69). None of these seen in play yet.
+- The magic effect table: works 3, in the engine 80, partial 46, missing 14 of 143
+  ([every effect](MAGIC_EFFECTS.md#every-effect)); the game features page's magic rows name what it still lacks.
+- The effect table's designs can move as the original's particles (a start box, a throw, a pull, a shrinking end): the
+  ash mires' bubbles and the Solstheim ritual parts outdoors, the Sotha Sil lights' sparks in rooms and the lava sparks,
+  drawn as glints (OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72; [the checklist](WORLD_EFFECTS.md)). The chimneys of Mournhold's
+  districts smoke at their drawn place (DISTRICT-SMOKE-NOT-IN-TABLE-72), and an emitter whose texture shows nothing,
+  the two green chimneys of Caldera, draws no smoke (CHIMNEY-CLEAR-TEXTURE-DRAWN-GREY-72). None of these seen in play
+  yet.
+- Builder: against the v0.0.72-dev8 build five of 55 stages rebuild, the engine, the image (with the item catalogue's
+  key flag), the script stage (the bound items' rows), the world interface stage (the smoke table) and the CHIM
+  interiors (the room effect rows); the creature and NPC models, the residents, the item models, the terrain and the
+  towns keep their keys.
+- The bug register: twelve new entries of 8 December, the shipped step of every fix the v0.0.72-dev8 build carries
+  (a shipped step is not a confirmation in play) and the fixed-in-source steps of the changes above. The whole ending,
+  played through in a scripted run on the v0.0.72-dev8 image, confirms in play the Heart Ring through the turned
+  spherical doors, the Ring of Azura, the chamber's collapse, Wraithguard's state after changes of area and the
+  console's item count of Keening, closing none of their entries; it found Azura's spirit drawn without her fade
+  (AZURA-SPIRIT-NO-FADE-72). The dialogue features page's row for Tribunal and Bloodmoon dialogue is corrected to
+  partial: the dialogue table holds every add-on topic and quest and the add-on people are placed, and no add-on
+  conversation has been seen in play yet ([dialogue features](DIALOGUE_FEATURES.md)). The script
+  features are measured against the v0.0.72-dev8 image: 1,066 of the original game's 1,074 scripts run, as before
+  ([the script features](MWSCRIPT_FEATURES.md)).
+- The version, the emulator presets and the Toolkit's own version follow the version.
+
+**Known**
+
+- No v0.0.72-dev9 image existed when these notes were written, so nothing of this snapshot was seen in the emulator on
+  its own image; the Bound Dagger and Detect Animal were seen with their own engines on the v0.0.72-dev8 image.
+- The creature and NPC models and their checks are those of v0.0.72-dev8 (ACTOR-BAKE-GATE-WARN-ONLY-72); a flat dark
+  panel stands beside an Imperial woman's ear in the model gallery (NPC-FLAT-PANEL-BESIDE-HEAD-72); the actor mesh
+  issue is unresolved (MESH-REDUCTION-SEAMS-62).
+- A game saved while an Absorb with its caster is active cannot be read whole by an earlier build
+  (SAVE-EFFECTS-V4-LOST-IN-OLDER-BUILD-72); a person's or creature's spell keeps acting after its caster dies
+  (MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72); the lava river steam's sparks are not drawn
+  (LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72).
+- Detect Key and Detect Enchantment do not look at levelled entries, and their marks are plain squares; in the fight
+  with Dagoth Ur's first form two sprites of his spell are left out and his death effect is drawn unlike the
+  original's (SPRITE-BAD-TYPE-THREADED-56, FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72).
+- The Known lists of [v0.0.72-dev8](releases/notes/RELEASE-v0.0.72-dev8.md#known-in-this-build) and the lists they
+  name stand, except what is fixed above.
 
 ## v0.0.72-dev8: eighth snapshot of v0.0.72, 8 December 2026
 

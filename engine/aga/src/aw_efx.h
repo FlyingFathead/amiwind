@@ -45,9 +45,13 @@
 #define AW_EFX_PATH "world/efx.dat"
 #define AW_EFX_FRAMES_PATH "world/efx.spr"
 #define AW_EFX_MAGIC "AWX1"
-#define AW_EFX_VERSION 1
+/* OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72 (v0.0.72): version 2, the design row 32 -> 40 bytes, the rising look's motion
+ * appended (byte 32 on: tools/effect_kinds.py AWX_DESIGN); every byte before it as in version 1, which is still read
+ * (AW_EFX_DESIGN_V1 rows, the motion 0) */
+#define AW_EFX_VERSION 2
 #define AW_EFX_HEAD 16
-#define AW_EFX_DESIGN 32
+#define AW_EFX_DESIGN 40
+#define AW_EFX_DESIGN_V1 32
 #define AW_EFX_IDSP_HEAD 36                 /* the sprite's header (tools/effect_kinds.py IDSP_HEAD) */
 #define AW_EFX_IDSP_FRAME 20                /* a single frame's header (IDSP_FRAME) */
 #define AW_EFX_DESIGNS_MAX 32
@@ -60,6 +64,14 @@
 #define AW_EFX_PUFF_GROW 1.5f         /* a puff's width grows by this share over its life (the smoke's) */
 #define AW_EFX_RISING_MAX 16          /* bubbles of one emitter at most */
 #define AW_EFX_RISING_SPREAD 0.2f     /* a bubble's drift across its rise (the cone's 0.07 + 0.21 radians, about) */
+#define AW_EFX_BOX_STEP 4.0f          /* original units a step of the start box's bytes 32 and 33 */
+#define AW_EFX_RING 1                 /* byte 39's bit: thrown all round the direction at the cone's angle */
+/* byte 39's bit: byte 36 is the throw's angle off its direction (0 to 90 degrees in 255 steps of AW_EFX_WIDE_STEP
+ * radians), not the tangent, and RISE is the whole speed x life (the lava sparks': thrown 72 and 88 degrees off their
+ * axis, past what a tangent byte holds) */
+#define AW_EFX_WIDE 2
+#define AW_EFX_WIDE_STEP 0.0061599855f   /* a quarter turn / 255 */
+#define AW_EFX_QUARTER 1.5707963f
 #define AW_EFX_SPRITES_MAX 64         /* sprites drawn in one call */
 #define AW_EFX_PIXELS 6000            /* the pixels visited a frame (9.4 % of a 320 x 200 view): the plan's budget */
 #define AW_EFX_Z_CLIP 8.0f            /* d_iface.h PARTICLE_Z_CLIP */
@@ -96,6 +108,18 @@ typedef struct {
     float rise,life,grow;             /* original units over a life; seconds; seconds (0 none) */
     float dir[3];                     /* unit, model frame */
     float rate;                       /* births a second */
+    /* OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72 (v0.0.72): the rising look moving as the original's particles (version 2's
+     * bytes 32 to 38; all 0, as in every version 1 row and every design of a kind's own, MOVES 0: the rule of before).
+     * A particle is born at a place in the start box (BOX: its two sides, original units, model frame), thrown along
+     * DIR at the speed RISE / LIFE (each its own share of SPREAD faster or slower) and across it within CONE of that
+     * speed (the tangent of the spread's angle; RING: at CONE exactly, all round, byte 39's AW_EFX_RING), pulled
+     * along the vertical by PULL (original units a second squared, + up; the winds), and shrinks to nothing over the
+     * last FADE of its life (a share); place = birth + throw x t + pull x t x t / 2. SHOWN: the seconds of its life
+     * it is drawn, its life, or less when a throw up is pulled back down to its birth height (a mire's bubbles fall
+     * back under the mud; a throw down pulled up lives its whole life). ALONG: the share of the speed along DIR, 1;
+     * a WIDE design's (byte 39's AW_EFX_WIDE) the cosine of its angle, its CONE then the sine (the speed across). */
+    int moves,ring;
+    float box[2],pull,cone,spread,fade,speed,shown,along;
 } aw_efx_design_t;
 
 typedef struct {
@@ -185,6 +209,10 @@ int AW_EfxFrames(const unsigned char *spr,unsigned long size,aw_efx_table_t *t,c
  * size times SCALE, at CLOCK seconds, SEED its place: at most MAX into OUT; returns how many */
 int AW_EfxEmit(const aw_efx_table_t *t,int design,const float at[3],const float dir[3],float scale,double clock,int seed,
                aw_efx_sprite_t *out,int max);
+/* AW_EfxEmit with the placement's TURN about the vertical (cos, sin: where the model's +X points; NULL none), which a
+ * design that moves (aw_efx_design_t moves) turns its start box by; AW_EfxEmit is this with no turn */
+int AW_EfxEmitTurned(const aw_efx_table_t *t,int design,const float at[3],const float dir[3],const float turn[2],
+                     float scale,double clock,int seed,aw_efx_sprite_t *out,int max);
 
 /* ---- the drawing (aw_efx_draw.c) ---- */
 /* N sprites of T over the view V, the budget of PIXELS visited (0: AW_EFX_PIXELS) to the nearest first, drawn far to

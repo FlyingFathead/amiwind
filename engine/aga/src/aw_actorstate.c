@@ -173,9 +173,10 @@ int AW_ActorBase(int row,aw_actor_base_t *o){
     o->race=(uint16_t)U16(r+62);o->clas=(uint16_t)U16(r+64);o->faction=(uint16_t)U16(r+66);o->gold=u32(r+68);
     o->inv_first=(uint16_t)U16(r+72);o->inv_count=(uint16_t)U16(r+74);
     o->spell_first=(uint16_t)U16(r+76);o->spell_count=(uint16_t)U16(r+78);
-    o->weapon=r[80];o->type=r[81];
+    o->weapon=r[80];o->type=r[81]&127;   /* bit 7: the creature holds items (tools/mwscript/actors.py CREATURE_HOLDS) */
     for(i=0;i<6;i++)o->attack[i]=(unsigned short)U16(r+82+2*i);
     o->soul=(unsigned short)U16(r+94);
+    o->holds=(unsigned char)(o->kind==0 || (r[81]&128));
     return 1;
 }
 /* the AITM row size: 32 bytes since v0.0.61, 28 in a table before it */

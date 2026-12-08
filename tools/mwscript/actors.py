@@ -9,7 +9,9 @@ Built once from the game data by the mwscript stage, written as sections of id1/
           u16 attributes[8]  u8 skills[27]  u8 hello fight flee alarm  u8 disposition  u8 reputation  i8 rank
           u16 health magicka fatigue  u16 race class faction (strings, 0xFFFF none)  u32 gold
           u16 first inventory entry, u16 entries  u16 first spell entry, u16 entries
-          u8 weapon (its inventory entry, 0xFF none)  u8 creature type  u16 attack min/max x3 (creatures)  u16 soul
+          u8 weapon (its inventory entry, 0xFF none)  u8 creature type (bits 0-6; bit 7, v0.0.72: a creature whose
+          FLAG has "weapon and shield", which has an inventory store as an NPC does: OpenMW creature.cpp
+          hasInventoryStore)  u16 attack min/max x3 (creatures)  u16 soul
   AINV  6 bytes an inventory entry: u16 item (AITM row)  i16 count  u8 flags (INV_*)  u8 0
   AITM  32 bytes an item, shared by every actor that carries it and every script that names it:
           u16 id  u8 kind (ITEM_*)  u8 type (weapon or armour type)  u16 condition  u16 armour rating
@@ -58,6 +60,16 @@ OTHER_ITEMS = ('ALCH', 'APPA', 'BOOK', 'INGR', 'LIGH', 'LOCK', 'MISC', 'PROB', '
 ACTB_BYTES, AINV_BYTES, AITM_BYTES, ASPT_BYTES, AENC_BYTES = 96, 6, 32, 4, 16
 SPELL_PC_START = 2
 ENCH_TYPES = 4                  # ENDT 0 cast once, 1 when strikes, 2 when used, 3 constant effect
+CREATURE_HOLDS = 0x80           # ACTB creature type byte: the creature has an inventory store (FLAG 0x4, v0.0.72)
+# MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72): the game settings that name the twelve bound items and their values in
+# Morrowind.esm, in the engine's order (engine/aga/src/aw_bound.c kinds)
+BOUND_ITEMS = (('sMagicBoundDaggerID', 'Bound_Dagger'), ('sMagicBoundLongswordID', 'Bound_Longsword'),
+               ('sMagicBoundMaceID', 'Bound_Mace'), ('sMagicBoundBattleAxeID', 'Bound_Battle_Axe'),
+               ('sMagicBoundSpearID', 'Bound_Spear'), ('sMagicBoundLongbowID', 'Bound_Longbow'),
+               ('sMagicBoundCuirassID', 'Bound_Cuirass'), ('sMagicBoundHelmID', 'Bound_Helm'),
+               ('sMagicBoundBootsID', 'Bound_Boots'), ('sMagicBoundShieldID', 'Bound_Shield'),
+               ('sMagicBoundRightGauntletID', 'Bound_Gauntlet_Right'),
+               ('sMagicBoundLeftGauntletID', 'Bound_Gauntlet_Left'))
 NONE = 0xFFFF
 TWO_HANDED = {2, 4, 5, 6, 8}
 GOLD = 'Gold_001'
@@ -235,6 +247,17 @@ class ActorTables:
         # gold_010, gold_025 and gold_100 are gold_001 for the scripts' item calls, containerextensions.cpp)
         self.item(GOLD)
         self._build()
+        # MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72): the twelve bound items get their AITM rows after every actor's own
+        # items (those rows keep their numbers; the scripts' items follow), so the engine can give one to any person or
+        # creature that casts a Bound effect and its fights weigh it (OpenMW 0.53 mwmechanics/spelleffects.cpp
+        # addBoundItem 184-217); the id is its game setting's value, else Morrowind.esm's. No actor's own list is meant
+        # to name one (the engine counts an actor's bound items from its record's changes): bound_items_carried says.
+        bound = []
+        for name, default in BOUND_ITEMS:
+            f = g.get(name.casefold())
+            bound.append(self.item((_text(_first(f, 'STRV')) if f else '') or default))
+        self.report['bound_items'] = bound
+        self.report['bound_items_carried'] = sum(1 for row, _count, _flags in self.inventory if row in set(bound))
         # the starting spells of a new character (OpenMW autoCalcPlayerSpells walks the spell store in the masters'
         # record order: the records dict keeps the first-seen order, as OpenMW's store does)
         self.pc_start = []
@@ -456,7 +479,7 @@ class ActorTables:
                 'level': level, 'attributes': attributes, 'skills': skills, 'ai': ai, 'disposition': 0,
                 'reputation': 0, 'rank': -1, 'dynamic': (health, magicka, fatigue), 'race': '', 'clas': '',
                 'faction': '', 'gold': gold, 'carried': carried, 'spells': self._spells(fields), 'attack': attack,
-                'soul': soul, 'ctype': ctype, 'equipped': equipped, 'weapon': weapon}
+                'soul': soul, 'ctype': ctype, 'equipped': equipped, 'weapon': weapon, 'holds': bool(flag & 4)}
 
     def _build(self):
         rec = self.records
@@ -540,7 +563,8 @@ class ActorTables:
                                 *row['dynamic'], s(row['race']) if row['race'] else NONE,
                                 s(row['clas']) if row['clas'] else NONE, s(row['faction']) if row['faction'] else NONE,
                                 max(0, min(0xFFFFFFFF, row['gold'])), row['inv_first'], row['inv_count'],
-                                row['spell_first'], row['spell_count'], row['weapon_entry'], row['ctype'] & 255,
+                                row['spell_first'], row['spell_count'], row['weapon_entry'],
+                                (row['ctype'] & 127) | (CREATURE_HOLDS if row.get('holds') else 0),
                                 *row['attack'], max(0, min(0xFFFF, row['soul'])))
         ainv = b''.join(struct.pack('>HhBB', i, c, f, 0) for i, c, f in self.inventory)
         # the held models' paths are interned here, after every string the tables and the scripts named before
@@ -614,5 +638,5 @@ def read_actor(raw, index):
             'skills': list(v[12:39]), 'hello': v[39], 'fight': v[40], 'flee': v[41], 'alarm': v[42],
             'disposition': v[43], 'reputation': v[44], 'rank': v[45], 'health': v[46], 'magicka': v[47],
             'fatigue': v[48], 'race': v[49], 'class': v[50], 'faction': v[51], 'gold': v[52], 'inv_first': v[53],
-            'inv_count': v[54], 'spell_first': v[55], 'spell_count': v[56], 'weapon': v[57], 'type': v[58],
-            'attack': list(v[59:65]), 'soul': v[65]}
+            'inv_count': v[54], 'spell_first': v[55], 'spell_count': v[56], 'weapon': v[57], 'type': v[58] & 127,
+            'holds': bool(v[58] & CREATURE_HOLDS), 'attack': list(v[59:65]), 'soul': v[65]}

@@ -785,6 +785,44 @@ class EffectDrawTests(unittest.TestCase):
                 self.assertEqual(wp._model_effects_one(('m\\fall.nif', 'meshes/m/fall.nif', path)),
                                  ('m\\fall.nif', [], True))
 
+    def test_an_emitter_whose_texture_shows_nothing_is_not_the_models(self):
+        # CHIMNEY-CLEAR-TEXTURE-DRAWN-GREY-72: Caldera's green chimney smoke (chimney_smoke_green.nif) names
+        # tx_poison_steam, whose .dds (the file the game draws, before the .tga of the same name) has no visible texel:
+        # the game draws nothing of it, so the census expects no steam there (the smoke table leaves it out too), and a
+        # texture the .dds of which shows keeps its emitter
+        from unittest import mock
+        import particle_emitters as pe
+
+        def dds(block):
+            return (b'DDS ' + struct.pack('<7I', 124, 0x81007, 8, 8, 32, 0, 0) + bytes(44) +
+                    struct.pack('<2I4s5I', 32, 4, b'DXT1', 0, 0, 0, 0, 0) + struct.pack('<5I', 0x1000, 0, 0, 0, 0) +
+                    block * 4)
+        from PIL import Image
+        import io
+        tga = io.BytesIO()
+        Image.new('RGBA', (8, 8), (73, 75, 33, 69)).save(tga, 'TGA')
+        found = {'green.nif': [('steam', (0.0, 0.0, 10.0), 'tx_test_poison.tga')],
+                 'plain.nif': [('smoke', (0.0, 0.0, 5.0), 'tx_test_smoke.tga'), ('fire', (1.0, 0.0, 0.0), '')]}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            files = {'meshes/green.nif': root / 'green.nif', 'meshes/plain.nif': root / 'plain.nif',
+                     'textures/tx_test_poison.dds': root / 'poison.dds', 'textures/tx_test_poison.tga': root / 'p.tga',
+                     'textures/tx_test_smoke.dds': root / 'smoke.dds'}
+            files['textures/tx_test_poison.dds'].write_bytes(dds(bytes.fromhex('0000ffffffffffff')))  # all index 3
+            files['textures/tx_test_poison.tga'].write_bytes(tga.getvalue())
+            files['textures/tx_test_smoke.dds'].write_bytes(dds(bytes.fromhex('ffff000000000000')))  # opaque white
+            self.assertIsNone(pe.texture_colour(files, 'tx_test_poison.tga', clear=None))
+            self.assertEqual(pe.texture_colour(files, 'tx_test_smoke.tga'), (255, 255, 255))
+            clear = {}
+            with mock.patch('mwad.paths.resolve_data_files', side_effect=lambda p: p), \
+                    mock.patch.object(pe, '_sources', return_value=([], files)), \
+                    mock.patch('build_parallel.ordered_map', side_effect=lambda f, items, jobs=None: map(f, items)), \
+                    mock.patch.object(wp, '_model_effects_one',
+                                      side_effect=lambda task: (task[0], found[task[0]], False)):
+                emitters, moving = wp.model_effects(tmp, {'green.nif', 'plain.nif', ''}, 1, clear=clear)
+        self.assertEqual(emitters, {'plain.nif': [('smoke', (0.0, 0.0, 5.0)), ('fire', (1.0, 0.0, 0.0))]})
+        self.assertEqual((moving, clear), (set(), {'green.nif': 1}))
+
     def test_the_world_effects_by_kind(self):
         # WORLD-EFFECTS-PARITY-TABLE-72: each kind of animated effect, the placements whose model carries it and the
         # ones a route draws by default

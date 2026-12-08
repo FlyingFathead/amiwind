@@ -447,6 +447,12 @@ static float test_claw_mult(void){return 25;}
 /* INVENTORY-NO-ARMOR-RATING-61: an active Shield of 10 on the player */
 static int shield_asked=-1;
 static float test_shield(struct edict_s *actor,int effect){(void)actor;shield_asked=effect;return effect==3?10:0;}
+/* MAGIC-PARALYZE-DOES-NOT-HOLD-72: a Paralyze (effect 45) of PARALYZE_MAGNITUDE on PARALYZED (the player here); the
+ * predicate is aw_combat.c's (declared by its callers, not in aw_combat.h) */
+int AW_CombatPlayerParalyzed(void);
+static float paralyze_magnitude;static edict_t *paralyzed_edict;static int paralyze_asks;
+static float test_paralyze(struct edict_s *actor,int effect){
+    paralyze_asks++;return effect==45 && actor==paralyzed_edict?paralyze_magnitude:0;}
 int main(void){
     edict_t *p=&edicts[1],*npc=&edicts[2],*resident=&edicts[3];aw_fighter_t f;const aw_fighter_t *sheet;
     float fraction,alpha;int i,before;
@@ -726,6 +732,25 @@ int main(void){
         assert(aw_combat_input_locked());
         aw_combat_equipment_store=NULL;aw_combat_equipment=NULL;
         AW_CombatClear();
+    }
+    /* MAGIC-PARALYZE-DOES-NOT-HOLD-72: a Paralyze magnitude above 0 on the living player locks his input as a knockdown
+     * does (no move, jump, attack, cast or impulse; aw_intro.c), outside a fight and with the fight layer off too
+     * (OpenMW 0.53 actors.cpp 1719 skipAnim); never in god mode (creaturestats.cpp isParalyzed), never on another
+     * actor's Paralyze, never dead; the lock goes with the effect. Before the change only a knockdown locked it. */
+    {
+        float was_health=p->v.health;int was_flags=(int)p->v.flags;
+        AW_CombatClear();p->v.health=60;paralyzed_edict=p;paralyze_magnitude=0;paralyze_asks=0;
+        aw_combat_effect_magnitude=test_paralyze;
+        assert(!aw_combat_input_locked() && !AW_CombatPlayerParalyzed() && paralyze_asks>0);
+        paralyze_magnitude=1;assert(aw_combat_input_locked() && AW_CombatPlayerParalyzed());
+        Cvar_SetValue("aw_combat",0);assert(aw_combat_input_locked());Cvar_SetValue("aw_combat",1);
+        p->v.flags=(float)(was_flags|FL_GODMODE);assert(!aw_combat_input_locked() && !AW_CombatPlayerParalyzed());
+        p->v.flags=(float)was_flags;assert(aw_combat_input_locked());
+        paralyzed_edict=npc;assert(!aw_combat_input_locked());paralyzed_edict=p;
+        p->v.health=0;assert(!AW_CombatPlayerParalyzed());p->v.health=60;
+        paralyze_magnitude=0;assert(!aw_combat_input_locked());
+        paralyze_magnitude=1;aw_combat_effect_magnitude=NULL;assert(!aw_combat_input_locked());
+        paralyze_magnitude=0;paralyzed_edict=NULL;p->v.health=was_health;
     }
     /* COMBAT-DEAD-ACTOR-RELOAD-59: a killed actor's saved death applied on a scene load (aw_actors.c ApplyLoaded,
      * "chim actors kill") takes a combat slot only to hold the corpse: no "attacks" line, no encounter, no weapon

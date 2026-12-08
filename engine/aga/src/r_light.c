@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "r_local.h"
 #include "aw_sky.h"
 int r_daylight=256,r_lamps=1,r_campfires=1;
+int r_night_eye,aw_night_eye_light;   /* NIGHT-EYE-DETECT-NO-EFFECT-71 (aw_sky.h) */
 unsigned char *r_warm_colormap; /* built by r_sky.c from aw_light_hue */
 unsigned char *r_tint_colormap[AW_TINTS]; /* built by r_sky.c on first use (aw_sky.h) */
 int r_tint_wanted;

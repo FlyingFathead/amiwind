@@ -2,10 +2,10 @@
  "format": "aw-magic-parity-1",
  "effects": 143,
  "counts": {
-  "works": 2,
-  "engine": 68,
-  "partial": 39,
-  "missing": 34
+  "works": 3,
+  "engine": 80,
+  "partial": 46,
+  "missing": 14
  },
  "rows": [
   {
@@ -59,6 +59,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_breath.c",
@@ -134,11 +135,29 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_move.c",
+      "function": "AW_MovePlayerInputs",
+      "how": [
+       "always"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_players_swim_reads_his_swift_swim"
+    },
+    {
+     "file": "tests/aga_move_rules_test.c",
+     "test": "Swift Swim 100 doubles it"
+    }
+   ],
    "play": [],
-   "state": "missing",
+   "state": "engine",
    "missing": []
   },
   {
@@ -212,6 +231,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_move.c",
@@ -223,7 +243,7 @@
      },
      {
       "file": "aw_mwhost.c",
-      "function": "AW_MwscriptLand",
+      "function": "AW_MwscriptLandFrom",
       "how": [
        "compare"
       ]
@@ -248,10 +268,8 @@
      "seen": "cast after a dive to about 245 units below the sea's level south of Seyda Neen: refused with the game's message that the effect cannot be cast right now, nothing landed, the 9 magicka paid; cast again at the surface: it landed and the player walked about 400 units on the water at a steady height"
     }
    ],
-   "state": "partial",
-   "missing": [
-    "the refusal deep under the water has now been seen in play; the entry waits for its closing step"
-   ]
+   "state": "works",
+   "missing": []
   },
   {
    "effect": 3,
@@ -304,6 +322,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_combat.c",
@@ -318,6 +337,13 @@
       "how": [
        "always"
       ]
+     },
+     {
+      "file": "aw_combat.c",
+      "function": "weapon_anti_flee",
+      "how": [
+       "always"
+      ]
      }
     ]
    },
@@ -329,13 +355,15 @@
     {
      "file": "tests/aga_combat_rules_test.c",
      "test": "shield in blows ok"
+    },
+    {
+     "file": "tests/aga_combat_rules_test.c",
+     "test": "shield in the flee rating ok"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "a fighter's own Shield does not yet count in the weapon rating it weighs against fleeing (only in the blows it takes)"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 4,
@@ -390,19 +418,26 @@
      14
     ],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
     {
      "file": "tests/test_mwscript.py",
      "test": "test_resist_table_and_sum"
+    },
+    {
+     "file": "tests/aga_combat_rules_test.c",
+     "test": "elemental shields return ok"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_every_blow_and_shot_that_lands_returns_the_shields"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "an attacker who strikes the bearer is not burnt"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 5,
@@ -457,19 +492,26 @@
      15
     ],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
     {
      "file": "tests/test_mwscript.py",
      "test": "test_resist_table_and_sum"
+    },
+    {
+     "file": "tests/aga_combat_rules_test.c",
+     "test": "elemental shields return ok"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_every_blow_and_shot_that_lands_returns_the_shields"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "an attacker who strikes the bearer is not shocked"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 6,
@@ -524,19 +566,26 @@
      16
     ],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
     {
      "file": "tests/test_mwscript.py",
      "test": "test_resist_table_and_sum"
+    },
+    {
+     "file": "tests/aga_combat_rules_test.c",
+     "test": "elemental shields return ok"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_every_blow_and_shot_that_lands_returns_the_shields"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "an attacker who strikes the bearer is not frozen"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 7,
@@ -588,6 +637,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": [
      {
       "file": "aw_cast.c",
@@ -657,6 +707,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_cast.c",
@@ -734,6 +785,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_fall.c",
@@ -839,6 +891,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_move.c",
@@ -941,6 +994,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_fall.c",
@@ -1025,6 +1079,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_security.c",
@@ -1094,6 +1149,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_security.c",
@@ -1178,6 +1234,7 @@
      28,
      4
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -1252,6 +1309,7 @@
      30,
      5
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -1321,6 +1379,7 @@
      29,
      6
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -1402,6 +1461,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -1467,6 +1527,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -1527,6 +1588,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -1592,6 +1654,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -1660,6 +1723,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -1728,6 +1792,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -1790,6 +1855,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -1851,6 +1917,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -1907,6 +1974,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -1975,6 +2043,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -2041,10 +2110,11 @@
      97,
      35
     ],
+    "diseases": [],
     "named": [
      {
       "file": "aw_mwhost.c",
-      "function": "AW_MwscriptLand",
+      "function": "AW_MwscriptLandFrom",
       "how": [
        "read"
       ]
@@ -2104,6 +2174,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -2164,6 +2235,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -2224,6 +2296,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -2321,6 +2394,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -2385,12 +2459,19 @@
      93,
      31
     ],
+    "diseases": [
+     "Common Disease"
+    ],
     "named": []
    },
    "tests": [
     {
      "file": "tests/test_mwscript.py",
      "test": "test_resist_table_and_sum"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_kinds_and_the_threshold_by_openmw_numbers"
     }
    ],
    "play": [],
@@ -2447,11 +2528,23 @@
      93,
      31
     ],
+    "diseases": [
+     "Blight Disease"
+    ],
     "named": []
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_kinds_and_the_threshold_by_openmw_numbers"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_host_rolls_each_disease_the_victim_lacks"
+    }
+   ],
    "play": [],
-   "state": "missing",
+   "state": "engine",
    "missing": []
   },
   {
@@ -2506,9 +2599,17 @@
      93,
      31
     ],
+    "diseases": [
+     "Corprus Disease"
+    ],
     "named": []
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_kinds_and_the_threshold_by_openmw_numbers"
+    }
+   ],
    "play": [],
    "state": "engine",
    "missing": []
@@ -2561,6 +2662,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -2623,6 +2725,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": [
      {
       "file": "aw_combat.c",
@@ -2694,6 +2797,7 @@
     "resisted_by": [
      42
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -2750,6 +2854,7 @@
     "resisted_by": [
      42
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -2832,6 +2937,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_combat.c",
@@ -2924,6 +3030,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_combat.c",
@@ -3000,6 +3107,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_cast.c",
@@ -3070,6 +3178,7 @@
      38
     ],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_combat.c",
@@ -3140,12 +3249,33 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_cast.c",
+      "function": "AW_CastFrame",
+      "how": [
+       "always",
+       "read"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_night_eye_light_by_openmw_numbers"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_light_reaches_every_lit_surface_and_model"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "the console's GetPCVisionBonus, SetPCVisionBonus and ModPCVisionBonus are not carried out (no game script calls them)"
+   ]
   },
   {
    "effect": 44,
@@ -3205,6 +3335,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": [
      {
       "file": "aw_mwhost.c",
@@ -3298,7 +3429,22 @@
     "resisted_by": [
      99
     ],
+    "diseases": [],
     "named": [
+     {
+      "file": "aw_cast.c",
+      "function": "inventory_cast",
+      "how": [
+       "always"
+      ]
+     },
+     {
+      "file": "aw_combat.c",
+      "function": "AW_CombatPlayerParalyzed",
+      "how": [
+       "always"
+      ]
+     },
      {
       "file": "aw_combat.c",
       "function": "fight_warm",
@@ -3314,8 +3460,15 @@
       ]
      },
      {
+      "file": "aw_move.c",
+      "function": "paralyzed",
+      "how": [
+       "always"
+      ]
+     },
+     {
       "file": "aw_mwhost.c",
-      "function": "AW_MwscriptLand",
+      "function": "AW_MwscriptLandFrom",
       "how": [
        "read"
       ]
@@ -3326,11 +3479,29 @@
     {
      "file": "tests/test_combat_thinkcap.py",
      "test": "test_what_a_blow_reads_is_read_before_the_blows"
+    },
+    {
+     "file": "tests/aga_combat_test.c",
+     "test": "a Paralyze magnitude above 0 on the living player locks his input"
+    },
+    {
+     "file": "tests/aga_jump_test.c",
+     "test": "Paralyze while levitating"
+    },
+    {
+     "file": "tests/aga_interact_test.c",
+     "test": "the use key activates"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_paralysed_player_uses_no_scroll"
     }
    ],
    "play": [],
-   "state": "engine",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "another person or creature under it still moves, turns and fights, a paralysed swimmer does not float up and the player's view still turns (MAGIC-PARALYZE-DOES-NOT-HOLD-72); the player's movement, attack, casting and use are held"
+   ]
   },
   {
    "effect": 46,
@@ -3386,6 +3557,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": [
      {
       "file": "aw_cast.c",
@@ -3470,6 +3642,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": [
      {
       "file": "aw_combat.c",
@@ -3565,6 +3738,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": [
      {
       "file": "aw_cast.c",
@@ -3657,6 +3831,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": [
      {
       "file": "aw_mwhost.c",
@@ -3743,6 +3918,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": [
      {
       "file": "aw_mwhost.c",
@@ -3817,6 +3993,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": [
      {
       "file": "aw_mwhost.c",
@@ -3891,6 +4068,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": [
      {
       "file": "aw_mwhost.c",
@@ -3965,6 +4143,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": [
      {
       "file": "aw_mwhost.c",
@@ -4039,6 +4218,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": [
      {
       "file": "aw_mwhost.c",
@@ -4113,6 +4293,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": [
      {
       "file": "aw_mwhost.c",
@@ -4187,6 +4368,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": [
      {
       "file": "aw_mwhost.c",
@@ -4254,11 +4436,29 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_mwhost.c",
+      "function": "AW_MwscriptLandFrom",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_whole_spells_of_the_plain_kind_each_rolled_once"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_landing_carries_it_out_and_stops_a_spell_it_took_away"
+    }
+   ],
    "play": [],
-   "state": "missing",
+   "state": "engine",
    "missing": []
   },
   {
@@ -4312,6 +4512,7 @@
     "harmful": true,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -4370,6 +4571,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -4424,6 +4626,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -4486,6 +4689,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -4548,6 +4752,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -4610,6 +4815,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -4665,12 +4871,42 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_detect.c",
+      "function": "AW_DetectMarks",
+      "how": [
+       "always"
+      ]
+     }
+    ]
    },
-   "tests": [],
-   "play": [],
-   "state": "missing",
-   "missing": []
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_rule_by_openmw_numbers"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_map_draws_the_marks_of_the_player_now"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_real_list_marks_a_spawned_creature_beside_the_player"
+    }
+   ],
+   "play": [
+    {
+     "version": "v0.0.72-dev8",
+     "date": "2026-12-08",
+     "seen": "on the v0.0.72-dev8 image with the magic branch's engine (1c54291ea), cast by the player at magnitude 100 in Seyda Neen with two scribs spawned about 250 and 400 units ahead: both listed and drawn on the local map as two red squares north of the player's arrow; one killed, then only the other listed and one square drawn; the end of the effect was not seen in that session (the open map holds the spell's clock)"
+    }
+   ],
+   "state": "partial",
+   "missing": [
+    "the map shows each detected creature as a small red square drawn by the engine, not the game's own detect animal icon (the map window's addDetectionMarkers)"
+   ]
   },
   {
    "effect": 65,
@@ -4719,12 +4955,36 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_detect.c",
+      "function": "AW_DetectMarks",
+      "how": [
+       "always"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_rule_by_openmw_numbers"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_lists_and_the_map"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_real_list_marks_a_spawned_creature_beside_the_player"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "the map shows each enchanted thing as a small blue square drawn by the engine, not the game's own detect enchantment icon (the map window's addDetectionMarkers); the levelled entries of a person's or creature's own list are not looked at before they are rolled, and a spawned person or creature without a live record is not looked into"
+   ]
   },
   {
    "effect": 66,
@@ -4773,12 +5033,44 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_detect.c",
+      "function": "AW_DetectMarks",
+      "how": [
+       "always"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_rule_by_openmw_numbers"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_key_by_its_flag_or_by_a_lock"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_catalogue_flags_the_keys"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_lists_and_the_map"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_real_list_marks_a_spawned_creature_beside_the_player"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "the map shows each key as a small yellow square drawn by the engine, not the game's own detect key icon (the map window's addDetectionMarkers); the levelled entries of a person's or creature's own list are not looked at before they are rolled, and a spawned person or creature without a live record is not looked into"
+   ]
   },
   {
    "effect": 67,
@@ -4831,12 +5123,33 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_mwhost.c",
+      "function": "absorb_chances",
+      "how": [
+       "always",
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_rolls_and_the_raise_by_openmw_numbers"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_landing_checks_it_before_the_resistance_with_the_cost"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "the absorb look (VFX_Absorb) does not show on the target"
+   ]
   },
   {
    "effect": 68,
@@ -4889,6 +5202,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -4943,10 +5257,11 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_mwhost.c",
-      "function": "AW_MwscriptLand",
+      "function": "AW_MwscriptLandFrom",
       "how": [
        "compare"
       ]
@@ -5014,10 +5329,11 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_mwhost.c",
-      "function": "AW_MwscriptLand",
+      "function": "AW_MwscriptLandFrom",
       "how": [
        "compare"
       ]
@@ -5085,6 +5401,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -5139,10 +5456,11 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_mwhost.c",
-      "function": "AW_MwscriptLand",
+      "function": "AW_MwscriptLandFrom",
       "how": [
        "compare"
       ]
@@ -5206,10 +5524,11 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_mwhost.c",
-      "function": "AW_MwscriptLand",
+      "function": "AW_MwscriptLandFrom",
       "how": [
        "compare"
       ]
@@ -5280,6 +5599,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -5341,6 +5661,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_spellstore.c",
@@ -5428,6 +5749,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_spellstore.c",
@@ -5500,6 +5822,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_spellstore.c",
@@ -5576,6 +5899,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -5645,6 +5969,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "tools/prepare_character.py",
@@ -5726,6 +6051,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -5792,6 +6118,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -5853,6 +6180,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -5918,6 +6246,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -5998,6 +6327,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "tools/prepare_character.py",
@@ -6076,14 +6406,30 @@
      93,
      31
     ],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_effects.c",
+      "function": "AW_EffectAbsorb",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_caster_gains_what_the_victim_loses"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_every_cast_names_its_caster"
+    }
+   ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the caster does not gain what the target loses"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 86,
@@ -6138,14 +6484,30 @@
      93,
      31
     ],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_effects.c",
+      "function": "AW_EffectAbsorb",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_caster_gains_what_the_victim_loses"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_every_cast_names_its_caster"
+    }
+   ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the caster does not gain what the target loses"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 87,
@@ -6200,14 +6562,30 @@
      93,
      31
     ],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_effects.c",
+      "function": "AW_EffectAbsorb",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_caster_gains_what_the_victim_loses"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_every_cast_names_its_caster"
+    }
+   ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the caster does not gain what the target loses"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 88,
@@ -6258,14 +6636,30 @@
      93,
      31
     ],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_effects.c",
+      "function": "AW_EffectAbsorb",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_caster_gains_what_the_victim_loses"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_every_cast_names_its_caster"
+    }
+   ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the caster does not gain what the target loses"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 89,
@@ -6328,14 +6722,30 @@
      93,
      31
     ],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_effects.c",
+      "function": "AW_EffectAbsorb",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_caster_gains_what_the_victim_loses"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_every_cast_names_its_caster"
+    }
+   ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the caster does not gain what the target loses"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 90,
@@ -6390,6 +6800,7 @@
      14
     ],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -6455,6 +6866,7 @@
      16
     ],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -6520,6 +6932,7 @@
      15
     ],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -6618,6 +7031,7 @@
      101
     ],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -6679,12 +7093,19 @@
      133
     ],
     "resisted_by": [],
+    "diseases": [
+     "Common Disease"
+    ],
     "named": []
    },
    "tests": [
     {
      "file": "tests/test_mwscript.py",
      "test": "test_resist_table_and_sum"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_kinds_and_the_threshold_by_openmw_numbers"
     }
    ],
    "play": [],
@@ -6738,11 +7159,23 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [
+     "Blight Disease"
+    ],
     "named": []
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_kinds_and_the_threshold_by_openmw_numbers"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_host_rolls_each_disease_the_victim_lacks"
+    }
+   ],
    "play": [],
-   "state": "missing",
+   "state": "engine",
    "missing": []
   },
   {
@@ -6794,9 +7227,17 @@
      132
     ],
     "resisted_by": [],
+    "diseases": [
+     "Corprus Disease"
+    ],
     "named": []
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_kinds_and_the_threshold_by_openmw_numbers"
+    }
+   ],
    "play": [],
    "state": "engine",
    "missing": []
@@ -6850,6 +7291,7 @@
      27
     ],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -6913,6 +7355,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_combat.c",
@@ -6984,6 +7427,7 @@
      45
     ],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -7043,10 +7487,11 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_mwhost.c",
-      "function": "AW_MwscriptLand",
+      "function": "AW_MwscriptLandFrom",
       "how": [
        "compare"
       ]
@@ -7117,6 +7562,7 @@
      93,
      31
     ],
+    "diseases": [],
     "named": [
      {
       "file": "aw_mwhost.c",
@@ -7188,6 +7634,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -7253,6 +7700,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -7318,6 +7766,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -7383,6 +7832,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -7448,6 +7898,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -7513,6 +7964,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -7578,6 +8030,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -7643,6 +8096,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -7708,6 +8162,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -7773,6 +8228,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -7838,6 +8294,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -7903,6 +8360,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -7968,6 +8426,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -8033,6 +8492,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -8098,6 +8558,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -8163,6 +8624,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_combat.c",
@@ -8233,6 +8695,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -8295,6 +8758,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -8357,12 +8821,54 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_bound.c",
+      "function": "item_of",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
-   "play": [],
-   "state": "missing",
-   "missing": []
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_bound_effects_give_and_take_their_items"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_save_keeps_the_bound_state"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_any_actor_that_casts_gets_its_bound_items"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    }
+   ],
+   "play": [
+    {
+     "version": "v0.0.72-dev8",
+     "date": "2026-12-08",
+     "seen": "on the v0.0.72-dev8 image with the magic branch's engine, cast by the player with an iron dagger worn: one bound dagger given and worn; after a quick save and a quick load while it lasted still one, none given again, its time left as saved; at its end the bound dagger taken and the iron dagger worn again in the right hand"
+    }
+   ],
+   "state": "partial",
+   "missing": [
+    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+   ]
   },
   {
    "effect": 121,
@@ -8419,12 +8925,48 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_bound.c",
+      "function": "item_of",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_bound_effects_give_and_take_their_items"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_save_keeps_the_bound_state"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_any_actor_that_casts_gets_its_bound_items"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+   ]
   },
   {
    "effect": 122,
@@ -8481,12 +9023,48 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_bound.c",
+      "function": "item_of",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_bound_effects_give_and_take_their_items"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_save_keeps_the_bound_state"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_any_actor_that_casts_gets_its_bound_items"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+   ]
   },
   {
    "effect": 123,
@@ -8543,12 +9121,48 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_bound.c",
+      "function": "item_of",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_bound_effects_give_and_take_their_items"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_save_keeps_the_bound_state"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_any_actor_that_casts_gets_its_bound_items"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+   ]
   },
   {
    "effect": 124,
@@ -8605,12 +9219,48 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_bound.c",
+      "function": "item_of",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_bound_effects_give_and_take_their_items"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_save_keeps_the_bound_state"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_any_actor_that_casts_gets_its_bound_items"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+   ]
   },
   {
    "effect": 125,
@@ -8667,12 +9317,48 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_bound.c",
+      "function": "item_of",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_bound_effects_give_and_take_their_items"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_save_keeps_the_bound_state"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_any_actor_that_casts_gets_its_bound_items"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+   ]
   },
   {
    "effect": 126,
@@ -8725,6 +9411,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -8787,12 +9474,48 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_bound.c",
+      "function": "item_of",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_bound_effects_give_and_take_their_items"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_save_keeps_the_bound_state"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_any_actor_that_casts_gets_its_bound_items"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+   ]
   },
   {
    "effect": 128,
@@ -8849,12 +9572,48 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_bound.c",
+      "function": "item_of",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_bound_effects_give_and_take_their_items"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_save_keeps_the_bound_state"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_any_actor_that_casts_gets_its_bound_items"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn (refused for a beast race, ending the effect), taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+   ]
   },
   {
    "effect": 129,
@@ -8911,12 +9670,48 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_bound.c",
+      "function": "item_of",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_bound_effects_give_and_take_their_items"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_save_keeps_the_bound_state"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_any_actor_that_casts_gets_its_bound_items"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn (refused for a beast race, ending the effect), taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+   ]
   },
   {
    "effect": 130,
@@ -8973,12 +9768,48 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_bound.c",
+      "function": "item_of",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_bound_effects_give_and_take_their_items"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_save_keeps_the_bound_state"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_any_actor_that_casts_gets_its_bound_items"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+   ]
   },
   {
    "effect": 131,
@@ -9031,12 +9862,48 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
-    "named": []
+    "diseases": [],
+    "named": [
+     {
+      "file": "aw_bound.c",
+      "function": "item_of",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_bound_effects_give_and_take_their_items"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_save_keeps_the_bound_state"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_any_actor_that_casts_gets_its_bound_items"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "a person or creature that casts it carries the gauntlets but does not put them on (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries both for each active effect while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes them (not seen in play); the player gets both gauntlets for each active effect, worn, taken back at the end with the earlier ones worn again, and they cannot be dropped, put in a container, given to a companion or sold; the saved game keeps them and the items worn before"
+   ]
   },
   {
    "effect": 132,
@@ -9104,7 +9971,15 @@
      96,
      34
     ],
+    "diseases": [],
     "named": [
+     {
+      "file": "aw_mwhost.c",
+      "function": "carrier_diseases",
+      "how": [
+       "compare"
+      ]
+     },
      {
       "file": "aw_spellstore.c",
       "function": "info_of",
@@ -9190,6 +10065,7 @@
      94,
      32
     ],
+    "diseases": [],
     "named": []
    },
    "tests": [],
@@ -9248,6 +10124,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -9312,6 +10189,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "aw_effects.c",
@@ -9394,6 +10272,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": [
      {
       "file": "tools/prepare_levelup.py",
@@ -9460,6 +10339,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -9525,6 +10405,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -9590,6 +10471,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -9655,6 +10537,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -9714,6 +10597,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [
@@ -9773,6 +10657,7 @@
     "harmful": false,
     "resists": [],
     "resisted_by": [],
+    "diseases": [],
     "named": []
    },
    "tests": [

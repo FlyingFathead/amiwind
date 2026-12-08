@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
 | Last checked | 7 December 2026 23:10 UTC, in v0.0.72-dev7, a report |
-| Status reason | Fixed in source in v0.0.72-dev8 (6f3bab8f6 and 2e9b54957), 8 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 7 December 2026 at 22:37 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | the engine as compiled for the 68040: the magic look table (gfx/magic.awm) as loaded, and the SetAtStart script function's kept places; seen with Spark in Seyda Neen |
@@ -36,6 +36,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev8 (6f3bab8f6 and 2e9b54957) | 2026-12-08 | tools/check_fpcr_store_clobber.py in the engine build (tools/build_aga.py check_engine_fpu) passed in gate 17007's engine step; tests/test_check_fpcr_store_clobber.py, tests/aga_magic_rules_test.c; every engine file at -O1 and -O2 scanned clean | no float-to-integer store through the conversion's own FPCR register is left in the engine (the magic look table, SetAtStart, the level labels), and the engine build refuses any new one; the look's effect numbers not yet seen in play |
+| shipped | the v0.0.72-dev8 snapshot build | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 05:39 +0200 | the delivered build's commit 8a34799a8 holds the fix commits 6f3bab8f6, 2e9b54957 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -50,6 +51,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07: reported in v0.0.72-dev7
 - 2026-12-08: fixed in source: a gated commit, v0.0.72-dev8 (6f3bab8f6 and 2e9b54957); tools/check_fpcr_store_clobber.py in the engine build (tools/build_aga.py check_engine_fpu) passed in gate 17007's engine step; tests/test_check_fpcr_store_clobber.py, tests/aga_magic_rules_test.c; every engine file at -O1 and -O2 scanned clean: no float-to-integer store through the conversion's own FPCR register is left in the engine (the magic look table, SetAtStart, the level labels), and the engine build refuses any new one; the look's effect numbers not yet seen in play
 - 2026-12-08 01:10 +0200: seen again in v0.0.72-dev7: The engine check found a third place in the -O2 engine build: the debug level labels over actors stored their screen height through the conversion's own register.
+- 2026-12-08 05:39 +0200: shipped: the v0.0.72-dev8 snapshot build, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); the delivered build's commit 8a34799a8 holds the fix commits 6f3bab8f6, 2e9b54957 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

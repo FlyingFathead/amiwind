@@ -21,6 +21,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "quakedef.h"
 #include "r_local.h"
+#include "aw_sky.h"	/* r_night_eye (NIGHT-EYE-DETECT-NO-EFFECT-71) */
 
 
 /*
@@ -517,6 +518,14 @@ r_refdef.viewangles[2]=    0;
 	VectorCopy (modelorg, base_modelorg);
 
 	R_SetSkyFrame ();
+
+	/* NIGHT-EYE-DETECT-NO-EFFECT-71: the player's Night Eye light this frame (aw_sky.h); a change rebuilds the
+	 * surface cache once, as a change of the daylight does (r_sky.c) */
+	if (aw_night_eye_light != r_night_eye)
+	{
+		r_night_eye = aw_night_eye_light;
+		D_FlushCaches ();
+	}
 
 	R_SetUpFrustumIndexes ();
 

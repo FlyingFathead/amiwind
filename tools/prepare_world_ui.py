@@ -782,7 +782,9 @@ def map_asset(report, image, palette, version='v1', lava_rows=None):
     return bytes(raw)
 
 
-def prepare(data_files,survey,scene,world_map=None,lava_pools=None,colours=None):
+def prepare(data_files,survey,scene,world_map=None,lava_pools=None,colours=None,places=None):
+    # PLACES: the districts the build presents as exterior cells (tools/presented_exterior.py build_places): their
+    # smoke and steam emitters join the smoke table at their moved places (DISTRICT-SMOKE-NOT-IN-TABLE-72, v0.0.72)
     scene=ensure_external(scene,'private world UI');dest=scene/'id1/world';dest.mkdir(parents=True,exist_ok=True)
     master=master_path(data_files).read_bytes()
     if survey is None:
@@ -799,7 +801,7 @@ def prepare(data_files,survey,scene,world_map=None,lava_pools=None,colours=None)
             report={'master_sha256':source['sha256'],'terrain_bounds':bounds,
                     'areas':area_catalogue(Path(__file__).resolve().parents[1])}
             (temp/'world-survey.json').write_text(json.dumps(report))
-            return prepare(data_files,temp,scene,world_map,lava_pools,colours)
+            return prepare(data_files,temp,scene,world_map,lava_pools,colours,places)
     report=json.loads((survey/'world-survey.json').read_text())
     if hashlib.sha256(master).hexdigest()!=report['master_sha256']:raise ValueError('Survey/master mismatch')
     palette=(scene/'id1/gfx/palette.lmp').read_bytes()
@@ -824,7 +826,7 @@ def prepare(data_files,survey,scene,world_map=None,lava_pools=None,colours=None)
     looks,hours,weather_info=weather_settings(data_files)
     # MESH-PARTICLE-EMITTERS: the exterior smoke and steam emitters of the placed meshes (tools/particle_emitters.py)
     from particle_emitters import smoke_table
-    smoke,smoke_report=smoke_table(data_files)
+    smoke,smoke_report=smoke_table(data_files,places=places)
     from particle_emitters import smoke_sprite
     puff=smoke_sprite(data_files,palette)          # None without the particle texture: the engine then draws no smoke
     for name in OPTIONAL_WORLD_UI_FILES:
@@ -844,7 +846,8 @@ def prepare(data_files,survey,scene,world_map=None,lava_pools=None,colours=None)
              'red_tint_floor_rooms':sorted(n for n,row in own.items() if row[2]&INTERIOR_FLAG_RED_FLOOR),
              # the rooms whose row names a palette set (config/palette-sets.json, PALETTE-PER-AREA-72): {map: set}
              'palette_set_rooms':{n:row[3] for n,row in sorted(own.items()) if row[3]},
-             'smoke':{'rows':smoke_report['rows'],'by_kind':smoke_report['by_kind']},
+             # the emitters left out for a particle texture without a visible texel, by model (CHIMNEY-CLEAR-TEXTURE-DRAWN-GREY-72)
+             'smoke':{'rows':smoke_report['rows'],'by_kind':smoke_report['by_kind'],'clear':smoke_report['clear']},
              'files':{name:hashlib.sha256((dest/name).read_bytes()).hexdigest() for name in WORLD_UI_FILES+OPTIONAL_WORLD_UI_FILES
                       if name in WORLD_UI_FILES or (dest/name).exists()}}
     if version=='v2':
@@ -854,14 +857,15 @@ def prepare(data_files,survey,scene,world_map=None,lava_pools=None,colours=None)
     (dest/'conversion.json').write_text(json.dumps(receipt,indent=2)+'\n')
     return receipt
 
-def prepare_image(data_files, scene):
+def prepare_image(data_files, scene, places=None):
     """The image step's world UI (prepare with no survey: the terrain overview from the master) as its own timed
     phase. build_aga.build_image runs it in a spawned worker beside the combat data and the player view (about 10 s
     on one core, none of which reads or writes id1/world or the palette), then validates it where it ran before
-    (BUILD-IMAGE-FINALIZE-UNDERUSED-48)."""
+    (BUILD-IMAGE-FINALIZE-UNDERUSED-48). PLACES: the districts the build presents as exterior cells (build_aga
+    presented_places; their smoke rows, DISTRICT-SMOKE-NOT-IN-TABLE-72), None without them."""
     import build_profile
     with build_profile.phase('Image: world UI', detail='beside the combat data and the player view'):
-        return prepare(data_files, None, scene)
+        return prepare(data_files, None, scene, places=places)
 
 
 def validate(id1):

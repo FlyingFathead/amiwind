@@ -95,6 +95,10 @@ typedef struct {
     uint16_t inv_first,inv_count,spell_first,spell_count;
     unsigned char weapon,type;           /* weapon: its inventory entry (0xFF none); creature type */
     unsigned short attack[6],soul;       /* creatures: chop/slash/thrust min,max; soul value */
+    /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72): 1 when the actor has an inventory store (OpenMW hasInventoryStore): an
+     * NPC, or a creature whose record has the weapon and shield flag (bit 7 of the row's creature type byte; 0 in a
+     * table written before it) */
+    unsigned char holds;
 } aw_actor_base_t;
 /* A shared item (AITM). */
 typedef struct {

@@ -117,6 +117,9 @@ typedef struct {
      * aw_combat_were.h), and what its sheet held before (given back at UndoWerewolf, as the original's actor takes up
      * its best weapon again at its next action; about 48 bytes) */
     unsigned char were;
+    /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72): 1 when its record gained or lost a bound weapon (AW_CombatWeighAgain):
+     * its weapons are weighed again at its next think */
+    unsigned char weigh_again;
     struct {unsigned char weapon,weapon_skill,shield,shield_class,damage[3][2];unsigned int hit_classes;
             float reach,speed,weight,armor,weapon_health,weapon_health_max,shield_health,shield_health_max;} worn;
     /* CORPSE-SINKS-INTO-GROUND-70: where it fell (its origin at the death, set_state), the rest's state (0 none, 1 while
@@ -1674,6 +1677,13 @@ static void ended(int won) {
     totals.ended=sv.time;totals.won=won;
     if(aw_combat_result)aw_combat_result(won);
 }
+static void elemental_shields(edict_t *ae,const aw_fighter_t *a,edict_t *ve);   /* COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69 */
+/* COMBAT-BLOW-PASSES-NO-DISEASE-69 (aw_mwhost.c sets it; not in aw_combat.h, the CHIM world's key; NULL: none): the
+ * VICTIM of a blow by CARRIER that got past the hit chance, blocked or not, may catch the carrier's diseases (OpenMW 0.53
+ * mwclass/npc.cpp hit 673 and creature.cpp hit 347: diseaseContact after the block, before the damage; aw_cast.h
+ * AW_CastDiseaseThreshold). A shot passes none (combat.cpp projectileHit has no contact). */
+void (*aw_combat_disease_contact)(struct edict_s *victim,struct edict_s *carrier);
+static unsigned long disease_contacts;
 /* The NPC struck at its hit key: resolve against the player. */
 static void npc_strike(slot_t *s,edict_t *p) {
     aw_swing_t out;float dz,gap=gap_to(s->e,p,&dz),reach=AW_CombatReach(&aw_combat_settings,&s->f)*SCALE;int mapped;
@@ -1734,6 +1744,11 @@ static void npc_strike(slot_t *s,edict_t *p) {
         totals.player_down_until=sv.time+knock_seconds;   /* the knockdown clip (base_anim) */
         if(readout.value)Con_Printf("Combat: you are knocked down\n");
     }
+    /* COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69: the player's shields return their element on the NPC (a hit or a block;
+     * OpenMW before the blow's damage: an NPC it kills is dead before the player's own death ends the fight) */
+    if(out.outcome!=AW_HIT_MISS)elemental_shields(s->e,&s->f,p);
+    /* COMBAT-BLOW-PASSES-NO-DISEASE-69: its diseases may pass on to the player (a hit or a block) */
+    if(out.outcome!=AW_HIT_MISS && aw_combat_disease_contact){disease_contacts++;aw_combat_disease_contact(p,s->e);}
     you_store(p);
     if(you.dead){
         if(readout.value)Con_Printf("Combat: you have been killed by %s\n",s->f.name);
@@ -1803,6 +1818,10 @@ static void npc_strike_actor(slot_t *s,slot_t *v) {
     if(victim_outcome(v,s->e,&out))actor_deaths++;
     if(aw_combat_strike_enchant && s->f.weapon && out.outcome!=AW_HIT_MISS)aw_combat_strike_enchant(s->e,v->e);
     if(aw_combat_weapon_hit && s->f.weapon && out.outcome!=AW_HIT_MISS)aw_combat_weapon_hit(s->e,v->e);
+    if(out.outcome!=AW_HIT_MISS)elemental_shields(s->e,&s->f,v->e);   /* COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69 */
+    /* COMBAT-BLOW-PASSES-NO-DISEASE-69: and its diseases on the actor it strikes (a blow that kills it too: in the
+     * original the contact comes before the damage) */
+    if(out.outcome!=AW_HIT_MISS && aw_combat_disease_contact){disease_contacts++;aw_combat_disease_contact(v->e,s->e);}
 }
 /* aw_combat.h: E (sheet A) and V (sheet B) fight each other; an actor already fighting the player keeps the player
  * (only the other one takes it as its target). 1 when at least E fights V. */
@@ -1887,6 +1906,20 @@ static float player_strength(void) {
  * floor, rising over the last 40 % of a knockdown or 0.8 s after a knockout. */
 /* A paused combat simulation cannot recover knockdown; it must not lock input. */
 static int player_locked(void) {return combat_on.value && you_valid && !you.dead && you.knocked;}
+/* MAGIC-PARALYZE-DOES-NOT-HOLD-72: 1 while a Paralyze effect holds the player: its magnitude above 0 on him (his active
+ * effects and the always-active spells of his list, the disease Witchwither's included), alive and not in god mode
+ * (OpenMW 0.53 creaturestats.cpp isParalyzed: never the player in god mode; dbg vanish counts as god, DBG-VANISH-72).
+ * While it holds, the input lock below takes his movement, jump, attack, cast and impulses as a knockdown does (actors.cpp
+ * 1719 skipAnim: no movement and no weapon or spell state change), the use key refuses (player.cpp 195; cl_input.c) and
+ * the movement rules read it (aw_move.c: no speed, no jump, no flight). The view still turns (not yet held). Declared
+ * here and by its callers, not in aw_combat.h (the CHIM world stage keys it). */
+int AW_CombatPlayerParalyzed(void);
+int AW_CombatPlayerParalyzed(void) {
+    edict_t *p=sv.active && svs.clients?svs.clients[0].edict:NULL;
+    if(!p || p->free || p->v.health<=0 || !aw_combat_effect_magnitude || (AW_VanishFlags(p)&FL_GODMODE))return 0;
+    return aw_combat_effect_magnitude(p,AW_EFFECT_PARALYZE)>0;
+}
+static int input_locked(void) {return player_locked() || AW_CombatPlayerParalyzed();}
 /* The movement rules' view of the player (aw_move.c, docs/PLAYER_MOVEMENT.md): knocked down or
  * out, and the player's one fatigue value (the fight sheet while it is live, else the character
  * sheet). The loss follows OpenMW DynamicStat::setCurrent: never below 0 unless already there. */
@@ -2028,6 +2061,56 @@ static void hit_effects(edict_t *e,aw_fighter_t *f){
     f->sanctuary=(unsigned char)(sanctuary<0?0:sanctuary>100?100:sanctuary);   /* getEvasion: at most 100 */
     f->unseen=AW_CombatUnseen(&aw_combat_settings,aw_combat_effect_magnitude(e,AW_EFFECT_CHAMELEON),
                               aw_combat_effect_magnitude(e,AW_EFFECT_INVISIBILITY));
+}
+/* MAGIC-SHIELD-NOT-IN-FLEE-RATING-72: the weapon rating a fighter weighs against fleeing with its own Shield now
+ * (weaponpriority.cpp vanillaRateWeaponAndAmmo reads getArmorRating, which adds it; aw_combat_rules.c
+ * AW_CombatAntiFleeRating); the Shield was read only at a blow */
+static float weapon_anti_flee(slot_t *s){
+    if(aw_combat_effect_magnitude){short shield=effect_rounded(s->e,AW_EFFECT_SHIELD);s->f.armor_magic=(short)(shield>0?shield:0);}
+    return AW_CombatAntiFleeRating(&aw_combat_ai,&s->f);
+}
+/* COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69: a blow or a shot of the attacker AE (sheet A) landed (a hit or a block) on VE: each
+ * Fire, Lightning and Frost Shield VE bears hurts the attacker (OpenMW 0.53 combat.cpp applyElementalShields 352-413,
+ * called by npc.cpp and creature.cpp hit and by projectileHit; read, not copied; the loss by aw_combat_rules.c
+ * AW_CombatElementalShield): its save rolled (dice off: 99, the full loss, as every swing in reach hits then), its
+ * resistance to that element (AW_CastResistEffects: its resist and its own shield of the element less its weakness), the
+ * difficulty between the two (scaleDamage with the two swapped: the bearer counts as the attacker). The player as the
+ * attacker takes it as world damage (AW_CombatHurtPlayer: none in god mode, as applyElementalShields returns there); an
+ * actor with a fight slot loses it from its fight sheet and dies under 1 health (AW_CombatSpellHit, not as the player's
+ * attack). The Health Damage sound within earshot. The masters' fElementalShieldMult, 0.1 (Morrowind.esm; the
+ * expansions do not change it). */
+#define ELEMENTAL_SHIELD_MULT 0.1f
+float AW_CombatElementalShield(const aw_fighter_t *a,float magnitude,float resistance,float mult,int roll);   /* the rules' */
+static unsigned long shield_returns,shield_return_deaths;static float shield_returned;   /* dbg combat */
+static void elemental_shields(edict_t *ae,const aw_fighter_t *a,edict_t *ve) {
+    static const int shields[3]={4,5,6},elements[3]={14,15,16};   /* Fire, Lightning, Frost; Fire, Shock, Frost Damage */
+    edict_t *p=player();int i,attacker_player=ae==p;slot_t *s;
+    if(!ae || !ve || ae==ve || !aw_combat_effect_magnitude)return;
+    if(attacker_player && (AW_VanishFlags(ae)&FL_GODMODE))return;
+    for(i=0;i<3;i++){
+        float m=aw_combat_effect_magnitude(ve,shields[i]),res=0,loss;int r,w,sh;
+        if(!(m!=0) || !(m==m))continue;
+        if(AW_CastResistEffects(elements[i],&r,&w,&sh)){
+            res=aw_combat_effect_magnitude(ae,r);
+            if(sh>=0)res+=aw_combat_effect_magnitude(ae,sh);
+            if(w>=0)res-=aw_combat_effect_magnitude(ae,w);
+            if(!(res==res))res=0;
+        }
+        loss=AW_CombatElementalShield(a,m,res,ELEMENTAL_SHIELD_MULT,aw_combat_dice?AW_CombatRoll100(&rng):99);
+        if((int)difficulty_cvar.value)loss*=AW_CombatDifficultyFactor((int)difficulty_cvar.value,DIFFICULTY_MULT,ve==p,attacker_player);
+        if(!(loss!=0) || !(loss==loss))continue;
+        shield_returns++;shield_returned+=loss;
+        if(attacker_player){
+            if(AW_CombatHurtPlayer(loss,"an elemental shield"))shield_return_deaths++;
+            if(you_valid && !you.dead)sound(SND_HEALTH);
+        }else if((s=slot_of(ae))!=NULL && !s->f.dead){
+            if(p && original_distance(ae,p)<1024)sound(SND_HEALTH);
+            AW_CombatSpellHit(ae,s->f.health-loss,0);
+            if(s->f.dead){shield_return_deaths++;break;}
+        }
+        if(readout.value)Con_Printf("Combat: %s's %s shield returns %.1f\n",ve==p?"your":"the target",
+                                    i==0?"fire":i==1?"lightning":"frost",(double)loss);
+    }
 }
 /* ENEMY-HEALTH-BAR-62 / HIT-CHANCE-CHECK-62: the player's hit contact when the crosshair's ray met nobody (OpenMW 0.51
  * combat.cpp getHitContact: the player strikes the nearest actor in the cone in front, not only the one under the
@@ -2202,6 +2285,8 @@ static void player_strike(edict_t *p) {
     /* MWSCRIPT-INVENTORY-HITONME-62: the weapon's id as the victim's last hit object (OpenMW Creature/Npc::onHit,
      * successful blows only, the killing one too; HitOnMe reads it) */
     if(aw_combat_weapon_hit && you.weapon && out.outcome!=AW_HIT_MISS)aw_combat_weapon_hit(p,t);
+    /* COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69: the target's shields return their element on the player (a hit or a block) */
+    if(out.outcome!=AW_HIT_MISS)elemental_shields(p,&you,t);
     if(killed && aw_combat_killed)aw_combat_killed(killed);   /* CRIME-59: OpenMW actorKilled */
     if(killed && aw_combat_player_kill)aw_combat_player_kill(killed);   /* GetWerewolfKills (MWSCRIPT-GAPS-63) */
 }
@@ -2726,6 +2811,9 @@ static void shot_swing(aw_fighter_t *a,const unsigned char chop[2],edict_t *ae,i
     difficulty_off();
     victim->block_off=0;
     a->weapon_health=shooter.weapon_health;
+    /* COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69: a shot that hits returns the target's shields on the shooter (projectileHit
+     * 295-297); the target's health is already lowered on its sheet, the shooter's own sheet A takes the loss */
+    if(out->outcome!=AW_HIT_MISS)elemental_shields(ae,a,ve);
 }
 /* the shot of slot S reaches the player (CHOP: the round's chop as it was fired; the fighter may have changed weapons
  * since, its rounds run out) */
@@ -3113,7 +3201,7 @@ static void think(slot_t *s,edict_t *p,float dt) {
          * (vanillaRateFlee 475-482: any NPC enemy in werewolf form) */
         float were=AW_CombatWerewolfFleeMod(&s->f,s->target_num?were_of(p):aw_move_werewolf,were_level,were_flee_mod);
         float anti=spells_on && s->spell>=0?AW_CombatSpellAntiFlee(s->spell_chance,s->spell_ranges,3,5,AW_AmbientInWater(p->v.origin)):
-                   AW_CombatAntiFleeRating(&aw_combat_ai,&s->f);
+                   weapon_anti_flee(s);
         /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 (vanillaRateFlee reads the modified Flee): the sheet's Flee with the
          * Demoralize, Rally and Turn Undead on the fighter now, at least 0 */
         aw_fighter_t flee_sheet;const aw_fighter_t *fl=&s->f;int mod[2];
@@ -3152,6 +3240,12 @@ static void think(slot_t *s,edict_t *p,float dt) {
     /* ACTOR-RANGED-COMBAT-MISSING-66: a bow, crossbow or thrown weapon against the player: the actor keeps its place
      * and shoots while the player is within the weapon's combat range (fProjectileMaxSpeed) and in sight; otherwise
      * it closes in as below (OpenMW aicombat.cpp: a ranged action does not chase once in range and in view) */
+    /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72): a bound weapon given or taken (aw_mwhost.c bound_actors_tick through
+     * AW_CombatWeighAgain): the fighter weighs what it carries now, so it takes the bound weapon up when it rates it best
+     * and its best weapon left (or its fists) when the bound one goes (OpenMW 0.53 spelleffects.cpp: the bound item
+     * equipped at the start 184-217; at the end autoEquip for a living actor with an inventory store that is not a
+     * werewolf, 249-262); in werewolf form it keeps its claws */
+    if(s->weigh_again){s->weigh_again=0;if(!s->were && (s->target_num || !you.dead))rerate(s,p);}
     /* ARENA-RANGED-NO-AMMO-69: a fighter whose rounds ran out weighs its weapons again when its record's inventory
      * changes (an AddItem of rounds: the bow is taken up again when it rates above what it holds); one compare of the
      * record's change list a think, only for such a fighter */
@@ -3675,6 +3769,10 @@ static void report(void) {
     Con_Printf("Out of rounds: weighed %lu times: a melee weapon %lu, the fists %lu, a ranged weapon %lu; drawn without "
                "a model of the weapon %lu\n",rerates,rerate_melee,rerate_fists,rerate_ranged,wield_unseen);
     if(god_blows)Con_Printf("god mode turned away %lu blows (no damage, no knockdown)\n",god_blows);
+    /* COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69 */
+    Con_Printf("Elemental shields returned %lu times on the attacker, %.1f health in all, %lu attackers died of it\n",
+               shield_returns,(double)shield_returned,shield_return_deaths);
+    Con_Printf("Disease contacts by blows: %lu\n",disease_contacts);   /* COMBAT-BLOW-PASSES-NO-DISEASE-69 */
     if(vanish_refused || vanish_ended || vanish_blows)   /* DBG-VANISH-72 */
         Con_Printf("vanish: %lu fights on the player not started, %lu ended; %lu of the player's blows and shots harmed "
                    "no one\n",vanish_refused,vanish_ended,vanish_blows);
@@ -3824,7 +3922,7 @@ void AW_CombatInit(void) {
     Cvar_RegisterVariable(&miss_cvar);Cvar_RegisterVariable(&dice_cvar);Cvar_RegisterVariable(&best_cvar);
     Cvar_RegisterVariable(&difficulty_cvar);   /* COMBAT-DIFFICULTY-NOT-SCALED-69 */
     Cvar_RegisterVariable(&block_cvar);aw_combat_buttons=guard_buttons;aw_combat_guard_marker=AW_CombatGuarding;
-    aw_combat_input_locked=player_locked;
+    aw_combat_input_locked=input_locked;   /* knocked down or out, or paralysed (MAGIC-PARALYZE-DOES-NOT-HOLD-72) */
     Cmd_AddCommand("aw_combat_cmd",command);   /* not "aw_combat": the cvar of that name would shadow it (CONSOLE-COMMAND-SHADOWED-BY-CVAR-36) */
     Cmd_AddCommand("+aw_alt",alt_down);Cmd_AddCommand("-aw_alt",alt_up);
     aw_combat_enemy_bar=AW_CombatEnemyBar;aw_combat_scene=AW_CombatSceneSpawn;
@@ -3843,6 +3941,15 @@ void AW_CombatDefaultsMigrate(int level) {
 /* PROTOTYPE (branch v0.0.46-type1-stateful, aw_actors.c): the window's
  * stateful actors ask a resident's combat state, start a fight with the
  * nearest one for a test, and let a dead one's slot go before it is freed. */
+/* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72; declared where it is used, aw_mwhost.c, not in aw_combat.h, the CHIM world's
+ * key): E's record gained or lost a bound weapon; if E fights, alive, it weighs its weapons again at its next think.
+ * 1 when it was asked, 0 when E fights in no slot or is dead. */
+int AW_CombatWeighAgain(edict_t *e);
+int AW_CombatWeighAgain(edict_t *e) {
+    slot_t *s=slot_of(e);
+    if(!s || s->f.dead)return 0;
+    s->weigh_again=1;return 1;
+}
 int AW_CombatSlotState(edict_t *e,float *health) {
     slot_t *s=slot_of(e);
     /* NPC-STRIP-ALL-72: a body placed dead is dead as a fight's body is (placed_dead) */

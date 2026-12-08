@@ -313,10 +313,11 @@ void R_BuildLightMap (void)
 	}
 
 // clear to ambient (dimmed by night in light-space mode; r_daylight is 256 by day),
-// or to the placement's own level (world format 0.12)
+// or to the placement's own level (world format 0.12); the player's Night Eye adds
+// its light to either (NIGHT-EYE-DETECT-NO-EFFECT-71: OpenMW adds it to the ambient)
 	for (i=0 ; i<size ; i++)
-		blocklights[i] = (placement_light > 0 ? placement_light :
-			(legacy_unlit ? 255 : r_refdef.ambientlight*r_daylight>>8) + placement_add)<<8;
+		blocklights[i] = ((placement_light > 0 ? placement_light :
+			(legacy_unlit ? 255 : r_refdef.ambientlight*r_daylight>>8) + placement_add) + r_night_eye)<<8;
 
 
 // add all the lightmaps

@@ -54,6 +54,8 @@ enum {AW_EFFECT_WATER_BREATHING=0,AW_EFFECT_SWIFT_SWIM=1,AW_EFFECT_WATER_WALKING
       AW_EFFECT_FIRE_DAMAGE=14,AW_EFFECT_SHOCK_DAMAGE=15,AW_EFFECT_FROST_DAMAGE=16,AW_EFFECT_POISON=27,
       AW_EFFECT_INVISIBILITY=39,AW_EFFECT_CHAMELEON=40,AW_EFFECT_LIGHT=41,AW_EFFECT_NIGHT_EYE=43,
       AW_EFFECT_CHARM=44,AW_EFFECT_PARALYZE=45,AW_EFFECT_SILENCE=46,AW_EFFECT_SOUND=48,AW_EFFECT_SUN_DAMAGE=135,
+      AW_EFFECT_SPELL_ABSORPTION=67,   /* SPELL-ABSORPTION-NOT-IN-ENGINE-72 (aw_cast.h AW_CastAbsorbs) */
+      AW_EFFECT_DISPEL=57,             /* MAGIC-DISPEL-NO-EFFECT-72 (AW_EffectsDispel) */
       /* the Fight and Flee effects (MAGIC-FIGHT-FLEE-EFFECTS-NONE-72, aw_combat.h AW_CombatAiEffects) */
       AW_EFFECT_CALM_HUMANOID=49,AW_EFFECT_CALM_CREATURE=50,AW_EFFECT_FRENZY_HUMANOID=51,AW_EFFECT_FRENZY_CREATURE=52,
       AW_EFFECT_DEMORALIZE_HUMANOID=53,AW_EFFECT_DEMORALIZE_CREATURE=54,AW_EFFECT_RALLY_HUMANOID=55,
@@ -71,6 +73,8 @@ int AW_EffectHarmful(int effect);
  * expansions' 137 .. 142): while it is active on an actor, the creature its game setting names stands by that actor
  * (SUMMONED-CREATURES-62; aw_mwhost.c, rule from OpenMW 0.51 apps/openmw/mwmechanics/summoning.cpp). */
 int AW_EffectSummon(int effect);
+/* 1 for an Absorb (Attribute 85, Health 86, Magicka 87, Fatigue 88, Skill 89). */
+int AW_EffectAbsorb(int effect);
 /* The AWA_* stat of a GROUP and its ARG (attribute or skill index); -1 when it has none. */
 int AW_EffectStat(int group,int arg);
 
@@ -79,6 +83,26 @@ void AW_EffectsReset(void);
  * (>= 0), SECONDS its duration (0: once), SOURCE the spell (ASPT row) or AW_EFFECT_NO_SOURCE. An effect that acts
  * each second with no duration acts at once; one applied once with no duration does nothing. 1 taken, 0 refused. */
 int AW_EffectsLand(aw_actor_t *a,int effect,int arg,float magnitude,float seconds,int source);
+/* MAGIC-ABSORB-CASTER-GAINS-NOTHING-72 (v0.0.72): the same, cast by CASTER (a reference, AW_ACTOR_PLAYER_REF the player,
+ * AW_EFFECT_NO_CASTER not known). An Absorb (AW_EffectAbsorb) cast by another keeps its caster, who gains what A loses
+ * (OpenMW 0.53 spelleffects.cpp applyActorMagicEffect 872-930, the removal 1193-1207, read, not copied): Absorb Health,
+ * Magicka and Fatigue take the magnitude from A each second and add it to the caster's current, never past its maximum
+ * unless it was past it already, then kept (adjustDynamicStat: stat.cpp setCurrent 69-91); Absorb Attribute and Skill
+ * drain A's and raise the caster's modifier while they last (fortifyAttribute, fortifySkill: a creature has no skills),
+ * both undone at their end, by every way an entry ends (the clock, a Dispel, a removal, A's death: AW_EffectsForget). A
+ * dead caster's Absorbs end (actors.cpp 1849 purgeSpellEffects): one that acts each second takes nothing more, an
+ * Attribute or Skill one is undone. A caster not loaded gains nothing (worldModel getPtr finds none); the Absorb acts on
+ * A all the same. A worn item's constant Absorb and one cast on oneself keep no caster. */
+#define AW_EFFECT_NO_CASTER 0u
+int AW_EffectsLandBy(aw_actor_t *a,int effect,int arg,float magnitude,float seconds,int source,uint32_t caster);
+/* The host's caster record (aw_mwhost.c; NULL in the fixtures that set none: no caster gains): the record of CASTER with
+ * its live values (a fight's sheet read into it), NULL when it is not loaded; *DEAD 1 when it is dead (its record still
+ * given: an Attribute or Skill Absorb that ends takes its gain back from a dead caster too). After a change
+ * aw_effects_caster_done(C) hands the record's values back (the fight's sheet, the player's character). */
+extern aw_actor_t *(*aw_effects_caster)(uint32_t caster,int *dead);
+extern void (*aw_effects_caster_done)(aw_actor_t *c);
+/* dbg cast resist: the caster's gains made (OUT[0]) and the Absorbs ended by their caster's death (OUT[1]). */
+void AW_EffectsCasterCounts(unsigned long out[2]);
 /* v0.0.57's call: KIND AW_FX_* on the AWA_* STAT (the effect number is found from them). */
 int AW_EffectsAdd(aw_actor_t *a,int kind,int stat,float magnitude,float seconds);
 /* The game clock moved DT seconds for A: its per-second effects act, ended ones are undone and leave. 1 when A
@@ -95,8 +119,17 @@ int AW_EffectsCountOn(uint32_t owner);
 /* GetEffect: 1 when an effect of NUMBER is active on the player (AW_EffectsHas) or on OWNER. */
 int AW_EffectsHas(int number);
 int AW_EffectsHasOn(uint32_t owner,int number);
+/* MAGIC-BOUND-ITEMS-NOT-GIVEN-72: how many active entries of NUMBER OWNER carries (a script's base modifier not
+ * counted): each is an effect of its own, started and ended apart (OpenMW onMagicEffectAdded / Removed per entry) */
+int AW_EffectsEntries(uint32_t owner,int number);
 /* The summed magnitude of EFFECT on OWNER (ARG AW_EFFECT_NO_ARG: every argument). */
 float AW_EffectsMagnitude(uint32_t owner,int effect,int arg);
+/* NIGHT-EYE-DETECT-NO-EFFECT-71: the light the player's Night Eye of MAGNITUDE adds to everything lit, in the
+ * renderer's light units (255 is full light: a colour map row 0 texel shows its own colour). OpenMW 0.53 player.cpp
+ * 502-503 takes min(1, (int)magnitude / 100) as the factor and renderingmanager.cpp updateAmbient 1328-1329 adds 0.7
+ * times it to the ambient of every lit object (0..1 colours): 179 at 100 and more, 89 at 50, 0 at 0 or less. */
+#define AW_NIGHT_EYE_LIGHT_X10 1785   /* 0.7 x 255, in tenths */
+int AW_EffectsNightEyeLight(float magnitude);
 /* OWNER's base modifier of EFFECT (no argument) moved by DELTA (OpenMW MagicEffects::modifyBase): one entry of
  * AW_EFFECT_SOURCE_SCRIPT, gone when it comes back to 0; it only adds to the magnitude (the resistances and the
  * effects without a stat). 1 kept, 0 refused (a stat effect, a full pool). */
@@ -112,6 +145,18 @@ int AW_EffectsRemoveSource(aw_actor_t *a,int source);
  * OpenMW 0.51 mwmechanics/mechanicsmanagerimp.cpp setWerewolf 1917-1919 purges the Flag_Temporary ones, which
  * spellcasting.cpp gives every cast, potion and ingredient: read, not copied). The change of form both ways. How many. */
 int AW_EffectsPurgeTemporary(aw_actor_t *a);
+/* MAGIC-DISPEL-NO-EFFECT-72: a Dispel of MAGNITUDE lands on A (OpenMW 0.53 spelleffects.cpp 460-475 and activespells.cpp
+ * purge 556-565, read, not copied): each temporary spell on A whose source is a spell of the plain kind (IS_SPELL(SOURCE)
+ * 1: the original's ST_Spell; the host reads the spell's type) goes whole when ROLL() (0..99) is below MAGNITUDE, one
+ * roll for each such spell, in the pool's order; its effects are undone as at their end. Never a potion's, a scroll's,
+ * an item's (their sources are AW_EFFECT_SOURCE_ITEM and up), a worn item's or a script's constant entry, an always-
+ * active spell's, or a spell of another kind (a power, read by IS_SPELL). CURRENT is the spell the Dispel itself came
+ * with (-1 none): the original puts a cast spell on the list before its effects act (activespells.cpp initParams
+ * 471-481), so it is among those rolled, last, even before any effect of it landed; *CURRENT_GONE is 1 when it went
+ * (its effects after the Dispel never land: Tribunal's gaenor_spell, Dispel then Chameleon). The original keeps each
+ * cast apart: two casts of one spell on A are one spell here, rolled once. How many effects went. */
+int AW_EffectsDispel(aw_actor_t *a,float magnitude,int current,int (*roll)(void),int (*is_spell)(int source),
+                     int *current_gone);
 /* OWNER's effects of NUMBER end now, each undone as at its end when A is OWNER's record (A may be NULL: nothing to
  * undo, as for a summoning effect); how many (a summoned creature died: OpenMW ends its effect). */
 int AW_EffectsEnd(aw_actor_t *a,uint32_t owner,int number);
@@ -143,11 +188,13 @@ unsigned long AW_EffectsRefused(void);
  * active); v0.0.57's version 1 blocks (the player's, 10 bytes an effect) still load. The records' stats were saved
  * as they stood, so an import only restores the list; nothing is applied again. v0.0.70: a block that holds an
  * always-active spell's entry is version 3, each effect a byte longer (17): its kind (1 an always-active spell's, 2
- * with it an ability's); a block without one is version 2, the bytes it always was. */
+ * with it an ability's); a block without one is version 2, the bytes it always was. v0.0.72
+ * (MAGIC-ABSORB-CASTER-GAINS-NOTHING-72): a block that holds an Absorb's caster is version 4, each effect 21 bytes: the
+ * kind byte (4 added: it has a caster) and then u32 the caster's reference (0 for none). */
 int AW_EffectsExport(unsigned char *out,int capacity);
 int AW_EffectsImport(const unsigned char *data,int bytes);
 /* The bytes of the AWEF block at DATA (of AVAILABLE bytes), by its version: 10 an effect in version 1, 16 in 2, 17 in
- * 3; -1 not one or cut (SAVE-EFFECTS-BLOCK-SIZE-61: the save reader took 10 for every block, so a v0.0.61 save with an
- * effect active lost its effects and every block after them). */
+ * 3, 21 in 4; -1 not one or cut (SAVE-EFFECTS-BLOCK-SIZE-61: the save reader took 10 for every block, so a v0.0.61 save
+ * with an effect active lost its effects and every block after them). */
 int AW_EffectsBlockBytes(const unsigned char *data,unsigned long available);
 #endif

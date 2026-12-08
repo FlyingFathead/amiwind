@@ -4,30 +4,34 @@
   "WaterBreathing": {
    "tests": [{"file": "tests/test_breath.py", "test": "test_the_argonian_breathing_is_a_cast_spell_never_always_active"}]
   },
+  "SwiftSwim": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_players_swim_reads_his_swift_swim"},
+             {"file": "tests/aga_move_rules_test.c", "test": "Swift Swim 100 doubles it"}]
+  },
   "WaterWalking": {
    "tests": [{"file": "tests/test_aga_native_source.py", "test": "test_water_walking_holds_the_player_on_the_surface"}],
    "play": [{"version": "v0.0.72-dev7", "date": "2026-12-07", "seen": "cast swimming at the surface of the sea south of Seyda Neen: it landed for its 60 s, the player rose onto the water and walked about 990 units on it at a steady height; magicka 9 a cast"},
-            {"version": "v0.0.72-dev7", "date": "2026-12-07", "seen": "cast after a dive to about 245 units below the sea's level south of Seyda Neen: refused with the game's message that the effect cannot be cast right now, nothing landed, the 9 magicka paid; cast again at the surface: it landed and the player walked about 400 units on the water at a steady height"}],
-   "gaps": [{"register": "WATER-WALKING-DEEP-CAST-NOT-REFUSED-68", "missing": "the refusal deep under the water has now been seen in play; the entry waits for its closing step"}]
+            {"version": "v0.0.72-dev7", "date": "2026-12-07", "seen": "cast after a dive to about 245 units below the sea's level south of Seyda Neen: refused with the game's message that the effect cannot be cast right now, nothing landed, the 9 magicka paid; cast again at the surface: it landed and the player walked about 400 units on the water at a steady height"}]
   },
   "Shield": {
    "tests": [{"file": "tests/test_mwscript.py", "test": "test_any_effect_on_any_actor"},
-             {"file": "tests/aga_combat_rules_test.c", "test": "shield in blows ok"}],
-   "gaps": [
-    {"openmw": "apps/openmw/mwclass/npc.cpp getArmorRating", "missing": "a fighter's own Shield does not yet count in the weapon rating it weighs against fleeing (only in the blows it takes)"}
-   ]
+             {"file": "tests/aga_combat_rules_test.c", "test": "shield in blows ok"},
+             {"file": "tests/aga_combat_rules_test.c", "test": "shield in the flee rating ok"}]
   },
   "FireShield": {
-   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}],
-   "gaps": [{"register": "COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69", "missing": "an attacker who strikes the bearer is not burnt"}]
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"},
+             {"file": "tests/aga_combat_rules_test.c", "test": "elemental shields return ok"},
+             {"file": "tests/test_magic_parity.py", "test": "test_every_blow_and_shot_that_lands_returns_the_shields"}]
   },
   "LightningShield": {
-   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}],
-   "gaps": [{"register": "COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69", "missing": "an attacker who strikes the bearer is not shocked"}]
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"},
+             {"file": "tests/aga_combat_rules_test.c", "test": "elemental shields return ok"},
+             {"file": "tests/test_magic_parity.py", "test": "test_every_blow_and_shot_that_lands_returns_the_shields"}]
   },
   "FrostShield": {
-   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}],
-   "gaps": [{"register": "COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69", "missing": "an attacker who strikes the bearer is not frozen"}]
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"},
+             {"file": "tests/aga_combat_rules_test.c", "test": "elemental shields return ok"},
+             {"file": "tests/test_magic_parity.py", "test": "test_every_blow_and_shot_that_lands_returns_the_shields"}]
   },
   "Jump": {
    "tests": [{"file": "tests/test_aga_native_source.py", "test": "test_jump_air_fall_and_levitate_follow_the_original"},
@@ -74,7 +78,15 @@
    "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
   },
   "WeaknessToCommonDisease": {
-   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_kinds_and_the_threshold_by_openmw_numbers"}]
+  },
+  "WeaknessToBlightDisease": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_kinds_and_the_threshold_by_openmw_numbers"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_host_rolls_each_disease_the_victim_lacks"}]
+  },
+  "WeaknessToCorprusDisease": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_kinds_and_the_threshold_by_openmw_numbers"}]
   },
   "WeaknessToPoison": {
    "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
@@ -85,6 +97,41 @@
   },
   "Light": {
    "tests": [{"file": "tests/test_mwscript.py", "test": "test_any_effect_on_any_actor"}]
+  },
+  "NightEye": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_night_eye_light_by_openmw_numbers"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_light_reaches_every_lit_surface_and_model"}],
+   "gaps": [{"openmw": "apps/openmw/mwscript/statsextensions.cpp execute", "missing": "the console's GetPCVisionBonus, SetPCVisionBonus and ModPCVisionBonus are not carried out (no game script calls them)"}]
+  },
+  "DetectAnimal": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_rule_by_openmw_numbers"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_map_draws_the_marks_of_the_player_now"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_real_list_marks_a_spawned_creature_beside_the_player"}],
+   "play": [{"version": "v0.0.72-dev8", "date": "2026-12-08", "seen": "on the v0.0.72-dev8 image with the magic branch's engine (1c54291ea), cast by the player at magnitude 100 in Seyda Neen with two scribs spawned about 250 and 400 units ahead: both listed and drawn on the local map as two red squares north of the player's arrow; one killed, then only the other listed and one square drawn; the end of the effect was not seen in that session (the open map holds the spell's clock)"}],
+   "gaps": [{"openmw": "apps/openmw/mwworld/worldimp.cpp listDetectedReferences", "missing": "the map shows each detected creature as a small red square drawn by the engine, not the game's own detect animal icon (the map window's addDetectionMarkers)"}]
+  },
+  "DetectEnchantment": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_rule_by_openmw_numbers"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_lists_and_the_map"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_real_list_marks_a_spawned_creature_beside_the_player"}],
+   "gaps": [{"openmw": "apps/openmw/mwworld/worldimp.cpp listDetectedReferences", "missing": "the map shows each enchanted thing as a small blue square drawn by the engine, not the game's own detect enchantment icon (the map window's addDetectionMarkers); the levelled entries of a person's or creature's own list are not looked at before they are rolled, and a spawned person or creature without a live record is not looked into"}]
+  },
+  "DetectKey": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_rule_by_openmw_numbers"},
+             {"file": "tests/test_magic_parity.py", "test": "test_a_key_by_its_flag_or_by_a_lock"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_catalogue_flags_the_keys"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_lists_and_the_map"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_real_list_marks_a_spawned_creature_beside_the_player"}],
+   "gaps": [{"openmw": "apps/openmw/mwworld/worldimp.cpp listDetectedReferences", "missing": "the map shows each key as a small yellow square drawn by the engine, not the game's own detect key icon (the map window's addDetectionMarkers); the levelled entries of a person's or creature's own list are not looked at before they are rolled, and a spawned person or creature without a live record is not looked into"}]
+  },
+  "SpellAbsorption": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_rolls_and_the_raise_by_openmw_numbers"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_landing_checks_it_before_the_resistance_with_the_cost"}],
+   "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp absorbSpell", "missing": "the absorb look (VFX_Absorb) does not show on the target"}]
+  },
+  "Dispel": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_whole_spells_of_the_plain_kind_each_rolled_once"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_landing_carries_it_out_and_stops_a_spell_it_took_away"}]
   },
   "Charm": {
    "tests": [{"file": "tests/test_magic_parity.py", "test": "test_a_charm_on_the_speaker_counts_while_it_lasts_and_is_never_made_its_own"},
@@ -118,7 +165,12 @@
    "tests": [{"file": "tests/aga_combat_rules_test.c", "test": "fight and flee effects ok"}]
   },
   "Paralyze": {
-   "tests": [{"file": "tests/test_combat_thinkcap.py", "test": "test_what_a_blow_reads_is_read_before_the_blows"}]
+   "tests": [{"file": "tests/test_combat_thinkcap.py", "test": "test_what_a_blow_reads_is_read_before_the_blows"},
+             {"file": "tests/aga_combat_test.c", "test": "a Paralyze magnitude above 0 on the living player locks his input"},
+             {"file": "tests/aga_jump_test.c", "test": "Paralyze while levitating"},
+             {"file": "tests/aga_interact_test.c", "test": "the use key activates"},
+             {"file": "tests/test_magic_parity.py", "test": "test_a_paralysed_player_uses_no_scroll"}],
+   "gaps": [{"openmw": "apps/openmw/mwmechanics/character.cpp update", "missing": "another person or creature under it still moves, turns and fights, a paralysed swimmer does not float up and the player's view still turns (MAGIC-PARALYZE-DOES-NOT-HOLD-72); the player's movement, attack, casting and use are held"}]
   },
   "CureCommonDisease": {
    "tests": [
@@ -171,19 +223,24 @@
    "gaps": [{"openmw": "apps/openmw/mwmechanics/creaturestats.cpp recalculateMagicka", "missing": "only the race's and the birthsign's own count, set when the character is made; from an item, a potion or a scroll it does not raise the most magicka"}]
   },
   "AbsorbAttribute": {
-   "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "the caster does not gain what the target loses"}]
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_caster_gains_what_the_victim_loses"},
+             {"file": "tests/test_magic_parity.py", "test": "test_every_cast_names_its_caster"}]
   },
   "AbsorbHealth": {
-   "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "the caster does not gain what the target loses"}]
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_caster_gains_what_the_victim_loses"},
+             {"file": "tests/test_magic_parity.py", "test": "test_every_cast_names_its_caster"}]
   },
   "AbsorbMagicka": {
-   "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "the caster does not gain what the target loses"}]
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_caster_gains_what_the_victim_loses"},
+             {"file": "tests/test_magic_parity.py", "test": "test_every_cast_names_its_caster"}]
   },
   "AbsorbFatigue": {
-   "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "the caster does not gain what the target loses"}]
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_caster_gains_what_the_victim_loses"},
+             {"file": "tests/test_magic_parity.py", "test": "test_every_cast_names_its_caster"}]
   },
   "AbsorbSkill": {
-   "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "the caster does not gain what the target loses"}]
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_caster_gains_what_the_victim_loses"},
+             {"file": "tests/test_magic_parity.py", "test": "test_every_cast_names_its_caster"}]
   },
   "ResistFire": {
    "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
@@ -198,7 +255,15 @@
    "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
   },
   "ResistCommonDisease": {
-   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
+   "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_kinds_and_the_threshold_by_openmw_numbers"}]
+  },
+  "ResistBlightDisease": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_kinds_and_the_threshold_by_openmw_numbers"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_host_rolls_each_disease_the_victim_lacks"}]
+  },
+  "ResistCorprusDisease": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_kinds_and_the_threshold_by_openmw_numbers"}]
   },
   "ResistPoison": {
    "tests": [{"file": "tests/test_mwscript.py", "test": "test_resist_table_and_sum"}]
@@ -237,6 +302,17 @@
   },
   "SunDamage": {
    "tests": [{"file": "tests/test_spell_store.py", "test": "test_vampire_sun_damage_hurts_by_the_share"}]
-  }
+  },
+  "BoundDagger": {"tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_bound_effects_give_and_take_their_items"}, {"file": "tests/test_magic_parity.py", "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"}, {"file": "tests/test_magic_parity.py", "test": "test_the_save_keeps_the_bound_state"}, {"file": "tests/test_magic_parity.py", "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"}, {"file": "tests/test_magic_parity.py", "test": "test_any_actor_that_casts_gets_its_bound_items"}, {"file": "tests/test_actorstate.py", "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"}], "play": [{"version": "v0.0.72-dev8", "date": "2026-12-08", "seen": "on the v0.0.72-dev8 image with the magic branch's engine, cast by the player with an iron dagger worn: one bound dagger given and worn; after a quick save and a quick load while it lasted still one, none given again, its time left as saved; at its end the bound dagger taken and the iron dagger worn again in the right hand"}], "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"}]},
+  "BoundLongsword": {"tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_bound_effects_give_and_take_their_items"}, {"file": "tests/test_magic_parity.py", "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"}, {"file": "tests/test_magic_parity.py", "test": "test_the_save_keeps_the_bound_state"}, {"file": "tests/test_magic_parity.py", "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"}, {"file": "tests/test_magic_parity.py", "test": "test_any_actor_that_casts_gets_its_bound_items"}, {"file": "tests/test_actorstate.py", "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"}], "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"}]},
+  "BoundMace": {"tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_bound_effects_give_and_take_their_items"}, {"file": "tests/test_magic_parity.py", "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"}, {"file": "tests/test_magic_parity.py", "test": "test_the_save_keeps_the_bound_state"}, {"file": "tests/test_magic_parity.py", "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"}, {"file": "tests/test_magic_parity.py", "test": "test_any_actor_that_casts_gets_its_bound_items"}, {"file": "tests/test_actorstate.py", "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"}], "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"}]},
+  "BoundBattleAxe": {"tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_bound_effects_give_and_take_their_items"}, {"file": "tests/test_magic_parity.py", "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"}, {"file": "tests/test_magic_parity.py", "test": "test_the_save_keeps_the_bound_state"}, {"file": "tests/test_magic_parity.py", "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"}, {"file": "tests/test_magic_parity.py", "test": "test_any_actor_that_casts_gets_its_bound_items"}, {"file": "tests/test_actorstate.py", "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"}], "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"}]},
+  "BoundSpear": {"tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_bound_effects_give_and_take_their_items"}, {"file": "tests/test_magic_parity.py", "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"}, {"file": "tests/test_magic_parity.py", "test": "test_the_save_keeps_the_bound_state"}, {"file": "tests/test_magic_parity.py", "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"}, {"file": "tests/test_magic_parity.py", "test": "test_any_actor_that_casts_gets_its_bound_items"}, {"file": "tests/test_actorstate.py", "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"}], "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"}]},
+  "BoundLongbow": {"tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_bound_effects_give_and_take_their_items"}, {"file": "tests/test_magic_parity.py", "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"}, {"file": "tests/test_magic_parity.py", "test": "test_the_save_keeps_the_bound_state"}, {"file": "tests/test_magic_parity.py", "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"}, {"file": "tests/test_magic_parity.py", "test": "test_any_actor_that_casts_gets_its_bound_items"}, {"file": "tests/test_actorstate.py", "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"}], "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"}]},
+  "BoundCuirass": {"tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_bound_effects_give_and_take_their_items"}, {"file": "tests/test_magic_parity.py", "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"}, {"file": "tests/test_magic_parity.py", "test": "test_the_save_keeps_the_bound_state"}, {"file": "tests/test_magic_parity.py", "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"}, {"file": "tests/test_magic_parity.py", "test": "test_any_actor_that_casts_gets_its_bound_items"}, {"file": "tests/test_actorstate.py", "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"}], "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"}]},
+  "BoundHelm": {"tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_bound_effects_give_and_take_their_items"}, {"file": "tests/test_magic_parity.py", "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"}, {"file": "tests/test_magic_parity.py", "test": "test_the_save_keeps_the_bound_state"}, {"file": "tests/test_magic_parity.py", "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"}, {"file": "tests/test_magic_parity.py", "test": "test_any_actor_that_casts_gets_its_bound_items"}, {"file": "tests/test_actorstate.py", "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"}], "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn (refused for a beast race, ending the effect), taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"}]},
+  "BoundBoots": {"tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_bound_effects_give_and_take_their_items"}, {"file": "tests/test_magic_parity.py", "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"}, {"file": "tests/test_magic_parity.py", "test": "test_the_save_keeps_the_bound_state"}, {"file": "tests/test_magic_parity.py", "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"}, {"file": "tests/test_magic_parity.py", "test": "test_any_actor_that_casts_gets_its_bound_items"}, {"file": "tests/test_actorstate.py", "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"}], "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn (refused for a beast race, ending the effect), taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"}]},
+  "BoundShield": {"tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_bound_effects_give_and_take_their_items"}, {"file": "tests/test_magic_parity.py", "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"}, {"file": "tests/test_magic_parity.py", "test": "test_the_save_keeps_the_bound_state"}, {"file": "tests/test_magic_parity.py", "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"}, {"file": "tests/test_magic_parity.py", "test": "test_any_actor_that_casts_gets_its_bound_items"}, {"file": "tests/test_actorstate.py", "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"}], "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"}]},
+  "BoundGloves": {"tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_bound_effects_give_and_take_their_items"}, {"file": "tests/test_magic_parity.py", "test": "test_the_engine_gives_them_each_frame_and_refuses_their_drop"}, {"file": "tests/test_magic_parity.py", "test": "test_the_save_keeps_the_bound_state"}, {"file": "tests/test_magic_parity.py", "test": "test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold"}, {"file": "tests/test_magic_parity.py", "test": "test_any_actor_that_casts_gets_its_bound_items"}, {"file": "tests/test_actorstate.py", "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"}], "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "a person or creature that casts it carries the gauntlets but does not put them on (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries both for each active effect while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes them (not seen in play); the player gets both gauntlets for each active effect, worn, taken back at the end with the earlier ones worn again, and they cannot be dropped, put in a container, given to a companion or sold; the saved game keeps them and the items worn before"}]}
  }
 }

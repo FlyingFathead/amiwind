@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 8 December 2026, in v0.0.72-dev7 |
 | Last checked | 8 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev7. |
+| Status reason | Fixed in source in v0.0.72 (06cbbc1f0, branch v0.0.72-magicparity at 5f42517be), 8 December 2026; not in a release yet. |
 | Filed | By a worker, on 8 December 2026 at 00:32 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | every Swift Swim on the player: the spells, the scroll, the potions and the ingredients that carry it |
@@ -26,6 +26,23 @@
 | Platform or emulator | every platform: found in the engine's source and the magic effect table, not in play; no HUD in a picture (none taken) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72 (06cbbc1f0, branch v0.0.72-magicparity at 5f42517be) | 2026-12-08 | gate 17011 passed on 5f42517be; tests/test_magic_parity.py SwiftSwimTests | the player's swim speed reads his Swift Swim (active effects and always-active spells): the speed on foot x (1 + magnitude / 100) x the swim factor, the original's rule; an actor's own Swift Swim not yet |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-08: reported in v0.0.72-dev7
+- 2026-12-08: fixed in source: a gated commit, v0.0.72 (06cbbc1f0, branch v0.0.72-magicparity at 5f42517be); gate 17011 passed on 5f42517be; tests/test_magic_parity.py SwiftSwimTests: the player's swim speed reads his Swift Swim (active effects and always-active spells): the speed on foot x (1 + magnitude / 100) x the swim factor, the original's rule; an actor's own Swift Swim not yet
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -125,6 +142,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [DBG-WEREWOLF-STATUS-ARMS-MISREAD-68](DBG-WEREWOLF-STATUS-ARMS-MISREAD-68.md): The werewolf status printed an empty first-person arms set as the player's own, which read as the wrong arms drawn
 - [DEAD-BODY-FALLS-72](DEAD-BODY-FALLS-72.md): A dead body stays where its death played even when the ground under it goes away (it hangs in the air)
 - [DEBUG-MAP-SAVE-VALIDATION-32](DEBUG-MAP-SAVE-VALIDATION-32.md): After a debug map load of an open-world map the autosave fails validation; two of three also report Interior spawn blocked
+- [DETECT-ANIMAL-DEAD-STILL-MARKED-72](DETECT-ANIMAL-DEAD-STILL-MARKED-72.md): Detect Animal keeps marking a creature after it is killed, for the rest of the spell
 - [DIALOGUE-ADDON-TOPICS-NOT-PLAYABLE-67](DIALOGUE-ADDON-TOPICS-NOT-PLAYABLE-67.md): Missing: the Tribunal and Bloodmoon dialogue (topics, answers, changes to Morrowind) cannot be played: their speakers and places are not all in the game
 - [DIALOGUE-AGGRO-62](DIALOGUE-AGGRO-62.md): A robber whose answer ends in a threat does nothing once the talk closes
 - [DIALOGUE-ANSWER-VOICE-MISSING-67](DIALOGUE-ANSWER-VOICE-MISSING-67.md): Missing: an answer with a sound file does not play it
@@ -200,6 +218,10 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [LAVA-NO-DAMAGE-63](LAVA-NO-DAMAGE-63.md): Lava does no damage and is not drawn in the Red Mountain lava pool
 - [LOADED-ITEMS-NOT-WEIGHED-61](LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load
 - [LOCKED-CONTAINERS-NEVER-OPEN-67](LOCKED-CONTAINERS-NEVER-OPEN-67.md): Locked containers never open: no key, lockpick or Open spell works on them
+- [MAGIC-ABSORB-CASTER-GAINS-NOTHING-72](MAGIC-ABSORB-CASTER-GAINS-NOTHING-72.md): An Absorb effect takes from its target but gives the one who cast it nothing
+- [MAGIC-BOUND-ITEMS-NOT-GIVEN-72](MAGIC-BOUND-ITEMS-NOT-GIVEN-72.md): The Bound spells give no weapon or armour
+- [MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72](MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72.md): A spell cast by a person or creature keeps acting on its target after the caster dies; only an Absorb ends
+- [MAGIC-PARALYZE-DOES-NOT-HOLD-72](MAGIC-PARALYZE-DOES-NOT-HOLD-72.md): A Paralyze effect does not hold its target: the paralysed player still moves, attacks and casts, and a paralysed person or creature keeps moving and fighting
 - [MAGIC-SHELL-ORB-NOT-EGG-67](MAGIC-SHELL-ORB-NOT-EGG-67.md): A spell effect on the player shows the dotted orb instead of the upright egg-shaped shell, and it does not draw properly in first person
 - [MAP-CHANGE-TOLD-BY-MODEL-SLOT-68](MAP-CHANGE-TOLD-BY-MODEL-SLOT-68.md): After a map change in a long session, the scripted animations, the animation pickers and the Halloween scene's model names can keep the last map's state, because they tell a new map only by its world model's slot
 - [MAP-MENU-BLOCKED-COURTYARD-65](MAP-MENU-BLOCKED-COURTYARD-65.md): In the opening the courtyard announces the map, but the map key stays blocked until the opening ends
@@ -336,6 +358,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - SAVE-CHANGES-FULL-REFUSES-SAVE-59 (no report page): When the world change list is full (2,048 entries for all actors and objects), the whole save is refused and the previous one kept
 - [SAVE-CRIME-MARKS-32-ROWS-66](SAVE-CRIME-MARKS-32-ROWS-66.md): The crime marks table holds 32 NPCs, the 33rd witness takes a bystander's row, and a save keeps at most those 32
 - [SAVE-EFFECTS-BLOCK-SIZE-61](SAVE-EFFECTS-BLOCK-SIZE-61.md): Loading a save with a spell effect active loses the effects and the made spells, enchanted items, soul gems and other blocks saved after them
+- [SAVE-EFFECTS-V4-LOST-IN-OLDER-BUILD-72](SAVE-EFFECTS-V4-LOST-IN-OLDER-BUILD-72.md): A game saved while an Absorb with a caster is active loses its spell effects and every saved part after them when loaded in an earlier build
 - [SAVE-EQUIPMENT-29](SAVE-EQUIPMENT-29.md): Quickload returns with hands and torch put away
 - [SAVE-EXPORT-FAILURE-ACCEPTED-65](SAVE-EXPORT-FAILURE-ACCEPTED-65.md): A save is written as good although the changed actors or script values failed to go into it
 - [SAVE-INSIDE-SCRIPT-STEP-66](SAVE-INSIDE-SCRIPT-STEP-66.md): A save requested from the console or a menu during a running script step is taken at once instead of at a settled point

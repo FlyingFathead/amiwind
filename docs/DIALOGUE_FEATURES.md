@@ -1,12 +1,12 @@
 # Dialogue features
 
-_Last updated with AmiWind v0.0.72-dev8 (7 December 2026)._
+_Last updated with AmiWind v0.0.72-dev9 (8 December 2026)._
 
 <!-- Generated whole by tools/dialogue_features.py render from docs/dialogue-features.json; do not edit by hand. -->
 
 What of the original's dialogue AmiWind does, row by row, against the original and OpenMW 0.51. v0.0.58 ships the dialogue feature-complete against the original and OpenMW 0.51 (decided for the project, 31 October 2026); a row that is not done blocks the release unless it carries the maintainer's written deferral. Status on 8 November 2026: dialogue choices show as rows in the conversation text, picked by a click or the arrow keys and Enter, and each pick is answered by the first answer of the topic whose filters pass, such as paying only when you have the gold; this still needs its check in the game (DIALOGUE-CHOICES-62). Characters who threaten you in dialogue attacking when the talk ends, and fights that start from dialogue results across the whole game, are being checked (DIALOGUE-AGGRO-62). They lead the next landmark, every game script running as in the original, measured by the MWScript feature tracker; other fixes continue alongside.
 
-**4 of 29 done**, 21 partial, 4 missing.
+**4 of 29 done**, 22 partial, 3 missing.
 
 ## Measured on the game data
 
@@ -94,7 +94,7 @@ Start value: Detected 7.
 | Part | State | What | Proof | Missing | Register |
 | --- | --- | --- | --- | --- | --- |
 | Creature speakers | missing | Creatures with dialogue (the talking ones of the data) have rows and topics. | - | - | - |
-| Tribunal and Bloodmoon dialogue | missing | The add-ons' topics, answers and changes to Morrowind's. Since v0.0.66 the builder's dialogue choice table and journal read Tribunal and Bloodmoon with the base game (a later master's journal entry replaces the earlier one); the expansions' speakers and places are not in the game yet, so none of it can be played. | - | - | - |
+| Tribunal and Bloodmoon dialogue | partial | The add-ons' topics, answers and changes to Morrowind's. Since v0.0.66 the builder's dialogue choice table and journal read Tribunal and Bloodmoon with the base game (a later master's journal entry replaces the earlier one), and the expansions' people stand in their places in the world. | Measured on 8 December 2026 on the v0.0.72-dev8 build: its dialogue table (6,119,363 bytes) holds all 217 Tribunal and all 184 Bloodmoon topics beside Morrowind's 1,698, and their 59 and 68 quests beside Morrowind's 632; every Tribunal and Bloodmoon speaker with dialogue has a row (114 and 103); the build's expansion actor list (image/expansion-actors.json) places every Tribunal and Bloodmoon person (176 and 228 placed references). | No Tribunal or Bloodmoon conversation has been seen in play yet. | - |
 
 ### Voice
 

@@ -56,7 +56,7 @@ class EngineTests(unittest.TestCase):
         self.assertIn('AW_CastExplodeFrom(e,at,numbers[0].i)', part)
 
     def test_the_cures_of_a_cast(self):
-        part = body(self.host, 'int AW_MwscriptLand(')
+        part = body(self.host, 'int AW_MwscriptLandFrom(')   # AW_MwscriptLand's body (MAGIC-ABSORB-CASTER-GAINS-NOTHING-72)
         self.assertIn('e[i].effect==100', part)              # Remove Curse: the curses go, undone
         self.assertIn('AW_SpellStoreRemoveType(a,e[i].effect==69?3:e[i].effect==70?2:4)', part)
         self.assertIn('e[i].effect==72?AW_EFFECT_POISON:AW_EFFECT_PARALYZE', part)

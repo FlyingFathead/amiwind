@@ -231,7 +231,7 @@ class IconTableTests(unittest.TestCase):
         self.assertIn("'smagicinvalideffect'", (ROOT / 'tools/prepare_inventory.py').read_text(encoding='utf-8'))
         host = (ROOT / 'engine/aga/src/aw_mwhost.c').read_text(encoding='utf-8')
         self.assertIn('strstr(file,"sMagicInvalidEffect ")', host)
-        land = host[host.index('int AW_MwscriptLand('):]
+        land = host[host.index('int AW_MwscriptLandFrom('):]   # AW_MwscriptLand's body (MAGIC-ABSORB-CASTER-GAINS-NOTHING-72)
         land = land[:land.index('\n}\n')]
         self.assertIn('e[i].effect==AW_EFFECT_WATER_WALKING && !AW_WaterWalkCastable(on_player?sv_player:target)', land)
         self.assertIn('if(on_player)AW_MsgBoxShow(invalid_effect_text(),NULL,0);', land)

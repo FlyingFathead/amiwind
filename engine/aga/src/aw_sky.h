@@ -27,6 +27,10 @@ int R_SkyWeatherFogScale(void);
  * the warm colour table (r_surf.c R_SurfaceWarm). */
 #define AW_WARM_STYLE 31
 extern int r_daylight;
+/* NIGHT-EYE-DETECT-NO-EFFECT-71 (aw_effects.h AW_EffectsNightEyeLight): the light the player's Night Eye adds to every
+ * lit surface and model (renderer light units, 0: none; r_light.c). The game frame sets aw_night_eye_light (aw_cast.c);
+ * the frame's setup takes it into r_night_eye, and a change rebuilds the surface cache once (r_misc.c). */
+extern int r_night_eye,aw_night_eye_light;
 /* 0 switches lamp styles off (light gallery A/B); 1 by default. */
 extern int r_lamps;
 /* dbg campfires (aw_campfires, aw_guard_torch.c): 0 hides the exterior fire light (the placed models' light

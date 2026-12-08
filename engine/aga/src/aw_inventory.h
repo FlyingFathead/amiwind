@@ -44,6 +44,11 @@ enum {AW_SLOT_HELMET,AW_SLOT_CUIRASS,AW_SLOT_GREAVES,AW_SLOT_LPAULDRON,
  * held in the right hand, a repair tool is used from the inventory. */
 #define AW_INV_TOOL 512U
 enum {AW_TOOL_NONE=0,AW_TOOL_PICK=1,AW_TOOL_PROBE=2,AW_TOOL_REPAIR=3};
+/* NIGHT-EYE-DETECT-NO-EFFECT-71 (v0.0.72, tools/prepare_inventory.py FLAG_KEY): a key, as Detect Key finds it (OpenMW
+ * mwclass/misc.cpp isKey): a misc item whose record has the key flag (MCDT flags & 1), or one a placed lock in the
+ * master the catalogue is made from names as its key (the game's loader sets the flag on those, mwworld/esmstore.cpp
+ * 599-605). A misc row only. */
+#define AW_INV_KEY 1024U
 #define AW_INV_ALCHEMY_EFFECTS 8
 #define AW_ALCHEMY_NO_EFFECT 0xFF
 enum {AW_ALCHEMY_NOT=0,AW_ALCHEMY_INGREDIENT=1,AW_ALCHEMY_POTION=2,AW_ALCHEMY_APPARATUS=3};
@@ -412,6 +417,22 @@ int AW_ContainerCount(unsigned reference,const char *id);
 int AW_ContainerHold(unsigned reference);
 void AW_ContainerRelease(void);
 unsigned long AW_ContainerFileReads(void);
+/* NIGHT-EYE-DETECT-NO-EFFECT-71 (v0.0.72, aw_detect.c): Detect Key and Detect Enchantment over what this file holds in
+ * the loaded place, for a player at AT (engine units) whose detection reaches RANGE engine units: every placed item,
+ * container and item the player dropped that is in the world and nearer than RANGE, and whose bits (aw_detect.h
+ * AW_DETECT_HAS_*: a placed or dropped item's own record, a container's of its contents now, OpenMW 0.53 worldimp.cpp
+ * 3371-3417) meet WANT, goes to VISIT with its place (engine units), its reference (0 a dropped item) and its bits.
+ * SEEN: [0] placed items, [1] containers, [2] dropped items looked at, [3] placed items whose record was not read yet
+ * (more than AW_INVENTORY_DETECT_READS new ones in one call: the next call goes on). The number visited. */
+#define AW_INVENTORY_DETECT_READS 16
+int AW_InventoryDetect(const float at[3],float range,int want,
+                       void (*visit)(void *context,const float place[3],unsigned reference,int has),void *context,
+                       unsigned long seen[4]);
+/* an item id's bits for the two (aw_detect.h AW_DETECT_HAS_*): an enchantment on its record (an item the player
+ * enchanted too) and the catalogue's key flag (AW_INV_KEY); 0 for an id the catalogue lacks. Kept once read
+ * (AW_INVENTORY_DETECT_KEPT ids, allocated at the first ask). */
+#define AW_INVENTORY_DETECT_KEPT 128
+int AW_InventoryDetectBits(const char *id);
 /* AREA-TABLES-59: the per-area lookup tables (id1/areas.awa, tools/prepare_area_tables.py), loaded with the room or
  * the exterior cells. An item's strip picture ("item:<id>") from them (1 found, -1 the item is there without a
  * picture, 0 not known: search the icon table); the icon search's miss counted;

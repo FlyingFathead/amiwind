@@ -254,7 +254,7 @@ class EngineTests(unittest.TestCase):
     def test_an_effect_used_in_the_code_without_its_row_fails(self):
         real = mp.scan()
         added = copy.deepcopy(real)
-        added.setdefault(1, {})[('aw_swim.c', 'swim_speed')] = {'read'}     # Swift Swim, missing in the table today
+        added.setdefault(1, {})[('aw_swim.c', 'swim_speed')] = {'read'}     # a use of Swift Swim its row does not hold
         with mock.patch.object(mp, 'scan', return_value=added):
             problems = mp.check()
         self.assertTrue(any(p.startswith('effect 1 (SwiftSwim): the engine part differs') for p in problems), problems)
@@ -266,6 +266,11 @@ class EngineTests(unittest.TestCase):
         self.assertEqual((classes[23]['kind'], classes[23]['group']), (1, 1))      # Damage Health
         self.assertTrue(classes[102]['summon'] and classes[142]['summon'])
         self.assertEqual(classes[14]['resist'], 90)                                 # Fire Damage: Resist Fire
+        # COMBAT-BLOW-PASSES-NO-DISEASE-69: the kinds of disease a blow passes on, by their Resist and Weakness
+        self.assertEqual((classes[94]['disease'], classes[32]['disease']), (['Common Disease'], ['Common Disease']))
+        self.assertEqual((classes[95]['disease'], classes[33]['disease']), (['Blight Disease'], ['Blight Disease']))
+        self.assertEqual((classes[96]['disease'], classes[34]['disease']), (['Corprus Disease'], ['Corprus Disease']))
+        self.assertEqual(classes[90]['disease'], [])
 
 
 # DIALOGUE-DISPOSITION-CHARM-ZERO-67: a Charm on the speaker counts in the disposition while it lasts (OpenMW 0.53
@@ -336,6 +341,1217 @@ class CharmTests(unittest.TestCase):
         win = (ROOT / 'engine/aga/src/aw_dialwin.c').read_text(encoding='utf-8')
         goodbye = win.split('static void goodbye(void){')[1].split('\n}')[0]
         self.assertIn('facts.charm=0;zero=AW_DialDisposition(&table,&facts,0);facts.charm=charm;', goodbye)
+
+
+NIGHT_EYE_HARNESS = r'''
+#include <stdio.h>
+#include "aw_effects.h"
+int main(void){
+    static const float m[]={-5,0,0.9f,1,10,25,50,75,99.9f,100,150,1000};
+    unsigned i;
+    for(i=0;i<sizeof(m)/sizeof(m[0]);i++)printf("%d ",AW_EffectsNightEyeLight(m[i]));
+    printf("\n");return 0;
+}
+'''
+
+
+def c_body(text, head):
+    at = text.index(head)
+    return text[at:text.index('\n}\n', at) + 3]
+
+
+class NightEyeTests(unittest.TestCase):
+    """NIGHT-EYE-DETECT-NO-EFFECT-71: the player's Night Eye adds light to everything lit. OpenMW 0.53 player.cpp 502-503:
+    factor = min(1, (int)magnitude / 100); renderingmanager.cpp updateAmbient 1328-1329: ambient + 0.7 x factor (0..1
+    colours, only when the factor is above 0). The renderer's full light is 255 (colour map row 0 shows a texel's own
+    colour), so the added light is 0.7 x 255 x factor, rounded."""
+
+    @unittest.skipUnless(NATIVE, 'the harness needs a Linux C compiler (the project containers)')
+    def test_night_eye_light_by_openmw_numbers(self):
+        src = ROOT / 'engine/aga/src'
+        tmp = Path(tempfile.mkdtemp(prefix='aw-magic-parity-nighteye-'))
+        try:
+            (tmp / 'h.c').write_text(NIGHT_EYE_HARNESS, encoding='utf-8')
+            built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Werror', '-I' + str(src), str(tmp / 'h.c'),
+                                    str(src / 'aw_effects.c'), '-lm', '-o', str(tmp / 'h')], capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+            out = subprocess.run([str(tmp / 'h')], capture_output=True, text=True, check=True).stdout.split()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        # magnitude -5, 0 and 0.9 (int 0): none; 1: 1.785 -> 2; 10: 17.85 -> 18; 25: 44.6 -> 45; 50: 89.25 -> 89;
+        # 75: 133.9 -> 134; 99.9 (int 99): 176.7 -> 177; 100 and more: 178.5 -> 179 (the factor's cap)
+        self.assertEqual([int(v) for v in out], [0, 0, 0, 2, 18, 45, 89, 134, 177, 179, 179, 179])
+
+    def test_the_light_reaches_every_lit_surface_and_model(self):
+        src = ROOT / 'engine/aga/src'
+        cast = (src / 'aw_cast.c').read_text(encoding='utf-8')
+        frame = c_body(cast, 'void AW_CastFrame(void){')
+        # every server frame, before the frame's early return: the player's active effects and always-active spells
+        self.assertLess(frame.index('aw_night_eye_light='), frame.index('if(!sv.active || !p || p->free)return;'))
+        self.assertIn('aw_combat_effect_magnitude(p,AW_EFFECT_NIGHT_EYE)', frame)
+        self.assertIn('AW_EffectsNightEyeLight(', frame)
+        # the frame's setup takes it and rebuilds the surface cache once on a change
+        setup = (src / 'r_misc.c').read_text(encoding='utf-8')
+        self.assertIn('if (aw_night_eye_light != r_night_eye)\n\t{\n\t\tr_night_eye = aw_night_eye_light;\n'
+                      '\t\tD_FlushCaches ();', setup)
+        self.assertLess(setup.index('R_SetSkyFrame ();'), setup.index('r_night_eye = aw_night_eye_light;'))
+        # surfaces: added to the ambient or to a placement's own level, before the lightmaps and the dynamic lights
+        surf = (src / 'r_surf.c').read_text(encoding='utf-8')
+        self.assertIn('+ placement_add) + r_night_eye)<<8;', surf)
+        self.assertLess(surf.index('+ r_night_eye)<<8;'), surf.index('// add all the lightmaps'))
+        # models and the hands: as a local light's
+        main = (src / 'r_main.c').read_text(encoding='utf-8')
+        self.assertIn('lighting.ambientlight += r_night_eye;', main)
+        self.assertLess(main.index('lighting.ambientlight += r_night_eye;'), main.index('R_AliasDrawModel (&lighting);'))
+        view = c_body(main, 'void R_DrawViewModel (void)')
+        self.assertLess(view.index('r_viewlighting.ambientlight += r_night_eye;'),
+                        view.index('if (r_viewlighting.ambientlight > 128)'))
+        self.assertIn('int r_night_eye,aw_night_eye_light;', (src / 'r_light.c').read_text(encoding='utf-8'))
+
+
+ABSORB_HARNESS = r'''
+#include <stdio.h>
+#include "aw_cast.h"
+static const int *rolls;static int drawn;
+static int roll(void){return rolls[drawn++];}
+static void absorbs(const float *chance,int n,const int *r){   /* the call first: argument order is unspecified */
+    int got;rolls=r;drawn=0;got=AW_CastAbsorbs(chance,n,roll);printf("%d/%d ",got,drawn);
+}
+int main(void){
+    static const float wombburn[]={50},two[]={20,50},none_first[]={0,30};
+    static const int r49[]={49},r50[]={50},r20_49[]={20,49},r19[]={19},r99_99[]={99,99},r29[]={29};
+    absorbs(wombburn,1,r49);absorbs(wombburn,1,r50);
+    absorbs(two,2,r20_49);absorbs(two,2,r19);absorbs(two,2,r99_99);
+    absorbs(none_first,2,r29);absorbs(wombburn,0,r49);
+    printf("\n%.1f %.1f %.1f %.1f %.1f %.1f\n",AW_CastRaiseCurrent(10,100,25),AW_CastRaiseCurrent(90,100,25),
+           AW_CastRaiseCurrent(120,100,25),AW_CastRaiseCurrent(100,100,5),AW_CastRaiseCurrent(10,100,0),
+           AW_CastRaiseCurrent(10,100,-5));
+    return 0;
+}
+'''
+
+
+class SpellAbsorptionTests(unittest.TestCase):
+    """SPELL-ABSORPTION-NOT-IN-ENGINE-72: OpenMW 0.53 spelleffects.cpp applyProtections 330-363 (each active Spell
+    Absorption effect of a target other than the caster rolls roll0to99 below its magnitude; the first that does absorbs
+    that effect before its resistance), absorbSpell 304-320 (the target's magicka rises by the spell's cost) and stat.cpp
+    DynamicStat::setCurrent 69-91 (an increase stops at the maximum; a current already above it stays)."""
+
+    @unittest.skipUnless(NATIVE, 'the harness needs a Linux C compiler (the project containers)')
+    def test_the_rolls_and_the_raise_by_openmw_numbers(self):
+        src = ROOT / 'engine/aga/src'
+        tmp = Path(tempfile.mkdtemp(prefix='aw-magic-parity-absorb-'))
+        try:
+            (tmp / 'h.c').write_text(ABSORB_HARNESS, encoding='utf-8')
+            built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Werror', '-Wshadow', '-fsanitize=undefined,address',
+                                    '-fno-sanitize-recover=all', '-I' + str(src), str(tmp / 'h.c'),
+                                    str(src / 'aw_cast_rules.c'), str(src / 'aw_effects.c'), '-lm', '-o', str(tmp / 'h')],
+                                   capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+            out = subprocess.run([str(tmp / 'h')], capture_output=True, text=True, check=True).stdout.splitlines()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        # Wombburn 50: a roll of 49 absorbs, 50 does not (roll < magnitude). Two effects 20 and 50: 20 misses the first
+        # and 49 takes the second (two rolls); 19 takes the first (one roll); 99 and 99 miss both. An effect of 0 draws
+        # no roll (OpenMW: its roll can never be below 0). None carried: nothing absorbed, no roll.
+        self.assertEqual(out[0].split(), ['1/1', '0/1', '1/2', '1/1', '0/2', '1/1', '0/0'])
+        # magicka 10 of 100 + a cost of 25: 35; 90: up to 100; 120 (above its maximum): stays; 100: stays; no cost and a
+        # negative one change nothing
+        self.assertEqual(out[1], '35.0 100.0 120.0 100.0 10.0 10.0')
+
+    def test_the_landing_checks_it_before_the_resistance_with_the_cost(self):
+        src = ROOT / 'engine/aga/src'
+        host = (src / 'aw_mwhost.c').read_text(encoding='utf-8')
+        land = c_body(host, 'int AW_MwscriptLandFrom(')
+        # a Touch or Target effect only (never the caster's own Self effects), before the resistance roll
+        self.assertIn('if(range!=AW_RANGE_SELF){', land)
+        self.assertLess(land.index('AW_CastAbsorbs(chance,chances,absorb_roll)'), land.index('AW_CastResistEffects('))
+        self.assertIn('a->dyn_cur[1]=AW_CastRaiseCurrent(a->dyn_cur[1],a->dyn_base[1],', land)
+        self.assertLess(land.index('absorbed_effects++;'), land.index('AW_EffectsLandBy('))
+        # the target's active effects each on its own, then its always-active spells (Wombburn)
+        chances = c_body(host, 'static int absorb_chances(')
+        self.assertIn('fx[i].effect==AW_EFFECT_SPELL_ABSORPTION', chances)
+        self.assertIn('AW_ActorPassiveMagnitude(a,AW_EFFECT_SPELL_ABSORPTION)', chances)
+        self.assertIn('static int absorb_roll(void){return AW_Roll(100);}', host)
+        # the cost: the player's spell's own, an item's by the user's Enchant skill, carried by the bolt
+        cast = (src / 'aw_cast.c').read_text(encoding='utf-8')
+        self.assertIn('touch_effects(spell.e,spell.m,spell.n,sel_kind==0?sel_index:-1,spell.cost);', cast)
+        self.assertIn('launch_effects(spell.e,spell.m,spell.n,sel_kind==0?sel_index:-1,spell.cost);', cast)
+        self.assertIn('AW_MwscriptLandFrom(by,t==sv_player?NULL:t,b->e,m,b->n,AW_RANGE_TARGET,source,b->cost)', cast)
+        self.assertIn('if(!AW_ActorSpellInfo(row,NULL,NULL,0,&b->cost))b->cost=0;', c_body(cast, 'static void bolt_to('))
+        self.assertIn('use_cost=AW_CastItemCost(mg->cost,AW_ActorStat(p,AWA_SKILL+ENCHANT_SKILL));',
+                      c_body(cast, 'static int item_cast('))
+
+
+DISPEL_HARNESS = r'''
+#include <stdio.h>
+#include <string.h>
+#include "aw_effects.h"
+static const int *rolls;static int drawn;
+static int roll(void){return rolls[drawn++];}
+static int plain(int source){return source!=9;}   /* row 9: a power, the rest plain spells */
+int main(void){
+    static aw_actor_t p;static const int r[]={49,50,10,0,99};int n,self;
+    memset(&p,0,sizeof(p));p.reference=0x42;
+    AW_EffectsReset();
+    AW_EffectsLand(&p,79,0,10,60,3);AW_EffectsLand(&p,41,AW_EFFECT_NO_ARG,5,60,3);   /* spell 3: Fortify Strength, Light */
+    AW_EffectsLand(&p,8,AW_EFFECT_NO_ARG,20,60,4);                                    /* spell 4: Feather */
+    AW_EffectsLand(&p,3,AW_EFFECT_NO_ARG,10,60,9);                                    /* power 9: Shield */
+    AW_EffectsLand(&p,79,0,5,60,AW_EFFECT_SOURCE_ITEM);                               /* a potion's Fortify Strength */
+    AW_EffectsLand(&p,79,2,7,AW_EFFECT_CONSTANT,AW_EFFECT_SOURCE_CONSTANT+1);         /* a worn ring's Fortify Willpower */
+    printf("before %d str %d wil %d\n",AW_EffectsCountOn(0x42),p.attr_mod[0],p.attr_mod[2]);
+    rolls=r;drawn=0;n=AW_EffectsDispel(&p,50,-1,roll,plain,&self);
+    printf("dispel50 %d rolls %d self %d left %d str %d wil %d feather %.0f light %.0f shield %.0f\n",n,drawn,self,
+           AW_EffectsCountOn(0x42),p.attr_mod[0],p.attr_mod[2],AW_EffectsMagnitude(0x42,8,AW_EFFECT_NO_ARG),
+           AW_EffectsMagnitude(0x42,41,AW_EFFECT_NO_ARG),AW_EffectsMagnitude(0x42,3,AW_EFFECT_NO_ARG));
+    rolls=r+2;drawn=0;n=AW_EffectsDispel(&p,50,7,roll,plain,&self);
+    printf("own %d rolls %d self %d left %d\n",n,drawn,self,AW_EffectsCountOn(0x42));
+    drawn=0;n=AW_EffectsDispel(&p,0,7,roll,plain,&self);
+    printf("zero %d rolls %d self %d\n",n,drawn,self);
+    drawn=0;n=AW_EffectsDispel(&p,100,AW_EFFECT_SOURCE_ITEM,roll,plain,&self);
+    printf("item %d rolls %d self %d left %d\n",n,drawn,self,AW_EffectsCountOn(0x42));
+    AW_EffectsLand(&p,41,AW_EFFECT_NO_ARG,5,60,5);
+    rolls=r+4;drawn=0;n=AW_EffectsDispel(&p,50,5,roll,plain,&self);
+    printf("kept %d rolls %d self %d left %d\n",n,drawn,self,AW_EffectsCountOn(0x42));
+    return 0;
+}
+'''
+
+
+class DispelTests(unittest.TestCase):
+    """MAGIC-DISPEL-NO-EFFECT-72: OpenMW 0.53 spelleffects.cpp 460-475 (Dispel purges each temporary active spell whose
+    spell is of the plain kind, ST_Spell, when roll0to99 is below its magnitude: one roll a spell, the kind first),
+    activespells.cpp purge 556-565 and initParams 471-481 (a cast spell is on the list before its effects act, so a
+    Dispel rolls its own spell too, last; updateActiveSpell 415-417 stops a spell taken away)."""
+
+    @unittest.skipUnless(NATIVE, 'the harness needs a Linux C compiler (the project containers)')
+    def test_whole_spells_of_the_plain_kind_each_rolled_once(self):
+        src = ROOT / 'engine/aga/src'
+        tmp = Path(tempfile.mkdtemp(prefix='aw-magic-parity-dispel-'))
+        try:
+            (tmp / 'h.c').write_text(DISPEL_HARNESS, encoding='utf-8')
+            built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Werror', '-Wshadow', '-fsanitize=undefined,address',
+                                    '-fno-sanitize-recover=all', '-I' + str(src), str(tmp / 'h.c'),
+                                    str(src / 'aw_effects.c'), '-o', str(tmp / 'h')], capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+            out = subprocess.run([str(tmp / 'h')], capture_output=True, text=True, check=True).stdout.splitlines()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        # six entries: spell 3's two, spell 4's, power 9's, a potion's, a worn ring's; Strength 10 + 5, Willpower 7
+        self.assertEqual(out[0], 'before 6 str 15 wil 7')
+        # Dispel 50: spell 3 rolls 49 and goes whole (its Fortify undone, its Light gone); spell 4 rolls 50 and stays
+        # (below, not at); the power is not of the plain kind and draws no roll; the potion and the ring are no spells
+        self.assertEqual(out[1], 'dispel50 2 rolls 2 self 0 left 4 str 5 wil 7 feather 20 light 0 shield 10')
+        # its own spell 7, none of whose effects landed yet: rolled last (10 takes spell 4, 0 takes spell 7 itself)
+        self.assertEqual(out[2], 'own 1 rolls 2 self 1 left 3')
+        # a magnitude of 0 takes nothing and draws nothing; a Dispel from a scroll (an item's) has no spell of its own
+        self.assertEqual(out[3:5], ['zero 0 rolls 0 self 0', 'item 0 rolls 0 self 0 left 3'])
+        # its own spell met already in the pool: the one roll decides both (99 keeps it)
+        self.assertEqual(out[5], 'kept 0 rolls 1 self 0 left 4')
+
+    def test_the_landing_carries_it_out_and_stops_a_spell_it_took_away(self):
+        host = (ROOT / 'engine/aga/src/aw_mwhost.c').read_text(encoding='utf-8')
+        land = c_body(host, 'int AW_MwscriptLandFrom(')
+        self.assertIn('int self_gone=0,gone=AW_EffectsDispel(a,mag,source,absorb_roll,plain_spell,&self_gone);', land)
+        self.assertIn('if(self_gone)break;', land)
+        # after the Spell Absorption (it may be absorbed first), before any resistance roll
+        self.assertLess(land.index('AW_CastAbsorbs('), land.index('AW_EffectsDispel('))
+        self.assertLess(land.index('AW_EffectsDispel('), land.index('AW_CastResistEffects('))
+        self.assertIn('static int plain_spell(int source){int type=-1;return AW_ActorSpellInfo(source,&type,NULL,0,NULL) && '
+                      'type==AW_SPELL_TYPE_SPELL;}', host)
+
+
+class ElementalShieldTests(unittest.TestCase):
+    """COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69: OpenMW 0.53 combat.cpp applyElementalShields 352-413, called by npc.cpp
+    and creature.cpp hit on every blow past the hit chance (before the block) and by projectileHit 295-297 on a shot that
+    hits. The loss itself is tests/aga_combat_rules_test.c "elemental shields return ok"; here, where the engine asks."""
+
+    def test_every_blow_and_shot_that_lands_returns_the_shields(self):
+        combat = (ROOT / 'engine/aga/src/aw_combat.c').read_text(encoding='utf-8')
+        # an NPC's blow on the player, an NPC's on an NPC, the player's on an NPC: a hit or a block, never a miss
+        self.assertIn('if(out.outcome!=AW_HIT_MISS)elemental_shields(s->e,&s->f,p);', c_body(combat, 'static void npc_strike('))
+        self.assertIn('if(out.outcome!=AW_HIT_MISS)elemental_shields(s->e,&s->f,v->e);',
+                      c_body(combat, 'static void npc_strike_actor('))
+        self.assertIn('if(out.outcome!=AW_HIT_MISS)elemental_shields(p,&you,t);', c_body(combat, 'static void player_strike('))
+        # every shot, the player's and an actor's, at the player, an actor or a passer-by
+        self.assertIn('if(out->outcome!=AW_HIT_MISS)elemental_shields(ae,a,ve);', c_body(combat, 'static void shot_swing('))
+        shields = c_body(combat, 'static void elemental_shields(edict_t *ae,const aw_fighter_t *a,edict_t *ve) {')
+        # Fire, Lightning and Frost Shield return Fire, Shock and Frost Damage, in that order
+        self.assertIn('shields[3]={4,5,6},elements[3]={14,15,16}', shields)
+        # the attacker's resistance with its own shield of the element, less its weakness (getEffectResistanceAttribute)
+        self.assertIn('AW_CastResistEffects(elements[i],&r,&w,&sh)', shields)
+        self.assertIn('res+=aw_combat_effect_magnitude(ae,sh);', shields)
+        self.assertIn('res-=aw_combat_effect_magnitude(ae,w);', shields)
+        # the masters' fElementalShieldMult, the difficulty with the two swapped, none on the player in god mode
+        self.assertIn('#define ELEMENTAL_SHIELD_MULT 0.1f', combat)
+        self.assertIn('AW_CombatDifficultyFactor((int)difficulty_cvar.value,DIFFICULTY_MULT,ve==p,attacker_player)', shields)
+        self.assertIn('if(attacker_player && (AW_VanishFlags(ae)&FL_GODMODE))return;', shields)
+        self.assertIn('AW_CombatHurtPlayer(loss,"an elemental shield")', shields)
+        self.assertIn('AW_CombatSpellHit(ae,s->f.health-loss,0);', shields)
+
+
+class SwiftSwimTests(unittest.TestCase):
+    """MAGIC-SWIFT-SWIM-NO-EFFECT-72: OpenMW 0.53 mwclass/actor.hpp getSwimSpeedImpl: the swim speed is the speed on foot
+    x (1 + 0.01 x Swift Swim) x (fSwimRunBase + 0.01 x Athletics x fSwimRunAthleticsMult). The numbers are
+    tests/aga_move_rules_test.c's (Swift Swim 100 doubles it); here, that the player's swim reads his Swift Swim."""
+
+    def test_the_players_swim_reads_his_swift_swim(self):
+        move = (ROOT / 'engine/aga/src/aw_move.c').read_text(encoding='utf-8')
+        inputs = c_body(move, 'void AW_MovePlayerInputs(aw_move_inputs_t *in) {')
+        # his active effects and the always-active spells of his list, as Levitate, Jump and Slowfall
+        self.assertIn('in->swift_swim=player_effect(p,AW_EFFECT_SWIFT_SWIM);', inputs)
+        # the swim takes those inputs and asks the swim speed of the rules
+        water = c_body(move, 'static int water(float forwardmove,float sidemove,float upmove,float *wishspeed) {')
+        self.assertIn('AW_MovePlayerInputs(&in);in.swimming=1;', water)
+        self.assertIn('AW_MoveCurrentSpeed(&settings,&in,', water)
+        rules = (ROOT / 'engine/aga/src/aw_move_rules.c').read_text(encoding='utf-8')
+        self.assertIn('return base*(1+.01f*in->swift_swim)*(s->fSwimRunBase+.01f*in->athletics*s->fSwimRunAthleticsMult);',
+                      rules)
+        self.assertIn('if(in->swimming)return AW_MoveSwimSpeed(s,in);', rules)
+
+
+DISEASE_HARNESS = r'''
+#include <stdio.h>
+#include "aw_cast.h"
+int main(void){
+    static const int kinds[6][2]={{3,0},{2,0},{3,1},{0,1},{1,0},{0,0}};
+    int i,r,w,k;
+    for(i=0;i<6;i++){r=w=-2;k=AW_CastDiseaseEffects(kinds[i][0],kinds[i][1],&r,&w);printf("%d %d %d ",k,r,w);}
+    printf("\n%d %d %d %d %d %d %d\n",AW_CastDiseaseThreshold(2.5f,0,0),AW_CastDiseaseThreshold(2.5f,100,0),
+           AW_CastDiseaseThreshold(2.5f,50,0),AW_CastDiseaseThreshold(2.5f,0,100),AW_CastDiseaseThreshold(2.5f,150,0),
+           AW_CastDiseaseThreshold(2.5f,30,10),AW_CastDiseaseThreshold(2.5f,33,0));
+    printf("%.1f\n",(double)AW_DISEASE_XFER_CHANCE);
+    return 0;
+}
+'''
+
+
+class DiseaseContactTests(unittest.TestCase):
+    """COMBAT-BLOW-PASSES-NO-DISEASE-69: OpenMW 0.53 mwmechanics/disease.hpp diseaseContact 26-86, called by npc.cpp hit
+    673 and creature.cpp hit 347 after the block, before the damage, on the one struck. The player is never a carrier
+    (28). For each spell of the carrier the victim lacks: a spell with the Corprus effect meets Resist and Weakness to
+    Corprus Disease (96, 34), else a common disease (ST_Disease 3) Common (94, 32), a blight (ST_Blight 2) Blight
+    (95, 33), any other none; x = (int)(fDiseaseXferChance x 100 x (1 - 0.01 x (resist - weakness))); it passes on when
+    rollDice(10000) < x, joins the victim's spells and the player reads sMagicContractDisease (Morrowind.esm: 2.5 and
+    "You have contracted %s")."""
+
+    @unittest.skipUnless(NATIVE, 'the harness needs a Linux C compiler (the project containers)')
+    def test_the_kinds_and_the_threshold_by_openmw_numbers(self):
+        src = ROOT / 'engine/aga/src'
+        tmp = Path(tempfile.mkdtemp(prefix='aw-magic-parity-disease-'))
+        try:
+            (tmp / 'h.c').write_text(DISEASE_HARNESS, encoding='utf-8')
+            built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Werror', '-Wshadow', '-fsanitize=undefined,address',
+                                    '-fno-sanitize-recover=all', '-I' + str(src), str(tmp / 'h.c'),
+                                    str(src / 'aw_cast_rules.c'), str(src / 'aw_effects.c'), '-lm', '-o', str(tmp / 'h')],
+                                   capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+            out = subprocess.run([str(tmp / 'h')], capture_output=True, text=True, check=True).stdout.splitlines()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        # common, blight, a common disease with the Corprus effect (Corprus first), a castable spell with it, an
+        # ability and a castable spell without it (never passed on)
+        self.assertEqual(out[0].split(), ['1', '94', '32', '1', '95', '33', '1', '96', '34', '1', '96', '34',
+                                          '0', '-1', '-1', '0', '-1', '-1'])
+        # 2.5 x 100 = 250 of 10000 with neither; a full resistance 0; half 125; a weakness of 100 doubles it; a
+        # resistance over 100 below 0 (never); 30 against 10 is 200; 33 gives 167.5, cut toward zero to 167
+        self.assertEqual(out[1], '250 0 125 500 -125 200 167')
+        self.assertEqual(out[2], '2.5')
+
+    def test_every_blow_past_the_hit_chance_makes_a_contact(self):
+        combat = (ROOT / 'engine/aga/src/aw_combat.c').read_text(encoding='utf-8')
+        # an NPC's or a creature's blow on the player and on an actor: a hit or a block, never a miss
+        self.assertIn('if(out.outcome!=AW_HIT_MISS && aw_combat_disease_contact){disease_contacts++;'
+                      'aw_combat_disease_contact(p,s->e);}', c_body(combat, 'static void npc_strike('))
+        self.assertIn('if(out.outcome!=AW_HIT_MISS && aw_combat_disease_contact){disease_contacts++;'
+                      'aw_combat_disease_contact(v->e,s->e);}', c_body(combat, 'static void npc_strike_actor('))
+        # the player is never a carrier; a shot passes none (combat.cpp projectileHit has no contact)
+        self.assertNotIn('aw_combat_disease_contact', c_body(combat, 'static void player_strike('))
+        self.assertNotIn('aw_combat_disease_contact', c_body(combat, 'static void shot_swing('))
+        self.assertNotIn('aw_combat_disease_contact', (ROOT / 'engine/aga/src/aw_combat.h').read_text(encoding='utf-8'))
+
+    def test_the_host_rolls_each_disease_the_victim_lacks(self):
+        host = (ROOT / 'engine/aga/src/aw_mwhost.c').read_text(encoding='utf-8')
+        contact = c_body(host, 'static void disease_contact(edict_t *victim,edict_t *carrier){')
+        self.assertIn('carrier==sv_player', contact)
+        self.assertIn('if(AW_ActorHasSpell(v,spell))continue;', contact)
+        self.assertIn('AW_LevelupGameValue("fDiseaseXferChance",&disease_xfer))disease_xfer=AW_DISEASE_XFER_CHANCE;', contact)
+        self.assertIn('x=AW_CastDiseaseThreshold(disease_xfer,effect_magnitude_of(victim,disease_kept[k].resist[i]),', contact)
+        self.assertIn('if(AW_Roll(10000)>=x || !AW_SpellStoreAdd(v,spell))continue;', contact)
+        self.assertIn('AW_LevelupGameText("sMagicContractDisease",form,sizeof(form))', contact)
+        self.assertIn('"You have contracted %s"', contact)
+        self.assertLess(contact.index('player_store(v);'), contact.index('AW_MsgBoxShow(line,NULL,0);'))
+        # the carrier's diseases: the Corprus effect before the spell's type, kept with what they depend on
+        kept = c_body(host, 'static int carrier_diseases(const aw_actor_t *c,uint32_t ref){')
+        self.assertLess(kept.index('fx[j].effect==AW_EFFECT_CORPRUS'), kept.index('AW_CastDiseaseEffects(type,corprus,&r,&w)'))
+        self.assertIn('disease_kept[i].epoch==epoch && disease_kept[i].print==print', kept)
+        self.assertIn('aw_combat_disease_contact=disease_contact;', host)
+
+
+class ParalyzeTests(unittest.TestCase):
+    """MAGIC-PARALYZE-DOES-NOT-HOLD-72: OpenMW 0.53 creaturestats.cpp isParalyzed (a Paralyze magnitude above 0, never
+    the player in god mode); actors.cpp 1719 skipAnim (no movement and no weapon or spell state change); worldimp.cpp
+    2083 isFlying and physicssystem.cpp 673 (no flight, gravity only); player.cpp 195 (no activation); the original's
+    page: no casting and no enchanted item or scroll while paralysed. The behaviour is in the native fixtures
+    (tests/aga_combat_test.c the input lock, tests/aga_jump_test.c the fall and the held walk, tests/aga_interact_test.c
+    the use key); here, the wiring between them and the scroll's refusal."""
+
+    def test_the_lock_the_keys_meet_holds_a_paralysed_player(self):
+        combat = (ROOT / 'engine/aga/src/aw_combat.c').read_text(encoding='utf-8')
+        held = c_body(combat, 'int AW_CombatPlayerParalyzed(void) {')
+        self.assertIn('(AW_VanishFlags(p)&FL_GODMODE)', held)
+        self.assertIn('return aw_combat_effect_magnitude(p,AW_EFFECT_PARALYZE)>0;', held)
+        self.assertIn('static int input_locked(void) {return player_locked() || AW_CombatPlayerParalyzed();}', combat)
+        self.assertIn('aw_combat_input_locked=input_locked;', combat)
+        self.assertNotIn('AW_CombatPlayerParalyzed', (ROOT / 'engine/aga/src/aw_combat.h').read_text(encoding='utf-8'))
+        # the move, the buttons (attack, jump, the cast) and the impulses meet that lock (aw_intro.c), the use key too
+        intro = (ROOT / 'engine/aga/src/aw_intro.c').read_text(encoding='utf-8')
+        for name in ('void AW_IntroMove(usercmd_t *cmd) {', 'int AW_IntroButtons(int bits){', 'int AW_IntroImpulse(int impulse){'):
+            self.assertIn('aw_combat_input_locked && aw_combat_input_locked()', c_body(intro, name))
+        use = c_body((ROOT / 'engine/aga/src/cl_input.c').read_text(encoding='utf-8'), 'void IN_AWUseDown(void) {')
+        self.assertIn('if (AW_IntroImpulse(201) != 201) return;', use)
+        # the movement rules read it: no speed, no jump, no flight
+        move = (ROOT / 'engine/aga/src/aw_move.c').read_text(encoding='utf-8')
+        inputs = c_body(move, 'void AW_MovePlayerInputs(aw_move_inputs_t *in) {')
+        self.assertLess(inputs.index('in->paralyzed=paralyzed(p);'), inputs.index('in->levitate=rules_on(p) && !in->paralyzed'))
+        self.assertIn('&& !paralyzed(p)', c_body(move, 'static int levitating(edict_t *p) {'))
+
+    def test_a_paralysed_player_uses_no_scroll(self):
+        cast = (ROOT / 'engine/aga/src/aw_cast.c').read_text(encoding='utf-8')
+        scroll = c_body(cast, 'static int inventory_cast(const aw_inventory_item_t *it){')
+        refusal = scroll.index('aw_combat_effect_magnitude(sv_player,AW_EFFECT_PARALYZE)>0')
+        self.assertLess(refusal, scroll.index('return use_item(it);'))
+        self.assertIn('!(AW_VanishFlags(sv_player)&FL_GODMODE)', scroll)
+
+
+ABSORB_CASTER_HARNESS = r'''
+#include <stdio.h>
+#include <string.h>
+#include "aw_effects.h"
+static aw_actor_t v,c,beast;static int c_dead,handed;
+static aw_actor_t *caster_of(uint32_t ref,int *dead){
+    aw_actor_t *r=ref==c.reference?&c:ref==beast.reference?&beast:NULL;
+    if(r==&c && c_dead && dead)*dead=1;
+    return r;
+}
+static void caster_done(aw_actor_t *r){if(r)handed++;}
+static void fresh(void){
+    memset(&v,0,sizeof(v));v.reference=0x10;v.dyn_base[0]=v.dyn_cur[0]=50;v.dyn_base[1]=v.dyn_cur[1]=50;
+    v.dyn_base[2]=v.dyn_cur[2]=50;
+    memset(&c,0,sizeof(c));c.reference=0x20;c.dyn_base[0]=100;c.dyn_cur[0]=90;c.dyn_base[1]=100;c.dyn_cur[1]=120;
+    c.dyn_base[2]=100;c.dyn_cur[2]=40;
+    memset(&beast,0,sizeof(beast));beast.reference=0x30;beast.kind=1;
+    c_dead=0;handed=0;AW_EffectsReset();
+}
+static uint32_t u32_at(const unsigned char *p){return ((uint32_t)p[0]<<24)|((uint32_t)p[1]<<16)|((uint32_t)p[2]<<8)|p[3];}
+int main(void){
+    /* a version 3 block of v0.0.72-dev7 and dev8: the victim's Absorb Strength 10, 30 s left, spell 7, kind 0 */
+    static const unsigned char v3[]={'A','W','E','F',3,1,0,0,0,0x10,85,0,0,7,0x41,0x20,0,0,0x41,0xF0,0,0,0};
+    unsigned char b[512],t[64];int n,i,r[6];unsigned long k[2];
+    aw_effects_caster=caster_of;aw_effects_caster_done=caster_done;
+    /* 1. Absorb Health 4 a second for 5 s: the caster's current up by what the victim loses, never past its maximum */
+    fresh();
+    AW_EffectsLandBy(&v,86,AW_EFFECT_NO_ARG,4,5,7,0x20);
+    AW_EffectsTick(&v,1);printf("health1 %.1f %.1f\n",v.dyn_cur[0],c.dyn_cur[0]);
+    AW_EffectsTick(&v,2);printf("health2 %.1f %.1f\n",v.dyn_cur[0],c.dyn_cur[0]);
+    AW_EffectsTick(&v,3);printf("health3 %.1f %.1f %d %d\n",v.dyn_cur[0],c.dyn_cur[0],AW_EffectsCountOn(0x10),handed);
+    /* 2. Absorb Magicka on a caster past its maximum (kept, not lowered); Absorb Fatigue with no duration (at once) */
+    AW_EffectsLandBy(&v,87,AW_EFFECT_NO_ARG,5,1,7,0x20);AW_EffectsTick(&v,1);
+    AW_EffectsLandBy(&v,88,AW_EFFECT_NO_ARG,15,0,7,0x20);
+    printf("magicka %.1f %.1f fatigue %.1f %.1f\n",v.dyn_cur[1],c.dyn_cur[1],v.dyn_cur[2],c.dyn_cur[2]);
+    /* 3. Absorb Strength 10 for 30 s: the caster's modifier up while it lasts; both undone at its end */
+    AW_EffectsLandBy(&v,85,0,10,30,7,0x20);
+    printf("attr %d %d\n",v.attr_mod[0],c.attr_mod[0]);
+    AW_EffectsTick(&v,31);
+    printf("attr end %d %d %d\n",v.attr_mod[0],c.attr_mod[0],AW_EffectsCountOn(0x10));
+    /* 4. Absorb Skill 5: a creature caster gains nothing; an NPC caster gains from a creature, which loses nothing */
+    AW_EffectsLandBy(&v,89,5,7,10,7,0x30);
+    AW_EffectsLandBy(&beast,89,5,3,10,7,0x20);
+    printf("skill %d %d %d\n",v.skill_mod[5],beast.skill_mod[5],c.skill_mod[5]);
+    AW_EffectsTick(&v,11);AW_EffectsTick(&beast,11);
+    printf("skill end %d %d\n",v.skill_mod[5],c.skill_mod[5]);
+    /* 5. the caster dies: an Absorb acting each second takes nothing more, an Attribute one is undone, both end;
+     * one cast by a caster dead already acts not at all */
+    fresh();
+    AW_EffectsLandBy(&v,86,AW_EFFECT_NO_ARG,4,10,7,0x20);
+    AW_EffectsLandBy(&v,85,0,10,30,7,0x20);
+    AW_EffectsTick(&v,1);
+    c_dead=1;
+    AW_EffectsTick(&v,1);
+    printf("dead %.1f %.1f %d %d %d\n",v.dyn_cur[0],c.dyn_cur[0],v.attr_mod[0],c.attr_mod[0],AW_EffectsCountOn(0x10));
+    AW_EffectsLandBy(&v,85,1,5,30,7,0x20);
+    printf("late %d %d %d\n",v.attr_mod[1],c.attr_mod[1],AW_EffectsCountOn(0x10));
+    AW_EffectsCasterCounts(k);printf("counts %lu %lu\n",k[0],k[1]);
+    /* 6. the victim dies or leaves (AW_EffectsForget): its caster's gain is taken back */
+    c_dead=0;
+    AW_EffectsLandBy(&v,85,0,6,30,7,0x20);
+    n=AW_EffectsForget(0x10);
+    printf("forget %d %d %d\n",n,v.attr_mod[0],c.attr_mod[0]);
+    /* 7. the save: a block with an Absorb's caster is version 4, 21 bytes an effect, the caster after the kind byte;
+     * a worn item's Absorb and one cast on oneself keep none */
+    fresh();
+    AW_EffectsLandBy(&v,85,0,10,30,7,0x20);
+    AW_EffectsLand(&v,79,2,5,30,8);
+    AW_EffectsLandBy(&c,85,3,4,30,9,0x20);
+    AW_EffectsLandBy(&c,85,4,2,AW_EFFECT_CONSTANT,AW_EFFECT_SOURCE_CONSTANT+1,0x10);
+    n=AW_EffectsExport(b,sizeof(b));
+    printf("v4 %d %d %d %d kind %d caster %lx kinds %d %d %d\n",n,b[4],AW_EffectsBlockBytes(b,(unsigned long)n),
+           AW_EffectsBlockBytes(b,(unsigned long)n-1),b[22],(unsigned long)u32_at(b+23),b[43],b[64],b[85]);
+    printf("v4 import %d\n",AW_EffectsImport(b,n));
+    AW_EffectsTick(&v,31);
+    printf("v4 end %d %d %d %d\n",v.attr_mod[0],c.attr_mod[0],v.attr_mod[2],AW_EffectsCountOn(0x10));
+    n=AW_EffectsExport(b,sizeof(b));
+    printf("v2 %d %d\n",n,b[4]);
+    /* 8. a version 3 block: it loads, its Absorb with no caster (nothing of the caster moves at its end), written back
+     * as the version 2 bytes it holds; a version 3 kind byte with the caster's bit is refused */
+    fresh();c.attr_mod[0]=3;v.attr_mod[0]=-10;
+    i=AW_EffectsImport(v3,(int)sizeof(v3));
+    n=AW_EffectsExport(b,sizeof(b));
+    printf("v3 %d %d %d %d same %d\n",i,AW_EffectsBlockBytes(v3,sizeof(v3)),n,b[4],
+           n==22 && !memcmp(b,v3,4) && !memcmp(b+5,v3+5,17));
+    AW_EffectsTick(&v,31);
+    printf("v3 end %d %d %d\n",v.attr_mod[0],c.attr_mod[0],handed);
+    memcpy(t,v3,sizeof(v3));t[22]=4;
+    printf("v3 caster bit %d %d\n",AW_EffectsImport(t,(int)sizeof(v3)),AW_EffectsCount());
+    /* 9. a version 4 block a reader refuses: a caster on what is no Absorb, a caster 0, the victim its own caster, an
+     * unknown kind bit, version 5 */
+    fresh();
+    AW_EffectsLandBy(&v,85,0,10,30,7,0x20);
+    n=AW_EffectsExport(b,sizeof(b));
+    memcpy(t,b,(size_t)n);t[10]=79;r[0]=AW_EffectsImport(t,n);
+    memcpy(t,b,(size_t)n);t[23]=t[24]=t[25]=t[26]=0;r[1]=AW_EffectsImport(t,n);
+    memcpy(t,b,(size_t)n);t[26]=0x10;r[2]=AW_EffectsImport(t,n);
+    memcpy(t,b,(size_t)n);t[22]=12;r[3]=AW_EffectsImport(t,n);
+    memcpy(t,b,(size_t)n);t[4]=5;r[4]=AW_EffectsImport(t,n);
+    r[5]=AW_EffectsBlockBytes(t,(unsigned long)n);
+    printf("refused %d %d %d %d %d %d %d\n",n,r[0],r[1],r[2],r[3],r[4],r[5]);
+    return 0;
+}
+'''
+
+
+class AbsorbCasterTests(unittest.TestCase):
+    """MAGIC-ABSORB-CASTER-GAINS-NOTHING-72: OpenMW 0.53 spelleffects.cpp applyActorMagicEffect 872-930 (the caster's half
+    of an Absorb: adjustDynamicStat for Health, Magicka and Fatigue; fortifyAttribute; fortifySkill for an NPC caster),
+    the removal 1193-1207 (the caster's Attribute or Skill gain taken back), stat.cpp setCurrent (never past the maximum
+    unless it was past it already, then kept), actors.cpp 1847-1849 (a dead actor's spells on others end)."""
+
+    @unittest.skipUnless(NATIVE, 'the harness needs a Linux C compiler (the project containers)')
+    def test_the_caster_gains_what_the_victim_loses(self):
+        src = ROOT / 'engine/aga/src'
+        tmp = Path(tempfile.mkdtemp(prefix='aw-magic-parity-absorb-caster-'))
+        try:
+            (tmp / 'h.c').write_text(ABSORB_CASTER_HARNESS, encoding='utf-8')
+            built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Werror', '-Wshadow', '-fsanitize=undefined,address',
+                                    '-fno-sanitize-recover=all', '-I' + str(src), str(tmp / 'h.c'),
+                                    str(src / 'aw_effects.c'), '-o', str(tmp / 'h')], capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+            out = subprocess.run([str(tmp / 'h')], capture_output=True, text=True, check=True).stdout.splitlines()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        # Absorb Health 4/s: 50 -> 46 -> 38 -> 30 on the victim; the caster 90 -> 94 -> 100 (102 held at its maximum)
+        # and at its maximum it stays; each step handed back to the host (3)
+        self.assertEqual(out[0:3], ['health1 46.0 94.0', 'health2 38.0 100.0', 'health3 30.0 100.0 0 3'])
+        # a caster at 120 magicka of 100 keeps 120; Absorb Fatigue 15 at once: 50 -> 35, the caster 40 -> 55
+        self.assertEqual(out[3], 'magicka 45.0 120.0 fatigue 35.0 55.0')
+        # Absorb Strength: the victim's -10, the caster's +10 while it lasts; both back to 0 at its end
+        self.assertEqual(out[4:6], ['attr -10 10', 'attr end 0 0 0'])
+        # Absorb Skill: a creature caster gains nothing (the NPC victim loses 7); an NPC caster gains 3 from a creature
+        self.assertEqual(out[6:8], ['skill -7 0 3', 'skill end 0 0'])
+        # the caster dies after one second: the victim keeps 46 (no more taken), the Strength Absorb undone on both,
+        # both ended; a new Absorb by the dead caster acts not at all
+        self.assertEqual(out[8:10], ['dead 46.0 94.0 0 0 0', 'late 0 0 0'])
+        # gains: 3 health, 1 magicka, 1 fatigue, 1 Strength, 1 skill, 1 health and 1 Strength before the death = 9;
+        # ended by the death: the two, and the late one = 3
+        self.assertEqual(out[10], 'counts 9 3')
+        # the victim gone: the caster's +6 taken back (the victim's own record is left as it was)
+        self.assertEqual(out[11], 'forget 1 -6 0')
+        # version 4: 6 + 4 x 21 bytes; the linked entry's kind byte 4 and caster 0x20; the others' kind 0 (the Fortify,
+        # the self cast, the worn item's constant Absorb)
+        self.assertEqual(out[12], 'v4 90 4 90 -1 kind 4 caster 20 kinds 0 0 0')
+        # loaded back, the caster kept: the Strength Absorb's end takes the caster's +10 back
+        self.assertEqual(out[13:15], ['v4 import 1', 'v4 end 0 0 0 0'])
+        # no linked entry left: the version 2 bytes it always was (the self cast and the worn item's: 6 + 2 x 16)
+        self.assertEqual(out[15], 'v2 38 2')
+        # a dev7 or dev8 save's version 3 block loads; its Absorb has no caster: the victim's -10 undone at its end,
+        # the caster's 3 untouched, nothing handed to the host; the bytes it holds come back as version 2
+        self.assertEqual(out[16:18], ['v3 1 23 22 2 same 1', 'v3 end 0 3 0'])
+        self.assertEqual(out[18], 'v3 caster bit 0 0')
+        # refused: a caster on Fortify Attribute, a caster 0, the victim its own caster, the kind bit 8, version 5
+        self.assertEqual(out[19], 'refused 27 0 0 0 0 0 -1')
+
+    def test_every_cast_names_its_caster(self):
+        src = ROOT / 'engine/aga/src'
+        cast = (src / 'aw_cast.c').read_text(encoding='utf-8')
+        host = (src / 'aw_mwhost.c').read_text(encoding='utf-8')
+        # the player's Touch and bolt, an actor's or an object's bolt, a script's Cast, an actor's release, the player's
+        # used or striking item, an actor's striking weapon
+        self.assertIn('AW_MwscriptLandFrom(sv_player,t,e,m,n,AW_RANGE_TOUCH,source,cost)', c_body(cast, 'static void touch_effects('))
+        self.assertIn('AW_MwscriptLandFrom(by,t==sv_player?NULL:t,b->e,m,b->n,AW_RANGE_TARGET,source,b->cost)',
+                      c_body(cast, 'static void bolt_land('))
+        self.assertIn('AW_MwscriptLandFrom(caster,on,pick,pm,k,range,row,-1)', c_body(cast, 'int AW_CastOn('))
+        self.assertIn('AW_MwscriptLandFrom(caster,t==sv_player?NULL:t,e,m,n,AW_RANGE_TOUCH,row,-1)',
+                      c_body(cast, 'int AW_CastActorRelease('))
+        item = c_body(cast, 'static int item_cast(')
+        self.assertIn('AW_MwscriptLandFrom(sv_player,target,mg->e,mg->m,mg->n,AW_RANGE_TOUCH,AW_EFFECT_SOURCE_ITEM,use_cost)', item)
+        self.assertIn('AW_MwscriptLandFrom(sv_player,target,mg->e,mg->m,mg->n,AW_RANGE_TARGET,AW_EFFECT_SOURCE_ITEM,use_cost)', item)
+        strike = c_body(cast, 'static void strike_enchant(')
+        for rng in ('AW_RANGE_TOUCH', 'AW_RANGE_TARGET'):
+            self.assertIn('AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,%s,AW_EFFECT_SOURCE_ITEM,cost)' % rng, strike)
+        # the landing passes it on; only an actor is a caster (an object has no stats); the host's records and hand-back
+        land = c_body(host, 'int AW_MwscriptLandFrom(')
+        self.assertIn('uint32_t by=caster_ref_of(caster);', land)
+        self.assertIn('AW_EffectsLandBy(a,e[i].effect,arg,mag,AW_CastDuration(&e[i],&m[i]),source,by)', land)
+        self.assertIn('return AW_MwscriptLandFrom(NULL,target,e,m,n,range,source,cost);', c_body(host, 'int AW_MwscriptLandCost('))
+        self.assertIn('if(!(a=record_of_edict(caster)) || !a->reference)return AW_EFFECT_NO_CASTER;',
+                      c_body(host, 'static uint32_t caster_ref_of('))
+        self.assertIn('aw_effects_caster=absorb_caster;aw_effects_caster_done=absorb_caster_done;', host)
+        who = c_body(host, 'static aw_actor_t *absorb_caster(')
+        self.assertIn('return player_record();', who)
+        self.assertIn('from_fighter(a,f)', who)
+        back = c_body(host, 'static void absorb_caster_done(')
+        self.assertIn('player_store(a)', back)
+        self.assertIn('to_fighter(a,f)', back)
+
+
+# MAGIC-BOUND-ITEMS-NOT-GIVEN-72: the Bound effects' rule (aw_bound.c) on the real inventory rules (aw_inventory.c with
+# AW_INVENTORY_RULES_ONLY, aw_state.c); the host here stands for the engine's (aw_cast.c bound_host): the effects
+# active, the item records, a beast race's refusal, the game settings, the refusal that ends an effect
+BOUND_HARNESS = r'''
+#include <stdio.h>
+#include <string.h>
+#include "aw_bound.h"
+static aw_state_t st;
+static int on[140],beast,refuse_left,refused[140],changes[2],drawn,texts;
+static const char *dagger_text;
+static aw_inventory_item_t rows[8];static int nrows;
+static void row(const char *id,int category,int slot){
+    aw_inventory_item_t *r=&rows[nrows++];
+    memset(r,0,sizeof(*r));strcpy(r->id,id);r->category=category;r->slots=1U<<slot;r->health=100;
+    r->flags=AW_INV_EQUIP|AW_INV_EQUIP_SUPPORTED|AW_INV_DROP;
+}
+static int host_active(int effect){return effect>=0 && effect<140?on[effect]:0;}   /* its active entries */
+static int host_read(const char *id,aw_inventory_item_t *out){
+    int i;
+    for(i=0;i<nrows;i++)if(!AW_InventoryCompare(rows[i].id,id)){*out=rows[i];return 1;}
+    return 0;
+}
+static int host_can_equip(const aw_inventory_item_t *it){
+    if(beast && (it->slots&((1U<<AW_SLOT_HELMET)|(1U<<AW_SLOT_BOOTS))))return 0;   /* a beast race */
+    if(refuse_left && (it->slots&(1U<<AW_SLOT_LGAUNTLET)))return 0;
+    return 1;
+}
+static int host_text(const char *key,char *out,int size){
+    texts++;
+    if(dagger_text && !strcmp(key,"sMagicBoundDaggerID") && (int)strlen(dagger_text)<size){strcpy(out,dagger_text);return 1;}
+    return 0;
+}
+static void host_changing(int after){changes[after?1:0]++;}
+static void host_refused(int effect){if(effect>=0 && effect<140){refused[effect]++;on[effect]=0;}}
+static void host_drawn(void){drawn++;}
+/* no saved facts here (tests/aga_bound_save_test.c keeps them through a save and a load) */
+static const aw_bound_host_t host={host_active,host_read,host_can_equip,host_text,host_changing,host_refused,host_drawn,
+                                   NULL,NULL};
+static const char *worn(int slot){return st.inventory.equipped[slot];}
+static long has(const char *id){return (long)AW_StateGet(&st,AW_ITEM,id);}
+int main(void){
+    int i,n;unsigned long c[4];
+    row("Bound_Dagger",AW_INV_WEAPON,AW_SLOT_RIGHT);
+    row("iron dagger",AW_INV_WEAPON,AW_SLOT_RIGHT);
+    row("Bound_Helm",AW_INV_ARMOUR,AW_SLOT_HELMET);
+    row("Bound_Gauntlet_Right",AW_INV_ARMOUR,AW_SLOT_RGAUNTLET);
+    row("Bound_Gauntlet_Left",AW_INV_ARMOUR,AW_SLOT_LGAUNTLET);
+    row("My_Dagger",AW_INV_WEAPON,AW_SLOT_RIGHT);
+    /* 1. the items' effects (Extra Spell, 126, gives none) and Morrowind.esm's ids */
+    printf("table");for(i=0;i<=AW_BOUND_ITEMS;i++)printf(" %d",AW_BoundEffect(i));printf("\n");
+    printf("ids");for(i=0;i<AW_BOUND_ITEMS;i++)printf(" %s=%s",AW_BoundSetting(i),AW_BoundDefault(i));printf("\n");
+    /* 2. the iron dagger worn; Bound Dagger starts: its dagger added, worn and drawn, the iron one remembered */
+    AW_ItemAdd(&st,"iron dagger",1);AW_InventoryEquip(&st,&rows[1]);
+    on[120]=1;n=AW_BoundStep(&st,&host,1);
+    printf("give %d %ld %s %d %d %d\n",n,has("Bound_Dagger"),worn(AW_SLOT_RIGHT),drawn,changes[0],changes[1]);
+    n=AW_BoundStep(&st,&host,0);n+=AW_BoundStep(&st,&host,0);
+    printf("held %d %ld\n",n,has("Bound_Dagger"));
+    /* 3. a bound item, whatever its case, is never dropped; another item is */
+    printf("bound %d %d %d %d\n",AW_BoundItem(&host,"bound_dagger"),AW_BoundItem(&host,"BOUND_GAUNTLET_LEFT"),
+           AW_BoundItem(&host,"iron dagger"),AW_BoundItem(&host,""));
+    /* 4. its end: the dagger gone, the iron one worn again */
+    on[120]=0;n=AW_BoundStep(&st,&host,0);
+    printf("end %d %ld %s %ld\n",n,has("Bound_Dagger"),worn(AW_SLOT_RIGHT),has("iron dagger"));
+    /* 5. taken off while it lasts: at its end it goes and nothing is put on */
+    on[120]=1;AW_BoundStep(&st,&host,0);AW_InventoryUnequip(&st,"Bound_Dagger");
+    on[120]=0;n=AW_BoundStep(&st,&host,0);
+    printf("off %d %ld [%s]\n",n,has("Bound_Dagger"),worn(AW_SLOT_RIGHT));
+    /* 6. no longer carried at its end (given away): nothing to take, nothing put on */
+    AW_InventoryEquip(&st,&rows[1]);
+    on[120]=1;AW_BoundStep(&st,&host,0);AW_InventoryUnequip(&st,"Bound_Dagger");AW_ItemAdd(&st,"Bound_Dagger",-1);
+    on[120]=0;n=AW_BoundStep(&st,&host,0);
+    printf("gone %d %ld [%s]\n",n,has("Bound_Dagger"),worn(AW_SLOT_RIGHT));
+    /* 7. a beast race's Bound Helm cannot be worn: none kept, the effect ended once */
+    beast=1;on[128]=1;n=AW_BoundStep(&st,&host,0);
+    printf("helm %d %ld [%s] %d %d\n",n,has("Bound_Helm"),worn(AW_SLOT_HELMET),refused[128],on[128]);
+    n=AW_BoundStep(&st,&host,0);printf("helm after %d %d\n",n,refused[128]);
+    beast=0;
+    /* 8. Bound Gloves: both gauntlets worn, both gone at its end */
+    on[131]=1;n=AW_BoundStep(&st,&host,0);
+    printf("gloves %d %s %s\n",n,worn(AW_SLOT_RGAUNTLET),worn(AW_SLOT_LGAUNTLET));
+    on[131]=0;n=AW_BoundStep(&st,&host,0);
+    printf("gloves end %d %ld %ld\n",n,has("Bound_Gauntlet_Right"),has("Bound_Gauntlet_Left"));
+    /* 9. the left gauntlet refused: the right one, given first, goes again and the effect ends once */
+    refuse_left=1;on[131]=1;n=AW_BoundStep(&st,&host,0);
+    printf("gloves refused %d %ld %ld [%s] %d\n",n,has("Bound_Gauntlet_Right"),has("Bound_Gauntlet_Left"),
+           worn(AW_SLOT_RGAUNTLET),refused[131]);
+    n=AW_BoundStep(&st,&host,0);printf("gloves after %d\n",n);
+    refuse_left=0;
+    /* 10. a load: Bound Dagger active and its dagger carried: nothing given, nothing remembered; at its end the dagger
+     * goes and the iron dagger, worn, stays */
+    AW_InventoryEquip(&st,&rows[1]);AW_ItemAdd(&st,"Bound_Dagger",1);
+    on[120]=1;n=AW_BoundStep(&st,&host,1);
+    printf("load %d %ld %s\n",n,has("Bound_Dagger"),worn(AW_SLOT_RIGHT));
+    on[120]=0;n=AW_BoundStep(&st,&host,0);
+    printf("load end %d %ld %s\n",n,has("Bound_Dagger"),worn(AW_SLOT_RIGHT));
+    /* 11. a save from before this rule: Bound Dagger active, no dagger: given at the load */
+    on[120]=1;n=AW_BoundStep(&st,&host,1);
+    printf("old save %d %ld %s\n",n,has("Bound_Dagger"),worn(AW_SLOT_RIGHT));
+    on[120]=0;n=AW_BoundStep(&st,&host,0);
+    printf("old save end %d %ld %s\n",n,has("Bound_Dagger"),worn(AW_SLOT_RIGHT));
+    AW_BoundCounts(c);printf("counts %lu %lu %lu %lu drawn %d\n",c[0],c[1],c[2],c[3],drawn);
+    /* 12. the game data's id, read once: another dagger when its setting names one */
+    AW_BoundReset();dagger_text="My_Dagger";texts=0;
+    on[120]=1;n=AW_BoundStep(&st,&host,1);n+=AW_BoundStep(&st,&host,0);
+    printf("setting %d %ld %s %d %d %d\n",n,has("My_Dagger"),worn(AW_SLOT_RIGHT),texts,AW_BoundItem(&host,"my_dagger"),
+           AW_BoundItem(&host,"Bound_Dagger"));
+    on[120]=0;n=AW_BoundStep(&st,&host,0);
+    printf("setting end %d %ld %s\n",n,has("My_Dagger"),worn(AW_SLOT_RIGHT));
+    /* 13. two active entries of Bound Dagger (two spells, or one naming it twice): two daggers, one for each entry; the
+     * first entry's end takes one and the other stays worn; the last end takes it and the iron dagger is worn again */
+    on[120]=2;n=AW_BoundStep(&st,&host,0);
+    printf("two %d %ld %s\n",n,has("My_Dagger"),worn(AW_SLOT_RIGHT));
+    on[120]=1;n=AW_BoundStep(&st,&host,0);
+    printf("two one ended %d %ld %s\n",n,has("My_Dagger"),worn(AW_SLOT_RIGHT));
+    on[120]=0;n=AW_BoundStep(&st,&host,0);
+    printf("two both ended %d %ld %s\n",n,has("My_Dagger"),worn(AW_SLOT_RIGHT));
+    /* 14. two Bound Gloves entries: two pairs, both gauntlets of each */
+    on[131]=2;n=AW_BoundStep(&st,&host,0);
+    printf("two gloves %d %ld %ld\n",n,has("Bound_Gauntlet_Right"),has("Bound_Gauntlet_Left"));
+    on[131]=0;n=AW_BoundStep(&st,&host,0);
+    printf("two gloves end %d %ld %ld\n",n,has("Bound_Gauntlet_Right"),has("Bound_Gauntlet_Left"));
+    /* 15. any other actor (aw_mwhost.c bound_actors_tick): one item for each active entry while it lives and holds items;
+     * none for a dead one (its death clears the effects), none for a creature without an inventory store */
+    printf("actor %d %d %d %d %d %d %d\n",AW_BoundActorWant(1,1,1),AW_BoundActorWant(2,1,1),AW_BoundActorWant(0,1,1),
+           AW_BoundActorWant(2,0,1),AW_BoundActorWant(2,1,0),AW_BoundActorWant(-1,1,1),AW_BoundActorWant(9999,1,1));
+    AW_ItemsFree(&st);
+    return 0;
+}
+'''
+
+
+class BoundItemTests(unittest.TestCase):
+    """MAGIC-BOUND-ITEMS-NOT-GIVEN-72: OpenMW 0.53 spelleffects.cpp addBoundItem 184-217 and removeBoundItem 219-276 (the
+    item added and equipped in its first slot, the slot's earlier item remembered for the player and equipped again at
+    the end when the bound one was still worn, a right-hand weapon drawn, an item that cannot be equipped ending the
+    effect: its time set to 0, 664-696), Bound Gloves' two gauntlets (664-678, 1100-1112), mechanicsmanagerimp.cpp
+    isBoundItem 854-884 (every sMagicBound* setting's id, any case) and mwgui/draganddrop.cpp 107-113 (no drop)."""
+
+    @unittest.skipUnless(NATIVE, 'the harness needs a Linux C compiler (the project containers)')
+    def test_the_bound_effects_give_and_take_their_items(self):
+        sys.path.insert(0, str(ROOT / 'tests'))
+        import test_aga_native_source as native
+        src = ROOT / 'engine/aga/src'
+        tmp = Path(tempfile.mkdtemp(prefix='aw-magic-parity-bound-'))
+        try:
+            native.tree_project_version().generate_native(ROOT / 'VERSION', tmp)
+            (tmp / 'h.c').write_text(BOUND_HARNESS, encoding='utf-8')
+            built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Wextra', '-Werror', '-Wno-unused-function',
+                                    '-Wno-unused-parameter', '-fsanitize=undefined,address', '-fno-sanitize-recover=all',
+                                    '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
+                                    '-DAW_INVENTORY_RULES_ONLY', '-I' + str(tmp), '-I' + str(src), str(tmp / 'h.c'),
+                                    *[str(src / n) for n in ('aw_bound.c', 'aw_inventory.c', 'aw_state.c', 'aw_format.c',
+                                                             'aw_fopenbuf.c', 'aw_activate_rules.c')],
+                                    str(ROOT / 'tests/aga_hook_stubs.c'), '-lm', '-o', str(tmp / 'h')],
+                                   capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+            out = subprocess.run([str(tmp / 'h')], capture_output=True, text=True, check=True).stdout.splitlines()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        # the eleven effects, Bound Gloves twice (its two gauntlets); past the last item none
+        self.assertEqual(out[0], 'table 120 121 122 123 124 125 127 128 129 130 131 131 -1')
+        self.assertEqual(out[1], 'ids sMagicBoundDaggerID=Bound_Dagger sMagicBoundLongswordID=Bound_Longsword '
+                                 'sMagicBoundMaceID=Bound_Mace sMagicBoundBattleAxeID=Bound_Battle_Axe '
+                                 'sMagicBoundSpearID=Bound_Spear sMagicBoundLongbowID=Bound_Longbow '
+                                 'sMagicBoundCuirassID=Bound_Cuirass sMagicBoundHelmID=Bound_Helm '
+                                 'sMagicBoundBootsID=Bound_Boots sMagicBoundShieldID=Bound_Shield '
+                                 'sMagicBoundRightGauntletID=Bound_Gauntlet_Right '
+                                 'sMagicBoundLeftGauntletID=Bound_Gauntlet_Left')
+        # given once: carried, worn in the right hand, drawn, the worn items changed once (store, then changed)
+        self.assertEqual(out[2:4], ['give 1 1 Bound_Dagger 1 1 1', 'held 0 1'])
+        self.assertEqual(out[4], 'bound 1 1 0 0')
+        # the end: the iron dagger worn again
+        self.assertEqual(out[5], 'end 1 0 iron dagger 1')
+        # taken off before the end: it goes, the hand stays empty; given away before the end: nothing to take
+        self.assertEqual(out[6:8], ['off 1 0 []', 'gone 0 0 []'])
+        # a beast race's helm: refused, nothing kept, the effect ended once and not tried again
+        self.assertEqual(out[8:10], ['helm 0 0 [] 1 0', 'helm after 0 1'])
+        self.assertEqual(out[10:12], ['gloves 2 Bound_Gauntlet_Right Bound_Gauntlet_Left', 'gloves end 2 0 0'])
+        # the right gauntlet given, then taken back with the left one's refusal (2 items moved); the effect ended once
+        self.assertEqual(out[12:14], ['gloves refused 2 0 0 [] 1', 'gloves after 0'])
+        # a load keeps what it carries and remembers nothing; an old save's active effect gets its item
+        self.assertEqual(out[14:16], ['load 0 1 iron dagger', 'load end 1 0 iron dagger'])
+        self.assertEqual(out[16:18], ['old save 1 1 Bound_Dagger', 'old save end 1 0 iron dagger'])
+        # given 7 (4 daggers, 3 gauntlets), taken 7, refused 2 (the helm, the left gauntlet), the iron dagger worn again
+        # twice; the dagger drawn each of the 4 times it was given, the gauntlets never
+        self.assertEqual(out[18], 'counts 7 7 2 2 drawn 4')
+        # the game data's own id read once (12 settings), the Morrowind.esm id then no bound item
+        self.assertEqual(out[19:21], ['setting 1 1 My_Dagger 12 1 0', 'setting end 1 0 iron dagger'])
+        # one item for each active entry (OpenMW addBoundItem / removeBoundItem run at each entry's start and end):
+        # before, two entries gave one item, as a flag would
+        self.assertEqual(out[21:24], ['two 2 2 My_Dagger', 'two one ended 1 1 My_Dagger', 'two both ended 1 0 iron dagger'])
+        self.assertEqual(out[24:26], ['two gloves 4 2 2', 'two gloves end 4 0 0'])
+        # any other actor: one per entry, none dead, none without an inventory store (before v0.0.72, the player only)
+        self.assertEqual(out[26], 'actor 1 2 0 0 0 0 255')
+
+    def test_any_actor_that_casts_gets_its_bound_items(self):
+        # MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72; OpenMW 0.53 spelleffects.cpp addBoundItem / removeBoundItem at each
+        # entry's start and end for every actor with an inventory store, 184-276 and 664-696; activespells.cpp 669-673,
+        # a death clears the active spells and so the items): every live record of the pool but the player's, each frame
+        # after the effects' ends, carries one item per active entry while it lives and holds items; the ids by the
+        # player's own host (the game settings, read once), the rows by the build's id index; the change list marks the
+        # record changed so its fights weigh the weapon. Before, only the player's state was looked at.
+        src = ROOT / 'engine/aga/src'
+        host = (src / 'aw_mwhost.c').read_text(encoding='utf-8')
+        tick = c_body(host, 'void AW_MwscriptTick(')
+        self.assertLess(tick.index('npc_effects_tick(dt);'), tick.index('bound_actors_tick();'))
+        body = c_body(host, 'static void bound_actors_tick(')
+        for part in ('int s,i,slots,holders=0,changed=0,fresh=AW_EffectsGeneration()!=bound_actor_generation;',
+                     'if(!a || !a->reference || a->reference==AW_ACTOR_PLAYER_REF)continue;',
+                     'if(!any && !AW_EffectsCountOn(a->reference))continue;',
+                     'alive=!(a->flags&AWL_DEAD) && !AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0]);',
+                     'int row,have,want,n,entries=AW_EffectsEntries(a->reference,AW_BoundEffect(i));',
+                     'if(holds<0)holds=a->base!=AW_ACTOR_NONE && AW_ActorBase(a->base,&b) && b.holds;',
+                     'want=AW_BoundActorWant(entries,alive,holds);',
+                     'if(want>have && AW_ActorAddItem(a,row,want-have))',
+                     'else if(want<have && (n=AW_ActorRemoveItem(a,row,have-want))>0)',
+                     'if(changed)AW_MwvmStateChanged();',
+                     'weapon_moved|=bound_weapon[i];',
+                     'edict_t *e=edict_of(entity_of_reference(a->reference));',
+                     'if(e && !e->free)bound_actor_weighs+=(unsigned long)AW_CombatWeighAgain(e);'):
+            self.assertIn(part, body)
+        # the ids by the player's host, the rows by the build's id index (bound_row: once in the run, below)
+        row = c_body(host, 'static int bound_row(')
+        for part in ('const char *id=AW_CastBoundId(i);aw_item_t it;',
+                     'bound_rows[i]=id?console_item_row(id):-1;',
+                     'bound_weapon[i]=bound_rows[i]>=0 && AW_ActorItem(bound_rows[i],&it) && it.kind==AWK_WEAPON;'):
+            self.assertIn(part, row)
+        # a bound weapon given or taken: the actor's fight weighs what it carries again at its next think (OpenMW: the
+        # bound item equipped at the start; autoEquip at the end for a living actor that is not a werewolf)
+        combat = (src / 'aw_combat.c').read_text(encoding='utf-8')
+        self.assertIn('s->weigh_again=1;return 1;', c_body(combat, 'int AW_CombatWeighAgain('))
+        self.assertIn('if(!s || s->f.dead)return 0;', c_body(combat, 'int AW_CombatWeighAgain('))
+        self.assertIn('if(s->weigh_again){s->weigh_again=0;if(!s->were && (s->target_num || !you.dead))rerate(s,p);}',
+                      combat)
+        self.assertNotIn('AW_CombatWeighAgain', (src / 'aw_combat.h').read_text(encoding='utf-8'))
+        # what it carries is counted from its record's changes only (no actor's own list names a bound item)
+        self.assertIn('for(k=0;k<a->nitems;k++)if(a->items[k].item==row)n+=a->items[k].change;',
+                      c_body(host, 'static int bound_carried('))
+        self.assertIn('aw_cast_bound_report=bound_actors_report;', host)
+        cast = (src / 'aw_cast.c').read_text(encoding='utf-8')
+        self.assertIn('const char *AW_CastBoundId(int i){return AW_BoundId(bound_host_of(),i);}', cast)
+        self.assertIn('if(aw_cast_bound_report)aw_cast_bound_report();', cast)
+        # an NPC holds items; a creature only with the weapon and shield flag (bit 7 of its row's type byte)
+        base = c_body((src / 'aw_actorstate.c').read_text(encoding='utf-8'), 'int AW_ActorBase(')
+        self.assertIn('o->type=r[81]&127;', base)
+        self.assertIn('o->holds=(unsigned char)(o->kind==0 || (r[81]&128));', base)
+        self.assertIn('return alive && holds && entries>0?(entries>255?255:entries):0;',
+                      (src / 'aw_bound.c').read_text(encoding='utf-8'))
+
+    def test_the_bound_rows_are_looked_up_once_and_only_for_an_effect(self):
+        # BOUND-ACTORS-LOOKUP-STALL-72 (v0.0.72; the regression came with 775f6f76d, the step above): the other actors'
+        # pass looked all twelve bound items up in the build's id index (console_item_row: about 13 short disk reads
+        # each, then AW_ActorItem) at every change of the effects, any actor's effect starting or ending, a New Game, a
+        # load: 12 to 30 s frames on the gate's emulator after the Hors preset's arrival (gates 17106 and 17107; the boot
+        # smoke's autosave check failed in 17107), with no other actor under a Bound effect at all. Now an item's row is
+        # looked up the first time an actor has an active entry of its effect, and kept for the run (the ids come from
+        # the game settings and the rows from the build: neither changes in play).
+        host = (ROOT / 'engine/aga/src/aw_mwhost.c').read_text(encoding='utf-8')
+        tick = c_body(host, 'static void bound_actors_tick(')
+        # the pass itself never searches the index, at a change of the effects or otherwise
+        for word in ('console_item_row', 'AW_CastBoundId', 'AW_ActorItem(', 'if(fresh){'):
+            self.assertNotIn(word, tick)
+        self.assertNotIn('bound_rows_known', host)
+        # a row is wanted only for an effect the actor has, or an item given in this run (one it may carry)
+        skip = 'if(!entries && !bound_known[i])continue;'
+        look = 'if((row=bound_row(i))<0)continue;'
+        self.assertIn(skip, tick)
+        self.assertIn(look, tick)
+        self.assertLess(tick.index(skip), tick.index(look))
+        # what a record carries is counted only for the rows looked up
+        self.assertIn('any=bound_known[i] && bound_rows[i]>=0 && bound_carried(a,bound_rows[i])>0;', tick)
+        # once: the lookup is behind its own flag, set before the search (an id the build lacks is not searched again)
+        row = c_body(host, 'static int bound_row(')
+        self.assertTrue(row.split('{', 1)[1].lstrip().startswith('if(!bound_known[i]){'), row)
+        self.assertLess(row.index('bound_known[i]=1;'), row.index('console_item_row(id)'))
+        self.assertEqual(host.count('bound_row(i)'), 1)
+
+    def test_the_engine_gives_them_each_frame_and_refuses_their_drop(self):
+        src = ROOT / 'engine/aga/src'
+        cast = (src / 'aw_cast.c').read_text(encoding='utf-8')
+        inv = (src / 'aw_inventory.c').read_text(encoding='utf-8')
+        # once a frame beside the worn items' constant effects; a New Game or a load starts it again
+        self.assertIn('if(cast_on){worn_frame();bound_frame();}', c_body(cast, 'void AW_CastFrame('))
+        frame = c_body(cast, 'static void bound_frame(')
+        self.assertIn('int fresh=!bound_started || AW_EffectsGeneration()!=bound_generation;', frame)
+        # the host: the active effects, the catalogue, the window's equip refusals, the game settings, the combat's
+        # equipment store, the effect ended, the weapon drawn, the saved game's facts; filled in code at its first use
+        # (no table of these addresses is data of aw_cast.c: tests/test_trap_cast_native.py links it without them)
+        made = c_body(cast, 'static const aw_bound_host_t *bound_host_of(')
+        for part in ('bound_host.read=AW_InventoryRead;', 'bound_host.can_equip=AW_InventoryCanEquip;',
+                     'bound_host.text=bound_text;', 'bound_host.changing=bound_changing;',
+                     'bound_host.refused=bound_refused;', 'bound_host.drawn=bound_drawn;',
+                     'bound_host.fact_get=bound_fact_get;', 'bound_host.fact_set=bound_fact_set;',
+                     'bound_host.active=bound_active;'):
+            self.assertIn(part, made)
+        self.assertNotIn('static const aw_bound_host_t bound_host=', cast)
+        self.assertIn('AW_BoundStep(&aw_state,bound_host_of(),fresh)', frame)
+        self.assertIn('return aw_state_fact_get?aw_state_fact_get(id,out):0;', c_body(cast, 'static int bound_fact_get('))
+        self.assertIn('return aw_state_fact_set?aw_state_fact_set(id,value):0;', c_body(cast, 'static int bound_fact_set('))
+        self.assertIn('AW_EffectsEnd(NULL,AW_ACTOR_PLAYER_REF,effect)', c_body(cast, 'static void bound_refused('))
+        self.assertIn('ready=0;if(goal)goal->_float=1;', c_body(cast, 'static void bound_drawn('))
+        # the drop refused with the original's line
+        self.assertIn('aw_inventory_bound_refusal=bound_drop;', c_body(cast, 'void AW_CastFrame('))
+        drop = c_body(cast, 'static const char *bound_drop(')
+        self.assertIn('AW_LevelupGameText("sBarterDialog12",bound_line,sizeof(bound_line))', drop)
+        self.assertIn('"You cannot drop summoned items!"', drop)
+        self.assertIn('if(item && aw_inventory_bound_refusal && (bound=aw_inventory_bound_refusal(item->id))!=NULL)'
+                      '{drop_reason=bound;return 0;}', c_body(inv, 'int AW_InventoryDropHere('))
+        # built into the engine and shipped
+        self.assertIn(' aw_bound.c ', (ROOT / 'engine/aga/Makefile').read_text(encoding='utf-8'))
+        files = (ROOT / 'tools/release-files.json').read_text(encoding='utf-8')
+        self.assertIn('"engine/aga/src/aw_bound.c"', files)
+        self.assertIn('"engine/aga/src/aw_bound.h"', files)
+        self.assertIn('"tests/aga_bound_save_test.c"', files)
+
+    @unittest.skipUnless(NATIVE, 'the fixture needs a Linux C compiler (the project containers)')
+    def test_the_save_keeps_the_bound_state(self):
+        # OpenMW 0.53 mwworld/player.cpp setPreviousItem 429-441 (written 308, read 406): the remembered item is part of
+        # the saved game. Here: the real rule, inventory rules, change list and save codec (tests/aga_bound_save_test.c);
+        # a game saved, the rule's memory forgotten, the save loaded, the effect ended
+        sys.path.insert(0, str(ROOT / 'tests'))
+        from test_aga_native_source import NativeSourceTests
+        src = ROOT / 'engine/aga/src'
+        with tempfile.TemporaryDirectory(prefix='aw-magic-parity-bound-save-') as tmp:
+            out = Path(tmp) / 'out.txt'
+            NativeSourceTests.compile_run(self, 'aga_bound_save_test.c',
+                                          [src / n for n in ('aw_bound.c', 'aw_ledger.c', 'aw_ledger_drops.c',
+                                                             'aw_save_codec.c', 'aw_story.c', 'aw_state.c',
+                                                             'aw_inventory.c')],
+                                          defines=['AW_INVENTORY_RULES_ONLY'],
+                                          cflags=['-Wall', '-Wextra', '-Werror', '-Wno-unused-function',
+                                                  '-Wno-unused-parameter', '-fsanitize=undefined,address',
+                                                  '-fno-sanitize-recover=all'],
+                                          arguments=[str(out)])
+            lines = out.read_text(encoding='ascii').splitlines()
+        self.assertEqual(lines, [
+            # A: saved while it lasts, the bound dagger carried and worn, the iron dagger's id hash kept; loaded as it
+            # was (nothing given again); at its end the iron dagger is worn again and the fact goes
+            'A save 1 1 Bound_Dagger item', 'A load 0 1 Bound_Dagger item same', 'A end 1 0 iron dagger 1 none',
+            # B: saved after its end, before its dagger went: the dagger goes at the load, the iron dagger worn
+            'B save 1 1 Bound_Dagger item', 'B load 1 0 iron dagger none same', 'B end 0 0 iron dagger 1 none',
+            # C: the hand was empty: at its end the dagger goes and the hand stays empty
+            'C save 1 1 Bound_Dagger empty', 'C load 0 1 Bound_Dagger empty same', 'C end 1 0 - 0 none',
+            # D: the iron dagger given away while it lasts: nothing is worn at its end
+            'D save 1 1 Bound_Dagger item', 'D load 0 1 Bound_Dagger item same', 'D end 1 0 - 0 none',
+            # the controls, nothing kept (the rule of bcb683917): A's iron dagger is not worn again, B's dagger stays
+            'A0 save 1 1 Bound_Dagger none', 'A0 load 0 1 Bound_Dagger none same', 'A0 end 1 0 - 1 none',
+            'B0 save 1 1 Bound_Dagger none', 'B0 load 0 1 Bound_Dagger none same', 'B0 end 0 1 Bound_Dagger 1 none',
+            'done'])
+
+    def test_a_bound_item_is_put_nowhere_given_to_no_one_and_never_sold(self):
+        # OpenMW 0.53: mwgui/itemtransfer.hpp 33-36 (a container), companionwindow.cpp 85-88 (a companion),
+        # draganddrop.cpp 107-113 (any other place), each with sBarterDialog12; tradeitemmodel.cpp 193-195 (never
+        # offered for sale). The put's refusal itself runs in tests/aga_container_strip_test.c
+        src = ROOT / 'engine/aga/src'
+        inv = (src / 'aw_inventory.c').read_text(encoding='utf-8')
+        self.assertIn('const char *AW_InventoryBoundLine(const char *id){return id && aw_inventory_bound_refusal?'
+                      'aw_inventory_bound_refusal(id):NULL;}', inv)
+        put = c_body(inv, 'int AW_ContainerPut(')
+        self.assertIn('if(AW_InventoryBoundLine(item.id)){if(why)*why="bound";return 0;}', put)
+        self.assertLess(put.index('AW_InventoryBoundLine'), put.index('AW_ContainerChange'))
+        # the strip's put: into a container, a companion's share or a body, the original's line shown, nothing moved
+        act = c_body((src / 'aw_cstrip.c').read_text(encoding='utf-8'), 'static void strip_act(')
+        self.assertIn('}else if((bound=AW_InventoryBoundLine(e->id))!=NULL){', act)
+        self.assertIn('AW_UISubtitle(strip->title,bound,3);', act)
+        self.assertLess(act.index('AW_InventoryBoundLine(e->id)'), act.index('share_move(e->id,how?e->count:1,1,&why)'))
+        # the merchant's page of the player's wares leaves it out; the merchant's own stock is not asked
+        sell = c_body((src / 'aw_dialwin.c').read_text(encoding='utf-8'), 'static void barter_open(')
+        self.assertIn('if(page!=4 && AW_InventoryBoundLine(wares[i].id))continue;', sell)
+        # the inventory window's drop says the original's line, not the plain refusal
+        drop = c_body((src / 'aw_worldui.c').read_text(encoding='utf-8'), 'static void inventory_action(')
+        self.assertIn('if(!ok && (bound=AW_InventoryBoundLine(item->id))!=NULL)', drop)
+        self.assertIn('Q_strcpy_bounded(inventory->message,bound,sizeof(inventory->message));', drop)
+        # the fixtures that link those files without aw_inventory.c: no item bound
+        self.assertIn('WEAK const char *AW_InventoryBoundLine(const char *id){(void)id;return NULL;}',
+                      (ROOT / 'tests/aga_hook_stubs.c').read_text(encoding='utf-8'))
+
+
+DETECT_HARNESS = r'''
+#include <stdio.h>
+#include "aw_detect.h"
+static void one(float m,int were,float x,float y,float z,int creature,int dead,int disabled){
+    static const float at[3]={100,200,300};
+    aw_detect_actor_t a;
+    a.position[0]=at[0]+x;a.position[1]=at[1]+y;a.position[2]=at[2]+z;
+    a.creature=(unsigned char)creature;a.dead=(unsigned char)dead;a.disabled=(unsigned char)disabled;
+    printf("%d",AW_DetectCreature(at,m,were,&a));
+}
+static void item(float m,float x,int disabled,int has,int want){
+    static const float at[3]={100,200,300};
+    float p[3];
+    p[0]=at[0]+x;p[1]=at[1];p[2]=at[2];
+    printf("%d",AW_DetectItem(at,m,p,disabled,has,want));
+}
+int main(void){
+    static const float at[3]={0,0,0};
+    printf("%.1f %.1f %.1f %.1f %.1f\n",AW_DetectRange(50),AW_DetectRange(1),AW_DetectRange(2.5f),AW_DetectRange(0),
+           AW_DetectRange(-5));
+    /* the range's edge on each axis: 1099 in, 1100 out (worldimp.cpp: length2 >= the range squared is out) */
+    one(50,0,1099,0,0,1,0,0);one(50,0,1100,0,0,1,0,0);one(50,0,0,-1099,0,1,0,0);one(50,0,0,-1100,0,1,0,0);
+    one(50,0,0,0,1099,1,0,0);one(50,0,0,0,1100,1,0,0);printf(" ");
+    /* in three dimensions: 600,600,600 is 1039.2 away, 700,700,700 is 1212.4 */
+    one(50,0,600,600,600,1,0,0);one(50,0,700,700,700,1,0,0);printf(" ");
+    /* dead, disabled, a person, none at magnitude 0 even next to it */
+    one(50,0,10,0,0,1,1,0);one(50,0,10,0,0,1,0,1);one(50,0,10,0,0,0,0,0);one(0,0,0,0,0,1,0,0);one(-5,0,0,0,0,1,0,0);
+    printf(" ");
+    /* a werewolf: people, alive and enabled, and no creature */
+    one(50,1,10,0,0,0,0,0);one(50,1,10,0,0,1,0,0);one(50,1,10,0,0,0,1,0);one(50,1,10,0,0,0,0,1);printf(" ");
+    /* a small magnitude: 1 foot is 22 units */
+    one(1,0,21,0,0,1,0,0);one(1,0,22,0,0,1,0,0);printf(" %d\n",AW_DetectCreature(at,50,0,NULL));
+    /* the kind: the live record's first, then the ambient slot's, then the model's (a creature's is progs/c_*, its
+     * skeletal form progs/c_*_k.mdl, a person's progs/n_*); never the entity's class */
+    printf("%d%d%d%d%d%d%d%d%d\n",AW_DetectKindCreature(1,-1,NULL),AW_DetectKindCreature(0,1,"progs/c_6b3c0a7f2e11.mdl"),
+           AW_DetectKindCreature(-1,1,"progs/n_fargoth.mdl"),AW_DetectKindCreature(-1,0,"progs/c_6b3c0a7f2e11.mdl"),
+           AW_DetectKindCreature(-1,-1,"progs/c_6b3c0a7f2e11.mdl"),AW_DetectKindCreature(-1,-1,"progs/c_9d8917efa100_k.mdl"),
+           AW_DetectKindCreature(-1,-1,"progs/n_fargoth.mdl"),AW_DetectKindCreature(-1,-1,"progs/player.mdl"),
+           AW_DetectKindCreature(-1,-1,NULL));
+    /* Detect Key and Detect Enchantment (worldimp.cpp 3368-3369 enabled, 3437-3440 the kind): the range's edge, the
+     * other kind, both kinds held, disabled, none at magnitude 0 or when no kind is asked, 1 foot, no place */
+    item(50,1099,0,AW_DETECT_HAS_KEY,AW_DETECT_HAS_KEY);item(50,1100,0,AW_DETECT_HAS_KEY,AW_DETECT_HAS_KEY);
+    item(50,10,0,AW_DETECT_HAS_ENCHANTMENT,AW_DETECT_HAS_KEY);
+    item(50,10,0,AW_DETECT_HAS_KEY|AW_DETECT_HAS_ENCHANTMENT,AW_DETECT_HAS_ENCHANTMENT);
+    item(50,10,1,AW_DETECT_HAS_KEY,AW_DETECT_HAS_KEY);item(0,0,0,AW_DETECT_HAS_KEY,AW_DETECT_HAS_KEY);
+    item(50,10,0,AW_DETECT_HAS_KEY,0);item(1,21,0,AW_DETECT_HAS_ENCHANTMENT,AW_DETECT_HAS_ENCHANTMENT);
+    item(1,22,0,AW_DETECT_HAS_ENCHANTMENT,AW_DETECT_HAS_ENCHANTMENT);
+    printf(" %d\n",AW_DetectItem(at,50,NULL,0,AW_DETECT_HAS_KEY,AW_DETECT_HAS_KEY));
+    /* the effects' numbers (components/esm3/loadmgef.cpp's order) and the kinds' order on the map (mapwindow.cpp
+     * 723-725: creatures, keys, enchantments) */
+    printf("%d %d %d %d %d %d\n",AW_EFFECT_DETECT_ANIMAL,AW_EFFECT_DETECT_ENCHANTMENT,AW_EFFECT_DETECT_KEY,
+           AW_DETECT_ANIMAL,AW_DETECT_KEY,AW_DETECT_ENCHANTMENT);
+    return 0;
+}
+'''
+
+
+class DetectAnimalTests(unittest.TestCase):
+    """NIGHT-EYE-DETECT-NO-EFFECT-71: Detect Animal marks the creatures it detects on the map. OpenMW 0.53
+    mwworld/worldimp.cpp listDetectedReferences 3445-3467 (the range is the summed Detect Animal magnitude in feet,
+    feetToGameUnits 3469-3474: 22 units a foot), its visitor 3354-3443 (nearer than the range in three dimensions,
+    enabled, a creature, or a person while the detector is a werewolf, alive), mwgui/mapwindow.cpp addDetectionMarkers
+    547-582 (the marks above the fog) and 592-598 (the list made again every 0.25 s)."""
+
+    @unittest.skipUnless(NATIVE, 'the harness needs a Linux C compiler (the project containers)')
+    def test_the_rule_by_openmw_numbers(self):
+        src = ROOT / 'engine/aga/src'
+        tmp = Path(tempfile.mkdtemp(prefix='aw-magic-parity-detect-'))
+        try:
+            (tmp / 'h.c').write_text(DETECT_HARNESS, encoding='utf-8')
+            built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Wextra', '-Werror', '-DAW_DETECT_RULES_ONLY',
+                                    '-I' + str(src), str(tmp / 'h.c'), str(src / 'aw_detect.c'), '-lm',
+                                    '-o', str(tmp / 'h')], capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+            out = subprocess.run([str(tmp / 'h')], capture_output=True, text=True, check=True).stdout.splitlines()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        self.assertEqual(out, ['1100.0 22.0 55.0 0.0 0.0', '101010 10 00000 1000 10 0', '101011000', '100100010 0',
+                               '64 65 66 0 1 2'])
+
+    @unittest.skipUnless(NATIVE, 'the fixture needs a Linux C compiler (the project containers)')
+    def test_the_real_list_marks_a_spawned_creature_beside_the_player(self):
+        # the session of 8 December 2026: two scribs spawned beside the player with Detect Animal 100 on him, 71 people
+        # and creatures looked at, 0 marked: every placed or spawned actor is an aw_npc, and the list took a creature by
+        # the class aw_creature. Here the real list (aw_detect.c) over the entities a game holds
+        # (tests/aga_detect_marks_test.c): a creature by its record, its slot or its model, never by its class
+        sys.path.insert(0, str(ROOT / 'tests'))
+        from test_aga_native_source import NativeSourceTests
+        NativeSourceTests.compile_run(self, 'aga_detect_marks_test.c', [ROOT / 'engine/aga/src/aw_detect.c'],
+                                      cflags=['-Wall', '-Wextra', '-Werror', '-Wno-unused-function',
+                                              '-Wno-unused-parameter', '-fsanitize=undefined,address',
+                                              '-fno-sanitize-recover=all'])
+        self.assertIn('"tests/aga_detect_marks_test.c"', (ROOT / 'tools/release-files.json').read_text(encoding='utf-8'))
+
+    def test_the_map_draws_the_marks_of_the_player_now(self):
+        src = ROOT / 'engine/aga/src'
+        det = (src / 'aw_detect.c').read_text(encoding='utf-8')
+        marks = c_body(det, 'int AW_DetectMarks(float (*out)[3],unsigned char *kind,int max){')
+        # the player's Detect Animal, his always-active spells and worn items included
+        self.assertIn('aw_combat_effect_magnitude(sv_player,AW_EFFECT_DETECT_ANIMAL)', marks)
+        # the loaded people and creatures (a body is aw_corpse: dead), in original units, their death and placement
+        self.assertIn('if(strcmp(c,"aw_npc") && strcmp(c,"aw_creature"))continue;', marks)
+        # a creature by its record, its slot or its model: every placed or spawned actor is an aw_npc (the session of
+        # 8 December 2026 marked none with the class test)
+        self.assertIn('a.creature=(unsigned char)AW_DetectKindCreature(r?(int)r->kind:-1,'
+                      'aw_actor_creature?aw_actor_creature(e):-1,', re.sub(r'\n\s+', '', marks))
+        self.assertNotIn('aw_creature");', marks.split('continue;', 2)[-1])
+        self.assertIn('a.position[k]=e->v.origin[k]/AW_MOVE_UNIT_SCALE;', marks)
+        self.assertIn('at[k]=p->v.origin[k]/AW_MOVE_UNIT_SCALE;', marks)
+        # dead as the original's isDead() (worldimp.cpp 3434-3435): a fight's body by its fight slot (a kill leaves the
+        # entity an aw_npc with its reference; a spawned one has no live record), a record marked dead, a health below 0
+        self.assertIn('a.dead=AW_CombatSlotState(e,NULL)==2 || e->v.health<0 || (r && (r->flags&AWL_DEAD));', marks)
+        self.assertIn('a.disabled=ref && AW_ObjectDisabled(ref);', marks)
+        self.assertIn('werewolf=aw_worldui_werewolf && aw_worldui_werewolf();', marks)
+        self.assertIn('if(!AW_DetectCreature(at,magnitude,werewolf,&a))continue;', marks)
+        # the host hands it to the map
+        host = (src / 'aw_mwhost.c').read_text(encoding='utf-8')
+        self.assertIn('#include "aw_detect.h"', host)
+        self.assertIn('aw_worldui_detected=AW_DetectMarks;', host)
+        # the read-back for a session: "dbg cast spell list" prints the last list's numbers and its marks by reference
+        # and place (a hook: NULL in the fixtures; the lines: tests/aga_detect_marks_test.c)
+        self.assertIn('aw_cast_detect_report=AW_DetectReport;', host)
+        self.assertIn('counts[1]=counts[2]=counts[3]=0;', marks)
+        spells = c_body((src / 'aw_cast.c').read_text(encoding='utf-8'), 'static void spell_command(int A){')
+        self.assertIn('if(aw_cast_detect_report)aw_cast_detect_report();', spells)
+        # the map: the list made again every 0.25 s, the marks on the local map and the map window's local view,
+        # after the doors (above the fog: the fog is drawn before them)
+        ui = (src / 'aw_worldui.c').read_text(encoding='utf-8')
+        self.assertIn('int (*aw_worldui_detected)(float (*out)[3],unsigned char *kind,int max);', ui)
+        refresh = c_body(ui, 'static void detect_refresh(void){')
+        self.assertIn('now-detect_made<.25)return;', refresh)
+        self.assertIn('detect_count=aw_worldui_detected?aw_worldui_detected(detect_at,detect_kind,DETECT_MARKS):0;',
+                      refresh)
+        local = c_body(ui, 'static void local_draw(')
+        self.assertIn('detect_refresh();', local)
+        self.assertLess(local.index('door_marker('), local.index('detect_mark(mx,my,detect_kind[i]);'))
+        whole = c_body(ui, 'static void map_draw(')
+        self.assertIn('if(in_game)detect_refresh();', whole)
+        self.assertLess(whole.index('door_marker('), whole.index('detect_mark(view_x+'))
+        # built and shipped
+        self.assertIn(' aw_bound.c aw_detect.c aw_mwvm.c aw_mwhost.c ',
+                      (ROOT / 'engine/aga/Makefile').read_text(encoding='utf-8'))
+        files = (ROOT / 'tools/release-files.json').read_text(encoding='utf-8')
+        self.assertIn('"engine/aga/src/aw_detect.c"', files)
+        self.assertIn('"engine/aga/src/aw_detect.h"', files)
+
+
+def misc(ident, flags):
+    """A misc item record: its MCDT holds the weight, the value and the flags (1 the key flag)."""
+    return record('MISC', sub('NAME', z(ident)) + sub('FNAM', z(ident.replace('_', ' ').title())) +
+                  sub('MCDT', struct.pack('<fii', 0.1, 5, flags)))
+
+
+def key_master():
+    """A master with five misc items and two cells: a chest whose lock names key_named_by_lock (by another case), a door
+    whose reference is deleted naming key_deleted_ref, a door without a lock, and a deleted cell whose door names
+    key_deleted_cell."""
+    cell = (sub('NAME', z('Test Cell')) + sub('DATA', struct.pack('<Iii', 1, 0, 0)) +
+            sub('FRMR', struct.pack('<I', 1)) + sub('NAME', z('chest_small_01')) + sub('KNAM', z('Key_Named_By_Lock')) +
+            sub('FRMR', struct.pack('<I', 2)) + sub('NAME', z('door_01')) + sub('KNAM', z('key_deleted_ref')) +
+            sub('DELE', struct.pack('<I', 0)) +
+            sub('FRMR', struct.pack('<I', 3)) + sub('NAME', z('door_02')))
+    gone = (sub('NAME', z('Gone Cell')) + sub('DATA', struct.pack('<Iii', 1, 0, 0)) + sub('DELE', struct.pack('<I', 0)) +
+            sub('FRMR', struct.pack('<I', 4)) + sub('NAME', z('door_03')) + sub('KNAM', z('key_deleted_cell')))
+    return (misc('key_flagged', 1) + misc('key_named_by_lock', 0) + misc('key_deleted_ref', 0) +
+            misc('key_deleted_cell', 0) + misc('misc_plate', 0) + record('CELL', cell) + record('CELL', gone))
+
+
+class DetectKeyEnchantmentTests(unittest.TestCase):
+    """NIGHT-EYE-DETECT-NO-EFFECT-71: Detect Key and Detect Enchantment mark what they detect on the map. OpenMW 0.53
+    mwworld/worldimp.cpp listDetectedReferences 3445-3467 and its visitor 3354-3443 (a key: mwclass/misc.cpp isKey, the
+    misc record's key flag, which mwworld/esmstore.cpp 599-605 sets on every misc record a placed reference that is not
+    deleted names as its lock's key, readRefs 41-78; an enchanted thing: getEnchantment not empty; an actor, alive or
+    dead, and a container by what they hold, a placed item by itself), mwgui/mapwindow.cpp 723-725 (the marks:
+    creatures, keys, enchantments). The engine's lists: tests/aga_detect_marks_test.c (the actors and the order) and
+    tests/aga_focus_pickup_test.c (the room's placed items and containers)."""
+
+    def test_a_key_by_its_flag_or_by_a_lock(self):
+        import item_keys
+        locks = item_keys.lock_keys(key_master())
+        self.assertEqual(locks, {'key_named_by_lock'})
+        def mcdt(flags):
+            return struct.pack('<fii', 0.1, 5, flags)
+        self.assertTrue(item_keys.is_key('MISC', mcdt(1), 'key_flagged', locks))
+        self.assertTrue(item_keys.is_key('MISC', mcdt(0), 'Key_Named_By_Lock', locks))
+        self.assertTrue(item_keys.is_key('MISC', b'', 'key_named_by_lock', locks))
+        for kind, data, ident in (('MISC', mcdt(0), 'key_deleted_ref'), ('MISC', mcdt(0), 'key_deleted_cell'),
+                                  ('MISC', mcdt(0), 'misc_plate'), ('MISC', mcdt(2), 'misc_plate'),
+                                  ('MISC', b'', 'misc_plate'), ('BOOK', mcdt(1), 'key_flagged'),
+                                  ('WEAP', mcdt(0), 'key_named_by_lock')):
+            self.assertFalse(item_keys.is_key(kind, data, ident, locks), (kind, data, ident))
+        # the catalogue's flag is the engine's (a misc row only: aw_inventory.c refuses it on any other)
+        self.assertEqual(item_keys.FLAG_KEY, 1024)
+        self.assertIn('#define AW_INV_KEY 1024U', (ROOT / 'engine/aga/src/aw_inventory.h').read_text(encoding='utf-8'))
+        self.assertIn('((value.flags&AW_INV_KEY) && value.category!=AW_INV_MISC)',
+                      (ROOT / 'engine/aga/src/aw_inventory.c').read_text(encoding='utf-8'))
+        self.assertIn('"tools/item_keys.py"', (ROOT / 'tools/release-files.json').read_text(encoding='utf-8'))
+
+    def test_the_catalogue_flags_the_keys(self):
+        import prepare_inventory
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / 'Morrowind.esm').write_bytes(key_master())
+            with mock.patch.object(prepare_inventory, 'resolve_data_files', return_value=base):
+                report = prepare_inventory.prepare(base, base / 'id1', palette=b'\0' * 768, models=False)
+            catalogue = (base / 'id1/inventory/items.awi').read_bytes()
+        self.assertEqual(catalogue[:4], b'AWI2')
+        flags = {}
+        for k in range(struct.unpack_from('<I', catalogue, 4)[0]):
+            row = catalogue[8 + 512 * k:8 + 512 * (k + 1)]
+            flags[row[:64].split(b'\0')[0].decode()] = struct.unpack_from('<I', row, 180)[0]
+        self.assertEqual({ident for ident, value in flags.items() if value & 1024}, {'key_flagged', 'key_named_by_lock'})
+        self.assertIn('misc_plate', flags)
+        self.assertEqual((report['keys'], report['keys_named_by_a_lock_only']), (2, 1))
+
+    def test_the_key_rule_is_read_by_the_catalogue_stage_only(self):
+        # the stages that read the item records without writing the catalogue (the item models, the actor table) do not
+        # reach tools/item_keys.py: prepare_inventory.py imports it inside prepare(), never at its top
+        import ast
+        tree = ast.parse((ROOT / 'tools/prepare_inventory.py').read_text(encoding='utf-8'))
+        top = [node for node in tree.body if isinstance(node, (ast.Import, ast.ImportFrom))]
+        self.assertFalse([node for node in top if getattr(node, 'module', None) == 'item_keys' or
+                          any(alias.name == 'item_keys' for alias in node.names)])
+        prepare = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == 'prepare')
+        self.assertTrue([node for node in ast.walk(prepare) if isinstance(node, ast.ImportFrom) and
+                         node.module == 'item_keys'])
+
+    def test_the_lists_and_the_map(self):
+        src = ROOT / 'engine/aga/src'
+        det = (src / 'aw_detect.c').read_text(encoding='utf-8')
+        marks = c_body(det, 'int AW_DetectMarks(float (*out)[3],unsigned char *kind,int max){')
+        # the player's Detect Key and Detect Enchantment (his spells, potions and worn items summed)
+        self.assertIn('items[0]=aw_combat_effect_magnitude(sv_player,AW_EFFECT_DETECT_KEY);', marks)
+        self.assertIn('items[1]=aw_combat_effect_magnitude(sv_player,AW_EFFECT_DETECT_ENCHANTMENT);', marks)
+        # kept while the world stands still, made again when it could not read every placed item's record
+        self.assertIn('kept_made=!item_counts[8];', marks)
+        listing = c_body(det, 'static void item_list(')
+        # the people and creatures, alive or dead, and the bodies, by what they hold; then the places' part
+        self.assertIn('if(strcmp(c,"aw_npc") && strcmp(c,"aw_creature") && strcmp(c,"aw_corpse"))continue;', listing)
+        self.assertNotIn('AWL_DEAD', listing)
+        self.assertIn('AW_InventoryDetect(p->v.origin,AW_DetectRange(widest)*AW_MOVE_UNIT_SCALE,want,item_visit,&l,seen);',
+                      listing)
+        # each kind by its own range
+        visit = c_body(det, 'static void item_visit(')
+        self.assertIn('AW_DetectItem(l->at,l->magnitude[0],position,0,has,AW_DETECT_HAS_KEY)', visit)
+        self.assertIn('AW_DetectItem(l->at,l->magnitude[1],position,0,has,AW_DETECT_HAS_ENCHANTMENT)', visit)
+        inv = (src / 'aw_inventory.c').read_text(encoding='utf-8')
+        bits = c_body(inv, 'int AW_InventoryDetectBits(')
+        self.assertIn('(item.enchantment[0]?AW_DETECT_HAS_ENCHANTMENT:0)', bits)
+        self.assertIn('((item.flags&AW_INV_KEY)?AW_DETECT_HAS_KEY:0)', bits)
+        places = c_body(inv, 'int AW_InventoryDetect(')
+        self.assertIn('if(!detect_near(at,range,place) || AW_ObjectDisabled(row->reference))continue;', places)
+        self.assertIn('count=AW_ContainerContents(row->reference,items,AW_CONTAINER_ITEMS,NULL);', places)
+        self.assertIn('if(reads>=AW_INVENTORY_DETECT_READS){seen[3]++;continue;}', places)
+        # the map draws each kind in its colour
+        mark = c_body((src / 'aw_worldui.c').read_text(encoding='utf-8'), 'static void detect_mark(')
+        self.assertIn('kind==AW_DETECT_KEY?AW_UIColor(240,208,64):kind==AW_DETECT_ENCHANTMENT?AW_UIColor(96,128,255):', mark)
+        # the room's fixture runs AW_InventoryDetect (tests/test_aga_native_source.py compiles and runs it)
+        self.assertIn('AW_InventoryDetect(entities[1].v.origin,range,want,detect_visit,NULL,seen)',
+                      (ROOT / 'tests/aga_focus_pickup_test.c').read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':

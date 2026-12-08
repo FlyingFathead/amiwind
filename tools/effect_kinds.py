@@ -17,7 +17,10 @@ The three looks (engine aw_efx.h AW_EFX_PLUME .. AW_EFX_RISING):
           of the puff, the smoke's own method, tools/particle_emitters.py smoke_sprite: the smoke's frames are the very
           frames of world/smoke.spr);
   RISING  bubbles: the system's live bubbles, each rising its life and growing as the original's (grow over 6.67 s,
-          longer than the 4.33 s life: a bubble never reaches its full size), one small sprite each.
+          longer than the 4.33 s life: a bubble never reaches its full size), one small sprite each. A design that MOVES
+          (OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72, efx.dat version 2: motion) moves each particle as the original's: born
+          in the system's start box, thrown at its speed give or take its spread within its cone, pulled by its winds,
+          shrinking over its fade.
 
 The sparkle (kind 6, FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72) is a plume chosen by its model (MODEL_KINDS), whose
 systems pulse: births only in an emit window of a looping controller, each particle pulled toward a point. A steady
@@ -37,9 +40,11 @@ drawn triangles (read only; the output names game files and stays private). tabl
 their frames (world/efx.spr, written beside OUT).
 
 In the game (step 3, engine aw_efx_world.c, on by default): the placements outdoors are world/efxplace.dat (place_rows:
-the plume kinds' effects of particles only, the waterfalls' mist and the Mournhold pavilion's spray; the volcanoes'
-steam and the chimneys' smoke keep world/smoke.aws), the rooms' are rows of their room maps (tools/chim/room_effects.py),
-and the image's default-game.cfg states the settings (EFX_CONFIG).
+the plume kinds' effects of particles only, the waterfalls' mist and the Mournhold pavilion's spray, and the rising
+particles of OUTDOOR_VARIANTS, the ash mires' bubbles, the Solstheim ritual parts' and the lava sparks' (their
+additive dots drawn as glints, LIT_MODELS), a row at each emitter; the
+volcanoes' steam and the chimneys' smoke keep world/smoke.aws), the rooms' are rows of their room maps
+(tools/chim/room_effects.py), and the image's default-game.cfg states the settings (EFX_CONFIG).
 
 Kept in a module of its own: only the image step reads it (tools/build_aga.py write_effects), so a change here re-keys
 the engine and image stages alone (as tools/ghostfence_effects.py).
@@ -99,6 +104,25 @@ VARIANTS = (
     ('steam', 3, 'i/in_dwrv_corr2_07.nif', 'puffs'),       # the corridor pipes and the transmission: 40, 120, 1.33 s
     ('steam', 4, 'f/furn_dwrv_dynamo00.nif', 'puffs'),     # 40, 60, 1.33 s
     ('steam', 5, 'f/furn_dwrv_beltdrive00.nif', 'puffs'),  # its first emitter's: 30, 37.5, 0.83 s
+    # OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72 (v0.0.72): OUTDOOR_VARIANTS, rising designs that move (motion), read from the
+    # masters 8 December 2026
+    ('bubbles', 1, 'x/terrain_ashmire_01.nif', 'rising'),  # the ash mires, 78 outdoors: thrown up 75 +- 9, pulled down
+    ('bubbles', 2, 'f/act_bm_water_parts.nif', 'rising'),  # the Solstheim ritual parts, one each outdoors: thrown up
+    ('bubbles', 3, 'f/act_bm_wind_parts.nif', 'rising'),   # 120 +- 60 from a 260 x 120 box, shrinking over their
+    ('bubbles', 4, 'f/act_bm_tree_parts.nif', 'rising'),   # 6.67 s life; each its own texture
+    ('bubbles', 5, 'f/act_bm_earth_parts.nif', 'rising'),
+    ('bubbles', 6, 'f/act_bm_beast_parts.nif', 'rising'),
+    # the Sotha Sil lights' sparks, rooms (the census counts their emitters as spray): thrown all round 30 degrees off
+    # straight down at 60 +- 18 and pulled down by two winds of 90 (the _hi lights by one), additive vfx_firelight,
+    # shrinking over their last 1 s of 2.33 s; rising designs that move, their rows at the emitters (room_effects MOVING)
+    ('spray', 3, 'l/light_sotha_sparks.nif', 'rising'),     # 49 lights
+    ('spray', 4, 'l/light_sotha_sparks_hi.nif', 'rising'),  # 12 lights
+    # the lava sparks (statics; the census counts their emitters as sparks): thrown all round 72 degrees off straight
+    # down at 33.5 (03; 18 degrees under the horizontal) and 88 degrees off straight up at 42.5 (01), pulled up by a
+    # wind, 75 born a second, their additive tx_lavaspark drawn as glints (LIT_MODELS); outdoors at their emitters
+    # (OUTDOOR_VARIANTS) and, 03, in a room (MODEL_VARIANTS, room_effects MOVING)
+    ('sparkle', 1, 'x/ex_lavaspark03.nif', 'rising'),       # 5 outdoors, 1 in a room: size 2, life 0.53 s
+    ('sparkle', 2, 'x/ex_lavaspark01.nif', 'rising'),       # 1 outdoors: size 3.5, life 0.6 s
 )
 # the models drawn with each variant, {model: (kind, variant)}: a model whose system has the same numbers as its
 # variant's own model shares it (the cave pools; the corridor pipes and the transmission)
@@ -110,8 +134,22 @@ MODEL_VARIANTS = {
     'f/furn_dwrv_fitting40.nif': ('steam', 2), 'i/in_dwrv_corr2_07.nif': ('steam', 3),
     'i/in_dwrv_corr2_05.nif': ('steam', 3), 'i/in_dwrv_corr2_06.nif': ('steam', 3),
     'f/furn_dwrv_tranny00.nif': ('steam', 3), 'f/furn_dwrv_dynamo00.nif': ('steam', 4),
-    'f/furn_dwrv_beltdrive00.nif': ('steam', 5)}
+    'f/furn_dwrv_beltdrive00.nif': ('steam', 5),
+    'l/light_sotha_sparks.nif': ('spray', 3), 'l/light_sotha_sparks_hi.nif': ('spray', 4),
+    'x/ex_lavaspark03.nif': ('sparkle', 1)}
 MODEL_KINDS.update({model: kind for model, (kind, _variant) in MODEL_VARIANTS.items()})
+# OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72 (v0.0.72): the models placed outdoors whose particles no outdoor path drew and whose
+# ids name no effect, {model: (kind, variant)}: the ash mires (x/terrain_ashmire_01.nif, placed as terrain_ashmire_02;
+# their mud surface stays their drawn model), the five Solstheim ritual parts and the lava sparks (statics). Each
+# placement is a row of world/efxplace.dat at its emitter's place (place_rows), drawn with its variant's design, which
+# MOVES as the original's particles (design: motion). Apart from MODEL_VARIANTS (the rooms' maps,
+# tools/chim/room_effects.py), but for a model a room places too (x/ex_lavaspark03.nif, in one room), which is in both
+# with the same kind and variant.
+OUTDOOR_VARIANTS = {
+    'x/terrain_ashmire_01.nif': ('bubbles', 1), 'f/act_bm_water_parts.nif': ('bubbles', 2),
+    'f/act_bm_wind_parts.nif': ('bubbles', 3), 'f/act_bm_tree_parts.nif': ('bubbles', 4),
+    'f/act_bm_earth_parts.nif': ('bubbles', 5), 'f/act_bm_beast_parts.nif': ('bubbles', 6),
+    'x/ex_lavaspark03.nif': ('sparkle', 1), 'x/ex_lavaspark01.nif': ('sparkle', 2)}
 # The kinds baked over their systems' own cycle (bake_cycle), not as a steady state: frames over one cycle, their rate
 # and the frames' longer side in texels (10 frames at 3 a second: the sparkle's 3.333 s cycle exactly; 40 texels, a
 # 25 x 40 frame for its 139 x 221 unit stream: 10 KB of the table's resident 64 KB for its one placement, where the
@@ -133,6 +171,14 @@ PUFFS = 3                        # the smoke's puffs a emitter (engine aw_atmos.
 PLUME_FPS = 5                    # the plume's frames a second (the glow's, aw_atmos.c GLOW_FPS)
 RISING_SIDE = 8                  # texels across a bubble
 RISING_CUT = 40                  # a bubble texel shows where its alpha passes this (of 255)
+LIT_SIDE = 32                    # texels across a glint frame (LIT_MODELS: glint_frame)
+# OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72 (v0.0.72): the models whose particle texture is additive dots on a clear square
+# (tx_lavaspark: about 15 orange dots, 4,061 of 4,096 texels under alpha 16, blended source alpha onto the scene),
+# drawn as glints (glint_frame): each dot that adds light past RISING_CUT stays a texel of a LIT_SIDE frame, and the
+# engine's nearest texel lights a pixel only where a dot falls on it, as the original's do unfiltered; a spark under a
+# pixel samples the frame's middle, a hole, so it shows nothing far off, as the original's do once its texture is
+# averaged (to 0.3 % of its colour). The kinds' own designs and every other variant keep the alpha cut.
+LIT_MODELS = frozenset({'x/ex_lavaspark03.nif', 'x/ex_lavaspark01.nif'})
 
 # Two files, as the glow's world/glow.awg and glow.spr (engine aw_efx.h): the designs hold no pixels, so the image's sky
 # palette overlay passes them by as a known opaque format (.dat); the frames are one Quake sprite, whose pixels the
@@ -146,7 +192,15 @@ RISING_CUT = 40                  # a bubble texel shows where its alpha passes t
 # model's origin in the model frame (original units; the game turns it by the placement and scales it); <3H> rise
 # (original units over a life: speed x life), life (ms), grow (ms, 0 none); <3b> direction x 127 in the model frame;
 # <B> variant (0 the kind's own design; VARIANTS: written 0 up to v0.0.72-dev7, the byte the engine did not read);
-# <H> birth rate x 10 a second. The designs: DESIGNS in their order, then VARIANTS; a variant whose frames are byte for
+# <H> birth rate x 10 a second; then (version 2, OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72, v0.0.72; a version 1 row ends here,
+# AWX_DESIGN_V1) the rising look's motion, all 0 for a design that does not move (the rule of before): <2B> its start
+# box's sides along the model's x and y (original units / AWX_BOX_STEP), <h> its pull along the vertical (original units
+# a second squared, + up), <3B> its cone (its throw's spread across the direction: the tangent of its angle, at most
+# 1), its speed's give or take (a share) and its fade (the share of its life it shrinks over), each x 255, <B> its
+# throw's flags (AWX_RING: thrown all round the direction at the cone's angle, not within it; the Sotha Sil sparks';
+# AWX_WIDE: the cone byte is the throw's angle off the direction, 0 to 90 degrees in 255 steps (angle_byte), and the
+# rise the whole speed x life, for a throw past the tangent's 45 degrees; the lava sparks').
+# The designs: DESIGNS in their order, then VARIANTS; a variant whose frames are byte for
 # byte an earlier design's shares them (the steam variants share the steam's: one texture, one sprite), the kinds' own
 # designs are laid out as before (lay_out), so every design and frame before the variants is the same bytes as a table
 # without them.
@@ -156,9 +210,15 @@ EFX_TABLE = 'world/efx.dat'
 EFX_SPRITE = 'world/efx.spr'
 RECEIPT = 'effect-kinds.json'
 AWX_MAGIC = b'AWX1'
-AWX_VERSION = 1
+AWX_VERSION = 2
 AWX_HEAD = struct.Struct('<4sHHHHI')
-AWX_DESIGN = struct.Struct('<10B2H3h3H3bBH')
+AWX_DESIGN = struct.Struct('<10B2H3h3H3bBH2Bh4B')
+AWX_DESIGN_V1 = struct.Struct('<10B2H3h3H3bBH')      # a version 1 row: version 2's first 32 bytes
+AWX_BOX_STEP = 4.0               # original units a step of the start box's bytes (engine aw_efx.h AW_EFX_BOX_STEP)
+AWX_RING = 1                     # byte 39's bit: the throw all round its direction (engine aw_efx.h AW_EFX_RING)
+AWX_WIDE = 2                     # byte 39's bit: byte 36 the throw's angle, the rise its whole speed (aw_efx.h AW_EFX_WIDE)
+FULL_TURN = math.pi - 0.01       # a horizontal spread of a half turn either way: the throw goes all round
+WIDE_FROM = math.pi / 4          # a ring thrown further off its direction than this is WIDE (the cone byte's tangent 1)
 AWX_DESIGNS_MAX = 32
 AWX_FRAMES_MAX = 128
 AWX_SIDE_MAX = 128
@@ -168,13 +228,15 @@ IDSP_FRAME = struct.Struct('<5i')
 
 # The placements outdoors (EFFECT-ACTIVATORS-DRAWN-72 step 3; engine aw_efx_world.c EFX_PLACE_*): the plume kinds' effect
 # activators that no outdoor path drew (the waterfalls' mist, the Mournhold pavilion's spray: particles only, no drawn
-# shape); the volcanoes' steam and the chimneys' smoke keep world/smoke.aws (tools/particle_emitters.py smoke_table),
-# the rooms' effects are rows of their room maps (tools/chim/room_effects.py). id1/world/efxplace.dat: "AWXP" <I> rows,
+# shape), and since v0.0.72 the rising particles of OUTDOOR_VARIANTS (OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72: the ash
+# mires, the Solstheim ritual parts), a row at each one's emitter; the volcanoes' steam and the chimneys' smoke keep
+# world/smoke.aws (tools/particle_emitters.py smoke_table), the rooms' effects are rows of their room maps
+# (tools/chim/room_effects.py). id1/world/efxplace.dat: "AWXP" <I> rows,
 # rows sorted by cell (x, then y), PLACE_ROW each: <hh> exterior cell of the placement, <3f> its position (original
 # units; a district the build presents as exterior cells at its moved place, tools/presented_exterior.py moved_position),
 # <B> kind (KINDS), <bb> its turn about the vertical (cos, sin x 127: where its model's +X points), <B> its design's
-# variant (VARIANTS; 0 the kind's own design, every row written so far; the engine reads it since v0.0.72), <H> its scale x
-# 1000, <I> its reference (the world change list's key, tools/world_barriers.py reference_key: a script's Disable hides
+# variant (VARIANTS; 0 the kind's own design, the plume kinds' rows; OUTDOOR_VARIANTS' rows their own; the engine
+# reads it since v0.0.72), <H> its scale x 1000, <I> its reference (the world change list's key, tools/world_barriers.py reference_key: a script's Disable hides
 # it; the census credits it). A .dat, so the image's palette overlay passes it by (no pixels, no new format).
 EFX_PLACES = 'world/efxplace.dat'
 PLACE_MAGIC = b'AWXP'
@@ -284,7 +346,7 @@ def measure(data_files):
             if not obj or obj['type'] != 'ACTI':
                 continue
             model = obj['model'].replace('\\', '/').casefold()
-            if not MEASURED.search(object_id) and model not in MODEL_KINDS:
+            if not MEASURED.search(object_id) and model not in MODEL_KINDS and model not in OUTDOOR_VARIANTS:
                 continue
             placed[model][side] += 1
             ids[model].add(object_id)
@@ -293,14 +355,15 @@ def measure(data_files):
         raw = markers.raw(model)
         entry = {'model': model, 'ids': sorted(ids[model]), 'exterior': placed[model]['exterior'],
                  'interior': placed[model]['interior'], 'found': raw is not None}
+        outdoor = OUTDOOR_VARIANTS.get(model, (None,))[0]
         if raw is not None:
             systems = particle_systems(raw, N)
             entry['triangles'], entry['shapes'] = drawn_triangles(raw, N)
             entry['nif_bytes'] = len(raw)
             entry['systems'] = [system_numbers(s) for s in systems]
-            entry['kind'] = kind_of(entry['ids'][0], systems, model) if entry['ids'] else None
+            entry['kind'] = outdoor or (kind_of(entry['ids'][0], systems, model) if entry['ids'] else None)
         else:
-            entry['kind'] = kind_of(entry['ids'][0], [], model) if entry['ids'] else None
+            entry['kind'] = outdoor or (kind_of(entry['ids'][0], [], model) if entry['ids'] else None)
         models.append(entry)
         key = entry['kind'] or ('drawn model' if entry.get('triangles') else 'other')
         by_kind[key]['models'] += 1
@@ -528,8 +591,36 @@ def sprite_frames(raw):
     return out
 
 
-def rising_frame(data_files, palette, texture):
-    """One RISING_SIDE square frame of a bubble from its particle texture (alpha past RISING_CUT shows), or None."""
+def glint_frame(image, palette, side=LIT_SIDE):
+    """A SIDE square frame of an additive texture IMAGE (RGBA) of scattered dots (LIT_MODELS): of each block of texels
+    the one that adds the most over black (its brightest channel times its alpha), shown in its own colour where that
+    passes RISING_CUT, else a hole; so every dot bright enough stays a texel, where a box of the block would average it
+    away (tx_lavaspark: 4,061 of its 4,096 texels under alpha 16, its brightest boxed texel 6 of 255)."""
+    from PIL import Image
+    w, h = image.size
+    px = image.load()
+    colours, shown = [], []
+    for y in range(side):
+        for x in range(side):
+            best, lit = (0, 0, 0), -1.0
+            for v in range(y * h // side, max(y * h // side + 1, (y + 1) * h // side)):
+                for u in range(x * w // side, max(x * w // side + 1, (x + 1) * w // side)):
+                    r, g, b, a = px[u, v]
+                    if max(r, g, b) * a / 255.0 > lit:
+                        best, lit = (r, g, b), max(r, g, b) * a / 255.0
+            colours.append(best)
+            shown.append(lit > RISING_CUT)
+    flat = Image.new('RGB', (side, side))
+    flat.putdata(colours)
+    pal = Image.new('P', (1, 1))
+    pal.putpalette(palette)
+    indices = flat.quantize(palette=pal, dither=Image.Dither.NONE).tobytes()
+    return side, side, bytes(i if s and i != 255 else 255 for i, s in zip(indices, shown))
+
+
+def rising_frame(data_files, palette, texture, lit=False):
+    """One RISING_SIDE square frame of a bubble from its particle texture (alpha past RISING_CUT shows), or None. LIT:
+    an additive texture of scattered dots, its frame glint_frame's (LIT_SIDE across, cut on each texel's light)."""
     from PIL import Image
     from particle_emitters import _read, _sources
     _, files = _sources(data_files)
@@ -541,6 +632,8 @@ def rising_frame(data_files, palette, texture):
             image = Image.open(io.BytesIO(_read(source))).convert('RGBA')
         except Exception:
             continue
+        if lit:
+            return glint_frame(image, palette)
         image = image.resize((RISING_SIDE, RISING_SIDE), Image.Resampling.BOX)
         pal = Image.new('P', (1, 1))
         pal.putpalette(palette)
@@ -559,8 +652,73 @@ def emitter_direction(system):
     return tuple(float(x) / n for x in d) if n > 0 else (0.0, 0.0, 1.0)
 
 
-def design(kind, model, look, raw, N, files, data_files, palette):
-    """(design dict, frames) of one kind from its model, None when the model has no particle system."""
+def throw(system):
+    """How SYSTEM throws its particles, for a rising design that moves: (direction, along, cone, ring). The original
+    (OpenMW's emitter) turns the emitter's axis by the vertical angle (give or take its spread) toward the horizontal
+    angle (give or take its spread). A horizontal spread of a half turn either way (FULL_TURN) throws all round the axis:
+    the direction is the axis (the way the vertical angle leans: up it for less than a quarter turn, down it past one),
+    ALONG the share of the speed along it (the cosine of the angle off it), the CONE the tangent of that angle and RING
+    true when the vertical spread is smaller than the angle (a ring, not a filled cone; the Sotha Sil sparks: 0.52 +-
+    0.02 rad). Otherwise the mean throw (emitter_direction), all its speed along it, the cone the tangent of the
+    vertical spread, no ring. The cone at most 1 (45 degrees, the byte's); a ring past that is WIDE (motion), its angle
+    kept instead (the lava sparks: 72 and 88 degrees)."""
+    import numpy as np
+    v, dv = float(system['vertical'][0]), abs(float(system['vertical'][1]))
+    if abs(float(system['horizontal'][1])) >= FULL_TURN:
+        lean = v if v <= math.pi / 2 else math.pi - v
+        up = 1.0 if v <= math.pi / 2 else -1.0
+        axis = np.array((0.0, 0.0, up)) @ np.asarray(system['emitter'], dtype=float)[:3, :3]
+        n = float(np.linalg.norm(axis))
+        direction = tuple(float(x) / n for x in axis) if n > 0 else (0.0, 0.0, 1.0)
+        ring = lean > dv
+        angle = lean if ring else lean + dv
+        return direction, math.cos(lean) if ring else 1.0, min(1.0, math.tan(min(angle, math.pi / 4))), ring
+    return emitter_direction(system), 1.0, min(1.0, math.tan(min(dv, math.pi / 4))), False
+
+
+def motion(system):
+    """OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72 (v0.0.72): how the particles of SYSTEM (ghostfence_effects.particle_systems)
+    move, as cycle_paths moves them, for a rising design that moves (efx.dat version 2's bytes 32 to 39, engine
+    aw_efx_rules.c): {'box': [x, y] its start box's sides along the model's x and y (original units: the emitter's box
+    through its matrix), 'pull': its winds along the vertical (original units a second squared, + up: each wind's
+    direction through the particles node's matrix, times its force and GRAVITY_GAIN), 'cone': its throw's spread across
+    its direction (throw: the tangent of its angle, at most 1), 'spread': its speed's give or take (speed_random / 2 /
+    speed: cycle_paths throws at speed +- speed_random / 2), 'fade': the share of its life it shrinks over (at most 1),
+    'ring': thrown all round its direction at the cone's angle (throw)}; and for a ring thrown more than 45 degrees off
+    its direction, past the cone byte's tangent (the lava sparks), 'wide': True and 'angle': that angle (radians; the
+    row then holds the angle, WIDE)."""
+    import numpy as np
+    from ghostfence_effects import GRAVITY_GAIN
+    axes = np.abs(np.asarray(system['emitter'], dtype=float)[:3, :3])
+    box = np.asarray(system['box'], dtype=float) @ axes
+    pull = 0.0
+    for force, direction in system['winds']:
+        d = np.asarray(direction, dtype=float) @ np.asarray(system['particles'], dtype=float)[:3, :3]
+        n = float(np.linalg.norm(d))
+        if n > 0:
+            pull += float(d[2]) / n * float(force) * GRAVITY_GAIN
+    speed, life = float(system['speed']), float(system['lifetime'])
+    _direction, _along, cone, ring = throw(system)
+    out = {'box': [round(float(box[0]), 3), round(float(box[1]), 3)], 'pull': round(pull, 3), 'cone': round(cone, 4),
+           'spread': round(min(1.0, float(system['speed_random']) / 2 / speed), 4) if speed > 0 else 0.0,
+           'fade': round(min(1.0, float(system['fade']) / life), 4) if life > 0 else 0.0, 'ring': ring}
+    v = float(system['vertical'][0])
+    lean = min(v, math.pi - v)
+    if ring and lean > WIDE_FROM:
+        out.update(wide=True, angle=round(lean, 4))
+    return out
+
+
+def angle_byte(angle):
+    """Byte 36 of a WIDE design: its throw's ANGLE off its direction (radians, 0 to a quarter turn) in 255 steps (engine
+    aw_efx.h AW_EFX_WIDE_STEP)."""
+    return max(0, min(255, int(round(float(angle) / (math.pi / 2) * 255))))
+
+
+def design(kind, model, look, raw, N, files, data_files, palette, moves=False):
+    """(design dict, frames) of one kind from its model, None when the model has no particle system. MOVES: a rising
+    design that moves as the original's particles (the rising VARIANTS: its 'motion', its direction and rise by its
+    throw)."""
     from ghostfence_effects import _texture_rgba, particle_systems
     from particle_emitters import emitter_colour, smoke_sprite, texture_colour
     systems = particle_systems(raw, N) if raw else []
@@ -598,17 +756,41 @@ def design(kind, model, look, raw, N, files, data_files, palette):
         frames = sprite_frames(sprite)
         d.update(width=first['size'], height=0.0, count=PUFFS)
     else:
-        frame = rising_frame(data_files, palette, first['texture'])
+        # an additive texture of dots (LIT_MODELS, the lava sparks): its glints, cut on each texel's light
+        frame = rising_frame(data_files, palette, first['texture'], lit=model in LIT_MODELS and first['additive'])
         if frame is None:
             return None
         frames = [frame]
         d.update(width=first['size'], height=0.0, count=live_count(first))
+        if moves:
+            # thrown all round its axis (throw): the direction is the axis, the rise its speed along it; a wide throw's
+            # rise its whole speed, the engine splitting it by the angle
+            direction, along, _cone, _ring = throw(first)
+            m = motion(first)
+            d.update(motion=m, direction=direction,
+                     rise=first['speed'] * (1.0 if m.get('wide') else along) * first['lifetime'])
     return d, frames
 
 
+def _share(value):
+    return max(0, min(255, int(round(float(value) * 255))))
+
+
+def motion_bytes(m):
+    """The version 2 tail of a design row (bytes 32 to 39) of its motion M (motion; None or {}: all 0, the design does
+    not move)."""
+    m = m or {}
+    box = m.get('box') or (0.0, 0.0)
+    return (max(0, min(255, int(round(float(box[0]) / AWX_BOX_STEP)))),
+            max(0, min(255, int(round(float(box[1]) / AWX_BOX_STEP)))),
+            max(-32768, min(32767, int(round(float(m.get('pull', 0.0)))))),
+            angle_byte(m['angle']) if m.get('wide') else _share(m.get('cone', 0.0)), _share(m.get('spread', 0.0)),
+            _share(m.get('fade', 0.0)), (AWX_RING if m.get('ring') else 0) | (AWX_WIDE if m.get('wide') else 0))
+
+
 def efx_bytes(designs, frames):
-    """(world/efx.dat, world/efx.spr) of DESIGNS (each with 'frame0' and 'frame_count') and FRAMES [(width, height,
-    pixels)]."""
+    """(world/efx.dat, world/efx.spr) of DESIGNS (each with 'frame0' and 'frame_count'; a design that moves its
+    'motion') and FRAMES [(width, height, pixels)]."""
     rows = []
     for d in designs:
         r, g, b = (max(0, min(255, int(v))) for v in d['rgb'])
@@ -618,7 +800,7 @@ def efx_bytes(designs, frames):
             *(max(-32768, min(32767, int(round(c)))) for c in d['centre']),
             min(65535, int(round(d['rise']))), min(65535, int(round(d['life'] * 1000))),
             min(65535, int(round(d['grow'] * 1000))), *(max(-127, min(127, int(round(c * 127)))) for c in d['direction']),
-            int(d.get('variant', 0)), min(65535, int(round(d['rate'] * 10)))))
+            int(d.get('variant', 0)), min(65535, int(round(d['rate'] * 10))), *motion_bytes(d.get('motion'))))
     from ghostfence_effects import sprite_bytes      # the glow's sprite writer: single frames, each its own size
     sprite = sprite_bytes(frames)
     table = AWX_HEAD.pack(AWX_MAGIC, AWX_VERSION, len(designs), len(frames), 0, len(sprite)) + b''.join(rows)
@@ -693,7 +875,9 @@ def efx_table(data_files, palette):
     made, report = [], {'designs': [], 'missing': []}
     for kind, variant, model, look in all_designs():
         raw = markers.raw(model)
-        got = design(kind, model, look, raw, N, files, data_files, palette) if raw else None
+        # every rising variant moves (the outdoor ones, the Sotha Sil sparks); a kind's own design never does
+        got = design(kind, model, look, raw, N, files, data_files, palette,
+                     moves=look == 'rising' and variant > 0) if raw else None
         if got is None:
             report['missing'].append({'kind': kind, 'variant': variant, 'model': model,
                                       'why': 'no model' if not raw else 'no particle system or texture'})
@@ -717,16 +901,20 @@ def efx_table(data_files, palette):
 
 def read_efx_table(table, sprite):
     """(designs, frames) of world/efx.dat and world/efx.spr as dicts and (width, height, pixels) (tests,
-    measurements)."""
+    measurements, the census): version 2, or version 1 (the engine reads both; its rows' motion 0)."""
     magic, version, ndesigns, nframes, _zero, sprite_bytes = AWX_HEAD.unpack_from(table, 0)
-    if magic != AWX_MAGIC or version != AWX_VERSION:
+    if magic != AWX_MAGIC or version not in (1, AWX_VERSION):
         raise ValueError('Not an effect table')
-    if len(table) != AWX_HEAD.size + ndesigns * AWX_DESIGN.size or sprite_bytes != len(sprite):
+    row = AWX_DESIGN if version == AWX_VERSION else AWX_DESIGN_V1
+    if len(table) != AWX_HEAD.size + ndesigns * row.size or sprite_bytes != len(sprite):
         raise ValueError('Effect table has the wrong shape')
     names = ('kind', 'look', 'frame0', 'frames', 'fps', 'count', 'r', 'g', 'b', 'flags', 'width', 'height', 'cx', 'cy',
-             'cz', 'rise', 'life_ms', 'grow_ms', 'dx', 'dy', 'dz', 'variant', 'rate10')
-    designs = [dict(zip(names, AWX_DESIGN.unpack_from(table, AWX_HEAD.size + i * AWX_DESIGN.size)))
-               for i in range(ndesigns)]
+             'cz', 'rise', 'life_ms', 'grow_ms', 'dx', 'dy', 'dz', 'variant', 'rate10', 'box_x', 'box_y', 'pull', 'cone',
+             'spread', 'fade', 'throw')
+    designs = []
+    for i in range(ndesigns):
+        values = row.unpack_from(table, AWX_HEAD.size + i * row.size)
+        designs.append(dict(zip(names, values + (0,) * (len(names) - len(values)))))
     frames = sprite_frames(sprite)
     if len(frames) != nframes:
         raise ValueError('Effect frames are not the table\'s')
@@ -740,7 +928,13 @@ def place_rows(data_files, places=None):
     only (a particle system, no drawn shape): an exterior cell's, or one of a district the build presents as exterior
     cells (PLACES: tools/presented_exterior.py build_places; at its moved place, as tools/world_barriers.py
     collision_boxes moves a box). One row a placement, at its origin: the engine adds the design's plume centre, turned
-    and scaled by the placement (aw_efx_world.c). The report: rows by kind, the presented ones, the skipped ones."""
+    and scaled by the placement (aw_efx_world.c). And (OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72, v0.0.72) every placement of
+    a model of OUTDOOR_VARIANTS, whatever its id, its record type (the lava sparks are statics) and its drawn shape (the
+    mires' mud stays their drawn model): one row
+    at its first particle system's emitter (the model's emitter place turned and scaled by the placement), of its
+    kind and variant; the engine starts that design's particles there, its start box turned the same way. The report:
+    rows by kind and by model, the presented ones, the skipped ones."""
+    import numpy as np
     from ghostfence_effects import particle_systems
     from prepare_scenery import nif_reader
     from presented_exterior import moved_position
@@ -751,7 +945,7 @@ def place_rows(data_files, places=None):
     _, objects, _, _, cells = read_masters(data_files, with_cells=True)
     lists = master_lists(data_files)
     models, rows, seen = {}, [], set()
-    by_kind, skipped, presented = Counter(), [], 0
+    by_kind, by_model, skipped, presented = Counter(), Counter(), [], 0
     for master, cell in cells:
         place = None
         if cell['flags'] & 1:
@@ -763,41 +957,56 @@ def place_rows(data_files, places=None):
                 continue
             object_id = ref.get('id', '').casefold()
             obj = objects.get(object_id)
-            if not obj or obj['type'] != 'ACTI' or not MEASURED.search(object_id):
+            if not obj or not obj.get('model'):
                 continue
             model = obj['model'].replace('\\', '/').casefold()
+            outdoor = OUTDOOR_VARIANTS.get(model)
+            if outdoor is None and (obj['type'] != 'ACTI' or not MEASURED.search(object_id)):
+                continue
             if model not in models:
                 raw = markers.raw(model)
                 models[model] = (particle_systems(raw, N), drawn_triangles(raw, N)[0]) if raw else ([], 0)
             systems, drawn = models[model]
-            kind = kind_of(object_id, systems)
-            if kind not in PLACE_KINDS or not systems or drawn:
-                continue
+            if outdoor is not None:
+                kind, variant = outdoor
+                if not systems:
+                    skipped.append({'id': ref.get('id'), 'master': master, 'number': ref['number'],
+                                    'why': 'its model has no particle system'})
+                    continue
+            else:
+                kind, variant = kind_of(object_id, systems), 0
+                if kind not in PLACE_KINDS or not systems or drawn:
+                    continue
             key = reference_key(master, ref['number'], lists)
             if key is None or key in seen:
                 skipped.append({'id': ref.get('id'), 'master': master, 'number': ref['number'],
                                 'why': 'no reference key' if key is None else 'its reference twice'})
                 continue
             seen.add(key)
+            axes = placement_axes(ref['rotation_radians'])
+            scale = float(ref.get('scale', 1) or 1)
             x, y, z = (float(v) for v in ref['position'])
+            if outdoor is not None:
+                at = np.asarray(axes, dtype=float) @ (np.asarray(systems[0]['emitter'], dtype=float)[3, :3] * scale)
+                x, y, z = x + float(at[0]), y + float(at[1]), z + float(at[2])
             if place is not None:
                 (cx, cy), (x, y, z) = moved_position(place['offset'], x, y, z)
                 presented += 1
             else:
                 cx, cy = int(math.floor(x / CELL)), int(math.floor(y / CELL))
-            axes = placement_axes(ref['rotation_radians'])
             c, s = float(axes[0][0]), float(axes[1][0])
             n = math.hypot(c, s)
             c, s = (c / n, s / n) if n > 1e-6 else (1.0, 0.0)
-            scale = float(ref.get('scale', 1) or 1)
             rows.append((cx, cy, x, y, z, KINDS[kind], max(-127, min(127, int(round(c * 127)))),
-                         max(-127, min(127, int(round(s * 127)))), 0, max(1, min(65535, int(round(scale * 1000)))), key))
+                         max(-127, min(127, int(round(s * 127)))), variant, max(1, min(65535, int(round(scale * 1000)))),
+                         key))
             by_kind[kind] += 1
+            by_model[model] += 1
     if len(rows) > PLACE_ROWS_MAX:
         raise ValueError('effect placement table exceeds the engine\'s bounds: %d rows' % len(rows))
     rows.sort(key=lambda r: (r[0], r[1], r[2], r[3], r[4], r[10]))
-    return rows, {'rows': len(rows), 'by_kind': dict(sorted(by_kind.items())), 'presented': presented,
-                  'cells': len({(r[0], r[1]) for r in rows}), 'skipped': skipped}
+    return rows, {'rows': len(rows), 'by_kind': dict(sorted(by_kind.items())), 'by_model': dict(sorted(by_model.items())),
+                  'presented': presented, 'cells': len({(r[0], r[1]) for r in rows}), 'skipped': skipped}
 
 
 def place_table(rows):
@@ -812,7 +1021,7 @@ def read_place_table(raw):
     count = struct.unpack_from('<I', raw, 4)[0]
     if len(raw) != 8 + count * PLACE_ROW.size:
         raise ValueError('Effect placement table has the wrong shape')
-    names = ('cx', 'cy', 'x', 'y', 'z', 'kind', 'cos', 'sin', 'zero', 'scale', 'reference')
+    names = ('cx', 'cy', 'x', 'y', 'z', 'kind', 'cos', 'sin', 'variant', 'scale', 'reference')
     return [dict(zip(names, PLACE_ROW.unpack_from(raw, 8 + i * PLACE_ROW.size))) for i in range(count)]
 
 

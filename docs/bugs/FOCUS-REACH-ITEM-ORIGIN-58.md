@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 1 November 2026, in v0.0.58-dev3 |
 | Last checked | 7 December 2026 13:58 UTC, in v0.0.72-dev7, a report |
-| Status reason | Fixed in source in v0.0.72-dev8 (234ae7c99, branch v0.0.72-ringreach), 7 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 1 November 2026, time not recorded, in v0.0.58 |
 | Closed | Not closed |
 | Where | engine/aga/src/aw_inventory.c placed_target and inv_target; tools/prepare_focus.py rows |
@@ -36,6 +36,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev8 (234ae7c99, branch v0.0.72-ringreach) | 2026-12-07 | tests/aga_focus_pickup_test.c through tests/test_aga_native_source.py in gate 16947 (passed); the same test on the code before fails | The use reach to an item a room draws is measured to where the view ray enters its drawn placement box, not to its origin: an item whose origin lies past the reach while the ray meets it within the reach is aimed and taken; one wholly past it, one the ray misses and one behind a wall are not; within the reach nothing changes. Items dropped by the player are still measured to their origin. |
+| shipped | the v0.0.72-dev8 snapshot build | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 05:39 +0200 | the delivered build's commit 8a34799a8 holds the fix commit 234ae7c99 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -50,6 +51,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-01: reported in v0.0.58-dev3
 - 2026-12-07: fixed in source: a gated commit, v0.0.72-dev8 (234ae7c99, branch v0.0.72-ringreach); tests/aga_focus_pickup_test.c through tests/test_aga_native_source.py in gate 16947 (passed); the same test on the code before fails: The use reach to an item a room draws is measured to where the view ray enters its drawn placement box, not to its origin: an item whose origin lies past the reach while the ray meets it within the reach is aimed and taken; one wholly past ...
 - 2026-12-07 15:58 +0200: seen again in v0.0.72-dev7: On the v0.0.72-dev7 image the Heart Ring lying between the turned spherical doors in the Facility Cavern cannot be taken from where the walk in ends: its origin is 49.3 units from the eye at a reach of 48, and the sight line to it stops 15 ...
+- 2026-12-08 05:39 +0200: shipped: the v0.0.72-dev8 snapshot build, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); the delivered build's commit 8a34799a8 holds the fix commit 234ae7c99 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

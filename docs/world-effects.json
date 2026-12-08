@@ -359,6 +359,19 @@
     "commit": "4701d473b",
     "note": "the kinds' designs and rules came in 36edf4a15, first shown in DemoWind",
     "seen": null
+   },
+   {
+    "method": "the outdoor effect table: a row at the emitter of each ash mire and of the water ritual part on Solstheim, drawn by a variant of the bubbles design that moves as the original's particles (born across the system's start box, thrown up at its speed give or take its spread, pulled by its winds, shrinking over its fade; a mire's bubbles stop drawing once back under the mud)",
+    "code": [
+     "tools/effect_kinds.py",
+     "engine/aga/src/aw_efx_rules.c",
+     "engine/aga/src/aw_efx_world.c"
+    ],
+    "needle": "OUTDOOR_VARIANTS = {",
+    "since": "v0.0.72",
+    "commit": "9a236c638",
+    "note": "the effect table's version 2 holds the motion; at most 16 particles of one emitter are drawn, of a mire's 104 alive in the original",
+    "seen": null
    }
   ],
   "steam": [
@@ -510,6 +523,18 @@
     "since": "v0.0.72",
     "commit": "d4674c093",
     "seen": null
+   },
+   {
+    "method": "the outdoor effect table: a row at the emitter of the beast ritual part on Solstheim, its green smoke drawn by a variant of the bubbles design of its own that moves as the original's particles (born across the system's start box, thrown up at its speed give or take its spread, shrinking over its whole life)",
+    "code": [
+     "tools/effect_kinds.py",
+     "engine/aga/src/aw_efx_rules.c",
+     "engine/aga/src/aw_efx_world.c"
+    ],
+    "needle": "OUTDOOR_VARIANTS = {",
+    "since": "v0.0.72",
+    "commit": "9a236c638",
+    "seen": null
    }
   ],
   "mist": [
@@ -576,6 +601,20 @@
     "since": "v0.0.72",
     "commit": "79c748c50",
     "seen": null
+   },
+   {
+    "method": "room effect rows of the spray variants that move: the Sotha Sil lights' sparks (light_sotha_sparks and light_sotha_sparks_hi), a row at each emitter, each a design of its own that moves as the original's particles (thrown all round 30 degrees off straight down, pulled down by the light's winds, shrinking over their last second)",
+    "code": [
+     "tools/chim/room_effects.py",
+     "tools/effect_kinds.py",
+     "engine/aga/src/aw_efx_rules.c",
+     "engine/aga/src/aw_efx_world.c"
+    ],
+    "needle": "MOVING = frozenset({",
+    "since": "v0.0.72",
+    "commit": "705400c01",
+    "note": "the effect table's version 2 holds the motion and the ring throw; at most 16 particles of one emitter are drawn",
+    "seen": null
    }
   ],
   "sparks": [
@@ -588,7 +627,21 @@
     "needle": "'sparkle'",
     "since": "v0.0.72-dev7",
     "commit": "88d669e38",
-    "note": "the sparks of torches, braziers and lava have no route",
+    "note": "the sparks of torches, braziers and lava had no route then; the lava sparks' rows: the next method",
+    "seen": null
+   },
+   {
+    "method": "outdoor effect table rows and a room effect row of the sparkle variants that move: the lava sparks (ex_lavaspark03, five outdoors and one in Tel Uvirith, Tower Dungeon; ex_lavaspark01, one outdoors), a row at each emitter, each a design of its own thrown all round far off its axis (72 degrees off straight down, 88 off straight up), pulled up by a wind, its additive dots drawn as glints",
+    "code": [
+     "tools/effect_kinds.py",
+     "tools/chim/room_effects.py",
+     "engine/aga/src/aw_efx_rules.c",
+     "engine/aga/src/aw_efx_world.c"
+    ],
+    "needle": "LIT_MODELS = frozenset({",
+    "since": "v0.0.72",
+    "commit": "488d00c88",
+    "note": "a throw past 45 degrees keeps its angle, the effect table's wide flag; the sparks of torches, braziers and fires and of the lava rivers' steam still have no route",
     "seen": null
    }
   ],
@@ -647,7 +700,21 @@
    }
   ],
   "blight": [],
-  "other": [],
+  "other": [
+   {
+    "method": "the outdoor effect table: a row at the emitter of the wind, tree and earth ritual parts on Solstheim, each drawn by a variant of the bubbles design of its own that moves as the original's particles (born across the system's start box, thrown up at its speed give or take its spread, shrinking over its whole life)",
+    "code": [
+     "tools/effect_kinds.py",
+     "engine/aga/src/aw_efx_rules.c",
+     "engine/aga/src/aw_efx_world.c"
+    ],
+    "needle": "OUTDOOR_VARIANTS = {",
+    "since": "v0.0.72",
+    "commit": "9a236c638",
+    "note": "the two placed in rooms, the models r/heart_Akulakhan.NIF and Amalexia_summon.NIF, have no route",
+    "seen": null
+   }
+  ],
   "glow": [
    {
     "method": "the glow table: the Ghostfence pylons' particles and the blight cloud, drawn as glowing frames",

@@ -12,8 +12,9 @@ row joins four kinds of fact, and its state is computed from them, never written
              only these numbers and the effect names are kept).
   reference  where OpenMW names the effect (its apps/openmw sources: the file and the function), read with --openmw.
   engine     what the engine does with it, read from engine/aga/src each time: the stat it moves (AW_EffectKind), a
-             summon (AW_EffectSummon), the resistance it gives or meets (AW_CastResistEffects), by a small native probe
-             of those pure functions, and every function that names it, in a read of its magnitude or a comparison;
+             summon (AW_EffectSummon), the resistance it gives or meets (AW_CastResistEffects), the disease kind it
+             resists or weakens when a blow passes one on (AW_CastDiseaseEffects), by a small native probe of those
+             pure functions, and every function that names it, in a read of its magnitude or a comparison;
              also the builder's own uses (tools/prepare_*.py: a race's or birthsign's bonus set when the character is
              made, the level-up's Stunted Magicka), which act without the engine reading the effect.
   evidence   config/magic-parity-evidence.json: the tests that prove it (each must exist and carry the named test), the
@@ -87,7 +88,7 @@ CALLS = {'AW_EffectsMagnitude': (1, False), 'AW_EffectsHasOn': (1, False), 'AW_E
 # The functions that only describe an effect (its class, its look, its display, how a fighter rates it): a name there
 # is not something the engine does with the effect. The classes come from the probe instead.
 DESCRIBE = frozenset({'AW_EffectKind', 'AW_EffectPerSecond', 'AW_EffectHarmful', 'AW_EffectSummon',
-                      'AW_CastResistEffects',
+                      'AW_CastResistEffects', 'AW_CastDiseaseEffects',
                       'AW_SpellMagnitudeKind',     # the magic window's magnitude unit (points, feet, percent, levels)
                       'stats_readout'})            # the console's readout of an actor's stats
 # Sources whose "effect" is not a magic effect (the demo camera's own effect numbers).
@@ -104,10 +105,20 @@ int main(void){
         printf("%d %d %d %d %d %d %d %d %d\n",i,kind,group,AW_EffectPerSecond(i),AW_EffectHarmful(i),AW_EffectSummon(i),
                r,w,s);
     }
+    {   /* the resistance and the weakness a blow's disease meets, by its kind: a common disease (spell type 3), a blight
+         * (type 2), a spell with the Corprus effect */
+        static const int kinds[3][2]={{3,0},{2,0},{0,1}};
+        for(i=0;i<3;i++){
+            int r=-1,w=-1;
+            AW_CastDiseaseEffects(kinds[i][0],kinds[i][1],&r,&w);
+            printf("disease %d %d %d\n",i,r,w);
+        }
+    }
     printf("count %d\n",AW_EFFECT_COUNT);
     return 0;
 }
 '''
+DISEASE_KINDS = ('Common Disease', 'Blight Disease', 'Corprus Disease')   # the probe's "disease" lines, in order
 
 
 def strip_c(text):
@@ -310,17 +321,24 @@ def probe(src=SRC):
         if built.returncode:
             raise RuntimeError('the engine probe did not build:\n' + built.stdout + built.stderr)
         run = subprocess.run([str(tmp / 'p')], capture_output=True, text=True, check=True)
-    rows, count = [], None
+    rows, count, diseases = [], None, {}
     for line in run.stdout.split('\n'):
         parts = line.split()
         if parts[:1] == ['count']:
             count = int(parts[1])
+        elif parts[:1] == ['disease'] and len(parts) == 4:
+            k, r, w = map(int, parts[1:])
+            for effect in (r, w):
+                if 0 <= effect < EFFECTS:
+                    diseases.setdefault(effect, []).append(DISEASE_KINDS[k])
         elif len(parts) == 9:
             i, kind, group, per_second, harmful, summon, r, w, s = map(int, parts)
             rows.append({'effect': i, 'kind': kind, 'group': group, 'per_second': per_second, 'harmful': harmful,
                          'summon': summon, 'resist': r, 'weakness': w, 'shield': s})
     if count != EFFECTS or len(rows) != EFFECTS:
         raise RuntimeError(f'the engine counts {count} effects, the table {EFFECTS}')
+    for row in rows:   # COMBAT-BLOW-PASSES-NO-DISEASE-69: the disease kinds the effect resists or weakens against
+        row['disease'] = sorted(diseases.get(row['effect'], []))
     return rows
 
 
@@ -339,7 +357,7 @@ def engine_part(src=SRC):
         entry = {'effect': i, 'stat': None, 'summon': bool(row['summon']), 'per_second': bool(row['per_second']),
                  'harmful': bool(row['harmful']), 'resists': sorted(resisted_by.get(i, [])),
                  'resisted_by': [x for x in (row['resist'], row['weakness'], row['shield']) if x >= 0],
-                 'named': named}
+                 'diseases': row['disease'], 'named': named}
         if row['kind'] >= 0:
             entry['stat'] = {'kind': KINDS[row['kind']], 'group': GROUPS[row['group']]}
         out.append(entry)
@@ -347,15 +365,16 @@ def engine_part(src=SRC):
 
 
 def acts(engine):
-    """1 when the engine does something with the effect: it moves a stat, summons, counts as a resistance, or a
-    function names it beyond the classes."""
-    return bool(engine['stat'] or engine['summon'] or engine['resists'] or engine['named'])
+    """1 when the engine does something with the effect: it moves a stat, summons, counts as a resistance (to an
+    effect, or to a disease a blow passes on), or a function names it beyond the classes."""
+    return bool(engine['stat'] or engine['summon'] or engine['resists'] or engine.get('diseases') or engine['named'])
 
 
 def always_read(engine):
     """1 when the engine acts on the effect also as part of an always-active spell: a stat effect (aw_spellstore.c acts
-    them), a resistance (AW_MwscriptLand adds AW_ActorPassiveMagnitude), or a read that counts the actor's list."""
-    if engine['stat'] or engine['resists']:
+    them), a resistance (AW_MwscriptLand adds AW_ActorPassiveMagnitude; a disease's, aw_mwhost.c disease_contact, reads
+    effect_magnitude_of), or a read that counts the actor's list."""
+    if engine['stat'] or engine['resists'] or engine.get('diseases'):
         return True
     return any('always' in n['how'] or 'builder' in n['how'] or n['file'] == 'aw_spellstore.c'
                for n in engine['named'])
@@ -597,6 +616,9 @@ def code_places(engine):
         parts.append('summons its creature (aw_mwhost.c)')
     if engine['resists']:
         parts.append('a resistance (aw_cast_rules.c `AW_CastResistEffects`)')
+    if engine.get('diseases'):
+        parts.append('the chance a blow passes on a ' + ' or '.join(engine['diseases']) + ' (aw_cast_rules.c '
+                     '`AW_CastDiseaseEffects`)')
     by_file = {}
     for n in engine['named']:
         by_file.setdefault(n['file'], []).append(n['function'])

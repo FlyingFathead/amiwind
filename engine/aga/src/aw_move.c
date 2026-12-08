@@ -166,9 +166,17 @@ int AW_MoveJumpRules(void) {return jump_rules.value!=0;}
 static int rules_on(edict_t *p) {
     return jump_rules.value && !AW_MoveSuperspeed() && p && AW_VanishMovetype(p)==MOVETYPE_WALK && p->v.health>0;
 }
-/* the player flies: a Levitate magnitude over 0 while the scripts allow levitation (worldimp.cpp isFlying) */
+/* MAGIC-PARALYZE-DOES-NOT-HOLD-72: a Paralyze magnitude above 0 holds the living player P, never in god mode (OpenMW 0.53
+ * creaturestats.cpp isParalyzed; dbg vanish counts as god, DBG-VANISH-72): no speed and no jump (aw_move_rules.c), no
+ * flight (worldimp.cpp isFlying: false while paralysed, so he falls; physicssystem.cpp 673: inert, gravity only). The
+ * input lock that takes his keys is aw_combat.c's (AW_CombatPlayerParalyzed). */
+static int paralyzed(edict_t *p) {
+    return p && p->v.health>0 && !(AW_VanishFlags(p)&FL_GODMODE) && player_effect(p,AW_EFFECT_PARALYZE)>0;
+}
+/* the player flies: a Levitate magnitude over 0 while the scripts allow levitation and nothing paralyses him
+ * (worldimp.cpp isFlying) */
 static int levitating(edict_t *p) {
-    return rules_on(p) && AW_ControlAllowed(AW_CONTROL_LEVITATION) && player_effect(p,AW_EFFECT_LEVITATE)>0;
+    return rules_on(p) && AW_ControlAllowed(AW_CONTROL_LEVITATION) && player_effect(p,AW_EFFECT_LEVITATE)>0 && !paralyzed(p);
 }
 void AW_MoveAirInertia(float xy[2]) {xy[0]=air_xy[0];xy[1]=air_xy[1];}
 void AW_MoveAirReset(void) {air_xy[0]=air_xy[1]=0;jump_flying=0;}   /* a New Game's place is not a landing */
@@ -207,9 +215,15 @@ void AW_MovePlayerInputs(aw_move_inputs_t *in) {
      * sheet itself untouched, so off gives the real values back at once) */
     if(AW_MoveSuperspeed())in->speed=in->athletics=in->acrobatics=AW_MOVE_SUPERSPEED_STAT;
     /* JUMP-LEVITATE-ICARIAN-PHYSICS-72: Levitate (the fly speed, AW_MoveMaxSpeed, while the scripts allow levitation),
-     * Jump (getJump, the fall's height) and Slowfall from the player's effects. Paralysis and Swift Swim: not yet (0).
-     * Water Walking is not a speed: the walk reads it (aw_walk.c, water_walking below). */
-    in->levitate=rules_on(p)?player_effect(p,AW_EFFECT_LEVITATE):0;   /* aw_jump_rules 0: no flight, as before */
+     * Jump (getJump, the fall's height) and Slowfall from the player's effects. MAGIC-PARALYZE-DOES-NOT-HOLD-72: a
+     * Paralyze holds him (paralyzed above): no speed, no jump, no flight.
+     * Water Walking is not a speed: the walk reads it (aw_walk.c, water_walking below).
+     * MAGIC-SWIFT-SWIM-NO-EFFECT-72: Swift Swim raises the swim speed by its magnitude in percent (OpenMW 0.53
+     * mwclass/actor.hpp getSwimSpeedImpl: x (1 + 0.01 x SwiftSwim), AW_MoveSwimSpeed), the effects and the always-active
+     * spells of his list by the combat layer's hook, as Water Walking. */
+    in->paralyzed=paralyzed(p);
+    in->levitate=rules_on(p) && !in->paralyzed?player_effect(p,AW_EFFECT_LEVITATE):0;   /* aw_jump_rules 0: no flight, as before */
+    in->swift_swim=player_effect(p,AW_EFFECT_SWIFT_SWIM);
     in->jump=player_effect(p,AW_EFFECT_JUMP);
     in->slowfall=player_effect(p,AW_EFFECT_SLOWFALL);
     in->levitation_enabled=AW_ControlAllowed(AW_CONTROL_LEVITATION);

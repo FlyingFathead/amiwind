@@ -133,6 +133,9 @@ void IN_UpUp(void) {KeyUp(&in_up);}
 void IN_AWUseDown(void) {
     if (key_dest != key_game) return;
     if (AW_IntroUse()) return;
+    /* MAGIC-PARALYZE-DOES-NOT-HOLD-72: knocked down or out, or paralysed: no activation (OpenMW 0.53 player.cpp 195:
+     * isParalyzed, getKnockedDown, isDead), by the lock the impulses meet (aw_intro.c AW_IntroImpulse) */
+    if (AW_IntroImpulse(201) != 201) return;
     /* a script's DisablePlayerControls: no activation (OpenMW ActionManager::activate) */
     if (!AW_ControlAllowed(AW_CONTROL_PLAYER)) return;
     if (AW_OpeningUse()) return;

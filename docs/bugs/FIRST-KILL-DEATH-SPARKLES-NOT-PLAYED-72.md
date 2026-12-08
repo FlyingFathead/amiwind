@@ -2,12 +2,13 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## PERSISTING: reported 5 times; something has to be done
 
 - Reported with v0.0.72-dev5 at 2026-12-05 19:33 +0200: Corrected reading: the sparkles' model has no Death1 group in the original either, so their PlayGroup plays nothing there too. What is missing is the sparkles themselves: the room conversion leaves particle-only activators out, so the effect is not drawn when his script enables it.
 - Reported with v0.0.72-dev6 at 2026-12-06 17:03 +0200: In v0.0.72-dev6 the spot of the death sparkles in the Facility Cavern draws two small fire flames and a small untextured box, where the original's model holds a red and a white spray of particles rising from it; the effect kind made for the sparkles was taken back out of this snapshot.
 - Reported with v0.0.72-dev6 at 2026-12-06 19:15 +0200: Seen again on v0.0.72-dev6 in a test session: at the place of the death sparkles in the Facility Cavern only two or three small orange flame sprites rise, where the original plays two dense sprays of deep red and white-grey particles; they show while the first form is still alive, and no box is seen.
 - Reported with v0.0.72-dev7 at 2026-12-07 15:49 +0200: On the v0.0.72-dev7 image a fixed grid of small pale points stands near the spherical doors while the first form is still alive; after the kill the grid looks the same and no burst was seen.
+- Reported with v0.0.72-dev8 at 2026-12-08 10:41 +0200: Seen again in v0.0.72-dev8: an effect is drawn at that spot now, yet it looks unlike the original one (orange flames and pale dots where red and grey-white sprays should rise).
 
 <!-- END GENERATED PERSISTING -->
 
@@ -16,7 +17,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
-| Last checked | 7 December 2026 13:49 UTC, in v0.0.72-dev7, a report |
+| Last checked | 8 December 2026 08:41 UTC, in v0.0.72-dev8, a report |
 | Status reason | Came back (reopened 1 time; last between v0.0.72-dev7 and v0.0.72-dev7). |
 | Filed | By a build check, on 5 December 2026, time not recorded, in v0.0.72-dev6 |
 | Closed | Not closed |
@@ -56,6 +57,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-06 19:15 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | Seen again on v0.0.72-dev6 in a test session: at the place of the death sparkles in the Facility Cavern only two or three small orange flame sprites rise, where the original plays two dense sprays of deep red and white-grey particles; they ... |
 | 2026-12-07 15:49 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | On the v0.0.72-dev7 image a fixed grid of small pale points stands near the spherical doors while the first form is still alive; after the kill the grid looks the same and no burst was seen. |
 | 2026-12-07T13:49Z | v0.0.72-dev7 | came back | 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68 | `ri71c3339d8b` (interior, the base game; map file `Morrowind.esm`) | local 1146 976 3562; facing W 270, tilt P:0; cell Dagoth Ur, Facility Cavern; from a picture's debug HUD | - | a worker | Came back between v0.0.72-dev7 (45793cc) and v0.0.72-dev7 (a7fbc68). |
+| 2026-12-08 10:41 +0200 | v0.0.72-dev8 | seen again | v0.0.72-dev8 (8a34799a8) | `ri71c3339d8b` (interior, the base game) | global 4480 3876 14300; local 1120 969 3575; facing E 090, tilt P:39; cell Dagoth Ur, Facility Cavern; from a picture's debug HUD | - | journey | Seen again in v0.0.72-dev8: an effect is drawn at that spot now, yet it looks unlike the original one (orange flames and pale dots where red and grey-white sprays should rise). |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
 
@@ -74,13 +76,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07 15:49 +0200: seen again in v0.0.72-dev7: On the v0.0.72-dev7 image a fixed grid of small pale points stands near the spherical doors while the first form is still alive; after the kill the grid looks the same and no burst was seen.
 - 2026-12-07 15:49 +0200: v0.0.72-dev7: Came back in v0.0.72-dev7 after its fix (v0.0.72-dev7, v0.0.72-heartlook, closed internally) did not hold: On the v0.0.72-dev7 image a fixed grid of small pale points stands near the spherical doors while the first form is still alive ...
 - 2026-12-07T13:49Z: came back in v0.0.72-dev7 (closed internally in v0.0.72-dev7 before): On the v0.0.72-dev7 image a fixed grid of small pale points stands near the spherical doors while the first form is still alive; after the kill the grid looks the same and no burst was seen.
+- 2026-12-08 10:41 +0200: seen again in v0.0.72-dev8: Seen again in v0.0.72-dev8: an effect is drawn at that spot now, yet it looks unlike the original one (orange flames and pale dots where red and grey-white sprays should rise).
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)
@@ -191,6 +194,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [DBG-WEREWOLF-STATUS-ARMS-MISREAD-68](DBG-WEREWOLF-STATUS-ARMS-MISREAD-68.md): The werewolf status printed an empty first-person arms set as the player's own, which read as the wrong arms drawn
 - [DEAD-BODY-FALLS-72](DEAD-BODY-FALLS-72.md): A dead body stays where its death played even when the ground under it goes away (it hangs in the air)
 - [DEBUG-MAP-SAVE-VALIDATION-32](DEBUG-MAP-SAVE-VALIDATION-32.md): After a debug map load of an open-world map the autosave fails validation; two of three also report Interior spawn blocked
+- [DETECT-ANIMAL-DEAD-STILL-MARKED-72](DETECT-ANIMAL-DEAD-STILL-MARKED-72.md): Detect Animal keeps marking a creature after it is killed, for the rest of the spell
 - [DIALOGUE-ADDON-TOPICS-NOT-PLAYABLE-67](DIALOGUE-ADDON-TOPICS-NOT-PLAYABLE-67.md): Missing: the Tribunal and Bloodmoon dialogue (topics, answers, changes to Morrowind) cannot be played: their speakers and places are not all in the game
 - [DIALOGUE-AGGRO-62](DIALOGUE-AGGRO-62.md): A robber whose answer ends in a threat does nothing once the talk closes
 - [DIALOGUE-ANSWER-VOICE-MISSING-67](DIALOGUE-ANSWER-VOICE-MISSING-67.md): Missing: an answer with a sound file does not play it
@@ -265,6 +269,10 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [LAVA-NO-DAMAGE-63](LAVA-NO-DAMAGE-63.md): Lava does no damage and is not drawn in the Red Mountain lava pool
 - [LOADED-ITEMS-NOT-WEIGHED-61](LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load
 - [LOCKED-CONTAINERS-NEVER-OPEN-67](LOCKED-CONTAINERS-NEVER-OPEN-67.md): Locked containers never open: no key, lockpick or Open spell works on them
+- [MAGIC-ABSORB-CASTER-GAINS-NOTHING-72](MAGIC-ABSORB-CASTER-GAINS-NOTHING-72.md): An Absorb effect takes from its target but gives the one who cast it nothing
+- [MAGIC-BOUND-ITEMS-NOT-GIVEN-72](MAGIC-BOUND-ITEMS-NOT-GIVEN-72.md): The Bound spells give no weapon or armour
+- [MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72](MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72.md): A spell cast by a person or creature keeps acting on its target after the caster dies; only an Absorb ends
+- [MAGIC-PARALYZE-DOES-NOT-HOLD-72](MAGIC-PARALYZE-DOES-NOT-HOLD-72.md): A Paralyze effect does not hold its target: the paralysed player still moves, attacks and casts, and a paralysed person or creature keeps moving and fighting
 - [MAGIC-SHELL-ORB-NOT-EGG-67](MAGIC-SHELL-ORB-NOT-EGG-67.md): A spell effect on the player shows the dotted orb instead of the upright egg-shaped shell, and it does not draw properly in first person
 - [MAGIC-SWIFT-SWIM-NO-EFFECT-72](MAGIC-SWIFT-SWIM-NO-EFFECT-72.md): Swift Swim lands on the player but the swim speed stays the same
 - [MAP-CHANGE-TOLD-BY-MODEL-SLOT-68](MAP-CHANGE-TOLD-BY-MODEL-SLOT-68.md): After a map change in a long session, the scripted animations, the animation pickers and the Halloween scene's model names can keep the last map's state, because they tell a new map only by its world model's slot
@@ -402,6 +410,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - SAVE-CHANGES-FULL-REFUSES-SAVE-59 (no report page): When the world change list is full (2,048 entries for all actors and objects), the whole save is refused and the previous one kept
 - [SAVE-CRIME-MARKS-32-ROWS-66](SAVE-CRIME-MARKS-32-ROWS-66.md): The crime marks table holds 32 NPCs, the 33rd witness takes a bystander's row, and a save keeps at most those 32
 - [SAVE-EFFECTS-BLOCK-SIZE-61](SAVE-EFFECTS-BLOCK-SIZE-61.md): Loading a save with a spell effect active loses the effects and the made spells, enchanted items, soul gems and other blocks saved after them
+- [SAVE-EFFECTS-V4-LOST-IN-OLDER-BUILD-72](SAVE-EFFECTS-V4-LOST-IN-OLDER-BUILD-72.md): A game saved while an Absorb with a caster is active loses its spell effects and every saved part after them when loaded in an earlier build
 - [SAVE-EQUIPMENT-29](SAVE-EQUIPMENT-29.md): Quickload returns with hands and torch put away
 - [SAVE-EXPORT-FAILURE-ACCEPTED-65](SAVE-EXPORT-FAILURE-ACCEPTED-65.md): A save is written as good although the changed actors or script values failed to go into it
 - [SAVE-INSIDE-SCRIPT-STEP-66](SAVE-INSIDE-SCRIPT-STEP-66.md): A save requested from the console or a menu during a running script step is taken at once instead of at a settled point

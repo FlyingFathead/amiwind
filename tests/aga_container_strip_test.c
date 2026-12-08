@@ -159,6 +159,10 @@ static void rules(void){
         assert(AW_CStripProfitAfter(7,50,0,0)==7 && AW_CStripProfitAfter(7,0,9,1)==7);   /* nothing moved, a worthless thing */
     }
 }
+/* MAGIC-BOUND-ITEMS-NOT-GIVEN-72: the engine's refusal hook (aw_cast.c bound_drop), here the quill as the bound item */
+extern const char *(*aw_inventory_bound_refusal)(const char *id);
+const char *AW_InventoryBoundLine(const char *id);
+static const char *bound_quill(const char *id){return strcmp(id,"misc_quill")?NULL:"You cannot drop summoned items!";}
 int main(void){
     const char *name,*why;char weight[48],value[48],prompt[48];int owned,steal;
     rules();
@@ -208,6 +212,13 @@ int main(void){
     assert(AW_ContainerPut(CHEST,"misc_quill",1,&why)==1);
     assert(AW_ContainerCount(CHEST,"misc_quill")==1 && AW_StateGet(&aw_state,AW_ITEM,"misc_quill")==2);
     assert(!AW_ContainerPut(CHEST,"misc_quill",5,&why) && !strcmp(why,"carry") && AW_StateGet(&aw_state,AW_ITEM,"misc_quill")==2);
+    /* a bound item is put in no container (OpenMW 0.53 mwgui/itemtransfer.hpp 33-36): refused, nothing changed */
+    aw_inventory_bound_refusal=bound_quill;
+    assert(AW_InventoryBoundLine("misc_quill") && !AW_InventoryBoundLine("misc_other") && !AW_InventoryBoundLine(NULL));
+    assert(!AW_ContainerPut(CHEST,"misc_quill",1,&why) && !strcmp(why,"bound"));
+    assert(AW_ContainerCount(CHEST,"misc_quill")==1 && AW_StateGet(&aw_state,AW_ITEM,"misc_quill")==2);
+    aw_inventory_bound_refusal=NULL;
+    assert(!AW_InventoryBoundLine("misc_quill"));
     assert(!AW_ContainerTake(CHEST,"no_such_item",1,0,&why) && !strcmp(why,"item"));
     /* the change is the world change list's: kept across a new map (read again) */
     level();assert(AW_ContainerCount(CHEST,"misc_quill")==1);

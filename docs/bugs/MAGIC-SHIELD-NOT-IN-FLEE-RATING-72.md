@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 8 December 2026, in v0.0.72-dev7 |
 | Last checked | 8 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev7. |
+| Status reason | Fixed in source in v0.0.72 (ffdfc8218, branch v0.0.72-magicparity at cc946251d), 8 December 2026; not in a release yet. |
 | Filed | By a worker, on 8 December 2026 at 00:04 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | every person or creature under a Shield effect that weighs fleeing in a fight |
@@ -26,6 +26,23 @@
 | Platform or emulator | every platform: found in the engine's source and the magic effect table, not in play |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72 (ffdfc8218, branch v0.0.72-magicparity at cc946251d) | 2026-12-08 | tests/aga_combat_rules_test.c (the flee weapon rating with a Shield, 27.774 with Shield 10) in gate 17010 (passed, suite 10,718 tests) | The weapon rating a fighter weighs against fleeing adds its own Shield magnitude to its armour rating, as the original's armour rating does; the flee decision now reads the fighter's Shield. Not seen in play. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-08: reported in v0.0.72-dev7
+- 2026-12-08: fixed in source: a gated commit, v0.0.72 (ffdfc8218, branch v0.0.72-magicparity at cc946251d); tests/aga_combat_rules_test.c (the flee weapon rating with a Shield, 27.774 with Shield 10) in gate 17010 (passed, suite 10,718 tests): The weapon rating a fighter weighs against fleeing adds its own Shield magnitude to its armour rating, as the original's armour rating does; the flee decision now reads the fighter's Shield.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -95,6 +112,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [AW-20260928-05](AW-20260928-05.md): Dock guard misses approach interception
 - [AW-20260929-01](AW-20260929-01.md): Player passes through town NPCs
 - AW25-10 (no report page): Actor-contact failures stopped image assembly only after terrain
+- [AZURA-SPIRIT-NO-FADE-72](AZURA-SPIRIT-NO-FADE-72.md): Azura's spirit at the end of the main quest is drawn solid: she does not fade in, and after the ending video she stands for nine seconds and then disappears at once
 - [BALMORA-PEOPLE-FLOATING-65](BALMORA-PEOPLE-FLOATING-65.md): In Balmora several people stand in the air above the street, as in early versions
 - BARTER-SOLD-ITEM-LOST-58 (no report page): A thing the player sells to a merchant who does not stock it leaves the game instead of going into the merchants stock
 - [BLIZZARD-NOT-A-STORM-68](BLIZZARD-NOT-A-STORM-68.md): A blizzard was not treated as a storm: no eye-shielding pose and a fixed drift for its snow

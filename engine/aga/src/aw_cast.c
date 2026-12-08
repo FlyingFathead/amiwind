@@ -45,6 +45,10 @@
 #include "aw_roll.h"
 #include "aw_security.h"   /* AW_SecurityBoltReaches: a Target bolt at a lock (OPEN-SPELL-TARGET-BOLT-LOCKS-70) */
 #include "aw_vanish.h"     /* dbg vanish: god for the cost, no one touched or hit (DBG-VANISH-72) */
+#include "aw_sky.h"        /* aw_night_eye_light: the player's Night Eye for the renderer (NIGHT-EYE-DETECT-NO-EFFECT-71) */
+#include "aw_bound.h"      /* the Bound effects' items (MAGIC-BOUND-ITEMS-NOT-GIVEN-72) */
+/* aw_inventory.c: the line that refuses a bound item's drop (MAGIC-BOUND-ITEMS-NOT-GIVEN-72), set below */
+extern const char *(*aw_inventory_bound_refusal)(const char *id);
 
 static void give_spell_command(int first);   /* DBG-GIVE-SPELL-67, below */
 static int cast_on=1;              /* dbg cast casting on|off */
@@ -72,12 +76,14 @@ typedef struct {
     int used,source,target,n;vec3_t at,vel;float until,target_dist,flown;
     int caster;   /* NPC-NO-SPELLCASTING-65: the edict number of an actor that cast it (0: the player's bolt) */
     int lock;float lock_dist;   /* OPEN-SPELL-TARGET-BOLT-LOCKS-70: a lock in its line (aw_security.c keeps it), how far */
+    int cost;   /* SPELL-ABSORPTION-NOT-IN-ENGINE-72: the magicka a Spell Absorption gains from each effect it takes */
     aw_spell_effect_t e[AW_MADE_EFFECTS];uint32_t flags[AW_MADE_EFFECTS];   /* its own spell: a later selection does not change it */
 } bolt_t;
 static bolt_t bolts[BOLTS];
 static struct {int spell;float hours;} powers[POWERS];   /* the powers used and the game hour of their use */
 static unsigned long casts,fails,refused,landed;
 static unsigned long vanish_held;   /* DBG-VANISH-72: the vanished player's touch and target casts that landed on no one */
+static unsigned long paralysed_refused;   /* MAGIC-PARALYZE-DOES-NOT-HOLD-72: the scrolls a paralysed player did not use */
 
 int AW_CastReady(void){return ready;}
 int AW_CastSelected(int *kind){if(kind)*kind=sel_kind;return sel_index;}
@@ -149,27 +155,29 @@ static void eye(vec3_t at,vec3_t fwd){
  * of the focus when no actor is in reach (OpenMW 0.53 spelleffects.cpp 1269-1322: they work on what canLock); 1 when
  * one of them was cast on it */
 int (*aw_cast_touch_lock)(const aw_spell_effect_t *e,int n);
-static void touch_effects(const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int source){
+/* COST: the magicka a Spell Absorption on the one it lands on gains from each effect it takes (SPELL-ABSORPTION-NOT-IN-
+ * ENGINE-72: the spell's cost, an item use's cost by the player's Enchant skill) */
+static void touch_effects(const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int source,int cost){
     float reach=aw_combat_settings.fCombatDistance*SCALE+16;
     edict_t *t=AW_NPCTargetReach(sv_player,sv_player->v.v_angle,reach);
     if(!t && aw_cast_touch_lock && aw_cast_touch_lock(e,n)){landed++;return;}
     if(!t){Con_DPrintf("Touch: no actor within %.0f units in front\n",reach);return;}
-    if(AW_MwscriptLand(t,e,m,n,AW_RANGE_TOUCH,source)>0)landed++;
+    if(AW_MwscriptLandFrom(sv_player,t,e,m,n,AW_RANGE_TOUCH,source,cost)>0)landed++;   /* the player's: his Absorb gains */
 }
-static void touch(void){touch_effects(spell.e,spell.m,spell.n,sel_kind==0?sel_index:-1);}
+static void touch(void){touch_effects(spell.e,spell.m,spell.n,sel_kind==0?sel_index:-1,spell.cost);}
 /* OPEN-SPELL-TARGET-BOLT-LOCKS-70 (aw_security.c sets them; NULL: none): as bolt SLOT leaves, the first lock along its
  * line within REACH when it carries a Target Open or Lock (1, *DISTANCE from the eye; OpenMW 0.53 spelleffects.cpp
  * 1269-1322 on the door or container the bolt hits); when it gets there, those effects on that lock */
 int (*aw_cast_bolt_lock)(int slot,const aw_spell_effect_t *e,int n,float reach,float *distance);
 int (*aw_cast_bolt_lock_land)(int slot,const aw_spell_effect_t *e,int n);
-static void launch_effects(const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int source){
+static void launch_effects(const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int source,int cost){
     int i;vec3_t fwd;
     for(i=0;i<BOLTS && bolts[i].used;i++);
     if(i==BOLTS)i=0;   /* the oldest place: at most BOLTS in flight */
     memset(&bolts[i],0,sizeof(bolts[i]));
     eye(bolts[i].at,fwd);
     VectorScale(fwd,BOLT_SPEED_DEFAULT*SCALE,bolts[i].vel);
-    bolts[i].used=1;bolts[i].until=(float)sv.time+BOLT_SECONDS;bolts[i].source=source;
+    bolts[i].used=1;bolts[i].until=(float)sv.time+BOLT_SECONDS;bolts[i].source=source;bolts[i].cost=cost;
     bolts[i].n=n>AW_MADE_EFFECTS?AW_MADE_EFFECTS:n;
     {int k;for(k=0;k<bolts[i].n;k++){bolts[i].e[k]=e[k];bolts[i].flags[k]=m[k].flags;}}
     {   /* the actor in the line of the cast, within the bolt's whole flight */
@@ -188,13 +196,17 @@ static void launch_effects(const aw_spell_effect_t *e,const aw_mgef_t *m,int n,i
         }
     }
 }
-static void launch(void){launch_effects(spell.e,spell.m,spell.n,sel_kind==0?sel_index:-1);}
-/* the bolt's own Target effects land on T (their records' flags are all the landing reads) */
+static void launch(void){launch_effects(spell.e,spell.m,spell.n,sel_kind==0?sel_index:-1,spell.cost);}
+/* the bolt's own Target effects land on T (their records' flags are all the landing reads; its cost, whatever SOURCE
+ * the landing names: an area's actors land with none) */
 static void bolt_land(const bolt_t *b,edict_t *t,int source){
-    aw_mgef_t m[AW_MADE_EFFECTS];int k;
+    aw_mgef_t m[AW_MADE_EFFECTS];int k;edict_t *by;
     memset(m,0,sizeof(m));
     for(k=0;k<b->n;k++)m[k].flags=b->flags[k];
-    if(AW_MwscriptLand(t==sv_player?NULL:t,b->e,m,b->n,AW_RANGE_TARGET,source)>0)landed++;   /* NULL: the player */
+    /* its caster (MAGIC-ABSORB-CASTER-GAINS-NOTHING-72): the player's bolt has none of an actor's (0), an actor's or an
+     * object's its edict while it is still there */
+    by=b->caster<=0?sv_player:b->caster<sv.num_edicts && !EDICT_NUM(b->caster)->free?EDICT_NUM(b->caster):NULL;
+    if(AW_MwscriptLandFrom(by,t==sv_player?NULL:t,b->e,m,b->n,AW_RANGE_TARGET,source,b->cost)>0)landed++;   /* NULL: the player */
 }
 /* every actor within the bolt's largest target area of AT (one pass over the edicts, at the explosion only) */
 static void area_land(const bolt_t *b,const vec3_t at,edict_t *struck){
@@ -262,7 +274,7 @@ int AW_CastOn(edict_t *caster,edict_t *target,int row){
             if(caster!=sv_player && !AW_MwscriptActorOf(caster,NULL))continue;   /* an object: nothing to change */
             on=caster==sv_player?NULL:caster;
         }else on=target;
-        if(AW_MwscriptLand(on,pick,pm,k,range,row)>0)hits++;
+        if(AW_MwscriptLandFrom(caster,on,pick,pm,k,range,row,-1)>0)hits++;   /* an actor caster: its Absorb gains */
     }
     landed+=(unsigned long)hits;
     return hits;
@@ -279,6 +291,7 @@ static void bolt_to(edict_t *caster,const vec3_t from,edict_t *t,const aw_spell_
     VectorSubtract(to,b->at,d);len=(float)VectorNormalize(d);
     VectorScale(d,BOLT_SPEED_DEFAULT*SCALE,b->vel);
     b->used=1;b->until=(float)sv.time+BOLT_SECONDS;b->source=row;b->caster=NUM_FOR_EDICT(caster);
+    if(!AW_ActorSpellInfo(row,NULL,NULL,0,&b->cost))b->cost=0;   /* the spell's cost (SPELL-ABSORPTION-NOT-IN-ENGINE-72) */
     b->target=NUM_FOR_EDICT(t);b->target_dist=len;
     b->n=n>AW_MADE_EFFECTS?AW_MADE_EFFECTS:n;
     for(i=0;i<b->n;i++){b->e[i]=e[i];b->flags[i]=m[i].flags;}
@@ -301,7 +314,7 @@ int AW_CastActorRelease(edict_t *caster,edict_t *target,int row,float reach){
         vec3_t d;float gap;
         VectorSubtract(t->v.origin,caster->v.origin,d);d[2]=0;
         gap=(float)Length(d)-caster->v.maxs[0]-t->v.maxs[0];
-        if(gap<=reach && AW_MwscriptLand(t==sv_player?NULL:t,e,m,n,AW_RANGE_TOUCH,row)>0)landed++;
+        if(gap<=reach && AW_MwscriptLandFrom(caster,t==sv_player?NULL:t,e,m,n,AW_RANGE_TOUCH,row,-1)>0)landed++;
         hits++;
     }
     if(ranges&(1<<AW_RANGE_TARGET)){
@@ -480,7 +493,11 @@ static int item_magic_lines(const aw_inventory_item_t *it,char *out,int size,sho
 static int item_cast(const aw_inventory_item_t *it,const item_magic_t *mg,edict_t *target,int bolt){
     /* DBG-VANISH-72: vanish counts as god here (free), and the vanished player's item lands on no one but himself */
     aw_actor_t *p=AW_MwscriptPlayerRecord();int god=(AW_VanishFlags(sv_player)&FL_GODMODE)!=0,ranges,gone=AW_Vanished(sv_player);
+    int use_cost;
     if(!p)return 0;
+    /* SPELL-ABSORPTION-NOT-IN-ENGINE-72: what a Spell Absorption on the one it lands on gains from each effect it takes,
+     * any kind of item (OpenMW absorbSpell: getEffectiveEnchantmentCastCost by the user's Enchant skill) */
+    use_cost=AW_CastItemCost(mg->cost,AW_ActorStat(p,AWA_SKILL+ENCHANT_SKILL));
     if(!god && (mg->type==AW_ENCH_STRIKES-1 || mg->type==AW_ENCH_USED-1)){
         int cost=AW_CastItemCost(mg->cost,AW_ActorStat(p,AWA_SKILL+ENCHANT_SKILL));
         float now=AW_MagicCharge(&aw_state,it),left=AW_CastItemCharge(now,cost);
@@ -503,13 +520,13 @@ static int item_cast(const aw_inventory_item_t *it,const item_magic_t *mg,edict_
     }
     if(ranges&(1<<AW_RANGE_TOUCH)){
         if(gone){}
-        else if(target){if(AW_MwscriptLand(target,mg->e,mg->m,mg->n,AW_RANGE_TOUCH,AW_EFFECT_SOURCE_ITEM)>0)landed++;}
-        else if(bolt)touch_effects(mg->e,mg->m,mg->n,AW_EFFECT_SOURCE_ITEM);
+        else if(target){if(AW_MwscriptLandFrom(sv_player,target,mg->e,mg->m,mg->n,AW_RANGE_TOUCH,AW_EFFECT_SOURCE_ITEM,use_cost)>0)landed++;}
+        else if(bolt)touch_effects(mg->e,mg->m,mg->n,AW_EFFECT_SOURCE_ITEM,use_cost);
         if(bolt)AW_MagicCastLook(first_of(mg->e,mg->n,AW_RANGE_TOUCH),AW_RANGE_TOUCH,0,0);
     }
     if(ranges&(1<<AW_RANGE_TARGET)){
-        if(bolt){if(!gone)launch_effects(mg->e,mg->m,mg->n,AW_EFFECT_SOURCE_ITEM);AW_MagicCastLook(first_of(mg->e,mg->n,AW_RANGE_TARGET),AW_RANGE_TARGET,0,0);}
-        else if(!gone && target && AW_MwscriptLand(target,mg->e,mg->m,mg->n,AW_RANGE_TARGET,AW_EFFECT_SOURCE_ITEM)>0)landed++;
+        if(bolt){if(!gone)launch_effects(mg->e,mg->m,mg->n,AW_EFFECT_SOURCE_ITEM,use_cost);AW_MagicCastLook(first_of(mg->e,mg->n,AW_RANGE_TARGET),AW_RANGE_TARGET,0,0);}
+        else if(!gone && target && AW_MwscriptLandFrom(sv_player,target,mg->e,mg->m,mg->n,AW_RANGE_TARGET,AW_EFFECT_SOURCE_ITEM,use_cost)>0)landed++;
     }
     if(gone && (ranges&((1<<AW_RANGE_TOUCH)|(1<<AW_RANGE_TARGET))))vanish_held++;
     return 1;
@@ -556,8 +573,8 @@ static void strike_enchant(edict_t *attacker,edict_t *victim){
          * takes no harm from it, as from the blow) */
         AW_MwscriptLand(attacker,mg.e,mg.m,mg.n,AW_RANGE_SELF,AW_EFFECT_SOURCE_ITEM);
         if(victim==sv_player && god)return;
-        AW_MwscriptLand(victim,mg.e,mg.m,mg.n,AW_RANGE_TOUCH,AW_EFFECT_SOURCE_ITEM);
-        AW_MwscriptLand(victim,mg.e,mg.m,mg.n,AW_RANGE_TARGET,AW_EFFECT_SOURCE_ITEM);
+        AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,AW_RANGE_TOUCH,AW_EFFECT_SOURCE_ITEM,cost);   /* its Absorb gains */
+        AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,AW_RANGE_TARGET,AW_EFFECT_SOURCE_ITEM,cost);
     }
 }
 /* Constant Effect: each equipment slot's worn item; a changed slot's effects go (undone) and the new item's land, each
@@ -585,6 +602,47 @@ static void worn_frame(void){
     }
     worn_generation=AW_EffectsGeneration();
     if(p)AW_MwscriptPlayerStore(p);
+}
+/* MAGIC-BOUND-ITEMS-NOT-GIVEN-72: the Bound effects' weapons and armour on the player (aw_bound.h), checked each frame
+ * as the worn items are; a New Game or a load (the effects' generation moves) starts it again */
+static int bound_active(int effect){return AW_EffectsEntries(AW_ACTOR_PLAYER_REF,effect);}   /* one item an entry */
+static int bound_text(const char *key,char *out,int size){return AW_LevelupGameText(key,out,size);}
+static void bound_changing(int after){if(after)AW_CombatEquipmentChanged();else AW_CombatEquipmentStore();}
+static void bound_refused(int effect){(void)AW_EffectsEnd(NULL,AW_ACTOR_PLAYER_REF,effect);}   /* no stat to undo */
+static void bound_drawn(void){   /* OpenMW player.setDrawState(Weapon): the weapon stance, the magic put away */
+    eval_t *goal=sv_player?GetEdictFieldValue(sv_player,"aw_hand_goal"):NULL;
+    ready=0;if(goal)goal->_float=1;
+}
+/* the remembered item rides in the saved game's named facts (the world change list) */
+static int bound_fact_get(const char *id,int32_t *out){return aw_state_fact_get?aw_state_fact_get(id,out):0;}
+static int bound_fact_set(const char *id,int32_t value){return aw_state_fact_set?aw_state_fact_set(id,value):0;}
+/* the host, filled in code at its first use: no table of these functions' addresses is data of this file (a fixture
+ * that links aw_cast.c without the effects, tests/test_trap_cast_native.py, keeps the instrumented globals) */
+static aw_bound_host_t bound_host;
+static const aw_bound_host_t *bound_host_of(void){
+    if(!bound_host.active){
+        bound_host.read=AW_InventoryRead;bound_host.can_equip=AW_InventoryCanEquip;bound_host.text=bound_text;
+        bound_host.changing=bound_changing;bound_host.refused=bound_refused;bound_host.drawn=bound_drawn;
+        bound_host.fact_get=bound_fact_get;bound_host.fact_set=bound_fact_set;bound_host.active=bound_active;
+    }
+    return &bound_host;
+}
+/* the bound items' ids for the other actors' pass (aw_mwhost.c bound_actors_tick), by this same host, so the game settings
+ * are read once and alike (declared there, not in a header) */
+const char *AW_CastBoundId(int i);
+const char *AW_CastBoundId(int i){return AW_BoundId(bound_host_of(),i);}
+static unsigned long bound_generation;static int bound_started;
+static void bound_frame(void){
+    int fresh=!bound_started || AW_EffectsGeneration()!=bound_generation;
+    bound_started=1;bound_generation=AW_EffectsGeneration();
+    (void)AW_BoundStep(&aw_state,bound_host_of(),fresh);
+}
+static char bound_line[96];
+static const char *bound_drop(const char *id){   /* the original's line (sBarterDialog12), Morrowind.esm's without it */
+    if(!AW_BoundItem(bound_host_of(),id))return NULL;
+    if(!bound_line[0] && (!AW_LevelupGameText("sBarterDialog12",bound_line,sizeof(bound_line)) || !bound_line[0]))
+        Q_strcpy_bounded(bound_line,"You cannot drop summoned items!",sizeof(bound_line));
+    return bound_line;
 }
 /* PLAYER-CASTING-59 (v0.0.66): a cast goes in two steps, as the original's spellcast group: at the press the refusals
  * (no spell, the magicka, a used power; OpenMW World::startSpellCast), then the hands' cast starts (aw_hands.c), and
@@ -687,6 +745,11 @@ static void cast_release(void){
 static int inventory_cast(const aw_inventory_item_t *it){
     if(!it || it->enchant_kind!=AW_ENCH_ONCE || !cast_on || !sv.active || !sv_player || sv_player->v.health<=0)return 0;
     if(!AW_ControlAllowed(AW_CONTROL_PLAYER|AW_CONTROL_MAGIC)){say("You cannot use magic now.");return 0;}
+    /* MAGIC-PARALYZE-DOES-NOT-HOLD-72: a paralysed player uses no scroll (the original: no casting and no enchanted item
+     * or scroll while paralysed; potions and equipping stay), never in god mode (OpenMW 0.53 creaturestats.cpp
+     * isParalyzed; dbg vanish counts as god). The cast button is taken by the input lock (aw_combat.c). */
+    if(!(AW_VanishFlags(sv_player)&FL_GODMODE) && aw_combat_effect_magnitude &&
+       aw_combat_effect_magnitude(sv_player,AW_EFFECT_PARALYZE)>0){paralysed_refused++;return 0;}
     if(lock_until>(float)sv.time+CAST_SECONDS)lock_until=0;
     if(sv.time<lock_until || pending)return 0;
     return use_item(it);
@@ -761,6 +824,12 @@ void AW_CastFrame(void){
     aw_worldui_cast=inventory_cast;   /* SCROLL-CAST-64: Use on a scroll in the inventory window */
     aw_worldui_enchant_lines=item_magic_lines;   /* INVENTORY-ITEM-INFO-67: an enchantment's lines in its box */
     aw_inventory_give_spell=give_spell_command;  /* DBG-GIVE-SPELL-67: dbg give spell, through the inventory command */
+    aw_inventory_bound_refusal=bound_drop;       /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72: a bound item is never dropped */
+    /* NIGHT-EYE-DETECT-NO-EFFECT-71 (OpenMW 0.53 player.cpp 502-503, every frame): the player's Night Eye, its active
+     * effects and the always-active spells of its list, as light for the renderer (aw_sky.h); none without a game */
+    aw_night_eye_light=!sv.active || !p || p->free?0:
+        AW_EffectsNightEyeLight(aw_combat_effect_magnitude?aw_combat_effect_magnitude(p,AW_EFFECT_NIGHT_EYE):
+                                AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_EFFECT_NIGHT_EYE,AW_EFFECT_NO_ARG));
     if(!sv.active || !p || p->free)return;
     bolts_frame((float)host_frametime);
     /* a magic item newly selected (aw_magic select ID) deselects the spell */
@@ -769,7 +838,7 @@ void AW_CastFrame(void){
         if(item_seen[0] && sel_index>=0){sel_kind=-1;sel_index=-1;memset(&spell,0,sizeof(spell));}
     }
     AW_ResetRegister("cast ready",ready_reset,NULL);   /* idempotent: New Game lowers the magic */
-    if(cast_on)worn_frame();
+    if(cast_on){worn_frame();bound_frame();}
     /* Light on the player: Quake's own entity light (EF_DIMLIGHT, the client's dynamic light) while the effect lasts
      * (OpenMW: a light attached to the actor while its Light magnitude is above 0); only the bit set here is cleared */
     if(AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_EFFECT_LIGHT,AW_EFFECT_NO_ARG)>0){
@@ -828,6 +897,12 @@ static void ready_command(void){
     if(ready && sel_index<0 && !aw_state.magic.selected[0])say("You have no spell selected.");
     Con_DPrintf("Magic %s.\n",ready?"ready":"lowered");
 }
+/* NIGHT-EYE-DETECT-NO-EFFECT-71: the Detect Animal marks' numbers and the last list's marks (aw_detect.c AW_DetectReport;
+ * aw_mwhost.c sets it, NULL in the fixtures) */
+void (*aw_cast_detect_report)(void);
+/* MAGIC-BOUND-ITEMS-NOT-GIVEN-72: the other actors' bound items' numbers (aw_mwhost.c bound_actors_report; NULL in the
+ * fixtures) */
+void (*aw_cast_bound_report)(void);
 /* the words after "spell": Cmd_Argv(A) is the first */
 #define ARG(k) Cmd_Argv(A+(k))
 #define ARGS (Cmd_Argc()-A)
@@ -846,6 +921,12 @@ static void spell_command(int A){
         Con_Printf("Magic items: %lu used, %lu refused, %lu of your strikes cast, %lu NPC strikes cast; worn: %lu effects on, %lu refused\n",
                    item_uses,item_refused,item_strikes,npc_strikes,worn_landed,worn_refused);
         if(vanish_held)Con_Printf("Vanish (dbg vanish): %lu touch or target casts landed on no one\n",vanish_held);
+        if(paralysed_refused)Con_Printf("Paralysed: %lu scrolls not used from the inventory\n",paralysed_refused);
+        {unsigned long b[4];AW_BoundCounts(b);   /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 */
+         if(b[0] || b[2])Con_Printf("Bound items: %lu given, %lu taken, %lu could not be worn, %lu earlier items worn again\n",
+                                    b[0],b[1],b[2],b[3]);}
+        if(aw_cast_bound_report)aw_cast_bound_report();
+        if(aw_cast_detect_report)aw_cast_detect_report();   /* NIGHT-EYE-DETECT-NO-EFFECT-71 */
         AW_MwscriptResistReport();   /* RACE-RESIST-NOT-ON-SPELL-DAMAGE-64 */
         {   /* the player's active effects now: effect number, its attribute or skill, magnitude, seconds left (worn:
              * the slot of the item it comes with) */

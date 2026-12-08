@@ -8,9 +8,11 @@
  *             the mist and the bubbles, the steam of the steam activators and the Dwemer pipes, the smoke of the lava
  *             vents, one row a plume or a particle emitter, at most EFX_ROWS a room;
  *   outdoors  world/efxplace.dat (tools/effect_kinds.py place_rows: the waterfalls' mist and the Mournhold pavilion's
- *             spray, by cell, in the original's units), the 3 x 3 cells around the view read when the view enters a
- *             cell, as the smoke's and the glow's (aw_atmos.c). The volcanoes' steam and the chimneys' smoke keep their
- *             own path (aw_atmos.c smoke_draw, world/smoke.aws): the same puff rule (AW_EfxPuffAge), their own sprite.
+ *             spray; OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72, the ash mires' bubbles and the Solstheim ritual parts' rising
+ *             particles, a row at each emitter's place; by cell, in the original's units), the 3 x 3 cells around the
+ *             view read when the view enters a cell, as the smoke's and the glow's (aw_atmos.c). The volcanoes' steam
+ *             and the chimneys' smoke keep their own path (aw_atmos.c smoke_draw, world/smoke.aws): the same puff
+ *             rule (AW_EfxPuffAge), their own sprite.
  * Each frame the nearest EFX_DRAW_MAX rows in front within aw_efx_range local units that no script disabled
  * (AW_ObjectDisabled, by the row's reference: a taken or disabled activator takes its effect with it, over saves too)
  * emit their sprites: a plume at its placement plus the design's centre, turned about the vertical by the placement and
@@ -241,7 +243,7 @@ static void efx_place_load(int cx,int cy)
 /* r_part.c R_DrawParticles, after the particles: the rows near the view emit, and their sprites are drawn */
 static void efx_frame(void)
 {
-    float view[3],src[3],at[3],dir[3],d,best_d[EFX_DRAW_MAX],dx,dy,dz,range,unit,u,w;
+    float view[3],src[3],at[3],dir[3],turn[2],d,best_d[EFX_DRAW_MAX],dx,dy,dz,range,unit,u,w;
     int best[EFX_DRAW_MAX],found=0,i,j,n=0,m,design;double t0;
     const aw_efx_design_t *ds;aw_efx_view_t v;
     if(!aw_efx.value || cls.state!=ca_connected || !cl.worldmodel || !d_viewbuffer)return;
@@ -285,7 +287,9 @@ static void efx_frame(void)
             u=ds->centre[0]*AW_EFX_LOCAL*r->scale;w=ds->centre[1]*AW_EFX_LOCAL*r->scale;
             at[0]+=r->c*u-r->s*w;at[1]+=r->s*u+r->c*w;at[2]+=ds->centre[2]*AW_EFX_LOCAL*r->scale;
         }
-        m=AW_EfxEmit(efx_table,design,at,dir,r->scale,realtime,r->seed,efx_sprites+n,AW_EFX_SPRITES_MAX-n);
+        /* a design that moves turns its start box by the placement too (OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72) */
+        turn[0]=r->c;turn[1]=r->s;
+        m=AW_EfxEmitTurned(efx_table,design,at,dir,turn,r->scale,realtime,r->seed,efx_sprites+n,AW_EFX_SPRITES_MAX-n);
         if(ds->look==AW_EFX_PUFFS)m=efx_see_through(ds,efx_sprites+n,m);   /* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72 */
         n+=m;
         efx_rows_used++;

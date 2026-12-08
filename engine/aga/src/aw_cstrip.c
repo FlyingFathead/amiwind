@@ -388,9 +388,10 @@ static void ask_draw(void){
         AW_UITextBox(r[0],r[1],r[2],r[3],strip->ask->button[i],i==strip->ask->selection?gold:grey);
     }
 }
+const char *AW_InventoryBoundLine(const char *id);   /* aw_inventory.c: a bound item's refusal line, NULL else */
 /* HOW: 0 one, 1 the stack, 2 everything in the container */
 static void strip_act(int how){
-    aw_cstrip_list_t *l=&strip->list;const aw_cstrip_entry_t *e=AW_CStripSelected(l);const char *why="";
+    aw_cstrip_list_t *l=&strip->list;const aw_cstrip_entry_t *e=AW_CStripSelected(l);const char *why="",*bound;
     char line[96];int moved=0,i,refused=-1;
     strip_dirty=STRIP_DIRTY_FRAMES;
     if(how==2){
@@ -416,6 +417,11 @@ static void strip_act(int how){
               AW_ContainerTake(strip->reference,e->id,how?e->count:1,strip->owned,&why);
         if(moved && AW_SceneNameLabelsAmiWind()){AW_CStripTakeLine(line,sizeof(line),e->name,moved,strip->owned,NULL,0);AW_UIPickupNotice(line,3);}
         else if(!strcmp(why,"capacity"))AW_InventoryRefused(strip->title,e->id,how?e->count:1);
+    }else if((bound=AW_InventoryBoundLine(e->id))!=NULL){
+        /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72: a bound item stays with the player, put in no container, given to no companion
+         * and left on no body: the original's line (sBarterDialog12; OpenMW 0.53 mwgui/itemtransfer.hpp 33-36,
+         * companionwindow.cpp 85-88, draganddrop.cpp 107-113) */
+        AW_UISubtitle(strip->title,bound,3);
     }else{
         moved=on_record()?share_move(e->id,how?e->count:1,1,&why):AW_ContainerPut(strip->reference,e->id,how?e->count:1,&why);
         if(!moved)AW_UISubtitle(strip->title,"Cannot put it here.",3);

@@ -202,7 +202,7 @@ class QuestDebuggerContracts(unittest.TestCase):
     def test_the_image_step_writes_the_table_and_the_format_check_knows_it(self):
         build = (ROOT / 'tools' / 'build_aga.py').read_text(encoding='utf-8')
         start = build.index("quest_job=start_quest_sources(args,boot/'id1',jobs)")
-        self.assertLess(build.index("world_ui=Background(prepare_world_ui_image,args.data_files,boot,jobs=jobs)"), start)
+        self.assertLess(build.index("world_ui=Background(prepare_world_ui_image,args.data_files,boot,"), start)
         self.assertLess(start, build.index("validate_world_ui(boot/'id1')"))
         self.assertLess(build.index("validate_world_ui(boot/'id1')"), build.index('write_quest_sources(quest_job,out)'))
         start_def = build[build.index('def start_quest_sources('):build.index('\ndef write_quest_sources(')]

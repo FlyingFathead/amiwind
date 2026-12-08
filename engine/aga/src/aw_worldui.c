@@ -25,6 +25,7 @@
 #include "aw_msgbox.h"
 #include "aw_iteminfo.h"
 #include "aw_layout.h"
+#include "aw_detect.h"
 #include <stdint.h>
 #include <ctype.h>
 static void mm_close_all(void);   /* the map markers' boxes and menu (MAP-MULTI-MARKERS-66) */
@@ -620,8 +621,9 @@ static void inventory_confirm_open(const aw_inventory_item_t *item){
     inventory->confirm_item=*item;inventory->confirm=1;inventory->confirm_max=have;inventory->confirm_count=1;
     inventory->confirm_fresh=1;inventory->confirm_drag=0;inventory->context=0;inventory->notice_until=0;
 }
+const char *AW_InventoryBoundLine(const char *id);   /* aw_inventory.c: a bound item's refusal line, NULL else */
 static void inventory_action(int action){
-    aw_inventory_item_t *item=inventory_selected();int ok=0;
+    aw_inventory_item_t *item=inventory_selected();int ok=0;const char *bound;
     char name[sizeof(item->name)],line[sizeof(inventory->message)];
     if(!item)return;
     Q_strcpy_bounded(name,item->name[0]?item->name:item->id,sizeof(name));   /* the list may be read again below */
@@ -695,9 +697,12 @@ static void inventory_action(int action){
          * No deletion occurs when the world placement/model/entity is refused. */
         ok=AW_InventoryDropHere(item,1);
         /* DROP-REFUSED-CENSUS-ROOM-67: the refusal's reason (which check, "kept.") only with the debug HUD on (dbg all);
-         * the player reads a plain line (the console's aw_inventory drop always prints the reason) */
-        strcpy(inventory->message,ok?"Dropped one item.":AW_DebugOverlaysEnabled()?AW_InventoryDropReason():
-               "This item cannot be dropped here.");
+         * the player reads a plain line (the console's aw_inventory drop always prints the reason); a bound item's
+         * refusal is the original's own line (MAGIC-BOUND-ITEMS-NOT-GIVEN-72: sBarterDialog12) */
+        if(!ok && (bound=AW_InventoryBoundLine(item->id))!=NULL)
+            Q_strcpy_bounded(inventory->message,bound,sizeof(inventory->message));
+        else strcpy(inventory->message,ok?"Dropped one item.":AW_DebugOverlaysEnabled()?AW_InventoryDropReason():
+                    "This item cannot be dropped here.");
     }
     inventory->context=0;inventory_refresh();inventory_said();
 }
@@ -2597,6 +2602,31 @@ static void door_marker(int mx,int my,const char *name,int *best){
     d=(mx-mouse_x)*(mx-mouse_x)+(my-mouse_y)*(my-mouse_y);
     if(d<*best){*best=d;map_hover_name=name;}
 }
+/* NIGHT-EYE-DETECT-NO-EFFECT-71: the player's Detect Animal, Detect Key and Detect Enchantment marks on the local maps,
+ * room and outdoors, in engine units with each one's kind (aw_detect.c AW_DetectMarks; aw_mwhost.c sets it, NULL in the
+ * fixtures: none), made again every 0.25 s while a map is drawn (OpenMW 0.53 mwgui/mapwindow.cpp 592-598) and drawn
+ * above the fog (addDetectionMarkers 575). 128 marks: 1,664 bytes (a magic shop's enchanted goods are many) */
+int (*aw_worldui_detected)(float (*out)[3],unsigned char *kind,int max);
+#define DETECT_MARKS 128
+static float detect_at[DETECT_MARKS][3];static unsigned char detect_kind[DETECT_MARKS];static int detect_count;
+static double detect_made=-1;
+static void detect_refresh(void){
+    double now=Sys_FloatTime();
+    if(detect_made>=0 && now>=detect_made && now-detect_made<.25)return;
+    detect_made=now;
+    detect_count=aw_worldui_detected?aw_worldui_detected(detect_at,detect_kind,DETECT_MARKS):0;
+    if(detect_count<0)detect_count=0;
+    if(detect_count>DETECT_MARKS)detect_count=DETECT_MARKS;
+}
+/* a mark at MX, MY of KIND (aw_detect.h AW_DETECT_*; OpenMW draws the game's 8 x 8 detect_animal_icon.dds,
+ * detect_key_icon.dds and detect_enchantment_icon.dds there): a 3 x 3 square with a dark edge, red for a creature,
+ * yellow for a key, blue for an enchantment */
+static void detect_mark(int mx,int my,int kind){
+    if(mx<view_x+2 || mx>=view_x+view_w-2 || my<view_y+2 || my>=view_y+view_h-2)return;
+    AW_UIFill(mx-2,my-2,5,5,AW_UIColor(40,12,10));
+    AW_UIFill(mx-1,my-1,3,3,kind==AW_DETECT_KEY?AW_UIColor(240,208,64):kind==AW_DETECT_ENCHANTMENT?AW_UIColor(96,128,255):
+                            AW_UIColor(230,64,40));
+}
 /* the room's plan under its fog, its doors and the player (stage 3, inside) */
 static void local_draw(int in_game,int *best){
     int x,y,gx,gy,fog=AW_UIColor(20,18,14),i,mx,my;byte seen[AW_MAPFOG_ROOM_GRID*AW_MAPFOG_ROOM_GRID],*dst;
@@ -2621,6 +2651,11 @@ static void local_draw(int in_game,int *best){
     for(i=0;(x=AW_SceneMapDoor(i,point,&name))>=0;i++){
         if(!x || (in_game && !AW_MapFogRoomSeen(local_name,point[0],point[1],local_min,local_max)))continue;
         local_to_screen(point[0],point[1],&mx,&my);door_marker(mx,my,name,best);
+    }
+    if(in_game){   /* what the player's Detect effects found, fog or not */
+        detect_refresh();
+        for(i=0;i<detect_count;i++){
+            local_to_screen(detect_at[i][0],detect_at[i][1],&mx,&my);detect_mark(mx,my,detect_kind[i]);}
     }
     if(svs.clients && svs.clients[0].edict){
         edict_t *e=svs.clients[0].edict;
@@ -2760,6 +2795,12 @@ static void map_draw(void){
             if(!n || !AW_WorldToSource(sv.name,point,world) || (in_game && !fog_open_at(world[0],world[1])))continue;
             px=(world[0]-map_bounds[0])*map_w/(map_bounds[2]-map_bounds[0]);py=(map_bounds[3]-world[1])*map_h/(map_bounds[3]-map_bounds[1]);
             door_marker(view_x+(int)((px-left)/map_step),view_y+(int)((py-top)/map_step),name,&best);
+        }
+        if(in_game)detect_refresh();   /* what the player's Detect effects found, fog or not */
+        for(i=0;in_game && i<detect_count;i++){
+            if(!AW_WorldToSource(sv.name,detect_at[i],world))continue;
+            px=(world[0]-map_bounds[0])*map_w/(map_bounds[2]-map_bounds[0]);py=(map_bounds[3]-world[1])*map_h/(map_bounds[3]-map_bounds[1]);
+            detect_mark(view_x+(int)((px-left)/map_step),view_y+(int)((py-top)/map_step),detect_kind[i]);
         }
     }
     if(marker){

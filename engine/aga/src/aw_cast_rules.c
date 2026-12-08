@@ -92,6 +92,34 @@ int AW_CastRanges(const aw_spell_effect_t *e,int n){
     for(i=0;i<n;i++)if(e[i].range<=AW_RANGE_TARGET)bits|=1<<e[i].range;
     return bits;
 }
+/* SPELL-ABSORPTION-NOT-IN-ENGINE-72 (aw_cast.h; rules from OpenMW 0.53 spelleffects.cpp applyProtections 330-363 and
+ * absorbSpell 291-321, stat.cpp DynamicStat::setCurrent 69-91, written independently) */
+int AW_CastAbsorbs(const float *chance,int n,int (*roll)(void)){
+    int i;
+    for(i=0;i<n;i++)if(chance[i]>0 && (float)roll()<chance[i])return 1;   /* each one's roll0to99 below its magnitude */
+    return 0;
+}
+float AW_CastRaiseCurrent(float current,float maximum,float amount){
+    float v=current+amount;
+    if(!(v>current))return current;          /* only an increase here */
+    if(v<=maximum)return v;
+    return current>maximum?current:maximum;  /* up to the maximum; one already above it stays */
+}
+/* COMBAT-BLOW-PASSES-NO-DISEASE-69 (aw_cast.h; rules from OpenMW 0.53 mwmechanics/disease.hpp diseaseContact 45-66,
+ * written independently): the Corprus effect first, then the spell's type (ESM::Spell ST_Disease 3, ST_Blight 2) */
+int AW_CastDiseaseEffects(int spell_type,int corprus,int *resist,int *weakness){
+    int r=-1,w=-1;
+    if(corprus){r=96;w=34;}                        /* Resist / Weakness to Corprus Disease */
+    else if(spell_type==3){r=94;w=32;}             /* Resist / Weakness to Common Disease */
+    else if(spell_type==2){r=95;w=33;}             /* Resist / Weakness to Blight Disease */
+    if(resist)*resist=r;
+    if(weakness)*weakness=w;
+    return r>=0;
+}
+int AW_CastDiseaseThreshold(float xfer,float resist,float weakness){
+    float x=xfer*100.0f*(1.0f-0.01f*(resist-weakness));
+    return (int)x;                                 /* static_cast<int>: toward zero; a full resistance gives 0 */
+}
 
 /* ---- magic items (OpenMW 0.51 spellutil.cpp getEffectiveEnchantmentCastCost, spellcasting.cpp CastSpell::cast) ---- */
 int AW_CastItemCost(float cast_cost,float enchant_skill){

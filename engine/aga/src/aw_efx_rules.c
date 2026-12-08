@@ -40,25 +40,36 @@ int AW_EfxFrames(const unsigned char *spr,unsigned long size,aw_efx_table_t *t,c
     return 1;
 }
 
+/* the sine of X, 0 to a quarter turn, without the library (68040): its series to x^9, under 4e-6 off at a quarter turn;
+ * a wide design's along and across shares, once a table */
+static float efx_sine(float x)
+{
+    float x2=x*x;
+    return x*(1-x2/6*(1-x2/20*(1-x2/42*(1-x2/72))));
+}
+
 int AW_EfxParse(const unsigned char *raw,unsigned long size,const unsigned char *spr,unsigned long spr_size,
                 aw_efx_table_t *t,const char **why)
 {
-    unsigned long designs,frames,i;
+    unsigned long designs,frames,i,row;
     if(!raw || !t)return refuse(why,"no table");
     memset(t,0,sizeof *t);
     if(size<AW_EFX_HEAD || memcmp(raw,AW_EFX_MAGIC,4))return refuse(why,"not an effect table");
-    if(le16(raw+4)!=AW_EFX_VERSION)return refuse(why,"another version of the effect table");
+    /* version 2 (OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72) or version 1, whose rows are version 2's first 32 bytes */
+    if(le16(raw+4)==AW_EFX_VERSION)row=AW_EFX_DESIGN;
+    else if(le16(raw+4)==1)row=AW_EFX_DESIGN_V1;
+    else return refuse(why,"another version of the effect table");
     designs=le16(raw+6);frames=le16(raw+8);
     if(designs<1 || designs>AW_EFX_DESIGNS_MAX || frames<1 || frames>AW_EFX_FRAMES_MAX || size>AW_EFX_BYTES_MAX ||
        spr_size>AW_EFX_BYTES_MAX-size)
         return refuse(why,"effect table past its bounds");
-    if(size!=AW_EFX_HEAD+designs*AW_EFX_DESIGN)return refuse(why,"effect table has the wrong size");
+    if(size!=AW_EFX_HEAD+designs*row)return refuse(why,"effect table has the wrong size");
     if(le32(raw+12)!=spr_size)return refuse(why,"the effect frames are not the table's");
     /* the frames: as many as the table says */
     if(!spr || spr_size<AW_EFX_IDSP_HEAD || le32(spr+24)!=frames)return refuse(why,"not the effect frames");
     if(!AW_EfxFrames(spr,spr_size,t,why)){memset(t,0,sizeof *t);return 0;}
     for(i=0;i<designs;i++){
-        const unsigned char *r=raw+AW_EFX_HEAD+i*AW_EFX_DESIGN;
+        const unsigned char *r=raw+AW_EFX_HEAD+i*row;
         aw_efx_design_t *d=&t->design[i];
         d->kind=r[0];d->look=r[1];d->frame0=r[2];d->frames=r[3];d->fps=r[4];d->count=r[5];
         d->rgb[0]=r[6];d->rgb[1]=r[7];d->rgb[2]=r[8];d->additive=r[9]&1;
@@ -73,6 +84,26 @@ int AW_EfxParse(const unsigned char *raw,unsigned long size,const unsigned char 
             return refuse(why,"an effect design past its bounds");
         if(d->look!=AW_EFX_PLUME && !(d->life>0))return refuse(why,"an effect design without a life");
         if(d->look==AW_EFX_PLUME && d->fps<1)d->fps=1;
+        /* the rising look's motion (version 2's bytes 32 to 38, and byte 39's flags, aw_efx.h): all 0 = the rule of
+         * before */
+        d->shown=d->life;d->along=1.0f;
+        if(row==AW_EFX_DESIGN && d->look==AW_EFX_RISING && (r[32]|r[33]|r[34]|r[35]|r[36]|r[37]|r[38])){
+            d->moves=1;d->ring=(r[39]&AW_EFX_RING)!=0;
+            d->box[0]=r[32]*AW_EFX_BOX_STEP;d->box[1]=r[33]*AW_EFX_BOX_STEP;d->pull=(float)les16(r+34);
+            d->cone=r[36]/255.0f;d->spread=r[37]/255.0f;d->fade=r[38]/255.0f;
+            /* a wide throw (the lava sparks'): byte 36 its angle off DIR, the speed split along and across it */
+            if(r[39]&AW_EFX_WIDE){
+                float a=r[36]*AW_EFX_WIDE_STEP;
+                d->cone=efx_sine(a);d->along=efx_sine(AW_EFX_QUARTER-a);
+            }
+            d->speed=d->rise/d->life;
+            /* thrown up and pulled down: back at its birth height after 2 x speed along x up / pull (a mire's bubbles
+             * under the mud); a throw down pulled up (the lava sparks') lives its whole life */
+            if(d->dir[2]>0 && d->pull<0){
+                float back=-2.0f*d->speed*d->along*d->dir[2]/d->pull;
+                if(back>0 && back<d->shown)d->shown=back;
+            }
+        }
     }
     t->designs=(int)designs;t->frames=(int)frames;t->bytes=size+spr_size;
     if(why)*why=NULL;
@@ -131,8 +162,61 @@ int AW_EfxPuffLevel(int frame,int frames,int faint)
 static const float drift[8][2]={{1,0},{.7071f,.7071f},{0,1},{-.7071f,.7071f},{-1,0},{-.7071f,-.7071f},{0,-1},
                                 {.7071f,-.7071f}};
 
+/* OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72: the sixteen ways across a moving particle's throw (cos, sin of k x 22.5 degrees) */
+static const float across16[16][2]={{1,0},{.9239f,.3827f},{.7071f,.7071f},{.3827f,.9239f},{0,1},{-.3827f,.9239f},
+                                    {-.7071f,.7071f},{-.9239f,.3827f},{-1,0},{-.9239f,-.3827f},{-.7071f,-.7071f},
+                                    {-.3827f,-.9239f},{0,-1},{.3827f,-.9239f},{.7071f,-.7071f},{.9239f,-.3827f}};
+
+/* a moving particle's draws, a hash of its cycle, its number and the placement's seed, the same 32 bits on every
+ * machine */
+static unsigned long efx_hash(long cycle,int i,int seed)
+{
+    unsigned long h=((unsigned long)cycle*2654435761UL+(unsigned long)i*40503UL+(unsigned long)seed*97UL)&0xffffffffUL;
+    h^=h>>15;h=(h*2246822519UL)&0xffffffffUL;
+    h^=h>>13;h=(h*3266489917UL)&0xffffffffUL;
+    return h^(h>>16);
+}
+
+/* particle I of COUNT of a design that moves (aw_efx_design_t moves): its place into ORG, its width back (0: not
+ * drawn). Its life is the design's shown seconds, a cycle of AW_EfxPuffAge's; each cycle a new birth: a place in the
+ * start box turned by TURN, a speed and a way in the cone */
+static float efx_moving(const aw_efx_design_t *d,const float at[3],const float dir[3],const float turn[2],float scale,
+                        double clock,int seed,int i,int count,float org[3])
+{
+    long cycle;unsigned long h;int k,j;
+    float age,t,rx,ry,rs,rr,bx,by,c=1,sn=0,sp,v[3],off[3],w,f;
+    age=AW_EfxPuffAge(clock,d->shown,i,count,seed);
+    cycle=(long)(clock/d->shown+(double)i/count+(double)(seed%7)*0.137);   /* AW_EfxPuffAge's u, whole */
+    if(turn){c=turn[0];sn=turn[1];}
+    t=age*d->shown;
+    h=efx_hash(cycle,i,seed);
+    rx=(h&255)/127.5f-1;ry=((h>>8)&255)/127.5f-1;rs=((h>>16)&255)/127.5f-1;
+    k=(int)((h>>24)&15);rr=d->ring?1.0f:((h>>28)&15)/15.0f;
+    bx=rx*d->box[0]*0.5f;by=ry*d->box[1]*0.5f;
+    sp=d->speed*(1.0f+d->spread*rs);
+    /* the cone's spread across the throw (the original's vertical angle; across the vertical for these throws: the
+     * mires' and the ritual parts' straight up, the Sotha Sil sparks' and the lava sparks' straight down), all round
+     * for a ring; ALONG 1 but for a wide throw */
+    v[0]=sp*(d->along*dir[0]+d->cone*rr*across16[k][0]);v[1]=sp*(d->along*dir[1]+d->cone*rr*across16[k][1]);
+    v[2]=sp*d->along*dir[2];
+    off[0]=c*bx-sn*by+v[0]*t;off[1]=sn*bx+c*by+v[1]*t;off[2]=v[2]*t+0.5f*d->pull*t*t;
+    /* thrown up against the pull and back below its birth height: under the mud, not drawn */
+    if(d->dir[2]>0 && d->pull<0 && off[2]<0)return 0;
+    for(j=0;j<3;j++)org[j]=at[j]+off[j]*AW_EFX_LOCAL*scale;
+    w=d->width*AW_EFX_LOCAL*scale;
+    if(d->grow>0 && t<d->grow)w*=t/d->grow;
+    if(d->fade>0){f=d->life*d->fade;if(t>d->life-f)w*=(d->life-t)/f;}
+    return w>0?w:0;
+}
+
 int AW_EfxEmit(const aw_efx_table_t *t,int design,const float at[3],const float dir[3],float scale,double clock,int seed,
                aw_efx_sprite_t *out,int max)
+{
+    return AW_EfxEmitTurned(t,design,at,dir,NULL,scale,clock,seed,out,max);
+}
+
+int AW_EfxEmitTurned(const aw_efx_table_t *t,int design,const float at[3],const float dir[3],const float turn[2],
+                     float scale,double clock,int seed,aw_efx_sprite_t *out,int max)
 {
     const aw_efx_design_t *d;int n=0,i,k,count;float age,rise,w,seconds,grown;
     if(!t || design<0 || design>=t->designs || !at || !out || max<1)return 0;
@@ -153,6 +237,12 @@ int AW_EfxEmit(const aw_efx_table_t *t,int design,const float at[3],const float 
     rise=d->rise*AW_EFX_LOCAL*scale;
     for(i=0;i<count && n<max;i++){
         aw_efx_sprite_t *s=&out[n];
+        if(d->moves){
+            w=efx_moving(d,at,dir,turn,scale,clock,seed,i,count,s->org);
+            s->frame=d->frame0;s->width=w;s->kind=d->kind;s->blend=NULL;
+            if(w>0)n++;
+            continue;
+        }
         age=AW_EfxPuffAge(clock,d->life,i,count,seed);
         if(d->look==AW_EFX_PUFFS){
             w=d->width*AW_EFX_LOCAL*scale*(1.0f+age*AW_EFX_PUFF_GROW);

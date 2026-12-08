@@ -7,6 +7,7 @@
 #include "quakedef.h"
 #include "aw_inventory.h"
 #include "aw_ledger.h"
+#include "aw_detect.h"
 #include <assert.h>
 server_t sv;server_static_t svs;client_state_t cl;client_static_t cls;
 static client_t client;
@@ -42,8 +43,14 @@ static byte stacked_file[8+12+2*96];static int stacked;
 static byte plant_file[8+12+96+12+8+12+4+36];static int plant;
 /* NAMED-ACTIVATOR-FOCUS-66: a named activator (a bed, 'N') and an item lying inside its measured box (a pillow) */
 static byte bed_file[8+12+2*96];static int bed;
+/* NIGHT-EYE-DETECT-NO-EFFECT-71: Detect Key's and Detect Enchantment's room (AWF3, 8 rows and DETECT_EXTRA more, two
+ * containers' contents) and its own catalogue (four records) */
+#define DETECT_EXTRA 14
+static byte detect_file[8+12+(8+DETECT_EXTRA)*96+12+8+2*12+4+3*36],detect_items[8+4*512];static int detect,detect_size;
 int COM_FOpenFile(char *name,FILE **file){
     *file=NULL;
+    if(!strcmp(name,"focus.awf") && detect)return serve(detect_file,detect_size,file);
+    if(!strcmp(name,"inventory/items.awi") && detect)return serve(detect_items,sizeof(detect_items),file);
     if(!strcmp(name,"focus.awf") && bed)return serve(bed_file,sizeof(bed_file),file);
     if(!strcmp(name,"focus.awf") && plant)return serve(plant_file,sizeof(plant_file),file);
     if(!strcmp(name,"focus.awf") && stacked)return serve(stacked_file,sizeof(stacked_file),file);
@@ -84,7 +91,11 @@ void AW_MwscriptRoomShift(float shift[3]){shift[0]=shift[1]=shift[2]=0;}
 int AW_ObjectDisabled(unsigned reference){return disabled && reference==QUILL;}
 int AW_ObjectTake(unsigned reference,int stolen){(void)stolen;take_reference=(int)reference;taken++;disabled=1;return 1;}
 static unsigned draws_also;   /* v0.0.70: one more reference the room draws (an expansion's item, by its stable id) */
-int ChimRoom_Has(unsigned reference){return room_draws && (reference==QUILL || (draws_also && reference==draws_also));}
+/* NIGHT-EYE-DETECT-NO-EFFECT-71: the room draws every item row (a CHIM room places all of its own) */
+static int draws_every;
+int ChimRoom_Has(unsigned reference){
+    return room_draws && (draws_every || reference==QUILL || (draws_also && reference==draws_also));
+}
 /* PLANT-PICK-DIRECT-DEFAULT-69: a plant's pick says what it took, as the mushrooms' ("Picked up 2 Quill Pen.") */
 static char picked_line[128];static int picked_lines;
 void AW_UIPickupNotice(const char *name,double duration){
@@ -204,6 +215,68 @@ static void plant_table(int action){
     p+=12;memcpy(p,"AWC1",4);put32(p+4,1);put32(p+8,QUILL);put32(p+12,0);p[16]=1;p[17]=0;p[18]=4;p[19]=0;
     put32(p+20,1);memcpy(p+24,"misc_quill",10);put32(p+24+32,2);
     plant=1;
+}
+/* NIGHT-EYE-DETECT-NO-EFFECT-71: one row of the detect room: KIND at game units X, Y, Z (map: a quarter), unowned, a
+ * container's action 1 (it opens), ID its record */
+static void detect_row(byte *row,int kind,unsigned reference,long x,long y,long z,const char *id){
+    float weight=.1f;unsigned long bits;
+    row[0]=(byte)kind;row[1]=0;row[2]=(byte)(kind=='C'?1:0);put32(row+4,reference);
+    put32(row+8,(unsigned long)x);put32(row+12,(unsigned long)y);put32(row+16,(unsigned long)z);
+    memcpy(&bits,&weight,4);put32(row+20,bits);put32(row+24,1);memcpy(row+28,"Thing",5);memcpy(row+64,id,strlen(id));
+}
+/* room 763, the player at map (0,0,16): a key (710001) 20 map units east, an enchanted ring (710002) 20 west, a plain
+ * plate (710003) 20 north, a key flag on a clothing record (710004, refused: a key is a misc item) 20 south, a key
+ * (710005) 1000 east, a key under the quill's reference (disabled while the fixture's take has disabled it) 14 away; a
+ * chest (710010) 24 above holding an enchanted ring and a key, a crate (710011) 14 away holding three plates; EXTRA
+ * plates around the player at about 30 to 40, the last of them a key */
+static void detect_table(int extra){
+    static const char *const ids[6]={"detect_key","detect_ring","detect_plain","detect_bad_key","detect_key","detect_key"};
+    static const unsigned refs_of[6]={710001,710002,710003,710004,710005,QUILL};
+    static const long places[6][3]={{80,0,64},{-80,0,64},{0,80,64},{0,-80,64},{4000,0,64},{40,40,64}};
+    byte *p=detect_file,*row=detect_file+8+12;int k,rows=8+extra;
+    memset(detect_file,0,sizeof(detect_file));memcpy(p,"AWF3",4);put32(p+4,1);put32(p+8,763);put32(p+12,0);put32(p+16,rows);
+    for(k=0;k<6;k++)detect_row(row+96*k,'I',refs_of[k],places[k][0],places[k][1],places[k][2],ids[k]);
+    detect_row(row+96*6,'C',710010,0,0,160,"chest_small_01");
+    detect_row(row+96*7,'C',710011,-40,-40,64,"crate_01");
+    for(k=0;k<extra;k++)detect_row(row+96*(8+k),'I',720000+k,8*k,120,64,k==extra-1?"detect_key":"detect_plain");
+    p=row+96*rows;memcpy(p,"AWO1",4);put32(p+4,0);put32(p+8,0);
+    p+=12;memcpy(p,"AWC1",4);put32(p+4,2);
+    put32(p+8,710010);put32(p+12,0);p[16]=2;p[17]=0;p[18]=0;p[19]=0;
+    put32(p+20,710011);put32(p+24,2);p[28]=1;p[29]=0;p[30]=0;p[31]=0;
+    put32(p+32,3);p+=36;
+    memcpy(p,"detect_ring",11);put32(p+32,1);memcpy(p+36,"detect_key",10);put32(p+36+32,1);
+    memcpy(p+72,"detect_plain",12);put32(p+72+32,3);
+    detect_size=(int)(p+108-detect_file);detect=1;
+}
+/* the catalogue, ids ascending: a key flag on a clothing record (refused), a key (misc, the key flag), a plate (misc), a
+ * ring (clothing) naming an enchantment */
+static void detect_catalogue(void){
+    static const char *const ids[4]={"detect_bad_key","detect_key","detect_plain","detect_ring"};
+    static const unsigned long category[4]={AW_INV_CLOTHING,AW_INV_MISC,AW_INV_MISC,AW_INV_CLOTHING};
+    static const unsigned long flags[4]={AW_INV_KEY,AW_INV_KEY,0,0};
+    float weight=.1f;unsigned long bits;int k;
+    memset(detect_items,0,sizeof(detect_items));memcpy(detect_items,"AWI2",4);put32(detect_items+4,4);
+    memcpy(&bits,&weight,4);
+    for(k=0;k<4;k++){
+        byte *row=detect_items+8+512*k;
+        memcpy(row,ids[k],strlen(ids[k]));memcpy(row+64,"Thing",5);put32(row+160,category[k]);
+        put32(row+168,1);put32(row+172,bits);put32(row+180,flags[k]);
+    }
+    memcpy(detect_items+8+512*3+312,"detect_enchantment",18);
+}
+/* the server's spawn of a map (sv_main.c): the focus table is read again whatever map pointer comes next (level()'s
+ * two maps alternate, so a level() after one that was never read would find the older map's rows still held) */
+void AW_FocusServerReset(void);
+/* what AW_InventoryDetect handed over */
+static unsigned detect_refs[32];static int detect_has[32],detect_seen;static float detect_at[32][3];
+static void detect_visit(void *context,const float place[3],unsigned reference,int has){
+    (void)context;assert(detect_seen<32);
+    detect_refs[detect_seen]=reference;detect_has[detect_seen]=has;
+    memcpy(detect_at[detect_seen],place,sizeof(detect_at[0]));detect_seen++;
+}
+static int detect_call(float range,int want,unsigned long seen[4]){
+    detect_seen=0;
+    return AW_InventoryDetect(entities[1].v.origin,range,want,detect_visit,NULL,seen);
 }
 extern int (*aw_plant_pick_amiwind)(void);
 const char *AW_PlacedPlantHint(int *owned);
@@ -766,6 +839,44 @@ int main(void){
     focus_file[8+12]='C';focus_file[8+12+2]=1;opens=0;level(1);
     assert(AW_InventoryUse() && opens==1 && were_asked==8);
     aw_container_open=NULL;tables();level(1);
+    /* NIGHT-EYE-DETECT-NO-EFFECT-71 (OpenMW 0.53 worldimp.cpp 3354-3443): Detect Key and Detect Enchantment over the
+     * room's rows: a placed item by its own record, a container by its contents, nearer than the range (at the range is
+     * out), enabled; a key is a misc record with the key flag, an enchanted thing one that names an enchantment */
+    {unsigned long seen[4];const int both=AW_DETECT_HAS_KEY|AW_DETECT_HAS_ENCHANTMENT;
+     /* a room that leaves its items out (no edict, no placement of its own, not on the placed list) has none of them in
+      * this map: only the chest is marked, by its contents */
+     were_form=0;placed_size=0;detect_catalogue();detect_table(0);draws_every=0;level(1);AW_FocusServerReset();disabled=1;
+     assert(detect_call(100,both,seen)==1 && detect_refs[0]==710010 && seen[0]==0 && seen[1]==2);
+     /* the room draws them all; the quill's row taken */
+     draws_every=1;level(1);AW_FocusServerReset();disabled=1;
+     assert(detect_call(100,both,seen)==3 && detect_seen==3);
+     assert(seen[0]==4 && seen[1]==2 && seen[2]==0 && seen[3]==0);    /* 4 placed, 2 containers, no drop, all read */
+     assert(detect_refs[0]==710001 && detect_has[0]==AW_DETECT_HAS_KEY);
+     assert(detect_at[0][0]==20 && detect_at[0][1]==0 && detect_at[0][2]==16);          /* map units: a quarter */
+     assert(detect_refs[1]==710002 && detect_has[1]==AW_DETECT_HAS_ENCHANTMENT && detect_at[1][0]==-20);
+     assert(detect_refs[2]==710010 && detect_has[2]==both && detect_at[2][0]==0 && detect_at[2][2]==40);
+     /* the quill's row back in the world: its key marked too, read now */
+     disabled=0;
+     assert(detect_call(100,both,seen)==4 && seen[0]==5 && seen[3]==0);
+     assert(detect_refs[2]==QUILL && detect_has[2]==AW_DETECT_HAS_KEY && detect_refs[3]==710010);
+     /* Detect Key alone: the keys, the chest by its key */
+     assert(detect_call(100,AW_DETECT_HAS_KEY,seen)==3);
+     assert(detect_refs[0]==710001 && detect_refs[1]==QUILL && detect_refs[2]==710010 && (detect_has[2]&AW_DETECT_HAS_KEY));
+     /* Detect Enchantment alone */
+     assert(detect_call(100,AW_DETECT_HAS_ENCHANTMENT,seen)==2 && detect_refs[0]==710002 && detect_refs[1]==710010);
+     /* the range's edge: the four at 20 are out at 20 and in at 20.5; the chest (24) out at both; nothing at 0, nothing
+      * when no kind is asked */
+     disabled=1;
+     assert(detect_call(20,both,seen)==0 && seen[0]==0 && seen[1]==1);
+     assert(detect_call(20.5f,both,seen)==2 && seen[0]==4 && seen[1]==1);
+     assert(detect_call(0,both,seen)==0 && seen[0]==0 && seen[1]==0);
+     assert(detect_call(100,0,seen)==0 && detect_seen==0);
+     /* 18 placed items in range: 16 records read in one call, the last two (the last a key) in the next */
+     detect_table(DETECT_EXTRA);level(1);AW_FocusServerReset();disabled=1;
+     assert(detect_call(100,both,seen)==3 && seen[0]==18 && seen[3]==2);
+     assert(detect_call(100,both,seen)==4 && seen[0]==18 && seen[3]==0 && detect_refs[3]==720000+DETECT_EXTRA-1);
+     assert(detect_call(100,both,seen)==4 && seen[3]==0);
+     detect=0;draws_every=0;placed_size=0;tables();level(1);}
     puts("Placed pickup through the use key's path: box, take, no second take, no box for an item the room leaves out; "
          "the placed list draws the left-out item by reference and it is taken the same way; in werewolf form nothing "
          "is taken, read, opened or used.");

@@ -2240,7 +2240,8 @@ def image(args):
     if args.data_files:
         from build_parallel import Background
         from prepare_world_ui import prepare_image as prepare_world_ui_image
-        world_ui=Background(prepare_world_ui_image,args.data_files,boot,jobs=jobs)
+        # the districts this build presents as exterior cells: their chimneys' smoke rows (DISTRICT-SMOKE-NOT-IN-TABLE-72)
+        world_ui=Background(prepare_world_ui_image,args.data_files,boot,presented_places(args)[0],jobs=jobs)
         # where every quest stage is set (DBG-QUEST-STAGES-69, dbg quest): about a second on one core beside the world UI
         quest_job=start_quest_sources(args,boot/'id1',jobs)
     # The Halloween cast (dbg halloween, docs/HALLOWEEN.md) is made into a staging folder in a worker beside the

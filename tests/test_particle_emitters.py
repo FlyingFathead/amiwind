@@ -190,7 +190,7 @@ class EmitterColourTests(unittest.TestCase):
                 mock.patch.object(P, '_placed_refs', return_value=refs), \
                 mock.patch.object(P, '_read', return_value=b'.' + P._PARTICLE_MARK), \
                 mock.patch.object(P, 'emitter_points', side_effect=lambda raw, N, kinds, model: points[model]), \
-                mock.patch.object(P, 'texture_colour', side_effect=lambda files, name: means[name]), \
+                mock.patch.object(P, 'texture_colour', side_effect=lambda files, name, clear=None: means[name]), \
                 mock.patch('prepare_scenery.nif_reader', return_value=None), \
                 mock.patch('prepare_scenery.reference_rotation', return_value=np.eye(3)):
             raw, report = P.smoke_table('data')
@@ -222,6 +222,100 @@ class EmitterColourTests(unittest.TestCase):
         self.assertEqual(P.colour_keys(block), [(0.0, (0.0, 0.0, 0.0, 1.0)), (1.0, (1.0, 1.0, 1.0, 0.0))])
         self.assertEqual(P.colour_keys(type('B', (), {'particle_extra': NiGravity()})()), [])
         self.assertEqual(P.colour_keys(object()), [])
+
+
+def _dds_dxt1(block, side=8):
+    """A DXT1 .dds of SIDE x SIDE texels (one level) whose every 4 x 4 block is BLOCK (8 bytes)."""
+    head = (b'DDS ' + struct.pack('<7I', 124, 0x81007, side, side, side * side // 2, 0, 0) + bytes(44) +
+            struct.pack('<2I4s5I', 32, 4, b'DXT1', 0, 0, 0, 0, 0) + struct.pack('<5I', 0x1000, 0, 0, 0, 0))
+    return head + block * ((side // 4) ** 2)
+
+
+# the game's tx_poison_steam.dds (the particle texture of Caldera's green chimney smoke, read 8 December 2026): every
+# block of all its levels is this one, a three-colour DXT1 block (colour 0 not above colour 1) whose every texel is
+# index 3, transparent black by the DXT1 rule
+CLEAR_BLOCK = bytes.fromhex('0000ffffffffffff')
+WHITE_BLOCK = bytes.fromhex('ffff000000000000')     # four-colour, every texel index 0: opaque white
+
+
+class ClearTextureTests(unittest.TestCase):
+    """CHIMNEY-CLEAR-TEXTURE-DRAWN-GREY-72 (v0.0.72): the game draws a texture's .dds when one exists, before the named
+    .tga (OpenMW components/misc/resourcehelpers.cpp correctResourcePath). Caldera's green chimney smoke names
+    tx_poison_steam.tga; its .dds has no visible texel, so no smoke shows there (references 248737 and 441345: none in a
+    reference engine from four sides), but the smoke table passed over the clear .dds for the .tga (alpha up to 69, mean
+    73 75 33) and gave both chimneys steam rows. The first file that decodes is now the texture; an emitter whose texture
+    has no visible texel is left out of the table and counted by model; a texture that cannot be read keeps its grey."""
+
+    def files(self, folder):
+        import io
+        from PIL import Image
+        import particle_emitters as P
+        root = Path(folder)
+        (root / 'clear.dds').write_bytes(_dds_dxt1(CLEAR_BLOCK))
+        tga = io.BytesIO()
+        Image.new('RGBA', (8, 8), (73, 75, 33, 69)).save(tga, 'TGA')        # the green chimney's .tga, roughly
+        (root / 'clear.tga').write_bytes(tga.getvalue())
+        (root / 'white.dds').write_bytes(_dds_dxt1(WHITE_BLOCK))
+        (root / 'broken.dds').write_bytes(b'DDS not a texture')
+        (root / 'broken.tga').write_bytes(tga.getvalue())
+        for m in ('a', 'b'):
+            (root / (m + '.nif')).write_bytes(b'.' + P._PARTICLE_MARK)
+        return {'textures/tx_test_clear.dds': root / 'clear.dds', 'textures/tx_test_clear.tga': root / 'clear.tga',
+                'textures/tx_test_white.dds': root / 'white.dds', 'textures/tx_test_broken.dds': root / 'broken.dds',
+                'textures/tx_test_broken.tga': root / 'broken.tga', 'textures/tx_test_gone.dds': root / 'gone.dds',
+                'meshes/a.nif': root / 'a.nif', 'meshes/b.nif': root / 'b.nif'}
+
+    def test_a_texture_without_a_visible_texel_is_told_apart(self):
+        import particle_emitters as P
+        with tempfile.TemporaryDirectory() as folder:
+            files = self.files(folder)
+            self.assertEqual(P.texture_colour(files, 'tx_test_white.dds'), (255, 255, 255))
+            # the clear .dds is the texture, named .tga or .dds: never the .tga beside it
+            self.assertIsNone(P.texture_colour(files, 'tx_test_clear.tga', clear=None))
+            self.assertIsNone(P.texture_colour(files, 'tx_test_clear.dds', clear=None))
+            self.assertEqual(P.texture_colour(files, 'tx_test_clear.tga'), P.SMOKE_GREY)    # without CLEAR: grey
+            # a .dds that does not decode, or is listed but gone, gives way to the .tga, as before
+            self.assertEqual(P.texture_colour(files, 'tx_test_broken.tga', clear=None), (73, 75, 33))
+            # nothing to read: grey either way
+            self.assertEqual(P.texture_colour(files, 'tx_test_gone.dds', clear=None), P.SMOKE_GREY)
+            self.assertEqual(P.texture_colour(files, 'tx_test_none.dds', clear=None), P.SMOKE_GREY)
+            self.assertEqual(P.texture_colour(files, '', clear=None), P.SMOKE_GREY)
+
+    def test_the_smoke_table_leaves_out_an_emitter_of_a_clear_texture(self):
+        import numpy as np
+        from unittest import mock
+        import particle_emitters as P
+        green = {'node': 'chimney_smoke02 Emitter', 'kind': 'steam', 'texture': 'tx_test_clear.tga', 'size': 31.7,
+                 'rise': 133.8, 'rate': 30.0, 'lifetime': 2.0, 'colours': CHIMNEY_KEYS}
+        white = dict(green, kind='smoke', texture='tx_test_white.dds')
+        broken = dict(green, texture='tx_test_gone.dds')
+        points = {'meshes/a.nif': [('steam', (0.0, 0.0, 10.0), green)],
+                  'meshes/b.nif': [('smoke', (0.0, 0.0, 5.0), white), ('steam', (0.0, 0.0, 9.0), broken)]}
+        refs = [('meshes/a.nif', -2, 2, {'position': (-13034.9, 19217.1, 2722.4)}),
+                ('meshes/a.nif', -2, 2, {'position': (-13100.0, 19300.0, 2700.0)}),
+                ('meshes/b.nif', -2, 2, {'position': (-11887.6, 18516.7, 1669.4)})]
+        with tempfile.TemporaryDirectory() as folder:
+            files = self.files(folder)
+            with mock.patch.object(P, '_sources', return_value=([], files)), \
+                    mock.patch.object(P, 'placements', return_value=({}, None)), \
+                    mock.patch.object(P, '_placed_refs', return_value=refs), \
+                    mock.patch.object(P, 'emitter_points', side_effect=lambda raw, N, kinds, model: points[model]), \
+                    mock.patch('prepare_scenery.nif_reader', return_value=None), \
+                    mock.patch('prepare_scenery.reference_rotation', return_value=np.eye(3)):
+                raw, report = P.smoke_table('data')
+        got = [(round(r['z'], 1), r['kind'], (r['r'], r['g'], r['b'])) for r in P.read_smoke_table(raw)]
+        # the two green chimneys draw nothing, as in the original; the white smoke keeps its row, and so does the steam
+        # whose texture cannot be read, in the grey of before
+        self.assertEqual(got, [(1674.4, 1, P.emitter_colour((255, 255, 255), CHIMNEY_KEYS)),
+                               (1678.4, 2, P.emitter_colour(P.SMOKE_GREY, CHIMNEY_KEYS))])
+        self.assertEqual((report['rows'], report['by_kind'], report['clear']), (2, {'smoke': 1, 'steam': 1}, {'a.nif': 2}))
+        self.assertIsNone(report['textures']['tx_test_clear.tga'])
+        self.assertEqual(report['textures']['tx_test_gone.dds'], list(P.SMOKE_GREY))
+
+    def test_the_image_receipt_counts_the_emitters_left_out(self):
+        world_ui = (ROOT / 'tools' / 'prepare_world_ui.py').read_text(encoding='utf-8')
+        self.assertIn("'smoke':{'rows':smoke_report['rows'],'by_kind':smoke_report['by_kind'],'clear':smoke_report['clear']}",
+                      world_ui)
 
 
 class AtmosWiringTests(unittest.TestCase):
@@ -262,6 +356,63 @@ class AtmosWiringTests(unittest.TestCase):
         self.assertIn('smoke.aws', WORLD_UI_FILES); self.assertIn('smoke.spr', OPTIONAL_WORLD_UI_FILES)
         self.assertIn('"world/smoke.aws"', (SRC / 'aw_atmos.c').read_text(encoding='utf-8'))
         self.assertIn('"world/smoke.spr"', (SRC / 'aw_atmos.c').read_text(encoding='utf-8'))
+
+
+def _sub(tag, data):
+    data = data.encode('cp1252') + b'\0' if isinstance(data, str) else data
+    return tag.encode('ascii') + struct.pack('<I', len(data)) + data
+
+
+def _cell(name, flags, x, y, *refs):
+    subs = [_sub('NAME', name), _sub('DATA', struct.pack('<Iii', flags, x, y))]
+    for number, ident, pos in refs:
+        subs += [_sub('FRMR', struct.pack('<I', number)), _sub('NAME', ident),
+                 _sub('DATA', struct.pack('<6f', *pos, 0.0, 0.0, 0.25))]
+    payload = b''.join(subs)
+    return b'CELL' + struct.pack('<III', len(payload), 0, 0) + payload
+
+
+class DistrictSmokeTests(unittest.TestCase):
+    """DISTRICT-SMOKE-NOT-IN-TABLE-72 (v0.0.72): the smoke table read only the exterior cells, so the chimneys of the
+    districts the build presents as exterior cells (Mournhold's Great Bazaar: active_chimney_smoke02_ovis1, reference
+    1056516, and one more) had no smoke row. Their placements now join the table at their moved places, as an effect
+    row of such a district is moved (tools/effect_kinds.py place_rows, tools/presented_exterior.py moved_position)."""
+    PLACES = {'mournhold, great bazaar': {'cell': 'Mournhold, Great Bazaar', 'block': [10, -3], 'size': [1, 1],
+                                          'offset': [81920.0, -24576.0]}}
+
+    def masters(self, folder):
+        master = Path(folder) / 'test.esm'
+        master.write_bytes(
+            _cell('', 0, 1, 2, (7, 'outdoor_chimney', (8292.0, 16584.0, 40.0))) +
+            _cell('Mournhold, Great Bazaar', 1, 0, 0, (1056516, 'district_chimney', (100.0, 200.0, 300.0))) +
+            _cell('Mournhold, Temple', 1, 0, 0, (9, 'district_chimney', (5.0, 6.0, 7.0))))
+        return [master]
+
+    def test_a_presented_district_places_its_chimneys_at_their_moved_place(self):
+        import particle_emitters as P
+        objects = {'outdoor_chimney': 'meshes/a.nif', 'district_chimney': 'meshes/a.nif'}
+        with tempfile.TemporaryDirectory() as folder:
+            masters = self.masters(folder)
+            before = P._placed_refs(masters, objects)
+            got = P._placed_refs(masters, objects, self.PLACES)
+        # without the presented districts the same list as before: the exterior cell's placement alone
+        self.assertEqual([(m, cx, cy, r['number']) for m, cx, cy, r in before], [('meshes/a.nif', 1, 2, 7)])
+        # with them, the district's chimney at its moved place, in the exterior cell that place falls in; a room the
+        # build does not present (the Temple) stays out; the turn and the scale are the placement's own
+        self.assertEqual([(m, cx, cy, r['number']) for m, cx, cy, r in got],
+                         [('meshes/a.nif', 1, 2, 7), ('meshes/a.nif', 10, -3, 1056516)])
+        moved = got[1][3]
+        self.assertEqual([round(v, 3) for v in moved['position']], [82020.0, -24376.0, 300.0])
+        self.assertEqual([round(v, 3) for v in moved['rotation_radians']], [0.0, 0.0, 0.25])
+
+    def test_the_image_step_hands_the_presented_districts_to_the_smoke_table(self):
+        world_ui = (ROOT / 'tools' / 'prepare_world_ui.py').read_text(encoding='utf-8')
+        self.assertIn('smoke,smoke_report=smoke_table(data_files,places=places)', world_ui)
+        self.assertIn('return prepare(data_files,temp,scene,world_map,lava_pools,colours,places)', world_ui)
+        self.assertIn('return prepare(data_files, None, scene, places=places)', world_ui)
+        build = (ROOT / 'tools' / 'build_aga.py').read_text(encoding='utf-8')
+        self.assertIn('world_ui=Background(prepare_world_ui_image,args.data_files,boot,presented_places(args)[0],jobs=jobs)',
+                      build)
 
 
 if __name__ == '__main__':

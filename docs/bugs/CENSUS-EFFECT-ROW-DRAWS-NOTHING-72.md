@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 6 December 2026, in v0.0.72-dev6 |
 | Last checked | 7 December 2026 18:13 UTC, in v0.0.72-dev7, a report |
-| Status reason | Fixed in source in v0.0.72 (b662e7292, branch v0.0.72-effects2; the fix dd8a2a724), 7 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 6 December 2026 at 23:38 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | the world parity census (tools/world_parity.py), effect rows of rooms; seen on the steam in Berandas, Underground |
@@ -37,6 +37,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72 (b662e7292, branch v0.0.72-effects2; the fix dd8a2a724) | 2026-12-07 | gate 16985 passed (all six parts; tests/test_world_parity.py, tests/test_world_effects.py) | the census carries a reference by an effect route only when that route's rows draw pixels over the life a row emits, read from the image's own frames (world/efx.dat designs, world/smoke.spr frames 0 to 3, world/glow.spr), and matches the smoke table at each smoke or steam emitter of the model placed as the table places it; counted again on the v0.0.72-dev7 run: every frame holds pixels, all 531 smoke rows matched by one emitter each |
+| shipped | the v0.0.72-dev8 snapshot build | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 05:39 +0200 | the delivered build's commit 8a34799a8 holds the fix commits b662e7292, dd8a2a724 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -51,6 +52,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-06: reported in v0.0.72-dev6
 - 2026-12-07: fixed in source: a gated commit, v0.0.72 (b662e7292, branch v0.0.72-effects2; the fix dd8a2a724); gate 16985 passed (all six parts; tests/test_world_parity.py, tests/test_world_effects.py): the census carries a reference by an effect route only when that route's rows draw pixels over the life a row emits, read from the image's own frames (world/efx.dat designs, world/smoke.spr frames 0 to 3, world/glow.spr), and matches the ...
 - 2026-12-07 20:13 +0200: seen again in v0.0.72-dev7: Seen again on v0.0.72-dev7: the census also counts objects whose particle effects no table draws as wholly in the build by their model, and matches a smoke row only at the object's own origin while the smoke table places the row at the ...
+- 2026-12-08 05:39 +0200: shipped: the v0.0.72-dev8 snapshot build, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); the delivered build's commit 8a34799a8 holds the fix commits b662e7292, dd8a2a724 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -123,6 +125,7 @@ Family: Content silently missing from a build (`build-content-missing`). Every o
 - [INVISIBLE-WALLS-NOT-BUILT-68](INVISIBLE-WALLS-NOT-BUILT-68.md): Invisible walls of the game outside the opening are not built: five at Mournhold's city edges, which show "You may not leave the city this way." in the original, and one at exterior cell 15,5, so the player can walk where the original stops him
 - [JOURNAL-EXPANSION-OVERRIDES-66](JOURNAL-EXPANSION-OVERRIDES-66.md): With the expansions selected, the world UI stage stopped on a journal stage both the base game and an expansion hold
 - [LAVA-NOT-IMPLEMENTED-33](LAVA-NOT-IMPLEMENTED-33.md): Lava is drawn as plain static meshes: no liquid surface, no damage, no view tint, never tracked
+- [LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72](LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72.md): The lava river steam's sparks are not drawn: its steam shows, but the three spark emitters of its model draw nothing, outdoors and in rooms
 - [LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72](LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72.md): Light sources without a model of their own (5,127: 2,812 in 536 rooms, 2,315 outdoors in 634 cells) are named by no table of the build, so whether they light their place is not known
 - MINIWIND-EXTERIOR-CHIM-INTERIORS-52 (no report page): An exterior MiniWind stops in its image step: the image is told to install the CHIM interior store that the exterior scope does not build
 - [MINIWIND-PAYLOAD-NOT-SLIM-33](MINIWIND-PAYLOAD-NOT-SLIM-33.md): MiniWind #2 was built with the full movie and voice payload

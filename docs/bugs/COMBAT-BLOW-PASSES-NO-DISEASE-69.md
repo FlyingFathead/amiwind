@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 27 November 2026, in v0.0.69-dev5 |
 | Last checked | 27 November 2026, in v0.0.69-dev5, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 27 November 2026, in v0.0.69-dev5. |
+| Status reason | Fixed in source in v0.0.72 (5f42517be, branch v0.0.72-magicparity at 5f42517be), 8 December 2026; not in a release yet. |
 | Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | melee blows of disease carriers on the player and on other actors |
@@ -25,6 +25,23 @@
 | Build note | found by reading the source and the tables of the build, not in a running game |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72 (5f42517be, branch v0.0.72-magicparity at 5f42517be) | 2026-12-08 | gate 17011 passed on 5f42517be; tests/test_magic_parity.py DiseaseContactTests | every melee blow of a diseased person or creature past the hit chance rolls each of its diseases the one struck lacks, by fDiseaseXferChance and the resist and weakness pair of the disease kind; the caught disease acts at once and the player is told; not yet the looping particles and catching one from a searched body |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-27: reported in v0.0.69-dev5
+- 2026-12-08: fixed in source: a gated commit, v0.0.72 (5f42517be, branch v0.0.72-magicparity at 5f42517be); gate 17011 passed on 5f42517be; tests/test_magic_parity.py DiseaseContactTests: every melee blow of a diseased person or creature past the hit chance rolls each of its diseases the one struck lacks, by fDiseaseXferChance and the resist and weakness pair of the disease kind; the caught disease acts at once and the ...
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -94,6 +111,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [AW-20260928-05](AW-20260928-05.md): Dock guard misses approach interception
 - [AW-20260929-01](AW-20260929-01.md): Player passes through town NPCs
 - AW25-10 (no report page): Actor-contact failures stopped image assembly only after terrain
+- [AZURA-SPIRIT-NO-FADE-72](AZURA-SPIRIT-NO-FADE-72.md): Azura's spirit at the end of the main quest is drawn solid: she does not fade in, and after the ending video she stands for nine seconds and then disappears at once
 - [BALMORA-PEOPLE-FLOATING-65](BALMORA-PEOPLE-FLOATING-65.md): In Balmora several people stand in the air above the street, as in early versions
 - BARTER-SOLD-ITEM-LOST-58 (no report page): A thing the player sells to a merchant who does not stock it leaves the game instead of going into the merchants stock
 - [BLIZZARD-NOT-A-STORM-68](BLIZZARD-NOT-A-STORM-68.md): A blizzard was not treated as a storm: no eye-shielding pose and a fixed drift for its snow

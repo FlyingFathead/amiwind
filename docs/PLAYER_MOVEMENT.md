@@ -100,7 +100,7 @@ Every factor of the OpenMW rules, and where it comes from in AmiWind:
 | Paralysis | speed 0 | later | magic effects (none yet) |
 | Feather / Burden | load | in (v0.0.61, `AW_EncumbranceSetEffects`): the spell effects Burden and Feather feed the carry weight | magic effects |
 | Fortify / Drain / Damage Speed, Athletics, Strength, Acrobatics | the stats | later (the sheet's damage field already counts) | magic effects |
-| Swift Swim | swim x (1 + magnitude/100) | later | magic effects |
+| Swift Swim | swim x (1 + magnitude/100) | v0.0.72 (the rule was written and tested before, not applied) | the player's effects and always-active spells (OpenMW `mwclass/actor.hpp` getSwimSpeedImpl); an actor's swim speed does not read it yet |
 | Levitate | flight along the view at fMinFlySpeed + (Speed + magnitude)/100 x (fMaxFlySpeed - fMinFlySpeed), no gravity; the scripts' DisableLevitation | v0.0.72 (before: the effect only stopped a fall's damage) | magic effects; [Jumping, the air and Levitate](#jumping-the-air-and-levitate) |
 | Jump effect, Acrobatics, load, fatigue | jump height (getJump) | v0.0.72 (the rule was written and tested in v0.0.48, not applied) | [Jumping, the air and Levitate](#jumping-the-air-and-levitate); the player falls at the original's gravity ([PHYSICS-GRAVITY-SCALE-36](bugs/PHYSICS-GRAVITY-SCALE-36.md)) |
 | Acrobatics | in-air control (fJumpMoveBase / fJumpMoveMult) | v0.0.72 (before: Quake's air control) | [Jumping, the air and Levitate](#jumping-the-air-and-levitate) |
@@ -188,7 +188,7 @@ measured flight matches the flight it drove.
 
 Not done yet: people, creatures and thrown or dropped items still fall at Quake's 800 (PHYSICS-GRAVITY-SCALE-36 stays
 open for them); a hard landing does not knock the player down
-([FALL-LANDING-KNOCKDOWN-62](bugs/FALL-LANDING-KNOCKDOWN-62.md)); Paralysis and Swift Swim are not read yet. The long
+([FALL-LANDING-KNOCKDOWN-62](bugs/FALL-LANDING-KNOCKDOWN-62.md)); Paralysis is not read yet. The long
 jump from Vvardenfell to Solstheim over the sea between the islands (built since v0.0.68,
 [CHIM-SEA-BETWEEN-ISLANDS-64](bugs/CHIM-SEA-BETWEEN-ISLANDS-64.md)) has not been checked in play yet.
 

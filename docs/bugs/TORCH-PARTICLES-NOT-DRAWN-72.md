@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
-| Last checked | 7 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev7. |
+| Last checked | 8 December 2026 03:49 UTC, in v0.0.72-dev7, a report |
+| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev7. |
 | Filed | By a worker, on 7 December 2026 at 18:09 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | Indoors 5,381 lights in 640 rooms (light_tikitorch002 reference 281991 in Abaelun Mine, map ri4cf7fd4eae, at 63.3 4267.8 -949.9, master placement; the most in Raven Rock, Mine); outdoors the sparks and ash of fires |
@@ -26,6 +26,25 @@
 | Platform or emulator | not in game (found by reading the v0.0.72-dev7 build's room maps and tables against the masters' placements and the original models' particle systems) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-07 | v0.0.72-dev7 | noticed | v0.0.72-dev7 | `ri4cf7fd4eae` (interior, the base game; map file `maps/ri4cf7fd4eae.chim`) | - | - | audit | - |
+| 2026-12-07T18:09Z | v0.0.72-dev7 | filed | - | - | - | - | a worker | - |
+| 2026-12-08 05:49 +0200 | v0.0.72-dev7 | seen again | v0.0.72-dev7 (a7fbc6886) | - | - | - | audit | Counted again against the masters (the spark emitters by model): the fire sparks (tx_firespark00) of 3,886 placements are drawn by no route, indoors or outdoors: light_tikitorch00 1,457, light_sconce00 701, light_dae_brazier00 363 ... |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-07: reported in v0.0.72-dev7
+- 2026-12-08 05:49 +0200: seen again in v0.0.72-dev7: Counted again against the masters (the spark emitters by model): the fire sparks (tx_firespark00) of 3,886 placements are drawn by no route, indoors or outdoors: light_tikitorch00 1,457, light_sconce00 701, light_dae_brazier00 363 ...
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -97,6 +116,7 @@ Family: Content silently missing from a build (`build-content-missing`). Every o
 - [INVISIBLE-WALLS-NOT-BUILT-68](INVISIBLE-WALLS-NOT-BUILT-68.md): Invisible walls of the game outside the opening are not built: five at Mournhold's city edges, which show "You may not leave the city this way." in the original, and one at exterior cell 15,5, so the player can walk where the original stops him
 - [JOURNAL-EXPANSION-OVERRIDES-66](JOURNAL-EXPANSION-OVERRIDES-66.md): With the expansions selected, the world UI stage stopped on a journal stage both the base game and an expansion hold
 - [LAVA-NOT-IMPLEMENTED-33](LAVA-NOT-IMPLEMENTED-33.md): Lava is drawn as plain static meshes: no liquid surface, no damage, no view tint, never tracked
+- [LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72](LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72.md): The lava river steam's sparks are not drawn: its steam shows, but the three spark emitters of its model draw nothing, outdoors and in rooms
 - [LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72](LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72.md): Light sources without a model of their own (5,127: 2,812 in 536 rooms, 2,315 outdoors in 634 cells) are named by no table of the build, so whether they light their place is not known
 - MINIWIND-EXTERIOR-CHIM-INTERIORS-52 (no report page): An exterior MiniWind stops in its image step: the image is told to install the CHIM interior store that the exterior scope does not build
 - [MINIWIND-PAYLOAD-NOT-SLIM-33](MINIWIND-PAYLOAD-NOT-SLIM-33.md): MiniWind #2 was built with the full movie and voice payload

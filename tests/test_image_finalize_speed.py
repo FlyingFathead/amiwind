@@ -138,10 +138,13 @@ class WorldUiTests(unittest.TestCase):
         import prepare_world_ui
         calls = []
         out = io.StringIO()
-        with patch.object(prepare_world_ui, 'prepare', lambda *a: calls.append(a) or {'format': 'x'}), \
+        with patch.object(prepare_world_ui, 'prepare', lambda *a, **k: calls.append((a, k)) or {'format': 'x'}), \
                 contextlib.redirect_stdout(out):
             self.assertEqual(prepare_world_ui.prepare_image('/data', '/boot'), {'format': 'x'})
-        self.assertEqual(calls, [('/data', None, '/boot')])
+            # DISTRICT-SMOKE-NOT-IN-TABLE-72: the presented districts go through to the smoke table
+            self.assertEqual(prepare_world_ui.prepare_image('/data', '/boot', {'district': {}}), {'format': 'x'})
+        self.assertEqual(calls, [(('/data', None, '/boot'), {'places': None}),
+                                 (('/data', None, '/boot'), {'places': {'district': {}}})])
         self.assertIn('Image: world UI: started', out.getvalue())
 
     def test_image_starts_it_before_the_player_view_and_joins_it_before_its_check(self):

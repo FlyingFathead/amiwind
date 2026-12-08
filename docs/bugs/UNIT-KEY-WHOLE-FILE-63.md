@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
 | Last checked | 7 December 2026 03:03 UTC, in v0.0.72-dev7, a report |
-| Status reason | Fixed in source in v0.0.72-dev8 (2c417edf4), 7 December 2026; not in a release yet. Came back 1 time; last between v0.0.64-dev4 and v0.0.72-dev7. |
+| Status reason | The fix shipped in v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026; not confirmed in play yet. Came back 1 time; last between v0.0.64-dev4 and v0.0.72-dev7. |
 | Filed | By the developer, on 9 November 2026, time not recorded, in v0.0.63-dev1 |
 | Closed | Not closed |
 | Reopened | &bull; 7 December 2026, 03:03 UTC, version v0.0.72-dev7 |
@@ -49,6 +49,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | the development line | v0.0.72-dev8 (2c417edf4) | 2026-12-07 | unit keys now count only what each unit reads: tests/test_row_keyed_tables.py and tests/test_entry_keyed_tables.py, plus a lookup-only proof against the v0.0.72-dev7 build's stored units (commit 8583979e8, gate 16901) | an unrelated change to a shared table or tool file no longer gives every unit a new key, so stored units are reused; a real v0.0.72-dev8 build still has to show it finds every stored unit |
+| shipped | the v0.0.72-dev8 snapshot build | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 05:39 +0200 | the delivered build's commit 8a34799a8 holds the fix commit 2c417edf4 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -81,6 +82,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07 05:03 +0200: seen again in v0.0.72-dev7: Seen again on a v0.0.72-dev7 line test build (fa831c05): one creature's entry in config/gallery_model_quality.json was changed, and the build check then wanted to redo every stored resident (2,324 units in each of four room and area ...
 - 2026-12-07 05:03 +0200: v0.0.72-dev7: Came back in v0.0.72-dev7 after its fix (v0.0.63-dev1, v0.0.64-dev4, closed internally) did not hold: Seen again on a v0.0.72-dev7 line test build (fa831c05): one creature's entry in config/gallery_model_quality.json was changed, and the ...
 - 2026-12-07T03:03Z: came back in v0.0.72-dev7 (closed internally in v0.0.64-dev4 before): Seen again on a v0.0.72-dev7 line test build (fa831c05): one creature's entry in config/gallery_model_quality.json was changed, and the build check then wanted to redo every stored resident (2,324 units in each of four room and area ...
+- 2026-12-08 05:39 +0200: shipped: the v0.0.72-dev8 snapshot build, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); the delivered build's commit 8a34799a8 holds the fix commit 2c417edf4 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -379,6 +381,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [IMAGE-BIGGER-THAN-ORIGINAL-62](IMAGE-BIGGER-THAN-ORIGINAL-62.md): The game image (3,022 MB in v0.0.62) is bigger than the original game data it is made from (1.93 GB)
 - [IMAGE-FORMAT-EFFECTS-AWE-66](IMAGE-FORMAT-EFFECTS-AWE-66.md): The image step's format check did not know the active-effect icon file, and stopped the build at its end
 - [IMAGE-GUARD-TORCHES-SLOW-66](IMAGE-GUARD-TORCHES-SLOW-66.md): The image step's torch guards bake took 3.4 times as long, and the step ran on under half its cores
+- [IMAGE-PLAYER-PARTS-ONE-CORE-SLOWER-72](IMAGE-PLAYER-PARTS-ONE-CORE-SLOWER-72.md): The image step's player parts install took 3 min 45 s on one core in the v0.0.72-dev8 build, against 28 s in v0.0.72-dev7, with every body part already cached
 - [IMAGE-ROOM-ACTOR-BAKE-REFIT-66](IMAGE-ROOM-ACTOR-BAKE-REFIT-66.md): The image step's CHIM room actor bake fitted all 2,594 room residents again in the v0.0.66-dev3 build, where the v0.0.66-dev2 run had every one of them cached
 - [IMAGE-ROOM-HEAP-ONE-CORE-66](IMAGE-ROOM-HEAP-ONE-CORE-66.md): The image step's room heap check measures every room on one core
 - [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): The image step's CHIM room actor bake takes about two minutes on one core when every room resident is already cached

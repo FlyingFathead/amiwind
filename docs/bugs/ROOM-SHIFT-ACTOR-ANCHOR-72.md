@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
 | Last checked | 7 December 2026, in v0.0.72-dev7, in play, the fault not seen (time not recorded) |
-| Status reason | Fixed in source in v0.0.72-dev8 (125d8a41c, branch v0.0.72-ringreach), 7 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 7 December 2026 at 14:29 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | engine/aga/src/aw_mwhost.c attach_map (the room frame) and its users: drawn placed items, the focus box, GetPos, script placements, sound markers, the water level; seen on the Heart Ring (ref 425530) in Dagoth Ur, Facility Cavern, drawn and aimed at 1175 969 3518 instead of 1175.5 969.2 3533.2 |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev8 (125d8a41c, branch v0.0.72-ringreach) | 2026-12-07 | tests/test_room_frame.py in gate 16943 (passed): the engine's own room attach run natively on five rooms of the v0.0.72-dev7 image | A room map's frame now comes from the room's row of the compiled cell table: Dagoth Ur, Facility Cavern, the Census and Excise Office and the Library of Vivec at 0, Vivec, Redoran Temple Shrine at -4096 and Vivec, Arena Waistworks at -4608 map units; the Heart Ring lies on the cavern's entrance floor within reach; the first scripted object is used only by a file without that table |
 | confirmed in play | a scripted session | v0.0.72-dev7 image with the engine of 125d8a41c (gate 16943) | 2026-12-07 | a scripted emulator session at 32 MB Fast, the same eyes before (the v0.0.72-dev7 engine) and after (the change's engine), in Dagoth Ur, Facility Cavern, Vivec, Redoran Temple Shrine, the Balmora Temple, the Eight Plates, the Vivec Guild of Mages and the Library of Vivec, with stills and the aim readout | with the change's engine the Heart Ring lies on the cavern floor, is focused at 34 units and is taken by aim (the old engine left it 15 units short of the reach); in the shrine, offset by 4096 units before, the shelf items are drawn on the shelf and focused by aim; every room took its frame from the cell table |
+| shipped | the v0.0.72-dev8 snapshot build | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 05:39 +0200 | the delivered build's commit 8a34799a8 holds the fix commit 125d8a41c (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-07: reported in v0.0.72-dev7
 - 2026-12-07: fixed in source: a gated commit, v0.0.72-dev8 (125d8a41c, branch v0.0.72-ringreach); tests/test_room_frame.py in gate 16943 (passed): the engine's own room attach run natively on five rooms of the v0.0.72-dev7 image: A room map's frame now comes from the room's row of the compiled cell table: Dagoth Ur, Facility Cavern, the Census and Excise Office and the Library of Vivec at 0, Vivec, Redoran Temple Shrine at -4096 and Vivec, Arena Waistworks at -4608 ...
 - 2026-12-07: confirmed in play: a scripted session, v0.0.72-dev7 image with the engine of 125d8a41c (gate 16943); a scripted emulator session at 32 MB Fast, the same eyes before (the v0.0.72-dev7 engine) and after (the change's engine), in Dagoth Ur, Facility Cavern, Vivec, Redoran Temple Shrine, the Balmora Temple, the Eight Plates, the Vivec Guild of Mages and the Library of Vivec, with stills and the aim readout: with the change's engine the Heart Ring lies on the cavern floor, is focused at 34 units and is taken by aim (the old engine left it 15 units short of the reach); in the shrine, offset by 4096 units before, the shelf items are drawn on the ...
+- 2026-12-08 05:39 +0200: shipped: the v0.0.72-dev8 snapshot build, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); the delivered build's commit 8a34799a8 holds the fix commit 125d8a41c (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

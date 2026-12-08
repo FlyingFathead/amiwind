@@ -740,9 +740,9 @@ def placement_frame(ref):
 
 
 def _model_effects_one(task):
-    """(model, [(kind, point)], its texture moves) of one task (model, its normalised mesh path, its source), read as
-    particle_emitters.smoke_table reads a placed model: the emitters of EMITTER_KINDS and FLAME_KINDS, and whether its
-    file names a texture controller (TEXTURE_MARKS)."""
+    """(model, [(kind, point, particle texture)], its texture moves) of one task (model, its normalised mesh path, its
+    source), read as particle_emitters.smoke_table reads a placed model: the emitters of EMITTER_KINDS and FLAME_KINDS,
+    and whether its file names a texture controller (TEXTURE_MARKS)."""
     model, mesh, source = task
     import particle_emitters as pe
     raw = pe._read(source)
@@ -750,16 +750,18 @@ def _model_effects_one(task):
     if pe._PARTICLE_MARK not in raw:
         return model, [], moves
     from prepare_scenery import nif_reader
-    return model, [(kind, tuple(point)) for kind, point, _row in pe.emitter_points(
+    return model, [(kind, tuple(point), row.get('texture', '')) for kind, point, row in pe.emitter_points(
         raw, nif_reader(), EMITTER_KINDS + FLAME_KINDS, mesh)], moves
 
 
-def model_effects(data_files, models, jobs=None):
+def model_effects(data_files, models, jobs=None, clear=None):
     """({model: [(emitter kind, (x, y, z) in the model's frame)]}, {model whose texture moves}) of the placed MODELS
     (the records' model paths): the models that carry a particle emitter of EMITTER_KINDS or FLAME_KINDS, read from the
     user's game data with the builder's own reader (tools/particle_emitters.py emitter_points: the emitter node's place
     under the scenery root rule; only a model whose bytes name a particle controller is parsed), and the models whose
-    file names a texture controller, on the worker pool."""
+    file names a texture controller, on the worker pool. An emitter whose particle texture has no visible texel is left
+    out, as the smoke table leaves it out and the game draws nothing of it (particle_emitters.texture_colour's CLEAR;
+    CHIMNEY-CLEAR-TEXTURE-DRAWN-GREY-72); CLEAR, a dict when given, gets {model: emitters left out}."""
     from build_jobs import resolve_jobs
     from build_parallel import ordered_map
     from mwad.audit import normpath
@@ -768,10 +770,19 @@ def model_effects(data_files, models, jobs=None):
     _, files = pe._sources(resolve_data_files(Path(data_files)))
     tasks = [(m, normpath('meshes/' + m), files[normpath('meshes/' + m)]) for m in sorted({m for m in models if m})
              if normpath('meshes/' + m) in files]
-    emitters, moving = {}, set()
+    emitters, moving, invisible = {}, set(), {}
     for model, points, moves in ordered_map(_model_effects_one, tasks, resolve_jobs(jobs)):
-        if points:
-            emitters[model] = points
+        kept = []
+        for kind, point, texture in points:
+            if texture not in invisible:
+                invisible[texture] = bool(texture) and pe.texture_colour(files, texture, clear=None) is None
+            if invisible[texture]:
+                if clear is not None:
+                    clear[model] = clear.get(model, 0) + 1
+                continue
+            kept.append((kind, point))
+        if kept:
+            emitters[model] = kept
         if moves:
             moving.add(model)
     return emitters, moving
@@ -2193,10 +2204,13 @@ def census(data_files, run, jobs=None, log=print, containers=None):
     log('=== PHASE 2/3: reading the run (the CHIM worlds on the worker pool) ===')
     run_data = run_routes(run, jobs=jobs, log=lambda m: log('  ' + m), containers=containers)
     at = time.monotonic()
+    clear = {}
     run_data['model_emitters'], run_data['model_textures'] = model_effects(
-        data_files, {p.get('model') or '' for p in refs}, jobs)
+        data_files, {p.get('model') or '' for p in refs}, jobs, clear=clear)
     run_data['facts']['models_with_emitters'] = len(run_data['model_emitters'])
     run_data['facts']['models_with_moving_textures'] = len(run_data['model_textures'])
+    # the emitters left out for a particle texture without a visible texel, by model (CHIMNEY-CLEAR-TEXTURE-DRAWN-GREY-72)
+    run_data['facts']['emitters_clear_texture'] = dict(sorted(clear.items()))
     log('  %d placed models carry a particle emitter, %d a texture controller (%.1f s)' % (
         len(run_data['model_emitters']), len(run_data['model_textures']), time.monotonic() - at))
     tables = run_mechanics(run)

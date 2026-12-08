@@ -29,7 +29,10 @@ The kept models (PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72, v0.0.72): the statics, li
 converter keeps as models of their own and whose particles nothing else drew (the mist of tombs and caves, the censers,
 the steam of the cave pools and the Dwemer machinery) are read from the room's scenery export by their model
 (MODEL_VARIANTS, as the sparkles by MODEL_KINDS) and get rows of their own, each carrying its look's variant (a fifth
-number; the engine draws that variant's design, tools/effect_kinds.py VARIANTS). The model itself stays scenery.
+number; the engine draws that variant's design, tools/effect_kinds.py VARIANTS). The model itself stays scenery. The
+Sotha Sil lights' sparks and the lava sparks of Tel Uvirith, Tower Dungeon (OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72, v0.0.72)
+are such variants whose design moves as the original's particles, born at the emitter: their rows stand at the emitters
+(MOVING).
 
 The settings (config/room-effects.json, read here alone, so only the CHIM rooms stage keys it): sheets "dressing" (the
 default since v0.0.72-dev5) or "deferred" (left out, the method up to v0.0.72-dev4); rows "on" (the default) or "off"
@@ -79,10 +82,20 @@ MODEL_VARIANTS = {
     'f/furn_dwrv_fitting40.nif': ('steam', 2), 'i/in_dwrv_corr2_07.nif': ('steam', 3),
     'i/in_dwrv_corr2_05.nif': ('steam', 3), 'i/in_dwrv_corr2_06.nif': ('steam', 3),
     'f/furn_dwrv_tranny00.nif': ('steam', 3), 'f/furn_dwrv_dynamo00.nif': ('steam', 4),
-    'f/furn_dwrv_beltdrive00.nif': ('steam', 5)}
+    'f/furn_dwrv_beltdrive00.nif': ('steam', 5),
+    'l/light_sotha_sparks.nif': ('spray', 3), 'l/light_sotha_sparks_hi.nif': ('spray', 4),
+    'x/ex_lavaspark03.nif': ('sparkle', 1)}
 MODEL_KINDS.update({model: kind for model, (kind, _variant) in MODEL_VARIANTS.items()})
+# OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72 (v0.0.72): the models whose variant MOVES as the original's particles (a rising
+# design of tools/effect_kinds.py VARIANTS, its particles born at the emitter): one row at each emitter, whatever the
+# kind's own rule (PLUMES): the Sotha Sil lights' sparks and the lava sparks (a static, in one room: Tel Uvirith, Tower
+# Dungeon)
+MOVING = frozenset({'l/light_sotha_sparks.nif', 'l/light_sotha_sparks_hi.nif', 'x/ex_lavaspark03.nif'})
 # the emitters a row stands for: every particle kind but the flames' own (the room maps' aw_flame rows draw those)
 EMITTER_KINDS = ('smoke', 'steam', 'spray', 'lava', 'blight', 'mist', 'bubble', 'other')
+# and, for a model that MOVES, its sparks too (the lava sparks' emitters draw tx_lavaspark, a 'spark' emitter: no flame
+# row draws them); the other rooms' rows stay as they were
+MOVING_EMITTER_KINDS = EMITTER_KINDS + ('spark',)
 SCALE = 0.25                     # chim.interior SCALE: local units an original unit
 ROOM_ROWS_MAX = 128              # engine aw_efx_world.c AW_EFX_ROOM_ROWS: a room's rows past it are left out, named
 CLASSNAME = 'aw_efx'             # engine/aga/qc/world.qc: removed at spawn; the engine reads the rows itself
@@ -178,11 +191,12 @@ def variant_of(model):
     return MODEL_VARIANTS.get(_norm(model), (None, 0))[1]
 
 
-def rows_of(ref, offset, points, kind, variant=0):
+def rows_of(ref, offset, points, kind, variant=0, at_emitters=False):
     """The effect rows of one placement REF (its game position, rotation, scale) of a room moved by OFFSET (its
     recentring, original units), its model's emitters POINTS ([(particle kind, model-frame point)]), its KIND and the
-    VARIANT of its look: a plume one row at its origin, puffs and bubbles one per emitter. [] for no emitter or no
-    kind. A row carries 'variant' only when it is not 0."""
+    VARIANT of its look: a plume one row at its origin, puffs and bubbles one per emitter, and so is every kind when
+    AT_EMITTERS (a variant that moves, MOVING). [] for no emitter or no kind. A row carries 'variant' only when it is
+    not 0."""
     import numpy as np
     from prepare_scenery import reference_rotation
     if kind not in KINDS or not points:
@@ -191,7 +205,8 @@ def rows_of(ref, offset, points, kind, variant=0):
     position = np.array([float(v) for v in ref['position'][:3]])
     rotation = reference_rotation(ref)
     c, s = turn(ref)
-    places = [position] if kind in PLUMES else [rotation @ np.array(p) * scale + position for _, p in points]
+    places = ([position] if kind in PLUMES and not at_emitters else
+              [rotation @ np.array(p) * scale + position for _, p in points])
     more = {'variant': int(variant)} if variant else {}
     return [dict({'kind': kind, 'origin': [round((float(at[k]) - offset[k]) * SCALE, 3) for k in range(3)],
                   'turn': [round(c, 4), round(s, 4)], 'scale': round(scale, 4), 'reference': int(ref['number'])}, **more)
@@ -200,7 +215,8 @@ def rows_of(ref, offset, points, kind, variant=0):
 
 def model_points(data_files, models):
     """{model: [(particle kind, model-frame point)]} of MODELS (their record paths), the emitters of every kind but the
-    flames' (particle_emitters.emitter_points: the emitter node's place under the scenery root rule), and {model: [the
+    flames' (EMITTER_KINDS; a model of MOVING its sparks too, MOVING_EMITTER_KINDS; particle_emitters.emitter_points:
+    the emitter node's place under the scenery root rule), and {model: [the
     particle textures]}; a model the game data does not hold has none."""
     from particle_emitters import _PARTICLE_MARK, _read, _sources, emitter_points
     from prepare_scenery import nif_reader
@@ -211,7 +227,8 @@ def model_points(data_files, models):
         path = 'meshes/' + _norm(model)
         source = files.get(path)
         raw = _read(source) if source is not None else b''
-        found = emitter_points(raw, N, EMITTER_KINDS, path) if _PARTICLE_MARK in raw else []
+        kinds = MOVING_EMITTER_KINDS if _norm(model) in MOVING else EMITTER_KINDS
+        found = emitter_points(raw, N, kinds, path) if _PARTICLE_MARK in raw else []
         points[model] = [(k, p) for k, p, _ in found]
         textures[model] = [row.get('texture', '') for _, _, row in found]
     return points, textures
@@ -230,7 +247,8 @@ def room_rows(data_files, effects):
         rows = []
         for ref in sorted(effects[room]['refs'], key=lambda r: r['number']):
             kind = kind_of(ref.get('id'), textures.get(ref['model'], ()), ref['model'])
-            got = rows_of(ref, effects[room]['offset'], points.get(ref['model'], ()), kind, variant_of(ref['model']))
+            got = rows_of(ref, effects[room]['offset'], points.get(ref['model'], ()), kind, variant_of(ref['model']),
+                          at_emitters=_norm(ref['model']) in MOVING)
             if not got:
                 none.append({'room': room, 'reference': ref['number'], 'id': ref.get('id'), 'model': ref['model'],
                              'why': 'no effect kind' if kind not in KINDS else 'no particle emitter in its model'})

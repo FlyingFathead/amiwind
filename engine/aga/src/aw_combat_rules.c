@@ -363,6 +363,27 @@ void AW_CombatShotSwing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter
                         aw_swing_t *out) {
     swing(s,a,v,0,strength,0,1,-1,1,r,out);
 }
+/* COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69: the health an attacker of sheet A loses when its blow or shot lands (a hit or a
+ * block) on a bearer of a Fire, Lightning or Frost Shield of MAGNITUDE (OpenMW 0.53 apps/openmw/mwmechanics/combat.cpp
+ * applyElementalShields 352-413; read, not copied): the attacker's save, its Destruction + Willpower / 5 + Luck / 10
+ * times 1.25 x its share of fatigue left (1 with no maximum, at least 0), less ROLL (0..99) and at least 0, + its
+ * RESISTANCE to the element (spellresistance.cpp getEffectResistanceAttribute: its resist, + its own shield of that
+ * element, less its weakness), at most 100; the loss MULT (the masters' fElementalShieldMult) x MAGNITUDE x (1 - that /
+ * 100), before the difficulty (the caller's). 0 with no shield. A weakness may make it more than MULT x MAGNITUDE.
+ * Declared where it is used (aw_combat.c), not in aw_combat.h (a build stage keys it). */
+#define DESTRUCTION_SKILL 10
+float AW_CombatElementalShield(const aw_fighter_t *a,float magnitude,float resistance,float mult,int roll);
+float AW_CombatElementalShield(const aw_fighter_t *a,float magnitude,float resistance,float mult,int roll) {
+    float save,share,x;
+    if(!(magnitude!=0) || !(magnitude==magnitude))return 0;   /* "if (!magnitude) continue" */
+    save=(float)a->skills[DESTRUCTION_SKILL]+.2f*(float)a->attributes[AW_WIL]+.1f*(float)a->attributes[AW_LUC];
+    if((float)floor(a->fatigue_max)==0)share=1;
+    else{share=a->fatigue/a->fatigue_max;if(share<0)share=0;}
+    save*=1.25f*share;
+    x=save-(float)roll;if(x<0)x=0;
+    x+=resistance;if(x>100)x=100;
+    return mult*magnitude*(1.0f-.01f*x);
+}
 /* ---- the werewolf's fight (aw_combat_were.h, NPC-WEREWOLF-FIGHTS-ARMED-68) ---- */
 void AW_CombatSwingClaws(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,int attack,float strength,
                          float angle,int still,float claws,aw_combat_rng_t *r,aw_swing_t *out) {
@@ -434,13 +455,15 @@ float AW_CombatSpellAntiFlee(float chance,int ranges,float spell_mult,float rang
     if(ranges&(1<<2))mult=enemy_swimming?0:range_spell_mult;
     return chance*mult;
 }
-/* weaponpriority.cpp vanillaRateWeaponAndAmmo (melee); hand to hand: the empty weapon rates 0 */
+/* weaponpriority.cpp vanillaRateWeaponAndAmmo (melee); hand to hand: the empty weapon rates 0. The fighter's own armour
+ * rating counts an active Shield (MAGIC-SHIELD-NOT-IN-FLEE-RATING-72: OpenMW 0.53 weaponpriority.cpp 207 reads
+ * getArmorRating, npc.cpp 1068 and creature.cpp 568 add the Shield magnitude; it counted only in the blows taken) */
 float AW_CombatAntiFleeRating(const aw_combat_ai_t *a,const aw_fighter_t *f) {
     float skill,best=0;int i;
     if(!f->weapon)return 0;
     skill=f->skills[f->weapon_skill<27?f->weapon_skill:AW_SK_H2H]*.01f;
     for(i=0;i<3;i++)if(f->damage[i][1]*skill*a->fAIMeleeWeaponMult>best)best=f->damage[i][1]*skill*a->fAIMeleeWeaponMult;
-    return f->armor*a->fAIMeleeArmorMult+best;
+    return (f->armor+(f->armor_magic>0?f->armor_magic:0))*a->fAIMeleeArmorMult+best;
 }
 /* aicombataction.cpp makeFleeDecision */
 int AW_CombatFleeDecisionVs(const aw_combat_ai_t *a,const aw_fighter_t *f,float distance,float were_mod,float anti) {

@@ -29,6 +29,7 @@
 #include "aw_effects.h"
 #include "aw_spellstore.h"
 #include "aw_cast.h"
+#include "aw_bound.h"      /* AW_BoundActorWant, AW_BoundEffect: the other actors' bound items */
 #include "aw_hand_models.h"
 #include "aw_talk.h"
 #include "aw_glut.h"
@@ -51,6 +52,10 @@
 #include "aw_were_rules.h"     /* the change of form (v0.0.68, WEREWOLF-BODY-63) */
 #include "aw_combat_were.h"    /* the claws' default multiplier (v0.0.68, NPC-WEREWOLF-FIGHTS-ARMED-68) */
 #include "aw_view.h"           /* dbg werewolf: the look's sets by number */
+#include "aw_detect.h"         /* Detect Animal's, Key's and Enchantment's marks (v0.0.72, NIGHT-EYE-DETECT-NO-EFFECT-71) */
+extern int (*aw_worldui_detected)(float (*out)[3],unsigned char *kind,int max);   /* aw_worldui.c: the map draws them */
+extern void (*aw_cast_detect_report)(void);    /* aw_cast.c: "dbg cast spell list" prints the numbers and the marks */
+extern void (*aw_cast_bound_report)(void);     /* aw_cast.c: and the other actors' bound items (MAGIC-BOUND-ITEMS-NOT-GIVEN-72) */
 #include "aw_lava.h"           /* HurtStandingActor holds the lava volume's own damage back */
 #include "aw_mwconsole.h"      /* the original's console commands (v0.0.63, MW-CONSOLE-COMMANDS-62) */
 #include "aw_listbox.h"        /* the console target finder */
@@ -1472,6 +1477,9 @@ static unsigned long resists_seen,resists_full,resists_part;static float last_re
  * sMagicInvalidEffect), from gfx/hud-settings.txt as the builder writes it (tools/prepare_icons.py hud_settings, the
  * way aw_icons.c reads sSkillHandtohand), read once; data built before it lacks the line: Morrowind.esm's own text. */
 static unsigned long water_walk_casts_refused;
+static unsigned long absorbed_effects;   /* SPELL-ABSORPTION-NOT-IN-ENGINE-72: dbg cast resist prints it */
+static unsigned long dispels,dispelled_effects;   /* MAGIC-DISPEL-NO-EFFECT-72: the same */
+static unsigned long disease_lists,disease_rolls,diseases_caught;   /* COMBAT-BLOW-PASSES-NO-DISEASE-69: the same */
 static const char *invalid_effect_text(void){
     static char text[128];static int loaded;FILE *f=NULL;char file[512],*p;int n,i;
     if(!loaded){
@@ -1497,6 +1505,12 @@ void AW_MwscriptResistReport(void){
     Con_Printf("Resistance: %lu resistible effects landed on, %lu resisted in full, %lu reduced; last effect %d at %.0f %%\n",
                resists_seen,resists_full,resists_part,last_resist_effect,(double)last_resist);
     Con_Printf("Water Walking: %lu casts could not land (too deep, or no room up to the surface)\n",water_walk_casts_refused);
+    Con_Printf("Spell Absorption: %lu effects absorbed\n",absorbed_effects);   /* SPELL-ABSORPTION-NOT-IN-ENGINE-72 */
+    {unsigned long g[2];AW_EffectsCasterCounts(g);   /* MAGIC-ABSORB-CASTER-GAINS-NOTHING-72 */
+     Con_Printf("Absorb: %lu gains to the caster, %lu ended by the caster's death\n",g[0],g[1]);}
+    Con_Printf("Dispel: %lu landed, %lu effects of spells taken away\n",dispels,dispelled_effects);   /* MAGIC-DISPEL-NO-EFFECT-72 */
+    /* COMBAT-BLOW-PASSES-NO-DISEASE-69 (dbg combat counts the blows that made a contact) */
+    Con_Printf("Diseases by a blow: %lu carriers' lists read, %lu rolls, %lu caught\n",disease_lists,disease_rolls,diseases_caught);
     {unsigned long c[2],s[3],w[2],g[2];AW_CastScriptedCounts(c);AW_SpellStoreCounts(s);
      AW_SpellStoreSpawnCounts(g);AW_SpellStoreCorprusCounts(w);
      Con_Printf("Scripts' casts by an actor or an object: %lu, their bolts %lu; always-active spells applied %lu, undone %lu,"
@@ -1521,8 +1535,41 @@ void AW_MwscriptResistReport(void){
          shown++;
      }}
 }
+/* SPELL-ABSORPTION-NOT-IN-ENGINE-72 (aw_cast.h AW_CastAbsorbs): the Spell Absorption A (reference WHO) carries, each
+ * one rolled on its own as OpenMW 0.53 applyProtections 340-360 rolls each active effect: its active effects' (a cast,
+ * a worn item) magnitudes, then its always-active spells' sum (an ability: The Atronach's Wombburn). How many. */
+static int absorb_roll(void){return AW_Roll(100);}   /* Misc::Rng::roll0to99 */
+/* MAGIC-DISPEL-NO-EFFECT-72 (aw_effects.h AW_EffectsDispel): a spell row of the plain kind (ESM::Spell::ST_Spell) */
+static int plain_spell(int source){int type=-1;return AW_ActorSpellInfo(source,&type,NULL,0,NULL) && type==AW_SPELL_TYPE_SPELL;}
+static int absorb_chances(const aw_actor_t *a,uint32_t who,float *out,int max){
+    aw_effect_info_t fx[AW_EFFECTS_PLAYER];int i,n=AW_EffectsList(who,fx,AW_EFFECTS_PLAYER),k=0;float passive;
+    for(i=0;i<n && k<max;i++)if(fx[i].effect==AW_EFFECT_SPELL_ABSORPTION && fx[i].magnitude>0)out[k++]=fx[i].magnitude;
+    passive=AW_ActorPassiveMagnitude(a,AW_EFFECT_SPELL_ABSORPTION);
+    if(passive>0 && k<max)out[k++]=passive;
+    return k;
+}
 int AW_MwscriptLand(edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int range,int source){
-    aw_actor_t *a;int i,k=0,harmful=0,on_player=!target || target==sv_player;float health;
+    return AW_MwscriptLandCost(target,e,m,n,range,source,-1);   /* the cost of SOURCE's row, read when it is needed */
+}
+int AW_MwscriptLandCost(edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int range,int source,int cost){
+    return AW_MwscriptLandFrom(NULL,target,e,m,n,range,source,cost);   /* a caster this landing does not know */
+}
+/* MAGIC-ABSORB-CASTER-GAINS-NOTHING-72 (aw_effects.h AW_EffectsLandBy): the caster of a landing by its reference (the
+ * player's, an actor's by its aw_ref, AW_EFFECT_NO_CASTER for none or an object: OpenMW gives the caster's half only to
+ * an actor), its record made now when it has none (the gain needs it; AW_ActorGet in the hook makes none), its edict kept
+ * to find its fight */
+static uint32_t caster_ref_of(edict_t *caster){
+    aw_actor_t *a;
+    if(!caster || caster->free)return AW_EFFECT_NO_CASTER;
+    if(caster==sv_player)return AW_ACTOR_PLAYER_REF;
+    if(!(a=record_of_edict(caster)) || !a->reference)return AW_EFFECT_NO_CASTER;   /* an object: no stats to gain */
+    fx_edict_keep(a->reference,caster);
+    return a->reference;
+}
+int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int range,
+                        int source,int cost){
+    aw_actor_t *a;int i,k=0,harmful=0,on_player=!target || target==sv_player,chances=-1;float health,chance[8];
+    uint32_t by=caster_ref_of(caster);
     a=on_player?player_record():record_of_edict(target);
     if(!a)return -1;
     if(!on_player){
@@ -1534,6 +1581,21 @@ int AW_MwscriptLand(edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *
     for(i=0;i<n;i++){
         float mag;int arg;
         if(e[i].range!=range)continue;
+        /* SPELL-ABSORPTION-NOT-IN-ENGINE-72 (OpenMW 0.53 spelleffects.cpp applyProtections 330-363, absorbSpell 304-320):
+         * a Touch or Target effect of a cast spell, scroll or item (never one of the caster's own Self effects) may be
+         * absorbed by the target's Spell Absorption, each effect on its own, before its resistance: it does not land
+         * and the target's magicka rises by the spell's cost (up to its maximum) */
+        if(range!=AW_RANGE_SELF){
+            if(chances<0)chances=absorb_chances(a,on_player?AW_ACTOR_PLAYER_REF:a->reference,chance,8);
+            if(chances>0 && AW_CastAbsorbs(chance,chances,absorb_roll)){
+                /* calcSpellCost of the spell's row; 0 for a source that is none (OpenMW: no spell, no enchantment) */
+                if(cost<0 && (source<0 || source>=AW_EFFECT_SOURCE_ITEM || !AW_ActorSpellInfo(source,NULL,NULL,0,&cost)))cost=0;
+                a->dyn_cur[1]=AW_CastRaiseCurrent(a->dyn_cur[1],a->dyn_base[1],(float)(cost>0?cost:0));
+                absorbed_effects++;
+                Con_DPrintf("Spell: effect %d absorbed by %s, magicka +%d\n",e[i].effect,on_player?"you":"the target",cost);
+                continue;
+            }
+        }
         if((m[i].flags&AW_MGEF_HARMFUL) || AW_EffectHarmful(e[i].effect))harmful=1;
         if(e[i].effect==69 || e[i].effect==70 || e[i].effect==100){   /* Cure Common / Blight Disease, Remove Curse: */
             if(AW_SpellStoreRemoveType(a,e[i].effect==69?3:e[i].effect==70?2:4)>0){k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,0);}   /* those spells go, undone */
@@ -1556,6 +1618,20 @@ int AW_MwscriptLand(edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *
             continue;
         }
         mag=m[i].flags&AW_MGEF_NO_MAGNITUDE?1:AW_CastMagnitude(e[i].magnitude_min,e[i].magnitude_max,(float)AW_Roll(32768)/32768.0f);
+        /* MAGIC-DISPEL-NO-EFFECT-72 (OpenMW 0.53 spelleffects.cpp 460-475): Dispel acts once as it lands: the target's
+         * temporary spells of the plain kind go whole, each rolled once below its magnitude (aw_effects.h
+         * AW_EffectsDispel); no resistance takes a share of it (getEffectResistanceAttribute names none for it). The
+         * spell it came with is on the list too: when that one goes, its effects already landed go with it and the
+         * ones after the Dispel never land (activespells.cpp initParams 471-481, updateActiveSpell 415-417). */
+        if(e[i].effect==AW_EFFECT_DISPEL){
+            int self_gone=0,gone=AW_EffectsDispel(a,mag,source,absorb_roll,plain_spell,&self_gone);
+            dispels++;dispelled_effects+=(unsigned long)gone;k++;
+            Con_DPrintf("Spell: Dispel %.0f on %s took away %d effects of spells%s\n",(double)mag,on_player?"you":"the target",
+                        gone,self_gone?", its own spell with them":"");
+            AW_MagicHitLook(on_player?NULL:target,e[i].effect,0);
+            if(self_gone)break;
+            continue;
+        }
         {   /* RACE-RESIST-NOT-ON-SPELL-DAMAGE-64 (OpenMW 0.53 spellresistance.cpp getEffectMultiplier): the target's
              * resist, shield and weakness (active effects and the always-on abilities of its race, birthsign and
              * list) and its Willpower / Luck roll take their share; the caster's chance counts as 100 (a trap, or a
@@ -1580,7 +1656,7 @@ int AW_MwscriptLand(edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *
         /* POISON-HIT-VISUAL-69: each effect that lands shows its own hit on the one it landed on, whatever brought it
          * (OpenMW 0.53 spelleffects.cpp 1351-1358: playEffects as an effect first lands); aw_magic.c leaves out a hit
          * the cast's own look already shows */
-        if(AW_EffectsLand(a,e[i].effect,arg,mag,AW_CastDuration(&e[i],&m[i]),source)){
+        if(AW_EffectsLandBy(a,e[i].effect,arg,mag,AW_CastDuration(&e[i],&m[i]),source,by)){
             k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,AW_CastDuration(&e[i],&m[i]));
         }
     }
@@ -1677,6 +1753,92 @@ static void npc_effects_tick(float dt){
         if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){AW_EffectsForget(owners[i]);if(!(a->flags&AWL_DEAD))AW_ActorKill(a);}
         AW_MwvmStateChanged();
     }
+}
+/* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72, aw_bound.h AW_BoundActorWant): the Bound effects on any person or creature but
+ * the player (the player's: aw_cast.c bound_frame, aw_bound.c AW_BoundStep). Each live record of the pool that has an
+ * active effect or carries a bound item carries one item for each active entry of its effect (Bound Gloves: both
+ * gauntlets), on its record, while it lives and has an inventory store (an NPC, or a creature whose record has the
+ * weapon and shield flag); at each entry's end one goes, at its death all go. When a bound weapon came or went, the actor,
+ * if it fights, weighs the weapons it carries again at its next think (aw_combat.c AW_CombatWeighAgain, rerate: what its
+ * record carries now): the bound weapon goes into its hand when it rates it best, and when it goes the best one left (or
+ * its fists) does (OpenMW equips the bound item at once and, at its end, autoEquip; in werewolf form it keeps its claws).
+ * A bound armour piece is carried, not worn: an NPC wears its record's own list (aw_actorstate.c AW_ActorWearsItem;
+ * MWSCRIPT-ADDITEM-NO-EQUIP-68). How many it carries is read from its record's changes (no actor's own list names a
+ * bound item: tools/mwscript/actors.py bound_items_carried). An item's row by its id (console_item_row, the build's
+ * AIDX: about 13 short reads of the disk; a build without the rows gives none) is looked up the first time an actor has
+ * an active entry of its effect, and kept (the ids, from the game settings, and the rows do not change in play).
+ * BOUND-ACTORS-LOOKUP-STALL-72: the first version looked all twelve up at every change of the effects (any actor's
+ * effect starting or ending, a New Game, a load): about 170 disk reads in one frame, 12 to 30 s frames on the gate's
+ * emulator after the Hors preset's arrival (gates 17106 and 17107, the boot smoke's autosave check). Cost now: every
+ * 0.25 s, and at once after an effect changed, while an effect is active or a record carries a bound item, a look at
+ * each record of the pool in memory; the disk only for an item's first use in the run. Not covered: a record that
+ * carries a bound item from a save whose effect ended before the first look after the load (the row is never looked
+ * up for it then). */
+const char *AW_CastBoundId(int i);   /* aw_cast.c: the bound items' ids by the player's host (its game settings) */
+static int console_item_row(const char *id);   /* below: an item's row by its id (the build's AIDX) */
+int AW_CombatWeighAgain(edict_t *e);   /* aw_combat.c (not in aw_combat.h, the CHIM world's key) */
+static int bound_rows[AW_BOUND_ITEMS],bound_weapon[AW_BOUND_ITEMS];static unsigned char bound_known[AW_BOUND_ITEMS];
+static int bound_holders;
+static unsigned long bound_actor_generation,bound_actor_given,bound_actor_taken,bound_actor_weighs;
+static double bound_actor_next;
+static int bound_carried(const aw_actor_t *a,int row){
+    int k,n=0;
+    for(k=0;k<a->nitems;k++)if(a->items[k].item==row)n+=a->items[k].change;
+    return n>0?n:0;
+}
+/* bound item I's row (-1 none in the build), looked up once in the run */
+static int bound_row(int i){
+    if(!bound_known[i]){
+        const char *id=AW_CastBoundId(i);aw_item_t it;
+        bound_known[i]=1;
+        bound_rows[i]=id?console_item_row(id):-1;
+        bound_weapon[i]=bound_rows[i]>=0 && AW_ActorItem(bound_rows[i],&it) && it.kind==AWK_WEAPON;
+    }
+    return bound_rows[i];
+}
+static void bound_actors_tick(void){
+    int s,i,slots,holders=0,changed=0,fresh=AW_EffectsGeneration()!=bound_actor_generation;
+    if(!AW_MwvmScriptCount())return;   /* the compiled file not loaded yet: the rows are looked up once it is */
+    if(!fresh && (realtime<bound_actor_next || (!AW_EffectsCount() && !bound_holders)))return;
+    bound_actor_next=realtime+.25;bound_actor_generation=AW_EffectsGeneration();
+    slots=AW_ActorRecordSlots();
+    for(s=0;s<slots;s++){
+        aw_actor_t *a=AW_ActorRecordAt(s);aw_actor_base_t b;int alive,holds=-1,any=0,carries=0,weapon_moved=0;
+        if(!a || !a->reference || a->reference==AW_ACTOR_PLAYER_REF)continue;
+        for(i=0;i<AW_BOUND_ITEMS && !any;i++)any=bound_known[i] && bound_rows[i]>=0 && bound_carried(a,bound_rows[i])>0;
+        if(!any && !AW_EffectsCountOn(a->reference))continue;
+        alive=!(a->flags&AWL_DEAD) && !AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0]);
+        for(i=0;i<AW_BOUND_ITEMS;i++){
+            int row,have,want,n,entries=AW_EffectsEntries(a->reference,AW_BoundEffect(i));
+            if(!entries && !bound_known[i])continue;   /* no entry and never given in this run: nothing to look up */
+            if((row=bound_row(i))<0)continue;
+            have=bound_carried(a,row);
+            if(holds<0)holds=a->base!=AW_ACTOR_NONE && AW_ActorBase(a->base,&b) && b.holds;
+            want=AW_BoundActorWant(entries,alive,holds);
+            if(want>have && AW_ActorAddItem(a,row,want-have)){
+                bound_actor_given+=(unsigned long)(want-have);changed=1;have=want;weapon_moved|=bound_weapon[i];
+            }else if(want<have && (n=AW_ActorRemoveItem(a,row,have-want))>0){
+                bound_actor_taken+=(unsigned long)n;changed=1;have-=n;weapon_moved|=bound_weapon[i];
+            }
+            carries+=have>0;
+        }
+        holders+=carries>0;
+        if(weapon_moved){   /* its fight, if it has one, weighs its weapons again (a dead one is asked nothing) */
+            edict_t *e=edict_of(entity_of_reference(a->reference));
+            if(e && !e->free)bound_actor_weighs+=(unsigned long)AW_CombatWeighAgain(e);
+        }
+    }
+    bound_holders=holders;
+    if(changed)AW_MwvmStateChanged();
+}
+/* "dbg cast spell list": the other actors' bound items given and taken since the start, and how many records carry one */
+static void bound_actors_report(void){
+    int i,found=0,looked=0;
+    for(i=0;i<AW_BOUND_ITEMS;i++){looked+=bound_known[i];found+=bound_known[i] && bound_rows[i]>=0;}
+    if(bound_actor_given || bound_actor_taken || bound_holders)
+        Con_Printf("Bound items of other actors: %lu given, %lu taken, %d carry one now, %lu fights weighed their weapons "
+                   "again (%d of %d items looked up, %d in the build)\n",
+                   bound_actor_given,bound_actor_taken,bound_holders,bound_actor_weighs,looked,AW_BOUND_ITEMS,found);
 }
 /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (v0.0.70, aw_spellstore.h): the game clock in game minutes (days x 1440 + the
  * minute of the day), for Corprus' worsenings; 0 before the clock is ready */
@@ -1844,6 +2006,30 @@ static void to_fighter(const aw_actor_t *a,aw_fighter_t *f){
     if(!a || !f)return;
     f->health=a->dyn_cur[0];f->health_max=a->dyn_base[0];f->fatigue=a->dyn_cur[2];f->fatigue_max=a->dyn_base[2];
     f->magicka=a->dyn_cur[1];
+}
+/* MAGIC-ABSORB-CASTER-GAINS-NOTHING-72 (aw_effects.h aw_effects_caster): an Absorb's caster with its live values: the
+ * player's record from his character (his live health the edict's), an actor's record from the pool (none made) with
+ * its fight's sheet read into it when it fights; dead: the player at no health, an actor's record or fight dead */
+static aw_actor_t *absorb_caster(uint32_t ref,int *dead){
+    aw_actor_t *a;edict_t *e;aw_fighter_t *f;
+    if(dead)*dead=0;
+    if(ref==AW_ACTOR_PLAYER_REF){
+        if(!sv_player || sv_player->free)return NULL;
+        if(sv_player->v.health<=0 && dead)*dead=1;   /* dead: its record still given, for an end to take a gain back */
+        return player_record();
+    }
+    if(!ref || !(a=AW_ActorGet(ref,AW_ACTOR_NONE,0)))return NULL;
+    if((e=fx_edict(ref))!=NULL && (f=fighter_of(e))!=NULL)from_fighter(a,f);
+    if(((a->flags&AWL_DEAD) || AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])) && dead)*dead=1;
+    return a;
+}
+/* its gain handed back: the player's character (player_store: god mode's hold included), the fight's sheet */
+static void absorb_caster_done(aw_actor_t *a){
+    edict_t *e;aw_fighter_t *f;
+    if(!a)return;
+    if(a->reference==AW_ACTOR_PLAYER_REF)player_store(a);
+    else if((e=fx_edict(a->reference))!=NULL && (f=fighter_of(e))!=NULL)to_fighter(a,f);
+    AW_MwvmStateChanged();
 }
 static int is_actor(const edict_t *e);
 /* MWSCRIPT-SETHEALTH-ZERO-NO-DEATH-66: a script's SetHealth, ModHealth or ModCurrentHealth that takes a living NPC or
@@ -5654,6 +5840,80 @@ static int player_has_effect(int effect){
     return AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,effect,AW_EFFECT_NO_ARG)+
            passive_of(player_record(),AW_ACTOR_PLAYER_REF,effect)!=0;
 }
+/* COMBAT-BLOW-PASSES-NO-DISEASE-69 (aw_combat.c aw_combat_disease_contact; aw_cast.h AW_CastDiseaseThreshold; OpenMW 0.53
+ * mwmechanics/disease.hpp diseaseContact, written independently): a blow of CARRIER that got past the hit chance on
+ * VICTIM (the player or an actor) passes on each of the carrier's diseases the victim does not have when a roll of
+ * 0..9999 is below the threshold: fDiseaseXferChance (the image's levelling settings when they carry it, else
+ * Morrowind.esm's 2.5) and the victim's Resist and Weakness to the disease's kind (its active effects and its
+ * always-active spells, effect_magnitude_of). A caught disease joins the victim's list as AddSpell does
+ * (AW_SpellStoreAdd: it acts at once, and the player's goes back to the sheet); the player reads the game's line
+ * (sMagicContractDisease, the image's when it carries it, else Morrowind.esm's "You have contracted %s"). The player is
+ * never a carrier. The carrier's list lives partly on disk, so its diseases are kept per carrier, with what they depend
+ * on (its reference and base, its spell changes, the pool's epoch; as player_disease keeps the player's): once a
+ * carrier's list is known its blows read no file, and one without a disease costs a compare a blow. Not carried out:
+ * the looping particles on the one who caught it (applyLoopingParticles), and the contact when the player opens a
+ * body (OpenMW 0.53 mwworld/actionopen.cpp 28). */
+extern void (*aw_combat_disease_contact)(struct edict_s *victim,struct edict_s *carrier);   /* aw_combat.c (a hook kept out of aw_combat.h) */
+#define DISEASE_CARRIERS 16
+#define DISEASE_KINDS 8
+static struct {
+    uint32_t ref;uint16_t base;unsigned long epoch,print;unsigned char used,n;
+    int16_t spell[DISEASE_KINDS];unsigned char resist[DISEASE_KINDS],weakness[DISEASE_KINDS];
+} disease_kept[DISEASE_CARRIERS];
+static int disease_next;
+static float disease_xfer=-1;
+static int carrier_diseases(const aw_actor_t *c,uint32_t ref){
+    unsigned long epoch=AW_ActorStateEpoch(),print=spell_print(c);int i,k,j,n,held[64],type,r,w;
+    aw_spell_effect_t fx[AW_MADE_EFFECTS];
+    for(i=0;i<DISEASE_CARRIERS;i++)
+        if(disease_kept[i].used && disease_kept[i].ref==ref && disease_kept[i].base==c->base &&
+           disease_kept[i].epoch==epoch && disease_kept[i].print==print)return i;
+    /* the carrier's own entry again when its list changed, else the next one in turn */
+    for(i=0;i<DISEASE_CARRIERS && !(disease_kept[i].used && disease_kept[i].ref==ref);i++){}
+    if(i==DISEASE_CARRIERS){i=disease_next;disease_next=(disease_next+1)%DISEASE_CARRIERS;}
+    disease_kept[i].used=1;disease_kept[i].ref=ref;disease_kept[i].base=c->base;disease_kept[i].epoch=epoch;
+    disease_kept[i].print=print;disease_kept[i].n=0;disease_lists++;
+    n=AW_ActorSpells(c,held,64);
+    for(k=0;k<n && disease_kept[i].n<DISEASE_KINDS;k++){
+        int corprus=0,m=AW_ActorSpellEffects(held[k],fx,AW_MADE_EFFECTS);
+        for(j=0;j<m;j++)if(fx[j].effect==AW_EFFECT_CORPRUS)corprus=1;   /* Spells::hasCorprusEffect, before the type */
+        type=-1;AW_ActorSpellInfo(held[k],&type,NULL,0,NULL);
+        if(!AW_CastDiseaseEffects(type,corprus,&r,&w))continue;          /* no disease: it never passes on */
+        j=disease_kept[i].n++;
+        disease_kept[i].spell[j]=(int16_t)held[k];
+        disease_kept[i].resist[j]=(unsigned char)r;disease_kept[i].weakness[j]=(unsigned char)w;
+    }
+    return i;
+}
+static void disease_contact(edict_t *victim,edict_t *carrier){
+    aw_actor_t *c,*v;uint32_t ref;int i,k;
+    if(!victim || !carrier || carrier==sv_player || victim==carrier || !AW_MwscriptActors())return;
+    if(!(ref=ref_of_edict(carrier)) || !(c=record_of_edict(carrier)))return;
+    k=carrier_diseases(c,ref);
+    if(!disease_kept[k].n)return;
+    if(!(v=victim==sv_player?player_record():record_of_edict(victim)))return;
+    if(disease_xfer<0 && !AW_LevelupGameValue("fDiseaseXferChance",&disease_xfer))disease_xfer=AW_DISEASE_XFER_CHANCE;
+    for(i=0;i<disease_kept[k].n;i++){
+        int spell=disease_kept[k].spell[i],x;
+        if(AW_ActorHasSpell(v,spell))continue;
+        x=AW_CastDiseaseThreshold(disease_xfer,effect_magnitude_of(victim,disease_kept[k].resist[i]),
+                                  effect_magnitude_of(victim,disease_kept[k].weakness[i]));
+        disease_rolls++;
+        if(AW_Roll(10000)>=x || !AW_SpellStoreAdd(v,spell))continue;   /* Misc::Rng::rollDice(10000) < x */
+        diseases_caught++;
+        if(v->reference==AW_ACTOR_PLAYER_REF){
+            char form[128],name[64],line[192],*at;
+            player_store(v);
+            AW_ActorSpellInfo(spell,NULL,name,sizeof(name),NULL);
+            if(!AW_LevelupGameText("sMagicContractDisease",form,sizeof(form)) || !form[0])
+                Q_strcpy_bounded(form,"You have contracted %s",sizeof(form));
+            if((at=strstr(form,"%s"))!=NULL){*at=0;Q_snprintf(line,sizeof(line),"%s%s%s",form,name,at+2);}
+            else Q_strcpy_bounded(line,form,sizeof(line));
+            AW_MsgBoxShow(line,NULL,0);
+        }else fx_edict_keep(v->reference,victim);   /* its per-second effects tick while its edict is loaded */
+        AW_MwvmStateChanged();
+    }
+}
 /* SCVR function numbers (mwad.dialogue FUNCTIONS): the player's standing and the character's stats */
 static int live_function(const aw_glut_cond_t *c,unsigned fn,long *out){
     if(fn==44 || fn==45 || fn==71)return speaker_pair(c,fn,out);        /* SameSex, SameRace, ShouldAttack */
@@ -6768,6 +7028,7 @@ void AW_MwscriptTick(float dt){
         if(p && AW_EffectsTick(p,dt)){player_store(p);AW_MwvmStateChanged();}
         npc_effects_tick(dt);   /* PLAYER-CASTING-59: the actors a spell landed on */
     }
+    bound_actors_tick();   /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72: the other actors' bound items (after their effects' ends) */
     if(AW_SpellStoreCorprusCount())corprus_tick();   /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: Corprus worsens with time */
     if(AW_SpellStoreRegenCount())regen_tick(dt);     /* OWN-LIST-REGEN-NOT-ACTING-70: the own lists' regenerations */
     carried_tick(player);   /* the carried items' scripts (OnPCEquip, MWSCRIPT-GAP-FUNCTIONS-62) */
@@ -8288,6 +8549,8 @@ void AW_MwscriptInit(void){
     /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (aw_spellstore.h): a record's own list acts on it from its spawn, Corprus
      * keeps the game clock, a Sun Damage lands by the sun */
     aw_actor_made=AW_SpellStoreSpawn;aw_spellstore_clock=game_minutes;aw_effects_sun=sun_share_now;
+    /* an Absorb's caster gains what its target loses (MAGIC-ABSORB-CASTER-GAINS-NOTHING-72) */
+    aw_effects_caster=absorb_caster;aw_effects_caster_done=absorb_caster_done;
     aw_companion_despawn=spawn_remove;aw_companion_placeholder=placeholder_edict;   /* dbg despawn (DBG-SPAWN-MENU-67) */
     /* Companion Share (DIALOGUE-COMPANION-SHARE-MISSING-68): the strip's companion side */
     aw_cstrip_share.items=share_items;aw_cstrip_share.move=share_move;aw_cstrip_share.profit=share_profit;
@@ -8318,6 +8581,9 @@ void AW_MwscriptInit(void){
     aw_trap_cast=trap_cast;   /* a sprung trap's spell on the player (TRAPS-WHEN-OPENED-63) */
     aw_item_added=item_added;   /* OnPCAdd (CENSUS-INTRO-SCRIPTS-62) */
     aw_worldui_werewolf=were_form;   /* the inventory and magic windows refused while a werewolf (WEREWOLF-BODY-63) */
+    aw_worldui_detected=AW_DetectMarks;   /* Detect Animal's, Key's, Enchantment's marks (NIGHT-EYE-DETECT-NO-EFFECT-71) */
+    aw_cast_detect_report=AW_DetectReport;
+    aw_cast_bound_report=bound_actors_report;   /* the other actors' bound items (MAGIC-BOUND-ITEMS-NOT-GIVEN-72) */
     aw_items_werewolf=AW_MwscriptWerewolfNpc;   /* a turned NPC holds nothing (NPC-WEREWOLF-NO-MODEL-66) */
     aw_items_held=items_held;   /* an actor holds what its own record has equipped (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69) */
     aw_items_light=items_light;aw_items_light_out=items_light_out;   /* and its own light (NPC-CARRIED-LIGHTS-ONLY-GUARDS-69) */
@@ -8374,6 +8640,7 @@ void AW_MwscriptInit(void){
     aw_combat_weapon_hit=weapon_hit;   /* HitOnMe: the last weapon per victim (MWSCRIPT-INVENTORY-HITONME-62) */
     aw_ambient_fight_now=ambient_fight_now;   /* DIALOGUE-AGGRO-62: a bystander's raised Fight counts */
     aw_combat_ai_effects=ai_effects_edict;    /* Calm, Frenzy, Demoralize, Rally, Turn Undead (MAGIC-FIGHT-FLEE-EFFECTS-NONE-72) */
+    aw_combat_disease_contact=disease_contact;   /* a blow passes its diseases on (COMBAT-BLOW-PASSES-NO-DISEASE-69) */
     AW_CrimeInit();
 }
 /* the speaker of a conversation attacks when its Fight rating with the conversation's disposition reaches 100 */

@@ -123,10 +123,22 @@ def master_bytes():
     return b''.join(out)
 
 
-def build():
+def bound_bytes():
+    """MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72), added to master_bytes() by the one test that needs them: the data's own
+    Bound Dagger id by its game setting (the other eleven settings missing, so Morrowind.esm's ids stand) and a humanoid
+    creature (type 3) whose FLAG has "weapon and shield" (0x4), which has an inventory store as an NPC does."""
+    wpdt = struct.pack('<fihhffh6Bi', 1.0, 0, 0, 500, 1.0, 1.0, 0, 1, 5, 1, 5, 1, 5, 0)
+    crea = struct.pack('<24i', 3, 4, *([20] * 8), 30, 0, 60, 10, 40, 5, 15, 1, 3, 2, 4, 0, 0, 0)
+    return b''.join((record('WEAP', sub('NAME', 'test_bound_dagger'), sub('WPDT', wpdt)),
+                     record('GMST', sub('NAME', 'sMagicBoundDaggerID'), sub('STRV', 'test_bound_dagger')),
+                     record('CREA', sub('NAME', 'warrior_rat'), sub('NPDT', crea), sub('FLAG', struct.pack('<I', 0x44)),
+                            aidt(0, 100, 0, 0))))
+
+
+def build(extra=b''):
     tmp = Path(tempfile.mkdtemp(prefix='aw-actors-'))
     try:
-        (tmp / 'Morrowind.esm').write_bytes(master_bytes())
+        (tmp / 'Morrowind.esm').write_bytes(master_bytes() + extra)
         data = GameData().load(tmp)
         prog, compiled = compile_program(data, handwritten=())
         raw, sizes = awms.write(prog, compiled, bindings(prog, compiled))
@@ -201,6 +213,34 @@ class ActorTableTests(unittest.TestCase):
         self.assertEqual(r['attack'], [1, 3, 2, 4, 0, 0])
         self.assertEqual((r['health'], r['fatigue'], r['fight']), (30, 60, 100))
         self.assertTrue(r['flags'] & ACTOR_WALKS)
+
+    def test_bound_items_have_rows_and_creatures_say_whether_they_hold(self):
+        # MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72; OpenMW 0.53 spelleffects.cpp addBoundItem 184-217 for any actor with
+        # an inventory store, creature.cpp hasInventoryStore: the weapon and shield flag): the twelve bound items have
+        # their AITM rows, in the engine's order, by their game settings or else Morrowind.esm's ids, so the engine finds
+        # them by id (AIDX) for any caster; no actor's own list names one; a creature's row says whether it holds items
+        # (bit 7 of its type byte, which the reader masks off the type). Before, none of this was in the table.
+        from mwscript import actors as AC
+        prog, raw, _ = build(bound_bytes())
+        f, t = awms.read(raw), prog.actors
+        names = awms.strings(f)
+        bound = t.report['bound_items']
+        self.assertEqual(len(bound), 12)
+        self.assertEqual(bound[0], t.item_index['test_bound_dagger'])
+        self.assertEqual(t.items[bound[0]]['kind'], AC.ITEM_WEAPON)
+        self.assertEqual([names[t.items[r]['id']] for r in bound[1:]],
+                         ['Bound_Longsword', 'Bound_Mace', 'Bound_Battle_Axe', 'Bound_Spear', 'Bound_Longbow',
+                          'Bound_Cuirass', 'Bound_Helm', 'Bound_Boots', 'Bound_Shield', 'Bound_Gauntlet_Right',
+                          'Bound_Gauntlet_Left'])
+        self.assertEqual(t.report['bound_items_carried'], 0)
+        self.assertEqual(len(set(bound)), 12)
+        self.assertTrue(all(r < f['AITM_rows'] for r in bound))
+        rat, warrior = (read_actor(f['ACTB'], t.actor(i)) for i in ('test_rat', 'warrior_rat'))
+        self.assertEqual((rat['type'], rat['holds'], warrior['type'], warrior['holds']), (0, False, 3, True))
+        self.assertEqual((f['ACTB'][96 * t.actor('warrior_rat') + 81], f['ACTB'][96 * t.actor('test_rat') + 81]),
+                         (0x83, 0))
+        # the base data set (no settings) gets Morrowind.esm's twelve ids
+        self.assertEqual(self.names[self.t.items[self.t.report['bound_items'][0]]['id']], 'Bound_Dagger')
 
     def test_every_magic_effect_has_the_games_name(self):
         # the n-th sEffect setting names effect n (no hand list); an effect of the data without one stops the build
@@ -569,6 +609,14 @@ int main(int argc,char **argv){
      P(" | unrolled %d ring %d sword %d changed %d bad %d\n",made2,AW_ActorItemCount(y,ring),AW_ActorItemCount(y,sword),
        (y->flags&AWL_CHANGED)!=0,bad);
      AW_SoldReset();}
+    /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72): an NPC holds items; a creature only with the weapon and shield flag (bit 7
+     * of its row's type byte, kept off its type): the rat without it, then the same row with the bit set in the file
+     * (argv[8]: that byte's offset) */
+    {aw_actor_base_t b0,b1,b2;int k0,k1,k2;long poke=atol(argv[8]);
+     k0=AW_ActorBase(AW_ActorFind("fixed_npc"),&b0);k1=AW_ActorBase(AW_ActorFind("test_rat"),&b1);
+     file[poke]|=128;k2=AW_ActorBase(AW_ActorFind("test_rat"),&b2);file[poke]&=127;
+     P("holds %d %d %d | %d %d %d | type %d %d kind %d %d %d\n",k0,k1,k2,b0.holds,b1.holds,b2.holds,b1.type,b2.type,
+       b0.kind,b1.kind,b2.kind);}
     AW_ActorStateClose();free(file);return 0;
 }
 '''
@@ -591,7 +639,9 @@ class EngineTests(unittest.TestCase):
         assert built.returncode == 0, built.stdout + built.stderr
         t = cls.prog.actors
         args = [str(t.item_index['test_sword']), str(t.item_index['test_ring']), str(t.spell_index['test spell']),
-                str(t.spell_index['other spell']), str(t.spell_index['auto spell']), str(t.spell_index['rat immunity'])]
+                str(t.spell_index['other spell']), str(t.spell_index['auto spell']), str(t.spell_index['rat immunity']),
+                # the rat's creature type byte in the file (the holds line sets its bit 7 there, then clears it)
+                str(raw.index(awms.read(raw)['ACTB']) + 96 * t.actor('test_rat') + 81)]
         r = subprocess.run([str(cls.tmp / 'h'), str(cls.tmp / 'a.awm'), *args], capture_output=True, text=True)
         assert r.returncode == 0, r.stdout + r.stderr
         cls.out = r.stdout.splitlines()
@@ -638,6 +688,12 @@ class EngineTests(unittest.TestCase):
         line = next(l for l in self.out if l.startswith('bodymerge '))
         self.assertEqual(line, 'bodymerge 4 share 4 test_sword:3 test_ring:1 gold_001:2 misc_vase:1k '
                                '| unrolled 1 ring 0 sword 2 changed 1 bad 0')
+
+    def test_who_holds_items(self):
+        # MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72; OpenMW 0.53 creature.cpp hasInventoryStore): the engine gives a bound
+        # item only to an actor with an inventory store; the creature type stays the original's (0 creature, 3 humanoid)
+        line = next(l for l in self.out if l.startswith('holds '))
+        self.assertEqual(line, 'holds 1 1 1 | 1 0 1 | type 0 0 kind 0 1 1')
 
     def test_lookup_and_base(self):
         self.assertEqual(self.out[0], 'open 1 count 4')

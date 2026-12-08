@@ -63,7 +63,7 @@ class NpcSpellcasting(unittest.TestCase):
         self.assertIn('if(s->cast_look)AW_MagicCastLookRelease(s->cast_look,-1);', combat)   # a released slot
         # the delivery: an actor's bolt flies from its eye at the player and lands on the player
         self.assertIn('b->caster=NUM_FOR_EDICT(caster);', cast)
-        self.assertIn('AW_MwscriptLand(t==sv_player?NULL:t,b->e,m,b->n,AW_RANGE_TARGET,source)', cast)
+        self.assertIn('AW_MwscriptLandFrom(by,t==sv_player?NULL:t,b->e,m,b->n,AW_RANGE_TARGET,source,b->cost)', cast)
         self.assertIn('else if(b->caster>0 && tr.ent==sv_player)', cast)
 
 

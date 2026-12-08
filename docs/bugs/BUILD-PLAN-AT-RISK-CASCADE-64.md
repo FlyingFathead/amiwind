@@ -1,12 +1,21 @@
 # BUILD-PLAN-AT-RISK-CASCADE-64: The start-up resource plan counts a stage whose reuse is at risk as reused, so a rebuilt stage that writes different files makes the build run much longer than planned
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.64-dev1 at 2026-11-10 05:46 +0200: measured: the build stage took 1,991 s (33 min) against the 18 min 21 s the plan expected; the run passed (2026_11_10_v0.0.64-dev1_full-v0.0.64-dev1-try2_4bd6741, busy host: two gates ran beside it)
+- Reported with v0.0.72-dev8 at 2026-12-08 04:01 +0200: Seen again on the v0.0.72-dev8 build: the start-up plan counted world-terrain as reused, but the rebuilt world-ui stage wrote different files, so world-terrain ran again in full (about 2,100 units) and the build ran longer than planned.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
-| Last checked | 10 November 2026 03:46 UTC, in v0.0.64-dev1, a report |
-| Status reason | Not seen or checked since v0.0.64-dev1 (7 releases); the last look: a sighting, 10 November 2026. |
+| Status | Open, since 10 November 2026, in v0.0.64-dev1 |
+| Last checked | 8 December 2026 02:01 UTC, in v0.0.72-dev8, a report |
+| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev8. |
 | Filed | By the developer, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
 | Closed | Not closed |
 | Where | tools/build.py: the start-up resource plan and the reuse preflight |
@@ -38,13 +47,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-10 | v0.0.64-dev3 | filed | - | - | - | - | the developer | - |
 | 2026-11-10 | v0.0.64-dev1 | noticed | 2026_11_10_v0.0.64-dev1_full-v0.0.64-dev1-try2_4bd6741 | - | - | - | developer | - |
 | 2026-11-10 05:46 +0200 | v0.0.64-dev1 | seen again | - | - | - | - | - | measured: the build stage took 1,991 s (33 min) against the 18 min 21 s the plan expected; the run passed (2026_11_10_v0.0.64-dev1_full-v0.0.64-dev1-try2_4bd6741, busy host: two gates ran beside it) |
+| 2026-12-08 04:01 +0200 | v0.0.72-dev8 | seen again | - | - | - | - | - | Seen again on the v0.0.72-dev8 build: the start-up plan counted world-terrain as reused, but the rebuilt world-ui stage wrote different files, so world-terrain ran again in full (about 2,100 units) and the build ran longer than planned. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-10: reported in v0.0.64-dev1
 - 2026-11-10 05:46 +0200: seen again in v0.0.64-dev1: measured: the build stage took 1,991 s (33 min) against the 18 min 21 s the plan expected; the run passed (2026_11_10_v0.0.64-dev1_full-v0.0.64-dev1-try2_4bd6741, busy host: two gates ran beside it)
+- 2026-12-08 04:01 +0200: seen again in v0.0.72-dev8: Seen again on the v0.0.72-dev8 build: the start-up plan counted world-terrain as reused, but the rebuilt world-ui stage wrote different files, so world-terrain ran again in full (about 2,100 units) and the build ran longer than planned.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -251,6 +271,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [IMAGE-BIGGER-THAN-ORIGINAL-62](IMAGE-BIGGER-THAN-ORIGINAL-62.md): The game image (3,022 MB in v0.0.62) is bigger than the original game data it is made from (1.93 GB)
 - [IMAGE-FORMAT-EFFECTS-AWE-66](IMAGE-FORMAT-EFFECTS-AWE-66.md): The image step's format check did not know the active-effect icon file, and stopped the build at its end
 - [IMAGE-GUARD-TORCHES-SLOW-66](IMAGE-GUARD-TORCHES-SLOW-66.md): The image step's torch guards bake took 3.4 times as long, and the step ran on under half its cores
+- [IMAGE-PLAYER-PARTS-ONE-CORE-SLOWER-72](IMAGE-PLAYER-PARTS-ONE-CORE-SLOWER-72.md): The image step's player parts install took 3 min 45 s on one core in the v0.0.72-dev8 build, against 28 s in v0.0.72-dev7, with every body part already cached
 - [IMAGE-ROOM-ACTOR-BAKE-REFIT-66](IMAGE-ROOM-ACTOR-BAKE-REFIT-66.md): The image step's CHIM room actor bake fitted all 2,594 room residents again in the v0.0.66-dev3 build, where the v0.0.66-dev2 run had every one of them cached
 - [IMAGE-ROOM-HEAP-ONE-CORE-66](IMAGE-ROOM-HEAP-ONE-CORE-66.md): The image step's room heap check measures every room on one core
 - [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): The image step's CHIM room actor bake takes about two minutes on one core when every room resident is already cached

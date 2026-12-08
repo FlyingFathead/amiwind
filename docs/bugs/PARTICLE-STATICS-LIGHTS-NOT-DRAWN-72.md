@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
 | Last checked | 7 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.72 (79c748c50 and 1a141fd0b, branch v0.0.72-effects2), 8 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 7 December 2026 at 18:06 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | Rooms: 249 mist statics (furn_mist256 reference 316475 in Aharnabi, map ri77e24388f9, at 1686.5 967.7 -91.0, master placement), 76 censers, 61 spark lamps of Sotha Sil (light_sotha_sparks), 20 blue fires of Castle Karstaag, one lava spark static |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72 (79c748c50 and 1a141fd0b, branch v0.0.72-effects2) | 2026-12-08 | gate 16988 passed (all six parts; tests/test_effect_kinds.py Variants, tests/test_room_effects.py VariantTests, tests/test_world_parity.py, tests/aga_efx_test.c variant_rules) | the mist statics of tombs and caves, the two censer lights and the steam of the cave pools and of the Dwemer fittings, pipes and machines get effect rows in the rooms; each look is a design of its own, chosen by the variant its row carries, while a row without one, the outdoor placements and DemoWind draw the kinds' own designs with the same bytes as before; the sparks of Sotha Sil's lamps are not in this change (a look of their own, still open); not yet seen in play |
+| shipped | the v0.0.72-dev8 snapshot build | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 05:39 +0200 | the delivered build's commit 8a34799a8 holds the fix commits 79c748c50, 1a141fd0b (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-07: reported in v0.0.72-dev7
 - 2026-12-08: fixed in source: a gated commit, v0.0.72 (79c748c50 and 1a141fd0b, branch v0.0.72-effects2); gate 16988 passed (all six parts; tests/test_effect_kinds.py Variants, tests/test_room_effects.py VariantTests, tests/test_world_parity.py, tests/aga_efx_test.c variant_rules): the mist statics of tombs and caves, the two censer lights and the steam of the cave pools and of the Dwemer fittings, pipes and machines get effect rows in the rooms; each look is a design of its own, chosen by the variant its row ...
+- 2026-12-08 05:39 +0200: shipped: the v0.0.72-dev8 snapshot build, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); the delivered build's commit 8a34799a8 holds the fix commits 79c748c50, 1a141fd0b (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -114,6 +116,7 @@ Family: Content silently missing from a build (`build-content-missing`). Every o
 - [INVISIBLE-WALLS-NOT-BUILT-68](INVISIBLE-WALLS-NOT-BUILT-68.md): Invisible walls of the game outside the opening are not built: five at Mournhold's city edges, which show "You may not leave the city this way." in the original, and one at exterior cell 15,5, so the player can walk where the original stops him
 - [JOURNAL-EXPANSION-OVERRIDES-66](JOURNAL-EXPANSION-OVERRIDES-66.md): With the expansions selected, the world UI stage stopped on a journal stage both the base game and an expansion hold
 - [LAVA-NOT-IMPLEMENTED-33](LAVA-NOT-IMPLEMENTED-33.md): Lava is drawn as plain static meshes: no liquid surface, no damage, no view tint, never tracked
+- [LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72](LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72.md): The lava river steam's sparks are not drawn: its steam shows, but the three spark emitters of its model draw nothing, outdoors and in rooms
 - [LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72](LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72.md): Light sources without a model of their own (5,127: 2,812 in 536 rooms, 2,315 outdoors in 634 cells) are named by no table of the build, so whether they light their place is not known
 - MINIWIND-EXTERIOR-CHIM-INTERIORS-52 (no report page): An exterior MiniWind stops in its image step: the image is told to install the CHIM interior store that the exterior scope does not build
 - [MINIWIND-PAYLOAD-NOT-SLIM-33](MINIWIND-PAYLOAD-NOT-SLIM-33.md): MiniWind #2 was built with the full movie and voice payload

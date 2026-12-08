@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Open, since 20 November 2026, in v0.0.67 |
 | Last checked | 7 December 2026 14:14 UTC, in v0.0.72-dev7, a report |
-| Status reason | Fixed in source in v0.0.72-dev8 (84cb8bea0), 7 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026; not confirmed in play yet. |
 | Filed | By someone not recorded, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
 | Closed | Not closed |
 | Where | the skeletal model writer (tools/skeletal_actor.py, the pose box of the rest frame) |
@@ -45,6 +45,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev8 (84cb8bea0) | 2026-12-07 | tests/test_skel_native.py SkelPose16NativeTests, gate 16961 | The engine can pose an animated model's vertices on a grid of 257 steps per byte step in the same box, behind the console setting aw_pose16, off by default; the stored model is unchanged. In a synthetic test a claw 0.12 units across (byte step 0.30 to 0.35), posed in five frames, after the encoding, cut at six places, keeps 0.992 to 0.999 of its width and depth and 0.996 to 1.003 of its section area against the source posed the same way; on the byte grid 0.000 to 2.118. Not yet measured in play; the default follows those measurements. |
+| shipped | the v0.0.72-dev8 snapshot build | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 05:39 +0200 | the delivered build's commit 8a34799a8 holds the fix commit 84cb8bea0 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -61,6 +62,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-05 17:30 +0200: seen again in v0.0.72-dev5: Seen again in v0.0.72-dev5 on the unreduced models as drawn: the cliff racer's grid (0.41, 0.88 and 0.44 units per step) collapses a tail fin's tip in one pose and thins the bottom beak's tip from 0.47 x 0.23 to 0.36 x 0.09 units, while ...
 - 2026-12-07: fixed in source: a gated commit, v0.0.72-dev8 (84cb8bea0); tests/test_skel_native.py SkelPose16NativeTests, gate 16961: The engine can pose an animated model's vertices on a grid of 257 steps per byte step in the same box, behind the console setting aw_pose16, off by default; the stored model is unchanged.
 - 2026-12-07 16:14 +0200: seen again in v0.0.72-dev7: Seen again in v0.0.72-dev7 across every measured actor model: each model draws its animated vertices on one grid over all its animation frames (about 0.16 to 0.31 units a step), and every creature, person and resident model has parts less ...
+- 2026-12-08 05:39 +0200: shipped: the v0.0.72-dev8 snapshot build, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); the delivered build's commit 8a34799a8 holds the fix commit 84cb8bea0 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -141,6 +143,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [AW-20260928-05](AW-20260928-05.md): Dock guard misses approach interception
 - [AW-20260929-01](AW-20260929-01.md): Player passes through town NPCs
 - AW25-10 (no report page): Actor-contact failures stopped image assembly only after terrain
+- [AZURA-SPIRIT-NO-FADE-72](AZURA-SPIRIT-NO-FADE-72.md): Azura's spirit at the end of the main quest is drawn solid: she does not fade in, and after the ending video she stands for nine seconds and then disappears at once
 - [BALMORA-PEOPLE-FLOATING-65](BALMORA-PEOPLE-FLOATING-65.md): In Balmora several people stand in the air above the street, as in early versions
 - BARTER-SOLD-ITEM-LOST-58 (no report page): A thing the player sells to a merchant who does not stock it leaves the game instead of going into the merchants stock
 - [BLIZZARD-NOT-A-STORM-68](BLIZZARD-NOT-A-STORM-68.md): A blizzard was not treated as a storm: no eye-shielding pose and a fixed drift for its snow

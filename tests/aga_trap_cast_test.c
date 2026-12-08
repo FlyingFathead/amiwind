@@ -50,6 +50,13 @@ int AW_MwscriptLand(edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *
     lands[nlands].n=k;nlands++;
     return k;
 }
+/* MAGIC-ABSORB-CASTER-GAINS-NOTHING-72: the cast's landing names its caster (aw_mwhost.c AW_MwscriptLandFrom): a trap
+ * has none (the trapped object is no actor); recorded as the plain landing */
+int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int range,
+                        int source,int cost){
+    (void)cost;assert(caster==NULL);
+    return AW_MwscriptLand(target,e,m,n,range,source);
+}
 static void show(const char *what){
     int i,j;
     printf("%s:",what);

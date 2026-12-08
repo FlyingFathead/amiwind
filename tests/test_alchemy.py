@@ -170,8 +170,10 @@ class AlchemySourceContracts(unittest.TestCase):
         self.assertIn('aw_worldui_icon_id=icon_id;', code('aw_alchemy.c'))
         inv = code('aw_inventory.c')
         self.assertIn('if(aw_inventory_command && aw_inventory_command())return;', inv)
-        # flags 128/256 since v0.0.62, 512 (a lockpick, probe or repair tool, LOCKPICK-OPEN-67) since v0.0.70
-        self.assertIn('(value.flags&~(127U|AW_INV_BEAST_HEAD|AW_INV_BEAST_FEET|AW_INV_TOOL))', inv)
+        # flags 128/256 since v0.0.62, 512 (a lockpick, probe or repair tool, LOCKPICK-OPEN-67) since v0.0.70, 1024 (a
+        # key, on a misc item only: Detect Key, NIGHT-EYE-DETECT-NO-EFFECT-71) since v0.0.72
+        self.assertIn('(value.flags&~(127U|AW_INV_BEAST_HEAD|AW_INV_BEAST_FEET|AW_INV_TOOL|AW_INV_KEY))', inv)
+        self.assertIn('((value.flags&AW_INV_KEY) && value.category!=AW_INV_MISC)', inv)
 
     def test_glue_follows_the_rules(self):
         glue = code('aw_alchemy.c')

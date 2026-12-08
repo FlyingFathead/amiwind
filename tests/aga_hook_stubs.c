@@ -49,6 +49,9 @@ WEAK void AW_LampLink(unsigned row,unsigned reference){(void)row;(void)reference
 WEAK int ChimChunks_GonePid(unsigned pid,int gone){(void)pid;(void)gone;return 0;}
 WEAK int AW_AreaEffectHide(unsigned reference,int hide){(void)reference;(void)hide;return 0;}
 WEAK void AW_AreaEffectsApply(void){}
+/* NIGHT-EYE-DETECT-NO-EFFECT-71: the player's Night Eye light (r_light.c owns it, aw_sky.h; r_main.c, r_misc.c, r_surf.c
+ * and aw_cast.c read or set it): a fixture that links r_main.c without r_light.c has none */
+WEAK int r_night_eye,aw_night_eye_light;
 /* CHIM-GONE-LIST-64-CAP-68: chim/chim_chunks.c's hook for a window's joined frame (aw_inventory.c sets it) */
 WEAK void (*chim_slot_joined)(void);
 /* The crime rules (aw_crime.c, CRIME-59): dbg kill crime (aw_companion.c) asks them; a fixture without them: no crime. */
@@ -348,6 +351,9 @@ WEAK int (*aw_mwscript_paused)(void);
 WEAK float (*aw_view_held_gap)(int hand);
 WEAK int (*aw_held_light_item)(char id[64],char model[64],int *radius,int *flags,int *torch_radius);
 WEAK const char *AW_InventoryDropReason(void){return "Cannot place item here; kept.";}
+/* MAGIC-BOUND-ITEMS-NOT-GIVEN-72: a bound item's refusal line (aw_inventory.c), for fixtures without it: none bound */
+const char *AW_InventoryBoundLine(const char *id);
+WEAK const char *AW_InventoryBoundLine(const char *id){(void)id;return NULL;}
 /* INVENTORY-EQUIP-HINTS-67 / SCROLL-CAST-64 / INVENTORY-ITEM-INFO-67: the inventory window's per-kind action rule
  * (aw_inventory.c), its hooks (aw_worldui.c defines them; aw_cast.c, aw_alchemy.c, aw_reader.c, aw_inventory.c set
  * them) and the item information box (aw_iteminfo.c), for fixtures that link one side without the other: no action,

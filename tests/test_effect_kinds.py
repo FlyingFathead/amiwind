@@ -138,7 +138,23 @@ class Layout(unittest.TestCase):
                             ('AW_EFX_FRAMES_MAX', E.AWX_FRAMES_MAX), ('AW_EFX_SIDE_MAX', E.AWX_SIDE_MAX),
                             ('AW_EFX_BYTES_MAX', E.AWX_BYTES_MAX), ('AW_EFX_KINDS', len(E.KINDS))):
             self.assertRegex(header, r'#define %s %d\b' % (name, value))
-        self.assertEqual((E.AWX_HEAD.size, E.AWX_DESIGN.size, E.IDSP_HEAD.size, E.IDSP_FRAME.size), (16, 32, 36, 20))
+        self.assertEqual((E.AWX_HEAD.size, E.AWX_DESIGN.size, E.IDSP_HEAD.size, E.IDSP_FRAME.size), (16, 40, 36, 20))
+        # OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72: version 2, a version 1 row the first 32 bytes, the motion's offsets
+        self.assertEqual((E.AWX_VERSION, E.AWX_DESIGN_V1.size), (2, 32))
+        self.assertRegex(header, r'#define AW_EFX_DESIGN_V1 %d\b' % E.AWX_DESIGN_V1.size)
+        self.assertIn('#define AW_EFX_BOX_STEP %.1ff' % E.AWX_BOX_STEP, header)
+        self.assertRegex(header, r'#define AW_EFX_RING %d\b' % E.AWX_RING)                   # byte 39's ring bit
+        self.assertRegex(header, r'#define AW_EFX_WIDE %d\b' % E.AWX_WIDE)                   # and its wide bit
+        self.assertEqual(E.AWX_RING & E.AWX_WIDE, 0)
+        # a wide design's byte 36: a quarter turn in 255 steps, as angle_byte writes it
+        step = float(re.search(r'#define AW_EFX_WIDE_STEP ([0-9.]+)f', header).group(1))
+        self.assertAlmostEqual(step, math.pi / 2 / 255, places=9)
+        self.assertAlmostEqual(E.angle_byte(204 * step), 204)
+        self.assertTrue(E.AWX_DESIGN.format.endswith('h4B'))
+        self.assertEqual(E.AWX_DESIGN.format[:len(E.AWX_DESIGN_V1.format)], E.AWX_DESIGN_V1.format)
+        for fmt, at in (('<10B2H3h3H3bBH', 32), ('<10B2H3h3H3bBH2B', 34), ('<10B2H3h3H3bBH2Bh', 36),
+                        ('<10B2H3h3H3bBH2BhB', 37), ('<10B2H3h3H3bBH2Bh2B', 38), ('<10B2H3h3H3bBH2Bh3B', 39)):
+            self.assertEqual(struct.calcsize(fmt), at)
         self.assertIn('#define AW_EFX_MAGIC "%s"' % E.AWX_MAGIC.decode('ascii'), header)
         self.assertIn('#define AW_EFX_PATH "%s"' % E.EFX_TABLE, header)
         self.assertIn('#define AW_EFX_FRAMES_PATH "%s"' % E.EFX_SPRITE, header)
@@ -154,7 +170,11 @@ class Layout(unittest.TestCase):
         rules = code('aw_efx_rules.c')
         for line in ('d->centre[0]=(float)les16(r+14);', 'd->rise=(float)le16(r+20);', 'd->life=le16(r+22)/1000.0f;',
                      'd->grow=le16(r+24)/1000.0f;', 'd->dir[0]=(signed char)r[26]/127.0f;', 'd->rate=le16(r+30)/10.0f;',
-                     'if(le32(raw+12)!=spr_size)', 'memcmp(spr,"IDSP",4)'):
+                     'if(le32(raw+12)!=spr_size)', 'memcmp(spr,"IDSP",4)',
+                     'd->box[0]=r[32]*AW_EFX_BOX_STEP;d->box[1]=r[33]*AW_EFX_BOX_STEP;d->pull=(float)les16(r+34);',
+                     'd->cone=r[36]/255.0f;d->spread=r[37]/255.0f;d->fade=r[38]/255.0f;',
+                     'd->moves=1;d->ring=(r[39]&AW_EFX_RING)!=0;', 'if(r[39]&AW_EFX_WIDE){',
+                     'd->cone=efx_sine(a);d->along=efx_sine(AW_EFX_QUARTER-a);'):
             self.assertIn(line, rules)
         # AWX1, never AWE1: that is the active-effect icons' (gfx/effects.awe) and the inventory's own section
         self.assertNotEqual(E.AWX_MAGIC, b'AWE1')
@@ -342,13 +362,24 @@ class Variants(unittest.TestCase):
         self.assertEqual(len(keys), len(set(keys)))
         self.assertTrue(all(1 <= v <= 255 and kind in E.KINDS for kind, v in keys))
         for kind, variant, model, look in E.VARIANTS:
-            self.assertEqual(E.MODEL_VARIANTS[model], (kind, variant))     # its own model draws it
-            self.assertEqual(E.MODEL_KINDS[model], kind)
-            # a plume is one row at its placement in a room, the puffs one an emitter: the look follows the kind
-            self.assertEqual(look == 'plume', kind in R.PLUMES, model)
+            # its own model draws it: a room's (MODEL_VARIANTS, chosen by its model), one outdoors (OUTDOOR_VARIANTS),
+            # or both with the same kind and variant (the lava sparks' 03, outdoors and in one room)
+            self.assertTrue(model in E.MODEL_VARIANTS or model in E.OUTDOOR_VARIANTS, model)
+            for found in (E.MODEL_VARIANTS.get(model), E.OUTDOOR_VARIANTS.get(model)):
+                self.assertIn(found, (None, (kind, variant)), model)
+            if model in E.MODEL_VARIANTS:
+                self.assertEqual(E.MODEL_KINDS[model], kind)
+            # a plume is one row at its placement in a room, the puffs one an emitter: the look follows the kind; a
+            # variant that moves (the Sotha Sil sparks and the lava sparks, room_effects MOVING, and every outdoor one)
+            # is rising, one row at each emitter
+            if model in R.MOVING or model in E.OUTDOOR_VARIANTS:
+                self.assertEqual(look, 'rising', model)
+            else:
+                self.assertEqual(look == 'plume', kind in R.PLUMES, model)
             self.assertIn(look, E.LOOKS)
         self.assertTrue(set(E.MODEL_VARIANTS.values()) <= set(keys))
-        self.assertEqual(len(E.all_designs()), 15)
+        self.assertTrue(set(E.OUTDOOR_VARIANTS.values()) <= set(keys))
+        self.assertEqual(len(E.all_designs()), 25)
         self.assertLessEqual(len(E.all_designs()), E.AWX_DESIGNS_MAX)
         for model, (kind, _) in E.MODEL_VARIANTS.items():
             self.assertEqual(E.kind_of('no effect named', [], model), kind)
@@ -383,6 +414,277 @@ class Variants(unittest.TestCase):
         demo = code('aw_demowind.c')
         self.assertIn('AW_EfxDesignOfKind', demo)
         self.assertNotIn('AW_EfxDesignOf(', demo)
+
+
+def flipped(at):
+    """An emitter or particles node's matrix turned half a turn about X (the mires' and the ritual parts' emitters:
+    their throw straight down in its own frame is straight up in the model's) at the model point AT."""
+    import numpy as np
+    m = np.diag([1.0, -1.0, -1.0, 1.0])
+    m[3, :3] = at
+    return m
+
+
+def rising_system(**more):
+    """A made-up rising system as ghostfence_effects.particle_systems gives it: the ash mire's numbers (read from the
+    masters 8 December 2026: rate 48, life 2 s, thrown at 75 +- 9.375 straight down in its emitter's frame, a 371.6 x
+    222 start box, one wind of 90 along its particles node's +Z, grow 1.167 s, no fade, size 15)."""
+    system = {'texture': 'tx_ashmire_bubble_01', 'additive': False, 'rate': 48.0, 'lifetime': 2.0,
+              'lifetime_random': 0.333, 'speed': 75.0, 'speed_random': 18.75, 'vertical': (math.pi, 0.0),
+              'horizontal': (0.0, 0.0), 'size': 15.0, 'box': (371.6, 222.0, 0.0), 'emitter': flipped((-1.4, 3.3, 0.0)),
+              'particles': flipped((0.0, 0.0, 0.0)), 'winds': [(90.0, (0.0, 0.0, 1.0))], 'point_forces': 0,
+              'grow': 1.167, 'fade': 0.0, 'colours': None}
+    system.update(more)
+    return system
+
+
+class Motion(unittest.TestCase):
+    """OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72 (v0.0.72): efx.dat version 2, the design row 32 -> 40 bytes, the rising look's
+    motion appended (its start box, pull, cone, speed spread and fade; the engine moves the particles as the original:
+    tests/aga_efx_test.c version_two_rules). Every design that does not move keeps its first 32 bytes, byte for byte,
+    and its 8 new bytes are 0 (the rule of before); a version 1 table still reads the same. The designs that move are
+    the rising variants of OUTDOOR_VARIANTS, placed outdoors at their emitters. Fails on the old builder: version 1, 32
+    bytes, no motion, no rows for these models."""
+
+    def test_a_design_that_does_not_move_keeps_its_32_bytes(self):
+        designs, frames = five()
+        table, sprite = E.efx_bytes(designs, frames)
+        self.assertEqual(struct.unpack_from('<H', table, 4)[0], 2)
+        v1 = bytearray(table[:E.AWX_HEAD.size])
+        struct.pack_into('<H', v1, 4, 1)
+        for i, d in enumerate(designs):
+            row = table[E.AWX_HEAD.size + i * 40:E.AWX_HEAD.size + (i + 1) * 40]
+            r, g, b = d['rgb']
+            first = E.AWX_DESIGN_V1.pack(
+                E.KINDS[d['kind']], E.LOOKS[d['look']], d['frame0'], d['frame_count'], d['fps'], d['count'], r, g, b, 0,
+                342, 223 if d['look'] == 'plume' else 0, -12, -8, 25, 234, 1133, 0 if d['look'] != 'rising' else 6667,
+                9, 13, 126, 0, 23)
+            self.assertEqual(row[:32], first)                               # the old row, byte for byte
+            self.assertEqual(row[32:], bytes(8))
+            v1 += row[:32]
+        # the same table written as version 1 reads the same (the engine: aga_efx_test.c, emitted the same too)
+        back, got = E.read_efx_table(table, sprite)
+        old, old_frames = E.read_efx_table(bytes(v1), sprite)
+        self.assertEqual((old, old_frames), (back, got))
+        self.assertTrue(all(d[k] == 0 for d in back for k in ('box_x', 'box_y', 'pull', 'cone', 'spread', 'fade')))
+        with self.assertRaises(ValueError):
+            E.read_efx_table(bytes(v1) + bytes(8), sprite)                  # a version 1 table of the wrong shape
+        v3 = bytearray(table)
+        struct.pack_into('<H', v3, 4, 3)
+        with self.assertRaises(ValueError):
+            E.read_efx_table(bytes(v3), sprite)
+
+    def test_the_mires_and_the_ritual_parts_motion(self):
+        # the mire: thrown up (its emitter turned over), pulled down at 90 x 1.6, 75 +- 9.375, its box along x and y
+        mire = rising_system()
+        self.assertEqual([round(v, 9) for v in E.emitter_direction(mire)], [0.0, 0.0, 1.0])
+        m = E.motion(mire)
+        self.assertEqual(m, {'box': [371.6, 222.0], 'pull': -144.0, 'cone': 0.0, 'spread': 0.125, 'fade': 0.0,
+                             'ring': False})
+        self.assertEqual(E.motion_bytes(m), (93, 56, -144, 0, 32, 0, 0))
+        # the ritual parts: 120 +- 60, no wind, shrinking over their whole life
+        parts = rising_system(texture='tx_alpha_bubble00', rate=60.0, lifetime=6.667, lifetime_random=0.0, speed=120.0,
+                              speed_random=120.0, size=25.0, box=(260.0, 120.0, 0.0), emitter=flipped((0.3, 0.0, 0.0)),
+                              winds=[], grow=0.0, fade=6.667)
+        m = E.motion(parts)
+        self.assertEqual(m, {'box': [260.0, 120.0], 'pull': 0.0, 'cone': 0.0, 'spread': 0.5, 'fade': 1.0,
+                             'ring': False})
+        self.assertEqual(E.motion_bytes(m), (65, 30, 0, 0, 128, 255, 0))
+        self.assertEqual(E.motion_bytes(None), (0, 0, 0, 0, 0, 0, 0))
+        # a box on its side: its sides through the emitter's matrix; a cone of 30 degrees (the engine throws across at
+        # the cone times the speed along: the tangent); 45 degrees at most (the byte's 1)
+        import numpy as np
+        side = rising_system(emitter=np.array([[0.0, 1, 0, 0], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]),
+                             vertical=(0.0, math.pi / 6))
+        self.assertEqual(E.motion(side)['box'], [222.0, 371.6])
+        self.assertEqual(E.motion(side)['cone'], round(math.tan(math.pi / 6), 4))
+        self.assertEqual(E.motion(rising_system(vertical=(0.0, 3.0)))['cone'], 1.0)
+        # the design: its motion only when it moves; the row's first 32 bytes as without it
+        frame = (E.RISING_SIDE, E.RISING_SIDE, bytes(64))
+        with mock.patch('ghostfence_effects.particle_systems', return_value=[mire]), \
+                mock.patch('particle_emitters.texture_colour', return_value=(10, 20, 30)), \
+                mock.patch.object(E, 'rising_frame', return_value=frame):
+            moving, _ = E.design('bubbles', 'x/terrain_ashmire_01.nif', 'rising', b'nif', None, {}, Path('data'), GREY,
+                                 moves=True)
+            still, _ = E.design('bubbles', 'x/terrain_ashmire_01.nif', 'rising', b'nif', None, {}, Path('data'), GREY)
+        self.assertEqual(moving['motion'], E.motion(mire))
+        self.assertNotIn('motion', still)
+        self.assertEqual((moving['rise'], moving['life']), (150.0, 2.0))
+        self.assertEqual([round(v, 9) for v in moving['direction']], [0.0, 0.0, 1.0])
+        for d in (moving, still):
+            d.update(frame0=0, frame_count=1, variant=1)
+        moved, sprite = E.efx_bytes([moving], [frame])
+        kept, _ = E.efx_bytes([still], [frame])
+        self.assertEqual(moved[:E.AWX_HEAD.size + 32], kept[:E.AWX_HEAD.size + 32])
+        self.assertEqual(moved[E.AWX_HEAD.size + 32:], bytes((93, 56)) + struct.pack('<h', -144) + bytes((0, 32, 0, 0)))
+        back, _ = E.read_efx_table(moved, sprite)
+        self.assertEqual({k: back[0][k] for k in ('box_x', 'box_y', 'pull', 'cone', 'spread', 'fade')},
+                         {'box_x': 93, 'box_y': 56, 'pull': -144, 'cone': 0, 'spread': 32, 'fade': 0})
+
+    def test_the_sotha_sil_sparks_are_thrown_all_round(self):
+        # the Sotha Sil lights' sparks (numbers read from the masters 8 December 2026): thrown 0.52 +- 0.02 rad off
+        # their emitter's axis, all round it (a horizontal spread of a half turn either way), the emitter turned over
+        # (its axis straight down in the model), pulled down by two winds of 90, shrinking over their last 1 s of 2.333
+        sotha = rising_system(texture='vfx_firelight', additive=True, rate=90.0, lifetime=2.333, speed=60.0,
+                              speed_random=36.0, vertical=(0.52, 0.02), horizontal=(1.57, 3.14), size=10.0,
+                              box=(0.0, 0.0, 0.0), emitter=flipped((0.1, -0.1, -7.3)),
+                              winds=[(90.0, (0.0, 0.0, 1.0)), (90.0, (0.0, 0.0, 1.0))], grow=0.0, fade=1.0)
+        direction, along, cone, ring = E.throw(sotha)
+        self.assertEqual([round(v, 9) for v in direction], [0.0, 0.0, -1.0])     # the axis, not one side of the ring
+        self.assertAlmostEqual(along, math.cos(0.52), places=9)
+        self.assertAlmostEqual(cone, math.tan(0.52), places=9)
+        self.assertTrue(ring)
+        m = E.motion(sotha)
+        self.assertEqual(m, {'box': [0.0, 0.0], 'pull': -288.0, 'cone': 0.5726, 'spread': 0.3, 'fade': 0.4286,
+                             'ring': True})
+        self.assertEqual(E.motion_bytes(m), (0, 0, -288, 146, 76, 109, E.AWX_RING))
+        # a spread wider than the lean fills the cone; the mires' and the ritual parts' throws are as in C1 (no turn)
+        self.assertEqual(E.throw(rising_system(vertical=(0.1, 0.3), horizontal=(0.0, math.pi)))[1:],
+                         (1.0, math.tan(0.4), False))
+        self.assertEqual(E.throw(rising_system())[1:], (1.0, 0.0, False))
+        # the design: its direction the axis and its rise the speed along it only when it moves
+        frame = (E.RISING_SIDE, E.RISING_SIDE, bytes(64))
+        with mock.patch('ghostfence_effects.particle_systems', return_value=[sotha]), \
+                mock.patch('particle_emitters.texture_colour', return_value=(200, 150, 90)), \
+                mock.patch.object(E, 'rising_frame', return_value=frame):
+            moving, _ = E.design('spray', 'l/light_sotha_sparks.nif', 'rising', b'nif', None, {}, Path('data'), GREY,
+                                 moves=True)
+            still, _ = E.design('spray', 'l/light_sotha_sparks.nif', 'rising', b'nif', None, {}, Path('data'), GREY)
+        self.assertEqual([round(v, 9) for v in moving['direction']], [0.0, 0.0, -1.0])
+        self.assertAlmostEqual(moving['rise'], 60.0 * math.cos(0.52) * 2.333, places=6)
+        self.assertEqual((still['rise'], 'motion' in still), (60.0 * 2.333, False))
+        self.assertNotEqual([round(v, 3) for v in still['direction']], [0.0, 0.0, -1.0])
+        for d in (moving, still):
+            d.update(frame0=0, frame_count=1, variant=3)
+        table, sprite = E.efx_bytes([moving], [frame])
+        tail = bytes((0, 0)) + struct.pack('<h', -288) + bytes((146, 76, 109, 1))
+        self.assertEqual(table[E.AWX_HEAD.size + 32:], tail)
+        back, _ = E.read_efx_table(table, sprite)
+        self.assertEqual((back[0]['throw'], back[0]['dz'], back[0]['rise'], back[0]['variant']), (1, -127, 121, 3))
+        # the table: the two Sotha Sil variants are rising spray variants, moved; the census reads them by variant
+        self.assertIn(('spray', 3, 'l/light_sotha_sparks.nif', 'rising'), E.VARIANTS)
+        self.assertIn(('spray', 4, 'l/light_sotha_sparks_hi.nif', 'rising'), E.VARIANTS)
+        self.assertEqual([E.MODEL_VARIANTS[m] for m in ('l/light_sotha_sparks.nif', 'l/light_sotha_sparks_hi.nif')],
+                         [('spray', 3), ('spray', 4)])
+
+    def test_the_lava_sparks_are_thrown_wide(self):
+        # the lava sparks (numbers read from the masters 8 December 2026): x/ex_lavaspark03.nif thrown all round 72
+        # degrees off straight down (the vertical angle 1.885 rad, no spread, the horizontal all round), at 33.5 a
+        # second, pulled UP by a wind of 33.75, additive tx_lavaspark of size 2, life 0.533 s, shrinking over its last
+        # 0.333 s; x/ex_lavaspark01.nif 88 degrees off straight up (1.536 rad) at 42.5, wind 38.25, size 3.5, life 0.6 s.
+        # Past 45 degrees the cone byte's tangent cannot hold the angle: the row is WIDE (byte 39's AWX_WIDE), byte 36
+        # the angle in 255 steps of a quarter turn and the rise the whole speed x life (the engine splits it: along at
+        # the cosine, across at the sine; tests/aga_efx_test.c). Fails before: no wide, no angle, the cone held at 1 (45
+        # degrees) and the rise the speed along only.
+        import numpy as np
+        quarter = np.array([[0.0, 1, 0, 0], [-1, 0, 0, 0], [0, 0, 1, 0], [47.077, 1.125, -84.692, 1]])
+        lava = rising_system(texture='tx_lavaspark', additive=True, rate=75.0, lifetime=0.5333, lifetime_random=0.0,
+                             speed=33.5165, speed_random=0.0, vertical=(1.8849555, 0.0), horizontal=(0.0, math.pi),
+                             size=2.0, box=(0.0, 0.0, 0.0), emitter=quarter, particles=quarter,
+                             winds=[(33.75, (0.0, 0.0, 1.0))], grow=0.0, fade=0.3333)
+        direction, along, cone, ring = E.throw(lava)
+        self.assertEqual([round(v, 9) for v in direction], [0.0, 0.0, -1.0])
+        self.assertAlmostEqual(along, math.cos(math.radians(72)), places=6)
+        self.assertAlmostEqual(cone, 1.0, places=9)                     # the throw's own value, before motion rounds it
+        self.assertTrue(ring)
+        m = E.motion(lava)
+        self.assertEqual(m, {'box': [0.0, 0.0], 'pull': 54.0, 'cone': 1.0, 'spread': 0.0, 'fade': 0.625, 'ring': True,
+                             'wide': True, 'angle': 1.2566})
+        self.assertEqual(E.motion_bytes(m), (0, 0, 54, 204, 0, 159, E.AWX_RING | E.AWX_WIDE))
+        up = rising_system(texture='tx_lavaspark', additive=True, rate=75.0, lifetime=0.6, lifetime_random=0.0,
+                           speed=42.4575, speed_random=0.0, vertical=(1.5358897, 0.0), horizontal=(0.0, math.pi),
+                           size=3.5, box=(0.0, 0.0, 0.0), emitter=quarter, particles=quarter,
+                           winds=[(38.25, (0.0, 0.0, 1.0))], grow=0.0, fade=0.3333)
+        self.assertEqual([round(v, 9) for v in E.throw(up)[0]], [0.0, 0.0, 1.0])
+        self.assertEqual(E.motion_bytes(E.motion(up)), (0, 0, 61, 249, 0, 142, 3))
+        # the angle's byte: 72.28 degrees 205, the lava sparks' 72 degrees 204 and 88 degrees 249, a quarter turn 255
+        self.assertEqual([E.angle_byte(math.radians(a)) for a in (72.28, 72.0, 88.0, 90.0, 0.0)], [205, 204, 249, 255, 0])
+        # a throw within 45 degrees stays a tangent, not wide (the Sotha Sil sparks' 30): their bytes as before
+        self.assertNotIn('wide', E.motion(rising_system(vertical=(0.52, 0.02), horizontal=(1.57, 3.14))))
+        self.assertNotIn('wide', E.motion(rising_system(vertical=(1.3, 0.0))))           # not a ring: the mean throw
+        # the design: the rise the whole speed x life; the glint frame for the lava sparks' additive dots only
+        frame = (E.LIT_SIDE, E.LIT_SIDE, bytes(E.LIT_SIDE * E.LIT_SIDE))
+        with mock.patch('ghostfence_effects.particle_systems', return_value=[lava]), \
+                mock.patch('particle_emitters.texture_colour', return_value=(190, 85, 40)), \
+                mock.patch.object(E, 'rising_frame', return_value=frame) as cut:
+            moving, frames = E.design('sparkle', 'x/ex_lavaspark03.nif', 'rising', b'nif', None, {}, Path('data'), GREY,
+                                      moves=True)
+            self.assertTrue(cut.call_args.kwargs['lit'])
+            E.design('spray', 'l/light_sotha_sparks.nif', 'rising', b'nif', None, {}, Path('data'), GREY, moves=True)
+            self.assertFalse(cut.call_args.kwargs['lit'])
+        self.assertEqual(frames, [frame])
+        self.assertAlmostEqual(moving['rise'], 33.5165 * 0.5333, places=6)
+        self.assertEqual([round(v, 9) for v in moving['direction']], [0.0, 0.0, -1.0])
+        moving.update(frame0=0, frame_count=1, variant=1)
+        table, sprite = E.efx_bytes([moving], [frame])
+        self.assertEqual(table[E.AWX_HEAD.size + 32:], bytes((0, 0)) + struct.pack('<h', 54) + bytes((204, 0, 159, 3)))
+        back, _ = E.read_efx_table(table, sprite)
+        self.assertEqual((back[0]['throw'], back[0]['dz'], back[0]['rise'], back[0]['life_ms'], back[0]['width'],
+                          back[0]['count'], back[0]['variant']), (3, -127, 18, 533, 2, 40, 1))
+        self.assertEqual(sorted(E.LIT_MODELS), ['x/ex_lavaspark01.nif', 'x/ex_lavaspark03.nif'])
+        self.assertIn(('sparkle', 1, 'x/ex_lavaspark03.nif', 'rising'), E.VARIANTS)
+        self.assertIn(('sparkle', 2, 'x/ex_lavaspark01.nif', 'rising'), E.VARIANTS)
+
+    def test_the_glints_keep_each_dot(self):
+        # tx_lavaspark is a clear square with a few small dots (4,061 of its 4,096 texels under alpha 16), added onto
+        # the scene: boxed to the bubbles' 8 x 8 and cut on alpha, nothing is left (fails before: the lava sparks drew
+        # an empty frame). The glint frame keeps each dot whose light (its brightest channel x its alpha) passes the
+        # cut, as a texel of a 32 x 32 frame in its own colour; a faint dot and the clear texels are holes.
+        from PIL import Image
+        image = Image.new('RGBA', (64, 64), (190, 85, 40, 8))
+        px = image.load()
+        px[10, 10] = px[11, 10] = (190, 85, 40, 200)                 # a dot: 190 x 200 / 255 = 149, shown
+        px[40, 50] = (190, 85, 40, 30)                               # a faint one: 22, a hole
+        px[63, 63] = (250, 200, 100, 255)                            # the brightest texel, shown
+        boxed = image.resize((E.RISING_SIDE, E.RISING_SIDE), Image.Resampling.BOX)
+        self.assertEqual([a for a in boxed.tobytes()[3::4] if a > E.RISING_CUT], [])
+        w, h, pixels = E.glint_frame(image, GREY)
+        self.assertEqual((w, h, len(pixels)), (E.LIT_SIDE, E.LIT_SIDE, E.LIT_SIDE * E.LIT_SIDE))
+        shown = {(k % w, k // w): p for k, p in enumerate(pixels) if p != 255}
+        self.assertEqual(sorted(shown), [(5, 5), (31, 31)])
+        # in their own colours, not dimmed by their alpha: on the grey palette about the mean of each
+        self.assertLess(abs(shown[(5, 5)] - (190 + 85 + 40) // 3), 12)
+        self.assertLess(abs(shown[(31, 31)] - (250 + 200 + 100) // 3), 12)
+
+    def test_the_outdoor_variants_leave_the_rooms_maps_alone(self):
+        from chim import room_effects as R
+        self.assertEqual(sorted(E.OUTDOOR_VARIANTS), sorted(['x/terrain_ashmire_01.nif', 'f/act_bm_water_parts.nif',
+                                                             'f/act_bm_wind_parts.nif', 'f/act_bm_tree_parts.nif',
+                                                             'f/act_bm_earth_parts.nif', 'f/act_bm_beast_parts.nif',
+                                                             'x/ex_lavaspark03.nif', 'x/ex_lavaspark01.nif']))
+        self.assertEqual(sorted(E.OUTDOOR_VARIANTS.values()),
+                         [('bubbles', v) for v in range(1, 7)] + [('sparkle', 1), ('sparkle', 2)])
+        # the one placed in a room too (x/ex_lavaspark03.nif, Tel Uvirith, Tower Dungeon) is in the rooms' maps with
+        # the same kind and variant, its rows there at its emitters (MOVING); the others are outdoors only
+        both = {'x/ex_lavaspark03.nif'}
+        for model in E.OUTDOOR_VARIANTS:
+            if model in both:
+                self.assertEqual(E.MODEL_VARIANTS[model], E.OUTDOOR_VARIANTS[model])
+                self.assertEqual(R.MODEL_VARIANTS[model], E.OUTDOOR_VARIANTS[model])
+                self.assertIn(model, R.MOVING)
+            else:
+                self.assertNotIn(model, E.MODEL_VARIANTS)
+                self.assertNotIn(model, E.MODEL_KINDS)
+                self.assertNotIn(model, R.MODEL_KINDS)
+            self.assertIn((*E.OUTDOOR_VARIANTS[model], model, 'rising'), E.VARIANTS)
+        # every variant of a room's model is the rooms', as before, and every other variant is outdoors
+        self.assertEqual({(k, v) for k, v, model, _ in E.VARIANTS if model in E.MODEL_VARIANTS},
+                         set(E.MODEL_VARIANTS.values()))
+        self.assertTrue(all(model in E.MODEL_VARIANTS or model in E.OUTDOOR_VARIANTS for _, _, model, _ in E.VARIANTS))
+
+    def test_the_engine_reads_both_versions_and_turns_the_box(self):
+        rules = code('aw_efx_rules.c')
+        self.assertIn('if(le16(raw+4)==AW_EFX_VERSION)row=AW_EFX_DESIGN;', rules)
+        self.assertIn('else if(le16(raw+4)==1)row=AW_EFX_DESIGN_V1;', rules)
+        self.assertIn('if(size!=AW_EFX_HEAD+designs*row)', rules)
+        self.assertIn('return AW_EfxEmitTurned(t,design,at,dir,NULL,scale,clock,seed,out,max);',
+                      body('aw_efx_rules.c', 'int AW_EfxEmit('))
+        frame = body('aw_efx_world.c', 'static void efx_frame(void)')
+        self.assertIn('turn[0]=r->c;turn[1]=r->s;', frame)
+        self.assertIn('m=AW_EfxEmitTurned(efx_table,design,at,dir,turn,r->scale,realtime,r->seed,efx_sprites+n,'
+                      'AW_EFX_SPRITES_MAX-n);', frame)
+        # DemoWind emits the kinds' own designs as before (none moves)
+        self.assertNotIn('AW_EfxEmitTurned', code('aw_demowind.c'))
 
 
 def acti(model):
@@ -469,6 +771,68 @@ class Places(unittest.TestCase):
                          (3, {'mist': 2, 'spray': 1}, 1, 3))
         self.assertEqual(report['skipped'], [{'id': 'ex_waterfall_mist_01', 'master': 'Morrowind.esm', 'number': 1,
                                               'why': 'its reference twice'}])
+
+    def test_the_outdoor_variants_are_placed_at_their_emitters(self):
+        # OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72: a mire (its id names no effect, its mud is drawn: still a row), turned a
+        # quarter and doubled, its row at its emitter (-1.4, 3.3, 0) turned and scaled; a ritual part at its emitter
+        # (0.3, 0, 0); a mire model without a particle system is skipped and said so; a room's mire is no row. The record
+        # type does not matter for these models (the lava sparks are statics: a row at the emitter, 47.1, 1.1, -84.7, of
+        # its sparkle variant); a static of any other model is no row (fails before: only activators were read)
+        import numpy as np
+        objects = {'terrain_ashmire_02': acti('x\\Terrain_ashmire_01.nif'),
+                   'act_bm_water_parts': acti('f\\act_BM_water_parts.NIF'),
+                   'act_bm_wind_parts': acti('f\\act_BM_wind_parts.NIF'),
+                   'ex_lavaspark03': {'type': 'STAT', 'model': 'x\\Ex_LavaSpark03.nif'},
+                   'ex_rock': {'type': 'STAT', 'model': 'x\\rock.nif'}}
+        cells = [
+            ('Morrowind.esm', {'flags': 0, 'name': '', 'refs': [
+                placed(11, 'terrain_ashmire_02', 59835.8, 127467.6, 1007.7, rz=math.pi / 2, scale=2.0),
+                placed(12, 'act_bm_water_parts', -208046.4, 192521.0, 1715.6),
+                placed(13, 'act_bm_wind_parts', 0.0, 0.0), placed(14, 'ex_lavaspark03', 72467.4, 3388.8, -21.5),
+                placed(16, 'ex_rock', 0.0, 0.0)]}),
+            ('Morrowind.esm', {'flags': 1, 'name': 'Some Cave', 'refs': [placed(15, 'terrain_ashmire_02', 0.0, 0.0)]})]
+        emitters = {b'x/terrain_ashmire_01.nif': (-1.4, 3.3, 0.0), b'f/act_bm_water_parts.nif': (0.3, 0.0, 0.0),
+                    b'x/ex_lavaspark03.nif': (47.077, 1.125, -84.692), b'x/rock.nif': (0.0, 0.0, 0.0)}
+
+        def systems(raw, N):
+            if raw not in emitters:
+                return []
+            m = np.eye(4)
+            m[3, :3] = emitters[raw]
+            return [{'texture': 'tx_ashmire_bubble_01', 'emitter': m}]
+        markers = mock.Mock()
+        markers.raw.side_effect = lambda model: model.encode('ascii')
+        with mock.patch.object(E, 'EditorMarkers', return_value=markers), \
+                mock.patch.object(E, 'read_masters', return_value=(None, objects, None, None, cells)), \
+                mock.patch.object(E, 'drawn_triangles', side_effect=lambda raw, N: (330 if b'ashmire' in raw else 12, [])), \
+                mock.patch('ghostfence_effects.particle_systems', side_effect=systems), \
+                mock.patch('prepare_scenery.nif_reader', return_value=None), \
+                mock.patch('world_barriers.master_lists', return_value={}):
+            rows, report = E.place_rows(Path('data'))
+        self.assertEqual(len(rows), 3)
+        mire, water, lava = sorted(rows, key=lambda r: r[10])
+        # a quarter turn (+X to -Y) of (-2.8, 6.6, 0): (6.6, 2.8, 0)
+        self.assertEqual(mire[:2], (7, 15))
+        self.assertAlmostEqual(mire[2], 59835.8 + 6.6, places=6)
+        self.assertAlmostEqual(mire[3], 127467.6 + 2.8, places=6)
+        self.assertAlmostEqual(mire[4], 1007.7, places=6)
+        self.assertEqual(mire[5:], (E.KINDS['bubbles'], 0, -127, 1, 2000, 11))
+        self.assertEqual(water[:2], (-26, 23))
+        self.assertAlmostEqual(water[2], -208046.4 + 0.3, places=6)
+        self.assertEqual((water[3], water[4]), (192521.0, 1715.6))
+        self.assertEqual(water[5:], (E.KINDS['bubbles'], 127, 0, 2, 1000, 12))
+        self.assertEqual(lava[:2], (8, 0))
+        self.assertAlmostEqual(lava[2], 72467.4 + 47.077, places=6)
+        self.assertAlmostEqual(lava[4], -21.5 - 84.692, places=6)
+        self.assertEqual(lava[5:], (E.KINDS['sparkle'], 127, 0, 1, 1000, 14))
+        self.assertEqual(report['by_kind'], {'bubbles': 2, 'sparkle': 1})
+        self.assertEqual(report['by_model'], {'f/act_bm_water_parts.nif': 1, 'x/terrain_ashmire_01.nif': 1,
+                                              'x/ex_lavaspark03.nif': 1})
+        self.assertEqual(report['skipped'], [{'id': 'act_bm_wind_parts', 'master': 'Morrowind.esm', 'number': 13,
+                                              'why': 'its model has no particle system'}])
+        # the variant byte is the row's ninth field, read back as the engine reads byte 19
+        back = E.read_place_table(E.place_table(rows))
+        self.assertEqual(sorted((r['kind'], r['variant']) for r in back), [(5, 1), (5, 2), (6, 1)])
 
     def test_the_image_step_states_the_settings(self):
         # default-game.cfg gets the settings' lines (the effects on by default), the engine's own defaults the same

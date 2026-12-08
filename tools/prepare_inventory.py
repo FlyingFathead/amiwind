@@ -253,6 +253,10 @@ def prepare(data_files,id1,selected=(),palette=None,models=True,jobs=None,model_
     palette=bytes(palette if palette is not None else (id1/'gfx/palette.lmp').read_bytes())
     if len(palette)!=768:raise ValueError('Expected installed 256-colour game palette')
     assets=None;report={'rows':len(items),'selected':sorted(selected),'models':{},'icons':{},'held':{}}
+    # NIGHT-EYE-DETECT-NO-EFFECT-71 (v0.0.72): the keys Detect Key finds (tools/item_keys.py: the record's key flag, or
+    # a misc item a placed lock names), catalogue flag FLAG_KEY
+    from item_keys import FLAG_KEY,is_key,lock_keys
+    locks=lock_keys(master_path(data).read_bytes());report['keys']=0;report['keys_named_by_a_lock_only']=0
     if models:
         import numpy as np
         from PIL import Image
@@ -409,6 +413,9 @@ def prepare(data_files,id1,selected=(),palette=None,models=True,jobs=None,model_
         if item['source_icon']:inventory_icons[identifier]={'source_icon':item['source_icon'],
             'enchanted':bool(item['enchantment']),'equippable':bool(flags&1)}
         if item.get('alchemy'):flags|=FLAG_ALCHEMY
+        if is_key(item['kind'],item['raw'],identifier,locks):
+            flags|=FLAG_KEY;report['keys']+=1
+            if not is_key(item['kind'],item['raw'],identifier,set()):report['keys_named_by_a_lock_only']+=1
         row_flags[identifier]=flags
         # EQUIP-ACTION-REGRESSION-62: every wearable or wieldable record of the game is checked here: one that cannot
         # be equipped is listed with its named reason, and one refused without a known reason stops the stage.

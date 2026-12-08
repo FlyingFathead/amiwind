@@ -45,6 +45,25 @@ void AW_MwscriptResistReport(void);   /* aw_mwhost.c: the landings' resistance c
 float AW_CastDuration(const aw_spell_effect_t *e,const aw_mgef_t *m);
 /* The ranges among the N effects, a bit per AW_RANGE_*. */
 int AW_CastRanges(const aw_spell_effect_t *e,int n);
+/* SPELL-ABSORPTION-NOT-IN-ENGINE-72 (OpenMW 0.53 spelleffects.cpp applyProtections 330-363, absorbSpell 291-321): an
+ * effect of a cast spell landing on a target other than its caster is absorbed when one of the target's Spell Absorption
+ * effects (CHANCE: their N magnitudes, in turn) rolls below its magnitude (ROLL: 0..99 each); 1 when absorbed. The
+ * absorbed effect does not land, and the target's magicka rises by the spell's cost: AW_CastRaiseCurrent, the original's
+ * raise of a current value (stat.cpp DynamicStat::setCurrent): CURRENT + AMOUNT up to MAXIMUM, a CURRENT already above
+ * the maximum kept. */
+int AW_CastAbsorbs(const float *chance,int n,int (*roll)(void));
+float AW_CastRaiseCurrent(float current,float maximum,float amount);
+/* COMBAT-BLOW-PASSES-NO-DISEASE-69 (OpenMW 0.53 mwmechanics/disease.hpp diseaseContact 26-86): at a contact with a
+ * carrier (its blow that gets past the hit chance, blocked or not; the player opening its body or its container), each
+ * disease of the carrier's list the one in contact does not have passes on when a roll of 0..9999 is below the
+ * threshold fDiseaseXferChance (XFER, 2.5 in Morrowind.esm) x 100 x (1 - (RESIST - WEAKNESS) / 100), cut to a whole
+ * number; RESIST and WEAKNESS the contact's Resist and Weakness to the disease's kind: a spell with the Corprus effect
+ * (aw_spellstore.h AW_EFFECT_CORPRUS) Corprus Disease, else by its type (aw_spellstore.h: 3 a common disease, 2 a
+ * blight); any other spell never passes on. The kind's resist and weakness effects: AW_CastDiseaseEffects (1 when SPELL_TYPE
+ * with CORPRUS is a disease). Pure. */
+#define AW_DISEASE_XFER_CHANCE 2.5f
+int AW_CastDiseaseEffects(int spell_type,int corprus,int *resist,int *weakness);
+int AW_CastDiseaseThreshold(float xfer,float resist,float weakness);
 /* Magic items (v0.0.61; OpenMW spellutil.cpp getEffectiveEnchantmentCastCost, spellcasting.cpp CastSpell::cast): the
  * charge one use of a Cast When Used or Cast When Strikes item takes, by the caster's Enchant skill (COST - COST / 100
  * x (skill - 10), at least 1); the charge left after it, -1 when CHARGE is too little (the use is refused). An item's
@@ -120,6 +139,15 @@ float AW_SpellAiCombatRange(int ranges,float combat_distance,float h2h_reach);
 struct edict_s;
 /* The effects of RANGE among N (E, records M) land on TARGET (NULL: the player); how many, -1 no actor record. */
 int AW_MwscriptLand(struct edict_s *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int range,int source);
+/* SPELL-ABSORPTION-NOT-IN-ENGINE-72: the same with COST, the magicka a Spell Absorption on the target gains from each
+ * effect it absorbs (OpenMW absorbSpell: the spell's cost, an item's cast cost by its user's Enchant skill); -1 (what
+ * AW_MwscriptLand passes): the cost of SOURCE's spell row, 0 for any other source */
+int AW_MwscriptLandCost(struct edict_s *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int range,int source,
+                        int cost);
+/* MAGIC-ABSORB-CASTER-GAINS-NOTHING-72: the same, cast by CASTER (the player's edict, an actor's, an object's; NULL not
+ * known): an Absorb that lands keeps its caster, who gains what the target loses (aw_effects.h AW_EffectsLandBy). */
+int AW_MwscriptLandFrom(struct edict_s *caster,struct edict_s *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,
+                        int range,int source,int cost);
 /* The player's record (its stats from the character sheet when there is one) and its changes stored back. */
 aw_actor_t *AW_MwscriptPlayerRecord(void);
 void AW_MwscriptPlayerStore(aw_actor_t *a);

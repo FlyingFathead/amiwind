@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
 | Last checked | 7 December 2026 21:20 UTC, in v0.0.72-dev7, a report |
-| Status reason | Fixed in source in v0.0.72-dev8 (833bd0c7f), 8 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 7 December 2026 at 19:17 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | Every posed character with a face; seen on Fargoth in the character gallery, idle animation |
@@ -46,6 +46,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev8 (833bd0c7f) | 2026-12-08 00:10 +0200 | gate 17022 (all six parts passed; the suite 10,691 tests, 0 failures); tests/test_rigidhead_native.py pins the new default and fails on the old one | A person's head and hair are now drawn as one rigid piece on the head bone by default (aw_rigidhead 1), after the maintainer compared the byte grid, the 16-bit grid and this method in play on a close view of one face in the idle animation and accepted only this one. It stays open until the method is seen on other faces in play. |
+| shipped | the v0.0.72-dev8 snapshot build | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 05:39 +0200 | the delivered build's commit 8a34799a8 holds the fix commit 833bd0c7f (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -62,6 +63,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07 22:03 +0200: seen again in v0.0.72-dev7: Measured on the decoded model through the idle frames: the head and hair points are bound to the head bone alone and form one rigid piece before the position encoding.
 - 2026-12-07 23:20 +0200: seen again in v0.0.72-dev7: Measured again on the decoded model through the idle animation: drawing each point of the head and hair from its stored rest position through the head bone's single matrix of the pose, instead of from its rounded grid position, keeps the ...
 - 2026-12-08 00:10 +0200: fixed in source: a gated commit, v0.0.72-dev8 (833bd0c7f); gate 17022 (all six parts passed; the suite 10,691 tests, 0 failures); tests/test_rigidhead_native.py pins the new default and fails on the old one: A person's head and hair are now drawn as one rigid piece on the head bone by default (aw_rigidhead 1), after the maintainer compared the byte grid, the 16-bit grid and this method in play on a close view of one face in the idle animation ...
+- 2026-12-08 05:39 +0200: shipped: the v0.0.72-dev8 snapshot build, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); the delivered build's commit 8a34799a8 holds the fix commit 833bd0c7f (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -142,6 +144,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [AW-20260928-05](AW-20260928-05.md): Dock guard misses approach interception
 - [AW-20260929-01](AW-20260929-01.md): Player passes through town NPCs
 - AW25-10 (no report page): Actor-contact failures stopped image assembly only after terrain
+- [AZURA-SPIRIT-NO-FADE-72](AZURA-SPIRIT-NO-FADE-72.md): Azura's spirit at the end of the main quest is drawn solid: she does not fade in, and after the ending video she stands for nine seconds and then disappears at once
 - [BALMORA-PEOPLE-FLOATING-65](BALMORA-PEOPLE-FLOATING-65.md): In Balmora several people stand in the air above the street, as in early versions
 - BARTER-SOLD-ITEM-LOST-58 (no report page): A thing the player sells to a merchant who does not stock it leaves the game instead of going into the merchants stock
 - [BLIZZARD-NOT-A-STORM-68](BLIZZARD-NOT-A-STORM-68.md): A blizzard was not treated as a storm: no eye-shielding pose and a fixed drift for its snow

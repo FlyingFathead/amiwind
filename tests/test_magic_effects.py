@@ -355,9 +355,10 @@ class EngineWiringTests(unittest.TestCase):
     def test_every_landing_shows_its_effects_hit(self):
         # POISON-HIT-VISUAL-69 (OpenMW 0.53 spelleffects.cpp 1351-1358, spellcasting.cpp playEffects 505-538): every
         # effect that lands, whatever brought it, shows its own hit on the one it landed on: the one landing every route
-        # takes (aw_mwhost.c AW_MwscriptLand) starts the look for each effect that landed
+        # takes (aw_mwhost.c AW_MwscriptLand, the body of its AW_MwscriptLandFrom since MAGIC-ABSORB-CASTER-GAINS-NOTHING-72)
+        # starts the look for each effect that landed
         host = self.code('aw_mwhost.c')
-        land = host[host.index('int AW_MwscriptLand('):]
+        land = host[host.index('int AW_MwscriptLandFrom('):]
         land = land[:land.index('\n}\n')]
         self.assertIn('k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,AW_CastDuration(&e[i],&m[i]));', land)
         self.assertIn('{k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,0);}', land)   # the cures land too
@@ -366,8 +367,8 @@ class EngineWiringTests(unittest.TestCase):
         self.assertIn('AW_CastOn(NULL,NULL,row)', trap[:trap.index('\n}\n')])
         cast = self.code('aw_cast.c')
         on = cast[cast.index('int AW_CastOn('):]
-        self.assertIn('AW_MwscriptLand(on,pick,pm,k,range,row)', on[:on.index('\n}\n')])
-        self.assertIn('AW_MwscriptLand(victim,mg.e,mg.m,mg.n,AW_RANGE_TOUCH,AW_EFFECT_SOURCE_ITEM);', cast)
+        self.assertIn('AW_MwscriptLandFrom(caster,on,pick,pm,k,range,row,-1)', on[:on.index('\n}\n')])
+        self.assertIn('AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,AW_RANGE_TOUCH,AW_EFFECT_SOURCE_ITEM,cost);', cast)
         self.assertIn('AW_MwscriptLand(NULL,e,m,n,AW_RANGE_SELF,AW_EFFECT_SOURCE_ITEM)', self.code('aw_alchemy.c'))
         # the look: the hit phase alone (no hand glow, no cast), landed at once on that body with its sound and shell,
         # the shell held for a ContinuousVfx effect's seconds; left out where a look already shows that hit (the cast's
